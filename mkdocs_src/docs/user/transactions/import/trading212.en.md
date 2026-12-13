@@ -27,6 +27,8 @@ To export your transaction statement from Trading212:
 ## 📝 Notes
 
 - Supports stock/ETF buys and sells, dividends, interest on cash, deposits and withdrawals.
+- The withholding tax of a row, typically a dividend's, is a **Tax** [linked](../form.md#linked-charges) to the
+  operation of that row.
 - Multi-currency accounts are supported.
 - Transfers between your own accounts are left out quietly, since they change nothing.
 

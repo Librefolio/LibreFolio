@@ -9,6 +9,7 @@
     import {_ as t} from '$lib/i18n';
     import {Unlink, Link2, ArrowDown} from 'lucide-svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
     import {getBrokerInfo, getAccessibleBrokers, getBrokerRole} from '$lib/stores/reference/brokerStore';
     import {getTransactionTypeIconUrl} from '$lib/features/transactions/transactionTypeStore';
@@ -163,7 +164,7 @@
                                 </tr>
                                 {#if transaction.tags?.length || partner?.tags?.length}
                                     <tr class="border-b border-lf-subtle">
-                                        <td class="px-3 py-2 font-medium text-lf-muted">Tags</td>
+                                        <td class="px-3 py-2 font-medium text-lf-muted">{$t('common.tags')}</td>
                                         <td class="px-3 py-2"
                                             ><span class="flex flex-wrap gap-1"
                                                 >{#each transaction.tags ?? [] as tag}<span class="action-tag-badge inline-block px-1.5 py-0.5 text-[10px] rounded" style={getStringBadgeStyle(tag)}>{tag}</span>{/each}{#if !transaction.tags?.length}—{/if}</span
@@ -178,7 +179,7 @@
                                 {/if}
                                 {#if transaction.description || partner?.description}
                                     <tr>
-                                        <td class="px-3 py-2 font-medium text-lf-muted">Desc</td>
+                                        <td class="px-3 py-2 font-medium text-lf-muted">{$t('common.description')}</td>
                                         <td class="px-3 py-2 text-xs truncate max-w-[160px]">{transaction.description ?? '—'}</td>
                                         <td class="px-3 py-2 text-xs truncate max-w-[160px]">{partner?.description ?? '—'}</td>
                                     </tr>
@@ -243,7 +244,7 @@
                                 </tr>
                                 {#if transaction.tags?.length || partner?.tags?.length}
                                     <tr class="border-b border-lf-subtle">
-                                        <td class="px-3 py-2 font-medium text-lf-muted">Tags</td>
+                                        <td class="px-3 py-2 font-medium text-lf-muted">{$t('common.tags')}</td>
                                         <td class="px-3 py-2"
                                             ><span class="flex flex-wrap gap-1"
                                                 >{#each transaction.tags ?? [] as tag}<span class="action-tag-badge inline-block px-1.5 py-0.5 text-[10px] rounded" style={getStringBadgeStyle(tag)}>{tag}</span>{/each}{#if !transaction.tags?.length}—{/if}</span
@@ -258,7 +259,7 @@
                                 {/if}
                                 {#if transaction.description || partner?.description}
                                     <tr>
-                                        <td class="px-3 py-2 font-medium text-lf-muted">Desc</td>
+                                        <td class="px-3 py-2 font-medium text-lf-muted">{$t('common.description')}</td>
                                         <td class="px-3 py-2 text-xs truncate max-w-[160px]">{transaction.description ?? '—'}</td>
                                         <td class="px-3 py-2 text-xs truncate max-w-[160px]">{partner?.description ?? '—'}</td>
                                     </tr>
@@ -326,7 +327,7 @@
                                 </tr>
                                 {#if transaction.tags?.length || partner?.tags?.length}
                                     <tr class="border-b border-lf-subtle">
-                                        <td class="px-3 py-2 font-medium text-lf-muted">Tags</td>
+                                        <td class="px-3 py-2 font-medium text-lf-muted">{$t('common.tags')}</td>
                                         <td class="px-3 py-2"
                                             ><span class="flex flex-wrap gap-1"
                                                 >{#each transaction.tags ?? [] as tag}<span class="action-tag-badge inline-block px-1.5 py-0.5 text-[10px] rounded" style={getStringBadgeStyle(tag)}>{tag}</span>{/each}{#if !transaction.tags?.length}—{/if}</span
@@ -341,7 +342,7 @@
                                 {/if}
                                 {#if transaction.description || partner?.description}
                                     <tr>
-                                        <td class="px-3 py-2 font-medium text-lf-muted">Desc</td>
+                                        <td class="px-3 py-2 font-medium text-lf-muted">{$t('common.description')}</td>
                                         <td class="px-3 py-2 text-xs truncate max-w-[160px]">{transaction.description ?? '—'}</td>
                                         <td class="px-3 py-2 text-xs truncate max-w-[160px]">{partner?.description ?? '—'}</td>
                                     </tr>
@@ -380,24 +381,9 @@
 
         <!-- Sticky Footer -->
         <div class="p-6 pt-3 border-t border-lf-subtle shrink-0">
-            <div class="flex justify-end gap-3">
-                <button type="button" class="px-4 py-2 text-sm text-lf-secondary bg-lf-panel rounded-lg hover:bg-lf-neutral transition" onclick={onCancel} data-testid="tx-action-modal-cancel">
-                    {$t('common.cancel')}
-                </button>
-                <button
-                    type="button"
-                    class="px-4 py-2 text-sm text-lf-on-status rounded-lg transition flex items-center gap-1.5 {mode === 'split' ? 'bg-lf-warning hover:bg-lf-warning-hover' : 'bg-lf-success hover:bg-lf-success-hover'}"
-                    onclick={onConfirm}
-                    disabled={loading}
-                    data-testid="tx-action-modal-confirm"
-                >
-                    {#if mode === 'split'}
-                        <Unlink size={15} />
-                    {:else}
-                        <Link2 size={15} />
-                    {/if}
-                    <span>{loading ? $t('common.saving') || 'Saving...' : confirmLabel}</span>
-                </button>
+            <div class="flex flex-wrap justify-end gap-3">
+                <Button label={$t('common.cancel')} onclick={onCancel} data-testid="tx-action-modal-cancel" />
+                <Button label={confirmLabel} icon={mode === 'split' ? Unlink : Link2} variant={mode === 'split' ? 'warning' : 'primary'} busy={loading} busyLabel={$t('common.saving') || 'Saving...'} onclick={onConfirm} data-testid="tx-action-modal-confirm" />
             </div>
         </div>
     </div>

@@ -74,6 +74,8 @@ import {Trash2} from 'lucide-svelte';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {getUserStorageKey} from '$lib/utils/storage';
 import DataTable from './DataTable.svelte';
+import enCatalogue from '$lib/i18n/en.json';
+import itCatalogue from '$lib/i18n/it.json';
 import type {ColumnDef, RowAction} from './types';
 
 interface Row {
@@ -311,13 +313,30 @@ describe('DataTable — sorting', () => {
         expect(pageIds()).toEqual(['r3', 'r1', 'r2', 'r4']);
     });
 
+    // 85 BTN-3: the title of a column that cannot sort is plain text (a `span` with the same test id), no longer a
+    // disabled button; its head publishes no `aria-sort`, and a click on it sorts nothing.
     it('does not offer sorting on a column that opted out', async () => {
         await setupI18n();
         const columns: ColumnDef<Row>[] = [COLUMNS[0], {...COLUMNS[1], sortable: false}];
-        const {onSortChange} = mount('sort-optout', {columns});
+        const data = [
+            {id: 'r1', name: 'Name 1', qty: 3},
+            {id: 'r2', name: 'Name 2', qty: 1},
+            {id: 'r3', name: 'Name 3', qty: 2},
+        ];
+        const {onSortChange} = mount('sort-optout', {columns, data});
 
-        expect(screen.getByTestId('dt-sort-qty')).toBeDisabled();
-        expect(screen.getByTestId('dt-sort-name')).toBeEnabled();
+        const qty = screen.getByTestId('dt-sort-qty');
+        expect(qty.tagName, 'the title of a column that cannot sort is not a control').not.toBe('BUTTON');
+        expect(qty.closest('th'), 'premise: the title sits in its head').not.toBeNull();
+        expect(qty.closest('th')).not.toHaveAttribute('aria-sort');
+        const name = screen.getByTestId('dt-sort-name');
+        expect(name.tagName, 'positive control: a sortable title is a button').toBe('BUTTON');
+        expect(name).toBeEnabled();
+        expect(name.closest('th'), 'positive control: a sortable head says how it is sorted').toHaveAttribute('aria-sort', 'none');
+
+        const before = pageIds();
+        await fireEvent.click(qty);
+        expect(pageIds(), 'a click on the title of a column that cannot sort reordered the rows').toEqual(before);
         expect(onSortChange).not.toHaveBeenCalled();
     });
 });
@@ -411,6 +430,54 @@ describe('DataTable — multi selection', () => {
         expect(row('r2')).toHaveAttribute('data-selected', 'true');
         expect(row('r1')).toHaveAttribute('data-selected', 'false');
     });
+
+    /**
+     * `getRowSelectionState` (79 STK-2c): a row that stands for others (the Lots table's reward group) draws its
+     * checkbox in the mixed state while part of what it stands for is selected. Drawing only: a click still selects the
+     * row and nothing else, a selected row is `checked` whatever the prop says, and the header's state counts selected
+     * rows only.
+     */
+    it('draws an unselected row the caller calls partial in the mixed state, and selects it as any other row', async () => {
+        await setupI18n();
+        const getRowSelectionState = vi.fn((r: Row) => (r.id === 'r2' ? ('partial' as const) : null));
+        const {onSelectionChange} = mount('multi-row-partial', {getRowSelectionState});
+
+        expect(screen.getByTestId('dt-row-checkbox-r2')).toHaveAttribute('data-state', 'partial');
+        expect(screen.getByTestId('dt-row-checkbox-r1')).toHaveAttribute('data-state', 'unchecked');
+        expect(screen.getByTestId('dt-row-checkbox-r3')).toHaveAttribute('data-state', 'unchecked');
+        // A partial row is not a selected one: the header and the row element say so
+        expect(screen.getByTestId('dt-select-all')).toHaveAttribute('data-state', 'unchecked');
+        expect(row('r2')).toHaveAttribute('data-selected', 'false');
+
+        await fireEvent.click(screen.getByTestId('dt-row-checkbox-r2'));
+        expect(lastSelection(onSelectionChange)).toEqual(['r2']);
+        // Selected wins over the caller's 'partial'
+        expect(screen.getByTestId('dt-row-checkbox-r2')).toHaveAttribute('data-state', 'checked');
+        expect(screen.getByTestId('dt-select-all')).toHaveAttribute('data-state', 'partial');
+
+        await fireEvent.click(screen.getByTestId('dt-row-checkbox-r2'));
+        expect(lastSelection(onSelectionChange)).toEqual([]);
+        expect(screen.getByTestId('dt-row-checkbox-r2')).toHaveAttribute('data-state', 'partial');
+
+        await fireEvent.click(screen.getByTestId('dt-row-checkbox-r1'));
+        expect(lastSelection(onSelectionChange)).toEqual(['r1']);
+        expect(screen.getByTestId('dt-row-checkbox-r1')).toHaveAttribute('data-state', 'checked');
+        expect(screen.getByTestId('dt-row-checkbox-r2')).toHaveAttribute('data-state', 'partial');
+    });
+
+    it('without getRowSelectionState draws only checked and unchecked', async () => {
+        await setupI18n();
+        const {onSelectionChange} = mount('multi-row-no-partial');
+        const states = () => ['r1', 'r2', 'r3'].map((id) => screen.getByTestId(`dt-row-checkbox-${id}`).getAttribute('data-state'));
+
+        expect(states()).toEqual(['unchecked', 'unchecked', 'unchecked']);
+        await fireEvent.click(screen.getByTestId('dt-row-checkbox-r2'));
+        expect(lastSelection(onSelectionChange)).toEqual(['r2']);
+        expect(states()).toEqual(['unchecked', 'checked', 'unchecked']);
+        await fireEvent.click(screen.getByTestId('dt-row-checkbox-r2'));
+        expect(lastSelection(onSelectionChange)).toEqual([]);
+        expect(states()).toEqual(['unchecked', 'unchecked', 'unchecked']);
+    });
 });
 
 describe('DataTable — non-selectable rows', () => {
@@ -488,6 +555,25 @@ describe('DataTable — show-selected-only', () => {
         await waitFor(() => expect(onShowSelectedOnlyChange).toHaveBeenLastCalledWith(false));
         expect(screen.getByTestId('dt-show-selected-only')).toHaveAttribute('data-state', 'off');
         expect(pageIds()).toEqual(['r1', 'r2', 'r3', 'r4']);
+    });
+
+    // 85 BTN-2c: the button used to say «Show selected only» in English in every language (a literal title).
+    // 85 BTN-3: a standard Button, so its name is its aria-label and it has no `title` (the name shows on rest, long press, Tab).
+    it('is named from the catalogue in the interface language: aria-label, no title, never English or the raw key', async () => {
+        const expected = itCatalogue.table.showSelectedOnly;
+        expect(expected, 'premise: the Italian text differs from the English one').not.toBe(enCatalogue.table.showSelectedOnly);
+        await setupI18n('it');
+        try {
+            mount('selected-only-it', {data: rows(2)});
+            const button = screen.getByTestId('dt-show-selected-only');
+            expect(button).toHaveAttribute('aria-label', expected);
+            expect(button).toHaveAccessibleName(expected);
+            expect(button).not.toHaveAttribute('title');
+            expect(button.getAttribute('aria-label')).not.toBe('Show selected only');
+            expect(button.getAttribute('aria-label')).not.toBe('table.showSelectedOnly');
+        } finally {
+            await setupI18n('en');
+        }
     });
 });
 
@@ -646,7 +732,7 @@ describe('DataTable — row actions', () => {
             testid: 'act-delete',
             requireConfirm: true,
             visible: (r) => r.id !== 'r3',
-            disabled: (r) => r.id === 'r2',
+            blocked: (r) => (r.id === 'r2' ? {hint: 'Locked row', reason: 'locked'} : null),
         },
     ];
 
@@ -666,7 +752,7 @@ describe('DataTable — row actions', () => {
         expect(within(menu3).queryByTestId('act-delete')).toBeNull();
     });
 
-    it('renders a disabled action as unusable rather than hiding it', async () => {
+    it('renders a blocked action off with its reason rather than hiding it (77 SEL-M)', async () => {
         await setupI18n();
         const onEdit = vi.fn();
         const onDelete = vi.fn();
@@ -674,7 +760,8 @@ describe('DataTable — row actions', () => {
 
         const menu = await openMenu('r2');
         const del = within(menu).getByTestId('act-delete');
-        expect(del).toBeDisabled();
+        expect(del).toHaveAttribute('aria-disabled', 'true');
+        expect(del).toHaveAttribute('data-disabled-reason', 'locked');
 
         await fireEvent.click(del);
         expect(onDelete).not.toHaveBeenCalled();
@@ -731,18 +818,67 @@ describe('DataTable — row actions', () => {
         expect(onEdit).toHaveBeenCalledTimes(1);
     });
 
-    it('opens no menu at all on a row where every action is hidden', async () => {
+    // 81 U15 — the right click is the ⋮'s twin, but a field inside the row keeps the browser's own menu (Paste).
+    it.each(['input', 'textarea', 'editable'])('leaves the browser menu on a %s inside the row', async (kind) => {
+        await setupI18n();
+        mount(`actions-field-${kind}`, {rowActions: actions(vi.fn(), vi.fn())});
+
+        const field = kind === 'input' ? document.createElement('input') : kind === 'textarea' ? document.createElement('textarea') : document.createElement('div');
+        if (kind === 'editable') field.setAttribute('contenteditable', 'true');
+        row('r1').querySelector('td.td-data')!.appendChild(field);
+
+        const notCancelled = await fireEvent.contextMenu(field);
+        expect(notCancelled).toBe(true);
+        expect(screen.queryByTestId('context-menu')).toBeNull();
+
+        // The rest of the row still opens the menu, and swallows the browser's.
+        const cancelled = await fireEvent.contextMenu(row('r1').querySelector('td.td-data')!);
+        expect(cancelled).toBe(false);
+        expect(screen.getByTestId('context-menu')).toBeInTheDocument();
+    });
+
+    it('anchors the menu to the ⋮ when the contextmenu comes from the keyboard on it, and Esc gives the focus back', async () => {
+        await setupI18n();
+        mount('actions-keyboard', {rowActions: actions(vi.fn(), vi.fn())});
+
+        const button = screen.getByTestId('row-actions-r1');
+        // jsdom measures every box as zero, and an anchored menu closes itself on a zero box: give the ⋮ a real one.
+        button.getBoundingClientRect = () => ({x: 10, y: 10, left: 10, top: 10, right: 30, bottom: 30, width: 20, height: 20, toJSON: () => ({})});
+
+        await fireEvent.contextMenu(button);
+        expect(screen.getByTestId('context-menu')).toBeInTheDocument();
+        expect(document.activeElement).not.toBe(button);
+
+        await fireEvent.keyDown(window, {key: 'Escape'});
+        await waitFor(() => expect(screen.queryByTestId('context-menu')).toBeNull());
+        expect(document.activeElement).toBe(button);
+    });
+
+    // 85 BTN-0d: the selection is an item of the menu too, so «nothing to offer» means no action and no selection.
+    it('opens no menu at all on a row where every action is hidden and nothing can be selected', async () => {
         await setupI18n();
         const onDelete = vi.fn();
         mount('actions-none', {
+            enableSelection: false,
             rowActions: [{id: 'delete', label: 'Delete', icon: Trash2, onClick: onDelete, testid: 'act-delete', visible: (r: Row) => r.id === 'r1'}],
         });
 
-        await fireEvent.contextMenu(row('r2'));
+        expect(await fireEvent.contextMenu(row('r2')), 'the browser’s own menu').toBe(true);
         expect(screen.queryByTestId('context-menu')).toBeNull();
 
         await fireEvent.contextMenu(row('r1'));
         expect(screen.getByTestId('context-menu')).toBeInTheDocument();
+    });
+
+    it('on a row where every action is hidden, a table with selection still offers the selection', async () => {
+        await setupI18n();
+        mount('actions-none-selectable', {
+            rowActions: [{id: 'delete', label: 'Delete', icon: Trash2, onClick: vi.fn(), testid: 'act-delete', visible: (r: Row) => r.id === 'r1'}],
+        });
+
+        const menu = await openMenu('r2');
+        expect(within(menu).getByTestId('context-menu-select')).toBeInTheDocument();
+        expect(within(menu).queryByTestId('act-delete')).toBeNull();
     });
 });
 
@@ -918,7 +1054,85 @@ function mountEditable(key: string, cellValue: unknown, extra: Record<string, un
 
 const numberInput = () => document.querySelector('input.cell-editable-number') as HTMLInputElement;
 const textInput = () => document.querySelector('input.cell-editable-text') as HTMLInputElement;
-const toggleButton = () => document.querySelector('button[aria-label="Toggle"]') as HTMLButtonElement;
+/** The switch of an `editable-checkbox` cell with no name of its own: the generic one, read from the catalogue the test loads. */
+const toggleButton = () => document.querySelector(`button[aria-label="${enCatalogue.table.toggle}"]`) as HTMLButtonElement;
+
+// 81 U48 (issue #89) — a table sorted on a column holds its order while a field in it is being edited, and sorts again
+// when the field is left (blur or Enter): the row under the cursor does not run away from it at the first digit.
+describe('DataTable — the order holds while a field is edited (81 U48)', () => {
+    interface QtyRow {
+        id: string;
+        qty: number;
+    }
+
+    /** A table sorted ascending on an editable `qty`, whose parent takes each change back as new data, as the editors do. */
+    async function mountSorted() {
+        await setupI18n();
+        let data: QtyRow[] = [
+            {id: 'a', qty: 1},
+            {id: 'b', qty: 2},
+            {id: 'c', qty: 3},
+        ];
+        const view: {rerender: (props: Record<string, unknown>) => Promise<void>} = {rerender: async () => {}};
+        const columns = [
+            {
+                id: 'qty',
+                header: 'Qty',
+                type: 'number',
+                sortable: true,
+                getValue: (r: QtyRow) => r.qty,
+                cell: (r: QtyRow) => ({
+                    type: 'editable-number' as const,
+                    value: r.qty,
+                    onchange: (value: number | null) => {
+                        data = data.map((x) => (x.id === r.id ? {...x, qty: value ?? 0} : x));
+                        void view.rerender({data});
+                    },
+                }),
+            },
+        ] as unknown as ColumnDef<unknown>[];
+        const {rerender} = render(DataTable, {data, columns, getRowId: ((r: QtyRow) => r.id) as (row: unknown) => string, storageKey: 'order-hold', enablePagination: false});
+        view.rerender = rerender as typeof view.rerender;
+        await fireEvent.click(screen.getByTestId('dt-sort-qty'));
+        expect(screen.getByTestId('dt-header-qty')).toHaveAttribute('data-sort', 'asc');
+        expect(pageIds()).toEqual(['a', 'b', 'c']);
+        return (id: string) => row(id).querySelector('input.cell-editable-number') as HTMLInputElement;
+    }
+
+    it('keeps every row in place, and the focus in the same field, while a number is typed out of order', async () => {
+        const field = await mountSorted();
+        const input = field('a');
+        input.focus();
+        await fireEvent.input(input, {target: {value: '10'}});
+
+        await waitFor(() => expect(field('a').value).toBe('10'));
+        expect(pageIds(), 'the row did not move under the cursor').toEqual(['a', 'b', 'c']);
+        expect(field('a')).toBe(input);
+        expect(document.activeElement).toBe(input);
+    });
+
+    it('sorts again when the field is left', async () => {
+        const field = await mountSorted();
+        const input = field('a');
+        input.focus();
+        await fireEvent.input(input, {target: {value: '10'}});
+        expect(pageIds()).toEqual(['a', 'b', 'c']);
+
+        input.blur();
+        await waitFor(() => expect(pageIds()).toEqual(['b', 'c', 'a']));
+    });
+
+    it('sorts again on Enter, which leaves the field', async () => {
+        const field = await mountSorted();
+        const input = field('a');
+        input.focus();
+        await fireEvent.input(input, {target: {value: '10'}});
+        expect(pageIds()).toEqual(['a', 'b', 'c']);
+
+        await fireEvent.keyDown(input, {key: 'Enter'});
+        await waitFor(() => expect(pageIds()).toEqual(['b', 'c', 'a']));
+    });
+});
 
 describe('DataTable — editable cells', () => {
     describe('editable-number', () => {

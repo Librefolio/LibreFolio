@@ -12,6 +12,7 @@
     import {zodiosApi} from '$lib/api';
     import {isInstanceBlockedError} from '$lib/features/instance/instanceBlock.svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import PasswordInput from '$lib/components/ui/input/PasswordInput.svelte';
     import PasswordStrength from '$lib/components/ui/input/PasswordStrength.svelte';
@@ -106,9 +107,7 @@
         </div>
 
         {#if !blocked}
-            <button class="w-full bg-lf-action text-lf-on-action font-bold py-3 rounded-lg shadow-md hover:bg-lf-action-hover transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed mt-2" data-testid="setup-submit" disabled={loading} type="submit">
-                {loading ? $_('common.loading') : $_('auth.setup.submit')}
-            </button>
+            <Button label={$_('auth.setup.submit')} variant="primary" size="lg" type="submit" busy={loading} busyLabel={$_('common.loading')} class="mt-2" data-testid="setup-submit" />
         {/if}
     </form>
 </AuthCard>

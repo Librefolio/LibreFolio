@@ -34,14 +34,14 @@ Table view: DataTable component with sortable columns, filters
 - Table uses the generic `DataTable` component from `frontend/src/lib/components/table/`
 
 ## Source
-`LibreFolio_developer_journal/knowledge_base/00_project_overview.md` — "Dual View" entry
+`LibreFolio_developer_journal/librefolio/knowledge_base/00_project_overview.md` — "Dual View" entry
 
 ## Source files
 
 | Role | Path |
 |------|------|
-| Asset card | `frontend/src/lib/components/assets/AssetCard.svelte` |
-| Asset table | `frontend/src/lib/components/assets/AssetTable.svelte` |
-| FX card | `frontend/src/lib/components/fx/FxCard.svelte` |
-| FX table | `frontend/src/lib/components/fx/FxTable.svelte` |
+| Asset card | `frontend/src/lib/features/assets/AssetCard.svelte` |
+| Asset table | `frontend/src/lib/features/assets/AssetTable.svelte` |
+| FX card | `frontend/src/lib/features/fx/FxCard.svelte` |
+| FX table | `frontend/src/lib/features/fx/FxTable.svelte` |
 | View mode toggle | `frontend/src/lib/components/ui/ViewModeToggle.svelte` |

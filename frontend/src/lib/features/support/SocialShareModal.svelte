@@ -3,6 +3,10 @@
     import {locale} from 'svelte-i18n';
     import {Check, Copy, Loader2, X} from 'lucide-svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
+    import '$lib/components/ui/button/button.css';
+    import {pressable} from '$lib/components/ui/button/pressable.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {SOCIAL_SHARE_CONFIG, buildSocialShareCopy, buildSocialShareUrl, withShareHashtags, type SocialPlatform} from './supportLinks';
     import {reserveShareTab, type ShareTab} from './shareNavigation';
@@ -178,9 +182,7 @@
                 </div>
             </div>
 
-            <button type="button" class="shrink-0 rounded-lg p-2 text-lf-muted transition-colors hover:bg-lf-hover hover:text-lf-secondary" onclick={handleClose} data-testid="support-social-share-close-icon" aria-label={$_('common.close')}>
-                <X size={18} />
-            </button>
+            <div class="shrink-0"><CloseButton onclick={handleClose} data-testid="support-social-share-close-icon" /></div>
         </div>
 
         <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
@@ -228,19 +230,14 @@
 
         <div class="border-t border-lf-subtle px-6 py-4 shrink-0">
             <div class="grid grid-cols-2 gap-2" data-testid="support-social-share-actions">
-                <button
-                    type="button"
-                    class="flex w-full items-center justify-center gap-2 rounded-lg border border-lf-subtle bg-lf-card/80 px-4 py-2.5 text-sm font-medium text-lf-secondary transition-colors hover:bg-lf-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-lf-focus/20 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
-                    onclick={handleClose}
-                    data-testid="support-social-share-close"
-                >
-                    <X size={16} />
-                    <span>{$_('common.close')}</span>
-                </button>
+                <Button label={$_('common.close')} icon={X} size="lg" onclick={handleClose} data-testid="support-social-share-close" />
 
+                <!-- 85 BTN-8: the platform's own colours (`brandClass`, the developer's 21/10 exception), so a hand-written button in
+                     the gate's EXCEPTIONS; `lf-btn` and `pressable` give it the standard behaviour. -->
                 <button
                     type="button"
-                    class={`flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent ${shareConfig.brandClass}`}
+                    class={`lf-btn relative flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent ${shareConfig.brandClass}`}
+                    use:pressable={{label: $_('support.copyAndGo'), busy: copyState === 'pending', wordVisible: () => true}}
                     onclick={copyAndGo}
                     data-testid="support-social-share-copy"
                     data-copy-state={copyState}

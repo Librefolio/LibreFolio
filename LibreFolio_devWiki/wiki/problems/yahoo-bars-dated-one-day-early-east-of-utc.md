@@ -66,4 +66,4 @@ Beirut's skipped midnight, New York and UTC as guards).
 | Plugin (dates, current value, `_exchange_zone`) | `backend/app/services/asset_source_providers/yahoo_finance/plugin.py` |
 | Tests | `backend/test_scripts/test_services/test_yahoo_finance_errors.py` |
 | Docs | `mkdocs_src/docs/developer/backend/assets/provider_yahoo_finance.md` |
-| Plan (Z-33, its reduction Z-33r, the repair guide) | `LibreFolio_developer_journal/Release_2/Phase_1/06_sleepWake/plan-phase01SleepWake.prompt.md` |
+| Plan (Z-33, its reduction Z-33r, the repair guide) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/06_sleepWake/plan-phase01SleepWake.prompt.md` |

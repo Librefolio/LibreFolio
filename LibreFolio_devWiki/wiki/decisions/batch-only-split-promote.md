@@ -50,7 +50,7 @@ promotes: List[TXPromoteBatchItem] # each has id_a/link_uuid_a + id_b/link_uuid_
 - [[decisions/unified-batch-pipeline]] — parent decision: 4 endpoints → 2
 - [[decisions/cash-transfer-split-promote]] — CASH_TRANSFER enum + split/promote batch
 - [[concepts/centralized-tx-payload]] — frontend payload layer
-- Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/PlanD-D1D2/plan-PlanD1_BackendBatchSuggest.prompt.md`
+- Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/PlanD-D1D2/plan-PlanD1_BackendBatchSuggest.prompt.md`
 
 ## Source files
 

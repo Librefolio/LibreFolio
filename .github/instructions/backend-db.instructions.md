@@ -23,13 +23,15 @@ exactly. **Table names are plural** — a lookup for `asset` or `transaction` fi
 | `GlobalSetting` | `global_settings` | key, value, value_type, description, updated_by_user_id |
 | `Broker` | `brokers` | name, description, portal_url, icon_url, default_import_plugin, allow_cash_overdraft, allow_asset_shorting, is_active, opened_at |
 | `BrokerUserAccess` | `broker_user_access` | broker_id, user_id, role, share_percentage |
-| `Asset` | `assets` | display_name, currency, asset_type, **is_benchmark**, classification_params (JSON), quote_base_quantity, active, user_url, identifier_* (one column per `IdentifierType`) |
-| `Transaction` | `transactions` | broker_id, asset_id, type, date, quantity, **amount**, currency, related_transaction_id, tags, cost_basis_override, cost_basis_currency, asset_event_id |
+| `Asset` | `assets` | display_name, currency, asset_type, **is_benchmark**, quote_base_quantity, active, user_url, identifier_* (one column per `IdentifierType`) |
+| `Transaction` | `transactions` | broker_id, asset_id, type, date, quantity, **amount**, currency, related_transaction_id (pairs), parent_transaction_id (a FEE or TAX to its parent, one-way), tags, cost_basis_override, cost_basis_currency, asset_event_id |
 | `PriceHistory` | `price_history` | asset_id, date, open, high, low, close, volume, adjusted_close, currency, source_plugin_key, fetched_at |
 | `AssetEvent` | `asset_events` | asset_id, date, type, value, currency, provider_assignment_id, notes |
 | `FxRate` | `fx_rates` | base, quote, date, rate, **source** |
 | `FxConversionRoute` | `fx_conversion_routes` | base, quote, priority, chain_steps |
 | `AssetProviderAssignment` | `asset_provider_assignments` | asset_id, provider_code, identifier, identifier_type, provider_params, last_fetch_at |
+| `AssetProfileUpdate` | `asset_profile_updates` | asset_id, key (a voice of the profile catalogue, no CHECK), value (JSON text, NULL = left empty), source (enricher code, `user`, `legacy`), user_id, read_on, source_date — one row per change, never updated |
+| `AssetEnrichers` | `asset_enrichers` | asset_id (PK), config (JSON: ordered enricher bindings), state (JSON: last read per enricher), updated_at |
 
 Two traps this table used to set: a transaction carries a signed **`amount`**, not
 `price` + `fees` (unified transactions), and a user's role is the boolean
@@ -59,7 +61,7 @@ zero silently** — hence the dedicated coverage test.
 - **Decimal columns** (C-97): amounts and event values `RealDecimal(18, 6)` (W-B60); quantities `RealDecimal(22, 10)`;
   prices and the per-unit cost basis `RealDecimal(24, 12)` (`db/real_decimal.py`: the SQLite REAL read back as
   the decimal written, at most 15 significant digits; reading never raises — a stored ±inf reads `None` — and a
-  value a double cannot hold is refused on write); FX rates `Numeric(24, 10)`. A value typed or read from a
+  value a double cannot hold is refused on write); the volume `RealDecimal(24, 0)` and FX rates `RealDecimal(24, 10)` (W-B63). A value typed or read from a
   file over its column's limit is refused, never rounded (`db/precision.decimal_limit_issue`: decimal places,
   15 significant digits, and the digits before the decimal point, `max_integer_digits` — 15 for a quantity and a
   transaction amount, decision N63, otherwise precision − scale); a value LibreFolio
@@ -67,9 +69,11 @@ zero silently** — hence the dedicated coverage test.
   (`truncate_priceHistory`), and one no column can keep is skipped (`storable_value`, `storable_price`, W-B58).
   Never sum these columns in SQL: `SUM` adds the stored doubles — sum in Python with
   `financial_math` (`position_quantities`, `native_balances`)
-- **Timestamps**: UTC via `utcnow()` helper, stored without an offset: every `datetime` field declares
-  `sa_type=DateTime` (SQLModel >= 0.0.48 would map it to its `UTCDateTime`, which refuses naive values); a value read
-  back is naive UTC (`ensure_utc()`). See the developer docs, Database Schema «Timestamps»
+- **Timestamps**: UTC via `utcnow()` helper, stored without an offset; every `datetime` field declares
+  `sa_type=UtcDateTime` (`db/utc_datetime.py`): the text on disk is the plain column's, a value read back is **aware**
+  UTC, and a naive datetime is refused on write (`ValueError`). Never declare a field as the plain `DateTime` (a test
+  pins it). `ensure_utc()` is for values from outside the database. See the developer docs, Database Schema,
+  `mkdocs_src/docs/developer/architecture/database/column_types.md#timestamps` «Timestamps»
 - **Daily-point policy**: one record per day for prices and FX rates
 - **Foreign keys**: enforced with `PRAGMA foreign_keys=ON`
 - **Currency validation**: via `Currency.validate_code()` from schemas

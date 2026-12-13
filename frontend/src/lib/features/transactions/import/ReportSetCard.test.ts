@@ -90,9 +90,9 @@
  * starts later. The old rule (design A13) proposed the eve of the cash statement's start there. A guard keeps the usual shape,
  * the cash statement starting first. The note publishes no date of its own: it is compared through formatIsoDay.
  *
- * Plan: `LibreFolio_developer_journal/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep4Implementation.prompt.md`, F2.0, §14 G.2 and §17.5;
+ * Plan: `LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep4Implementation.prompt.md`, F2.0, §14 G.2 and §17.5;
  * step 7: `plan-phase00BrimDanskeBankStep7ButtonAndR6.prompt.md`, §2 and §4;
- * B-52: `LibreFolio_developer_journal/Release_2/Phase_1/04_importTransactions/plan-phase01ImportTransactions.prompt.md`, «B-52 · il caso A13, la decisione del developer».
+ * B-52: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/04_importTransactions/plan-phase01ImportTransactions.prompt.md`, «B-52 · il caso A13, la decisione del developer».
  */
 import {beforeAll, describe, expect, it, vi} from 'vitest';
 import {createRawSnippet, type Component} from 'svelte';
@@ -117,6 +117,9 @@ vi.mock('$lib/api', async () => {
 import {fireEvent, render, screen, setupI18n, within} from '$test/component';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {formatIsoDay} from '$lib/features/transactions/import/importReportSets';
+import * as currencyStore from '$lib/stores/reference/currencyStore';
+import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
+import {flushSync} from 'svelte';
 
 // ---------------------------------------------------------------------------
 // Loading the component under test
@@ -993,5 +996,70 @@ describe('ReportSetCard — fixture guards (the harness, not the product: true b
         const info = await openInfobox(await screen.findByTestId('probe-bar'));
 
         expect(info).toContain('Probe infobox 4711');
+    });
+});
+
+/**
+ * 85 BTN-9, group 2: the items of the timeline are plain-mode Tooltips around a bar. Each is named by its own period
+ * («start → end», the days as the card writes them), and described by its infobox as one line.
+ */
+describe('ReportSetCard — the timeline items are named by their period (85 BTN-9)', () => {
+    const period = (start: string, end: string) => `${formatIsoDay(start)} → ${formatIsoDay(end)}`;
+    const triggerOf = (el: Element) => el.closest<HTMLElement>('[role="button"]')!;
+
+    it('a gap, a bar and the history: their period is the name, their infobox the description', async () => {
+        await mountCard();
+        const timeline = the('report-set-timeline');
+        const gap = the('report-set-timeline-gap', {}, timeline);
+        const bar = the('report-set-timeline-bar', {'file-id': 'cu-late'}, timeline);
+        const history = the('report-set-timeline-history', {}, timeline);
+        for (const [what, item, start, end] of [
+            ['gap', gap, CUSTODY_GAP.start, CUSTODY_GAP.end],
+            ['bar', bar, '2020-07-01', '2020-12-30'],
+            ['history', history, HISTORY.start, HISTORY.end],
+        ] as const) {
+            const trigger = triggerOf(item);
+            expect(trigger, `${what}: a plain trigger around the item`).not.toBeNull();
+            expect(trigger, what).toHaveAccessibleName(period(start, end));
+            const infobox = await openInfobox(item);
+            expect(infobox, `${what}: the infobox holds the period`).toContain(period(start, end));
+            expect(trigger, `${what}: the description is the infobox, on one line`).toHaveAccessibleDescription(infobox);
+            await fireEvent.keyDown(document.body, {key: 'Escape'});
+        }
+    });
+});
+
+/**
+ * 66 IMP-AMT: the figure of a set notice is written like the rest of the app. Crédit Agricole's `account_gap` sends the
+ * residual of a stretch no account export covers, a plain decimal, with the account's `currency`: the card writes it
+ * through the money formatter (en-US digits, symbol, flag, code) and masks its number in place under privacy. Sample
+ * figures only; the expected amount is built by Intl, the message is never compared whole.
+ */
+describe('ReportSetCard — the amount of a set notice (66 IMP-AMT)', () => {
+    const EUR: currencyStore.CurrencyInfo = {code: 'EUR', name: 'Euro', symbol: '€', flag_emoji: '🇪🇺', country_codes: [], country_names: []};
+    const GAP = {severity: 'warning', code: 'account_gap', message: 'plugin text', context: {start: '2025-07-01', end: '2025-07-31', amount: '1300.000000', currency: 'EUR', corrected: true}};
+    const amount = `${new Intl.NumberFormat('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}).format(1300)} € 🇪🇺 EUR`;
+    const shown = () => text(the('report-set-warning', {code: 'account_gap'}));
+
+    it('writes the residual with its currency, never as sent, and masks it in place under privacy', async () => {
+        const spy = vi.spyOn(currencyStore, 'getCurrencyInfo').mockImplementation((code: string) => (code === 'EUR' ? EUR : {code, name: code, symbol: code, flag_emoji: '🏳️', country_codes: [], country_names: []}));
+        try {
+            await mountCard({preview: {...PREVIEW, warnings: [GAP]}});
+            expect(shown(), 'control: the catalogue words the notice').not.toContain('plugin text');
+            expect(shown()).toContain(amount);
+            expect(shown()).not.toContain('1300.000000');
+
+            setPrivacyEnabled(true);
+            flushSync();
+            expect(shown()).toContain(`${PRIVACY_PLACEHOLDER} € 🇪🇺 EUR`);
+            expect(shown()).not.toContain(amount);
+
+            setPrivacyEnabled(false);
+            flushSync();
+            expect(shown()).toContain(amount);
+        } finally {
+            setPrivacyEnabled(false);
+            spy.mockRestore();
+        }
     });
 });

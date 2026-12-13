@@ -19,6 +19,7 @@ from backend.test_scripts import test_aiosqlite_guard as aiosqlite_guard
 _LOGIN_LIMIT_VARIABLE = "LIBREFOLIO_LOGIN_LIMIT"
 _SESSION_LOGIN_LIMIT = os.environ.setdefault(_LOGIN_LIMIT_VARIABLE, "off")
 
+
 # Matches PRAGMA busy_timeout=30000 in backend/app/db/session.py: this fixture
 # competes for the same write lock as the app, so it waits as long as the app.
 _SEED_LOCK_TIMEOUT_S = 30.0
@@ -121,6 +122,23 @@ def restore_registration_setting():
 
 
 @pytest.fixture(autouse=True)
+def single_planner_run():
+    """One Rebalancer run per plan in this process, with SCIP's own seed, as before lot SEEDS of project 67: hundreds of
+    planner tests read what one run did (patches, counts of solves). Set for each test: the lane's configuration drops
+    ``LIBREFOLIO_PLANNER_SEEDS`` at collection (lot E-15). The test server keeps the lane's three seeds
+    (``test_server_helper.TEST_SERVER_PLANNER_SEEDS``); a test that wants the seeded runs passes ``seeds=`` to the
+    planner."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("LIBREFOLIO_PLANNER_SEEDS", "single")
+        # The variable counts in test mode only, and a pytest run outside the runner has none: the configuration's reader
+        # is told directly. A light module: the solver is not loaded here.
+        from backend.app.config import planner as planner_config  # noqa: PLC0415
+
+        patch.setattr(planner_config, "planner_fixed_seeds", lambda: ())
+        yield
+
+
+@pytest.fixture(autouse=True)
 def restore_login_limit():
     """Put the session's ``LIBREFOLIO_LOGIN_LIMIT`` back for a test that starts without it, and remove it at teardown.
 
@@ -153,6 +171,39 @@ def lift_panel_attempt_limit():
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(access, "PANEL_ATTEMPTS", SlidingWindowLimiter(_TEST_PANEL_ATTEMPT_LIMIT, access.PANEL_ATTEMPT_WINDOW_SECONDS))
+        yield
+
+
+@pytest.fixture(scope="session")
+def _process_call_counter_engine(tmp_path_factory):
+    """A SQLite file of this pytest process holding only ``plugin_call_counters`` (project 76, U2), and its engine."""
+    from sqlalchemy import create_engine  # noqa: PLC0415 — the app's modules load after the lane's configuration
+    from sqlalchemy.ext.asyncio import create_async_engine  # noqa: PLC0415
+    from sqlalchemy.pool import NullPool  # noqa: PLC0415
+
+    from backend.app.db.models import PluginCallCounter  # noqa: PLC0415
+
+    path = tmp_path_factory.mktemp("call-counters") / "counters.db"
+    setup = create_engine(f"sqlite:///{path}", poolclass=NullPool)
+    PluginCallCounter.__table__.create(setup)
+    setup.dispose()
+    engine = create_async_engine(f"sqlite+aiosqlite:///{path}", poolclass=NullPool)
+    yield engine
+    engine.sync_engine.dispose()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _private_call_counter(_process_call_counter_engine):
+    """Every asset or FX provider that reaches an external service is counted at the call boundary (project 76, U2): in
+    a test process, on a file of the process's own, never on the lane's shared database, which a «pure» test must not
+    write. For the whole session, so that a module or class fixture that calls a provider in its setup is covered too.
+    The counter's own tests replace this engine, after this fixture, through their monkeypatch.
+    """
+    from backend.app.services.platform import call_counter  # noqa: PLC0415 — the app's modules load after the lane's configuration
+
+    # A MonkeyPatch of its own, for the reason restore_login_limit gives
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(call_counter, "get_async_engine", lambda: _process_call_counter_engine)
         yield
 
 

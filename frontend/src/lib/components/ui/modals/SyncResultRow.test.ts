@@ -35,6 +35,8 @@ import {flushSync, tick} from 'svelte';
 import {get} from 'svelte/store';
 import {locale, waitLocale} from 'svelte-i18n';
 import {fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
+import {_} from '$lib/i18n';
+import {buttonClasses} from '$lib/components/ui/button/buttonClasses';
 import {currentLanguage} from '$lib/stores/app/language';
 import type {SyncResult, SyncStatus} from '$lib/utils/sync/syncHelpers';
 
@@ -100,6 +102,21 @@ async function hoverTooltip(trigger: HTMLElement): Promise<string> {
 }
 
 const wrapperOf = (el: HTMLElement) => el.parentElement as HTMLElement;
+
+/** The elements between `el` and `root`, both left out. */
+function ancestorsWithin(el: HTMLElement, root: HTMLElement): HTMLElement[] {
+    const out: HTMLElement[] = [];
+    for (let node = el.parentElement; node && node !== root; node = node.parentElement) out.push(node);
+    return out;
+}
+
+/** The mouse rests on a standard Button: its own tooltip, opened by `pressable` from the pointer events (85 BTN-2d). */
+async function restTooltip(button: HTMLElement): Promise<HTMLElement> {
+    const event = new MouseEvent('pointerenter', {cancelable: true});
+    Object.defineProperty(event, 'pointerType', {value: 'mouse'});
+    button.dispatchEvent(event);
+    return screen.findByTestId('tooltip-content');
+}
 
 beforeAll(async () => {
     await setupI18n();
@@ -236,7 +253,7 @@ describe('SyncResultRow — what it says went wrong', () => {
         expect(await hoverTooltip(wrapperOf(error))).toContain('and the fallback failed too');
 
         await fireEvent.dblClick(error);
-        expect(copied).toHaveBeenCalledWith('symbol not found; and the fallback failed too', expect.anything(), expect.anything());
+        expect(copied).toHaveBeenCalledWith('symbol not found; and the fallback failed too', expect.anything(), expect.anything(), expect.any(Function));
     });
 
     it('falls back to the message when the error list is empty', async () => {
@@ -253,7 +270,7 @@ describe('SyncResultRow — what it says went wrong', () => {
         expect(await hoverTooltip(wrapperOf(error))).toContain('upstream refused the range');
 
         await fireEvent.dblClick(error);
-        expect(copied).toHaveBeenCalledWith('upstream refused the range', expect.anything(), expect.anything());
+        expect(copied).toHaveBeenCalledWith('upstream refused the range', expect.anything(), expect.anything(), expect.any(Function));
     });
 
     it('still says something when there is neither an error nor a message', async () => {
@@ -278,7 +295,7 @@ describe('SyncResultRow — what it says went wrong', () => {
 
             await fireEvent.touchStart(error);
             await vi.advanceTimersByTimeAsync(500);
-            expect(copied).toHaveBeenCalledWith('held down long enough', expect.anything(), expect.anything());
+            expect(copied).toHaveBeenCalledWith('held down long enough', expect.anything(), expect.anything(), expect.any(Function));
         } finally {
             vi.useRealTimers();
         }
@@ -338,11 +355,31 @@ describe('SyncResultRow — the parts the caller supplies', () => {
         expect(screen.queryByTestId('tooltip-content')).toBeNull();
     });
 
-    it('offers the tooltip on the retry button too, which is what a failed row shows instead of an icon', async () => {
+    it('says it on the retry button too, as its help under its name: a failed row shows the retry instead of an icon', async () => {
         mount(res('a1', 'failed', {message: 'down'}), {statusTooltip: 'tried ecb, then frankfurter'});
 
+        const tip = await restTooltip(retryOf('a1') as HTMLElement);
+        expect(tip.querySelector('strong')?.textContent).toBe(get(_)('common.retry'));
+        expect(tip.textContent).toContain('tried ecb, then frankfurter');
+    });
+
+    it.each(['failed', 'partial'] as const)('the retry of a %s row is a named native button in its state’s colour, one Tab stop with no wrapper, and its click retries', async (status) => {
+        const onRetry = vi.fn();
+        mount(res('a1', status, {message: 'down'}), {onRetry, statusTooltip: 'tried ecb, then frankfurter'});
         const retry = retryOf('a1') as HTMLElement;
-        expect(await hoverTooltip(wrapperOf(retry))).toContain('tried ecb, then frankfurter');
+        const name = get(_)('common.retry');
+        expect(name, 'the name is in the catalogue').not.toBe('common.retry');
+        expect(retry.tagName).toBe('BUTTON');
+        expect(retry).toHaveAttribute('aria-label', name);
+        expect(retry.className).toBe(buttonClasses({variant: 'ghost', tone: status === 'failed' ? 'danger' : 'warning', size: 'xs', dense: true, shape: 'icon'}));
+        // The old Tooltip wrapper was a `role="button" tabindex="0"` of its own: two stops for one control.
+        const aroundRetry = [retry, ...ancestorsWithin(retry, rowOf('a1'))].filter((el) => el.tabIndex >= 0);
+        expect(aroundRetry, 'one Tab stop').toEqual([retry]);
+        // Enter on a focused <button> is the browser's click, which jsdom does not synthesise: the native element and its click.
+        retry.focus();
+        expect(document.activeElement).toBe(retry);
+        await fireEvent.click(retry);
+        expect(onRetry).toHaveBeenCalledExactlyOnceWith('a1');
     });
 
     it('shows the elapsed time only when the result carries one', async () => {
@@ -452,5 +489,45 @@ describe('SyncResultRow — the elapsed time in the UI language (M-18)', () => {
 
         await switchLanguage('en');
         expect(shownTimes(), 'it → en in place — today’s text again').toEqual(ENGLISH);
+    });
+});
+
+// =========================================================================
+// Project 76, P2b — the first day the source has prices for
+// =========================================================================
+
+describe('SyncResultRow — the first day the source has prices for (76 P2b)', () => {
+    it('says from which day the source has prices, and that the days before are imported by hand, on any status', async () => {
+        const {get: read} = await import('svelte/store');
+        const {_} = await import('$lib/i18n');
+        const {formatDay} = await import('$lib/utils/core/formatAxisDate');
+        mount(res('bitcoin', 'ok', {points_fetched: 364, points_changed: 364, history_starts: '2025-11-18'}));
+
+        const note = within(rowOf('bitcoin')).getByTestId('sync-row-history-starts');
+        expect(note).toHaveAttribute('data-date', '2025-11-18');
+        const expected = read(_)('prices.sync.historyStarts', {values: {date: formatDay('2025-11-18')}});
+        expect(expected, 'premise: the catalogue has the text').not.toBe('prices.sync.historyStarts');
+        expect(note.textContent?.trim()).toBe(expected);
+    });
+
+    it('says nothing when the outcome has no first day', async () => {
+        mount(res('pepe', 'ok', {points_fetched: 10, points_changed: 10}));
+        expect(within(rowOf('pepe')).queryByTestId('sync-row-history-starts')).toBeNull();
+    });
+});
+
+/** 85 BTN-9, group 2: the status icon a caller explains is named «Status», and its explanation is the description. */
+describe('SyncResultRow — the explained status icon has a name (85 BTN-9)', () => {
+    it('named by common.status, described by the caller’s status line', () => {
+        mount(res('told', 'ok'), {statusTooltip: 'ecb → frankfurter'});
+        const trigger = (rowOf('told').querySelector('svg') as SVGElement).closest<HTMLElement>('[role="button"]');
+        expect(trigger, 'a plain trigger around the icon').not.toBeNull();
+        expect(trigger).toHaveAccessibleName(get(_)('common.status'));
+        expect(trigger).toHaveAccessibleDescription('ecb → frankfurter');
+    });
+
+    it('a status nobody explains is no trigger at all', () => {
+        mount(res('untold', 'ok'));
+        expect((rowOf('untold').querySelector('svg') as SVGElement).closest('[role="button"]')).toBeNull();
     });
 });

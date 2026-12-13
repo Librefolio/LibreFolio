@@ -3,17 +3,18 @@
     import {LOCALE_NAMES, type SupportedLocale} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
     import {onDestroy, onMount} from 'svelte';
-    import {AppWindow, Check, ChevronDown, Container, Copy, ExternalLink, Github, Globe, HardDrive, Heart, Info, Languages, Layers, Maximize2, Monitor, Scale, SunMoon, Tag} from 'lucide-svelte';
+    import {AppWindow, Check, ChevronDown, Container, Copy, ExternalLink, Github, Globe, HardDrive, Heart, Languages, Layers, Maximize2, Monitor, Scale, SunMoon, Tag} from 'lucide-svelte';
     import LoadingSpinner from '$lib/components/ui/feedback/LoadingSpinner.svelte';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import SupportActions from '$lib/features/support/SupportActions.svelte';
     import LegalNotice from '$lib/features/legal/LegalNotice.svelte';
     import SocialShareModal from '$lib/features/support/SocialShareModal.svelte';
     import type {SocialPlatform} from '$lib/features/support/supportLinks';
     import ToolAboutPanel from '$lib/features/tools/ToolAboutPanel.svelte';
-    import {mapBackendSignalDefinition} from '$lib/charts/signals/catalogMapper';
-    import {getRegisteredSignalTypes} from '$lib/charts/signals/registry';
-    import type {BackendSignalCatalogResponse, SignalDefinition} from '$lib/charts/signals';
+    import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
+    import {assetProviderCatalogue, enricherCatalogue, fxProviderCatalogue, importPluginCatalogue} from '$lib/stores/reference/pluginCatalogues';
+    import {getRegisteredSignalTypes} from '$lib/features/signals/registry';
+    import type {SignalDefinition} from '$lib/features/signals';
     import {getCurrentResolvedTheme, getStoredThemePreference, type ThemePreference} from '$lib/stores/app/themeStore';
     import {scrollOnOverflow} from '$lib/actions/scrollOnOverflow';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
@@ -21,6 +22,8 @@
     import {brimPluginName} from '$lib/utils/brim/pluginText';
     import {writeTextToClipboard} from '$lib/utils/clipboard';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
+    import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     let toolPanelOpen = false;
 
@@ -65,13 +68,25 @@
         error: string;
     }
 
-    type PluginSystem = 'asset' | 'fx' | 'brim' | 'signals';
+    type PluginSystem = 'asset' | 'enricher' | 'fx' | 'brim' | 'signals' | 'risk' | 'tools';
+
+    /** An installed enricher (`GET /assets/enrichers`, plan 68): what the inventory shows of it. */
+    interface EnricherInfo {
+        code: string;
+        name: string;
+        icon?: string | null;
+        help_url?: string | null;
+    }
 
     const PLUGIN_SYSTEMS: Array<{system: PluginSystem; labelKey: string}> = [
         {system: 'asset', labelKey: 'settings.pluginSystemAsset'},
+        // The enrichers (plan 68): the backend reports their failures under «enricher» since B1 (76 plan §3.10, C68)
+        {system: 'enricher', labelKey: 'settings.pluginSystemEnricher'},
         {system: 'fx', labelKey: 'settings.pluginSystemFx'},
         {system: 'brim', labelKey: 'settings.pluginSystemBrim'},
         {system: 'signals', labelKey: 'settings.pluginSystemSignals'},
+        {system: 'risk', labelKey: 'settings.pluginSystemRisk'},
+        {system: 'tools', labelKey: 'settings.pluginSystemTools'},
     ];
 
     let systemInfo: SystemInfo | null = null;
@@ -81,6 +96,7 @@
     let assetProviders: ProviderInfo[] = [];
     let fxProviders: ProviderInfo[] = [];
     let importPlugins: ProviderInfo[] = [];
+    let installedEnrichers: EnricherInfo[] = [];
     let pluginDiscoveryFailures: PluginDiscoveryFailureInfo[] = [];
     let installedSignals: SignalDefinition[] = [];
     let sharePlatform: SocialPlatform | null = null;
@@ -128,22 +144,26 @@
         currentLocale = (localStorage.getItem('librefolio-locale') as SupportedLocale) || 'en';
 
         try {
-            const [sysInfo, assetProv, fxProv, brimPlugins, pluginDiagnostics, assetSignalCatalog, fxSignalCatalog] = await Promise.all([
+            // The report's own reads (system, discovery failures) are asked at every opening; the inventories are the
+            // session's catalogues.
+            const [sysInfo, assetProv, fxProv, brimPlugins, pluginDiagnostics, assetSignals, fxSignals, enrichers] = await Promise.all([
                 zodiosApi.get_system_info_api_v1_system_info_get(),
-                zodiosApi.list_providers_api_v1_assets_provider_get().catch(() => []),
-                zodiosApi.list_providers_api_v1_fx_providers_get().catch(() => []),
-                zodiosApi.list_plugins_api_v1_brokers_import_plugins_get().catch(() => []),
+                assetProviderCatalogue.load().catch(() => []),
+                fxProviderCatalogue.load().catch(() => []),
+                importPluginCatalogue.load().catch(() => []),
                 zodiosApi.get_plugin_diagnostics_api_v1_system_plugin_diagnostics_get().catch(() => []),
-                zodiosApi.list_asset_signal_catalog_api_v1_assets_prices_signals_get().catch(() => ({items: []})),
-                zodiosApi.list_fx_signal_catalog_api_v1_fx_currencies_signals_get().catch(() => ({items: []})),
+                signalCatalogStore.load('asset').catch(() => []),
+                signalCatalogStore.load('fx').catch(() => []),
+                enricherCatalogue.load().catch(() => ({enrichers: []})),
             ]);
             // Without a valid session the answer is the version only (GET /system/info): no report to show.
             systemInfo = 'python_version' in sysInfo ? (sysInfo as SystemInfo) : null;
             assetProviders = assetProv as ProviderInfo[];
             fxProviders = fxProv as ProviderInfo[];
             importPlugins = brimPlugins as ProviderInfo[];
+            installedEnrichers = ((enrichers as {enrichers?: EnricherInfo[]} | undefined)?.enrichers ?? []) as EnricherInfo[];
             pluginDiscoveryFailures = pluginDiagnostics as PluginDiscoveryFailureInfo[];
-            installedSignals = buildInstalledSignals(assetSignalCatalog as BackendSignalCatalogResponse, fxSignalCatalog as BackendSignalCatalogResponse);
+            installedSignals = buildInstalledSignals(assetSignals, fxSignals);
         } catch (e) {
             console.error('Failed to load system info', e);
         } finally {
@@ -176,9 +196,9 @@
         return `/mkdocs/${lang === 'en' ? '' : `${lang}/`}${pathWithSlash}`;
     }
 
-    function buildInstalledSignals(assetCatalog: BackendSignalCatalogResponse, fxCatalog: BackendSignalCatalogResponse): SignalDefinition[] {
+    function buildInstalledSignals(assetSignals: SignalDefinition[], fxSignals: SignalDefinition[]): SignalDefinition[] {
         const byType = new Map<string, SignalDefinition>();
-        for (const signal of [...(assetCatalog.items ?? []), ...(fxCatalog.items ?? [])].map(mapBackendSignalDefinition)) {
+        for (const signal of [...assetSignals, ...fxSignals]) {
             byType.set(signal.type, signal);
         }
         for (const signal of getRegisteredSignalTypes()) {
@@ -239,6 +259,9 @@ ${fxProviders.map((p) => `  - ${p.name}`).join('\n')}
 Import Plugins:
 ${importPlugins.map((p) => `  - ${p.name}`).join('\n')}
 
+Enrichers:
+${installedEnrichers.map((p) => `  - ${p.name}`).join('\n')}
+
 Generated: ${new Date().toISOString()}
 `;
 
@@ -261,7 +284,10 @@ Generated: ${new Date().toISOString()}
         </div>
         <div>
             <h3 class="text-xl font-bold text-lf-primary" data-testid="about-app-name">LibreFolio</h3>
-            <button type="button" class="text-lf-muted hover:text-lf-secondary transition-colors cursor-pointer text-left" title={$_('changelog.title')} onclick={() => changelogModal.show()} data-testid="about-version">{$_('settings.version')} {systemInfo?.app_version ?? '...'}</button>
+            <Button label={`${$_('settings.version')} ${systemInfo?.app_version ?? '...'}`} variant="link-muted" inline help={$_('changelog.title')} onclick={() => changelogModal.show()} data-testid="about-version" />
+        </div>
+        <div class="ml-auto">
+            <DocsLink path="user/settings/about/" label={$_('settings.docsHelp.about')} icon="book" size={16} testId="about-docs" />
         </div>
     </div>
 
@@ -330,15 +356,7 @@ Generated: ${new Date().toISOString()}
     <div class="pt-6 border-t border-lf-subtle">
         <div class="flex items-center justify-between mb-4">
             <h4 class="text-md font-medium text-lf-secondary">{$_('settings.systemInfo')}</h4>
-            <button class="flex items-center space-x-2 px-3 py-1.5 text-sm bg-lf-panel hover:bg-lf-neutral rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed" data-testid="about-copy-report" disabled={!systemInfo} onclick={copySystemInfo}>
-                {#if copied}
-                    <Check size={16} class="text-lf-success" />
-                    <span class="text-lf-success">{$_('common.copied')}</span>
-                {:else}
-                    <Copy size={16} />
-                    <span>{$_('settings.copyForIssue')}</span>
-                {/if}
-            </button>
+            <Button label={copied ? $_('common.copied') : $_('settings.copyForIssue')} icon={copied ? Check : Copy} compact disabled={!systemInfo} onclick={copySystemInfo} data-testid="about-copy-report" />
         </div>
 
         {#if isLoading}
@@ -399,11 +417,8 @@ Generated: ${new Date().toISOString()}
                 <div class="flex items-start space-x-3 p-3 bg-lf-panel rounded-lg">
                     <Layers size={18} class="text-lf-link mt-0.5 shrink-0" />
                     <div>
-                        <p class="text-lf-muted text-xs flex items-center gap-1">
-                            {$_('settings.devicePixelRatio')}
-                            <Tooltip text={$_('settings.devicePixelRatioHint')} position="top">
-                                <Info size={12} class="text-lf-muted hover:text-lf-link cursor-help transition-colors" />
-                            </Tooltip>
+                        <p class="text-lf-muted text-xs">
+                            <ExplainLabel text={$_('settings.devicePixelRatio')} help={$_('settings.devicePixelRatioHint')} />
                         </p>
                         <p class="font-medium text-lf-secondary">{devicePixelRatio}x</p>
                     </div>
@@ -528,6 +543,39 @@ Generated: ${new Date().toISOString()}
                                 {/if}
                                 <div class="min-w-0">
                                     <p class="text-sm font-medium text-lf-primary truncate">{brimPluginName(p, $_)}</p>
+                                    <p class="text-xs text-lf-muted truncate">{p.code}</p>
+                                </div>
+                            </svelte:element>
+                        {/each}
+                    </div>
+                </details>
+            {/if}
+
+            <!-- Enrichers (plan 68; 76 plan §3.10, C68) -->
+            {#if installedEnrichers.length > 0}
+                <details class="mb-3 group" data-testid="about-installed-enrichers">
+                    <summary class="flex items-center justify-between cursor-pointer select-none p-3 bg-lf-panel rounded-lg hover:bg-lf-neutral transition-colors">
+                        <span class="text-sm font-medium text-lf-secondary">{$_('settings.enrichers')} ({installedEnrichers.length})</span>
+                        <ChevronDown size={16} class="text-lf-muted transition-transform group-open:rotate-180" />
+                    </summary>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3 pl-1">
+                        {#each installedEnrichers as p}
+                            <svelte:element
+                                this={p.help_url ? 'a' : 'div'}
+                                href={p.help_url || undefined}
+                                target={p.help_url ? '_blank' : undefined}
+                                rel={p.help_url ? 'noopener noreferrer' : undefined}
+                                class="flex items-center gap-3 p-3 bg-lf-card border border-lf-subtle rounded-lg shadow-sm {p.help_url ? 'hover:border-lf-focus hover:shadow-md cursor-pointer transition-all' : ''}"
+                            >
+                                {#if p.icon && !failedIconUrls.has(p.icon)}
+                                    <img src={p.icon} alt={p.name} class="w-8 h-8 rounded object-contain shrink-0 bg-lf-panel p-0.5" onerror={() => p.icon && markIconFailed(p.icon)} />
+                                {:else}
+                                    <div class="w-8 h-8 rounded bg-lf-panel text-lf-secondary flex items-center justify-center text-xs font-bold shrink-0">
+                                        {codeInitials(p.code)}
+                                    </div>
+                                {/if}
+                                <div class="min-w-0">
+                                    <p class="text-sm font-medium text-lf-primary truncate">{p.name}</p>
                                     <p class="text-xs text-lf-muted truncate">{p.code}</p>
                                 </div>
                             </svelte:element>

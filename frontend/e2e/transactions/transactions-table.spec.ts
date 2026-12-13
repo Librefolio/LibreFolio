@@ -18,6 +18,8 @@ import {login, navigateTo} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
 import {waitForSettled} from '../fixtures/app-events';
 import {appears} from '../fixtures/probe';
+import {t} from '../fixtures/i18n-data';
+import {pageLanguage} from '../fixtures/sync-overwrite';
 
 // 45 s: login and the 20 s transactions-page gate share this budget; at 20 s they left the read-view checks no time under load.
 test.setTimeout(45_000);
@@ -183,14 +185,18 @@ test.describe('TransactionsTable (main read-view)', () => {
         }
         expect(hiddenLinkIcon, 'Should find a link icon with inaccessible partner').toBeTruthy();
 
-        // Verify tooltip appears on hover with broker name + SVG
+        // The 🔗 still says where it leads (85 BTN-3): its help, plain text, names the hidden broker and «no access» in
+        // words, where the old HTML tooltip drew a lock icon. The help is the button's description, and a resting mouse
+        // shows it in the design system's tooltip.
+        const lang = await pageLanguage(page);
+        const noAccess = t(lang, 'transactions.linkTooltip.noAccess');
+        expect(noAccess, `the "${lang}" catalogue has transactions.linkTooltip.noAccess`).not.toBe('transactions.linkTooltip.noAccess');
+        const partner = `Hidden Admin Broker (${noAccess})`;
+        await expect(hiddenLinkIcon!, 'the 🔗 names the hidden broker, without access').toHaveAccessibleDescription(new RegExp(partner.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+        // The pointer clicked the 🔗 above and is still on it: it leaves first, so the button sees a new rest.
+        await page.mouse.move(0, 0);
         await hiddenLinkIcon!.hover();
-        const tooltip = page.locator('[data-testid="tooltip-content"]');
-        if (await appears(tooltip)) {
-            const html = await tooltip.innerHTML();
-            expect(html, 'Tooltip should mention the hidden broker').toContain('Hidden Admin Broker');
-            expect(html, 'Tooltip should have SVG role icon').toContain('<svg');
-        }
+        await expect(page.getByTestId('tooltip-content').filter({hasText: partner}), 'a rest on the 🔗 shows the hidden broker, without access').toBeVisible({timeout: 5_000});
     });
 
     // === TT10 — Quantity emoji 📈/📉 ===
@@ -360,6 +366,38 @@ test.describe('TransactionsTable (main read-view)', () => {
 
         // Close
         await page.keyboard.press('Escape');
+    });
+
+    // 77 SEL-B (was U8) — the selection bar sits at the top of the table; scrolled to the end, its actions come down into the
+    // table's dock, above the pager, and the dock never hides the last row. The row ticked is the last one of the page.
+    test('the selection bar sits at the top of the table, and its actions come down into the dock at the end of the page', async ({page}) => {
+        const table = page.getByTestId('tx-table');
+        const lastRow = table.locator('tbody tr[data-row-id]').last();
+        await expect(lastRow).toBeVisible({timeout: 5_000});
+        await lastRow.getByTestId(/^dt-row-checkbox-/).click();
+
+        // Scrolled to the end: the top of the table is out of view, the actions are in the dock, once.
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        await expect(table.getByTestId('dt-selection-top')).toHaveAttribute('data-in-view', 'false', {timeout: 5_000});
+        const dock = table.getByTestId('dt-dock');
+        await expect(dock).toHaveAttribute('data-actions', 'true');
+        const bar = page.getByTestId('selection-toolbar');
+        await expect(bar).toHaveAttribute('data-variant', 'dock');
+        // The actions coming down make the page taller: scroll to its new end, where a user who keeps scrolling lands.
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        await expect(bar.getByTestId('toolbar-action-edit')).toBeVisible();
+
+        const dockBox = await dock.locator('.dt-dock').boundingBox();
+        const lastBox = await lastRow.boundingBox();
+        const viewport = page.viewportSize();
+        if (!dockBox || !lastBox || !viewport) throw new Error('The dock and the last row must be on screen to be measured.');
+        expect(dockBox.y + dockBox.height, 'the dock is inside the viewport').toBeLessThanOrEqual(viewport.height);
+        expect(lastBox.y + lastBox.height, 'the last row ends above the dock').toBeLessThanOrEqual(dockBox.y + 1);
+
+        // Back at the top: the actions go back up into the bar above the table.
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await expect(table.getByTestId('dt-selection-top')).toHaveAttribute('data-in-view', 'true', {timeout: 5_000});
+        await expect(page.getByTestId('selection-toolbar')).toHaveAttribute('data-variant', 'top');
     });
 });
 

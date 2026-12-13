@@ -27,7 +27,7 @@ The CSS Scraper is a versatile provider that can extract a price from any public
 
 3. **`get_asset_url()`**: Returns the `identifier` URL itself (the page being scraped).
 
-4. **`params_schema`**: Exposes all 5 configuration fields for dynamic form generation in the frontend. The fields declare no `label`, so the form shows the raw keys as captions, with each `description` as tooltip.
+4. **`params_schema`**: Exposes all 5 configuration fields for dynamic form generation in the frontend. Every field declares a `label` (`Price CSS selector`, `Currency`, `Number format`, `Timeout (seconds)`, `User-Agent`) and a `description`, and the plugin ships `i18n/{en,it,fr,es}.json` files with a `label` section, so the form shows translated captions rather than the raw keys.
 
 Error codes raised by `get_current_value()` (history always raises `NOT_IMPLEMENTED`):
 
@@ -79,7 +79,7 @@ The parser first removes whitespace and the symbols `€ $ £ ¥ %`. It then dro
 - **No Historical Data**: `supports_history = False`. It can only fetch the current value.
 - **Fragile**: If the website's layout changes, the CSS selector may break. Use the **probe** endpoint to test before saving.
 - **Requires Public Access**: It cannot access pages that require a login, nor read prices that JavaScript adds after the page loads.
-- **Rate limits**: No built-in rate limiting. High-frequency sync may trigger the target site's anti-bot protection. An HTTP 429 pauses that site only: `cooldown_scope()` returns the host of the identifier URL (lowercase, without the port), so the other scraped sites keep working ([Provider Pauses](architecture.md#provider-pauses)).
+- **Rate limits**: No built-in rate limiting. High-frequency sync may trigger the target site's anti-bot protection. An HTTP 429 pauses that site only: `cooldown_scope()` returns the host of the identifier URL (lowercase, without the port), so the other scraped sites keep working ([Provider Pauses](architecture/provider-calls.md#provider-pauses)).
 
 ---
 
@@ -87,6 +87,6 @@ The parser first removes whitespace and the symbols `€ $ £ ¥ %`. It then dro
 
 - 📖 [CSS Scraper — User Guide](../../../user/assets/providers/css-scraper.md) — End-user configuration guide
 - 📦 [Providers Overview](system_providers.md) — All available providers
-- 💰 [Asset Architecture](architecture.md) — Sync pipeline and price queries
-- 📈 [Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide.md) — How to create a new provider
+- 💰 [Asset Architecture](architecture/index.md) — Sync pipeline and price queries
+- 📈 [Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide/index.md) — How to create a new provider
 

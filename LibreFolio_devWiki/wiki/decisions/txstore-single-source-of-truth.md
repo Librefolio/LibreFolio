@@ -49,7 +49,7 @@ After Round 6 Plans A/B/B1/B23, the transactions frontend had accumulated 5 cate
 
 - [[concepts/txstore-pattern]]
 - [[concepts/entity-store-pattern]]
-- Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/plan-phase07-transaction-Part4_Round6_PlanC_TxStoreRefactor.prompt.md`
+- Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/plan-phase07-transaction-Part4_Round6_PlanC_TxStoreRefactor.prompt.md`
 - [[decisions/pendingop-tagged-union]] — Plan C3, the bulk editor's ops built on this store
 
 ## Source files
@@ -58,5 +58,5 @@ After Round 6 Plans A/B/B1/B23, the transactions frontend had accumulated 5 cate
 |------|------|
 | The store | `frontend/src/lib/features/transactions/txStore.svelte.ts` |
 | Shared transaction types | `frontend/src/lib/features/transactions/types.ts` |
-| Plan C | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/plan-phase07-transaction-Part4_Round6_PlanC_TxStoreRefactor.prompt.md` |
+| Plan C | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/plan-phase07-transaction-Part4_Round6_PlanC_TxStoreRefactor.prompt.md` |
 

@@ -3,7 +3,7 @@ title: "Phase 0 / 31 — BRIM DEGIRO (issue #35): read by position, in every lan
 category: source
 source_type: plan
 date_ingested: 2026-10-09
-original_path: LibreFolio_developer_journal/Release_2/phases/31_brimDegiro/plan-phase00BrimDegiro.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/31_brimDegiro/plan-phase00BrimDegiro.prompt.md
 tags: [phase0, release2, brim, degiro, csv, i18n, fx-conversion, issue-35]
 related:
   - features/F-013
@@ -52,7 +52,7 @@ None of its own. Closing issue #35 at release is backlog P-7.
 
 | Role | Path |
 |------|------|
-| Plan | `LibreFolio_developer_journal/Release_2/phases/31_brimDegiro/plan-phase00BrimDegiro.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/31_brimDegiro/plan-phase00BrimDegiro.prompt.md` |
 | Plugin | `backend/app/services/brim_providers/broker_degiro/plugin.py` |
 | Wizard pairing | `frontend/src/lib/features/transactions/import/importPairs.ts` |
 | Tests | `backend/test_scripts/test_external/test_brim_degiro.py` |

@@ -17,7 +17,9 @@
     import {writeExportToClipboard} from '$lib/utils/clipboard';
     import {ensureAssetProvidersCached, getAssetProviderIconUrl, getFxProviderIconUrl, parseProviderChain, PROVIDER_COLORS, DEFAULT_PROVIDER_COLOR} from '$lib/utils/providerHelpers';
     import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
-    import {ChevronDown, ChevronRight, CheckCircle, CirclePause, XCircle, ClipboardList, X} from 'lucide-svelte';
+    import {CheckCircle, CirclePause, XCircle, ClipboardList} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import {clearTimer} from '$lib/utils/core/clearTimer';
     import {formatFixed} from '$lib/utils/core/formatFixed';
     import {uiLocale} from '$lib/stores/app/uiLocale';
@@ -29,11 +31,14 @@
     interface LogItemCurrentPrice {
         asset_id: number;
         name: string;
-        ok: boolean;
-        error?: string;
+        /** current_price items carry ok/deferred; profile_read items carry status instead. */
+        ok?: boolean;
+        error?: string | null;
         icon_url?: string;
         deferred?: boolean;
         retry_after?: number | null;
+        status?: 'ok' | 'error' | 'deferred';
+        voices_written?: number;
     }
 
     interface LogItemHistory {
@@ -100,6 +105,7 @@
         {value: 'all', label: $_('settings.global.scheduler.log.allJobs')},
         {value: 'current_price', label: '💰 ' + $_('common.currentPrice')},
         {value: 'history_sync', label: '📊 ' + $_('settings.global.scheduler.log.historySync')},
+        {value: 'profile_read', label: '🪪 ' + $_('settings.global.scheduler.log.profileRead')},
     ]);
 
     let statusSelectOptions = $derived([
@@ -222,6 +228,8 @@
                 return '💰 ' + $_('common.currentPrice');
             case 'history_sync':
                 return '📊 ' + $_('settings.global.scheduler.log.historySync');
+            case 'profile_read':
+                return '🪪 ' + $_('settings.global.scheduler.log.profileRead');
             default:
                 return job;
         }
@@ -250,7 +258,8 @@
 
     function summaryText(entry: LogEntry): string {
         const s = entry.summary;
-        if (entry.job === 'current_price') {
+        // A profile read counts its assets as a price run counts its items
+        if (entry.job === 'current_price' || entry.job === 'profile_read') {
             const ok = s.ok ?? 0;
             const err = s.err ?? 0;
             const deferred = s.deferred ?? 0;
@@ -272,6 +281,13 @@
         if (aDef + fDef > 0) parts.push(`${aDef + fDef} ⏸`);
         if (aErr + fErr > 0) parts.push(`${aErr + fErr} ✗`);
         return parts.join(' · ');
+    }
+
+    /** An item's outcome: a profile item says it, a price item has ok/deferred (deferred wins). */
+    function itemStatus(item: LogItemCurrentPrice): 'ok' | 'error' | 'deferred' {
+        if (item.status) return item.status;
+        if (item.deferred) return 'deferred';
+        return item.ok ? 'ok' : 'error';
     }
 
     /** First N names for preview */
@@ -296,7 +312,7 @@
 
     /** Copy text to clipboard and show a toast */
     async function copyErrorToClipboard(text: string) {
-        await writeExportToClipboard(text, toasts, $_('common.copiedToClipboard'));
+        await writeExportToClipboard(text, toasts, $_('common.copiedToClipboard'), (count) => $_('common.clipboardSizeK', {values: {count}}));
     }
 
     /** Long-press timer for mobile copy */
@@ -322,9 +338,7 @@
                 {$_('settings.global.scheduler.log.title')}
             </h2>
         </div>
-        <button class="p-1.5 rounded-lg hover:bg-lf-hover text-lf-muted hover:text-lf-secondary transition-colors" onclick={() => (open = false)}>
-            <X size={18} />
-        </button>
+        <CloseButton onclick={() => (open = false)} />
     </div>
 
     <!-- Body -->
@@ -354,10 +368,14 @@
                     <div class="border border-lf-subtle rounded-lg overflow-hidden" data-testid="scheduler-log-entry" data-job={entry.job} data-status={entry.status} data-expanded={expanded ? 'true' : 'false'} data-has-detail={detail ? 'true' : 'false'}>
                         <!-- Entry header (clickable if has detail) -->
                         {#if detail}
-                            <button type="button" class="w-full flex items-center gap-3 px-4 py-3 bg-lf-panel cursor-pointer hover:bg-lf-neutral transition-colors text-left" onclick={() => toggleEntry(entry)}>
-                                <span class="w-2.5 h-2.5 rounded-full shrink-0 {statusDotClass(entry.status)}"></span>
-                                <div class="flex-1 min-w-0">
-                                    <div class="flex items-center gap-2 flex-wrap">
+                            <!-- The run's head: a disclosure named by the run (job, date, outcome); `segment` keeps the panel fill of the rows
+                                 without detail, and its focus drawn inside the clipped box -->
+                            <Button label={`${jobLabel(entry.job)} · ${formatTimestamp(entry.ts)} · ${summaryText(entry)}`} segment size="lg" spread wrap {expanded} onclick={() => toggleEntry(entry)}>
+                                {#snippet leading()}
+                                    <span class="w-2.5 h-2.5 rounded-full shrink-0 {statusDotClass(entry.status)}"></span>
+                                {/snippet}
+                                <span class="block min-w-0 font-normal">
+                                    <span class="flex items-center gap-2 flex-wrap">
                                         <span class="text-sm font-medium text-lf-primary">{jobLabel(entry.job)}</span>
                                         <span class="text-xs text-lf-muted">·</span>
                                         <span class="text-xs text-lf-muted">{formatTimestamp(entry.ts)}</span>
@@ -366,24 +384,17 @@
                                         {#if entry.retry_at}
                                             <span class="text-xs text-lf-warning" data-testid="scheduler-log-retry-at">{$_('settings.global.scheduler.log.retryAt', {values: {time: formatTimestamp(entry.retry_at)}})}</span>
                                         {/if}
-                                    </div>
-                                    <div class="flex items-center gap-2 mt-0.5">
+                                    </span>
+                                    <span class="flex items-center gap-2 mt-0.5">
                                         <span class="text-xs font-medium {entry.status === 'ok' ? 'text-lf-success' : entry.status === 'partial' ? 'text-lf-warning' : 'text-lf-danger'}" data-testid="scheduler-log-summary">
                                             {summaryText(entry)}
                                         </span>
                                         <span class="text-xs text-lf-muted truncate max-w-[300px]">
                                             {previewNames(entry)}
                                         </span>
-                                    </div>
-                                </div>
-                                <span class="text-lf-muted shrink-0">
-                                    {#if expanded}
-                                        <ChevronDown size={16} />
-                                    {:else}
-                                        <ChevronRight size={16} />
-                                    {/if}
+                                    </span>
                                 </span>
-                            </button>
+                            </Button>
                         {:else}
                             <div class="flex items-center gap-3 px-4 py-3 bg-lf-panel">
                                 <span class="w-2.5 h-2.5 rounded-full shrink-0 {statusDotClass(entry.status)}"></span>
@@ -408,11 +419,11 @@
                         <!-- Collapsible detail -->
                         {#if expanded && detail}
                             <div class="px-4 py-3 border-t border-lf-subtle space-y-3" data-testid="scheduler-log-entry-detail">
-                                <!-- current_price items (table) -->
+                                <!-- current_price and profile_read items (table) -->
                                 {#if entry.items && entry.items.length > 0}
                                     <div>
                                         <h4 class="text-[10px] font-semibold text-lf-muted uppercase tracking-wider mb-1">
-                                            💰 {$_('common.currentPrice')}
+                                            {jobLabel(entry.job)}
                                         </h4>
                                         <table class="w-full text-xs">
                                             <thead>
@@ -424,11 +435,12 @@
                                             </thead>
                                             <tbody>
                                                 {#each entry.items as item}
-                                                    <tr class="border-t border-lf-subtle" data-testid="scheduler-log-item" data-deferred={item.deferred ? 'true' : 'false'}>
+                                                    {@const itemState = itemStatus(item)}
+                                                    <tr class="border-t border-lf-subtle" data-testid="scheduler-log-item" data-status={itemState} data-deferred={itemState === 'deferred' ? 'true' : 'false'}>
                                                         <td class="py-1 pr-2">
-                                                            {#if item.deferred}
+                                                            {#if itemState === 'deferred'}
                                                                 <span class="inline-flex text-lf-warning" data-testid="scheduler-log-item-deferred"><CirclePause size={13} /></span>
-                                                            {:else if item.ok}
+                                                            {:else if itemState === 'ok'}
                                                                 <CheckCircle size={13} class="text-lf-success" />
                                                             {:else}
                                                                 <XCircle size={13} class="text-lf-danger" />
@@ -438,10 +450,13 @@
                                                             <span class="font-medium text-lf-secondary">{item.name}</span>
                                                         </td>
                                                         <td class="py-1">
-                                                            {#if item.deferred}
+                                                            {#if itemState === 'deferred'}
                                                                 <span class="text-lf-warning" title={item.error ?? undefined}>{$_('settings.global.scheduler.log.deferred')}</span>
-                                                            {:else if item.ok}
+                                                            {:else if itemState === 'ok'}
                                                                 <span class="text-lf-success">✓</span>
+                                                                {#if entry.job === 'profile_read'}
+                                                                    <span class="text-lf-muted ml-1" data-testid="scheduler-log-item-voices">{$_('settings.global.scheduler.log.voicesWritten', {values: {count: item.voices_written ?? 0}})}</span>
+                                                                {/if}
                                                             {:else if item.error}
                                                                 <Tooltip text={item.error} position="top" maxWidth="500px">
                                                                     <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -635,8 +650,6 @@
 
     <!-- Footer -->
     <div class="flex justify-end gap-2 px-6 py-4 border-t border-lf-subtle">
-        <button type="button" data-testid="scheduler-log-close" class="px-4 py-2 text-sm font-medium bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-colors" onclick={() => (open = false)}>
-            {$_('common.close')}
-        </button>
+        <Button label={$_('common.close')} onclick={() => (open = false)} data-testid="scheduler-log-close" />
     </div>
 </ModalBase>

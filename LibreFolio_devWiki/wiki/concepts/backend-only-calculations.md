@@ -39,7 +39,7 @@ All financial calculations in LibreFolio are performed exclusively in the backen
 - Backend can optimize queries (e.g. batch FIFO over multiple assets)
 
 ## Source
-`LibreFolio_developer_journal/knowledge_base/00_project_overview.md` — "Calcoli solo nel Backend"
+`LibreFolio_developer_journal/librefolio/knowledge_base/00_project_overview.md` — "Calcoli solo nel Backend"
 
 ## Source files
 

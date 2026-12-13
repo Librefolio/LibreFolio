@@ -4,6 +4,7 @@
 
     import {_ as t} from '$lib/i18n';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     import type {ResultHealth, ResultReason} from './levelHelpers';
     import type {LevelMetadataRow} from './levelHelpers';
@@ -31,7 +32,8 @@
          */
         lead?: string;
         /** Ordinal shown before the question, so the scale is legible at a glance. */
-        level: 1 | 2 | 3 | 4;
+        /** `move`: «How does it move?» (RN-18), the positive twin of L1; published as `data-level`. */
+        level: 1 | 2 | 3 | 4 | 'move';
         /** Collapsible levels start closed; the rest are always open. */
         collapsible?: boolean;
         testId: string;
@@ -152,10 +154,10 @@
              `<button>` is invalid HTML, and a click on the icon must open the manual, not fold
              the level. Tab order follows the reading order: the toggle first, then the icon. -->
         <div class="flex items-start gap-2 p-4">
-            <button type="button" class="flex min-w-0 flex-1 items-start justify-between gap-3 text-left" onclick={toggle} data-testid="{testId}-toggle" aria-expanded={open}>
+            <!-- A standard disclosure (85 BTN): the head is its rich word, the ▾ at the right edge. -->
+            <Button label={title} variant="ghost" spread wrap class="min-w-0 flex-1" expanded={open} onclick={toggle} data-testid="{testId}-toggle">
                 {@render header()}
-                <ChevronDown size={18} class="shrink-0 text-lf-muted transition-transform {open ? 'rotate-180' : ''}" />
-            </button>
+            </Button>
             {#if actions}
                 {@render actions()}
             {/if}
@@ -260,7 +262,7 @@
                                 {#if row.returnBasis !== null}
                                     <div>
                                         <dt>{$t('risk.metadata.returnBasis')}</dt>
-                                        <!-- Guarded, unlike `RiskResultFrame:108`, which builds this
+                                        <!-- Guarded, unlike the return-basis line of `RiskResultFrame`, which builds this
                                              same key with no fallback: a basis the catalogue has not
                                              seen prints `risk.returnBasis.<value>` there. Here it
                                              degrades to the backend token, which is information. -->

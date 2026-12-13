@@ -11,6 +11,13 @@ Il risultato è compresso in un intervallo tra 0 e 100:
 - **RSI > 70** → Ipercomprato — la molla è tesa, un ritracciamento è statisticamente probabile.
 - **RSI < 30** → Ipervenduto — la molla è compressa, un rimbalzo è probabile.
 
+Sul grafico dell'asset l'RSI è tracciato su un asse proprio, con la linea continua nelle zone di ipercomprato e ipervenduto e tratteggiata tra di esse:
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-rsi" alt="Grafico dell'asset con la linea dell'RSI"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ---
 
 ## 🔢 Formule Matematiche

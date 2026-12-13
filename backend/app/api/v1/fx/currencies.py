@@ -1,4 +1,4 @@
-"""FX rate endpoints (``/fx/currencies``): provider sync, manual upsert and delete, signal catalog, bulk conversion."""
+"""FX rate endpoints (``/fx/currencies``): provider sync, manual upsert and delete, bulk conversion."""
 
 import re
 from datetime import date, timedelta
@@ -7,14 +7,12 @@ from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import delete as sql_delete
-from sqlmodel import select
 
 from backend.app.api.v1.auth import get_current_user
-from backend.app.db.models import FxRate, User
+from backend.app.db.models import User
 from backend.app.db.session import get_session_generator
 from backend.app.logging_config import get_logger
-from backend.app.schemas.common import BackwardFillInfo, Currency, DateRangeModel, period_changes_request_refusal
+from backend.app.schemas.common import BackwardFillInfo, Currency, DateRangeModel, FxConversionIssue, period_changes_request_refusal
 from backend.app.schemas.fx import (
     FXBulkDeleteResponse,
     FXBulkUpsertResponse,
@@ -33,17 +31,20 @@ from backend.app.schemas.fx import (
     FXUpsertResult,
 )
 from backend.app.schemas.refresh import FXSyncBulkResponse, FXSyncPairRequest
-from backend.app.schemas.signals import SignalCadence, SignalCatalogResponse, SignalDomain, SignalExecutionContext, SignalPricePoint
+from backend.app.schemas.signals.inputs import SignalExecutionContext, SignalPricePoint
+from backend.app.schemas.signals.vocabulary import SignalCadence, SignalDomain
 from backend.app.services.assets.price_sampling import SampleReferenceError, resolve_sample_references, sample_reference_detail
+from backend.app.services.financial_math.fx_rates import fx_days_back
 from backend.app.services.fx.base import FXServiceError
 from backend.app.services.fx.conversion import convert_bulk, resolve_min_start_ranges, unit_rate_steps
+from backend.app.services.fx.conversion_issues import split_fx_issues
 from backend.app.services.fx.period_changes import get_fx_period_changes_bulk
 from backend.app.services.fx.sampling import plan_conversion_samples
-from backend.app.services.fx.storage import FXRateNotStorableError, delete_rates_bulk, fx_rate_refusal, normalize_storable_rate, upsert_rates_bulk
+from backend.app.services.fx.storage import FXRateNotStorableError, delete_all_rates, delete_rates_bulk, fx_rate_refusal, normalize_storable_rate, upsert_rates_bulk
 from backend.app.services.fx.stretch_conversion import convert_by_stretch
 from backend.app.services.fx.sync import sync_pairs_bulk
+from backend.app.services.fx.sync_claims import FxSyncBusy, claim_pairs
 from backend.app.services.signals.planning import SignalExecutionPlan, SignalRequestValidationError
-from backend.app.services.signals.registry import SignalPluginRegistry
 from backend.app.services.signals.sampling import sample_signal_result
 from backend.app.services.signals.service import SignalService
 from backend.app.utils.date_range_limits import MAX_BULK_ITEM_DAYS, MAX_BULK_ITEMS, MAX_BULK_WRITE_ITEMS, bulk_too_many_days_detail, bulk_too_many_items_detail, date_out_of_range_detail, latest_stored_date, range_span_floor
@@ -54,7 +55,11 @@ logger = get_logger(__name__)
 router_currencies = APIRouter(prefix="/currencies", tags=["FX Currencies"])
 
 
-@router_currencies.post("/sync", response_model=FXSyncBulkResponse)
+@router_currencies.post(
+    "/sync",
+    response_model=FXSyncBulkResponse,
+    responses={409: {"description": "A pair of the request is already being synced (``detail.code`` ``fx_sync_in_progress``, ``detail.pairs`` the busy pairs with ``started_at``)."}},
+)
 async def sync_rates(
     body: FXSyncPairRequest,
     session: AsyncSession = Depends(get_session_generator),
@@ -75,6 +80,10 @@ async def sync_rates(
     - `failed` — all providers for this pair failed
     - `skipped` — pair is MANUAL-only, nothing to sync
 
+    **One sync per pair at a time** (81 U35): a request for a pair that is already being synced is refused whole with
+    409, ``detail`` ``{"code": "fx_sync_in_progress", "pairs": [{"pair", "started_at"}]}`` naming the busy pairs and when
+    their sync began; none of its pairs is synced. The wait is the caller's: nothing is queued.
+
     Args:
         body: FXSyncPairRequest with pairs list and date range
 
@@ -88,13 +97,19 @@ async def sync_rates(
         raise HTTPException(status_code=400, detail="End date cannot be in the future")
 
     try:
-        result = await sync_pairs_bulk(
-            session,
-            pairs=body.pairs,
-            date_range=(body.start, body.end),
-        )
+        with claim_pairs(body.pairs):
+            result = await sync_pairs_bulk(
+                session,
+                pairs=body.pairs,
+                date_range=(body.start, body.end),
+            )
         return result
 
+    except FxSyncBusy as busy:
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "fx_sync_in_progress", "pairs": [{"pair": pair, "started_at": started.isoformat()} for pair, started in busy.busy.items()]},
+        ) from busy
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     except FXServiceError as e:
@@ -272,16 +287,8 @@ async def delete_rates_endpoint(  # noqa: C901 — flat bulk loop, per-item vali
         if delete_req.delete_all:
             # Delete ALL rates for this pair (no date filter)
             try:
-                # Count existing
-                count_stmt = select(FxRate).where(FxRate.base == base, FxRate.quote == quote)
-                count_result = await session.execute(count_stmt)
-                existing_count = len(count_result.scalars().all())
-
-                # Delete all
-                del_stmt = sql_delete(FxRate).where(FxRate.base == base, FxRate.quote == quote)
-                del_result = await session.execute(del_stmt)
-                deleted_count = del_result.rowcount
-                await session.commit()
+                # Count, delete and drop the portfolio caches, like a date-range deletion
+                existing_count, deleted_count = await delete_all_rates(session, base, quote)
 
                 message = None if deleted_count > 0 else f"No rates found for {base}/{quote}"
 
@@ -370,40 +377,15 @@ async def delete_rates_endpoint(  # noqa: C901 — flat bulk loop, per-item vali
     )
 
 
-_RATE_NOT_FOUND_RE = re.compile(r"^Conversion \d+: No FX rate found for (\S+) on or before (\S+)\. (.+)$")
 _CONVERSION_ERROR_INDEX_RE = re.compile(r"^Conversion (\d+)(?::| failed:)")
 
 
-def _compress_convert_errors(errors: list[str]) -> list[str]:
-    """Compress repeated 'No FX rate found' errors into date-range summaries.
-
-    Example: 13 identical messages for CHF/JPY on different dates →
-    'No FX rate found for CHF/JPY (13 dates: 2026-03-01 … 2026-03-13). Please sync ...'
-    Non-matching errors are kept as-is.
-    """
-    pair_dates: dict[str, list[str]] = {}  # pair → [date_str, ...]
-    pair_suffix: dict[str, str] = {}  # pair → trailing message
-    other_errors: list[str] = []
-
-    for err in errors:
-        m = _RATE_NOT_FOUND_RE.match(err)
-        if m:
-            pair, date_str, suffix = m.group(1), m.group(2), m.group(3)
-            pair_dates.setdefault(pair, []).append(date_str)
-            pair_suffix[pair] = suffix
-        else:
-            other_errors.append(err)
-
-    compressed: list[str] = []
-    for pair, dates in pair_dates.items():
-        dates.sort()
-        n = len(dates)
-        if n == 1:
-            compressed.append(f"No FX rate found for {pair} on or before {dates[0]}. {pair_suffix[pair]}")
-        else:
-            compressed.append(f"No FX rate found for {pair} ({n} dates: {dates[0]} … {dates[-1]}). {pair_suffix[pair]}")
-
-    return compressed + other_errors
+def _issue_detail_text(issue: FxConversionIssue) -> str:
+    """One missing-rate issue as the sentence of an HTTP error detail: the pair in the direction of the conversion and the days it failed on."""
+    pair = f"{issue.from_currency}/{issue.to_currency}"
+    if issue.count == 1:
+        return f"No FX rate found for {pair} on or before {issue.first_date}. Please sync rates using POST /api/v1/fx/currencies/sync"
+    return f"No FX rate found for {pair} ({issue.count} dates: {issue.first_date} … {issue.last_date}). Please sync rates using POST /api/v1/fx/currencies/sync"
 
 
 def _convert_errors_for_kind(
@@ -422,14 +404,6 @@ def _convert_errors_for_kind(
         if index < len(metadata) and metadata[index]["kind"] == kind:
             selected.append(error)
     return selected
-
-
-@router_currencies.get("/signals", response_model=SignalCatalogResponse)
-async def list_fx_signal_catalog(
-    _current_user: User = Depends(get_current_user),
-) -> SignalCatalogResponse:
-    """Return static signal definitions compatible with FX close rates."""
-    return SignalCatalogResponse(items=[definition for definition in SignalPluginRegistry.list_definitions() if SignalDomain.FX in definition.compatible_domains])
 
 
 @router_currencies.post("/convert", response_model=FXConvertResponse)
@@ -511,7 +485,7 @@ async def convert_currency_bulk(  # noqa: C901 — sequential bulk pipeline: exp
                 domain=SignalDomain.FX,
                 requested_range=conversion.date_range,
                 cadence=SignalCadence.DAILY,
-                source_reference=(f"fx:{conversion.from_amount.code}/" f"{conversion.to_currency}"),
+                source_reference=(f"fx:{conversion.from_amount.code}/{conversion.to_currency}"),
             )
             try:
                 plan = signal_service.prepare_plan(
@@ -592,7 +566,7 @@ async def convert_currency_bulk(  # noqa: C901 — sequential bulk pipeline: exp
         if backward_fill_applied:
             backward_fill_info = BackwardFillInfo(
                 actual_rate_date=actual_rate_date,
-                days_back=(on_date - actual_rate_date).days,
+                days_back=fx_days_back(on_date, actual_rate_date),
             )
 
         if metadata["kind"] == "signal":
@@ -672,18 +646,19 @@ async def convert_currency_bulk(  # noqa: C901 — sequential bulk pipeline: exp
         conversion_metadata,
         "daily",
     )
-    compressed_errors = _compress_convert_errors(daily_errors) if daily_errors else []
+    plain_errors, fx_issues = split_fx_issues(daily_errors)
 
     if daily_errors and not results and not signal_results:
         raise HTTPException(
             status_code=404,
-            detail=("All conversions failed: " f"{'; '.join(compressed_errors)}"),
+            detail=(f"All conversions failed: {'; '.join([*(_issue_detail_text(issue) for issue in fx_issues), *plain_errors])}"),
         )
 
     return FXConvertResponse(
         results=results,
         success_count=len([result for result in results if result.to_amount is not None]),
-        errors=compressed_errors,
+        errors=plain_errors,
+        fx_issues=fx_issues,
         signal_results=signal_results,
         samples=samples,
     )

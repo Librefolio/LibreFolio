@@ -25,6 +25,7 @@ Usage:
 """
 
 # Setup test database BEFORE importing app modules
+from backend.test_scripts.brim_samples import SampleDir
 from backend.test_scripts.test_db_config import initialize_test_database, setup_test_database
 
 setup_test_database()
@@ -43,7 +44,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
-from sqlalchemy import create_engine, func
+from sqlalchemy import create_engine, func, text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 from sqlmodel import Session, delete, select
@@ -71,14 +72,16 @@ from backend.app.db import (
     UserRole,
     UserSettings,
 )
-from backend.app.db.models import GlobalSetting, UserOnboardingStepProgress
+from backend.app.db.models import AssetProfileUpdate, GlobalSetting, UserOnboardingStepProgress
 from backend.app.schemas.settings import GLOBAL_SETTINGS_DEFAULTS
 from backend.app.services.accounts.auth_service import hash_password
 from backend.app.services.accounts.onboarding_service import ONBOARDING_FLOW_STEPS, ONBOARDING_FLOW_VERSIONS
-from backend.app.services.brim.brim_provider import save_uploaded_file
+from backend.app.services.assets.profile.catalogue import ProfileValueError, normalize_value
+from backend.app.services.brim.storage import save_uploaded_file
 from backend.app.services.files.static_uploads import get_uploads_dir, save_upload, seed_default_avatars
 from backend.app.services.fx_providers.manual.plugin import MANUAL_PRIORITY
-from backend.app.services.portfolio_service import PortfolioService
+from backend.app.services.portfolio.portfolio_service import PortfolioService
+from backend.app.services.transactions.charges import charge_link_issue
 from backend.app.services.transactions.transaction_batch_context import BalanceValidationError
 from backend.app.services.transactions.transaction_service import TransactionService
 from backend.app.utils.datetime_utils import utcnow
@@ -494,7 +497,7 @@ def _grandfather_onboarding_for_test_users(session: Session, users: list[User]) 
 
     if inserted or repaired or steps_inserted or steps_repaired:
         session.commit()
-    print(f"  ✅ Onboarding grandfathered for {len(user_ids)} canonical test user(s): " f"{inserted} row(s) inserted, {repaired} row(s) repaired; " f"{steps_inserted} step row(s) inserted, {steps_repaired} step row(s) repaired")
+    print(f"  ✅ Onboarding grandfathered for {len(user_ids)} canonical test user(s): {inserted} row(s) inserted, {repaired} row(s) repaired; {steps_inserted} step row(s) inserted, {steps_repaired} step row(s) repaired")
 
 
 def populate_broker_user_access(session: Session):  # noqa: C901 — sequential fixture seeding steps
@@ -758,6 +761,105 @@ def populate_broker_user_access(session: Session):  # noqa: C901 — sequential 
     session.commit()
 
 
+#: The key of a mock asset's 1.3-style classification (the JSON the old ``classification_params`` column held). It is
+#: not a column any more (plan 68, D7b): ``populate_assets`` takes it out of the dict before building the ``Asset`` and
+#: writes its parts as the ``legacy`` profile rows migration 006 copies from that column on an upgrade.
+LEGACY_CLASSIFICATION_KEY = "legacy_classification"
+
+#: The parts of a 1.3 classification and the profile voices migration 006 copies them to (plan 68, A4).
+_LEGACY_PROFILE_PARTS = (("short_description", "description"), ("geographic_area", "geography"), ("sector_area", "sector"))
+
+
+def _legacy_profile_rows(asset: Asset, classification: str | None) -> list[AssetProfileUpdate]:
+    """The ``legacy`` profile rows of an asset's 1.3-style ``classification`` (JSON text), as migration 006 writes them
+    on an upgrade.
+
+    Mirrors migration 006 (plan 68, A4): a freshly populated database is created at the head, so the copy never ran
+    on these rows, and since D2 the portfolio engine reads countries and sectors from the profile only. A value the
+    catalogue refuses is skipped with a line, as the migration does.
+    """
+    params = json.loads(classification, parse_float=Decimal) if classification else {}
+    rows = []
+    for part, voice in _LEGACY_PROFILE_PARTS:
+        raw = params.get(part)
+        if raw is None:
+            continue
+        value = raw if part == "short_description" else {key: str(weight) for key, weight in raw.get("distribution", {}).items()}
+        try:
+            stored = normalize_value(voice, value)
+        except ProfileValueError as error:
+            print(f"  ⚠️  {asset.display_name}: {voice} not copied to the profile ({error.reason})")
+            continue
+        if stored is not None:
+            # The populate day for now: date_legacy_profile_rows moves it to the asset's first day once prices and
+            # transactions are in, as migration 006 dates them (A4b)
+            rows.append(AssetProfileUpdate(asset_id=asset.id, key=voice, value=json.dumps(stored, ensure_ascii=False, separators=(",", ":")), source="legacy", read_on=date.today()))
+    return rows
+
+
+def date_legacy_profile_rows(session: Session) -> None:
+    """The ``legacy`` profile rows on their asset's first day, as migration 006 dates them (plan 68, A4b): the earliest of
+    the day of its ``created_at``, its first price and its first transaction; with neither, the day of ``created_at``.
+    Run after every step that writes prices or transactions. A row of a source or of a user is never moved."""
+    first_days = session.exec(text("""
+            SELECT a.id,
+                   min(date(a.created_at),
+                       coalesce((SELECT min(p.date) FROM price_history p WHERE p.asset_id = a.id), '9999-12-31'),
+                       coalesce((SELECT min(t.date) FROM transactions t WHERE t.asset_id = a.id), '9999-12-31'))
+            FROM assets a
+            WHERE a.id IN (SELECT DISTINCT asset_id FROM asset_profile_updates WHERE source = 'legacy')
+            """)).all()
+    for asset_id, day in first_days:
+        session.exec(text("UPDATE asset_profile_updates SET read_on = :day WHERE asset_id = :asset AND source = 'legacy'").bindparams(day=str(day)[:10], asset=asset_id))
+    session.commit()
+    print(f"  ✅ legacy profile rows of {len(first_days)} assets dated on their first day")
+
+
+#: The fund whose profile has a history of its own (plan 68, E12): the gallery's «Profilo» tab, «Ultime variazioni» and
+#: «Storia del dato» read it. No test reads its profile; the offline gallery reads only its name and price.
+PROFILE_HISTORY_FUND = "Amundi Core MSCI World UCITS ETF Acc"
+
+
+def populate_profile_history(session: Session) -> None:
+    """A fund's profile with a history (plan 68, E12), as the enrichers and a user would have written it, dated on its
+    first price day and after: the TER read by justETF, corrected by hand, then read again; the fund size read three
+    times; the fund's enrichers (justETF, then Borsa Italiana) with the state of a read this morning, so «Aggiorna» says
+    when and the fund size is confirmed. The enrichers are bound but not served on a lane (``LIBREFOLIO_ENRICHERS_ENABLED``
+    is ``mockenrich`` there): nothing ever reads them. Run after ``date_legacy_profile_rows``."""
+    from backend.app.db.models import AssetEnrichers  # noqa: PLC0415 — the bindings' table, read only by this step
+
+    print("\n🧾 Profile history of one fund...")
+    fund = session.exec(select(Asset).where(Asset.display_name == PROFILE_HISTORY_FUND)).one()
+    user = session.exec(select(User).where(User.username == "e2e_test_user")).one()
+    first_price = session.exec(text("SELECT min(date) FROM price_history WHERE asset_id = :asset").bindparams(asset=fund.id)).one()[0]
+    today = date.today()
+    # Its first price day (the seed's prices go back up to three years); never later than 120 days ago, before the steps below
+    first = min(date.fromisoformat(str(first_price)[:10]) if first_price else today, today - timedelta(days=120))
+
+    def row(key: str, value: object, source: str, day: date, user_id: int | None = None) -> AssetProfileUpdate:
+        return AssetProfileUpdate(asset_id=fund.id, key=key, value=json.dumps(normalize_value(key, value)), source=source, user_id=user_id, read_on=day, source_date=None if source == "user" else day)
+
+    session.add_all(
+        [
+            row("ter", "0.0020", "justetf", first),
+            row("ter", "0.0018", "user", today - timedelta(days=60), user_id=user.id),
+            row("ter", "0.0017", "justetf", today - timedelta(days=30)),
+            row("fund_size", {"amount": "412000000", "currency": "EUR"}, "justetf", today - timedelta(days=90)),
+            row("fund_size", {"amount": "468000000", "currency": "EUR"}, "justetf", today - timedelta(days=45)),
+            row("fund_size", {"amount": "523000000", "currency": "EUR"}, "justetf", today - timedelta(days=7)),
+        ]
+    )
+    read_at = datetime.combine(today, datetime.min.time()).replace(hour=3).isoformat() + "+00:00"
+    config = {"justetf": {"identifier_type": "ISIN", "identifier": fund.identifier_isin}, "borsa_italiana": {"identifier_type": "ISIN", "identifier": fund.identifier_isin}}
+    state = {
+        "justetf": {"read_at": read_at, "status": "ok", "error_code": None, "retry_after": None, "voices": 2, "confirmed": {"ter": read_at, "fund_size": read_at}},
+        "borsa_italiana": {"read_at": read_at, "status": "not_found", "error_code": None, "retry_after": None, "voices": 0, "confirmed": {}},
+    }
+    session.add(AssetEnrichers(asset_id=fund.id, config=json.dumps(config), state=json.dumps(state)))
+    session.commit()
+    print(f"  ✅ {PROFILE_HISTORY_FUND}: TER and fund size with a history, bound to justETF and Borsa Italiana")
+
+
 def populate_assets(session: Session):
     """Create asset records."""
     print("\n📈 Creating Assets...")
@@ -771,7 +873,7 @@ def populate_assets(session: Session):
             "asset_type": AssetType.STOCK,
             "identifier_ticker": "AAPL",
             "user_url": "https://investor.apple.com",
-            "classification_params": json.dumps(
+            "legacy_classification": json.dumps(
                 {
                     "short_description": "Technology company",
                     "geographic_area": {"distribution": {"USA": 1.0}},
@@ -785,7 +887,7 @@ def populate_assets(session: Session):
             "asset_type": AssetType.STOCK,
             "identifier_ticker": "MSFT",
             "user_url": "https://www.microsoft.com/en-us/investor",
-            "classification_params": json.dumps(
+            "legacy_classification": json.dumps(
                 {
                     "short_description": "Software and cloud computing",
                     "geographic_area": {"distribution": {"USA": 1.0}},
@@ -798,7 +900,7 @@ def populate_assets(session: Session):
             "currency": "USD",
             "asset_type": AssetType.STOCK,
             "identifier_ticker": "TSLA",
-            "classification_params": json.dumps(
+            "legacy_classification": json.dumps(
                 {
                     "short_description": "Electric vehicles and clean energy",
                     "geographic_area": {"distribution": {"USA": 0.50, "CHN": 0.25, "DEU": 0.25}},
@@ -819,7 +921,7 @@ def populate_assets(session: Session):
             "asset_type": AssetType.CROWDFUND,
             # Marked inactive — fixture for testing the "inactive asset" UI state.
             "active": False,
-            "classification_params": json.dumps(
+            "legacy_classification": json.dumps(
                 {
                     "short_description": "Real estate development loan in Milan (closed position)",
                     "geographic_area": {"distribution": {"ITA": 1.0}},
@@ -831,7 +933,7 @@ def populate_assets(session: Session):
             "display_name": "RE Loan Roma",
             "currency": "EUR",
             "asset_type": AssetType.CROWDFUND,
-            "classification_params": json.dumps(
+            "legacy_classification": json.dumps(
                 {
                     "short_description": "Residential project in Rome",
                     "geographic_area": {"distribution": {"ITA": 1.0}},
@@ -845,7 +947,7 @@ def populate_assets(session: Session):
             "currency": "USD",
             "asset_type": AssetType.CRYPTO,
             "identifier_ticker": "BTC-USD",
-            "classification_params": json.dumps(
+            "legacy_classification": json.dumps(
                 {
                     "short_description": "Digital gold, store of value",
                     "sector_area": {"distribution": {"Other": 1.0}},
@@ -857,7 +959,7 @@ def populate_assets(session: Session):
             "currency": "USD",
             "asset_type": AssetType.CRYPTO,
             "identifier_ticker": "ETH-USD",
-            "classification_params": json.dumps(
+            "legacy_classification": json.dumps(
                 {
                     "short_description": "Smart contract platform",
                     "sector_area": {"distribution": {"Other": 1.0}},
@@ -870,7 +972,7 @@ def populate_assets(session: Session):
             "currency": "USD",
             "asset_type": AssetType.STOCK,
             "identifier_ticker": "NVDA",
-            "classification_params": json.dumps(
+            "legacy_classification": json.dumps(
                 {
                     "short_description": "GPU and AI computing leader",
                     "geographic_area": {"distribution": {"USA": 1.0}},
@@ -884,7 +986,7 @@ def populate_assets(session: Session):
             "asset_type": AssetType.ETF,
             "identifier_isin": "IE000BI8OT95",
             "identifier_ticker": "MWRD",
-            "classification_params": json.dumps(
+            "legacy_classification": json.dumps(
                 {
                     "short_description": "Global developed markets ETF (accumulating) — served via JustETF",
                     "geographic_area": {"distribution": {"USA": 0.65, "DEU": 0.08, "GBR": 0.08, "JPN": 0.07, "FRA": 0.06, "CHN": 0.06}},
@@ -898,7 +1000,7 @@ def populate_assets(session: Session):
             "currency": "USD",
             "asset_type": AssetType.INDEX,
             "identifier_ticker": "^GSPC",
-            "classification_params": json.dumps(
+            "legacy_classification": json.dumps(
                 {
                     "short_description": "Standard & Poor's 500 — US large-cap benchmark index",
                     "geographic_area": {"distribution": {"USA": 1.0}},
@@ -911,7 +1013,7 @@ def populate_assets(session: Session):
             "currency": "USD",
             "asset_type": AssetType.INDEX,
             "identifier_ticker": "URTH",
-            "classification_params": json.dumps(
+            "legacy_classification": json.dumps(
                 {
                     "short_description": "MSCI World Index — global developed markets benchmark",
                     "geographic_area": {
@@ -937,7 +1039,7 @@ def populate_assets(session: Session):
             "currency": "EUR",
             "asset_type": AssetType.BOND,
             "user_url": "https://www.dt.mef.gov.it/it/debito_pubblico/titoli_di_stato/",
-            "classification_params": json.dumps(
+            "legacy_classification": json.dumps(
                 {
                     "short_description": "Italian government inflation-linked bond maturing 2028",
                     "geographic_area": {"distribution": {"ITA": 1.0}},
@@ -951,7 +1053,7 @@ def populate_assets(session: Session):
             "currency": "USD",
             "asset_type": AssetType.OTHER,
             "user_url": "https://www.kitco.com/charts/livegold.html",
-            "classification_params": json.dumps(
+            "legacy_classification": json.dumps(
                 {
                     "short_description": "Gold spot price (XAU/USD) via web scraping",
                     "sector_area": {"distribution": {"Basic Materials": 1.0}},
@@ -967,7 +1069,7 @@ def populate_assets(session: Session):
             "identifier_isin": "LU1900066033",
             "identifier_ticker": "CHIP",
             "user_url": "https://www.justetf.com/it/etf-profile.html?isin=LU1900066033",
-            "classification_params": json.dumps(
+            "legacy_classification": json.dumps(
                 {
                     "short_description": "Semiconductors sector ETF tracking MSCI World Semiconductors & Semiconductor Equipment index",
                     "geographic_area": {"distribution": {"USA": 0.80, "TWN": 0.08, "KOR": 0.04, "JPN": 0.03, "NLD": 0.03, "DEU": 0.02}},
@@ -984,7 +1086,7 @@ def populate_assets(session: Session):
             "identifier_isin": "IE00B4L5Y983",
             "identifier_ticker": "IWDA",
             "user_url": "https://www.justetf.com/it/etf-profile.html?isin=IE00B4L5Y983",
-            "classification_params": json.dumps(
+            "legacy_classification": json.dumps(
                 {
                     "short_description": "iShares Core MSCI World — global developed markets ETF, USD share class",
                     "geographic_area": {
@@ -1013,7 +1115,7 @@ def populate_assets(session: Session):
             "currency": "EUR",
             "asset_type": AssetType.BOND,
             "user_url": "https://www.borsaitaliana.it/borsa/obbligazioni/mot/btp/scheda/IT0005634800.html?lang=en",
-            "classification_params": json.dumps(
+            "legacy_classification": json.dumps(
                 {
                     "short_description": "Italian government bond (BTP Più, maturity Feb 2033) — current price scraped from Borsa Italiana",
                     "geographic_area": {"distribution": {"ITA": 1.0}},
@@ -1026,7 +1128,7 @@ def populate_assets(session: Session):
             "display_name": "Test KRW Stock",
             "currency": "KRW",
             "asset_type": AssetType.STOCK,
-            "classification_params": json.dumps(
+            "legacy_classification": json.dumps(
                 {
                     "short_description": "Test asset in KRW for WAC FX missing pair scenario",
                     "geographic_area": {"distribution": {"KOR": 1.0}},
@@ -1036,7 +1138,9 @@ def populate_assets(session: Session):
         },
     ]
 
+    classified: list[tuple[Asset, str]] = []
     for asset_data in assets:
+        classification = asset_data.pop(LEGACY_CLASSIFICATION_KEY, None)
         asset = Asset(**asset_data)
         # Mirror migration 003, which seeds is_benchmark from asset_type == INDEX.
         # That UPDATE runs at migration time, against a database these rows do not yet
@@ -1045,9 +1149,24 @@ def populate_assets(session: Session):
         if asset.asset_type == AssetType.INDEX:
             asset.is_benchmark = True
         session.add(asset)
+        if classification:
+            classified.append((asset, classification))
         print(f"  ✅ {asset.display_name} ({asset.currency})")
 
     session.commit()
+
+    # Their countries, sectors and description in the profile, as migration 006 copies them (plan 68, A4 and D2)
+    profile_rows = [row for asset, classification in classified for row in _legacy_profile_rows(asset, classification)]
+    session.add_all(profile_rows)
+    session.commit()
+    print(f"  ✅ {len(profile_rows)} legacy profile rows")
+
+    # The modified duration of one bond, as the Borsa Italiana enricher reads it (plan 70, RN-25): the rates scenario of
+    # its Risk tab reads it. The other seeded bond, BTP Più, keeps none: its tab says the profile has no duration.
+    bond = session.exec(select(Asset).where(Asset.display_name == "BTP Italia 2028")).one()
+    session.add(AssetProfileUpdate(asset_id=bond.id, key="modified_duration", value=json.dumps(normalize_value("modified_duration", "2.15")), source="borsa_italiana", read_on=date.today()))
+    session.commit()
+    print("  ✅ BTP Italia 2028: modified duration 2.15 years in the profile")
 
 
 def populate_asset_provider_assignments(session: Session):
@@ -1282,16 +1401,17 @@ def populate_transactions(session: Session):
             "days_ago": 15,
             "description": "P2P lending - Roma Parioli",
         },
-        # Day -8: Receive dividend from AAPL (net of taxes)
+        # Day -8: Receive dividend from AAPL, gross: 15 shares x 0.25 USD. Its 30% withholding (1.13 USD) is a TAX linked
+        # to it (link_mock_charges): 2.62 USD net in cash.
         {
             "broker": ib,
             "asset": apple,
             "type": TransactionType.DIVIDEND,
             "quantity": Decimal("0"),
-            "amount": Decimal("2.62"),  # 3.75 - 1.13 taxes
+            "amount": Decimal("3.75"),
             "currency": "USD",
             "days_ago": 8,
-            "description": "Q4 dividend payment (net of 30% tax)",
+            "description": "Q4 dividend payment",
         },
         # Day -5: Sell some AAPL (taking profit)
         {
@@ -1299,22 +1419,23 @@ def populate_transactions(session: Session):
             "asset": apple,
             "type": TransactionType.SELL,
             "quantity": Decimal("-5.0"),  # Negative for sell
-            "amount": Decimal("909.00"),  # 5 * 182.00 - 1.00 fee
+            "amount": Decimal("910.00"),  # 5 * 182.00; the 1.00 USD commission is a FEE linked to it (link_mock_charges)
             "currency": "USD",
             "days_ago": 5,
-            "fee": Decimal("1.00"),
             "description": "Taking profits",
         },
-        # Day -3: Interest payment from loan 1
+        # Day -1: Interest payment from loan 1, gross. Its 26% withholding (24.89 EUR) is a TAX linked to it
+        # (link_mock_charges): 70.83 EUR net in cash. Dated a day ago so the row, with its
+        # charge badge, is on the first screen of the transactions list (gallery shot `transactions/list`).
         {
             "broker": recrowd,
             "asset": loan1,
             "type": TransactionType.INTEREST,
             "quantity": Decimal("0"),
-            "amount": Decimal("70.83"),
+            "amount": Decimal("95.72"),
             "currency": "EUR",
-            "days_ago": 3,
-            "description": "Monthly interest payment (8.5% annual)",
+            "days_ago": 1,
+            "description": "Monthly interest payment",
         },
         # Day -1: Fee transaction
         {
@@ -1357,7 +1478,7 @@ def populate_transactions(session: Session):
             "amount": Decimal("-1.13"),
             "currency": "USD",
             "days_ago": 4,
-            "description": "AAPL dividend withholding tax (asset-attached, feeds lot cost allocation)",
+            "description": "AAPL financial transaction tax (asset-attached, feeds lot cost allocation)",
         },
         # --- Directa SIM transactions ---
         # 2025-09-30: Initial deposit to Directa (EUR)
@@ -1390,10 +1511,9 @@ def populate_transactions(session: Session):
             "asset": tesla,
             "type": TransactionType.BUY,
             "quantity": Decimal("8.0"),
-            "amount": Decimal("-1845.00"),  # 8 * 230.00 + 5.00 fee
+            "amount": Decimal("-1840.00"),  # 8 * 230.00; the 5.00 USD commission is a FEE linked to it (link_mock_charges)
             "currency": "USD",
             "days_ago": 22,
-            "fee": Decimal("5.00"),
             "description": "Acquisto TSLA",
         },
         # Day -10: Buy Apple on Directa in EUR (WAC FX test — EUR != asset ccy USD)
@@ -2659,7 +2779,7 @@ def link_transactions_to_events(session: Session):  # noqa: C901 — sequential 
     session.add(apple_div_tx)
     session.commit()
 
-    print(f"  ✅ Linked Transaction #{apple_div_tx.id} (DIVIDEND, {apple_div_tx.date}) " f"→ AssetEvent #{apple_div_event.id} (Apple DIVIDEND, {apple_div_event.date})")
+    print(f"  ✅ Linked Transaction #{apple_div_tx.id} (DIVIDEND, {apple_div_tx.date}) → AssetEvent #{apple_div_event.id} (Apple DIVIDEND, {apple_div_event.date})")
     print("\n  🧪 Testing tip — RESTRICT-aware delete:")
     print(f"     • Open Asset detail for 'Apple Inc.' (asset_id={apple.id})")
     print(f"     • In the Events tab, try to delete event #{apple_div_event.id}")
@@ -2692,7 +2812,7 @@ def link_transactions_to_events(session: Session):  # noqa: C901 — sequential 
             loan_int_tx.asset_event_id = loan_int_event.id
             session.add(loan_int_tx)
             session.commit()
-            print(f"  ✅ Linked Transaction #{loan_int_tx.id} (INTEREST, {loan_int_tx.date}) " f"→ AssetEvent #{loan_int_event.id} ({loan1.display_name} INTEREST, {loan_int_event.date})")
+            print(f"  ✅ Linked Transaction #{loan_int_tx.id} (INTEREST, {loan_int_tx.date}) → AssetEvent #{loan_int_event.id} ({loan1.display_name} INTEREST, {loan_int_event.date})")
         else:
             print("  ⚠️  Skipped bond INTEREST link — tx or event missing")
 
@@ -2877,6 +2997,51 @@ def link_transactions_to_events(session: Session):  # noqa: C901 — sequential 
         print(f"  🔗 [Asym-f] CASH_TRANSFER EUR Hidden(none)→IB(OWNER) = LOCKED receiver (#{tx_asym_f_in.id} ↔ #{tx_asym_f_out.id})")
 
 
+#: The linked charges of the mock: (parent's broker, parent's description, charge type, amount, charge description).
+#: Each charge stands on its own row instead of inside its parent's amount (a trade's commission, an income's withholding):
+#: the parent is gross, so every cash balance is the same as with the charge folded in. A commission on a purchase and on
+#: a sale, a tax on a dividend and on an interest, on three brokers; the list shows a badge on each parent.
+MOCK_LINKED_CHARGES: list[tuple[str, str, TransactionType, Decimal, str]] = [
+    ("Directa SIM", "Acquisto TSLA", TransactionType.FEE, Decimal("-5.00"), "Commissione acquisto TSLA"),
+    ("Interactive Brokers", "Taking profits", TransactionType.FEE, Decimal("-1.00"), "Commission on AAPL sale"),
+    ("Interactive Brokers", "Q4 dividend payment", TransactionType.TAX, Decimal("-1.13"), "US withholding tax 30% on AAPL dividend"),
+    ("Recrowd", "Monthly interest payment", TransactionType.TAX, Decimal("-24.89"), "Withholding tax 26% on loan interest"),
+]
+
+
+def link_mock_charges(session: Session) -> None:
+    """Write the charges of ``MOCK_LINKED_CHARGES``, each linked to its parent as the product links one.
+
+    The link is ``parent_transaction_id`` (one-way, the parent knows nothing). Every link goes through
+    ``charge_link_issue``, the rules the batch checks (a fee or a tax, the parent's broker and asset, no pair): a mock
+    the product would refuse stops the populate. The charge takes the parent's date and currency.
+    """
+    print("\n🧾 Linking charges to their transactions...")
+    print("-" * 60)
+
+    for broker_name, parent_description, charge_type, amount, description in MOCK_LINKED_CHARGES:
+        parent = session.exec(select(Transaction).join(Broker, Broker.id == Transaction.broker_id).where(Broker.name == broker_name, Transaction.description == parent_description)).one()
+        charge = Transaction(
+            broker_id=parent.broker_id,
+            asset_id=parent.asset_id,
+            type=charge_type,
+            date=parent.date,
+            quantity=Decimal("0"),
+            amount=amount,
+            currency=parent.currency,
+            description=description,
+            tags="fees",
+            parent_transaction_id=parent.id,
+        )
+        issue = charge_link_issue(charge, parent, parent.id)
+        if issue is not None:
+            raise RuntimeError(f"mock charge {description!r} → #{parent.id}: {issue[0]} ({issue[1]})")
+        session.add(charge)
+        print(f"  🧾 {charge_type.value} {amount} {parent.currency} → {parent.type.value} #{parent.id} ({broker_name})")
+
+    session.commit()
+
+
 def create_split_transaction(session: Session):
     """Inject a 2:1 forward SPLIT on the isolated eToro AAPL lot so the split marker
     (◆) is visible/testable in the FIFO lots chart (LotWacPriceChart).
@@ -2955,7 +3120,7 @@ def create_split_transaction(session: Session):
     session.add(split_tx)
     session.commit()
 
-    print(f"  ✅ SPLIT AssetEvent #{split_event.id} (value=2) + ADJUSTMENT #{split_tx.id} " f"(+{open_qty} AAPL on broker #{etoro_buy.broker_id}, {split_date})")
+    print(f"  ✅ SPLIT AssetEvent #{split_event.id} (value=2) + ADJUSTMENT #{split_tx.id} (+{open_qty} AAPL on broker #{etoro_buy.broker_id}, {split_date})")
     print("\n  🧪 Testing tip — split marker (◆):")
     print(f"     • Open Asset detail for 'Apple Inc.' (asset_id={apple.id}) → tab Posizioni → Analizza Lotti")
     print(f"     • In 'PMC / Prezzo di mercato' the eToro lot shows a ◆ split marker on {split_date}")
@@ -3243,7 +3408,7 @@ def populate_fx_currency_pair_sources(session: Session):
 
     session.commit()
     total = len(eur_direct_routes) + len(chain_routes) + 1  # direct + chains + manual
-    print(f"\n  📊 Configured {total} conversion routes " f"({len(eur_direct_routes)} direct + {len(chain_routes)} chains + 1 manual)")
+    print(f"\n  📊 Configured {total} conversion routes ({len(eur_direct_routes)} direct + {len(chain_routes)} chains + 1 manual)")
 
 
 def configure_user_avatars(session: Session):
@@ -3556,7 +3721,7 @@ def upload_broker_reports(session: Session):
     print("\n📄 Uploading broker report samples...")
     print("-" * 60)
 
-    samples_dir = PROJECT_ROOT / "backend" / "app" / "services" / "brim_providers" / "sample_reports"
+    samples_dir = SampleDir()
     if not samples_dir.exists():
         print("  ⚠️  Sample reports directory not found")
         return
@@ -3915,7 +4080,10 @@ def main():  # noqa: C901 — sequential populate step driver
             populate_asset_events(session)
             link_transactions_to_events(session)
             create_split_transaction(session)
+            link_mock_charges(session)  # after every other transaction: the ids before it stay as they were
             add_balance_safe_cash_prefunds(session)
+            date_legacy_profile_rows(session)  # after every price and transaction (A4b)
+            populate_profile_history(session)  # after the legacy rows are dated (E12)
             populate_fx_rates(session)
             populate_fx_currency_pair_sources(session)
             configure_user_avatars(session)

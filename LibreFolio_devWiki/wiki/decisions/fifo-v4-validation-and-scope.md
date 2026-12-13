@@ -59,7 +59,7 @@ same release.
 
 | Role | Path |
 |------|------|
-| DB CHECK recommendation (superseded) | `LibreFolio_developer_journal/RoadmapV4_UI/fifo-engine/v4-fee_tax_integration/feasibility-analysis-v4.1.md` §5, §13 |
+| DB CHECK recommendation (superseded) | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/fifo-engine/v4-fee_tax_integration/feasibility-analysis-v4.1.md` §5, §13 |
 | Final validation approach | `.../v4-fee_tax_integration/implementation-plan-v5.md` Fase 0.1-0.3 |
 | Audit script + recap | `.../v4-fee_tax_integration/implementation-recap-v5.md` §1 |
 | PE deferral rationale | `.../v4-fee_tax_integration/implementation-recap-v5.md` §1, §5; `post-implementation-review-v5.md` §4, §9; `review-checklist-v5.md` R1 |

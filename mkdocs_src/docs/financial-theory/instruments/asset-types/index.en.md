@@ -50,7 +50,7 @@ the icon of the base type the subtype contains; the money market ETF, which cont
 borrows the liquidity icon. Wherever LibreFolio draws the type icon, a subtype shows its composite —
 an asset with a custom icon keeps its own.
 
-### 📦 ETF Family {: #etf-family }
+### ![](../../../static/icons/asset-types/etf.png){: width="24" style="vertical-align: middle;" } ETF Family {: #etf-family }
 
 | | Type | Code | Contains | Rolls up to |
 |:---:|:---|:---|:---|:---|
@@ -64,7 +64,7 @@ an asset with a custom icon keeps its own.
 
 The instrument itself is described on the [ETFs](etfs.md) page.
 
-### 🤝 Crowdfunding Family {: #crowdfunding-family }
+### ![](../../../static/icons/asset-types/crowdfunding.png){: width="24" style="vertical-align: middle;" } Crowdfunding Family {: #crowdfunding-family }
 
 | | Type | Code | Contains | Rolls up to |
 |:---:|:---|:---|:---|:---|
@@ -97,9 +97,9 @@ where $\tau_i$ is the type of holding $i$ and $w_i$ its weight in the portfolio.
 over the family map instead of $c$ — every ETF subtype to `ETF`, `CROWDFUND_REAL_ESTATE` to
 `CROWDFUND`, every other type to itself — gives the weight of each family, the container view's
 counterpart.
-The type badge follows the content: an *Equity ETF* badge is blue, like a *Stock* badge. How the
+The type badge follows the family, not the content: an *Equity ETF* badge has the blue of the ETF family, and a small dot in it shows what the fund contains. How the
 dashboard presents allocation by type is described in the
-[Allocation Panel](../../../user/dashboard/charts.md#allocation-panel).
+[Allocation Panel](../../../user/dashboard/charts/allocation-panel.md).
 
 Two exceptions deserve a sentence each:
 
@@ -107,7 +107,7 @@ Two exceptions deserve a sentence each:
   an account balance, not an asset that is bought, so it is not an asset type. `ETF` would bury the
   fund among mixed funds, and *Liquidity* is not an asset type at all — it is the allocation bucket
   in which LibreFolio counts your cash balance, separately. In the content view the money market ETF
-  is therefore a class of its own, and its badge has a colour of its own.
+  is therefore a class of its own; its badge keeps the ETF family colour, and its dot has the colour of liquidity.
 - **`CROWDFUND_REAL_ESTATE` has two answers.** In the content view it contains real estate and
   belongs to the Real estate class; in stress scenarios it is shocked as the loan it is.
 

@@ -42,4 +42,4 @@ rewritten in `ed85502e2` (+132 −141).
 | Role | Path |
 |------|------|
 | The chapter [1.2.0] | `CHANGELOG.md` |
-| Backlog (C-70, C-71) | `LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| Backlog (C-70, C-71) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |

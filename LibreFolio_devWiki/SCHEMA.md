@@ -47,9 +47,9 @@ LibreFolio_devWiki/
 The `raw/` directory serves a specific purpose: **tracking which version of each source was ingested**.
 
 The actual sources (plans, code, knowledge base files) live in their natural locations:
-- `LibreFolio_developer_journal/` — development plans (a separate local repository next to the checkout, outside this public repo: paths into it are read from the main checkout, never committed here)
+- `LibreFolio_developer_journal/librefolio/` — development plans (a separate local repository next to the checkout, outside this public repo: paths into it are read from the main checkout, never committed here)
 - `backend/`, `frontend/` — the codebase itself
-- `LibreFolio_developer_journal/knowledge_base/` — accumulated notes
+- `LibreFolio_developer_journal/librefolio/knowledge_base/` — accumulated notes
 
 **Session isolation reality**: the historian agent runs while the rest of the project is frozen.
 But between sessions, source files can change significantly (plans get completed, code evolves, notes get updated).

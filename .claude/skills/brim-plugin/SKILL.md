@@ -41,6 +41,10 @@ converter.
 6. **Correct sign conventions.** Set signs per transaction type (BUY: qty > 0 / cash < 0;
    SELL: qty < 0 / cash > 0; DIVIDEND & INTEREST: qty = 0 / cash > 0; FEE & TAX: qty = 0 /
    cash < 0; ADJUSTMENT: qty ≠ 0 / no cash), but take magnitudes verbatim from the report.
+   **A tax given back is INTEREST**, never a DEPOSIT (the developer, 11/11/2026): money returned from the
+   investment's gain counts in the P&L, a deposit would be new capital. Describe it `Tax refund`, put it on the
+   trade's asset when it refunds a trade's tax, and list the rows in one `info` notice. Only for what is imported
+   from now on: never migrate rows already saved.
 7. **`cost_basis_override` is PER-UNIT.** If you freeze an inherited cost basis (WAC) on a
    `TRANSFER`/`ADJUSTMENT` seed (opening snapshot, TRANSFER_IN), store the cost **per single
    unit**, never the total — the engine multiplies it by `quantity`. If the source reports a
@@ -108,6 +112,21 @@ converter.
       tax, a currency conversion) unless the plugin knows that is safe: a row it cannot import
       is unknown.
     - Rule 9's rows not settled yet are neither: they keep their info note.
+    - **An info note the user must read is in the four languages** (the developer, 11/11/2026): a note on what the
+      import did on purpose (a tax refund as interest, rows not settled yet, rows of another account) gets
+      `importWizard.brimNotice.<code>` and `importWizard.brimEvidence.<code>` in EN/IT/FR/ES, whatever the file's
+      language; the plugin's own text stays as the English fallback.
+    - **The maturity label says where the data came from** (the developer, 01/12/2026). Choose it, and change it, by
+      this rule only:
+      - **🧪 Beta**: no user behind it. The format comes from sample files found online, or from a source we cannot
+        ask (an unknown sender, a file whose owner does not answer).
+      - **🔬 Alpha**: a first version to refine, built with a real user who shares their exports (masked, as in
+        the `user-replies` skill) and helps us check it. Deblock started here (the user of #90).
+      - **No label**: built on real exports from users, and it covers every scenario they showed us with no doubt
+        left on our side.
+      The label lives in the user guide (the legend and the card of
+      `mkdocs_src/docs/user/transactions/import/index.*.md`, the warning at the top of the broker's page), in
+      `providers_list.md` and in the CHANGELOG line. Moving a plugin between labels is a CHANGELOG line too.
     - **Beta plugins.** While a plugin is in beta it may still write one plain string per skipped
       row (a `legacy` warning, no link): with no reliable reports there is no way yet to tell the
       safe rows from the unknown ones (decision of 19/10/2026, confirmed 22/10). That is a
@@ -116,6 +135,24 @@ converter.
       `test_brim_row_skips.py` take the plugin out of `ROW_SKIPS_PENDING` and list it in
       `ROW_SKIPS_BY_PLUGIN` with an unknown and an unreadable row, and bump its
       `plugin_version`. Fineco did it when it left the beta (W-B92, 1.5.0).
+11. **Every item is only itself; a charge names its one certain parent** (project 66, release 1.4). Details:
+    developer guide, BRIM Architecture, `parse_contract.md#linked-charges` «Charges and their parent».
+    - The trade carries its own amount; each fee or tax is a row of its own. Never emit a total that includes the
+      charges as the trade's amount. Split a total only where the file proves it (a commission column, quantity ×
+      price within a bound); otherwise keep it and ask with a `field_todo` (`split_hint: "trade_charges"`). Such a
+      proven split is the one exception to rule 1: the two parts still sum to the amount the file prints.
+    - **Link** only to one certain parent: the operation of the same row, or a single match once the file is read (an
+      order reference, the date and ISIN of an income). Zero or several candidates → the charge stays free: never an
+      error, never a notice.
+    - Use the helpers, never write `parent_ref` by hand: `_create_charge_of` (same row), `_create_linked_charge`,
+      `_link_existing_charge` (after reading). They apply the service's rules; a refused link leaves the charge free.
+    - The helper fills the charge's asset **only when it is missing** (the parent's); an asset you pass is never
+      changed, so a charge on another asset is not linked (decision of 20/11/2026).
+    - **Reimport**: the link is not in the duplicate key, and a reimport never links rows already saved. A version that
+      changes a trade's amount (a split) breaks the recognition of the old trades: bump `plugin_version` and add a
+      ⚠️ Breaking changes line in the CHANGELOG, «delete and import again».
+    - **The link follows the row**: linking never changes an amount. Change how an amount is read only with a real
+      statement in hand.
 
 ## ⚙️ Settings (prepared, not used yet)
 
@@ -136,12 +173,12 @@ without values (defaults, no secret), so nothing they use may depend on a settin
 2. Implement `can_parse` (quick header/extension sniff) and `parse` (full parsing →
    `BRIMParseOutput`). Use the base-class helpers instead of re-implementing them.
 3. Map the broker's operation labels to `TransactionType`, applying the sign rules above.
-4. Add a sample export under `sample_reports/`, set `test_file_pattern`, and add a
+4. Add a sample export under the plugin's own `sample_reports/`, set `test_file_pattern`, and add a
    user-facing docs page under `mkdocs_src/docs/user/transactions/import/`.
 5. Give the plugin its name and description in EN/IT/FR/ES, in its own `i18n/`:
    `./dev.py i18n add brimPlugins.broker_<name>.name --en … --it … --fr … --es …
    --into brim_providers/broker_<name>` (and `.description`). The gate
-   `utils gate-plugin-i18n-ownership` checks they live there.
+   `./dev.py test utils gate-plugin-i18n-ownership` checks they live there.
 
 ## 📚 Where to find the technical details
 
@@ -150,7 +187,11 @@ This skill is intentionally **high-level and durable**. For the precise, current
 `BRIMExtractedAssetInfo`, `BRIMValidationIssue`), base-class helpers, favicon handling, and
 worked examples — **always read the developer guide**, which is the source of truth:
 
-- **BRIM Plugin Guide** — `mkdocs_src/docs/developer/architecture/patterns/brim_plugin_guide.md`
+- **BRIM Plugin Guide** — the folder `mkdocs_src/docs/developer/architecture/patterns/brim_plugin_guide/`: `index.md` (flow, lifecycle, reference
+  plugins) and one page per subject — `import_rules.md`, `contract.md`, `refusals.md`, `signs_and_pairs.md`,
+  `wizard.md`, `report_sets.md`, `report_set_zones.md`, `registration.md`
+- **BRIM Architecture** — `mkdocs_src/docs/developer/backend/brim/architecture/`: charges and their parent and row
+  skips in `parse_contract.md`, deduplication in `workflow.md`, settings in `settings.md`
 - **Generic CSV reference** — `mkdocs_src/docs/developer/backend/brim/generic_csv.md`
 - **Providers list** — `mkdocs_src/docs/developer/backend/brim/providers_list.md`
 - **Reference implementations** — `broker_directa/plugin.py` (Italian broker) and

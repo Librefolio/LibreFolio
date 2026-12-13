@@ -10,10 +10,12 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 from textwrap import dedent
+from types import SimpleNamespace
 from typing import Annotated, Literal, Self, TypedDict
 from uuid import uuid4
 
@@ -21,13 +23,21 @@ import pytest
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, computed_field
 from pydantic.dataclasses import dataclass as pydantic_dataclass
 
-from backend.app.schemas.tools import ToolDiscoveryFailure, ToolDocumentation, ToolOperationPolicy, ToolPlatformPolicy, ToolUIDescriptor
-from backend.app.services.provider_registry import AbstractPluginRegistry, register_plugin
-from backend.app.services.tools.base import ToolDefinitionError, ToolPlugin, ToolService
-from backend.app.services.tools.catalog import effective_catalog_entries, effective_operation, get_tool_catalog
+from backend.app.schemas.pac_allocator.preview import PAC_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_INPUT_ADAPTER
+from backend.app.schemas.tools import ToolComputeItem, ToolDiscoveryFailure, ToolDocumentation, ToolOperationPolicy, ToolPlatformPolicy, ToolUIDescriptor
+from backend.app.services.pac_allocator.progress import PLANNER_PHASES
+from backend.app.services.pac_allocator.seed_runs import RUN_COUNT, RUN_GRACE_SECONDS
+from backend.app.services.platform.provider_registry import AbstractPluginRegistry, register_plugin
+from backend.app.services.tool_plugins.pac_allocator import plugin as pac_plugin
+from backend.app.services.tool_plugins.pac_allocator.plugin import PacAllocatorTool
+from backend.app.services.tools.base import ToolDefinitionError, ToolExecutionContext, ToolPlugin, ToolService
+from backend.app.services.tools.catalog import effective_catalog_entries, effective_descriptor, effective_operation, get_tool_catalog, operations_for
+from backend.app.services.tools.executor import ToolExecutor
 from backend.app.services.tools.registry import ToolPluginRegistry, build_tool_definition
 from backend.app.services.tools.schema_export import TOOL_MANIFEST_KEY, build_tool_contracts_document
 from backend.app.services.tools.wire import MAX_SAFE_JSON_INTEGER, encode_json
+from backend.test_scripts.test_schemas.test_pac_planner_schemas import _pac_request
+from backend.test_scripts.test_services import _reb_small_requests as reb
 
 
 class _StrictModel(BaseModel):
@@ -199,12 +209,13 @@ def _long_operation_policy(operation: str = "inspect", *, deterministic: bool = 
         max_parameter_bytes=262_144,
         max_result_bytes=524_288,
         queue_timeout_ms=10_000,
-        engine_timeout_ms=35_000,
-        job_timeout_ms=50_000,
-        soft_timeout_ms=45_000,
+        # Above every platform ceiling (three turns of the Rebalancer, TURNI step 3), so the platform lowers each one.
+        engine_timeout_ms=120_000,
+        job_timeout_ms=130_000,
+        soft_timeout_ms=125_000,
         cleanup_timeout_ms=7_000,
-        request_timeout_ms=70_000,
-        client_timeout_ms=75_000,
+        request_timeout_ms=150_000,
+        client_timeout_ms=160_000,
         memory_limit_bytes=2_147_483_648,
     )
 
@@ -266,7 +277,7 @@ class _DiscoveryFixture:
     registry_symbol: str
 
     def _imports(self) -> str:
-        return f"from {__name__} import {self.registry_symbol} as Registry\n" f"from {__name__} import _PrivatePlugin, _private_service, " "_register_through_helper\n" "from backend.app.services.provider_registry import register_plugin\n"
+        return f"from {__name__} import {self.registry_symbol} as Registry\nfrom {__name__} import _PrivatePlugin, _private_service, _register_through_helper\nfrom backend.app.services.platform.provider_registry import register_plugin\n"
 
     def write_module(self, stem: str, body: str) -> str:
         (self.directory / f"{stem}.py").write_text(self._imports() + dedent(body), encoding="utf-8")
@@ -963,7 +974,7 @@ def test_lookups_match_codes_exactly(lookup, discovery_factory, plugin_factory):
 def test_registration_is_rolled_back_when_its_import_caller_fails(through_helper, spoof_module, discovery_factory):
     discovery = discovery_factory()
     registration = "_register_through_helper(Registry, Broken)" if through_helper else "register_plugin(Registry)(Broken)"
-    body = "class Broken(_PrivatePlugin):\n" '    services = (_private_service("private_broken"),)\n' + ('    __module__ = "backend.app.services.tools.base"\n' if spoof_module else "") + registration + '\nraise RuntimeError("PRIVATE_IMPORT_INPUT_SENTINEL")\n'
+    body = 'class Broken(_PrivatePlugin):\n    services = (_private_service("private_broken"),)\n' + ('    __module__ = "backend.app.services.tools.base"\n' if spoof_module else "") + registration + '\nraise RuntimeError("PRIVATE_IMPORT_INPUT_SENTINEL")\n'
     failed_module = discovery.write_module("a_broken", body)
     discovery.write_module(
         "z_healthy",
@@ -1220,15 +1231,151 @@ def test_effective_policy_only_lowers_limits_and_reserves_output_time():
         "max_parameter_bytes": 131_072,
         "max_result_bytes": 262_144,
         "queue_timeout_ms": 5_000,
-        "engine_timeout_ms": 30_000,
-        "job_timeout_ms": 45_000,
-        "soft_timeout_ms": 44_000,
+        "engine_timeout_ms": 100_000,
+        "job_timeout_ms": 115_000,
+        "soft_timeout_ms": 114_000,
         "cleanup_timeout_ms": 5_000,
-        "request_timeout_ms": 59_000,
-        "client_timeout_ms": 65_000,
+        "request_timeout_ms": 129_000,
+        "client_timeout_ms": 135_000,
         "memory_limit_bytes": 1_073_741_824,
+        "progress_phases": [],
     }
     assert declared.model_dump() == original
+
+
+# -- TURNI step 4 of project 67: an operation's limits by the machine's usable CPUs --------------------------------------
+#
+# A service may declare its operations' limits by usable CPUs: rows of (fewest CPUs, operations), from one CPU up. The
+# platform picks the row once, when it builds its executor, and the catalog and every job read the same row. Without a count
+# (a test executor, a probe), the service's own operations hold.
+
+_ONE_CPU_INSPECT = ToolOperationPolicy(operation="inspect", engine_timeout_ms=8_000, soft_timeout_ms=9_000, job_timeout_ms=10_000, request_timeout_ms=24_000, client_timeout_ms=30_000)
+_CPU_TABLE = ((1, (_ONE_CPU_INSPECT,)), (2, (ToolOperationPolicy(operation="inspect"),)))
+_TIMES = ("engine_timeout_ms", "soft_timeout_ms", "job_timeout_ms", "request_timeout_ms", "client_timeout_ms")
+
+
+@pytest.mark.parametrize(("cpus", "engine_ms"), [(None, 4_000), (1, 8_000), (2, 4_000), (16, 4_000)], ids=["no-count", "one-cpu", "two-cpus", "sixteen-cpus"])
+def test_a_cpu_table_gives_the_catalog_its_row(plugin_factory, cpus, engine_ms):
+    """The catalog's effective operation comes from the row of the CPUs counted; no count is the service's own operations."""
+    definition = _build(plugin_factory("private_turns", operations_by_usable_cpus=_CPU_TABLE))
+    (chosen,) = operations_for(definition, cpus)
+    assert chosen.engine_timeout_ms == engine_ms
+    (published,) = effective_descriptor(definition, ToolPlatformPolicy(), cpus).operations
+    assert published.model_dump(include=set(_TIMES)) == effective_operation(chosen, ToolPlatformPolicy()).model_dump(include=set(_TIMES))
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        ((2, (ToolOperationPolicy(operation="inspect"),)),),
+        ((1, (ToolOperationPolicy(operation="other"),)),),
+        ((1, (_ONE_CPU_INSPECT.model_copy(update={"max_result_bytes": 1_024}),)),),
+        ((1, (_ONE_CPU_INSPECT,)), (1, (ToolOperationPolicy(operation="inspect"),))),
+        ((1, ()),),
+    ],
+    ids=["not-from-one-cpu", "another-operation", "more-than-times", "rows-not-ascending", "an-empty-row"],
+)
+def test_a_cpu_table_is_checked_at_registration(plugin_factory, table):
+    """A row starts the table at one CPU, keeps the service's operation names, changes only the time limits, and the rows
+    go up: anything else quarantines the service, as an invalid operation policy does."""
+    with pytest.raises(ToolDefinitionError) as caught:
+        _build(plugin_factory("private_bad_turns", operations_by_usable_cpus=table))
+    assert caught.value.reason == "invalid_operation_policy"
+
+
+@pytest.mark.parametrize("cpus", [None, 1, 2, 16])
+def test_a_job_reads_the_same_cpu_row_as_the_catalog(plugin_factory, cpus):
+    """One chooser: the job's effective operation is the catalog's, for the CPUs the executor was built with."""
+    definition = _build(plugin_factory("private_turns", operations_by_usable_cpus=_CPU_TABLE))
+    descriptor = definition.descriptor
+    snapshot = SimpleNamespace(definitions={"private_turns": definition}, failures=())
+    item = ToolComputeItem(correlation_id="turns", tool_code="private_turns", contract_version=descriptor.contract_version, implementation_version=descriptor.implementation_version, schema_fingerprint=descriptor.schema_fingerprint, parameters={"operation": "inspect"})
+    executor = ToolExecutor(usable_cpus=cpus)
+    (catalog,) = effective_descriptor(definition, executor.policy, cpus).operations
+    assert executor._operation(item, snapshot) == catalog
+
+
+_TODAY_S_PLAN_LIMITS = {"queue_timeout_ms": 5_000, "engine_timeout_ms": 30_000, "job_timeout_ms": 45_000, "soft_timeout_ms": 44_000, "cleanup_timeout_ms": 5_000, "request_timeout_ms": 59_000, "client_timeout_ms": 65_000}
+_TODAY_S_PREVIEW_LIMITS = {"queue_timeout_ms": 5_000, "engine_timeout_ms": 4_000, "job_timeout_ms": 5_000, "soft_timeout_ms": 4_000, "cleanup_timeout_ms": 2_000, "request_timeout_ms": 20_000, "client_timeout_ms": 25_000}
+
+
+@pytest.mark.parametrize("tool_code", ["pac_allocator", "portfolio_rebalancer"])
+def test_raising_the_platform_ceilings_moves_no_shipped_operation(tool_code):
+    """TURNI step 3: the ceilings rise to three turns, and every shipped operation keeps its effective limits, as literal
+    numbers, when no CPUs are counted: both plans and both previews. Step 4 gives the Rebalancer's plan its rows by CPUs
+    (the tests below); with no count, both Tools declare the one-turn row, today's numbers."""
+    operations = {operation.operation: operation for operation in ToolPluginRegistry.get_definition(tool_code).descriptor.operations}
+    for name, expected in (("plan", _TODAY_S_PLAN_LIMITS), ("preview", _TODAY_S_PREVIEW_LIMITS)):
+        effective = effective_operation(operations[name], ToolPlatformPolicy()).model_dump(mode="json")
+        assert {key: effective[key] for key in expected} == expected, (tool_code, name)
+
+
+_TURN_ROWS = {
+    1: {"engine_timeout_ms": 100_000, "soft_timeout_ms": 114_000, "job_timeout_ms": 115_000, "request_timeout_ms": 129_000, "client_timeout_ms": 135_000},
+    2: {"engine_timeout_ms": 65_000, "soft_timeout_ms": 79_000, "job_timeout_ms": 80_000, "request_timeout_ms": 94_000, "client_timeout_ms": 100_000},
+    3: {"engine_timeout_ms": 30_000, "soft_timeout_ms": 44_000, "job_timeout_ms": 45_000, "request_timeout_ms": 59_000, "client_timeout_ms": 65_000},
+}
+
+
+@pytest.mark.parametrize("cpus", [None, 1, 2, 3, 16])
+def test_both_plan_limits_follow_the_turns(cpus):
+    """TURNI step 4 (the plan's ``test_rebalancer_plan_limits_follow_the_turns``): each Tool's plan takes the row of the
+    CPUs counted, three turns on one, two on two, one from three up; the platform lowers no time of any row. The PAC since
+    SLIP of project 67 (S4: three searches, T7 retired — and with it the coordinator's condition of 21/11 that the PAC kept
+    30 / 44 / 45 / 59 / 65 s on every machine). Both previews keep theirs."""
+    rows = {}
+    for tool_code in ("pac_allocator", "portfolio_rebalancer"):
+        definition = ToolPluginRegistry.get_definition(tool_code)
+        chosen = {operation.operation: operation for operation in operations_for(definition, cpus)}
+        for name, declared in chosen.items():
+            # The platform lowers no time of any row (the byte caps are the platform's own, as before the turns).
+            assert effective_operation(declared, ToolPlatformPolicy()).model_dump(include=set(_TIMES)) == declared.model_dump(include=set(_TIMES)), (tool_code, name)
+        rows[tool_code] = chosen
+    times = list(_TURN_ROWS[3])
+    expected = _TURN_ROWS[3] if cpus is None or cpus >= 3 else _TURN_ROWS[cpus]
+    for tool_code in rows:
+        assert rows[tool_code]["plan"].model_dump(include=set(times)) == expected, tool_code
+    for tool_code in rows:
+        assert rows[tool_code]["preview"].model_dump(include=set(_TODAY_S_PREVIEW_LIMITS)) == _TODAY_S_PREVIEW_LIMITS
+
+
+def test_the_turn_rule_is_tied_to_the_grace_and_the_run_count():
+    """The rule's window carries the seeded runs' own grace between turns, and its worst case (one CPU, every search in its
+    own turn) is the platform's ceilings, field by field."""
+    worst = pac_plugin.plan_policy(pac_plugin.turns_for(1))
+    assert pac_plugin.turns_for(1) == RUN_COUNT
+    assert worst.engine_timeout_ms == RUN_COUNT * pac_plugin.RUN_LIMIT_MS + (RUN_COUNT - 1) * int(RUN_GRACE_SECONDS * 1000)
+    platform = ToolPlatformPolicy()
+    for field in ("engine_timeout_ms", "soft_timeout_ms", "job_timeout_ms", "request_timeout_ms", "client_timeout_ms"):
+        assert getattr(worst, field) == getattr(platform, field), field
+
+
+@pytest.mark.parametrize(
+    ("tool_code", "window_ms", "expected"),
+    [
+        ("portfolio_rebalancer", 100_000, {"solver_time_budget_seconds": 30.0, "solver_window_seconds": 100.0}),
+        ("portfolio_rebalancer", 65_000, {"solver_time_budget_seconds": 30.0, "solver_window_seconds": 65.0}),
+        ("portfolio_rebalancer", 30_000, {"solver_time_budget_seconds": 30.0, "solver_window_seconds": 30.0}),
+        ("pac_allocator", 100_000, {"solver_time_budget_seconds": 30.0, "solver_window_seconds": 100.0}),
+        ("pac_allocator", 30_000, {"solver_time_budget_seconds": 30.0, "solver_window_seconds": 30.0}),
+    ],
+)
+def test_compute_gives_each_search_its_limit_and_the_tool_its_window(monkeypatch, tool_code, window_ms, expected):
+    """TURNI step 4: the claimed window is the whole of the turns, and each search keeps its own 30 s; both Tools, the PAC
+    since SLIP of project 67 (three searches). Never the window as one search's budget."""
+    seen = {}
+
+    def spy(parameters, **kwargs):
+        seen.update({key: value for key, value in kwargs.items() if key.startswith("solver_")})
+        return "planned"
+
+    monkeypatch.setattr(pac_plugin, "plan_rebalancing", spy)
+    monkeypatch.setattr(pac_plugin, "plan_pac_allocation", spy)
+    parameters = REBALANCER_TOOL_INPUT_ADAPTER.validate_python(reb.t4()) if tool_code == "portfolio_rebalancer" else PAC_TOOL_INPUT_ADAPTER.validate_python(_pac_request())
+    started = time.monotonic()
+    context = ToolExecutionContext(execution_id="turns", soft_deadline=started + 600, hard_deadline=started + 700, cancelled=lambda: False, engine_timeout_ms=window_ms)
+    assert PacAllocatorTool().compute(tool_code, parameters, context) == "planned"
+    assert seen == expected
 
 
 def test_effective_policy_rejects_request_without_platform_envelope_time():
@@ -1298,9 +1445,9 @@ def test_registered_pac_allocator_service_is_the_v2_planner_card():
     # The i18n key is the card's contract: the frontend catalogues own the text.
     assert descriptor.name_i18n_key == "tools.pacAllocator.name"
     assert descriptor.description_i18n_key == "tools.pacAllocator.description"
-    assert descriptor.ui.model_dump(mode="json") == {"kind": "custom", "component_key": "pac-allocator", "version": "1.0.0"}
-    assert (descriptor.contract_version, descriptor.implementation_version) == ("1.0.0", "1.0.0")
-    assert [policy.operation for policy in descriptor.operations] == ["plan"]
+    assert descriptor.ui.model_dump(mode="json") == {"kind": "custom", "component_key": "pac-allocator", "version": "2.0.0"}
+    assert (descriptor.contract_version, descriptor.implementation_version) == ("2.0.0", "2.0.0")
+    assert [policy.operation for policy in descriptor.operations] == ["plan", "preview"]
 
     # The English fallback is shown whenever a catalogue misses the key: it must
     # describe the planner, not the deleted prototype.
@@ -1313,3 +1460,85 @@ def test_registered_pac_allocator_service_is_the_v2_planner_card():
     served = next(item for item in catalog.items if item.tool_code == "pac_allocator")
     assert (served.description, served.description_i18n_key, served.ui) == (descriptor.description, descriptor.description_i18n_key, descriptor.ui)
     assert "pac_allocator" not in {item.tool_code for item in catalog.unavailable}
+
+
+def test_both_services_declare_plan_and_preview():
+    """B4 test 13 (contract §11): each planner service answers ``plan`` and ``preview``; the preview claims no engine window
+    of its own (the platform's short defaults) and returns a small result; both services declare the same two policies,
+    the plan's one-turn row, and the same rows by usable CPUs (TURNI of project 67; the PAC since SLIP, three searches)."""
+    pac = ToolPluginRegistry.get_definition("pac_allocator").descriptor
+    rebalancer = ToolPluginRegistry.get_definition("portfolio_rebalancer").descriptor
+    for descriptor in (pac, rebalancer):
+        policies = {policy.operation: policy for policy in descriptor.operations}
+        assert list(policies) == ["plan", "preview"]
+        assert policies["preview"].engine_timeout_ms < policies["plan"].engine_timeout_ms
+        assert policies["preview"].request_timeout_ms < policies["plan"].request_timeout_ms
+        assert policies["preview"].max_result_bytes <= policies["plan"].max_result_bytes
+    assert pac.operations == rebalancer.operations
+    for tool_code in ("pac_allocator", "portfolio_rebalancer"):
+        assert [cpus for cpus, _operations in ToolPluginRegistry.get_definition(tool_code).service.operations_by_usable_cpus] == [1, 2, 3], tool_code
+    assert ToolPluginRegistry.get_definition("pac_allocator").service.operations_by_usable_cpus == ToolPluginRegistry.get_definition("portfolio_rebalancer").service.operations_by_usable_cpus
+
+
+def test_registered_portfolio_rebalancer_service_is_published():
+    """B3 test 12 (D9, U3 of project 67): the Rebalancer is the plugin's second service, ``plan`` only, with its own card,
+    component and page, and the catalog serves it."""
+    definition = ToolPluginRegistry.get_definition("portfolio_rebalancer")
+    assert definition is not None, "portfolio_rebalancer is not published by the application registry"
+    descriptor = definition.descriptor
+
+    assert (descriptor.name_i18n_key, descriptor.description_i18n_key) == ("tools.portfolioRebalancer.name", "tools.portfolioRebalancer.description")
+    assert descriptor.ui.model_dump(mode="json") == {"kind": "custom", "component_key": "portfolio-rebalancer", "version": "1.0.0"}
+    assert descriptor.documentation is not None and descriptor.documentation.path == "user/tools/portfolio-rebalancer/"
+    assert (descriptor.contract_version, descriptor.implementation_version) == ("2.0.0", "2.0.0")
+    assert [policy.operation for policy in descriptor.operations] == ["plan", "preview"]
+    assert descriptor.icon_key == "scale" and descriptor.name == "Portfolio rebalancer"
+    assert [wording for wording in P1_PROTOTYPE_WORDING if wording in descriptor.description.casefold()] == []
+
+    pac = ToolPluginRegistry.get_definition("pac_allocator").descriptor
+    # The same operation policy as the PAC: the same engine window and the same zero margin.
+    assert descriptor.operations == pac.operations
+
+    catalog = get_tool_catalog(ToolPlatformPolicy())
+    served = next(item for item in catalog.items if item.tool_code == "portfolio_rebalancer")
+    assert (served.description, served.description_i18n_key, served.ui) == (descriptor.description, descriptor.description_i18n_key, descriptor.ui)
+    assert "portfolio_rebalancer" not in {item.tool_code for item in catalog.unavailable}
+
+
+# ---------------------------------------------------------------------------
+# Progress phases (lot V1 of project 67): declared on the operation, in order
+# ---------------------------------------------------------------------------
+
+
+def test_progress_phases_are_declared_in_order(plugin_factory):
+    """An operation publishes its progress phases in the declared order, through the effective catalog policy too; a
+    repeated or malformed name, or too many phases, is refused at declaration."""
+    phases = ("validate", "model", "search", "verify", "report")
+    plugin = plugin_factory(operations=(ToolOperationPolicy(operation="inspect", progress_phases=phases),))
+    definition = _build(plugin)
+    (policy,) = definition.descriptor.operations
+    assert policy.progress_phases == phases
+    assert effective_operation(policy, ToolPlatformPolicy()).progress_phases == phases
+    assert policy.model_dump(mode="json")["progress_phases"] == list(phases)
+    assert ToolOperationPolicy(operation="inspect").progress_phases == ()
+
+    for refused in (("search", "search"), ("Search",), ("search phase",), ("x" * 33,), ("",), tuple(f"p{index}" for index in range(17))):
+        with pytest.raises(ValidationError):
+            ToolOperationPolicy(operation="inspect", progress_phases=refused)
+
+
+def test_progress_phases_do_not_move_the_schema_fingerprint(plugin_factory):
+    """The schema fingerprint reads the schemas and the operation names: the same service with phases, without, or with
+    other phases has one fingerprint."""
+    fingerprints = {_build(plugin_factory(operations=(ToolOperationPolicy(operation="inspect", progress_phases=phases),))).descriptor.schema_fingerprint for phases in ((), ("validate", "search"), ("validate", "model", "search", "verify", "report"))}
+    assert len(fingerprints) == 1
+
+
+def test_planner_services_declare_their_progress_phases():
+    """V2 test 7 (project 67): both planner services declare the five phases, in order, on ``plan``; ``preview`` runs no
+    optimizer and declares none. The phases are the engine's own list."""
+    assert PLANNER_PHASES == ("validate", "model", "search", "verify", "report")
+    for service in PacAllocatorTool.services:
+        definition = build_tool_definition(PacAllocatorTool, service)
+        phases = {policy.operation: policy.progress_phases for policy in definition.descriptor.operations}
+        assert phases == {"plan": PLANNER_PHASES, "preview": ()}, service.tool_code

@@ -71,7 +71,8 @@ Under test: the app of ``backend/app/main.py``, its routes, and the schemas thei
     *free-form position*. The walk of (a) notes every one a request reaches, by owner, named as a leaf is (``{*}`` the
     values of a mapping), with the routes that reach it; what it does for the float leaves does not change. The set is
     exactly ``KNOWN_FREE_FORM``: a new one fails until it is added there with its probe, and one no request reaches any
-    more fails until it is removed. The five of today: ``FAProviderAssignmentItem.provider_params{*}`` (``Any``,
+    more fails until it is removed. Among them: ``FAEnricherSeed.params{*}`` (``Any``,
+    ``POST /api/v1/assets/enrichers/recognize``, 82 ENR-2), ``FAProviderAssignmentItem.provider_params{*}`` (``Any``,
     ``POST /api/v1/assets/provider``), ``FAProviderProbeRequest.provider_params{*}`` (``Any``,
     ``POST /api/v1/assets/provider/probe``), ``RiskAnalyticRequest.parameters{*}`` (``JsonValue``,
     ``POST /api/v1/risk/query``), ``SignalRequest.params{*}`` (``JsonValue``, ``POST /api/v1/assets/prices/query``,
@@ -89,7 +90,7 @@ Under test: the app of ``backend/app/main.py``, its routes, and the schemas thei
     model: ``ToolTransportModel`` sets ``allow_inf_nan=False``, which ``JsonValue`` respects. The four others refuse
     through ``ensure_json_safe`` (``backend/app/utils/json_utils.py``) in a ``mode="before"`` validator of their field:
     ``SignalRequest.params``; ``provider_params`` in ``FAProviderConfigBase`` (``schemas/provider.py``), which both
-    provider requests inherit; and ``RiskAnalyticRequest.parameters`` (``schemas/risk.py``). The last two validators
+    provider requests inherit; and ``RiskAnalyticRequest.parameters`` (``schemas/risk/scope.py``). The last two validators
     came with H-34. Self-test, on an app of its own: ``Any``, ``object`` and ``JsonValue`` as a field, a list item
     behind ``Annotated``, a mapping value and behind ``Optional``, each noted with its type and its route, and the
     float beside them a leaf, not a free-form position.
@@ -134,9 +135,11 @@ from starlette.requests import Request
 
 import backend.app.main as app_main
 from backend.app.config import API_V1_PREFIX
+from backend.app.schemas.assets.assets import FAAssetCreateItem, FAAssetPatchItem
+from backend.app.schemas.assets.enrichers import FAEnricherRecognizeRequest
 from backend.app.schemas.provider import FAProviderAssignmentItem, FAProviderProbeRequest
-from backend.app.schemas.risk import RiskAnalyticRequest
-from backend.app.schemas.signals import SignalRequest
+from backend.app.schemas.risk.scope import RiskAnalyticRequest
+from backend.app.schemas.signals.result import SignalRequest
 from backend.app.schemas.tools import ToolComputeItem
 from backend.app.services.assets.registry import AssetProviderRegistry
 from backend.test_scripts.test_utils import print_section, print_success
@@ -167,7 +170,7 @@ FREE_FORM_TYPES = (Any, object, JsonValue)
 MIN_API_ROUTES = 150
 MIN_API_ROUTES_WITH_BODY = 60
 
-SIGNALS = "backend.app.schemas.signals"
+SIGNALS = "backend.app.schemas.signals.annotations"
 #: (c): the float fields of the signal annotation requests, FiniteFloat each, and the routes whose bodies carry them.
 SIGNAL_LEAVES = (
     f"{SIGNALS}.SignalLineCrossoverRequest.epsilon",
@@ -737,6 +740,16 @@ def _provider_config(value: JsonValue) -> dict[str, JsonValue]:
     return {"provider_code": PROBE_PROVIDER, "identifier": "X", "identifier_type": "TICKER", "provider_params": value}
 
 
+def probe_asset_create(value: JsonValue) -> BaseModel:
+    """``POST /api/v1/assets``: one item of its list, its profile written by hand (plan 68, B3)."""
+    return FAAssetCreateItem.model_validate({"display_name": "Probe", "currency": "EUR", "asset_type": "ETF", "profile": value})
+
+
+def probe_asset_patch(value: JsonValue) -> BaseModel:
+    """``PATCH /api/v1/assets`` and ``POST /api/v1/assets/validate``: one item of the list, its profile (plan 68, B3)."""
+    return FAAssetPatchItem.model_validate({"asset_id": 1, "profile": value})
+
+
 def probe_provider_assignment(value: JsonValue) -> BaseModel:
     """``POST /api/v1/assets/provider``: one assignment of its list."""
     return FAProviderAssignmentItem.model_validate({"asset_id": 1, **_provider_config(value)})
@@ -752,6 +765,11 @@ def probe_risk_analytic(value: JsonValue) -> BaseModel:
     return RiskAnalyticRequest.model_validate({"instance_id": "a1", "analytic_code": "volatility", "parameters": value})
 
 
+def probe_enricher_seed(value: JsonValue) -> BaseModel:
+    """``POST /api/v1/assets/enrichers/recognize``: the parameters of a seed (82 ENR-2)."""
+    return FAEnricherRecognizeRequest.model_validate({"asset_type": "ETF", "identifiers": {}, "seeds": [{"code": "borsa_italiana", "identifier_type": "ISIN", "identifier": "IT0003128367", "params": value}]})
+
+
 def probe_signal_request(value: JsonValue) -> BaseModel:
     """``POST /api/v1/assets/prices/query``, ``/fx/currencies/convert`` and ``/signals/preview``: a signal of a list."""
     return SignalRequest.model_validate({"instance_id": "s1", "signal_code": "EMA", "params": value})
@@ -765,10 +783,13 @@ def probe_tool_compute_item(value: JsonValue) -> BaseModel:
 #: (g): the free-form positions a request reached when this guard was written, by owner, each with its probe: the request
 #: model that holds the position, validated in Python mode around a mapping placed in the field of the position.
 KNOWN_FREE_FORM: dict[str, Callable[[JsonValue], BaseModel]] = {
+    "backend.app.schemas.assets.assets.FAAssetCreateItem.profile{*}": probe_asset_create,
+    "backend.app.schemas.assets.assets.FAAssetPatchItem.profile{*}": probe_asset_patch,
+    "backend.app.schemas.assets.enrichers.FAEnricherSeed.params{*}": probe_enricher_seed,
     "backend.app.schemas.provider.FAProviderAssignmentItem.provider_params{*}": probe_provider_assignment,
     "backend.app.schemas.provider.FAProviderProbeRequest.provider_params{*}": probe_provider_probe,
-    "backend.app.schemas.risk.RiskAnalyticRequest.parameters{*}": probe_risk_analytic,
-    "backend.app.schemas.signals.SignalRequest.params{*}": probe_signal_request,
+    "backend.app.schemas.risk.scope.RiskAnalyticRequest.parameters{*}": probe_risk_analytic,
+    "backend.app.schemas.signals.result.SignalRequest.params{*}": probe_signal_request,
     "backend.app.schemas.tools.ToolComputeItem.parameters": probe_tool_compute_item,
 }
 #: (g): where a probe puts a number that is not finite, by name: the number, and the mapping around it, which the probe

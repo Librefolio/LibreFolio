@@ -29,6 +29,8 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 const post = vi.hoisted(() => vi.fn<(path: string, body: unknown) => Promise<unknown>>());
 vi.mock('$lib/api', () => ({zodiosApi: {post}, ApiError: class ApiError extends Error {}, axiosInstance: {}}));
 
+import {requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
+
 import {fetchAssetPeriodChanges, fetchFxPeriodChanges, type PeriodSpec} from '../periodChanges';
 import type {RangeDelta} from '../rangeChange';
 
@@ -110,6 +112,8 @@ function sentBody(): unknown {
 
 beforeEach(() => {
     post.mockReset();
+    // The FX answers are kept for the session (PERF-4a): «Aggiorna», on the real bus, forgets them between cases.
+    requestPortfolioRefresh();
 });
 
 describe('fetchAssetPeriodChanges with a range — the Assets list’s Δ over the range', () => {

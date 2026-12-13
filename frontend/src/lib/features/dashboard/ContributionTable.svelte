@@ -9,15 +9,16 @@
 -->
 <script lang="ts">
     import {onMount, untrack} from 'svelte';
-    import {goto} from '$app/navigation';
-    import {ExternalLink, Layers} from 'lucide-svelte';
+    import {assetRowActions} from './assetActions';
     import {_} from '$lib/i18n';
     import DataTable from '$lib/components/table/DataTable.svelte';
-    import type {ColumnDef, RowAction} from '$lib/components/table/types';
+    import TweenedCell from '$lib/components/table/TweenedCell.svelte';
+    import type {ColumnDef} from '$lib/components/table/types';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
     import {getAssetInfo} from '$lib/stores/reference/assetStore';
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
-    import {makePositionKey} from '$lib/utils/core/positionKey';
+    import {makePositionKey} from '$lib/features/dashboard/positionKey';
+    import BrokerBadgeStack from '$lib/components/ui/display/BrokerBadgeStack.svelte';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
@@ -42,8 +43,10 @@
         asset_name: string;
         asset_ticker?: string | (string | null)[] | null;
         asset_type: string;
-        broker_id: number;
-        broker_name: string;
+        /** None for an asset summed over several brokers (project 74, «Globale»). */
+        broker_id: number | (number | null)[] | null;
+        broker_name: string | (string | null)[] | null;
+        broker_ids?: number[];
         period_unrealized_delta?: NumericLike;
         period_realized_gain_loss?: NumericLike;
         period_income?: NumericLike;
@@ -115,9 +118,11 @@
         key: string;
         assetName: string;
         assetType: string;
-        brokerId: number;
+        brokerId: number | null;
         brokerName: string;
         broker: BrokerLike | null;
+        /** «Globale» (project 74): the brokers of a row summed over several; one or none otherwise. */
+        brokers: BrokerLike[];
         pnl: number | null;
         annualizedReturn: number | null;
         unrealizedDelta: number | null;
@@ -150,14 +155,17 @@
             .map((p) => {
                 const isFullySold = p.is_fully_sold ?? false;
                 const status = statusFromSoldFlag(isFullySold);
-                const holdingMatch = holdingsByKey.get(makePositionKey(p.asset_id, p.broker_id)) ?? null;
+                const holdingMatch = holdingsByKey.get(makePositionKey(p.asset_id, safeNumber(p.broker_id))) ?? null;
+                const rowBrokers = (p.broker_ids ?? []).map((id) => brokerMap.get(id) ?? {id, name: `#${id}`});
+                const brokerId = safeNumber(p.broker_id);
                 return {
-                    key: `pos-${p.broker_id}-${p.asset_id}`,
+                    key: `pos-${brokerId ?? 'all'}-${p.asset_id}`,
                     assetName: p.asset_name,
                     assetType: p.asset_type,
-                    brokerId: p.broker_id,
-                    brokerName: p.broker_name,
-                    broker: brokerMap.get(p.broker_id) ?? null,
+                    brokerId,
+                    brokerName: safeString(p.broker_name) ?? rowBrokers.map((entry) => entry.name).join(' · '),
+                    broker: brokerId == null ? null : (brokerMap.get(brokerId) ?? null),
+                    brokers: rowBrokers,
                     pnl: safeDecimal(p.period_pnl),
                     annualizedReturn: safeDecimal(p.annualized_return),
                     unrealizedDelta: safeDecimal(p.period_unrealized_delta),
@@ -178,30 +186,30 @@
             .sort((a, b) => Math.abs(b.pnl ?? 0) - Math.abs(a.pnl ?? 0));
     });
 
+    /**
+     * A figure that moves to its new value after a refresh (86 ANIM step 2, `TweenedCell`). Its colour and its sign follow
+     * the new value; a new display currency is another figure, so it jumps.
+     */
+    function figureCell(value: number, format: (shown: number) => string, classes: string) {
+        return {type: 'custom' as const, component: TweenedCell, props: {value, format, jumpKey: displayCurrency, class: `font-medium tabular-nums ${classes}`}};
+    }
+
     function signedAmountCell(value: number | null) {
         if (value == null) return '—';
         const classes = value > 0 ? SIGN_TEXT.portfolio.gain : value < 0 ? SIGN_TEXT.portfolio.loss : SIGN_TEXT.portfolio.zero;
-        return {
-            type: 'html' as const,
-            html: `<span class="font-medium tabular-nums ${classes}">${escapeHtml(formatCurrencyAmountPlain(value, displayCurrency, {showSign: value !== 0}))}</span>`,
-        };
+        const showSign = value !== 0;
+        return figureCell(value, (shown) => formatCurrencyAmountPlain(shown, displayCurrency, {showSign}), classes);
     }
 
     function amountCell(value: number | null) {
         if (value == null) return '—';
-        return {
-            type: 'html' as const,
-            html: `<span class="font-medium tabular-nums text-lf-secondary">${escapeHtml(formatCurrencyAmountPlain(value, displayCurrency))}</span>`,
-        };
+        return figureCell(value, (shown) => formatCurrencyAmountPlain(shown, displayCurrency), 'text-lf-secondary');
     }
 
     function percentChangeCell(value: number | null) {
         if (value == null) return '—';
         const classes = value >= 0 ? SIGN_TEXT.portfolio.gain : SIGN_TEXT.portfolio.loss;
-        return {
-            type: 'html' as const,
-            html: `<span class="font-medium tabular-nums ${classes}">${formatPercent(value, {scale: 100})}</span>`,
-        };
+        return figureCell(value, (shown) => formatPercent(shown, {scale: 100}), classes);
     }
 
     function statusCell(row: DisplayRow) {
@@ -220,15 +228,6 @@
 
     function getRowClass(row: DisplayRow): string {
         return `${row.isFullySold ? 'italic' : ''} ${row.assetId === analyzedAssetId ? 'row-analyzed' : ''}`.trim();
-    }
-
-    /** Desktop double-click / mobile long-press → asset detail page. The plain `goto()`
-     *  push (not `enter`) keeps the shared dateRangeStore state as-is (only 'enter'
-     *  navigations re-seed it from URL params) and lets the asset detail page's existing
-     *  `goBack('/assets')` correctly pop back to the dashboard via navigationStore's stack. */
-    function goToAssetDetail(row: DisplayRow) {
-        if (row.assetId == null) return;
-        void goto(`/assets/${row.assetId}`);
     }
 
     // Row selection (FB-12): the table's row ids are `pos-<broker>-<asset>`, the chart's keys `makePositionKey(asset, broker)`.
@@ -268,23 +267,7 @@
         appliedKeys = validKeys;
     });
 
-    const rowActions: RowAction<DisplayRow>[] = [
-        {
-            id: 'view-asset',
-            icon: ExternalLink,
-            label: () => $_('brokers.lots.viewAsset') || 'View Asset',
-            onClick: (row) => goToAssetDetail(row),
-        },
-        {
-            id: 'analyze-lots',
-            icon: Layers,
-            label: () => $_('brokers.lots.analyze') || 'Analyze Lots',
-            onClick: (row) => {
-                if (row.assetId == null) return;
-                onAnalyze?.(row.assetId);
-            },
-        },
-    ];
+    const rowActions = assetRowActions<DisplayRow>({t: (key) => $_(key), assetIdOf: (row) => row.assetId, onAnalyze: () => onAnalyze});
 
     let columns = $derived.by<ColumnDef<DisplayRow>[]>(() => {
         const openStatusLabel = label('dashboard.openAtPeriodEnd', 'Open at period end');
@@ -422,12 +405,15 @@
                 filterable: false,
                 getValue: (row) => row.brokerName,
                 cell: (row) => {
-                    const broker = row.broker;
+                    // «Globale» (project 74): the brokers of an asset summed over several, as icons
+                    if (row.brokers.length > 1) return {type: 'custom', component: BrokerBadgeStack, props: {brokers: row.brokers, countLabel: $_('dashboard.groupBy.brokerCount', {values: {count: row.brokers.length}})}};
+                    // A «Globale» row of one broker names it in `broker_ids` only (project 74): its badge as a per-broker row's
+                    const broker = row.broker ?? row.brokers[0] ?? null;
                     return {
                         type: 'custom',
                         component: BrokerBadge,
                         props: {
-                            broker: broker ?? {id: row.brokerId, name: row.brokerName},
+                            broker: broker ?? {id: row.brokerId ?? 0, name: row.brokerName},
                             size: 16,
                             showName: true,
                             tooltip: row.brokerName,

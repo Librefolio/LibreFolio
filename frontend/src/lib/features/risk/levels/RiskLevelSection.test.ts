@@ -180,11 +180,9 @@ function head(collapsible: boolean): {leader: HTMLElement; row: HTMLElement} {
     return {leader, row};
 }
 
-/** The manual's control as the frame places it: DocsLink's root, one level above its button. */
+/** The manual's control as the frame places it: DocsLink's root, its button itself since 85 BTN-2a (no Tooltip wrapper). */
 function docsControl(): HTMLElement {
-    const control = screen.getByTestId(`${TEST_ID}-docs`).parentElement;
-    if (control === null) throw new Error('the manual icon has no parent: the frame is not mounted');
-    return control;
+    return screen.getByTestId(`${TEST_ID}-docs`);
 }
 
 /** Whether `first` comes before `second` in document order, `second` not inside it. */
@@ -195,11 +193,12 @@ function precedes(first: Node, second: Node): boolean {
 /**
  * The header as a shape: every element's tag and testid (short of the frame's prefix), nested,
  * and nothing else — no class, no text. Three leaves are opaque: the body (`div[body]`), which
- * is not header; the manual's control (`docs`), which is DocsLink's own and wraps its button in
- * its Tooltip; and the chevron (`svg`), which is lucide's.
+ * is not header; the manual's control (`docs`), which is DocsLink's own — its button, the standard
+ * Button since 85 BTN-2a (until then a Tooltip wrapped it: the leaf was one level higher, the
+ * shapes below are the same); and the chevron (`svg`), which is lucide's.
  */
 function headerShape(section: Element): string {
-    const docs = section.querySelector(`[data-testid="${TEST_ID}-docs"]`)?.parentElement ?? null;
+    const docs = section.querySelector(`[data-testid="${TEST_ID}-docs"]`);
     const walk = (node: Element): string => {
         if (node === docs) return 'docs';
         const tag = node.tagName.toLowerCase();
@@ -216,12 +215,18 @@ function headerShape(section: Element): string {
 /**
  * The header each branch drew before the slot existed, as `headerShape` writes it — read off the
  * component as it stood then. An intended change to the header updates this table, and says so.
+ *
+ * Changed on purpose by 85 BTN-8c: the collapsible toggle is the standard Button, a disclosure
+ * (`expanded`) whose rich word is the header. The Button wraps its word in one `span` (its
+ * `data-lf-word`), so the header sits one level deeper, and the ▾ (`svg`) is the Button's own,
+ * still the last child of the toggle. Nothing else moved: the docs leaf stays beside the toggle,
+ * never inside it, and the fixed branches are untouched.
  */
 const HEADER_BEFORE_THE_SLOT = [
     {label: 'a fixed level with a manual page', collapsible: false, docsPath: DOCS_PATH, shape: 'div(div(div(h3[title] docs) p[lead])) div[body]'},
     {label: 'a fixed level without one', collapsible: false, docsPath: undefined, shape: 'div(div(div(h3[title]) p[lead])) div[body]'},
-    {label: 'a collapsible level with a manual page', collapsible: true, docsPath: DOCS_PATH, shape: 'div(button[toggle](div(div(h3[title]) p[lead]) svg) docs)'},
-    {label: 'a collapsible level without one', collapsible: true, docsPath: undefined, shape: 'div(button[toggle](div(div(h3[title]) p[lead]) svg))'},
+    {label: 'a collapsible level with a manual page', collapsible: true, docsPath: DOCS_PATH, shape: 'div(button[toggle](span(div(div(h3[title]) p[lead])) svg) docs)'},
+    {label: 'a collapsible level without one', collapsible: true, docsPath: undefined, shape: 'div(button[toggle](span(div(div(h3[title]) p[lead])) svg))'},
 ];
 
 describe('RiskLevelSection — the actions slot: the harness itself', () => {
@@ -236,17 +241,18 @@ describe('RiskLevelSection — the actions slot: the harness itself', () => {
         expect(clicks, 'a click on the probe is not counted').toHaveBeenCalledTimes(1);
     });
 
-    it("DocsLink is one element around its button — the shape's `docs` leaf", () => {
+    it("DocsLink is its button, one root — the shape's `docs` leaf (85 BTN-2a: no Tooltip wrapper any more)", () => {
         const {container} = render(DocsLink, {props: {path: DOCS_PATH, icon: 'book', testId: 'probe-docs'}});
         expect(container.children, 'DocsLink no longer renders one root: the `docs` leaf of the shape starts elsewhere').toHaveLength(1);
-        expect(screen.getByTestId('probe-docs').parentElement, 'DocsLink no longer wraps its button in exactly one element').toBe(container.firstElementChild);
+        expect(container.firstElementChild, 'DocsLink is no longer its button: the `docs` leaf moved').toBe(screen.getByTestId('probe-docs'));
+        expect(screen.getByTestId('probe-docs').tagName).toBe('BUTTON');
     });
 
     it('the shape sees a wrapper: one more element around the manual icon changes it', () => {
         const section = mountFrame({docsPath: DOCS_PATH});
         // On a detached copy: the frame's own DOM stays Svelte's.
         const copy = section.cloneNode(true) as HTMLElement;
-        const control = copy.querySelector(`[data-testid="${TEST_ID}-docs"]`)?.parentElement;
+        const control = copy.querySelector(`[data-testid="${TEST_ID}-docs"]`);
         if (!control) throw new Error('the copy has no manual icon');
         const wrapper = document.createElement('div');
         control.before(wrapper);
@@ -505,5 +511,32 @@ describe('RiskLevelSection — the banner around what the level could not give',
         // health line the measurement's name and state.
         expect(normalize(screen.getByTestId(`${TEST_ID}-reason`).textContent), 'the reason line is not exactly its sentence').toBe(REASON_SENTENCE);
         expect(normalize(theBlock('health').textContent), 'the health line is not exactly its entry').toBe(`${resolve(NAME_KEY)}: ${resolve(FAILED_KEY)}`);
+    });
+});
+
+// RN-16b (developer's Q7 «per ora B»): the simulation leaves out a holding shorter than the horizon, and L4's frame says
+// which, with its history and the horizon — the sentence the panel builds from the result (`resultReasons`), drawn here.
+describe('RiskLevelSection — L4 names the holding the simulation left out (RN-16b)', () => {
+    it('draws the reason with the holding, its history and the horizon', async () => {
+        const {resultReasons} = await import('./levelHelpers');
+        const simulation = {
+            instance_id: 'simulation',
+            analytic_code: 'simulation',
+            status: 'partial',
+            warnings: [
+                {
+                    code: 'simulation_asset_shorter_than_horizon',
+                    message: 'Asset 3 has 63 days of history, less than the 365-day horizon.',
+                    message_i18n_key: 'risk.warnings.simulation_excluded_short_history',
+                    message_params: {history_days: 63, horizon_days: 365, names: 'Invented Fund', count: 1},
+                    details: {asset_id: 3, treatment: 'zero_return_residual'},
+                },
+            ],
+        };
+        const reasons = resultReasons([simulation as never], get(_));
+        mountFrame({level: 4, collapsible: false, reasons});
+
+        const [line] = screen.getAllByTestId(`${TEST_ID}-reason`);
+        for (const part of ['Invented Fund', '63', '365']) expect(line.textContent, `the line does not say ${part}`).toContain(part);
     });
 });

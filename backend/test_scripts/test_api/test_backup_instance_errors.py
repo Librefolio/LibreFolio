@@ -17,7 +17,7 @@ Under test: ``backend/app/api/v1/backup/instance.py``, ``start_instance_backup``
     refusal names the running job, ``job_id`` and ``origin`` (B-8).
 (d) B-8, the running job named: ``BackupBusyError.running`` is the job a refused start could read from the run lock.
     The Backup tab (``origin`` ``ui``: an administrator, who reads every job) is told which it is, whatever started it
-    (``ui``, ``panel``, ``cli``, ``pre-restore``): 409, ``detail`` exactly ``{code: backup_busy, message: «Another
+    (``ui``, ``panel``, ``cli``): 409, ``detail`` exactly ``{code: backup_busy, message: «Another
     backup is running», job_id, origin}``, the message as before. Without one (``running`` None) the detail stays
     exactly ``{code, message}``: no ``job_id`` nor ``origin``, not even null. The error is built as the case
     ``another-run-in-progress`` builds it, its ``running`` set on it: the test does not depend on how the constructor
@@ -229,7 +229,7 @@ def status_and_detail(response: httpx.Response) -> tuple[int, object]:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("origin", ["ui", "panel", "cli", "pre-restore"])
+@pytest.mark.parametrize("origin", ["ui", "panel", "cli"])
 async def test_a_start_refused_while_a_job_runs_names_that_job_to_the_backup_tab(monkeypatch, origin):
     """(d) B-8: the Backup tab reads every job, so its refusal names the running job whatever started it: 409, ``detail``
     exactly ``{code: backup_busy, message: «Another backup is running», job_id, origin}``, the message as before. With

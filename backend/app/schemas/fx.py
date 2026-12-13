@@ -51,20 +51,16 @@ from backend.app.schemas.common import (
     BaseListResponse,
     Currency,
     DateRangeModel,
+    FxConversionIssue,
     MinStartDateRangeModel,
     SafeDecimal,
     StrictModel,
     iso_currency_code,
 )
 from backend.app.schemas.prices import SAMPLE_KEY_PATTERN
-from backend.app.schemas.signals import (
-    SignalAnnotationRequest,
-    SignalBandValueSource,
-    SignalLineCrossoverRequest,
-    SignalOutputValueSource,
-    SignalRequest,
-    SignalResult,
-)
+from backend.app.schemas.signals.annotations import SignalAnnotationRequest, SignalLineCrossoverRequest
+from backend.app.schemas.signals.inputs import SignalBandValueSource, SignalOutputValueSource
+from backend.app.schemas.signals.result import SignalRequest, SignalResult
 from backend.app.services.assets.price_sampling import SampleResolution  # Z-29: a pure module of dates, no service
 from backend.app.utils.datetime_utils import parse_ISO_date
 
@@ -91,8 +87,13 @@ class FXProviderInfo(StrictModel):
     description: str = Field(..., description="Provider description")
     description_i18n: dict[str, str] = Field(default_factory=dict, description="Multilingual provider descriptions {lang_code: description}")
     warning_i18n: dict[str, str] = Field(default_factory=dict, description="Multilingual provider warnings/caveats {lang_code: warning}. Empty = no warning.")
+    warning_level: Literal["info", "warning"] = Field("warning", description="How serious warning_i18n is: 'warning' (⚠️, a data limit that can mislead) or 'info' (ℹ️, a fact worth knowing)")
     icon_url: Optional[str] = Field(None, description="Provider icon URL (hardcoded)")
     docs_url: Optional[str] = Field(None, description="URL to documentation page for this provider")
+    configured: bool = Field(True, description="False when a required setting of the plugin, or of a shared group it reads, has no value for the caller: every call would answer NOT_CONFIGURED (plan 76, N1). The same rule as the call")
+    missing_settings: list[str] = Field(default_factory=list, description="The settings to set, `<group>.<field>` for a shared group's; in the managed profile a field an environment variable locks is never named (decision N2)")
+    missing_reason: Optional[str] = Field(None, description="Why it is not configured (N2b): `missing_fields` (a value to set) or `invalid_locked_setting` (an environment variable that locks a field has an invalid value: it is fixed on the server); null when configured")
+    invalid_variables: list[str] = Field(default_factory=list, description="The environment variables with an invalid value, outside the managed profile; empty otherwise")
 
 
 # ============================================================================
@@ -194,7 +195,7 @@ class FXConversionResult(BaseModel):
     rate: Optional[SafeDecimal] = Field(None, description="Exchange rate used (if not identity)")
     backward_fill_info: Optional[BackwardFillInfo] = Field(
         None,
-        description="Backward-fill info (only present if rate from a different date was used). " "If null, rate_date = conversion_date",
+        description="Backward-fill info (only present if rate from a different date was used). If null, rate_date = conversion_date",
     )
     request_index: Optional[int] = Field(None, ge=0, description="The position in the request of the conversion this result belongs to (Z-29fx)")
 
@@ -241,6 +242,7 @@ class FXConvertResponse(BaseBulkResponse[FXConversionResult]):
 
     # Inherits: results, success_count, errors
     # Note: success_count should be populated by service layer
+    fx_issues: List[FxConversionIssue] = Field(default_factory=list, description="The conversions that failed for want of an exchange rate, one per pair, in the direction of the conversion (CP-11d); `errors` keeps the other operation errors")
     signal_results: List[FXSignalQueryResult] = Field(
         default_factory=list,
         description="Signal results grouped by original conversion request",

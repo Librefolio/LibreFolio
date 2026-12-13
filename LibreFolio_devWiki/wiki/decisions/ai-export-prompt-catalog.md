@@ -33,7 +33,7 @@ The project owner approved this desktop/mobile UI on 27 July 2026.
 
 ## Context
 
-The original AI Portfolio Export MVP (see `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/Ai_consultant_engine/report_ai_export_mvp.md`)
+The original AI Portfolio Export MVP (see `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/Ai_consultant_engine/report_ai_export_mvp.md`)
 shipped exactly 2 clipboard actions: "Copy full AI prompt" (one big prompt mixing summary,
 allocation evaluation, PAC scenario proposals, technical context, and data-quality notes into a
 single 9-point "Requested Analysis" list) and "Copy portfolio data only".
@@ -141,14 +141,14 @@ a third time on the asset detail page.
 - [[features/F-054]] (Dashboard KPI & Overview — mentions the old AI export in passing; still accurate re: NAV/KPI, not re: AI export shape)
 - [[decisions/ai-export-versioned-snapshot-boundary]] — current production architecture
 - [[entities/ai-export-snapshot-service]] — current backend snapshot platform
-- Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/Ai_consultant_engine/report_ai_export_mvp.md` (superseded for the prompt catalog shape; allocation-basis/compaction/WAC-policy sections it documents are still accurate and unchanged)
+- Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/Ai_consultant_engine/report_ai_export_mvp.md` (superseded for the prompt catalog shape; allocation-basis/compaction/WAC-policy sections it documents are still accurate and unchanged)
 
 ## Source files
 
 | Role | Path |
 |------|------|
-| Historical MVP report | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/Ai_consultant_engine/report_ai_export_mvp.md` |
-| Superseding Phase 0 plan | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/02_aiExport/plan-phase00AiExportBackendSnapshotImplementation.prompt.md` |
+| Historical MVP report | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/Ai_consultant_engine/report_ai_export_mvp.md` |
+| Superseding Phase 0 plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/01_signalMigration/02_aiExport/plan-phase00AiExportBackendSnapshotImplementation.prompt.md` |
 | Current backend platform | `backend/app/services/ai_export/` |
 | Current frontend task catalog | `frontend/src/lib/features/ai-export/catalog/` |
 | Current analysis/options UI | `frontend/src/lib/features/ai-export/AiExportOptionsPanel.svelte`, `frontend/src/lib/features/ai-export/aiExportOptions.ts` |
@@ -156,5 +156,5 @@ a third time on the asset detail page.
 | Domain-aware manual link | `frontend/src/lib/components/ui/DocsLink.svelte` |
 | Current prompt renderer | `frontend/src/lib/features/ai-export/templates/promptRenderer.ts` |
 | Final cross-surface E2E | `frontend/e2e/ai-export/` |
-| Completed Phase 0 index | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/02_aiExport/README.md` |
+| Completed Phase 0 index | `LibreFolio_developer_journal/librefolio/Release_2/phases/01_signalMigration/02_aiExport/README.md` |
 | Developer architecture | `mkdocs_src/docs/developer/architecture/patterns/ai_export_snapshot.md` |

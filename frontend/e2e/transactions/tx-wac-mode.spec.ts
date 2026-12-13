@@ -53,9 +53,8 @@ async function selectAsset(page: Page, assetName: string) {
     const assetWrap = page.getByTestId('tx-form-asset-wrap');
     await assetWrap.locator('button, [role="combobox"]').first().click();
     const input = page.locator('[data-testid="tx-form-asset-wrap"] input[type="text"], [data-testid="tx-form-asset-wrap"] input[role="combobox"]').first();
-    if (await input.isVisible({timeout: 1_000}).catch(() => false)) {
-        await input.fill(assetName);
-    }
+    await expect(input, 'the asset picker opens with its search input').toBeVisible({timeout: 3_000});
+    await input.fill(assetName);
     // Pick the option that actually matches what we searched for. Taking whichever
     // option happens to be listed first makes the test depend on the ordering of
     // someone else's data.
@@ -148,8 +147,8 @@ test.describe('WAC Mode — Auto/Manual Toggle & Blur', () => {
         // re-format it on blur — that is display, not an edit).
         await expectAmountValue(amountInput, valueBeforeBlur);
 
-        // ...and the mode must still be Auto: the Auto toggle is pressed.
-        await expect(autoToggle).toHaveAttribute('aria-pressed', 'true', {timeout: 3_000});
+        // ...and the mode must still be Auto: the Auto radio is checked (aria-checked, 85 BTN-4).
+        await expect(autoToggle).toHaveAttribute('aria-checked', 'true', {timeout: 3_000});
     });
 
     // === W10 — Modify value → switches to Manual ===
@@ -172,12 +171,12 @@ test.describe('WAC Mode — Auto/Manual Toggle & Blur', () => {
         await page.getByTestId('tx-form-quantity').click();
         await expect(amountInput).not.toBeFocused({timeout: 2_000});
 
-        // Should now be in manual mode (manual toggle has the active styling)
+        // Should now be in manual mode (the Manual radio is checked: aria-checked, 85 BTN-4)
         const manualToggle = page.getByTestId('tx-form-cost-basis-toggle-manual');
-        await expect(manualToggle).toHaveClass(/font-medium/, {timeout: 3_000});
+        await expect(manualToggle).toHaveAttribute('aria-checked', 'true', {timeout: 3_000});
 
-        // The Auto toggle is no longer pressed
-        await expect(autoToggle).toHaveAttribute('aria-pressed', 'false', {timeout: 3_000});
+        // The Auto radio is no longer checked
+        await expect(autoToggle).toHaveAttribute('aria-checked', 'false', {timeout: 3_000});
     });
 
     // === W11 — Auto → Manual → Auto: table cleared, placeholder shown ===
@@ -193,7 +192,7 @@ test.describe('WAC Mode — Auto/Manual Toggle & Blur', () => {
 
         // Switch to Manual
         await manualToggle.click();
-        await expect(manualToggle).toHaveClass(/font-medium/, {timeout: 3_000});
+        await expect(manualToggle).toHaveAttribute('aria-checked', 'true', {timeout: 3_000});
 
         // Type a manual value
         const amountInput = page.getByTestId('tx-form-cost-basis-input-amount');
@@ -202,7 +201,7 @@ test.describe('WAC Mode — Auto/Manual Toggle & Blur', () => {
 
         // Switch back to Auto
         await autoToggle.click();
-        await expect(autoToggle).toHaveAttribute('aria-pressed', 'true', {timeout: 3_000});
+        await expect(autoToggle).toHaveAttribute('aria-checked', 'true', {timeout: 3_000});
 
         // Input should now show placeholder (not the manual value)
         // In auto mode without result yet, the field shows the "auto" placeholder
@@ -225,9 +224,9 @@ test.describe('WAC Mode — Auto/Manual Toggle & Blur', () => {
         const manualToggle = page.getByTestId('tx-form-cost-basis-toggle-manual');
         const autoToggle = page.getByTestId('tx-form-cost-basis-toggle-auto');
         await manualToggle.click();
-        await expect(manualToggle).toHaveClass(/font-medium/, {timeout: 3_000});
+        await expect(manualToggle).toHaveAttribute('aria-checked', 'true', {timeout: 3_000});
         await autoToggle.click();
-        await expect(autoToggle).toHaveAttribute('aria-pressed', 'true', {timeout: 3_000});
+        await expect(autoToggle).toHaveAttribute('aria-checked', 'true', {timeout: 3_000});
 
         // Check placeholder text
         const amountInput = page.getByTestId('tx-form-cost-basis-input-amount');

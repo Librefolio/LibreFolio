@@ -39,14 +39,14 @@ residual de la familia— es la opción segura; el precio es que, en la
 
 ## 📊 Cómo funciona
 
-### 🏗️ Crowdfunding inmobiliario — `CROWDFUND_REAL_ESTATE`
+### ![](../../../static/icons/asset-types/crowdfunding-real-estate.png){: width="24" style="vertical-align: middle;" } Crowdfunding inmobiliario — `CROWDFUND_REAL_ESTATE`
 
 1. Una plataforma publica un proyecto inmobiliario que necesita financiación
 2. Varios inversores aportan pequeñas cantidades (€500–€10.000, habitualmente)
 3. El proyecto paga intereses sobre el capital invertido
 4. Al vencimiento, se devuelve el principal (si el proyecto tiene éxito)
 
-### 💸 Préstamos P2P — `CROWDFUND`
+### ![](../../../static/icons/asset-types/crowdfunding.png){: width="24" style="vertical-align: middle;" } Préstamos P2P — `CROWDFUND`
 
 1. Los prestatarios —consumidores o empresas— solicitan préstamos a través de una plataforma
 2. Los inversores financian partes de los préstamos

@@ -24,7 +24,7 @@ briefcase. During the review of plan 37 the developer recalled another order and
 
 The developer, 2026-10-10: «sicuro di questo ordine, anche nella guida e nelle prove che feci mi parse fosse
 personalizzata>plugin>favicon portale>valigetta. Se non è più così o non lo è mai stato, ripristinalo per favore»
-("I recall custom > plugin > portal favicon > briefcase; if that is no longer so, or never was, restore it"). He
+("I recall custom > plugin > portal favicon > briefcase; if that is no longer so, or never was, restore it"). They
 approved one exception — the generic plugin's icon is the same for every broker — with «per ora ci sono solo 2 livelli
 quindi facciamo così, ma in futuro potremmo pensare di aggiungere un parametro selettore» ("two levels for now; a
 selector parameter later"):

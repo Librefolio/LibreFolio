@@ -7,9 +7,10 @@
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
     import {ArrowRight, ArrowDown, Info} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {getRoleIcon, getRoleIconColor} from '$lib/utils/broker/brokerRoleHelpers';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
-    import AssetSelect from '$lib/components/ui/select/AssetSelect.svelte';
+    import TxFormAssetField from '$lib/features/transactions/form/TxFormAssetField.svelte';
     import BrokerSearchSelect from '$lib/components/ui/select/BrokerSearchSelect.svelte';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
     import SingleDatePicker from '$lib/components/ui/date/SingleDatePicker.svelte';
@@ -21,11 +22,11 @@
     import WacPreviewSection from '../wac/WacPreviewSection.svelte';
     import {getBrokerInfo, getBrokerRole, type BrokerInfo} from '$lib/stores/reference/brokerStore';
     import {getTransactionTypeIconUrl, type PairFormLayout, type TransactionTypeCode} from '$lib/features/transactions/transactionTypeStore';
-    import {computeFxConversionInfo, buildFxTooltipData, buildFxTooltipHtml} from '$lib/utils/currency/fxConversionHelper';
+    import {computeFxConversionInfo, buildFxTooltipData, buildFxTooltipHtml} from '$lib/features/fx/fxConversionHelper';
     import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
     import {formatFixed} from '$lib/utils/core/formatFixed';
     import {exceedsSignificantDigits, REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
-    import type {FxDataPoint} from '$lib/stores/fxStoreRegistry';
+    import type {FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
     import type {TXReadItem} from '../types';
     import type {DualDraftTo, FormDraft, TxFormWacResult} from './txFormTypes';
 
@@ -138,7 +139,8 @@
     let cashToSignificantError = $derived(exceedsSignificantDigits(dualTo.cash?.amount, REAL_SIGNIFICANT_DIGITS));
 </script>
 
-<fieldset class="border border-lf-subtle rounded-lg p-4" data-testid="tx-form-required" use:guideAnchor={'transaction.create.amounts'}>
+<!-- min-w-0: a fieldset's default min-inline-size is min-content, so the asset's one-line label would widen it past a phone (TL-1). -->
+<fieldset class="min-w-0 border border-lf-subtle rounded-lg p-4" data-testid="tx-form-required" use:guideAnchor={'transaction.create.amounts'}>
     <legend class="text-xs font-semibold uppercase tracking-wide text-lf-muted px-1">{$t('transactions.form.sectionRequired')}</legend>
 
     <!-- Type (date is now inside Da/A panels) -->
@@ -190,16 +192,7 @@
     {#if pairLayout === 'transfer_asset'}
         <div class="mt-3 flex flex-col gap-1" data-testid="tx-form-asset-wrap">
             <span class="text-xs text-lf-muted">{$t('common.asset')} *</span>
-            <TxCellMark cell="asset" marks={markedCells}
-                ><AssetSelect
-                    bind:value={draft.asset_id}
-                    disabled={isReadonly || rowSaved}
-                    onchange={setAsset}
-                    testid="tx-form-asset"
-                    createLabel={isReadonly || rowSaved ? undefined : $t('assets.create') || 'New asset'}
-                    onCreateNew={isReadonly || rowSaved ? undefined : () => (createAssetOpen = true)}
-                /></TxCellMark
-            >
+            <TxCellMark cell="asset" marks={markedCells}><TxFormAssetField value={draft.asset_id} disabled={isReadonly || rowSaved} onchange={setAsset} onCreateNew={isReadonly || rowSaved ? undefined : () => (createAssetOpen = true)} /></TxCellMark>
         </div>
         <div class="mt-3 flex flex-col gap-1" data-testid="tx-form-quantity-wrap">
             <span class="text-xs text-lf-muted">
@@ -278,27 +271,14 @@
             {/if}
         </div>
 
-        <!-- Arrow (clickable to swap Da↔A) -->
-        <button
-            type="button"
-            class="hidden sm:flex items-center justify-center text-lf-muted hover:text-lf-link self-center p-1 rounded-full hover:bg-lf-hover transition-colors"
-            onclick={swapDualSides}
-            title={$t('transactions.form.swapSides') || 'Swap sides'}
-            data-testid="tx-form-dual-swap"
-            disabled={isReadonly || rowSaved}
-        >
-            <ArrowRight size={20} />
-        </button>
-        <button
-            type="button"
-            class="flex sm:hidden items-center justify-center text-lf-muted hover:text-lf-link p-1 rounded-full hover:bg-lf-hover transition-colors"
-            onclick={swapDualSides}
-            title={$t('transactions.form.swapSides') || 'Swap sides'}
-            data-testid="tx-form-dual-swap-mobile"
-            disabled={isReadonly || rowSaved}
-        >
-            <ArrowDown size={20} />
-        </button>
+        <!-- Arrow (clickable to swap Da↔A): → beside the two sides from `sm` up, ↓ between them below. The responsive
+             display sits on a wrapper, never on the Button (85 BTN-4). -->
+        <div class="hidden sm:flex self-center">
+            <Button label={$t('transactions.form.swapSides')} icon={ArrowRight} display="icon" variant="ghost" pill onclick={swapDualSides} disabled={isReadonly || rowSaved} data-testid="tx-form-dual-swap" />
+        </div>
+        <div class="flex justify-center sm:hidden">
+            <Button label={$t('transactions.form.swapSides')} icon={ArrowDown} display="icon" variant="ghost" pill onclick={swapDualSides} disabled={isReadonly || rowSaved} data-testid="tx-form-dual-swap-mobile" />
+        </div>
 
         <!-- A (To) -->
         <div class="border border-lf-subtle rounded-lg p-3 min-w-0" data-testid="tx-form-dual-to">

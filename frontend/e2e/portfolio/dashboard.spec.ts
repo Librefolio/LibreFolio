@@ -131,6 +131,20 @@ test.describe('Dashboard charts and view matrix', () => {
         await expect(chart.locator('[data-chart-ready]')).toHaveAttribute('data-chart-ready', 'true', {timeout: 15_000});
     });
 
+    for (const width of [768, 1440]) {
+        test(`The rows of the three KPI cards start on one line, at ${width} px`, async ({page}) => {
+            await page.setViewportSize({width, height: 900});
+            await page.goto('/dashboard');
+            await expect(page.getByTestId('dashboard-page')).toHaveAttribute('data-busy', 'false', {timeout: 30_000});
+            await expect(page.getByTestId('kpi-pnl-delta-day'), 'premise: both cards show a line under their figure').toBeVisible({timeout: 15_000});
+            await expect(page.getByTestId('kpi-total-pnl-delta')).toBeVisible();
+
+            const top = async (card: string) => (await page.getByTestId(card).getByTestId('kpi-rows').boundingBox())!.y;
+            const tops = {pnl: await top('kpi-period-pnl'), returns: await top('kpi-returns'), netWorth: await top('kpi-net-worth')};
+            expect(Math.max(...Object.values(tops)) - Math.min(...Object.values(tops)), JSON.stringify(tops)).toBeLessThanOrEqual(1);
+        });
+    }
+
     test('Allocation panel toggles now/history and cycles the dimension tabs', async ({page}) => {
         await page.goto('/dashboard'); // default "panoramica" (overview) tab
         await expect(page.getByTestId('dashboard-page')).toBeVisible({timeout: 15_000});
@@ -434,9 +448,7 @@ test.describe('Dashboard charts and view matrix', () => {
         // No second page: same route, the positions stay; the section is below, and the view moves to its start.
         expect(new URL(page.url()).pathname, 'the lot detail is a section of the page, not another page').toBe(pathBefore);
         await expect(page.getByTestId('positions-panel')).toBeVisible();
-        await expect
-            .poll(() => lots.evaluate((el) => Math.round(el.getBoundingClientRect().top)), {message: 'the view scrolls to the start of the lot detail', timeout: 10_000})
-            .toBeLessThanOrEqual(120);
+        await expect.poll(() => lots.evaluate((el) => Math.round(el.getBoundingClientRect().top)), {message: 'the view scrolls to the start of the lot detail', timeout: 10_000}).toBeLessThanOrEqual(120);
         expect(await lots.evaluate((el) => el.getBoundingClientRect().top), 'the start of the section is not scrolled past').toBeGreaterThanOrEqual(-2);
     });
 
@@ -2752,5 +2764,36 @@ test.describe('Dashboard «All» period (FB-7)', () => {
         const dates = ((await response.json()) as Array<{date: string}>).map((tx) => tx.date).sort();
         expect(dates.length, 'the seeded book has transactions').toBeGreaterThan(0);
         expect(answeredFrom, 'the «All» report starts on the first movement').toBe(dates[0]);
+    });
+});
+
+// 66 TL-13b replaces the read-only premise of 77 SEL-B (Q-SEL-16): the Dashboard's Transactions tab now has the same writer
+// as a broker's page, and its rows are those of the brokers the user owns (share above 0), so they have checkboxes, and
+// ticking one opens the table's selection bar. Read-only: a row is ticked, nothing is written.
+test.describe('Dashboard — the Transactions tab has checkboxes and a selection bar (66 TL-13b)', () => {
+    test.beforeEach(async ({page}) => {
+        await login(page, TEST_USER);
+    });
+
+    test("the owner's rows have checkboxes; ticking one shows the selection bar counting it", async ({page}) => {
+        await page.goto('/dashboard?tab=transazioni');
+        const tab = page.getByTestId('dashboard-transactions-tab');
+        const table = tab.getByTestId('tx-table');
+        await expect(table.locator('tbody tr[data-row-id^="tx-"]').first(), 'the seeded book has rows on the Dashboard').toBeVisible({timeout: 30_000});
+        await waitForSettled(page.getByTestId('dashboard-page'), 30_000);
+        await expect(table.getByTestId('dt-select-header'), 'the table has its selection column').toBeVisible({timeout: 10_000});
+
+        // Any main row the user can select: the kind is filtered first, then the one found is named by its own test id.
+        const anyCheckbox = table.locator('[data-testid^="dt-row-checkbox-tx-"]');
+        await expect(anyCheckbox.first(), "the owner's rows have checkboxes").toBeVisible({timeout: 10_000});
+        const checkboxId = await anyCheckbox.first().getAttribute('data-testid');
+        expect(checkboxId, 'the checkbox names its row').toMatch(/^dt-row-checkbox-tx-\d+$/);
+        const checkbox = table.getByTestId(checkboxId!);
+        await expect(checkbox).toHaveAttribute('data-state', 'unchecked');
+
+        await checkbox.click();
+
+        await expect(checkbox).toHaveAttribute('data-state', 'checked');
+        await expect(table.getByTestId('selection-toolbar'), 'the selection bar counts the ticked row').toHaveAttribute('data-selected-count', '1', {timeout: 5_000});
     });
 });

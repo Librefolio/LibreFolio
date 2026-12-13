@@ -9,6 +9,7 @@
     import {marked} from 'marked';
     import {ExternalLink, Sparkles} from 'lucide-svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
     import {CHANGELOG_REMOTE_URL, baseLanguage, localizedChangelog, type DisplayedChapter} from './changelog';
     import {whatsNew} from './whatsNewStore.svelte';
@@ -72,9 +73,7 @@
             <a class="inline-flex items-center gap-1 text-sm text-lf-link hover:underline" data-testid="whats-new-full-changelog" href={CHANGELOG_REMOTE_URL} rel="noopener noreferrer" target="_blank">
                 <ExternalLink class="h-3.5 w-3.5" />{$_('changelog.whatsNew.fullChangelog')}
             </a>
-            <button class="rounded-lg bg-lf-action px-4 py-2 text-sm font-medium text-lf-on-action transition-colors hover:bg-lf-action-hover" data-testid="whats-new-close" onclick={() => whatsNew.dismiss()} type="button">
-                {$_('changelog.whatsNew.close')}
-            </button>
+            <Button label={$_('changelog.whatsNew.close')} variant="primary" onclick={() => whatsNew.dismiss()} data-testid="whats-new-close" />
         </footer>
     </div>
 </ModalBase>

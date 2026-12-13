@@ -71,31 +71,38 @@ layer — its boundaries, imports and guards — are in `financial-math.instruct
 |---|---|
 | Average purchase cost (WAC), cost-basis steps and conversions | `services/financial_math/average_cost.py` |
 | Cash per broker and currency, its daily value, FX results on cash, the first day a balance ends below zero | `services/financial_math/native_cash.py` |
+| The income of a transaction: cash income (DIVIDEND, INTEREST) and income in kind (REWARD, its value on receipt, no cash) | `services/financial_math/income.py` (`income_value`; the in-kind flows of `native_cash.py` read it) |
 | The days something can change on: an FX reading's candidate days, the days a reading changes, the day after each | `services/financial_math/change_days.py` |
 | Control totals of the ledger (backup manifest, restore check) | `services/financial_math/ledger_totals.py` |
 | Daily portfolio state: NAV, capital baseline, P&L, per-broker contributions; the price of an asset on a day as the replay values it (`AssetMarks`, on the engine's result) | `services/financial_math/portfolio/` (`daily_state.py`, run by `engine.py`) |
 | A period's boundary states, P&L and identity; the day's change of the total P&L | `services/financial_math/portfolio/period.py` |
 | A position's period contribution (Performance table): the transfer split between brokers, return on the start value, annualized window, closed positions | `services/financial_math/portfolio/contributions.py` |
+| An asset held at several brokers as one row (Dashboard «Globale», project 74): its holding, Performance row, Yield on Cost and other effects summed over its brokers, every ratio from the sums | `services/financial_math/portfolio/asset_groups.py` |
+| The filtered allocation of the «Allocazione» tab (lane 80): the slices of a selection of classes, without the excluded assets and buckets, what stays outside and what is excluded (base + outside + excluded = NAV), the class × dimension matrix, the selection's history in steps; an asset's class is `services/assets/type_rules.py`'s `asset_type_content` | `services/financial_math/portfolio/allocation_view.py` |
 | FIFO lots and realized gains | `services/financial_math/fifo/` |
-| Lots analysis: lot summary and histories, economic events, average cost lines, transfers at the scope's edge | `services/financial_math/lots/` |
+| Lots analysis: lot summary and histories, economic events, average cost lines, transfers at the scope's edge, the replay at the owner's share of each broker (`ownership.py`, 78 Q) | `services/financial_math/lots/` |
 | Simple ROI, TWRR, MWRR (and the Dashboard's MWRR and TWRR rules for card and line, the simple ROI's capital), annualization, a period's start (rebasing), net holding return, G/L ratio (of a holding or a group), a change as a fraction of its base, the timing effect, realized gain, price return (also as a float for a return series), the observed annualization factor of a return series (`DAYS_PER_YEAR`, its validator, and both conversions between calendar days and observations), the fixed-period changes of a price or rate (1D … 5Y, both orientations), the gain that recovers a drawdown | `services/financial_math/returns.py` |
 | Holding value from quantity and price | `services/financial_math/valuation.py` |
 | A trade's unit price on the quote's axis (`unit_price_on_quote_axis`, read by `price_marks.py` for a trade's mark); amount ↔ unit price at a given scale (the transaction form computes its own in the browser since W5-9) | `services/financial_math/trade_amount.py` |
 | The orientation of a stored FX rate (a pair read from source to destination, either way); the unit rates a calculation reads by day, kept as steps and answered on the asked days only (`AskedDayRates`, P3) | `services/financial_math/fx_rates.py` |
-| Day count conventions (ACT/365, ACT/360, ACT/ACT, 30/360), simple interest, daily compounding over a span in closed form | `services/financial_math/interest.py` |
+| Day count conventions (ACT/365, ACT/360, ACT/ACT, 30/360), simple interest, daily compounding over a span in closed form, a bond's annual coupon from its period coupon (`annual_coupon_rate`) | `services/financial_math/interest.py` |
+| A bond's first-order price change from its modified duration, −D_mod × Δy (`duration_price_change`, the rates scenario of an asset, RN-25) | `services/financial_math/bond_duration.py` |
 | Daily price mark of an asset for valuation | `services/financial_math/price_marks.py` |
 | A series as steps (date … through): the value of a day, a window, the steps of the change rows | `services/financial_math/series_steps.py` |
 | Yield on Cost | `services/financial_math/yield_on_cost.py` |
 | Stock splits linked to the ledger: their rows, the usable ratio, the incoming adjustments without a cost a SPLIT may not lose by a retype, and the ratio a share change implies (`implied_split_ratio`, an import's «possible split») | `services/financial_math/splits.py` |
-| Weights and concentration: a share of a total, allocation slices, gross weights, largest weight and Herfindahl index | `services/financial_math/weights.py` |
+| The Rebalancer's table «maximum acceptable cost»: rows around a round reference (`base unit × 10^x` nearest to 5 % of the total, TL-9), `2·λ·d²/F`, the custom `λ` from euros | the page, `frontend/src/lib/features/tools/pac-allocator/planner/acceptableCost.ts`: a declared frontend exception (developer decision, 2026-11-21, R1-F (b) of project 67), on the preview's `F` and the levels' `λ` of `services/pac_allocator/models.py` (`FIDELITY_LEVEL_WEIGHTS`). Not to be moved back: the plan reads `λ`, never the table |
+| Weights and concentration: a share of a total, allocation slices, gross weights, largest weight and Herfindahl index, the effective number of positions (N_eff = 10 000 ÷ HHI over the weights renormalized on their own sum, RN-15), the largest deviation of weights from their targets (the Rebalancer's, X14) | `services/financial_math/weights.py` |
 | Holding window of a position: oldest lot still open, a closed position's flight time | `services/financial_math/holding_window.py` |
 | FX conversion | `services/fx/conversion.py` (`convert_bulk`) |
 | Technical indicators | `services/signal_plugins/` (the plugins), `services/signals/` (runtime, contract, registry) |
 | Risk metrics: the statistics of a return series (volatility, VaR, drawdown, correlation) | `services/risk/metrics.py` |
 | Risk simulation and optimization | `services/risk/quant/` |
-| PAC allocation | `services/pac_allocator/` |
+| A broker's fee on an order: `fixed + clamp(rate × notional, floor, cap)`, nothing for a zero notional (the fees of both planner Tools, A0 of project 67) | `services/financial_math/fees.py` (`calculate_fee`) |
+| The tax on a sale in the planner: the taxable gain `max(proceeds − fee − sold cost, 0)` and the reserve set aside for it | `services/pac_allocator/numeric.py` (`calculate_taxable_gain`, `calculate_tax_reserve`), read by `evaluation/economics.py`: modelled but unreachable while both Tools only buy. Not yet in its home: it moves into `financial_math/`, beside `realized_gain`, when the sales arrive (C2 of project 67; no exception, X11) |
+| The planner of the PAC allocator and the Portfolio rebalancer: the SCIP model and the exact replay, which call the formulas above | `services/pac_allocator/` |
 
-Risk, signals and PAC stay where they are, but take the common math — returns, annualization, conversions, average
+Risk, signals and the planner stay where they are, but take the common math — returns, annualization, conversions, average
 cost, valuation — from `financial_math/`. The frontend computes none of these (`.github/copilot-instructions.md`,
 decision 1).
 
@@ -107,7 +114,7 @@ code grows: when it does, move the code and update this table in the same change
 belongs to a service layer, such as `financial_math/` (developer decision D-P7, 2026-10-12). Its folders group them by
 type: `utils/asset/` (sectors, geographic areas, identifiers, display-name locale), `utils/fx/` (currencies),
 `utils/runtime/` (version, client network address, TTL caches, sliding-window rate limits in `rate_window.py`, pauses
-after a remote's «too many requests» in `cooldown.py`, the causes of an exception and the «reported» mark in
+after a remote's «too many requests» in `cooldown.py`, the minimum interval between two calls of a plugin to its site in `pacing.py`, the causes of an exception and the «reported» mark in
 `errors.py`); `datetime_utils`, `json_utils` and `decimal_utils` stay
 at the root. The truncation to the database precision reads the models, so it lives in `db/precision.py`.
 

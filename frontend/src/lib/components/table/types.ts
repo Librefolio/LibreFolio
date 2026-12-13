@@ -126,6 +126,8 @@ export interface EditableTextCell {
     placeholder?: string;
     /** Max length */
     maxLength?: number;
+    /** A fixed unit drawn beside the field, inside the cell («%», «years»): plan 68, E10c3 */
+    unit?: string;
     /** Callback when value changes (blur or Enter) */
     onchange: (newValue: string) => void;
 }
@@ -158,8 +160,11 @@ export interface HtmlCell {
 }
 
 /**
- * Editable select cell — renders an inline <select> dropdown.
- * Used for identifier type, sector/country selection in distribution editors, etc.
+ * Editable select cell — renders the project's `SimpleSelect` inline (`DataTableCellContent.svelte`), never a native
+ * `<select>`: a choice inside a table cell follows the selector rule (M5). For a selector with search or another shape,
+ * use a `custom` cell with the project's component, as `TargetInputCell` does. Never for a currency or a country:
+ * that is a `custom` cell with `CurrencySearchSelect` / `CountrySearchSelect` (`currencyField.gate.test.ts`).
+ * Used for the identifier type, a profile voice with fixed choices, a schedule's frequency, a DataEditor option column.
  */
 export interface EditableSelectCell {
     type: 'editable-select';
@@ -167,6 +172,10 @@ export interface EditableSelectCell {
     value: string;
     /** Available options */
     options: Array<{value: string; label: string}>;
+    /** Text shown while no option is chosen (plan 68, E10c2) */
+    placeholder?: string;
+    /** Stable selector: the select gets `<testId>`, each option `<testId>-option-<value>` (plan 68, E10c2) */
+    testId?: string;
     /** Callback when selection changes */
     onchange: (newValue: string) => void;
 }
@@ -179,6 +188,8 @@ export interface EditableCheckboxCell {
     type: 'editable-checkbox';
     /** Current checked state */
     value: boolean;
+    /** The switch's accessible name; defaults to a generic «Toggle». */
+    ariaLabel?: string;
     /** Disable toggling and render in a muted state. */
     disabled?: boolean;
     /** Callback when checkbox changes */
@@ -186,9 +197,42 @@ export interface EditableCheckboxCell {
 }
 
 /**
+ * Editable date cell (plan 68, E10a) — the app's `SingleDatePicker` (typed or picked from its calendar, in the app's
+ * language; never a native date input). The value is an ISO date (`yyyy-mm-dd`); future dates are allowed. Used by the
+ * asset profile (maturity, inception date…).
+ */
+export interface EditableDateCell {
+    type: 'editable-date';
+    /** Current value, ISO `yyyy-mm-dd` (null = empty) */
+    value: string | null;
+    /** Callback with the date chosen, or null when the field is cleared */
+    onchange: (newValue: string | null) => void;
+}
+
+/**
+ * Editable amount cell (plan 68, E10a) — a decimal number and its currency, side by side. The number is typed as text
+ * and handed over as decimal TEXT (`"55173000000"`, `"0.0000001"`), never a float, so an amount stays exact. The
+ * currency is the app's `CurrencySearchSelect` (87 FIX-1), which loads the currencies itself.
+ */
+export interface EditableAmountCell {
+    type: 'editable-amount';
+    /** Current amount as decimal text (null = empty) */
+    amount: string | null;
+    /** Current currency code (null = none chosen) */
+    currency: string | null;
+    /** Placeholder of the number when empty */
+    placeholder?: string;
+    /** Accessible names of the number and of the currency choice */
+    ariaLabel?: string;
+    currencyAriaLabel?: string;
+    /** Callback on blur, Enter or a currency picked: the amount (null when emptied) and the currency */
+    onchange: (newValue: {amount: string | null; currency: string | null}) => void;
+}
+
+/**
  * All possible cell content types
  */
-export type CellContent = SimpleCellContent | IconTextCell | BadgeCell | DateCell | SizeCell | LinkCell | CustomCell | ImageCell | EditableNumberCell | EditableTextCell | HtmlCell | EditableSelectCell | EditableCheckboxCell;
+export type CellContent = SimpleCellContent | IconTextCell | BadgeCell | DateCell | SizeCell | LinkCell | CustomCell | ImageCell | EditableNumberCell | EditableTextCell | HtmlCell | EditableSelectCell | EditableCheckboxCell | EditableDateCell | EditableAmountCell;
 
 // ============ Column Definition Types ============
 
@@ -288,14 +332,13 @@ export interface ColumnDef<T> {
     /** If true, column is hidden by default (user can toggle via column visibility) */
     hiddenByDefault?: boolean;
 
-    /** Optional tooltip text shown on hover over the header label; the info icon appears only with `headerTooltipUrl` */
+    /** Optional help on the header's title (85 BTN-9): a resting mouse and a long press show it on a sortable column,
+     *  the click, a tap or Enter on one that is not. */
     headerTooltip?: string | (() => string);
 
-    /** Optional URL — clicking the info icon navigates to this documentation page */
+    /** Optional guide page for that help: the help ends with a «Guide ↗» link, Shift+Enter on the title opens it, and
+     *  on a column that does not sort so does a long press. */
     headerTooltipUrl?: string | (() => string);
-
-    /** How the documentation trigger opens its URL. Default: direct link. */
-    headerTooltipLinkMode?: 'direct' | 'gesture';
 
     /** For number columns: force integer-only filter (step=1, round slider). Default: false. */
     integerOnly?: boolean;
@@ -315,6 +358,13 @@ export interface ColumnDef<T> {
     headerHtml?: string | (() => string);
 
     /**
+     * One action in the column's header (66 TL-19): the standard `Button` (ghost, xs, icon only), after the sort button
+     * and the filter button, at the header's right edge (`ml-auto`, 66 TL-19b), `data-testid="dt-header-action-<id>"`.
+     * Its icon must not look like the sort arrows. A function is read at every render; `null` draws nothing.
+     */
+    headerAction?: HeaderAction | (() => HeaderAction | null);
+
+    /**
      * Display name used in ColumnVisibilityToggle dropdown and other UI that lists columns.
      * Falls back to `header` when not set.
      * Set this when `header` is intentionally empty (icon-only or pinned status columns)
@@ -322,6 +372,17 @@ export interface ColumnDef<T> {
      * are hidden from the visibility dropdown entirely.
      */
     displayName?: string | (() => string);
+}
+
+/** A column header's action (`ColumnDef.headerAction`). */
+export interface HeaderAction {
+    /** The name: the tooltip (mouse rest, long press, Tab) and the `aria-label`. */
+    label: string;
+    /** A lucide icon. */
+    icon: AnyComponent;
+    onClick: () => void;
+    /** Published as `data-state`, for the tests and the styles. */
+    state?: string;
 }
 
 export type FooterCellContent = SimpleCellContent | HtmlCell;
@@ -335,7 +396,7 @@ export type FooterCells<T> = Record<string, FooterCellContent> | ((rows: T[], se
  *
  * @typeParam T - The row data type
  */
-export interface RowAction<T> extends Omit<ContextMenuItem, 'id' | 'label' | 'disabled' | 'title' | 'testid' | 'iconClass' | 'labelClass'> {
+export interface RowAction<T> extends Omit<ContextMenuItem, 'id' | 'label' | 'blocked' | 'title' | 'testid' | 'iconClass' | 'labelClass'> {
     /** Unique action identifier */
     id: string;
 
@@ -351,8 +412,11 @@ export interface RowAction<T> extends Omit<ContextMenuItem, 'id' | 'label' | 'di
     /** Conditionally show/hide action */
     visible?: (row: T) => boolean;
 
-    /** Disable action conditionally */
-    disabled?: (row: T) => boolean;
+    /**
+     * Why the action is blocked on this row, or null when it is not (77 SEL-M, Q-SEL-12): then it is off, reachable, and
+     * the row menu says why. An action that makes no sense on a row is not off: it is hidden, with `visible`.
+     */
+    blocked?: (row: T) => SelectionActionBlock | null;
 
     /** Dynamic CSS class for the icon (e.g. 'animate-spin' when loading) */
     iconClass?: (row: T) => string;
@@ -402,8 +466,43 @@ export interface BulkAction<T> {
     /** Confirmation message - string or function with count */
     confirmMessage?: string | ((count: number) => string);
 
-    /** Minimum selection required to enable */
+    /** The confirmation's button, when «Confirm» is too generic for it (81 U21: «Download»). */
+    confirmText?: string | (() => string);
+
+    /** Minimum number of rows the action must take, under which it is hidden (the rows it can take, `appliesTo`). */
     minSelection?: number;
+
+    /** The button's test id, when a table keeps one of its own (77 SEL-E: the Bulk's). Absent: `toolbar-action-<id>`. */
+    testid?: string;
+
+    // ---- The rule of the selection panel (plan 77, SEL-A; `resolveSelectionAction`) ----
+
+    /** The word shown where the bar has little room, when it is shorter than the label (the label stays its name). */
+    shortLabel?: string | (() => string);
+
+    /** The main action of the bar: drawn solid. */
+    primary?: boolean;
+
+    /** CSS class applied to the icon (e.g. 'animate-spin' while it runs). */
+    iconClass?: string;
+
+    /** Whether the action can take this row. Absent: every selected row. It acts on those rows only, and shows their number. */
+    appliesTo?: (row: T) => boolean;
+
+    /** Whether, on the rows it would take, the action makes no sense here (Q-SEL-17: Balance at 100 %): then it is hidden. */
+    pointless?: (rows: T[]) => boolean;
+
+    /**
+     * Why the action is blocked on the rows it would take, or null when it is not: then it is off, and the hint says why
+     * (Q-SEL-9, 66 F7-a). An action is never off without a reason: the type asks for both.
+     */
+    blocked?: (rows: T[]) => SelectionActionBlock | null;
+}
+
+/** Why a bulk action is off: the words the reader sees, and a code tests read (`data-disabled-reason`). */
+export interface SelectionActionBlock {
+    hint: string | (() => string);
+    reason: string;
 }
 
 // ============ Filter Types ============

@@ -12,9 +12,9 @@ paths:
 - **Analytics**: one folder per analytic, `services/risk_plugins/<code>/` (`__init__.py` with the docstring only,
   `plugin.py` with the code, `i18n/` with its `risk.analytics.<id>.*` texts), extending `RiskAnalytic`
   (`services/risk/base.py`) and registered with `@register_plugin(RiskAnalyticRegistry)` (`services/risk/registry.py`; the decorator is in
-  `services/provider_registry.py`).
+  `services/platform/provider_registry.py`).
   Import and patch from `….risk_plugins.<code>.plugin`. The `risk.warnings.*` vocabulary stays in the `risk` subsystem of
-  the catalogue (`frontend/src/lib/i18n/risk/`), shared by every analytic.
+  the catalogue (`frontend/src/lib/features/risk/i18n/`), shared by every analytic.
 - **Runtime**: `risk/service.py` (`RiskService`) orchestrates a request. `risk/scope.py` resolves the scope and prepares
   the series, `risk/replay.py` prepares a historical replay, `risk/results.py` applies the observation gate and builds
   the results, and `risk/data_quality.py` builds their data quality; `risk/plan.py` holds the plan and its predicates.
@@ -42,8 +42,8 @@ paths:
 
 ## Adding an Analytic
 
-Read the skill `risk-plugin` and `mkdocs_src/docs/developer/backend/risk/architecture.md`, sections "The Plugin Contract"
-and "Adding a Risk Analytic", with its test map.
+Read the skill `risk-plugin` and, in `mkdocs_src/docs/developer/backend/risk/architecture/`, the pages "The Plugin Contract"
+(`plugin_contract.md`) and "Adding a Risk Analytic" (`adding_an_analytic.md`), with its test map.
 
 ## Testing
 

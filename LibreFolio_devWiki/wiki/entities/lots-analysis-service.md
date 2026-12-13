@@ -17,6 +17,10 @@ related:
   - concepts/fifo-lot-tracking
   - concepts/self-parity-needs-the-shared-step-pinned
   - problems/equal-closes-read-back-alike-through-realdecimal
+  - decisions/lots-fifo-and-lifo-one-request
+  - decisions/rewards-apart-or-in-lots
+  - decisions/lots-at-the-owners-share
+  - decisions/linked-charge-lots-step-zero
 ---
 
 # Lots Analysis Service
@@ -40,7 +44,7 @@ the DTOs (summaries, Gantt, event rows) and the lots data-quality report ([[deci
 
 ## Location
 
-`backend/app/services/lots_analysis_service.py` (~1980 lines at the v4 ingest; 2 032 lines on 2026-10-07; 2 274 before
+`backend/app/services/portfolio/lots_analysis_service.py` (moved by T-SG, lane 63, 1.4; 1 864 lines on 2026-12-10; ~1980 lines at the v4 ingest; 2 032 lines on 2026-10-07; 2 274 before
 T-1's cut, 1 172 at `4bc7be91b`, 1 375 on 2026-11-07), plus its math in `backend/app/services/financial_math/lots/`.
 
 ## Key Interfaces
@@ -48,7 +52,7 @@ T-1's cut, 1 172 at `4bc7be91b`, 1 375 on 2026-11-07), plus its math in `backend
 - Prepares FX rates and target-currency amounts for trades/income before building `EconomicEvent`s.
 - Calls `FifoLotEngine.run(...)` and receives quantitative + economic results in one pass.
 - Maps engine `EconomicAllocationGroup`/`TargetOperationAllocation`/`EconomicLotAllocation` audit objects into
-  the public DTO's inline 3-level audit shape (`backend/app/schemas/portfolio.py`).
+  the public DTO's inline 3-level audit shape (`backend/app/schemas/portfolio/lots.py`).
 - Computes net summary and net history series from the engine's per-lot economic accumulators.
 - Maps internal `analysis_status` (`COMPLETE|DEGRADED|FAILED`) to the public `calculation_status` field. **Since
   2026-10-17 (J-12, N81)** a `FAILED` analysis withholds every lot figure — see Design Notes.
@@ -63,6 +67,13 @@ T-1's cut, 1 172 at `4bc7be91b`, 1 375 on 2026-11-07), plus its math in `backend
   portfolio banner (configured / real-provider pairs from `load_configured_fx_pair_sets()`), and an acquisition with no
   known cost in a `MISSING_COST_BASIS` issue; either one turns a `COMPLETE` analysis into `DEGRADED`. Since 2026-10-11
   it also merges, per pair, the conversions the FX resolver could not make (`missing_pairs()`).
+- `get_lots_analysis(..., apply_ownership_share=False)` and `get_lots_analysis_methods`: with `True`, each piece at its
+  broker's share (`financial_math/lots/ownership.py`), only `LOT_SUMMARY` and replay-free analyses; default whole (the
+  lots page). See [[decisions/lots-at-the-owners-share]].
+- Since 1.4 (project 69, 12/11/2026): `get_lots_analysis_methods()` loads once (`_load_inputs`) and replays the lots
+  once per matching method (`_derive`), with one FX load and a `read_only_copy()` of the resolver per method. It answers
+  `LotsAnalysisMethodsResponse`. `get_lots_analysis()` is the flat reading of one method, for Python callers (AI
+  Export, FIFO). See [[decisions/lots-fifo-and-lifo-one-request]].
 
 ## Design Notes
 
@@ -133,16 +144,25 @@ T-1's cut, 1 172 at `4bc7be91b`, 1 375 on 2026-11-07), plus its math in `backend
   built and read through `backend/app/services/financial_math/series_steps.py` (`StepRow`, `steps_from_rows`), and L2
   (`1663fbc7e`) dropped the 1900 floor: `computed_from` is the first transaction's date, `display_from` is `date_from`
   or `computed_from`.
+- **Rewards (project 79, 23–24/11/2026).** A REWARD is already among the scope's rows. In OWN_LOT its income event
+  comes from there and not from a second query. In MERGED it books no income, and `_rewards_at_no_cost()` gives the
+  average-cost lines every REWARD at cost 0. See [[decisions/reward-income-in-kind]] and
+  [[decisions/rewards-apart-or-in-lots]].
+- **Linked charges (2026-11-20, project 66, M1b/M2b).** `_load_linked_parents` reads date, type and broker of every
+  parent the FEE/TAX rows point at, in one query with no date and no amount filter, kept to the asset and the scope.
+  The engine needs those facts to tell a parent after `date_to` (the charge waits, orphan,
+  `ASSET_COST_LINKED_PARENT_AFTER_RANGE`) from an unknown one (the ladder), and to know an income of amount 0, which
+  `_load_income_transactions` leaves out — [[decisions/linked-charge-lots-step-zero]].
 
 ## Source files
 
 | Role | Path |
 |------|------|
-| Service | `backend/app/services/lots_analysis_service.py` |
+| Service | `backend/app/services/portfolio/lots_analysis_service.py` |
 | Lots math (since 2026-10-12) | `backend/app/services/financial_math/lots/histories.py`, `backend/app/services/financial_math/lots/economic_events.py`, `backend/app/services/financial_math/lots/conversions.py`, `backend/app/services/financial_math/lots/prices.py`, `backend/app/services/financial_math/lots/average_cost_lines.py` |
 | Engine it orchestrates | `backend/app/services/financial_math/fifo/engine.py` |
 | WAC lines (since 2026-10-07) | `backend/app/services/financial_math/average_cost.py` |
-| Public DTO | `backend/app/schemas/portfolio.py` |
+| Public DTO | `backend/app/schemas/portfolio/lots.py` |
 | Service-level tests | `backend/test_scripts/test_services/test_financial/test_lots_analysis_service.py` |
 | FAILED withholding (J-12) | `backend/test_scripts/test_services/test_financial/test_lots_failed_analysis_withholding.py`, `backend/test_scripts/test_services/test_ai_export_fifo_failed_reconstruction.py` |
 | Lot-free market price series (Y-30) | `backend/test_scripts/test_services/test_financial/test_lots_market_price_history.py` |
@@ -151,4 +171,4 @@ T-1's cut, 1 172 at `4bc7be91b`, 1 375 on 2026-11-07), plus its math in `backend
 | Change days (L1a) | `backend/app/services/financial_math/lots/change_days.py`, `backend/test_scripts/test_services/test_financial_math/test_lot_change_days.py`, `backend/test_scripts/test_services/test_financial/test_lots_change_days_parity.py` |
 | Pure tests (WAC lines and their gaps) | `backend/test_scripts/test_services/test_lots_analysis_pure.py` |
 | Lots WAC lines of the #32 case (L1–L3) | `backend/test_scripts/test_services/test_financial/test_portfolio_cost_currency.py` |
-| Developer docs | `mkdocs_src/docs/developer/backend/transactions/lots_analysis_service.md` |
+| Developer docs | `mkdocs_src/docs/developer/backend/transactions/lots_analysis_service/index.md` |

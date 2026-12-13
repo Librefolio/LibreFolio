@@ -8,6 +8,7 @@ single-use link through LinkShare. Refusals of the instance (registration closed
     import {zodiosApi} from '$lib/api';
     import {notify} from '$lib/stores/app/notify.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import LinkShare from './LinkShare.svelte';
     import {accountErrorText, describeAccountError, type AccountError} from './accountErrors';
 
@@ -112,21 +113,15 @@ single-use link through LinkShare. Refusals of the instance (registration closed
                 {/if}
 
                 <div class="flex justify-end gap-2">
-                    <button class="rounded-md border border-lf-input bg-lf-card px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover" data-testid="users-invite-cancel" onclick={onClose} type="button">
-                        {$_('common.cancel')}
-                    </button>
-                    <button class="rounded-md bg-lf-action px-3 py-1.5 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover disabled:cursor-not-allowed disabled:opacity-50" data-testid="users-invite-create" disabled={creating} type="submit">
-                        {$_('settings.usersTab.invite.create')}
-                    </button>
+                    <Button label={$_('common.cancel')} compact onclick={onClose} data-testid="users-invite-cancel" />
+                    <Button label={$_('settings.usersTab.invite.create')} variant="primary" compact type="submit" busy={creating} data-testid="users-invite-create" />
                 </div>
             </form>
         {:else}
             <p class="text-sm text-lf-secondary">{$_('settings.usersTab.invite.ready')}</p>
             <LinkShare context={{email: created.invite.email ?? null}} expiresAt={created.invite.expires_at} path={created.path} purpose="invite" url={created.url ?? null} />
             <div class="flex justify-end">
-                <button class="rounded-md bg-lf-action px-3 py-1.5 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover" data-testid="users-invite-done" onclick={done} type="button">
-                    {$_('settings.usersTab.done')}
-                </button>
+                <Button label={$_('settings.usersTab.done')} variant="primary" compact onclick={done} data-testid="users-invite-done" />
             </div>
         {/if}
     </div>

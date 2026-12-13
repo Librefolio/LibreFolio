@@ -7,29 +7,23 @@ description: Ce qu'est un Outil, les outils disponibles aujourd'hui, et comment 
 
 Un **Outil** est un calcul autonome : vous fournissez les données d'une opération, et il renvoie un résultat ou une erreur structurée. Ce n'est pas une instruction visant à modifier votre portefeuille.
 
-La plateforme Outils est **stable** et encore en cours de perfectionnement. Le catalogue ne propose actuellement qu'**un seul**
-outil :
+La plateforme Outils est **stable** et encore en cours de perfectionnement. Le catalogue propose actuellement **deux** outils :
 
 | Outil | Ce qu'il fait |
 |---|---|
 | [Allocateur PAC](pac-allocator/index.md) | Planifie les achats qui rapprochent le plus possible une allocation de sa cible, en utilisant les liquidités et les versements disponibles maintenant. |
+| [Rééquilibreur de portefeuille](portfolio-rebalancer/index.md) | Part des positions que vous détenez et planifie les achats qui rapprochent le plus possible l'ensemble du portefeuille, liquidités comprises, de ses cibles. |
 
-Sa carte ouvre un planificateur guidé. Sa propre page explique comment l'utiliser et ce que
+Chaque carte ouvre un planificateur guidé : les deux outils partagent le même planificateur, et le
+rééquilibreur y ajoute vos positions. La page de chaque outil explique comment l'utiliser et ce que
 fait le moteur de calcul qui le sous-tend.
-
-!!! note "Un second outil a été retiré"
-
-    Le catalogue proposait auparavant un Rééquilibreur de portefeuille à côté de
-    l'allocateur PAC. Tous deux étaient des prototypes et tous deux ont été supprimés. Seul
-    l'allocateur PAC a été reconstruit jusqu'à présent, donc un signet vers la page de
-    documentation du Rééquilibreur n'est plus valide.
 
 ## 🖱️ Ouvrir un outil
 
 Ouvrez **Outils** depuis la barre latérale pour voir le catalogue sous forme de grille de cartes. Pour un outil prêt, la **carte entière** est cliquable, pas seulement son titre ou une icône ; un indicateur en forme de flèche le signale comme ouvrable. Un outil dont l'interface est manquante n'a ni l'un ni l'autre, et indique sa situation sur la carte à la place.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="hub" alt="Catalogue d'outils avec la carte de l'allocateur PAC, sa paire de versions, et les actions Documentation et Recharger">
+    <img class="gallery-img" data-category="tools" data-name="hub" alt="Catalogue d'outils avec deux cartes, l'allocateur PAC et le rééquilibreur de portefeuille, chacune avec sa paire de versions, et les actions Documentation et Recharger">
 </div>
 
 Le catalogue et un outil ouvert affichent tous deux :
@@ -49,4 +43,4 @@ Lorsque certaines entrées du catalogue ou interfaces sont indisponibles, le hub
   vos chiffres : attendez un instant, puis réessayez.
 - **Un outil est manquant ou ne peut pas être ouvert ?** Consultez **Paramètres → À propos →
   Diagnostics du plugin** : son panneau **Outils** indique, outil par outil, s'il est
-  disponible et, sinon, pourquoi. Voir [À propos](../settings/about.md).
+  disponible et, sinon, pourquoi. Voir [À propos](../settings/about/index.md).

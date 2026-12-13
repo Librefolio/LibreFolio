@@ -46,4 +46,4 @@ Imports of whole banks failed before the user could do anything; a user had to r
 | Plugin readers that delegate to them | `backend/app/services/brim_providers/_brim_io.py` |
 | Encoding tests (`TestTextEncodingFallback`) | `backend/test_scripts/test_services/test_brim_provider_base.py` |
 | Guard against fixed encodings | `backend/test_scripts/test_external/test_brim_providers.py` |
-| Plan (§4, CSV encoding) | `LibreFolio_developer_journal/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBank.prompt.md` |
+| Plan (§4, CSV encoding) | `LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBank.prompt.md` |

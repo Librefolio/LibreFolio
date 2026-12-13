@@ -55,7 +55,7 @@ banner) but never selects a row in the BulkModal or checks that its selection to
 
 Backlog C-61 was discarded by the developer on 2026-10-22: the missing bar was never seen again, and a user report
 would reopen it as an issue. No cure and no test were added; status `open` → `accepted`. Source:
-`LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` (C-61).
+`LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` (C-61).
 
 ## Source files
 

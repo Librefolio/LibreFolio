@@ -1,17 +1,22 @@
 <script lang="ts">
     import {onDestroy, onMount} from 'svelte';
     import {t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {applyBrokerCopy, applyLiquidityCopy, domainBrokerKey, domainCashKey, newCopyRecord, type CopyOutcome} from '../copies';
-    import {compareDecimal} from '../decimal';
+    import {compareDecimal} from '$lib/utils/core/exactDecimal';
     import type {PlannerDraft} from '../draft.svelte';
     import {formatPlannerMoneyPlain} from '../format';
     import {loadCopyScope, selectableIds, type ScopeBroker} from '../scope';
     import type {PlannerSource, SourceCash} from '../source';
     import {SourceLoad} from '../sourceLoad.svelte';
-    import {BUTTON_PRIMARY, BUTTON_SECONDARY, HINT, NOTICE} from '../ui';
+    import {HINT, NOTICE} from '../ui';
     import BrokerTile from '../shared/BrokerTile.svelte';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import PlannerDialog from '../shared/PlannerDialog.svelte';
+    import {getPlannerProfile, testId} from '../profile';
+
+    /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
+    const profile = getPlannerProfile();
 
     interface Props {
         kind: 'liquidity' | 'brokers';
@@ -23,7 +28,7 @@
 
     let {kind, draft, accountGeneration, onclose, oncopied}: Props = $props();
 
-    const testid = $derived(kind === 'liquidity' ? 'pac-planner-liquidity-copy' : 'pac-planner-broker-copy');
+    const testid = $derived(kind === 'liquidity' ? testId('liquidity-copy', profile) : testId('broker-copy', profile));
     const load = new SourceLoad();
     let scope = $state<ScopeBroker[] | null>(null);
     let scopeFailed = $state(false);
@@ -113,7 +118,7 @@
         onclose();
     }
 
-    const title = $derived(kind === 'liquidity' ? $t('tools.pacAllocator.planner.liquidityCopy.title', {default: 'Copy liquidity from Brokers'}) : $t('tools.pacAllocator.planner.brokerCopy.title', {default: 'Choose existing Brokers'}));
+    const title = $derived(kind === 'liquidity' ? $t('tools.pacAllocator.planner.liquidityCopy.title', {default: 'Copy cash from Brokers'}) : $t('tools.pacAllocator.planner.brokerCopy.title', {default: 'Choose existing Brokers'}));
 </script>
 
 <PlannerDialog open {title} {testid} {onclose}>
@@ -139,7 +144,7 @@
         {#if scope !== null && load.status !== 'loading' && allInPlan}
             <div class="mt-3 {NOTICE.info}" data-testid="{testid}-all-in-plan">
                 {$t('tools.pacAllocator.planner.copy.allInPlan', {
-                    default: '{kind, select, liquidity {The liquidity of every Broker you can copy is already in the plan.} other {Every Broker you can copy is already in the plan.}}',
+                    default: '{kind, select, liquidity {The cash of every Broker you can copy is already in the plan.} other {Every Broker you can copy is already in the plan.}}',
                     values: {kind},
                 })}
             </div>
@@ -189,17 +194,21 @@
 
         <p class="mt-3 {HINT}">
             {kind === 'liquidity'
-                ? $t('tools.pacAllocator.planner.liquidityCopy.rule', {default: 'Each currency of a Broker becomes one liquidity row. The amount to use starts from the whole available amount: you can lower it after the copy.'})
+                ? $t('tools.pacAllocator.planner.liquidityCopy.rule', {default: 'Each currency of a Broker becomes one cash row. The amount to use starts from the whole available amount: you can lower it after the copy.'})
                 : $t('tools.pacAllocator.planner.brokerCopy.rule', {default: 'Only the Broker identity is copied. Order modes, fees and funding are scenario data you set here; the Broker itself is not changed.'})}
         </p>
     </div>
 
     {#snippet footer()}
-        <button type="button" class={BUTTON_SECONDARY} data-testid="{testid}-cancel" onclick={onclose}>{$t('common.cancel', {default: 'Cancel'})}</button>
-        <button type="button" class={BUTTON_PRIMARY} disabled={load.status !== 'ready' || selected.length === 0} data-testid="{testid}-apply" onclick={copy}>
-            {kind === 'liquidity'
+        <Button label={$t('common.cancel', {default: 'Cancel'})} data-testid="{testid}-cancel" onclick={onclose} />
+        <Button
+            variant="primary"
+            label={kind === 'liquidity'
                 ? $t('tools.pacAllocator.planner.liquidityCopy.apply', {default: '{count, plural, one {Copy # row} other {Copy # rows}}', values: {count: rowCount}})
                 : $t('tools.pacAllocator.planner.brokerCopy.apply', {default: '{count, plural, one {Copy # Broker} other {Copy # Brokers}}', values: {count: rowCount}})}
-        </button>
+            disabled={load.status !== 'ready' || selected.length === 0}
+            data-testid="{testid}-apply"
+            onclick={copy}
+        />
     {/snippet}
 </PlannerDialog>

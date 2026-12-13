@@ -20,7 +20,14 @@
  *     new calculation: a number the backend computed, shifted or re-expressed for the chart.
  *   - the trade amount of the transaction form (W5-9, #47, `txTradeAmount.ts`): the amount from the unit price the user
  *     types, or the unit price from the amount, one product or one quotient on exact decimals (developer decision of
- *     25/10/2026: small sums and products are the frontend's own, a route for a multiplication is not).
+ *     25/10/2026: small sums and products are the frontend's own, a route for a multiplication is not); and the total
+ *     of a parent with its linked charges (project 66, F1), one exact sum per currency of the amounts the user types.
+ *   - the Rebalancer's table «Maximum acceptable cost» (R1-F (b) of project 67, developer decision of 21/11/2026,
+ *     `acceptableCost.ts`): its rows and cells on the preview's total and the levels' λ, and the «Custom» λ from the
+ *     euros the user types, so a choice or a figure changes the table at once. The plan reads λ, never the table.
+ *   - the summary row of the Targets step (TL-4 of project 67, `limitSums.ts`): the limits the user types, summed — an
+ *     amount as typed, a percentage as its share of the preview's total. Drawn only: the verdict on the minimums is the
+ *     backend's `limit_problems`.
  *
  * Each exception must be declared where it lives. The documentation named the four files while the code declared none
  * of them (plan 43, `plan-phase00FinancialMathHome.prompt.md:1494`): this gate was written red against that state, and
@@ -29,7 +36,7 @@
  * rebase raises nothing to 365 — so the list alone holds them to their declaration.
  *
  * The rule lives in `.github/instructions/frontend.instructions.md` («Financial numbers»),
- * `.github/instructions/financial-math.instructions.md` (rule 6) and `mkdocs_src/docs/developer/backend/financial_math.md`
+ * `.github/instructions/financial-math.instructions.md` (rule 6) and `mkdocs_src/docs/developer/backend/financial_math/layer_rules.md`
  * (rule 6, which names every declared file).
  *
  * ## The rule, as this file checks it
@@ -70,7 +77,7 @@
  * Only an interactive measure qualifies: a value the user shapes on a chart or a table (the points picked, the
  * parameters set, the lots chosen), which no backend field can hold. Anything else shows the backend's field. To add
  * one, in the same change: the tag and its description in the module's leading JSDoc block, the file in
- * DECLARED_EXCEPTIONS below, and the file named in rule 6 of `financial_math.md`. A tag without an entry fails (B); an
+ * DECLARED_EXCEPTIONS below, and the file named in rule 6 of `financial_math/layer_rules.md`. A tag without an entry fails (B); an
  * entry without a tag fails (A), and so does an entry whose file is gone. Every entry also says whether its measure
  * annualizes (`annualizes`, required): a declaration lets a file compute its measure, not annualize it. An exception
  * that annualizes says so on purpose, `annualizes: true`, and (D) then wants the scan to find its power; a declared file
@@ -106,15 +113,17 @@ const SRC = join(FRONTEND, 'src');
 /** The declaration's tag. */
 const TAG = '@financial-math-exception';
 
-const MEASURE = 'src/lib/charts/signals/MeasureSignal.ts';
-const COMPOUND = 'src/lib/charts/signals/CompoundSignal.ts';
-const LINEAR = 'src/lib/charts/signals/LinearSignal.ts';
-const SINE = 'src/lib/charts/signals/SineSignal.ts';
+const MEASURE = 'src/lib/features/signals/MeasureSignal.ts';
+const COMPOUND = 'src/lib/features/signals/CompoundSignal.ts';
+const LINEAR = 'src/lib/features/signals/LinearSignal.ts';
+const SINE = 'src/lib/features/signals/SineSignal.ts';
 const LOTS_TABLE = 'src/lib/features/brokers/lots/unifiedLotsTableHelpers.ts';
 const LOT_COMPARISON = 'src/lib/features/brokers/lots/lotComparisonChartHelpers.ts';
 const LOT_WAC = 'src/lib/features/brokers/lots/lotWacPriceChartHelpers.ts';
 const POSITIONS_SERIES = 'src/lib/features/dashboard/positionsSeries.ts';
 const TRADE_AMOUNT = 'src/lib/features/transactions/form/txTradeAmount.ts';
+const ACCEPTABLE_COST = 'src/lib/features/tools/pac-allocator/planner/acceptableCost.ts';
+const LIMIT_SUMS = 'src/lib/features/tools/pac-allocator/planner/limitSums.ts';
 
 interface DeclaredException {
     /** Relative to `frontend/`. */
@@ -125,7 +134,7 @@ interface DeclaredException {
      * purpose, and a declared file that does not stays under (C) (Y-29).
      */
     annualizes: boolean;
-    /** The interactive measure the file computes, as rule 6 of `financial_math.md` counts it. */
+    /** The interactive measure the file computes, as rule 6 of `financial_math/layer_rules.md` counts it. */
     measure: string;
 }
 
@@ -143,6 +152,8 @@ const DECLARED_EXCEPTIONS: readonly DeclaredException[] = [
     {file: LOT_WAC, annualizes: false, measure: "D-MF6(b), the WAC chart's percentage view: the value series rebased on its first known value"},
     {file: POSITIONS_SERIES, annualizes: false, measure: "Y5-2, the positions return chart: the backend's fraction in base 100, and the Dashboard history moved to the left edge of the window the user picks"},
     {file: TRADE_AMOUNT, annualizes: false, measure: "W5-9 (#47), the transaction form: the trade's amount from the unit price the user types, or the unit price from the amount — one product or one quotient, exact decimals"},
+    {file: ACCEPTABLE_COST, annualizes: false, measure: "R1-F (b) of project 67, the Rebalancer's Strategy step: the table «Maximum acceptable cost» (2·λ·d²/F on the preview's total and the levels' λ) and the «Custom» λ from the euros the user types"},
+    {file: LIMIT_SUMS, annualizes: false, measure: "TL-4 of project 67, the Targets step's summary row: the minimums typed together and the maximums typed together, an amount as typed and a percentage as share × the preview's total"},
 ];
 
 const DECLARED_FILES: ReadonlySet<string> = new Set(DECLARED_EXCEPTIONS.map((entry) => entry.file));
@@ -151,8 +162,8 @@ const DECLARED_FILES: ReadonlySet<string> = new Set(DECLARED_EXCEPTIONS.map((ent
 const ANNUALIZING_FILES: ReadonlySet<string> = new Set(DECLARED_EXCEPTIONS.filter((entry) => entry.annualizes).map((entry) => entry.file));
 
 /** Real files whose 365 is no exponent — a divisor, a remainder, day-count labels — read by the live control of (D). */
-const CELL_DATE_RANGE = 'src/lib/components/assets/CellDateRange.svelte';
-const SCHEDULED_INVESTMENT = 'src/lib/components/assets/ScheduledInvestmentEditor.svelte';
+const CELL_DATE_RANGE = 'src/lib/features/assets/CellDateRange.svelte';
+const SCHEDULED_INVESTMENT = 'src/lib/features/assets/ScheduledInvestmentEditor.svelte';
 
 /** The shortest description (A) accepts after the tag: a word or two is a placeholder, not a declaration. */
 const MIN_DESCRIPTION = 20;
@@ -588,7 +599,7 @@ describe('Financial math exceptions: the browser computes only the interactive m
             const offenders = undeclaredTags(texts, DECLARED_FILES);
             const rule = [
                 `Only the files of DECLARED_EXCEPTIONS (src/financialMathExceptions.gate.test.ts) carry ${TAG}.`,
-                'A new exception is added deliberately, by extending DECLARED_EXCEPTIONS in this gate — in the same change as the tag, with the file named in rule 6 of financial_math.md.',
+                'A new exception is added deliberately, by extending DECLARED_EXCEPTIONS in this gate — in the same change as the tag, with the file named in rule 6 of financial_math/layer_rules.md.',
                 'Otherwise remove the tag: the frontend computes no financial quantity, it shows the fields the backend computes.',
             ];
             expect(offenders, ['', ...rule, `${offenders.length} unlisted mention(s):`, '', ...offenders, ''].join('\n  ')).toEqual([]);
@@ -681,7 +692,7 @@ describe('Financial math exceptions: the browser computes only the interactive m
                 ' * @financial-math-exception R18, the measuring tool: Δ, Δ% and annualized between',
                 ' *   the two points the user picks, computed in the browser.',
                 ' *',
-                ' * @module charts/signals/MeasureSignal',
+                ' * @module features/signals/MeasureSignal',
                 ' */',
                 '',
                 "import {ChartSignal} from './ChartSignal';",
@@ -705,7 +716,7 @@ describe('Financial math exceptions: the browser computes only the interactive m
             expect(declarationProblem('src/lib/a.ts', midLine)).toMatch(/line 2 \(in the leading block, but not as a tag opening its line\), line 3 \(in the leading block/);
 
             // A tag with no description, or a placeholder: not a declaration.
-            const bare = ['/**', ' * @financial-math-exception', ' * @module charts/signals/MeasureSignal', ' */'].join('\n');
+            const bare = ['/**', ' * @financial-math-exception', ' * @module features/signals/MeasureSignal', ' */'].join('\n');
             expect(readDeclaration(bare)).toMatchObject({tagLine: 2, description: ''});
             expect(declarationProblem('src/lib/a.ts', bare)).toMatch(/^src\/lib\/a\.ts:2 {2}@financial-math-exception is followed by «»/);
             expect(declarationProblem('src/lib/a.ts', '/** @financial-math-exception R18 */')).toMatch(/followed by «R18»/);
@@ -739,10 +750,10 @@ describe('Financial math exceptions: the browser computes only the interactive m
             ];
             const skipped = [
                 'src/financialMathExceptions.gate.test.ts',
-                'src/lib/charts/signals/MeasureSignal.spec.ts',
+                'src/lib/features/signals/MeasureSignal.spec.ts',
                 'src/__tests__/component.ts',
                 'src/__mocks__/$app/environment.ts',
-                'src/lib/charts/signals/__tests__/fixtures.ts',
+                'src/lib/features/signals/__tests__/fixtures.ts',
                 'src/lib/api/generated.ts',
                 'src/lib/api/generated-tools.ts',
                 'src/lib/api/tool-contract-map.generated.ts',

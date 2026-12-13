@@ -39,6 +39,7 @@
      * missing row would read as "not selected" rather than "not measurable".
      */
     import {_ as t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import {RISK_PAGE_SIZE, RISK_PAGE_SIZES} from './riskTablePaging';
     import type {ColumnDef} from '$lib/components/table/types';
@@ -51,6 +52,7 @@
 
     import {buildAssetSetHurtRows, type AssetSetHurtRow} from './assetSetLevels';
     import {assetNameColumn, figureCell} from './assetSetTable';
+    import {headerFontsSettled} from './headerFonts.svelte';
     import {headerWidth, measureHeaderTitle} from './riskReturnLevel';
 
     interface Props {
@@ -138,6 +140,8 @@
      * title spill out of its column (the developer's review, 30/09).
      */
     function titleWidth(id: LossColumn): number {
+        // Measured again once the page's fonts are in: before, the canvas draws the fallback face (RN-09).
+        void headerFontsSettled();
         return headerWidth($t(`risk.assetSet.levels.l1.columns.${id}`), measureHeaderTitle);
     }
 
@@ -253,33 +257,37 @@
     {#if failed}
         <div class="py-4 text-center" data-testid="risk-asset-set-l1-error">
             <p class="text-sm text-lf-danger">{$t('risk.states.loadFailed')}</p>
-            <button type="button" class="mt-2 rounded-md border border-lf-input px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover" onclick={() => onretry?.()} data-testid="risk-asset-set-l1-retry">{$t('common.retry')}</button>
+            <Button label={$t('common.retry')} compact class="mt-2" onclick={() => onretry?.()} data-testid="risk-asset-set-l1-retry" />
         </div>
     {:else if loading && !hasAnyFigure}
         <div class="h-32 animate-pulse rounded-lg bg-lf-panel" data-testid="risk-asset-set-l1-loading"></div>
     {:else if discarded && !hasAnyFigure}
         <!-- The frame carries the sentence (`answer_discarded`); the body carries the cure. -->
         <div class="py-4 text-center" data-testid="risk-asset-set-l1-discarded">
-            <button type="button" class="mt-2 rounded-md border border-lf-input px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover" onclick={() => onretry?.()} data-testid="risk-asset-set-l1-retry">{$t('common.retry')}</button>
+            <Button label={$t('common.retry')} compact class="mt-2" onclick={() => onretry?.()} data-testid="risk-asset-set-l1-retry" />
         </div>
     {:else if rows.length === 0}
         <p class="py-4 text-center text-sm text-lf-muted" data-testid="risk-asset-set-l1-empty">{$t('risk.states.empty')}</p>
     {:else}
         <div bind:this={tableWrapper} data-testid="risk-asset-set-l1-table" data-row-count={rows.length}>
-            <DataTable
-                bind:this={tableRef}
-                data={rows}
-                {columns}
-                getRowId={(row) => String(row.assetId)}
-                storageKey="risk-asset-set-l1"
-                enableSelection={false}
-                selectionMode="none"
-                enableActions={false}
-                enableColumnFilters={false}
-                defaultPageSize={RISK_PAGE_SIZE}
-                pageSizeOptions={RISK_PAGE_SIZES}
-                enableContextMenu={false}
-            />
+            <!-- Drawn again once the page's fonts are in (RN-09): DataTable takes its column widths when it is
+                 created, and widths measured with the fallback face cut the last title. Once, at most. -->
+            {#key headerFontsSettled()}
+                <DataTable
+                    bind:this={tableRef}
+                    data={rows}
+                    {columns}
+                    getRowId={(row) => String(row.assetId)}
+                    storageKey="risk-asset-set-l1"
+                    enableSelection={false}
+                    selectionMode="none"
+                    enableActions={false}
+                    enableColumnFilters={false}
+                    defaultPageSize={RISK_PAGE_SIZE}
+                    pageSizeOptions={RISK_PAGE_SIZES}
+                    enableContextMenu={false}
+                />
+            {/key}
         </div>
     {/if}
 </div>

@@ -14,7 +14,7 @@ Se LibreFolio ti aiuta a gestire meglio i tuoi investimenti, considera di suppor
 
 Ogni donazione — non importa quanto piccola — aiuta a coprire gli strumenti di sviluppo, l'infrastruttura di test e motiva il miglioramento continuo.
 
-Dentro LibreFolio, lo stesso link del caffè si trova accanto ai pulsanti che condividono il progetto su X, Reddit, Facebook, Instagram e TikTok con un messaggio già pronto: li trovi in **Impostazioni → Informazioni**, nella scheda **Sostieni LibreFolio**, e nel popup delle donazioni che compare di tanto in tanto dopo l'accesso. Vedi [Supporta LibreFolio nell'app](../user/settings/about.md#support-librefolio) per come funziona la condivisione — nulla viene mai pubblicato al posto tuo.
+Dentro LibreFolio, lo stesso link del caffè si trova accanto ai pulsanti che condividono il progetto su X, Reddit, Facebook, Instagram e TikTok con un messaggio già pronto: li trovi in **Impostazioni → Informazioni**, nella scheda **Sostieni LibreFolio**, e nel popup delle donazioni che compare di tanto in tanto dopo l'accesso. Vedi [Supporta LibreFolio nell'app](../user/settings/about/support.md#support-librefolio) per come funziona la condivisione — nulla viene mai pubblicato al posto tuo.
 
 ---
 
@@ -28,13 +28,13 @@ LibreFolio utilizza un [Registry & Plugin System](../developer/architecture/patt
 
 | Tipo | Guida | Cosa fa |
 |------|-------|-------------|
-| 📥 **BRIM** | [Guida Plugin BRIM](../developer/architecture/patterns/brim_plugin_guide.md) | Importa transazioni da un nuovo broker (CSV/Excel) |
-| 📈 **Asset** | [Guida Plugin Asset](../developer/architecture/patterns/asset_plugin_guide.md) | Recupera i prezzi da una nuova fonte di dati |
+| 📥 **BRIM** | [Guida Plugin BRIM](../developer/architecture/patterns/brim_plugin_guide/index.md) | Importa transazioni da un nuovo broker (CSV/Excel) |
+| 📈 **Asset** | [Guida Plugin Asset](../developer/architecture/patterns/asset_plugin_guide/index.md) | Recupera i prezzi da una nuova fonte di dati |
 | 💱 **FX** | [Guida Plugin FX](../developer/architecture/patterns/fx_plugin_guide.md) | Aggiunge un nuovo provider di tassi di cambio |
-| 📊 **Segnali Tecnici** | [Guida Plugin Segnali](../developer/architecture/patterns/signal_plugin_guide.md) | Aggiunge indicatori backend con parametri guidati da schema, output, soglie e stile grafico |
+| 📊 **Segnali Tecnici** | [Guida Plugin Segnali](../developer/architecture/patterns/signal_plugin_guide/index.md) | Aggiunge indicatori backend con parametri guidati da schema, output, soglie e stile grafico |
 
 * **Se non sei uno sviluppatore**: puoi richiederne l'implementazione compilando il nostro [Modulo di Richiesta Plugin](https://github.com/Librefolio/LibreFolio/issues/new?template=plugin_request.yml). Oltre ai dettagli della richiesta, è necessario fornire degli esempi reali e anonimizzati (es. file CSV o Excel) del report del tuo broker.
-* **Se sei uno sviluppatore**: puoi procedere direttamente per conto tuo alla loro implementazione. Consulta la [Guida al Registry & Plugin System](../developer/architecture/patterns/registry_pattern.md), quindi segui la guida pertinente sopra — inclusa la [Guida Plugin Segnali](../developer/architecture/patterns/signal_plugin_guide.md) per i nuovi indicatori tecnici.
+* **Se sei uno sviluppatore**: puoi procedere direttamente per conto tuo alla loro implementazione. Consulta la [Guida al Registry & Plugin System](../developer/architecture/patterns/registry_pattern.md), quindi segui la guida pertinente sopra — inclusa la [Guida Plugin Segnali](../developer/architecture/patterns/signal_plugin_guide/index.md) per i nuovi indicatori tecnici.
 
 ### :art: Idee UI/UX
 

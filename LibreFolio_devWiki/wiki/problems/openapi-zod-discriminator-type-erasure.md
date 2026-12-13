@@ -36,8 +36,8 @@ list, `requiredLiteralDiscriminators`, keeps discriminators required.
 
 | Role | Path |
 |------|------|
-| Pydantic discriminators | `backend/app/schemas/signals.py` |
+| Pydantic discriminators | `backend/app/schemas/signals/` |
 | Codegen post-processor | `frontend/scripts/fix-openapi-discriminators.mjs` |
 | Generator command | `frontend/package.json` |
 | Generated client | `frontend/src/lib/api/generated.ts` |
-| Runtime contract tests | `frontend/src/lib/charts/signals/__tests__/backendTypes.test.ts` |
+| Runtime contract tests | `frontend/src/lib/features/signals/__tests__/backendTypes.test.ts` |

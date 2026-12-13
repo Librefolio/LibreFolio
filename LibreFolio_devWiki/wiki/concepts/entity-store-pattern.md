@@ -40,6 +40,10 @@ createEntityStore<T, Id>({
     isLoaded(): boolean,
 }
 ```
+> 2026-12-04 (PERF-2, `25f6ef567`): `load()` is `ensureLoaded()` that rejects on failure; `markStale()` keeps the rows,
+> the next load asks again, and an answer that left before it is dropped; `refreshAll()` makes callers already waiting
+> wait for the new answer, not an empty list. `assetStore` calls `markStale()` from a bus listener that ignores prices,
+> events and FX ([[concepts/frontend-session-cache-map]]).
 
 ## Where It Applies
 
@@ -98,4 +102,4 @@ invalidateAfterMutation(assetId);                            // after /assets de
 | Factory implementation | `frontend/src/lib/stores/core/entityStore.ts` |
 | Asset store (instance) | `frontend/src/lib/stores/reference/assetStore.ts` |
 | Broker store (instance) | `frontend/src/lib/stores/reference/brokerStore.ts` |
-| Round 2 plan (designed here) | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round1-3/plan-phase07-transaction-Part4_Round2-tableRefactorBugfix.prompt.md` |
+| Round 2 plan (designed here) | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round1-3/plan-phase07-transaction-Part4_Round2-tableRefactorBugfix.prompt.md` |

@@ -69,7 +69,7 @@ responsibility with **no contract change**.
 - 2026-10-15 (1.3, workstream X, CP1 and CP2a): `AssetProviderRegistry` moved to `services/assets/registry.py`;
   then the modules moved from `asset_sources/` to `services/assets/` with the same names, together with
   `market_calendar.py` and `web_link_finder.py`. The facade and the barrel were removed; no behaviour change.
-  Plan: `LibreFolio_developer_journal/Release_2/Phase_1/03_pluginsAssets/plan-phase01PluginsAssets.prompt.md`.
+  Plan: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/03_pluginsAssets/plan-phase01PluginsAssets.prompt.md`.
 - 2026-10-15 (1.3, workstream X, CP2b): cut by theme, no behaviour change. The plugin contract left `core.py` for
   `base.py`; `price_store.py` became `price_store.py`, `currency_change.py` and `event_store.py`, three mixins composed
   in `AssetSourceManager`. The router `api/v1/assets.py` became the package `api/v1/assets/` (`crud`, `market_data`,
@@ -96,4 +96,4 @@ responsibility with **no contract change**.
 | Web link finder | `backend/app/services/assets/web_link_finder.py` |
 | Market calendar | `backend/app/services/assets/market_calendar.py` |
 | Yahoo provider | `backend/app/services/asset_source_providers/yahoo_finance/plugin.py` |
-| Developer doc | `mkdocs_src/docs/developer/backend/assets/architecture.md` |
+| Developer doc | `mkdocs_src/docs/developer/backend/assets/architecture/index.md` |

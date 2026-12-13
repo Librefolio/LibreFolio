@@ -75,13 +75,25 @@ La igualdad requeriría que la cartera permaneciera en su punto más profundo du
 
 ---
 
+## 🎛️ Equivalente en procesamiento de señales — El RMS de la curva bajo el máximo {: #signal-processing-equivalent }
+
+El índice de Ulcer es el **valor eficaz (root-mean-square)** de la salida del
+[detector de picos con retención](current-drawdown.md#signal-processing-equivalent): la serie de caídas se eleva al cuadrado, se promedia sobre las
+$T$ observaciones y se devuelve a sus unidades mediante la raíz.
+
+Donde la [caída máxima](max-drawdown.md) lee
+la única muestra más profunda de esa salida, el RMS lee su energía: profundidad y duración a la vez, con los tramos profundos
+pesando más que los superficiales por efecto del cuadrado.
+
+---
+
 ## 💡 Interpretación {: #interpretation }
 
 Lee la cifra como una profundidad *típica* más que como la peor — ponderada por duración, y expresada en las mismas unidades que las caídas a partir de las que se construye.
 
 - **Cero significa que nunca se estuvo por debajo de un pico.** Una cartera que solo alcanzó nuevos máximos no tiene una serie de caídas digna de mención, y el índice se reduce a $0$. Cualquier historial que contenga una caída produce una cifra estrictamente positiva.
 - **Un valor más bajo es mejor**, lo que invierte el hábito de lectura del resto de la familia de las caídas. Aquí un número mayor es una peor experiencia, sin ningún signo menos que lo indique.
-- **Lee la secuencia, no la distribución.** Reordenar los rendimientos observados deja [Valor en riesgo](value-at-risk.md) y [VaR condicional](conditional-value-at-risk.md) intactos, pero reconstruye la serie de caídas desde cero y puede mover esta cifra una gran distancia. Pertenece a la mitad dependiente de la trayectoria de la sección, junto con [Caída máxima](max-drawdown.md) y [Caída actual](current-drawdown.md).
+- **Lee la secuencia, no la distribución.** Reordenar los rendimientos observados deja [Valor en riesgo](value-at-risk/index.md) y [VaR condicional](conditional-value-at-risk.md) intactos, pero reconstruye la serie de caídas desde cero y puede mover esta cifra una gran distancia. Pertenece a la mitad dependiente de la trayectoria de la sección, junto con [Caída máxima](max-drawdown.md) y [Caída actual](current-drawdown.md).
 
 ---
 
@@ -108,4 +120,4 @@ Lee la cifra como una profundidad *típica* más que como la peor — ponderada 
 - 📉 **[Caída en riesgo](drawdown-at-risk.md)** — un cuantil de la misma serie de caídas, en lugar de su media cuadrática
 - 🌊 **[Caída en riesgo condicional](conditional-drawdown-at-risk.md)** — la severidad de la cola de caídas más allá de ese cuantil
 - 📊 **[Volatilidad](volatility.md)** — dispersión de los rendimientos, que no tiene memoria del pico
-- 🧪 **[Calidad de datos](data-quality.md)** — la ventana y el recuento de observaciones sobre los que se construyó la serie
+- 🧪 **[Calidad de datos](data-quality/index.md)** — la ventana y el recuento de observaciones sobre los que se construyó la serie

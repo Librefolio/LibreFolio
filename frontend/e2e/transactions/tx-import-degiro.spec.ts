@@ -88,7 +88,8 @@ import {expect, test as base, type Locator, type Page} from '../fixtures/playwri
 import {login, navigateTo} from '../fixtures/auth-helpers';
 import {validateRuns, waitForParseVerdict, waitForSettled} from '../fixtures/app-events';
 import {optionsClosed} from '../fixtures/probe';
-import {TEST_USER} from '../fixtures/test-users';
+import {deleteDisposableUser, registerDisposableUser, type DisposableUser} from '../fixtures/onboarding-accounts';
+import {samplePath} from '../fixtures/brimSamples';
 import {uniqueSuffix} from '../fixtures/unique';
 import {readFileSync} from 'fs';
 import path from 'path';
@@ -98,7 +99,7 @@ const API = '/api/v1';
 const UPLOAD_PATH = `${API}/brokers/import/upload`;
 const VALIDATE_PATH = `${API}/transactions/validate`;
 const SPEC_DIR = path.dirname(fileURLToPath(import.meta.url));
-const SAMPLE = path.resolve(SPEC_DIR, '../../../backend/app/services/brim_providers/sample_reports/degiro-account-en.csv');
+const SAMPLE = samplePath('degiro-account-en.csv');
 const DEGIRO = 'broker_degiro';
 const UI_TIMEOUT = 10_000;
 const STEP_TIMEOUT = 30_000;
@@ -168,7 +169,7 @@ const TERMINAL_ONBOARDING_FLOW_STEPS = [
     {flow: 'import_guide', steps: ['import.upload', 'import.select', 'import.analyze', 'import.assets', 'import.fix', 'import.duplicates', 'import.review', 'import.bulk']},
     {flow: 'broker_page_guide', steps: ['broker.page.overview', 'broker.page.currency', 'broker.page.views', 'broker.page.add']},
     {flow: 'broker_guide', steps: ['broker.overview', 'broker.plugin', 'broker.icon']},
-    {flow: 'broker_detail_guide', steps: ['broker.detail.header', 'broker.detail.overview', 'broker.detail.positions', 'broker.detail.transactions', 'broker.detail.info']},
+    {flow: 'broker_detail_guide', steps: ['broker.detail.header', 'broker.detail.overview', 'broker.detail.positions', 'broker.detail.allocation', 'broker.detail.transactions', 'broker.detail.info']},
     {flow: 'fx_page_guide', steps: ['fx.page.overview', 'fx.page.filters', 'fx.page.sync', 'fx.page.add']},
     {flow: 'fx_guide', steps: ['fx.currencies', 'fx.providers']},
     {flow: 'fx_detail_guide', steps: ['fx.detail.header', 'fx.detail.provider', 'fx.detail.chart', 'fx.detail.editor']},
@@ -206,7 +207,7 @@ const TERMINAL_ONBOARDING_PROGRESS = {
 /**
  * The import guide is not under test, and its coachmark can sit over the controls clicked here.
  * Installed before login, so the app's first onboarding read already sees a terminal state; it
- * never writes TEST_USER's onboarding rows.
+ * never writes the account's onboarding rows.
  */
 async function installTerminalOnboardingProgress(page: Page): Promise<void> {
     await page.route(
@@ -282,14 +283,21 @@ async function cleanupOwned(page: Page, owned: Owned): Promise<void> {
 }
 
 const test = base.extend<{owned: Owned}>({
-    owned: async ({page}, use) => {
+    owned: async ({page, request}, use) => {
         const owned: Owned = {brokerId: null, since: Date.now(), fileIds: new Set()};
         await installTerminalOnboardingProgress(page);
-        await login(page, TEST_USER);
+        // The broker and its files are the account's own: a disposable one, deleted with them.
+        let user: DisposableUser | null = null;
         try {
+            user = await registerDisposableUser(request, 'dgr');
+            await login(page, user);
             await use(owned);
         } finally {
-            await cleanupOwned(page, owned);
+            try {
+                await cleanupOwned(page, owned);
+            } finally {
+                if (user) await deleteDisposableUser(request, user);
+            }
         }
     },
 });

@@ -27,5 +27,10 @@ Para exportar tu estado de transacciones desde Freetrade:
 ## 📝 Notas
 
 - Bróker con sede en el Reino Unido.
-- Admite operaciones con acciones y ETF, dividendos, depósitos de efectivo y retiradas.
+- Admite operaciones con acciones y ETF, dividendos, intereses sobre el efectivo (`INTEREST_FROM_CASH`, importados como una transacción de Interés), depósitos de efectivo y retiradas.
+- La columna del impuesto de timbre no se importa como un **Impuesto** propio: el efectivo de una operación es el `Total Amount` del archivo.
+- Una **acción gratuita** (`FREESHARE_ORDER`) se importa como una transacción **Recompensa**: la acción que recibiste, sin efectivo, al
+  `Price per Share in Account Currency` del archivo. Ese valor es a la vez su coste de compra y tu ingreso. Si ese
+  precio está vacío, el valor queda en tus manos: la fila recibe una tarea pendiente bloqueante que pide el valor de una sola unidad el día en que
+  se recibió, y no se importa hasta que lo introduces.
 - Soporte multidivisa completo para activos en GBP, EUR y USD.

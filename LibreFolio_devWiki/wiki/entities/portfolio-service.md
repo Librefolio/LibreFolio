@@ -32,7 +32,7 @@ The orchestration layer between the API and the Portfolio Engine. `PortfolioServ
 
 ## Location
 
-`backend/app/services/portfolio_service.py` (~2558 lines after commit `39106380` 3-pool refactor, +612; 2 455 lines on 2026-10-07; 2 358 at `4bc7be91b`; 2 387 on 2026-11-07)
+`backend/app/services/portfolio/portfolio_service.py` (~2558 lines after commit `39106380` 3-pool refactor, +612; 2 455 lines on 2026-10-07; 2 358 at `4bc7be91b`; 2 387 on 2026-11-07)
 
 ## Key Methods
 
@@ -161,14 +161,14 @@ Phase 09 M1/M2 archive (2026-07-07, [[sources/phase09-m1-m2-archive-2026-07]]):
 
 | Role | Path |
 |------|------|
-| Service | `backend/app/services/portfolio_service.py` |
+| Service | `backend/app/services/portfolio/portfolio_service.py` |
 | Period P&L, realized sales (since 2026-10-15/24) | `backend/app/services/financial_math/portfolio/period.py` |
 | Performance table rows (since 2026-10-17) | `backend/app/services/financial_math/portfolio/contributions.py` |
 | Engine (called by service) | `backend/app/services/financial_math/portfolio/engine.py` |
 | API (calls service) | `backend/app/api/v1/portfolio_api.py` |
 | Average cost behind the facade and the engine (since 2026-10-07) | `backend/app/services/financial_math/average_cost.py` |
 | Facade output schemas | `backend/app/schemas/wac.py` |
-| `MISSING_COST_BASIS`, `UnrealizedBreakdownRow` | `backend/app/schemas/portfolio.py` |
+| `MISSING_COST_BASIS`, `UnrealizedBreakdownRow` | `backend/app/schemas/portfolio/` |
 | Service tests | `backend/test_scripts/test_services/test_financial/test_portfolio_service.py` |
 | Native-cash service tests (policy (a), B12, B14, «FX on cash») | `backend/test_scripts/test_services/test_financial/test_portfolio_service_native_cash.py` |
 | Native cash (since 2026-10-11) | `backend/app/services/financial_math/native_cash.py` |

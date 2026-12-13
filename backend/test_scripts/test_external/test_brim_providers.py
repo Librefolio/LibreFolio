@@ -53,7 +53,8 @@ from backend.app.schemas.brim import (
     is_fake_asset_id,
 )
 from backend.app.schemas.transactions.transactions import TXCreateItem
-from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider, BRIMSetRequiredError, write_combined_csv
+from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider, BRIMSetRequiredError
+from backend.app.services.brim.combined_files import write_combined_csv
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.app.services.brim_providers._brim_io import MATURITY_NOTICE_KIND, model_bond_maturity, read_rows
 from backend.app.services.brim_providers.broker_coinbase.plugin import CoinbaseBrokerProvider, _parse_coinbase_amount, _parse_coinbase_datetime
@@ -75,13 +76,15 @@ from backend.app.services.brim_providers.broker_trading212.plugin import Trading
 from backend.app.services.financial_math.portfolio.daily_state import DailyStateBuilder
 from backend.app.services.financial_math.portfolio.models import ClassifiedTransaction
 from backend.app.services.financial_math.price_marks import build_asset_price_series
+from backend.test_scripts.brim_charge_links import assert_charge_link_structure
+from backend.test_scripts.brim_samples import SampleDir
 from scripts.i18n_catalog import load_catalog
 
 # =============================================================================
 # CONSTANTS & HELPERS
 # =============================================================================
 
-SAMPLE_DIR = PROJECT_ROOT / "backend" / "app" / "services" / "brim_providers" / "sample_reports"
+SAMPLE_DIR = SampleDir()
 DEGIRO_SAMPLE = SAMPLE_DIR / "degiro-export.csv"
 DIRECTA_SAMPLE = SAMPLE_DIR / "directa-export.csv"
 CA_SAMPLE = SAMPLE_DIR / "credit_agricole-export.csv"
@@ -274,7 +277,7 @@ def get_sample_files_for_plugin(plugin: BRIMProvider) -> List[Path]:
         return _combined_samples_for(plugin)
     if not SAMPLE_DIR.exists():
         return []
-    return [f for f in SAMPLE_DIR.glob("*.csv") if plugin.can_parse(f)]
+    return [f for ext in ("csv", "xlsx") for f in SAMPLE_DIR.glob(f"*.{ext}") if plugin.can_parse(f)]
 
 
 def _first_sample_for_plugin(plugin: BRIMProvider) -> Path | None:
@@ -309,7 +312,7 @@ def _all_samples_for_plugin(plugin: BRIMProvider) -> List[Path]:
         return []
     matches: list[Path] = []
     for candidate in sorted(SAMPLE_DIR.iterdir()):
-        if not (candidate.is_file() and candidate.suffix.lower() == ".csv"):
+        if not (candidate.is_file() and candidate.suffix.lower() in (".csv", ".xlsx")):
             continue
         name = candidate.name.lower()
         if any(pat in name for pat in patterns):
@@ -499,6 +502,17 @@ class TestBRIMPlugin:
             out2 = plugin.parse(sample, broker_id=1)
             assert out1.model_dump(mode="json") == out2.model_dump(mode="json"), f"{code}: parse() is not idempotent on {sample.name}"
 
+    def test_parse_charge_links_are_well_formed(self, code: str, plugin: BRIMProvider):
+        """Linked charges (project 66, P1a contract §3 and §6.2): on every sample, every ``ref`` is unique, every
+        ``parent_ref`` names a ``ref`` of the same output, and every name fits its 36 characters. Green on every plugin
+        today (none links yet): the guard of P2–P6, where a plugin starts linking through ``_create_linked_charge``.
+        The domain rules of a link are the helper's (``charges.charge_link_issue``), not repeated here."""
+        samples = _representative_samples(plugin)
+        if not samples:
+            pytest.skip(f"No compatible sample report for {code}")
+        for sample in samples:
+            assert_charge_link_structure(plugin.parse(sample, broker_id=1), f"{code} [{sample.name}]")
+
     def test_parse_produces_valid_fake_ids(self, code: str, plugin: BRIMProvider):
         """Every asset_id key in extracted_assets must be a recognized fake id."""
         samples = _representative_samples(plugin)
@@ -549,7 +563,7 @@ class TestBRIMPlugin:
             out = plugin.parse(sample, broker_id=1)
             if out.validation_issues:
                 details = "\n".join(f"  Row {issue.row}: {issue.code}" + (f" field={issue.field}" if issue.field else "") + (f" ctx={issue.params}" if issue.params else "") + f" — {issue.message}" for issue in out.validation_issues)
-                pytest.fail(f"{code} [{sample.name}] produced {len(out.validation_issues)}" f" schema validation issue(s):\n{details}\n" f"Fix the plugin's sign rules or add an explicit skip/warning" f" for rows that cannot be imported.")
+                pytest.fail(f"{code} [{sample.name}] produced {len(out.validation_issues)} schema validation issue(s):\n{details}\nFix the plugin's sign rules or add an explicit skip/warning for rows that cannot be imported.")
 
         """Plugin must parse ALL its compatible sample files without raising."""
         if code == "broker_generic_csv":
@@ -684,7 +698,7 @@ class TestGenericMalformedRow:
     MALFORMED_SAMPLE = SAMPLE_DIR / "malformed" / "generic_malformed_row.csv"
 
     def test_malformed_sample_file_exists(self):
-        assert self.MALFORMED_SAMPLE.exists(), f"Required sample missing: {self.MALFORMED_SAMPLE.name}. " "Add a minimal CSV with one row that has an unparseable date or missing required column."
+        assert self.MALFORMED_SAMPLE.exists(), f"Required sample missing: {self.MALFORMED_SAMPLE.name}. Add a minimal CSV with one row that has an unparseable date or missing required column."
 
     def test_parse_malformed_either_warns_or_raises_brim_error(self):
         plugin = BRIMProviderRegistry.get_provider_instance("broker_generic_csv")
@@ -733,6 +747,18 @@ class TestAutoDetection:
             for sample_file in matching:
                 detected = BRIMProviderRegistry.auto_detect_plugin(sample_file)
                 assert detected == info.code, f"{sample_file.name} detected as {detected}, expected {info.code}"
+
+    def test_the_revolut_x_sample_is_one_of_revolut_s_variants(self):
+        """#90 (plugin 1.5.0): Revolut X's account statement has the crypto layout. Its sample is detected as Revolut, and
+        ``test_file_patterns`` ("revolut-x") hands it to the per-plugin contract above (schema, fake ids, links,
+        idempotence) beside the Invest and Crypto samples. The behaviour on it is pinned in ``test_brim_revolut.py``."""
+        plugin = RevolutBrokerProvider()
+        sample = SAMPLE_DIR / "revolut-x-account-statement.csv"
+
+        assert sorted(path.name for path in _all_samples_for_plugin(plugin)) == ["revolut-crypto-export.csv", "revolut-invest-export.csv", "revolut-x-account-statement.csv"]
+        assert BRIMProviderRegistry.auto_detect_plugin(sample) == "broker_revolut"
+        assert plugin.parse(sample, broker_id=1).model_dump(mode="json") == plugin.parse(sample, broker_id=1).model_dump(mode="json")
+        assert tuple(int(part) for part in plugin.plugin_version.split(".")) >= (1, 5, 0)
 
 
 # =============================================================================
@@ -982,7 +1008,7 @@ class TestGenericCSVDeclaresOnlyWhatItReads:
         """The other brokers' samples whose first row names no date or no type column are not the generic plugin's.
 
         The real-format counterpart of the synthetic refusals: exports with a preamble (Directa, Fineco,
-        Intesa), a ``Type`` without a date (XTB), a date without a type (Delta), the bank's own words
+        Intesa), a date without a type (Delta), the bank's own words
         (Danske, Avanza, Crédit Agricole…). Each keeps its own plugin (``test_all_sample_files_have_compatible_plugin``).
         """
         names = {sample.name for sample in _CSV_SAMPLES_WITHOUT_DATE_AND_TYPE}
@@ -2424,7 +2450,7 @@ class TestBrokerParserCoverageHelpers:
         assert out.warnings[0].message == "riga saltata"
         assert out.warnings[0].evidence == []
 
-        untouched = FinecoBrokerProvider().parse(PROJECT_ROOT / "backend/app/services/brim_providers/sample_reports/fineco-export.csv", broker_id=1)
+        untouched = FinecoBrokerProvider().parse(SAMPLE_DIR / "fineco-export.csv", broker_id=1)
         assert all(isinstance(n, BRIMNotice) for n in untouched.warnings)
 
     def test_credit_agricole_account_carries_causale_tag_and_currency(self):
@@ -3426,10 +3452,12 @@ class TestFinecoSafeRows:
         assert (notice.context or {}).get("report_issue") is True and (notice.context or {}).get("count") == 1
         assert sorted(line for evidence in notice.evidence for line in evidence.row_numbers) == [_FINECO_FIRST_LINE], "the notice lists the skipped row's line"
 
-    def test_fineco_plugin_version_is_1_5_0(self):
-        """Red today: 1.4.0. Contract (Fineco left the beta, W-B92): the rows it leaves out are now the shared ``rows_not_recognized``
-        and ``rows_unreadable`` notices instead of plain strings, so the output for the same file changes and its version becomes 1.5.0."""
-        assert FinecoBrokerProvider().plugin_version == "1.5.0"
+    def test_fineco_plugin_version_is_at_least_1_5_0(self):
+        """Contract (Fineco left the beta, W-B92): the rows it leaves out are now the shared ``rows_not_recognized`` and
+        ``rows_unreadable`` notices instead of plain strings, so the output for the same file changed and its version became
+        1.5.0. Later versions keep it (1.6.0, project 66 P2a: the commission is linked to its trade; pinned in
+        ``test_brim_fineco.py`` and ``test_brim_row_skips.py``)."""
+        assert tuple(int(part) for part in FinecoBrokerProvider().plugin_version.split(".")) >= (1, 5, 0)
 
 
 # =============================================================================
@@ -4069,6 +4097,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "14000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 1/12/2026 1.25% (price 95.14, qty 14000)",
                     "cost_basis_override": {"code": "EUR", "amount": "0.9514"},
@@ -4083,6 +4114,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "10000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 05/26 0.55FOICUM (price 96.42, qty 10000)",
                     "cost_basis_override": {"code": "EUR", "amount": "0.9642"},
@@ -4097,6 +4131,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "14000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 19-27 0.65FOICUM (price 95.10, qty 14000)",
                     "cost_basis_override": {"code": "EUR", "amount": "0.951"},
@@ -4111,6 +4148,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "12000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 19-27 0.65%FOIEX (price 95.10, qty 12000)",
                     "cost_basis_override": {"code": "EUR", "amount": "0.951"},
@@ -4125,6 +4165,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "17000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 1/08/30 0.95% (price 86.09, qty 17000)",
                     "cost_basis_override": {"code": "EUR", "amount": "0.8609"},
@@ -4139,6 +4182,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "32000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 20-25 1.40FOICUM (price 98.73, qty 32000)",
                     "cost_basis_override": {"code": "EUR", "amount": "0.9873"},
@@ -4153,6 +4199,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "29000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 17-11-28 FUT CUM (price 88.48, qty 29000)",
                     "cost_basis_override": {"code": "EUR", "amount": "0.8848"},
@@ -4167,6 +4216,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "17000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 01/08/31 0,60% (price 81.58, qty 17000)",
                     "cost_basis_override": {"code": "EUR", "amount": "0.8158"},
@@ -4181,6 +4233,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "7000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP FUT 27-04-37 CUM (price 72.61, qty 7000)",
                     "cost_basis_override": {"code": "EUR", "amount": "0.7261"},
@@ -4195,6 +4250,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "19000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP FUT 16-11-33 CUM (price 80.16, qty 19000)",
                     "cost_basis_override": {"code": "EUR", "amount": "0.8016"},
@@ -4209,6 +4267,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "17000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 15/02/29 0,45% (price 87.52, qty 17000)",
                     "cost_basis_override": {"code": "EUR", "amount": "0.8752"},
@@ -4223,6 +4284,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "13000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 1/12/2026 1.25% (price 97.24, qty 13000)",
                     "cost_basis_override": {"code": "EUR", "amount": "0.9724"},
@@ -4237,6 +4301,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "10000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 05/26 0.55FOICUM (price 100.00, qty 10000)",
                     "cost_basis_override": {"code": "EUR", "amount": "1.00"},
@@ -4251,6 +4318,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "13000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 19-27 0.65FOICUM (price 100.00, qty 13000)",
                     "cost_basis_override": {"code": "EUR", "amount": "1.00"},
@@ -4265,6 +4335,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "12000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 19-27 0.65%FOIEX (price 99.18, qty 12000)",
                     "cost_basis_override": {"code": "EUR", "amount": "0.9918"},
@@ -4279,6 +4352,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "17000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 1/08/30 0.95% (price 94.97, qty 17000)",
                     "cost_basis_override": {"code": "EUR", "amount": "0.9497"},
@@ -4293,6 +4369,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "32000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 20-25 1.40FOICUM (price 100.00, qty 32000)",
                     "cost_basis_override": {"code": "EUR", "amount": "1.00"},
@@ -4307,6 +4386,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "28000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 17-11-28 FUT CUM (price 100.00, qty 28000)",
                     "cost_basis_override": {"code": "EUR", "amount": "1.00"},
@@ -4321,6 +4403,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "17000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 01/08/31 0,60% (price 90.48, qty 17000)",
                     "cost_basis_override": {"code": "EUR", "amount": "0.9048"},
@@ -4335,6 +4420,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "7000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP FUT 27-04-37 CUM (price 100.00, qty 7000)",
                     "cost_basis_override": {"code": "EUR", "amount": "1.00"},
@@ -4349,6 +4437,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "18000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP FUT 16-11-33 CUM (price 100.00, qty 18000)",
                     "cost_basis_override": {"code": "EUR", "amount": "1.00"},
@@ -4363,6 +4454,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "17000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 15/02/29 0,45% (price 93.69, qty 17000)",
                     "cost_basis_override": {"code": "EUR", "amount": "0.9369"},
@@ -4377,6 +4471,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "13000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 1/12/2026 1.25% (price 97.24, qty 13000)",
                     "cost_basis_override": {"code": "EUR", "amount": "0.9724"},
@@ -4391,6 +4488,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "10000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 05/26 0.55FOICUM (price 100.00, qty 10000)",
                     "cost_basis_override": {"code": "EUR", "amount": "1.00"},
@@ -4405,6 +4505,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "13000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 19-27 0.65FOICUM (price 100.00, qty 13000)",
                     "cost_basis_override": {"code": "EUR", "amount": "1.00"},
@@ -4419,6 +4522,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "11000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 19-27 0.65%FOIEX (price 99.18, qty 11000)",
                     "cost_basis_override": {"code": "EUR", "amount": "0.9918"},
@@ -4433,6 +4539,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "16000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 1/08/30 0.95% (price 94.97, qty 16000)",
                     "cost_basis_override": {"code": "EUR", "amount": "0.9497"},
@@ -4447,6 +4556,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "31000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 20-25 1.40FOICUM (price 100.00, qty 31000)",
                     "cost_basis_override": {"code": "EUR", "amount": "1.00"},
@@ -4461,6 +4573,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "28000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 17-11-28 FUT CUM (price 100.00, qty 28000)",
                     "cost_basis_override": {"code": "EUR", "amount": "1.00"},
@@ -4475,6 +4590,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "16000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 01/08/31 0,60% (price 90.48, qty 16000)",
                     "cost_basis_override": {"code": "EUR", "amount": "0.9048"},
@@ -4489,6 +4607,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "6000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP FUT 27-04-37 CUM (price 100.00, qty 6000)",
                     "cost_basis_override": {"code": "EUR", "amount": "1.00"},
@@ -4503,6 +4624,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "18000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP FUT 16-11-33 CUM (price 100.00, qty 18000)",
                     "cost_basis_override": {"code": "EUR", "amount": "1.00"},
@@ -4517,6 +4641,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "16000",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[GIRO ALTRO DOSSIER — successione / transfer-in] BTP 15/02/29 0,45% (price 93.69, qty 16000)",
                     "cost_basis_override": {"code": "EUR", "amount": "0.9369"},
@@ -4531,6 +4658,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "624.36",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[VERS.TITOLI — successione / transfer-in] AMUNDI PRIMO INV LC (price 5.26, qty 624.36)",
                     "cost_basis_override": {"code": "EUR", "amount": "5.26"},
@@ -4545,6 +4675,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "624.36",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[VERS.TITOLI — successione / transfer-in] AMUNDI PRIMO INV LC (price 5.26, qty 624.36)",
                     "cost_basis_override": {"code": "EUR", "amount": "5.26"},
@@ -4559,6 +4692,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "618.458",
                     "cash": None,
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole"],
                     "description": "[VERS.TITOLI — successione / transfer-in] AMUNDI PRIMO INV LC (price 4.98, qty 618.458)",
                     "cost_basis_override": {"code": "EUR", "amount": "4.98"},
@@ -4819,6 +4955,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "-30105.000",
                     "cash": {"code": "EUR", "amount": "30105.00"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "titoli_scaduti_o_estratti", "account_maturity"],
                     "description": "[TITOLI SCADUTI O ESTRATTI — rimborso/scadenza da conto, titolo non identificato] BTP SAMPLE (source: RIMB.TIT. BTP SAMPLE (0000000 ) DOS:00000/00000000 26/05/25; venduto interamente a par 100, nominale derivato 30105.000)",
                     "cost_basis_override": None,
@@ -4833,6 +4972,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "0",
                     "cash": {"code": "EUR", "amount": "9984.47"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "giroconto_bonifico"],
                     "description": "ORD:SAMPLE FUND SICAV DT.ORD:000000 DESCR.OPERAZIONESCT::RIMBORSI: : : :SU SAMPLE FUND SIC AV CL B<*> RIFERIMENTO SCT:XX-2025-11-10-000000001 IDENTIFICATIVO SCT:",
                     "cost_basis_override": None,
@@ -4847,6 +4989,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "0",
                     "cash": {"code": "EUR", "amount": "3.20"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "interessi_competenze"],
                     "description": "INTERESSI CREDITORI LORDI ANNO 2025",
                     "cost_basis_override": None,
@@ -4861,6 +5006,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "20000.00",
                     "cash": {"code": "EUR", "amount": "-20412.33"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "compravendita_titoli_fondi_opzioni", "account_trade"],
                     "description": "NOTA INF. ACQ. TIT:BTP OTHER 1/9/2030 DOSS:00000/00000000",
                     "cost_basis_override": None,
@@ -4875,6 +5023,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "40000.00",
                     "cash": {"code": "EUR", "amount": "-40000.00"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "compravendita_titoli_fondi_opzioni", "account_trade"],
                     "description": "NOTA INF. ACQ. TIT:BTP SAMPLE DOSS:00000/00000000",
                     "cost_basis_override": None,
@@ -4889,6 +5040,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "0",
                     "cash": {"code": "EUR", "amount": "250.00"},
                     "link_uuid": None,
+                    "ref": "r6",
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "cedole_dividendi_premi_estratti"],
                     "description": "CEDOLA:BTP SAMPLE 1/12/2026 IT0000000001 DOS:00000/00000000 NOMINALE: 40.000,00 TASSO: 1,25 ALIQ: 12,50 RITENUTA: 31,25 DATA : 01/06/2026 N.MOVIM: 1",
                     "cost_basis_override": None,
@@ -4903,6 +5057,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "0",
                     "cash": {"code": "EUR", "amount": "-31.25"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": "r6",
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "cedole_dividendi_premi_estratti", "withholding_tax"],
                     "description": "[CEDOLE, DIVIDENDI, PREMI ESTRATTI — ritenuta] CEDOLA:BTP SAMPLE 1/12/2026 IT0000000001 DOS:00000/00000000 NOMINALE: 40.000,00 TASSO: 1,25 ALIQ: 12,50 RITENUTA: 31,25 DATA : 01/06/2026 N.MOVIM: 1",
                     "cost_basis_override": None,
@@ -4917,6 +5074,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "0",
                     "cash": {"code": "EUR", "amount": "-1.50"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": "r6",
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "commiss_spese_su_operaz_titoli"],
                     "description": "SPESE STACCO CEDOLA DEL 01/06/2026 DOSSIER: 00000/00000000 TIT: IT0000000001",
                     "cost_basis_override": None,
@@ -4931,6 +5091,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "0",
                     "cash": {"code": "EUR", "amount": "200.00"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "cedole_dividendi_premi_estratti"],
                     "description": "CEDOLA:BTP OTHER 1/9/2030 IT0000000003 DOS:00000/00000000 NOMINALE: 20.000,00 TASSO: 2,00",
                     "cost_basis_override": None,
@@ -4945,6 +5108,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "0",
                     "cash": {"code": "EUR", "amount": "95.40"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "cedole_dividendi_premi_estratti"],
                     "description": "DIVIDENDO AZIONE SAMPLE IT0000000002 DOS:00000/00000000",
                     "cost_basis_override": None,
@@ -4959,6 +5125,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "0",
                     "cash": {"code": "EUR", "amount": "12.00"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "cedole_dividendi_premi_estratti"],
                     "description": "DIVIDENDO CONGUAGLIO SENZA TITOLO IDENTIFICATO",
                     "cost_basis_override": None,
@@ -4973,6 +5142,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "0",
                     "cash": {"code": "EUR", "amount": "-50.00"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "cedole_dividendi_premi_estratti"],
                     "description": "STORNO CEDOLA ERRATA IT0000000001 DOS:00000/00000000",
                     "cost_basis_override": None,
@@ -4987,6 +5159,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "0",
                     "cash": {"code": "EUR", "amount": "-87.50"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "commissioni_spese"],
                     "description": "Imposta bollo prodotti finanziari DATA 30/06/2026 RAPP.00000/0000000000000 TIT",
                     "cost_basis_override": None,
@@ -5001,6 +5176,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "0",
                     "cash": {"code": "EUR", "amount": "-10.00"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "commissioni_spese"],
                     "description": "SPESE DI GESTIONE E AMMINISTRAZ. DOS:0000/00000000 DATA:30/06/2026",
                     "cost_basis_override": None,
@@ -5015,6 +5193,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "0",
                     "cash": {"code": "EUR", "amount": "-4.00"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "interessi_competenze"],
                     "description": "CANONE MENSILE CONTO SMART 06/26",
                     "cost_basis_override": None,
@@ -5029,6 +5210,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "0",
                     "cash": {"code": "EUR", "amount": "2879.70"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "accredito_emolumenti"],
                     "description": "PENSIONE INPS 0000 000 00000000 01 DEL 01.07.2026",
                     "cost_basis_override": None,
@@ -5043,6 +5227,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "0",
                     "cash": {"code": "EUR", "amount": "231.00"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "giroconto_bonifico"],
                     "description": "ORD:MITTENTE SAMPLE DT.ORD:000000 DESCR.OPERAZIONE SCT:RIMBORSO",
                     "cost_basis_override": None,
@@ -5057,6 +5244,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "0",
                     "cash": {"code": "EUR", "amount": "5.00"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "commissioni_spese"],
                     "description": "STORNO SPESE - RIMBORSO COMMISSIONI PROMO",
                     "cost_basis_override": None,
@@ -5071,6 +5261,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "0",
                     "cash": {"code": "EUR", "amount": "-21.42"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "commiss_spese_su_operaz_titoli"],
                     "description": "ADDEBITO CAPITAL GAIN (D.LGS 461/97) 0000000000000 DATA:21/05/2026",
                     "cost_basis_override": None,
@@ -5085,6 +5278,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "0",
                     "cash": {"code": "EUR", "amount": "-5000.00"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "compravendita_titoli_fondi_opzioni"],
                     "description": "SOTTOSC SICAV ORD.:2026/000000001 SAMPLE GLOB EQ FUND",
                     "cost_basis_override": None,
@@ -5099,6 +5295,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "-20000.00",
                     "cash": {"code": "EUR", "amount": "20180.00"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "compravendita_titoli_fondi_opzioni", "account_trade"],
                     "description": "NOTA INF. VEND. TIT:BTP OTHER 1/9/2030 DOSS:00000/00000000",
                     "cost_basis_override": None,
@@ -5113,6 +5312,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "0",
                     "cash": {"code": "EUR", "amount": "-42.10"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "pagamento_tramite_pos"],
                     "description": "POS CARTA 00000000 DEL 28/07/26 C/O SUPERMARKET - ROMA",
                     "cost_basis_override": None,
@@ -5127,6 +5329,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "0",
                     "cash": {"code": "EUR", "amount": "-500.00"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "prelievo_sport_autom_altra_banca"],
                     "description": "PREL. CON CARTA 00000000 DEL 29/07/26 ALTRA BANCA -SPORT. ROMA",
                     "cost_basis_override": None,
@@ -5141,6 +5346,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "quantity": "0",
                     "cash": {"code": "EUR", "amount": "-61.20"},
                     "link_uuid": None,
+                    "ref": None,
+                    "parent_ref": None,
+                    "parent_transaction_id": None,
                     "tags": ["import", "credit_agricole", "pagamento_utenze"],
                     "description": "SDD A : UTILITY PROVIDER ADDEBITO SDD NUMERO 0000000001",
                     "cost_basis_override": None,
@@ -5503,6 +5711,10 @@ class TestCreditAgricoleCanonicalCharacterization:
             "quantity",
             "cash",
             "link_uuid",
+            # Linked charges (project 66, lot R3): batch-local names; a plugin that does not link leaves them None.
+            "ref",
+            "parent_ref",
+            "parent_transaction_id",
             "tags",
             "description",
             "cost_basis_override",
@@ -5667,7 +5879,7 @@ class TestWindows1252Invariance:
             outcome = _parse_outcome(plugin, copy)
         except Exception as exc:
             pytest.fail(f"{code}.parse() crashes on the Windows-1252 copy of {sample.name}: {type(exc).__name__}: {exc}")
-        actual = _relocated(outcome, str(tmp_path), str(SAMPLE_DIR))
+        actual = _relocated(outcome, str(tmp_path), str(sample.parent))
 
         assert actual[0] == expected[0], f"{code} on {sample.name}: the original gives {_summary(expected)}, its Windows-1252 copy gives {_summary(actual)}"
         assert actual == expected, f"{code} on {sample.name}: the Windows-1252 copy gives a different {expected[0]} than the original"
@@ -5837,12 +6049,13 @@ class TestFallbackPluginPriorityLimit:
 _BRIM_STATIC_URL_PREFIX = "/api/v1/uploads/plugin/brim/"
 
 
-def _served_brim_static_folder() -> Path:
-    """The folder ``GET /api/v1/uploads/plugin/brim/{path}`` serves, ``PLUGIN_STATIC_DIRS["brim"]`` of the uploads API: the files checked here are the
-    files the app serves. Imported here rather than at the top: the uploads module loads the whole API router, which nothing else in this file needs."""
+def _served_brim_static_file(relative: str) -> Path | None:
+    """The file ``GET /api/v1/uploads/plugin/brim/{relative}`` serves (``<plugin folder>/<file>``, inside the plugin's own ``static/``), or None when the path
+    leaves the plugin's folder: the files checked here are the files the app serves. Imported here rather than at the top: the uploads module loads the whole
+    API router, which nothing else in this file needs."""
     from backend.app.api.v1 import uploads  # noqa: PLC0415 — the API router is loaded only by the test that needs the served folder
 
-    return uploads.PLUGIN_STATIC_DIRS["brim"]
+    return uploads.plugin_static_file("brim", relative)
 
 
 class TestBundledPluginIcons:
@@ -5860,17 +6073,16 @@ class TestBundledPluginIcons:
         """For every registered plugin whose ``icon_url``, as ``GET /brokers/import/plugins`` lists it, is a file of the BRIM static folder: the path
         resolves inside the folder and a file is there. Otherwise the endpoint answers 403 or 404 and the broker icon never shows the plugin's: it falls
         back to the next step of its chain (``frontend/src/lib/utils/broker/brokerIconChain.svelte.ts``)."""
-        folder = _served_brim_static_folder().resolve()
         bundled = {info.code: info.icon_url.removeprefix(_BRIM_STATIC_URL_PREFIX) for info in BRIMProviderRegistry.list_plugin_info() if (info.icon_url or "").startswith(_BRIM_STATIC_URL_PREFIX)}
         assert bundled, "premise: one registered plugin at least bundles its icon (broker_scalable and broker_scalable_deposit do), or this check passes on nothing"
 
         problems = []
         for code, relative in sorted(bundled.items()):
-            path = (folder / relative).resolve()
-            if not path.is_relative_to(folder):
-                problems.append(f"{code}: {relative!r} resolves outside {folder}, to {path}")
+            path = _served_brim_static_file(relative)
+            if path is None:
+                problems.append(f"{code}: {relative!r} resolves outside the plugin's static folder")
             elif not path.is_file():
-                problems.append(f"{code}: {relative!r} is not a file of {folder}")
+                problems.append(f"{code}: {relative!r} is not a file of the plugin's static folder")
 
         assert not problems, f"{len(problems)} bundled icon(s) the app cannot serve:\n" + "\n".join(f"  {problem}" for problem in problems)
 

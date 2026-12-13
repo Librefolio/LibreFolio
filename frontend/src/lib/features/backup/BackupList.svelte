@@ -16,6 +16,7 @@
     import {ArchiveRestore, Download, RefreshCw, Trash2, TriangleAlert} from 'lucide-svelte';
     import {DataTable, type ColumnDef, type RowAction} from '$lib/components/table';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {writeTextToClipboard} from '$lib/utils/clipboard';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
@@ -23,6 +24,16 @@
     import {backupFailureCode, backupKind, deleteInstanceBackupJob, instanceBackupFileUrl, listInstanceBackups, type InstanceBackupEntry} from './backupApi';
     import {backupListSignal, shortHash} from './backupList.svelte';
     import RestoreKeptModal from './RestoreKeptModal.svelte';
+
+    interface Props {
+        /**
+         * «Restore» on a row (default: yes). The block page of a hosting provider turns it off: the instance is blocked, so
+         * the restore is refused there, and the page offers to download and delete the kept backups only.
+         */
+        allowRestore?: boolean;
+    }
+
+    let {allowRestore = true}: Props = $props();
 
     let entries = $state<InstanceBackupEntry[] | null>(null);
     let failed = $state(false);
@@ -133,7 +144,7 @@
             header: () => $_('backup.list.columns.origin'),
             cell: (row) => ({type: 'badge', text: $_(`backup.list.origin.${row.origin}`), variant: 'default'}),
             type: 'enum',
-            enumOptions: (['ui', 'cli', 'pre-restore', 'panel'] as const).map((origin) => ({value: origin, label: $_(`backup.list.origin.${origin}`)})),
+            enumOptions: (['ui', 'cli', 'panel'] as const).map((origin) => ({value: origin, label: $_(`backup.list.origin.${origin}`)})),
             width: 150,
             getValue: (row) => row.origin,
         },
@@ -189,8 +200,8 @@
         {id: 'download', icon: Download, label: () => $_('backup.list.actions.download'), onClick: download},
         // C9-9: a sealed backup opens only with its recipients' private key: it is not restored here.
         // A10: no «are you sure?» here: the modal says what a restore does, and its report asks for a typed word.
-        {id: 'restore', icon: ArchiveRestore, label: () => $_('backup.list.actions.restore'), onClick: restore, visible: (row) => !row.sealed},
-        {id: 'delete', icon: Trash2, label: () => $_('backup.list.actions.delete'), onClick: remove, requireConfirm: true, confirmMessage: () => $_('backup.list.deleteConfirm')},
+        {id: 'restore', icon: ArchiveRestore, label: () => $_('backup.list.actions.restore'), onClick: restore, visible: (row) => allowRestore && !row.sealed},
+        {id: 'delete', icon: Trash2, label: () => $_('common.delete'), onClick: remove, requireConfirm: true, confirmMessage: () => $_('backup.list.deleteConfirm')},
     ];
 
     onMount(() => {
@@ -203,15 +214,7 @@
         <div class="flex flex-wrap items-center gap-3 rounded-lg border border-lf-danger-line bg-lf-danger-soft p-3 text-sm text-lf-danger-on-soft" role="alert" data-testid="backup-list-error" data-error-code={errorCode}>
             <TriangleAlert class="shrink-0" size={16} aria-hidden="true" />
             <span class="min-w-0 flex-1">{$_('backup.list.errors.load')}</span>
-            <button
-                class="inline-flex items-center gap-2 rounded-lg border border-lf-subtle px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-neutral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus"
-                type="button"
-                data-testid="backup-list-retry"
-                onclick={() => void load()}
-            >
-                <RefreshCw size={14} aria-hidden="true" />
-                {$_('backup.list.retry')}
-            </button>
+            <Button label={$_('common.tryAgain')} icon={RefreshCw} variant="chip" tone="danger" compact onclick={() => void load()} data-testid="backup-list-retry" />
         </div>
     {:else}
         <DataTable
@@ -232,6 +235,6 @@
     {/if}
 </div>
 
-{#if restoring}
+{#if allowRestore && restoring}
     <RestoreKeptModal jobId={restoring.job_id} createdAt={restoring.created_at} onClose={() => (restoring = null)} />
 {/if}

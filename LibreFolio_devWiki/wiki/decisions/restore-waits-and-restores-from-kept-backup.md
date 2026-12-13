@@ -27,7 +27,7 @@ a restore whether a password will open the restored instance.
 
 The coordinator proposed ten changes (`DECISIONI-giro2-backup-20261107.md`), in two steps: A (screens and the space
 rules, proposals 1–7) and B (the restore that changes, 8–10), so that A could ship even if B slipped. The developer
-took all ten for 1.3. On the password check he asked for **no extra rule**: only an administrator can run a restore, so
+took all ten for 1.3. On the password check they asked for **no extra rule**: only an administrator can run a restore, so
 only an administrator can ask; the one rule that stays is the app-wide one, a password never reaches a log or a report.
 
 ## Decision
@@ -75,7 +75,7 @@ only an administrator can ask; the one rule that stays is the app-wide one, a pa
 | Password and avatar read from the opened copy | `backend/app/services/platform/instance_backup/stage_peek.py` |
 | The check and its report | `backend/app/services/platform/instance_backup/staging.py` |
 | Schemas | `backend/app/schemas/backup.py` |
-| Restore flow (frontend) | `frontend/src/lib/features/backup/restoreFlow.svelte.ts`, `frontend/src/lib/features/backup/restoreRequest.svelte.ts` |
+| Restore flow (frontend) | `frontend/src/lib/features/backup/restoreFlow.svelte.ts`, `frontend/src/lib/features/backup/RestoreKeptModal.svelte` |
 | Report window, card, backups table | `frontend/src/lib/features/backup/RestoreReportModal.svelte`, `frontend/src/lib/features/backup/RestoreCard.svelte`, `frontend/src/lib/features/backup/BackupList.svelte` |
 | Tests | `backend/test_scripts/test_services/test_restore_stage_peek.py`, `backend/test_scripts/test_api/test_backup_users_limit_api.py` |
-| Admin guide | `mkdocs_src/docs/admin/backup_restore.en.md` |
+| Admin guide | `mkdocs_src/docs/admin/backup_restore/index.en.md` |

@@ -53,6 +53,12 @@ vi.mock('$lib/stores/reference/brokerStore', () => ({
     ensureBrokerIconFieldsLoaded: ensureBrokerIconFieldsLoadedMock,
 }));
 
+// The default alt text is a key: an identity translator, so no case depends on a loaded catalogue (and none reads the text).
+vi.mock('$lib/i18n', async () => {
+    const {readable} = await import('svelte/store');
+    return {_: readable((key: string) => key)};
+});
+
 // A Svelte 5 component is a function of (anchor, props): this one draws nothing.
 vi.mock('lucide-svelte', () => ({
     Briefcase: () => {},

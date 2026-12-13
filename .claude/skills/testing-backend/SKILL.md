@@ -26,6 +26,16 @@ backend/test_scripts/
 
 ## How to Run
 
+> **Scope of a run (developer decision, 11/11/2026).** A workstream runs only the suites of the files it touched and
+> their direct neighbours: the runner actions for those files, Vitest of those files, the E2E of the pages it changed,
+> `front check` after a move. Never `all-backend`, `all-frontend` or a whole category for a checkpoint: the coordinator
+> runs the full suites on the merged result, and only once enough changes have piled up across several subsystems
+> since the previous full run. A red found after a merge is fixed then: testing everything every time costs hours
+> and rarely finds a bug that the targeted suites missed. Only runs that start the shared backend or Playwright take
+> `flock /tmp/librefolio-heavy.lock`; pure pytest and Vitest do not. Docs runs (`mkdocs build`, `check-links`,
+> `translate-validate`: about 2 min and 550 MB) take their own lock, `/tmp/librefolio-docs.lock`, one at a time.
+
+
 ```bash
 # All backend tests (800+)
 ./dev.py test all-backend
@@ -173,11 +183,32 @@ The test runner modules in `scripts/test_runner/_backend_api.py` register entire
 ## Coverage
 
 ```bash
-./dev.py test --coverage api all
+./dev.py test --quotable all                   # the number to quote: clean, measure everything, check, summarise
+./dev.py test --coverage api all               # a partial measure: fine for a look, never to quote
 ./dev.py test coverage show backend
 ./dev.py test coverage show combined
-./dev.py test coverage-report --priority high  # uncovered functions analysis
+./dev.py test coverage-report --input <json>   # which functions are untested (ranks, does not quote)
 ```
+
+### The quotable run and its summary
+
+`--quotable` stands for `--fresh-run --coverage all` and the three `--cov-clean-*`; it needs the category `all`
+written and refuses (exit 2, before anything starts) `--resume`, test names, `--fail-fast`, the provider filters,
+another `--coverage`, `--list` and `--run-status`. Every coverage run, quotable or not:
+
+- **checks its pieces**: what it launched under coverage (pytest and its database, the shared backend's parts,
+  each vitest directory, each Playwright run) must be on disk at the end. A missing or empty piece is a red row of
+  the table *piece · where · expected · found*, and the run exits 1 whatever its tests said;
+- **writes `.coverage_data/coverage-summary.json`** (`lf-coverage-summary/1`): `quotable` with its `reasons`, the
+  commit and the tree, and for each base — backend `pytest`, `server`, `combined`, `financial_math`; frontend
+  `unit`, `e2e`, `combined` — `lines` and `branches` apart, `{covered, total, pct}`. Quote those, never
+  coverage.py's `TOTAL` or `percent_covered`, which count lines and branches together;
+- **writes `.coverage_data/durations.json`**: the seconds per category, spec, test, vitest file and pytest unit,
+  named by the invocation's campaign record.
+
+The numbers are a note, not a gate (D6): no threshold. Only an incomplete run is red. The backend HTML is written
+once, by the finalizer; no pytest invocation writes a report. In a backend category the shared backend's parts are
+folded into `.coverage_data/backend` by that run.
 
 ### `--coverage` takes an optional language
 
@@ -210,29 +241,19 @@ tests. Measured on this repo:
 `api/` read 31.6 % vs the real 87.2 %; `brim_providers/` read 34.8 % vs the real 84.8 %.
 Acting on the partial number would have sent weeks of work to the wrong place.
 
-**Full sequence for a comparable figure** (~50 min):
-
-```bash
-./dev.py test -q --coverage services all
-./dev.py test -q --coverage schemas all
-./dev.py test -q --coverage utils all
-./dev.py test -q --coverage db all
-./dev.py test -q --coverage api all            # ~20 min, starts a server per group
-./dev.py test -q --coverage external brim-providers
-./dev.py test -q --coverage external fx-providers      # needs network
-./dev.py test -q --coverage external asset-providers   # needs network
-```
+A comparable figure is **`./dev.py test --quotable all`**, nothing less: one run, everything, cleaned before.
 
 Rules:
 
 - **Always state which categories were run** alongside any coverage number. A figure
-  without that declaration is not comparable to anything.
+  without that declaration is not comparable to anything; the summary's `categories` and `quotable` say it.
 - Do **not** wrap `api all` in a short `timeout` — it silently truncates the last groups
   and their code then reads as 0 %.
-- `coverage-report` reads **`/tmp/cov_report.json`**, not the live DB. Regenerate first:
-  `COVERAGE_FILE=.coverage_data/backend pipenv run coverage json -o /tmp/cov_report.json`
-- The same command analyses the **frontend** with `--lang js`, reading monocart's istanbul
-  JSON from `frontend/coverage-js/` (no regeneration step needed — the test run writes it).
+- `coverage-report` needs a JSON report of the database you mean: `pipenv run coverage json
+  --data-file=.coverage_data/backend -o .coverage_data/cov_report.json`, then `--input .coverage_data/cov_report.json`.
+  It ranks untested functions; it does not give the number to quote.
+- The same command analyses the **frontend** with `--lang js`, reading the istanbul JSON the run wrote under
+  `frontend/coverage-js/`.
 - **Spawn children are covered only because the runner wires them.** Under
   `./dev.py test --coverage`, every spawned interpreter (pytest workers, shared
   backend, Playwright's webServer) gets `COVERAGE_PROCESS_START=<repo>/.coveragerc`
@@ -248,7 +269,7 @@ Rules:
 A symbol at 0 % **and** flagged by vulture is dead with near-certainty: static analysis
 can miss dynamic dispatch, but coverage cannot miss code that actually ran. Use the two
 together before proposing any removal. See
-`../LibreFolio_developer_journal/Release_2/Phase_0/05_cleanAudit/12_test_coverage.md`.
+`../LibreFolio_developer_journal/librefolio/Release_2/Phase_0/05_cleanAudit/12_test_coverage.md`.
 
 - **Exclusion belongs in the report, not in reference collection.** Auditing a subset
   of the tree (e.g. signals+risk without `ai_export/`) is legitimate for *readability*;
@@ -340,7 +361,7 @@ scripts/test_runner/
 ```
 
 `--workers N` never changes *which* tests run — verify that with the count, not with the colour.
-See `runner_architecture.md` for the isolation classes and the scheduler.
+See `test-walkthrough/runner_architecture/` (`inventory.md`, `scheduler-executor.md`) for the isolation classes and the scheduler.
 
 What runs in parallel is what the catalogue **declares** safe: PURE always, plus every unit given a
 `isolation=` (or a category `default_isolation=`). `api`, `services`, `utils` and `schemas` are all
@@ -352,6 +373,16 @@ exceptions that carry a written `exclusive_because`.
     out what the catalogue was wrong about, and it belongs to that one experiment, not to daily use.
     Read the reds with the `test-triage` skill *before* writing any declaration: on `api` the
     thirteen reds all pointed at the two files that were failing, and the cause was a third one.
+
+**Reading a red of the parallel pass.** The parallel pass captures each worker's output (it cannot interleave
+several workers on one terminal), so the run's own log shows only `worker 1 failed (exit 1)` with a count. The
+detail — the failing test, its assertion, the units the worker ran — is in the log directory, one file per worker:
+`<log-dir>/backend-parallel__worker<N>.log` (`_2`, `_3`… for the later parallel passes of the same run). `--log-dir`
+defaults to `.testLog` in the checkout that runs; pass it **explicitly** for every long or shared run (a train, a
+release coverage, a lane's macro test), pointing at the run's own folder next to its main log, e.g.
+`--log-dir ~/.cache/librefolio-test-tmp/<lane>/<run>_testlog`: a later run in the same worktree archives `.testLog`
+into `00_archive/`, and the run folder keeps the evidence with the log that refers to it. Never pass
+`--log-dir ""` on such a run.
 
 Measured on the whole backend: 4654 tests both ways, 0 failures both ways, coverage identical to the
 statement (37336 / 3224 / 91.36 %), 38 min 52 s → 31 min 03 s. The parallel pass itself is fast —

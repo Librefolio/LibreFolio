@@ -3,7 +3,7 @@ title: "R2 Walktest Feedback Round — Master Plan (D2-Round2)"
 category: source
 source_type: plan
 date_ingested: 2026-06-01
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/PlanD-R2/plan-R2-WalktestFeedbackRound.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/PlanD-R2/plan-R2-WalktestFeedbackRound.prompt.md
 tags: [phase07, transactions, wac, cost-basis, fx, asset-event, store-first, walktest]
 related:
   - sources/r2-sp-a-cost-basis-wac

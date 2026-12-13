@@ -8,6 +8,10 @@ Momentum indicators measure the **speed and persistence** of price moves rather 
 
 Mathematically, most momentum indicators are discrete derivatives or rescaled derivatives of price (or of another oscillator, as in Stochastic RSI). They oscillate within a bounded or roughly-bounded range, which makes them natural candidates for **overbought/oversold** interpretation and **divergence** analysis (price makes a new high while momentum does not).
 
+**As filters**, most start from a difference, a high-pass filter that removes the slow level of the price. Smoothed as
+well, as in [MACD](macd.md) and [PPO](ppo.md), it becomes a band-pass filter; the others rescale it into a bounded
+range, as the [RSI](rsi.md) does with its duty cycle of gains and losses.
+
 ---
 
 ## 📋 Indicators in This Category

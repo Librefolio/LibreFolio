@@ -3,7 +3,7 @@ title: "Domain: BROKERS"
 category: domain
 features: [F-009, F-010, F-011, F-012, F-013, F-014]
 status: stable
-mkdocs: "developer/backend/brim/architecture.md"
+mkdocs: "developer/backend/brim/architecture/index.md"
 ---
 
 # Domain: BROKERS
@@ -67,10 +67,11 @@ graph TD
 
 ## Key decisions that shaped this domain
 
-- [[decisions/brim-fake-asset-id]] — BRIM plugins emit **negative integer fake asset IDs** during parsing; the frontend maps these to real assets via the matching wizard before committing. This two-phase approach decouples parsing from the asset catalog, allowing import of transactions for assets that haven't been created yet.
+- [[decisions/brim-fake-asset-id]] — BRIM plugins emit **positive high fake asset IDs** (from `FAKE_ASSET_ID_BASE`, counting down) during parsing; the frontend maps these to real assets via the matching wizard before committing. This two-phase approach decouples parsing from the asset catalog, allowing import of transactions for assets that haven't been created yet.
 - [[decisions/brim-broker-scoped]] — BRIM file uploads were moved to broker scope (from a global uploads endpoint) to enforce access control correctly: only users with at least Editor role on a broker can upload files for it.
 - [[decisions/broker-list-visibility-non-members]] — opt-in broker discovery (`include_inaccessible`) + read-only sharing visibility for EDITOR/VIEWER/non-members, without a request-access flow.
 - [[decisions/broker-card-aggregation-no-n-plus-one]] — per-card quota%/NAV/Gain/cash-multivaluta on the broker list sourced from `GET /brokers` + one breakdown-enabled `/portfolio/report` call, never per-broker `/summary` calls.
+- [[decisions/brim-tax-refund-is-interest]], [[decisions/brim-file-time-zone-unknown]], [[decisions/brim-maturity-labels-by-data-origin]], [[decisions/broker-new-export-same-plugin]] and [[concepts/brim-unknown-rows-listed-not-guessed]] — the import rules release 1.4 settled (tax refunds, dates, labels, new formats, unknown rows).
 
 ## Known problems / limitations
 
@@ -98,12 +99,12 @@ Broker List/Detail UI v2 (Phase 9 Milestone 3) is done — see
 
 | Role | Path |
 |------|------|
-| Primary mkdocs | `mkdocs_src/docs/developer/backend/brim/architecture.md` |
-| BRIM plugin guide | `mkdocs_src/docs/developer/architecture/patterns/brim_plugin_guide.md` |
+| Primary mkdocs | `mkdocs_src/docs/developer/backend/brim/architecture/index.md` |
+| BRIM plugin guide | `mkdocs_src/docs/developer/architecture/patterns/brim_plugin_guide/index.md` |
 | User brokers docs | `mkdocs_src/docs/user/brokers/index.en.md` |
 | Broker sharing docs | `mkdocs_src/docs/user/brokers/sharing.en.md` |
 | Files docs | `mkdocs_src/docs/user/files/index.en.md` |
-| Broker API | `backend/app/api/v1/brokers.py` |
+| Broker API | `backend/app/api/v1/brokers/` |
 | Broker service | `backend/app/services/brokers/broker_service.py` |
 | BRIM abstract base | `backend/app/services/brim/brim_provider.py` |
 | BRIM plugins | `backend/app/services/brim_providers/` |
@@ -111,4 +112,4 @@ Broker List/Detail UI v2 (Phase 9 Milestone 3) is done — see
 | DB models (Broker, BrokerUserAccess) | `backend/app/db/models.py` |
 | Broker sharing/discovery UI (v2) | `frontend/src/lib/features/brokers/BrokerSharingModal.svelte`, `BrokerSharingPanel.svelte`, `BrokerDiscoveryCard.svelte` |
 | Broker page = Dashboard view for one broker | `frontend/src/lib/features/portfolio-view/PortfolioView.svelte`, `frontend/src/lib/features/portfolio-view/portfolioData.ts` |
-| Broker v2 redesign plans (archived) | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/` |
+| Broker v2 redesign plans (archived) | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/` |

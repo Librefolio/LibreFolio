@@ -111,6 +111,7 @@
  * every hook and every other fixture of the test has finished, where no spec can read them; the report shows them.
  */
 import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {expect, test, type APIRequestContext, type Page} from '../fixtures/playwright';
@@ -249,8 +250,16 @@ const NEVER_ENFORCED = ['default-src', 'style-src', 'img-src', 'font-src', 'fram
 const CANONICAL_ORIGIN = /^https?:\/\/(?:[a-z0-9-]+(?:\.[a-z0-9-]+)*|\[[0-9a-f:]+\])(?::\d{1,5})?$/;
 /** The tab's note of the sources of the scripts the policy blocked (`cspNotice.ts`): a JSON array of distinct strings. */
 const NOTICE_KEY = 'librefolio-csp-blocked';
+/** How the notice's console line starts: every such line is collected, so a line of the wrong shape shows up whole in a red. */
+const NOTICE_PREFIX = 'LibreFolio blocked a script it did not send (';
+/**
+ * The guide the notice names: `platform.blockedScript` of `checkGuides.json`, the file `cspNotice.ts` reads it from. Read
+ * here, never written: a split of the admin guide moves the page, and a path copied into this spec stops matching a line
+ * the app does write.
+ */
+const BLOCKED_SCRIPT_GUIDE = blockedScriptGuidePath();
 /** The one console line of the notice, `(<source>)` captured; the guide's address is the docs', its path the contract's. */
-const NOTICE_LINE = /^LibreFolio blocked a script it did not send \((.+)\): a proxy, a CDN or a browser extension adds it\. Guide: \S*\/admin\/configuration_security\/#csp$/;
+const NOTICE_LINE = new RegExp(`^LibreFolio blocked a script it did not send \\((.+)\\): a proxy, a CDN or a browser extension adds it\\. Guide: \\S*/mkdocs/${BLOCKED_SCRIPT_GUIDE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
 /** The first 40 characters of the injected script of test 9, which `'report-sample'` puts in the violation. */
 const INJECTED_MARK = 'window.__lfInjected';
 
@@ -767,9 +776,17 @@ async function fetchWebAppPages(request: APIRequestContext): Promise<{pages: Bui
 function noticeLinesOf(page: Page): string[] {
     const lines: string[] = [];
     page.on('console', (message) => {
-        if (message.type() === 'error' && NOTICE_LINE.test(message.text())) lines.push(message.text());
+        if (message.type() === 'error' && message.text().startsWith(NOTICE_PREFIX)) lines.push(message.text());
     });
     return lines;
+}
+
+/** The path of `platform.blockedScript` in `checkGuides.json` (its `browser` group), e.g. `admin/configuration_security/csp/#csp`. */
+function blockedScriptGuidePath(): string {
+    const guides = JSON.parse(readFileSync(new URL('../../src/lib/features/instance/checkGuides.json', import.meta.url), 'utf8')) as Record<string, Record<string, {path?: unknown}>>;
+    const path = guides.browser?.['platform.blockedScript']?.path;
+    if (typeof path !== 'string' || path === '') throw new Error('checkGuides.json names no guide for platform.blockedScript: the notice line has no address to check');
+    return path;
 }
 
 /** What the tab noted of the scripts the policy blocked: the JSON array of `sessionStorage[NOTICE_KEY]`, `null` while nothing is noted. */
@@ -1406,6 +1423,7 @@ test.describe('H-55 v2, a script the instance did not send: blocked, recorded, a
         await expect.poll(() => noticeLines.length, {message: 'the app wrote its line on the console', timeout: VIOLATION_TIMEOUT_MS}).toBe(1);
         await page.evaluate(() => undefined);
         expect(noticeLines, 'one console.error per page load: LibreFolio blocked a script it did not send (inline), the guide at its end').toHaveLength(1);
+        expect(noticeLines[0], `the line is the notice, the guide of checkGuides.json (${BLOCKED_SCRIPT_GUIDE}) at its end`).toMatch(NOTICE_LINE);
         expect(NOTICE_LINE.exec(noticeLines[0])?.[1], 'the line names the source: inline').toBe('inline');
     });
 });

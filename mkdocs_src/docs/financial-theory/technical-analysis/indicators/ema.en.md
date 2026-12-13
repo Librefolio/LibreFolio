@@ -8,6 +8,13 @@ The EMA tracks the **trend** by smoothing session-to-session price noise, giving
 
 Traders overlay EMAs of different periods on a price chart: when a short-period EMA crosses *above* a long-period EMA, it signals upward momentum (a "golden cross"); the opposite crossing signals a slowdown ("death cross").
 
+On the asset chart the EMA is drawn over the price, in the same pane:
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-ema" alt="Asset chart with an EMA overlay"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ---
 
 ## 🔢 Mathematical Formula
@@ -35,6 +42,9 @@ $$
 $$
 
 For example, $N = 14 \implies \alpha = 2/15 \approx 0.133$.
+
+**Start and warm-up.**
+The recurrence needs a starting value. LibreFolio computes the EMA with pandas-ta-classic, which delegates to TA-Lib. The series has **no value for the first $N-1$ sessions** (they are returned as missing, never filled), and the EMA starts at session $N$. Because the influence of that starting value fades only gradually, the backend asks for extra history so the EMA can stabilise: at least $N$ points are required, and $6N$ points in total are requested (a stabilisation tolerance of $10^{-6}$ on the normalised value). With very short histories the first visible values may therefore still depend on the starting value.
 
 ---
 

@@ -16,6 +16,7 @@ import {formatCurrencyAmountPlain, formatCurrencyCodeHtml} from '$lib/utils/curr
 import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatExactDecimal} from '$lib/utils/core/formatFixed';
+import {formatMessageFigures, type MessageFigures} from '$lib/utils/currency/messageFigures';
 
 /**
  * Mapping of Pydantic built-in error types to i18n keys.
@@ -141,12 +142,24 @@ export function translateFieldName(fieldName: string, t: (key: string, opts?: an
 }
 
 /**
+ * The figures of a pair the backend refused (`pairQuantityMismatch`, `pairAmountMismatch`), by param name (66 IMP-AMT):
+ * the quantities without trailing zeros, the amounts as money (a number only: the params name no currency).
+ */
+const PAIR_FIGURES: MessageFigures = {
+    qtyA: {kind: 'quantity'},
+    qtyB: {kind: 'quantity'},
+    amountA: {kind: 'money', currency: 'currency'},
+    amountB: {kind: 'money', currency: 'currency'},
+};
+
+/**
  * Resolve a single validation issue into a user-facing translated message.
  *
  * @param issue  The issue object (from backend `/validate` response or Pydantic 422 extraction)
  * @param t      The i18n translation function (`$t` from svelte-i18n)
  * @param ctx    Optional stores for resolving brokerId/assetId into display names
  */
+
 export function resolveIssueMessage(issue: ResolvableIssue, t: (key: string, opts?: {values?: Record<string, any>}) => string, ctx?: ResolverContext): string {
     const code = issue.code;
     if (!code) {
@@ -204,6 +217,10 @@ export function resolveIssueMessage(issue: ResolvableIssue, t: (key: string, opt
         const emoji = num >= 0 ? '📈' : '📉';
         enriched.balance = `${escapeHtml(formatExactDecimal(rawParams.balance, {maxFrac: 10}))} ${emoji}`;
     }
+
+    // 66 IMP-AMT: the quantities and amounts of a refused pair, sent as plain decimals, written as the app writes them.
+    const pairFigures = formatMessageFigures(rawParams, PAIR_FIGURES);
+    for (const name of Object.keys(PAIR_FIGURES)) if (rawParams[name] != null) enriched[name] = escapeHtml(String(pairFigures[name]));
 
     // Resolve currency code → rich HTML with symbol + flag (e.g. "$ 🇺🇸 USD")
     if (rawParams.currency && typeof rawParams.currency === 'string') {

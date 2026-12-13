@@ -1,92 +1,96 @@
-# 📊 Ajuste de Precio
+# 📊 Ajuste de precio
 
-Un evento de **ajuste de precio** representa un cambio no monetario en el valor razonable de un activo, como un ajuste a la baja (write-down), una corrección de mark-to-market, un recorte (haircut) o una recalificación (re-rating).
+Un evento de **ajuste de precio** representa un cambio no monetario en el valor razonable de un activo — como una reducción de valor, una corrección por valoración a mercado, un recorte o una revalorización.
 
 ---
 
 ## 📖 Definición
 
-Los ajustes de precio capturan cambios de valor que **no son causados por operaciones de mercado** y **no implican flujo de caja** para el inversor. Son modificaciones algebraicas (positivas o negativas) al valor razonable calculado del activo.
+Los ajustes de precio capturan cambios de valor que **no se deben a la negociación en el mercado** y **no implican flujo de caja** para el inversor. Son modificaciones algebraicas (positivas o negativas) del valor razonable calculado del activo.
 
-Estos eventos son más relevantes para activos que no tienen una cotización de mercado continua, como la deuda privada, instrumentos ilíquidos o activos rastreados a través del proveedor Scheduled Investment.
+Estos eventos son especialmente relevantes para activos que no tienen una cotización de mercado continua, como deuda privada, instrumentos ilíquidos o activos seguidos mediante el proveedor de inversión programada.
 
-### Common Comunes
+### Escenarios comunes
 
 | Escenario | Importe | Descripción |
 |----------|--------|-------------|
-| **Ajuste a la baja (Write-down)** | Negativo | Reducción del valor contable debido a un deterioro |
-| **Mark-to-market** | +/− | Revaluación periódica para reflejar el valor razonable actual |
-| **Recorte (Haircut)** | Negativo | Reducción forzada (p. ej., durante una reestructuración de deuda) |
-| **Recalificación (Re-rating)** | Positivo | Revisión al alza del valor razonable tras eventos positivos |
-| **Ajuste de NAV** | +/− | Corrección del Valor Liquidativo (NAV) para fondos cerrados |
+| **Reducción de valor** | Negativo | Reducción del valor contable debido a un deterioro |
+| **Valoración a mercado** | +/− | Revalorización periódica para reflejar el valor razonable actual |
+| **Recorte** | Negativo | Reducción forzada (p. ej., durante una reestructuración de deuda) |
+| **Revalorización** | Positivo | Revisión al alza del valor razonable tras eventos positivos |
+| **Ajuste de NAV** | +/− | Corrección del valor neto para fondos de inversión cerrados |
 
 ---
 
-## 📉 Impacto en el Precio de Mercado
+## 📉 Impacto en el precio de mercado
 
-Para **activos con precio de mercado** (acciones, ETF), los ajustes de precio son poco comunes y normalmente informativos; el precio de mercado ya refleja el evento.
+Para los **activos valorados a precio de mercado** (acciones, ETF), los ajustes de precio son poco frecuentes y normalmente informativos — el precio de mercado ya refleja el evento.
 
-Para **activos con precio basado en modelo** (Scheduled Investment, manual), el ajuste modifica directamente el precio calculado:
+Para los **activos valorados mediante modelo**, el ajuste modifica directamente el precio calculado. Hoy en día, solo el proveedor de **inversión programada** aplica eventos `PRICE_ADJUSTMENT` a un precio; un activo valorado manualmente no los usa para cambiar su precio. Entre dos cupones pagados, los ajustes se acumulan:
 
 $$
 \text{price}(d) = \text{base{\_}value}(d) + \sum_{i : d_i \leq d} \text{PRICE{\_}ADJUSTMENT}_i
 $$
 
-!!! example "Ejemplo: Ajuste a la baja de un bono"
+Cuando un período paga intereses automáticamente (`generate_interest`), cada cupón automático restablece a cero el ajuste acumulado, por lo que solo siguen contando los ajustes con fecha posterior al último cupón pagado.
 
-    Un bono corporativo valorado originalmente en 1.000 € se reduce parcialmente después de que el emisor informe de dificultades financieras.
+!!! example "Ejemplo: Reducción de valor de un bono"
 
-    - **Antes del ajuste**: Valor calculado = 1.000 €
+    Un bono corporativo valorado inicialmente en €1,000 sufre una reducción parcial de valor después de que el emisor informe de dificultades financieras.
+
+    - **Antes del ajuste**: Valor calculado = €1,000
     - **Evento de ajuste de precio**: importe = −200
-    - **Después del ajuste**: Valor calculado = 800 €
+    - **Después del ajuste**: Valor calculado = €800
 
-    Esto no es una transacción de mercado, sino una corrección al modelo de valor razonable.
+    Esto no es una transacción de mercado — es una corrección del modelo de valor razonable.
 
-!!! example "Ejemplo: Recorte (Haircut) de préstamo P2P"
+!!! example "Ejemplo: Recorte de un préstamo P2P"
 
-    A un préstamo peer-to-peer de 5.000 € se le aplica un recorte del 20% durante una reestructuración de deuda.
+    Un préstamo P2P de €5,000 sufre un recorte del 20% durante una reestructuración de deuda.
 
-    - **Evento de ajuste de precio**: importe = −1.000
-    - **Nuevo valor razonable**: 4.000 €
+    - **Evento de ajuste de precio**: importe = −1,000
+    - **Nuevo valor razonable**: €4,000
 
 ---
 
-## 📊 Cuándo usar Ajustes de Precio
+## 📊 Cuándo usar ajustes de precio
 
 Usa `PRICE_ADJUSTMENT` cuando:
 
-- ✅ El valor razonable del activo cambie sin una transacción de mercado
-- ✅ Necesite registrar un ajuste a la baja o deterioro
-- ✅ El activo tenga un precio basado en modelo (Scheduled Investment) y necesite una corrección manual
-- ✅ Una reestructuración de deuda afecte al valor del principal
+- ✅ El valor razonable del activo cambia sin una transacción de mercado
+- ✅ Necesitas registrar una reducción de valor o un deterioro
+- ✅ El activo se valora mediante modelo (inversión programada) y necesita una corrección manual
+- ✅ Una reestructuración de deuda afecta el valor del principal
 
-**No** lo use para:
+**No** los uses para:
 
-- ❌ Cambios regulares en el precio de mercado (estos son capturados por los puntos de datos de precio)
-- ❌ Pagos en efectivo (use `DIVIDEND` o `INTEREST` en su lugar)
-- ❌ Cambios en la cantidad de acciones (use `SPLIT` en su lugar)
+- ❌ Cambios regulares del precio de mercado (se capturan mediante puntos de datos de precio)
+- ❌ Pagos en efectivo (usa `DIVIDEND` o `INTEREST` en su lugar)
+- ❌ Cambios en la cantidad de acciones (usa `SPLIT` en su lugar)
 
 ---
 
-## 🧮 Cómo maneja LibreFolio los Ajustes de Precio
+## 🧮 Cómo gestiona LibreFolio los ajustes de precio
 
 En LibreFolio, un evento `PRICE_ADJUSTMENT` se registra con:
 
 - **Fecha**: La fecha efectiva del ajuste
-- **Importe**: El cambio algebraico (positivo para incrementos, negativo para decrementos)
+- **Importe**: El cambio algebraico (positivo para aumentos, negativo para disminuciones)
 - **Moneda**: La moneda del ajuste
-- **Notas**: Descripción del motivo (p. ej., "Reducción parcial debido al impago del emisor")
+- **Notas**: Descripción del motivo (p. ej., "Reducción parcial de valor por incumplimiento del emisor")
 
-Para el proveedor **Scheduled Investment**, los ajustes de precio son parte de la fórmula principal:
+Para el proveedor de **inversión programada**, los ajustes de precio forman parte de la fórmula principal, que se mantiene desde el último cupón pagado (o desde el inicio cuando no se ha pagado ninguno):
 
 $$
 \text{price}(d) = \text{initial{\_}value} + \text{accrued{\_}interest}(d) - \sum \text{INTEREST} + \sum \text{PRICE{\_}ADJUSTMENT}
 $$
 
+Aquí las sumas abarcan los eventos manuales `INTEREST` y `PRICE_ADJUSTMENT` de la programación. Un cupón generado automáticamente no es un término separado: restablece tanto el interés acumulado como los ajustes y, al día siguiente, se reinicia desde el valor inicial.
+
 ---
 
 ## 🔗 Relacionado
 
-- 📅 **[Resumen de eventos de activos](index.md)** — Todos los tipos de eventos
-- 📈 **[Interés](interest.md)** — Pagos de intereses periódicos
-- 🏁 **[Liquidación al vencimiento](maturity-settlement.md)** — Retorno final de capital
+- 📅 **[Resumen de eventos de activos](index.md)** — Todos los tipos de evento
+- 📈 **[Interés](interest.md)** — Pagos periódicos de intereses
+- 🏁 **[Liquidación al vencimiento](maturity-settlement.md)** — Devolución final del capital

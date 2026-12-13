@@ -23,6 +23,11 @@
  * because it is meant to be pasted into an issue read by maintainers, so the
  * English words are the contract, not a translation.
  *
+ * The lists last the session (PERF-1): the About page opened again asks `GET /system/info` and the plugin
+ * diagnostics, and none of its six lists; a list another consumer already read is not asked again; a failed one is;
+ * «Aggiorna», an account change and a plugin settings write read the four plugin lists again. So every case starts
+ * with nothing held (`forgetLists()`), and a case that mounts twice over different answers forgets in between.
+ *
  * What it deliberately does NOT assert:
  *   - the layout of the two dependency tables beyond "the rows I supplied are
  *     listed"; the grid is presentation.
@@ -83,16 +88,43 @@ vi.mock('$lib/stores/app/themeStore', () => ({
 }));
 
 const registeredSignals = vi.fn<() => unknown[]>(() => []);
-vi.mock('$lib/charts/signals/registry', () => ({getRegisteredSignalTypes: () => registeredSignals()}));
+vi.mock('$lib/features/signals/registry', () => ({getRegisteredSignalTypes: () => registeredSignals(), getLocalSignalDefinitions: () => []}));
 
 // The catalogue mapper is a strict translator with its own rules and its own
 // tests; what AboutTab owns is what it does with the *result*. Mocking it to a
 // pass-through keeps this file honest about which contract it is checking.
-vi.mock('$lib/charts/signals/catalogMapper', () => ({mapBackendSignalDefinition: (raw: unknown) => raw}));
+vi.mock('$lib/features/signals/catalogMapper', () => ({mapBackendSignalDefinition: (raw: unknown) => raw, mergeSignalDefinitions: (remote: unknown[] | undefined, local: unknown[]) => [...(remote ?? []), ...local]}));
+
+// The signal catalogues' store is one per session of the page, with no way back to empty: each case gets a store of its
+// own, behind the same export.
+const signalStore = vi.hoisted(() => ({fresh: () => {}}));
+vi.mock('$lib/features/signals/signalCatalogStore.svelte', async (importOriginal) => {
+    const original = await importOriginal<typeof import('$lib/features/signals/signalCatalogStore.svelte')>();
+    let current = new original.SignalCatalogStore();
+    signalStore.fresh = () => {
+        current = new original.SignalCatalogStore();
+    };
+    return {
+        ...original,
+        signalCatalogStore: {
+            load: (domain: 'asset' | 'fx', force?: boolean) => current.load(domain, force),
+            definitions: (domain: 'asset' | 'fx') => current.definitions(domain),
+            error: (domain: 'asset' | 'fx') => current.error(domain),
+            isLoading: (domain: 'asset' | 'fx') => current.isLoading(domain),
+        },
+    };
+});
 
 import AboutTab from './AboutTab.svelte';
 import {zodiosApi} from '$lib/api';
 import {changelogModal} from '$lib/features/changelog/changelogModalStore.svelte';
+import {loadProfileSources} from '$lib/features/assets/profile/profileSources';
+import {savePluginSettings} from '$lib/features/plugin-settings/pluginSettingsApi';
+import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
+import {transitionClientSession} from '$lib/stores/app/clientSession';
+import {requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
+import {ensurePluginIconsLoaded} from '$lib/utils/broker/brokerHelpers';
+import {ensureAssetProvidersCached} from '$lib/utils/providerHelpers';
 
 // --- Fixtures -----------------------------------------------------------
 
@@ -113,6 +145,7 @@ const api = {
     fx: () => vi.mocked(zodiosApi.list_providers_api_v1_fx_providers_get as never) as ReturnType<typeof vi.fn>,
     brim: () => vi.mocked(zodiosApi.list_plugins_api_v1_brokers_import_plugins_get as never) as ReturnType<typeof vi.fn>,
     diag: () => vi.mocked(zodiosApi.get_plugin_diagnostics_api_v1_system_plugin_diagnostics_get as never) as ReturnType<typeof vi.fn>,
+    enrichers: () => vi.mocked(zodiosApi.list_enrichers_api_v1_assets_enrichers_get as never) as ReturnType<typeof vi.fn>,
     assetSignals: () => vi.mocked(zodiosApi.list_asset_signal_catalog_api_v1_assets_prices_signals_get as never) as ReturnType<typeof vi.fn>,
     fxSignals: () => vi.mocked(zodiosApi.list_fx_signal_catalog_api_v1_fx_currencies_signals_get as never) as ReturnType<typeof vi.fn>,
 };
@@ -120,6 +153,15 @@ const api = {
 /** A catalogue entry as AboutTab sees it, i.e. already through the mapper. */
 function backendSignal(type: string, extra: Record<string, unknown> = {}) {
     return {type, displayName: type.toUpperCase(), icon: type.slice(0, 1).toUpperCase(), category: 'trend', ...extra};
+}
+
+let accounts = 0;
+const nextAccount = () => transitionClientSession(`about-tab-${++accounts}`);
+
+/** Nothing of an earlier mount held: another account for the plugin lists, an empty store for the signal catalogues. */
+function forgetLists() {
+    nextAccount();
+    signalStore.fresh();
 }
 
 const writeText = vi.fn(async (_text: string) => undefined);
@@ -191,6 +233,7 @@ const diagnosticsFor = (system: string) => screen.getByTestId(`about-plugin-diag
 
 beforeEach(() => {
     vi.clearAllMocks();
+    forgetLists();
     stored.clear();
     Object.defineProperty(globalThis, 'localStorage', {value: localStorageStub, configurable: true, writable: true});
     Object.defineProperty(window, 'localStorage', {value: localStorageStub, configurable: true, writable: true});
@@ -199,6 +242,7 @@ beforeEach(() => {
     api.fx().mockResolvedValue([] as never);
     api.brim().mockResolvedValue([] as never);
     api.diag().mockResolvedValue([] as never);
+    api.enrichers().mockResolvedValue({enrichers: [], default_order: {}} as never);
     api.assetSignals().mockResolvedValue({items: []} as never);
     api.fxSignals().mockResolvedValue({items: []} as never);
     registeredSignals.mockReturnValue([]);
@@ -514,6 +558,7 @@ describe('AboutTab — the installed plugin inventory', () => {
 
     it('omits a provider section entirely when nothing is installed', async () => {
         await expectHeadersFoundWhenInstalled();
+        forgetLists();
         api.asset().mockResolvedValue([] as never);
         api.fx().mockResolvedValue([] as never);
         api.brim().mockResolvedValue([] as never);
@@ -526,6 +571,7 @@ describe('AboutTab — the installed plugin inventory', () => {
 
     it('shows each section only when its own list has something in it', async () => {
         await expectHeadersFoundWhenInstalled();
+        forgetLists();
         api.asset().mockResolvedValue([] as never);
         api.fx().mockResolvedValue([{code: 'ecb', name: 'European Central Bank'}] as never);
         api.brim().mockResolvedValue([] as never);
@@ -675,11 +721,81 @@ describe('AboutTab — the installed signals', () => {
 });
 
 // =========================================================================
-describe('AboutTab — the plugin discovery report', () => {
-    it('reports all four systems as healthy when nothing failed to load', async () => {
+describe('AboutTab — the enrichers (76 plan §3.10, lot C68)', () => {
+    const enrichersHeader = /settings\.enrichers/;
+    const enricher = (code: string, name: string, extra: Record<string, unknown> = {}) => ({code, name, terms: 'open', accepted_identifier_types: ['ISIN'], default_priority: {}, ...extra});
+
+    it('has its own card in the plugin diagnostics, healthy when nothing failed to load', async () => {
         await mount();
 
-        for (const system of ['asset', 'fx', 'brim', 'signals']) {
+        expect(diagnosticsFor('enricher')).toHaveAttribute('data-status', 'ok');
+        expect(diagnosticsFor('enricher')).toHaveAttribute('data-failures', '0');
+        expect(diagnosticsFor('enricher')).toHaveTextContent('settings.pluginSystemEnricher');
+    });
+
+    it('shows an enricher that failed to load on its card, and only there', async () => {
+        api.diag().mockResolvedValue([{system: 'enricher', filename: 'broken_enricher.py', error: 'ImportError: no module named justetf_scraping'}] as never);
+        await mount();
+
+        expect(diagnosticsFor('enricher')).toHaveAttribute('data-status', 'failed');
+        expect(diagnosticsFor('enricher')).toHaveAttribute('data-failures', '1');
+        expect(diagnosticsFor('enricher')).toHaveTextContent('broken_enricher.py');
+        expect(diagnosticsFor('asset')).toHaveAttribute('data-status', 'ok');
+    });
+
+    it('lists the installed enrichers under the installed plugins, with their count, name and code', async () => {
+        api.enrichers().mockResolvedValue({enrichers: [enricher('justetf', 'justETF'), enricher('yfinance', 'Yahoo Finance')], default_order: {}} as never);
+        await mount();
+
+        const section = screen.getByTestId('about-installed-enrichers');
+        expect(section).toHaveTextContent(enrichersHeader);
+        expect(section).toHaveTextContent('(2)');
+        expect(section).toHaveTextContent('justETF');
+        expect(section).toHaveTextContent('yfinance');
+    });
+
+    it('links an enricher to its help page when it declares one, and renders the others as plain boxes', async () => {
+        api.enrichers().mockResolvedValue({enrichers: [enricher('justetf', 'justETF', {help_url: 'https://help.test/justetf'}), enricher('borsa_italiana', 'Borsa Italiana')], default_order: {}} as never);
+        await mount();
+
+        expect(screen.getByText('justETF').closest('a')).toHaveAttribute('href', 'https://help.test/justetf');
+        expect(screen.getByText('Borsa Italiana').closest('a')).toBeNull();
+    });
+
+    it('omits the section when no enricher is installed, or when the list cannot be read', async () => {
+        api.enrichers().mockResolvedValue({enrichers: [enricher('justetf', 'justETF')], default_order: {}} as never);
+        const installed = await mount();
+        expect(screen.getByTestId('about-installed-enrichers')).toBeInTheDocument();
+        installed.unmount();
+
+        forgetLists();
+        api.enrichers().mockResolvedValue({enrichers: [], default_order: {}} as never);
+        const empty = await mount();
+        expect(screen.queryByTestId('about-installed-enrichers')).toBeNull();
+        empty.unmount();
+
+        forgetLists();
+        api.enrichers().mockRejectedValue(new Error('offline'));
+        await mount();
+        expect(screen.queryByTestId('about-installed-enrichers')).toBeNull();
+    });
+
+    it('names the enrichers in the report copied for an issue', async () => {
+        api.enrichers().mockResolvedValue({enrichers: [enricher('justetf', 'justETF')], default_order: {}} as never);
+        await mount();
+
+        await fireEvent.click(copyButton());
+
+        await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+        expect(writeText.mock.calls[0][0]).toContain('Enrichers:\n  - justETF');
+    });
+});
+
+describe('AboutTab — the plugin discovery report', () => {
+    it('reports all six systems as healthy when nothing failed to load', async () => {
+        await mount();
+
+        for (const system of ['asset', 'fx', 'brim', 'signals', 'risk', 'tools']) {
             expect(diagnosticsFor(system)).toHaveAttribute('data-status', 'ok');
             expect(diagnosticsFor(system)).toHaveAttribute('data-failures', '0');
             expect(diagnosticsFor(system)).toHaveTextContent('settings.pluginDiagnosticsAllLoaded');
@@ -698,6 +814,24 @@ describe('AboutTab — the plugin discovery report', () => {
         expect(diagnosticsFor('asset')).toHaveAttribute('data-status', 'ok');
         expect(diagnosticsFor('fx')).toHaveAttribute('data-status', 'ok');
         expect(diagnosticsFor('signals')).toHaveAttribute('data-status', 'ok');
+    });
+
+    it('lists the Risk and Tools plugin systems too, each with its own failures (C-20)', async () => {
+        api.diag().mockResolvedValue([
+            {system: 'risk', filename: 'risk_one.py', error: 'risk boom'},
+            {system: 'tools', filename: 'tool_one.py', error: 'tool bang'},
+        ] as never);
+        await mount();
+
+        expect(diagnosticsFor('risk')).toHaveAttribute('data-status', 'failed');
+        expect(diagnosticsFor('risk')).toHaveTextContent('risk_one.py');
+        expect(diagnosticsFor('risk')).not.toHaveTextContent('tool_one.py');
+        expect(diagnosticsFor('tools')).toHaveAttribute('data-status', 'failed');
+        expect(diagnosticsFor('tools')).toHaveTextContent('tool_one.py');
+        expect(diagnosticsFor('tools')).not.toHaveTextContent('risk_one.py');
+        expect(diagnosticsFor('risk')).toHaveTextContent('settings.pluginSystemRisk');
+        expect(diagnosticsFor('tools')).toHaveTextContent('settings.pluginSystemTools');
+        expect(diagnosticsFor('asset')).toHaveAttribute('data-status', 'ok');
     });
 
     it('names the file and the reason, so the report is actionable', async () => {
@@ -720,5 +854,100 @@ describe('AboutTab — the plugin discovery report', () => {
         expect(diagnosticsFor('fx')).not.toHaveTextContent('sig_one.py');
         expect(diagnosticsFor('signals')).toHaveTextContent('sig_one.py');
         expect(diagnosticsFor('signals')).not.toHaveTextContent('fx_one.py');
+    });
+});
+
+/** 85 BTN-9 R1: the device pixel ratio's label explains itself — a button named by its words, its hint the description. */
+describe('AboutTab — the device pixel ratio label explains (85 BTN-9)', () => {
+    it('is a button named by settings.devicePixelRatio, described by its hint', async () => {
+        await mount();
+        const label = screen.getByRole('button', {name: 'settings.devicePixelRatio'});
+        expect(label).toHaveAccessibleDescription('settings.devicePixelRatioHint');
+    });
+});
+
+// =========================================================================
+describe('AboutTab — its lists last the session (PERF-1)', () => {
+    /** One entry in each of the six lists, `suffix` telling one answer from the next. */
+    function installed(suffix = '') {
+        api.asset().mockResolvedValue([{code: 'yf', name: `Yahoo Finance${suffix}`}] as never);
+        api.fx().mockResolvedValue([{code: 'ecb', name: `European Central Bank${suffix}`}] as never);
+        api.brim().mockResolvedValue([{code: 'degiro', name: `DEGIRO${suffix}`}] as never);
+        api.enrichers().mockResolvedValue({enrichers: [{code: 'justetf', name: `justETF${suffix}`}], default_order: {}} as never);
+        api.assetSignals().mockResolvedValue({items: [backendSignal('sma')]} as never);
+        api.fxSignals().mockResolvedValue({items: [backendSignal('ema')]} as never);
+    }
+
+    function expectShown(suffix = '') {
+        for (const name of ['Yahoo Finance', 'European Central Bank', 'DEGIRO']) expect(screen.getByText(`${name}${suffix}`)).toBeInTheDocument();
+        expect(screen.getByTestId('about-installed-enrichers')).toHaveTextContent(`justETF${suffix}`);
+        expect(screen.getByTestId('about-installed-signal-sma')).toBeInTheDocument();
+        expect(screen.getByTestId('about-installed-signal-ema')).toBeInTheDocument();
+    }
+
+    const calls = (...endpoints: (keyof typeof api)[]) => Object.fromEntries(endpoints.map((name) => [name, api[name]().mock.calls.length]));
+    const PLUGIN_LISTS = ['asset', 'fx', 'brim', 'enrichers'] as const;
+
+    /** Mount, and wait for the page to say every answer is in. */
+    async function open() {
+        const view = await mount();
+        await waitFor(() => expect(screen.getByTestId('about-tab')).toHaveAttribute('data-busy', 'false'));
+        return view;
+    }
+
+    it('opened twice: system info and diagnostics are asked each time, every list once, and the page shows the same', async () => {
+        installed();
+        const first = await open();
+        expectShown();
+        first.unmount();
+
+        await open();
+
+        expectShown();
+        expect(calls('sys', 'diag')).toEqual({sys: 2, diag: 2});
+        expect(calls(...PLUGIN_LISTS, 'assetSignals', 'fxSignals')).toEqual({asset: 1, fx: 1, brim: 1, enrichers: 1, assetSignals: 1, fxSignals: 1});
+    });
+
+    it('a list another part of the app already read is not asked again', async () => {
+        installed();
+        await Promise.all([loadProfileSources(), ensureAssetProvidersCached(), ensurePluginIconsLoaded(), signalCatalogStore.load('asset')]);
+        expect(calls('enrichers', 'asset', 'brim', 'assetSignals'), 'precondition: each read once').toEqual({enrichers: 1, asset: 1, brim: 1, assetSignals: 1});
+
+        await open();
+
+        expectShown();
+        expect(calls('enrichers', 'asset', 'brim', 'assetSignals')).toEqual({enrichers: 1, asset: 1, brim: 1, assetSignals: 1});
+    });
+
+    it('a list that failed is asked again at the next opening, and shows then', async () => {
+        installed();
+        api.enrichers().mockRejectedValueOnce(new Error('offline'));
+        api.asset().mockRejectedValueOnce(new Error('offline'));
+        const first = await open();
+        expect(screen.queryByTestId('about-installed-enrichers'), 'precondition: the first opening could not read it').toBeNull();
+        first.unmount();
+
+        await open();
+
+        expectShown();
+        expect(calls('enrichers', 'asset')).toEqual({enrichers: 2, asset: 2});
+    });
+
+    it.each(['«Aggiorna»', 'an account change', 'a plugin settings write'] as const)('after %s the next opening reads the four plugin lists again and shows the new answers', async (change) => {
+        installed();
+        const first = await open();
+        first.unmount();
+        installed(' again');
+
+        if (change === '«Aggiorna»') requestPortfolioRefresh();
+        else if (change === 'an account change') nextAccount();
+        else {
+            vi.mocked(zodiosApi.update_plugin_settings_api_v1_settings_plugins_bulk_patch as never as ReturnType<typeof vi.fn>).mockResolvedValue({} as never);
+            await savePluginSettings([{family: 'asset', plugin_code: 'yf', field_key: 'api_key', scope: 'system', secret_value: 'test-value'}]);
+        }
+        await open();
+
+        expectShown(' again');
+        expect(calls(...PLUGIN_LISTS)).toEqual({asset: 2, fx: 2, brim: 2, enrichers: 2});
     });
 });

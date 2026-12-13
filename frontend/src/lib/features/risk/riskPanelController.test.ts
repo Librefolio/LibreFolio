@@ -63,6 +63,7 @@ import {
 } from '$lib/features/risk/riskPanelController.svelte';
 import {normalizeQualityIssue} from '$lib/features/risk/riskAnalysisHelpers';
 import type {DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBanner.svelte';
+import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
 
 /** `asset_ids` reaches the portfolio scope with K4; the generated client does not
  *  declare it yet, so the test states the shape the controller will actually see. */
@@ -530,6 +531,48 @@ describe('riskPanelController', () => {
         stop();
     });
 
+    // RN-16 (developer's Q4 c; consultant, 17/11/2026): the simulation reads its own history, never the page's period, so
+    // a new period leaves its cone on screen; what changes its input — the currency, the scope, the positions — drops it.
+    it('keeps the simulation when only the period moves, and still drops the answers that read the period', async () => {
+        const {controller, inputs, stop} = mountController();
+        await vi.waitFor(() => expect(controller.initialLoading).toBe(false));
+        controller.setResult('simulation', {analytic_code: 'simulation'} as never);
+        controller.setResult('replay', {analytic_code: 'stress'} as never);
+
+        inputs.dateStart = '2024-01-01';
+        flushSync();
+
+        expect(controller.simulationResult).not.toBeNull();
+        expect(controller.replayResult).toBeNull();
+        stop();
+    });
+
+    it('drops the simulation when the currency moves', async () => {
+        const {controller, inputs, stop} = mountController();
+        await vi.waitFor(() => expect(controller.initialLoading).toBe(false));
+        controller.setResult('simulation', {analytic_code: 'simulation'} as never);
+
+        inputs.targetCurrency = 'USD';
+        flushSync();
+
+        expect(controller.simulationResult).toBeNull();
+        stop();
+    });
+
+    it('drops the simulation when the positions change (the refresh version), and keeps the other answers', async () => {
+        const {controller, inputs, stop} = mountController();
+        await vi.waitFor(() => expect(controller.initialLoading).toBe(false));
+        controller.setResult('simulation', {analytic_code: 'simulation'} as never);
+        controller.setResult('replay', {analytic_code: 'stress'} as never);
+
+        inputs.refreshVersion = 1;
+        flushSync();
+
+        expect(controller.simulationResult).toBeNull();
+        expect(controller.replayResult).not.toBeNull();
+        stop();
+    });
+
     it('separates a catalog that failed from one that is merely slow', async () => {
         const {controller, stop} = mountController();
         expect(controller.catalogState).toBe('pending');
@@ -696,6 +739,32 @@ describe('riskPanelController', () => {
         slow.resolve({items: []});
         await reload;
         expect(controller.refreshing).toBe(false);
+        stop();
+    });
+
+    // RN-17 (c): the page that hosts the panel needs to know whether the sync wrote anything — the Asset Detail drops its
+    // comparison overlays only on an accepted one — so the completion reaches it unchanged, after the base wave.
+    it('hands the host the sync completion as the modal reported it, once the base wave is reloaded', async () => {
+        const order: string[] = [];
+        const onsynced = vi.fn(async () => {
+            order.push('host');
+        });
+        const {controller, stop} = mountController(undefined, {onsynced});
+        queryRisk.mockImplementation(async () => {
+            order.push('base');
+            return {items: []};
+        });
+
+        await controller.handleSynced({accepted: true});
+        expect(onsynced).toHaveBeenLastCalledWith({accepted: true});
+        expect(order.at(-1), 'the host heard of the sync before the base wave was asked again').toBe('host');
+
+        await controller.handleSynced({accepted: false});
+        expect(onsynced).toHaveBeenLastCalledWith({accepted: false});
+
+        // A reload that is not a sync's (a created FX pair) wrote nothing the host can tell about: not accepted.
+        await controller.handleSynced();
+        expect(onsynced).toHaveBeenLastCalledWith({accepted: false});
         stop();
     });
 
@@ -1362,7 +1431,7 @@ describe('riskPanelController', () => {
     // controller passes neither on, so the request it issues carries no per-asset analytic at all.
     //
     // The pins are the other half, green today and meant to stay so: the callers that never opt in
-    // — the Dashboard's levels, Asset Detail's panel — and the lab as it asks today, on the union,
+    // — the Dashboard's levels, the levels on one asset (RN-17) — and the lab as it asks today, on the union,
     // each send byte for byte the requests they send now. Copied from a run before the split.
     // ------------------------------------------------------------------
     describe('the asset-set wave, split per level', () => {
@@ -1373,6 +1442,22 @@ describe('riskPanelController', () => {
 
         function assetSetCatalogue(code: string, scopeKind: string, mode: string): boolean {
             return scopeKind === 'asset_set' && mode === 'historical' && ASSET_SET_HISTORICAL_CODES.has(code);
+        }
+
+        /** The catalogue as the backend declares it for one asset (RN-17): six analytics, each with its real modes. */
+        const ASSET_MODES: Readonly<Record<string, readonly string[]>> = {
+            historical_kpi: ['historical', 'current_composition'],
+            historical_var: ['historical', 'current_composition'],
+            drawdown_summary: ['historical'],
+            comparison: ['historical', 'current_composition'],
+            stress: ['current_composition'],
+            simulation: ['current_composition'],
+            // RN-17 (consultant 17/11, «A»): the asset's own risk/return pair, for L3's row and dot.
+            asset_risk_return: ['current_composition'],
+        };
+
+        function assetCatalogue(code: string, scopeKind: string, mode: string): boolean {
+            return scopeKind === 'asset' && (ASSET_MODES[code] ?? []).includes(mode);
         }
 
         /** The lab's inputs: two holdings, a 0% risk-free rate (the page has no control for one), and a benchmark outside the selection. */
@@ -1409,7 +1494,7 @@ describe('riskPanelController', () => {
                     target_currency: 'EUR',
                     mode: 'historical',
                     analytics: [
-                        {instance_id: 'base-historical-historical_kpi', analytic_code: 'historical_kpi', parameters: {risk_free_annual_rate: 0.02, target_annual_return: 0}},
+                        {instance_id: 'base-historical-historical_kpi', analytic_code: 'historical_kpi', parameters: {risk_free_annual_rate: 0.02, target_annual_return: 0.02}},
                         {instance_id: 'base-historical-correlation', analytic_code: 'correlation', parameters: {}},
                         {instance_id: 'base-historical-historical_var', analytic_code: 'historical_var', parameters: {confidence_level: 0.95, horizon_days: 1}},
                         {instance_id: 'base-historical-historical_var-monthly', analytic_code: 'historical_var', parameters: {confidence_level: 0.95, horizon_days: 30}},
@@ -1427,39 +1512,10 @@ describe('riskPanelController', () => {
                     composition_policy: 'current_buy_and_hold',
                     analytics: [
                         {instance_id: 'base-current_composition-risk_contribution', analytic_code: 'risk_contribution', parameters: {}},
-                        {instance_id: 'base-current_composition-historical_kpi', analytic_code: 'historical_kpi', parameters: {risk_free_annual_rate: 0.02, target_annual_return: 0}},
+                        {instance_id: 'base-current_composition-historical_kpi', analytic_code: 'historical_kpi', parameters: {risk_free_annual_rate: 0.02, target_annual_return: 0.02}},
                         // k6 (06/10): the points' own Sharpe and Sortino are charged what the KPI beside them is.
-                        {instance_id: 'base-current_composition-asset_risk_return', analytic_code: 'asset_risk_return', parameters: {risk_free_annual_rate: 0.02, target_annual_return: 0}},
+                        {instance_id: 'base-current_composition-asset_risk_return', analytic_code: 'asset_risk_return', parameters: {risk_free_annual_rate: 0.02, target_annual_return: 0.02}},
                     ],
-                },
-                false,
-            ],
-        ];
-
-        /** Asset Detail's panel for one asset, same window: two requests. */
-        const ASSET_DETAIL_TODAY = [
-            [
-                {
-                    scope: {kind: 'asset', asset_id: 12},
-                    date_range: {start: '2025-01-01', end: '2025-12-31'},
-                    target_currency: 'EUR',
-                    mode: 'historical',
-                    analytics: [
-                        {instance_id: 'base-historical-historical_kpi', analytic_code: 'historical_kpi', parameters: {risk_free_annual_rate: 0.02, target_annual_return: 0}},
-                        {instance_id: 'base-historical-correlation', analytic_code: 'correlation', parameters: {}},
-                        {instance_id: 'base-historical-historical_var', analytic_code: 'historical_var', parameters: {confidence_level: 0.95, horizon_days: 1}},
-                    ],
-                },
-                false,
-            ],
-            [
-                {
-                    scope: {kind: 'asset', asset_id: 12},
-                    date_range: {start: '2025-01-01', end: '2025-12-31'},
-                    target_currency: 'EUR',
-                    mode: 'current_composition',
-                    composition_policy: 'current_buy_and_hold',
-                    analytics: [{instance_id: 'base-current_composition-risk_contribution', analytic_code: 'risk_contribution', parameters: {}}],
                 },
                 false,
             ],
@@ -1488,7 +1544,7 @@ describe('riskPanelController', () => {
             ],
         ];
 
-        it('includeAssetSetLossLevels reaches the request: the bad day, the bad month and the drawdown, and nothing of the benchmark', async () => {
+        it("includeAssetSetLossLevels reaches the request: the bad day, the bad month, the drawdown and the move table's own KPI (RN-19), and nothing of the benchmark", async () => {
             capability.only = assetSetCatalogue;
             await settledController(labInputs(), {includeAssetSetLossLevels: true});
 
@@ -1496,6 +1552,7 @@ describe('riskPanelController', () => {
                 ['base-historical-asset_set_var', {confidence_level: 0.95, horizon_days: 1}],
                 ['base-historical-asset_set_var-monthly', {confidence_level: 0.95, horizon_days: 30}],
                 ['base-historical-asset_set_drawdown', {}],
+                ['base-historical-asset_set_kpi-move', {risk_free_annual_rate: 0, target_annual_return: 0}],
             ]);
         });
 
@@ -1517,10 +1574,43 @@ describe('riskPanelController', () => {
             expectIssuedToday(DASHBOARD_TODAY, "the Dashboard's levels");
         });
 
-        it("pins Asset Detail's panel: the requests it sends today, byte for byte", async () => {
-            // `RiskAnalysisPanel`'s only option is a callback.
-            await settledController({...defaultInputs(), scope: {kind: 'asset', asset_id: 12}}, {scenarioCatalogLoaded: () => undefined});
-            expectIssuedToday(ASSET_DETAIL_TODAY, "Asset Detail's panel");
+        it("pins the levels panel on one asset (RN-17), under the asset's real catalogue: L1's wave, the current KPI and the asset's own risk/return pair, nothing of a basket", async () => {
+            capability.only = assetCatalogue;
+            await settledController({...defaultInputs(), scope: {kind: 'asset', asset_id: 12}}, {includeDrawdownSummary: true, includeMonthlyVar: true, includeCurrentCompositionRiskReturn: true});
+            expectIssuedToday(
+                [
+                    [
+                        {
+                            scope: {kind: 'asset', asset_id: 12},
+                            date_range: {start: '2025-01-01', end: '2025-12-31'},
+                            target_currency: 'EUR',
+                            mode: 'historical',
+                            analytics: [
+                                {instance_id: 'base-historical-historical_kpi', analytic_code: 'historical_kpi', parameters: {risk_free_annual_rate: 0.02, target_annual_return: 0.02}},
+                                {instance_id: 'base-historical-historical_var', analytic_code: 'historical_var', parameters: {confidence_level: 0.95, horizon_days: 1}},
+                                {instance_id: 'base-historical-historical_var-monthly', analytic_code: 'historical_var', parameters: {confidence_level: 0.95, horizon_days: 30}},
+                                {instance_id: 'base-historical-drawdown_summary', analytic_code: 'drawdown_summary', parameters: {}},
+                            ],
+                        },
+                        false,
+                    ],
+                    [
+                        {
+                            scope: {kind: 'asset', asset_id: 12},
+                            date_range: {start: '2025-01-01', end: '2025-12-31'},
+                            target_currency: 'EUR',
+                            mode: 'current_composition',
+                            composition_policy: 'current_buy_and_hold',
+                            analytics: [
+                                {instance_id: 'base-current_composition-historical_kpi', analytic_code: 'historical_kpi', parameters: {risk_free_annual_rate: 0.02, target_annual_return: 0.02}},
+                                {instance_id: 'base-current_composition-asset_risk_return', analytic_code: 'asset_risk_return', parameters: {risk_free_annual_rate: 0.02, target_annual_return: 0.02}},
+                            ],
+                        },
+                        false,
+                    ],
+                ],
+                'the levels panel on one asset',
+            );
         });
 
         it('pins the lab as it asks today, on the union with a benchmark: one request, byte for byte', async () => {
@@ -1960,5 +2050,131 @@ describe('the risk.errors.answer_discarded sentence', () => {
         expect(typeof sentence, `risk.errors.answer_discarded is missing from ${locale}.json: a discarded answer would be worded as another sentence, or as its raw key`).toBe('string');
         expect(String(sentence).trim(), `risk.errors.answer_discarded is empty in ${locale}.json`).not.toBe('');
         expect(String(sentence), `risk.errors.answer_discarded takes ICU arguments in ${locale}.json, but translateErrorCode words a code without values: the reader would see raw braces`).not.toMatch(/[{}]/);
+    });
+});
+
+/**
+ * D-24 (developer, 25/11/2026): a new risk-free rate keeps the figures on screen until their new answer, then they move.
+ * Beta and correlation are not charged the rate (`comparison/plugin.py`: the rate reaches only the benchmark's own Sharpe),
+ * and the shock, the replay and the simulation do not read it: a change of the rate alone keeps every on-demand answer;
+ * the comparison, which carries the benchmark's Sharpe, is asked again and stays until its answer. Any other change of the
+ * question still drops them, and a failed re-ask shows as it does today: the old answer goes.
+ */
+describe('riskPanelController — a change of the risk-free rate alone (D-24)', () => {
+    beforeEach(() => {
+        fetchRiskCatalog.mockReset().mockResolvedValue(CATALOG);
+        fetchRiskScenarioCatalog.mockReset().mockResolvedValue({items: []});
+        queryRisk.mockReset().mockResolvedValue({items: []});
+        invalidateRisk.mockReset();
+        getRiskQuerySnapshot.mockReset().mockImplementation(nothingCached);
+        markRiskStale.mockReset();
+        capability.supported = true;
+        capability.only = null;
+    });
+
+    const COMPARISON = {analytic_code: 'comparison', instance_id: 'old-rate'} as unknown as RiskAnalyticResult;
+    const STRESS = {analytic_code: 'stress', instance_id: 'shock'} as unknown as RiskAnalyticResult;
+    const REPLAY = {analytic_code: 'stress', instance_id: 'replay'} as unknown as RiskAnalyticResult;
+    const comparisonQuestion = () => ({code: 'comparison', mode: 'current_composition' as const, parameters: {comparison_asset_id: 7}});
+
+    function seeded() {
+        const mounted = mountController();
+        mounted.controller.setResult('comparison', COMPARISON);
+        mounted.controller.setResult('stress', STRESS);
+        mounted.controller.setResult('replay', REPLAY);
+        return mounted;
+    }
+
+    it('keeps the comparison, the shock and the replay on screen, and marks the comparison to be asked again', () => {
+        const {controller, inputs, stop} = seeded();
+        const epoch = controller.baseEpoch;
+
+        inputs.appliedRiskFreePercent = 3.5;
+        flushSync();
+
+        expect(controller.baseEpoch, 'the ground moved: the standing benchmark must hear it').toBeGreaterThan(epoch);
+        expect(controller.comparisonResult, 'the benchmark row and its beta vanished until the new answer').toEqual(COMPARISON);
+        expect(controller.comparisonStale, 'the kept comparison was not marked for a new question').toBe(true);
+        expect(controller.stressResult, 'the shock does not read the rate, and went').toEqual(STRESS);
+        expect(controller.replayResult, 'the replay does not read the rate, and went').toEqual(REPLAY);
+        stop();
+    });
+
+    it('drops them as before when anything else changes with or without the rate', () => {
+        const {controller, inputs, stop} = seeded();
+        inputs.dateStart = '2025-03-01';
+        inputs.appliedRiskFreePercent = 3.5;
+        flushSync();
+
+        expect(controller.comparisonResult).toBeNull();
+        expect(controller.stressResult).toBeNull();
+        expect(controller.replayResult).toBeNull();
+        expect(controller.comparisonStale).toBe(false);
+        stop();
+    });
+
+    it('replaces the kept comparison with the answer to the new rate', async () => {
+        const {controller, inputs, stop} = seeded();
+        inputs.appliedRiskFreePercent = 3.5;
+        flushSync();
+        queryRisk.mockResolvedValueOnce({items: [{analytic_code: 'comparison', instance_id: 'new-rate'}]});
+
+        await controller.runGuarded('comparison', comparisonQuestion);
+
+        expect(controller.comparisonResult).toEqual({analytic_code: 'comparison', instance_id: 'new-rate'});
+        expect(controller.comparisonStale).toBe(false);
+        stop();
+    });
+
+    it('a failed re-ask shows as today: the old comparison does not pass for the new one', async () => {
+        const {controller, inputs, stop} = seeded();
+        inputs.appliedRiskFreePercent = 3.5;
+        flushSync();
+        queryRisk.mockRejectedValueOnce(new Error('synthetic calculation failure'));
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        await controller.runGuarded('comparison', comparisonQuestion);
+
+        expect(controller.comparisonResult, 'a figure of the old rate stayed after its question failed').toBeNull();
+        expect(controller.comparisonStale).toBe(false);
+        stop();
+    });
+
+    it('two changes of the rate in a row: the last answer wins, whatever lands first', async () => {
+        const {controller, inputs, stop} = seeded();
+        const first = deferred<{items: {analytic_code: string; instance_id: string}[]}>();
+        const second = deferred<{items: {analytic_code: string; instance_id: string}[]}>();
+        queryRisk.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+
+        inputs.appliedRiskFreePercent = 3;
+        flushSync();
+        const runA = controller.runGuarded('comparison', comparisonQuestion);
+        inputs.appliedRiskFreePercent = 4;
+        flushSync();
+        const runB = controller.runGuarded('comparison', comparisonQuestion);
+
+        second.resolve({items: [{analytic_code: 'comparison', instance_id: 'rate-4'}]});
+        await runB;
+        first.resolve({items: [{analytic_code: 'comparison', instance_id: 'rate-3'}]});
+        await runA;
+
+        expect(controller.comparisonResult).toEqual({analytic_code: 'comparison', instance_id: 'rate-4'});
+        stop();
+    });
+
+    it('a comparison in flight under the old rate is not applied: its answer is of the old question', async () => {
+        const {controller, inputs, stop} = seeded();
+        const pending = deferred<{items: {analytic_code: string; instance_id: string}[]}>();
+        queryRisk.mockReturnValueOnce(pending.promise);
+        const run = controller.runGuarded('comparison', comparisonQuestion);
+
+        inputs.appliedRiskFreePercent = 3.5;
+        flushSync();
+        pending.resolve({items: [{analytic_code: 'comparison', instance_id: 'old-rate-late'}]});
+        await run;
+
+        expect(controller.comparisonResult, 'the late answer to the old rate replaced the one on screen').toEqual(COMPARISON);
+        expect(controller.comparisonStale).toBe(true);
+        stop();
     });
 });

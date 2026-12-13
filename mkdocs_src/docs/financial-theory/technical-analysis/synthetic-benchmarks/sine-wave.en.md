@@ -17,15 +17,16 @@ Useful for:
 ## 🔢 Mathematical Formula
 
 $$
-y(t) = A \cdot \sin\!\left(\frac{2\pi t}{T}\right) + y_0 + \text{offset}
+y(t) = y_0 \cdot \left(1 + \frac{\text{offset}}{100} + \frac{A}{100} \cdot \sin\!\left(\frac{2\pi t}{T}\right)\right)
 $$
 
 where:
 
-- $A$ is the amplitude (peak-to-peak range as % of base value),
+- $A$ is the amplitude in % of the base value: the half-swing (zero to peak), so the curve moves $A$% above and below its centre line and the peak-to-peak range is $2A$%,
 - $T$ is the period in days,
+- $t$ is the number of days since the first data point,
 - $y_0$ is the base value (first data point),
-- $\text{offset}$ is a vertical shift.
+- $\text{offset}$ is a vertical shift in % of the base value.
 
 ---
 
@@ -33,7 +34,7 @@ where:
 
 | Parameter | Key | Default | Description |
 |---|---|---|---|
-| Amplitude | `amplitude` | 15 | Peak oscillation range as % of base value. |
+| Amplitude | `amplitude` | 15 | Half-swing (zero to peak) as % of base value; the peak-to-peak range is twice this. |
 | Period | `period` | 45 | Full cycle length in days. |
 | Offset | `offset` | 0 | Vertical shift as % of base value. |
 

@@ -84,6 +84,27 @@ Il est utile de distinguer le bêta de la corrélation, car ils sont facilement 
 
 ---
 
+## 🎛️ Équivalent en traitement du signal — Une identification de système à un seul coefficient {: #signal-processing-equivalent }
+
+Considérez les rendements du benchmark comme l'entrée d'un système et ceux de l'actif comme sa sortie. Le meilleur
+gain unique $g$ qui transforme l'un en l'autre, $R_a \approx c + g\,R_b$ plus du bruit, au sens des moindres carrés, est la
+covariance croisée divisée par l'autocovariance de l'entrée :
+
+$$
+g = \frac{\mathrm{Cov}(R_a, R_b)}{\mathrm{Var}(R_b)} = \beta
+$$
+
+Le bêta est donc un **filtre de Wiener à un seul coefficient** : le gain du système au retard zéro, estimé sans aucun terme de retard.
+Le signal de graphique **Bêta glissant** réestime ce gain sur chaque fenêtre rectangulaire de $w$ observations (90 par
+défaut), si bien que la ligne montre comment le couplage entre les deux séries évolue dans le temps.
+
+- **Seul le couplage instantané est vu.** Un actif qui suit le benchmark avec une observation de retard a une
+  réponse au retard un, qu'une estimation à un seul coefficient ne peut pas représenter : son bêta paraît faible alors que les deux évoluent ensemble.
+- **Un benchmark qui ne bouge pas ne laisse rien à identifier.** Sans énergie d'entrée dans la fenêtre, le gain n'a
+  pas de valeur à cet endroit.
+
+---
+
 ## ⚠️ Limites {: #limitations }
 
 !!! warning "Chaque chiffre ici hérite de son indice de référence"

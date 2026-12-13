@@ -1,0 +1,120 @@
+# 📦 Créer une archive {: #create-an-archive }
+
+**Où : terminal du serveur, dossier LibreFolio** (Docker : [dans le conteneur](docker.md#backup-docker)).
+
+```bash
+# Keep an archive in its own folder of <data dir>/backups/, and print its SHA-256
+pipenv run ./dev.py backup create
+
+# Copy it into another folder instead, which must already exist
+pipenv run ./dev.py backup create -o /mnt/nas/librefolio/
+
+# Or give the archive a name of your own
+pipenv run ./dev.py backup create -o /mnt/nas/librefolio/before-update.zip
+
+# A secure archive (.lfbk): the password is asked twice
+pipenv run ./dev.py backup create --encrypt -o /mnt/nas/librefolio/
+```
+
+Résultat : l’archive zip, à l’endroit choisi avec les options ci-dessous, et sa somme de contrôle affichée.
+
+---
+
+## ⚙️ Options {: #create-options }
+
+### `-o`, `--output PATH` {: #create-output }
+
+**L’archive y est copiée**, et rien ne reste dans `backups/`. Un dossier existant reçoit l’archive avec son nom par défaut ; tout autre chemin, même avec un `/` final, est le fichier de l’archive, qui ne doit pas exister et n’est jamais renommé.
+
+**Par défaut** : **l’archive reste sur le serveur**, dans un dossier qui lui est propre dans `backups/` : `backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip` (horodatage, origine `cli`, code court). Rien n’est copié ni déplacé. Elle apparaît dans **Paramètres › Administration › Sauvegarde** et dans le nettoyage automatique : [Sauvegardes conservées sur le serveur](../backup_restore/kept.md#kept-backups).
+
+Le chemin est vérifié avant le début de la sauvegarde : la commande doit pouvoir y écrire.
+
+```mermaid
+flowchart LR
+    B["Construite dans<br/>backups/.jobs/"] --> O{"-o indiqué ?"}
+    O -- non --> K["Conservée dans son dossier<br/>de backups/"]
+    O -- oui --> M{"-o la reçoit ?"}
+    M -- oui --> X["Déplacée là"]
+    M -- non --> L["Fichier isolé<br/>dans backups/, exit 1"]
+    L -. backups/ refuses too .-> J["Reste dans .jobs/ :<br/>déplacez-la dans l’heure"]
+```
+
+Chaque archive est d’abord construite dans `backups/`, quoi que dise `-o` : c’est pourquoi `backups/` doit être un vrai dossier avec de la place, même lorsque l’archive va sur un autre disque.
+
+### `--encrypt` {: #create-encrypt }
+
+Une [archive sécurisée](secure.md#backup-secure) `.lfbk`, avec le mot de passe demandé deux fois au terminal.
+
+**Par défaut** : désactivé, une archive zip.
+
+### `--password-file FILE`, `--password-stdin` {: #create-password }
+
+Une archive sécurisée avec le mot de passe lu dans un fichier ou sur l’entrée standard, sans `--encrypt`.
+
+**Par défaut** : désactivé. D’où peut venir le mot de passe : [Une archive sécurisée](secure.md#secure-password).
+
+### `--recipient age1…`, `--sealed` {: #create-sealed }
+
+Une [archive scellée](sealed.md#backup-sealed) `.tar`, sans mot de passe à donner.
+
+**Par défaut** : désactivé.
+
+---
+
+## 💡 Bon à savoir {: #create-good-to-know }
+
+- ✅ Elle se termine par `✅ Backup written: <path>`, la taille, la durée et `SHA-256: <checksum>` : comparez cette somme de contrôle avec celle du fichier une fois qu’il est sur un autre disque. Code de sortie `0` lorsque l’archive est à l’endroit demandé, avertissements compris ; `1` sinon.
+- 🟢 Le serveur continue de fonctionner et d’écrire : la base de données est copiée avec `VACUUM INTO` de SQLite, un instantané cohérent, puis la copie passe le contrôle d’intégrité et le contrôle des clés étrangères.
+- 🏷️ Le nom est l’horodatage de début de la sauvegarde, en UTC : `librefolio-backup-20261015-121500.zip` (`.lfbk` pour une archive sécurisée). Un nom déjà présent dans un dossier `--output` devient `…-2.zip`, puis `-3` : une archive ne remplace jamais un fichier.
+- 🚦 Une sauvegarde à la fois : si une autre est en cours, la commande s’arrête et vous demande de réessayer plus tard.
+- 🔒 Sans mot de passe, l’archive n’est pas chiffrée : elle est écrite en `0600`, pour son propriétaire uniquement. Conservez-la, ainsi que chaque copie, aussi privée que le répertoire de données. La commande vous le rappelle : `🔒 The archive holds every user's data: keep it private.`
+
+??? info "💽 Espace, et un `-o` qui échoue"
+
+    - **Espace** : vérifié avant l’écriture, dans le `backups/` du répertoire de données, même avec `-o` : environ deux fois la base de données, plus les fichiers, plus une petite marge. Insuffisant, ou un disque ou un quota qui se remplit pendant la sauvegarde → `❌ Backup failed (backup_no_space): not enough free space`.
+    - Avec `-o` sur un autre disque, l’espace disponible y est vérifié une fois l’archive construite et sa taille connue. Les dossiers manquants de `-o` ne sont créés qu’au déplacement, ainsi une sauvegarde échouée ne laisse aucun dossier vide derrière elle.
+    - **Un `-o` qui ne peut pas recevoir l’archive terminée** : un fichier portant ce nom est apparu entre-temps, des dossiers qui ne peuvent pas être créés, l’autre disque plein, une erreur d’écriture. L’archive reste dans `backups/` comme fichier isolé, hors de la liste des sauvegardes conservées et jamais supprimée par le nettoyage automatique. Code de sortie `1`.
+    - Un déplacement qui échoue à mi-chemin ne laisse aucun fichier partiel derrière lui.
+    - **`backups/` doit être un vrai dossier**, jamais un lien vers un NAS ou un autre disque : chaque archive y est construite, même avec `-o`. Un lien, ou un fichier, à sa place → `❌ <data dir>/backups is not a plain folder (a link, or a file): …`.
+    - Une archive sécurisée se termine par `🔐 Encrypted with your password: only that password opens it, and LibreFolio cannot recover a lost one.`
+
+??? note "⚠️ Avertissements et erreurs — ce que signifient les messages"
+
+    **Avertissements** : l’archive est écrite malgré tout.
+
+    - `The database failed its integrity check` ou `The database has foreign-key violations` : la base de données est dans l’archive telle quelle ; `backup inspect` montre le résultat du contrôle.
+    - `Left out (<n>): links, special files, files or folders that could not be read, or files removed during the backup`, puis les entrées, au maximum 50 : elles ne sont pas dans l’archive. Les liens ne sont jamais suivis, même lorsqu’un dossier entier comme `custom-uploads/` est un lien vers un autre disque.
+    - `The instance key cannot be used: the secure backup was made without it, so saved provider keys must be entered again after a restore` : une [archive sécurisée](secure.md#backup-secure) sans la clé.
+
+    **Pas à l’endroit demandé** : l’archive est écrite, code de sortie `1`.
+
+    - `⚠️ <reason>: the archive was written to <path> instead`, puis les lignes habituelles : `-o` n’a pas pu recevoir l’archive, qui se trouve dans `backups/` comme fichier isolé, hors de la liste des sauvegardes conservées. Déplacez-la où vous voulez.
+    - `❌ <reason>: the archive stays in <path>. Move it within the hour: the next backup after that removes it.` : `backups/` n’a pas pu la recevoir non plus. Elle se trouve dans le dossier de travail, dans `backups/.jobs/`, que la première sauvegarde ou le premier démarrage de LibreFolio après cette heure supprime : déplacez-la avant.
+
+    **Erreurs** : aucune archive écrite, code de sortie `1`.
+
+    - `❌ No data directory at <path>` ou `❌ No database at <path>: nothing to back up` : la commande utilise le [répertoire de données](../filesystem.md) avec lequel LibreFolio est configuré ; vérifiez `LIBREFOLIO_DATA_DIR`.
+    - `❌ <path> already exists: choose another name or folder`, `❌ <path> is not a folder: choose another path` (un fichier se trouve là où le chemin a besoin d’un dossier) ou `❌ cannot write into <folder>: choose another folder, or run the command as a user who can` : `-o` ne peut pas recevoir l’archive. La sauvegarde n’a pas commencé.
+    - `❌ <data dir>/backups is not a plain folder (a link, or a file): …` : refaites de `backups/` un vrai dossier. `❌ The backup could not run in <data dir>/backups: <reason>` : le dossier de travail ne peut pas y être préparé, par exemple parce que le répertoire de données n’est pas accessible en écriture.
+    - `❌ Backup failed (backup_no_space): not enough free space` : espace insuffisant au départ, ou un disque ou un quota qui s’est rempli pendant la sauvegarde, même au milieu d’un fichier. Libérez de l’espace sur le disque du répertoire de données.
+    - `❌ Backup failed (backup_failed): the cause is in the log above` : toute autre erreur, par exemple une erreur de lecture à mi-chemin d’un fichier en cours de copie dans l’archive.
+    - Une partie de fichier ne peut pas être retirée d’un zip, donc toute la sauvegarde s’arrête ; un fichier qui échoue avant la copie est plutôt laissé de côté avec l’avertissement ci-dessus.
+
+## 🗃️ Où restent les sauvegardes {: #backup-kept }
+
+La commande et l’application laissent les sauvegardes terminées dans `backups/`, un dossier chacune : `librefolio-backup-<date>-<time>-<origin>-<id>`, origine `cli` pour la commande et `ui` pour l’application.
+
+`backups/.jobs/` contient une sauvegarde en cours, une sauvegarde échouée et celle d’un panneau d’hébergement jusqu’à ce que le panneau la supprime, une heure environ après sa fin au plus tard.
+
+| Que faire avec elles | Où |
+| --- | --- |
+| Les lister, les télécharger, les supprimer | **Paramètres › Administration › Sauvegarde**, ou **Fichiers › Sauvegardes** (administrateurs uniquement) : [Sauvegardes conservées sur le serveur](../backup_restore/kept.md#kept-backups) |
+| Supprimer les plus anciennes d’elles-mêmes, jamais la plus récente : taille totale et âge maximal, tous deux facultatifs | [Nettoyage automatique](../backup_restore/kept.md#backup-cleanup). La commande les applique après chaque sauvegarde, comme le fait l’application |
+| Vérifier ou restaurer une archive conservée depuis la ligne de commande | `backup inspect` ou `backup restore`, avec le chemin affiché par `backup create` |
+
+💽 Une copie sur le disque de vos données n’est pas une vraie sauvegarde : copiez l’archive sur un autre disque, ou utilisez `--output`.
+
+??? info "Données d’une version antérieure"
+
+    Un dossier dont l’origine est `panel` contient la sauvegarde d’un panneau d’hébergement conservée par une version antérieure : la liste l’affiche comme **Panneau d’hébergement** ([Sur le disque](../backup_restore/kept.md#on-disk)).

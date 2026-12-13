@@ -13,22 +13,23 @@ This is the natural growth model for most financial assets and the standard assu
 ## 🔢 Mathematical Formula
 
 $$
-y(t) = y_0 \cdot (1 + r)^t
+y(t) = y_0 \cdot (1 + o) \cdot (1 + r)^t
 $$
 
 where:
 
-- $y_0$ is the starting value,
+- $y_0$ is the starting value (the first point of the base series shown on the chart),
+- $o$ is the **Offset**, as a decimal (e.g. 0.05 for 5%): a vertical shift expressed as a fraction of $y_0$, applied once to the starting value,
 - $r$ is the annual growth rate (decimal),
-- $t$ is time in years from the start.
+- $t$ is time in years from the first point, with one year counted as 365 calendar days (Actual/365 Fixed).
 
-This is equivalent to the **compound interest** formula $A = P(1 + r)^t$ with annual compounding. The generalised formula with $n$ compounding periods per year is:
+With $o = 0$ this is the **compound interest** formula $A = P(1 + r)^t$ with annual compounding. The generalised formula with $n$ compounding periods per year is:
 
 $$
 A = P \cdot \left(1 + \frac{r}{n}\right)^{n \cdot t}
 $$
 
-LibreFolio's backend supports the following compounding frequencies: **Annual** ($n=1$), **Semiannual** ($n=2$), **Quarterly** ($n=4$), **Monthly** ($n=12$), **Daily** ($n=365$), and **Continuous** ($n \to \infty$).
+The Compound Growth benchmark has no compounding-frequency option: it uses the annual form $y_0(1+o)(1+r)^t$ above, stepped day by day (see below), so its only parameters are the annual rate and the offset.
 
 When $n \to \infty$ (continuous compounding):
 
@@ -40,19 +41,19 @@ $$
 
 ## 🔄 Iterative Computation (Daily Stepping)
 
-In LibreFolio the compound curve is computed **iteratively** rather than calling `pow()` for each data point. This is both more efficient and instructive:
+In LibreFolio the compound curve is computed **iteratively**: each point is the previous value multiplied by the daily factor, raised to the number of days since the previous point:
 
 $$
 \text{dailyFactor} = (1 + r)^{1/365}
 $$
 
-Then, for each successive day:
+The first point is $y_0(1+o)$ (the offset is applied once, to the start). Then, for each successive data point, with $\Delta d_i$ the calendar days since the previous point (1 on consecutive days, more across weekends and holidays):
 
 $$
-y_{i+1} = y_i \cdot \text{dailyFactor}
+y_{i+1} = y_i \cdot \text{dailyFactor}^{\,\Delta d_i}
 $$
 
-This is mathematically equivalent to the closed-form $y_0(1+r)^t$ but replaces $N$ expensive power operations with $N$ simple multiplications — the same principle behind how banks actually accrue daily compound interest.
+The factor is computed once and each point is chained on the previous one. This is mathematically equivalent to the closed-form $y_0(1+o)(1+r)^t$, and it follows the same principle as banks accruing daily compound interest. Because dates can have gaps, each point still costs one power call, with the day gap as exponent.
 
 !!! tip "Rule of 72"
 

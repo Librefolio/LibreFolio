@@ -12,6 +12,7 @@
     import {Mail} from 'lucide-svelte';
     import {_, LANGUAGE_OPTIONS, LOCALE_NAMES, type SupportedLocale} from '$lib/i18n';
     import {SimpleSelect, type SelectOption} from '$lib/components/ui/select';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import type {LinkShareActionProps} from '$lib/features/settings/users/linkShareActions';
     import {linkSendFailureMessage, OUTCOME_CLASSES} from './emailText';
@@ -90,16 +91,7 @@
         <p class="text-sm text-lf-secondary" data-testid="send-link-email-target">{$_('email.sendLink.resetTarget')}</p>
     {/if}
     <p class="text-xs text-lf-muted">{$_('email.sendLink.publicUrlHint')}</p>
-    <button
-        class="inline-flex items-center gap-1.5 rounded-md bg-lf-action px-3 py-2 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover disabled:cursor-not-allowed disabled:opacity-50"
-        data-testid="send-link-email-button"
-        disabled={sending || token === null}
-        onclick={send}
-        type="button"
-    >
-        <Mail class="h-4 w-4" aria-hidden="true" />
-        {sending ? $_('email.sendLink.sending') : $_('email.sendLink.button')}
-    </button>
+    <Button label={$_('email.sendLink.button')} icon={Mail} variant="primary" disabled={token === null} busy={sending} busyLabel={$_('email.sendLink.sending')} onclick={send} data-testid="send-link-email-button" />
     {#if outcome}
         <p aria-live="polite" class={OUTCOME_CLASSES[outcome.kind]} data-language={outcome.kind === 'sent' ? outcome.language : undefined} data-outcome={outcome.kind} data-testid="send-link-email-outcome">
             {outcome.kind === 'sent' ? $_('email.sendLink.sent', {values: {to: outcome.to, language: languageName(outcome.language)}}) : linkSendFailureMessage($_, outcome.failure)}

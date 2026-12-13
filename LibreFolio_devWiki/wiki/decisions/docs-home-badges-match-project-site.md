@@ -32,6 +32,8 @@ claims for one project read as two projects.
 - The brokers icon first used `--lf-focus` as a workaround, because `--lf-link` kept its light value under the docs'
   dark scheme; once the theme hook was fixed it went back to `--lf-link` (`b6215da03`). See
   [[problems/derived-css-properties-resolve-where-declared]].
+- The *Stay updated?* box of the same home shows live download, Watch and Star numbers since 09/12/2026:
+  [[decisions/docs-home-download-stats-from-stats-branch]].
 
 ## Links
 

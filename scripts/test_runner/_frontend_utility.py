@@ -5,6 +5,7 @@ import subprocess
 
 from . import _common
 from ._common import Colors, _get_category_tests_for_all, _run_test_suite, add_test, make_category, print_error, print_header, print_section, print_success
+from ._coverage import vitest_env
 from ._frontend_common import _ensure_db_populated, _ensure_frontend_build, _ensure_test_users, _run_playwright, reset_setup_scope
 
 
@@ -37,7 +38,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/utils/__tests__/parseDecimalInput.test.ts",
             "src/lib/utils/__tests__/parseTypedDate.test.ts",
             "src/lib/utils/core/shortYearDates.gate.test.ts",
-            "src/lib/utils/__tests__/requestConcurrency.test.ts",
+            "src/lib/features/transactions/import/requestConcurrency.test.ts",
             "src/lib/api/bulkBatches.test.ts",
             "src/lib/api/bulkBatchesGroups.test.ts",
             "src/lib/components/charts/__tests__/compactDensity.test.ts",
@@ -51,27 +52,29 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/components/charts/ChartAestheticsSection.lineShape.test.ts",
             "src/lib/stores/chartSettingsStore.lineShape.test.ts",
             "src/lib/components/charts/__tests__/dayPointerSnap.test.ts",
-            "src/lib/stores/__tests__/reducedPriceCache.test.ts",
-            "src/lib/utils/__tests__/liveHead.test.ts",
+            "src/lib/features/assets/reducedPriceCache.test.ts",
+            "src/lib/features/assets/liveHead.test.ts",
             "src/lib/utils/__tests__/chartUtils.test.ts",
             "src/lib/utils/__tests__/reducedPriceQuery.test.ts",
-            "src/lib/utils/__tests__/targetSampleLoader.test.ts",
+            "src/lib/features/assets/targetSampleLoader.test.ts",
             "src/lib/utils/__tests__/reducedFxQuery.test.ts",
             "src/lib/api/bulkRefusal.test.ts",
             "src/lib/api/writeRefusal.test.ts",
-            "src/lib/utils/__tests__/urlFilters.test.ts",
+            "src/lib/features/files/urlFilters.test.ts",
             "src/lib/utils/__tests__/trySave.test.ts",
             "src/lib/utils/layout/headerScroll.test.ts",
+            "src/lib/utils/layout/headerOffset.test.ts",
+            "src/lib/utils/layout/labelShrink.test.ts",
             "src/lib/utils/security/connectionSecurity.test.ts",
-            "src/lib/charts/__tests__/loadComparisonData.test.ts",
-            "src/lib/charts/__tests__/signalLabel.test.ts",
-            "src/lib/charts/__tests__/chartPageSignals.test.ts",
-            "src/lib/charts/__tests__/chartSignalRendering.test.ts",
-            "src/lib/charts/__tests__/comparisonSeries.test.ts",
-            "src/lib/charts/__tests__/fxDetailCalendar.test.ts",
-            "src/lib/charts/__tests__/crossTypeCalendar.test.ts",
-            "src/lib/charts/__tests__/fxDetailRollingReturn.wiring.test.ts",
-            "src/lib/charts/__tests__/comparisonAssetsFeed.wiring.test.ts",
+            "src/lib/features/signals/__tests__/loadComparisonData.test.ts",
+            "src/lib/components/charts/signalLabel.test.ts",
+            "src/lib/features/signals/__tests__/chartPageSignals.test.ts",
+            "src/lib/features/signals/__tests__/chartSignalRendering.test.ts",
+            "src/lib/features/signals/__tests__/comparisonSeries.test.ts",
+            "src/lib/features/signals/__tests__/fxDetailCalendar.test.ts",
+            "src/lib/features/signals/__tests__/crossTypeCalendar.test.ts",
+            "src/lib/features/signals/__tests__/fxDetailRollingReturn.wiring.test.ts",
+            "src/lib/features/signals/__tests__/comparisonAssetsFeed.wiring.test.ts",
             "src/lib/services/fxCreationSync.test.ts",
             "src/lib/utils/sync/__tests__/syncToastHelpers.test.ts",
             "src/lib/utils/sync/storedPriceCounts.test.ts",
@@ -79,6 +82,12 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/utils/sync/__tests__/syncRange.test.ts",
             "src/lib/utils/sync/__tests__/syncHelpers.test.ts",
             "src/lib/stores/reference/fxRoutesStore.test.ts",
+            "src/lib/stores/reference/referenceCatalogue.test.ts",
+            "src/lib/stores/reference/pluginCatalogues.test.ts",
+            "src/lib/stores/reference/userDirectory.test.ts",
+            "src/lib/stores/reference/fxRoutesRefresh.wiring.test.ts",
+            "src/lib/features/assets/profile/profileSources.test.ts",
+            "src/lib/utils/__tests__/providerHelpers.test.ts",
             "src/lib/utils/core/__tests__/formatDecimal.test.ts",
             "src/lib/utils/core/__tests__/escapeHtml.test.ts",
             "src/lib/utils/core/__tests__/entityLink.test.ts",
@@ -88,7 +97,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/stores/app/uiLocale.test.ts",
             "src/lib/utils/files/upload.test.ts",
             "src/lib/utils/files/storageLimit.test.ts",
-            "src/lib/utils/core/__tests__/positionKey.test.ts",
+            "src/lib/features/dashboard/positionKey.test.ts",
             "src/lib/utils/core/__tests__/finiteNumber.test.ts",
             "src/lib/utils/core/__tests__/formatAxisDate.test.ts",
             "src/lib/utils/core/__tests__/formatDayWeekday.test.ts",
@@ -102,6 +111,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/utils/docs/searchLanguage.dom.test.ts",
             "src/lib/utils/docs/movedAnchors.test.ts",
             "src/lib/utils/docs/movedAnchors.dom.test.ts",
+            "src/lib/utils/docs/navEnhance.dom.test.ts",
             "src/hooks.client.test.ts",
             "src/lib/utils/__tests__/text.test.ts",
             "src/lib/types/__tests__/safeAccessors.test.ts",
@@ -112,8 +122,19 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/transactions/resolveValidationMessage.decimals.test.ts",
             "src/lib/features/transactions/dateOutOfRangeCatalogue.test.ts",
             "src/lib/features/transactions/txDisplayHelpers.test.ts",
+            "src/lib/features/transactions/txTableRows.test.ts",
+            "src/lib/features/transactions/chargeLinkRules.test.ts",
+            "src/lib/features/transactions/links/txGroupRows.test.ts",
+            "src/lib/features/transactions/chargesDeleteFlow.svelte.test.ts",
+            "src/lib/features/transactions/chargesLinkFlow.svelte.test.ts",
+            "src/lib/features/transactions/chargesUnlinkFlow.svelte.test.ts",
+            "src/lib/features/transactions/txStore.test.ts",
+            "src/lib/features/transactions/transactionsListCache.test.ts",
+            "src/lib/features/transactions/transactionsFreshness.test.ts",
             "src/lib/features/transactions/commitRefusal.test.ts",
             "src/lib/features/transactions/resolveBrimNotice.test.ts",
+            "src/lib/features/transactions/resolveBrimNotice.amounts.test.ts",
+            "src/lib/features/transactions/brimDanskeChargesNotices.test.ts",
             "src/lib/features/transactions/events/eventTypes.test.ts",
             "src/lib/features/transactions/form/signHintColor.test.ts",
             "src/lib/features/transactions/import/importResolutionHelpers.test.ts",
@@ -122,29 +143,41 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/transactions/form/txFormFields.test.ts",
             "src/lib/features/transactions/form/txFormChecks.test.ts",
             "src/lib/features/transactions/form/txTradeAmount.test.ts",
+            "src/lib/features/transactions/form/rewardValue.test.ts",
+            "src/lib/features/transactions/form/txCharges.test.ts",
             "src/lib/features/transactions/preFloorDate.test.ts",
             "src/lib/components/charts/echartsTooltipHelpers.test.ts",
             "src/lib/components/charts/echartsAnimationConfig.test.ts",
             "src/lib/components/charts/echartsZoomPan.test.ts",
             "src/lib/components/charts/geographyMapHelpers.test.ts",
+            "src/lib/components/charts/worldMap.test.ts",
+            "src/lib/components/charts/doublePress.test.ts",
             "src/lib/components/charts/priceChartHelpers.test.ts",
             "src/lib/components/charts/candlestickChartHelpers.test.ts",
-            "src/lib/components/charts/chartSignalsHelpers.test.ts",
+            "src/lib/features/signals/components/chartSignalsHelpers.test.ts",
             "src/lib/components/charts/lineChartHelpers.sessionGaps.test.ts",
             "src/lib/components/charts/scatterChartHelpers.test.ts",
             "src/lib/components/charts/returnHistogramChartHelpers.test.ts",
             "src/lib/components/charts/ReturnHistogramChart.test.ts",
             "src/lib/features/risk/horizonExpression.test.ts",
             "src/lib/features/risk/SimulationHorizonField.test.ts",
+            "src/lib/features/risk/RiskFreeRateField.test.ts",
+            "src/lib/features/risk/riskFreeRateStore.test.ts",
+            "src/lib/features/risk/riskFreeRateStore.reads.test.ts",
+            "src/lib/features/risk/riskBenchmarkStore.reads.test.ts",
             "src/lib/features/risk/riskAnalysisHelpers.test.ts",
             "src/lib/features/risk/correlationHelpers.test.ts",
             "src/lib/features/risk/assetSetSelection.test.ts",
             "src/lib/features/risk/eligibility.test.ts",
             "src/lib/features/risk/matrixMetadata.test.ts",
             "src/lib/features/risk/assetSetLevels.test.ts",
+            "src/lib/features/risk/moveFigures.test.ts",
+            "src/lib/features/risk/assetListRisk.test.ts",
             "src/lib/features/risk/assetSetI18n.test.ts",
             "src/lib/features/risk/warningTranslatorSites.test.ts",
             "src/nativeDateInput.gate.test.ts",
+            "src/currencyField.gate.test.ts",
+            "src/lib/components/ui/select/currencyChoice.test.ts",
             "src/lib/features/risk/syncTargets.test.ts",
             "src/lib/features/risk/stressBucketLabel.test.ts",
             "src/lib/features/risk/RiskReturnLevelPagination.test.ts",
@@ -152,40 +185,70 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/risk/levels/L2DiversificationMatrix.test.ts",
             "src/lib/features/risk/levels/l1/ReturnHistogram.test.ts",
             "src/lib/features/risk/levels/L1HowMuchItHurts.test.ts",
+            "src/lib/features/risk/levels/HowItMoves.test.ts",
             "src/lib/features/risk/levels/RiskPartialNoticeBadges.test.ts",
-            "src/lib/components/assets/providerProbe.test.ts",
-            "src/lib/components/assets/resolveProviderError.test.ts",
-            "src/lib/components/assets/assetIdentifiers.test.ts",
-            "src/lib/components/assets/providerComparisonQueue.test.ts",
-            "src/lib/components/assets/currencyImpact.test.ts",
+            "src/lib/features/risk/levels/l4/L4Rates.test.ts",
+            "src/lib/features/assets/providerProbe.test.ts",
+            "src/lib/features/assets/resolveProviderError.test.ts",
+            "src/lib/features/assets/assetIdentifiers.test.ts",
+            "src/lib/features/assets/providerComparisonQueue.test.ts",
+            "src/lib/features/assets/currencyImpact.test.ts",
             "src/lib/features/transactions/eventReconciliation.test.ts",
             "src/lib/features/transactions/__tests__/transactionsReconcileButton.wiring.test.ts",
-            "src/lib/components/assets/currencyChangeErrors.test.ts",
-            "src/lib/components/assets/assetPayload.test.ts",
-            "src/lib/components/assets/assetSearchSelection.test.ts",
-            "src/lib/components/assets/assetSearchSections.test.ts",
-            "src/lib/components/assets/assetSearchReport.test.ts",
-            "src/lib/components/assets/assetDataSaveSummary.test.ts",
-            "src/lib/components/assets/assetMetadataComparison.test.ts",
-            "src/lib/components/assets/assetFormState.test.ts",
-            "src/lib/components/assets/scheduleSerialization.test.ts",
-            "src/lib/components/assets/assetBrowse.test.ts",
-            "src/lib/components/assets/detail/assetDetailPriceQuery.test.ts",
-            "src/lib/components/fx/fxDetailConvertQuery.test.ts",
-            "src/lib/components/assets/detail/assetDetailChartPoints.test.ts",
-            "src/lib/components/assets/detail/assetDetailFxPair.test.ts",
-            "src/lib/components/assets/detail/assetDetailFxRequirements.test.ts",
-            "src/lib/components/assets/detail/assetDetailLive.svelte.test.ts",
+            "src/lib/features/assets/currencyChangeErrors.test.ts",
+            "src/lib/features/assets/assetPatchResult.test.ts",
+            "src/lib/features/assets/profile/profileStore.test.ts",
+            "src/lib/features/assets/profile/profileEditState.test.ts",
+            "src/lib/features/assets/profile/profileTabState.test.ts",
+            "src/lib/features/assets/profile/profileVoiceIcons.test.ts",
+            "src/lib/features/assets/profile/profileChanges.test.ts",
+            "src/lib/features/assets/profile/profileMapDiff.test.ts",
+            "src/lib/features/assets/profile/profileHistory.test.ts",
+            "src/lib/features/assets/profile/profileRefresh.test.ts",
+            "src/lib/features/assets/profile/profileRealign.svelte.test.ts",
+            "src/lib/features/assets/profile/profileBulkRefresh.svelte.test.ts",
+            "src/lib/features/assets/profile/profileVisit.svelte.test.ts",
+            "src/lib/features/assets/profile/profileEnrichers.test.ts",
+            "src/lib/features/assets/profile/ProfileRealignModal.test.ts",
+            "src/lib/features/assets/assetMergeCache.test.ts",
+            "src/lib/features/assets/profile/assetProfileDraft.test.ts",
+            "src/lib/features/assets/enrichers/enrichersEditState.test.ts",
+            "src/lib/features/assets/enrichers/enricherCalls.test.ts",
+            "src/lib/features/assets/enrichers/recognizeStream.test.ts",
+            "src/lib/features/assets/enrichers/enricherSearchStream.test.ts",
+            "src/lib/features/assets/bulk/assetBulkEdit.test.ts",
+            "src/lib/features/assets/bulk/assetBulkVerify.test.ts",
+            "src/lib/features/assets/assetPayload.test.ts",
+            "src/lib/features/assets/assetSearchSelection.test.ts",
+            "src/lib/features/assets/providerInputTypes.test.ts",
+            "src/lib/features/assets/providerAttribution.test.ts",
+            "src/lib/features/assets/assetSearchSections.test.ts",
+            "src/lib/features/assets/assetSearchReport.test.ts",
+            "src/lib/features/assets/assetDataSaveSummary.test.ts",
+            "src/lib/features/assets/assetMetadataComparison.test.ts",
+            "src/lib/features/assets/assetFormState.test.ts",
+            "src/lib/features/assets/scheduleSerialization.test.ts",
+            "src/lib/features/assets/assetBrowse.test.ts",
+            "src/lib/features/assets/assetEditData.test.ts",
+            "src/lib/features/assets/detail/assetDetailPriceQuery.test.ts",
+            "src/lib/features/fx/fxDetailConvertQuery.test.ts",
+            "src/lib/features/assets/detail/assetDetailChartPoints.test.ts",
+            "src/lib/features/assets/detail/assetDetailFxPair.test.ts",
+            "src/lib/features/assets/detail/assetDetailFxRequirements.test.ts",
+            "src/lib/features/assets/detail/assetDetailLive.svelte.test.ts",
             "src/lib/components/table/dataTableLogic.test.ts",
+            "src/lib/components/table/selectionActions.test.ts",
             "src/lib/features/transactions/resolveFormItems.test.ts",
             "src/lib/features/transactions/events/eventSaveError.test.ts",
             "src/lib/utils/files/imageCrop.test.ts",
-            "src/lib/utils/files/pdfPreviewState.test.ts",
-            "src/lib/utils/files/pdfViewerAssets.test.ts",
+            "src/lib/features/files/pdfPreviewState.test.ts",
+            "src/lib/features/files/pdfViewerAssets.test.ts",
             "src/lib/utils/files/pdfFontHashes.test.ts",
-            "src/lib/utils/currency/fxConversionHelper.test.ts",
+            "src/lib/features/fx/fxConversionHelper.test.ts",
             "src/lib/utils/currency/currencyFormat.test.ts",
             "src/lib/utils/currency/currencyGraph.test.ts",
+            "src/lib/utils/currency/currencyGraph.scale.test.ts",
+            "src/lib/utils/currency/currencyGraph.depth.test.ts",
             "src/lib/utils/privacy/maskable.test.ts",
             "src/lib/utils/privacy/moneyRenderSites.test.ts",
             "src/routes/documentTitle.guard.test.ts",
@@ -200,6 +263,12 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/instanceProfile.gate.test.ts",
             "src/routes/rootLayoutAwaitingRestore.gate.test.ts",
             "src/signalRendering.gate.test.ts",
+            "src/lib/components/ui/docsLinkCoverage.gate.test.ts",
+            "src/lib/components/table/rowMenuCoverage.gate.test.ts",
+            "src/button.gate.test.ts",
+            "src/coverageDataAsJson.test.ts",
+            "src/lib/components/ui/button/buttonClasses.test.ts",
+            "src/lib/components/ui/contextMenuPlacement.test.ts",
             "src/lib/api/dashboardReportFixture.test.ts",
             "src/lib/api/openapiDescriptions.test.ts",
             "src/lib/theme/colorAlpha.test.ts",
@@ -228,12 +297,15 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/portfolio-view/PortfolioOverviewTab.test.ts",
             "src/lib/features/portfolio-view/PortfolioRiskTab.test.ts",
             "src/lib/features/portfolio-view/portfolioTransactions.test.ts",
+            "src/lib/features/portfolio-view/portfolioTransactionsCache.test.ts",
             "src/lib/features/portfolio-view/portfolioBannerActions.test.ts",
             "src/lib/features/portfolio-view/portfolioScopeProfile.test.ts",
             "src/lib/features/portfolio-view/PortfolioToolbar.test.ts",
+            "src/lib/features/portfolio-view/transactionsWriter.svelte.test.ts",
             "src/lib/features/brokers/lots/lotGanttChartHelpers.test.ts",
             "src/lib/features/brokers/lots/lotStateVisual.test.ts",
             "src/lib/features/brokers/lots/unifiedLotsTableHelpers.test.ts",
+            "src/lib/features/brokers/lots/rewardLotGroups.test.ts",
             "src/lib/features/brokers/lots/lotCustodyModalHelpers.test.ts",
             "src/lib/features/brokers/lots/lotCustodyModalHelpers.closureValueLabel.test.ts",
             "src/lib/features/brokers/lots/lotsAnalysisHelpers.test.ts",
@@ -244,6 +316,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/stores/chartSettingsStore.migration.test.ts",
             "src/lib/stores/reference/assetStore.test.ts",
             "src/lib/stores/reference/assetStore.held.test.ts",
+            "src/lib/stores/reference/assetStore.cache.test.ts",
             "src/lib/stores/reference/brokerStore.test.ts",
             "src/lib/stores/reference/brokerStoreIconHydration.test.ts",
             "src/lib/stores/reference/sectorStore.test.ts",
@@ -260,8 +333,17 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/onboarding/guideCopy.test.ts",
             "src/lib/features/onboarding/onboardingGuideCatalog.contract.test.ts",
             "src/lib/features/tools/client.test.ts",
+            "src/lib/features/tools/computeStream.test.ts",
             "src/lib/features/tools/registry.test.ts",
-            "src/lib/features/tools/pac-allocator/planner/decimal.test.ts",
+            "src/lib/utils/core/exactDecimal.test.ts",
+            "src/lib/features/brokers/profile/brokerOperatingProfile.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/brokerProfileAdapter.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/brokerProfileSave.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/profile.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/plannerSurface.gate.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/plannerProfileUse.gate.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/profileFlow.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/run.test.ts",
             "src/lib/features/tools/pac-allocator/planner/format.test.ts",
             "src/lib/features/tools/pac-allocator/planner/modeText.test.ts",
             "src/lib/features/tools/pac-allocator/planner/categoryLabels.test.ts",
@@ -269,9 +351,9 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/tools/pac-allocator/planner/pluralCountSites.test.ts",
             "src/lib/features/tools/pac-allocator/planner/source.test.ts",
             "src/lib/i18n/catalogIcuLocale.test.ts",
-            "src/lib/i18n/riskGlossary.test.ts",
             "src/lib/i18n/importWizardAssetsCount.test.ts",
             "src/lib/i18n/ownerEmailChangeChecks.test.ts",
+            "src/lib/i18n/rebalancerResultTranslations.test.ts",
             "src/lib/i18n/instanceKeyChecks.test.ts",
             "src/lib/i18n/transactionsEntryModeKeys.test.ts",
             "src/lib/i18n/transactionsWacPreviewEffectKeys.test.ts",
@@ -286,6 +368,9 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/settings/registrationMode.test.ts",
             "src/lib/features/plugin-settings/pluginSettingsForm.test.ts",
             "src/lib/features/plugin-settings/pluginSettingsApi.test.ts",
+            "src/lib/features/plugin-settings/pluginSettingsApi.callLimits.test.ts",
+            "src/lib/features/plugin-settings/notConfigured.test.ts",
+            "src/lib/features/plugin-settings/callUsage.test.ts",
             "src/lib/features/settings/users/linkShare.test.ts",
             "src/lib/features/settings/users/addressProbe.test.ts",
             "src/lib/features/security/cspNotice.test.ts",
@@ -338,19 +423,22 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/backup/restoreI18n.test.ts",
             "src/lib/features/backup/restoreText.nonIso.test.ts",
             "src/lib/features/backup/restoreText.usersOverLimit.test.ts",
-            "src/lib/charts/signals/__tests__/registry.test.ts",
-            "src/lib/charts/signals/__tests__/syntheticSignals.test.ts",
-            "src/lib/charts/signals/__tests__/syntheticSignals.languageSwitch.test.ts",
-            "src/lib/charts/signals/__tests__/comparisonSignals.test.ts",
-            "src/lib/charts/signals/__tests__/comparisonSignalPages.test.ts",
-            "src/lib/charts/signals/__tests__/measureSignal.test.ts",
-            "src/lib/charts/signals/__tests__/signalProblemSeverity.test.ts",
-            "src/lib/charts/signals/__tests__/catalogPartitions.test.ts",
-            "src/lib/charts/signals/__tests__/backendRendererSegments.test.ts",
+            "src/lib/features/signals/__tests__/registry.test.ts",
+            "src/lib/features/signals/__tests__/syntheticSignals.test.ts",
+            "src/lib/features/signals/__tests__/syntheticSignals.languageSwitch.test.ts",
+            "src/lib/features/signals/__tests__/comparisonSignals.test.ts",
+            "src/lib/features/signals/__tests__/comparisonSignalPages.test.ts",
+            "src/lib/features/signals/__tests__/measureSignal.test.ts",
+            "src/lib/features/signals/__tests__/signalProblemSeverity.test.ts",
+            "src/lib/features/signals/__tests__/catalogPartitions.test.ts",
+            "src/lib/features/signals/__tests__/backendRendererSegments.test.ts",
+            "src/lib/features/portfolio-view/scopeReloadDebounce.test.ts",
+            "src/lib/stores/app/uiPreferences.test.ts",
             *(["-t", "|".join(test_names)] if test_names else []),
         ],
         cwd="frontend",
         capture_output=not verbose,
+        env=vitest_env("front-utility"),
     )
     if result.returncode == 0:
         print_success("Core store Vitest unit tests - PASSED")
@@ -390,7 +478,25 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/ui/input/ExactQuantityInput.test.ts",
             "src/lib/components/ui/input/TagInput.test.ts",
             "src/lib/components/ui/input/PasswordInput.test.ts",
+            "src/lib/components/ui/input/passwordFields.gate.test.ts",
             "src/lib/components/ui/input/PasswordStrength.test.ts",
+            "src/lib/components/ui/input/Switch.test.ts",
+            "src/lib/components/ui/display/LinkBadge.test.ts",
+            "src/lib/features/allocation/allocationFilters.test.ts",
+            "src/lib/features/allocation/allocationQuery.test.ts",
+            "src/lib/features/allocation/allocationController.test.ts",
+            "src/lib/features/allocation/allocationCache.test.ts",
+            "src/lib/features/allocation/AllocationBaseTiles.test.ts",
+            "src/lib/features/allocation/AllocationFilterPanel.test.ts",
+            "src/lib/features/allocation/AllocationChips.test.ts",
+            "src/lib/features/allocation/allocationView.test.ts",
+            "src/lib/features/allocation/AllocationTable.test.ts",
+            "src/lib/features/allocation/AllocationDimensionSelect.test.ts",
+            "src/lib/features/allocation/AllocationResults.test.ts",
+            "src/lib/features/allocation/AllocationMatrix.test.ts",
+            "src/lib/components/charts/GeographyMap.test.ts",
+            "src/lib/features/portfolio-view/PortfolioAllocationTab.test.ts",
+            "src/lib/components/ui/select/FilterButton.test.ts",
             "src/lib/components/ui/select/SimpleSelect.test.ts",
             "src/lib/components/ui/select/SimpleSelect.portal.test.ts",
             "src/lib/components/ui/select/SearchSelect.test.ts",
@@ -399,15 +505,19 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/ui/select/CurrencySearchSelect.nonIso.test.ts",
             "src/lib/components/ui/select/FxProviderSelect.test.ts",
             "src/lib/components/ui/select/TreeSelect.test.ts",
+            "src/lib/components/ui/select/CheckMenu.test.ts",
             "src/lib/components/ui/select/AssetTypeSelect.test.ts",
             "src/lib/components/ui/select/AssetPickerPanel.test.ts",
             "src/lib/components/ui/select/AssetPickerPanel.rows.test.ts",
+            "src/lib/features/signals/components/SignalAssetParamControl.test.ts",
+            "src/lib/features/signals/components/SignalParamControl.test.ts",
             "src/lib/components/ui/ViewModeToggle.test.ts",
             "src/lib/components/ui/data-editor/DataEditor.test.ts",
             "src/lib/components/ui/data-editor/DataExportModal.test.ts",
             "src/lib/components/ui/data-editor/ErasableNumberCell.test.ts",
             "src/lib/components/ui/media/AssetPickerModal.test.ts",
             "src/lib/components/ui/media/ImageEditModal.test.ts",
+            "src/lib/components/ui/media/ImageCropper.test.ts",
             "src/lib/components/ui/modals/SyncModalBase.test.ts",
             "src/lib/components/ui/modals/ModalBase.test.ts",
             "src/lib/components/ui/modals/ModalBase.escapeLayers.test.ts",
@@ -417,6 +527,16 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/ui/modals/PageSyncModal.test.ts",
             "src/lib/components/ui/feedback/ToastContainer.test.ts",
             "src/lib/components/ui/feedback/Tooltip.test.ts",
+            "src/lib/components/ui/feedback/describedBy.test.ts",
+            "src/lib/components/ui/feedback/ExplainLabel.test.ts",
+            "src/lib/components/ui/feedback/InfoBanner.test.ts",
+            "src/lib/components/ui/feedback/DataQualityIssueActions.test.ts",
+            "src/lib/components/ui/button/Button.test.ts",
+            "src/lib/components/ui/button/CloseButton.test.ts",
+            "src/lib/components/ui/DocsLink.test.ts",
+            "src/lib/components/ui/OrderableList.test.ts",
+            "src/__tests__/disabledMatchers.test.ts",
+            "src/lib/components/ui/ContextMenu.test.ts",
             "src/lib/components/ui/feedback/DataQualityBanner.nonIso.test.ts",
             "src/lib/components/ui/feedback/DataQualityBanner.tone.test.ts",
             "src/lib/components/ui/feedback/DataQualityBanner.layout.test.ts",
@@ -424,40 +544,86 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/layout/PageBackButton.test.ts",
             "src/lib/components/table/DataTableColumnFilter.test.ts",
             "src/lib/components/table/DataTable.test.ts",
+            "src/lib/components/table/DataTable.dateAmountCells.test.ts",
+            "src/lib/components/table/DataTableToolbar.test.ts",
             "src/lib/components/table/DataTable.rowOrder.test.ts",
+            "src/lib/components/table/DataTable.rowDetail.test.ts",
             "src/lib/components/table/DataTable.navigate.test.ts",
+            "src/lib/components/table/DataTable.opensPage.test.ts",
             "src/lib/components/table/DataTable.rowDeleted.test.ts",
             "src/lib/components/table/DataTablePagination.test.ts",
-            "src/lib/components/assets/ScheduledInvestmentEditor.test.ts",
-            "src/lib/components/assets/AssetModal.test.ts",
-            "src/lib/components/assets/AssetModal.providerLifecycle.test.ts",
-            "src/lib/components/assets/providerImpact.test.ts",
-            "src/lib/components/assets/AssetSearchAutocomplete.test.ts",
-            "src/lib/components/assets/AssetCurrencyChangeModal.test.ts",
-            "src/lib/components/assets/AssetModal.currencyChange.test.ts",
+            "src/lib/components/table/DataTable.selectionPanel.test.ts",
+            "src/lib/components/table/DataTable.touchControls.test.ts",
+            "src/lib/components/table/DataTable.rowCopy.test.ts",
+            "src/lib/components/table/DataTable.rowMenu.test.ts",
+            "src/lib/components/table/DataTable.copyRows.test.ts",
+            "src/lib/components/table/DataTable.tween.test.ts",
+            "src/lib/components/table/TweenedCell.test.ts",
+            "src/lib/components/table/DataTable.headerAction.test.ts",
+            "src/lib/features/portfolio-view/PortfolioTransactionsBar.test.ts",
+            "src/lib/features/portfolio-view/PortfolioTransactionsTab.test.ts",
+            "src/lib/components/table/rowTouch.test.ts",
+            "src/lib/components/table/rowCopyText.test.ts",
+            "src/lib/components/table/selectionDock.test.ts",
+            "src/lib/features/assets/ScheduledInvestmentEditor.test.ts",
+            "src/lib/features/assets/AssetModal.test.ts",
+            "src/lib/features/assets/AssetModal.providerLifecycle.test.ts",
+            "src/lib/features/assets/providerImpact.test.ts",
+            "src/lib/features/assets/AssetSearchAutocomplete.test.ts",
+            "src/lib/features/assets/AssetCurrencyChangeModal.test.ts",
+            "src/lib/features/assets/AssetModal.currencyChange.test.ts",
+            "src/lib/features/assets/bulk/AssetBulkEditModal.test.ts",
+            "src/lib/features/assets/bulk/AssetBulkEditModal.verify.test.ts",
+            "src/lib/features/assets/bulk/AssetBulkEditModal.summary.test.ts",
             "src/lib/features/transactions/EventReconciliationModal.test.ts",
-            "src/lib/components/assets/AssetDataEditorSection.test.ts",
-            "src/lib/components/assets/ProviderComparisonModal.test.ts",
-            "src/lib/components/assets/CellDateRange.test.ts",
-            "src/lib/components/assets/ProviderAssignmentSection.test.ts",
-            "src/lib/components/assets/providerProbeState.test.ts",
-            "src/lib/components/assets/AssetSyncModal.test.ts",
-            "src/lib/components/assets/AssetBrowseNav.test.ts",
-            "src/lib/components/assets/detail/AssetDetailSignalsPanel.test.ts",
-            "src/lib/components/assets/detail/AssetDetailMeasuresSection.test.ts",
-            "src/lib/components/assets/detail/AssetChartModeToggle.test.ts",
-            "src/lib/components/assets/detail/AssetCalendarWindowControls.test.ts",
-            "src/lib/components/assets/detail/AssetCalendarControls.idPrefix.test.ts",
-            "src/lib/components/fx/FxSyncModal.test.ts",
-            "src/lib/components/fx/FxMissingRate.test.ts",
-            "src/lib/components/fx/FxPriceSummary.test.ts",
-            "src/lib/components/fx/FxCard.test.ts",
-            "src/lib/components/fx/FxCard.primaryView.test.ts",
+            "src/lib/features/assets/AssetDataEditorSection.test.ts",
+            "src/lib/features/assets/ProviderComparisonModal.test.ts",
+            "src/lib/features/assets/profile/ProfileEditModal.test.ts",
+            "src/lib/features/assets/profile/ProfileKeyFigureCard.test.ts",
+            "src/lib/features/assets/profile/ProfileDetails.test.ts",
+            "src/lib/features/assets/profile/ProfileClassification.test.ts",
+            "src/lib/features/assets/profile/ProfileChangesTable.test.ts",
+            "src/lib/features/assets/profile/ProfileMapBars.test.ts",
+            "src/lib/features/assets/profile/ProfileChangesPanel.test.ts",
+            "src/lib/features/assets/profile/ProfileHistoryModal.test.ts",
+            "src/lib/features/assets/profile/profileAutoAsk.test.ts",
+            "src/lib/features/assets/profile/AssetModalProfileRow.test.ts",
+            "src/lib/features/assets/enrichers/AssetEnrichersModal.test.ts",
+            "src/lib/features/assets/enrichers/EnricherOnlineSearch.test.ts",
+            "src/lib/features/assets/enrichers/AssetEnricherSources.test.ts",
+            "src/lib/features/assets/enrichers/EnricherParamsForm.test.ts",
+            "src/lib/features/assets/enrichers/enricherRecognition.test.ts",
+            "src/lib/features/assets/AssetModal.enrichers.test.ts",
+            "src/lib/features/assets/AssetModal.profile.test.ts",
+            "src/lib/components/ui/input/DistributionEditor.askLabel.test.ts",
+            "src/lib/components/ui/input/DistributionEditor.selection.test.ts",
+            "src/lib/features/assets/AssetModalIdentifiers.test.ts",
+            "src/lib/features/assets/CellDateRange.test.ts",
+            "src/lib/features/assets/ProviderAssignmentSection.test.ts",
+            "src/lib/features/assets/providerProbeState.test.ts",
+            "src/lib/features/assets/AssetSyncModal.test.ts",
+            "src/lib/features/assets/AssetBrowseNav.test.ts",
+            "src/lib/features/assets/detail/AssetDetailHeader.test.ts",
+            "src/lib/features/assets/detail/AssetDetailSignalsPanel.test.ts",
+            "src/lib/features/assets/detail/AssetDetailMeasuresSection.test.ts",
+            "src/lib/features/assets/detail/AssetProfileTab.test.ts",
+            "src/lib/features/assets/detail/AssetDetailToolbarActions.test.ts",
+            "src/lib/features/assets/detail/AssetProfileEditor.test.ts",
+            "src/lib/features/assets/detail/AssetChartModeToggle.test.ts",
+            "src/lib/features/assets/detail/AssetCalendarWindowControls.test.ts",
+            "src/lib/features/assets/detail/AssetCalendarControls.idPrefix.test.ts",
+            "src/lib/features/fx/FxSyncModal.test.ts",
+            "src/lib/features/fx/FxMissingRate.test.ts",
+            "src/lib/features/fx/FxPriceSummary.test.ts",
+            "src/lib/features/fx/FxCard.test.ts",
+            "src/lib/features/fx/fxSyncGuard.test.ts",
+            "src/lib/features/fx/FxCard.primaryView.test.ts",
             "src/lib/components/charts/PriceChartCompact.test.ts",
-            "src/lib/components/fx/FxTable.test.ts",
-            "src/lib/components/fx/FxPairAddModal.test.ts",
+            "src/lib/features/fx/FxTable.test.ts",
+            "src/lib/features/fx/FxPairAddModal.test.ts",
             "src/lib/features/files/FilePreviewModal.test.ts",
             "src/lib/features/files/FilesTable.test.ts",
+            "src/lib/components/ui/select/ImportPluginSelect.test.ts",
             "src/lib/features/files/FileGrid.test.ts",
             "src/lib/features/transactions/import/ImportWizardModal.test.ts",
             "src/lib/features/transactions/import/TransactionCompareModal.test.ts",
@@ -465,10 +631,24 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/transactions/form/TransactionFormModal.checks.test.ts",
             "src/lib/features/transactions/form/TransactionFormModal.entryMode.test.ts",
             "src/lib/features/transactions/form/TransactionFormModal.preFloor.test.ts",
+            "src/lib/features/transactions/form/TransactionFormModal.charges.test.ts",
+            "src/lib/features/transactions/form/TransactionFormModal.parent.test.ts",
+            "src/lib/features/transactions/form/TransactionFormModal.link.test.ts",
+            "src/lib/features/transactions/form/TransactionFormModal.applyAndOpen.test.ts",
+            "src/lib/features/transactions/form/TransactionFormModal.savedLinks.test.ts",
+            "src/lib/features/transactions/form/TransactionFormModal.roleBreak.test.ts",
+            "src/lib/features/transactions/form/TransactionFormModal.reward.test.ts",
+            "src/lib/features/transactions/form/TransactionFormModal.groupSync.test.ts",
+            "src/lib/features/transactions/form/TransactionFormModal.viewTypes.test.ts",
+            "src/lib/features/transactions/bulk/TransactionPickerModal.test.ts",
             "src/lib/features/transactions/bulk/TransactionBulkModal.test.ts",
             "src/lib/features/transactions/TransactionsTable.privacy.test.ts",
             "src/lib/features/transactions/TransactionsTable.actions.test.ts",
             "src/lib/features/transactions/TransactionsTable.unitPrice.test.ts",
+            "src/lib/features/transactions/TransactionsTable.charges.test.ts",
+            "src/lib/features/transactions/TxChargesActionModal.test.ts",
+            "src/lib/features/transactions/links/TxGroupTree.test.ts",
+            "src/lib/features/transactions/links/TxChangeBlock.test.ts",
             "src/lib/features/transactions/wac/WacPreviewSection.test.ts",
             "src/lib/features/transactions/events/EventExistsPanel.test.ts",
             "src/lib/features/transactions/events/EventCreateMiniModal.test.ts",
@@ -482,20 +662,30 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/ui/display/RiskCardGrid.test.ts",
             "src/lib/components/ui/display/CurrencyAmount.test.ts",
             "src/lib/components/ui/HeaderToggles.i18n.test.ts",
-            "src/lib/components/charts/ChartSignalsSection.test.ts",
-            "src/lib/components/charts/ChartSettingsModal.test.ts",
-            "src/lib/components/charts/SignalTreeSelect.test.ts",
-            "src/lib/components/charts/MeasurePanel.test.ts",
+            "src/lib/features/signals/components/ChartSignalsSection.test.ts",
+            "src/lib/features/signals/components/ChartSettingsModal.test.ts",
+            "src/lib/features/signals/components/SignalTreeSelect.test.ts",
+            "src/lib/features/signals/components/MeasurePanel.test.ts",
+            "src/lib/features/signals/components/SignalStyleEditor.test.ts",
             "src/lib/components/charts/PriceChartFull.test.ts",
             "src/lib/components/charts/LineChart.test.ts",
             "src/lib/components/charts/SemiDonutChart.test.ts",
             "src/lib/features/risk/AssetSetLossComparisonSection.test.ts",
+            "src/lib/features/risk/AssetSetLossComparisonSection.fonts.test.ts",
+            "src/lib/features/risk/AssetSetMoveComparisonSection.test.ts",
+            "src/lib/features/risk/AssetSetMoveComparisonSection.fonts.test.ts",
             "src/lib/features/risk/AssetSetRiskReturnSection.test.ts",
             "src/lib/components/charts/ScatterChart.test.ts",
             "src/lib/features/risk/AssetSetReplaySection.test.ts",
             "src/lib/features/risk/AssetSetComparisonLevels.test.ts",
             "src/lib/features/risk/AssetSetCorrelationSection.test.ts",
             "src/lib/features/risk/CorrelationHeatmap.test.ts",
+            "src/lib/features/risk/CorrelationHeatmap.orderings.test.ts",
+            "src/lib/features/risk/levels/RiskLevelsPanel.asset.test.ts",
+            "src/lib/features/risk/AssetRiskTab.test.ts",
+            "src/lib/features/risk/AssetSetRiskPanel.eligibility.test.ts",
+            "src/lib/features/risk/assetRiskTabRules.test.ts",
+            "src/lib/features/risk/matrixMetadata.status.svelte.test.ts",
             "src/lib/features/risk/AssetChip.test.ts",
             "src/lib/features/auth/RegisterCard.test.ts",
             "src/lib/features/auth/RegisterCard.language.test.ts",
@@ -515,6 +705,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/routes/setup/page.test.ts",
             "src/routes/verify-email/page.test.ts",
             "src/routes/confirm-email-change/page.test.ts",
+            "src/lib/components/ui/display/EmphasisText.test.ts",
             "src/lib/features/support/DonationPopupModal.test.ts",
             "src/lib/features/support/SupportActions.test.ts",
             "src/lib/features/support/SupportActions.managed.test.ts",
@@ -530,11 +721,13 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/charts/__tests__/staleDaysPlural.test.ts",
             "src/lib/features/brokers/BrokerCard.test.ts",
             "src/lib/features/brokers/BrokerImportFilesModal.test.ts",
-            "src/lib/components/assets/AssetTable.test.ts",
-            "src/lib/components/assets/AssetCard.test.ts",
-            "src/lib/components/assets/AssetPriceSummary.test.ts",
-            "src/lib/components/assets/AssetTable.privacy.test.ts",
+            "src/lib/features/assets/AssetTable.test.ts",
+            "src/lib/features/assets/AssetCard.test.ts",
+            "src/lib/features/assets/AssetPriceSummary.test.ts",
+            "src/lib/features/assets/ProviderAttributionNote.test.ts",
+            "src/lib/features/assets/AssetTable.privacy.test.ts",
             "src/lib/features/dashboard/KpiSection.test.ts",
+            "src/lib/features/dashboard/assetActions.test.ts",
             "src/lib/features/dashboard/ExposureTable.test.ts",
             "src/lib/features/dashboard/ExposureTreemap.test.ts",
             "src/lib/features/dashboard/GrowthChart.tooltip.test.ts",
@@ -563,16 +756,20 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/layout/Sidebar.legal.test.ts",
             "src/lib/components/layout/Sidebar.changelog.test.ts",
             "src/lib/components/layout/Sidebar.names.test.ts",
+            "src/lib/components/layout/Sidebar.scroll.test.ts",
             "src/lib/components/layout/ConnectionSecurityIndicator.test.ts",
             "src/lib/features/update-check/UpdateAvailableModal.test.ts",
+            "src/lib/features/update-check/AskAdminModal.test.ts",
             "src/lib/features/settings/SettingControls.test.ts",
             "src/lib/features/settings/SettingsLayout.test.ts",
+            "src/lib/features/settings/SettingsCategoryNav.test.ts",
             "src/lib/features/settings/PasswordChangeModal.test.ts",
             "src/lib/features/settings/SchedulerConfigModal.test.ts",
             "src/lib/features/settings/SchedulerLogModal.test.ts",
             "src/lib/features/settings/AccountDeletionDialog.test.ts",
             "src/lib/features/settings/tabs/PreferencesTab.test.ts",
             "src/lib/features/settings/tabs/ProfileTab.test.ts",
+            "src/lib/features/settings/PendingEmailChangeBox.test.ts",
             "src/lib/features/settings/ProtectedEmailModal.test.ts",
             "src/lib/features/settings/tabs/AboutTab.test.ts",
             "src/lib/features/settings/tabs/AboutTab.legal.test.ts",
@@ -587,6 +784,8 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/plugin-settings/PluginSettingsForm.component.test.ts",
             "src/lib/features/plugin-settings/PluginSettingsTab.test.ts",
             "src/lib/features/plugin-settings/PluginSettingsModal.test.ts",
+            "src/lib/features/plugin-settings/PluginNotConfiguredModal.test.ts",
+            "src/lib/features/plugin-settings/PluginCallUsage.component.test.ts",
             "src/lib/features/email/VerifyEmailCard.test.ts",
             "src/lib/features/email/VerificationNotice.test.ts",
             "src/lib/features/email/SendLinkByEmail.test.ts",
@@ -600,26 +799,82 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/settings/tabs/GlobalSettingsTab.verification.test.ts",
             "src/lib/features/settings/users/UserRow.verification.test.ts",
             "src/lib/features/settings/users/UserRow.pendingSetup.test.ts",
+            "src/lib/features/settings/users/UserRow.pendingEmailChange.test.ts",
             "src/lib/features/settings/users/UserRow.avatar.test.ts",
             "src/lib/features/settings/users/UserRow.selfHint.test.ts",
             "src/routes/(app)/settings/[...path]/page.tabs.test.ts",
+            "src/routes/(app)/welcome/page.userDirectory.test.ts",
+            "src/routes/(app)/fx/page.reloadFailure.test.ts",
+            "src/routes/(app)/fx/page.ratesReloadFailure.test.ts",
+            "src/lib/features/signals/__tests__/calendarReturnAnswers.test.ts",
+            "src/routes/(app)/fx/page.calendarReturnAnswers.test.ts",
+            "src/routes/(app)/assets/page.calendarReturnPairs.test.ts",
+            "src/routes/(app)/assets/[id]/page.calendarReturnPairs.test.ts",
+            "src/routes/(app)/transactions/page.transactionsList.test.ts",
             "src/lib/features/tools/ToolsHub.test.ts",
             "src/lib/features/tools/ToolHost.test.ts",
+            "src/lib/features/tools/ToolDiagnosticsPanel.test.ts",
+            "src/lib/features/tools/ToolAboutPanel.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/StateNotice.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/ResultCell.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/ExposureBars.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/ExposureSection.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/ExposureMaps.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/model.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/text.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/RefreshNotice.test.ts",
             "src/lib/features/tools/pac-allocator/planner/copies.refresh.test.ts",
             "src/lib/features/tools/pac-allocator/planner/copies.index.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/copies.profile.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/BrokerEditor.profile.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/copies.positions.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/PositionsTable.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/OwnedAssetsDialog.positions.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/AssetsStep.positions.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/Funding.rebalancer.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/assetRead.positions.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/cashEntries.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/TargetsStep.cash.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/request.rebalancer.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/BrokersStep.positionsOnly.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/preview.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/TargetsStep.preview.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/TargetsStep.selection.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/issues.rebalancer.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/issues.solverError.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/issues.cashLimitRounding.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/review.rebalancer.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/FidelityTable.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/acceptableCost.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/limitsCheck.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/RebalancerStrategyStep.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/ResultView.rebalancer.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/ResultView.pac.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/OperationalPlan.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/RebalancerAllocationTable.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/KpiCards.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/OrderDetail.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/ProofPanel.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/RebalancerExposureBullets.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/rebalancerExposureTooltip.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/OutcomeHeader.rebalancer.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/profileContext.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/BusyPanel.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/ToolErrorPanel.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/AutomaticConversionNote.test.ts",
             "src/lib/features/tools/pac-allocator/planner/shared/amountSentence.test.ts",
             "src/lib/features/tools/pac-allocator/planner/shared/BrokerTile.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/shared/HelpTip.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/shared/LimitInputCell.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/shared/LimitProblems.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/shared/MarqueeName.test.ts",
+            "src/lib/features/brokers/profile/ChoiceCards.test.ts",
+            "src/lib/features/brokers/profile/BrokerOperatingProfileBox.test.ts",
             "src/lib/features/tools/pac-allocator/planner/fxRead.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/FxStep.test.ts",
             "src/lib/features/tools/pac-allocator/planner/request.test.ts",
             "src/lib/components/ui/display/BrokerBadge.test.ts",
+            "src/lib/components/ui/display/BrokerBadgeStack.test.ts",
             "src/lib/features/instance/components/InstanceNotices.test.ts",
             "src/lib/features/instance/components/InstanceBlockedPage.test.ts",
             "src/lib/features/instance/components/UserLimitChoicePage.test.ts",
@@ -642,10 +897,19 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/backup/RestoreReportModal.test.ts",
             "src/lib/features/backup/OwnerChoiceModal.test.ts",
             "src/lib/features/backup/RestartOverlay.test.ts",
+            "src/lib/components/ui/PreferenceSourceBadge.test.ts",
+            "src/lib/components/ui/modals/ConfirmModal.test.ts",
+            "src/lib/actions/buttonsFit.test.ts",
+            "src/lib/features/ai-export/__tests__/AiExportMenu.escape.test.ts",
+            "src/lib/features/ai-export/__tests__/AiExportMenu.clipboard.test.ts",
+            "src/lib/features/ai-export/__tests__/AiExportMenu.acceptance.test.ts",
+            "src/lib/components/ui/TweenedValue.motion.test.ts",
+            "src/lib/features/brokers/lots/waitForStableRect.test.ts",
             *(["-t", "|".join(test_names)] if test_names else []),
         ],
         cwd="frontend",
         capture_output=not verbose,
+        env=vitest_env("front-utility"),
     )
     if result.returncode == 0:
         print_success("Svelte component unit tests - PASSED")
@@ -685,9 +949,9 @@ def front_onboarding_component_unit(
             "src/lib/features/onboarding/onboardingRouteSettlement.test.ts",
             "src/routes/(app)/layout.gate.test.ts",
             "src/routes/(app)/layout.authGate.test.ts",
-            "src/lib/components/assets/AssetModal.test.ts",
+            "src/lib/features/assets/AssetModal.test.ts",
             "src/lib/features/brokers/BrokerModal.test.ts",
-            "src/lib/components/fx/FxPairAddModal.test.ts",
+            "src/lib/features/fx/FxPairAddModal.test.ts",
             "src/lib/components/layout/Header.test.ts",
             "src/lib/features/settings/tabs/PreferencesTab.test.ts",
             "src/lib/features/transactions/import/ImportWizardModal.test.ts",
@@ -695,6 +959,7 @@ def front_onboarding_component_unit(
         ],
         cwd="frontend",
         capture_output=not verbose,
+        env=vitest_env("front-utility"),
     )
     if result.returncode == 0:
         print_success("Onboarding component unit tests - PASSED")
@@ -941,6 +1206,42 @@ def front_pac_allocator_real(verbose: bool = False, ui: bool = False, headed: bo
     return _run_playwright("pac-allocator-real.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_rebalancer_invest_only(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the portfolio Rebalancer's «Invest only» end to end on real data (S6 of lot T1a, project 67) on the desktop project, the runner default."""
+    print_section("Frontend Rebalancer Invest-Only Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("tools/rebalancer-invest-only.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_rebalancer_limits_banner(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the portfolio Rebalancer's «No solution with these limits» banner end to end on real data (S8 of lot T1a, project 67) on the desktop project, the runner default."""
+    print_section("Frontend Rebalancer Limits Banner Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("tools/rebalancer-limits-banner.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_rebalancer_phone_layout(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the portfolio Rebalancer on a phone at 375 px (S9 of lot T1a, project 67) on the desktop project, the runner default: every test sets the phone viewport itself."""
+    print_section("Frontend Rebalancer Phone Layout Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("tools/rebalancer-phone-layout.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_pac_phone_layout(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the PAC allocator's phone-width checks: the Targets and Review steps fit a 375 px screen, no table and no page scrolls sideways (Y-9)."""
     print_section("Frontend PAC Allocator Phone Layout Tests")
@@ -1047,6 +1348,18 @@ def front_docs_search_language(verbose: bool = False, ui: bool = False, headed: 
     return _run_playwright("docs/search-language.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_docs_shared_nav(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the documentation's shared menu and English-only developer manual in the browser, desktop and phone: the menu put back from its shared file, a group put back toggles as Material draws it, developer links in English with a read-only selector, an old Italian address redirects (lane 84)."""
+    print_section("Frontend Docs Shared Navigation Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("docs/shared-nav.spec.ts", ui=ui, headed=headed, debug=debug, project="", test_names=test_names, coverage=coverage)
+
+
 def front_page_policy(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the page policy of H-42, injected by the spec as the managed profile sends it: positive controls, then the documentation's search, the PDF preview and the Dashboard with no enforced violation."""
     print_section("Frontend Page Policy Tests")
@@ -1128,6 +1441,28 @@ def front_csp_collector(verbose: bool = False, ui: bool = False, headed: bool = 
     return _run_playwright("layout/csp-collector.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_login_reuse(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the tests of how login() signs a user in and what it costs (project 71, steps 3.14 and 3.15): the annotations login-path and login-ms."""
+    print_section("Frontend Login Reuse Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("layout/login-reuse.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_js_coverage_sink(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the pure tests of the worker's JS coverage sink and of the stopwatches of the E2E collection (project 71, step 3.6): what a merge and a write cost, one record per test with six fields, the log of a worker, the flag that turns them on."""
+    print_section("Frontend JS Coverage Sink Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("layout/js-coverage-sink.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_cloud_smoke(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the cloud smoke (H-43) on a managed lane: CLOUD_SMOKE_SPECS, desktop, the collector failing on a violation of the report-only policy the baseline does not know."""
     print_section("Frontend Cloud Smoke (managed lane)")
@@ -1153,6 +1488,26 @@ def front_datatable_mobile(verbose: bool = False, ui: bool = False, headed: bool
     if not _ensure_test_users():
         return False
     return _run_playwright("layout/datatable-mobile.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_phone_no_hscroll(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the 375 px control: no page and no window scrolls sideways (81 U22)."""
+    print_section("Frontend Phone No-Sideways-Scroll Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("layout/phone-no-hscroll.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_button_lab(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the standard button on the Button Lab (project 85, BTN-0): a finger on the mobile project, a mouse on the desktop one."""
+    print_section("Frontend Button Lab Tests")
+    if not _ensure_frontend_build():
+        return False
+    return _run_playwright("layout/button-lab.spec.ts", ui=ui, headed=headed, debug=debug, project="", test_names=test_names, coverage=coverage)
 
 
 def front_datatable_resize(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
@@ -1185,6 +1540,16 @@ def front_select(verbose: bool = False, ui: bool = False, headed: bool = False, 
     if not _ensure_test_users():
         return False
     return _run_playwright("select-components.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_press_no_select(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the press-no-select E2E tests: every use:pressable control is unselectable at 390 px."""
+    print_section("Frontend Press No-Select Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("press-no-select.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
 def front_image_crop(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
@@ -1277,6 +1642,16 @@ def front_email_send_link(verbose: bool = False, ui: bool = False, headed: bool 
     return _run_playwright("settings/email-send-link.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_profile_email_change(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the E2E tests of a change of address asked from Profile (project 71): the Profile box, the Users badge, the link page's sign-in."""
+    print_section("Frontend Profile Email Change Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("settings/profile-email-change.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_forgot_password_email(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the «forgot password» by email E2E tests (the sign-in page's card, GET /system/instance and POST /email/password-reset simulated)."""
     print_section("Frontend Forgot Password by Email Tests")
@@ -1298,6 +1673,30 @@ def front_backup(verbose: bool = False, ui: bool = False, headed: bool = False, 
     return _run_playwright("settings/backup.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_settings_filter_menu(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the filter-menu E2E of the settings pages: the column and the phone box follow the window (81 U38)."""
+    print_section("Frontend Settings Filter Menu Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("settings/settings-filter-menu.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_plugin_calls_layout(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the «Calls» boxes layout E2E: label and count never overlap at 1440, 768 and 390 px (81 U47)."""
+    print_section("Frontend Plugin Calls Layout Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("settings/plugin-calls-layout.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_plugin_settings(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the Settings › Plugins and «Configure» E2E (workstream X, lot CP11c) on desktop: the tab read only, mockprov's settings through the asset dialog, the search's «to configure» row."""
     print_section("Frontend Plugin Settings Tests")
@@ -1309,6 +1708,17 @@ def front_plugin_settings(verbose: bool = False, ui: bool = False, headed: bool 
         return False
     # Desktop only (the default project): the member and administrator tests write mockprov fields one account each, which a second project in the same invocation would share.
     return _run_playwright("settings/plugin-settings.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_plugin_call_limits(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the «Calls» block E2E (project 76, lot U5) on desktop: an administrator sets mockcount's week limit in «Configure»."""
+    print_section("Frontend Plugin Call Limits Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_test_users():
+        return False
+    # Desktop only (the default project): the spec owns mockcount's week limit, which a second project in the same invocation would write too.
+    return _run_playwright("settings/plugin-call-limits.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
 def front_utility_all(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, coverage: bool = False) -> bool:
@@ -1415,7 +1825,7 @@ def populate_registry(registry: dict) -> None:
         front_utility_unit,
         test_names=True,
         name="Core Store Unit Tests",
-        desc="entityStore, option filter, date/decimal parsing, request concurrency, bulk request batches (Z-27: planned under the caps, sent in sequence, split after a bulk_too_many_days 422), HTML escaping for hand-built markup, the clipboard gate (only the shared helper reaches navigator.clipboard or execCommand('copy'), so every copy button keeps working over plain HTTP), safe accessors for widened API unions, import-wizard dedup/merge/compare pure logic, URL filter round trip for DataTable deep links, trySave error seam (FastAPI detail ladder, pydantic issue unpacking and formatting, toast/prefix/pre-handler), comparison-overlay loader (query shape, resolved series injected back into the signal, currency filter, refused conversions), sync toast variants for asset/FX results, the stored-row question behind the sync dialog's overwrite warning (C-66: hasStoredPointInRange, a point inside [start, end] with both bounds included, a 'min' start unbounded, a point filled backward never a stored row), chart helpers (echarts tooltip/animation/zoom-pan, geography map, price-chart & candlestick series/scale arithmetic and event markers (a partial last week or month keeps its markers on its bar), signal-problem formatting), chart-settings store (per-account hydration, scoped global vs per-item overrides, sanitising, debounced persistence, SSR silence, the storage-version-3 migration that turns a saved observation Rolling Return into the calendar one), signal registry (palette assignment, config creation, round trip), local signal maths (linear/compound/sine benchmarks, measure ruler, asset & FX comparison overlays), signal catalog partition rules and backend renderer slice capping, onboarding tour surface contracts and the tour/guide copy gate (no step names a guide or a tour unless its key is registered with a reason), transaction form-item resolution (paired orientation, hidden-broker sentinel, injected lookups) and image-crop presets/MIME/file-naming with the cropper contract faked, FX tooltip data assembly where a zero rate is the absence sentinel and not a quote, brokerStore.getOwnedBrokers roles×shares matrix (F2 dashboard scope), changelog chapter parsing incl. the canonical-Unreleased known gap, and the update-check probe (version compare, 24h throttle, dismissal memory, never-throw fetch), plus the Asset Global laboratory pure layer (F): correlation banding/symmetric lookup/average-linkage clustering/lower-triangle points where every pair keeps its square even when the payload never mentioned it, and the D19 initial-selection ladder (persisted ∩ existing → owned → a readable handful) with its storage seam, filter composition and mass actions, plus the per-asset comparison arithmetic behind L1° and L3°: a row survives for an asset that could not be measured because a missing row reads as an unselected one, and the scatter can hold no portfolio point at all since the contract has no field to carry one, plus the laboratory's eligibility wording read off the generated reason enum (a reason the engine adds, such as no_price_history, stays red until reasonText words it and all four catalogues carry its sentence, naming only the values reasonText supplies), and the warning-translator gate: every component call of warningSentence, resultReasons or partialNotice, found through the Svelte compiler's AST with aliases and member calls followed, passes a translator as its second argument, and the colour gates of workstream T: the ratchet on the legacy colour classes and literals (no total and no file rises above src/themeRoles.baseline.tsv, a swapped colour is a rise, a move keeps its record and a split is declared), the grammar of the role utilities (no dark: on a role, no unknown role, no element mixing roles with legacy classes, no arbitrary colour value), and the contract of tokens.css (the same base roles in both themes, every utility a declared role, the WCAG contrast pairs in both themes) with the legacy dark remap of app.css exempting migrated elements and losing each rule with its class's last use, and the Settings tab registry (plan A3): today's tabs with unique URL-safe ids and unique orders, their labels in all four catalogues, their icons and tab modules, admin (with canEdit), users (order 110), backup and email for administrators only (N69-2), and visibleSettingsTabs keeping what visible(ctx) allows, sorted by order, without touching its input, and the Email tab's words, colours and API seam (workstream E, lot E2): problem, SMTP and API codes to whole i18n keys present in the four catalogues with exactly the placeholders they are filled with (own entries only: constructor or __proto__ fall back to the unknown key), the minutes of a rate limit rounded up, class maps of declared colour roles only (a positive control proves the detectors), GET /email/status normalized to its five keys (an empty string or an array where the schema allows none dropped to null), and readTestFailure on each refusal of POST /email/test, carried by an AxiosError or an ApiError, also as the generated client really raises it through the real Zodios and axios stack with only the transport faked; the Users tab's pure helpers (lot A6b): linkShare (the prefilled base from url/path or the origin, the link composed) and addressProbe (normalizeBase, probeImageUrl, checkAddress: one image of <base>/api/v1/auth/address-probe.png with no referrer and no CORS, 1x1 match, 2x1 mismatch, anything else, an error or the timeout unverifiable, never throws, H-55 v2); the Content-Security-Policy notice (cspNotice: app.html's early buffer, the live listener, a buffered ReportingObserver, cheetah-grid's probe never reported, one console line per page load, the sources noted in sessionStorage, no request) and the gates of app.html's early listener and of inline event-handler attributes (none in the source); and the rune-free gate (Z-20): from src/lib/api/index.ts and from scripts/ai-export-render-prompt-probe.ts (the graph the AI Export probe bridge loads without Svelte's compiler) no static import reaches a .svelte.ts module or a .svelte component, and zodios-client.ts imports none directly, with synthetic and real-site controls; and the Security tab's data (lot A8b): fetchSecurityChecks (the items of GET /security/checks through the generated client, a failure propagated), securityFindings (the checks not ok sorted error → warning → info in the server's order, the browser's open-registration warning from openRegistrationNoticeFor after the server's warnings, the links to Settings › Administration › Email and Settings › Plugins, the ok checks passed without a link, its inputs untouched) with attentionCount (errors and warnings, never info), and the createSecurityChecks store (idle → loading → ready or error, overlapping ensureLoaded() sharing one request, reload() keeping the last checks, nothing listed before the first answer, the browser's state read from instanceConfig only once it has answered and from the page's host), and the FX route picker's currency graph a multigraph (X-R75: two providers on the same direction are two routes, not a crash; its path search guarded on opposite directions, no edge for MANUAL or a self-loop, unknown currencies, a two-step chain walked either way and a provider on at most two legs of a path), the documentation's search by language (DOC-2: search-language.js, a classic script run as a page runs it — the index request of any base, a URL object or a Request goes to search_index.<lang>.json of <html lang>'s primary subtag, any other request and any other argument untouched, «all languages» in localStorage leaves it alone, a storage that throws means the current language; the toggle is one labelled checkbox first in Material's result area, stored once, its change stores or removes the preference and the query then reloads, a stored query reopens the search), and the restore check's warning users_over_limit (B5-1k2: its own i18n key, shown apart and never a line of the warnings box, accepted by the generated client with the three numbers users_active, users_limit and users_over_limit)",
+        desc="entityStore, option filter, date/decimal parsing, request concurrency, bulk request batches (Z-27: planned under the caps, sent in sequence, split after a bulk_too_many_days 422), HTML escaping for hand-built markup, the clipboard gate (only the shared helper reaches navigator.clipboard or execCommand('copy'), so every copy button keeps working over plain HTTP), safe accessors for widened API unions, import-wizard dedup/merge/compare pure logic, URL filter round trip for DataTable deep links, trySave error seam (FastAPI detail ladder, pydantic issue unpacking and formatting, toast/prefix/pre-handler), comparison-overlay loader (query shape, resolved series injected back into the signal, currency filter, refused conversions), sync toast variants for asset/FX results, the stored-row question behind the sync dialog's overwrite warning (C-66: hasStoredPointInRange, a point inside [start, end] with both bounds included, a 'min' start unbounded, a point filled backward never a stored row), chart helpers (echarts tooltip/animation/zoom-pan, geography map, the world file fetched and registered once per visit (a failure asked again), two presses on one thing as a double click or tap, price-chart & candlestick series/scale arithmetic and event markers (a partial last week or month keeps its markers on its bar), signal-problem formatting), chart-settings store (per-account hydration, scoped global vs per-item overrides, sanitising, debounced persistence, SSR silence, the storage-version-3 migration that turns a saved observation Rolling Return into the calendar one), signal registry (palette assignment, config creation, round trip), local signal maths (linear/compound/sine benchmarks, measure ruler, asset & FX comparison overlays), signal catalog partition rules and backend renderer slice capping, onboarding tour surface contracts and the tour/guide copy gate (no step names a guide or a tour unless its key is registered with a reason), transaction form-item resolution (paired orientation, hidden-broker sentinel, injected lookups) and image-crop presets/MIME/file-naming with the cropper contract faked, FX tooltip data assembly where a zero rate is the absence sentinel and not a quote, brokerStore.getOwnedBrokers roles×shares matrix (F2 dashboard scope), changelog chapter parsing incl. the canonical-Unreleased known gap, and the update-check probe (version compare, 24h throttle, dismissal memory, never-throw fetch), plus the Asset Global laboratory pure layer (F): correlation banding/symmetric lookup/average-linkage clustering/lower-triangle points where every pair keeps its square even when the payload never mentioned it, and the D19 initial-selection ladder (persisted ∩ existing → owned → a readable handful) with its storage seam, filter composition and mass actions, plus the per-asset comparison arithmetic behind L1° and L3°: a row survives for an asset that could not be measured because a missing row reads as an unselected one, and the scatter can hold no portfolio point at all since the contract has no field to carry one, plus the laboratory's eligibility wording read off the generated reason enum (a reason the engine adds, such as no_price_history, stays red until reasonText words it and all four catalogues carry its sentence, naming only the values reasonText supplies), and the warning-translator gate: every component call of warningSentence, resultReasons or partialNotice, found through the Svelte compiler's AST with aliases and member calls followed, passes a translator as its second argument, and the colour gates of workstream T: the ratchet on the legacy colour classes and literals (no total and no file rises above src/themeRoles.baseline.tsv, a swapped colour is a rise, a move keeps its record and a split is declared), the grammar of the role utilities (no dark: on a role, no unknown role, no element mixing roles with legacy classes, no arbitrary colour value), and the contract of tokens.css (the same base roles in both themes, every utility a declared role, the WCAG contrast pairs in both themes) with the legacy dark remap of app.css exempting migrated elements and losing each rule with its class's last use, and the Settings tab registry (plan A3): today's tabs with unique URL-safe ids and unique orders, their labels in all four catalogues, their icons and tab modules, admin (with canEdit), users (order 110), backup and email for administrators only (N69-2), and visibleSettingsTabs keeping what visible(ctx) allows, sorted by order, without touching its input, and the Email tab's words, colours and API seam (workstream E, lot E2): problem, SMTP and API codes to whole i18n keys present in the four catalogues with exactly the placeholders they are filled with (own entries only: constructor or __proto__ fall back to the unknown key), the minutes of a rate limit rounded up, class maps of declared colour roles only (a positive control proves the detectors), GET /email/status normalized to its five keys (an empty string or an array where the schema allows none dropped to null), and readTestFailure on each refusal of POST /email/test, carried by an AxiosError or an ApiError, also as the generated client really raises it through the real Zodios and axios stack with only the transport faked; the Users tab's pure helpers (lot A6b): linkShare (the prefilled base from url/path or the origin, the link composed) and addressProbe (normalizeBase, probeImageUrl, checkAddress: one image of <base>/api/v1/auth/address-probe.png with no referrer and no CORS, 1x1 match, 2x1 mismatch, anything else, an error or the timeout unverifiable, never throws, H-55 v2); the Content-Security-Policy notice (cspNotice: app.html's early buffer, the live listener, a buffered ReportingObserver, cheetah-grid's probe never reported, one console line per page load, the sources noted in sessionStorage, no request) and the gates of app.html's early listener and of inline event-handler attributes (none in the source); and the rune-free gate (Z-20): from src/lib/api/index.ts and from scripts/ai-export-render-prompt-probe.ts (the graph the AI Export probe bridge loads without Svelte's compiler) no static import reaches a .svelte.ts module or a .svelte component, and zodios-client.ts imports none directly, with synthetic and real-site controls; and the Security tab's data (lot A8b): fetchSecurityChecks (the items of GET /security/checks through the generated client, a failure propagated), securityFindings (the checks not ok sorted error → warning → info in the server's order, the browser's open-registration warning from openRegistrationNoticeFor after the server's warnings, the links to Settings › Administration › Email and Settings › Plugins, the ok checks passed without a link, its inputs untouched) with attentionCount (errors and warnings, never info), and the createSecurityChecks store (idle → loading → ready or error, overlapping ensureLoaded() sharing one request, reload() keeping the last checks, nothing listed before the first answer, the browser's state read from instanceConfig only once it has answered and from the page's host), and the FX route picker's currency graph a multigraph (X-R75: two providers on the same direction are two routes, not a crash; its path search guarded on opposite directions, no edge for MANUAL or a self-loop, unknown currencies, a two-step chain walked either way and a provider on at most two legs of a path), the documentation's search by language (DOC-2: search-language.js, a classic script run as a page runs it — the index request of any base, a URL object or a Request goes to search_index.<lang>.json of <html lang>'s primary subtag, any other request and any other argument untouched, «all languages» in localStorage leaves it alone, a storage that throws means the current language; the toggle is one labelled checkbox first in Material's result area, stored once, its change stores or removes the preference and the query then reloads, a stored query reopens the search), and the restore check's warning users_over_limit (B5-1k2: its own i18n key, shown apart and never a line of the warnings box, accepted by the generated client with the three numbers users_active, users_limit and users_over_limit), and the standard-button ratchet (project 85: no file gains a hand-written <button> over src/button.baseline.tsv, a drop is tightened and never widened, no colour in the class of a Button) with the button recipe on colour roles only, and where a finger's context menu goes (fingerMenuPosition: left of the finger and above it, else centred or below, clamped to the viewport)",
         tests=("src/lib/stores/core/entityStore.test.ts", "src/lib/features/onboarding/onboardingTourSurfaces.test.ts"),
     )
     add_test(
@@ -1424,7 +1834,7 @@ def populate_registry(registry: dict) -> None:
         front_component_unit,
         test_names=True,
         name="Svelte Component Unit Tests",
-        desc="UI primitives mounted in jsdom: CalendarMonth grid/states, SingleDatePicker typed/calendar seam, TagInput keyboard model, PasswordInput's decorative icon (aria-hidden, inside the field, no test id when the field has none) and its eye button (K-17: named $_(auth.showPassword) or $_(auth.hidePassword) in aria-label and title, in the tab order, no aria-pressed) and PasswordStrength's checklist (each rule's data-passed, a check or a cross by glyph and by shape, nothing for an empty password, the zxcvbn score in data-strength), SimpleSelect keyboard/unavailable states, FxProviderSelect route picker, DataTableColumnFilter filter modes, DataTable sorting/paging/selection/row actions, ScheduledInvestmentEditor schedule payload round trip, ImportWizardModal shell/open-gating/close, TransactionCompareModal outlier judgement and diff highlighting, TransactionFormModal draft seeding (create-mode empty quantity T1-b, duplicate-mode date preservation T3), CompactCashCell decimal typing through the parent prop loop (T1-a), TransactionBulkModal's open lifecycle (lot K3a: a language change keeps the unsaved edits K-4, the slow path opens the Form or the wizard once K-2, a reset keeps the placeholder of an unreadable partner as the hidden half of its pair, Reset all included K-3/K-3b) and the C-46 guard moved from the E2E PC5 (the selection toolbar never offers to merge two imported legs opposite as doubles only, and does offer an exact pair), SyncModalBase run/timeout/retry/session engine and its overwrite warning before Start (C-66: one per active section whose targets already hold stored data, counting only targets, led by the section title only beside another active section, gone once the run starts and back on a fresh open, the sentence in all four catalogues) with the three sync modals handing that data to their sections, with SyncResultRow the one result line the three sync modals share, MeasurePanel measure add/preview/summary table, RegisterCard sign-up validation gate and server-error ladder, DonationPopupModal deliberate absence of every escape hatch, BrokerSharingPanel role ladder and last-owner guard, the five Setting* controls plus SettingsLayout bulk bar, PasswordChangeModal validation and post-success window, SchedulerConfigModal day/time/timezone payload, SchedulerLogModal run outcomes, PreferencesTab theme/language/currency save payloads and the un-rolled-back optimistic apply, ProfileTab edit lock with its discard dialog plus the per-field save/undo/revert ladder, AboutTab system facts, copy-for-issue payload and plugin discovery status, GlobalSettingsTab admin lock, value_type dispatch, 403 ladder and bulk save, FX card/table/editor rendering an absent rate as absent rather than as 0.0000, plus the beta-feedback batch: AssetTable txCount scope badge palette (F15), KpiSection absolute-vs-period ROI separation (F5), ExposureTable/ContributionTable analyzed-row tint (F9), DataTable header tooltips opening upward via a Tooltip probe (F10), the import wizard's report-issue banner (F11), ChangelogModal chapter rendering, clickable search hits and the header update-check delegation (F12/F14) and UpdateAvailableModal show/later/skip (F12/F14), plus the promoted primitives and the risk metric card: KpiMetricBar and KpiDivergingFlowBar proving their defaults still render the dashboard bars unchanged after the move out of dashboard/, and that a non-finite percentage renders 0% instead of having `width: NaN%` rejected by the CSS parser and leaving the fill at its previous width, and RiskMetricCard proving by node identity across a loading flip — the same DOM object before and after — that the value never leaves the DOM and the card cannot shift layout, and RiskCardGrid proving the risk cards are laid out by auto-fit rather than by enumerated breakpoints, and that the column floor stays capped at the container width so a narrow screen stacks the cards instead of cropping them, and the laboratory's historical replay section mounted over a real, observed panel controller: a replay answer discarded three times running is disclosed as risk.errors.answer_discarded while a discard the re-ask recovered from is not, and a keyed replay warning is worded through its catalogue key and values in all four locales instead of the backend's English sentence, and the Settings page as the runtime of the tab registry (plan A3): the bar and the body from SETTINGS_TABS through visibleSettingsTabs, by order, sm:ml-auto from alignEnd alone, props(ctx) spread and kept in step with the auth store, ?tab= applied at the first render without mounting the default body, again on every change and once per value, unknown or hidden ids ignored, and an administrators' tab appearing with the store and taking a pending ?tab=, and the Email settings tab (workstream E, lot E2): off, invalid with the problem and its variable, ready with the hourly budget left or spent, the configuration notices worth a line (not ok, not email.smtp) with their id and severity, the load error (alone on a first read, above the last state and the outcome on a later one), and the test email offered only when ready, even with the shown budget spent (one request at a time: the button disabled, a click refused even before the DOM catches up, and data-busy true without a break from the click to the end of the status read again; outcome sent or failed worded from state and following the language, refusals read as the generated client raises them (AxiosError) and as an ApiError, email.test.sent/failed events without a toast); and the Users tab (lot A6b): UsersTab (both lists at once, data-busy, usage and billing link, the limit banner, the invite button's reasons, the rows' actions and their disabled reasons, confirmations, events, reloads, errors), LinkShare (prefill, the debounced address check, copy, the extra-action registry), InviteDialog, ResetLinkDialog and AccountDeletionDialog (the preview, deactivate first, the typed username, error codes), ProfileTab through that dialog; and the Security tab (lot A8b): the store it is given asked once on mount (ensureLoaded, never the generated client), data-status, the loading placeholder, one finding per attention finding (most severe first, the browser's warning after the server's, its message with its values, its severity in words, the link to where it is fixed), all clear only with nothing listed, the passed checks in a details counting them, check again disabled while it runs with the last findings kept, the load-error banner (role alert) with retry and the last findings under it, colour roles only, its words in the four catalogues",
+        desc="UI primitives mounted in jsdom: CalendarMonth grid/states, SingleDatePicker typed/calendar seam, TagInput keyboard model, PasswordInput's decorative icon (aria-hidden, inside the field, no test id when the field has none) and its eye button (K-17: named $_(auth.showPassword) or $_(auth.hidePassword) in aria-label and title, in the tab order, no aria-pressed) and PasswordStrength's checklist (each rule's data-passed, a check or a cross by glyph and by shape, nothing for an empty password, the zxcvbn score in data-strength), SimpleSelect keyboard/unavailable states, FxProviderSelect route picker, DataTableColumnFilter filter modes, DataTable sorting/paging/selection/row actions, ScheduledInvestmentEditor schedule payload round trip, ImportWizardModal shell/open-gating/close, TransactionCompareModal outlier judgement and diff highlighting, TransactionFormModal draft seeding (create-mode empty quantity T1-b, duplicate-mode date preservation T3), CompactCashCell decimal typing through the parent prop loop (T1-a), TransactionBulkModal's open lifecycle (lot K3a: a language change keeps the unsaved edits K-4, the slow path opens the Form or the wizard once K-2, a reset keeps the placeholder of an unreadable partner as the hidden half of its pair, Reset all included K-3/K-3b) and the C-46 guard moved from the E2E PC5 (the selection toolbar never offers to merge two imported legs opposite as doubles only, and does offer an exact pair), SyncModalBase run/timeout/retry/session engine and its overwrite warning before Start (C-66: one per active section whose targets already hold stored data, counting only targets, led by the section title only beside another active section, gone once the run starts and back on a fresh open, the sentence in all four catalogues) with the three sync modals handing that data to their sections, with SyncResultRow the one result line the three sync modals share, MeasurePanel measure add/preview/summary table, RegisterCard sign-up validation gate and server-error ladder, DonationPopupModal deliberate absence of every escape hatch, BrokerSharingPanel role ladder and last-owner guard, the five Setting* controls plus SettingsLayout bulk bar, PasswordChangeModal validation and post-success window, SchedulerConfigModal day/time/timezone payload, SchedulerLogModal run outcomes, PreferencesTab theme/language/currency save payloads and the un-rolled-back optimistic apply, ProfileTab edit lock with its discard dialog plus the per-field save/undo/revert ladder, AboutTab system facts, copy-for-issue payload and plugin discovery status, GlobalSettingsTab admin lock, value_type dispatch, 403 ladder and bulk save, FX card/table/editor rendering an absent rate as absent rather than as 0.0000, plus the beta-feedback batch: AssetTable txCount scope badge palette (F15), KpiSection absolute-vs-period ROI separation (F5), ExposureTable/ContributionTable analyzed-row tint (F9), DataTable header tooltips opening upward via a Tooltip probe (F10), the import wizard's report-issue banner (F11), ChangelogModal chapter rendering, clickable search hits and the header update-check delegation (F12/F14) and UpdateAvailableModal show/later/skip (F12/F14), plus the promoted primitives and the risk metric card: KpiMetricBar and KpiDivergingFlowBar proving their defaults still render the dashboard bars unchanged after the move out of dashboard/, and that a non-finite percentage renders 0% instead of having `width: NaN%` rejected by the CSS parser and leaving the fill at its previous width, and RiskMetricCard proving by node identity across a loading flip — the same DOM object before and after — that the value never leaves the DOM and the card cannot shift layout, and RiskCardGrid proving the risk cards are laid out by auto-fit rather than by enumerated breakpoints, and that the column floor stays capped at the container width so a narrow screen stacks the cards instead of cropping them, and the laboratory's historical replay section mounted over a real, observed panel controller: a replay answer discarded three times running is disclosed as risk.errors.answer_discarded while a discard the re-ask recovered from is not, and a keyed replay warning is worded through its catalogue key and values in all four locales instead of the backend's English sentence, and the Settings page as the runtime of the tab registry (plan A3): the bar and the body from SETTINGS_TABS through visibleSettingsTabs, by order, sm:ml-auto from alignEnd alone, props(ctx) spread and kept in step with the auth store, ?tab= applied at the first render without mounting the default body, again on every change and once per value, unknown or hidden ids ignored, and an administrators' tab appearing with the store and taking a pending ?tab=, and the Email settings tab (workstream E, lot E2): off, invalid with the problem and its variable, ready with the hourly budget left or spent, the configuration notices worth a line (not ok, not email.smtp) with their id and severity, the load error (alone on a first read, above the last state and the outcome on a later one), and the test email offered only when ready, even with the shown budget spent (one request at a time: the button disabled, a click refused even before the DOM catches up, and data-busy true without a break from the click to the end of the status read again; outcome sent or failed worded from state and following the language, refusals read as the generated client raises them (AxiosError) and as an ApiError, email.test.sent/failed events without a toast); and the Users tab (lot A6b): UsersTab (both lists at once, data-busy, usage and billing link, the limit banner, the invite button's reasons, the rows' actions and their disabled reasons, confirmations, events, reloads, errors), LinkShare (prefill, the debounced address check, copy, the extra-action registry), InviteDialog, ResetLinkDialog and AccountDeletionDialog (the preview, deactivate first, the typed username, error codes), ProfileTab through that dialog; and the Security tab (lot A8b): the store it is given asked once on mount (ensureLoaded, never the generated client), data-status, the loading placeholder, one finding per attention finding (most severe first, the browser's warning after the server's, its message with its values, its severity in words, the link to where it is fixed), all clear only with nothing listed, the passed checks in a details counting them, check again disabled while it runs with the last findings kept, the load-error banner (role alert) with retry and the last findings under it, colour roles only, its words in the four catalogues, and the standard Button (project 85: tap, long press, mouse rest, Tab, off with a reason or busy, the one name at a time), CloseButton, Tooltip's external-target mode, a long press on a row control left to the control (D6) and the harness's aria-disabled matchers, the first components moved to Button (BTN-2a: DocsLink as an inline link-muted Button with its sizes, display and localized page; OrderableList's arrows named, the edge one aria-disabled and its click dropped), the origin of a row menu (a finger's long press: finger, left-above; a mouse right click and the ⋮: pointer) and a finger's Copy cell / Copy row (the screen's text, privacy masks kept, the row tab-joined, table.cell.copied / table.row.copied / table.copy.failed, no text selection on rows while touching), the choropleth with ECharts recorded (one world file for every map, two presses on a country report its ISO A3, the country a caller points at highlighted without a redraw) and the allocation chart and table pointing at each other (the row under a mouse, never a finger; reveal opens, flashes and scrolls to a bucket's row)",
         tests="src/lib/components/ui/date/CalendarMonth.test.ts",
     )
     add_test(
@@ -1443,9 +1853,9 @@ def populate_registry(registry: dict) -> None:
             "src/lib/features/onboarding/components/WelcomePage.legal.test.ts",
             "src/lib/features/onboarding/components/DeferredAppPopups.test.ts",
             "src/lib/features/onboarding/onboardingRouteSettlement.test.ts",
-            "src/lib/components/assets/AssetModal.test.ts",
+            "src/lib/features/assets/AssetModal.test.ts",
             "src/lib/features/brokers/BrokerModal.test.ts",
-            "src/lib/components/fx/FxPairAddModal.test.ts",
+            "src/lib/features/fx/FxPairAddModal.test.ts",
             "src/lib/components/layout/Header.test.ts",
             "src/lib/features/settings/tabs/PreferencesTab.test.ts",
             "src/lib/features/transactions/import/ImportWizardModal.test.ts",
@@ -1545,6 +1955,33 @@ def populate_registry(registry: dict) -> None:
     )
     add_test(
         cat,
+        "rebalancer-invest-only",
+        front_rebalancer_invest_only,
+        name="Rebalancer Invest-Only Real-Data Tests",
+        desc="The portfolio Rebalancer, «Invest only», end to end on real data (S6 of lot T1a, project 67): a disposable account holds two priced positions and a fifth of its wealth in cash in its own broker, one position above the target typed; the Tools hub opens the Rebalancer (tool code read from the catalogue by its interface), «copy from LibreFolio» brings the broker's cash and the positions with their quantities and stored prices, the targets are typed and «Calculate plan» runs the real engine; the request carries the strategy invest_only, the positions with their quantities and no cost basis, the default fidelity «Balanced»; the answer buys only (no sell row, no position reduced, the overweight one still above its target), and the screen prints it — per row of the allocation before, target and after as weights and values and the signed gap, the key figures, per order the amount and the fee, no order beyond the answer's — on sign and digits at the currency's minor unit",
+        prereq="Populated DB + test users (registration enabled)",
+        tests="tools/rebalancer-invest-only.spec.ts",
+    )
+    add_test(
+        cat,
+        "rebalancer-limits-banner",
+        front_rebalancer_limits_banner,
+        name="Rebalancer Limits Banner Real-Data Tests",
+        desc="The portfolio Rebalancer, «No solution with these limits», end to end on real data (S8 of lot T1a, project 67): a disposable account holds two priced positions and cash in its own broker, copied from LibreFolio; on the Targets step the broker's cash becomes a target entry of its own and every entry gets limits whose maxima sum below the wealth, under «Invest only»; the request carries the limits typed, per entry and side, as an amount or a share; the answer is a proven «no solution» (ready_infeasible) naming every limited entry; the banner says the limits are the cause, lists one line per limited entry of the request with its minimum and maximum exactly where the request has them, and its «go to» leads back to the Targets step; the same draft with the limits cleared has a plan and no such banner",
+        prereq="Populated DB + test users (registration enabled)",
+        tests="tools/rebalancer-limits-banner.spec.ts",
+    )
+    add_test(
+        cat,
+        "rebalancer-phone-layout",
+        front_rebalancer_phone_layout,
+        name="Rebalancer Phone Layout Tests",
+        desc="The portfolio Rebalancer on a phone at 375 px (S9 of lot T1a, project 67): a disposable account per test with a wide seed (long Asset names, amounts of six digits, the broker's cash as a target entry, a minimum and a maximum on every entry); on the Targets, Strategy and Review steps and on the «Invest only» plan the page never scrolls sideways, every table lies inside the page, the tables that fit keep fitting their card and the wide ones («Maximum acceptable cost», the allocation, the orders, the balances per broker) scroll inside their card, not the page; on the Assets step of the Rebalancer and of the PAC the search and its help take the row and «Your Assets» and «Manual Asset» sit under it half and half across the row",
+        prereq="Populated DB + test users (registration enabled)",
+        tests="tools/rebalancer-phone-layout.spec.ts",
+    )
+    add_test(
+        cat,
         "pac-phone-layout",
         front_pac_phone_layout,
         name="PAC Allocator Phone Layout Tests",
@@ -1626,6 +2063,15 @@ def populate_registry(registry: dict) -> None:
     )
     add_test(
         cat,
+        "docs-shared-nav",
+        front_docs_shared_nav,
+        name="Docs Shared Navigation",
+        desc="The documentation's shared menu in the browser (lane 84, lots D and E), on the English and the Italian page of user/fx/: the page as the lane serves it is the shrunk one (data-lf-nav, links standing for groups), the lane answers the language's menu file javascripts/nav/nav.<lang>.<hash>.js 200 and immutable, and the page ends with no such link left: each is the group it replaced, its first page the one the link led to, the groups of the page's own branch open and the current page the one active link; a group put back starts indeterminate (md-toggle--indeterminate: shown expanded, as navigation.expand draws a group outside the page's branch), on a desktop the first click on its label folds it and the second opens it with its first page on screen, on a phone (drawer) the first click opens it; both Playwright projects (desktop, mobile) run; from the Italian page every menu link to the developer manual leads to /developer/ (never /it/developer/), the page it reaches is English with a read-only language selector that does not open and the stored language still Italian; an old /it/developer/ address ends on the English page with its query and anchor; every origin but the lane's refused, no console or page error",
+        prereq="Docs site built after the shared_nav, developer_english_only and minify_html hooks and nav-enhance.js are in (dev.py mkdocs build)",
+        tests="docs/shared-nav.spec.ts",
+    )
+    add_test(
+        cat,
         "page-policy",
         front_page_policy,
         name="Page Policy",
@@ -1671,6 +2117,24 @@ def populate_registry(registry: dict) -> None:
     )
     add_test(
         cat,
+        "login-reuse",
+        front_login_reuse,
+        name="Login Reuse",
+        desc="Project 71 steps 3.14-3.15 (D7): login() annotates every test with login-path (form) and login-ms (its milliseconds), which Playwright's JSON report carries per test",
+        prereq="Populated DB + test users",
+        tests="layout/login-reuse.spec.ts",
+    )
+    add_test(
+        cat,
+        "js-coverage-sink",
+        front_js_coverage_sink,
+        name="JS Coverage Sink",
+        desc="Project 71 step 3.6: the worker's JS coverage sink (e2e/fixtures/js-coverage-sink.ts) and the stopwatches of the E2E coverage collection, all pure: with a write every two tests the sink returns the merge and write times (the second add has a write time, the first none), a record has exactly evaluate_ms, payload_bytes, merge_ms, flush_ms, rss_mb and heap_mb, the log appends one JSON line per test to coverage-js/timing/worker-<index>-<pid>.jsonl, only LF_COV_TIMING=1 turns them on and the size is counted in bytes",
+        prereq="Frontend build + test users",
+        tests="layout/js-coverage-sink.spec.ts",
+    )
+    add_test(
+        cat,
         "cloud-smoke",
         front_cloud_smoke,
         name="Cloud Smoke (managed lane)",
@@ -1690,6 +2154,24 @@ def populate_registry(registry: dict) -> None:
     )
     add_test(
         cat,
+        "phone-no-hscroll",
+        front_phone_no_hscroll,
+        name="Phone No Sideways Scroll",
+        desc="At 375 px, read-only on seeded data: the Dashboard, Brokers, a broker, Assets, an asset, FX, an FX pair, Transactions, Files and Settings do not scroll sideways, and neither do the transaction window (view and new), the import window, the relink-events window and the new asset, broker and FX-pair windows; a box that ends past the edge is named in the failure, containers that scroll or clip on purpose and fixed popups are out of the measure, and a box hung past the edge on purpose must come back by name (81 U22)",
+        prereq="Populated DB + test users",
+        tests="layout/phone-no-hscroll.spec.ts",
+    )
+    add_test(
+        cat,
+        "button-lab",
+        front_button_lab,
+        name="Button Lab (standard button)",
+        desc="Project 85, BTN-0, on the debug-only /button-lab, no API and no data: on mobile, a finger through Chromium CDP Input.dispatchTouchEvent — a long press on an icon shows its name and logs no action, a tap acts; a long press on a button inside a table row shows the button's name and leaves lab-selection alone (D6) while a long press on a cell of the row selects it; a tap on a button off with a reason shows the reason and logs no ERROR (each absence behind a tap on another icon that must land in the log first); on desktop, a click acts and no name shows for 700 ms after it while the pointer stays (leaving and coming back shows it), a mouse rest shows an icon's name; on mobile too, a button's name is a compact box (< 288 px, the widths of a name, a name with its reason and a help annotated), a finger's row menu (Chromium's own long-press contextmenu, or one dispatched at the point while the finger is down, annotated) opens left of the finger and above it near the row's right end and centred near its left end, and ends with Copy cell then Copy row after every row action, Copy row publishing table.row.copied; on desktop, a right click opens a pointer's menu at the click with no copy item, and the auto buttons' words show at a 900 px box and hide at 240 px (data-labels, the toolbar's showActionLabels); BTN-2·0 on desktop: a cut word (truncate) shows its name on a rest, a chip and a coloured ghost act, a ButtonGroup segment toggles aria-pressed, a disclosure toggles aria-expanded and its details",
+        prereq="A debug frontend build (dev.py server --test builds one)",
+        tests="layout/button-lab.spec.ts",
+    )
+    add_test(
+        cat,
         "datatable-resize",
         front_datatable_resize,
         name="DataTable Column Resize",
@@ -1699,6 +2181,15 @@ def populate_registry(registry: dict) -> None:
     )
     add_test(cat, "files-destructive", front_files_destructive, name="Files Destructive Tests", desc="Single + bulk file delete, confirm/cancel, delete failure, BRIM delete + empty state (disposable rows, self-restoring)", prereq="Login working", tests="files-destructive.spec.ts")
     add_test(cat, "select", front_select, name="Select Components Tests", desc="SimpleSelect, SearchSelect, keyboard nav", prereq="Login working", tests="select-components.spec.ts")
+    add_test(
+        cat,
+        "press-no-select",
+        front_press_no_select,
+        name="Press No-Select Tests",
+        desc="85 testlist 02/12 item 2.6, phone 390 px: the computed user-select and -webkit-user-select are none on a TabBar tab (Files), a SearchSelect option and a FxProviderSelect route row (FX add pair, stubbed providers), an AssetPickerPanel row (Dashboard Risk benchmark, an owned asset) and the AssetPickerModal tabs (new broker icon); a standard Button on each screen is the control. Nothing saved",
+        prereq="Login working",
+        tests="press-no-select.spec.ts",
+    )
     add_test(cat, "image-crop", front_image_crop, name="Image Crop & Media Tests", desc="ImageEditModal, AssetPicker, FileGrid, avatar", prereq="Login working", tests="image-crop.spec.ts")
     add_test(cat, "utilities", front_utilities, name="Utilities API E2E", desc="Currencies, countries, sectors API", prereq="Login working", tests="utilities.spec.ts")
     add_test(cat, "onboarding-tour", front_onboarding_tour, name="Onboarding Tour Tests", desc="Welcome handoff, semantic intro tour and contextual import guide on desktop/mobile", prereq="Test users created", tests="onboarding-tour.spec.ts")
@@ -1742,6 +2233,15 @@ def populate_registry(registry: dict) -> None:
     )
     add_test(
         cat,
+        "profile-email-change",
+        front_profile_email_change,
+        name="Profile Email Change E2E",
+        desc="A change of address asked from Profile (project 71), every route simulated per test with page.route and checked against the generated schemas, the fixture user's address never changed: saving a new address gives settings.profile.email.pending, an info toast and the pending box, the field keeping the account's address; Send again and Cancel the request call their routes, cancelled the box goes; on a 375 px phone the box's buttons go under its text; the administrator sees the pending badge on the account and revokes its open link (DELETE /users/account-links/{id}, accounts.link.revoked); the link page answered 403 EMAIL_CHANGE_SIGN_IN_REQUIRED shows signin, its button opens the sign-in with the way back, and after the fixture user signs in the page is back ready and sends the same token",
+        prereq="Test users created; no SMTP server on the lane (LIBREFOLIO_SMTP_HOST unset)",
+        tests="settings/profile-email-change.spec.ts",
+    )
+    add_test(
+        cat,
         "forgot-password-email",
         front_forgot_password_email,
         name="Forgot Password by Email E2E",
@@ -1760,12 +2260,39 @@ def populate_registry(registry: dict) -> None:
     )
     add_test(
         cat,
+        "settings-filter-menu",
+        front_settings_filter_menu,
+        name="Settings Filter Menu Follows The Window",
+        desc="The filter menu of Plugins, Preferences and Global settings follows the window (81 U38), read only: at 1280×720 the Plugins column (plugin-settings-category-nav) scrolled to 2500 px stays 16 px from the top edge while the header is hidden (--lf-header-offset 0px) and 16 px under it after a scroll up (offset = the header's height), always whole in the window, the page's tab bar being out of it as the control; at 768×220 the column is taller than the window leaves it, header shown or hidden and scrolls on its own; choosing a filter from 3000 px brings the list start back to 16 px under the header; Global settings as an administrator keeps its column (global-settings-category-nav) at 16 px; at 430 px the phone box (plugin-settings-mobile-category-box) is stuck at the top of the window with data-stuck true and its label (…-mobile-category-label) scrolled away, the header does NOT come back by itself over four frames and the page does not move (the layout-shift correction), a scroll up slides the box under the header, the open list is whole in the window, a choice from 3000 px brings the list start back under the header, and Global settings box (global-settings-mobile-category-box) is stuck as well",
+        prereq="Populated DB + test users (e2e_test_user, e2e_test_admin)",
+        tests="settings/settings-filter-menu.spec.ts",
+    )
+    add_test(
+        cat,
+        "plugin-calls-layout",
+        front_plugin_calls_layout,
+        name="Plugin Calls Boxes Fit",
+        desc="The five «Calls» boxes of every plugin card in Settings › Plugins (81 U47), read only, at 1440, 768 and 390 px, as a member (count and «no limit» as text) and as an administrator (count and an input), in English, Italian, French and Spanish: in each box the rectangle of the label's text and the rectangle of the count's text do not intersect, each is on one line and neither ends past its box (rectangles of the text, from a Range, not of the element); a label and a count hung on the same spot must come back as an overlap (presence control); the language is the browser context's localStorage only and goes back to English",
+        prereq="Populated DB + test users (e2e_test_user, e2e_test_admin)",
+        tests="settings/plugin-calls-layout.spec.ts",
+    )
+    add_test(
+        cat,
         "plugin-settings",
         front_plugin_settings,
         name="Plugin Settings E2E",
         desc="Settings › Plugins and «Configure» (workstream X, lot CP11c), desktop: as a member and as an administrator ?tab=plugins selects the tab and its read settles (data-busy); the asset family lists justETF and Borsa Italiana, configured, each personal select (preferred_currency all/EUR/USD/CHF/GBP, preferred_language all/it/en) on its default and editable, its list opened and closed with Escape, nothing chosen, and never the test-only mockprov; «Configure» on mockprov from the edit dialog of an asset of the test's own (mockprov assigned over the API under the identifier the mock refuses to quote: the provider select never offers mockprov), no «not configured» badge; the dialog over mockprov's seven fields scrolls its body between title and «Close» at 1280×720 (precondition: the body overflows; «Close» whole in the window, Save reached by scrolling the body): a member finds the four instance fields read only (data-editable false, note adminOnly) and the instance secret only set or unset with no control, saves results_limit 25 and a personal_token (the PATCH sends the number as a number and the secret only in secret_value; pluginSettings.saved names the fields, never a value), reads them back (data-source db, the secret «set» and its field gone, the API never returning it), then «Use the default» and Clear, saved, back to default and unset on screen and through the API; an administrator saves mockprov's instance api_key the same way, finds «Replace» opening an empty field and cancels it, clears it; search on a simulated stream (page.route; the REST fallback aborted and recorded): justETF reported NOT_CONFIGURED gets its «to configure» row (data-provider), a 👑 result brings asset-search-crown-legend, and the row's «Configure» opens justETF's settings over the asset dialog, closed without saving (the preference still the default through the API). Every mockprov field a test may write is recorded before its Save and cleared over the API by its owner after each test, whatever happened, and the asset deleted",
         prereq="Populated DB + test users (e2e_test_user a member, e2e_test_admin an administrator); no environment variable sets a mockprov field on the lane (LIBREFOLIO_MOCKPROV_API_KEY, LIBREFOLIO_PLUGIN_ASSET_MOCKPROV_*); the justETF and Borsa Italiana search preferences of both users on their default",
         tests="settings/plugin-settings.spec.ts",
+    )
+    add_test(
+        cat,
+        "plugin-call-limits",
+        front_plugin_call_limits,
+        name="Plugin Call Limits E2E",
+        desc="The «Calls» block of a plugin's card (project 76, lot U5), desktop: e2e_test_admin reads the test-only counted provider mockcount over the API (precondition: call_limit_week unset, not locked, editable; a call_usage with the five windows), creates an asset of its own priced by mockcount, opens «Configure» from the asset dialog's provider panel, finds the block (data-managed false, five boxes, the week an input with no limit and a count), types 1 000 000 in the week's box (data-edit text), saves (the PATCH one system item with the number as a number, pluginSettings.saved naming call_limit_week), and after the read-back sees data-limit 1000000 and «/ limit» on the box, the field saved (source db) and the usage window's limit through the API; never mockprov, never CoinGecko's key; the week limit cleared over the API by the administrator and the asset deleted after the test, whatever happened",
+        prereq="Test users (e2e_test_admin an administrator); the backend in test mode (mockcount is test-only); no LIBREFOLIO_PLUGIN_ASSET_MOCKCOUNT_* variable on the lane",
+        tests="settings/plugin-call-limits.spec.ts",
     )
     add_test(cat, "all", front_utility_all, test_names=False, name="All Frontend Utility Tests", desc="Run all utility/component E2E tests")
     registry["front-utility"] = cat

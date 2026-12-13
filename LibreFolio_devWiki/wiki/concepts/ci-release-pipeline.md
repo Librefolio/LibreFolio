@@ -20,7 +20,7 @@ The LibreFolio release pipeline is one GitHub Actions job (`.github/workflows/re
 that validates the docs, generates the gallery screenshots, builds and pushes the two
 Docker image variants, deploys the docs site and annotates the GitHub release. It runs
 **no test suite**: tests live in `manual-test-run.yml` and in the developers' lanes.
-The developer-facing description is `mkdocs_src/docs/developer/docs/release-pipeline.md`;
+The developer-facing description is `mkdocs_src/docs/developer/docs/release-pipeline/index.md`;
 `backend/test_scripts/test_utilities/test_release_image_contract.py`
 (`dev.py test utils release-image-contract`) pins the rules below.
 
@@ -100,7 +100,7 @@ once an hour):
 - The tag must be a stable `vX.Y.Z` (leading `v` tolerated); any other tag is rejected and
   never prompts. Drafts and prereleases are never returned by `releases/latest`.
 - The prompt also requires the image to be pullable (next section).
-- Full rules: `mkdocs_src/docs/developer/docs/release-pipeline.md`; changelog structure
+- Full rules: `mkdocs_src/docs/developer/docs/release-pipeline/index.md`; changelog structure
   rules in `.github/copilot-instructions.md` → "Changelog Rules".
 
 ### Update readiness is a two-probe contract
@@ -162,6 +162,6 @@ boundary.
 | GHCR probe regressions | `backend/test_scripts/test_services/test_container_registry.py` |
 | Release contract tests | `backend/test_scripts/test_utilities/test_release_image_contract.py` |
 | Frontend production guard (image) | `scripts/docker/check_frontend_build.sh` |
-| Developer page | `mkdocs_src/docs/developer/docs/release-pipeline.md` |
+| Developer page | `mkdocs_src/docs/developer/docs/release-pipeline/index.md` |
 | Gallery dashboard fixture guard | `frontend/src/lib/api/dashboardReportFixture.test.ts` |
 | Fixture normalization | `scripts/normalize_dashboard_fixture.py` |

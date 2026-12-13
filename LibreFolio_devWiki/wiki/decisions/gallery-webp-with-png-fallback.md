@@ -39,6 +39,9 @@ told from the PNG.
 
 - The full image is lighter by about two thirds of the gallery's weight.
 - The mkdocs instructions now give the gallery image path as `.webp`.
+- 1.4 extended the format to the default avatars, converted only inside the Docker image:
+  [[decisions/default-avatars-webp-in-image]]. The site's HTML, a larger weight than the gallery, was cut separately:
+  [[decisions/docs-site-html-one-menu-per-language]].
 
 ## Links
 
@@ -55,5 +58,5 @@ told from the PNG.
 | Loader with fallback chain | `mkdocs_src/docs/javascripts/gallery-img-loader.js` |
 | Full image drops the PNGs | `Dockerfile` |
 | Tests | `backend/test_scripts/test_utilities/test_gallery_webp.py`, `backend/test_scripts/test_utilities/test_release_image_contract.py` |
-| Developer docs | `mkdocs_src/docs/developer/docs/release-pipeline.md` |
+| Developer docs | `mkdocs_src/docs/developer/docs/release-pipeline/docs-and-gallery.md` |
 | mkdocs rules | `.github/instructions/mkdocs.instructions.md` |

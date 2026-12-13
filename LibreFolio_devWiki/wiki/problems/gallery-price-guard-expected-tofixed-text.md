@@ -85,10 +85,10 @@ languages, desktop and mobile.
 | Its three callers (the «Asset list» scenarios) | `frontend/e2e/gallery.spec.ts` |
 | The shots' locales (`GALLERY_LOCALES`) | `frontend/e2e/fixtures/galleryLocale.ts` |
 | The fixture prices | `frontend/e2e/fixtures/galleryOfflineData.ts` |
-| The card that writes the price | `frontend/src/lib/components/assets/AssetCard.svelte` |
+| The card that writes the price | `frontend/src/lib/features/assets/AssetCard.svelte` |
 | The localized `toFixed` (`formatFixed`) | `frontend/src/lib/utils/core/formatFixed.ts` |
 | The precedent (`frenchQuota`) | `frontend/e2e/brokers/brokers-detail.spec.ts` |
 | The digits-only alternative | `frontend/e2e/transactions/tx-import-degiro.spec.ts` |
 | The runner's exclusion of the gallery | `scripts/test_runner/_inventory.py` |
-| Journal of M (§17.2) | `LibreFolio_developer_journal/Release_2/Phase_0/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |
-| Journal of T (the finding, before the STOP) | `LibreFolio_developer_journal/Release_2/Phase_0/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |
+| Journal of M (§17.2) | `LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |
+| Journal of T (the finding, before the STOP) | `LibreFolio_developer_journal/librefolio/Release_2/phases/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |

@@ -44,21 +44,24 @@
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import {BrokerSearchSelect} from '$lib/components/ui/select';
     import BrokerModal from '$lib/features/brokers/BrokerModal.svelte';
-    import {File as FileIcon, FileSpreadsheet, FileText, LayoutGrid, List, Pencil, RefreshCw, Trash2, X} from 'lucide-svelte';
+    import {File as FileIcon, FileSpreadsheet, FileText, Pencil, RefreshCw, Trash2} from 'lucide-svelte';
     import FilesTable from '$lib/features/files/FilesTable.svelte';
     import FilePreviewModal from '$lib/features/files/FilePreviewModal.svelte';
     import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
-    import SelectionBar from '$lib/components/table/SelectionBar.svelte';
     import {matchesColumnFilter} from '$lib/components/table/dataTableLogic';
     import FileGrid from '$lib/features/files/FileGrid.svelte';
     import TabBar from '$lib/components/ui/tabs/TabBar.svelte';
-    import {buildUrlFilters, parseUrlFilters, type UrlFilterConfig} from '$lib/utils/urlFilters';
+    import {buildUrlFilters, parseUrlFilters, type UrlFilterConfig} from '$lib/features/files/urlFilters';
     import {fetchFilePreview} from '$lib/utils/files/filePreview';
     import {resolveParseFailureMessage} from '$lib/features/transactions/import/parseFailure';
-    import type {BrimFile, BrokerInfo, FilePreviewResponse, UploadedFile, UploadScope} from '$lib/types';
+    import type {BrimFile, BrokerInfo, FileData, FilePreviewResponse, UploadedFile, UploadScope} from '$lib/types';
+    import type {BulkAction} from '$lib/components/table/types';
     import type {ColumnDef, FilterValue} from '$lib/components/table/types';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
+    import ViewModeToggle from '$lib/components/ui/ViewModeToggle.svelte';
     import {uiLocaleStore} from '$lib/stores/app/uiLocale';
+    import DocsLink from '$lib/components/ui/DocsLink.svelte';
 
     type Tab = 'static' | 'brim' | 'backup';
     type PreviewTarget = {source: 'static'; file: UploadedFile} | {source: 'brim'; file: BrimFile};
@@ -140,7 +143,7 @@
     let brimTableRef: FilesTable;
     $: activeTableRef = activeTab === 'static' ? staticTableRef : brimTableRef;
 
-    // Selection state for SelectionBar
+    // The rows the user selected in the active list (the shared selection panel acts on its own part of them)
     let selectedFileIds: string[] = [];
 
     // BRIM upload with broker selection
@@ -344,12 +347,13 @@
     onDestroy(() => _brokerStoreUnsub());
 
     /** A reload the page decides on (Refresh, tab, after an upload or a delete): it holds the Refresh button (Y11). */
-    function reloadFiles(label: string): Promise<void> {
-        return pageBusy.track(label, loadFiles);
+    function reloadFiles(label: string, opts?: {soft?: boolean}): Promise<void> {
+        return pageBusy.track(label, () => loadFiles(opts));
     }
 
-    async function loadFiles() {
-        loading = true;
+    /** `soft` (N-1): the same tab after a Refresh, an upload or a delete keeps its table on screen. A tab change is not soft. */
+    async function loadFiles(opts?: {soft?: boolean}) {
+        if (!opts?.soft) loading = true;
         error = null;
 
         try {
@@ -383,7 +387,7 @@
             // Close uploader and refresh
             showUploader = false;
             pendingStaticFiles = [];
-            await reloadFiles('files-reload');
+            await reloadFiles('files-reload', {soft: true});
             // No toast: the new rows appear in the list, which is the confirmation.
             notify({name: 'file.uploaded', detail: {count: files.length}});
         } catch (e) {
@@ -428,7 +432,7 @@
             // All images processed, close uploader and refresh
             showUploader = false;
             pendingStaticFiles = [];
-            await reloadFiles('files-reload');
+            await reloadFiles('files-reload', {soft: true});
         }
     }
 
@@ -562,7 +566,7 @@
 
             // Reset state
             closeBrimUploadModal();
-            await reloadFiles('files-reload');
+            await reloadFiles('files-reload', {soft: true});
         } catch (e) {
             // The space limit refused a report: said in the dialog, with what to do (C9-1); any other error in the page.
             brimRefusal = storageLimitNumbersOfError(e);
@@ -645,7 +649,7 @@
             } else {
                 await zodiosApi.delete_file_api_v1_uploads__file_id__delete(undefined, {params: {file_id: fileId}});
             }
-            await reloadFiles('files-reload');
+            await reloadFiles('files-reload', {soft: true});
             notify({name: 'file.deleted', detail: {fileId, isBrim}});
         } catch (e) {
             error = e instanceof Error ? e.message : 'Delete failed';
@@ -660,9 +664,10 @@
         return selectedFileIds.filter((fileId) => !blocked.has(fileId));
     }
 
-    async function handleBulkDeleteFiles() {
+    /** Delete the selected files the user may delete: `deletable` when the shared panel hands its own rows (77 SEL-A). */
+    async function handleBulkDeleteFiles(deletableIds?: string[]) {
         const isBrim = activeTab === 'brim';
-        const deletable = deletableSelection(isBrim);
+        const deletable = deletableIds ?? deletableSelection(isBrim);
         const kept = selectedFileIds.length - deletable.length;
         if (kept > 0) {
             notify({name: 'file.delete.skipped', detail: {count: kept, isBrim}, toast: {variant: 'warning', message: $t('uploads.deleteSkipped')}});
@@ -679,13 +684,33 @@
             const deletedCount = deletable.length;
             selectedFileIds = [];
             activeTableRef?.getTableRef()?.clearSelection();
-            await reloadFiles('files-reload');
+            await reloadFiles('files-reload', {soft: true});
             notify({name: 'file.deleted.bulk', detail: {count: deletedCount, isBrim}});
         } catch (e) {
             error = e instanceof Error ? e.message : 'Delete failed';
             notify({name: 'file.delete.failed', detail: {isBrim, reason: error}});
         }
     }
+
+    /**
+     * 77 SEL-A/B: both lists draw the shared selection panel. «Delete» takes the files the user may delete (the others stay
+     * out of its number) and acts on those only; the table puts its own «Download» before it.
+     */
+    let fileSelectionActions: BulkAction<FileData>[];
+    $: fileSelectionActions = [
+        {
+            id: 'delete',
+            icon: Trash2,
+            label: () => $t('common.delete') || 'Delete',
+            variant: 'danger',
+            // 81 U21: a file is gone for good, so the table asks first (the modal lists the files that will go).
+            requireConfirm: true,
+            confirmMessage: (count) => $t('uploads.confirmBulkDelete.message', {values: {n: count}}),
+            confirmText: () => $t('common.delete'),
+            appliesTo: (file) => (file as {can_delete?: boolean}).can_delete !== false,
+            onClick: (files) => handleBulkDeleteFiles(files.map((file) => ('file_id' in file ? file.file_id : file.id))),
+        },
+    ];
 
     // Scope (decision 36): sharing is immediate; making a file personal asks first, since the others lose it
     let scopeConfirmFile: UploadedFile | null = null;
@@ -788,33 +813,17 @@
         <div class="header-actions">
             <!-- View mode toggle (only for static tab) -->
             {#if activeTab === 'static' && staticFiles.length > 0}
-                <div class="view-toggle" data-testid="view-mode-toggle">
-                    <!-- Each button says what it does in the design system's tooltip, as the Assets and FX lists do (FB-8) -->
-                    <Tooltip text={$t('sharedResource.viewGrid')} position="bottom" interactiveChild testId="view-mode-grid-tooltip">
-                        <button class="view-btn" class:active={viewMode === 'grid'} on:click|stopPropagation={() => setViewMode('grid')} aria-label={$t('sharedResource.viewGrid')} data-testid="view-mode-grid" aria-pressed={viewMode === 'grid'}>
-                            <LayoutGrid size={18} />
-                        </button>
-                    </Tooltip>
-                    <Tooltip text={$t('sharedResource.viewTable')} position="bottom" interactiveChild testId="view-mode-list-tooltip">
-                        <button class="view-btn" class:active={viewMode === 'list'} on:click|stopPropagation={() => setViewMode('list')} aria-label={$t('sharedResource.viewTable')} data-testid="view-mode-list" aria-pressed={viewMode === 'list'}>
-                            <List size={18} />
-                        </button>
-                    </Tooltip>
-                </div>
+                <!-- The app's grid/list toggle (85 BTN): pressed Buttons in a group, each naming itself; the page persists the mode. -->
+                <ViewModeToggle mode={viewMode} onchange={(mode) => setViewMode(mode === 'grid' ? 'grid' : 'list')} testId="view-mode-toggle" />
             {/if}
 
             {#if activeTab === 'static'}
-                <button class="btn {showUploader ? 'btn-secondary' : 'btn-primary'}" data-testid="upload-button" on:click={toggleStaticUploader}>
-                    {showUploader ? $t('common.close') : $t('uploads.upload')}
-                </button>
+                <Button label={showUploader ? $t('common.close') : $t('uploads.upload')} variant={showUploader ? 'secondary' : 'primary'} onclick={toggleStaticUploader} data-testid="upload-button" />
             {:else if activeTab === 'brim' && brokers.length > 0}
-                <button class="btn {showBrimUploader ? 'btn-secondary' : 'btn-primary'}" data-testid="upload-button" on:click={toggleBrimUploader}>
-                    {showBrimUploader ? $t('common.close') : $t('uploads.upload')}
-                </button>
+                <Button label={showBrimUploader ? $t('common.close') : $t('uploads.upload')} variant={showBrimUploader ? 'secondary' : 'primary'} onclick={toggleBrimUploader} data-testid="upload-button" />
             {/if}
-            <button class="btn btn-secondary" data-testid="files-refresh-button" data-busy={pageBusy.busy ? 'true' : 'false'} title={$t('common.refresh')} disabled={pageBusy.busy} on:click={() => reloadFiles('files-refresh')}>
-                <RefreshCw size={16} class={pageBusy.busy ? 'animate-spin' : ''} />
-            </button>
+            <Button label={$t('common.refresh')} icon={RefreshCw} display="icon" busy={pageBusy.busy} onclick={() => reloadFiles('files-refresh', {soft: true})} data-testid="files-refresh-button" data-busy={pageBusy.busy ? 'true' : 'false'} />
+            <DocsLink path="user/files/" label={$t('uploads.docsHelp')} icon="book" size={16} testId="files-docs" />
         </div>
     </header>
 
@@ -827,22 +836,6 @@
     <div class="mb-6 flex items-center gap-2">
         <TabBar {tabs} bind:activeTab onchange={(tabId) => setActiveTab(tabId as Tab)} class="flex-1" />
         {#if viewMode === 'list' && activeTab !== 'backup'}
-            <SelectionBar
-                selectedCount={selectedFileIds.length}
-                actions={[
-                    {
-                        id: 'delete',
-                        icon: Trash2,
-                        label: $t('common.delete') || 'Delete',
-                        variant: 'danger',
-                        onClick: handleBulkDeleteFiles,
-                    },
-                ]}
-                onClearSelection={() => {
-                    selectedFileIds = [];
-                    activeTableRef?.getTableRef()?.clearSelection();
-                }}
-            />
             <ColumnVisibilityToggle tableRef={activeTableRef?.getTableRef()} />
         {/if}
     </div>
@@ -870,7 +863,7 @@
     <!-- Content -->
     <div class="content">
         {#if loading}
-            <div class="loading">{$t('common.loading')}</div>
+            <div class="loading" data-testid="files-loading">{$t('common.loading')}</div>
         {:else if activeTab === 'static'}
             <!-- Static Files -->
             {#if staticFiles.length === 0}
@@ -901,6 +894,7 @@
                     onFiltersChange={handleFiltersChange}
                     onSelectionChange={(ids) => (selectedFileIds = ids)}
                     onScopeChange={requestScopeChange}
+                    selectionActions={fileSelectionActions}
                 />
             {/if}
         {:else if activeTab === 'backup'}
@@ -927,6 +921,7 @@
                     initialFilters={currentFilters}
                     onFiltersChange={handleFiltersChange}
                     onSelectionChange={(ids) => (selectedFileIds = ids)}
+                    selectionActions={fileSelectionActions}
                 />
             {/if}
         {/if}
@@ -957,9 +952,8 @@
 >
     <div class="modal-header">
         <h3>{$t('uploads.assignBrokers') || 'Assign Brokers'}</h3>
-        <button
-            class="modal-close"
-            on:click={() => {
+        <CloseButton
+            onclick={() => {
                 if (pendingBrimFiles.length > 0) {
                     showCloseUploaderConfirm = true;
                     closeUploaderCallback = () => {
@@ -971,9 +965,7 @@
                     closeBrimUploadModal();
                 }
             }}
-        >
-            <X size={20} />
-        </button>
+        />
     </div>
 
     <div class="modal-body upload-modal-body">
@@ -1012,18 +1004,19 @@
                     <div class="file-info">
                         <FileSpreadsheet size={18} class="file-icon" />
                         <span class="file-name" title={file.name}>{file.name}</span>
-                        <button
-                            type="button"
-                            class="brim-edit-btn"
-                            title={$t('uploads.rename') || 'Rename'}
-                            on:click={() => {
+                        <Button
+                            label={$t('uploads.rename')}
+                            icon={Pencil}
+                            display="icon"
+                            variant="ghost"
+                            size="xs"
+                            dense
+                            onclick={() => {
                                 fileEditFileIndex = index;
                                 fileEditFile = file;
                                 showFileEditModal = true;
                             }}
-                        >
-                            <Pencil size={12} />
-                        </button>
+                        />
                         <span class="file-size">({formatBytes(file.size, $t, $uiLocaleStore)})</span>
                     </div>
                     <BrokerSearchSelect
@@ -1041,12 +1034,8 @@
     </div>
 
     <div class="modal-footer">
-        <button class="btn btn-secondary" on:click={cancelBrimUpload}>
-            {$t('common.cancel')}
-        </button>
-        <button class="btn btn-primary" class:btn-disabled={!canConfirmBrim} disabled={!canConfirmBrim} on:click={confirmBrimUpload} data-testid="brim-upload-confirm">
-            {$t('uploads.upload')} ({pendingBrimFiles.length})
-        </button>
+        <Button label={$t('common.cancel')} onclick={cancelBrimUpload} />
+        <Button label={`${$t('uploads.upload')} (${pendingBrimFiles.length})`} variant="primary" disabled={!canConfirmBrim} onclick={confirmBrimUpload} data-testid="brim-upload-confirm" />
     </div>
 </ModalBase>
 
@@ -1057,21 +1046,15 @@
 <ModalBase maxWidth="sm" onRequestClose={cancelCloseUploader} open={showCloseUploaderConfirm} zIndex={60}>
     <div class="modal-header">
         <h3>{$t('common.confirm')}</h3>
-        <button class="modal-close" on:click={cancelCloseUploader}>
-            <X size={20} />
-        </button>
+        <CloseButton onclick={cancelCloseUploader} />
     </div>
     <div class="modal-body">
         <p>{$t('uploads.confirmCloseWithPendingFiles') || 'You have files selected for upload. Are you sure you want to cancel?'}</p>
         <p class="pending-count">{pendingBrimFiles.length + pendingStaticFiles.length} {$t('uploads.files')}</p>
     </div>
     <div class="modal-footer">
-        <button class="btn btn-secondary" on:click={cancelCloseUploader}>
-            {$t('common.cancel')}
-        </button>
-        <button class="btn btn-danger" on:click={confirmCloseUploader}>
-            {$t('common.confirm')}
-        </button>
+        <Button label={$t('common.cancel')} onclick={cancelCloseUploader} />
+        <Button label={$t('common.confirm')} variant="danger-solid" onclick={confirmCloseUploader} />
     </div>
 </ModalBase>
 
@@ -1105,18 +1088,20 @@
 <BrokerModal isOpen={createBrokerOpen} mode="create" onclose={() => (createBrokerOpen = false)} />
 
 <style>
+    /* `clip`, not `hidden`: a wide table stays inside the page, but neither box becomes a scroll container, so the
+       table's sticky pager and its selection dock (77 SEL-A) stick to the bottom of the window. */
     .files-page {
         padding: 1.5rem;
         max-width: 1200px;
         margin: 0 auto;
         min-width: 0;
-        overflow: hidden;
+        overflow-x: clip;
         color: var(--lf-text-primary);
     }
 
     .files-page .content {
         min-width: 0;
-        overflow: hidden;
+        overflow-x: clip;
     }
 
     .page-header {
@@ -1137,51 +1122,6 @@
         display: flex;
         align-items: center;
         gap: 1rem;
-    }
-
-    .view-toggle {
-        display: flex;
-        border: 1px solid var(--lf-border-subtle);
-        border-radius: 0.5rem;
-        overflow: hidden;
-    }
-
-    .view-btn {
-        padding: 0.5rem;
-        background: var(--lf-surface-card);
-        border: none;
-        color: var(--lf-text-muted);
-        cursor: pointer;
-        transition: all 0.2s ease;
-    }
-
-    .view-btn:hover {
-        background: var(--lf-surface-hover);
-        color: var(--lf-text-primary);
-    }
-
-    .view-btn.active {
-        background: var(--lf-checked);
-        color: var(--lf-on-checked);
-    }
-
-    .btn {
-        padding: 0.5rem 1rem;
-        border-radius: 0.375rem;
-        font-size: 0.875rem;
-        font-weight: 500;
-        cursor: pointer;
-        transition: all 0.2s ease;
-    }
-
-    .btn-primary {
-        background-color: var(--lf-action);
-        border: 1px solid var(--lf-action);
-        color: var(--lf-on-action);
-    }
-
-    .btn-primary:hover {
-        background-color: var(--lf-action-hover);
     }
 
     .upload-area {
@@ -1229,20 +1169,6 @@
         color: var(--lf-text-primary);
     }
 
-    .modal-close {
-        background: none;
-        border: none;
-        cursor: pointer;
-        color: var(--lf-text-muted);
-        padding: 0.25rem;
-        border-radius: 0.25rem;
-    }
-
-    .modal-close:hover {
-        background: var(--lf-surface-hover);
-        color: var(--lf-text-primary);
-    }
-
     .modal-body {
         padding: 1.25rem;
     }
@@ -1264,38 +1190,6 @@
         gap: 0.75rem;
         padding: 1rem 1.25rem;
         border-top: 1px solid var(--lf-border-subtle);
-    }
-
-    .btn-secondary {
-        background: var(--lf-surface-panel);
-        border: 1px solid var(--lf-border-subtle);
-        color: var(--lf-text-secondary);
-    }
-
-    .btn-secondary:hover {
-        background: var(--lf-surface-neutral);
-    }
-
-    .btn-danger {
-        background: var(--lf-danger-solid);
-        border: 1px solid var(--lf-danger-solid);
-        color: var(--lf-on-danger-solid);
-    }
-
-    .btn-danger:hover {
-        background: var(--lf-danger-hover);
-    }
-
-    .btn-disabled {
-        background: var(--lf-surface-neutral) !important;
-        border-color: var(--lf-surface-neutral) !important;
-        cursor: not-allowed;
-        opacity: 0.7;
-        color: var(--lf-text-muted);
-    }
-
-    .btn-disabled:hover {
-        background: var(--lf-surface-neutral) !important;
     }
 
     /* BRIM Upload Modal Styles — class applied via ModalBase contentClass */
@@ -1371,24 +1265,6 @@
     .file-info :global(svg) {
         flex-shrink: 0;
         color: var(--lf-text-muted);
-    }
-
-    .brim-edit-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0.25rem;
-        border: none;
-        background: transparent;
-        color: var(--lf-text-muted);
-        cursor: pointer;
-        border-radius: 0.25rem;
-        flex-shrink: 0;
-    }
-
-    .brim-edit-btn:hover {
-        color: var(--lf-link);
-        background: var(--lf-selected);
     }
 
     .file-row .file-name {

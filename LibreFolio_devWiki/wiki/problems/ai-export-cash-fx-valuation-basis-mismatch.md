@@ -77,13 +77,13 @@ The 27 July Phase 0 gate retained the corrected denominator through the cross-do
 
 | Role | Path |
 |------|------|
-| Final plan and archive index | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/02_aiExport/plan-phase00AiExportBackendSnapshotImplementation.prompt.md`, `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/02_aiExport/README.md` |
+| Final plan and archive index | `LibreFolio_developer_journal/librefolio/Release_2/phases/01_signalMigration/02_aiExport/plan-phase00AiExportBackendSnapshotImplementation.prompt.md`, `LibreFolio_developer_journal/librefolio/Release_2/phases/01_signalMigration/02_aiExport/README.md` |
 | Portfolio payload (successor to the deleted assembler) | `backend/app/services/ai_export/components/payloads/portfolio_broker.py` |
 | Portfolio financial components (cash totals, balances, allocations) | `backend/app/services/ai_export/components/portfolio_financial.py` |
 | Composition entrypoint | `backend/app/services/ai_export/composer.py` |
 | Regression tests (successors) | `backend/test_scripts/test_services/test_ai_export_components_portfolio_broker_financial.py`, `backend/test_scripts/test_services/test_ai_export_components_portfolio_broker_integration.py` |
 | Engine cash (transaction-date conversion at the time; daily native revaluation since lot 41 F) | `backend/app/services/financial_math/portfolio/daily_state.py` |
-| Portfolio summary/history source | `backend/app/services/portfolio_service.py` |
+| Portfolio summary/history source | `backend/app/services/portfolio/portfolio_service.py` |
 | Snapshot service / error boundary | `backend/app/services/ai_export/runtime_service.py` |
 | Live browser E2E | `frontend/e2e/ai-export/` |
 | Developer explanation | `mkdocs_src/docs/developer/architecture/patterns/ai_export_snapshot.md` |

@@ -41,8 +41,8 @@ that the existing `BrokerBreakdown` schema didn't carry natively.
   cost.
 - `BrokerBreakdown` (in `POST /portfolio/report` responses) gains `cash_balances: List[Currency]` — the same
   field/pattern already used on `PortfolioSummary.cash_balances`, populated by projecting `broker_cash` per
-  broker with no new aggregation logic (`backend/app/schemas/portfolio.py`, `BrokerBreakdown`,
-  `backend/app/services/portfolio_service.py`).
+  broker with no new aggregation logic (`backend/app/schemas/portfolio/`, `BrokerBreakdown`,
+  `backend/app/services/portfolio/portfolio_service.py`).
 - The per-broker breakdown call is kept **separate** from `GET /brokers` (which feeds lightweight selectors
   used throughout the app) and is cached client-side by `portfolioStore` like every other `/report` call —
   it uses the Portfolio Engine, `GET /brokers` does not.
@@ -67,15 +67,15 @@ that the existing `BrokerBreakdown` schema didn't carry natively.
 - [[concepts/portfolio-report-unified]]
 - [[decisions/broker-list-visibility-non-members]] — same redesign, companion decision on discovery/sharing
 - [[decisions/portfolio-pnl-series-contracts]] — the per-broker capital the cards read since lot 41
-- Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/plan_ui_broker_overview.md`, `impl_plan_broker_overview.md` (§1.2, §1.3); lot 41: [[sources/phase00-broker-pnl-flows-2026-10]]
+- Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/plan_ui_broker_overview.md`, `impl_plan_broker_overview.md` (§1.2, §1.3); lot 41: [[sources/phase00-broker-pnl-flows-2026-10]]
 
 ## Source files
 
 | Role | Path |
 |------|------|
-| `BrokerBreakdown` (`cash_balances`, `cash_total`) | `backend/app/schemas/portfolio.py` |
-| `get_summary(include_breakdown=True)`: the cards | `backend/app/services/portfolio_service.py` |
+| `BrokerBreakdown` (`cash_balances`, `cash_total`) | `backend/app/schemas/portfolio/` |
+| `get_summary(include_breakdown=True)`: the cards | `backend/app/services/portfolio/portfolio_service.py` |
 | Per-broker capital and value in transit (`BrokerDailyContribution`) | `backend/app/services/financial_math/portfolio/models.py` |
 | Card cash (since 2026-10-12) | `backend/app/services/financial_math/native_cash.py` |
 | Card tests (transfers, foreign cash, headline = Σ cards) | `backend/test_scripts/test_services/test_financial/test_portfolio_service.py` |
-| Milestone 3 plan | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/plan_ui_broker_overview.md` |
+| Milestone 3 plan | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/plan_ui_broker_overview.md` |

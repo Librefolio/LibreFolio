@@ -12,20 +12,26 @@
 <script lang="ts">
     import {CheckCheck, Plus, Square} from 'lucide-svelte';
     import {t} from '$lib/i18n';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {scrollOnOverflow} from '$lib/actions/scrollOnOverflow';
-    import AssetIcon from '$lib/components/assets/AssetIcon.svelte';
+    import AssetIcon from '$lib/features/assets/AssetIcon.svelte';
     import ExactDecimalInput from '$lib/components/ui/input/ExactDecimalInput.svelte';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
     import {exposureCategoryLabel} from '../categoryLabels.svelte';
-    import {canonicalInput, decimalSign} from '../decimal';
+    import {canonicalInput, decimalSign} from '$lib/utils/core/exactDecimal';
     import type {DraftAsset, DraftMode, DraftRoute, PlannerDraft} from '../draft.svelte';
     import {cldrCurrencyStep} from '../format';
     import {modeFeeText, modeIncrementText, modeKindText, modeUnitText} from '../modeText';
-    import {BUTTON_LINK, BUTTON_PILL, BUTTON_SECONDARY, CARD, HINT, INPUT, INPUT_ADORNMENT, LABEL_ROW, NOTICE, TOGGLE_CARD, TOGGLE_OFF, TOGGLE_ON} from '../ui';
+    import {CARD, HINT, INPUT, INPUT_ADORNMENT, LABEL_ROW, NOTICE, TOGGLE_CARD, TOGGLE_OFF, TOGGLE_ON} from '../ui';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import HelpTip from '../shared/HelpTip.svelte';
     import PlannerBrokerIcon from '../shared/PlannerBrokerIcon.svelte';
     import BrokerEditor from './BrokerEditor.svelte';
+    import {getPlannerProfile, testId} from '../profile';
+
+    /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
+    const profile = getPlannerProfile();
 
     interface Props {
         draft: PlannerDraft;
@@ -92,29 +98,29 @@
     }
 </script>
 
-<div class="space-y-4" data-testid="pac-planner-routing">
+<div class="space-y-4" data-testid={testId('routing', profile)}>
     {#if draft.orderedAssets.length === 0}
-        <p class={NOTICE.info} data-testid="pac-planner-routing-empty">{$t('tools.pacAllocator.planner.problems.noAssets', {default: 'Add at least one Asset.'})}</p>
+        <p class={NOTICE.info} data-testid={testId('routing-empty', profile)}>{$t('tools.pacAllocator.planner.problems.noAssets', {default: 'Add at least one Asset.'})}</p>
     {:else if draft.operativeBrokers.length === 0}
-        <p class={NOTICE.info} data-testid="pac-planner-routing-no-broker">{$t('tools.pacAllocator.planner.problems.noOperativeBroker', {default: 'Add at least one Broker on which orders can be proposed.'})}</p>
+        <p class={NOTICE.info} data-testid={testId('routing-no-broker', profile)}>{$t('tools.pacAllocator.planner.problems.noOperativeBroker', {default: 'Add at least one Broker on which orders can be proposed.'})}</p>
     {:else}
         {#each draft.operativeBrokers as broker (broker.key)}
             {@const routes = draft.routesOfBroker(broker.key)}
             {@const allowed = routes.filter((route) => route.enabled).length}
-            <section class="{CARD} space-y-3" data-testid="pac-planner-routing-broker" data-broker-key={broker.key}>
+            <section class="{CARD} space-y-3" data-testid={testId('routing-broker', profile)} data-broker-key={broker.key}>
                 <div class="flex min-w-0 items-start gap-2.5">
                     <PlannerBrokerIcon {broker} size={28} />
                     <div class="min-w-0 flex-1 space-y-0.5">
-                        <h4 class="min-w-0 font-semibold text-lf-primary" data-testid="pac-planner-routing-title">
+                        <h4 class="min-w-0 font-semibold text-lf-primary" data-testid={testId('routing-title', profile)}>
                             <span use:scrollOnOverflow class={overflowScrollTextClass} title={broker.name}>{broker.name || '—'}</span>
                         </h4>
                         {#if broker.modes.length === 0}
-                            <p class="text-xs text-lf-danger" data-testid="pac-planner-routing-broker-no-mode">
+                            <p class="text-xs text-lf-danger" data-testid={testId('routing-broker-no-mode', profile)}>
                                 {$t('tools.pacAllocator.planner.problems.brokerNoMode', {default: 'The Broker has no order mode.'})}
                             </p>
                         {:else}
                             {#each broker.modes as mode (mode.key)}
-                                <p class="flex flex-wrap items-center gap-x-1.5 {HINT}" data-testid="pac-planner-routing-broker-mode" data-currency={mode.currency}>
+                                <p class="flex flex-wrap items-center gap-x-1.5 {HINT}" data-testid={testId('routing-broker-mode', profile)} data-currency={mode.currency}>
                                     <CurrencyCode code={mode.currency} />
                                     <span>{modeLine(mode)}</span>
                                 </p>
@@ -123,14 +129,10 @@
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2" data-testid="pac-planner-routing-bulk">
-                    <button type="button" class={BUTTON_PILL} disabled={allowed === routes.length} data-testid="pac-planner-routing-all" onclick={() => setAll(routes, true)}>
-                        <CheckCheck size={13} aria-hidden="true" />{$t('tools.pacAllocator.planner.routing.allowAll', {default: 'Allow all'})}
-                    </button>
-                    <button type="button" class={BUTTON_PILL} disabled={allowed === 0} data-testid="pac-planner-routing-none" onclick={() => setAll(routes, false)}>
-                        <Square size={13} aria-hidden="true" />{$t('tools.pacAllocator.planner.routing.excludeAll', {default: 'Exclude all'})}
-                    </button>
-                    <span class="ml-auto {HINT}" data-testid="pac-planner-routing-count" data-allowed={allowed} data-total={routes.length}>
+                <div class="flex flex-wrap items-center gap-2" data-testid={testId('routing-bulk', profile)}>
+                    <Button size="sm" compact label={$t('tools.pacAllocator.planner.routing.allowAll', {default: 'Allow all'})} icon={CheckCheck} disabled={allowed === routes.length} data-testid={testId('routing-all', profile)} onclick={() => setAll(routes, true)} />
+                    <Button size="sm" compact label={$t('tools.pacAllocator.planner.routing.excludeAll', {default: 'Exclude all'})} icon={Square} disabled={allowed === 0} data-testid={testId('routing-none', profile)} onclick={() => setAll(routes, false)} />
+                    <span class="ml-auto {HINT}" data-testid={testId('routing-count', profile)} data-allowed={allowed} data-total={routes.length}>
                         {$t('tools.pacAllocator.planner.routing.allowedCount', {default: '{allowed} of {total} allowed', values: {allowed, total: routes.length}})}
                     </span>
                 </div>
@@ -140,53 +142,63 @@
                         {@const asset = draft.asset(route.assetKey)}
                         {@const mode = draft.modeFor(route.assetKey, route.brokerKey)}
                         {@const missing = missingCurrency(asset, mode)}
-                        <li class="{TOGGLE_CARD} {route.enabled ? TOGGLE_ON : TOGGLE_OFF}" data-testid="pac-planner-route" data-asset-key={route.assetKey} data-broker-key={route.brokerKey} data-enabled={route.enabled ? 'true' : 'false'} data-ready={mode ? 'true' : 'false'}>
-                            <button type="button" class="flex w-full cursor-pointer items-center gap-2 p-2 text-left" aria-pressed={route.enabled} data-testid="pac-planner-route-enabled" onclick={() => (route.enabled = !route.enabled)}>
+                        <li class="{TOGGLE_CARD} {route.enabled ? TOGGLE_ON : TOGGLE_OFF}" data-testid={testId('route', profile)} data-asset-key={route.assetKey} data-broker-key={route.brokerKey} data-enabled={route.enabled ? 'true' : 'false'} data-ready={mode ? 'true' : 'false'}>
+                            <button
+                                type="button"
+                                role="switch"
+                                class="flex w-full cursor-pointer items-center gap-2 p-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lf-focus"
+                                aria-checked={route.enabled}
+                                data-testid={testId('route-enabled', profile)}
+                                onclick={() => (route.enabled = !route.enabled)}
+                            >
                                 <AssetIcon iconUrl={asset?.iconUrl} assetType={asset?.assetClass.toUpperCase()} altText="" size="sm" />
                                 <span class="min-w-0 flex-1">
-                                    <span class="block min-w-0 font-medium text-lf-primary" data-testid="pac-planner-route-title">
+                                    <span class="block min-w-0 font-medium text-lf-primary" data-testid={testId('route-title', profile)}>
                                         <span use:scrollOnOverflow class={overflowScrollTextClass} title={title(asset)}>{title(asset) || '—'}</span>
                                     </span>
                                     {#if typeText(asset) !== ''}<span class="block {HINT}">{typeText(asset)}</span>{/if}
                                 </span>
-                                {#if mode}<span class="shrink-0 text-xs text-lf-secondary" data-testid="pac-planner-route-currency"><CurrencyCode code={mode.currency} /></span>{/if}
+                                {#if mode}<span class="shrink-0 text-xs text-lf-secondary" data-testid={testId('route-currency', profile)}><CurrencyCode code={mode.currency} /></span>{/if}
                             </button>
 
                             {#if route.enabled && !mode}
                                 {#if missing !== ''}
-                                    <div class="mx-2 mb-2 space-y-2 rounded-md border border-lf-warning-line bg-lf-warning-soft p-2.5 text-sm text-lf-warning-on-soft sm:ml-10" data-testid="pac-planner-route-mode-missing" data-currency={missing}>
+                                    <div class="mx-2 mb-2 space-y-2 rounded-md border border-lf-warning-line bg-lf-warning-soft p-2.5 text-sm text-lf-warning-on-soft sm:ml-10" data-testid={testId('route-mode-missing', profile)} data-currency={missing}>
                                         <div class="flex flex-wrap items-center gap-x-1">
-                                            <span>{$t('tools.pacAllocator.planner.route.modeMissing', {default: '{broker} has no order mode in {currency} yet', values: {broker: broker.name || '—', currency: missing}})}</span>
-                                            <HelpTip
-                                                label={$t('tools.pacAllocator.planner.route.modeMissing', {default: '{broker} has no order mode in {currency} yet', values: {broker: broker.name || '—', currency: missing}})}
-                                                help={$t('tools.pacAllocator.planner.route.modeMissingHelp', {
-                                                    default:
-                                                        'The order mode says how {broker} takes an order in {currency}: by units or by amount, with which increment and which fees. The plan needs it to size the purchase of this Asset, which is priced in {currency}. It is not the conversion: if you pay with another currency, the plan adds the conversion as you set it on the Broker. Add the mode, or exclude the Asset on this Broker.',
-                                                    values: {broker: broker.name || '—', currency: missing},
-                                                })}
-                                                testid="pac-planner-route-mode-missing-help"
-                                            />
+                                            <span
+                                                ><ExplainLabel
+                                                    text={$t('tools.pacAllocator.planner.route.modeMissing', {default: '{broker} has no order mode in {currency} yet', values: {broker: broker.name || '—', currency: missing}})}
+                                                    help={$t('tools.pacAllocator.planner.route.modeMissingHelp', {
+                                                        default:
+                                                            'The order mode says how {broker} takes an order in {currency}: by units or by amount, with which increment and which fees. The plan needs it to size the purchase of this Asset, which is priced in {currency}. It is not the conversion: if you pay with another currency, the plan adds the conversion as you set it on the Broker. Add the mode, or exclude the Asset on this Broker.',
+                                                        values: {broker: broker.name || '—', currency: missing},
+                                                    })}
+                                                    testId={testId('route-mode-missing-help', profile)}
+                                                /></span
+                                            >
                                         </div>
                                         <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-                                            <button type="button" class={BUTTON_SECONDARY} data-testid="pac-planner-route-add-mode" onclick={() => (editing = {brokerKey: broker.key, currency: missing, asset: title(asset)})}>
-                                                <Plus class="h-4 w-4" aria-hidden="true" />{$t('tools.pacAllocator.planner.route.addMode', {default: 'Add {currency} mode', values: {currency: missing}})}
-                                            </button>
-                                            <button type="button" class={BUTTON_LINK} data-testid="pac-planner-route-exclude" onclick={() => (route.enabled = false)}>
-                                                {$t('tools.pacAllocator.planner.route.excludeHere', {default: 'Exclude on {broker}', values: {broker: broker.name || '—'}})}
-                                            </button>
+                                            <Button
+                                                label={$t('tools.pacAllocator.planner.route.addMode', {default: 'Add {currency} mode', values: {currency: missing}})}
+                                                icon={Plus}
+                                                data-testid={testId('route-add-mode', profile)}
+                                                onclick={() => (editing = {brokerKey: broker.key, currency: missing, asset: title(asset)})}
+                                            />
+                                            <Button variant="link" label={$t('tools.pacAllocator.planner.route.excludeHere', {default: 'Exclude on {broker}', values: {broker: broker.name || '—'}})} data-testid={testId('route-exclude', profile)} onclick={() => (route.enabled = false)} />
                                         </div>
                                     </div>
                                 {/if}
                             {:else if route.enabled}
                                 {@const unit = limitUnit(mode)}
-                                <div class="grid gap-3 px-2 pb-2 sm:grid-cols-2 sm:pl-10 lg:grid-cols-3" data-testid="pac-planner-route-fields">
+                                <div class="grid gap-3 px-2 pb-2 sm:grid-cols-2 sm:pl-10 lg:grid-cols-3" data-testid={testId('route-fields', profile)}>
                                     <div>
                                         <div class={LABEL_ROW}>
                                             <label for="{ids}-{route.wireId}-min-active">{$t('tools.pacAllocator.planner.route.minimumIfActive', {default: 'Minimum purchase'})}</label>
                                             <HelpTip
                                                 label={$t('tools.pacAllocator.planner.route.minimumIfActive', {default: 'Minimum purchase'})}
                                                 help={$t('tools.pacAllocator.planner.route.minimumHelp', {
-                                                    default: 'If the plan buys here, it buys at least this much. Empty = the Broker increment is enough. Useful when a small purchase would make the fee weigh too much.',
+                                                    default:
+                                                        'Applies only if the plan buys on this route: it then buys at least this much. Empty = the Broker increment is enough. Useful when a small purchase would make the fee weigh too much. To oblige a purchase, set a minimum on the Asset’s target.',
                                                 })}
                                             />
                                         </div>
@@ -197,29 +209,7 @@
                                                 step={unitStep(mode)}
                                                 placeholder={$t('tools.pacAllocator.planner.route.minimumNone', {default: 'no minimum'})}
                                                 className="{INPUT} {unit === '' ? '' : 'pr-20'}"
-                                                testid="pac-planner-route-minimum-if-active"
-                                            />
-                                            {#if unit !== ''}<span class={INPUT_ADORNMENT} aria-hidden="true">{unit}</span>{/if}
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <div class={LABEL_ROW}>
-                                            <label for="{ids}-{route.wireId}-min-required">{$t('tools.pacAllocator.planner.route.requiredMinimum', {default: 'Required purchase'})}</label>
-                                            <HelpTip
-                                                label={$t('tools.pacAllocator.planner.route.requiredMinimum', {default: 'Required purchase'})}
-                                                help={$t('tools.pacAllocator.planner.route.requiredHelp', {
-                                                    default: 'The plan buys at least this much here, whatever happens. If the resources are not enough, the plan becomes impossible. Empty = no obligation.',
-                                                })}
-                                            />
-                                        </div>
-                                        <div class="relative">
-                                            <ExactDecimalInput
-                                                id="{ids}-{route.wireId}-min-required"
-                                                bind:value={route.requiredMinimum}
-                                                step={unitStep(mode)}
-                                                placeholder={$t('tools.pacAllocator.planner.route.requiredNone', {default: 'no obligation'})}
-                                                className="{INPUT} {unit === '' ? '' : 'pr-20'}"
-                                                testid="pac-planner-route-required-minimum"
+                                                testid={testId('route-minimum-if-active', profile)}
                                             />
                                             {#if unit !== ''}<span class={INPUT_ADORNMENT} aria-hidden="true">{unit}</span>{/if}
                                         </div>
@@ -230,7 +220,7 @@
                                             <HelpTip
                                                 label={$t('tools.pacAllocator.planner.route.cap', {default: 'Maximum purchase'})}
                                                 help={$t('tools.pacAllocator.planner.route.capHelp', {
-                                                    default: 'The most the plan may buy of this Asset on this Broker. Empty = no limit of its own: the plan never buys more than the liquidity that can reach this Broker. Fill it to stop purchases here beyond a given size.',
+                                                    default: 'The most the plan may buy of this Asset on this Broker. Empty = no limit of its own: the plan never buys more than the cash that can reach this Broker. Fill it to stop purchases here beyond a given size.',
                                                 })}
                                             />
                                         </div>
@@ -242,7 +232,7 @@
                                                 maxIntegerDigits={15}
                                                 placeholder={$t('tools.pacAllocator.planner.route.capNone', {default: 'no limit'})}
                                                 className="{INPUT} {unit === '' ? '' : 'pr-20'}"
-                                                testid="pac-planner-route-cap"
+                                                testid={testId('route-cap', profile)}
                                             />
                                             {#if unit !== ''}<span class={INPUT_ADORNMENT} aria-hidden="true">{unit}</span>{/if}
                                         </div>
@@ -258,23 +248,22 @@
                                             />
                                         </div>
                                         <div class="relative">
-                                            <ExactDecimalInput id="{ids}-{route.wireId}-margin" bind:value={route.marginPercent} step="0.01" max="100" className="{INPUT} pr-8" testid="pac-planner-route-margin" />
+                                            <ExactDecimalInput id="{ids}-{route.wireId}-margin" bind:value={route.marginPercent} step="0.01" max="100" className="{INPUT} pr-8" testid={testId('route-margin', profile)} />
                                             <span class={INPUT_ADORNMENT} aria-hidden="true">%</span>
                                         </div>
                                     </div>
                                     {#if priorityShown(route)}
-                                        <div data-testid="pac-planner-route-priority-field">
+                                        <div data-testid={testId('route-priority-field', profile)}>
                                             <div class={LABEL_ROW}>
                                                 <label for="{ids}-{route.wireId}-priority">{$t('tools.pacAllocator.planner.route.priority', {default: 'Priority'})}</label>
                                                 <HelpTip
                                                     label={$t('tools.pacAllocator.planner.route.priority', {default: 'Priority'})}
                                                     help={$t('tools.pacAllocator.planner.route.priorityHelp', {
-                                                        default:
-                                                            'It counts only between plans that get equally close to the target: among them, buying on the Brokers with the lowest number is preferred. It weighs more than the fees: to let the cost decide, leave them all at 0. All at 0 = no preference.',
+                                                        default: 'It counts only between plans with the same score and the same number of operations: among them, the lowest number wins. 0 = preferred. If respecting it would worsen the score, the plan does not change.',
                                                     })}
                                                 />
                                             </div>
-                                            <ExactDecimalInput id="{ids}-{route.wireId}-priority" bind:value={route.priority} step="1" maxFractionDigits={0} className={INPUT} testid="pac-planner-route-priority" />
+                                            <ExactDecimalInput id="{ids}-{route.wireId}-priority" bind:value={route.priority} step="1" maxFractionDigits={0} className={INPUT} testid={testId('route-priority', profile)} />
                                         </div>
                                     {/if}
                                 </div>
@@ -287,7 +276,7 @@
     {/if}
 
     {#each draft.fundingOnlyBrokers as broker (broker.key)}
-        <p class="flex items-center gap-2 text-sm text-lf-muted" data-testid="pac-planner-routing-funding-only">
+        <p class="flex items-center gap-2 text-sm text-lf-muted" data-testid={testId('routing-funding-only', profile)}>
             <PlannerBrokerIcon {broker} size={20} />
             {$t('tools.pacAllocator.planner.routing.fundingOnly', {default: '{name}: nothing is bought from this account', values: {name: broker.name || '—'}})}
         </p>

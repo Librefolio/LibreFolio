@@ -8,6 +8,8 @@ travel back in a 422, nor reach a log.
 
 ``label`` and ``description`` are English text, the fallback for a plugin mounted without translations; ``label_key``
 and ``description_key`` name the i18n keys the interface uses, declared here so that the interface never builds a key.
+``missing_key`` names the phrase that says the field is missing in a sentence, with its article («la chiave API»): the
+«to configure» window reads it (project 76, N3a2), and names the field by its label when there is none.
 
 Scope:
 
@@ -100,6 +102,12 @@ FAMILY_RULES: dict[str, FamilyRules] = {
     # A Tool is computed on behalf of the user who asks, so a personal value reaches it; it calls no external source, so it has
     # nothing to keep secret (CP12, X5-4b). A tool's settings are keyed by its tool code.
     "tool": FamilyRules(user_scope=True, secrets=False),
+    # An enricher reads the profile every user of the instance shares (plan 68, I14), in the weekly job too: only the
+    # instance's values reach it, as for FX.
+    "enricher": FamilyRules(user_scope=False, secrets=True),
+    # A shared settings group (project 76, G1; ``plugin_settings/groups``): one value for the whole instance that several
+    # plugins read, such as one source's key. Instance values only: it serves families that deliver no personal value.
+    "group": FamilyRules(user_scope=False, secrets=True),
 }
 
 
@@ -137,6 +145,8 @@ class PluginSettingField:
     maximum: float | None = None
     label_key: str | None = None
     description_key: str | None = None
+    #: The i18n key of the field named in a sentence, with its article: «la chiave API» (project 76, N3a2)
+    missing_key: str | None = None
     env: str | None = None
 
     @property

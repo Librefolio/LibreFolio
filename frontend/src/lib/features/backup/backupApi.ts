@@ -51,7 +51,7 @@ export type InstanceBackupContentParts = z.infer<typeof schemas.InstanceBackupCo
 /** A backup the instance keeps: its job, where it came from, and the space it takes once restored (`null`: made before it
  * was recorded). (Built from the job's own type: the client's explicit type of the entry widens every nullable field, a
  * branch its schema never lets through.) */
-export type InstanceBackupEntry = InstanceBackupJob & {origin: 'ui' | 'cli' | 'pre-restore' | 'panel'; content_bytes?: number | null; content_parts?: InstanceBackupContentParts | null};
+export type InstanceBackupEntry = InstanceBackupJob & {origin: 'ui' | 'cli' | 'panel'; content_bytes?: number | null; content_parts?: InstanceBackupContentParts | null};
 export type BackupKind = 'clear' | 'password' | 'sealed';
 
 /** The backups the instance keeps, the newest first as the server sends them (`GET /backup/instance/jobs`). */

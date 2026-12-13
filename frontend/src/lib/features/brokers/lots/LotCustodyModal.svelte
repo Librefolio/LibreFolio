@@ -2,8 +2,8 @@
     import {_} from '$lib/i18n';
     import {assetStoreVersion, getAssetInfo} from '$lib/stores/reference/assetStore';
     import {schemas} from '$lib/api';
-    import AssetIcon from '$lib/components/assets/AssetIcon.svelte';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import AssetIcon from '$lib/features/assets/AssetIcon.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
@@ -12,7 +12,9 @@
     import {maskableQuantity} from '$lib/utils/privacy/maskable';
     import {SIGN_TEXT} from '$lib/theme/toneClasses';
     import {safeDecimal} from '$lib/types';
-    import {ArrowRightLeft, Info, Minus, Plus, X} from 'lucide-svelte';
+    import {ArrowRightLeft, Info, Minus, Plus} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import type {z} from 'zod';
     import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
     import {closureValueLabelKey, compareHistoryEvents, eventMarkerKind, getBroker as sharedGetBroker, groupCustodySlices, historyKey, unwrapScalar, type EventMarkerKind} from './lotCustodyModalHelpers';
@@ -43,9 +45,11 @@
         currency: string;
         onClose: () => void;
         onGotoTransaction?: (transactionId: number) => void;
+        /** The matching method on screen (project 69): it names the realized P&L. */
+        matchingMethod?: string;
     }
 
-    let {open, lot, history = [], brokers = [], currency, onClose, onGotoTransaction}: Props = $props();
+    let {open, lot, history = [], brokers = [], currency, onClose, onGotoTransaction, matchingMethod = 'FIFO'}: Props = $props();
 
     let selectedHistoryKey = $state<string | null>(null);
 
@@ -53,7 +57,7 @@
 
     function getBrokerName(brokerId: number | (number | null)[] | null | undefined): string {
         const scalarBrokerId = unwrapScalar<number | null>(brokerId) ?? null;
-        if (scalarBrokerId == null) return $_('brokers.lots.modal.inTransit');
+        if (scalarBrokerId == null) return $_('brokers.lots.inTransit');
         return getBroker(scalarBrokerId)?.name ?? `#${scalarBrokerId}`;
     }
 
@@ -164,11 +168,11 @@
     function eventDescription(event: LotTimelineEventSchema): string {
         if (event.kind === 'TRANSFER_DEPART') {
             const fromName = getBrokerName(event.source_broker_id ?? event.broker_id);
-            return `${fromName} → ${$_('brokers.lots.modal.inTransit')}`;
+            return `${fromName} → ${$_('brokers.lots.inTransit')}`;
         }
         if (event.kind === 'TRANSFER_ARRIVE') {
             const toName = getBrokerName(event.destination_broker_id ?? event.broker_id);
-            return `${$_('brokers.lots.modal.inTransit')} → ${toName}`;
+            return `${$_('brokers.lots.inTransit')} → ${toName}`;
         }
         if (event.kind === 'SPLIT') {
             const ratio = unwrapScalar<string | null>(event.ratio) ?? null;
@@ -197,7 +201,7 @@
                 items.push({label: $_(closureValueLabelKey(event.kind)), value: formatSignedCurrency(proceeds), tone: proceeds >= 0 ? 'positive' : 'negative'});
             }
             if (realizedPnl != null) {
-                items.push({label: $_('brokers.lots.modal.historyDetail.realizedPnl'), value: formatSignedCurrency(realizedPnl), tone: realizedPnl >= 0 ? 'positive' : 'negative'});
+                items.push({label: $_('brokers.lots.chartMarkers.realizedPnl'), value: formatSignedCurrency(realizedPnl), tone: realizedPnl >= 0 ? 'positive' : 'negative'});
             }
             return items;
         }
@@ -210,13 +214,13 @@
         if (event.kind === 'TRANSFER_DEPART') {
             return [
                 {label: $_('brokers.lots.modal.historyDetail.sourceBroker'), value: getBrokerName(event.source_broker_id ?? event.broker_id)},
-                {label: $_('brokers.lots.modal.historyDetail.destinationBroker'), value: $_('brokers.lots.modal.inTransit')},
+                {label: $_('brokers.lots.modal.historyDetail.destinationBroker'), value: $_('brokers.lots.inTransit')},
             ];
         }
 
         if (event.kind === 'TRANSFER_ARRIVE') {
             return [
-                {label: $_('brokers.lots.modal.historyDetail.sourceBroker'), value: $_('brokers.lots.modal.inTransit')},
+                {label: $_('brokers.lots.modal.historyDetail.sourceBroker'), value: $_('brokers.lots.inTransit')},
                 {label: $_('brokers.lots.modal.historyDetail.destinationBroker'), value: getBrokerName(event.destination_broker_id ?? event.broker_id)},
             ];
         }
@@ -295,9 +299,7 @@
                     #{lot.lot_id}
                 </p>
             </div>
-            <button type="button" class="rounded-lg p-2 text-lf-muted transition-colors hover:bg-lf-hover hover:text-lf-secondary" onclick={onClose} aria-label={$_('common.close')} data-testid="lot-custody-modal-close">
-                <X size={18} />
-            </button>
+            <CloseButton onclick={onClose} data-testid="lot-custody-modal-close" />
         </div>
 
         <div class="max-h-[70vh] space-y-5 overflow-y-auto px-5 py-5">
@@ -307,7 +309,7 @@
                 </h3>
                 <dl class="grid gap-3 sm:grid-cols-2">
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
-                        <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.modal.directionLabel')}</dt>
+                        <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.direction')}</dt>
                         <dd class="mt-1 text-sm font-medium text-lf-primary">{directionLabel(lot.direction)}</dd>
                     </div>
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
@@ -323,7 +325,7 @@
                         <dd class="mt-1 text-sm font-medium text-lf-primary">{formatUnitPrice(lot.opening_unit_price)}</dd>
                     </div>
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
-                        <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.modal.openingValue')}</dt>
+                        <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.openingValue')}</dt>
                         <dd class="mt-1 text-sm font-medium tabular-nums text-lf-primary" data-testid="lot-custody-modal-opening-value">{formatPrice(lotOpeningValue)}</dd>
                     </div>
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
@@ -353,7 +355,7 @@
                         </div>
                     {/if}
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
-                        <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.fifoPnl')}</dt>
+                        <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.fifoPnl', {values: {method: matchingMethod}})}</dt>
                         <dd class={`mt-1 text-sm font-medium tabular-nums ${signedToneClass(lotPnl)}`}>{formatSignedCurrency(lotPnl)}</dd>
                     </div>
                     {#if lotTotalPnl != null}
@@ -381,11 +383,11 @@
                                     <span class={`font-medium ${signedToneClass(lotTotalPnl)}`}>{formatSignedCurrency(lotTotalPnl)}</span>
                                 </div>
                                 <div class="flex items-center justify-between gap-4">
-                                    <span class="text-lf-muted">− {$_('brokers.lots.modal.fees')}</span>
+                                    <span class="text-lf-muted">− {$_('brokers.lots.allocatedFees')}</span>
                                     <span class="font-medium {SIGN_TEXT.portfolio.loss}" data-testid="lot-custody-modal-allocated-fees">{formatPrice(lotAllocatedFees)}</span>
                                 </div>
                                 <div class="flex items-center justify-between gap-4">
-                                    <span class="text-lf-muted">− {$_('brokers.lots.modal.taxes')}</span>
+                                    <span class="text-lf-muted">− {$_('brokers.lots.allocatedTaxes')}</span>
                                     <span class="font-medium {SIGN_TEXT.portfolio.loss}" data-testid="lot-custody-modal-allocated-taxes">{formatPrice(lotAllocatedTaxes)}</span>
                                 </div>
                                 <div class="flex items-center justify-between gap-4 border-t border-lf-subtle pt-1">
@@ -437,13 +439,8 @@
             <section class="space-y-3" data-testid="lot-custody-modal-current-custody">
                 <div class="flex items-center gap-2">
                     <h3 class="text-xs font-semibold uppercase tracking-[0.18em] text-lf-muted">
-                        {$_('brokers.lots.modal.currentCustody')}
+                        <ExplainLabel text={$_('brokers.lots.modal.currentCustody')} help={$_('brokers.lots.modal.absoluteQuantityTooltip')} testId="lot-custody-modal-absolute-quantity-info" />
                     </h3>
-                    <Tooltip text={$_('brokers.lots.modal.absoluteQuantityTooltip')} position="top" maxWidth="280px">
-                        <span class="inline-flex text-lf-muted hover:text-lf-link" data-testid="lot-custody-modal-absolute-quantity-info">
-                            <Info size={14} />
-                        </span>
-                    </Tooltip>
                 </div>
 
                 {#if currentCustody.length > 0}
@@ -458,7 +455,7 @@
                                             <div class="inline-flex items-center gap-2 text-sm font-medium text-lf-secondary">
                                                 <ArrowRightLeft size={16} class="text-lf-info" />
                                                 <!-- colour: closest role, to review: in-transit blue icon on info; same blue as the transfer marker -->
-                                                <span>{$_('brokers.lots.modal.inTransit')}</span>
+                                                <span>{$_('brokers.lots.inTransit')}</span>
                                             </div>
                                         {/if}
                                     </div>
@@ -481,7 +478,7 @@
                                         <div class="inline-flex items-center gap-2 text-sm font-medium text-lf-secondary">
                                             <ArrowRightLeft size={16} class="text-lf-info" />
                                             <!-- colour: closest role, to review: in-transit blue icon on info; same blue as the transfer marker -->
-                                            <span>{$_('brokers.lots.modal.inTransit')}</span>
+                                            <span>{$_('brokers.lots.inTransit')}</span>
                                         </div>
                                     {/if}
                                 </div>
@@ -504,7 +501,8 @@
                 </h3>
 
                 {#if sortedHistory.length > 0}
-                    <div class="space-y-2">
+                    <!-- 85 BTN-7: one row chosen among the history, a choice in a list: options of a named listbox. -->
+                    <div class="space-y-2" role="listbox" aria-label={$_('brokers.lots.modal.history')}>
                         {#each sortedHistory as event, index}
                             {@const rowKey = historyKey(event)}
                             {@const markerKind = eventMarkerKind(event)}
@@ -513,7 +511,8 @@
                                 type="button"
                                 class="flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition-colors {activeHistoryKey === rowKey ? 'border-lf-checked bg-lf-selected' : 'border-lf-subtle bg-lf-card hover:bg-lf-hover'}"
                                 onclick={() => (selectedHistoryKey = rowKey)}
-                                aria-pressed={activeHistoryKey === rowKey}
+                                role="option"
+                                aria-selected={activeHistoryKey === rowKey}
                                 data-testid={`lot-custody-modal-history-row-${index}`}
                             >
                                 <div class="flex w-14 shrink-0 items-center pt-0.5 text-xs font-semibold tabular-nums text-lf-muted">
@@ -567,18 +566,8 @@
         </div>
 
         <div class="flex items-center justify-end gap-3 border-t border-lf-subtle px-5 py-4">
-            <button type="button" class="rounded-lg bg-lf-panel px-4 py-2 text-sm font-medium text-lf-secondary transition-colors hover:bg-lf-neutral" onclick={onClose} data-testid="lot-custody-modal-footer-close">
-                {$_('common.close')}
-            </button>
-            <button
-                type="button"
-                class="rounded-lg bg-lf-action px-4 py-2 text-sm font-medium text-lf-on-action transition-colors hover:bg-lf-action-hover disabled:cursor-not-allowed disabled:opacity-50"
-                onclick={handleGotoTransaction}
-                disabled={!canGotoTransaction}
-                data-testid="lot-custody-modal-footer-goto-transaction"
-            >
-                {$_('brokers.lots.modal.goToTransaction')}
-            </button>
+            <Button label={$_('common.close')} onclick={onClose} data-testid="lot-custody-modal-footer-close" />
+            <Button label={$_('brokers.lots.modal.goToTransaction')} variant="primary" disabled={!canGotoTransaction} onclick={handleGotoTransaction} data-testid="lot-custody-modal-footer-goto-transaction" />
         </div>
     {/if}
 </ModalBase>

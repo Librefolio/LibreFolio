@@ -46,7 +46,7 @@ During LibreFolio's development phase, **all database schema changes are made di
 - All test data is ephemeral by design
 
 ## Source
-`LibreFolio_developer_journal/knowledge_base/05_project_conventions.md` — "No migrazioni Alembic incrementali"
+`LibreFolio_developer_journal/librefolio/knowledge_base/05_project_conventions.md` — "No migrazioni Alembic incrementali"
 
 ## Source files
 

@@ -79,4 +79,4 @@ the one the tooltip-HTML fix of 2026-10-09 extended ([[concepts/echarts-chart-go
 | Sanitiser tests | `frontend/src/lib/utils/core/sanitizeHtml.test.ts` |
 | KaTeX variant (apostrophe kept) | `frontend/src/lib/utils/inlineMath.ts` |
 | Local copy (text content only; removed `052e16485`, now imports the helper) | `frontend/src/lib/features/risk/CorrelationHeatmap.svelte` |
-| Plan (step 13, item 0) | `LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep13DevNotesFixes.prompt.md` |
+| Plan (step 13, item 0) | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep13DevNotesFixes.prompt.md` |

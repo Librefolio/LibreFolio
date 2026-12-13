@@ -2,6 +2,7 @@
     import {createEventDispatcher, onMount} from 'svelte';
     import {AlertTriangle, ArrowLeft, Terminal, UserCog} from 'lucide-svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import ForgotPasswordEmailForm from '$lib/features/email/ForgotPasswordEmailForm.svelte';
     import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
     import {managedConfirmed} from '$lib/features/instance/profile';
@@ -91,9 +92,6 @@
         {/if}
 
         <!-- Back to Login Button -->
-        <button class="w-full bg-lf-action text-lf-on-action font-bold py-3 rounded-lg shadow-md hover:bg-lf-action-hover transition-all active:scale-[0.98] flex items-center justify-center space-x-2" data-testid="forgot-back-to-login" on:click={() => dispatch('gotoLogin')} type="button">
-            <ArrowLeft size={18} />
-            <span>{$_('auth.backToLogin')}</span>
-        </button>
+        <Button label={$_('auth.backToLogin')} icon={ArrowLeft} variant="primary" size="lg" onclick={() => dispatch('gotoLogin')} data-testid="forgot-back-to-login" />
     </div>
 </div>

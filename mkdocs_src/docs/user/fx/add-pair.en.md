@@ -20,7 +20,10 @@ hides the currencies already paired with the other one, so a pair cannot be adde
 Click **Add conversion route** to see every way the providers can produce this rate:
 
 - 🔗 **Direct conversion (1 step)** — one provider publishes the pair;
-- 🔀 **Chain conversion** — steps through other currencies, grouped by number of steps;
+- 🔀 **Chain conversion** — steps through other currencies, grouped by number of steps; a large group shows its
+  first 200 routes and a **Show more** button for the others. The window offers the shortest routes and the next
+  length after them: with a direct route, the chains of 2 steps; with chains of 2 steps at best, those of 3; and so
+  on, up to 4 steps. Every extra step is one more conversion and one more source that must publish on the same day;
 - 🚫 **Not usable** — providers that cannot reach this pair.
 
 Filter with the search box (provider, currency or country), then click a route to add it.
@@ -62,12 +65,11 @@ Click the pair's name in the message to open its page.
 ## 🛤️ Direct and chain routes
 
 A **direct route** uses one provider that publishes both currencies, such as the ECB for
-EUR 🇪🇺 / USD 🇺🇸. When no central bank publishes the pair, a **chain route** multiplies the rates of
-its steps. RON 🇷🇴 / USD 🇺🇸, for example, goes RON → EUR → USD, both steps from the ECB, which
-publishes EUR/RON and EUR/USD:
+EUR 🇪🇺 / USD 🇺🇸. When no provider publishes the pair, a **chain route** multiplies the rates of
+its steps. A pair X / Y, for example, can go X → EUR → Y, each step from a provider that publishes it:
 
 $$
-r_{\text{RON}\to\text{USD}} = r_{\text{RON}\to\text{EUR}} \times r_{\text{EUR}\to\text{USD}}
+r_{X\to Y} = r_{X\to\text{EUR}} \times r_{\text{EUR}\to Y}
 $$
 
 - A chain has a rate only on the days when **every step** has one.
@@ -80,4 +82,4 @@ $$
 
 - 🔄 **[Synchronization](sync.md)** — Download rates again later
 - 🔌 **[Provider Config](detail/provider.md)** — Change a pair's routes after creating it
-- 🧑‍💻 For developers: **[FX Configuration & Routing](../../developer/backend/fx/configuration.md)** and **[FX Chain Algorithm](../../developer/frontend/fx-chain-algorithm.md)**
+- 🧑‍💻 For developers: **[FX Configuration & Routing](../../developer/backend/fx/configuration/index.md)** and **[FX Chain Algorithm](../../developer/frontend/fx-chain-algorithm.md)**

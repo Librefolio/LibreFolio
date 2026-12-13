@@ -51,4 +51,4 @@ Found together with the connection-security indicator: [[decisions/connection-se
 |------|------|
 | Login handler (password first, 401/403) | `backend/app/api/v1/auth.py` |
 | `verify_password_or_dummy`, dummy hash | `backend/app/services/accounts/auth_service.py` |
-| Plan | `LibreFolio_developer_journal/Release_2/phases/36_connectionSecurity/plan-phase00ConnectionSecurity.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/36_connectionSecurity/plan-phase00ConnectionSecurity.prompt.md` |

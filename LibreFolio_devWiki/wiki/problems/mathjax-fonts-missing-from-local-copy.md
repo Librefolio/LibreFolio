@@ -78,4 +78,4 @@ shipped degraded formulas in 1.2, in the image and on the public site. A 200 on 
 | Regression spec (the fonts, the faces, `typesetPromise`) | `frontend/e2e/layout/docs-offline-math.spec.ts` |
 | Local Mermaid, defined before Material's bundle (H6-3; it replaced `mermaid.mjs`, from the CDN only, removed in `34d5849a7`) | `mkdocs_src/docs/javascripts/mermaid-early.js` |
 | Offline Mermaid spec (H6-3) | `frontend/e2e/layout/docs-offline-mermaid.spec.ts` |
-| Journal (step 8) | `LibreFolio_developer_journal/Release_2/Phase_0/27_releaseImages/plan-phase00ChangelogTranslation.prompt.md` |
+| Journal (step 8) | `LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/plan-phase00ChangelogTranslation.prompt.md` |

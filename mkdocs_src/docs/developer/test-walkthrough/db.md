@@ -1,19 +1,53 @@
 # 🗄️ Database Layer Tests (`db`)
 
-These tests interact directly with the SQLite database file to verify its integrity and behavior. They do **not** require the backend server to be running.
+These tests work directly on SQLite database files to check the schema, its constraints and the data they hold.
+They do **not** need the backend server.
 
-## 🎯 Purpose
+## 🔑 What is tested
 
-To ensure the database schema, constraints, and data persistence are working correctly.
+- **Schema**: every table, column, constraint and index exists as the SQLModel models define it.
+- **Integrity**: `CHECK` constraints, foreign keys, `CASCADE`/`RESTRICT` and `UNIQUE` are enforced.
+- **Persistence**: create, read, update and delete on models such as `Asset` and `Transaction`.
+- **Migrations**: the Alembic migrations (the 005 release schema and the steps of 006) and the fixes run after them.
+- **Tooling**: the `populate` action, `db check --integrity` and the session pragmas.
 
-## 🔑 Key Tests
+## 🧩 Actions
 
-- **Schema Validation**: Checks that all tables, columns, and constraints exist as defined in the SQLAlchemy models.
-- **Data Integrity**: Verifies that `CHECK` constraints (e.g., positive quantities) and foreign keys are enforced.
-- **Persistence**: Tests basic CRUD (Create, Read, Update, Delete) operations on models like `Asset`, `Transaction`, etc.
+Every action is run as `./dev.py test db <action>`. The registry is in `scripts/test_runner/_backend_db.py` (`populate_registry`).
+
+| Action | What it covers |
+|--------|----------------|
+| `create` | Creates a fresh test database from the migrations |
+| `validate` | Checks tables, foreign keys, constraints and indexes |
+| `populate` | Inserts mock data; flags `--force`, `--clean`, `--with-static`, `--with-reports` |
+| `fx-rates` | FX rate fetching and persistence |
+| `brim` | BRIM asset candidate search and duplicate detection |
+| `brim-bulk` | Bulk candidate search matches the per-asset one |
+| `populate-reset` | `populate --force` empties `broker_reports` under the deleted database's data dir, nothing else |
+| `autoincrement-schema` | A fresh schema, the models and `create_all` give AUTOINCREMENT exactly to the census tables (`AUTOINCREMENT_TABLES` in `backend/app/db/post_migration/autoincrement.py`) |
+| `post-migration-event-types` | Post-migration fix for `event_types` (corrected or deleted rows, dry run, rollback) |
+| `post-migration` | Ordered fixes after `alembic upgrade head` (AUTOINCREMENT conversion, orphan broker folders, run lock) |
+| `post-migration-orphan-pairs` | Lone halves of broker pairs become standalone rows (dry run, rollback) |
+| `integrity-check` | `db check --integrity`: integrity and foreign key checks, non-UTF-8 text, Alembic revision, exit codes |
+| `migration-005` | The `005_release_1_3_0_schema` migration: upgrade, downgrade, idempotence, models equal to migration |
+| `migration-006-asset-profile` | Migration 006, asset profile step |
+| `migration-006-call-counters` | Migration 006, plugin call counters step |
+| `migration-006-charge-links` | Migration 006, charge links step (`transactions.parent_transaction_id`) |
+| `migration-006-broker-profile` | Migration 006, broker operating profile step (`brokers.operating_profile`) |
+| `session-pragmas` | SQLite session pragmas set on every engine (`db/session.py`) |
+| `asset-merge` | Folds a duplicate asset into another (FK migration policies) |
+| `numeric-truncation` | Numeric column precision behavior |
+| `referential-integrity` | CASCADE, RESTRICT, UNIQUE and CHECK constraints |
+| `model-validators` | Pydantic/SQLModel field validators |
+| `all` | Runs all database tests in order |
+
+The migration, post-migration, `integrity-check`, `session-pragmas`, `populate-reset` and `autoincrement-schema` tests
+use private temporary databases or folders, so they need no prepared database.
 
 ## 🚀 Running
 
 ```bash
 ./dev.py test db all
+./dev.py test db validate
+./dev.py test db populate --force --clean
 ```

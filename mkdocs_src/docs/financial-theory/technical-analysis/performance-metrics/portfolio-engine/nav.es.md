@@ -32,7 +32,7 @@ siendo $N_{b,c}(t)$ el saldo que el bróker $b$ mantiene en la moneda $c$ en $t$
 
 Una posición cuyo activo aún no tiene precio de valoración —sin cotización, sin BUY ni SELL y sin [estimación del coste de transferencia](price-resolution.md#transfer-cost-estimate) en $t$ o antes— se incluye en $\mathrm{MV}(t)$ por su coste base $\mathrm{CB}(a,b,t)$, en lugar de por su precio de valoración, cuando ese coste está completo, y se excluye del NAV en caso contrario.
 
-🔗 Consulta **[Motor de cartera — §3 Estado de la posición](index.md#3-position-state)** y **[§5 Agregación](index.md#5-portfolio-aggregation)** para ver la derivación completa.
+🔗 Consulta **[Motor de cartera — §3 Estado de la posición](position-state.md#3-position-state)** y **[§5 Agregación](portfolio-aggregation.md#5-portfolio-aggregation)** para ver la derivación completa.
 
 ---
 
@@ -68,7 +68,7 @@ $$
 ## ⚖️ Distinciones clave
 
 - **NAV frente a [valor contable](book-value.md)**: NAV = valor de mercado; valor contable = coste de adquisición. La diferencia = plusvalías no realizadas.
-- **NAV frente a [P&L período](period-pnl.md)**: NAV = instantánea; P&L período = cambio ajustado por flujos a lo largo del tiempo.
+- **NAV frente a [P&L período](period-pnl/index.md)**: NAV = instantánea; P&L período = cambio ajustado por flujos a lo largo del tiempo.
 
 ---
 

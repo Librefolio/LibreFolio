@@ -54,7 +54,7 @@ gives the same rate (`_mwrr_solve`).
 
 | Role | Path |
 |------|------|
-| Fix | `backend/app/services/portfolio_service.py` (period re-basing, two branches, at the time) |
+| Fix | `backend/app/services/portfolio/portfolio_service.py` (period re-basing, two branches, at the time) |
 | Period re-basing since `bebf7f0e7` (`rebase_to_period`) | `backend/app/services/financial_math/returns.py` |
 | XIRR solver | `backend/app/services/financial_math/returns.py` (calculate_mwrr, calculate_mwrr_series) |
 | Tests | `backend/test_scripts/test_services/test_financial/` |

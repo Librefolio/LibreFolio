@@ -1,7 +1,7 @@
 # ✏️ Data Editor & CSV Import
 
 The Data Editor lets you add, change and delete a pair's stored rates one by one, or load many at
-once from a CSV file. Nothing is saved until you click **Save**.
+once from a CSV file, and export them. Nothing is saved until you click **Save**.
 
 ---
 
@@ -51,14 +51,25 @@ you type.
 If the server refuses some of your rates, such as a rate too large or too small to store, it saves
 the others. A warning then names up to five refused dates, each with its reason, and counts the
 rest; it stays for 20 seconds, so you can note them and enter them again. If it refuses the whole
-save, for example because a date is after tomorrow, or because none of the
-rates can be stored, nothing is saved: the message says why, and the editor stays open with your
-changes.
+save, for example because a date is after tomorrow, because none of the
+rates can be stored, or because it holds more than 10,000 new and edited rates, nothing is saved: the
+message says why, and the editor stays open with your changes. Split a larger CSV into several files,
+each imported and saved on its own.
 
 !!! warning "Synced data overwrites manual edits"
 
     A later sync of the same dates replaces your values with the provider's. For full manual
     control, use a pair without a provider — see [Provider Config](provider.md).
+
+---
+
+## 📤 Export rates
+
+1. In the editor, click **Export**.
+2. In **Export rates**, choose **CSV** or **JSON**, then click **Export**.
+
+The file holds every stored rate of the pair, whatever the period, with its date, currencies, rate,
+source and download time. The currencies are in alphabetical order, as LibreFolio stores the pair.
 
 ---
 

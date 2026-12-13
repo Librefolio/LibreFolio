@@ -3,7 +3,7 @@ title: "Phase 07 Part 4 Round 6 — Plan D: Split/Promote Full Stack (master pla
 category: source
 source_type: plan
 date_ingested: 2026-05-31
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/plan-phase07-PlanD_SplitPromoteFullStack.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/plan-phase07-PlanD_SplitPromoteFullStack.prompt.md
 tags: [phase07, transactions, split, promote, batch-pipeline, promote-suggest, merge-modal, fullstack]
 related:
   - sources/phase07-part4-round6-pland1-backend-batch-suggest

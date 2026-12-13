@@ -62,4 +62,4 @@ behind a reverse proxy even that is a header anyone can forge.
 | E2E | `frontend/e2e/layout/connection-security.spec.ts` |
 | User doc | `mkdocs_src/docs/user/connection-security.en.md` |
 | Admin doc (checking a deployment, since 2026-10-12) | `mkdocs_src/docs/admin/connection_checks.en.md` |
-| Plan | `LibreFolio_developer_journal/Release_2/phases/36_connectionSecurity/plan-phase00ConnectionSecurity.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/36_connectionSecurity/plan-phase00ConnectionSecurity.prompt.md` |

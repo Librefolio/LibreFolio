@@ -554,11 +554,11 @@ SEVERITY = "flat_series"
 """
 
     def test_a_dictionary_value_is_a_key_reference(self, tmp_path):
-        backend = _tree(tmp_path / "backend", {"services/lots_analysis_service.py": self.MAPPING})
+        backend = _tree(tmp_path / "backend", {"services/portfolio/lots_analysis_service.py": self.MAPPING})
         assert {"dataQuality.referencePriceFallback", "dataQuality.transferPairMissing"} <= U.harvest_backend_keys(backend)
 
     def test_prose_comments_and_bare_codes_are_not_keys(self, tmp_path):
-        keys = U.harvest_backend_keys(_tree(tmp_path / "backend", {"services/lots_analysis_service.py": self.MAPPING}))
+        keys = U.harvest_backend_keys(_tree(tmp_path / "backend", {"services/portfolio/lots_analysis_service.py": self.MAPPING}))
         # Barrier: the file was read.
         assert "dataQuality.referencePriceFallback" in keys
         assert "dataQuality.inProseOnly" not in keys
@@ -898,7 +898,7 @@ class TestSuffixComposition:
 
     ``ChartSignalsSection.svelte:142`` builds the long name of a signal by appending
     ``Full`` to its ``displayNameKey``, whose values are literals in
-    ``charts/signals/registry.ts:91-107``. The template opens on an interpolation, so it
+    ``features/signals/registry.ts:91-107``. The template opens on an interpolation, so it
     has no literal head and the scan dropped it: every ``…Full`` key read as dead. Their
     ``…Abbr`` siblings have no such template, and are the doubtful keys of §2.2.
     """
@@ -923,7 +923,7 @@ export const SIGNALS = [
 
     @pytest.fixture
     def usage(self, tmp_path):
-        src = _tree(tmp_path / "src", {"charts/signals/registry.ts": self.REGISTRY, "components/ChartSignalsSection.svelte": self.SECTION})
+        src = _tree(tmp_path / "src", {"features/signals/registry.ts": self.REGISTRY, "components/ChartSignalsSection.svelte": self.SECTION})
         return collect_from_source(src)
 
     @pytest.mark.parametrize("key", ["ns.signals.fxPairFull", "ns.signals.linearFull"])
@@ -1624,7 +1624,7 @@ class TestGeneratedClients:
     reference on a synced tree and as nothing on a fresh clone: one commit, two verdicts.
     The backend the client is generated from is read directly anyway (R2, R4), so the
     client adds nothing true and something unstable. Product files also import it
-    directly (``charts/signals/backendTypes.ts:3``, ``providerProbeState.svelte.ts:2``), so
+    directly (``features/signals/backendTypes.ts:3``, ``providerProbeState.svelte.ts:2``), so
     it must not come back one import away as a witness for R8 either.
 
     The healthy half: only generated clients. A generator, a helper whose name begins with
@@ -1967,3 +1967,88 @@ class BorsaItalianaProvider(AssetSourceProvider):
         # Bare slots would turn any pair of quoted words into a key.
         assert classify("analysis.title", usage, set()) == DEAD
         assert classify("own.hint", usage, set()) == DEAD
+
+
+# ---------------------------------------------------------------------------
+# F1 of project 67, step 0: how the audit reads the namespace a planner file chooses between the PAC
+# (``tools.pacAllocator.planner``) and the Rebalancer (``tools.portfolioRebalancer``). The plan's §3 n. 2 read these
+# verdicts in the code; these cases run them. They fix today's behaviour: if one goes red, proposal 2 of §3 falls.
+# ---------------------------------------------------------------------------
+
+PAC_NS = "tools.pacAllocator.planner"
+REB_NS = "tools.portfolioRebalancer.planner"
+
+
+class TestPlannerNamespaceChoice:
+    """Form 2(a): two whole literal keys; form 2(b): a conditional constant or a union-typed parameter as the head of a
+    template, in the same file; and what proves nothing: a prefix imported from another module."""
+
+    def test_conditional_namespace_constant_proves_both_keys(self, tmp_path):
+        src = _tree(
+            tmp_path / "src",
+            {"Step.svelte": f"<script lang=\"ts\">\n    const NS = rebalancer ? '{REB_NS}' : '{PAC_NS}';\n</script>\n<p>{{$t(`${{NS}}.scenario.title`)}}</p>\n"},
+        )
+        usage = collect_from_source(src)
+        assert classify(f"{PAC_NS}.scenario.title", usage, set()) == USED
+        assert classify(f"{REB_NS}.scenario.title", usage, set()) == USED
+        # Healthy half: a sibling under neither branch's group is not proven.
+        assert classify(f"{PAC_NS}.scenario.subtitle", usage, set()) == DEAD
+
+    def test_union_typed_namespace_parameter_proves_both_keys(self, tmp_path):
+        src = _tree(
+            tmp_path / "src",
+            {"labels.ts": f"export function stepTitle(ns: '{PAC_NS}' | '{REB_NS}', translate: (key: string) => string): string {{\n    return translate(`${{ns}}.steps.title`);\n}}\n"},
+        )
+        usage = collect_from_source(src)
+        assert classify(f"{PAC_NS}.steps.title", usage, set()) == USED
+        assert classify(f"{REB_NS}.steps.title", usage, set()) == USED
+        assert classify(f"{REB_NS}.steps.other", usage, set()) == DEAD
+
+    def test_imported_namespace_prefix_proves_nothing(self, tmp_path):
+        """The constraint: a prefix written in another module, or free, is no evidence at the head of a template."""
+        src = _tree(
+            tmp_path / "src",
+            {
+                "lib/profile.ts": f"export const NS = '{PAC_NS}';\nexport const OTHER = '{REB_NS}';\n",
+                "lib/Step.svelte": "<script lang=\"ts\">\n    import {NS} from './profile';\n    let {prefix}: {prefix: string} = $props();\n</script>\n<p>{$t(`${NS}.goal.title`)}</p>\n<p>{$t(`${prefix}.goal.body`)}</p>\n",
+            },
+        )
+        usage = collect_from_source(src)
+        assert classify(f"{PAC_NS}.goal.title", usage, set()) == DEAD
+        assert classify(f"{REB_NS}.goal.body", usage, set()) == DEAD
+        # Control: the same file and template with a local constant proves the key, so the scan did read the template.
+        control = collect_from_source(_tree(tmp_path / "control", {"Step.svelte": f"<script>\n    const NS = '{PAC_NS}';\n</script>\n<p>{{$t(`${{NS}}.goal.title`)}}</p>\n"}))
+        assert classify(f"{PAC_NS}.goal.title", control, set()) == USED
+
+    def test_ternary_of_two_full_key_literals_proves_both(self, tmp_path):
+        """Form 2(a): the ternary as the argument of the call, and the same two literals chosen into a name first."""
+        src = _tree(
+            tmp_path / "src",
+            {
+                "Notice.svelte": f"<p>{{$t(rebalancer ? '{REB_NS}.notice.sells' : '{PAC_NS}.notice.buys')}}</p>\n",
+                "text.ts": f"export function lead(rebalancer: boolean, t: (key: string) => string): string {{\n    const key = rebalancer ? '{REB_NS}.lead.sells' : '{PAC_NS}.lead.buys';\n    return t(key);\n}}\n",
+            },
+        )
+        usage = collect_from_source(src)
+        for key in (f"{REB_NS}.notice.sells", f"{PAC_NS}.notice.buys", f"{REB_NS}.lead.sells", f"{PAC_NS}.lead.buys"):
+            assert classify(key, usage, set()) == USED, key
+        assert classify(f"{PAC_NS}.notice.sells", usage, set()) == DEAD
+
+    def test_expanded_key_missing_from_catalogue_is_not_reported(self, tmp_path):
+        """The cost of form 2(b) (the plan named this case ``…_is_reported``; the finding is the opposite). Every
+        ``${NS}.x`` expands under both prefixes and proves both keys; the audit gives a verdict to **catalogue** keys
+        only, so a key the expansion proves and the catalogue lacks is named by no list of its report. Nor by another
+        check: ``i18n check`` compares the languages of the catalogue, ``gate-i18n-catalog`` its structure. So a group
+        read through a conditional prefix must exist twice in full: a missing half shows only at run time."""
+        src = _tree(
+            tmp_path / "src",
+            {"Step.svelte": f"<script lang=\"ts\">\n    const NS = rebalancer ? '{REB_NS}' : '{PAC_NS}';\n</script>\n<p>{{$t(`${{NS}}.only.pac`)}}</p>\n"},
+        )
+        usage = collect_from_source(src)
+        catalogue = [f"{PAC_NS}.only.pac"]
+        missing = f"{REB_NS}.only.pac"
+        assert classify(missing, usage, set()) == USED, "the expansion proves the Rebalancer key too"
+        assert missing not in catalogue
+        # What the audit reports: one verdict per catalogue key, and nothing else.
+        report = {key: classify(key, usage, set()) for key in catalogue}
+        assert report == {f"{PAC_NS}.only.pac": USED}

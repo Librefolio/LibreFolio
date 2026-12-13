@@ -8,7 +8,7 @@ related:
   - features/F-012
   - features/F-049
   - entities/import-wizard-modal
-mkdocs: "developer/backend/brim/architecture.md"
+mkdocs: "developer/backend/brim/architecture/index.md"
 ---
 
 # Decision: BRIM Positive High Fake Asset IDs during Parse
@@ -55,4 +55,4 @@ link, or explicitly create assets before any transaction is committed.
 | Per-file fake-ID allocation example | `backend/app/services/brim_providers/broker_generic_csv/plugin.py` |
 | Multi-file global remapping | `frontend/src/lib/features/transactions/import/importMerge.ts` |
 | Resolution and final substitution | `frontend/src/lib/features/transactions/import/ImportWizardModal.svelte` |
-| mkdocs | `mkdocs_src/docs/developer/backend/brim/architecture.md` |
+| mkdocs | `mkdocs_src/docs/developer/backend/brim/architecture/index.md` |

@@ -8,9 +8,13 @@ that died with its process (a restart, a crash), and reads as interrupted. The f
 released, so a finished run never reads as interrupted. A backup that ends ``done`` is **kept** (FB-24): its folder moves
 in one ``rename`` to ``backups/<kept name>/`` (``paths.kept_folder_name``), where it stays until it is deleted or the
 clean-up of ``retention.py`` removes it; the job id still finds it (``get_job``, ``job_archive``, ``delete_job``). A run
-that failed, or that was asked not to keep its backup (``keep=False``, the command line with ``--output``), stays in
-``.jobs/`` and keeps what it has for an hour: after that a read of the job answers that there is none and removes it, and
-the next start removes every such job.
+that failed, or that was asked not to keep its backup, stays in ``.jobs/`` and keeps what it has for ``JOB_RETENTION``
+(an hour) after its end. Two kinds of backup are not kept: the command line's with ``--output`` (``keep=False``), and
+every backup of a hosting panel (lot 90 B2, ``TEMPORARY_ORIGINS``): the panel takes its archive away and deletes the
+job, and one whose answer it lost never stays on the volume, nor counts among the owner's backups and their clean-up.
+Past its hour such a job is removed by the first of: a read of it (which then answers that there is none), the next
+start, the startup sweep, and the scheduler's run (``remove_expired_jobs``, every ``TICK_SECONDS`` while the instance
+is awake). Until then it counts in the space the backups take (``storage_usage.py`` counts ``.jobs/``).
 
 A secure backup (lot B4, decisions 38 and 39) is the same archive, with the instance key when LibreFolio generated it,
 then encrypted with the password into an ``.lfbk`` envelope; the clear archive is removed with the job's work files. The
@@ -55,8 +59,12 @@ from backend.app.services.platform.instance_backup.secure import exportable_inst
 
 logger = get_logger(__name__)
 
-#: How long a job that is not kept (a failed one, or one run with ``keep=False``) keeps its archive and its state.
+#: How long a job that is not kept (a failed one, a hosting panel's, or one run with ``keep=False``) keeps its archive
+#: and its state after its end.
 JOB_RETENTION = timedelta(hours=1)
+#: The origins whose backups are never kept (lot 90 B2): a hosting panel's backup is a job of ``.jobs/`` until the panel
+#: deletes it or it expires, never a folder of ``backups/`` among the owner's.
+TEMPORARY_ORIGINS: frozenset[BackupOrigin] = frozenset({"panel"})
 #: How often a running job writes its progress.
 _PROGRESS_INTERVAL_S = 0.5
 #: How many left-out entries a job's state lists.
@@ -499,13 +507,15 @@ def start_backup(*, origin: BackupOrigin = "ui", data_dir: Path | None = None, p
     """Start a backup in a background thread and return its first state. ``BackupBusyError`` if one is running.
 
     ``password``: a secure backup, whose password goes to the thread and nowhere else. ``recipients``: a sealed backup
-    (L3), never with a password.
+    (L3), never with a password. A backup of an origin of ``TEMPORARY_ORIGINS`` (a hosting panel's) is not kept: it
+    stays in ``.jobs/`` and expires ``JOB_RETENTION`` after its end.
     """
     _one_protection(password, recipients)
     data_dir = data_dir or get_data_dir()
+    keep = origin not in TEMPORARY_ORIGINS
     lock, job = _prepare(data_dir, origin)
     try:
-        thread = threading.Thread(target=_run, args=(data_dir, job, lock, None, password, recipients), name=f"backup-{job.job_id[:8]}", daemon=True)
+        thread = threading.Thread(target=_run, args=(data_dir, job, lock, None, password, recipients, keep), name=f"backup-{job.job_id[:8]}", daemon=True)
         thread.start()
     except BaseException:
         lock.release()
@@ -645,21 +655,29 @@ def end_interrupted_jobs(data_dir: Path) -> int:
 def remove_expired_jobs(data_dir: Path, *, now: datetime | None = None) -> int:
     """Remove the jobs that finished more than ``JOB_RETENTION`` ago, or died that long ago; how many were removed.
 
-    Nothing through a link: a ``backups`` or ``.jobs`` that is not a plain folder is left alone (it runs at every start,
-    lot B4b)."""
+    Nothing through a link: a ``backups`` or ``.jobs`` that is not a plain folder is left alone. It runs at every start
+    (lot B4b), at every backup's start and in every scheduler run (lot 90 B2), so two processes, or a read of a job, can
+    remove a folder while this one looks at it: a folder gone meanwhile is skipped."""
     folder = jobs_dir(data_dir)
     if not is_plain_dir(backups_dir(data_dir)) or not is_plain_dir(folder):
         return 0
     now = now or _now()
     removed = 0
-    for path in folder.iterdir():
+    try:
+        entries = list(folder.iterdir())
+    except FileNotFoundError:
+        return 0
+    for path in entries:
         if not is_job_id(path.name) or path.is_symlink() or not path.is_dir():
             continue
         try:
             job = _read_state(path)
             ended = job.finished_at or (job.created_at if not _run_lock_held(data_dir) else None)
         except (BackupJobNotFoundError, ValueError, TypeError, KeyError):
-            ended = datetime.fromtimestamp(path.stat().st_mtime, UTC)
+            try:
+                ended = datetime.fromtimestamp(path.stat().st_mtime, UTC)
+            except FileNotFoundError:
+                continue
         if ended is not None and now - ended > JOB_RETENTION:
             shutil.rmtree(path, ignore_errors=True)
             removed += 1

@@ -4,11 +4,13 @@ AI Export builds an authenticated, factual backend snapshot and lets the fronten
 compose a clipboard-ready prompt. LibreFolio does **not** call an LLM, upload the
 snapshot, or choose where the user pastes it.
 
-!!! important "First public contract: V1"
+!!! important "One public contract: V1"
 
-    Snapshot schema, public catalog, public Dataset/Analysis selections,
-    instruction templates, and response contracts start at V1. Frontend and
-    backend reject stale identities; there is no compatibility fallback.
+    Snapshot schema (`AI_EXPORT_SCHEMA_VERSION = 1`), public catalog, public
+    Dataset/Analysis selections, instruction templates, and response contracts are
+    at V1. Frontend and backend reject stale identities; there is no compatibility
+    fallback, no other catalog and no other execution path. The API, diagnostic
+    probes, and tests all use this component runtime.
 
 ## 🧱 Runtime Catalog
 
@@ -16,27 +18,27 @@ The component runtime contains:
 
 | Domain    | Components | Registered datasets | Registered analyses | Public data | Public analyses | Page      |
 | --------- | ---------: | ------------------: | ------------------: | ----------: | --------------: | --------- |
-| Portfolio |         21 |                  12 |                   4 |           2 |               4 | Dashboard |
+| Portfolio |         25 |                  14 |                   6 |           2 |               6 | Dashboard |
 | Broker    |         20 |                  12 |                   3 |           2 |               3 | Broker    |
-| Asset     |         14 |                   8 |                   2 |           2 |               2 | Asset     |
+| Asset     |         15 |                   8 |                   2 |           2 |               2 | Asset     |
 | FX        |         12 |                   8 |                   2 |           2 |               2 | FX        |
-| **Total** |     **67** |              **40** |              **11** |       **8** |          **11** |           |
+| **Total** |     **72** |              **42** |              **13** |       **8** |          **13** |           |
 
 Components are the smallest buildable facts. Datasets can be `public` or
-`internal`; visibility defaults to `internal`. The eleven registered Analyses are
+`internal`; visibility defaults to `internal`. The thirteen registered Analyses are
 all public and may compose internal datasets. Direct requests accept only public
 selection IDs.
 
 ```mermaid
 flowchart LR
-    S["Authoritative sources and engines"] --> C["67 granular components"]
-    C --> D["40 registered datasets"]
+    S["Authoritative sources and engines"] --> C["72 granular components"]
+    C --> D["42 registered datasets"]
     D --> E["8 public Export Data"]
-    D --> A["11 public Analyses<br/>+ frontend contracts"]
+    D --> A["13 public Analyses<br/>+ frontend contracts"]
     A --> P["Request Analysis<br/>full prompt"]
 ```
 
-See [Composition & Prompt](ai_export_composition.md) for dependency, ordering, and
+See [Composition & Prompt](ai_export_composition/index.md) for dependency, ordering, and
 failure semantics.
 
 ## 🔄 Request Flow
@@ -52,10 +54,10 @@ sequenceDiagram
     participant C as Clipboard
 
     F->>A: GET /catalog
-    A-->>F: 8 datasets + 11 analyses, V1 identities
+    A-->>F: 8 datasets + 13 analyses, V1 identities
     U->>F: Export Data or Request Analysis
     F->>A: POST /snapshot with selected V1 contract
-    A->>R: Authenticated request + accessible broker scope
+    A->>R: Authenticated request + broker scope (owned when none is named)
     R->>S: Load authoritative resources
     S-->>R: Financial and technical facts
     R-->>A: Ordered component envelopes + manifests
@@ -69,20 +71,15 @@ The backend builds one request-scoped `BuildContext`. Shared DB reports, prices,
 rates, FIFO results, signal results, and component envelopes are memoized so
 overlapping datasets do not repeat work.
 
-Before anything is built, `prepare_request()` bounds the requested period
-(R13-SEC7-1): it ends no later than `latest_range_end()` (tomorrow,
-`utils/datetime_utils.py`) and starts at most 100 calendar years before that end,
-never after it. Components walk the period day by day, and an unbounded one held
-the instance. The scope, every component, the bucket plan and the response meta
-(`exported_period`, `snapshot_as_of`, the FX `history_coverage.requested_period`)
-all read the bounded period; a request inside the bounds is unchanged, and no
-component contract changes.
+Before anything is built, `prepare_request()` bounds the requested period: it ends
+no later than `latest_range_end()` (tomorrow, `utils/datetime_utils.py`) and starts
+at most 100 calendar years before that end, never after it. Components walk the
+period day by day, so an unbounded period would hold the instance.
 
-The profile/assembler runtime that preceded the component runtime during
-development was removed before release. The first released snapshot schema is V1
-(`AI_EXPORT_SCHEMA_VERSION = 1`), so there is no older schema to accept or migrate.
-The API, diagnostic probes, and tests all use this component runtime; there is no
-legacy catalog or fallback execution path.
+The scope, every component, the bucket plan and the response meta
+(`exported_period`, `snapshot_as_of`, the FX `history_coverage.requested_period`)
+all read the bounded period. A request inside the bounds is unchanged, and no
+component contract changes.
 
 ## 🧭 Ownership Boundary
 
@@ -113,8 +110,59 @@ Portfolio snapshots distinguish three Broker universes:
 | `broker_scope`                    | The scoped universe rendered as B# references.                |
 
 A scoped Broker may have no current position. A period contributor may be
-historical-only. The Entity Directory includes every scoped Broker, including
-all-accessible requests that did not send an explicit Broker filter.
+historical-only. The Entity Directory includes every scoped Broker.
+
+### 👤 A Request Without Brokers Reads the User's Own
+
+A Portfolio, Asset or FX request that sends no `broker_ids` is scoped to the brokers
+the user owns (role owner, share above zero: the Dashboard's rule), each at the
+user's share. It is never scoped to every accessible broker, which would bring in
+the brokers only shared with the user.
+
+- `BuildScope.broker_scope_source` records where the scope came from (`owned` or
+  `requested`), and `asset.position_scope` says it in
+  `portfolio_role.broker_scope_mode` (`OWNED_BROKERS` or `REQUESTED_BROKERS`).
+- An explicit list is the user's choice and may include a shared broker.
+- An empty scope means **no broker**. Every reader takes the scope's brokers through
+  `scope_broker_ids` (`components/broker_scope.py`), which refuses an empty one,
+  because the services below read `None` or `[]` as «every accessible broker».
+
+### 🚫 A User Who Owns No Broker
+
+A selection that reads brokers is refused before the build with `422
+selection_not_applicable`, `reason_code` `no_owned_brokers`, and the panel says why.
+These selections read brokers: every Portfolio selection, and an Asset or FX one whose
+components read positions or exposure (`asset.position_and_history`,
+`asset.position_review`, `fx.market_and_exposure`, `fx.exposure_impact`).
+
+The market-only selections stay available. For a market-only analysis the snapshot
+lists, in `unavailable_dataset_ids`, the suggested datasets the user cannot select,
+and «Additional LibreFolio Data» leaves them out.
+
+### 🧾 The Export Scope Fact
+
+A Portfolio snapshot carries `export_scope` only when its brokers leave out at least
+one broker the user owns (the Dashboard's rule, `getOwnedBrokers`). So the list the
+Dashboard sends without a filter never produces it. It holds:
+
+- `included_broker_ids`, named in the Entity Directory;
+- `excluded_brokers`: exactly the owned brokers left out, with their names. A broker
+  is filtered out to give the AI filtered data, not to hide it.
+
+A broker only shared with the user, or owned at a zero share, is never listed as
+excluded. The excluded brokers are not in the Entity Directory, whose BROKERS table
+stays the legend of what the data covers. An API request may include a broker only
+shared with the user.
+
+The renderer opens every prompt of such a snapshot, analysis or Export Data, with a
+fixed «Export Scope» sentence and the data serialized safely under it; without the
+fact the prompt is unchanged.
+
+!!! example "Two of three brokers"
+
+    A user owns brokers Alpha, Beta and Gamma and exports the Portfolio filtered to
+    Alpha and Beta. The snapshot carries `export_scope` with Alpha and Beta included
+    and Gamma in `excluded_brokers`; the prompt opens with the «Export Scope» sentence.
 
 ## 🔐 Authentication and Failures
 
@@ -128,7 +176,8 @@ all-accessible requests that did not send an explicit Broker filter.
 | `409` | `version_mismatch`         | Catalog, selection, instruction, or response-contract identity differs. |
 | `422` | `unsupported_selection`    | Dataset or analysis is unknown or belongs to another domain.            |
 | `422` | `selection_not_applicable` | Runtime facts do not satisfy an analysis applicability rule.            |
-| `422` | `selection_not_applicable` | `reason_code` `too_many_price_days`: the prices a required component reads exceed one request's budget (J-50). |
+| `422` | `selection_not_applicable` | `reason_code` `too_many_price_days`: the prices a required component reads exceed one request's budget. |
+| `422` | `selection_not_applicable` | `reason_code` `no_owned_brokers`: the selection reads brokers, the request names none and the user owns none. |
 | `503` | `snapshot_source_failure`  | A required component raised while building.                             |
 
 Required failures fail closed. Optional failures may be omitted and remain
@@ -143,7 +192,7 @@ AI Export preserves the selected scope and detail level:
 - no segmented or paginated prompt;
 - no automatic detail downgrade;
 - no asset or indicator removal for size reasons;
-- no legacy builder fallback;
+- no fallback builder;
 - no LLM request.
 
 Technical history uses deterministic density reduction rather than truncation.
@@ -157,9 +206,8 @@ or explicit non-absence state. Observed zero values remain public. Requested,
 effective, and available periods plus coverage/warnings remain visible.
 
 General public snapshots combine the complete economic scope with focused market
-context. Portfolio/Broker paths use 8/16/30 uniform rows; per-Asset paths inside
-them use 6/12/24; single Asset and FX focused paths use 8/16/30. Detailed public
-market exports retain the complete technical sampling and event policies.
+context (row counts per detail in [Focused Context Policies](ai_export_sampling.md#focused-context-policies)).
+Detailed public market exports retain the complete technical sampling and event policies.
 
 General snapshots also carry dated income, concentration bases, Broker
 cost/turnover, non-predictive FX conversion timing, peak-relative Drawdown,
@@ -168,19 +216,20 @@ Assets excluded from technical eligibility with reason codes.
 
 Portfolio, Broker, and Asset FIFO payloads declare `cost_allocation_semantics`: lot
 fees and taxes contain only costs deterministically allocated to lots. Unallocated
-costs are excluded from lots (Portfolio payloads point to the fee/tax sections,
-Broker payloads to the flows and cost-efficiency evidence) and must never be read as
-a recorded zero. Conversely, `asset.performance` renders the zero realized P&L,
+costs are excluded from lots and must never be read as a recorded zero: Portfolio
+payloads point to the fee/tax sections, Broker payloads to the flows and
+cost-efficiency evidence.
+
+Conversely, `asset.performance` renders the zero realized P&L,
 income, and fees/taxes that the Portfolio Engine omits from contribution rows
 explicitly as recorded zero (`zero_semantics`).
 
 FX snapshots may succeed with partial source history. The response keeps the
 requested period and separately reports the available period, calendar-day
 coverage, observed/backfilled counts, and `insufficient_source_history` warning.
-A snapshot still fails when no rate exists on or before the snapshot date. FX
-conversion-timing evidence frames the current rate against the observed period
-minimum/maximum as a plain range position, never a percentile and never a
-forecast.
+A snapshot fails when no rate exists on or before the snapshot date. FX
+conversion-timing evidence is a plain range position, never a percentile and never a
+forecast ([FX Observed Range Position](ai_export_sampling.md#fx-observed-range-position)).
 
 ## 🗺️ Main Files
 
@@ -220,8 +269,8 @@ frontend/scripts/
 
 ## 🔗 Related Documentation
 
-- [Composition & Prompt](ai_export_composition.md)
+- [Composition & Prompt](ai_export_composition/index.md)
 - [Technical Sampling](ai_export_sampling.md)
 - [Probe Workflow & Review](ai_export_probe_workflow.md)
-- [Signal Plugin Guide](signal_plugin_guide.md)
+- [Signal Plugin Guide](signal_plugin_guide/index.md)
 - [Registry Pattern Overview](registry_pattern.md)

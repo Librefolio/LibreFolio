@@ -12,9 +12,11 @@
   - data: Record<string, number> — ISO A3 code → weight (0-1)
   - height: CSS height (default "320px")
   - language: Language code for localized names (e.g. 'it', 'en')
+  - pointed (optional): an ISO A3 code the caller points at; the country is drawn as under the mouse
+  - onCountryDoubleClick (optional): two presses on a country (a double click, a double tap), its ISO A3 code
 
   Requires:
-  - /data/world.json (ECharts GeoJSON with ISO_A3 property) in static folder
+  - /data/world.json (ECharts GeoJSON with ISO_A3 property) in static folder, loaded once per visit (`worldMap.ts`)
   - countryStore loaded for the current language
 
   Used by:
@@ -32,7 +34,9 @@
     import {ensureCountriesLoaded, getCountryInfo} from '$lib/stores/reference/countryStore';
     import {_ as t} from '$lib/i18n';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
-    import {buildChoroplethData, buildGeoLabel, buildGeoNameMaps, centroidOf, choroplethMax, computeUnknownPct} from '$lib/components/charts/geographyMapHelpers';
+    import {buildChoroplethData, buildGeoLabel, centroidOf, choroplethMax, computeUnknownPct} from '$lib/components/charts/geographyMapHelpers';
+    import {loadWorldMap, registeredWorldMap, WORLD_MAP_NAME, WorldMapHttpError} from '$lib/components/charts/worldMap';
+    import {createDoublePress} from '$lib/components/charts/doublePress';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {themed} from '$lib/theme/themePair';
     import {chartNeutrals, GEO_MAP_COLORS} from '$lib/theme/chartTheme';
@@ -54,9 +58,13 @@
         language?: string;
         /** Currency code for absolute amount formatting */
         currency?: string;
+        /** A country the caller points at (ISO A3): drawn as under the mouse, until it points elsewhere or nowhere. */
+        pointed?: string | null;
+        /** Two presses on a country, as a double click or a double tap make them: its ISO A3. */
+        onCountryDoubleClick?: (iso3: string) => void;
     }
 
-    let {data = {}, amounts = {}, height = '320px', language = 'en', currency = 'EUR'}: Props = $props();
+    let {data = {}, amounts = {}, height = '320px', language = 'en', currency = 'EUR', pointed = null, onCountryDoubleClick}: Props = $props();
 
     // =========================================================================
     // State
@@ -67,7 +75,9 @@
     const resizeWatcher = createResizeWatcher(() => {
         chartInstance?.resize();
     });
-    let mapRegistered = $state(false);
+    /** A map mounted after another one finds the world registered, and draws without waiting. */
+    const known = registeredWorldMap();
+    let mapRegistered = $state(known !== null);
     let mapError = $state<string | null>(null);
     let needsInitialLayoutStabilityPass = false;
     /** True once the user has zoomed in beyond the default "whole world" fit
@@ -95,9 +105,13 @@
     const unknownPct = $derived(computeUnknownPct(data));
 
     /** ISO A3 → GeoJSON feature name (built dynamically from loaded world.json) */
-    let iso3ToGeoName: Record<string, string> = {};
+    let iso3ToGeoName: Record<string, string> = known?.iso3ToGeoName ?? {};
     /** GeoJSON feature name → ISO A3 (reverse of above) */
-    let geoNameToIso3: Record<string, string> = {};
+    let geoNameToIso3: Record<string, string> = known?.geoNameToIso3 ?? {};
+
+    /** The feature highlighted for the caller (`pointed`). */
+    let shownPoint: string | null = null;
+    const doublePress = createDoublePress();
 
     // =========================================================================
     // Lifecycle
@@ -139,6 +153,21 @@
             });
         }
     });
+
+    // On its own: pointing never redraws the map.
+    $effect(() => {
+        applyPointed();
+    });
+
+    /** Draws the country the caller points at as under the mouse, and puts the one before it back. */
+    function applyPointed() {
+        const wanted = pointed;
+        if (!chartInstance) return;
+        const name = wanted ? (iso3ToGeoName[wanted] ?? null) : null;
+        if (shownPoint && shownPoint !== name) chartInstance.dispatchAction({type: 'downplay', seriesId: GEO_SERIES_ID, name: shownPoint});
+        if (name) chartInstance.dispatchAction({type: 'highlight', seriesId: GEO_SERIES_ID, name});
+        shownPoint = name;
+    }
 
     function setupResizeObserver() {
         resizeWatcher.observe(chartContainer);
@@ -221,24 +250,15 @@
     // =========================================================================
 
     async function registerWorldMap() {
+        if (mapRegistered) return;
         try {
-            const response = await fetch('/data/world.json');
-            if (!response.ok) {
-                mapError = `Failed to load map data (HTTP ${response.status})`;
-                return;
-            }
-            const geoJson = await response.json();
-
-            // Build ISO A3 ↔ GeoJSON name mappings from the enriched GeoJSON
-            const maps = buildGeoNameMaps(geoJson);
+            const maps = await loadWorldMap();
             iso3ToGeoName = maps.iso3ToGeoName;
             geoNameToIso3 = maps.geoNameToIso3;
-
-            echarts.registerMap('world', geoJson as any);
             mapRegistered = true;
-        } catch (e: any) {
-            console.error('Failed to load world map GeoJSON:', e);
-            mapError = 'Failed to load map data';
+        } catch (error) {
+            console.error('Failed to load world map GeoJSON:', error);
+            mapError = error instanceof WorldMapHttpError ? error.message : 'Failed to load map data';
         }
     }
 
@@ -257,6 +277,10 @@
                 const opt = chartInstance?.getOption() as {series?: Array<{zoom?: number}>} | undefined;
                 const zoom = opt?.series?.[0]?.zoom ?? 1;
                 isZoomedIn = zoom > 1.01;
+            });
+            chartInstance.on('click', (params) => {
+                const iso3 = geoNameToIso3[params.name];
+                if (iso3 && doublePress(iso3)) onCountryDoubleClick?.(iso3);
             });
             // {passive: false} is required — we conditionally call preventDefault() in
             // handleTouchPanMove, which a passive listener would silently ignore.
@@ -315,7 +339,7 @@
                 {
                     name: 'Distribution',
                     type: 'map',
-                    map: 'world',
+                    map: WORLD_MAP_NAME,
                     id: GEO_SERIES_ID,
                     roam: true,
                     scaleLimit: {min: 1, max: 5},
@@ -341,6 +365,8 @@
         };
 
         chartInstance.setOption(option, CHART_SET_OPTION_OPTS);
+        // A new series starts with nothing highlighted.
+        applyPointed();
         if (needsInitialLayoutStabilityPass) {
             needsInitialLayoutStabilityPass = false;
             scheduleFirstRenderStabilityFix(chartInstance, chartContainer);

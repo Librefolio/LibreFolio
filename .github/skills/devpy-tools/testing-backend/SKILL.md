@@ -26,6 +26,15 @@ backend/test_scripts/
 
 ## How to Run
 
+> **Scope of a run (developer decision, 11/11/2026).** A workstream runs only the suites of the files it touched and
+> their direct neighbours: the runner actions for those files, Vitest of those files, the E2E of the pages it changed,
+> `front check` after a move. Never `all-backend`, `all-frontend` or a whole category for a checkpoint: the coordinator
+> runs the full suites on the merged result, and only once enough changes have piled up across several subsystems
+> since the previous full run. A red found after a merge is fixed then: testing everything every time costs hours
+> and rarely finds a bug that the targeted suites missed. Only runs that start the shared backend or Playwright take
+> `flock /tmp/librefolio-heavy.lock`; docs builds (`mkdocs build`, `check-links`), pure pytest and Vitest do not.
+
+
 ```bash
 # All backend tests (800+)
 ./dev.py test all-backend
@@ -248,7 +257,7 @@ Rules:
 A symbol at 0 % **and** flagged by vulture is dead with near-certainty: static analysis
 can miss dynamic dispatch, but coverage cannot miss code that actually ran. Use the two
 together before proposing any removal. See
-`../LibreFolio_developer_journal/Release_2/Phase_0/05_cleanAudit/12_test_coverage.md`.
+`../LibreFolio_developer_journal/librefolio/Release_2/Phase_0/05_cleanAudit/12_test_coverage.md`.
 
 - **Exclusion belongs in the report, not in reference collection.** Auditing a subset
   of the tree (e.g. signals+risk without `ai_export/`) is legitimate for *readability*;
@@ -340,7 +349,7 @@ scripts/test_runner/
 ```
 
 `--workers N` never changes *which* tests run — verify that with the count, not with the colour.
-See `runner_architecture.md` for the isolation classes and the scheduler.
+See `test-walkthrough/runner_architecture/` (`inventory.md`, `scheduler-executor.md`) for the isolation classes and the scheduler.
 
 What runs in parallel is what the catalogue **declares** safe: PURE always, plus every unit given a
 `isolation=` (or a category `default_isolation=`). `api`, `services`, `utils` and `schemas` are all

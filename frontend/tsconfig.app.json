@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.json",
+  "exclude": ["e2e/**/*", "playwright.config.ts", "src/**/*.test.ts", "src/**/__tests__/**/*", "src/**/__fixtures__/**/*", "src/**/*.fixture.ts"]
+}

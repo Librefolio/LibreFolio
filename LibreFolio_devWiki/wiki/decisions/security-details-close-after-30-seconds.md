@@ -53,4 +53,4 @@ the reason becomes a button that closes the panel; `pointerInside` and `focusInD
 | The indicator (`AUTO_CLOSE_MS`, `pointerInside`, `focusInDetails`) | `frontend/src/lib/components/layout/ConnectionSecurityIndicator.svelte` |
 | Its tests (fake timers) | `frontend/src/lib/components/layout/ConnectionSecurityIndicator.test.ts` |
 | The gallery's `parkPointer` | `frontend/e2e/fixtures/galleryRiskLab.ts` |
-| Plan 48 (the developer's request, choice (b)) | `LibreFolio_developer_journal/Release_2/Phase_0/48_uiPolish/plan-phase00UiPolish.prompt.md` |
+| Plan 48 (the developer's request, choice (b)) | `LibreFolio_developer_journal/librefolio/Release_2/phases/48_uiPolish/plan-phase00UiPolish.prompt.md` |

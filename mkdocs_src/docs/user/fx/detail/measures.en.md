@@ -48,7 +48,8 @@ $$
 $$
 
 It appears from 30 days on: a shorter span shows `—`, as everywhere in LibreFolio. A line that starts at 0
-shows `—` for **Δ %** and **Δ%/yr**.
+shows `—` for **Δ %** and **Δ%/yr**, and so does an overlay line whose value changes sign between the
+two dates for **Δ%/yr**.
 
 See [Returns & Growth Rates — Financial Theory](../../../financial-theory/fundamentals/returns.md)
 for log returns and compounding.

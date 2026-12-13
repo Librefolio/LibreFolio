@@ -26,11 +26,13 @@ These events are most relevant for assets that don't have continuous market pric
 
 For **market-priced assets** (stocks, ETFs), price adjustments are rare and typically informational — the market price already reflects the event.
 
-For **model-priced assets** (Scheduled Investment, manual), the adjustment directly modifies the calculated price:
+For **model-priced assets**, the adjustment directly modifies the calculated price. Today only the **Scheduled Investment** provider applies `PRICE_ADJUSTMENT` events to a price; a manually priced asset does not use them to change its price. Between two paid coupons the adjustments accumulate:
 
 $$
 \text{price}(d) = \text{base{\_}value}(d) + \sum_{i : d_i \leq d} \text{PRICE{\_}ADJUSTMENT}_i
 $$
+
+When a period pays interest automatically (`generate_interest`), each auto-coupon resets the running adjustment to zero, so only adjustments dated after the last paid coupon still count.
 
 !!! example "Example: Bond Write-down"
 
@@ -77,11 +79,13 @@ In LibreFolio, a `PRICE_ADJUSTMENT` event is recorded with:
 - **Currency**: The currency of the adjustment
 - **Notes**: Description of the reason (e.g., "Partial write-down due to issuer default")
 
-For the **Scheduled Investment** provider, price adjustments are part of the core formula:
+For the **Scheduled Investment** provider, price adjustments are part of the core formula, which holds since the last paid coupon (or since the start when none was paid):
 
 $$
 \text{price}(d) = \text{initial{\_}value} + \text{accrued{\_}interest}(d) - \sum \text{INTEREST} + \sum \text{PRICE{\_}ADJUSTMENT}
 $$
+
+Here the sums run over the manual `INTEREST` and `PRICE_ADJUSTMENT` events of the schedule. An auto-generated coupon is not a separate term: it resets both the accrued interest and the adjustments, and the next day restarts from the initial value.
 
 ---
 

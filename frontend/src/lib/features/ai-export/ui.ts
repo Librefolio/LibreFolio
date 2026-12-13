@@ -1,4 +1,4 @@
-import type {AiExportMenuLabels} from './AiExportMenu.svelte';
+import type {AiExportAcceptanceLabels, AiExportMenuLabels} from './AiExportMenu.svelte';
 import {AiExportContractMismatchError, AiExportNetworkError, AiExportProblemError, AiExportValidationError, type AiExportProblemDetail} from './aiExportClient';
 import {AiExportChoiceUnavailableError, AiExportClipboardUnavailableError, type PreparedAiExport} from './aiExportClipboard';
 import {formatAiExportByteSize, formatAiExportTokenCount} from './aiExportOptions';
@@ -22,6 +22,28 @@ export function aiExportResponseLanguageFromLocale(locale: string | null | undef
     return 'English';
 }
 
+/** Stands in for the bold part of the acceptance notice's third line, to split the translated line around it. */
+const ACCEPTANCE_STRONG_MARK = '\u0000';
+
+/**
+ * The acceptance notice (78 R1): the developer's three lines, the third with its bold opening. The bold part is a key
+ * of its own, placed by `{strong}` in the line's key, so each language keeps its own punctuation around it.
+ */
+export function buildAiExportAcceptanceLabels(t: AiExportTranslate): AiExportAcceptanceLabels {
+    const line3 = t('aiExport.acceptance.line3', {values: {strong: ACCEPTANCE_STRONG_MARK}});
+    const at = line3.indexOf(ACCEPTANCE_STRONG_MARK);
+    return {
+        title: t('aiExport.acceptance.title'),
+        line1: t('aiExport.acceptance.line1'),
+        line2: t('aiExport.acceptance.line2'),
+        line3Before: at < 0 ? '' : line3.slice(0, at),
+        line3Strong: t('aiExport.acceptance.line3Strong'),
+        line3After: at < 0 ? line3 : line3.slice(at + ACCEPTANCE_STRONG_MARK.length),
+        accept: t('aiExport.acceptance.accept'),
+        cancel: t('common.cancel'),
+    };
+}
+
 export function buildAiExportMenuLabels(t: AiExportTranslate, compatibility: AiExportCatalogCompatibilityResult, triggerLabel: string): AiExportMenuLabels {
     const selectionLabels: Record<string, string> = {};
     const selectionDescriptions: Record<string, string> = {};
@@ -32,6 +54,7 @@ export function buildAiExportMenuLabels(t: AiExportTranslate, compatibility: AiE
     return {
         triggerLabel,
         panelLabel: t('aiExport.panelLabel'),
+        acceptance: buildAiExportAcceptanceLabels(t),
         options: {
             categoryLabel: t('aiExport.category'),
             categoryLabels: {
@@ -89,6 +112,13 @@ export function buildAiExportMenuLabels(t: AiExportTranslate, compatibility: AiE
             prepareLabel: t('aiExport.copy'),
             preparingLabel: t('aiExport.preparing'),
             copyAnywayLabel: t('aiExport.copyAnyway'),
+            copyReadyLabel: t('aiExport.copyReady'),
+            stepLabels: {
+                request: t('aiExport.step.request'),
+                render: t('aiExport.step.render'),
+                copy: t('aiExport.step.copy'),
+            },
+            progressLabel: t('aiExport.progress'),
             useCompactLabel: t('aiExport.useCompact'),
         },
     };
@@ -111,6 +141,8 @@ function problemMessage(t: AiExportTranslate, problem: AiExportProblemDetail): s
     if (problem.code === 'version_mismatch') return t('aiExport.contractMismatch');
     if (problem.code === 'unsupported_selection') return t('aiExport.catalogUnavailable');
     // J-50: the selection reads more days of prices over this period than one request may build — a shorter period helps.
+    // 78 L10b: the user owns no broker, so a selection that reads positions or exposure has nothing to read.
+    if (problem.code === 'selection_not_applicable' && problem.reason_code === 'no_owned_brokers') return t('aiExport.noOwnedBrokers');
     if (problem.code === 'selection_not_applicable') return t(problem.reason_code === 'too_many_price_days' ? 'aiExport.tooManyPriceDays' : 'aiExport.selectionNotApplicable');
     if (problem.code === 'broker_access_denied' || problem.code === 'entity_not_found') return t('aiExport.entityNotFound');
     return t('aiExport.sourceUnavailable');
@@ -122,6 +154,6 @@ export function getAiExportErrorMessage(t: AiExportTranslate, error: unknown): s
     if (error instanceof AiExportProblemError) return problemMessage(t, error.problem);
     if (error instanceof AiExportValidationError) return t('aiExport.validationFailed');
     if (error instanceof AiExportNetworkError) return t('aiExport.networkFailed');
-    if (error instanceof AiExportClipboardUnavailableError) return t('aiExport.clipboardUnavailable');
+    if (error instanceof AiExportClipboardUnavailableError) return t(error.reason === 'not_focused' ? 'aiExport.clipboardNotFocused' : 'aiExport.clipboardUnavailable');
     return t('aiExport.genericFailed');
 }

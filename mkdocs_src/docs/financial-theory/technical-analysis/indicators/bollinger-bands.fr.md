@@ -8,6 +8,13 @@ Les Bandes de Bollinger mesurent dynamiquement la **volatilité** et tracent une
 
 Lorsque les bandes sont larges, le marché est volatil ; lorsqu'elles se resserrent (squeeze), une cassure est imminente. Un prix touchant la bande supérieure signale une exubérance statistique ; un prix touchant la bande inférieure signale une baisse anormale.
 
+Sur le graphique de l’actif, les bandes sont tracées au-dessus du prix :
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-bollinger" alt="Graphique de l’actif avec les Bandes de Bollinger"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ---
 
 ## 🔢 Formules Mathématiques

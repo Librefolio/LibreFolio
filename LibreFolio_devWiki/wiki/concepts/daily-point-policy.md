@@ -31,7 +31,7 @@ LibreFolio stores **exactly one data record per day** per asset (price history) 
 - FIFO ([[F-056]]) works with daily closing prices, not exact execution times
 
 ## Source
-`LibreFolio_developer_journal/RoadMapV1/01-Riassunto_generale.md` — "Dati giornalieri" section
+`LibreFolio_developer_journal/librefolio/RoadMapV1/01-Riassunto_generale.md` — "Dati giornalieri" section
 
 ## Source files
 

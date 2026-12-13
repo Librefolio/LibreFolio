@@ -135,7 +135,7 @@ Docker downloads the official image from GHCR and starts LibreFolio. The `latest
 
 Open your browser at **`http://localhost:6040`**.
 
-On your first visit, LibreFolio shows the login page: click **Register here** to create your account. The first account automatically becomes the **administrator**; to let other people in, send them an [invitation link](../admin/users.md#invitations).
+On your first visit, LibreFolio shows the login page: click **Register here** to create your account. The first account automatically becomes the **administrator**; to let other people in, send them an [invitation link](../admin/users/invitations.md#invitations).
 
 ??? tip "🖥️ Watch the status and the logs (optional)"
 
@@ -180,7 +180,7 @@ Each release is published with these tags:
 
 | Tag | Variant | Use it to |
 |-----|---------|-----------|
-| `latest` | 🪶 Light | Follow the newest release (the tag used by the `docker-compose.yml` above) |
+| <span class="lf-recommended"></span>`latest` | 🪶 Light | Follow the newest release (the tag used by the `docker-compose.yml` above) |
 | `X.Y.Z` (e.g. `1.1.0`) | 🗂️ Full | Pin a version, with the documentation fully offline |
 | `X.Y.Z-light` (e.g. `1.1.0-light`) | 🪶 Light | Pin a version and stay on the light variant |
 
@@ -208,7 +208,7 @@ Each release is published with these tags:
 
 All LibreFolio settings, such as the port and the session security key, live in the `.env` file as environment variables.
 
-For every option and how its value is resolved, see the [Configuration Guide in the Admin Manual](../admin/configuration.md).
+For every option and how its value is resolved, see the [Configuration Guide in the Admin Manual](../admin/configuration/index.md).
 
 ---
 
@@ -222,11 +222,11 @@ For what to save and how, see the [Backup section of the Admin Manual](../admin/
 
 ## 🔄 Updating LibreFolio {#updating}
 
-Database migrations run automatically when the container starts and are designed to keep existing data, while some features, such as the **What if…?** risk simulation, are [still in beta](../financial-theory/technical-analysis/risk-metrics/simulation-modes.md#why-beta) and can change between versions. Take a [backup](#data-backup) before updating: it is your way back if something goes wrong.
+Database migrations run automatically when the container starts and are designed to keep existing data, while what a feature calculates, such as the **What if…?** risk simulation, can change between versions: each release's changes are listed after the update (see below), and the simulation's page describes [how much history it reads](../financial-theory/technical-analysis/risk-metrics/simulation-modes/index.md#why-beta). Take a [backup](#data-backup) before updating: it is your way back if something goes wrong.
 
 - With the `latest` tag you always get the newest release, along with any change it brings.
 - To update only when you decide, pin a version instead of `latest`: `ghcr.io/librefolio/librefolio:1.1.0` (full variant) or `ghcr.io/librefolio/librefolio:1.1.0-light` (light variant). See [Image Variants](#image-variants-full-and-light).
-- After the update, each user sees once what changed since the version they last used: see [What's new after an update](settings/about.md#whats-new).
+- After the update, each user sees once what changed since the version they last used: see [What's new after an update](settings/about/changelog.md#whats-new).
 
 ### 🛠️ 1. Manual Update {: #manual-update }
 

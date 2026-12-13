@@ -1,56 +1,58 @@
-# ![](../../../static/icons/asset-types/index.png){: width="32" style="vertical-align: middle;" } Indice & Benchmark
+# ![](../../../static/icons/asset-types/index.png){: width="32" style="vertical-align: middle;" } Indice e Benchmark
 
-Un **indice** è una misura statistica di una sezione del mercato finanziario. Traccia l'andamento di un gruppo di asset e funge da **benchmark** rispetto al quale gli investitori misurano la performance del proprio portafoglio.
+Un **indice** è una misura statistica di una sezione del mercato finanziario. Traccia la performance di un gruppo di asset e funge da **benchmark** rispetto al quale gli investitori misurano la performance del proprio portafoglio.
 
 ---
 
-## 🔑 Caratteristiche Principali
+## 🔑 Caratteristiche principali
 
 | Proprietà | Dettaglio |
 |----------|--------|
-| **Scambiabile?** | Non direttamente — ma ETF e futures tracciano gli indici |
+| **Negoziabile?** | Non direttamente — ma ETF e futures replicano gli indici |
 | **Esempi** | S&P 500, MSCI World, FTSE 100, DAX, Nikkei 225 |
-| **Uso in LibreFolio** | Riferimento per il segnale [Confronto Asset](../../../user/assets/detail/signals.md) |
-| **Prezzo** | Calcolato in base ai pesi dei componenti, non scambiato in borsa |
+| **Uso in LibreFolio** | Riferimento benchmark di sola lettura per il segnale [Confronto asset](../../../user/assets/detail/signals.md); le transazioni non sono consentite |
+| **Determinazione del prezzo** | Calcolata dai pesi dei componenti; l'indice non è negoziato in borsa |
 
 ---
 
-## 📊 Come Vengono Costruiti gli Indici
+## 📊 Come vengono costruiti gli indici
 
-### 📈 Metodi di Ponderazione
+### 📈 Metodi di ponderazione
 
 | Metodo | Formula | Esempio |
 |--------|---------|---------|
-| **Ponderazione per capitalizzazione** | Peso ∝ capitalizzazione di mercato dell'azienda | S&P 500, MSCI World |
-| **Ponderazione per prezzo** | Peso ∝ prezzo dell'azione | Dow Jones, Nikkei 225 |
-| **Equiponderato** | Tutti i componenti hanno lo stesso peso | S&P 500 Equal Weight |
+| **Ponderato per capitalizzazione di mercato** | Peso ∝ capitalizzazione di mercato della società | S&P 500, MSCI World |
+| **Ponderato per prezzo** | Peso ∝ prezzo delle azioni | Dow Jones, Nikkei 225 |
+| **Ponderato equamente** | Tutti i componenti hanno lo stesso peso | S&P 500 Equal Weight |
 
 ### 🔄 Ribilanciamento
 
-Gli indici vengono ribilanciati periodicamente: i componenti vengono aggiunti, rimossi o riponderati. Ciò avviene tipicamente su base trimestrale. Gli ETF che tracciano l'indice devono adeguare le proprie posizioni di conseguenza.
+Gli indici vengono ribilanciati periodicamente — i componenti vengono aggiunti, rimossi o riponderati. Ciò avviene in genere ogni trimestre. Gli ETF che replicano l'indice devono adeguare di conseguenza le proprie posizioni.
 
 ---
 
-## 📐 Utilizzo dei Benchmark in LibreFolio
+## 📐 Utilizzo dei benchmark in LibreFolio
 
 LibreFolio offre due tipi di benchmark:
 
-### 📊 Benchmark Reali (Confronto Asset)
+### 📊 Benchmark reali (Confronto asset)
 
-Confronta il grafico del tuo asset con un altro asset reale (ad es., confronta la tua azione con un ETF S&P 500). Questo utilizza l'overlay del segnale **Confronto Asset**.
+Confronta il grafico del tuo asset con un altro asset reale (ad es., confronta la tua azione con l'ETF S&P 500). Questo utilizza la sovrapposizione del segnale **Confronto asset**.
 
-### 🎯 Benchmark Sintetici
+Qualsiasi asset può essere contrassegnato come **benchmark di confronto** tramite un flag separato (`is_benchmark`, condiviso tra gli utenti). Il flag non dipende dal tipo di asset: un indice non viene contrassegnato automaticamente e un asset non-indice può esserlo. Gli asset contrassegnati sono elencati per primi nei selettori di confronto (selettori di rischio e grafico).
 
-Curve di riferimento matematiche che rispondono alla domanda "cosa succederebbe se il mio asset crescesse del X% all'anno?":
+### 🎯 Benchmark sintetici
 
-- **[Crescita Lineare](../../technical-analysis/synthetic-benchmarks/linear.md)** — Modello a interesse semplice
-- **[Crescita Composta](../../technical-analysis/synthetic-benchmarks/compound.md)** — Modello a interesse composto
-- **[Onda Sinusoidale](../../technical-analysis/synthetic-benchmarks/sine-wave.md)** — Riferimento ciclico per la stagionalità
+Curve di riferimento matematiche che rispondono alla domanda: «e se il mio asset fosse cresciuto del X% all'anno?»:
+
+- **[Crescita lineare](../../technical-analysis/synthetic-benchmarks/linear.md)** — Modello a interesse semplice
+- **[Crescita composta](../../technical-analysis/synthetic-benchmarks/compound.md)** — Modello a interesse composto
+- **[Onda sinusoidale](../../technical-analysis/synthetic-benchmarks/sine-wave.md)** — Riferimento ciclico per la stagionalità
 
 ---
 
-## 🔗 Correlati
+## 🔗 Contenuti correlati
 
-- 📊 **[ETF](etfs.md)** — Strumenti che tracciano gli indici
-- 🎯 **[Benchmark Sintetici](../../technical-analysis/synthetic-benchmarks/index.md)** — Curve di riferimento matematiche
-- 📈 **[Rendimenti e Tassi di Crescita](../../fundamentals/returns.md)** — Misurazione della performance rispetto al benchmark
+- 📊 **[ETF](etfs.md)** — Strumenti che replicano gli indici
+- 🎯 **[Benchmark sintetici](../../technical-analysis/synthetic-benchmarks/index.md)** — Curve di riferimento matematiche
+- 📈 **[Rendimenti e tassi di crescita](../../fundamentals/returns.md)** — Misurare la performance rispetto al benchmark

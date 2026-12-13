@@ -1,0 +1,86 @@
+# 🧯 Planner Edge Cases, Tests and Extension Points
+
+## 🧯 Edge Cases {: #edge-cases }
+
+| Situation | What the code does |
+|---|---|
+| No quote for an Asset | `allocation.price_missing` (`missing`) → `needs_input`; nothing is calculated |
+| FX pair missing between two currencies the scenario needs | `allocation.fx_rate_missing` → `needs_input` |
+| Triangle that would create money | `allocation.fx_rate_inconsistent` → `invalid` |
+| Targets not summing to one, or missing | `allocation.target_total_not_one`, `target_weight_missing`; the preview still counts on neutral weights |
+| A cash weight in the PAC | `pac_allocator.cash_weight_unsupported` → `unsupported` |
+| A SELL route in the Rebalancer | refused at the schema: the platform answers `invalid_parameters` |
+| Limits that contradict each other or today's portfolio | `allocation.bound_min_above_max`, `bounds_min_sum_exceeds_reference`, `bound_max_below_current` → `invalid`; the preview lists them in `limit_problems` |
+| Funding cannot reach any Broker that buys | that cash is "trapped": in the PAC it stays outside `R`, so it does not distort the target |
+| Source Broker equals destination Broker of a funding route | its decision is bounded at `0` |
+| An order minimum (`minimum_if_active`) above what the cash allows | that order stays at zero: the minimum applies only to an active order |
+| A limit the cash cannot meet | the prudent model reports infeasible, the wide model decides: `ready_infeasible` if SCIP proves it there, never a silent smaller order |
+| Fee floor above fee cap | `allocation.fee_floor_exceeds_cap` (and `financial_math.fees.calculate_fee` raises `ValueError`) |
+| Nothing worth buying | `ready_no_op` with empty action lists |
+| Budget exhausted | `ready_incumbent` with `not_proven` and `stop_reason` `time_limit`/`node_limit`, or `ready_no_incumbent` when no plan was found |
+| SCIP "infeasible" while do-nothing is valid | `SolverInfeasibilityContradictedError`: the run fails (float precision, e.g. amounts around ten billion units); `execution_failed` on the single-run path |
+
+Rounding top-ups, cash limits missed by rounding, «infeasible» with limits and a replay that refuses a plan:
+[Replay and rounding](solving.md#replay) and [Proof](solving.md#proof). A request no run can answer:
+[Failures and the log](tool_envelope.md#failures).
+
+---
+
+## 🧪 Tests {: #tests }
+
+| Suite (under `backend/test_scripts/`) | Runner action | Covers |
+|---|---|---|
+| `test_schemas/test_pac_planner_schemas.py` | `schemas pac-planner` | The wire contracts, defaults, discriminators, cross-field validators |
+| `test_services/test_pac_planner_exact.py`, `test_pac_planner_normalize.py`, `test_pac_planner_engine_boundaries.py` | `services pac-planner-core` | `ExactRatio` and the money formulas; the normalizer; no database import in the engine |
+| `test_services/test_pac_planner_evaluator.py` | `services pac-planner-evaluator` | Policy view, evaluator, ledgers, rounding top-ups |
+| `test_services/test_pac_planner_policies.py` | `services pac-planner-policies` | `constraints/`, `objectives.py`, `compiler.py` |
+| `test_services/test_pac_planner_solver.py` | `services pac-planner-solver` | The lexicographic search of one run |
+| `test_services/test_pac_planner_proof.py` | `services pac-planner-proof` | Proof conclusions |
+| `test_services/test_pac_planner_seeds.py` | `services pac-planner-seeds` | The seeded runs and their merge |
+| `test_services/test_pac_planner_cash_rule.py` | `services pac-planner-cash-rule` | The Rebalancer's cash rule |
+| `test_services/test_pac_planner_cents_outside.py` | `services pac-planner-cents-outside` | Continuous money with posting reserves |
+| `test_services/test_pac_planner_soundness.py` | `services pac-planner-soundness` | The distance's squares, one variable each |
+| `test_services/test_pac_planner_plan_sequence.py` | `services pac-planner-sequence` | The order of the plan's steps |
+| `test_services/test_pac_planner_oracle.py` | `services pac-planner-oracle` | The test-only exhaustive oracle, cross-checking SCIP and the evaluator on small domains |
+| `test_services/test_pac_planner_planner.py` | `services pac-planner-service` | `plan_pac_allocation` and `plan_rebalancing` end to end, the do-nothing rule, the SCIP-import isolation |
+| `test_services/test_pac_planner_preview.py` | `services pac-planner-preview` | The preview of both Tools |
+| `test_services/test_pac_planner_reference.py` | `services pac-planner-reference` | The PAC's reference plans, frozen in a file, and the rules later plans are held to |
+| `test_services/test_pac_planner_slip.py` | `services pac-planner-slip` | The PAC planned on the common engine |
+| `test_services/test_pac_planner_report.py`, `test_pac_planner_wire_numbers.py` | `services pac-planner-report`, `services pac-planner-wire-numbers` | The wire projection |
+| `test_api/test_pac_planner_tool_api.py` | `api pac-planner-tool` | Both services through `POST /api/v1/tools/compute`, and the failure log |
+| `test_services/test_portfolio_allocation_source.py`, `test_api/test_portfolio_api.py` | `services portfolio-allocation-source`, `api portfolio` | The planner source and its endpoint |
+| `test_services/test_tools_registry.py` | `services tools-registry` | Tool discovery |
+
+Run an action with `./dev.py test <category> <action>` (see the `testing-backend` skill).
+
+- **Shared fixtures**: `test_services/_pac_synthetic_requests.py`, `_pac_reference_values.py`, `_pac_fx_decisions.py`,
+  and the oracle `_pac_exhaustive_oracle.py`.
+- **Diagnostics, not tests**: `diagnostics/pac_solver_robustness_probe.py`, `diagnostics/rebalancer_seed_probe.py`, and
+  `diagnostics/pac_reference_recorder.py`, which wrote the reference file once.
+- **Frontend**: Vitest next to the code under `frontend/src/lib/features/tools/pac-allocator/planner/`.
+
+---
+
+## 🔌 Extension Points {: #extension }
+
+- **A new field on a request.** Add it to `schemas/pac_allocator/request.py`, with a schema default if optional.
+  Validate it in `normalize.py`: register any new issue code in `issues.py` and `PlannerIssueCode`, or the 79-code
+  check fails. Carry it in the `Exact*` records of `models.py`, run `./dev.py api sync` for the generated codecs, and
+  bump the contract deliberately (the fingerprint changes).
+- **A new economic rule.** Implement it once: the exact value in `evaluation/` (a general formula in `financial_math/`,
+  a planner-only one in `numeric.py`), then the same rule as rows in `constraints/` or a term in `objectives.py`. The
+  replay is the referee: the prudent model must hold only plans the replay accepts, the wide model every plan it could
+  accept.
+- **A new objective stage.** Add the code to `ExactObjectiveCode` and to `references._objective_codes`, its exact value
+  to `facts.objective_value_map`, and its SCIP expression to `objectives._rebalancer_cascade`. Decide whether it is a
+  tie-break (`tie_break=True`: it may stay open without downgrading the proof) and whether it is integral.
+- **Sales («Invest and sell»)** are modelled but unreachable ([scope](index.md)); the request already carries `tax`.
+  The gates a sale must pass: the `invest_only` policy and its SELL-route validator in `RebalancerPlannerRequest`;
+  `sell_context=None` in the normalizer's `build_scenario`; the `sell_quantum` decisions `disabled` in
+  `evaluation/policy.py`; the SELL families outside `_MODELLED_ROUNDED_FAMILIES` in `constraints/cells.py`; the empty
+  tax lists of `planner._solution_parts`.
+- **A rounding family.** Add it to `_FAMILY_DIRECTIONS`/`_PLAN_ROUNDING` in `ledger.py` and a detector in
+  `constraints/cells.py` (`_ROUNDED_FAMILY_DETECTORS`). Then add it to `_MODELLED_ROUNDED_FAMILIES` and, if it can
+  round, to `posting_reserve.RESERVED_FAMILIES`, or the scenario fails closed.
+- **Timeouts.** Change `RUN_LIMIT_MS` only; every row of `plan_policy` is derived (see
+  [time limits](tool_envelope.md#time-limits)). Move extra cleanup time out of the job budget.

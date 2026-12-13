@@ -31,7 +31,7 @@ The developer (plan of the release images, §0, 2026-10-06):
 - on the docs (O3): «fare che latest sia il tag-light è stata un ottima mossa, non ha senso fare il latest-full o
   correggere, come è ora va bene, correggiamo la guida e allineamola a questa logica».
 
-On 2026-10-07 he confirmed it for the workflow too, through the coordinator: «Correggere il workflow: latest =
+On 2026-10-07 they confirmed it for the workflow too, through the coordinator: «Correggere il workflow: latest =
 light» (plan 32, D1). M wrote it in `release.yml` the same day (`2386dc8d7`), together with three rules on
 prereleases:
 
@@ -78,7 +78,7 @@ Image tags never carry the `v` of the GitHub tag (metadata-action's `{{version}}
 |------|------|
 | Tag guard, metadata steps, deploy condition | `.github/workflows/release.yml` |
 | Contract tests (tags, order) | `backend/test_scripts/test_utilities/test_release_image_contract.py` |
-| Developer page («Release Tags and Publishing», «Docker Images and Tags») | `mkdocs_src/docs/developer/docs/release-pipeline.md` |
+| Developer page («Release Tags and Publishing», «Docker Images and Tags») | `mkdocs_src/docs/developer/docs/release-pipeline/release-tags.md`, `mkdocs_src/docs/developer/docs/release-pipeline/docker-images.md` |
 | User guide («Image Variants: Full and Light») | `mkdocs_src/docs/user/installation.en.md` |
-| Journal (§0, steps 9–12) | `LibreFolio_developer_journal/Release_2/Phase_0/27_releaseImages/plan-phase00ReleaseGallery.prompt.md` |
-| Journal (§0, O3) | `LibreFolio_developer_journal/Release_2/Phase_0/27_releaseImages/plan-phase00ReleaseImages.prompt.md` |
+| Journal (§0, steps 9–12) | `LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/plan-phase00ReleaseGallery.prompt.md` |
+| Journal (§0, O3) | `LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/plan-phase00ReleaseImages.prompt.md` |

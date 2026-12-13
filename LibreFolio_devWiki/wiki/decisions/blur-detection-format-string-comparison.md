@@ -52,5 +52,5 @@ function handleValueChange(next: {code: string; amount: string} | null) {
 |------|------|
 | WacPreviewSection (handleValueChange) | `frontend/src/lib/features/transactions/wac/WacPreviewSection.svelte` |
 | formatDecimalForDisplay | `frontend/src/lib/utils/core/formatDecimal.ts` |
-| Plan | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/Bugfix-SPD/plan-R3-SP-D-WacFxEnrich.prompt.md` (F10) |
+| Plan | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/Bugfix-SPD/plan-R3-SP-D-WacFxEnrich.prompt.md` (F10) |
 

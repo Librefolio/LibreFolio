@@ -5,20 +5,58 @@ export interface AiExportResponseContractSection {
     readonly requirements: readonly string[];
 }
 
-export interface AiExportResponseContractTemplate {
+interface AiExportResponseContractIdentity {
     readonly id: string;
     readonly version: 1;
     readonly analysisId: AiExportAnalysisId;
+}
+
+/** Today's shape: the sections the answer must follow, in order. */
+export interface AiExportSectionsResponseContract extends AiExportResponseContractIdentity {
+    readonly shape: 'sections';
     readonly sections: readonly AiExportResponseContractSection[];
 }
+
+/**
+ * The new shape (plan 78, L1): no sections any more. The contract keeps its identity (the backend handshake protects it)
+ * and carries the analysis's usual follow-up questions, which «How to Answer» offers at the end of the first reply.
+ */
+export interface AiExportFollowUpsResponseContract extends AiExportResponseContractIdentity {
+    readonly shape: 'follow_ups';
+    readonly followUps: string;
+}
+
+export type AiExportResponseContractTemplate = AiExportSectionsResponseContract | AiExportFollowUpsResponseContract;
 
 function section(title: string, ...requirements: readonly string[]): AiExportResponseContractSection {
     return {title, requirements};
 }
 
-function contract(analysisId: AiExportAnalysisId, sections: readonly AiExportResponseContractSection[]): AiExportResponseContractTemplate {
-    return {id: `${analysisId}.response`, version: 1, analysisId, sections};
+function contract(analysisId: AiExportAnalysisId, sections: readonly AiExportResponseContractSection[]): AiExportSectionsResponseContract {
+    return {id: `${analysisId}.response`, version: 1, analysisId, shape: 'sections', sections};
 }
+
+function followUps(analysisId: AiExportAnalysisId, line: string): AiExportFollowUpsResponseContract {
+    return {id: `${analysisId}.response`, version: 1, analysisId, shape: 'follow_ups', followUps: line};
+}
+
+/** The market-driver analyses' usual follow-ups: version 7 of `78_aiExportPrompts/bozze-AIX.md`, copied as written. */
+const PERFORMANCE_MARKET_DRIVER_FOLLOW_UPS =
+    "Usual follow-ups for this analysis: the secondary causes with their evidence; the earlier episodes of the same move; what remains unexplained, holding by holding; the detail of one holding; the sources one by one with their quality; how the period's result splits into realised and unrealised, income and new money.";
+
+/** Protection Strategies' usual follow-ups (78 L8a): version 6 of `78_aiExportPrompts/bozze-AIX.md`, copied as written. */
+const PROTECTION_STRATEGIES_FOLLOW_UPS =
+    "Usual follow-ups for this analysis: the risk measures holding by holding; the hedging instruments the user's brokers offer, with the capital each needs and its costs; what a hedge of a given size would cost and avoid here; what funding a hedge by selling holdings really amounts to; the tax side of each option under the user's regime; the signals to watch so as to decide earlier next time; the detail of one holding.";
+
+/** Market Regime's usual follow-ups (78 R2): version 1.3 of `78_aiExportPrompts/bozze-AIX.md` §11, copied as written. */
+const MARKET_REGIME_FOLLOW_UPS =
+    "Usual follow-ups for this analysis: the plan for one of the other courses; the thresholds holding by holding; whether a hedge is worth it, and which one (LibreFolio's Protection Strategies analysis); the orders for a rebalance or for a tranche (LibreFolio's tools); the risk measures holding by holding; the tax side of a sale under the user's regime; the detail of one holding.";
+
+/** The PAC's usual follow-ups (78 L4a, L4b): version 5 of `78_aiExportPrompts/bozze-AIX.md` §4, copied as written. */
+const PAC_PLANNING_FOLLOW_UPS = "Usual follow-ups for this analysis: each alternative plan in detail; investing at once compared with investing in stages; what the plan does to the concentration of the whole portfolio; the brokers' fees and minimum orders; the detail of one holding.";
+
+/** The rebalancing's usual follow-ups (78 L4b): version 2 of `78_aiExportPrompts/bozze-AIX.md` §4 ter, copied as written. */
+const REBALANCING_FOLLOW_UPS = 'Usual follow-ups for this analysis: each way of closing the gap in detail; what a sale would realise, position by position, and its tax side; how long new contributions alone would take; what the holdings without a market price limit; the detail of one holding.';
 
 const facts = section('Key Facts', 'Cite only the supplied facts your conclusions rely on, briefly, with their units, currencies, signs, dates, periods, scope, coverage, and data-quality limits where they matter. Do not restate or summarize the rest of the Snapshot Data.');
 const evidence = section('Evidence and Interpretation', 'Connect conclusions to supplied evidence. Separate observation, calculation, interpretation, assumption, and uncertainty; never invent missing evidence.');
@@ -39,106 +77,17 @@ const drawdownContext = section(
     'Never infer a missing Risk metric from Drawdown. Drawdown is historical and not by itself a forecast, buy/sell signal, volatility measure, Sharpe ratio, VaR, or broader Risk metric.',
 );
 
-const performanceResearch = [
-    section(
-        'Held Asset Movement Inventory',
-        'Cover every held Asset by display name. State supplied movement and date window, extrema, weight or value relevance, performance contribution when available, technical context, coverage, and missing-history limits.',
-        'Do not silently drop an Asset, treat partial history as flat, or infer an intraperiod path that the supplied observations do not show.',
-    ),
-    section(
-        'Dated Web Research and Source Quality',
-        'For every held Asset, research the matching date windows and provide publisher, title, URL, publication date, access date, source type, and the Asset or period the source may explain.',
-        'Prefer primary issuer, exchange, regulator, central-bank, government, and official-statistical sources, then established financial reporting. Identify lower-quality secondary commentary and conflicting evidence.',
-        'If research cannot be completed, mark that Asset research-incomplete and do not fabricate a driver.',
-    ),
-    section(
-        'Per-Asset Short- and Long-Horizon Thesis',
-        'For every held Asset, provide one short-horizon thesis and one long-horizon thesis, even when the correct conclusion is that evidence is insufficient.',
-        'Each thesis must identify evidence, chronology, candidate mechanism, counter-evidence, uncertainty, and invalidation conditions. Keep it explanatory, not a price forecast or recommendation.',
-    ),
-    section(
-        'Movement-to-Driver Assessment',
-        'Separate issuer-specific, sector or industry, macro, rates, currency, commodity, policy, and broad-market candidate drivers.',
-        'Label every proposed link exactly as supported, plausible, inferred, speculative, or unexplained. Explain the source quality, timing fit, directional fit, and counter-evidence behind the label.',
-        'Use supported only for strong dated evidence of the link; plausible for a credible mechanism without direct causal proof; inferred for a synthesis of indirect evidence; speculative for weak or uncorroborated links; unexplained when evidence remains insufficient or conflicting.',
-    ),
-    section(
-        'Chronology, Correlation, and Causality',
-        'State the event and movement chronology explicitly. Distinguish temporal sequence and correlation from causal evidence; coincidence or co-movement alone never proves causation.',
-        'Identify shared cross-Asset drivers only when dated evidence supports a common link.',
-    ),
-    section('Unexplained Movements', 'List every material movement whose dated evidence is absent, conflicting, too broad, temporally mismatched, or otherwise insufficient. Never invent a completing narrative.'),
-] as const;
-
-const fiscalSections = [
-    section(
-        'User Tax-Loss Inventory',
-        'Before proposing any strategy, ask for country of tax residence or jurisdiction when absent, tax regime, account or wrapper type, and the official tax-loss inventory or equivalent statement, such as the Italian "cassetto fiscale".',
-        'For each legal category or bucket, request original amount, remaining usable amount, amount already used or reserved, recognition or origin date, expiry date, eligible gain categories, offset order and limits, source document, and document date.',
-        'Ask whether balances span multiple brokers or accounts and whether they can legally be pooled or transferred. Mark these answers indispensable; treat execution preferences as optional refinements.',
-    ),
-    section(
-        'Economic FIFO Candidate Map',
-        'Present supplied acquisition and closure chronology, open and partial lots, residual quantity and cost, current value, realized and unrealized economic gain or loss, income, recorded fees and taxes, age, currency, valuation source, shorts or transfers, and coverage.',
-        'Group candidate lots by economic gain or loss and relevant date, but never label a lot legally offsettable until the user-supplied jurisdiction and tax rules support that conclusion.',
-    ),
-    section(
-        'Legal Offset Eligibility Boundary',
-        'Separate LibreFolio economic FIFO evidence from legal basis rules, eligible gain/loss categories, matching elections, wash-sale or anti-avoidance rules, exemptions, withholding, reporting, and timing.',
-        'Identify every eligibility question that remains unresolved. Do not state a definitive tax liability, deductible loss, optimized sale, or legal compliance conclusion.',
-    ),
-    section(
-        'Expiry and Decision Timeline',
-        'Order user-supplied tax-loss buckets by expiry and show which dates create genuine decision windows.',
-        'Estimate gains needed for an offset only when amount, legal category, eligibility, and remaining usable balance are supplied. Otherwise present formulas and conditional examples without inventing values.',
-    ),
-    scenarioThesis,
-    section(
-        'Conditional Offset Strategies',
-        'Compare taking no tax-driven action, realizing legally eligible gains before expiry, staged realization aligned with rebalancing, and loss harvesting only when relevant to the stated objective and applicable rules.',
-        'For each path show economic amount, expiry window, fees, market exposure changed or preserved, concentration, liquidity, replacement risk, holding-period constraints, wash-sale or anti-abuse uncertainty, and user decisions.',
-        'Never recommend a transaction solely for tax reasons and never issue an automatic trade instruction.',
-    ),
-] as const;
+/** The fiscal lots' usual follow-ups (78 L5a): version 1 of `78_aiExportPrompts/bozze-AIX.md` §5a, copied as written; both domains. */
+const FISCAL_LOTS_FOLLOW_UPS =
+    "Usual follow-ups for this analysis: the lots of one holding in the order a sale would take them; the rules of the user's country one by one, with sources; each way forward in detail; the cost of selling and buying back a holding; the picture broker by broker; what was realized in the period, holding by holding.";
 
 export const AI_EXPORT_RESPONSE_CONTRACTS: Readonly<Record<AiExportAnalysisId, AiExportResponseContractTemplate>> = {
-    'portfolio.pac_planning': contract('portfolio.pac_planning', [
-        facts,
-        section(
-            'Decision Inputs Still Needed',
-            'Ask only for missing inputs that materially distinguish plausible PAC scenarios: immediate and recurring capital, cadence, liquidity reserve, objective, horizon, targets or tolerances, risk and drawdown tolerance, exclusions, usable brokers, tradable minimums, whether sales are allowed, and tax or cost constraints.',
-            'Separate indispensable answers from optional refinements. Never ask for facts already supplied or infer user preferences from portfolio measurements.',
-        ),
-        section(
-            'PAC Timing Gate',
-            'Compare immediate and staged deployment.',
-            'Include conditional waiting only when supplied evidence shows a broad, persistent decline across the portfolio, not isolated Asset weakness or a single indicator. State the evidence, horizon, trigger, and invalidation conditions.',
-            'Ask which timing preference the user wants before choosing a concrete path: immediate, staged, or—only when the gate is met—conditional waiting.',
-        ),
-        scenarioThesis,
-        section('PAC Scenarios', 'Present two or three conditional recurring-contribution scenarios when feasible, including allocation logic, cadence, liquidity protection, concentration effects, operational feasibility, and trade-offs.'),
-        drawdownContext,
-        evidence,
-        limits,
-    ]),
-    'portfolio.rebalancing': contract('portfolio.rebalancing', [
-        facts,
-        section('Targets and Measured Gaps', 'Quantify drift only against user-supplied targets, tolerance bands, exclusions, or priorities. Identify missing targets rather than inventing them.'),
-        section('Uniform Asset Comparison', 'Compare supplied Assets on consistent allocation, performance, trend, momentum, volatility, drawdown, event, and coverage fields. Do not turn one indicator into a standalone trade signal.'),
-        section('Economic Lots, Costs, and Tax Boundary', 'Keep measured economic FIFO and recorded costs separate from execution assumptions and jurisdiction-specific legal tax treatment.'),
-        scenarioThesis,
-        section('Rebalancing Pathways', 'Compare cash-flow-only, one-time trade, and mixed pathways. State expected allocation effect, turnover, concentration, liquidity, economic lot implications, assumptions, and user decisions without issuing orders.'),
-        drawdownContext,
-        evidence,
-        limits,
-    ]),
-    'portfolio.performance_market_drivers': contract('portfolio.performance_market_drivers', [
-        facts,
-        section('Portfolio Result Reconciliation', 'Separate realized and unrealized P&L, income, fees, taxes, external flows, TWRR, MWRR, ROI, residuals, and coverage using their supplied semantics.'),
-        ...performanceResearch,
-        limits,
-    ]),
-    'portfolio.fiscal_lots': contract('portfolio.fiscal_lots', [facts, ...fiscalSections, limits]),
+    'portfolio.pac_planning': followUps('portfolio.pac_planning', PAC_PLANNING_FOLLOW_UPS),
+    'portfolio.rebalancing': followUps('portfolio.rebalancing', REBALANCING_FOLLOW_UPS),
+    'portfolio.performance_market_drivers': followUps('portfolio.performance_market_drivers', PERFORMANCE_MARKET_DRIVER_FOLLOW_UPS),
+    'portfolio.fiscal_lots': followUps('portfolio.fiscal_lots', FISCAL_LOTS_FOLLOW_UPS),
+    'portfolio.protection_strategies': followUps('portfolio.protection_strategies', PROTECTION_STRATEGIES_FOLLOW_UPS),
+    'portfolio.market_regime': followUps('portfolio.market_regime', MARKET_REGIME_FOLLOW_UPS),
     'broker.review': contract('broker.review', [
         facts,
         section('Holdings, Cash, and Concentration', 'Describe only the selected broker scope. Separate position, asset type, sector, geography, currency, and cash dimensions and disclose coverage gaps.'),
@@ -148,13 +97,8 @@ export const AI_EXPORT_RESPONSE_CONTRACTS: Readonly<Record<AiExportAnalysisId, A
         drawdownContext,
         limits,
     ]),
-    'broker.performance_market_drivers': contract('broker.performance_market_drivers', [
-        facts,
-        section('Broker Result Reconciliation', 'Separate realized and unrealized P&L, income, fees, taxes, external flows, return measures, residuals, and coverage inside the selected broker scope.'),
-        ...performanceResearch,
-        limits,
-    ]),
-    'broker.fiscal_lots': contract('broker.fiscal_lots', [facts, ...fiscalSections, limits]),
+    'broker.performance_market_drivers': followUps('broker.performance_market_drivers', PERFORMANCE_MARKET_DRIVER_FOLLOW_UPS),
+    'broker.fiscal_lots': followUps('broker.fiscal_lots', FISCAL_LOTS_FOLLOW_UPS),
     'asset.position_review': contract('asset.position_review', [
         facts,
         section(

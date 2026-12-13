@@ -25,7 +25,16 @@
     },
     "marketPrice": "Prezzo di mercato",
     "showPercentage": "Mostra percentuale",
-    "showAbsolute": "Mostra assoluto"
+    "showAbsolute": "Mostra assoluto",
+    "typeGroup": "Tipo di grafico",
+    "typeLine": "Grafico a linea",
+    "typeLineShort": "Linea",
+    "typeCandlestick": "Grafico a candele",
+    "typeCandlestickShort": "Candele",
+    "viewGroup": "Valori",
+    "viewAbsoluteShort": "Abs",
+    "viewPercentageShort": "%",
+    "previewAverage": "Media"
   },
   "chartSettings": {
     "title": "Impostazioni Grafico",
@@ -44,7 +53,23 @@
     "style": {
       "color": "Colore",
       "width": "Spessore",
-      "lineType": "Stile"
+      "lineType": "Stile",
+      "markerStart": "Marcatore iniziale",
+      "markerEnd": "Marcatore finale",
+      "marker": {
+        "none": "Nessun marcatore",
+        "arrow": "Freccia",
+        "circle": "Cerchio",
+        "diamond": "Rombo",
+        "rect": "Quadrato",
+        "pin": "Puntina"
+      },
+      "line": {
+        "solid": "Continua",
+        "dashed": "Tratteggiata",
+        "dotted": "Punteggiata"
+      },
+      "widthPx": "{n} px"
     },
     "discardTitle": "Scartare le modifiche?",
     "discardMessage": "Hai modifiche non salvate nelle impostazioni del grafico. Scartarle?",
@@ -94,18 +119,18 @@
       "multiplier": "Moltiplicatore",
       "overbought": "Ipercomprato",
       "oversold": "Ipervenduto",
-      "histogramScale": "Scala Istogramma",
       "riskFreeAnnualRate": "Tasso annuo privo di rischio",
       "comparisonAsset": "Asset di confronto",
       "window": "Finestra",
-      "fullHistory": "Storia completa"
+      "fullHistory": "Storia completa",
+      "targetAnnualReturn": "Rendimento annuo obiettivo"
     },
     "yAxisScale": "Scala Asse Y",
     "yAxisScaleDesc": "Controllo intervallo asse primario",
     "yAxisInclude0": "Includi 0",
     "tooltips": {
       "annualRate": "Tasso di crescita annuale in percentuale. Applicato linearmente o esponenzialmente a seconda del tipo di segnale.",
-      "amplitude": "Intervallo di oscillazione picco-picco come percentuale del valore base.",
+      "amplitude": "Quanto l'onda sale sopra e scende sotto la linea centrale, in percentuale del valore base.",
       "period": "Lunghezza della memoria del filtro in giorni. Valori più alti = più liscio ma risposta più lenta.",
       "offset": "Spostamento verticale come percentuale del valore base. Sposta il segnale in alto o in basso.",
       "emaPeriod": "Finestra di osservazione in sedute, i giorni con una quotazione. Corrisponde al coefficiente $\\alpha = 2/(N+1)$. Più corto = reazione veloce, più lungo = più liscio.",
@@ -155,7 +180,9 @@
     "lineShapeDesc": "Come i grafici uniscono i punti. Vale solo per questo grafico.",
     "lineShapeSegments": "Segmenti",
     "lineShapeSteps": "Gradini",
-    "lineShapeSpline": "Curva morbida"
+    "lineShapeSpline": "Curva morbida",
+    "fxRateNotFound": "Nessun cambio {pair} fino al {date}: sincronizza i cambi per confrontare questi asset",
+    "fxRateNotFoundRange": "Nessun cambio {pair} per {count} giorni, dal {first} al {last}: sincronizza i cambi per confrontare questi asset"
   },
   "measure": {
     "pending": "Inizio: {startDate} ({startValue}) — clicca sul grafico per il punto finale",
@@ -167,7 +194,9 @@
       "deltaPct": "Δ %",
       "annualized": "Δ%/anno"
     },
-    "days": "{days}g"
+    "days": "{days}g",
+    "expand": "Espandi",
+    "collapse": "Comprimi"
   },
   "signals": {
     "groups": {
@@ -199,7 +228,8 @@
       "riskWindow": "Numero di osservazioni preparate dei rendimenti giornalieri in ogni finestra mobile.",
       "riskFreeAnnualRate": "Tasso annuo effettivo privo di rischio usato solo per calcolare lo Sharpe.",
       "comparisonAsset": "Asset salvato usato come serie reale di confronto per il beta.",
-      "riskFullHistory": "Misura il drawdown rispetto al picco più alto di tutta la storia disponibile, non solo della finestra visibile. Disattiva per una vista più veloce relativa alla finestra."
+      "riskFullHistory": "Misura il drawdown rispetto al picco più alto di tutta la storia disponibile, non solo della finestra visibile. Disattiva per una vista più veloce relativa alla finestra.",
+      "targetAnnualReturn": "Rendimento annuo con cui si misurano i giorni, come per il Sortino: contano come perdite solo i rendimenti sotto. 0 conta ogni perdita."
     },
     "units": {
       "days": "giorni",
@@ -229,6 +259,10 @@
       "blocked": "Non disponibili",
       "isMainAsset": "È l'asset del grafico",
       "alreadyCompared": "Già confrontato in un altro segnale"
+    },
+    "riskFreeRate": {
+      "uses": "usa il tuo tasso privo di rischio: {rate}",
+      "where": "Un tasso solo per tutte le pagine del rischio e per questi segnali: si cambia sotto la riga del periodo di una scheda Rischio."
     }
   }
 }

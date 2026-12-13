@@ -24,6 +24,16 @@ L'implementazione restituisce `None` quando:
 
     Un rendimento di una settimana annualizzato a 365 giorni può esplodere in percentuali prive di significato. LibreFolio sopprime quindi l'annualizzazione sotto i 30 giorni e mostra un valore vuoto invece di un CAGR matematicamente corretto ma fuorviante.
 
+```mermaid
+xychart-beta
+    title "Lo stesso guadagno dell'1 %, annualizzato"
+    x-axis "Giorni nella finestra" [7, 14, 30, 90, 180, 365]
+    y-axis "Rendimento annualizzato (%)" 0 --> 70
+    bar [68.0, 29.6, 12.9, 4.1, 2.0, 1.0]
+```
+
+Più breve è la finestra, più una settimana fortunata viene moltiplicata: l'1 % in 7 giorni diventa il 68 % annuo, $(1.01)^{365/7}-1$. Le due barre a sinistra dei 30 giorni sono i valori che LibreFolio non mostra mai.
+
 ## 🧾 Vista delle posizioni
 
 Per una posizione aperta in “Le tue posizioni” / riepilogo del portafoglio:
@@ -58,10 +68,10 @@ $$
 I tipi di transazione che influiscono sui lotti sono:
 
 $$
-\{\text{BUY},\ \text{SELL},\ \text{ADJUSTMENT},\ \text{TRANSFER}\}
+\{\text{BUY},\ \text{SELL},\ \text{ADJUSTMENT},\ \text{TRANSFER},\ \text{REWARD}\}
 $$
 
-Ciò include successioni in natura, trasferimenti tra broker e posizioni create da rettifiche. Una vecchia individuazione basata solo su BUY/SELL perderebbe quelle posizioni.
+Ciò include successioni in natura, trasferimenti tra broker, ricompense ricevute in natura e posizioni create da rettifiche. Una vecchia individuazione basata solo su BUY/SELL perderebbe quelle posizioni.
 
 ## 🪟 Vista del periodo
 
@@ -131,8 +141,8 @@ r_{\mathrm{ann}} =
 \operatorname{annualize}\left(\frac{\mathrm{PnL}_{period}}{\mathrm{CostOut}},\ t_{\mathrm{close}}-t_{\mathrm{start}}\right)
 $$
 
-- $C_s$ è il costo storico, in $C^*$, di ogni dismissione conteggiata dal P&L realizzato del periodo — una SELL, o un ADJUSTMENT in uscita non collegato a uno split ([Motore del portafoglio — §8](index.md#8-realized-gain-loss)). Una dismissione esclusa dal P&L realizzato non aggiunge alcun costo.
-- $C_m$ è il costo storico che ciascun trasferimento verso un altro broker del perimetro ha portato fuori, quando la riga conteggia il tratto di quel trasferimento: è partito dopo $t_{\mathrm{from}}$, è arrivato entro $t_{\mathrm{end}}$, e sono noti sia il suo valore all'arrivo sia il costo trasferito ([P&L periodo](period-pnl.md), decisione dello sviluppatore P22). Il risultato della riga porta con sé ciò che quelle unità hanno fatto fino al loro arrivo (la rettifica del tratto), quindi il loro costo appartiene alla base.
+- $C_s$ è il costo storico, in $C^*$, di ogni dismissione conteggiata dal P&L realizzato del periodo — una SELL, o un ADJUSTMENT in uscita non collegato a uno split ([Motore del portafoglio — §8](period-contribution.md#8-realized-gain-loss)). Una dismissione esclusa dal P&L realizzato non aggiunge alcun costo.
+- $C_m$ è il costo storico che ciascun trasferimento verso un altro broker del perimetro ha portato fuori, quando la riga conteggia il tratto di quel trasferimento: è partito dopo $t_{\mathrm{from}}$, è arrivato entro $t_{\mathrm{end}}$, e sono noti sia il suo valore all'arrivo sia il costo trasferito ([P&L periodo](period-pnl/index.md), decisione dello sviluppatore P22). Il risultato della riga porta con sé ciò che quelle unità hanno fatto fino al loro arrivo (la rettifica del tratto), quindi il loro costo appartiene alla base.
 - $V_a - C_a$ è, per ciascun trasferimento di questo tipo che la posizione ha **ricevuto**, ciò che le sue unità hanno guadagnato prima di arrivare: il loro valore all'arrivo meno il costo storico trasferito con esse. Il risultato della riga fa partire quelle unità da $V_a$ (la rettifica del tratto sottrae $V_a - C_a$), mentre $C_s$ e $C_m$ portano il loro costo storico, quindi la base aggiunge lo stesso importo e le conta anch'essa al loro valore all'arrivo (MF-A8). Dunque $\mathrm{CostOut}$ non è soltanto costo storico: per le unità ricevute dalla posizione, la base contiene il loro valore all'arrivo.
 - $t_{\mathrm{first\ opening}}$ è la prima acquisizione della posizione presso quel broker: un trasferimento la apre al suo arrivo lì, uno split non lo fa mai. È la prima in assoluto, non quella dell'ultimo lotto, quindi i giorni a zero tra due chiusure all'interno del periodo restano nella finestra.
 - Il numeratore è l'intero $\mathrm{PnL}_{period}$ della riga: per una posizione detenuta a $t_{\mathrm{from}}$, il suo $\Delta\mathrm{UGL}$ restituisce il P&L latente con cui era iniziata.
@@ -208,6 +218,6 @@ dove $t_{\mathrm{lot\ end}}$ è la data di chiusura per i lotti completamente ch
 
 - 🧭 [Risoluzione dei prezzi](price-resolution.md) — fonte delle valutazioni di mercato e di quelle all'origine delle operazioni
 - 📉 [ROI semplice](roi.md) — contesto del rendimento di sintesi e a livello di posizione
-- 📊 [P&L periodo](period-pnl.md) — scomposizione del periodo
-- 🔬 [Analisi dei lotti FIFO](../fifo-engine/fifo-lot-analysis.md) — metriche nette per lotto
+- 📊 [P&L periodo](period-pnl/index.md) — scomposizione del periodo
+- 🔬 [Analisi dei lotti FIFO](../fifo-engine/fifo-lot-analysis/index.md) — metriche nette per lotto
 - ⚙️ [Motore del portafoglio](index.md) — modello matematico completo

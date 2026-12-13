@@ -9,62 +9,52 @@
     import * as echarts from 'echarts';
     import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
     import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
-    import {buildGeoNameMaps} from '$lib/components/charts/geographyMapHelpers';
-
-    /** The world map, fetched and registered once, then shared by every planner result. */
-    let worldMap: Promise<Record<string, string>> | null = null;
-
-    function loadWorldMap(): Promise<Record<string, string>> {
-        worldMap ??= fetch('/data/world.json')
-            .then((response) => {
-                if (!response.ok) throw new Error(`world map: HTTP ${response.status}`);
-                return response.json();
-            })
-            .then((geoJson) => {
-                echarts.registerMap('world', geoJson);
-                return buildGeoNameMaps(geoJson).iso3ToGeoName;
-            })
-            .catch((error: unknown) => {
-                worldMap = null;
-                throw error;
-            });
-        return worldMap;
-    }
+    // The world map is fetched and registered once per visit, shared with the portfolio map (`GeographyMap`).
+    import {loadWorldMap, registeredWorldMap, WORLD_MAP_NAME} from '$lib/components/charts/worldMap';
 </script>
 
 <script lang="ts">
     import {onMount, tick} from 'svelte';
     import {t} from '$lib/i18n';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import {attachChartReady} from '$lib/utils/chartReady';
     import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import {CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
     import {buildTooltipTheme, scheduleFirstRenderStabilityFix} from '$lib/components/charts/echartsTooltipHelpers';
     import {centroidOf} from '$lib/components/charts/geographyMapHelpers';
     import {formatExactPercent, formatPlannerPercentUnits} from '../format';
-    import HelpTip from '../shared/HelpTip.svelte';
     import {HINT} from '../ui';
-    import {exposureTooltipHtml, exposureTooltipText} from './exposureTooltip';
+    import {exposureTooltipHtml, exposureTooltipText, type ExposureTooltipText} from './exposureTooltip';
     import {chartPercent, type MapWeightRow} from './model';
     import {themed} from '$lib/theme/themePair';
     import {chartNeutrals, GEO_MAP_COLORS} from '$lib/theme/chartTheme';
     import {GEO_CHOROPLETH_SCALE} from '$lib/theme/chartPalettes';
     import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
+    import {getPlannerProfile, testId} from '../profile';
+
+    /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
+    const profile = getPlannerProfile();
     const KEY = 'tools.pacAllocator.planner.result';
 
     interface Props {
         rows: readonly MapWeightRow[];
+        /** The two maps' names and the direction in their tooltips, when the Tool calls them otherwise: the Rebalancer's
+         * «Target» and «After the plan», where «actual» would read as today, and «above the target» (TL-5 of project 67). The
+         * PAC's «ideal» and «actual» when absent. */
+        titles?: Pick<ExposureTooltipText, 'target' | 'final' | 'above' | 'below' | 'equal'>;
     }
 
-    let {rows}: Props = $props();
+    let {rows, titles}: Props = $props();
 
     type Side = 'target' | 'final';
     type MapView = {zoom?: number; center?: (number | string)[]};
     const SIDES: readonly Side[] = ['target', 'final'];
-    const SERIES_ID = 'pac-planner-exposure-map';
+    const SERIES_ID = testId('exposure-map', profile);
     /** The colours of the portfolio map (`GeographyMap`), so one weight reads the same on both pages. */
     const SCALE = GEO_CHOROPLETH_SCALE;
 
-    let geoNames = $state<Record<string, string> | null>(null);
+    /** Mounted after another map, it finds the world registered and draws without waiting. */
+    let geoNames = $state<Record<string, string> | null>(registeredWorldMap()?.iso3ToGeoName ?? null);
     let failed = $state(false);
     let dark = $state(false);
     /** Bumped by the Designer Lab's colour edits (C4): the options are rebuilt and their roles read again. */
@@ -94,7 +84,7 @@
         const widest = Math.ceil(Math.max(0, ...values));
         return widest > 0 ? widest : 100;
     });
-    const text = $derived(exposureTooltipText($t));
+    const text = $derived(titles ? {...exposureTooltipText($t), ...titles} : exposureTooltipText($t));
     const colours = $derived(dark ? SCALE.dark : SCALE.light);
 
     onMount(() => {
@@ -106,14 +96,15 @@
         const chartColors = onChartColorsChange(() => {
             colorsVersion += 1;
         });
-        loadWorldMap()
-            .then((names) => {
-                geoNames = names;
-            })
-            .catch((error: unknown) => {
-                console.error('PAC planner: world map not available', error);
-                failed = true;
-            });
+        if (!geoNames)
+            loadWorldMap()
+                .then((maps) => {
+                    geoNames = maps.iso3ToGeoName;
+                })
+                .catch((error: unknown) => {
+                    console.error('PAC planner: world map not available', error);
+                    failed = true;
+                });
         return () => {
             renderGeneration += 1;
             observer.disconnect();
@@ -160,7 +151,7 @@
                 {
                     id: SERIES_ID,
                     type: 'map',
-                    map: 'world',
+                    map: WORLD_MAP_NAME,
                     roam: true,
                     scaleLimit: {min: 1, max: 5},
                     selectedMode: false,
@@ -190,7 +181,7 @@
         if (!chart) {
             chart = echarts.init(element, CHART_INIT_THEME, chartInitOptions(element));
             charts[side] = chart;
-            attachChartReady(chart, element, `pac-planner-exposure-map-${side}`);
+            attachChartReady(chart, element, testId(`exposure-map-${side}`, profile));
             follow(side, chart);
             touchCleanups[side] = touchPan(side, element);
         }
@@ -259,7 +250,7 @@
     }
 </script>
 
-<div data-testid="pac-planner-exposures-maps" data-state={failed ? 'failed' : geoNames ? 'ready' : 'loading'}>
+<div data-testid={testId('exposures-maps', profile)} data-state={failed ? 'failed' : geoNames ? 'ready' : 'loading'}>
     {#if failed}
         <p class={HINT}>{$t(`${KEY}.exposures.mapUnavailable`, {default: 'The map could not be loaded: the weights are listed here.'})}</p>
     {:else if showMaps}
@@ -269,20 +260,25 @@
                     <figcaption class="text-xs font-semibold uppercase tracking-wide text-lf-muted">
                         {side === 'target' ? text.target : text.final}
                     </figcaption>
-                    <div bind:this={containers[side]} class="mt-1 h-52 w-full sm:h-60" data-testid="pac-planner-exposures-map" data-side={side} aria-hidden="true"></div>
+                    <div bind:this={containers[side]} class="mt-1 h-52 w-full sm:h-60" data-testid={testId('exposures-map', profile)} data-side={side} aria-hidden="true"></div>
                 </figure>
             {/each}
         </div>
-        <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-lf-muted" data-testid="pac-planner-exposures-scale">
-            <span>{$t(`${KEY}.exposures.scale`, {default: 'Colour scale'})}</span>
+        <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-lf-muted" data-testid={testId('exposures-scale', profile)}>
+            <span
+                ><ExplainLabel
+                    text={$t(`${KEY}.exposures.scale`, {default: 'Colour scale'})}
+                    help={$t(`${KEY}.exposures.scaleHelp`, {default: 'One scale for both maps: the same colour is the same weight. Point at a country, or tap it, to see its two weights.'})}
+                    testId={testId('exposures-scale-help', profile)}
+                /></span
+            >
             <span class="tabular-nums">{formatPlannerPercentUnits('0', 0)}</span>
             <span class="h-2 w-32 rounded-sm" style:background="linear-gradient(to right, {colours.join(', ')})" aria-hidden="true"></span>
             <span class="tabular-nums">{formatPlannerPercentUnits(String(scaleMax), 0)}</span>
-            <HelpTip label={$t(`${KEY}.exposures.scale`, {default: 'Colour scale'})} help={$t(`${KEY}.exposures.scaleHelp`, {default: 'One scale for both maps: the same colour is the same weight. Point at a country, or tap it, to see its two weights.'})} testid="pac-planner-exposures-scale-help" />
         </div>
     {/if}
     {#if offMap.length > 0}
-        <p class="mt-2 {HINT}" data-testid="pac-planner-exposures-off-map">
+        <p class="mt-2 {HINT}" data-testid={testId('exposures-off-map', profile)}>
             {#if !failed && showMaps}<span class="font-medium">{$t(`${KEY}.exposures.offMap`, {default: 'Not on the map'})}:</span>{' '}{/if}
             {#each offMap as row, index (row.id)}{index > 0 ? ' · ' : ''}{row.label} {formatExactPercent(row.target)} → {afterText(row)}{/each}
         </p>

@@ -586,12 +586,13 @@ describe('AI Export compact Snapshot Data renderer', () => {
      * D12(a), issue #32: `portfolio.provenance` and `broker.provenance` move to component version 2
      * (their WAC semantics now name the single average cost) with an unchanged payload shape
      * (schema version 1). J-17 moves them to version 3 (the valuation hierarchy names ESTIMATED_AT_COST,
-     * an ADJUSTMENT is never a price), with the same payload shape again. The renderer knows that shape,
-     * so v2 and v3 render compactly — through the same generic renderer as v1, hence the very same text —
+     * an ADJUSTMENT is never a price), 79 STK-5 to version 4 (a REWARD is an acquisition at its value on
+     * receipt, also income, moving no cash), with the same payload shape again. The renderer knows that shape,
+     * so v2, v3 and v4 render compactly — through the same generic renderer as v1, hence the very same text —
      * while every other version it does not know keeps falling back to YAML. No prompt wording is frozen:
      * the texts below are placeholders.
      */
-    describe('provenance v2 (D12) and v3 (J-17)', () => {
+    describe('provenance v2 (D12), v3 (J-17) and v4 (79 STK-5)', () => {
         type ProvenanceId = 'portfolio.provenance' | 'broker.provenance';
         const directory = {
             assets: [],
@@ -631,6 +632,9 @@ describe('AI Export compact Snapshot Data renderer', () => {
             // J-17. Before J-17: v3 fell back to YAML (the renderer knew v1 and v2 only).
             ['portfolio.provenance', 3],
             ['broker.provenance', 3],
+            // 79 STK-5. Before it: v4 fell back to YAML (the renderer knew v1 to v3).
+            ['portfolio.provenance', 4],
+            ['broker.provenance', 4],
         ] as const)('renders %s v%i (schema 1) compactly, exactly as its v1', (componentId, version) => {
             const v1 = renderSnapshotDataText([provenanceSection(componentId, 1)], targetOf(componentId), directory).content;
             const bumped = renderSnapshotDataText([provenanceSection(componentId, version)], targetOf(componentId), directory).content;
@@ -644,9 +648,9 @@ describe('AI Export compact Snapshot Data renderer', () => {
         });
 
         it.each([
-            // Before J-17 these two were v3, the first version the renderer did not know.
-            ['portfolio.provenance v4', provenanceSection('portfolio.provenance', 4)],
-            ['broker.provenance v4', provenanceSection('broker.provenance', 4)],
+            // The first version the renderer does not know: v3 before J-17, v4 before 79 STK-5, v5 now.
+            ['portfolio.provenance v5', provenanceSection('portfolio.provenance', 5)],
+            ['broker.provenance v5', provenanceSection('broker.provenance', 5)],
             ['portfolio.provenance v2 with schema 2', provenanceSection('portfolio.provenance', 2, 2)],
             ['broker.provenance v3 with schema 2', provenanceSection('broker.provenance', 3, 2)],
             ['portfolio.summary v2 with schema 1', {component_id: 'portfolio.summary', component_version: 2, schema_id: 'portfolio.summary', schema_version: 1, payload: {total: 10, future_field: {must_survive: true}}}],
@@ -733,6 +737,108 @@ describe('AI Export compact Snapshot Data renderer', () => {
 
             expect(rendered).toContain(`COMPONENT ${componentId}`);
             expect(rendered).toContain('PAYLOAD YAML FALLBACK');
+        });
+    });
+
+    /**
+     * D5 (plan 68): `asset.identity` moves to component version 2 — its payload loses `classification` (description,
+     * countries and sectors are profile voices now) with schema 1 otherwise unchanged — so the renderer must list v2
+     * as compact. The new `asset.profile` v1 renders compactly by the default version set: its flat tables go through
+     * the generic renderer, ratios as percents. No prompt wording is frozen: only the table names and the percent cells.
+     */
+    describe('asset identity v2 and asset profile v1 (D5)', () => {
+        const target = {kind: 'asset', asset_id: 42};
+
+        function identityV2() {
+            return {
+                component_id: 'asset.identity',
+                component_version: 2,
+                schema_id: 'asset.identity',
+                schema_version: 1,
+                payload: {
+                    asset_id: 42,
+                    display_name: 'World Equity ETF',
+                    currency: 'EUR',
+                    asset_type: 'ETF',
+                    quote_base_quantity: 1,
+                    active: true,
+                    identifiers: {isin: 'IE0000000001', ticker: 'WRLD', cusip: null, sedol: null, figi: null, other: []},
+                },
+            };
+        }
+
+        function profileV1() {
+            return {
+                component_id: 'asset.profile',
+                component_version: 1,
+                schema_id: 'asset.profile',
+                schema_version: 1,
+                payload: {
+                    asset_id: 42,
+                    no_profile_data: false,
+                    history_starts_on: '2026-03-02',
+                    source_semantics: 'source semantics placeholder',
+                    percentages: [{voice: 'ter', date: '2026-03-02', through: '2026-03-31', source: 'justetf', value_ratio: '0.0022'}],
+                    amounts: [],
+                    values: [],
+                    weights: [
+                        {voice: 'geography', date: '2026-03-02', through: '2026-03-31', source: 'justetf', key: 'JPN', weight: '0.4000'},
+                        {voice: 'geography', date: '2026-03-02', through: '2026-03-31', source: 'justetf', key: 'USA', weight: '0.6000'},
+                    ],
+                    coupon_schedule: [],
+                    emptied: [],
+                    thinned: [],
+                },
+            };
+        }
+
+        function tableBlock(content: string, name: string): string {
+            const start = content.indexOf(`TABLE ${name}`);
+            expect(start, `TABLE ${name} in the rendering`).toBeGreaterThanOrEqual(0);
+            const next = content.indexOf('\nTABLE ', start + 1);
+            return content.slice(start, next === -1 ? undefined : next);
+        }
+
+        it('renders asset.identity v2 (schema 1, no classification) compactly, with its directory entry', () => {
+            const rendered = renderSnapshotDataText([identityV2()], target).content;
+
+            expect(rendered).toContain('COMPONENT asset.identity');
+            expect(rendered).not.toContain('PAYLOAD YAML FALLBACK');
+            expect(rendered).toContain('ENTITY DIRECTORY');
+            expect(rendered).toContain('|A1|World Equity ETF|WRLD|IE0000000001|');
+        });
+
+        it('still falls back to YAML for asset.identity v3', () => {
+            const rendered = renderSnapshotDataText([{...identityV2(), component_version: 3}], target).content;
+
+            expect(rendered).toContain('PAYLOAD YAML FALLBACK');
+        });
+
+        it('renders asset.profile v1 compactly: percentages and weights as percents', () => {
+            // Rendered alone: the identity part of this lot is the test above, this one is the profile's only.
+            const rendered = renderSnapshotDataText([profileV1()], target).content;
+
+            expect(rendered).toContain('COMPONENT asset.profile');
+            expect(rendered).not.toContain('PAYLOAD YAML FALLBACK');
+            const percentages = tableBlock(rendered, 'percentages');
+            expect(percentages).toContain('value_percent');
+            expect(percentages).toContain('0.22%');
+            const weights = tableBlock(rendered, 'weights');
+            expect(weights).toContain('weight_percent');
+            expect(weights).toContain('60%');
+            expect(weights).toContain('40%');
+        });
+
+        it('renders the freshness of asset.profile v1 (D1d) as its own table, compactly', () => {
+            const section = profileV1();
+            const payload = {...section.payload, freshness: [{voice: 'yield_gross', confirmed_on: '2026-09-18', stale: true}]};
+            const rendered = renderSnapshotDataText([{...section, payload}], target).content;
+
+            expect(rendered).not.toContain('PAYLOAD YAML FALLBACK');
+            const freshness = tableBlock(rendered, 'freshness');
+            expect(freshness).toContain('yield_gross');
+            expect(freshness).toContain('2026-09-18');
+            expect(freshness).toContain('true');
         });
     });
 
@@ -1235,6 +1341,8 @@ describe('AI Export compact Snapshot Data renderer', () => {
             // MF-E1 (T-B8): the market totals sum the lots valued in full. Before MF-E1: v3 fell back to YAML.
             ['portfolio.fifo_summary', 3],
             ['broker.fifo_summary', 3],
+            // 78 Q: the portfolio's lots at the owner's share, same payload shape.
+            ['portfolio.fifo_summary', 4],
         ] as const)('renders %s v%i (schema 1) compactly, an unknown asset amount and total as null', (componentId, version) => {
             const rendered = render(componentId, version);
 
@@ -1261,6 +1369,8 @@ describe('AI Export compact Snapshot Data renderer', () => {
             // MF-E1 (T-B8). Before MF-E1: v3 fell back to YAML (the renderer knew v1 and v2 only).
             ['portfolio.fifo_summary', 3],
             ['broker.fifo_summary', 3],
+            // 78 Q: the lots at the owner's share change the values, never the shape.
+            ['portfolio.fifo_summary', 4],
         ] as const)('renders %s v%i (schema 1) as the very same text as its v1', (componentId, version) => {
             const v1 = render(componentId, 1).content;
             const bumped = render(componentId, version).content;
@@ -1274,10 +1384,12 @@ describe('AI Export compact Snapshot Data renderer', () => {
         });
 
         it.each([
-            // J-12 (N81): asset.lot_detail v4 and the FIFO lots v3 render compactly (snapshotDataRendererFailedLots.test.ts).
-            // Before J-12: v4 and v3 here, the first versions the renderer did not know.
-            ['asset.lot_detail v5', 'asset.lot_detail', 5, 1],
-            ['portfolio.fifo_lots v4', 'portfolio.fifo_lots', 4, 1],
+            // J-12 (N81): asset.lot_detail v4 and the FIFO lots v3 render compactly (snapshotDataRendererFailedLots.test.ts),
+            // and 78 Q moves the portfolio's and the asset's on: asset.lot_detail v5 and portfolio.fifo_lots v4.
+            // Before 78 Q: v5 and v4 here, the first versions the renderer did not know.
+            ['asset.lot_detail v6', 'asset.lot_detail', 6, 1],
+            ['portfolio.fifo_lots v5', 'portfolio.fifo_lots', 5, 1],
+            ['broker.fifo_lots v4', 'broker.fifo_lots', 4, 1],
             // Before MF-E1 this was v3, the first version the renderer did not know.
             ['broker.fifo_summary v4', 'broker.fifo_summary', 4, 1],
             ['asset.lot_detail v3 with schema 2', 'asset.lot_detail', 3, 2],
@@ -1614,6 +1726,8 @@ describe('AI Export compact Snapshot Data renderer', () => {
 
         it.each([
             ['portfolio.drawdown_summary', 2],
+            // 78 L10: the export's brokers instead of every accessible one; the payload's shape is unchanged
+            ['portfolio.drawdown_summary', 3],
             ['broker.drawdown_summary', 2],
             ['asset.drawdown_summary', 2],
             ['portfolio.asset_drawdown_snapshot', 2],
@@ -1630,7 +1744,7 @@ describe('AI Export compact Snapshot Data renderer', () => {
         });
 
         it.each([
-            ['portfolio.drawdown_summary v3', 'portfolio.drawdown_summary', 3, 1],
+            ['portfolio.drawdown_summary v4', 'portfolio.drawdown_summary', 4, 1],
             ['broker.drawdown_summary v3', 'broker.drawdown_summary', 3, 1],
             ['asset.drawdown_summary v3', 'asset.drawdown_summary', 3, 1],
             ['portfolio.asset_drawdown_snapshot v3', 'portfolio.asset_drawdown_snapshot', 3, 1],
@@ -2306,11 +2420,11 @@ describe('AI Export compact Snapshot Data renderer', () => {
             readonly reason: string;
         }
 
-        /** `asset.position_scope` v1: the asset is valued, another portfolio leg is not, so the denominator and the ratio are null. */
+        /** `asset.position_scope` v2 (78 L10b): the asset is valued, another portfolio leg is not, so the denominator and the ratio are null. */
         function positionScopeSection(unavailable: readonly UnavailableRow[]) {
             return {
                 component_id: 'asset.position_scope',
-                component_version: 1,
+                component_version: 2,
                 schema_id: 'asset.position_scope',
                 schema_version: 1,
                 payload: {
@@ -2324,7 +2438,7 @@ describe('AI Export compact Snapshot Data renderer', () => {
                         target_currency: 'EUR',
                         valuation_basis: 'current_market_value',
                         denominator_basis: 'gross_absolute_open_position_value',
-                        broker_scope_mode: 'WHOLE_ACCESSIBLE_PORTFOLIO',
+                        broker_scope_mode: 'OWNED_BROKERS',
                         asset_market_value: '500',
                         asset_gross_absolute_value: '500',
                         portfolio_gross_absolute_value: null,
@@ -2976,6 +3090,8 @@ describe('AI Export compact Snapshot Data renderer', () => {
          *   minimum / maximum                    OUTPUT DEFINITIONS  any                               no lower / upper bound
          *   asset_ref                            any                 portfolio.income_timeline         income tied to no asset, e.g. interest on cash
          *                                                                                              (`IncomeTimelineRow`, `AggregatedIncomeRow`)
+         *   units                                any                 portfolio.income_timeline         cash income (a dividend or interest): no units
+         *                                                                                              received; a REWARD's row holds them (v3, 79 STK-5)
          *   portfolio_weight_percent and         PERIOD SUMMARY      asset.indicators, fx.indicators   one Asset or FX pair has no portfolio weight
          *   technical_normalized_weight_percent                      (four entries)                    (`SingleTargetIndicatorsPayload`)
          *
@@ -3039,6 +3155,8 @@ describe('AI Export compact Snapshot Data renderer', () => {
                 {column: 'minimum', table: 'OUTPUT DEFINITIONS'},
                 {column: 'maximum', table: 'OUTPUT DEFINITIONS'},
                 {column: 'asset_ref', component: 'portfolio.income_timeline'},
+                // 79 STK-5: income_timeline v3, a cash income row has no units received.
+                {column: 'units', component: 'portfolio.income_timeline'},
                 {column: 'portfolio_weight_percent', table: 'PERIOD SUMMARY', component: 'asset.indicators'},
                 {column: 'portfolio_weight_percent', table: 'PERIOD SUMMARY', component: 'fx.indicators'},
                 {column: 'technical_normalized_weight_percent', table: 'PERIOD SUMMARY', component: 'asset.indicators'},
@@ -3255,8 +3373,12 @@ describe('AI Export compact Snapshot Data renderer', () => {
                 return {...convertedIncomeRow(date, assetId), native_amount: {code: 'USD', amount: '8.00'}, target_amount: null, conversion: null, conversion_reason: 'fx_rate_not_found', ...overrides};
             }
 
-            /** `portfolio.income_timeline` v2: at the standard detail its dated rows are `TABLE rows`, at compact its monthly ones `TABLE aggregated_rows`. */
-            function incomeTimelineSection(rows: readonly Record<string, unknown>[], aggregatedRows: readonly Record<string, unknown>[] = []) {
+            /**
+             * `portfolio.income_timeline` (v2 unless `componentVersion` says otherwise): at the standard detail its dated rows are
+             * `TABLE rows`, at compact its monthly ones `TABLE aggregated_rows`. v3 (79 STK-5) adds `reward_count` to the summary
+             * and `units` to every row (null for cash income).
+             */
+            function incomeTimelineSection(rows: readonly Record<string, unknown>[], aggregatedRows: readonly Record<string, unknown>[] = [], componentVersion = 2) {
                 return section(
                     'portfolio.income_timeline',
                     {
@@ -3271,6 +3393,7 @@ describe('AI Export compact Snapshot Data renderer', () => {
                             transaction_count: rows.length + aggregatedRows.length,
                             dividend_count: 1,
                             interest_count: 1,
+                            ...(componentVersion >= 3 ? {reward_count: 0} : {}),
                             distinct_asset_count: 1,
                             distinct_broker_count: 1,
                             earliest_date: '2026-02-10',
@@ -3284,8 +3407,18 @@ describe('AI Export compact Snapshot Data renderer', () => {
                         rows_truncated: false,
                         rows_omitted_count: 0,
                     },
-                    2,
+                    componentVersion,
                 );
+            }
+
+            /** v3 (79 STK-5): a REWARD of First Asset, 4 units received worth 10 EUR on receipt, converted at a known rate. */
+            function rewardIncomeRow(date: string, overrides: Readonly<Record<string, unknown>> = {}) {
+                return convertedIncomeRow(date, 42, {income_type: 'REWARD', native_amount: eur('10'), target_amount: eur('10'), units: '4', ...overrides});
+            }
+
+            /** v3 (79 STK-5): a COMPACT month of First Asset's REWARDs, 10 units received in two rewards worth 25 EUR. */
+            function rewardAggregatedRow(month: string) {
+                return aggregatedIncomeRow(month, 42, {income_type: 'REWARD', transaction_count: 2, native_amounts: [eur('25')], target_amount: eur('25'), units: '10'});
             }
 
             /** A COMPACT month of one Asset's dividends, or of interest on cash (`assetId` null), every amount converted. */
@@ -3444,6 +3577,33 @@ describe('AI Export compact Snapshot Data renderer', () => {
                     next: undefined,
                     render: (overrides) => renderSnapshotDataText([incomeTimelineSection([], [aggregatedIncomeRow('2026-02', null, overrides), aggregatedIncomeRow('2026-03', null, overrides)])], portfolio, directory),
                 },
+                {
+                    entry: 'units',
+                    field: 'units',
+                    // Never on a cash row in the backend's payload: only the baseline the counters are measured against.
+                    filled: '4',
+                    componentId: 'portfolio.income_timeline',
+                    table: 'TABLE rows',
+                    fixture: 'v3 STANDARD, a dividend and interest on cash, no REWARD',
+                    rowCount: 2,
+                    control: 'unavailable_metric',
+                    controlOverride: UNAVAILABLE_CONTROL,
+                    next: undefined,
+                    render: (overrides) => renderSnapshotDataText([incomeTimelineSection([convertedIncomeRow('2026-02-10', 42, overrides), convertedIncomeRow('2026-03-10', null, overrides)], [], 3)], portfolio, directory),
+                },
+                {
+                    entry: 'units',
+                    field: 'units',
+                    filled: '4',
+                    componentId: 'portfolio.income_timeline',
+                    table: 'TABLE aggregated_rows',
+                    fixture: 'v3 COMPACT, a month of dividends and a month of interest on cash, no REWARD',
+                    rowCount: 2,
+                    control: 'unavailable_metric',
+                    controlOverride: UNAVAILABLE_CONTROL,
+                    next: undefined,
+                    render: (overrides) => renderSnapshotDataText([incomeTimelineSection([], [aggregatedIncomeRow('2026-02', 42, overrides), aggregatedIncomeRow('2026-03', null, overrides)], 3)], portfolio, directory),
+                },
                 singleTargetWeightCase('asset.indicators', 'portfolio_weight_percent'),
                 singleTargetWeightCase('asset.indicators', 'technical_normalized_weight_percent'),
                 singleTargetWeightCase('fx.indicators', 'portfolio_weight_percent'),
@@ -3520,6 +3680,28 @@ describe('AI Export compact Snapshot Data renderer', () => {
                     value: (rendered) => assetRef(rendered.entityDirectory, 'First Asset'),
                     render: () => renderSnapshotDataText([incomeTimelineSection([], [aggregatedIncomeRow('2026-02', 42), aggregatedIncomeRow('2026-03', null)])], portfolio, directory),
                 },
+                {
+                    entry: 'units',
+                    componentId: 'portfolio.income_timeline',
+                    table: 'TABLE rows',
+                    label: 'a REWARD beside a dividend (v3 STANDARD)',
+                    key: 'date',
+                    rowWith: '2026-03-12',
+                    rowWithout: '2026-02-10',
+                    value: () => '4',
+                    render: () => renderSnapshotDataText([incomeTimelineSection([convertedIncomeRow('2026-02-10', 42, {units: null}), rewardIncomeRow('2026-03-12')], [], 3)], portfolio, directory),
+                },
+                {
+                    entry: 'units',
+                    componentId: 'portfolio.income_timeline',
+                    table: 'TABLE aggregated_rows',
+                    label: 'a month of REWARDs beside a month of dividends (v3 COMPACT)',
+                    key: 'month',
+                    rowWith: '2026-03',
+                    rowWithout: '2026-02',
+                    value: () => '10',
+                    render: () => renderSnapshotDataText([incomeTimelineSection([], [aggregatedIncomeRow('2026-02', 42, {units: null}), rewardAggregatedRow('2026-03')], 3)], portfolio, directory),
+                },
             ];
 
             /** One prompt holding every scope: the entries' own tables, and the same names where no entry reaches. */
@@ -3532,11 +3714,34 @@ describe('AI Export compact Snapshot Data renderer', () => {
                 ];
             }
 
-            it('exports NULL_MEANS_NONE_COLUMNS with exactly the eleven (column, table, component) entries of the contract', () => {
+            // Before 79 STK-5: eleven entries (no `units`).
+            it('exports NULL_MEANS_NONE_COLUMNS with exactly the twelve (column, table, component) entries of the contract', () => {
                 const entries = exportedEntries();
 
                 // Order aside, exact: an entry more, an entry less or a changed scope is a change to the contract.
                 expect(entries.map(triple).sort()).toEqual(CONTRACT_ENTRIES.map(triple).sort());
+            });
+
+            /*
+             * 79 STK-5: `portfolio.income_timeline` v3 (REWARD rows, `units`, `reward_count`) keeps schema 1, so the renderer
+             * prints it compactly; the next version it does not know (v4) still falls back to YAML.
+             */
+            it('renders portfolio.income_timeline v3 compactly, the REWARD row with its units, and falls back to YAML for v4', () => {
+                const rows = [convertedIncomeRow('2026-02-10', 42, {units: null}), rewardIncomeRow('2026-03-12')];
+                const v3 = renderSnapshotDataText([incomeTimelineSection(rows, [], 3)], portfolio, directory);
+                const block = blockOf(v3, 'portfolio.income_timeline');
+
+                expect(block).not.toContain('PAYLOAD YAML FALLBACK');
+                const table = pipeTableAfter(block, 'TABLE rows');
+                expect(table.header).toContain('units');
+                const reward = rowWhere(table.rows, 'income_type', 'REWARD');
+                expect(reward.get('units')).toBe('4');
+                expect(reward.get('asset_ref')).toBe(assetRef(v3.entityDirectory, 'First Asset'));
+                expect(rowWhere(table.rows, 'income_type', 'DIVIDEND').get('units')).toBe('null');
+                expect(block).toContain('|summary.reward_count|0|');
+
+                const v4 = renderSnapshotDataText([incomeTimelineSection(rows, [], 4)], portfolio, directory);
+                expect(blockOf(v4, 'portfolio.income_timeline')).toContain('PAYLOAD YAML FALLBACK');
             });
 
             it('gives every NULL_MEANS_NONE_COLUMNS entry a non-empty means', () => {
@@ -3711,5 +3916,59 @@ describe('dateOrdinal with a year before 100', () => {
         expect(dateOrdinal('1970-01-02')).toBe(1);
         expect(dateOrdinal('2024-02-30')).toBeUndefined();
         expect(dateOrdinal('0024-02-30')).toBeUndefined();
+    });
+});
+
+// 78 L7: at Compact a history publishes a reduced Signal set and names the instances it does not list (v2 of the eight
+// history components). Pins structure only — where each line stands, and which ids it carries — never a wording.
+describe('78 L7: a Compact history declares the Signal instances it does not list', () => {
+    const DECLARATION = /^compact_signal_set=/;
+
+    function eventsSection(componentVersion: number, extra: Record<string, unknown> = {}) {
+        return {
+            component_id: 'asset.states_events',
+            component_version: componentVersion,
+            schema_id: 'asset.states_events',
+            schema_version: 1,
+            payload: {detected_event_count: 0, exported_event_count: 0, buckets: [{start_date: '2026/03/01', end_date: '2026/03/07', calendar_days: 7, event_count: 0, events: []}], selection_summaries: [], ...extra},
+        };
+    }
+
+    function indicatorsV2(ids: string[] | null) {
+        const section = indicatorSection();
+        return {...section, component_version: 2, payload: {...section.payload, compact_unlisted_instance_ids: ids}};
+    }
+
+    it('prints the indicators line right after indicator_entity_status, with the ids in the order given', () => {
+        const rendered = renderSnapshotDataText([indicatorsV2(['kama_20', 'sma_50'])], {kind: 'portfolio'}).content;
+        expect(rendered).not.toContain('PAYLOAD YAML FALLBACK');
+        const lines = rendered.split('\n');
+        const status = lines.findIndex((line) => line.startsWith('indicator_entity_status='));
+        expect(status).toBeGreaterThan(-1);
+        expect(lines[status + 1]).toMatch(DECLARATION);
+        expect(lines[status + 1]).toContain('kama_20, sma_50');
+        expect(lines.filter((line) => DECLARATION.test(line))).toHaveLength(1);
+    });
+
+    it('prints the events line right after the SUMMARY table, before BUCKETS', () => {
+        const rendered = renderSnapshotDataText([eventsSection(2, {compact_unlisted_event_instance_ids: ['donchian_20', 'mfi_14', 'stoch_rsi_14_3']})], {kind: 'asset'}).content;
+        expect(rendered).not.toContain('PAYLOAD YAML FALLBACK');
+        const lines = rendered.split('\n');
+        const declaration = lines.findIndex((line) => DECLARATION.test(line));
+        expect(declaration).toBeGreaterThan(-1);
+        expect(lines[declaration]).toContain('donchian_20, mfi_14, stoch_rsi_14_3');
+        expect(lines[declaration - 1]).toMatch(/^\|signal_count\|/);
+        expect(lines[declaration + 1]).toBe('BUCKETS');
+    });
+
+    it.each([
+        ['indicators', () => indicatorSection(), () => indicatorsV2(null), {kind: 'portfolio'}],
+        ['events', () => eventsSection(1), () => eventsSection(2, {compact_unlisted_event_instance_ids: null}), {kind: 'asset'}],
+    ] as const)('renders Standard and Full exactly as before: a v2 %s section with no list is the v1 text', (_label, v1, v2, target) => {
+        const before = renderSnapshotDataText([v1()], target).content;
+        const after = renderSnapshotDataText([v2()], target).content;
+        expect(before).not.toContain('PAYLOAD YAML FALLBACK');
+        expect(after).toBe(before);
+        expect(after.split('\n').some((line) => DECLARATION.test(line))).toBe(false);
     });
 });

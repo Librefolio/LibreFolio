@@ -35,12 +35,14 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from datetime import date as Date
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import Field
 
 from backend.app.db.models import Asset
 from backend.app.schemas.common import Currency, CurrencyCode, PeriodBoundedModel, SafeDecimal, StrictModel
-from backend.app.schemas.portfolio import OtherPeriodEffectCode, PortfolioHistoryPoint
+from backend.app.schemas.portfolio.history import PortfolioHistoryPoint
+from backend.app.schemas.portfolio.summary import OtherPeriodEffectCode
 from backend.app.services.ai_export.components.broker_concentration_context import (
     ConcentrationCoverage,
     CurrencyAllocationSlice,
@@ -89,6 +91,7 @@ from backend.app.services.ai_export.components.spec import ComponentSpec
 from backend.app.services.ai_export.components.types import BuildScope, Domain, PeriodBehavior, ResourceKey
 from backend.app.services.ai_export.dependencies import BuildContext
 from backend.app.services.financial_math.portfolio.period import is_reconciled, period_identity_residual
+from backend.app.services.financial_math.series_steps import value_at
 
 _PORTFOLIO_FIFO_ASSET_METADATA_RESOURCE: ResourceKey[Mapping[int, Asset]] = ResourceKey("portfolio.fifo_asset_metadata", Mapping)
 
@@ -119,7 +122,6 @@ async def _load_portfolio_asset_metadata(context: BuildContext, asset_ids: Seque
 
 
 class PortfolioSummaryPayload(StrictModel):
-
     as_of: Date
     period_start: Date
     target_currency: CurrencyCode
@@ -180,7 +182,6 @@ async def _build_portfolio_summary(context: BuildContext, dependencies: Mapping[
 
 
 class PortfolioPositionsPayload(StrictModel):
-
     as_of: Date
     target_currency: CurrencyCode
     position_count: int
@@ -201,8 +202,15 @@ async def _build_portfolio_positions(context: BuildContext, dependencies: Mappin
 # =============================================================================
 
 
-class PortfolioAllocationsCashPayload(StrictModel):
+class BrokerCashRow(StrictModel):
+    """One broker's cash (78 L6 S7): the report's own per-broker slice, never recomputed here."""
 
+    broker_id: int
+    cash_total: Currency = Field(..., description="The broker's cash in the report currency, at the as-of day's rates; the brokers' rows add up to cash_total")
+    cash_balances: list[Currency] = Field(default_factory=list, description="The broker's cash balance per currency, native (unconverted)")
+
+
+class PortfolioAllocationsCashPayload(StrictModel):
     as_of: Date
     target_currency: CurrencyCode
     by_type: list[AllocationSlice] = Field(default_factory=list)
@@ -221,7 +229,31 @@ class PortfolioAllocationsCashPayload(StrictModel):
     concentration_semantics: str
     cash_total: Currency
     cash_balances: list[Currency] = Field(default_factory=list)
+    cash_by_broker: list[BrokerCashRow] = Field(
+        default_factory=list,
+        description="78 L6 S7: the cash of each broker in scope, from the report's per-broker breakdown (the Dashboard's broker cards); the rows add up to cash_total",
+    )
+    cash_by_broker_basis: Literal["user_ownership_share"] = Field(
+        "user_ownership_share",
+        description="78 L6: every broker's cash counts at the user's ownership share, as the whole portfolio does: for a co-owned broker it is the user's part, not the whole account (the PAC allocator's «From your Brokers» shows the whole account)",
+    )
+    cash_in_transit: Currency | None = Field(
+        None,
+        description="78 L6: cash sent between brokers that has not arrived on the as-of day, from the engine's daily state; it is in no broker's cash nor in cash_total, and the Liquidity slice of by_type is cash_total plus this",
+    )
     market_value: Currency | None = None
+
+
+def _cash_in_transit(history: list[PortfolioHistoryPoint], as_of: Date, currency_code: CurrencyCode) -> Currency | None:
+    """The engine's cash in transit on the as-of day, read from its step of the history.
+
+    The history leaves the amount out when it is zero, so a step without it is an explicit zero: the prompt then shows
+    that nothing is in flight. None only when the history has no step on that day.
+    """
+    point = value_at(history, as_of)
+    if point is None:
+        return None
+    return point.in_transit_cash_value or Currency(code=currency_code, amount=Decimal("0"))
 
 
 async def _build_portfolio_allocations_cash(context: BuildContext, dependencies: Mapping[str, SectionEnvelope]) -> PortfolioAllocationsCashPayload:
@@ -263,6 +295,8 @@ async def _build_portfolio_allocations_cash(context: BuildContext, dependencies:
         concentration_semantics="Largest-position weight and HHI use position nav_weight_percent: current position value / total NAV. Cash is included in the denominator but is not itself an HHI term.",
         cash_total=summary.cash_total,
         cash_balances=list(summary.cash_balances),
+        cash_by_broker=[BrokerCashRow(broker_id=row.broker_id, cash_total=row.cash_total, cash_balances=list(row.cash_balances)) for row in summary.by_broker or ()],
+        cash_in_transit=_cash_in_transit(report.history or [], scope.snapshot_as_of, currency_code),
         market_value=summary.market_value,
     )
 
@@ -273,13 +307,11 @@ async def _build_portfolio_allocations_cash(context: BuildContext, dependencies:
 
 
 class ProvenanceNote(StrictModel):
-
     subject: str
     text: str
 
 
 class PortfolioProvenancePayload(PeriodBoundedModel):
-
     domain: str
     target_currency: CurrencyCode
     scoped_broker_count: int
@@ -300,8 +332,8 @@ def _build_portfolio_provenance(context: BuildContext, dependencies: Mapping[str
         scoped_broker_count=len(scope.broker_scope),
         broker_scope=list(scope.broker_scope),
         engine_source="PortfolioCalculationEngine via a single PortfolioService.get_report call per request",
-        fifo_methodology="FIFO lots are computed at runtime by FifoLotEngine via LotsAnalysisService; never persisted.",
-        valuation_semantics="wac_per_unit and open_cost_basis are the historical Weighted Average Cost in the target currency: each acquisition is converted at the exchange rate of its own date, so the cost does not move with later rates, and an acquisition recorded without a cost basis adds quantity at zero cost; realized P&L compares each sale's proceeds, or the value an outgoing ADJUSTMENT hands over at its cost basis, converted at its date, with that cost. FIFO lot original_cost/residual_cost_basis are converted at the lot opening date. current_value/current_price/open_value are mark-to-market via the valuation hierarchy (MARKET_PRICE > LAST_TRADE_PRICE > ESTIMATED_AT_COST > MISSING) at the valuation date's rate, so unrealized P&L includes the exchange-rate effect; ESTIMATED_AT_COST (no market quote, no BUY or SELL) counts the book cost instead, with no current_price or unit_price and no unrealized P&L. An ADJUSTMENT is never a price.",
+        fifo_methodology="FIFO lots are computed at runtime by FifoLotEngine via LotsAnalysisService; never persisted. Their quantities and amounts count the user's share of each broker, as the positions do: each piece of a lot at the share of the broker that holds it.",
+        valuation_semantics="wac_per_unit and open_cost_basis are the historical Weighted Average Cost in the target currency: each acquisition is converted at the exchange rate of its own date, so the cost does not move with later rates, and an acquisition recorded without a cost basis adds quantity at zero cost; a REWARD (tokens received in kind, e.g. staking) is an acquisition at its value on receipt, also counted as income, and moves no cash; realized P&L compares each sale's proceeds, or the value an outgoing ADJUSTMENT hands over at its cost basis, converted at its date, with that cost. FIFO lot original_cost/residual_cost_basis are converted at the lot opening date. current_value/current_price/open_value are mark-to-market via the valuation hierarchy (MARKET_PRICE > LAST_TRADE_PRICE > ESTIMATED_AT_COST > MISSING) at the valuation date's rate, so unrealized P&L includes the exchange-rate effect; ESTIMATED_AT_COST (no market quote, no BUY or SELL) counts the book cost instead, with no current_price or unit_price and no unrealized P&L. An ADJUSTMENT is never a price.",
         notes=[
             ProvenanceNote(subject="currency", text=f"All monetary amounts are expressed in {scope.target_currency}."),
             ProvenanceNote(subject="period", text=f"Period is inclusive [{scope.period_start.isoformat()}, {scope.period_end.isoformat()}]; snapshot_as_of == period_end."),
@@ -316,7 +348,6 @@ def _build_portfolio_provenance(context: BuildContext, dependencies: Mapping[str
 
 
 class PortfolioPerformancePayload(PeriodBoundedModel):
-
     target_currency: CurrencyCode
     twrr_percent: SafeDecimal | None = None
     mwrr_annualized_percent: SafeDecimal | None = None
@@ -383,7 +414,6 @@ async def _build_portfolio_performance(context: BuildContext, dependencies: Mapp
 
 
 class PortfolioFlowsIncomePayload(PeriodBoundedModel):
-
     target_currency: CurrencyCode
     total_deposited: Currency | None = None
     total_withdrawn: Currency | None = None
@@ -428,7 +458,6 @@ async def _build_portfolio_flows_income(context: BuildContext, dependencies: Map
 
 
 class PortfolioFeesTaxesPayload(PeriodBoundedModel):
-
     target_currency: CurrencyCode
     period_fees: Currency | None = None
     period_taxes: Currency | None = None
@@ -463,7 +492,6 @@ async def _build_portfolio_fees_taxes(context: BuildContext, dependencies: Mappi
 
 
 class PortfolioReconciliationPayload(PeriodBoundedModel):
-
     target_currency: CurrencyCode
     period_pnl: Currency | None = None
     period_unrealized_gain_loss_delta: Currency | None = None
@@ -590,7 +618,6 @@ async def _build_portfolio_fifo_summary(context: BuildContext, dependencies: Map
 
 
 class PortfolioFifoLotsPayload(PeriodBoundedModel):
-
     target_currency: CurrencyCode
     cost_allocation_semantics: str
     lot_count: int
@@ -674,7 +701,7 @@ PORTFOLIO_POSITIONS_COMPONENT = ComponentSpec(
 
 PORTFOLIO_ALLOCATIONS_CASH_COMPONENT = ComponentSpec(
     component_id="portfolio.allocations_cash",
-    version=2,  # v2 (MF-C2): slice percents are null when the slices sum to zero or less
+    version=3,  # v2 (MF-C2): slice percents are null when the slices sum to zero or less; v3 (78 L6 S7): the cash per broker
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=PortfolioAllocationsCashPayload,
     builder=_build_portfolio_allocations_cash,
@@ -684,7 +711,7 @@ PORTFOLIO_ALLOCATIONS_CASH_COMPONENT = ComponentSpec(
 
 PORTFOLIO_PROVENANCE_COMPONENT = ComponentSpec(
     component_id="portfolio.provenance",
-    version=3,  # v3 (J-17): the valuation hierarchy includes ESTIMATED_AT_COST
+    version=4,  # v3 (J-17): the valuation hierarchy includes ESTIMATED_AT_COST; v4 (79 STK-5): a REWARD is an acquisition at its value on receipt
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=PortfolioProvenancePayload,
     builder=_build_portfolio_provenance,
@@ -731,8 +758,9 @@ PORTFOLIO_RECONCILIATION_COMPONENT = ComponentSpec(
 PORTFOLIO_FIFO_SUMMARY_COMPONENT = ComponentSpec(
     component_id="portfolio.fifo_summary",
     # v2 (B3b): unvalued lot amounts are null; v3 (MF-E, T-B8): open value and unrealized P&L sum the same lots, and
-    # (J-12) a FAILED lot reconstruction is declared, never summed — still v3, at most +1 over v1.2.1
-    version=3,
+    # (J-12) a FAILED lot reconstruction is declared, never summed — still v3, at most +1 over v1.2.1; v4 (78 Q): the lots
+    # count the owner's share of each broker, as the positions
+    version=4,
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=PortfolioFifoSummaryPayload,
     builder=_build_portfolio_fifo_summary,
@@ -741,7 +769,9 @@ PORTFOLIO_FIFO_SUMMARY_COMPONENT = ComponentSpec(
 
 PORTFOLIO_FIFO_LOTS_COMPONENT = ComponentSpec(
     component_id="portfolio.fifo_lots",
-    version=3,  # v2 (B3b): unvalued lot amounts are null; v3 (J-12): a FAILED lot reconstruction is declared, no lot row
+    # v2 (B3b): unvalued lot amounts are null; v3 (J-12): a FAILED lot reconstruction is declared, no lot row; v4 (78 Q):
+    # the lots count the owner's share of each broker, as the positions
+    version=4,
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=PortfolioFifoLotsPayload,
     builder=_build_portfolio_fifo_lots,

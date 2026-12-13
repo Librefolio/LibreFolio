@@ -78,7 +78,7 @@ For **coupon-bearing bonds**, interest payments cause a periodic reset of the **
     - **Coupon date**: Accrued interest resets to €0, investor receives €20 cash
     - **Day after coupon**: Clean price €980, Accrued interest ≈ €0.11 → Dirty price €980.11
 
-For **Scheduled Investment** assets in LibreFolio, interest events directly modify the calculated price:
+For **Scheduled Investment** assets in LibreFolio, interest events directly modify the calculated price. Since the last paid coupon (or since the start, when none was paid):
 
 $$
 \text{price}(d) = V_0 + I_{accrued}(d) - \sum_{k} C_k
@@ -88,7 +88,9 @@ Where:
 
 - $V_0$ = initial investment value
 - $I_{accrued}(d)$ = interest accrued up to date $d$
-- $\sum_k C_k$ = sum of all interest payments (coupons) already distributed
+- $\sum_k C_k$ = sum of the manual `INTEREST` events (payouts you record) dated up to $d$
+
+An auto-generated coupon (a period with `generate_interest`) is not a term of this sum: it resets the accrued interest and the manual adjustments, and the next day restarts from $V_0$. Manual `PRICE_ADJUSTMENT` events add to the same running value (see [Price Adjustment](price-adjustment.md)).
 
 ---
 
@@ -145,7 +147,7 @@ It is crucial to distinguish between an **Interest** and a **Dividend** transact
 1. **Interest (Debt/Yield-based)**: An interest payment represents yield on debt or cash deposits (e.g., bank savings accounts, P2P loans, or bond coupons). In double-entry portfolio tracking, these represent cash inflows (`cash.amount > 0`) where the underlying asset is optional. The database transaction requires `quantity = 0` because no units of the asset are transacted during a cash interest payment.
 2. **Dividend (Equity-based)**: A dividend is an utility distribution paid to shareholders. It strictly requires an underlying equity asset to exist (the asset is mandatory), and the payout depends directly on the number of shares owned at the ex-date. Just like interests, dividends are pure cash movements (`quantity = 0`).
 
-For **Scheduled Investment** provider assets, interest events are generated automatically from the configured interest schedule and directly affect the price calculation. For market-priced bonds, they serve as informational markers.
+For **Scheduled Investment** provider assets, the accrued interest directly drives the price calculation. An `INTEREST` event is generated automatically only for periods configured with `generate_interest` enabled: at each maturation date of such a period, the event carries the accrued interest (the value above the principal, only when positive), and the value then resets to the principal and accrual restarts. Without that flag, no `INTEREST` event is emitted and the accrual simply raises the value. For market-priced bonds, interest events serve as informational markers.
 
 ---
 

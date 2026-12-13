@@ -2,7 +2,7 @@
 
 **BRIM** (Broker Report Import Module) importa tus transacciones desde los archivos que tu bróker te permite
 descargar, para que no tengas que escribirlas. Para realizar una importación, sigue la
-**[guía de cómo importar](how-to.md)**.
+**[guía de cómo importar](how-to/index.md)**.
 
 ---
 
@@ -11,10 +11,10 @@ descargar, para que no tengas que escribirlas. Para realizar una importación, s
 Elige tu bróker para ver qué archivo exportar y a qué prestar atención. Los importadores que aún están
 en desarrollo llevan una etiqueta:
 
-- 🔬 **Alpha** — nuevo: espera encontrar detalles sin pulir y revisa cada fila;
-- 🧪 **Beta** — probado con archivos de ejemplo: los casos inusuales pueden pasar desapercibidos.
+- 🔬 **Alpha** — una primera versión, construida con un usuario que comparte exportaciones reales y ayuda a pulirla: revisa cada fila;
+- 🧪 **Beta** — construido con archivos de ejemplo encontrados en internet, sin un usuario que los confirme: los casos inusuales pueden pasar desapercibidos.
 
-Los importadores sin etiqueta están bien probados y son fiables para los formatos que admiten.
+Los importadores sin etiqueta se basan en exportaciones reales de usuarios y cubren sus casos sin dudas.
 
 <div class="grid cards" style="margin-top: 1.5rem; margin-bottom: 2rem;">
     <a href="ibkr/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
@@ -57,7 +57,7 @@ Los importadores sin etiqueta están bien probados y son fiables para los format
             <img src="https://assets.revolut.com/assets/favicons/favicon-32x32.png" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de Revolut">
             <span class="card-title" style="margin: 0;">Revolut</span>
         </div>
-        <span class="card-desc">🧪 Beta · Extracto de cuenta CSV</span>
+        <span class="card-desc">Extracto de cuenta CSV</span>
     </a>
     <a href="coinbase/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
         <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -134,21 +134,21 @@ Los importadores sin etiqueta están bien probados y son fiables para los format
     <img src="https://www.intesasanpaolo.com/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de Intesa Sanpaolo">
     <span class="card-title" style="margin: 0;">Intesa Sanpaolo</span>
     </div>
-    <span class="card-desc">🧪 Beta · Movimientos o instantánea de patrimonio, CSV o XLSX</span>
+    <span class="card-desc">🔬 Alpha · Movimientos o instantánea de patrimonio, CSV o XLSX</span>
     </a>
     <a href="credit_agricole/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
     <img src="https://www.credit-agricole.it/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de Crédit Agricole">
     <span class="card-title" style="margin: 0;">Crédit Agricole</span>
     </div>
-    <span class="card-desc">Movimientos de cuenta, CSV o XLSX, más una exportación opcional de valores para historial de más de 2 años</span>
+    <span class="card-desc">Movimientos de valores y movimientos de cuenta, cada uno CSV o XLSX, subidos juntos como un conjunto de informes (la exportación de la cuenta cubre como máximo 2 años y debe estar cubierta por la de valores)</span>
     </a>
     <a href="danske-bank/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
     <img src="https://danskebank.fi/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de Danske Bank">
     <span class="card-title" style="margin: 0;">Danske Bank</span>
     </div>
-    <span class="card-desc">🔬 Alpha · Cuenta de ahorro de renta variable finlandesa: el XLSX de valores y el CSV de efectivo, subidos juntos como un conjunto de informes</span>
+    <span class="card-desc">Cuenta de ahorro de renta variable finlandesa: el XLSX de valores y el CSV de efectivo, subidos juntos como un conjunto de informes</span>
     </a>
     <a href="scalable/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -162,14 +162,14 @@ Los importadores sin etiqueta están bien probados y son fiables para los format
     <img src="https://traderepublic.com/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de Trade Republic">
     <span class="card-title" style="margin: 0;">Trade Republic</span>
     </div>
-    <span class="card-desc">🧪 Beta · Historial de transacciones CSV</span>
+    <span class="card-desc">El CSV «Exportación de transacciones», también guardado de nuevo con Excel</span>
     </a>
     <a href="xtb/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
     <img src="https://www.xtb.com/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de XTB">
     <span class="card-title" style="margin: 0;">XTB</span>
     </div>
-    <span class="card-desc">🧪 Beta · Historial de transacciones CSV</span>
+    <span class="card-desc">🔬 Alpha · Informe de historial (Excel)</span>
     </a>
     <a href="parqet/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -213,6 +213,13 @@ Los importadores sin etiqueta están bien probados y son fiables para los format
     </div>
     <span class="card-desc">🧪 Beta · Historial de transacciones CSV (cripto)</span>
     </a>
+    <a href="deblock/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
+    <div style="display: flex; align-items: center; gap: 0.75rem;">
+    <img src="https://www.deblock.com/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de Deblock">
+    <span class="card-title" style="margin: 0;">Deblock</span>
+    </div>
+    <span class="card-desc">🔬 Alpha · CSV mensual de transacciones cripto</span>
+    </a>
     <a href="cointracking/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
     <img src="https://cointracking.info/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de CoinTracking">
@@ -255,13 +262,19 @@ Los importadores sin etiqueta están bien probados y son fiables para los format
     Los archivos escritos por bancos o vueltos a guardar con Excel en Windows se leen correctamente, y ello incluye letras acentuadas,
     el signo € y columnas separadas por puntos y coma (LibreFolio entiende las codificaciones UTF-8,
     Windows-1252 y Latin-1). Aun así, sube tus archivos tal como los descargaste siempre que puedas:
-    algunas páginas de brókeres, como [Danske Bank](danske-bank.md), piden exactamente eso.
+    algunas páginas de brókeres, como [Danske Bank](danske-bank/index.md), piden exactamente eso.
 
 ---
 
 ## 🗂️ Asignación de activos {: #asset-mapping }
 
-Cada valor en tu informe debe asignarse a un activo de tu biblioteca. LibreFolio lo hace por sí solo cuando exactamente un activo coincide; para los demás, tú eliges el activo — o lo creas, rellenado desde el informe — en el panel **Resolver activos** del paso [Revisar](how-to.md#review). Hasta entonces, la fila muestra **✗ Sin resolver** y la importación espera.
+Cada valor en tu informe debe asignarse a un activo de tu biblioteca. LibreFolio lo hace por sí solo cuando exactamente un activo coincide.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="brokers" data-name="import-wizard-step4-resolution" alt="El panel Resolver activos del paso Revisar, 1 activo sin resolver: una tarjeta por cada valor leído del informe, AAPL, TSLA y NVDA asignados a un activo de la biblioteca, UNETF con el campo de búsqueda vacío" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+Para los demás, eliges el activo, o lo creas rellenado desde el informe, en el panel **Resolver activos** del paso [Revisar](how-to/review.md). Hasta entonces, la fila muestra **✗ Sin resolver** y la importación espera.
 
 ---
 
@@ -272,19 +285,24 @@ LibreFolio compara cada fila con las transacciones ya guardadas para el mismo br
 - Si la descripción también coincide, la fila es **⚠ Probable dup** y llega sin marcar.
 - Si la descripción difiere, es **ℹ Posible dup** y permanece marcada para que la revises.
 
-Las copias entre los archivos que importas juntos se manejan de la misma manera, y el paso [Duplicados](how-to.md#only-when-needed) te permite elegir qué copia conservar. Siempre puedes marcar o desmarcar una fila tú mismo.
+Las copias entre los archivos que importas juntos se manejan de la misma manera, y el paso [Duplicados](how-to/extra-steps.md) te permite elegir qué copia conservar. Siempre puedes marcar o desmarcar una fila tú mismo.
 
 ---
 
 ## ⛔ Antes de la fecha de apertura del bróker {: #before-opening }
 
-Si un bróker tiene una **fecha de apertura**, las filas con fecha anterior no se pueden importar; el propio día de apertura sí es válido. Si la fecha es incorrecta, corrígela desde el paso [Revisar](how-to.md#opening-date) y las filas se comprueban de nuevo. Sea cual sea la fecha de apertura, las fechas de las transacciones pueden remontarse hasta el año 1 y llegar hasta mañana: una fila fechada antes de 1900 pide una confirmación (suele ser un error de escritura), una fila fechada después de mañana se rechaza al guardar las filas importadas, con un mensaje como *Fecha: No posterior al 2026-10-18*, si hoy es 17 de octubre de 2026.
+Si un bróker tiene una **fecha de apertura**, las filas con fecha anterior no se pueden importar; el propio día de apertura sí es válido. Si la fecha es incorrecta, corrígela desde el paso [Revisar](how-to/review.md#opening-date), y las filas se comprueban de nuevo.
+
+Sea cual sea la fecha de apertura, las fechas de las transacciones van del año 1 a mañana:
+
+- una fila fechada antes de 1900 pide una confirmación: suele ser un error de escritura;
+- una fila fechada después de mañana se rechaza al guardar las filas importadas, con un mensaje como *Fecha: No posterior al 2026-10-18* si hoy es 17 de octubre de 2026.
 
 ---
 
 ## 🔗 Relacionado
 
-- 🧙 **[Cómo importar](how-to.md)** — el asistente, paso a paso
+- 🧙 **[Cómo importar](how-to/index.md)** — el asistente, paso a paso
 - 📋 **[Transacciones](../index.md)** — visualiza y gestiona las transacciones importadas
 - 🏦 **[Brókeres](../../brokers/index.md)** — configura primero tus cuentas de bróker
 - 🗂️ **[Archivos](../../files/index.md)** — tus informes de bróker subidos

@@ -3,7 +3,7 @@ title: "Waves 8 and 9 — the 1.3 closing: space limit enforced, restore from a 
 category: source
 source_type: meeting
 date_ingested: 2026-11-07
-original_path: "DECISIONI-ondata8-20261106.md, DECISIONI-giro2-backup-20261107.md, TRIAGE-feedback-ottobre-20261107.md, kickoff-w8.md, kickoff-w9-backup.md, kickoff-w9-email-guida.md, kickoff-w9-ottobre.md (coordinator files, outside the repository); commits of dev_release2 06–07/11/2026; LibreFolio_developer_journal/Release_2/Phase_2/ATTIVITA_INIZIO_1.4.md"
+original_path: "DECISIONI-ondata8-20261106.md, DECISIONI-giro2-backup-20261107.md, TRIAGE-feedback-ottobre-20261107.md, kickoff-w8.md, kickoff-w9-backup.md, kickoff-w9-email-guida.md, kickoff-w9-ottobre.md (coordinator files, outside the repository); commits of dev_release2 06–07/11/2026; LibreFolio_developer_journal/librefolio/Release_2/Phase_2/ATTIVITA_INIZIO_1.4.md"
 tags: [release-1.3, wave-8, wave-9, backup, restore, storage, dashboard, risk, pac, email, docs, gallery]
 related:
   - decisions/storage-limit-enforced
@@ -25,7 +25,7 @@ related:
 ## Summary
 
 The last two waves of release 1.3 came from the developer's test lists of 06 and 07/11/2026. The coordinator wrote
-one decision file per round, with answers, proposals and questions; the developer answered in the same file, and his
+one decision file per round, with answers, proposals and questions; the developer answered in the same file, and their
 answers win over the proposals. Wave 8 (lots B8, C8, F8, E8) fixed the colours by asset, enforced the space limit,
 reshaped the risk loss cards and moved the gallery to WebP. Wave 9 (lots C9, E9, G9, R9, P9) let a restore wait and start
 from a kept backup, added the logo to emails and clarified `LIBREFOLIO_PUBLIC_URL`, and closed most of the developer's
@@ -112,4 +112,4 @@ PAC solver, an `N_eff` measured on priced positions only, a backend threshold fo
 | WebP conversion | `scripts/gallery_webp.py` |
 | Docs theme hook | `mkdocs_src/hooks/lf_theme_tokens.py` |
 | Changelog of 1.3 | `CHANGELOG.md` |
-| 1.4 start list | `LibreFolio_developer_journal/Release_2/Phase_2/ATTIVITA_INIZIO_1.4.md` |
+| 1.4 start list | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/ATTIVITA_INIZIO_1.4.md` |

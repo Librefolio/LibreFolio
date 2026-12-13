@@ -1,0 +1,87 @@
+# 🐳 Docker Image {: #docker-image }
+
+The production image is **runtime-only**: the frontend (SvelteKit) and the documentation (MkDocs) are built on the host
+and copied in, so the image carries neither Node.js nor the documentation toolchain. Part of the
+[System Architecture Overview](index.md).
+
+- `./dev.py docker build` prepares those builds first (see
+  [Developer Workflow → Docker Integration](../../dev_workflow.md#docker-integration)).
+- The release workflow builds and tags the published images (see
+  [Release & CI/CD Pipeline](../../docs/release-pipeline/docker-images.md#docker-images-and-tags)).
+
+```mermaid
+graph LR
+    subgraph "Host (build)"
+        FE["frontend/src"]
+        MK["mkdocs_src/"]
+        BE["backend/"]
+        PF["Pipfile*"]
+    end
+    subgraph "Docker Image (runtime)"
+        FB["frontend/build/"]
+        MS["mkdocs_src/site/"]
+        BC["backend/"]
+        PP["Python packages"]
+    end
+    FE -- "npm run build" --> FB
+    MK -- "mkdocs build" --> MS
+    BE -- "copy" --> BC
+    PF -- "pipenv requirements" --> PP
+```
+
+---
+
+## 🧱 Build Stages {: #build-stages }
+
+The stages of the `Dockerfile`:
+
+| Stage | What it does |
+|---|---|
+| `docs-full`, `docs-light` | Take the pre-built `mkdocs_src/site/`; `docs-light` deletes the gallery images. The `DOCS_VARIANT` build argument picks one |
+| `avatars-webp` | Converts a copy of the 30 default avatars to WebP (`scripts/docker/png_to_webp.py`, quality 85) |
+| `backend-src` | `backend/` without the avatar PNGs, so the final stage takes only the WebP |
+| `frontend` | Runs `scripts/docker/check_frontend_build.sh`, which refuses a debug, coverage-instrumented or sourcemapped `frontend/build/` |
+| `pybuilder` | Installs `requirements.txt` with the compiler toolchain; only the installed packages reach the final stage |
+| final | `python:3.13-slim`, plus `gosu`, `sqlite3`, `tzdata` and `tzdata-legacy` |
+
+!!! example "Why the avatars are converted"
+
+    About 24.7 MB of PNG become 2.6 MB of WebP. The repository keeps the full-size PNG, which the tests and a
+    development server read; `seed_default_avatars()` reads either format.
+
+??? info "Why `tzdata-legacy` is installed"
+
+    `zoneinfo` reads the system's time zone database first; the PyPI `tzdata` package (a dependency in the `Pipfile`)
+    is only a fallback. Debian keeps old names such as `Asia/Calcutta` and `US/Eastern` in `tzdata-legacy`: without
+    it, a [scheduler](../../backend/scheduler/index.md#configuration-integration) time zone saved under such a name would
+    fall back to UTC.
+
+---
+
+## 📦 Contents {: #image-contents }
+
+- **In the image**: `backend/`, `scripts/`, `dev.py`, the checked frontend build, the documentation site, `VERSION`
+  (the git version frozen at build time, since the image has no `.git/`) and `.env.example` copied as `/app/.env`.
+- **Kept out** by `.dockerignore`, among others: `backend/data/`, `backend/test_scripts/`, the documentation sources
+  and the developer journal.
+- **`dev.py` command groups**: a group is registered only when the directories it needs exist. In the image `test`,
+  `i18n`, `mkdocs translate` and `mkdocs translate-validate` stay listed but answer *not available in this
+  installation* and exit with `2` (see [Test Mode in the Container](../../dev_workflow.md#docker-test-mode)).
+
+---
+
+## ▶️ Startup in the Container {: #container-startup }
+
+1. `entrypoint.sh` starts as root, creates the data directory and hands it to the numeric
+   `LIBREFOLIO_UID:LIBREFOLIO_GID` (the `UID`/`GID` build arguments, default `1000:1000`).
+2. `exec gosu` replaces it with the command. The default command is
+   `uvicorn backend.app.main:app --host 0.0.0.0 --port 6040`: one worker, PID 1 of the container.
+3. The server runs the same [startup steps](startup.md#startup-steps) as any server, so pending migrations and the
+   post-migration fixes are applied before the first request: a container never needs a manual `db upgrade`.
+
+- **The port** is always `6040`, the only port the image `EXPOSE`s. `PORT` only changes the host side of the Compose
+  port mapping. Both Compose files set `PORT=6040` in `environment:`, so the `dev.py` commands run in the container
+  read the port the server listens on.
+- **The health check**: the image's `HEALTHCHECK` probes `/api/v1/system/health` on `6040`.
+- **`./dev.py docker exec`** runs its command through `gosu` with the same numeric ids, so what it creates in the data
+  directory belongs to the server's user.

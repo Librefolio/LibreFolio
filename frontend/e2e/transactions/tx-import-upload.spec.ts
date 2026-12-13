@@ -26,8 +26,9 @@
  * deletes the files and the broker afterwards. It checks that the files of one step-1
  * session reach the server with one shared `batch_id`.
  *
- * The "step 1 waits for the broker list" block (E1) holds the wizard's import-plugin request so
- * step 1 stays busy, checks Next stays disabled until that load lands, then moves on with zero files.
+ * The "step 1 waits for the broker list" block (E1) holds the import-plugin list, which /transactions
+ * reads as it mounts (once per session) and the wizard opened over it waits for, so step 1 stays busy;
+ * it checks Next stays disabled until that read lands, then moves on with zero files.
  *
  * Entry point: the transactions toolbar "Import" button (`tx-import-button`) sets
  * bulkIntent={action:'import'}, and the BulkModal auto-opens the wizard on that intent —
@@ -36,12 +37,14 @@
 
 import {expect, test, type Page} from '../fixtures/playwright';
 import {login, navigateTo} from '../fixtures/auth-helpers';
+import {deleteDisposableUser, prepareOnboardingAccount, registerDisposableUser, type DisposableUser} from '../fixtures/onboarding-accounts';
 import {waitForSettled} from '../fixtures/app-events';
 import {optionsClosed} from '../fixtures/probe';
 import {uniqueSuffix} from '../fixtures/unique';
 import {TEST_USER} from '../fixtures/test-users';
 import path from 'path';
 import {fileURLToPath} from 'url';
+import {samplePath} from '../fixtures/brimSamples';
 
 test.setTimeout(30_000);
 
@@ -231,11 +234,13 @@ test.describe('Import Wizard — upload step', () => {
 test.describe('Import Wizard — step 1 waits for the broker list', () => {
     test('E1 keeps Next disabled while step 1 is still loading the broker list, then reaches step 2', async ({page}) => {
         await login(page, TEST_USER);
-        await goToTransactions(page);
+        // Out of the app before the route goes in: the next load is a new document, which holds no list yet, and no
+        // read of the dashboard's is still out for the route to catch.
+        await page.goto('about:blank');
 
-        // On /transactions the broker list and the transaction types are already in their stores,
-        // so the wizard's open load waits on the one list nothing has fetched yet: the import
-        // plugins. Holding that request holds the whole broker load open, for as long as we want.
+        // The import plugins are read once per session, and /transactions reads them as it mounts: the wizard opened
+        // over it waits for that same read. Holding it holds the page's first load and the wizard's broker load open,
+        // for as long as we want.
         const held: string[] = [];
         let release!: () => void;
         const gate = new Promise<void>((resolve) => {
@@ -246,16 +251,26 @@ test.describe('Import Wizard — step 1 waits for the broker list', () => {
             await gate;
             await route.fallback();
         });
+        // The other two lists of the wizard's broker load, awaited below so that the held one is what step 1 waits
+        // for. Armed before the page loads.
+        const otherLists = Promise.all(['/api/v1/brokers', '/api/v1/transactions/types'].map((path) => page.waitForResponse((response) => response.request().method() === 'GET' && new URL(response.url()).pathname === path, {timeout: 15_000})));
+        otherLists.catch(() => undefined);
 
         try {
+            // Not goToTransactions(): what it waits for is behind the very read held here.
+            await navigateTo(page, '/transactions');
+            const transactionsPage = page.getByTestId('transactions-page');
+            await expect.poll(() => held.length, {message: 'the page asks for the import plugins as it mounts', timeout: 10_000}).toBeGreaterThan(0);
+            await otherLists;
+            await expect(transactionsPage, 'the page’s own first load waits on the held read').toHaveAttribute('data-busy', 'true');
+
             await page.getByTestId('tx-import-button').click();
             await expect(page.getByTestId('import-wizard-stepper')).toBeVisible({timeout: 8_000});
             const step1 = page.getByTestId('import-wizard-step1');
             await expect(step1).toBeVisible({timeout: 5_000});
 
-            // Preconditions: the load is really held and step 1 says it is busy. Without both,
-            // the assertion that follows would prove nothing, so they fail loudly instead.
-            await expect.poll(() => held.length, {message: 'the wizard requests the import plugins when it opens', timeout: 10_000}).toBeGreaterThan(0);
+            // Precondition: step 1 says it is busy while the read is held. Without it the assertion that follows
+            // would prove nothing, so it fails loudly instead.
             await expect(step1, 'step 1 publishes data-busy while its broker load is held').toHaveAttribute('data-busy', 'true');
 
             const next = page.getByTestId('import-wizard-next');
@@ -265,6 +280,10 @@ test.describe('Import Wizard — step 1 waits for the broker list', () => {
             await expect(next).toBeEnabled({timeout: 10_000});
             // Only after the release: while the request is held, data-busy can never read "false".
             await waitForSettled(step1);
+            // The page's first load ends under the open wizard, and the table it then draws leaves the wizard where it is.
+            await waitForSettled(transactionsPage, 20_000);
+            await expect(page.getByTestId('tx-table'), 'the page drew its table').toBeVisible();
+            await expect(step1, 'the wizard is still open').toBeVisible();
             await next.click();
             const step2 = page.getByTestId('import-wizard-step2');
             await expect(step2).toBeVisible({timeout: 10_000});
@@ -284,7 +303,7 @@ const API = '/api/v1';
 const BRIM_UPLOAD_PATH = `${API}/brokers/import/upload`;
 const SPEC_DIR = path.dirname(fileURLToPath(import.meta.url));
 /** The repository's synthetic Generic CSV samples — never a real broker export. */
-const SAMPLE_REPORTS = ['generic_simple.csv', 'generic_with_assets.csv'].map((name) => path.resolve(SPEC_DIR, '../../../backend/app/services/brim_providers/sample_reports', name));
+const SAMPLE_REPORTS = ['generic_simple.csv', 'generic_with_assets.csv'].map((name) => samplePath(name));
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type UploadedInfo = {file_id: string; filename: string; target_broker_id: number | null; batch_id?: string | null};
@@ -354,19 +373,28 @@ function expectUuid(value: string | null | undefined, what: string): string {
 
 test.describe('Import Wizard — upload batch', () => {
     let ownedBrokerId: number | undefined;
+    /** The account this block writes with: its own, so the broker and the files are seen by no other spec. */
+    let account: DisposableUser | null = null;
 
-    test.beforeEach(async ({page}) => {
+    test.beforeEach(async ({page, request}) => {
         ownedBrokerId = undefined;
-        await login(page, TEST_USER);
+        account = await registerDisposableUser(request, 'upl');
+        await prepareOnboardingAccount(page, account, []);
     });
 
     // afterEach, not `finally`: a cleanup throwing from `finally` would replace the
     // assertion error it follows, and that assertion is the point of this block.
-    test.afterEach(async ({page}) => {
-        if (ownedBrokerId === undefined) return;
-        // Unmount the wizard first, so nothing on the page reacts while its files go away.
-        await page.goto('about:blank');
-        await deleteOwnedBrokerAndFiles(page, ownedBrokerId);
+    test.afterEach(async ({page, request}) => {
+        try {
+            if (ownedBrokerId !== undefined) {
+                // Unmount the wizard first, so nothing on the page reacts while its files go away.
+                await page.goto('about:blank');
+                await deleteOwnedBrokerAndFiles(page, ownedBrokerId);
+            }
+        } finally {
+            if (account) await deleteDisposableUser(request, account);
+            account = null;
+        }
     });
 
     test('C1 files uploaded together in step 1 share one batch id', async ({page}) => {

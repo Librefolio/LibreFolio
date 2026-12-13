@@ -24,6 +24,15 @@ The frontend consumes backend catalog JSON Schema to build controls and uses one
 > `EmaSignal.ts`, `RsiSignal.ts`, `MacdSignal.ts` and `BollingerSignal.ts` were deleted in `a332884f0` (2026-07-27).
 > AI Export reads the backend signals (`backend/app/services/ai_export/components/technical_shared.py`,
 > [[entities/ai-export-snapshot-service]]).
+>
+> 2026-11-17 (project 70, RN-22): 24 plugins. Rolling semi-deviation (`rolling_downside_deviation`, on the rolling
+> volatility's axis key `risk_volatility`, so the two lines share one axis) and rolling Omega (`rolling_omega`, its own
+> axis, a 1× reference line, undefined windows like the Sharpe). Both are the one home's scalar measures
+> (`risk/metrics.py`) window by window, vectorised in `signals/risk_adapters.py` with each window summed afresh, and
+> take `target_annual_return` — the parameter RN-21 fills from the user's common rate. AI Export curates no risk
+> signal, so neither declares temporal rules. The three rate signals (`rolling_sharpe`, `rolling_omega`,
+> `rolling_downside_deviation`) declare `x-control: risk_free_rate` and read the reader's rate
+> ([[decisions/risk-free-rate-one-per-reader]]); ASSET only.
 
 ## Feature cluster
 
@@ -85,22 +94,23 @@ graph LR
 
 | Role | Path |
 |------|------|
-| Canonical contracts | `backend/app/schemas/signals.py` |
+| Canonical contracts | `backend/app/schemas/signals/` |
 | Signal service (façade) | `backend/app/services/signals/service.py` |
 | Batch plan, dedup, warm-up | `backend/app/services/signals/planning.py` |
 | Execution, availability, failure isolation | `backend/app/services/signals/execution.py` |
 | Output contract and sanitization | `backend/app/services/signals/validation.py` |
-| Plugin registry | `backend/app/services/provider_registry.py` |
+| Plugin registry | `backend/app/services/platform/provider_registry.py` |
 | Production plugins | `backend/app/services/signal_plugins/` |
-| Catalog + schema mapper | `frontend/src/lib/charts/signals/catalogMapper.ts`, `schemaMapper.ts` |
-| Canonical renderer | `frontend/src/lib/charts/signals/backendRenderer.ts` |
-| Request/result mapping | `frontend/src/lib/charts/signals/requestBuilder.ts`, `resultMapper.ts` |
-| Catalog store | `frontend/src/lib/stores/signalCatalogStore.svelte.ts` |
-| FX Pair Comparison | `frontend/src/lib/charts/signals/FxPairSignal.ts` |
-| Asset Comparison | `frontend/src/lib/charts/signals/AssetComparisonSignal.ts` |
-| Benchmarks | `frontend/src/lib/charts/signals/LinearSignal.ts`, `CompoundSignal.ts`, `SineSignal.ts` |
-| Measure Tool | `frontend/src/lib/charts/signals/MeasureSignal.ts` |
-| Signals section UI | `frontend/src/lib/components/charts/ChartSignalsSection.svelte` |
-| Chart settings modal | `frontend/src/lib/components/charts/ChartSettingsModal.svelte` |
-| Signal label utility | `frontend/src/lib/charts/signalLabel.ts` |
-| Phase 0 execution plan | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/plan-phase00SignalsBackendMigrationImplementation.prompt.md` |
+| Rolling risk helpers (RN-22 semi-deviation, Omega) | `backend/app/services/signals/risk_adapters.py` |
+| Catalog + schema mapper | `frontend/src/lib/features/signals/catalogMapper.ts`, `schemaMapper.ts` |
+| Canonical renderer | `frontend/src/lib/features/signals/backendRenderer.ts` |
+| Request/result mapping | `frontend/src/lib/features/signals/requestBuilder.ts`, `resultMapper.ts` |
+| Catalog store | `frontend/src/lib/features/signals/signalCatalogStore.svelte.ts` |
+| FX Pair Comparison | `frontend/src/lib/features/signals/FxPairSignal.ts` |
+| Asset Comparison | `frontend/src/lib/features/signals/AssetComparisonSignal.ts` |
+| Benchmarks | `frontend/src/lib/features/signals/LinearSignal.ts`, `CompoundSignal.ts`, `SineSignal.ts` |
+| Measure Tool | `frontend/src/lib/features/signals/MeasureSignal.ts` |
+| Signals section UI | `frontend/src/lib/features/signals/components/ChartSignalsSection.svelte` |
+| Chart settings modal | `frontend/src/lib/features/signals/components/ChartSettingsModal.svelte` |
+| Signal label utility | `frontend/src/lib/components/charts/signalLabel.ts` |
+| Phase 0 execution plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/01_signalMigration/plan-phase00SignalsBackendMigrationImplementation.prompt.md` |

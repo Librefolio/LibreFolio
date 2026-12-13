@@ -84,7 +84,7 @@ export const GALLERY_BACKUP_LIST = {
             instance_key_included: false,
             sealed: false,
             sealed_recipients: [],
-            origin: 'pre-restore',
+            origin: 'cli',
         },
         {
             job_id: 'd7c25f8a4e1b4960a3b8e5c1f9072d3b',

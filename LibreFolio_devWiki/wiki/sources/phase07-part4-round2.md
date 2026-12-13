@@ -3,7 +3,7 @@ title: "Phase 07 Part 4 Round 2 — Cache factory + DataTable polish + slider bu
 category: source
 source_type: plan
 date_ingested: 2026-04-28
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round1-3/plan-phase07-transaction-Part4_Round2-tableRefactorBugfix.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round1-3/plan-phase07-transaction-Part4_Round2-tableRefactorBugfix.prompt.md
 tags: [phase07, transactions, frontend, cache, entityStore, brokerStore, assetStore, slider, datatable, tooltip]
 related:
   - features/F-047
@@ -54,7 +54,7 @@ Final round of Phase 7 Part 4. Introduces `createEntityStore<T>()` factory patte
 | TX type icon cell | `frontend/src/lib/features/transactions/cells/TxTypeIconCell.svelte` |
 | DataTable | `frontend/src/lib/components/table/DataTable.svelte` |
 | DataTable filter | `frontend/src/lib/components/table/DataTableColumnFilter.svelte` |
-| Asset modal | `frontend/src/lib/components/assets/AssetModal.svelte` |
+| Asset modal | `frontend/src/lib/features/assets/AssetModal.svelte` |
 | Broker modal | `frontend/src/lib/features/brokers/BrokerModal.svelte` |
 | Assets page | `frontend/src/routes/(app)/assets/+page.svelte` |
 | Brokers page | `frontend/src/routes/(app)/brokers/+page.svelte` |

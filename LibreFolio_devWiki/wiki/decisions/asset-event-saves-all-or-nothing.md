@@ -244,14 +244,14 @@ The provider-event test had to date its event yesterday: [[problems/provider-eve
 | The post-migration fix `event_types` | `backend/app/db/post_migration/event_types.py` |
 | `row_count_changes()` | `backend/app/db/post_migration/base.py` |
 | `_expected_counts()`, the registration in `FIXES` | `backend/app/db/post_migration/__init__.py` |
-| Data editor: the one-request save | `frontend/src/lib/components/assets/AssetDataEditorSection.svelte` |
+| Data editor: the one-request save | `frontend/src/lib/features/assets/AssetDataEditorSection.svelte` |
 | Data editor: row actions, read-only rows | `frontend/src/lib/components/ui/data-editor/DataEditor.svelte` |
 | «+ New event» | `frontend/src/lib/features/transactions/events/EventCreateMiniModal.svelte` |
 | The events already there | `frontend/src/lib/features/transactions/events/EventExistsPanel.svelte` |
 | Refusals as sentences, `existingAmountText()` | `frontend/src/lib/features/transactions/events/eventSaveError.ts` |
 | Event picker, re-read on a write | `frontend/src/lib/features/transactions/events/AssetEventPicker.svelte` |
 | The write bus | `frontend/src/lib/stores/portfolio/portfolioMutation.ts` |
-| The new i18n keys (EN) | `frontend/src/lib/i18n/assets/en.json` |
+| The new i18n keys (EN) | `frontend/src/lib/features/assets/i18n/en.json` |
 | Store tests | `backend/test_scripts/test_services/test_asset_event_store.py` |
 | API tests | `backend/test_scripts/test_api/test_assets_events.py` |
 | Fix tests | `backend/test_scripts/test_db/test_post_migration_event_types.py` |
@@ -259,11 +259,11 @@ The provider-event test had to date its event yesterday: [[problems/provider-eve
 | Vitest | `frontend/src/lib/features/transactions/events/EventExistsPanel.test.ts` |
 | E2E, the window | `frontend/e2e/transactions/tx-event-create-exists.spec.ts` |
 | E2E, the editor's save | `frontend/e2e/assets/asset-event-editor-save.spec.ts` |
-| Developer docs | `mkdocs_src/docs/developer/backend/assets/events.md` |
+| Developer docs | `mkdocs_src/docs/developer/backend/assets/events/index.md` |
 | Developer docs, the post-migration fixes | `mkdocs_src/docs/developer/architecture/database/index.md` |
 | User guide, the data editor | `mkdocs_src/docs/user/assets/detail/data-editor.en.md` |
 | User guide, events and «+ New event» | `mkdocs_src/docs/user/assets/detail/events.en.md` |
-| Plan 04 (sections E0, «Analisi di E1», E1) | `LibreFolio_developer_journal/Release_2/Phase_1/04_importTransactions/plan-phase01ImportTransactions.prompt.md` |
-| Decisions 20–23 | `LibreFolio_developer_journal/Release_2/Phase_1/decisioni-analisi-20261014.md` |
-| Backlog W-B16, W-B26 | `LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
-| Backlog I-09…I-12 | `LibreFolio_developer_journal/Release_2/Phase_0/38_postReleaseBacklog/README.md` |
+| Plan 04 (sections E0, «Analisi di E1», E1) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/04_importTransactions/plan-phase01ImportTransactions.prompt.md` |
+| Decisions 20–23 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/decisioni-analisi-20261014.md` |
+| Backlog W-B16, W-B26 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| Backlog I-09…I-12 | `LibreFolio_developer_journal/librefolio/Release_2/phases/38_postReleaseBacklog/README.md` |

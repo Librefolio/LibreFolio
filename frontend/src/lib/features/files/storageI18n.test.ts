@@ -5,7 +5,7 @@
  * The contract under test:
  *   - the keys of §5 — `storage.title`, `storage.parts.{database,uploads,brokerReports,backups,dataOther,disk,free}`,
  *     `storage.summary.{limit,volume,data}`, `storage.overLimit`, `storage.limit.{label,hint,locked,save,saved}`,
- *     `storage.limit.errors.{invalid,forbidden,locked,network,unexpected}`, `storage.errors.load` and `storage.retry` —
+ *     `storage.limit.errors.{invalid,forbidden,locked,network,unexpected}`, `storage.errors.load` and `common.tryAgain` —
  *     are non-empty messages in `en`, `it`, `fr` and `es`;
  *   - each key names the same placeholders in the four languages (a message with a `{used}` in English and none in French
  *     would print the braces, or drop the number);
@@ -50,11 +50,12 @@ const LIMIT_ERRORS = ['invalid', 'forbidden', 'locked', 'network', 'unexpected']
 const STORAGE_KEYS = [
     'storage.title',
     'storage.overLimit',
-    'storage.retry',
+    'common.tryAgain',
     'storage.errors.load',
     ...PARTS.map((part) => `storage.parts.${part}`),
     ...['limit', 'volume', 'data'].map((mode) => `storage.summary.${mode}`),
-    ...['label', 'hint', 'locked', 'save', 'saved'].map((name) => `storage.limit.${name}`),
+    'common.save',
+    ...['label', 'hint', 'locked', 'saved'].map((name) => `storage.limit.${name}`),
     ...LIMIT_ERRORS.map((code) => `storage.limit.errors.${code}`),
 ];
 

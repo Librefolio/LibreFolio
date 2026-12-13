@@ -2178,7 +2178,7 @@ describe('B-8 — decision 3: the job the refusal names is remembered before its
  * (`detail.job_id`, `detail.origin`). The card never names it, whatever its origin, and keeps following its own `ui`
  * backup as the B-8 groups above say; the console gets the details, always. The contract under test:
  *   - every `start()` refused `backup_busy` whose refusal names a job (`backupBusyJob` not null) writes exactly one
- *     `console.warn` call, whatever the origin (`ui`, `cli`, `panel`, `pre-restore`: the server's `BackupOrigin`),
+ *     `console.warn` call, whatever the origin (`ui`, `cli`, `panel`: the server's `BackupOrigin`),
  *     whatever is on offer, the job followed or not: a non-empty string first, its wording not pinned, then exactly
  *     `{job_id, origin, status: 'running'}` — `running` by contract, the server naming a job only while its state says
  *     it runs: the line says so even when the first read of a followed job finds it ended;
@@ -2198,7 +2198,7 @@ describe('B-8 — decision 3: the job the refusal names is remembered before its
  */
 
 /** Every origin the server gives a backup (`BackupOrigin`, backend manifest.py). */
-const ORIGINS = ['ui', 'cli', 'panel', 'pre-restore'];
+const ORIGINS = ['ui', 'cli', 'panel'];
 
 /**
  * The one line of a start refused by a running job its refusal names (`jobId`, of `origin`): a non-empty string first,
@@ -2223,7 +2223,6 @@ describe('B-8, developer 19/10 — start() refused backup_busy naming a running 
         ['ui', 'running', [[JOB_ID]]],
         ['cli', 'failed', []],
         ['panel', 'failed', []],
-        ['pre-restore', 'failed', []],
     ])('origin %s, nothing on offer: one line, a sentence then {job_id, origin, status: running}; the state as the B-8 groups above say (%s)', async (origin, state, reads) => {
         const {controller, api} = setup();
         api.start.mockRejectedValueOnce(busyRefusal({job_id: JOB_ID, origin}));

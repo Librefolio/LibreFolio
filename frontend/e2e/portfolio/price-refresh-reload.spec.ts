@@ -26,7 +26,7 @@
  *   (d) Dashboard: from the end of a catch-up that updated something to the user's next click — the whole reload in it —
  *       neither the root nor its Refresh button says busy at any moment. Then the control, in the same page and under the
  *       same record: the user's Refresh says busy on both, and both come back to idle.
- *   (e) A broker's page: the same for its Refresh button (the root publishes no `data-busy`), with the same control.
+ *   (e) A broker's page: the same for its Refresh button (the root's `data-busy` is not used as the barrier), with the same control.
  *   (f) Dashboard on its Positions tab, with the Performance view saved: the same as (d), with a contribution on screen —
  *       cached at load, turned stale by the catch-up, and asked again by the reload beside the main report.
  *
@@ -630,11 +630,22 @@ async function brokerIdByName(page: Page, name: string): Promise<number> {
     return broker.id;
 }
 
-/** Through the sidebar to Transactions and back, each page settled: the Dashboard is destroyed and mounted again, and the API answers on the way carry the header the case has set. */
+/**
+ * Through the sidebar to Transactions and back, each page settled: the Dashboard is destroyed and mounted again. The
+ * tracker hears the header only on an answer, and neither page need ask anything (the Dashboard's report is cached, and
+ * so is the list of transactions on a return, PERF-5): the Transactions page's own Refresh makes the answers that carry
+ * the header the case has set, and asks the Dashboard nothing.
+ */
 async function roundTripThroughTransactions(page: Page): Promise<void> {
     await page.getByTestId('nav-transactions').click();
     const transactions = page.getByTestId('transactions-page');
     await expect(transactions).toBeVisible({timeout: PAGE_TIMEOUT});
+    await waitForSettled(transactions, PAGE_TIMEOUT);
+    const refresh = page.getByTestId('tx-refresh-button');
+    await expect(refresh, 'the Transactions page never let go of its Refresh button').toHaveAttribute('data-busy', 'false', {timeout: PAGE_TIMEOUT});
+    const reread = page.waitForResponse((response) => response.request().method() === 'GET' && new URL(response.url()).pathname === `${API}/transactions`, {timeout: PAGE_TIMEOUT});
+    await refresh.click();
+    await reread;
     await waitForSettled(transactions, PAGE_TIMEOUT);
     await page.getByTestId('nav-dashboard').click();
     await expect(dashboard(page)).toBeVisible({timeout: PAGE_TIMEOUT});
@@ -1438,7 +1449,7 @@ test.describe('An open page catches up after the server did (Z5, Z-13)', () => {
         await navigateTo(page, `/brokers/${brokerId}`);
         await expect(page.getByTestId('broker-detail-page')).toBeVisible({timeout: PAGE_TIMEOUT});
         await expect(page.getByTestId('broker-name')).toBeVisible({timeout: PAGE_TIMEOUT});
-        // This page publishes no data-busy: its overview report sent and back is the barrier.
+        // The root's data-busy (PortfolioView) is not the barrier here: its overview report sent and back is the barrier.
         const isThisBroker = (body: ReportBody): boolean => canonical({broker_ids: body.broker_ids ?? []}) === canonical({broker_ids: [brokerId]});
         const shown = await mainReportLanded(page, `the page of broker ${brokerId} never sent its overview report, or it never came back`, isThisBroker);
         const url = page.url();
@@ -1567,7 +1578,7 @@ test.describe('The reload in background is not a load the user asked for (Z-18, 
         await mainReportLanded(page, `the page of broker ${brokerId} never sent its overview report, or it never came back`, isThisBroker);
         // The first load holds the button (Y11): the window opens once it has let go, so that a spin in it is a change.
         await expect(page.getByTestId('broker-refresh'), 'the first load never let go of the Refresh button').toHaveAttribute('data-busy', 'false', {timeout: PAGE_TIMEOUT});
-        // This page publishes no data-busy on its root: every report back is the landing.
+        // The root's data-busy (PortfolioView) is not used here: every report back is the landing.
         const settled = (): Promise<void> => Promise.resolve();
 
         const mark = await backgroundReloadLanded(page, catchUp, settled);

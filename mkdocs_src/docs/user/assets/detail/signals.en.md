@@ -25,7 +25,7 @@ Each line of a card, and each zone of indicators such as RSI, has its own colour
 
 ## 📉 Technical indicators {: #technical-indicators }
 
-**22 indicators**, grouped by what they measure. Each name links to its theory page; the **?** on a card opens the same page.
+**24 indicators**, grouped by what they measure. Each name links to its theory page; the **?** on a card opens the same page.
 
 ### 📈 Trend
 
@@ -62,9 +62,13 @@ Each line of a card, and each zone of indicators such as RSI, has its own colour
 - [Rolling Return](../../../financial-theory/fundamentals/returns.md#rolling-return-calendar) — price-only return against the close a chosen number of calendar days earlier, the same measure as the chart's [Rolling Return](chart.md#rolling-return) mode
 - [Rolling Volatility](../../../financial-theory/technical-analysis/risk-metrics/volatility.md) — annualized volatility over a sliding window
 - [Rolling Sharpe Ratio](../../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md) — excess return per unit of volatility over a sliding window
+- [Rolling Semi-deviation](../../../financial-theory/technical-analysis/risk-metrics/sortino-ratio.md#downside-deviation) — the volatility of the days below a target return, on the same axis as Rolling Volatility: when falls and rises are alike it sits at about 70% of the volatility; well below that, the falls were lighter than the rises, above it heavier
+- [Rolling Gains / Losses (Omega)](../../../financial-theory/technical-analysis/risk-metrics/omega-ratio.md#rolling-signal) — over a sliding window, the gains above a target divided by the losses below it: above the 1× line the window gained more than it lost; a window with no loss has no value. With a short window and many days without movement, rare spikes can appear: they are real; to look at the area around 1, set the axis scale by hand in the chart settings
 - [Rolling Beta](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md) — how strongly the asset follows a comparison asset you pick
 
-Periods count **sessions**, the days the asset was quoted: an SMA 200 covers 200 sessions, about 290 calendar days ([why](../../../financial-theory/technical-analysis/indicators/index.md)). The **Window** of Rolling Volatility, Rolling Sharpe Ratio and Rolling Beta counts **observations**: one return for each day the asset was quoted — for Rolling Beta, for each day either of the two assets was quoted, the other counting at its last price. The **Window** of Rolling Return counts **calendar days**, as in the chart's [Rolling Return](chart.md#rolling-return) mode.
+Rolling Sharpe Ratio, Rolling Semi-deviation and Rolling Gains / Losses use **your risk-free rate**, the one you set in the rate field of a [Risk tab](../../dashboard/risk/index.md#risk-free-rate): the chart shows it in place of a field, so a chart and a Risk tab never use two different rates. When you change the rate in the asset's own Risk tab, or on the [Correlation](../correlation/index.md) tab of the asset list, these lines are recalculated with the new rate, on the chart and on the asset cards. In Rolling Beta's comparison asset, the asset the chart shows is listed apart and cannot be chosen.
+
+Periods count **sessions**, the days the asset was quoted: an SMA 200 covers 200 sessions, about 290 calendar days ([why](../../../financial-theory/technical-analysis/indicators/index.md)). The **Window** of Rolling Volatility, Rolling Sharpe Ratio, Rolling Semi-deviation, Rolling Gains / Losses and Rolling Beta counts **observations**: one return for each day the asset was quoted — for Rolling Beta, for each day either of the two assets was quoted, the other counting at its last price. The **Window** of Rolling Return counts **calendar days**, as in the chart's [Rolling Return](chart.md#rolling-return) mode.
 
 !!! info "Not every indicator can run on every asset"
 
@@ -91,7 +95,7 @@ With **All** selected, the chart starts on the older of the two series. If the c
 
 **Sync** (🔄) on an Asset Comparison card downloads that asset's prices for the chart's dates, together with the exchange rates that convert it, for pairs that exist. When the pair is missing, an amber ⚠️ on the card creates it; when its rates are missing, an amber 🔄 syncs them.
 
-In [Rolling Return](chart.md#rolling-return) mode only Asset Comparison stays: each compared asset becomes a rolling return, with the same window and currency. The other signals are hidden, not deleted, and come back in **Prices** mode.
+In [Rolling Return](chart.md#rolling-return) mode only Asset Comparison and FX Pair comparison stay: each compared asset or FX pair becomes a rolling return, with the same window and currency. The indicators and the other signals are hidden, not deleted, and come back in **Prices** mode.
 
 ---
 
@@ -124,4 +128,4 @@ Reference curves drawn from their parameters alone, with no market data:
 - 📚 **[Technical Indicators](../../../financial-theory/technical-analysis/indicators/index.md)** — Every indicator's formula and how to read it
 - ⚠️ **[Risk Metrics](../../../financial-theory/technical-analysis/risk-metrics/index.md)** — The metrics behind the risk signals
 - 🧠 **[Asset AI Export](../../ai-export/asset.md)** — Technical indicators computed by the same backend, exported for an AI assistant
-- 🛠️ **[Signal Plugin Guide](../../../developer/architecture/patterns/signal_plugin_guide.md)** — For developers: how indicators are computed, checked and added
+- 🛠️ **[Signal Plugin Guide](../../../developer/architecture/patterns/signal_plugin_guide/index.md)** — For developers: how indicators are computed, checked and added

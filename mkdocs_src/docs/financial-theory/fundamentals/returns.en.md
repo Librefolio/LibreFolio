@@ -69,7 +69,7 @@ $$
 R_{annual} = \left(\frac{P_{end}}{P_{start}}\right)^{365/d} - 1
 $$
 
-This is what LibreFolio's [Measures tool](../../user/fx/detail/measures.md) displays.
+This is what LibreFolio's [Measures tool](../../user/fx/detail/measures.md) displays as the yearly change, with two conditions: spans shorter than 30 days show "—" (no annualized value), and so does a line that changes sign, because a negative growth factor has no compounded rate.
 
 !!! example
 
@@ -155,7 +155,7 @@ For a deep dive into how these metrics work, why they differ, and how LibreFolio
 
 ## ⚠️ Pitfalls
 
-1. **Very short periods**: Annualizing a 3-day return can produce misleading figures (e.g., a 0.1% 3-day move → 12.5% annualized)
+1. **Very short periods**: Annualizing a 3-day return can produce misleading figures (e.g., a 0.1% 3-day move → 12.5% annualized). For this reason LibreFolio does not annualize spans shorter than 30 days: the Measures tool and the backend CAGR show "—" instead
 2. **Negative prices**: Log returns are undefined for negative values — not an issue for FX rates
 3. **Compounding frequency**: CAGR assumes continuous compounding; real-world instruments may compound daily, monthly, or quarterly
 

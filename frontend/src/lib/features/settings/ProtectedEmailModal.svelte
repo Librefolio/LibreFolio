@@ -13,6 +13,7 @@ configuration (an http(s) page or mailto:), else none. Nothing here ever throws 
     import {zodiosApi} from '$lib/api';
     import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     interface Props {
         open: boolean;
@@ -75,7 +76,7 @@ configuration (an http(s) page or mailto:), else none. Nothing here ever throws 
             {:else}
                 <span></span>
             {/if}
-            <button class="rounded-md bg-lf-action px-3 py-1.5 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover" data-testid="protected-email-close" onclick={onClose} type="button">{$_('common.close')}</button>
+            <Button label={$_('common.close')} variant="primary" compact onclick={onClose} data-testid="protected-email-close" />
         </div>
     </div>
 </ModalBase>

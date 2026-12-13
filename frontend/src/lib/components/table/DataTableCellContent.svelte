@@ -11,11 +11,33 @@
     import {decimalArrowStep, normalizeDecimalInput} from '$lib/utils/core/parseDecimalInput';
     import {ExternalLink, ImageIcon} from 'lucide-svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import SimpleSelect from '$lib/components/ui/select/SimpleSelect.svelte';
+    import CurrencySearchSelect from '$lib/components/ui/select/CurrencySearchSelect.svelte';
+    import Switch from '$lib/components/ui/input/Switch.svelte';
+    import SingleDatePicker from '$lib/components/ui/date/SingleDatePicker.svelte';
     import type {CellContent} from './types';
     import {formatCellDate} from './dataTableLogic';
 
     let {cellContent}: {cellContent: CellContent} = $props();
+
+    /** A decimal number written out, as `normalizeDecimalInput` leaves it: what an amount cell hands over. */
+    const DECIMAL_TEXT = /^-?\d+(\.\d+)?$/;
+    /** The amount typed in an `editable-amount` cell is not a number: nothing is handed over until it is. */
+    let amountInvalid = $state(false);
+
+    /** The text an HTML fragment shows, on one line: the name of a clickable HTML cell (its type has no `label`) and the
+     *  plain-text help of an HTML tooltip (a Button's `help` is plain text). */
+    function htmlText(html: string): string {
+        if (typeof document === 'undefined')
+            return html
+                .replace(/<[^>]*>/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        const holder = document.createElement('template');
+        holder.innerHTML = html;
+        return (holder.content.textContent ?? '').replace(/\s+/g, ' ').trim();
+    }
 
     /** Handle image load error — hide image and show fallback */
     function handleImageError(e: Event) {
@@ -126,70 +148,121 @@
             onclick={(e) => e.stopPropagation()}
         />
     {:else if cellContent.type === 'editable-text'}
-        <input
-            type="text"
-            class="cell-editable-text"
-            value={cellContent.value}
-            placeholder={cellContent.placeholder ?? ''}
-            maxlength={cellContent.maxLength}
-            onblur={(e) => cellContent.onchange(e.currentTarget.value)}
-            onkeydown={(e) => {
-                if (e.key === 'Enter') e.currentTarget.blur();
-            }}
-            onclick={(e) => e.stopPropagation()}
-        />
+        {#snippet textInput()}
+            <input
+                type="text"
+                class="cell-editable-text"
+                data-testid="cell-editable-text"
+                value={cellContent.value}
+                placeholder={cellContent.placeholder ?? ''}
+                maxlength={cellContent.maxLength}
+                onblur={(e) => cellContent.onchange(e.currentTarget.value)}
+                onkeydown={(e) => {
+                    if (e.key === 'Enter') e.currentTarget.blur();
+                }}
+                onclick={(e) => e.stopPropagation()}
+            />
+        {/snippet}
+        {#if cellContent.unit}
+            <span class="cell-editable-text-with-unit">
+                {@render textInput()}
+                <span class="cell-editable-text-unit" data-testid="cell-editable-text-unit">{cellContent.unit}</span>
+            </span>
+        {:else}
+            {@render textInput()}
+        {/if}
     {:else if cellContent.type === 'editable-select'}
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div class="cell-editable-select-wrapper" onclick={(e) => e.stopPropagation()}>
-            <SimpleSelect value={cellContent.value} options={cellContent.options} compact showChevron={false} dropdownPosition="auto" onchange={(v) => cellContent.onchange(v)} />
+            <SimpleSelect
+                value={cellContent.value}
+                options={cellContent.options}
+                placeholder={cellContent.placeholder}
+                compact
+                showChevron={false}
+                dropdownPosition="auto"
+                testId={cellContent.testId}
+                optionTestId={cellContent.testId ? (option) => `${cellContent.testId}-option-${option.value}` : undefined}
+                onchange={(v) => cellContent.onchange(v)}
+            />
         </div>
     {:else if cellContent.type === 'editable-checkbox'}
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div class="cell-checkbox-wrapper flex justify-center" onclick={(e) => e.stopPropagation()}>
             <!-- colour: closest role, to review: the on track was emerald-500 (a success green); switch role bg-lf-checked, alt bg-lf-success -->
-            <button
-                type="button"
-                onclick={() => {
-                    if (!cellContent.disabled) cellContent.onchange(!cellContent.value);
-                }}
-                aria-label="Toggle"
-                class="relative inline-flex h-5 w-9 items-center rounded-full transition-colors
-                       {cellContent.value ? 'bg-lf-checked' : 'bg-lf-switch-off'}
-                       {cellContent.disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}"
-                aria-pressed={cellContent.value}
+            <Switch
+                size="sm"
+                semantics="pressed"
+                label={cellContent.ariaLabel ?? $t('table.toggle')}
+                checked={cellContent.value}
                 disabled={cellContent.disabled}
-            >
-                <span
-                    class="inline-block h-3.5 w-3.5 rounded-full shadow-sm transition-transform
-                         {cellContent.value ? 'translate-x-[18px] bg-lf-switch-knob-on' : 'translate-x-[3px] bg-lf-switch-knob-off border border-lf-input'}"
-                ></span>
-            </button>
+                onchange={(next) => {
+                    if (!cellContent.disabled) cellContent.onchange(next);
+                }}
+            />
+        </div>
+    {:else if cellContent.type === 'editable-date'}
+        <!-- The app's own date field, never a native date input: that one follows the browser's language, not the app's
+             (nativeDateInput.gate.test.ts). Future dates allowed: a maturity is one. -->
+        <!-- svelte-ignore a11y_click_events_have_key_events -->
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div class="cell-editable-date" onclick={(e) => e.stopPropagation()}>
+            <SingleDatePicker value={cellContent.value ?? ''} label="" compact inputStyle clearable allowFuture testid="cell-editable-date" onchange={(date) => cellContent.onchange(date === '' ? null : date)} />
+        </div>
+    {:else if cellContent.type === 'editable-amount'}
+        <!-- svelte-ignore a11y_click_events_have_key_events -->
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div class="cell-editable-amount" onclick={(e) => e.stopPropagation()}>
+            <!-- type="text" + manual normalisation, as editable-number; the amount stays decimal text, never a float -->
+            <input
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                class="cell-editable-number"
+                value={cellContent.amount ?? ''}
+                placeholder={cellContent.placeholder ?? ''}
+                aria-label={cellContent.ariaLabel}
+                aria-invalid={amountInvalid ? 'true' : undefined}
+                data-testid="cell-editable-amount-value"
+                oninput={() => (amountInvalid = false)}
+                onblur={(e) => {
+                    const raw = normalizeDecimalInput(e.currentTarget.value);
+                    if (raw === '') {
+                        cellContent.onchange({amount: null, currency: cellContent.currency});
+                        return;
+                    }
+                    if (!DECIMAL_TEXT.test(raw)) {
+                        amountInvalid = true;
+                        return;
+                    }
+                    e.currentTarget.value = raw;
+                    cellContent.onchange({amount: raw, currency: cellContent.currency});
+                }}
+                onkeydown={(e) => {
+                    if (e.key === 'Enter') e.currentTarget.blur();
+                }}
+            />
+            <!-- The app's currency field (87 FIX-1): searchable by code, name, symbol and country, with the flags. -->
+            <div class="cell-editable-amount-currency">
+                <CurrencySearchSelect value={cellContent.currency ?? ''} compact dropdownPosition="auto" ariaLabel={cellContent.currencyAriaLabel} testId="cell-editable-amount-currency" onchange={(v) => cellContent.onchange({amount: cellContent.amount, currency: v || null})} />
+            </div>
         </div>
     {:else if cellContent.type === 'html'}
-        {#if cellContent.tooltip}
-            <Tooltip text={cellContent.tooltip.text ?? ''} html={cellContent.tooltip.html ?? ''} position={cellContent.tooltip.position ?? 'top'} maxWidth={cellContent.tooltip.maxWidth ?? '320px'}>
-                {#if cellContent.onClick}
-                    <button
-                        type="button"
-                        class="cursor-pointer"
-                        data-testid={cellContent.testId}
-                        onclick={(event) => {
-                            event.stopPropagation();
-                            cellContent.onClick?.();
-                        }}
-                    >
-                        {@html cellContent.html}
-                    </button>
-                {:else}
-                    <span>{@html cellContent.html}</span>
-                {/if}
-            </Tooltip>
-        {:else if cellContent.onClick}
-            <button
-                type="button"
-                class="cursor-pointer"
+        {#if cellContent.onClick}
+            <!-- A clickable HTML cell (85 BTN-3): a standard Button, no Tooltip around it (D4: the wrapper swallowed
+                 Enter and Space). The HTML draws itself (a pill, a link's word); the button adds no colour of its own.
+                 Its name is the HTML's text until the cell type carries a `label`; the tooltip's text is its help.
+                 The click stops at the button: it never selects or opens the row. -->
+            {@const tip = cellContent.tooltip}
+            <Button
+                variant="link"
+                inline
+                label={htmlText(cellContent.html)}
+                help={tip ? tip.text || htmlText(tip.html ?? '') || undefined : undefined}
+                math={!!tip?.text?.includes('$')}
+                tipPosition={tip?.position}
                 data-testid={cellContent.testId}
                 onclick={(event) => {
                     event.stopPropagation();
@@ -197,7 +270,11 @@
                 }}
             >
                 {@html cellContent.html}
-            </button>
+            </Button>
+        {:else if cellContent.tooltip}
+            <Tooltip text={cellContent.tooltip.text ?? ''} html={cellContent.tooltip.html ?? ''} position={cellContent.tooltip.position ?? 'top'} maxWidth={cellContent.tooltip.maxWidth ?? '320px'}>
+                <span>{@html cellContent.html}</span>
+            </Tooltip>
         {:else}
             {@html cellContent.html}
         {/if}
@@ -373,9 +450,47 @@
         transition: border-color 0.15s;
     }
 
+    /* A fixed unit beside the field (plan 68, E10c3): «0.19 %», «6.8 years» */
+    .cell-editable-text-with-unit {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+    }
+
+    .cell-editable-text-unit {
+        flex-shrink: 0;
+        font-size: 0.8125rem;
+        color: var(--lf-text-muted);
+        white-space: nowrap;
+    }
+
     .cell-editable-text:focus {
         border-color: var(--lf-focus);
         box-shadow: 0 0 0 1px color-mix(in oklab, var(--lf-focus) 25%, transparent);
+    }
+
+    /* Editable date cell (plan 68, E10a): SingleDatePicker in its input style, as wide as a date needs */
+    .cell-editable-date {
+        min-width: 9.5rem;
+        max-width: 12rem;
+    }
+
+    /* Editable amount cell (plan 68, E10a): the number cell and a currency choice side by side */
+    .cell-editable-amount {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+    }
+
+    .cell-editable-amount .cell-editable-number[aria-invalid='true'] {
+        border-color: var(--lf-danger);
+    }
+
+    /* Wide enough for the compact trigger: a flag, the code, its symbol and the chevron */
+    .cell-editable-amount-currency {
+        min-width: 7.5rem;
+        flex-shrink: 0;
+        position: relative;
     }
 
     .cell-editable-number::placeholder,

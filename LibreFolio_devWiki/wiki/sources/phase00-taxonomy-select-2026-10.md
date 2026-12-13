@@ -3,7 +3,7 @@ title: "Phase 0 / 25 — Workstream K: asset taxonomy and selects, then 15 follo
 category: source
 source_type: plan
 date_ingested: 2026-10-09
-original_path: LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/
 tags: [phase0, release2, workstream-k, asset-types, select, import-wizard, bulk-editor, xss, auth, modals, escape, pwa, layout, i18n, svelte5]
 related:
   - decisions/asset-type-two-level-taxonomy
@@ -91,12 +91,12 @@ doc; **K-25 the four devWiki pages — written on 2026-10-09** ([[problems/svelt
 
 | Role | Path |
 |------|------|
-| Folder index | `LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/README.md` |
-| Entry analysis | `LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/analysis-phase00TaxonomySelect.md` |
-| First lot | `LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelect.prompt.md` |
-| Step 13 (XSS, stale prices, PWA, layouts) | `LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep13DevNotesFixes.prompt.md` |
-| Step 19 (app start) | `LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep19AppStartAuth.prompt.md` |
-| Step 23 (bulk guard) | `LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep23BulkCloneAndDiscardGuard.prompt.md` |
-| Backlog (K-1 … K-26) | `LibreFolio_developer_journal/Release_2/Phase_0/38_postReleaseBacklog/README.md` |
+| Folder index | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/README.md` |
+| Entry analysis | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/analysis-phase00TaxonomySelect.md` |
+| First lot | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelect.prompt.md` |
+| Step 13 (XSS, stale prices, PWA, layouts) | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep13DevNotesFixes.prompt.md` |
+| Step 19 (app start) | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep19AppStartAuth.prompt.md` |
+| Step 23 (bulk guard) | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep23BulkCloneAndDiscardGuard.prompt.md` |
+| Backlog (K-1 … K-26) | `LibreFolio_developer_journal/librefolio/Release_2/phases/38_postReleaseBacklog/README.md` |
 | Title guard (step 12) | `frontend/src/routes/documentTitle.guard.test.ts` |
 | Preferences merge (step 21) | `frontend/src/lib/features/settings/tabs/PreferencesTab.svelte` |

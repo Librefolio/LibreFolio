@@ -65,12 +65,12 @@ function legacyCopy(text: string): void {
  * `copiedMessage`. Large exports get the char count appended as a warning
  * instead of a plain success, so the user knows to expect a sizeable paste.
  */
-export async function writeExportToClipboard(text: string, toast: ToastFn, copiedMessage: string): Promise<void> {
+export async function writeExportToClipboard(text: string, toast: ToastFn, copiedMessage: string, sizeNote: (thousandChars: number) => string): Promise<void> {
     await writeTextToClipboard(text);
 
     if (text.length > PROMPT_SIZE_WARNING_THRESHOLD) {
         const sizeKb = Math.round(text.length / 1000);
-        toast.warning(`${copiedMessage} (${sizeKb}K chars)`);
+        toast.warning(`${copiedMessage} ${sizeNote(sizeKb)}`);
     } else {
         toast.success(copiedMessage);
     }

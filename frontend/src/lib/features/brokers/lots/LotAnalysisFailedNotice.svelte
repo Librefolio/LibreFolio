@@ -15,6 +15,7 @@
 <script lang="ts">
     import {_} from '$lib/i18n';
     import {AlertCircle, ExternalLink} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import type {DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBanner.svelte';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
@@ -62,15 +63,7 @@
                     <span class="min-w-0" data-testid="lots-analysis-failed-message">{$_(row.messageKey, {values: row.messageParams})}</span>
                     {#if row.transactionId != null}
                         {@const transactionId = row.transactionId}
-                        <button
-                            type="button"
-                            class="inline-flex items-center gap-1 rounded font-medium underline underline-offset-2 hover:no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus"
-                            onclick={() => onGotoTransaction(transactionId)}
-                            data-testid="lots-analysis-failed-goto-{transactionId}"
-                        >
-                            <ExternalLink size={12} class="shrink-0" />
-                            {$_('brokers.lots.modal.goToTransaction')}
-                        </button>
+                        <Button label={$_('brokers.lots.modal.goToTransaction')} icon={ExternalLink} variant="chip" tone="danger" size="xs" onclick={() => onGotoTransaction(transactionId)} data-testid="lots-analysis-failed-goto-{transactionId}" />
                     {/if}
                 </li>
             {/each}

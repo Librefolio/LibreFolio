@@ -42,6 +42,10 @@ swallowed every Escape turns them red. `ReportSetCard.escape.test.ts` pins the w
 Escape that closes a `SimpleSelect` inside the panel closes the panel too (after 1.2, by the developer's decision;
 the menu is mounted only in page toolbars, never in a modal).
 
+**A pinned help is a layer too** (85 BTN-9b, 1.4, `746c4aeb9`): a help pinned by its own trigger (click, tap, Enter)
+inside a dialog takes the first Escape, the dialog the second; a help opened by a rest or a focus is not a layer
+(`ModalBase.escapeLayers.test.ts`).
+
 ## 2. The backdrop stopped short of the viewport bottom
 
 **Symptom.** In Settings → About, under the social-share dialog (`aria-modal`), the last ~32 px of the page stayed
@@ -69,6 +73,6 @@ Tailwind 4 `space-y-*` is a margin on siblings, not a gap.
 | Test harness | `frontend/src/__tests__/harness/ModalEscapeLayersHarness.svelte` |
 | Wizard case | `frontend/src/lib/features/transactions/import/ReportSetCard.escape.test.ts` |
 | Backdrop E2E | `frontend/e2e/support-copy-and-go.spec.ts` |
-| Plans (steps 18–20) | `LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep18CoverageTriage.prompt.md` |
-| | `LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep19AppStartAuth.prompt.md` |
-| | `LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep20SimpleSelectEscape.prompt.md` |
+| Plans (steps 18–20) | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep18CoverageTriage.prompt.md` |
+| | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep19AppStartAuth.prompt.md` |
+| | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep20SimpleSelectEscape.prompt.md` |

@@ -10,6 +10,7 @@ from __future__ import annotations
 import dataclasses
 import inspect
 import json
+from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from types import SimpleNamespace
@@ -18,18 +19,18 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from pydantic import ValidationError
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.pool import NullPool
 
+from backend.app.db import models as db_models
+from backend.app.db.base import SQLModel  # every model, for create_all
 from backend.app.db.models import AssetType, TransactionType, UserRole
+from backend.app.schemas.broker_profile import BrokerOperatingProfile, operating_profile_text
 from backend.app.schemas.common import Currency, FxBackwardFillInfo
-from backend.app.schemas.portfolio import (
-    PlannerSourceSection,
-    PortfolioPlannerCurrentDistribution,
-    PortfolioPlannerCurrentWeight,
-    PortfolioPlannerSourceRequest,
-    PortfolioPlannerSourceResponse,
-)
+from backend.app.schemas.pac_allocator.request import PlannerBrokerInput
+from backend.app.schemas.portfolio.planner_source import PlannerSourceSection, PortfolioPlannerCurrentDistribution, PortfolioPlannerCurrentWeight, PortfolioPlannerSourceBroker, PortfolioPlannerSourceRequest, PortfolioPlannerSourceResponse
 from backend.app.schemas.wac import WACPreviewResultItem, WACQualifyingTX
-from backend.app.services import portfolio_service
+from backend.app.services.assets.profile.catalogue import normalize_value
 from backend.app.services.financial_math import average_cost
 from backend.app.services.financial_math.average_cost import CostEffect, CostMovement, CostMovementKind, CostPosition, _fold_average_costs
 from backend.app.services.financial_math.portfolio import engine as portfolio_engine
@@ -41,6 +42,8 @@ from backend.app.services.pac_allocator.source import fx_quotes as source_fx_quo
 from backend.app.services.pac_allocator.source import loaders as source_loaders
 from backend.app.services.pac_allocator.source import portfolio_allocation_source as source
 from backend.app.services.pac_allocator.source import wac as source_wac
+from backend.app.services.portfolio import engine_facts
+from backend.app.services.portfolio import wac as wac_module
 
 AS_OF = date(2026, 9, 15)
 CAPTURED_AT = datetime(2026, 9, 15, 12, 30, tzinfo=UTC)
@@ -111,7 +114,6 @@ def _asset(
     currency: str = "EUR",
     active: bool = True,
     quote_base_quantity: int | None = 1,
-    classification_params: str | None = None,
     asset_type=AssetType.STOCK,
 ):
     return SimpleNamespace(
@@ -123,7 +125,6 @@ def _asset(
         active=active,
         currency=currency,
         quote_base_quantity=quote_base_quantity,
-        classification_params=classification_params,
     )
 
 
@@ -132,6 +133,7 @@ def _broker(
     *,
     name: str | None = None,
     active: bool = True,
+    operating_profile: str | None = None,
 ):
     return SimpleNamespace(
         id=broker_id,
@@ -142,6 +144,7 @@ def _broker(
         is_active=active,
         allow_cash_overdraft=True,
         allow_asset_shorting=False,
+        operating_profile=operating_profile,
     )
 
 
@@ -248,25 +251,6 @@ def _cash_ledger_row(
         asset_id=asset_id,
         currency=currency,
         amount=None if amount is None else Decimal(amount),
-    )
-
-
-def _valid_classification() -> str:
-    return json.dumps(
-        {
-            "sector_area": {
-                "distribution": {
-                    "Technology": 0.6,
-                    "Financials": 0.4,
-                }
-            },
-            "geographic_area": {
-                "distribution": {
-                    "USA": 0.75,
-                    "ITA": 0.25,
-                }
-            },
-        }
     )
 
 
@@ -550,7 +534,7 @@ async def test_builder_authorizes_every_broker_before_all_private_reads(
     events: list[str] = []
     broker = _broker(7)
     access = _access(7, share="0")
-    asset = _asset(11, classification_params=_valid_classification())
+    asset = _asset(11)
     price = _price(11)
 
     async def authorize(*_args, **_kwargs):
@@ -594,6 +578,7 @@ async def test_builder_authorizes_every_broker_before_all_private_reads(
     monkeypatch.setattr(source, "_load_planner_assets", assets)
     monkeypatch.setattr(source, "load_cash_by_broker", cash)
     monkeypatch.setattr(source, "load_latest_prices", prices)
+    monkeypatch.setattr(source, "load_profile_classifications", AsyncMock(return_value={}))
     monkeypatch.setattr(source, "build_planner_classifications", classifications)
     monkeypatch.setattr(source, "build_planner_wac_contexts", wac)
     monkeypatch.setattr(source, "build_planner_fx_quotes", fx)
@@ -805,6 +790,7 @@ async def test_empty_asset_scope_emits_no_asset_holding_price_classification_or_
         "load_holding_rows",
         AsyncMock(return_value=[(7, 11, Decimal("9"))]),
     )
+    monkeypatch.setattr(source, "load_profile_classifications", AsyncMock(return_value={}))
 
     response = await source.build_portfolio_planner_source(
         object(),
@@ -840,7 +826,6 @@ async def test_explicit_unheld_global_asset_keeps_identity_price_and_classificat
         11,
         currency="USD",
         quote_base_quantity=100,
-        classification_params=_valid_classification(),
     )
     price = _price(
         11,
@@ -868,6 +853,7 @@ async def test_explicit_unheld_global_asset_keeps_identity_price_and_classificat
         "load_latest_prices",
         AsyncMock(return_value={11: price}),
     )
+    monkeypatch.setattr(source, "load_profile_classifications", AsyncMock(return_value={11: _valid_profile()}))
 
     response = await source.build_portfolio_planner_source(
         object(),
@@ -993,7 +979,8 @@ async def test_w2_inactive_broker_keeps_holdings_cash_and_typed_warning(
             "active": False,
             "allow_cash_overdraft": True,
             "allow_asset_shorting": False,
-            "execution_profile_status": "not_available",
+            "operating_profile_status": "not_available",
+            "operating_profile": None,
             "provenance_id": "source:broker-domain",
         }
     }
@@ -1004,11 +991,11 @@ async def test_w2_inactive_broker_keeps_holdings_cash_and_typed_warning(
     assert {
         "allow_cash_overdraft": copied_broker["allow_cash_overdraft"],
         "allow_asset_shorting": copied_broker["allow_asset_shorting"],
-        "execution_profile_status": copied_broker["execution_profile_status"],
+        "operating_profile_status": copied_broker["operating_profile_status"],
     } == {
         "allow_cash_overdraft": True,
         "allow_asset_shorting": False,
-        "execution_profile_status": "not_available",
+        "operating_profile_status": "not_available",
     }
     assert {row["holding_id"]: row for row in dumped["holdings"]} == {
         "holding:asset:11:broker:7": {
@@ -1067,7 +1054,7 @@ async def test_w2_inactive_broker_keeps_holdings_cash_and_typed_warning(
                 "section": "brokers",
                 "entity_kind": "broker",
                 "entity_id": scenario_broker_id,
-                "field": "execution_profile_status",
+                "field": "operating_profile_status",
             },
             "message_key": "allocation.broker_execution_profile_unsupported",
             "params": [],
@@ -1384,99 +1371,61 @@ def test_saved_price_rows_preserve_quote_facts_and_make_missing_basis_explicit()
 
 
 def test_valid_saved_classification_is_exact_sorted_and_does_not_leak_raw_json():
-    asset = _asset(
-        11,
-        classification_params=_valid_classification(),
-    )
+    # D4: the rows come from the asset profile (voice → stored map).
+    asset = _asset(11)
     issues = []
 
-    rows = source_classifications.build_planner_classifications([asset], issues=issues)
+    rows = _build_from_profile([asset], {11: _valid_profile()}, issues=issues)
     dumped = [row.model_dump(mode="json") for row in rows]
     by_dimension_category = {(row["dimension"], row["category_id"]): row for row in dumped}
 
     assert issues == []
-    assert by_dimension_category[("sector", "Financials")]["weight"] == "0.4"
-    assert by_dimension_category[("sector", "Technology")]["weight"] == "0.6"
-    assert by_dimension_category[("geography", "ITA")]["weight"] == "0.25"
-    assert by_dimension_category[("geography", "USA")]["weight"] == "0.75"
+    # The weight is the stored text, digit for digit: Decimal("0.4") == Decimal("0.4000") would hide a rewrite.
+    assert by_dimension_category[("sector", "Financials")]["weight"] == "0.4000"
+    assert by_dimension_category[("sector", "Technology")]["weight"] == "0.6000"
+    assert by_dimension_category[("geography", "ITA")]["weight"] == "0.2500"
+    assert by_dimension_category[("geography", "USA")]["weight"] == "0.7500"
+    assert [row["category_id"] for row in dumped if row["dimension"] == "sector"] == ["Financials", "Technology"]
+    assert [row["category_id"] for row in dumped if row["dimension"] == "geography"] == ["ITA", "USA"]
     assert all(row["label"] == row["category_id"] for row in dumped if row["dimension"] != "asset_type")
     serialized = json.dumps(dumped)
     assert "sector_area" not in serialized
     assert "geographic_area" not in serialized
     assert "distribution" not in serialized
-    repeated = source_classifications.build_planner_classifications([asset], issues=[])
+    repeated = _build_from_profile([asset], {11: _valid_profile()}, issues=[])
     assert [row.classification_id for row in repeated] == [row.classification_id for row in rows]
     assert {row.provenance_id for row in repeated} == {"source:market-data"}
 
 
 @pytest.mark.parametrize(
-    ("classification_params", "expected_code", "expected_field"),
+    ("profile", "expected_code", "expected_field"),
     [
         pytest.param(
-            None,
+            {},
             "allocation.classification_sector_missing",
             "sector",
             id="missing",
         ),
         pytest.param(
-            "{",
+            {11: {"sector": {"Technology": "1.0000"}, "geography": [["USA", "1.0000"]]}},
             "allocation.classification_invalid",
-            "classification_params",
-            id="malformed-json",
+            "geography",
+            id="not-a-map",
         ),
         pytest.param(
-            json.dumps(
-                {
-                    "sector_area": {
-                        "distribution": {
-                            "Technology": 0.9,
-                        }
-                    },
-                    "geographic_area": {
-                        "distribution": {
-                            "USA": 1,
-                        }
-                    },
-                }
-            ),
+            {11: {"sector": {"Technology": "0.9000"}, "geography": {"USA": "1.0000"}}},
             "allocation.classification_invalid",
             "sector",
             id="invalid-sum",
         ),
         pytest.param(
-            json.dumps(
-                {
-                    "sector_area": {
-                        "distribution": {
-                            "Invented Sector": 1,
-                        }
-                    },
-                    "geographic_area": {
-                        "distribution": {
-                            "USA": 1,
-                        }
-                    },
-                }
-            ),
+            {11: {"sector": {"Invented Sector": "1.0000"}, "geography": {"USA": "1.0000"}}},
             "allocation.classification_invalid",
             "sector",
             id="invalid-sector-key",
         ),
         pytest.param(
-            json.dumps(
-                {
-                    "sector_area": {
-                        "distribution": {
-                            "Technology": 1,
-                        }
-                    },
-                    "geographic_area": {
-                        "distribution": {
-                            "US": 1,
-                        }
-                    },
-                }
-            ),
+            {11: {"sector": {"Technology": "1.0000"}, "geography": {"US": "1.0000"}}},
             "allocation.classification_invalid",
             "geography",
             id="invalid-geography-key",
@@ -1484,21 +1433,320 @@ def test_valid_saved_classification_is_exact_sorted_and_does_not_leak_raw_json()
     ],
 )
 def test_missing_and_invalid_saved_classifications_emit_typed_placeholders(
-    classification_params,
+    profile,
     expected_code,
     expected_field,
 ):
     issues = []
-    rows = source_classifications.build_planner_classifications(
-        [_asset(11, classification_params=classification_params)],
-        issues=issues,
-    )
+    rows = _build_from_profile([_asset(11)], profile, issues=issues)
 
     assert any(issue.code == expected_code and issue.path.field == expected_field for issue in issues)
     if expected_field in {"sector", "geography"}:
         placeholder = next(row for row in rows if row.dimension == expected_field and row.category_id is None)
         assert placeholder.weight is None
         assert placeholder.provenance_id == "source:market-data"
+
+
+# ---------------------------------------------------------------------------
+# Project 68, lot D4 — the planner source reads each asset's sector and geography
+# from the asset profile on the analysis day.
+#
+# - load_profile_classifications(session, asset_ids, day): store.read_steps over
+#   ("sector", "geography") with carry_back, the value of the step holding ``day``
+#   per voice (None for a voice emptied on purpose); an asset with no row is absent;
+#   [] answers {} without a query.
+# - build_planner_classifications(candidate_assets, *, profile, issues): an absent
+#   voice or a None value is the missing placeholder; a value that is not a valid
+#   distribution is the invalid placeholder of that dimension; a valid map gives one
+#   row per category, sorted, the weight exactly as stored.
+# - build_portfolio_planner_source calls the loader with the candidate ids and
+#   request.as_of, only when "classifications" is requested.
+#
+# RED until D4 lands: the builder has no ``profile`` keyword (TypeError), the loader
+# does not exist (AttributeError / failed lookup). The loader cases run on a private
+# SQLite file (create_all, NullPool, disposed): PURE with respect to the lane.
+# ---------------------------------------------------------------------------
+
+
+def _valid_profile() -> dict[str, dict[str, str]]:
+    """The stored form of the profile voices (catalogue.normalize_value): four decimals, summing to 1."""
+    return {
+        "sector": {"Financials": "0.4000", "Technology": "0.6000"},
+        "geography": {"ITA": "0.2500", "USA": "0.7500"},
+    }
+
+
+def _build_from_profile(assets, profile, *, issues):
+    return source_classifications.build_planner_classifications(assets, profile=profile, issues=issues)
+
+
+def _placeholder(asset_id: int, dimension: str) -> dict[str, object]:
+    return {
+        "classification_id": f"class:asset:{asset_id}:{dimension}:none",
+        "asset_id": f"asset:{asset_id}",
+        "dimension": dimension,
+        "category_id": None,
+        "label": None,
+        "weight": None,
+        "provenance_id": "source:market-data",
+    }
+
+
+def _issue_triples(issues) -> set[tuple[str, str, str | None]]:
+    return {(issue.code, issue.path.entity_id, issue.path.field) for issue in issues}
+
+
+def _dimension_rows(rows, asset_id: int, dimension: str) -> list[dict[str, object]]:
+    return [row.model_dump(mode="json") for row in rows if row.asset_id == f"asset:{asset_id}" and row.dimension == dimension]
+
+
+def test_profile_missing_asset_missing_voice_and_emptied_value_are_missing_placeholders():
+    # 11: absent from the profile. 12: only a sector voice. 13: a geography emptied on purpose (None).
+    profile = {
+        12: {"sector": {"Technology": "1.0000"}},
+        13: {"sector": {"Financials": "1.0000"}, "geography": None},
+    }
+    issues = []
+
+    rows = _build_from_profile([_asset(11), _asset(12), _asset(13)], profile, issues=issues)
+
+    assert _issue_triples(issues) == {
+        ("allocation.classification_sector_missing", "asset:11", "sector"),
+        ("allocation.classification_geography_missing", "asset:11", "geography"),
+        ("allocation.classification_geography_missing", "asset:12", "geography"),
+        ("allocation.classification_geography_missing", "asset:13", "geography"),
+    }
+    assert all(issue.kind == "missing" and issue.path.section == "classifications" for issue in issues)
+    assert _dimension_rows(rows, 11, "sector") == [_placeholder(11, "sector")]
+    assert _dimension_rows(rows, 11, "geography") == [_placeholder(11, "geography")]
+    assert _dimension_rows(rows, 12, "geography") == [_placeholder(12, "geography")]
+    assert _dimension_rows(rows, 13, "geography") == [_placeholder(13, "geography")]
+    # The voice that is there keeps its rows: one dimension missing never empties the other.
+    assert [(row["category_id"], row["weight"]) for row in _dimension_rows(rows, 12, "sector")] == [("Technology", "1.0000")]
+    assert [(row["category_id"], row["weight"]) for row in _dimension_rows(rows, 13, "sector")] == [("Financials", "1.0000")]
+    # The asset_type row does not depend on the profile.
+    assert {(row.asset_id, row.category_id) for row in rows if row.dimension == "asset_type"} == {
+        ("asset:11", "STOCK"),
+        ("asset:12", "STOCK"),
+        ("asset:13", "STOCK"),
+    }
+
+
+def test_profile_builder_reads_the_profile_only():
+    # 11: no profile → missing in both dimensions. 12: a valid profile → clean rows. (Plan 68 D7b: the asset has no
+    # other place for a classification; the old column is gone.)
+    issues = []
+
+    rows = _build_from_profile(
+        [_asset(11), _asset(12)],
+        {12: _valid_profile()},
+        issues=issues,
+    )
+
+    assert _issue_triples(issues) == {
+        ("allocation.classification_sector_missing", "asset:11", "sector"),
+        ("allocation.classification_geography_missing", "asset:11", "geography"),
+    }
+    assert _dimension_rows(rows, 11, "sector") == [_placeholder(11, "sector")]
+    assert _dimension_rows(rows, 11, "geography") == [_placeholder(11, "geography")]
+    assert [(row["category_id"], row["weight"]) for row in _dimension_rows(rows, 12, "sector")] == [("Financials", "0.4000"), ("Technology", "0.6000")]
+    assert [(row["category_id"], row["weight"]) for row in _dimension_rows(rows, 12, "geography")] == [("ITA", "0.2500"), ("USA", "0.7500")]
+
+
+@pytest.mark.parametrize(
+    ("dimension", "value"),
+    [
+        pytest.param("sector", [["Technology", "1.0000"]], id="sector-list-not-map"),
+        pytest.param("sector", {"Invented Sector": "1.0000"}, id="sector-invented-key"),
+        pytest.param("sector", {"Technology": "0.6000", "Financials": "0.3000"}, id="sector-sum-below-one"),
+        pytest.param("sector", {"Technology": "abc"}, id="sector-weight-not-decimal"),
+        pytest.param("sector", {"Technology": "1.5000", "Financials": "-0.5000"}, id="sector-negative-weight"),
+        pytest.param("sector", {}, id="sector-empty-map"),
+        pytest.param("geography", [["USA", "1.0000"]], id="geography-list-not-map"),
+        pytest.param("geography", {"US": "1.0000"}, id="geography-alpha2-key"),
+        pytest.param("geography", {"usa": "1.0000"}, id="geography-lowercase-key"),
+        pytest.param("geography", {"XYZ": "1.0000"}, id="geography-unknown-alpha3"),
+        pytest.param("geography", {"USA": "0.7500", "ITA": "0.5000"}, id="geography-sum-above-one"),
+        pytest.param("geography", {"USA": "NaN"}, id="geography-weight-not-finite"),
+        pytest.param("geography", "USA", id="geography-text-not-map"),
+    ],
+)
+def test_profile_invalid_distribution_is_an_invalid_placeholder_of_that_dimension(dimension, value):
+    other = "geography" if dimension == "sector" else "sector"
+    profile = {11: {**_valid_profile(), dimension: value}}
+    issues = []
+
+    rows = _build_from_profile([_asset(11)], profile, issues=issues)
+
+    assert [(issue.code, issue.kind, issue.path.entity_id, issue.path.field) for issue in issues] == [
+        ("allocation.classification_invalid", "invalid", "asset:11", dimension),
+    ]
+    assert [(param.name, param.value) for param in issues[0].params] == [("dimension", dimension)]
+    assert _dimension_rows(rows, 11, dimension) == [_placeholder(11, dimension)]
+    # The other dimension is read on its own and stays exact.
+    expected_other = sorted(_valid_profile()[other].items())
+    assert [(row["category_id"], row["weight"]) for row in _dimension_rows(rows, 11, other)] == expected_other
+
+
+def test_profile_other_key_is_a_valid_geography_category():
+    issues = []
+
+    rows = _build_from_profile(
+        [_asset(11)],
+        {11: {"sector": {"Technology": "1.0000"}, "geography": {"Other": "0.1000", "USA": "0.9000"}}},
+        issues=issues,
+    )
+
+    assert issues == []
+    assert [(row["category_id"], row["weight"]) for row in _dimension_rows(rows, 11, "geography")] == [("Other", "0.1000"), ("USA", "0.9000")]
+
+
+def _profile_loader():
+    loader = getattr(source_classifications, "load_profile_classifications", None)
+    assert loader is not None, "classifications.load_profile_classifications(session, asset_ids, day) is missing"
+    return loader
+
+
+PROFILE_BEFORE, PROFILE_EMPTIED, PROFILE_DAY, PROFILE_AFTER = (
+    date(2026, 9, 1),
+    date(2026, 9, 8),
+    date(2026, 9, 15),
+    date(2026, 9, 20),
+)
+
+
+class _ProfileBook(NamedTuple):
+    engine: object
+    a_id: int
+    b_id: int
+    c_id: int
+    n_id: int
+
+
+def _profile_update(asset_id: int, key: str, value, read_on: date):
+    stored = None if value is None else json.dumps(normalize_value(key, value))
+    return db_models.AssetProfileUpdate(asset_id=asset_id, key=key, value=stored, source="justetf", read_on=read_on)
+
+
+@asynccontextmanager
+async def _private_profile_book(directory):
+    """A private SQLite file with the app schema. A: geography before and after the day, a sector before it, a TER the
+    loader must not return. B: a first geography after the day. C: a geography emptied before the day. N: no rows."""
+    engine = create_async_engine(f"sqlite+aiosqlite:///{directory / 'd4_profile_classifications.sqlite'}", poolclass=NullPool)
+    try:
+        async with engine.begin() as connection:
+            await connection.run_sync(SQLModel.metadata.create_all)
+        async with AsyncSession(engine, expire_on_commit=False) as session:
+            a, b, c, n = (db_models.Asset(display_name=f"D4 {label}", currency="EUR", asset_type=AssetType.ETF) for label in "ABCN")
+            session.add_all([a, b, c, n])
+            await session.flush()
+            session.add_all(
+                [
+                    _profile_update(a.id, "geography", {"USA": "1"}, PROFILE_BEFORE),
+                    _profile_update(a.id, "geography", {"USA": "0.6", "JPN": "0.4"}, PROFILE_AFTER),
+                    _profile_update(a.id, "sector", {"Technology": "1"}, PROFILE_BEFORE),
+                    _profile_update(a.id, "ter", "0.0022", PROFILE_BEFORE),
+                    _profile_update(b.id, "geography", {"ITA": "1"}, PROFILE_AFTER),
+                    _profile_update(c.id, "geography", {"DEU": "1"}, PROFILE_BEFORE),
+                    _profile_update(c.id, "geography", None, PROFILE_EMPTIED),
+                ]
+            )
+            await session.commit()
+            book = _ProfileBook(engine=engine, a_id=a.id, b_id=b.id, c_id=c.id, n_id=n.id)
+        yield book
+    finally:
+        await engine.dispose()
+
+
+async def _load_profile(book: _ProfileBook, day: date):
+    loader = _profile_loader()
+    async with AsyncSession(book.engine, expire_on_commit=False) as session:
+        return await loader(session, [book.a_id, book.b_id, book.c_id, book.n_id], day)
+
+
+@pytest.mark.asyncio
+async def test_profile_loader_answers_the_step_holding_the_day_carried_back_and_emptied(tmp_path):
+    async with _private_profile_book(tmp_path) as book:
+        on_day = await _load_profile(book, PROFILE_DAY)
+        after = await _load_profile(book, PROFILE_AFTER)
+
+    # A: the step holding the day (not the newest row); B: its first row, after the day, carried back; C: emptied on
+    # purpose, read as None; N: no rows, absent. The TER is not a classification voice.
+    assert on_day == {
+        book.a_id: {"geography": {"USA": "1.0000"}, "sector": {"Technology": "1.0000"}},
+        book.b_id: {"geography": {"ITA": "1.0000"}},
+        book.c_id: {"geography": None},
+    }
+    assert after == {
+        book.a_id: {"geography": {"JPN": "0.4000", "USA": "0.6000"}, "sector": {"Technology": "1.0000"}},
+        book.b_id: {"geography": {"ITA": "1.0000"}},
+        book.c_id: {"geography": None},
+    }
+
+
+@pytest.mark.asyncio
+async def test_profile_loader_of_no_assets_answers_empty_without_a_query():
+    loader = _profile_loader()
+    session = _QueuedReadSession()  # any execute raises "Unexpected database read"
+
+    assert await loader(session, [], AS_OF) == {}
+    assert session.statements == []
+
+
+@pytest.mark.asyncio
+async def test_builder_reads_the_profile_on_as_of_for_the_candidates_only_when_classifications_are_requested(
+    monkeypatch,
+):
+    broker = _broker(7)
+    access = _access(7)
+    # 12 has no profile: it gets no classification rows.
+    candidates = [_asset(11), _asset(12)]
+    loader_calls: list[tuple[object, list[int], date]] = []
+
+    async def load_profile_classifications(session, asset_ids, day):
+        loader_calls.append((session, list(asset_ids), day))
+        return {11: _valid_profile()}
+
+    monkeypatch.setattr(
+        source,
+        "_load_selected_owner_accesses",
+        AsyncMock(return_value=([(access, broker)], {7: (access, broker)})),
+    )
+    monkeypatch.setattr(source, "load_holding_rows", AsyncMock(return_value=[]))
+    monkeypatch.setattr(source, "_load_planner_assets", AsyncMock(return_value=candidates))
+    monkeypatch.setattr(source, "load_profile_classifications", load_profile_classifications)
+    monkeypatch.setattr(source, "utcnow", lambda: CAPTURED_AT)
+    session = object()
+
+    without = await source.build_portfolio_planner_source(
+        session,
+        user_id=41,
+        request=_request(broker_ids=[7], asset_ids=[11, 12], requested_sections=["assets"], fx_pairs=[]),
+    )
+
+    assert loader_calls == []
+    assert without.classifications == []
+
+    response = await source.build_portfolio_planner_source(
+        session,
+        user_id=41,
+        request=_request(broker_ids=[7], asset_ids=[11, 12], requested_sections=["assets", "classifications"], fx_pairs=[]),
+    )
+
+    assert len(loader_calls) == 1
+    called_session, called_ids, called_day = loader_calls[0]
+    assert called_session is session
+    assert sorted(called_ids) == [11, 12]
+    assert called_day == AS_OF
+    # The loader's answer reaches the rows: 11 from its profile, 12 missing in both dimensions.
+    assert [(row["category_id"], row["weight"]) for row in _dimension_rows(response.classifications, 11, "sector")] == [("Financials", "0.4000"), ("Technology", "0.6000")]
+    assert [(row["category_id"], row["weight"]) for row in _dimension_rows(response.classifications, 11, "geography")] == [("ITA", "0.2500"), ("USA", "0.7500")]
+    assert _dimension_rows(response.classifications, 12, "sector") == [_placeholder(12, "sector")]
+    assert _dimension_rows(response.classifications, 12, "geography") == [_placeholder(12, "geography")]
+    assert {
+        ("allocation.classification_sector_missing", "asset:12", "sector"),
+        ("allocation.classification_geography_missing", "asset:12", "geography"),
+    } <= _issue_triples(response.issues)
 
 
 def test_planner_source_request_rejects_a_currency_specs_input():
@@ -1548,7 +1796,7 @@ async def test_wac_context_of_an_asset_with_an_invalid_currency_is_a_typed_copy_
     monkeypatch,
 ):
     compute = AsyncMock(side_effect=AssertionError("An invalid Asset currency must not reach the WAC runtime"))
-    monkeypatch.setattr(portfolio_service, "compute_wac_iterative", compute)
+    monkeypatch.setattr(wac_module, "compute_wac_iterative", compute)
     issues = []
 
     rows = await source_wac.build_planner_wac_contexts(
@@ -1796,17 +2044,17 @@ async def test_legacy_wac_cache_default_reuses_warm_result(
 
     cache = _CacheProbe()
     provider_probe = AsyncMock(side_effect=AssertionError("Same-currency WAC must not request FX"))
-    monkeypatch.setattr(portfolio_service, "_wac_cache", cache)
+    monkeypatch.setattr(wac_module, "_wac_cache", cache)
     monkeypatch.setattr(average_cost, "convert_bulk", provider_probe)  # the module that converts (compute_average_costs)
 
-    cold_result = await portfolio_service.compute_wac_iterative(
+    cold_result = await wac_module.compute_wac_iterative(
         session=session,
         broker_id=7,
         asset_id=11,
         as_of_date=AS_OF,
         asset_currency="EUR",
     )
-    warm_result = await portfolio_service.compute_wac_iterative(
+    warm_result = await wac_module.compute_wac_iterative(
         session=session,
         broker_id=7,
         asset_id=11,
@@ -1901,7 +2149,7 @@ async def test_wac_context_does_not_read_or_mutate_process_cache(
 
     cache = _CacheProbe(cached_wac, cache_hit)
     provider_probe = AsyncMock(side_effect=AssertionError("Same-currency WAC must not request FX"))
-    monkeypatch.setattr(portfolio_service, "_wac_cache", cache)
+    monkeypatch.setattr(wac_module, "_wac_cache", cache)
     monkeypatch.setattr(average_cost, "convert_bulk", provider_probe)  # the module that converts (compute_average_costs)
     monkeypatch.setattr(source, "utcnow", lambda: CAPTURED_AT)
 
@@ -1950,7 +2198,7 @@ async def test_wac_contexts_call_canonical_runtime_sequentially_and_keep_fiscal_
             wac_missing_pairs=[],
         )
 
-    monkeypatch.setattr(portfolio_service, "compute_wac_iterative", compute)
+    monkeypatch.setattr(wac_module, "compute_wac_iterative", compute)
     issues = []
     rows = await source_wac.build_planner_wac_contexts(
         object(),
@@ -2062,7 +2310,7 @@ async def test_wac_fx_evidence_is_exact_deterministic_and_deduplicated(
     """
     result = _converted_wac_result()
     monkeypatch.setattr(
-        portfolio_service,
+        wac_module,
         "compute_wac_iterative",
         AsyncMock(return_value=result),
     )
@@ -2173,7 +2421,7 @@ async def test_warm_wac_result_with_changed_saved_fx_fails_closed(
     stale_cached_result = _converted_wac_result()
     compute = AsyncMock(return_value=stale_cached_result)
     monkeypatch.setattr(
-        portfolio_service,
+        wac_module,
         "compute_wac_iterative",
         compute,
     )
@@ -2236,7 +2484,7 @@ async def test_wac_fx_row_at_the_rate_date_must_carry_the_rate_the_cost_used(
     within-tolerance case as the positive barrier that gives the missing case its teeth.
     """
     monkeypatch.setattr(
-        portfolio_service,
+        wac_module,
         "compute_wac_iterative",
         AsyncMock(return_value=_converted_wac_result(rate=rate_used)),
     )
@@ -2290,7 +2538,7 @@ async def test_wac_fx_without_a_saved_row_at_the_rate_date_fails_closed_even_if_
     (pair, rate date) key — the exact-date read never selects it, and a row handed back anyway is not that key.
     """
     monkeypatch.setattr(
-        portfolio_service,
+        wac_module,
         "compute_wac_iterative",
         AsyncMock(return_value=_converted_wac_result()),
     )
@@ -2372,7 +2620,7 @@ async def test_wac_fx_row_at_the_rate_date_with_an_unusable_rate_fails_closed(
         result = _converted_wac_result()
         source_currency, target_currency = "USD", "EUR"
     monkeypatch.setattr(
-        portfolio_service,
+        wac_module,
         "compute_wac_iterative",
         AsyncMock(return_value=result),
     )
@@ -2429,7 +2677,6 @@ async def test_complete_saved_domain_copy_is_select_only_private_and_stable(
         name="Private Asset Name",
         currency="USD",
         quote_base_quantity=100,
-        classification_params=_valid_classification(),
     )
     price = _price(
         11,
@@ -2447,6 +2694,7 @@ async def test_complete_saved_domain_copy_is_select_only_private_and_stable(
         _Rows(scalar_values=[asset]),
         _Rows([_cash_ledger_row(1, 7, "EUR", "9.8700")]),
         _Rows(scalar_values=[price]),
+        _Rows([]),  # plan 68 D4: the asset profile read (sector, geography)
         _Rows(scalar_values=[fx]),
     )
     monkeypatch.setattr(source, "utcnow", lambda: CAPTURED_AT)
@@ -2458,7 +2706,7 @@ async def test_complete_saved_domain_copy_is_select_only_private_and_stable(
         def set(self, _key, _value):
             raise AssertionError("Planner source must not mutate a response cache")
 
-    monkeypatch.setattr(portfolio_service, "_wac_cache", _ForbiddenCache())
+    monkeypatch.setattr(wac_module, "_wac_cache", _ForbiddenCache())
 
     response = await source.build_portfolio_planner_source(
         session,
@@ -2516,7 +2764,7 @@ async def test_complete_saved_domain_copy_is_select_only_private_and_stable(
             "classifications",
             "fx_quotes",
         ],
-        "source_revision": "1.0.0",
+        "source_revision": "1.1.0",
     }
     assert [row["provenance_id"] for row in dumped["provenance"]] == [
         "source:portfolio-ledger",
@@ -2839,7 +3087,7 @@ async def test_current_distribution_excludes_dust_unselected_assets_and_weights_
         positions=(
             _position(11, market_value="50"),
             # At the dust threshold the summary counts the position as closed.
-            _position(12, quantity=str(portfolio_service._QUANTITY_DUST_THRESHOLD), market_value="1000"),
+            _position(12, quantity=str(engine_facts._QUANTITY_DUST_THRESHOLD), market_value="1000"),
             # Held but outside the scenario: never part of the denominator.
             _position(99, market_value="5000"),
         ),
@@ -3095,3 +3343,130 @@ async def test_current_distribution_publishes_weights_never_amounts(
     published = json.dumps({"current_distribution": section, "issues": dumped["issues"]})
     for amount in (*crafted.values(), "4786.666556", "3.141593", "785.643210", "2468.135790"):
         assert amount not in published
+
+
+# ============================================================================
+# THE BROKER'S OPERATING PROFILE IN THE SOURCE (P3 of project 67, revision 1.1.0)
+#
+# A Broker with a readable profile is copied with it (`operating_profile_status = "available"`) and raises no
+# `allocation.broker_execution_profile_unsupported`; one without, or with a text that cannot be read, is copied as before:
+# `not_available`, `operating_profile: null`, and the issue (same code, kind and severity: D10), whose field now names
+# `operating_profile_status`. A readable profile with no order mode is copied (`available`) and still raises the issue
+# (Q-P3b, from D11: the planner then falls back on its default zero-fee modes). Only an OWNER receives brokers at all
+# (unchanged).
+# ============================================================================
+
+_PROFILE_DOCUMENT = {
+    "profile_version": 1,
+    "order_modes": [
+        {
+            "currency": "EUR",
+            "capability": {"kind": "whole_quantity", "capability_id": "mode:EUR", "quantity_unit": "asset_unit", "quantity_step": "1"},
+            "fees": [
+                {"fee_schedule_id": "fee:EUR:buy", "capability_id": "mode:EUR", "side": "buy", "rate": "0.0019", "variable_floor": {"amount": "1.5", "currency": "EUR"}},
+                {"fee_schedule_id": "fee:EUR:sell", "capability_id": "mode:EUR", "side": "sell", "fixed_fee": {"amount": "5", "currency": "EUR"}},
+            ],
+        },
+        {
+            "currency": "USD",
+            "capability": {"kind": "monetary_amount", "capability_id": "mode:USD", "order_amount_step": {"amount": "0.01", "currency": "USD"}},
+            "fees": [],
+        },
+    ],
+    "conversion_mode": "automatic",
+    "tax_regime": "administered",
+}
+
+
+def _profile_text() -> str:
+    return operating_profile_text(BrokerOperatingProfile.model_validate(_PROFILE_DOCUMENT))
+
+
+def _built_brokers(*brokers):
+    issues: list = []
+    rows = source_entities.build_planner_brokers([(_access(broker.id), broker) for broker in brokers], observed_currencies={}, issues=issues)
+    return {row.broker_id: row for row in rows}, issues
+
+
+def _profile_issues(issues) -> list:
+    return [issue for issue in issues if issue.code == "allocation.broker_execution_profile_unsupported"]
+
+
+def test_a_broker_with_a_profile_is_copied_with_it_and_raises_no_profile_issue():
+    rows, issues = _built_brokers(_broker(7, operating_profile=_profile_text()))
+
+    row = rows["broker:7"]
+    assert row.operating_profile_status == "available"
+    assert row.operating_profile == BrokerOperatingProfile.model_validate(_PROFILE_DOCUMENT)
+    assert _profile_issues(issues) == []
+
+
+def test_only_the_broker_without_a_profile_raises_the_profile_issue():
+    rows, issues = _built_brokers(_broker(7, operating_profile=_profile_text()), _broker(8))
+
+    assert (rows["broker:7"].operating_profile_status, rows["broker:8"].operating_profile_status) == ("available", "not_available")
+    assert rows["broker:8"].operating_profile is None
+    profile_issues = _profile_issues(issues)
+    assert [(issue.path.entity_id, issue.path.field, issue.kind, issue.severity) for issue in profile_issues] == [("broker:8", "operating_profile_status", "unsupported", "error")]
+
+
+def test_a_profile_without_order_modes_is_copied_and_still_raises_the_profile_issue():
+    """Q-P3b (a), from D11: a profile with no order mode leaves the planner on its default zero-fee modes, so it says so."""
+    document = {"profile_version": 1, "order_modes": [], "conversion_mode": "automatic", "tax_regime": "administered"}
+    stored = operating_profile_text(BrokerOperatingProfile.model_validate(document))
+    rows, issues = _built_brokers(_broker(7, operating_profile=stored), _broker(8, operating_profile=_profile_text()))
+
+    row = rows["broker:7"]
+    assert row.operating_profile_status == "available"
+    assert row.operating_profile == BrokerOperatingProfile.model_validate(document)
+    assert [(issue.path.entity_id, issue.path.field, issue.kind, issue.severity) for issue in _profile_issues(issues)] == [("broker:7", "operating_profile_status", "unsupported", "error")]
+
+
+@pytest.mark.parametrize("stored", ["{not json", '{"profile_version": 9}', "[]", ""])
+def test_an_unreadable_stored_profile_counts_as_not_available(stored):
+    rows, issues = _built_brokers(_broker(7, operating_profile=stored))
+
+    assert (rows["broker:7"].operating_profile_status, rows["broker:7"].operating_profile) == ("not_available", None)
+    assert len(_profile_issues(issues)) == 1
+
+
+def test_the_profile_row_validates_as_planner_broker_input_parts():
+    """The copy translates nothing: the row's modes and fees, dumped, are a request broker's `capabilities` and `fee_schedules`."""
+    rows, _issues = _built_brokers(_broker(7, operating_profile=_profile_text()))
+    profile = rows["broker:7"].model_dump(mode="json")["operating_profile"]
+
+    PlannerBrokerInput.model_validate(
+        {
+            "broker_id": "broker:7",
+            "identity": {"kind": "manual_broker", "name": "Probe"},
+            "provenance_id": "manual:broker:7",
+            "capabilities": [row["capability"] for row in profile["order_modes"]],
+            "fee_schedules": [fee for row in profile["order_modes"] for fee in row["fees"]],
+            "conversion_mode": profile["conversion_mode"],
+        }
+    )
+
+
+def test_available_status_needs_a_profile_and_the_reverse():
+    base = {
+        "broker_id": "broker:7",
+        "source_broker_id": 7,
+        "name": "Probe",
+        "icon_url": None,
+        "portal_url": None,
+        "default_import_plugin": None,
+        "access_role": "OWNER",
+        "ownership_share": "1",
+        "observed_currencies": [],
+        "active": True,
+        "allow_cash_overdraft": False,
+        "allow_asset_shorting": False,
+        "provenance_id": "source:broker-domain",
+    }
+    profile = BrokerOperatingProfile.model_validate(_PROFILE_DOCUMENT)
+    PortfolioPlannerSourceBroker.model_validate({**base, "operating_profile_status": "available", "operating_profile": profile})
+    PortfolioPlannerSourceBroker.model_validate({**base, "operating_profile_status": "not_available", "operating_profile": None})
+    with pytest.raises(ValidationError):
+        PortfolioPlannerSourceBroker.model_validate({**base, "operating_profile_status": "available", "operating_profile": None})
+    with pytest.raises(ValidationError):
+        PortfolioPlannerSourceBroker.model_validate({**base, "operating_profile_status": "not_available", "operating_profile": profile})

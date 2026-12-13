@@ -58,7 +58,7 @@ from backend.app.db.session import get_async_engine
 from backend.app.services.ai_export.components.asset_resources import ASSET_LOTS_RESOURCE
 from backend.app.services.ai_export.components.catalog import build_component_registry
 from backend.app.services.ai_export.components.resources import BROKER_LOTS_RESULTS_RESOURCE, PORTFOLIO_LOTS_RESULTS_RESOURCE
-from backend.app.services.ai_export.components.types import BuildScope, DetailLevel, Domain
+from backend.app.services.ai_export.components.types import BrokerScopeSource, BuildScope, DetailLevel, Domain
 from backend.app.services.ai_export.dependencies import BuildContext, build_bucket_plan_for_scope
 from backend.test_scripts.test_services._scope_boundary_books import add_prices, asset_row, new_asset, new_broker, new_user
 
@@ -119,9 +119,11 @@ def _scope(book: Book, domain: str, *, asset: Asset | None = None) -> BuildScope
     common = {"request_id": f"j12-{domain}-{uuid4().hex}", "user_id": book.owner.id, "detail_level": DetailLevel.STANDARD, "period_start": PERIOD_START, "period_end": PERIOD_END, "target_currency": "EUR"}
     if domain == "broker":
         return BuildScope(domain=Domain.BROKER, broker_id=book.broker.id, broker_scope=(book.broker.id,), **common)
+    # 78 L10b: no broker list means the owned brokers; the book's owner owns its broker (an empty scope means no broker).
+    owned = {"broker_scope": (book.broker.id,), "broker_scope_source": BrokerScopeSource.OWNED, "owned_broker_ids": (book.broker.id,)}
     if domain == "asset":
-        return BuildScope(domain=Domain.ASSET, asset_id=asset.id, **common)
-    return BuildScope(domain=Domain.PORTFOLIO, **common)
+        return BuildScope(domain=Domain.ASSET, asset_id=asset.id, **owned, **common)
+    return BuildScope(domain=Domain.PORTFOLIO, **owned, **common)
 
 
 def _context(session: AsyncSession, scope: BuildScope) -> BuildContext:
@@ -240,6 +242,10 @@ async def test_a1_a2_guard_fifo_summary_with_no_failed_asset_keeps_its_totals(se
 # --------------------------------------------------------------------------- #
 
 
+# 78 Q moves the portfolio's FIFO lots on to 4 (the owner's share); the broker's stay at 3 (J-12).
+_FIFO_LOTS_VERSION = {"portfolio": 4, "broker": 3}
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("domain", MULTI_ASSET_DOMAINS)
 async def test_a3_fifo_lots_v3_declares_the_failed_asset_and_exports_no_lot_of_it(session, domain):
@@ -265,7 +271,7 @@ async def test_a3_fifo_lots_v3_declares_the_failed_asset_and_exports_no_lot_of_i
         "unavailable_amount_lot_count": payload["unavailable_amount_lot_count"],
     }
     assert observed == {
-        "component_version": 3,
+        "component_version": _FIFO_LOTS_VERSION[domain],
         "failed_reconstruction_asset_count": 1,
         "failed_lot_reconstructions": [_failed_row(book.failed)],
         "assets of the lot rows": [book.complete.id],
@@ -292,7 +298,7 @@ async def test_a3_fifo_lots_with_no_failed_asset_says_zero(session, domain):
         "assets of the lot rows": sorted(row["asset_id"] for row in payload["lots"]),
         "lot_count": payload["lot_count"],
     }
-    assert observed == {"component_version": 3, "failed_reconstruction_asset_count": 0, "failed_lot_reconstructions": [], "assets of the lot rows": [book.complete.id], "lot_count": 1}
+    assert observed == {"component_version": _FIFO_LOTS_VERSION[domain], "failed_reconstruction_asset_count": 0, "failed_lot_reconstructions": [], "assets of the lot rows": [book.complete.id], "lot_count": 1}
 
 
 # --------------------------------------------------------------------------- #
@@ -332,7 +338,7 @@ async def test_a4_lot_detail_v4_states_the_reconstruction_status(session, which,
         "unavailable_amount_lot_count": payload["unavailable_amount_lot_count"],
     }
     assert observed == {
-        "component_version": 4,
+        "component_version": 5,  # 78 Q: the lots at the owner's share (J-12: 4)
         "lot_reconstruction_status": status,
         "failure_codes": codes,
         "lots": lot_count,

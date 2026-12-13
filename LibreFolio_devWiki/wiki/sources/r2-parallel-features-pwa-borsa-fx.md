@@ -25,7 +25,7 @@ Four independent features/fixes developed in a parallel terminal without formal 
 ## 1. PWA Support (Progressive Web App)
 
 **Commits**: `2774d5c93`, `891049c88`, `52a97d3d6`, `963b83d9a`
-**Plan file**: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Standalone/plan-pwa-mobile-optimizations.prompt.md`
+**Plan file**: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Standalone/plan-pwa-mobile-optimizations.prompt.md`
 **Status**: ✅ Completed (2026-05-26) — the archived plan and its two post-completion bugfixes: [[sources/phase07-standalone-pwa]]
 
 ### What was done
@@ -57,7 +57,7 @@ Four independent features/fixes developed in a parallel terminal without formal 
 | CSS safe-area | `frontend/src/app.css` |
 | User docs | `mkdocs_src/docs/user/pwa.en.md` |
 | Dev docs | `mkdocs_src/docs/developer/frontend/pwa.md` |
-| Plan | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Standalone/plan-pwa-mobile-optimizations.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Standalone/plan-pwa-mobile-optimizations.prompt.md` |
 
 ---
 
@@ -127,9 +127,9 @@ Uses the `borsa-italiana-scraping` library (optional dependency). Follows the st
 | Provider implementation | `backend/app/services/asset_source_providers/borsa_italiana/plugin.py` |
 | Provider schema (enum) | `backend/app/schemas/provider.py` |
 | Service registry (was `services/asset_source.py`; `AssetProviderRegistry` since `7e094f276`) | `backend/app/services/assets/registry.py` |
-| Frontend search integration | `frontend/src/lib/components/assets/AssetSearchAutocomplete.svelte` |
+| Frontend search integration | `frontend/src/lib/features/assets/AssetSearchAutocomplete.svelte` |
 | Dev docs | `mkdocs_src/docs/developer/backend/assets/provider_borsa_italiana.md` |
-| Plugin guide | `mkdocs_src/docs/developer/architecture/patterns/asset_plugin_guide.md` |
+| Plugin guide | `mkdocs_src/docs/developer/architecture/patterns/asset_plugin_guide/index.md` |
 
 ---
 
@@ -155,7 +155,7 @@ Fixed FX provider removal flow + added UX improvements to the FX detail page edi
 | Role | Path |
 |------|------|
 | Backend FX endpoint (`api/v1/fx.py` split by theme in `4180a59b6`; routes in `providers.py`) | `backend/app/api/v1/fx/providers.py` |
-| FX pair modal | `frontend/src/lib/components/fx/FxPairAddModal.svelte` |
+| FX pair modal | `frontend/src/lib/features/fx/FxPairAddModal.svelte` |
 | FX detail page | `frontend/src/routes/(app)/fx/[pair]/+page.svelte` |
 | Asset detail page (tip) | `frontend/src/routes/(app)/assets/[id]/+page.svelte` |
 

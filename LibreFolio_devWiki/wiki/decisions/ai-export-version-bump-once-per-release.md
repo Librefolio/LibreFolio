@@ -61,6 +61,15 @@ The rule had a concrete effect on a pending item: lot 41's cost estimate for F-A
 the two provenances' `valuation_semantics` as a bump «to v3» with a map `{1,2,3}`. Under the rule it would stay at v2,
 the version they already have in this cycle.
 
+## The 1.4 cycle (state at `b807ad21c`)
+
+Every component that moved is +1 over `v1.3.0` (component, catalogue placeholder and `COMPACT_COMPONENT_VERSIONS`
+together): 25 components, among them `asset.identity` v2 (no classification; the profile is the new `asset.profile`,
+plan 68 D5, `6105fd423`), `asset.position_scope` v2 and `broker.concentration_comparison` v3 (owned-broker scope, 78
+L10b), `portfolio.fifo_summary` / `portfolio.fifo_lots` 4 and `asset.lot_detail` 5 (lots at the owner's share, 78 Q),
+`fx.timing_context` and `fx.returns_volatility` v2 (sample volatility, 78 L6 S2b), the eight history components v2
+(Compact signal set, 78 L7). A component never released keeps v1 when it changes (L8c, `portfolio.risk_concentration`).
+
 ## Consequences
 
 - Several fixes in one cycle cost one version per component, and a reader of a 1.2 prompt sees at most one version
@@ -86,7 +95,7 @@ the version they already have in this cycle.
 | Component catalogue (frozen versions, parity checked at import) | `backend/app/services/ai_export/components/catalog.py` |
 | Compact renderer and `COMPACT_COMPONENT_VERSIONS` | `frontend/src/lib/features/ai-export/templates/snapshotDataRenderer.ts` |
 | The rule for agents («Versions», since 2026-10-12) | `.github/instructions/ai-development.instructions.md` |
-| Composition doc («ComponentSpec» with the rule since 2026-10-12, «Snapshot Data Tables») | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition.md` |
-| C-53 analysis and the version rule | `LibreFolio_developer_journal/Release_2/Phase_0/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |
-| Backlog C-53 | `LibreFolio_developer_journal/Release_2/Phase_0/38_postReleaseBacklog/README.md` |
-| F-AI cost and the no-bump decision | `LibreFolio_developer_journal/Release_2/Phase_0/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |
+| Composition doc («ComponentSpec» with the rule since 2026-10-12, «Snapshot Data Tables») | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition/index.md` |
+| C-53 analysis and the version rule | `LibreFolio_developer_journal/librefolio/Release_2/phases/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |
+| Backlog C-53 | `LibreFolio_developer_journal/librefolio/Release_2/phases/38_postReleaseBacklog/README.md` |
+| F-AI cost and the no-bump decision | `LibreFolio_developer_journal/librefolio/Release_2/phases/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |

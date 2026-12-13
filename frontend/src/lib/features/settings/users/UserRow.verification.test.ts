@@ -14,8 +14,9 @@
  * «Waiting for verification» in place of «Deactivated» — even after its link expired (`holds_place` false).
  *
  * Decision of 23/10/2026 (E7-Q4, replacing «hover and panel»): the explanation is an information icon beside the badge
- * (`users-pending-verification-info`, a button holding a lucide icon, named by the hint) that opens `Tooltip` with the hint
- * on hover, on keyboard focus and on a click or a tap — and the panel no longer repeats it. The badge has no `title`.
+ * (`users-pending-verification-info`, the trigger of a plain `Tooltip` — project 85, R3/R4: `role="button"` in the tab
+ * order, holding a lucide icon, named «About …» and described by the hint) that opens with the hint on hover, on keyboard
+ * focus and on a click or a tap — and the panel no longer repeats it. The badge has no `title`.
  * The icon sits after the row's toggle, not inside it: a button cannot hold a button. The contract under test, for `AdminAccount.pending_verification` (from `GET /users`,
  * optional: absent on an older server):
  *   - the row is «waiting for verification» when `pending_verification === true && !is_active && !pending_setup`.
@@ -49,7 +50,9 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import {readable} from 'svelte/store';
 import {cleanup, fireEvent, render, screen, within} from '$test/component';
 
-vi.mock('$lib/i18n', () => ({_: readable((key: string) => key)}));
+// The catalogue answers keys; the spy keeps the values each call passed, so a name built from another key can be read.
+const translate = vi.hoisted(() => vi.fn((key: string, _options?: unknown) => key));
+vi.mock('$lib/i18n', () => ({_: readable(translate)}));
 vi.mock('$lib/utils/core/formatDateTime', () => ({formatDateTime: () => '2026-10-16'}));
 
 import UserRow from './UserRow.svelte';
@@ -187,8 +190,15 @@ describe('UserRow — an account waiting for its email verification (E-7)', () =
         expect(badge.textContent?.trim()).toBe(BADGE_PENDING_VERIFICATION);
         expect(badge, "the explanation is the icon's, not a title").not.toHaveAttribute('title');
         const icon = within(row).getByTestId(INFO);
-        expect(icon.tagName, 'a real button, so keyboard and touch reach it').toBe('BUTTON');
-        expect(icon, 'named by the hint').toHaveAccessibleName(HINT_PENDING_VERIFICATION);
+        // Project 85: a plain `Tooltip` trigger, no longer a `<button>` — a button role in the tab order, so keyboard and
+        // touch reach it.
+        expect(icon, 'a button for assistive technology').toHaveAttribute('role', 'button');
+        expect(icon, 'in the tab order, so the keyboard reaches it').toHaveAttribute('tabindex', '0');
+        // 85 BTN-9, group 2: named about the badge (common.aboutLabel; this file's catalogue answers keys), the hint is
+        // its description, read on focus: the whole hint as the name was read at every focus.
+        expect(icon, 'named about the badge').toHaveAccessibleName('common.aboutLabel');
+        expect(translate, 'the name says what it is about: the badge').toHaveBeenCalledWith('common.aboutLabel', {values: {label: BADGE_PENDING_VERIFICATION}});
+        expect(icon, 'the hint is the description').toHaveAccessibleDescription(HINT_PENDING_VERIFICATION);
         expect(icon.querySelector('svg'), 'a lucide icon').not.toBeNull();
         expect(within(row).getByTestId('users-row-toggle').contains(icon), 'not inside the toggle button').toBe(false);
         expectNoInactiveBadge(row);

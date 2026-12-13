@@ -23,11 +23,12 @@
   Svelte 5 runes.
 -->
 <script lang="ts">
+    import type {Snippet} from 'svelte';
     import {_ as t} from '$lib/i18n';
-    import {RefreshCw, Loader2, X as XIcon, Plus, Scale, Trash2, Upload} from 'lucide-svelte';
+    import {RefreshCw, X as XIcon, Plus, Scale, Trash2, Upload} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
-    import DataTableToolbar from '$lib/components/table/DataTableToolbar.svelte';
-    import type {ColumnDef, RowAction} from '$lib/components/table/types';
+    import type {BulkAction, ColumnDef, RowAction} from '$lib/components/table/types';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import {currentLanguage} from '$lib/stores/app/language';
     import type {CountryInfo} from '$lib/stores/reference/countryStore';
@@ -38,7 +39,7 @@
     import {generateUUID} from '$lib/utils/core/uuid';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {formatPercent} from '$lib/utils/core/formatPercent';
-    import DistributionDataImportModal from '$lib/components/assets/DistributionDataImportModal.svelte';
+    import DistributionDataImportModal from '$lib/features/assets/DistributionDataImportModal.svelte';
 
     // =========================================================================
     // Types
@@ -60,14 +61,16 @@
         readonly?: boolean;
         disabled?: boolean;
         onchange?: (value: Record<string, number>) => void;
-        /** Optional per-section Ask Provider */
+        /** Optional per-section Ask Provider; `hasProvider` false keeps the button off with its reason (D5). */
         hasProvider?: boolean;
         askingProvider?: boolean;
         onAskProvider?: () => void;
+        /** The ask button's word and name; «Chiedi al Provider» when absent (the profile asks its sources, E10c3). */
+        askLabel?: string;
         zIndex?: number;
     }
 
-    let {kind, value = $bindable({}), readonly: isReadonly = false, disabled = false, onchange, hasProvider = false, askingProvider = false, onAskProvider, zIndex = 80}: Props = $props();
+    let {kind, value = $bindable({}), readonly: isReadonly = false, disabled = false, onchange, hasProvider = false, askingProvider = false, onAskProvider, askLabel, zIndex = 80}: Props = $props();
 
     // =========================================================================
     // State
@@ -77,7 +80,6 @@
     let countries: CountryInfo[] = $state([]);
     let addingEntry = $state(false);
     let skipNextSync = false;
-    let selectedIds: string[] = $state([]);
     let showDeleteConfirm = $state(false);
     let pendingDeleteIds: string[] = $state([]);
     let showImportModal = $state(false);
@@ -131,6 +133,10 @@
 
     let totalPercent = $derived(entries.reduce((sum, e) => sum + e.weight, 0));
     let isValid = $derived(Math.abs(totalPercent - 100) < 0.005);
+
+    /** The ticked rows still in the table (a deleted row leaves the selection with it): the head's selection mode. */
+    let tickedIds = $state<string[]>([]);
+    let selecting = $derived(tickedIds.some((id) => entries.some((entry) => entry.id === id)));
     let isExcess = $derived(totalPercent > 100.005);
     let isMissing = $derived(totalPercent < 99.995 && entries.length > 0);
     let maxWeight = $derived(Math.max(...entries.map((e) => e.weight), 1));
@@ -256,10 +262,10 @@
     }
 
     /** Weighted balance on selected rows: distribute delta proportionally to pre-existing weights */
-    function balanceSelected() {
+    function balanceSelected(ids: string[]) {
         const delta = 100 - totalPercent;
         if (Math.abs(delta) < 0.005) return;
-        const selectedSet = new Set(selectedIds);
+        const selectedSet = new Set(ids);
         const selectedEntries = entries.filter((e) => selectedSet.has(e.id));
         if (selectedEntries.length === 0) return;
 
@@ -280,15 +286,14 @@
     }
 
     /** Bulk delete with confirmation */
-    function handleBulkDelete() {
-        pendingDeleteIds = [...selectedIds];
+    function handleBulkDelete(ids: string[]) {
+        pendingDeleteIds = [...ids];
         showDeleteConfirm = true;
     }
 
     function confirmBulkDelete() {
         const deleteSet = new Set(pendingDeleteIds);
         entries = entries.filter((e) => !deleteSet.has(e.id));
-        selectedIds = [];
         pendingDeleteIds = [];
         showDeleteConfirm = false;
         emitChange();
@@ -407,7 +412,8 @@
                       icon: Scale,
                       label: () => $t('assets.distribution.balanceRow'),
                       onClick: (row) => balanceEntry(row.id),
-                      disabled: () => isValid,
+                      // At a total of 100 there is nothing to balance: not offered (77 SEL-M, Q-SEL-17)
+                      visible: () => !isValid,
                   },
                   {
                       id: 'delete',
@@ -418,79 +424,83 @@
                   },
               ],
     );
+
+    /**
+     * The selection bar's actions (77 SEL-D2), each on the ticked rows with their number. «Balance» spreads what is
+     * missing over them; at a total of 100 there is nothing to spread, so it is not offered (Q-SEL-17).
+     */
+    const bulkActions: BulkAction<DistEntry>[] = [
+        {
+            id: 'balance',
+            icon: Scale,
+            label: () => $t('assets.distribution.balance'),
+            onClick: (rows) => balanceSelected(rows.map((row) => row.id)),
+            pointless: () => isValid,
+        },
+        {
+            id: 'delete',
+            icon: Trash2,
+            label: () => $t('common.delete'),
+            variant: 'danger',
+            onClick: (rows) => handleBulkDelete(rows.map((row) => row.id)),
+        },
+    ];
 </script>
 
-<div class="space-y-1 text-lf-primary" data-testid="distribution-editor-{kind}">
-    <!-- Section header with +Add, bulk toolbar, and Ask Provider buttons -->
-    <div class="flex items-center justify-between mb-1">
-        <div class="text-xs font-medium text-lf-muted uppercase">
+<!-- The section head (77 SEL-D2): the title, the table's selection bar, the section's own buttons. The table draws it and
+     hands it the bar; with no row (or read-only, where nothing can be ticked) it is drawn here with an empty bar. -->
+{#snippet head(bar: Snippet)}
+    <!-- 77 SEL-D2: the section's buttons are the standard `xs` Button (85 BTN-2d); beside the compact bar their words may
+         break on two lines (`wrap`, C17), 14 px each, so the head stays 32 px when rows are ticked; below `sm` they show
+         the icon alone. -->
+    <!-- 77 SEL-D2 (a): in a narrow head, while rows are ticked, the bar takes the title's place. The title is only visually
+         hidden (CSS below): a screen reader finds the same heading, and the table's first column repeats it in view. -->
+    <div class="mb-1 flex min-h-8 items-center justify-between gap-2" class:selecting data-selecting={selecting ? 'true' : 'false'} data-testid="distribution-head-{kind}">
+        <div class="dist-title text-xs font-medium text-lf-muted uppercase" data-testid="distribution-title-{kind}">
             {kind === 'sector' ? $t('common.sectorDistribution') : $t('common.geoDistribution')}
         </div>
-        <div class="flex items-center gap-1.5">
-            {#if !isReadonly && !disabled && selectedIds.length > 0}
-                <DataTableToolbar
-                    selectedCount={selectedIds.length}
-                    bulkActions={[
-                        {
-                            id: 'balance',
-                            icon: Scale,
-                            label: () => $t('assets.distribution.balanceSelected'),
-                            onClick: balanceSelected,
-                            disabled: isValid,
-                        },
-                        {
-                            id: 'delete',
-                            icon: Trash2,
-                            label: () => $t('assets.distribution.deleteSelected'),
-                            variant: 'danger',
-                            onClick: handleBulkDelete,
-                        },
-                    ]}
-                    onClearSelection={() => {
-                        selectedIds = [];
-                    }}
-                />
-            {/if}
+        <div class="flex min-w-0 items-center gap-1.5">
+            {@render bar()}
             {#if !isReadonly && !disabled}
-                <button type="button" onclick={() => (showImportModal = true)} data-testid="distribution-import-{kind}" class="flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-medium rounded text-lf-muted hover:text-lf-secondary transition-colors" title={$t('dataEditor.importCsv')}>
-                    <Upload size={10} />
-                    <span class="hidden sm:inline">{$t('dataEditor.importCsv')}</span>
-                </button>
-                <button
-                    type="button"
+                <Button variant="ghost" size="xs" wrap icon={Upload} display="auto" hideWordBelow="sm" label={$t('dataEditor.importCsv')} onclick={() => (showImportModal = true)} data-testid="distribution-import-{kind}" />
+                <Button
+                    variant="ghost"
+                    size="xs"
+                    wrap
+                    icon={Plus}
+                    display="auto"
+                    hideWordBelow="sm"
+                    label={kind === 'sector' ? $t('assets.distribution.addSector') : $t('assets.distribution.addCountry')}
+                    busy={addingEntry}
                     onclick={addEntry}
-                    disabled={addingEntry}
                     data-busy={addingEntry}
                     data-testid="distribution-add-{kind}"
-                    class="flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-medium rounded text-lf-muted hover:text-lf-secondary transition-colors disabled:opacity-50"
-                    title={kind === 'sector' ? $t('assets.distribution.addSector') : $t('assets.distribution.addCountry')}
-                >
-                    <Plus size={10} />
-                    <span class="hidden sm:inline">{kind === 'sector' ? $t('assets.distribution.addSector') : $t('assets.distribution.addCountry')}</span>
-                </button>
+                />
             {/if}
             {#if !isReadonly && !disabled && onAskProvider}
-                <button
-                    type="button"
+                <!-- Off while nothing can be asked (D5): the reason says why at the first tap, click or Tab. -->
+                <Button
+                    variant="ghost"
+                    size="xs"
+                    wrap
+                    icon={RefreshCw}
+                    display="auto"
+                    hideWordBelow="sm"
+                    label={askLabel ?? $t('assets.identifiers.askProvider')}
+                    busy={askingProvider}
+                    reason={hasProvider ? undefined : $t('assets.distribution.askNoSource')}
+                    reasonCode="no-source"
                     onclick={onAskProvider}
-                    disabled={!hasProvider || askingProvider}
                     data-testid="distribution-ask-provider-{kind}"
-                    class="flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium rounded
-                               text-lf-muted hover:text-lf-secondary
-                               disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                    title={$t('assets.identifiers.askProvider')}
-                >
-                    {#if askingProvider}
-                        <Loader2 size={10} class="animate-spin" />
-                    {:else}
-                        <RefreshCw size={10} />
-                    {/if}
-                    <span class="hidden sm:inline">{$t('assets.identifiers.askProvider')}</span>
-                </button>
+                />
             {/if}
         </div>
     </div>
+{/snippet}
 
+{#snippet noBar()}{/snippet}
+
+<div class="space-y-1 text-lf-primary" data-testid="distribution-editor-{kind}">
     <!-- DataTable -->
     {#if entries.length > 0}
         <DataTable
@@ -499,9 +509,10 @@
             getRowId={(r) => r.id}
             storageKey="dist-editor-{kind}"
             enableSelection={!isReadonly && !disabled}
-            onSelectionChange={(ids) => {
-                selectedIds = ids;
-            }}
+            {bulkActions}
+            selectionPanel={true}
+            selectionHead={head}
+            onSelectionChange={(ids) => (tickedIds = ids)}
             enablePagination={true}
             defaultPageSize={5}
             pageSizeOptions={[5, 10, 25, 0]}
@@ -530,8 +541,10 @@
             {/if}
         </div>
     {:else if isReadonly || disabled}
+        {@render head(noBar)}
         <div class="text-xs text-lf-muted italic py-2">—</div>
     {:else}
+        {@render head(noBar)}
         <div class="text-xs text-lf-muted italic py-2">{$t('assets.distribution.emptyHint')}</div>
     {/if}
 </div>
@@ -551,3 +564,22 @@
 />
 
 <DistributionDataImportModal bind:open={showImportModal} title="{kind === 'sector' ? $t('common.sectorDistribution') : $t('common.geoDistribution')} — {$t('dataEditor.importCsv')}" resolveName={(raw) => importNameLookup.get(raw.trim().toLocaleLowerCase()) ?? null} onimport={importDistribution} />
+
+<style>
+    /* 77 SEL-D2 (a): below 40rem of head (the `dt-head` container of the selection panel) the title, the compact bar and
+       the section's three buttons do not fit one line: measured in four languages, the sectors' head is 453 px at 1440
+       and 517 px at 640 (too narrow), 645 px at 768 (enough). */
+    @container dt-head (max-width: 39.98rem) {
+        .selecting .dist-title {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            border: 0;
+            white-space: nowrap;
+        }
+    }
+</style>

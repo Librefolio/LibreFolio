@@ -155,20 +155,31 @@ export interface DropdownPlacement {
 const ENOUGH_ROOM = 420;
 /** Kept between the dropdown and the trigger, and between the dropdown and the viewport's edges. */
 const GAP = 8;
+/**
+ * The width an asset list reads at (32rem): the row's fixed parts (tick, icon, type badge, flag and currency, about
+ * 210 px) leave the name about 300 px, some 45 characters. A trigger in a narrow column on a wide screen gave the
+ * name 4 letters (testlist 03/12).
+ */
+export const READABLE_PANEL_WIDTH = 512;
+/** From this viewport width (Tailwind's `sm`) a panel may grow past its trigger to `readableWidth`; below, nothing changes. */
+const WIDE_VIEWPORT = 640;
 
 /**
  * Where to open a dropdown under (or over) its trigger, inside the viewport.
  *
  * - `auto` opens below when the room there is enough, or at least as large as above; above otherwise.
  * - As wide as the trigger, never narrower than `minWidth`, never wider than the viewport less 16 px.
+ * - From 640 px of viewport, never narrower than `readableWidth` either, when given: the list's names stay readable
+ *   under a narrow trigger. A phone keeps the rule above.
  * - Starts at the trigger's left edge, slid back so it keeps 8 px from both edges: on a phone a narrow
  *   trigger near the right edge still opens a full-width-enough list.
  */
-export function dropdownPlacement(trigger: {top: number; bottom: number; left: number; width: number}, viewport: {width: number; height: number}, options: {position: 'top' | 'bottom' | 'auto'; minWidth: number}): DropdownPlacement {
+export function dropdownPlacement(trigger: {top: number; bottom: number; left: number; width: number}, viewport: {width: number; height: number}, options: {position: 'top' | 'bottom' | 'auto'; minWidth: number; readableWidth?: number}): DropdownPlacement {
     const below = viewport.height - trigger.bottom - GAP;
     const above = trigger.top - GAP;
     const side = options.position !== 'auto' ? options.position : below >= ENOUGH_ROOM || below >= above ? 'bottom' : 'top';
-    const width = Math.min(Math.max(trigger.width, options.minWidth), viewport.width - 2 * GAP);
+    const floor = viewport.width >= WIDE_VIEWPORT ? Math.max(options.minWidth, options.readableWidth ?? 0) : options.minWidth;
+    const width = Math.min(Math.max(trigger.width, floor), viewport.width - 2 * GAP);
     const left = Math.max(GAP, Math.min(trigger.left, viewport.width - width - GAP));
     const room = side === 'bottom' ? below : above;
     return {side, left, width, maxHeight: Math.max(room - GAP, 2 * GAP)};

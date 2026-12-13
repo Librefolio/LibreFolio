@@ -3,7 +3,7 @@ title: "Release 2 / Ai_ideas — the July 2026 brainstorm that set the order of 
 category: source
 source_type: brainstorm
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/Release_2/Ai_ideas/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Ai_ideas/
 tags: [release2, ai, mcp, roadmap, brainstorm, signals, risk, ideas]
 related:
   - decisions/signal-backend-plugin-architecture
@@ -38,7 +38,7 @@ roadmap, not delivered work: what shipped is on the pages linked below, and the 
 
 | Role | Path |
 |------|------|
-| The vision | `LibreFolio_developer_journal/Release_2/Ai_ideas/brainstorming_ai_features.md` |
-| The MCP draft | `LibreFolio_developer_journal/Release_2/Ai_ideas/mcp_server_architecture_draft.md` |
-| The Phase 0 roadmap | `LibreFolio_developer_journal/Release_2/Ai_ideas/phase_0_detailed_roadmap.md` |
+| The vision | `LibreFolio_developer_journal/librefolio/Release_2/Ai_ideas/brainstorming_ai_features.md` |
+| The MCP draft | `LibreFolio_developer_journal/librefolio/Release_2/Ai_ideas/mcp_server_architecture_draft.md` |
+| The Phase 0 roadmap | `LibreFolio_developer_journal/librefolio/Release_2/Ai_ideas/phase_0_detailed_roadmap.md` |
 | Deferred themes (QuarkAI, MCP) | `TODO_FUTURI.md` |

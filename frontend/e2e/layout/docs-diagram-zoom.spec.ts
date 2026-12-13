@@ -52,9 +52,9 @@ const FLOWCHART_PATH = `${SITE_ROOT}admin/backup_sealed/`;
 /** English page with two diagrams (a flowchart and more), used for the count of reachable diagrams. */
 const TWO_DIAGRAMS_PATH = `${SITE_ROOT}developer/test-walkthrough/runner_architecture/`;
 /** English page with a sequence diagram. */
-const SEQUENCE_PATH = `${SITE_ROOT}developer/backend/assets/events/`;
+const SEQUENCE_PATH = `${SITE_ROOT}developer/backend/assets/events/currency_change/`;
 /** Italian page with a diagram. */
-const ITALIAN_PATH = `${SITE_ROOT}it/admin/docker_advanced/`;
+const ITALIAN_PATH = `${SITE_ROOT}it/admin/docker_advanced/compose/`;
 
 /** What `diagram-zoom.js` says in each language for the diagram itself (its `TEXTS[lang].diagram`). */
 const LABEL_EN = 'Diagram: open full screen, with zoom';

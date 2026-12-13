@@ -1,0 +1,8 @@
+{
+  "brimPlugins": {
+    "broker_deblock": {
+      "name": "Deblock",
+      "description": "Importa las compras de criptomonedas y las transferencias de criptomonedas entrantes desde la exportación CSV mensual de transacciones cripto de Deblock."
+    }
+  }
+}

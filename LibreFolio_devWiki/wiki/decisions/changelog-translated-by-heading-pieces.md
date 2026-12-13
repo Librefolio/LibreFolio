@@ -46,7 +46,7 @@ The coordinator's frame, implemented by M in `dda756254` («feat(docs): translat
   `translate-stamp --file CHANGELOG.md` does the same with no model call. Both were seen working on the real file.
 
 The translations themselves came in `e85765e21` (`CHANGELOG.{it,fr,es}.md`, every chapter, [1.2.0] included); tests in
-`53c015353`; the developer manual gained a «Changelog» part in `translation-pipeline.md`.
+`53c015353`; the developer manual gained a «Changelog» part in `translation-pipeline/changelog.md`.
 
 ## Options Considered
 
@@ -79,5 +79,5 @@ The translations themselves came in `e85765e21` (`CHANGELOG.{it,fr,es}.md`, ever
 | Translations | `CHANGELOG.it.md` |
 | Cache tests | `backend/test_scripts/test_utilities/test_translation_cache.py` |
 | Validator tests | `backend/test_scripts/test_utilities/test_translation_validator.py` |
-| Developer manual («Changelog») | `mkdocs_src/docs/developer/docs/translation-pipeline.md` |
-| Journal | `LibreFolio_developer_journal/Release_2/Phase_0/27_releaseImages/plan-phase00ChangelogTranslation.prompt.md` |
+| Developer manual («Changelog») | `mkdocs_src/docs/developer/docs/translation-pipeline/changelog.md` |
+| Journal | `LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/plan-phase00ChangelogTranslation.prompt.md` |

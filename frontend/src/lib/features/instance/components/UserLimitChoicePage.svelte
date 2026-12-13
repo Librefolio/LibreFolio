@@ -10,6 +10,7 @@
     import {onMount} from 'svelte';
     import {Users} from 'lucide-svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {zodiosApi} from '$lib/api';
     import BackupDownloadCard from '$lib/features/backup/BackupDownloadCard.svelte';
     import ToastContainer from '$lib/components/ui/feedback/ToastContainer.svelte';
@@ -168,17 +169,11 @@
 
             <div class="mt-5 flex flex-wrap items-center justify-end gap-2">
                 {#if !choice && errorKey}
-                    <button type="button" class="rounded-lg px-4 py-2 text-sm font-medium text-lf-link hover:bg-lf-hover hover:underline" onclick={() => void load()} data-testid="user-limit-retry">
-                        {$_('common.retry')}
-                    </button>
+                    <Button label={$_('common.retry')} variant="link" onclick={() => void load()} data-testid="user-limit-retry" />
                 {/if}
-                <button type="button" class="rounded-lg px-4 py-2 text-sm text-lf-secondary hover:bg-lf-hover" onclick={onlogout} data-testid="user-limit-logout">
-                    {$_('auth.logout')}
-                </button>
+                <Button label={$_('auth.logout')} variant="ghost-strong" onclick={onlogout} data-testid="user-limit-logout" />
                 {#if choice}
-                    <button type="button" class="rounded-lg bg-lf-action px-4 py-2 text-sm font-bold text-lf-on-action hover:bg-lf-action-hover disabled:opacity-50" disabled={!canConfirm} onclick={() => void confirm()} data-testid="user-limit-confirm">
-                        {$_('instance.userLimit.confirm')}
-                    </button>
+                    <Button label={$_('instance.userLimit.confirm')} variant="primary" disabled={!canConfirm} onclick={() => void confirm()} data-testid="user-limit-confirm" />
                 {/if}
             </div>
         </section>

@@ -8,6 +8,8 @@ Gli indicatori di volatilità misurano la **dispersione** del prezzo attorno al 
 
 Nessuno di questi indicatori ti dice se il prezzo salirà o scenderà. Ti dicono **quanto potrebbe muoversi**, il che è essenziale per il dimensionamento della posizione, il posizionamento degli stop-loss e per rilevare il pattern di "squeeze" (calma prima della tempesta) che spesso precede un breakout.
 
+**Come filtri**, sono rilevatori di inviluppo: il movimento viene prima reso privo di segno — un true range, uno scarto al quadrato, un massimo più alto e un minimo più basso — e poi smussato o calcolato su una finestra, così l'output segue l'ampiezza dell'onda del prezzo e ne ignora la direzione.
+
 ---
 
 ## 📋 Indicatori in Questa Categoria

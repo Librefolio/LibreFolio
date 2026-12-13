@@ -30,6 +30,10 @@ Usage
     python3 check_source_paths.py            # report, exit 1 if anything is missing
     python3 check_source_paths.py --quiet    # only the summary line
     python3 check_source_paths.py --page X   # one page
+
+A path Git ignores (`frontend/build/`, `backend/data/`, the generated client…)
+is not counted as missing: it exists only once the checkout has been built or
+run. The summary lists those paths on a line of their own.
 """
 
 from __future__ import annotations
@@ -92,12 +96,30 @@ def cited_paths(page: Path) -> list[tuple[int, str]]:
 
 def resolve(p: str) -> bool:
     if p.startswith("LibreFolio_developer_journal"):
-        return (JOURNAL_PARENT / p).exists()
+        # Since 10/12/2026 this app's journal lives in its project folder `librefolio/` of the journal repository;
+        # pages written before cite the old root, which still names the same file one level up.
+        if (JOURNAL_PARENT / p).exists():
+            return True
+        head, _, rest = p.partition("/")
+        return bool(rest) and (JOURNAL_PARENT / head / "librefolio" / rest).exists()
     candidate = (REPO / p) if not p.startswith("LibreFolio_devWiki") else (REPO / p)
     if candidate.exists():
         return True
     # Wiki-relative paths are cited without the LibreFolio_devWiki/ prefix.
     return (WIKI / p).exists()
+
+
+def git_ignored(paths: list[str]) -> set[str]:
+    """The repository paths Git ignores: build output, data, generated clients.
+
+    They are real locations — they exist in the main checkout once it has been built or run — but never in a clean
+    worktree, so they are not counted as missing. Journal paths belong to another repository and are not asked.
+    """
+    repo_paths = [p for p in paths if not p.startswith("LibreFolio_developer_journal")]
+    if not repo_paths:
+        return set()
+    out = subprocess.run(["git", "-C", str(REPO), "check-ignore", "--stdin"], input="\n".join(repo_paths) + "\n", capture_output=True, text=True)
+    return set(out.stdout.splitlines())
 
 
 def main() -> int:
@@ -116,6 +138,8 @@ def main() -> int:
             if not resolve(path):
                 missing[path].append((page, line_no))
 
+    ignored = {p: missing.pop(p) for p in git_ignored(list(missing))}
+
     if not args.quiet:
         for path in sorted(missing):
             print(f"\n✗ {path}")
@@ -125,6 +149,8 @@ def main() -> int:
     occurrences = sum(len(v) for v in missing.values())
     affected = len({p for v in missing.values() for p, _ in v})
     print(f"\n{len(missing)} path inesistenti ({occurrences} occorrenze) " f"su {total} citati, in {affected} pagine.")
+    if ignored:
+        print(f"{len(ignored)} path ignorati da Git ({sum(len(v) for v in ignored.values())} occorrenze), non contati: " + ", ".join(sorted(ignored)))
     return 1 if missing else 0
 
 

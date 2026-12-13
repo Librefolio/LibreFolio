@@ -1,0 +1,697 @@
+{
+  "risk": {
+    "params": {
+      "confidenceLevel": "Livello di confidenza",
+      "horizonDays": "Orizzonte (giorni)",
+      "minCoverage": "Copertura minima",
+      "minObservations": "Osservazioni minime",
+      "targetAnnualReturn": "Rendimento annuo obiettivo",
+      "sampling": "Strategia di campionamento",
+      "paths": "Percorsi simulati",
+      "randomSeed": "Seed casuale",
+      "optimizationStrategy": "Strategia",
+      "covarianceEstimator": "Stimatore di covarianza",
+      "riskFreeRate": "Tasso privo di rischio",
+      "minWeight": "Peso minimo",
+      "maxWeight": "Peso massimo",
+      "includeFrontier": "Includi frontiera",
+      "frontierPoints": "Punti della frontiera",
+      "includeSensitivity": "Includi sensibilità",
+      "optimizationSolver": "Solver",
+      "horizonExpr": {
+        "units": {
+          "year": "a",
+          "month": "m",
+          "day": "g"
+        },
+        "hintLabel": "Come scrivere l'orizzonte",
+        "resultDays": "{days, plural, one {# giorno} other {# giorni}}",
+        "errors": {
+          "empty": "Inserisci l'orizzonte.",
+          "format": "Orizzonte non valido: scrivi i giorni (365) oppure anni, mesi e giorni (2a3m5g).",
+          "tooShort": "L'orizzonte deve essere di almeno 1 giorno.",
+          "tooLong": "L'orizzonte non può superare {max} giorni."
+        },
+        "hintItems": {
+          "days": "Un numero di giorni: 365",
+          "units": "Oppure anni, mesi e giorni: 2a3m5g",
+          "sum": "Un anno vale 365 giorni, un mese 30"
+        }
+      },
+      "riskFreeRateHint": "Il rendimento più recente del BOT a 12 mesi o del BTP a 2 anni."
+    },
+    "title": "Rischio",
+    "dashboardTitle": "Rischio portafoglio",
+    "brokerTitle": "Rischio broker",
+    "internalSubset": "Rischio interno del sottoinsieme broker",
+    "states": {
+      "partial": "Parziale",
+      "empty": "Nessun risultato",
+      "unavailable": "Non disponibile per i dati selezionati",
+      "failed": "Calcolo non riuscito",
+      "warning": "Il risultato include un avviso",
+      "loadFailed": "Impossibile caricare i dati di rischio.",
+      "noAssets": "Seleziona almeno un asset."
+    },
+    "metadata": {
+      "title": "Dettagli calcolo",
+      "observations": "Osservazioni",
+      "coverage": "Copertura",
+      "annualization": "Fattore di annualizzazione",
+      "returnBasis": "Base rendimento"
+    },
+    "returnBasis": {
+      "price_only": "Solo prezzo",
+      "twrr": "TWRR portafoglio",
+      "current_composition_backtest": "Backtest della composizione di oggi"
+    },
+    "valueStatus": {
+      "ok": "Disponibile",
+      "insufficient": "Storico insufficiente",
+      "undefined": "Non definito"
+    },
+    "quality": {
+      "missingPrice": "{count} asset senza prezzo in questo periodo — esclusi dall'analisi",
+      "missingFx": "{count} coppie di valute senza fonte di cambio — gli asset quotati in queste valute sono esclusi",
+      "missingFxRates": "Cambi mancanti o più vecchi di {days} giorni per {count} coppie — sincronizza per completare l'analisi",
+      "missingFxRatesManual": "Cambi mancanti per {count} coppie manuali — aggiungili a mano"
+    },
+    "assetSet": {
+      "assetsTab": "Asset",
+      "correlationTab": "Correlazione",
+      "addAsset": "Aggiungi asset alla matrice",
+      "maxAssets": "Raggiunto il limite API di 100 asset.",
+      "selectedCount": "{selected} in analisi su {total} analizzabili",
+      "nearIdentical": "quasi identici",
+      "bulk": {
+        "selectAll": "Seleziona tutti",
+        "selectNone": "Deseleziona tutti",
+        "invert": "Inverti",
+        "mine": "I miei asset"
+      },
+      "band": {
+        "high": "si muovono insieme",
+        "moderate": "si muovono insieme in parte",
+        "low": "si muovono in modo indipendente",
+        "inverse": "si muovono in direzioni opposte"
+      },
+      "ordering": {
+        "label": "Ordine della matrice",
+        "similarity": "Per somiglianza",
+        "name": "Per nome",
+        "type": "Per tipo",
+        "sector": "Per settore",
+        "region": "Per area",
+        "unavailable": {
+          "type": "Nessun tipo noto per questi asset.",
+          "sector": "Nessun settore noto per questi asset.",
+          "region": "Nessuna area nota per questi asset.",
+          "loading": "I dettagli degli asset si stanno ancora caricando: questo ordinamento ne ha bisogno.",
+          "failed": "Non è stato possibile caricare i dettagli degli asset: questo ordinamento ne ha bisogno. Ricarica la pagina per riprovare."
+        }
+      },
+      "pairs": {
+        "correlatedTitle": "I più simili",
+        "correlatedHint": "Coppie con ρ > 0.70: si muovono insieme, tenerle entrambe aggiunge poco.",
+        "offsettingTitle": "Quelli che si compensano",
+        "offsettingHint": "Coppie con ρ ≤ −0.30: si muovono in direzioni opposte, una attutisce l’altra.",
+        "noneCorrelated": "Nessuna coppia si muove chiaramente insieme.",
+        "noneOffsetting": "Nessuna coppia ne compensa un’altra: qui niente attutisce niente.",
+        "tagSimilar": "molto simili",
+        "tagOffsetting": "si compensano",
+        "tagOpposite": "opposti"
+      },
+      "levels": {
+        "asset": "Asset",
+        "blankNote": "Un trattino significa che la misura non è stata possibile per quell'asset su questa finestra — non significa zero.",
+        "l1": {
+          "title": "Quanto ha fatto male ciascuno?",
+          "description": "Per ogni asset selezionato, quanto ha perso nei momenti peggiori del periodo: la giornata storta, il mese storto, la discesa più profonda e quanto è ancora sotto il suo massimo.",
+          "lastedDays": "durata {days} g",
+          "columns": {
+            "badDay": "Giornata storta",
+            "badMonth": "Mese storto",
+            "worstFall": "Peggior discesa",
+            "currentFall": "Sotto il massimo",
+            "toPeak": "Risalita al massimo"
+          },
+          "columnHelp": {
+            "badDay": "La perdita media nel 5% dei giorni peggiori della finestra (CVaR storico al 95%).",
+            "badMonth": "Come la giornata storta, ma su un tratto più lungo di giorni consecutivi: la perdita media nel 5% dei tratti peggiori (CVaR storico al 95%).",
+            "worstFall": "La caduta più profonda da un massimo al punto più basso che l'ha seguito nella finestra, e quanto è durata.",
+            "currentFall": "Quanto l'asset è sotto il suo massimo della finestra, all'ultimo giorno.",
+            "toPeak": "Quanto deve risalire per tornare a quel massimo: dopo una caduta del 20% serve +25%."
+          }
+        },
+        "l3": {
+          "title": "Quanto ha pagato ciascuno per il suo rischio?",
+          "description": "Per ogni asset selezionato, quanto ha oscillato e quanto ha reso in media all'anno, nella tabella e nel grafico; con un benchmark scelto qui sopra, anche quanto si è mosso insieme a lui.",
+          "expectedReturn": "Rendimento medio annuo",
+          "correlation": "Correlazione",
+          "columnHelp": {
+            "volatility": "Quanto oscillano i rendimenti dell'asset, su base annua: la deviazione standard dei rendimenti del periodo, annualizzata.",
+            "expectedReturn": "La media dei rendimenti del periodo, riportata a un anno con la frequenza delle quotazioni. Descrive il passato, non è una previsione. Per un asset molto volatile è più alta di quanto ha reso davvero, perché le oscillazioni erodono il rendimento composto.",
+            "sortino": "Quanto rendimento medio annuo per ogni unità di oscillazione verso il basso: guarda solo le cadute, non le salite.",
+            "sharpe": "Quanto rendimento medio annuo per ogni unità di volatilità: il compenso per il rischio preso, salite e cadute insieme.",
+            "beta": "Quanto si è mosso l'asset quando si muoveva il benchmark: 1 vuol dire come lui, 2 il doppio, 0 indipendentemente da lui.",
+            "correlation": "Quanto l'asset e il benchmark si sono mossi insieme, da −1 (sempre opposti) a +1 (sempre insieme).",
+            "sharpeWithRate": "Quanto rendimento medio annuo sopra il tasso privo di rischio per ogni unità di volatilità: il compenso per il rischio preso, salite e cadute insieme.",
+            "sortinoWithRate": "Quanto rendimento medio annuo sopra il tasso privo di rischio per ogni unità di oscillazione sotto quel tasso: guarda solo le cadute sotto il tasso, non le salite."
+          },
+          "axisReturn": "Rendimento medio annuo",
+          "period": {
+            "window": "Periodo: dal {start} al {end} ({length}).",
+            "narrowed": "Più corto del periodo scelto (dal {selectedStart} al {selectedEnd}).",
+            "annualized": "Volatilità e rendimento medio sono annualizzati; Sharpe e Sortino derivano da questi.",
+            "years": "{count, plural, one {# anno} other {# anni}}",
+            "months": "{count, plural, one {# mese} other {# mesi}}",
+            "days": "{count, plural, one {# giorno} other {# giorni}}"
+          },
+          "referenceItself": "Non applicabile: questo asset è il benchmark stesso, e non si confronta con sé stesso."
+        },
+        "move": {
+          "title": "Come si è mosso ciascuno?",
+          "description": "Per ogni asset scelto, i momenti migliori del periodo e com'erano fatti i suoi giorni.",
+          "times": "{value}×",
+          "days": "{days, plural, one {# giorno} other {# giorni}}",
+          "columns": {
+            "bestDay": "Giorno migliore",
+            "bestMonth": "30 giorni migliori",
+            "rally": "Salita più grande",
+            "omega": "Guadagni / perdite",
+            "positiveShare": "Giorni in positivo",
+            "downsideDeviation": "Semi-dev.",
+            "meanUpDown": "Giorno medio ±",
+            "streak": "Serie in positivo",
+            "averageDrawdown": "Sotto il massimo, media",
+            "extremeDays": "Giorni estremi"
+          },
+          "columnHelp": {
+            "bestDay": "La singola giornata migliore del periodo, e quando.",
+            "bestMonth": "I 30 giorni migliori che l'asset ha davvero vissuto, da un giorno all'altro: il gemello del mese storto.",
+            "rally": "La salita più grande da un minimo a un massimo successivo, con quanto è durata: il gemello della peggior discesa.",
+            "omega": "Guadagni contro perdite: per ogni euro perso nei giorni cattivi, quanti ne sono stati guadagnati nei buoni.",
+            "positiveShare": "La quota dei giorni chiusi in guadagno; un giorno esattamente a zero non conta.",
+            "downsideDeviation": "La semi-deviazione: quanto oscilla l'asset verso il basso, su base annua, nell'unità della volatilità.",
+            "meanUpDown": "Il giorno medio in salita e il giorno medio in discesa.",
+            "streak": "La serie più lunga di giorni consecutivi in guadagno, e quando.",
+            "averageDrawdown": "Quanto sotto il suo massimo stava l'asset in un giorno medio del periodo: tutto il tratto sott'acqua, non solo la peggior discesa.",
+            "extremeDays": "Quanto più spesso sono arrivati giorni molto grandi, in su o in giù, di quanto darebbe una curva a campana: 1× è la campana, sopra le code sono più grasse.",
+            "omegaWithRate": "Guadagni contro perdite: per ogni euro perso sotto il tasso privo di rischio, quanti ne sono stati guadagnati sopra.",
+            "downsideDeviationWithRate": "La semi-deviazione: quanto l'asset oscilla sotto il tasso privo di rischio, su base annua, nell'unità della volatilità."
+          }
+        }
+      },
+      "legend": {
+        "negative": "Inversa",
+        "none": "Nulla",
+        "positive": "Concorde"
+      },
+      "group": {
+        "diversified": "Diversificato",
+        "unclassified": "Non classificato"
+      },
+      "exposure": {
+        "sector": "Settore",
+        "region": "Area",
+        "type": "Tipo"
+      },
+      "syncSelectionHint": "Sincronizza i prezzi degli asset selezionati e i cambi che li convertono",
+      "reloadHint": "Ricarica tutte le analisi della selezione",
+      "preset": {
+        "allMine": "Tutti i miei",
+        "byBroker": "Per broker",
+        "hint": "Sostituisce la selezione con gli asset posseduti nell'ultimo giorno del periodo.",
+        "noneHeld": "Lì non è posseduto nulla nell'ultimo giorno del periodo: la selezione non cambia."
+      },
+      "picker": {
+        "notAnalysable": "Non analizzabili nel periodo"
+      },
+      "selectedCountHint": "Il primo numero conta gli asset che il laboratorio sta analizzando adesso. Il secondo conta quanti ne potrebbe analizzare nel periodo scelto: tutti gli asset presenti in LibreFolio, non solo quelli che possiedi, purché abbiano abbastanza prezzi in quel periodo. Quelli che non li hanno li trovi comunque nel «+», in sola lettura, con il motivo.",
+      "parkedNote": "{count, plural, one {# asset scelto non è analizzabile nel periodo e resta fuori dall'analisi.} other {# asset scelti non sono analizzabili nel periodo e restano fuori dall'analisi.}}",
+      "eligibilityFailed": "Non è stato possibile verificare l'idoneità: tutti gli asset restano selezionabili.",
+      "fitPeriod": {
+        "banner": "Con il periodo scelto, {count, plural, one {# asset scelto non ha prezzi} other {# asset scelti non hanno prezzi}} per una parte dell'intervallo.",
+        "button": "Usa il periodo in cui tutti hanno prezzi (dal {start} al {end})",
+        "hint": "Sposta il periodo in alto sull'intervallo in cui sono quotati tutti gli asset scelti che hanno prezzi. Tornano nell'analisi: {names}."
+      },
+      "benchmark": {
+        "help": "L'asset di riferimento, il «rischio di base»: beta dice, asset per asset, se ciascuno si è mosso più (sopra 1) o meno (sotto 1) di lui; la correlazione, quanto insieme."
+      }
+    },
+    "metrics": {
+      "cashWeight": "Liquidità e non coperto",
+      "terminalMean": "Rendimento medio finale",
+      "probabilityOfLoss": "Probabilità di perdita"
+    },
+    "comparison": {
+      "comparisonAsset": "Asset di confronto"
+    },
+    "actions": {
+      "runScenario": "Esegui scenario",
+      "simulate": "Simula",
+      "runReplay": "Esegui replay"
+    },
+    "stress": {
+      "preset": "Preset",
+      "dimensions": {
+        "asset_class": "Classe asset",
+        "sector": "Settore",
+        "geography": "Geografia"
+      },
+      "europeanUnion": "Unione Europea"
+    },
+    "simulation": {
+      "simulated": "Bande percentili simulate",
+      "assumptions": "{paths} percorsi su {days} giorni; composizione buy-and-hold corrente, senza costi, flussi, inflazione o ribilanciamento.",
+      "mode": {
+        "label": "Modalità di simulazione",
+        "recommended": "Consigliata",
+        "advanced": "Avanzata",
+        "block_bootstrap": {
+          "label": "Storia rimescolata",
+          "hypothesis": "I tuoi rendimenti reali, riordinati a blocchi. Nessuna ipotesi aggiunta."
+        },
+        "calm": {
+          "label": "Mercato calmo",
+          "hypothesis": "Ipotesi: le tue oscillazioni reali, ridotte del 30%. Correlazioni e direzione restano quelle della tua storia."
+        },
+        "prolonged_crisis": {
+          "label": "Crisi prolungata",
+          "hypothesis": "Ipotesi: oscillazioni ×2,5 e rendimento −20% annuo per 14 mesi. Le correlazioni restano quelle della tua storia."
+        },
+        "shock_recovery": {
+          "label": "Shock e recupero",
+          "hypothesis": "Ipotesi: un calo del 35% applicato alla tua storia in 2 mesi, poi la tua storia reale riprende."
+        },
+        "gbm": {
+          "label": "Curva normale (GBM)",
+          "hypothesis": "Modello classico: assume oscillazioni regolari e sottostima le code."
+        }
+      },
+      "driftUncertainty": "La deriva viene da {count} osservazioni: solo per questo la mediana sta fra {low} e {high}.",
+      "driftUncertaintyWide": "La deriva viene da appena {count} osservazioni: solo per questo la mediana sta fra {low} e {high} — più larga della banda qui sopra.",
+      "estimation": "Stimata su {length} di storia, dal {start} al {end} ({count} osservazioni), qualunque sia il periodo scelto sopra.",
+      "estimationTruncated": "Esiste una storia comune più lunga: queste sono le sue {count} osservazioni più recenti, quante il calcolo ne può portare.",
+      "pathsReduced": "{used} percorsi invece di {requested}: quanti ne stanno nel calcolo per questo portafoglio e questo orizzonte.",
+      "history": {
+        "label": "Giorni pescati da",
+        "all": "Tutta la storia comune",
+        "chosen": "Un periodo scelto",
+        "available": "Storia comune delle posizioni: dal {start} al {end}.",
+        "chosenNote": "(periodo scelto)"
+      }
+    },
+    "errors": {
+      "analytic_not_found": "Analitica non disponibile.",
+      "incompatible_scope": "Questa analitica non supporta lo scope selezionato.",
+      "incompatible_mode": "Questa analitica non supporta la modalità selezionata.",
+      "invalid_parameters": "Parametri di calcolo non validi.",
+      "insufficient_history": "Storico insufficiente per questo calcolo.",
+      "undefined_metric": "La metrica non è definita per questi dati.",
+      "data_unavailable": "I dati sorgente richiesti non sono disponibili.",
+      "execution_failed": "Il calcolo backend non è riuscito.",
+      "invalid_covariance": "Non è stato possibile calcolare le relazioni tra questi asset.",
+      "resource_limit": "Questo calcolo è troppo grande per essere eseguito.",
+      "worker_busy": "Il servizio di calcolo è occupato. Riprova tra poco.",
+      "execution_timeout": "Il calcolo ha richiesto troppo tempo ed è stato interrotto.",
+      "optimization_infeasible": "Nessuna allocazione soddisfa i vincoli richiesti.",
+      "unknown": "Questa misurazione non ha restituito un risultato.",
+      "answer_discarded": "La risposta è stata scartata perché i dati sono cambiati mentre arrivava. Rilancia l'analisi.",
+      "resource_limit_horizon_or_sampling": "Questa simulazione Quasi-Monte Carlo è troppo grande per essere eseguita. Accorcia l'orizzonte o scegli il campionamento Monte Carlo.",
+      "resource_limit_positions": "Una simulazione può includere al massimo 100 posizioni, e questo portafoglio ne ha di più. Simula invece un broker con meno posizioni.",
+      "resource_limit_period_or_assets": "Questa analisi è troppo grande per essere eseguita: questi asset coprono troppi giorni di prezzi. Scegli un periodo più breve o meno asset.",
+      "resource_limit_horizon": "Questa simulazione è troppo grande da eseguire, anche abbassando i percorsi a 1.024. Usa un orizzonte più breve."
+    },
+    "warnings": {
+      "sharpe_undefined": "Sharpe non definito perché la volatilità è zero.",
+      "sortino_undefined": "Sortino non definito perché la deviazione negativa è zero.",
+      "insufficient_pair_history": "La storia comune è troppo corta per una correlazione.",
+      "flat_series": "Alcuni valori non sono definiti perché una serie è piatta.",
+      "low_pair_coverage": "La finestra comune copre troppo poco del periodo.",
+      "comparison_beta_undefined": "Beta non definito perché l'asset di confronto ha varianza zero.",
+      "comparison_correlation_undefined": "Correlazione non definita perché una serie ha varianza zero.",
+      "slice_assets_not_held": "{count, plural, one {# asset richiesto non è} other {# asset richiesti non sono}} in portafoglio nel perimetro scelto e {count, plural, one {è stato ignorato} other {sono stati ignorati}}: {names}.",
+      "zero_risk_residual_includes_in_transit": "La parte contata a rendimento zero include valore in transito, che non ha una serie di rendimenti.",
+      "assets_excluded_missing_price": "{count, plural, one {# asset escluso} other {# asset esclusi}} dal calcolo: nessun prezzo di mercato nel periodo — {names}.",
+      "assets_excluded_missing_fx": "{count, plural, one {# asset escluso} other {# asset esclusi}} dal calcolo: manca il cambio verso la tua valuta — {names}.",
+      "assets_excluded_invalid_currency": "{count, plural, one {# asset escluso} other {# asset esclusi}} dal calcolo: la valuta dei loro prezzi non è valida — {names}.",
+      "assets_excluded_insufficient_history": "{count, plural, one {# asset escluso} other {# asset esclusi}} dal calcolo: storia insufficiente nel periodo — {names}.",
+      "data_quality_stale_prices": "Prezzi fermi da più di {days} giorni per {count, plural, one {# asset} other {# asset}}: {names}.",
+      "data_quality_stale_fx_rates": "Cambi fermi da più di {days} giorni: {pairs}.",
+      "data_quality_missing_prices": "Mancano i prezzi di mercato per {count, plural, one {# asset} other {# asset}}: {names}.",
+      "data_quality_missing_fx_rates": "Mancano i tassi di cambio: {pairs}.",
+      "data_quality_incomplete_dates": "{count, plural, one {# giorno del periodo non è stato valutato} other {# giorni del periodo non sono stati valutati}} per intero.",
+      "data_quality_degraded": "Una parte dei dati di origine è incompleta.",
+      "comparison_beta_undefined_assets": "Beta non definito per {names}: l'asset di confronto ha varianza zero.",
+      "comparison_correlation_undefined_assets": "Correlazione non definita per {names}: una serie ha varianza zero.",
+      "sharpe_undefined_assets": "Sharpe non definito per {names}: la volatilità è zero.",
+      "sortino_undefined_assets": "Sortino non definito per {names}: la deviazione negativa è zero.",
+      "worst_realization_undefined_assets": "Nessuna osservazione in perdita nel periodo per {names}.",
+      "worst_realization_undefined": "Nessuna osservazione in perdita nel periodo.",
+      "hypothetical_metadata_other_fallback": "{names}: mancano i dati di {dimension, select, sector {settore} other {area geografica}} — trattato come «Altro» al 100%.",
+      "historical_replay_proxies_used": "Il replay ha usato una serie sostitutiva per: {names}.",
+      "historical_replay_excluded_manual": "Esclusione manuale: {names} — {treatment, select, zero_return_residual {peso contato come liquidità a rendimento zero} other {fuori dal replay}}.",
+      "historical_replay_excluded_no_prices": "Nessun prezzo nella finestra del replay: {names} — {treatment, select, zero_return_residual {peso contato come liquidità a rendimento zero} other {fuori dal replay}}.",
+      "historical_replay_excluded_starts_late": "Prima quotazione dopo l'inizio della finestra del replay: {names} — {treatment, select, zero_return_residual {peso contato come liquidità a rendimento zero} other {fuori dal replay}}.",
+      "historical_replay_excluded_missing_fx": "Nessun cambio verso la tua valuta nella finestra del replay: {names} — {treatment, select, zero_return_residual {peso contato come liquidità a rendimento zero} other {fuori dal replay}}.",
+      "historical_replay_excluded_stale_at_start": "Nessun prezzo nei {days} giorni prima dell'inizio della finestra del replay: {names} — {treatment, select, zero_return_residual {peso contato come liquidità a rendimento zero} other {fuori dal replay}}.",
+      "historical_replay_excluded_stale_at_end": "Nessun prezzo negli ultimi {days} giorni della finestra del replay: {names} — {treatment, select, zero_return_residual {peso contato come liquidità a rendimento zero} other {fuori dal replay}}.",
+      "historical_replay_mostly_excluded": "Il risultato descrive solo una parte del tuo portafoglio ({covered, number, percent}): il resto è escluso dal replay.",
+      "assets_excluded_no_price_source": "{count, plural, one {# asset escluso} other {# asset esclusi}} dal calcolo: nessuna fonte di prezzo assegnata e nessun prezzo mai registrato — {names}.",
+      "total_loss_no_recovery": "Il valore è sceso a zero: nessun guadagno può riportarlo al picco, quindi il recupero richiesto non è mostrato.",
+      "total_loss_no_recovery_assets": "{count, plural, one {# asset è sceso} other {# asset sono scesi}} a zero: nessun guadagno può {count, plural, one {riportarlo} other {riportarli}} al picco, quindi il recupero richiesto non è mostrato — {names}.",
+      "analysis_starts_late": "L'analisi parte dal {start}: prima di quel giorno non c'è un giorno di prezzi completo.",
+      "short_history": "{names}: nessun prezzo prima dell'inizio del periodo, quindi la loro storia comincia al suo interno.",
+      "best_realization_undefined": "Nessuna osservazione in guadagno nel periodo.",
+      "best_realization_undefined_assets": "Nessuna osservazione in guadagno nel periodo per {names}.",
+      "average_loss_undefined": "Nessun giorno in perdita nel periodo: non c'è un giorno medio in discesa.",
+      "average_loss_undefined_assets": "Nessun giorno in perdita nel periodo per {names}: non c'è un giorno medio in discesa.",
+      "omega_undefined": "Guadagni contro perdite non definito: nessun giorno è sceso sotto il rendimento obiettivo.",
+      "omega_undefined_assets": "Guadagni contro perdite non definito per {names}: nessun giorno è sceso sotto il rendimento obiettivo.",
+      "extreme_day_ratio_undefined": "Giorni estremi non definiti perché la serie non si muove.",
+      "extreme_day_ratio_undefined_assets": "Giorni estremi non definiti per {names}: la serie non si muove.",
+      "simulation_history_shorter_than_horizon": "La simulazione proietta {horizon_days} giorni da {history_days} giorni di storia: la banda è larga quanto quella storia, non di più.",
+      "simulation_excluded_short_history": "{names}: {history_days} giorni di storia, meno dell'orizzonte di {horizon_days} giorni: fuori dalla simulazione, il suo peso conta come liquidità.",
+      "simulation_mostly_excluded": "La simulazione descrive solo una parte del tuo portafoglio ({covered, number, percent}): il resto è escluso dalla simulazione.",
+      "simulation_history_start_moved": "Il periodo scelto comincia il {requested_start}, prima della storia comune delle posizioni: la simulazione pesca i giorni dal {used_start}."
+    },
+    "assetDetail": {
+      "overviewTab": "Panoramica",
+      "riskScenariosTab": "Rischio e scenari",
+      "positionNote": "Gli importi sono sulla tua posizione di oggi: {amount}.",
+      "planPrices": "Prezzi dal piano, non dal mercato: qui volatilità e VaR dicono solo quanto è regolare il piano.",
+      "profileTab": "Profilo",
+      "profileNoEnrichers": "Nessun arricchitore configurato",
+      "overviewNoPriceProvider": "Nessun provider dei prezzi"
+    },
+    "levels": {
+      "l1": {
+        "title": "Quanto può fare male?",
+        "rows": {
+          "day": "Una giornata storta",
+          "month": "Trenta giorni storti",
+          "worst": "La peggior discesa"
+        },
+        "technical": {
+          "day": "Il peggior 5% dei giorni · CVaR",
+          "month": "Il peggior 5% dei periodi · CVaR",
+          "worst": "Drawdown massimo",
+          "current": "Drawdown attuale",
+          "lived": "Vissuta"
+        },
+        "requiredRecovery": "Recupero richiesto",
+        "currentDrawdown": "Sotto il massimo, oggi",
+        "tails": {
+          "worstRealization": "Il giorno peggiore",
+          "drawdownAtRisk": "Drawdown a rischio ({confidence})",
+          "conditionalDrawdownAtRisk": "Media oltre la soglia",
+          "ulcerIndex": "Indice di Ulcer",
+          "worstMonth": "I 30 giorni peggiori"
+        },
+        "underwater": {
+          "title": "Tempo passato sotto il picco",
+          "empty": "Nessuna curva sotto il picco per questo periodo."
+        },
+        "histogram": {
+          "title": "Distribuzione dei rendimenti giornalieri",
+          "observations": "{count} giorni osservati",
+          "cut": "Soglia VaR a {value}",
+          "noCut": "Nessuna soglia pubblicata per questa finestra.",
+          "empty": "Nessuna distribuzione dei rendimenti per questo periodo.",
+          "cutLine": "VaR {value}",
+          "position": {
+            "beyond": "Oltre la soglia VaR ({value}): giorni che il VaR descrive",
+            "holds": "Contiene la soglia VaR ({value})",
+            "above": "Sopra la soglia VaR ({value})",
+            "gain": "Nel miglior {share} dei giorni (da {value})"
+          },
+          "binDays": "{count, plural, one {# giorno} other {# giorni}} · {share}",
+          "gain": "il miglior {share} dei giorni da {value}"
+        },
+        "when": "Quando",
+        "since": "Dal",
+        "duration": "Durata",
+        "daysCount": "{days, plural, one {# giorno} other {# giorni}}",
+        "sameFallToday": "{amount} · la stessa caduta, sul valore di oggi"
+      },
+      "l2": {
+        "title": "Sono diversificato come credo?",
+        "weight": "peso",
+        "contribution": "contributo al rischio",
+        "lead": "{name} pesa {weight} ma produce {contribution} del rischio",
+        "showAll": "Mostra tutti",
+        "showLess": "Mostra meno",
+        "effectiveAssets": {
+          "label": "Quante scommesse indipendenti ho davvero?",
+          "belowCount": "Sotto le {positions} posizioni misurate: i pesi sono sbilanciati, e poche portano il portafoglio",
+          "evenCount": "Pari alle {positions} posizioni misurate: i pesi sono uniformi",
+          "name": "Numero effettivo di posizioni"
+        },
+        "diversificationRatio": {
+          "label": "Distribuire il denaro è servito a qualcosa?",
+          "scale": "1,00 significa nessun beneficio: le posizioni si muovono all'unisono; più alto, più si compensano.",
+          "example": "Con {value} la volatilità del portafoglio è circa il {percent} sotto la media pesata delle singole posizioni.",
+          "ceiling": "Il massimo è circa √N: {max} con {positions} posizioni."
+        },
+        "uncovered": {
+          "label": "Quanto di me non è misurato qui?",
+          "caption": "Liquidità, più ogni posizione senza una serie di prezzi utilizzabile",
+          "residual": "Le righe qui sotto descrivono il resto del portafoglio; {share} non è fra loro",
+          "split": "{cash} liquidità · {unpriced} senza prezzo",
+          "allUnpriced": "Tutto in posizioni senza prezzo",
+          "allCash": "Tutto in liquidità"
+        },
+        "rowsCaption": "La barra mostra lo scarto fra peso e rischio: a destra più rischio che peso, a sinistra meno. I pesi sono quote del portafoglio intero.",
+        "correlation": {
+          "title": "Quali di queste sono la stessa scommessa?",
+          "basis": "Misurata sulla finestra storica; i pesi qui sopra sono quelli di oggi.",
+          "noRedundancy": "Nessuna coppia di questo insieme raggiunge la soglia di ridondanza."
+        }
+      },
+      "l3": {
+        "title": "Sto venendo pagato per questo rischio?",
+        "sortino": "Sortino",
+        "sharpe": "Sharpe",
+        "volatility": "Volatilità",
+        "beta": "Beta",
+        "benchmark": "Confrontato con",
+        "perimeter": {
+          "current_composition": "sulla composizione attuale",
+          "historical": "sullo storico reale"
+        },
+        "scatter": {
+          "title": "Rischio contro rendimento, asset per asset",
+          "portfolio": "Portafoglio, composizione di oggi",
+          "axisVolatility": "Volatilità annualizzata",
+          "axisReturn": "Rendimento medio annuo",
+          "line": "Retta rischio-rendimento",
+          "notes": {
+            "above": "Sopra la retta: pagato meglio per il rischio preso.",
+            "line": "La retta parte dal tasso senza rischio e, senza un benchmark, passa per il portafoglio: la sua pendenza è lo Sharpe del portafoglio.",
+            "expected": "I punti usano il rendimento medio annuo:",
+            "size": "La grandezza di un punto è il suo peso nel portafoglio: i punti grandi sono quelli che spostano di più il risultato.",
+            "outside": "Non graficato:",
+            "outsideCash": "liquidità {share}",
+            "outsideUnpriced": "posizioni senza prezzi {share}",
+            "expectedWarning": "su un asset molto volatile, quello vissuto davvero è più basso.",
+            "lineBenchmark": "La retta parte dal tasso senza rischio e passa per il benchmark: la sua pendenza è lo Sharpe del benchmark.",
+            "priceOnly": "Il rendimento viene dai soli prezzi: cedole e dividendi non sono ancora inclusi.",
+            "lineDocs": "Da dove nasce la retta, e quale benchmark scegliere"
+          },
+          "tooltip": {
+            "weight": "Peso nel portafoglio: {share}",
+            "benchmark": "Benchmark",
+            "heldBenchmark": "Benchmark · in portafoglio, peso {share}"
+          },
+          "portfolioName": "Portafoglio"
+        },
+        "rows": {
+          "kpi": "Sortino, Sharpe e volatilità"
+        },
+        "table": {
+          "weight": "Peso",
+          "weightHelp": "La quota del patrimonio in questa posizione, oggi. È anche la grandezza del suo punto nel grafico.",
+          "notHeld": "Non è in portafoglio: il benchmark è qui per il confronto.",
+          "expectedReturnShort": "Rend. annuo",
+          "namedHelp": "{name}\n{help}"
+        }
+      },
+      "l4": {
+        "title": "Cosa succede se…?",
+        "replay": "Replay storico",
+        "replayHint": "Rendimenti reali di un periodo reale.",
+        "shock": "Shock ipotetico",
+        "shockHint": "Deterministico, su un’ipotesi dichiarata da te.",
+        "simulation": "Simulazione",
+        "simulationHint": "Un modello probabilistico, sulle assunzioni del modello.",
+        "modelWarning": "È l’unico gradino che è un modello e non una misura. Leggilo come un ventaglio di possibilità, non come una previsione.",
+        "provenance": {
+          "title": "Che cosa ha assunto questa simulazione",
+          "hint": "Letto dal risultato stesso, non supposto da questa schermata.",
+          "labels": {
+            "process": "Processo stocastico",
+            "sampling": "Strategia di campionamento",
+            "driftEstimator": "Stimatore della deriva",
+            "covarianceEstimator": "Stimatore della covarianza",
+            "aggregation": "Politica di composizione",
+            "regime": "Regime",
+            "blockLength": "Lunghezza del blocco",
+            "seed": "Seme"
+          },
+          "values": {
+            "block_bootstrap": "Bootstrap a blocchi mobili",
+            "gbm": "Moto browniano geometrico",
+            "mc": "Monte Carlo",
+            "qmc": "Quasi-Monte Carlo",
+            "historical_log_mle": "MLE sui log-rendimenti storici",
+            "empirical_resampled": "Empirica, da rendimenti ricampionati",
+            "sample_log_returns": "Covarianza campionaria dei log-rendimenti",
+            "not_estimated_joint_resampling": "Non stimata: ricampionamento congiunto",
+            "current_buy_and_hold": "Composizione attuale, mantenuta",
+            "calm": "Mercato calmo",
+            "prolonged_crisis": "Crisi prolungata",
+            "shock_recovery": "Shock e recupero"
+          },
+          "days": "{count} giorni",
+          "regimeValue": "{regime}, dichiarato su {days} giorni",
+          "includes": "Compreso nel cono",
+          "excludes": "Fuori dal cono",
+          "effects": {
+            "costs": "costi",
+            "cashFlows": "flussi di cassa",
+            "inflation": "inflazione",
+            "rebalancing": "ribilanciamento"
+          },
+          "truncation": "Dichiarato su {declared} giorni, applicato su {applied}: il cono risponde alla domanda più breve."
+        },
+        "replayTotal": "Questa composizione avrebbe chiuso il periodo a {percent} {amount}",
+        "shockShowDetail": "Mostra lo shock per bucket",
+        "shockHideDetail": "Nascondi lo shock per bucket",
+        "shockTotal": "Questo scenario muoverebbe la fetta di {percent} {amount}",
+        "shockCoverage": "Solo il {percent} della fetta è stato classificato: il totale parla solo per quella parte.",
+        "replayPeriod": "Periodo",
+        "replayExcludedResidual": "Fuori dal replay: {count, plural, one {# asset} other {# asset}}; il {weight} del valore conta come liquidità a rendimento zero.",
+        "replayExcludedOmitted": "Fuori dal replay: {count, plural, one {# asset} other {# asset}}; le cifre parlano per gli altri.",
+        "replayReasonNoPrices": "Nessun prezzo nel periodo",
+        "replayReasonStartsLate": "Quotato dopo l'inizio del periodo",
+        "replayReasonStaleAtStart": "Nessun prezzo recente all'inizio del periodo",
+        "replayReasonStaleAtEnd": "Nessun prezzo recente alla fine del periodo",
+        "replayReasonMissingFx": "Nessun cambio verso la tua valuta",
+        "replayReasonManual": "Escluso da te",
+        "replayReasonOther": "Altro motivo",
+        "replayNothing": "Niente da rigiocare: nessun asset ha prezzi utilizzabili in questo periodo.",
+        "replaySuggested": "Rigioca il periodo {start} – {end}: {count, plural, one {torna # asset} other {tornano # asset}}",
+        "replaySuggestedPartial": "Solo una parte della crisi.",
+        "replayPresetNone": "Nessun preset",
+        "tools": {
+          "empty": "Scegli uno strumento: il replay storico mostra cosa è successo davvero, lo shock ipotetico applica una tua ipotesi, la simulazione usa un modello.",
+          "add": "Aggiungi:",
+          "close": "Chiudi {tool}"
+        },
+        "table": {
+          "asset": "Asset",
+          "weight": "Peso",
+          "return": "Rendimento",
+          "contribution": "Contributo",
+          "impact": "Impatto",
+          "bar": "Effetto"
+        },
+        "shockUnconfigured": "Non sono nello scenario, quindi il loro shock è 0: {names}. Il totale li conta come intatti.",
+        "replayTotalAsset": "Questo asset avrebbe chiuso il periodo a {percent} {amount}",
+        "shockTotalAsset": "Questo asset si muoverebbe di {percent} {amount}",
+        "rates": "Tassi in salita o in discesa",
+        "ratesHint": "Dalla duration letta nel Profilo.",
+        "ratesSource": "Dalla duration letta nel Profilo ({source}, {date}): {years} anni.",
+        "ratesUp": "I tassi salgono",
+        "ratesDown": "I tassi scendono",
+        "ratesBy": "di",
+        "ratesFall": "Il prezzo scenderebbe di circa {percent}{amount}.",
+        "ratesRise": "Il prezzo salirebbe di circa {percent}{amount}.",
+        "ratesCaveat": "È un'approssimazione al primo ordine: vale per piccoli movimenti e non conta le cedole che nel frattempo arrivano.",
+        "ratesMissing": "Tassi in salita o in discesa: nessuna duration nel profilo di questo titolo.",
+        "ratesMissingLink": "Apri il Profilo",
+        "ratesPointsUnit": "punti",
+        "ratesStale": "Duration confermata il {date}, non aggiornata.",
+        "ratesStep": "Ampiezza della variazione dei tassi"
+      },
+      "backtestNotice": "Con una fetta attiva, questi numeri sono ricostruiti sulla composizione di oggi: dicono come *sarebbe* andata, non come è andata davvero.",
+      "notice": {
+        "partialTitle": "Alcuni risultati sono parziali",
+        "notesTitle": "Da sapere su questi risultati",
+        "noPriceSourceTitle": "Posizioni senza prezzi, escluse da alcune misure",
+        "affected": "Misure interessate",
+        "excluded": {
+          "missing_price": "{count, plural, one {# asset escluso} other {# asset esclusi}}: nessun prezzo di mercato nel periodo.",
+          "missing_fx": "{count, plural, one {# asset escluso} other {# asset esclusi}}: manca il cambio verso la tua valuta.",
+          "invalid_currency": "{count, plural, one {# asset escluso} other {# asset esclusi}}: la valuta dei prezzi non è valida.",
+          "insufficient_history": "{count, plural, one {# asset escluso} other {# asset esclusi}}: storico insufficiente nel periodo.",
+          "no_price_source": "{count, plural, one {# asset escluso} other {# asset esclusi}}: nessuna fonte di prezzo assegnata e nessun prezzo mai registrato."
+        }
+      },
+      "move": {
+        "title": "Come si muove?",
+        "cards": {
+          "bestDay": "Il giorno migliore",
+          "bestMonth": "Trenta giorni buoni",
+          "rally": "La salita più grande",
+          "days": "Come sono fatti i giorni"
+        },
+        "technical": {
+          "bestDay": "Gemello del giorno peggiore",
+          "bestMonth": "I 30 giorni migliori",
+          "rally": "Da un minimo al massimo dopo",
+          "days": "Guadagni contro perdite · Omega"
+        },
+        "omegaCaption": "{value} guadagnati per ogni 1 perso",
+        "sameRiseToday": "{amount} · la stessa salita, sul valore di oggi",
+        "rows": {
+          "meanUpDown": "Giorno medio",
+          "meanUpDownValue": "{up} in salita · {down} in discesa",
+          "semiDeviation": "Semi-deviazione",
+          "averageDrawdown": "Sotto il massimo, in media",
+          "extremeDaysValue": "{value}× una campana",
+          "semiDeviationValue": "verso il basso {down} · su un'oscillazione di {swing} nel periodo",
+          "semiDeviationPerimeter": "Misurate sul portafoglio come l'hai avuto nel periodo. La tabella \"Sto venendo pagato per questo rischio?\" misura la composizione di oggi: per questo la sua volatilità può essere diversa.",
+          "semiDeviationValueWithRate": "sotto il tasso {down} · su un'oscillazione di {swing} nel periodo",
+          "semiDeviationBelowRate": "La semi-deviazione conta solo i giorni sotto il tasso privo di rischio."
+        },
+        "lead": {
+          "both": "Per ogni 1 perso nei giorni cattivi ne ha guadagnati {omega} nei buoni; la salita più grande è durata {days}.",
+          "omega": "Per ogni 1 perso nei giorni cattivi ne ha guadagnati {omega} nei buoni.",
+          "omegaWithRate": "Contando dal tasso privo di rischio ({rate} l'anno): per ogni 1 perso sotto, {omega} guadagnati sopra.",
+          "bothWithRate": "Contando dal tasso privo di rischio ({rate} l'anno): per ogni 1 perso sotto, {omega} guadagnati sopra; la salita più grande è durata {days}."
+        }
+      }
+    },
+    "eligibility": {
+      "reasons": {
+        "no_prices": "Nessun prezzo nel periodo",
+        "too_few_quotes": "Meno di {minQuotes} quotazioni nel periodo ({count})",
+        "missing_fx": "Manca il cambio verso {currency} all'inizio o alla fine del periodo",
+        "starts_late": "Prima quotazione il {date}, dopo l'inizio del periodo",
+        "stale_at_end": "Ultimo prezzo il {date}, più di {days} giorni prima della fine",
+        "no_price_history": "Nessun prezzo mai registrato per questo asset",
+        "missing_fx_since": "Nessun cambio {pair} all'inizio o alla fine del periodo: il primo cambio salvato è del {date}",
+        "missing_fx_none": "Nessun cambio {pair} all'inizio o alla fine del periodo: per questa coppia non è salvato alcun cambio"
+      },
+      "levels": {
+        "ineligible": "Non analizzabile nel periodo",
+        "warning": "Analizzabile, con un avviso"
+      }
+    },
+    "benchmark": {
+      "measuredHere": "Questo benchmark è anche un asset misurato qui e non può fare da metro a sé stesso: scegline un altro per il confronto.",
+      "blocked": "Non utilizzabili in questo periodo"
+    },
+    "period": {
+      "range": "Periodo {start} – {end} · in {currency}",
+      "open": "Periodo dal {start} · in {currency}"
+    },
+    "docsHelp": {
+      "header": "Quanto può perdere il portafoglio, come si muove, se è diversificato, se il rischio è pagato e cosa potrebbe succedere: le domande della scheda Rischio, sul periodo indicato.",
+      "assetSet": "Scegli alcuni asset e confrontali nel periodo: quanto ha perso ciascuno, quanto ha reso per il rischio corso, quali si muovono insieme e come avrebbero attraversato le crisi passate.",
+      "headerAsset": "Quanto può perdere questo asset, come si muove, come si confronta con un riferimento e cosa potrebbe succedere: le domande della sua scheda Rischio e scenari, sul periodo indicato."
+    }
+  }
+}

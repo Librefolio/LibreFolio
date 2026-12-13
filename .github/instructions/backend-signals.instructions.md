@@ -9,7 +9,7 @@ applyTo: "backend/app/services/signals/**,backend/app/services/signal_plugins/**
 - **Plugins**: one folder per indicator, `services/signal_plugins/<code>/` (`__init__.py` with the docstring only,
   `plugin.py` with the code, `i18n/` with its `signals.<ns>.*` texts), extending `SignalPlugin` (`services/signals/base.py`,
   outside the plugin folder) and registered with `@register_plugin(SignalPluginRegistry)` (`services/signals/registry.py`; the decorator is in
-  `services/provider_registry.py`).
+  `services/platform/provider_registry.py`).
   Import and patch from `….signal_plugins.<code>.plugin`. Keys several indicators share (`signals.reference.*`,
   `signals.tooltips.riskWindow`) stay in the `charts` subsystem of the catalogue.
 - **Runtime**: the `services/signals/` package — `service.py` (`SignalService`, the façade), `planning.py` (the batch
@@ -37,7 +37,7 @@ applyTo: "backend/app/services/signals/**,backend/app/services/signal_plugins/**
 ## Adding a Signal
 
 Read the skill `signal-plugin` and the guide
-`mkdocs_src/docs/developer/architecture/patterns/signal_plugin_guide.md` ("Adding a Plugin"). The registry pins
+`mkdocs_src/docs/developer/architecture/patterns/signal_plugin_guide/building.md` ("Adding a Plugin"). The registry pins
 (code sets, versions, parameter units) live in `backend/test_scripts/test_services/test_signal_plugin_matrix.py`.
 
 ## Testing

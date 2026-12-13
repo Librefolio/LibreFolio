@@ -70,7 +70,7 @@ GET /api/v1/settings/scheduler/log     # JSONL log viewer (paginated, admin-only
 |------|--------|
 | Phase 08 | Initial implementation: daemon + leader election + 2 job types |
 | Phase 08 | `fetch_interval` column removed from `AssetProviderAssignment` and `FxConversionRoute` |
-| 2026-06-18 | mkdocs documentation written: `developer/backend/scheduler.md` |
+| 2026-06-18 | mkdocs documentation written: `developer/backend/scheduler/index.md` |
 
 ## Source files
 
@@ -86,4 +86,4 @@ GET /api/v1/settings/scheduler/log     # JSONL log viewer (paginated, admin-only
 | State persistence | `backend/app/services/platform/scheduler/state.py` |
 | Settings schema | `backend/app/schemas/settings.py` |
 | Admin API | `backend/app/api/v1/settings.py` |
-| mkdocs | `mkdocs_src/docs/developer/backend/scheduler.md` |
+| mkdocs | `mkdocs_src/docs/developer/backend/scheduler/index.md` |

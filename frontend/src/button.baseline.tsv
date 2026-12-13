@@ -1,0 +1,4 @@
+# Standard-button ratchet baseline (project 85): the hand-written <button> left in each production source of frontend/src.
+# One line per file: <path under src> TAB <count> [TAB <reason, for a file taken as it is>]. Counts only go down.
+# Written only by `node frontend/scripts/button/button-ratchet.mjs` (--init, --update, --move, --accept).
+# Merge conflict: for each file keep the lower count, then run the gate on the merged tree. Never raise a line to pass.

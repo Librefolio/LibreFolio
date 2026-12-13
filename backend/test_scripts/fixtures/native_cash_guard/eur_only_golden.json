@@ -3738,6 +3738,10 @@
           "interest": {
             "amount": "0.7500000",
             "code": "EUR"
+          },
+          "reward": {
+            "amount": "0",
+            "code": "EUR"
           }
         }
       ]
@@ -3973,6 +3977,9 @@
       "other_effects": [
         {
           "broker_id": "B",
+          "broker_ids": [
+            "B"
+          ],
           "broker_name": "B",
           "category": "Income",
           "code": null,
@@ -3981,6 +3988,9 @@
         },
         {
           "broker_id": "C",
+          "broker_ids": [
+            "C"
+          ],
           "broker_name": "C",
           "category": "Cost",
           "code": null,
@@ -3989,6 +3999,7 @@
         },
         {
           "broker_id": null,
+          "broker_ids": [],
           "broker_name": null,
           "category": "Other",
           "code": null,
@@ -4004,6 +4015,9 @@
           "asset_ticker": "EQ-ticker",
           "asset_type": "STOCK",
           "broker_id": "A",
+          "broker_ids": [
+            "A"
+          ],
           "broker_name": "A",
           "closed_by": null,
           "closed_to_broker_id": null,
@@ -4029,6 +4043,9 @@
           "asset_ticker": "IDX-ticker",
           "asset_type": "ETF",
           "broker_id": "A",
+          "broker_ids": [
+            "A"
+          ],
           "broker_name": "A",
           "closed_by": null,
           "closed_to_broker_id": null,
@@ -4054,6 +4071,9 @@
           "asset_ticker": "MAN-ticker",
           "asset_type": "HOLD",
           "broker_id": "B",
+          "broker_ids": [
+            "B"
+          ],
           "broker_name": "B",
           "closed_by": null,
           "closed_to_broker_id": null,
@@ -4079,6 +4099,9 @@
           "asset_ticker": "EQ-ticker",
           "asset_type": "STOCK",
           "broker_id": "B",
+          "broker_ids": [
+            "B"
+          ],
           "broker_name": "B",
           "closed_by": null,
           "closed_to_broker_id": null,
@@ -6443,6 +6466,10 @@
             "interest": {
               "amount": "0.7500000",
               "code": "EUR"
+            },
+            "reward": {
+              "amount": "0",
+              "code": "EUR"
             }
           }
         ]
@@ -6456,6 +6483,7 @@
         "broker_ids": null,
         "computed_date_from": "2091-01-01",
         "computed_date_to": "2091-01-25",
+        "group_by": "broker",
         "included_features": [
           "summary",
           "history",
@@ -6815,6 +6843,9 @@
         "other_effects": [
           {
             "broker_id": "B",
+            "broker_ids": [
+              "B"
+            ],
             "broker_name": "B",
             "category": "Income",
             "code": null,
@@ -6823,6 +6854,9 @@
           },
           {
             "broker_id": "C",
+            "broker_ids": [
+              "C"
+            ],
             "broker_name": "C",
             "category": "Cost",
             "code": null,
@@ -6831,6 +6865,7 @@
           },
           {
             "broker_id": null,
+            "broker_ids": [],
             "broker_name": null,
             "category": "Other",
             "code": null,
@@ -6846,6 +6881,9 @@
             "asset_ticker": "EQ-ticker",
             "asset_type": "STOCK",
             "broker_id": "A",
+            "broker_ids": [
+              "A"
+            ],
             "broker_name": "A",
             "closed_by": null,
             "closed_to_broker_id": null,
@@ -6871,6 +6909,9 @@
             "asset_ticker": "IDX-ticker",
             "asset_type": "ETF",
             "broker_id": "A",
+            "broker_ids": [
+              "A"
+            ],
             "broker_name": "A",
             "closed_by": null,
             "closed_to_broker_id": null,
@@ -6896,6 +6937,9 @@
             "asset_ticker": "MAN-ticker",
             "asset_type": "HOLD",
             "broker_id": "B",
+            "broker_ids": [
+              "B"
+            ],
             "broker_name": "B",
             "closed_by": null,
             "closed_to_broker_id": null,
@@ -6921,6 +6965,9 @@
             "asset_ticker": "EQ-ticker",
             "asset_type": "STOCK",
             "broker_id": "B",
+            "broker_ids": [
+              "B"
+            ],
             "broker_name": "B",
             "closed_by": null,
             "closed_to_broker_id": null,
@@ -7265,6 +7312,9 @@
             "asset_ticker": "EQ-ticker",
             "asset_type": "STOCK",
             "broker_id": "A",
+            "broker_ids": [
+              "A"
+            ],
             "broker_name": "A",
             "current_price": "131.07",
             "current_value": "524.28000000",
@@ -7314,6 +7364,9 @@
             "asset_ticker": "IDX-ticker",
             "asset_type": "ETF",
             "broker_id": "A",
+            "broker_ids": [
+              "A"
+            ],
             "broker_name": "A",
             "current_price": "9.913198263386396526772793053",
             "current_value": "991.3198263386396526772793053",
@@ -7360,6 +7413,9 @@
             "asset_ticker": "MAN-ticker",
             "asset_type": "HOLD",
             "broker_id": "B",
+            "broker_ids": [
+              "B"
+            ],
             "broker_name": "B",
             "current_price": "100.1",
             "current_value": "250.2500000",
@@ -7406,6 +7462,9 @@
             "asset_ticker": "EQ-ticker",
             "asset_type": "STOCK",
             "broker_id": "B",
+            "broker_ids": [
+              "B"
+            ],
             "broker_name": "B",
             "current_price": "131.07",
             "current_value": "131.07000000",
@@ -7472,6 +7531,10 @@
           "amount": "0",
           "code": "EUR"
         },
+        "period_dividends": {
+          "amount": "11.34000000",
+          "code": "EUR"
+        },
         "period_fees": {
           "amount": "2.50000000",
           "code": "EUR"
@@ -7482,6 +7545,10 @@
         },
         "period_income": {
           "amount": "12.090000000",
+          "code": "EUR"
+        },
+        "period_interest": {
+          "amount": "0.750000000",
           "code": "EUR"
         },
         "period_market_value_start": {
@@ -7506,6 +7573,10 @@
         },
         "period_realized_gain_loss": {
           "amount": "26.97600000",
+          "code": "EUR"
+        },
+        "period_rewards": {
+          "amount": "0",
           "code": "EUR"
         },
         "period_taxes": {
@@ -7887,6 +7958,9 @@
           "asset_ticker": "EQ-ticker",
           "asset_type": "STOCK",
           "broker_id": "A",
+          "broker_ids": [
+            "A"
+          ],
           "broker_name": "A",
           "current_price": "131.07",
           "current_value": "524.28000000",
@@ -7936,6 +8010,9 @@
           "asset_ticker": "IDX-ticker",
           "asset_type": "ETF",
           "broker_id": "A",
+          "broker_ids": [
+            "A"
+          ],
           "broker_name": "A",
           "current_price": "9.913198263386396526772793053",
           "current_value": "991.3198263386396526772793053",
@@ -7982,6 +8059,9 @@
           "asset_ticker": "MAN-ticker",
           "asset_type": "HOLD",
           "broker_id": "B",
+          "broker_ids": [
+            "B"
+          ],
           "broker_name": "B",
           "current_price": "100.1",
           "current_value": "250.2500000",
@@ -8028,6 +8108,9 @@
           "asset_ticker": "EQ-ticker",
           "asset_type": "STOCK",
           "broker_id": "B",
+          "broker_ids": [
+            "B"
+          ],
           "broker_name": "B",
           "current_price": "131.07",
           "current_value": "131.07000000",
@@ -8094,6 +8177,10 @@
         "amount": "0",
         "code": "EUR"
       },
+      "period_dividends": {
+        "amount": "11.34000000",
+        "code": "EUR"
+      },
       "period_fees": {
         "amount": "2.50000000",
         "code": "EUR"
@@ -8104,6 +8191,10 @@
       },
       "period_income": {
         "amount": "12.090000000",
+        "code": "EUR"
+      },
+      "period_interest": {
+        "amount": "0.750000000",
         "code": "EUR"
       },
       "period_market_value_start": {
@@ -8128,6 +8219,10 @@
       },
       "period_realized_gain_loss": {
         "amount": "26.97600000",
+        "code": "EUR"
+      },
+      "period_rewards": {
+        "amount": "0",
         "code": "EUR"
       },
       "period_taxes": {
@@ -9662,6 +9757,7 @@
       "other_effects": [
         {
           "broker_id": null,
+          "broker_ids": [],
           "broker_name": null,
           "category": "Other",
           "code": null,
@@ -9677,6 +9773,9 @@
           "asset_ticker": "EQ-ticker",
           "asset_type": "STOCK",
           "broker_id": "A",
+          "broker_ids": [
+            "A"
+          ],
           "broker_name": "A",
           "closed_by": null,
           "closed_to_broker_id": null,
@@ -9702,6 +9801,9 @@
           "asset_ticker": "IDX-ticker",
           "asset_type": "ETF",
           "broker_id": "A",
+          "broker_ids": [
+            "A"
+          ],
           "broker_name": "A",
           "closed_by": null,
           "closed_to_broker_id": null,
@@ -9727,6 +9829,9 @@
           "asset_ticker": "MAN-ticker",
           "asset_type": "HOLD",
           "broker_id": "B",
+          "broker_ids": [
+            "B"
+          ],
           "broker_name": "B",
           "closed_by": null,
           "closed_to_broker_id": null,
@@ -10606,6 +10711,7 @@
         "broker_ids": null,
         "computed_date_from": "2091-01-01",
         "computed_date_to": "2091-01-14",
+        "group_by": "broker",
         "included_features": [
           "summary",
           "history",
@@ -10710,6 +10816,7 @@
         "other_effects": [
           {
             "broker_id": null,
+            "broker_ids": [],
             "broker_name": null,
             "category": "Other",
             "code": null,
@@ -10725,6 +10832,9 @@
             "asset_ticker": "EQ-ticker",
             "asset_type": "STOCK",
             "broker_id": "A",
+            "broker_ids": [
+              "A"
+            ],
             "broker_name": "A",
             "closed_by": null,
             "closed_to_broker_id": null,
@@ -10750,6 +10860,9 @@
             "asset_ticker": "IDX-ticker",
             "asset_type": "ETF",
             "broker_id": "A",
+            "broker_ids": [
+              "A"
+            ],
             "broker_name": "A",
             "closed_by": null,
             "closed_to_broker_id": null,
@@ -10775,6 +10888,9 @@
             "asset_ticker": "MAN-ticker",
             "asset_type": "HOLD",
             "broker_id": "B",
+            "broker_ids": [
+              "B"
+            ],
             "broker_name": "B",
             "closed_by": null,
             "closed_to_broker_id": null,
@@ -11112,6 +11228,9 @@
             "asset_ticker": "EQ-ticker",
             "asset_type": "STOCK",
             "broker_id": "A",
+            "broker_ids": [
+              "A"
+            ],
             "broker_name": "A",
             "current_price": "130.20",
             "current_value": "520.80000000",
@@ -11161,6 +11280,9 @@
             "asset_ticker": "IDX-ticker",
             "asset_type": "ETF",
             "broker_id": "A",
+            "broker_ids": [
+              "A"
+            ],
             "broker_name": "A",
             "current_price": "9.271963143224390173452145406",
             "current_value": "927.1963143224390173452145406",
@@ -11207,6 +11329,9 @@
             "asset_ticker": "MAN-ticker",
             "asset_type": "HOLD",
             "broker_id": "B",
+            "broker_ids": [
+              "B"
+            ],
             "broker_name": "B",
             "current_price": "100.1",
             "current_value": "250.2500000",
@@ -11276,12 +11401,20 @@
           "amount": "14035.816000000",
           "code": "EUR"
         },
+        "period_dividends": {
+          "amount": "0",
+          "code": "EUR"
+        },
         "period_fees": null,
         "period_fees_taxes": {
           "amount": "0",
           "code": "EUR"
         },
         "period_income": {
+          "amount": "0",
+          "code": "EUR"
+        },
+        "period_interest": {
           "amount": "0",
           "code": "EUR"
         },
@@ -11306,6 +11439,10 @@
           "code": "EUR"
         },
         "period_realized_gain_loss": {
+          "amount": "0",
+          "code": "EUR"
+        },
+        "period_rewards": {
           "amount": "0",
           "code": "EUR"
         },
@@ -11688,6 +11825,9 @@
           "asset_ticker": "EQ-ticker",
           "asset_type": "STOCK",
           "broker_id": "A",
+          "broker_ids": [
+            "A"
+          ],
           "broker_name": "A",
           "current_price": "130.20",
           "current_value": "520.80000000",
@@ -11737,6 +11877,9 @@
           "asset_ticker": "IDX-ticker",
           "asset_type": "ETF",
           "broker_id": "A",
+          "broker_ids": [
+            "A"
+          ],
           "broker_name": "A",
           "current_price": "9.271963143224390173452145406",
           "current_value": "927.1963143224390173452145406",
@@ -11783,6 +11926,9 @@
           "asset_ticker": "MAN-ticker",
           "asset_type": "HOLD",
           "broker_id": "B",
+          "broker_ids": [
+            "B"
+          ],
           "broker_name": "B",
           "current_price": "100.1",
           "current_value": "250.2500000",
@@ -11852,12 +11998,20 @@
         "amount": "14035.816000000",
         "code": "EUR"
       },
+      "period_dividends": {
+        "amount": "0",
+        "code": "EUR"
+      },
       "period_fees": null,
       "period_fees_taxes": {
         "amount": "0",
         "code": "EUR"
       },
       "period_income": {
+        "amount": "0",
+        "code": "EUR"
+      },
+      "period_interest": {
         "amount": "0",
         "code": "EUR"
       },
@@ -11882,6 +12036,10 @@
         "code": "EUR"
       },
       "period_realized_gain_loss": {
+        "amount": "0",
+        "code": "EUR"
+      },
+      "period_rewards": {
         "amount": "0",
         "code": "EUR"
       },

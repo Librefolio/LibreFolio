@@ -555,7 +555,7 @@ const PIXEL_RATIO_CALLEE = 'chartInitOptions';
  * DV-14 (19/10/2026), when `PriceChartFull.svelte` and `CandlestickChart.svelte`, the last two, migrated: the 18 calls
  * in 17 files all pass it. Kept for a chart that cannot migrate at once, listed here with its reason. The list only
  * shrinks: once a listed file passes it everywhere, the staleness check asks for its line to go — and for the exemption
- * to leave the developer page (`mkdocs_src/docs/developer/frontend/components/charts.md`).
+ * to leave the developer page (`mkdocs_src/docs/developer/frontend/components/charts/text-and-tooltips.md`).
  */
 const PIXEL_RATIO_PENDING: Readonly<Record<string, string>> = {};
 
@@ -946,6 +946,6 @@ describe('K-13 and DV — Part B: every chart is created with echarts.init(<el>,
     it('DV — PIXEL_RATIO_PENDING cannot go stale: each listed file is a production source whose calls do not all pass chartInitOptions yet', () => {
         const {files, calls} = scanCharts();
 
-        expect(stalePixelRatioExemptions(PIXEL_RATIO_PENDING, calls, files), 'remove these lines from PIXEL_RATIO_PENDING (chartFlagFont.test.ts), and their exemption from the developer page charts.md').toEqual([]);
+        expect(stalePixelRatioExemptions(PIXEL_RATIO_PENDING, calls, files), 'remove these lines from PIXEL_RATIO_PENDING (chartFlagFont.test.ts), and their exemption from the developer page charts/text-and-tooltips.md').toEqual([]);
     });
 });

@@ -60,4 +60,4 @@ write: [[problems/fast-forward-blocked-by-a-dirty-file]].
 | `validate_test_data_dir` | `backend/app/config/__init__.py` |
 | Tests (propagation, guards, readiness, ownership) | `backend/test_scripts/test_utilities/test_runtime_isolation.py` |
 | Skill note on `PIPENV_CUSTOM_VENV_NAME` | `.github/skills/devpy-tools/devpy/SKILL.md` |
-| Plan | `LibreFolio_developer_journal/Release_2/phases/15_parallelRuntimeIsolation/plan-phase00ParallelRuntimeIsolation.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/15_parallelRuntimeIsolation/plan-phase00ParallelRuntimeIsolation.prompt.md` |

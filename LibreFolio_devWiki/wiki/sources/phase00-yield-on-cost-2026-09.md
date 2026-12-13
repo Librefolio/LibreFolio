@@ -3,7 +3,7 @@ title: "Phase 0 / 19 — Yield on Cost from the transaction ledger (U3, SP06)"
 category: source
 source_type: plan
 date_ingested: 2026-10-09
-original_path: LibreFolio_developer_journal/Release_2/phases/19_yieldOnCost/plan-phase00YieldOnCost.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/19_yieldOnCost/plan-phase00YieldOnCost.prompt.md
 tags: [phase0, release2, yield-on-cost, income, dashboard, fifo, wac]
 related:
   - decisions/yield-on-cost-definition
@@ -43,8 +43,8 @@ I-08 — the YOC theory page exists only in English.
 
 | Role | Path |
 |------|------|
-| README | `LibreFolio_developer_journal/Release_2/phases/19_yieldOnCost/README.md` |
-| Plan | `LibreFolio_developer_journal/Release_2/phases/19_yieldOnCost/plan-phase00YieldOnCost.prompt.md` |
+| README | `LibreFolio_developer_journal/librefolio/Release_2/phases/19_yieldOnCost/README.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/19_yieldOnCost/plan-phase00YieldOnCost.prompt.md` |
 | Calculation | `backend/app/services/financial_math/yield_on_cost.py` |
 | Cell | `frontend/src/lib/features/dashboard/YieldOnCostCell.svelte` |
 | Theory page | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/yield-on-cost.en.md` |

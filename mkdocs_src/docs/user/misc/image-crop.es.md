@@ -6,7 +6,7 @@ Encuadra, rota y redimensiona una imagen antes de que LibreFolio la guarde.
 
 ## 🎯 ¿Cuándo aparece?
 
-- 👤 **Foto de perfil** — en **[Perfil](../settings/profile.md)** o en la página de Bienvenida: en el
+- 👤 **Foto de perfil** — en **[Perfil](../settings/profile/index.md)** o en la página de Bienvenida: en el
   selector de imágenes, elige **Subir** y selecciona una imagen.
 - 🏦 **Icono de bróker** y 📈 **icono de activo** — el mismo selector, desde el formulario del bróker o del activo.
 - 📂 **Página Archivos** — añade imágenes a la lista de subida y luego haz clic en el botón ✏️ **Editar** de una imagen.

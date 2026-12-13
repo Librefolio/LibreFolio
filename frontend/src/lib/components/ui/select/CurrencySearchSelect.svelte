@@ -40,6 +40,8 @@
         disabled?: boolean;
         /** Stable selector forwarded to SearchSelect. */
         testId?: string;
+        /** The accessible name of the trigger, when no visible label gives it one (a table cell). */
+        ariaLabel?: string;
         /** Loading state override (combined with internal loading) */
         loading?: boolean;
         /** Max items visible in dropdown */
@@ -73,6 +75,7 @@
         placeholder = '',
         disabled = false,
         testId,
+        ariaLabel,
         loading: externalLoading = false,
         maxVisibleItems = 6,
         dropdownPosition = 'auto',
@@ -265,6 +268,7 @@
 
 <SearchSelect
     bind:value
+    {ariaLabel}
     {compact}
     createLabel={createForexLabel}
     {disabled}

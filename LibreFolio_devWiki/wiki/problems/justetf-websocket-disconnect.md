@@ -44,4 +44,4 @@ the plugin's `shutdown()` calls `shutdown_live_feeds()`, and `provider_registry.
 |------|------|
 | JustETF provider | `backend/app/services/asset_source_providers/justetf/plugin.py` |
 | Provider shutdown pattern (the no-op default `shutdown()`) | `backend/app/services/assets/base.py` |
-| Calls every provider's `shutdown()` at app shutdown | `backend/app/services/provider_registry.py` |
+| Calls every provider's `shutdown()` at app shutdown | `backend/app/services/platform/provider_registry.py` |

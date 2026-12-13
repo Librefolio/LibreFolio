@@ -3,7 +3,7 @@ title: "Phase 0 / 33 — E2E import test infrastructure (train 10)"
 category: source
 source_type: plan
 date_ingested: 2026-10-09
-original_path: LibreFolio_developer_journal/Release_2/phases/33_e2eImportInfra/plan-phase00E2eImportInfra.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/33_e2eImportInfra/plan-phase00E2eImportInfra.prompt.md
 tags: [phase0, release2, testing, e2e, playwright, brim, import, flaky, fixtures]
 related:
   - problems/reused-ids-after-delete
@@ -54,7 +54,7 @@ L12 (from plan 34) — E2E users are created as administrators.
 
 | Role | Path |
 |------|------|
-| Plan | `LibreFolio_developer_journal/Release_2/phases/33_e2eImportInfra/plan-phase00E2eImportInfra.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/33_e2eImportInfra/plan-phase00E2eImportInfra.prompt.md` |
 | Wizard fixture | `frontend/e2e/fixtures/import-wizard.ts` |
 | Paging helper | `frontend/e2e/fixtures/paging.ts` |
 | Report-folder reset | `backend/test_scripts/test_db/populate_mock_data.py` |

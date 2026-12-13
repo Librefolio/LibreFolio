@@ -1,6 +1,7 @@
 <script lang="ts">
     import {createEventDispatcher, onMount} from 'svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {auth, authError, isAuthLoading} from '$lib/stores/app/auth';
     import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
     import {goto} from '$app/navigation';
@@ -99,28 +100,18 @@
 
             <!-- Forgot Password Link -->
             <div class="flex justify-end">
-                <button class="text-xs font-semibold text-lf-link hover:text-lf-primary underline decoration-1 underline-offset-2" data-testid="goto-forgot" on:click={() => dispatch('gotoForgot')} type="button">
-                    {$_('auth.forgotPassword')}
-                </button>
+                <Button label={$_('auth.forgotPassword')} variant="link" size="sm" dense onclick={() => dispatch('gotoForgot')} data-testid="goto-forgot" />
             </div>
 
             <!-- Login Button -->
-            <button class="w-full bg-lf-action text-lf-on-action font-bold py-3 rounded-lg shadow-md hover:bg-lf-action-hover transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed" data-testid="login-submit" disabled={$isAuthLoading} type="submit">
-                {#if $isAuthLoading}
-                    {$_('common.loading')}
-                {:else}
-                    {$_('auth.login')}
-                {/if}
-            </button>
+            <Button label={$_('auth.login')} variant="primary" size="lg" type="submit" busy={$isAuthLoading} busyLabel={$_('common.loading')} data-testid="login-submit" />
 
             <!-- Register Link: while anyone may register, or while the instance has no account (its first account can be
                  created in any mode, decision 36); not before the instance answered (its default, open, would flash the link on an invitation-only instance); when the request failed, the default stands -->
             {#if (instanceConfig.loaded || instanceConfig.failed) && (instanceConfig.config.accounts.registration_mode === 'open' || instanceConfig.config.accounts.first_account_open === true)}
                 <div class="text-center pt-2 text-xs text-lf-secondary">
                     <span>{$_('auth.noAccount')} </span>
-                    <button class="font-bold text-lf-link hover:underline" data-testid="goto-register" on:click={() => dispatch('gotoRegister')} type="button">
-                        {$_('auth.registerHere')}
-                    </button>
+                    <Button label={$_('auth.registerHere')} variant="link" size="sm" dense onclick={() => dispatch('gotoRegister')} data-testid="goto-register" />
                 </div>
             {/if}
         </form>

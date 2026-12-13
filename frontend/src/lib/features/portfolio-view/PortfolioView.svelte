@@ -16,6 +16,8 @@
     import {onDestroy, onMount, untrack, type ComponentProps, type Snippet} from 'svelte';
     import {page} from '$app/stores';
     import {_} from '$lib/i18n';
+    import {notify} from '$lib/stores/app/notify.svelte';
+    import {withRequestId} from '$lib/api/requestIdMessage';
     import type {AiExportRequestContext} from '$lib/features/ai-export/aiExportClipboard';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
@@ -25,27 +27,31 @@
     import {brokerStoreVersion, ensureBrokersLoaded, getAllBrokers, getOwnedBrokers} from '$lib/stores/reference/brokerStore';
     import {registerPortfolioMutationListener, requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
+    import {createScopeReloadDebounce} from './scopeReloadDebounce';
     import {readDashboardView, writeDashboardView} from '$lib/features/dashboard/dashboardViewStore';
     import {setTweenHydration} from '$lib/components/ui/TweenedValue.svelte';
     import {ensureAssetsLoaded, getAssetInfo, assetStoreVersion} from '$lib/stores/reference/assetStore';
-    import {getAssetPanelAssetId, buildAssetPanelUrl} from '$lib/utils/broker/assetPanelUrl';
+    import {getAssetPanelAssetId, buildAssetPanelUrl} from '$lib/features/portfolio-view/assetPanelUrl';
     import {buildTabUrl, getResolvedTabParam} from '$lib/utils/url/tabUrl';
     import {defaultDisplayCurrency} from '$lib/stores/app/settings';
     import {createDateRangeController} from '$lib/features/dashboard/dateRangeController.svelte';
     import {calendarReturnWindowDays, type CalendarReturnWindowSelection} from '$lib/components/charts/calendarReturnWindow';
     import {rollingAutoPreset} from '$lib/features/dashboard/positionsRolling';
     import {createPortfolioData} from './portfolioData';
+    import type {PositionsGrouping} from './portfolioDataScope';
+    import {getUserStorage, setUserStorage} from '$lib/utils/storage';
     import PortfolioToolbar from './PortfolioToolbar.svelte';
     import PortfolioBanners from './PortfolioBanners.svelte';
     import {PortfolioBannerActions} from './portfolioBannerActions.svelte';
     import PortfolioOverviewTab from './PortfolioOverviewTab.svelte';
     import PortfolioPositionsTab from './PortfolioPositionsTab.svelte';
+    import PortfolioAllocationTab from './PortfolioAllocationTab.svelte';
     import PortfolioRiskTab from './PortfolioRiskTab.svelte';
     import PortfolioTransactionsTab from './PortfolioTransactionsTab.svelte';
     import {busyKey as profileBusyKey, DEFAULT_PORTFOLIO_TAB, portfolioScopeProfile, tabsForProfile, type PortfolioScopeTestIds, type PortfolioTabId, type PortfolioViewScope} from './portfolioScopeProfile';
     import type TransactionsTable from '$lib/features/transactions/TransactionsTable.svelte';
     import type {TXReadItem} from '$lib/features/transactions/types';
-    import type {FilterValue} from '$lib/components/table/types';
+    import type {BulkAction, FilterValue} from '$lib/components/table/types';
     import {PortfolioTransactions} from './portfolioTransactions.svelte';
     import type {DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBanner.svelte';
     import {staleFxIssue, type StaleFxPairLike} from '$lib/features/dashboard/staleFxIssue';
@@ -62,6 +68,10 @@
         onFiltersChange: (filters: Record<string, FilterValue>) => void;
         /** The rows and their partner legs are loaded: the bulk workspace reads the originals of a selected row from there (FB-17). */
         onLoaded: (mainRows: TXReadItem[], partnerRows: TXReadItem[]) => void;
+        /** 77 SEL-B: the bulk actions of the table's selection panel; absent, the rows have no checkboxes (nothing acts on them). */
+        selectionActions?: BulkAction<TXReadItem>[];
+        /** 66 TL-13b: the rows that get no checkbox (the Dashboard's rows the user cannot edit). */
+        disabledIds?: Set<number>;
     }
 
     interface Props {
@@ -82,7 +92,7 @@
         /** The Info tab (a broker's only). */
         infoTab?: Snippet;
         /** Buttons above the Transactions table, and the table's own callbacks, for a page that writes. */
-        transactionsBar?: Snippet<[{table: TransactionsTable | undefined; period: {start: string | undefined; end: string | undefined}}]>;
+        transactionsBar?: Snippet<[{table: TransactionsTable | undefined; period: {start: string | undefined; end: string | undefined}; brokerIds: number[]}]>;
         transactionsWriter?: TransactionsWriter;
         transactionsTable?: TransactionsTable | undefined;
     }
@@ -103,6 +113,11 @@
     // The window of the positions chart's Rolling view (F-2): null until the user picks one, which is the automatic window of the period.
     let rollingSelection = $state<CalendarReturnWindowSelection | null>(null);
 
+    // «Globale / Broker» of the Positions panel (project 74): per user and per device, as the panel's other view choices. Read
+    // here, synchronously, before the first request: it decides what the contribution's question asks.
+    const GROUPING_STORAGE_KEY = 'dashboard-positions-grouping';
+    let storedGrouping = $state<PositionsGrouping>(getUserStorage(GROUPING_STORAGE_KEY, 'broker') === 'asset' ? 'asset' : 'broker');
+
     // The report, the contribution and the candles of the scope on screen, and the way they are asked, are the
     // portfolio data controller's (Y6-7): this page gives it its scope and reads what it shows. A store, so that
     // `$data` is followed by the lazy loaders' wrappers below.
@@ -120,6 +135,7 @@
         onRefreshFailed: () => toasts.error(`${$_('common.refresh')} — ${escapeHtml(portfolioError() ?? $_('common.error'))}`),
         failureMessage: () => $_('common.error'),
         initialLoading: true,
+        grouping: () => grouping,
     });
     const summary = $derived($data.summary);
     const history = $derived($data.history);
@@ -186,7 +202,6 @@
     }
 
     /** Debounce timer for broker filter changes. */
-    let reloadTimer = $state<ReturnType<typeof setTimeout> | null>(null);
 
     /**
      * Date range — backed by global store (shared with assets/fx pages) via the
@@ -262,6 +277,22 @@
     const effectiveBrokerCount = $derived((activeBrokerIds ?? ownedBrokerIds).length);
     const wantsBrokerPnlHistory = $derived(effectiveBrokerCount >= 2);
 
+    /** The «Globale / Broker» switch (project 74): only with two brokers or more, never on a broker's page, where the two coincide. */
+    const groupingAvailable = $derived(!isBrokerScope && effectiveBrokerCount >= 2);
+    const grouping = $derived<PositionsGrouping>(groupingAvailable ? storedGrouping : 'broker');
+    let askedGrouping: PositionsGrouping = untrack(() => grouping);
+    $effect(() => {
+        const next = grouping;
+        if (next === askedGrouping) return;
+        askedGrouping = next;
+        untrack(() => data.groupingChanged());
+    });
+
+    function setGrouping(next: PositionsGrouping) {
+        storedGrouping = next;
+        setUserStorage(GROUPING_STORAGE_KEY, next);
+    }
+
     /** Whether the filter is "active" (some but not all brokers selected). */
     const brokerFilterActive = $derived(selectedBrokerIds.length > 0 && !allBrokersSelected);
 
@@ -285,6 +316,7 @@
     const tabLabels: Record<PortfolioTabId, () => string> = {
         panoramica: () => $_('brokers.overview'),
         posizioni: () => $_('brokers.positions'),
+        allocazione: () => $_('allocation.tab'),
         rischio: () => $_('risk.title'),
         transazioni: () => $_('transactions.title'),
         info: () => $_('brokers.info'),
@@ -295,8 +327,12 @@
         activeTab = getResolvedTabParam($page.url.searchParams, TAB_IDS, DEFAULT_PORTFOLIO_TAB);
     });
 
-    function handleTabChange(tabId: string) {
+    /** The dimension the Allocation tab opens on when a card leads to it (86, C1): «Asset» from the Positions card; cleared by any other way in. */
+    let allocationEntry = $state<'asset' | undefined>(undefined);
+
+    function handleTabChange(tabId: string, entry?: 'asset') {
         if (!isTabId(tabId)) return;
+        allocationEntry = entry === 'asset' ? 'asset' : undefined;
         activeTab = tabId;
         void goto(buildTabUrl($page.url, tabId), {replaceState: true, noScroll: true});
     }
@@ -304,7 +340,10 @@
     let pageAlive = true;
     onDestroy(() => {
         pageAlive = false;
+        scopeReload.dispose();
         data.dispose();
+        // A transactions answer landing after the page left fills no other page's store (PERF-5c).
+        txCtl.dispose();
     });
 
     /** The Transazioni tab's rows: kept here, not in the tab, so leaving the tab and coming back asks nothing again. */
@@ -314,6 +353,7 @@
         period: () => ({historyStart: dateRangeCtl.historyStart, start: dateRangeCtl.start, end: dateRangeCtl.end, isMaxPending: dateRangeCtl.isMaxPending}),
         busyKey: busy('transactions'),
         onLoaded: (mainRows, partnerRows) => transactionsWriter?.onLoaded(mainRows, partnerRows),
+        onReloadFailed: (failure) => notify({name: 'tx.list.reload-failed', detail: {}, toast: {variant: 'error', message: withRequestId($_, $_('transactions.reloadFailed'), failure)}}),
     });
     $effect(() => {
         txCtl.sync(activeTab === 'transazioni');
@@ -385,14 +425,9 @@
         scheduleReload();
     }
 
-    /** Fires loadAll after a 2-second quiet period (anti-bounce for rapid clicks). */
-    function scheduleReload() {
-        if (reloadTimer !== null) clearTimeout(reloadTimer);
-        reloadTimer = setTimeout(() => {
-            reloadTimer = null;
-            void pageBusy.track(busy('scope'), () => loadAll());
-        }, 2000);
-    }
+    /** Fires loadAll after a 2-second quiet period (anti-bounce for rapid clicks); the page is busy for the whole wait (K-18). */
+    const scopeReload = createScopeReloadDebounce({delayMs: 2000, waitLabel: busy('scope-pending'), reloadLabel: busy('scope'), reload: () => loadAll()});
+    const scheduleReload = () => scopeReload.schedule();
 
     /** «Aggiorna» (E4): report, contribution, risk and lots are all asked again; what is on screen stays meanwhile. A broker's page asks its own summary and, once its Transactions were opened, their rows too. */
     export async function refresh() {
@@ -543,7 +578,7 @@
         <PortfolioBanners issues={dataQualityIssues} actions={banners} />
 
         {#if activeTab === 'panoramica'}
-            <PortfolioOverviewTab snapshot={$data} displayCurrency={appliedCurrency} brokerIds={activeBrokerIds} {testIds} onRequestPnlCandles={() => void pageBusy.join(busy('pnl-candles'), loadPnlCandles)} />
+            <PortfolioOverviewTab snapshot={$data} displayCurrency={appliedCurrency} brokerIds={activeBrokerIds} {testIds} onRequestPnlCandles={() => void pageBusy.join(busy('pnl-candles'), loadPnlCandles)} onAnalyzeAllocation={() => handleTabChange('allocazione')} />
         {:else if activeTab === 'posizioni'}
             <PortfolioPositionsTab
                 testId={testIds.positionsTab}
@@ -553,6 +588,9 @@
                 {canAsk}
                 {assetsHref}
                 onRequestContribution={canAsk ? () => void pageBusy.join(busy('contribution'), loadContribution) : undefined}
+                {grouping}
+                {groupingAvailable}
+                onGroupingChange={setGrouping}
                 positionsSeries={$positionsSeriesCtl.response}
                 positionsSeriesLoading={$positionsSeriesCtl.loading}
                 positionsSeriesFailed={$positionsSeriesCtl.failed}
@@ -566,8 +604,22 @@
                 {activeAsset}
                 displayCurrency={appliedCurrency}
                 onAnalyze={openAssetPanel}
+                onAnalyzeAllocation={() => handleTabChange('allocazione', 'asset')}
                 onCloseAnalysis={closeAssetPanel}
                 {refreshVersion}
+                onLotsRatesChanged={() => void loadAll(true)}
+            />
+        {:else if activeTab === 'allocazione'}
+            <!-- The report's own scope (brokers, `historyStart`, period end, currency, share): the backend reads the report's engine run and a
+                 filter replays nothing. -->
+            <PortfolioAllocationTab
+                testId={testIds.allocationTab}
+                page={isBrokerScope ? {kind: 'broker', brokerId: brokerScopeId} : {kind: 'portfolio'}}
+                scope={canAsk ? {brokerIds: activeBrokerIds, start: dateRangeCtl.historyStart, end: dateRangeCtl.end || undefined, currency: targetCurrency, fullShare: profile.fullShare} : null}
+                {refreshVersion}
+                busyKey={busy('allocation')}
+                initialDimension={allocationEntry}
+                brokers={isBrokerScope ? {kind: 'this'} : brokerFilterActive ? {kind: 'some', n: selectedBrokerIds.length} : {kind: 'all'}}
             />
         {:else if activeTab === 'rischio'}
             <PortfolioRiskTab
@@ -576,11 +628,11 @@
                 {canAsk}
                 {brokersReady}
                 {ownedBrokerIds}
+                brokerIds={$data.appliedBrokerIds ?? activeBrokerIds ?? null}
                 dateStart={dateRangeCtl.start}
                 dateEnd={dateRangeCtl.end}
                 targetCurrency={appliedCurrency}
                 {summary}
-                {brokerFilterActive}
                 {refreshVersion}
                 onsynced={handleRiskSynced}
             />
@@ -592,6 +644,7 @@
                 tableTestId={isBrokerScope ? 'broker-transactions' : undefined}
                 bind:table={transactionsTable}
                 bar={transactionsBar}
+                brokerIds={(activeBrokerIds ?? ownedBrokerIds).filter((id): id is number => id != null)}
                 period={{start: dateRangeCtl.isMaxPending ? undefined : dateRangeCtl.start, end: dateRangeCtl.end || undefined}}
                 hideActions={transactionsWriter?.hideActions ?? true}
                 onSelectionChange={transactionsWriter?.onSelectionChange}
@@ -599,6 +652,8 @@
                 onCloneRow={transactionsWriter?.onCloneRow}
                 onDeleteRow={transactionsWriter?.onDeleteRow}
                 onFiltersChange={transactionsWriter?.onFiltersChange}
+                selectionActions={transactionsWriter?.selectionActions}
+                disabledIds={transactionsWriter?.disabledIds}
             />
         {:else if activeTab === 'info'}
             {@render infoTab?.()}

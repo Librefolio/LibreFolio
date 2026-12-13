@@ -3,7 +3,7 @@ title: "Phase 06 Bugfix Migration Steps 1-3"
 category: source
 source_type: plan
 date_ingested: 2026-04-24
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step1/
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step1/
 tags: [phase06, assets, fx, responsive, i18n, ui, bugfix]
 related_features: [F-024, F-032, F-021]
 related_decisions: [concepts/responsive-4mode-layout]
@@ -135,7 +135,7 @@ mobile:   <500px — everything stacked and centered
 
 | Role | Path |
 |------|------|
-| Source plans | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step1/` |
+| Source plans | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step1/` |
 | Part 2 | `plan-phase06BugfixMigration-part2.md` |
 | Part 3 | `plan-phase06BugfixMigration-part3.md` |
 | Assets page | `frontend/src/routes/(app)/assets/+page.svelte` |

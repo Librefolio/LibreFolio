@@ -59,5 +59,5 @@ responde — pasa a la siguiente; el par solo falla cuando fallan todas las ruta
 
 - ➕ **[Añadir un Par](../add-pair.md)** — Descubrimiento completo de rutas (rutas directas + en cadena)
 - 🔄 **[Sincronización](../sync.md)** — Cómo la sincronización usa los proveedores configurados
-- 🔌 **[Proveedores FX](../providers/index.md)** — Guía de usuario y detalles sobre cada proveedor (ECB, FED, BOE, SNB)
+- 🔌 **[Proveedores FX](../providers/index.md)** — Guía de usuario y detalles sobre cada proveedor
 - 🧮 **Para desarrolladores: [Algoritmo de Cadena FX](../../../developer/frontend/fx-chain-algorithm.md)** — Cómo se encuentran y calculan las rutas en cadena

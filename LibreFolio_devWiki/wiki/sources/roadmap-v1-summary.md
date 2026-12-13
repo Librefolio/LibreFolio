@@ -3,7 +3,7 @@ title: "RoadMap V1 — Original Backend-Only Architecture"
 category: source
 source_type: plan
 date_ingested: 2026-04-24
-original_path: LibreFolio_developer_journal/RoadMapV1/01-Riassunto_generale.md
+original_path: LibreFolio_developer_journal/librefolio/RoadMapV1/01-Riassunto_generale.md
 date: 2024 (pre-frontend era)
 tags: [history, backend, v1, superseded]
 related_features: [F-056, F-030, F-034, F-059]
@@ -11,7 +11,7 @@ related_features: [F-056, F-030, F-034, F-059]
 
 # Source: RoadMap V1 — Original Backend-Only Architecture
 
-**Source file**: `LibreFolio_developer_journal/RoadMapV1/01-Riassunto_generale.md`
+**Source file**: `LibreFolio_developer_journal/librefolio/RoadMapV1/01-Riassunto_generale.md`
 **Era**: Pre-frontend (backend only, React was the planned but never built frontend)
 
 ## What RoadMap V1 was
@@ -53,7 +53,7 @@ This document marks the **moment the project was scoped**. The core financial lo
 
 | Role | Path |
 |------|------|
-| Original RoadMap V1 | `LibreFolio_developer_journal/RoadMapV1/01-Riassunto_generale.md` |
+| Original RoadMap V1 | `LibreFolio_developer_journal/librefolio/RoadMapV1/01-Riassunto_generale.md` |
 | Transaction service (FIFO — carried forward) | `backend/app/services/transactions/transaction_service.py` |
 | Scheduled Investment provider | `backend/app/services/asset_source_providers/scheduled_investment/plugin.py` |
 | CSS Scraper provider | `backend/app/services/asset_source_providers/css_scraper/plugin.py` |

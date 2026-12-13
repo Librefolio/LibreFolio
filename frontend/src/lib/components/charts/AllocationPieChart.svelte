@@ -25,6 +25,8 @@
   - mode: 'sector' | 'type' | 'asset' (default 'sector')
   - colorRanks: asset id -> colour rank, read in 'asset' mode only
   - currency: currency code for absolute value formatting (default 'EUR')
+  - pointed (optional): a slice the caller points at; it is drawn as under the mouse, tooltip included
+  - onSliceDoubleClick (optional): two presses on a slice (a double click, a double tap), the entry it stands for
 
   Used by:
   - Dashboard page (allocation panel, both type and sector tabs)
@@ -54,6 +56,7 @@
     import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
     import {ensureSectorsLoaded, getSectorEmoji, sectorEmojiVersion} from '$lib/stores/reference/sectorStore';
     import {assetSliceIconUrl, createIconProbe} from './assetPieIcons';
+    import {createDoublePress} from './doublePress';
 
     // =========================================================================
     // Types & Props
@@ -90,9 +93,30 @@
         legendPosition?: 'auto' | 'bottom';
         /** Currency code for absolute amount formatting */
         currency?: string;
+        /** A slice the caller points at, by what it is: the entry's `name` as sent and, in 'asset' mode, its id. */
+        pointed?: SliceIdentity | null;
+        /**
+         * Two presses on a slice, as a double click or a double tap make them: the entry it stands for. On the two-ring type pie
+         * a family's inner arc that no entry names stands for the family's heaviest entry.
+         */
+        onSliceDoubleClick?: (slice: SliceIdentity) => void;
     }
 
-    let {data = [], height = '280px', mode = 'sector', legendPosition = 'auto', currency = 'EUR', colorRanks}: Props = $props();
+    /** What a slice is, whatever it is called on screen. */
+    export interface SliceIdentity {
+        name: string;
+        id?: number | null;
+    }
+
+    /** What every arc the pie draws carries. */
+    interface DrawnSlice {
+        rawName: string;
+        assetId?: number | null;
+        ringRole?: string;
+        filler?: boolean;
+    }
+
+    let {data = [], height = '280px', mode = 'sector', legendPosition = 'auto', currency = 'EUR', colorRanks, pointed = null, onSliceDoubleClick}: Props = $props();
 
     // =========================================================================
     // State
@@ -133,6 +157,9 @@
     // back to one would leave the two ring series of the old option on screen. Only that
     // transition asks ECharts to replace the series; every other rebuild merges as before.
     let lastRings = false;
+    // The mode of the last full build. One mounted pie changes its mode (the «Allocazione» tab): nothing the old mode
+    // drew may survive it, so the new mode's whole option replaces the old one.
+    let lastMode: Props['mode'] | null = null;
     /** The colour ranks the last full build painted the asset pie with: new ranks rebuild in full. */
     let lastRanksKey = '';
     let needsInitialLayoutStabilityPass = false;
@@ -194,6 +221,55 @@
         }
     });
 
+    // On its own: pointing never redraws the pie.
+    $effect(() => {
+        applyPointed();
+    });
+
+    /** The arcs of the last render, one list per series, in series order. */
+    let drawn: DrawnSlice[][] = [];
+    /** The arc highlighted for the caller (`pointed`). */
+    let shownPoint: {seriesIndex: number; dataIndex: number} | null = null;
+    const doublePress = createDoublePress();
+
+    /**
+     * Where a slice is drawn: the outer ring first, where a type has its own arc while the inner one holds its family.
+     * The names are compared without case: the two rings file a family under its upper-case key (the cash: `LIQUIDITY`).
+     */
+    function arcOf(slice: SliceIdentity): {seriesIndex: number; dataIndex: number} | null {
+        const name = slice.name.toUpperCase();
+        for (let seriesIndex = drawn.length - 1; seriesIndex >= 0; seriesIndex--) {
+            const dataIndex = drawn[seriesIndex].findIndex((arc) => !arc.filler && (slice.id != null ? arc.assetId === slice.id : arc.assetId == null && arc.rawName.toUpperCase() === name));
+            if (dataIndex >= 0) return {seriesIndex, dataIndex};
+        }
+        return null;
+    }
+
+    /** Draws the slice the caller points at as under the mouse, tooltip included, and puts the one before it back. */
+    function applyPointed() {
+        const wanted = pointed;
+        if (!chartInstance) return;
+        const arc = wanted ? arcOf(wanted) : null;
+        if (shownPoint && (shownPoint.seriesIndex !== arc?.seriesIndex || shownPoint.dataIndex !== arc.dataIndex)) {
+            chartInstance.dispatchAction({type: 'downplay', ...shownPoint});
+            if (!arc) chartInstance.dispatchAction({type: 'hideTip'});
+        }
+        if (arc) {
+            chartInstance.dispatchAction({type: 'highlight', ...arc});
+            chartInstance.dispatchAction({type: 'showTip', ...arc});
+        }
+        shownPoint = arc;
+    }
+
+    /** The entry an arc stands for. */
+    function entryOf(arc: DrawnSlice): SliceIdentity {
+        if (arc.ringRole === 'base' && !data.some((entry) => entry.name === arc.rawName)) {
+            const heaviest = data.filter((entry) => assetTypeFamily(entry.name) === arc.rawName).sort((a, b) => b.value - a.value)[0];
+            if (heaviest) return {name: heaviest.name, id: heaviest.id ?? null};
+        }
+        return {name: arc.rawName, id: arc.assetId ?? null};
+    }
+
     function setupResizeObserver() {
         resizeWatcher.observe(chartContainer);
     }
@@ -220,6 +296,11 @@
             // PriceChartFull.svelte.
             (chartContainer as unknown as Record<string, unknown>).__lfChart = chartInstance;
             needsInitialLayoutStabilityPass = true;
+            chartInstance.on('click', (params) => {
+                const arc = params.data as DrawnSlice | undefined;
+                // A filler is the empty space beside a family the outer ring does not split: not a slice.
+                if (arc?.rawName && !arc.filler && doublePress(`${params.seriesIndex}:${arc.rawName}:${arc.assetId ?? ''}`)) onSliceDoubleClick?.(entryOf(arc));
+            });
         }
 
         const isDark = isDarkTheme();
@@ -321,6 +402,8 @@
         const baseRingData = ringData ? ringData.base.map(ringItem) : [];
         const outerRingData = ringData ? ringData.outer.map((datum) => (datum.filler ? {...ringItem(datum), itemStyle: transparentStyle, label: {show: false}, labelLine: {show: false}, emphasis: {disabled: true}, tooltip: {show: false}} : ringItem(datum))) : [];
 
+        drawn = rings ? [baseRingData, outerRingData] : [chartData];
+
         // Data-only update when chart is already initialized, dark mode hasn't changed,
         // AND (mode='type' only) no new asset type has appeared since the last full
         // build — a new type needs richStyles/legend/label formatters rebuilt so its
@@ -334,7 +417,8 @@
         // the label formatters were built for the previous language (M-18). So does a new list of
         // sector emoji: the names carry them.
         const locale = uiLocale();
-        if (chartFullyInitialized && lastDark === isDark && lastLocale === locale && lastEmojiVersion === emojiVersion && sameTypeSet) {
+        const modeSwitched = lastMode !== null && lastMode !== mode;
+        if (chartFullyInitialized && !modeSwitched && lastDark === isDark && lastLocale === locale && lastEmojiVersion === emojiVersion && sameTypeSet) {
             // Bugfix: preserve the FULL data item (not just {name, value}) — formatters
             // (tooltip especially) read params.data.rawName/amount, and stripping them
             // here silently broke the fallback path for any type whose translated name
@@ -343,7 +427,12 @@
             // With two rings every series has to be refreshed, not the first one: a
             // `[{data}]` here would update the base ring and leave the outer one on the
             // previous numbers — stale arcs, no error, no symptom.
+            //
+            // The animation settings go with every data update: the full build of the resize
+            // watcher turns animation off (its first call comes right after the mount), the
+            // instance keeps that, and the arcs would jump to the new answer.
             chartInstance.setOption({
+                ...CHART_ANIMATION_CONFIG,
                 series: rings
                     ? [
                           {id: 'alloc-base', data: baseRingData},
@@ -351,6 +440,7 @@
                       ]
                     : [{data: chartData}],
             });
+            applyPointed();
             return;
         }
         lastRawTypeKeys = currentRawTypeKeys;
@@ -647,13 +737,17 @@
 
         // Replace the series only when the layout switches between one ring and two:
         // merged by index, the old ring series would otherwise stay on screen.
+        // A change of mode replaces everything: merged, the outer ring of Type, the hidden legend of Asset and the
+        // formatters that read type icons would stay under the new slices.
         const layoutSwitched = mode === 'type' && rings !== lastRings;
-        chartInstance.setOption(option, layoutSwitched ? {notMerge: false, replaceMerge: ['series']} : {notMerge: false});
+        chartInstance.setOption(option, modeSwitched ? {notMerge: true} : layoutSwitched ? {notMerge: false, replaceMerge: ['series']} : {notMerge: false});
         lastRings = mode === 'type' ? rings : false;
+        lastMode = mode;
         chartFullyInitialized = true;
         lastDark = isDark;
         lastLocale = locale;
         lastEmojiVersion = emojiVersion;
+        applyPointed();
         if (needsInitialLayoutStabilityPass) {
             needsInitialLayoutStabilityPass = false;
             scheduleFirstRenderStabilityFix(chartInstance, chartContainer);

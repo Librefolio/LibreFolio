@@ -15,13 +15,13 @@ related:
 
 ## Symptom
 
-During the developer's live review of two user pages (batch 23, 2026-10-12), his requests on two tables did not take
+During the developer's live review of two user pages (batch 23, 2026-10-12), their requests on two tables did not take
 effect as written:
 
-- on the Scalable import page he asked for larger account icons and the account's name on one line, «anche su schermi
+- on the Scalable import page they asked for larger account icons and the account's name on one line, «anche su schermi
   mobile»: on a 390 px screen «Conto deposito» spilled into the second column, and the cells stayed aligned to the
   top of the taller icon row;
-- on the connection-security guide he asked for the three pros-and-cons tables «50-50 su ogni schermo»: each table
+- on the connection-security guide they asked for the three pros-and-cons tables «50-50 su ogni schermo»: each table
   was only as wide as its content, with uneven columns.
 
 M found the causes in a browser with Playwright and measured the result at 1280 and 390 px, in the four languages.
@@ -63,4 +63,4 @@ longest label is not in the same language for every column.
 | The two table styles | `mkdocs_src/docs/static/extra.css` |
 | Scalable import page (accounts table) | `mkdocs_src/docs/user/transactions/import/scalable.en.md` |
 | Connection-security guide (pros-and-cons tables) | `mkdocs_src/docs/user/connection-security.en.md` |
-| Journal (§14.5, §14.8) | `LibreFolio_developer_journal/Release_2/Phase_0/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |
+| Journal (§14.5, §14.8) | `LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |

@@ -7,8 +7,9 @@ All models use SQLModel (SQLAlchemy 2.x) with the following conventions:
   for the FX rate (W-B63), read back as the decimal written (C-97, db/real_decimal.py); the one plain Numeric left is
   the owner's share of a broker (Numeric(7, 6))
 - Timestamps in UTC (created_at, updated_at, fetched_at), written by utcnow() and stored without an offset:
-  every datetime field declares sa_type=DateTime, the plain column; SQLModel >= 0.0.48 would otherwise map it to
-  its UTCDateTime, which refuses naive values and reads aware ones back (D-UTC, 1.4: moving to aware datetimes)
+  every datetime field declares sa_type=UtcDateTime (db/utc_datetime.py, D-UTC, 1.4): the text the plain DateTime
+  column always stored, read back as an aware UTC datetime, a naive value refused on write. SQLModel >= 0.0.48 would
+  otherwise map the field to its own UTCDateTime, which stores the offset
 - Daily-point policy: one record per day for prices and FX rates
 - Foreign keys enforced with PRAGMA foreign_keys=ON
 - Currency fields validated against ISO 4217 via Currency.validate_code()
@@ -26,7 +27,6 @@ from sqlalchemy import (
     JSON,
     CheckConstraint,
     Column,
-    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -42,6 +42,7 @@ from sqlalchemy import (
 from sqlmodel import Field, Relationship, SQLModel
 
 from backend.app.db.real_decimal import RealDecimal
+from backend.app.db.utc_datetime import UtcDateTime
 from backend.app.utils.asset.identifier import normalize_other_identifiers
 from backend.app.utils.datetime_utils import utcnow
 
@@ -81,18 +82,22 @@ class ProviderInputType(StrEnum):
     - ISIN: An ISIN code (e.g., IE00B4L5Y983)
     - URL: A full URL to scrape (e.g., https://example.com/price)
     - AUTO_GENERATED: No user input needed — identifier is auto-generated (e.g., UUID)
+    - COINGECKO_ID: CoinGecko's own code for a coin, no official identifier (e.g., «bitcoin»; project 76, P3).
+      Named after CoinGecko on purpose (developer, 19/11): a generic name stays free for the future
 
     Mapping to stored IdentifierType:
     - TICKER → IdentifierType.TICKER
     - ISIN → IdentifierType.ISIN
     - URL → IdentifierType.OTHER
     - AUTO_GENERATED → IdentifierType.UUID
+    - COINGECKO_ID → IdentifierType.OTHER
     """
 
     TICKER = "TICKER"
     ISIN = "ISIN"
     URL = "URL"
     AUTO_GENERATED = "AUTO_GENERATED"
+    COINGECKO_ID = "COINGECKO_ID"
 
 
 class IdentifierType(StrEnum):
@@ -135,7 +140,7 @@ class IdentifierType(StrEnum):
        - list_assets(): Add condition for new filter
        - create_assets_bulk(): Pass new field to Asset()
 
-    5. BRIM PROVIDER (backend/app/services/brim/brim_provider.py):
+    5. BRIM PROVIDER (backend/app/services/brim/candidates.py):
        - search_asset_candidates(): Add search priority if relevant
 
     6. TESTS:
@@ -154,46 +159,49 @@ class IdentifierType(StrEnum):
     OTHER = "OTHER"
 
 
+# Asset type classification.
+#
+# Usage: Categorize assets by their nature for reporting and analysis.
+#
+# - STOCK: Individual company shares (e.g., Apple, Microsoft)
+# - ETF: Exchange Traded Fund with mixed or unstated content (e.g., balanced, multi-asset)
+# - BOND: Fixed income securities (government or corporate bonds)
+# - CRYPTO: Cryptocurrencies (e.g., Bitcoin, Ethereum)
+# - FUND: Mutual funds or investment funds
+# - HOLD: Assets without automatic market pricing (art, collectibles, unlisted companies)
+# - CROWDFUND: Peer-to-peer or business crowdfunding loans (e.g., Mintos); the residual of its family
+# - COMMODITY: Physical goods and their direct exposures (gold, oil, agricultural)
+# - REAL_ESTATE: Property exposure (REITs, listed real estate vehicles)
+# - INDEX: Market indices and benchmarks (e.g., S&P 500, MSCI World) — no transactions allowed
+# - OTHER: Any other asset type not listed above
+#
+# Subtypes answer a single question: *which base type does this instrument contain?*
+# The second level is therefore not a parallel taxonomy — it is the set of base types.
+# Two families have one, ETF and CROWDFUND; their plain values stay the residual for
+# mixed or unstated content.
+#
+# - ETF_STOCK / ETF_BOND / ETF_COMMODITY / ETF_REAL_ESTATE / ETF_CRYPTO: named after
+#   the base type they hold; plain ETF remains the residual for mixed content.
+# - ETF_MONETARY: money-market funds. The one subtype with **no** base-type counterpart,
+#   because cash itself is an account balance, not an asset that is bought.
+# - CROWDFUND_REAL_ESTATE: crowdfunding loans backed by property projects (e.g., Recrowd).
+#   It contains REAL_ESTATE, but it is shocked in stress scenarios as the loan it is.
+#
+# Impact:
+# - INDEX forbids transactions (rule in ``services/assets/type_rules.py``, enforced by the
+#   transaction batch); every other value is behaviourally inert in the backend.
+# - The family of a type (``ETF_*`` -> ETF, ``CROWDFUND_*`` -> CROWDFUND, any other is its
+#   own) is ``asset_type_family`` in ``services/assets/type_rules.py``; the bulk asset edit
+#   warns when a change crosses families.
+# - Drives portfolio breakdown and allocation analysis, where subtypes roll up to the
+#   base type they contain rather than to their family.
+# - Supplies the `asset_class` buckets of stress scenarios. A type absent from a
+#   scenario's bucket_shocks is shocked by zero **silently**, which is why the enum and
+#   those tables are guarded by a dedicated coverage test.
+# - Selects the icon and the localized label in the UI.
+#
 class AssetType(StrEnum):
-    """
-    Asset type classification.
-
-    Usage: Categorize assets by their nature for reporting and analysis.
-
-    - STOCK: Individual company shares (e.g., Apple, Microsoft)
-    - ETF: Exchange Traded Fund with mixed or unstated content (e.g., balanced, multi-asset)
-    - BOND: Fixed income securities (government or corporate bonds)
-    - CRYPTO: Cryptocurrencies (e.g., Bitcoin, Ethereum)
-    - FUND: Mutual funds or investment funds
-    - HOLD: Assets without automatic market pricing (art, collectibles, unlisted companies)
-    - CROWDFUND: Peer-to-peer or business crowdfunding loans (e.g., Mintos); the residual of its family
-    - COMMODITY: Physical goods and their direct exposures (gold, oil, agricultural)
-    - REAL_ESTATE: Property exposure (REITs, listed real estate vehicles)
-    - INDEX: Market indices and benchmarks (e.g., S&P 500, MSCI World) — no transactions allowed
-    - OTHER: Any other asset type not listed above
-
-    Subtypes answer a single question: *which base type does this instrument contain?*
-    The second level is therefore not a parallel taxonomy — it is the set of base types.
-    Two families have one, ETF and CROWDFUND; their plain values stay the residual for
-    mixed or unstated content.
-
-    - ETF_STOCK / ETF_BOND / ETF_COMMODITY / ETF_REAL_ESTATE / ETF_CRYPTO: named after
-      the base type they hold; plain ETF remains the residual for mixed content.
-    - ETF_MONETARY: money-market funds. The one subtype with **no** base-type counterpart,
-      because cash itself is an account balance, not an asset that is bought.
-    - CROWDFUND_REAL_ESTATE: crowdfunding loans backed by property projects (e.g., Recrowd).
-      It contains REAL_ESTATE, but it is shocked in stress scenarios as the loan it is.
-
-    Impact:
-    - INDEX forbids transactions (see transaction_batch_stages); every other value is
-      behaviourally inert in the backend.
-    - Drives portfolio breakdown and allocation analysis, where subtypes roll up to the
-      base type they contain rather than to their family.
-    - Supplies the `asset_class` buckets of stress scenarios. A type absent from a
-      scenario's bucket_shocks is shocked by zero **silently**, which is why the enum and
-      those tables are guarded by a dedicated coverage test.
-    - Selects the icon and the localized label in the UI.
-    """
+    """Asset type classification (the full description is in the comment above the class)."""
 
     STOCK = "STOCK"
     ETF = "ETF"
@@ -260,8 +268,14 @@ class TransactionType(StrEnum):
 
     - ADJUSTMENT: Manual asset quantity correction (splits, gifts, etc.)
       Signs: quantity +/-, amount = 0
-      Optional: related_transaction_id
+      related_transaction_id: only on pairs stored before 22/10/2026; a new pair is refused (use TRANSFER)
       Example: Stock split 2:1 adds 100 shares
+
+    - REWARD: Reward received in units of an asset (staking, rewards, airdrop): income in kind
+      Signs: quantity > 0, amount = 0; cost_basis_override = per-unit value at receipt
+      Counts as a DIVIDEND of that value reinvested the same day in a BUY: it opens a lot at
+      that value and the value is income; no cash moves and no capital is contributed
+      Example: Receive 20 ADA of staking rewards worth €10
 
     == Cash-only transactions (quantity = 0) ==
 
@@ -305,12 +319,14 @@ class TransactionType(StrEnum):
     - All calculations based on the trade date: the day the operation was made (B-52)
     """
 
+    # The order is the one every type list of the UI shows (86): OpenAPI carries it to the client's TX_TYPES.
+    DEPOSIT = "DEPOSIT"
+    WITHDRAWAL = "WITHDRAWAL"
     BUY = "BUY"
     SELL = "SELL"
     DIVIDEND = "DIVIDEND"
     INTEREST = "INTEREST"
-    DEPOSIT = "DEPOSIT"
-    WITHDRAWAL = "WITHDRAWAL"
+    REWARD = "REWARD"
     FEE = "FEE"
     TAX = "TAX"
     ADJUSTMENT = "ADJUSTMENT"
@@ -400,14 +416,14 @@ class User(SQLModel, table=True):
     # Kept independent from the donation-popup logic below for future/generic use.
     login_count: int = Field(default=0, nullable=False)
     # Donation-popup trigger bookkeeping (see services/accounts/donation_popup_service.py).
-    donation_popup_last_shown_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=DateTime)
+    donation_popup_last_shown_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=UtcDateTime)
     donation_popup_logins_since_shown: int = Field(default=0, nullable=False)
 
     # Session version of the account, carried by the session JWT as `sv`: raising it (user_service.end_sessions)
     # ends every session issued before.
     session_version: int = Field(default=0, nullable=False)
     # When the email address was verified; NULL for the accounts that existed before migration 005.
-    email_verified_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=DateTime)
+    email_verified_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=UtcDateTime)
     # The release whose changelog this user last saw.
     last_seen_version: Optional[str] = Field(default=None, max_length=40, nullable=True)
     # The account that owns this (managed) instance: the paying administrator (A5-1b, migration 005, step 1). At most one account
@@ -415,8 +431,8 @@ class User(SQLModel, table=True):
     # ``instance_owner`` read it. Set by the managed bootstrap and the startup sync, never in another profile.
     is_instance_owner: bool = Field(default=False, nullable=False, sa_column_kwargs={"server_default": text("0")})
 
-    created_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
-    updated_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
+    created_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
+    updated_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
 
 
 # Email addresses are unique regardless of case (P18, migration 005, step 6). SQLite's lower() folds A–Z only, so letters outside
@@ -444,8 +460,8 @@ class UserSettings(SQLModel, table=True):
     language: str = Field(default="en", max_length=5)  # e.g., "en", "it", "fr", "es"
     avatar_url: Optional[str] = Field(default=None, max_length=500)  # URL to user avatar image
 
-    created_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
-    updated_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
+    created_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
+    updated_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
     # The interface preferences the user chose, as JSON (schemas.settings.UIPreferences: theme, chart_line_shape); NULL or an
     # absent key follows the key's global default. Added last by migration 005 (step 8), which moved ``theme`` into it.
     # Read and written only through settings_service, which tolerates a value it cannot read.
@@ -489,10 +505,10 @@ class UserOnboardingProgress(SQLModel, table=True):
     )
     version: int = Field(default=1, ge=1, nullable=False)
 
-    created_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
-    updated_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
-    completed_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=DateTime)
-    skipped_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=DateTime)
+    created_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
+    updated_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
+    completed_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=UtcDateTime)
+    skipped_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=UtcDateTime)
 
 
 class UserOnboardingStepProgress(SQLModel, table=True):
@@ -532,10 +548,10 @@ class UserOnboardingStepProgress(SQLModel, table=True):
     )
     version: int = Field(default=1, ge=1, nullable=False)
 
-    created_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
-    updated_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
-    completed_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=DateTime)
-    skipped_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=DateTime)
+    created_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
+    updated_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
+    completed_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=UtcDateTime)
+    skipped_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=UtcDateTime)
 
 
 class AccountToken(SQLModel, table=True):
@@ -570,10 +586,10 @@ class AccountToken(SQLModel, table=True):
         default=None,
         sa_column=Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
     )
-    created_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
-    expires_at: datetime = Field(nullable=False, sa_type=DateTime)
-    consumed_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=DateTime)
-    revoked_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=DateTime)
+    created_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
+    expires_at: datetime = Field(nullable=False, sa_type=UtcDateTime)
+    consumed_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=UtcDateTime)
+    revoked_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=UtcDateTime)
     consumed_by_user_id: Optional[int] = Field(
         default=None,
         sa_column=Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
@@ -599,7 +615,7 @@ class GlobalSetting(SQLModel, table=True):
     value: str = Field(...)  # Stored as string, converted based on value_type
     value_type: str = Field(max_length=20)  # "string", "int", "bool", "json"
     description: Optional[str] = Field(default=None)
-    updated_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
+    updated_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
     updated_by_user_id: Optional[int] = Field(default=None, foreign_key="users.id", nullable=True)
 
 
@@ -626,11 +642,36 @@ class PluginSystemSetting(SQLModel, table=True):
     value_json: Optional[str] = Field(default=None, sa_column=Column(Text, nullable=True))
     secret_ciphertext: Optional[bytes] = Field(default=None, sa_column=Column(LargeBinary, nullable=True))
     key_id: Optional[str] = Field(default=None, sa_column=Column(String(32), nullable=True))
-    updated_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
+    updated_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
     updated_by_user_id: Optional[int] = Field(
         default=None,
         sa_column=Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
     )
+
+
+class PluginCallCounter(SQLModel, table=True):
+    """How many calls a plugin (or a shared group, ``family="group"``) made to its external service (project 76, U1).
+
+    One row per ``family`` and ``plugin_code``. Five calendar windows aligned in UTC — minute, hour, day, ISO week, month
+    — each with the start of the window its count belongs to (``<window>_since``, epoch seconds) and the count.
+    ``services/platform/call_counter.py`` writes it, one atomic statement per call, and reads it for the settings page.
+    """
+
+    __tablename__ = "plugin_call_counters"
+
+    family: str = Field(sa_column=Column(String(16), primary_key=True, nullable=False))
+    plugin_code: str = Field(sa_column=Column(String(64), primary_key=True, nullable=False))
+    minute_since: int = Field(sa_column=Column(Integer, nullable=False))
+    minute_count: int = Field(sa_column=Column(Integer, nullable=False))
+    hour_since: int = Field(sa_column=Column(Integer, nullable=False))
+    hour_count: int = Field(sa_column=Column(Integer, nullable=False))
+    day_since: int = Field(sa_column=Column(Integer, nullable=False))
+    day_count: int = Field(sa_column=Column(Integer, nullable=False))
+    week_since: int = Field(sa_column=Column(Integer, nullable=False))
+    week_count: int = Field(sa_column=Column(Integer, nullable=False))
+    month_since: int = Field(sa_column=Column(Integer, nullable=False))
+    month_count: int = Field(sa_column=Column(Integer, nullable=False))
+    updated_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime, nullable=False)
 
 
 class PluginUserSetting(SQLModel, table=True):
@@ -656,7 +697,7 @@ class PluginUserSetting(SQLModel, table=True):
     value_json: Optional[str] = Field(default=None, sa_column=Column(Text, nullable=True))
     secret_ciphertext: Optional[bytes] = Field(default=None, sa_column=Column(LargeBinary, nullable=True))
     key_id: Optional[str] = Field(default=None, sa_column=Column(String(32), nullable=True))
-    updated_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
+    updated_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
 
 
 # ============================================================================
@@ -694,8 +735,13 @@ class Broker(SQLModel, table=True):
     is_active: bool = Field(default=True, description="Whether the broker account is currently active")
     opened_at: Optional[date_type] = Field(default=None, description="Date when the account was opened in reality")
 
-    created_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
-    updated_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
+    created_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
+    updated_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
+
+    # The broker's operating profile (project 67, P1): order modes, fees, conversion mode and tax regime, as the canonical
+    # JSON text of ``schemas/broker_profile.BrokerOperatingProfile``; NULL = no profile. Added by migration 006. Read and
+    # written only through ``stored_operating_profile`` / ``operating_profile_text``, which tolerate a text they cannot read.
+    operating_profile: Optional[str] = Field(default=None, sa_column=Column(Text, nullable=True))
 
 
 class BrokerUserAccess(SQLModel, table=True):
@@ -734,8 +780,8 @@ class BrokerUserAccess(SQLModel, table=True):
         description="Ownership fraction (0.000000 to 1.000000) for portfolio aggregation",
     )
 
-    created_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
-    updated_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
+    created_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
+    updated_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
 
 
 # ============================================================================
@@ -761,12 +807,11 @@ class Asset(SQLModel, table=True):
     - Provider handles both current and historical data fetching
     - Provider assignment includes identifier, identifier_type, and provider_params
 
-    Classification and metadata fields:
-    - classification_params: JSON containing ClassificationParamsModel structure
+    The description, the countries and the sectors are the asset's profile (``AssetProfileUpdate``, plan 68); the old
+    ``classification_params`` column is dropped by migration 006 (D7b).
 
     Notes:
     - display_name must be unique to avoid user confusion
-    - Validation is done via ClassificationParamsModel Pydantic model when loaded
     """
 
     __tablename__ = "assets"
@@ -783,8 +828,6 @@ class Asset(SQLModel, table=True):
     currency: str = Field(nullable=False, description="Asset original currency")  # ISO 4217
     icon_url: Optional[str] = Field(default=None, description="URL to asset icon (local or remote)")
 
-    # Classification and metadata (JSON TEXT)
-    classification_params: Optional[str] = Field(default=None, sa_column=Column(Text))
     asset_type: AssetType = Field(default=AssetType.OTHER)
     quote_base_quantity: Optional[int] = Field(default=1, description="How many units the raw market quote refers to (e.g. 100 for bonds quoted on base 100)")
 
@@ -805,8 +848,8 @@ class Asset(SQLModel, table=True):
     identifier_uuid: Optional[str] = Field(default=None, max_length=36, description="UUID for custom assets")
     identifier_other: Optional[List[str]] = Field(default=None, sa_column=Column(JSON), description="JSON list of other/soft identifiers (technical codes without a dedicated column + soft broker labels); additive across imports")
 
-    created_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
-    updated_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
+    created_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
+    updated_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
 
     @field_validator("currency", mode="before")
     @classmethod
@@ -839,17 +882,6 @@ class Asset(SQLModel, table=True):
         """Coerce str/list/None into a clean, de-duplicated soft-identifier list."""
         return normalize_other_identifiers(v)
 
-    @field_validator("classification_params")
-    def validate_classification_params(cls, v):
-        # Lazy import to avoid circular dependency
-        from backend.app.schemas.assets.metadata import FAClassificationParams  # noqa: PLC0415 — avoid circular import
-
-        if v is None:
-            return v
-        if isinstance(v, FAClassificationParams):
-            return v.model_dump_json(exclude_none=True)
-        return FAClassificationParams(**v).model_dump_json(exclude_none=True)
-
 
 # ============================================================================
 # TRANSACTION MODEL (UNIFIED)
@@ -868,6 +900,7 @@ class Transaction(SQLModel, table=True):
     - Both default to 0 and are NOT NULL for easier SUM calculations
     - currency is required only when amount != 0
     - related_transaction_id links paired transactions (transfers, FX)
+    - parent_transaction_id links a charge (FEE, TAX) to the transaction it belongs to, one-way
     - tags stored as comma-separated string for simple queries
 
     Field semantics:
@@ -878,7 +911,9 @@ class Transaction(SQLModel, table=True):
     Relationship rules:
     - TRANSFER: quantity != 0, amount = 0, related_transaction_id REQUIRED
     - FX_CONVERSION: quantity = 0, amount != 0, related_transaction_id REQUIRED
-    - ADJUSTMENT: quantity != 0, amount = 0, related_transaction_id OPTIONAL
+    - ADJUSTMENT: quantity != 0, amount = 0, related_transaction_id only on pairs stored before 22/10/2026 (a new
+      pair of ADJUSTMENTs is refused: a move of units between brokers is a TRANSFER)
+    - FEE, TAX: parent_transaction_id OPTIONAL, the transaction the charge belongs to (project 66)
     """
 
     __tablename__ = "transactions"
@@ -886,6 +921,8 @@ class Transaction(SQLModel, table=True):
         Index("idx_transactions_broker_date", "broker_id", "date", "id"),
         Index("idx_transactions_asset_date", "asset_id", "date"),
         Index("idx_transactions_related", "related_transaction_id"),
+        # Partial: only linked charges (project 66, migration 006 step charge_links).
+        Index("idx_transactions_parent", "parent_transaction_id", sqlite_where=text("parent_transaction_id IS NOT NULL")),
         Index("idx_transactions_asset_event", "asset_event_id"),
         {"sqlite_autoincrement": True},  # ids leave the backend: never reuse one (plan 34)
     )
@@ -929,6 +966,21 @@ class Transaction(SQLModel, table=True):
             nullable=True,
         ),
         description="Links to paired transaction (for TRANSFER, FX_CONVERSION). Bidirectional.",
+    )
+
+    # Link of a charge to its parent (project 66, issue #25): a FEE or a TAX points at the BUY, SELL, DIVIDEND,
+    # INTEREST, DEPOSIT or WITHDRAWAL it belongs to; the parent knows nothing. ONE-WAY, unlike related_transaction_id,
+    # which stays the link of the three pairs. DEFERRABLE INITIALLY DEFERRED like it: a batch that deletes a parent and
+    # its charges does not depend on their order. Read and written only through services/transactions/charges.py
+    # (from lot R2 of project 66).
+    parent_transaction_id: Optional[int] = Field(
+        default=None,
+        sa_column=Column(
+            Integer,
+            ForeignKey("transactions.id", deferrable=True, initially="DEFERRED"),
+            nullable=True,
+        ),
+        description="The transaction this FEE or TAX belongs to. One-way: the parent does not point back.",
     )
 
     # Relationship for ORM access (post_update=True for bidirectional self-reference)
@@ -986,8 +1038,8 @@ class Transaction(SQLModel, table=True):
         description="FK to AssetEvent this transaction realizes. RESTRICT on delete.",
     )
 
-    created_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
-    updated_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
+    created_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
+    updated_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
 
     @field_validator("currency", "cost_basis_currency", mode="before")
     @classmethod
@@ -1032,7 +1084,7 @@ class PriceHistory(SQLModel, table=True):
     source_plugin_key: str = Field(nullable=False)
     # When the row last changed, not when it was last read: a live quote equal to today's row stamps nothing (MF-FA).
     # It feeds the price fingerprint (COUNT + MAX(fetched_at)) of the portfolio engine and report caches.
-    fetched_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
+    fetched_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
 
     @field_validator("currency", mode="before")
     @classmethod
@@ -1082,8 +1134,8 @@ class AssetEvent(SQLModel, table=True):
         description="FK to provider config that generated this event. NULL = user-created manual event.",
     )
     notes: Optional[str] = Field(default=None, sa_column=Column(Text))
-    created_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
-    updated_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
+    created_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
+    updated_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
 
     @field_validator("currency", mode="before")
     @classmethod
@@ -1125,7 +1177,7 @@ class FxRate(SQLModel, table=True):
     rate: Decimal = Field(sa_column=Column(RealDecimal(24, 10), nullable=False))
 
     source: str = Field(default="ECB")
-    fetched_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
+    fetched_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
 
     @field_validator("base", "quote", mode="before")
     @classmethod
@@ -1177,8 +1229,8 @@ class FxConversionRoute(SQLModel, table=True):
         description="JSON array of conversion steps [{from, to, provider}, ...]",
     )
 
-    created_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
-    updated_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
+    created_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
+    updated_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
 
     @field_validator("base", "quote", mode="before")
     @classmethod
@@ -1263,16 +1315,76 @@ class AssetProviderAssignment(SQLModel, table=True):
         nullable=True,
         description="Asset identifier for this provider (ticker, ISIN, UUID, URL, etc.). NULL for AUTO_GENERATED providers.",
     )
-    identifier_type: ProviderInputType = Field(nullable=False, description="Provider input type (TICKER, ISIN, URL, AUTO_GENERATED)")
+    identifier_type: ProviderInputType = Field(nullable=False, description="Provider input type (TICKER, ISIN, URL, AUTO_GENERATED, COINGECKO_ID)")
     provider_params: Optional[str] = Field(
         default=None,
         sa_column=Column(Text),
         description="JSON configuration for provider (validated by plugin)",
     )
-    last_fetch_at: Optional[datetime] = Field(default=None, description="Last fetch attempt timestamp (NULL = never fetched)", sa_type=DateTime)
+    last_fetch_at: Optional[datetime] = Field(default=None, description="Last fetch attempt timestamp (NULL = never fetched)", sa_type=UtcDateTime)
 
-    created_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
-    updated_at: datetime = Field(default_factory=utcnow, sa_type=DateTime)
+    created_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
+    updated_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
+
+
+# ============================================================================
+# ASSET PROFILE (plan 68)
+# ============================================================================
+
+
+class AssetProfileUpdate(SQLModel, table=True):
+    """One change of one voice of an asset's profile: its TER, its countries, the maturity of a bond… (plan 68, §3.1).
+
+    A new value is a new row, written only when it differs from the voice's value now; a source's reading of the same
+    day as the voice's last row, by that same source, overwrites that row instead (87 B8, one datum per day)
+    (``services/assets/profile/store.py``). «Now» is the voice's last row in (``read_on``, ``id``) order, the order of
+    its steps. A row can be deleted, to
+    forget a change (``DELETE /assets/profile``), and every row goes with its asset.
+
+    - ``key``: the voice, one of the profile catalogue (``services/assets/profile/catalogue.py``). Plain text with no
+      CHECK: a new voice is a catalogue entry, with no migration; the catalogue checks what is written.
+    - ``value``: the voice's stored form as JSON text (``catalogue.normalize_value``); NULL is a value left empty on
+      purpose.
+    - ``source``: the enricher's code, ``user`` for a value written by hand, ``legacy`` for the value copied from
+      ``classification_params`` by migration 006.
+    - ``user_id``: who wrote a ``user`` row; NULL for a source, and once that account is deleted.
+    - ``read_on``: the day the value was read or written, in the scheduler's time zone, never before the voice's row
+      now: the day it holds from.
+    - ``source_date``: the day the source says its data are of («data at 30/09»), when it says one.
+    """
+
+    __tablename__ = "asset_profile_updates"
+    __table_args__ = (
+        # The profile read: one asset, some voices, up to a day (store.py), and «now» of one voice. Proof in 006.
+        Index("ix_asset_profile_updates_asset_key_read_on", "asset_id", "key", "read_on"),
+    )
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    asset_id: int = Field(sa_column=Column(Integer, ForeignKey("assets.id", ondelete="CASCADE"), nullable=False))
+    key: str = Field(sa_column=Column(String, nullable=False))
+    value: Optional[str] = Field(default=None, sa_column=Column(Text, nullable=True))
+    source: str = Field(sa_column=Column(String, nullable=False))
+    user_id: Optional[int] = Field(default=None, sa_column=Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True))
+    read_on: date_type = Field(nullable=False)
+    source_date: Optional[date_type] = Field(default=None, nullable=True)
+    created_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
+
+
+class AssetEnrichers(SQLModel, table=True):
+    """The enrichers of one asset (plan 68, §3.1): which plugins read its profile, in which order, and how they last did.
+
+    - ``config``: a JSON object, plugin code → the binding that plugin reads (identifier type, identifier, parameters).
+      The order of its keys is the priority, so it is stored as written and never re-sorted. Only the user writes it.
+    - ``state``: a JSON object, plugin code → when it last read this asset and with what outcome. Only the reads that
+      save write it (the weekly job, «Aggiorna», the read after a save): two columns, so neither overwrites the other.
+    """
+
+    __tablename__ = "asset_enrichers"
+
+    asset_id: int = Field(sa_column=Column(Integer, ForeignKey("assets.id", ondelete="CASCADE"), primary_key=True))
+    config: str = Field(default="{}", sa_column=Column(Text, nullable=False, server_default=text("'{}'")))
+    state: str = Field(default="{}", sa_column=Column(Text, nullable=False, server_default=text("'{}'")))
+    updated_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
 
 
 # ============================================================================
@@ -1287,6 +1399,7 @@ class AssetProviderAssignment(SQLModel, table=True):
 @event.listens_for(FxConversionRoute, "before_update")
 @event.listens_for(UserSettings, "before_update")
 @event.listens_for(BrokerUserAccess, "before_update")
+@event.listens_for(AssetEnrichers, "before_update")
 def receive_before_update(_mapper, _connection, target):
     """Update updated_at timestamp on update."""
     target.updated_at = utcnow()

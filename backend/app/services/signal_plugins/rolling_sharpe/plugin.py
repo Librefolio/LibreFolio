@@ -6,26 +6,11 @@ from collections.abc import Sequence
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from backend.app.schemas.signals import (
-    SignalAggregationProfile,
-    SignalAvailabilityReason,
-    SignalAxisRole,
-    SignalAxisSpec,
-    SignalCategory,
-    SignalComputation,
-    SignalDomain,
-    SignalEventPoint,
-    SignalExecutionContext,
-    SignalInputRequirements,
-    SignalOutputSpec,
-    SignalPriceField,
-    SignalPricePoint,
-    SignalReferenceLevel,
-    SignalSeriesKind,
-    SignalUnit,
-    SignalWarmupRequirement,
-)
-from backend.app.services.provider_registry import register_plugin
+from backend.app.schemas.signals.inputs import SignalEventPoint, SignalExecutionContext, SignalInputRequirements, SignalPricePoint, SignalWarmupRequirement
+from backend.app.schemas.signals.outputs import SignalAxisSpec, SignalOutputSpec, SignalReferenceLevel
+from backend.app.schemas.signals.result import SignalComputation
+from backend.app.schemas.signals.vocabulary import SignalAggregationProfile, SignalAvailabilityReason, SignalAxisRole, SignalCategory, SignalDomain, SignalPriceField, SignalSeriesKind, SignalUnit
+from backend.app.services.platform.provider_registry import register_plugin
 from backend.app.services.signals.base import (
     SignalPlugin,
     SignalUnavailableError,
@@ -63,6 +48,8 @@ class RollingSharpeParams(BaseModel):
         le=10.0,
         json_schema_extra={
             "x-i18n-key": "chartSettings.params.riskFreeAnnualRate",
+            # The reader's one risk-free rate, shared with the risk pages (RN-21): the chart shows it, never a field.
+            "x-control": "risk_free_rate",
             "x-control-order": 2,
             "x-step": 0.001,
             "x-tooltip-key": "signals.tooltips.riskFreeAnnualRate",

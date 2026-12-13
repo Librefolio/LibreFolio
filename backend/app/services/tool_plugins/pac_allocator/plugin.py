@@ -1,4 +1,4 @@
-"""Tool adapter for the PAC planner v2.
+"""Tool adapter for the planner v2: the PAC and the Rebalancer.
 
 The P1 ``analyze`` services (``pac_allocator`` and ``portfolio_rebalancer``)
 were removed on 2026-09-21 by developer decision: they were never released,
@@ -7,25 +7,42 @@ prototype a non-goal. What replaces them is ``operation="plan"``, backed by
 ``plan_pac_allocation`` — SCIP, whose own status is the proof (D-X1), with
 every published number replayed in exact arithmetic.
 
-**The Rebalancer has no service here yet.** Its v2 policies (``invest_only``,
-``invest_and_sell``) and the SELL verifier do not exist, so registering a
-Rebalancer service would mean shipping a tool with nothing behind it. It comes
-back when those exist — which is the next piece of work, because PAC is the
-special case of the Rebalancer with an all-zero starting allocation.
+**The Rebalancer is the second service** (B3 of project 67):
+``portfolio_rebalancer``, ``operation="plan"``, backed by ``plan_rebalancing``
+— the same engine, the same proof, the same replay, the same operation policy.
+Until C1 it plans «Invest only»: its request refuses «Invest and sell» and any
+sale route at the schema, which the platform answers ``invalid_parameters``.
+
+**Both services also answer ``operation="preview"``** (B4 of project 67): the
+numbers the screen shows before the calculation, read with the normalizer and
+one exact replay (``pac_allocator/preview.py``). No optimizer, no engine window,
+no phases; the platform's short default deadlines.
+
+**``plan`` reports its phases** (V2 of project 67): ``validate``, ``model``,
+``search`` («n of m» over the named stages; on fewer usable CPUs than searches, over every turn's stages, so each
+turn sends new lines: TURNI 4d), ``verify``, ``report``, declared on
+the operation and handed to the engine as ``context.report_progress``.
 
 Timeout envelope: only one number is a product decision — ``engine_timeout_ms``,
-the solver's own budget, set to 30 s by the developer. Every other value is
-*derived* from identities the platform validators impose, not chosen:
+the solver's own budget for one search, set to 30 s by the developer. Every other value is
+*derived* from identities the platform validators impose, not chosen, by one rule for both Tools
+(``plan_policy``; TURNI of project 67, specification §16.22). For ``T`` turns of searches:
 
-    soft    >= engine + post-engine reserve   44 000 = 30 000 + 14 000
-    job      = soft + output_reserve          45 000 = 44 000 +  1 000
-    request >= ingress + queue + job + cleanup + response
-                                              59 000 = 2 000 + 5 000 + 45 000
-                                                       + 5 000 + 2 000
-    client   > request                        65 000
+    engine   = T × 30 000 + (T − 1) × 5 000   the runs' window, the grace between turns
+    soft     = engine + 14 000                today's 14 s past the window (44 000 − 30 000)
+    job      = soft + output_reserve
+    request  = ingress + queue + job + cleanup + response
+    client   = request + 6 000                today's transport time
 
-``server_bound`` therefore equals exactly 59 000 against a ``request`` of
-59 000: **the margin is zero**. Raising ``queue``, ``cleanup`` or ``job`` by a
+    T = 1:  30 000 / 44 000 / 45 000 / 59 000 /  65 000   3+ usable CPUs
+    T = 2:  65 000 / 79 000 / 80 000 / 94 000 / 100 000   2 usable CPUs
+    T = 3: 100 000 /114 000 /115 000 /129 000 / 135 000   1 usable CPU (the platform's ceilings)
+
+Both Tools run three searches (the PAC since SLIP of project 67, which retired T7, «the PAC stays one search») and declare
+their row by the machine's usable CPUs (``operations_by_usable_cpus``); the platform picks it once, when it builds its
+executor. The rule runs at import as arithmetic on constants: nothing is read.
+
+``server_bound`` equals exactly ``request`` in every row: **the margin is zero**. Raising ``queue``, ``cleanup`` or ``job`` by a
 single millisecond fails validation — and an invalid operation policy removes
 the whole tool from the catalog, not just the operation. If more cleanup time
 is ever needed it has to be taken from the job budget.
@@ -38,21 +55,24 @@ is ever needed it has to be taken from the job budget.
 > constraints. Do not treat this number as validated.
 """
 
-import traceback
-from pathlib import Path
-
 from pydantic import BaseModel
 
 from backend.app.logging_config import get_logger
-from backend.app.schemas.pac_allocator.request import PacPlannerRequest
-from backend.app.schemas.pac_allocator.results import PacPlannerResult
+from backend.app.schemas.pac_allocator.preview import PacToolOutput, RebalancerToolOutput
+from backend.app.schemas.pac_allocator.request import PacPlannerRequest, RebalancerPlannerRequest
 from backend.app.schemas.tools import (
     ToolDocumentation,
     ToolOperationPolicy,
+    ToolPlatformPolicy,
     ToolUIDescriptor,
 )
-from backend.app.services.pac_allocator.planner import plan_pac_allocation
-from backend.app.services.provider_registry import register_plugin
+from backend.app.services.pac_allocator.evaluation.errors import ExactReplayRejectedError
+from backend.app.services.pac_allocator.planner import SeededRunsFailedError, plan_pac_allocation, plan_rebalancing
+from backend.app.services.pac_allocator.preview import preview_pac_allocation, preview_rebalancing
+from backend.app.services.pac_allocator.progress import PLANNER_PHASES
+from backend.app.services.pac_allocator.seed_runs import RUN_COUNT, RUN_GRACE_SECONDS
+from backend.app.services.pac_allocator.solver import SolverStageError
+from backend.app.services.platform.provider_registry import register_plugin
 from backend.app.services.tools.base import (
     ToolExecutionContext,
     ToolExecutionError,
@@ -60,15 +80,17 @@ from backend.app.services.tools.base import (
     ToolService,
 )
 from backend.app.services.tools.registry import ToolPluginRegistry
+from backend.app.utils.runtime.errors import code_site
 
 logger = get_logger(__name__)
 
 _PLAN_RESULT_BYTES = 512 * 1024
 
-# LibreFolio's own code, told apart from libraries in a failure site; paths are
-# shown from the repository root, library files by name only.
-_BACKEND_ROOT = Path(__file__).resolve().parents[4]
-_REPO_ROOT = _BACKEND_ROOT.parent
+#: The engine failures whose message the log carries, as ``reason`` (R1-B of project 67, the developer's rule of 20/11/2026).
+#: A closed list, matched by exact type: a class enters only once every place that raises it has been read, and its
+#: messages are fixed words, identifiers and closed codes, never an amount or a name. ``test_pac_planner_tool_api.py``
+#: keeps that reading true: it scans every raise of each listed class. Every other failure keeps the rule below.
+MESSAGE_SAFE_ERRORS: frozenset[type[Exception]] = frozenset({ExactReplayRejectedError, SolverStageError, SeededRunsFailedError})
 
 # Time reserved *after* the solver returns, for the exact replay and the report.
 # Re-measured on 2026-10-06 (step S5 of
@@ -79,29 +101,68 @@ _REPO_ROOT = _BACKEND_ROOT.parent
 # rather than only here, because an accurate comment ages without announcing it.
 _POST_ENGINE_RESERVE_MS = 2_000
 
-_PLAN_POLICY = (
-    ToolOperationPolicy(
+#: One search's limit, the developer's 30 s (specification §16.22).
+RUN_LIMIT_MS = 30_000
+#: Past the runs' window: the last run's grace, the model built before the runs, the replay. Today's 44 s − 30 s.
+_PAST_WINDOW_MS = 14_000
+#: Past the server's deadline: the transport back to the page. Today's 65 s − 59 s.
+_TRANSPORT_MS = 6_000
+_QUEUE_MS = 5_000
+_CLEANUP_MS = 5_000
+#: The platform's own reserves, read off its defaults: a plain model built on constants, no I/O.
+_PLATFORM = ToolPlatformPolicy()
+
+
+def plan_policy(turns: int, *, run_limit_ms: int = RUN_LIMIT_MS, grace_ms: int = int(RUN_GRACE_SECONDS * 1000), past_window_ms: int = _PAST_WINDOW_MS) -> ToolOperationPolicy:
+    """The «plan» operation's limits for ``turns`` turns of searches (the module docstring's rule). The arguments are the
+    rule's, so a test can shorten them; the defaults are the product's."""
+    window = turns * run_limit_ms + (turns - 1) * grace_ms
+    soft = window + past_window_ms
+    job = soft + _PLATFORM.output_reserve_ms
+    request = _PLATFORM.ingress_timeout_ms + _QUEUE_MS + job + _CLEANUP_MS + _PLATFORM.response_reserve_ms
+    return ToolOperationPolicy(
         operation="plan",
         pure=True,
-        deterministic=True,
+        # Fresh seeds at every request (``seed_runs.fresh_seeds``): among plans that reach the same score, when the
+        # tie-breaks do not settle on one, the seed picks it, so the same parameters may publish another plan (the
+        # developer's decision of 04/12/2026).
+        deterministic=False,
         deduplication="none",
         max_parameter_bytes=262_144,
         max_result_bytes=_PLAN_RESULT_BYTES,
-        queue_timeout_ms=5_000,
-        engine_timeout_ms=30_000,
-        job_timeout_ms=45_000,
-        soft_timeout_ms=44_000,
-        cleanup_timeout_ms=5_000,
-        request_timeout_ms=59_000,
-        client_timeout_ms=65_000,
-    ),
+        queue_timeout_ms=_QUEUE_MS,
+        engine_timeout_ms=window,
+        job_timeout_ms=job,
+        soft_timeout_ms=soft,
+        cleanup_timeout_ms=_CLEANUP_MS,
+        request_timeout_ms=request,
+        client_timeout_ms=request + _TRANSPORT_MS,
+        # The engine's phases, in order (V2 of project 67): the stream route forwards them, the waiting panel shows them.
+        progress_phases=PLANNER_PHASES,
+    )
+
+
+def turns_for(usable_cpus: int) -> int:
+    """How many turns three searches need on ``usable_cpus`` CPUs: never more searches at once than CPUs (SEEDS-c)."""
+    return -(-RUN_COUNT // usable_cpus)
+
+
+# The scenario preview (B4 of project 67): the normalizer and one exact replay, no optimizer, so no engine window is
+# claimed and the platform's short defaults hold. Its answer has one row per target entry, smaller than the entry in the
+# request, so the plan's result cap holds it for any request the parameter cap admits.
+_PREVIEW_POLICY = ToolOperationPolicy(
+    operation="preview",
+    pure=True,
+    deterministic=True,
+    deduplication="none",
+    max_parameter_bytes=262_144,
+    max_result_bytes=_PLAN_RESULT_BYTES,
 )
-
-
-def _frame_text(frame: traceback.FrameSummary) -> str:
-    path = Path(frame.filename).resolve()
-    shown = path.relative_to(_REPO_ROOT).as_posix() if path.is_relative_to(_BACKEND_ROOT) else path.name
-    return f"{shown}:{frame.lineno}:{frame.name}"
+#: A machine with enough CPUs for the three searches at once: the one-turn row.
+_OPERATION_POLICIES = (plan_policy(1), _PREVIEW_POLICY)
+#: Both Tools' rows by usable CPUs: three turns on one CPU, two on two, one from three up (TURNI of project 67; the PAC since
+#: SLIP).
+_PLANNER_OPERATIONS_BY_CPUS = tuple((cpus, (plan_policy(turns_for(cpus)), _PREVIEW_POLICY)) for cpus in range(1, RUN_COUNT + 1))
 
 
 def _log_engine_failure(exc: Exception, execution_id: str) -> None:
@@ -115,27 +176,21 @@ def _log_engine_failure(exc: Exception, execution_id: str) -> None:
     the at most two LibreFolio frames that called it, nearest first, and
     ``raised_in`` the library frame below it, if any.
 
-    The worker is a spawn child that never calls ``configure_logging``: the
-    line reaches the server's stderr (console, ``docker logs``), not
-    ``librefolio.log``.
+    The one exception is ``reason``: the message of a class in
+    ``MESSAGE_SAFE_ERRORS``, matched by exact type, whose every message was
+    read and names no amount (R1-B of project 67).
+
+    The worker sends its lines to the server, which writes them in
+    ``librefolio.log`` with the request's id (lot LOGS of project 67).
     """
-    frames = traceback.extract_tb(exc.__traceback__)
-    own = [frame for frame in frames if Path(frame.filename).resolve().is_relative_to(_BACKEND_ROOT)]
-    site: dict[str, str | list[str]] = {}
-    if own:
-        site["where"] = _frame_text(own[-1])
-        callers = [_frame_text(frame) for frame in reversed(own[-3:-1])]
-        if callers:
-            site["callers"] = callers
-    if frames and (not own or own[-1] is not frames[-1]):
-        site["raised_in"] = _frame_text(frames[-1])
-    logger.error("PAC planner engine failure", error_type=type(exc).__qualname__, execution_id=execution_id, **site)
+    reason = {"reason": str(exc)} if type(exc) in MESSAGE_SAFE_ERRORS else {}
+    logger.error("PAC planner engine failure", error_type=type(exc).__qualname__, execution_id=execution_id, **reason, **code_site(exc))
 
 
 @register_plugin(ToolPluginRegistry)
 class PacAllocatorTool(ToolPlugin):
-    contract_version = "1.0.0"
-    implementation_version = "1.0.0"
+    contract_version = "2.0.0"
+    implementation_version = "2.0.0"
 
     services = (
         ToolService(
@@ -149,15 +204,43 @@ class PacAllocatorTool(ToolPlugin):
             ui=ToolUIDescriptor(
                 kind="custom",
                 component_key="pac-allocator",
-                version="1.0.0",
+                version="2.0.0",
             ),
             documentation=ToolDocumentation(
                 path="user/tools/pac-allocator/",
                 version="1.0.0",
             ),
-            operations=_PLAN_POLICY,
+            operations=_OPERATION_POLICIES,
+            operations_by_usable_cpus=_PLANNER_OPERATIONS_BY_CPUS,
             input_type=PacPlannerRequest,
-            output_type=PacPlannerResult,
+            output_type=PacToolOutput,
+        ),
+        ToolService(
+            tool_code="portfolio_rebalancer",
+            name="Portfolio rebalancer",
+            # TODO(1.5, C2): the description says only what 1.4 does, buying. When sales and taxes arrive, put them back here
+            # and in the four ``i18n/*.json`` (the earlier text: «it buys and, if you allow it, sells, estimating fees and
+            # taxes»).
+            description="Bring an already invested portfolio towards its targets by buying with your cash and contributions, estimating fees. It places no orders.",
+            name_i18n_key="tools.portfolioRebalancer.name",
+            description_i18n_key="tools.portfolioRebalancer.description",
+            category="allocation",
+            icon_key="scale",
+            ui=ToolUIDescriptor(
+                kind="custom",
+                component_key="portfolio-rebalancer",
+                version="1.0.0",
+            ),
+            documentation=ToolDocumentation(
+                path="user/tools/portfolio-rebalancer/",
+                version="1.0.0",
+            ),
+            # The PAC's one-turn row by default; on a machine with fewer usable CPUs than searches, its row of turns, which the
+            # platform picks when it builds its executor (TURNI of project 67, module docstring).
+            operations=_OPERATION_POLICIES,
+            operations_by_usable_cpus=_PLANNER_OPERATIONS_BY_CPUS,
+            input_type=RebalancerPlannerRequest,
+            output_type=RebalancerToolOutput,
         ),
     )
 
@@ -166,10 +249,27 @@ class PacAllocatorTool(ToolPlugin):
         tool_code: str,
         parameters: BaseModel,
         context: ToolExecutionContext,
-    ) -> PacPlannerResult:
+    ) -> BaseModel:
         # Dispatch on tool_code *and* the declared operation, never on the
         # shape of the parameters.
-        if tool_code == "pac_allocator" and isinstance(parameters, PacPlannerRequest) and parameters.operation == "plan":
+        services = {
+            "pac_allocator": (PacPlannerRequest, plan_pac_allocation, preview_pac_allocation),
+            "portfolio_rebalancer": (RebalancerPlannerRequest, plan_rebalancing, preview_rebalancing),
+        }
+        request_type, plan, preview = services.get(tool_code, (None, None, None))
+        if request_type is None or not isinstance(parameters, request_type):
+            raise ToolExecutionError("invalid_parameters")
+        if parameters.operation == "preview":
+            # No optimizer, so no engine window and no phases: the normalizer and one exact replay (B4 of project 67). A
+            # failure is logged like the plan's: the class and the code location, never the amounts.
+            try:
+                return preview(parameters, checkpoint=context.checkpoint)
+            except ToolExecutionError:
+                raise
+            except Exception as exc:
+                _log_engine_failure(exc, context.execution_id)
+                raise
+        if parameters.operation == "plan":
             # The engine window is the product decision this module's header
             # calls the only one: claiming it is what makes `engine_timeout_ms`
             # reach SCIP instead of leaving the solver on its own 3.5 s default.
@@ -191,15 +291,28 @@ class PacAllocatorTool(ToolPlugin):
             # strict output check run after this method returns, outside the
             # reserve: at most 2.8 ms for a 28.5 KB result.
             window = context.claim_engine_window(post_engine_reserve_ms=_POST_ENGINE_RESERVE_MS)
+            # The window holds the turns (TURNI of project 67): each search has its own limit, the window the whole of them.
+            # Both Tools (the PAC since SLIP).
+            turned = {"solver_time_budget_seconds": min(RUN_LIMIT_MS, window.timeout_ms) / 1000, "solver_window_seconds": window.timeout_ms / 1000}
             try:
-                return plan_pac_allocation(
+                return plan(
                     parameters,
                     checkpoint=context.checkpoint,
-                    solver_time_budget_seconds=window.timeout_ms / 1000,
+                    **turned,
+                    # A pipe write per phase and per named stage of the search, never a datum of the scenario: no cost
+                    # inside the engine window worth a reserve.
+                    progress=context.report_progress,
                 )
             except ToolExecutionError:
                 # A platform code (time or cancellation limit): not a failure of the engine.
                 raise
+            except SeededRunsFailedError as exc:
+                # Lot SEEDS-b of project 67: none of the three runs answered, in either Tool since SLIP (they crashed or
+                # overran, or a lone «impossible» the contract cannot publish as «no plan»). The same request may answer on a
+                # retry. A run's own failure (``ExactReplayRejectedError`` among them) stays in that run: ``reason`` is this
+                # error's message.
+                _log_engine_failure(exc, context.execution_id)
+                raise ToolExecutionError("execution_failed", retryable=True) from exc
             except Exception as exc:
                 _log_engine_failure(exc, context.execution_id)
                 raise

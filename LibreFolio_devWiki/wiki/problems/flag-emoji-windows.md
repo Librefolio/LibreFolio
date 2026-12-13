@@ -5,7 +5,7 @@ status: resolved
 date: 2026 (Phase 5)
 updated: 2026-09-29
 tags: [frontend, emoji, windows, fonts, css, unicode-range, i18n]
-related: [features/F-008, problems/echarts-canvas-mismeasures-emoji-labels]
+related: [features/F-008, problems/echarts-canvas-mismeasures-emoji-labels, decisions/lf-emoji-self-hosted-subset]
 ---
 
 # Problem: Flag Emoji Not Rendering on Windows
@@ -48,8 +48,8 @@ system falls back to Segoe UI Emoji, which prints the two letters.
   again (downloading Noto on Apple devices too). Removed.
 
 ## Prevention
-- **Never name an emoji family in a font stack.** The only place those names appear is the `local()` list of
-  `lf-flags.css`. Gate: `frontend/src/flagFont.gate.test.ts` (also checks that cache file 0 is the flags range).
+- **Never name an emoji family in a font stack.** The only place those names appear is the `local()` lists of
+  the two faces in `lf-flags.css` (`'LF Flags'`, `'LF Emoji'`). Gate: `frontend/src/flagFont.gate.test.ts` (also checks that cache file 0 is the flags range).
 - A component with its own `font-family` that can show a flag: start the stack with `'LF Flags'`, or wrap the
   flag in `.emoji-flag`.
 - **Known limit:** ECharts bypasses the global stacks — its canvas draws with its own `fontFamily` (default
@@ -67,13 +67,20 @@ system falls back to Segoe UI Emoji, which prints the two letters.
   node through CDP `CSS.getPlatformFontsForNode`; a probe face whose `local()` source cannot resolve exercises the
   Noto (Windows) path on any OS. Real-device checks (iPhone, Mac, Windows) remain manual.
 
+## Follow-up (09/12/2026): every emoji, and the guide
+
+The guide now uses the same faces: `mkdocs_src/hooks/lf_flags_font.py` copies the fonts and `lf-flags.css` into the
+docs tree before each build (relative `url()`), and the Google Fonts `@import` is gone. A second face, `'LF Emoji'`,
+follows `'LF Flags'` in every stack: one self-hosted Noto subset holding only the emoji the sources write, built by
+`scripts/update_js_cache.py`. The CLAUDE.md rule now covers both faces. See [[decisions/lf-emoji-self-hosted-subset]].
+
 ## History
 Phase 5 loaded `Noto Color Emoji` from Google Fonts and applied it through `.emoji-flag` to flag containers only,
 with Noto first; `963b83d9a` reordered it Apple-first for iOS. Both are superseded by the solution above.
 
 ## Source
-`LibreFolio_developer_journal/knowledge_base/05_project_conventions.md` — "Emoji Bandiera (Windows Fix)" section;
-`LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep12ReviewFollowups.prompt.md`.
+`LibreFolio_developer_journal/librefolio/knowledge_base/05_project_conventions.md` — "Emoji Bandiera (Windows Fix)" section;
+`LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep12ReviewFollowups.prompt.md`.
 
 ## Source files
 

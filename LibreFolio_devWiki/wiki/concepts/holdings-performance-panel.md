@@ -123,11 +123,13 @@ independent of the Holdings/Performance renaming, but ships in the same refactor
 
 - `frontend/src/lib/features/dashboard/PositionsPanel.svelte` — tab container, wiring of all 5 components
 - `frontend/src/routes/(app)/dashboard/+page.svelte` — hosts the panel, feeds data from `portfolioStore`
-- `backend/app/services/portfolio_service.py` — `get_summary()`, `get_positions_contribution()`,
+- `backend/app/services/portfolio/portfolio_service.py` — `get_summary()`, `get_positions_contribution()`,
   `_compute_period_summary_metrics()` (removed; see the note above)
 - `backend/app/services/financial_math/portfolio/daily_state.py` — `position_states_end`;
   `backend/app/services/financial_math/portfolio/data_quality.py` — `dataQuality.transactionImplied` now
   includes `as_of_date` in `message_params` (both in `portfolio_engine.py` until 2026-10-12)
+- Since 1.4 the panel has a third switch, Global / Broker (two brokers or more in scope, never on a broker page),
+  stored per device and read synchronously: [[decisions/dashboard-global-view-sum-of-brokers]].
 
 ## Source files
 
@@ -142,11 +144,11 @@ independent of the Holdings/Performance renaming, but ships in the same refactor
 | Per-position return chart (since 2026-10-24) | `frontend/src/lib/features/dashboard/PositionsReturnChart.svelte` |
 | Period P&L and its identity (since 2026-10-15) | `backend/app/services/financial_math/portfolio/period.py` |
 | Treemap zoom/pan guard | `frontend/src/lib/components/charts/echartsTreemapZoomGuard.ts` |
-| Service (date-aware wiring) | `backend/app/services/portfolio_service.py` |
+| Service (date-aware wiring) | `backend/app/services/portfolio/portfolio_service.py` |
 | Engine (position_states_end) | `backend/app/services/financial_math/portfolio/daily_state.py` |
-| Schemas (`OtherPeriodEffect`, extended `AssetPeriodContribution`) | `backend/app/schemas/portfolio.py` |
+| Schemas (`OtherPeriodEffect`, extended `AssetPeriodContribution`) | `backend/app/schemas/portfolio/` |
 | Backend tests | `backend/test_scripts/test_services/test_financial/test_portfolio_service.py` |
 | API test | `backend/test_scripts/test_api/test_portfolio_api.py` |
-| Design doc | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/lowDashboard/Low-dashboard_refactor.md` |
-| Implementation notes | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/lowDashboard/Low-dashboard_implementation_notes.md` |
-| Gap analysis | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/lowDashboard/Low-dashboard_gap_analysis.md` |
+| Design doc | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/lowDashboard/Low-dashboard_refactor.md` |
+| Implementation notes | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/lowDashboard/Low-dashboard_implementation_notes.md` |
+| Gap analysis | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/lowDashboard/Low-dashboard_gap_analysis.md` |

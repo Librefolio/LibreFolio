@@ -3,6 +3,7 @@
 
     import {schemas} from '$lib/api';
     import {_ as t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {currentLanguage} from '$lib/stores/app/language';
     import DateRangePicker from '$lib/components/ui/date/DateRangePicker.svelte';
     import SimpleSelect from '$lib/components/ui/select/SimpleSelect.svelte';
@@ -10,7 +11,7 @@
     import {buildHistoricalReplayParameters} from '$lib/features/risk/riskRequest';
     import type {RiskPanelController} from '$lib/features/risk/riskPanelController.svelte';
 
-    import {formatCurrencyAmount} from '../../riskAnalysisHelpers';
+    import {amountOnValue, formatCurrencyAmount} from '../../riskAnalysisHelpers';
     import AssetChip from '../../AssetChip.svelte';
     import {assetStoreVersion, getAssetInfo} from '$lib/stores/reference/assetStore';
     import {warningSentence} from '../warningSentence';
@@ -62,20 +63,20 @@
          * `metadata` is fail-closed, because a caller cannot forget it; a prop
          * alone is fail-open, so a future mount on `asset_set` that omits it
          * brings the euros back. **What is returned**: `''` makes the amount
-         * absent, which is right everywhere, whereas the `—` of
-         * `formatScopedCurrencyAmount` is right inside a card and wrong inside a
-         * sentence — "would have ended the period at −12.30% —" reads as a
+         * absent, which is right everywhere, whereas a card's `—` is wrong inside
+         * a sentence — "would have ended the period at −12.30% —" reads as a
          * number that failed to load, not as one that does not apply.
          *
-         * So the default is derived from the payload and the prop is an explicit
-         * override. The condition is the one `formatScopedCurrencyAmount`
-         * already uses, reused rather than restated, so the guards across the
-         * subsystem converge on the same predicate even where the string differs.
+         * So the default is derived from the payload (the scope is a portfolio)
+         * and the prop is an explicit override. On one asset the money comes
+         * from `scopeValue` instead, your position (Q17 A1, RN-17).
          */
         showMoney?: boolean;
+        /** Your position's value on one asset (Q17 A1): the sentence's money is the return times it; none when null. */
+        scopeValue?: number | null;
     }
 
-    let {controller, assetNames, currency, dateStart, dateEnd, showMoney: showMoneyOverride}: Props = $props();
+    let {controller, assetNames, currency, dateStart, dateEnd, showMoney: showMoneyOverride, scopeValue = null}: Props = $props();
 
     let presetId = $state('');
     /**
@@ -99,6 +100,18 @@
     let output = $derived(riskOutput(result, schemas.RiskStressOutput));
     let scopeKind = $derived(singleValue(riskMetadata(result)?.scope) ?? '');
     let showMoney = $derived(showMoneyOverride ?? scopeKind === 'portfolio');
+    /**
+     * One asset (RN-17, Q16-6): the answer is the sentence alone. A bar chart of one row at 100 % — its weight, its
+     * contribution, its impact all equal to the total — says nothing the sentence does not. Read off the answer's
+     * metadata, like the money: fail-closed.
+     */
+    let oneAsset = $derived(scopeKind === 'asset');
+
+    /** On one asset you own, the money on your position: the return times its value (Q17 A1); nothing otherwise. */
+    function positionAmount(fraction: number): string {
+        const amount = amountOnValue(fraction, scopeValue);
+        return amount === null ? '' : formatCurrencyAmount(String(amount), currency);
+    }
     let rows = $derived(tornadoRows(output));
     let exclusions = $derived(replayExclusions(result));
     let suggestion = $derived(replaySuggestion(result));
@@ -226,7 +239,8 @@
             <span>{$t('risk.stress.preset')}</span>
             <SimpleSelect value={presetId} options={presetOptions} compact triggerClass={CONTROL_HEIGHT} dropdownPosition="auto" ariaLabel={$t('risk.stress.preset')} onchange={applyPreset} testId="risk-replay-preset" />
         </div>
-        <div class="flex flex-col gap-1 text-xs text-lf-muted" data-testid="risk-replay-period">
+        <!-- min-w-0: without it the picker is as wide as its content, and on a phone it sticks out of the page (TL 25/11). -->
+        <div class="flex max-w-full min-w-0 flex-col gap-1 text-xs text-lf-muted" data-testid="risk-replay-period">
             <span>{$t('risk.levels.l4.replayPeriod')}</span>
             <!-- The quick ranges are back beside the dates (D376, reversing F3), MAX excepted: its
                  «all history» sentinel is resolved by the page's own date filter, not here. -->
@@ -234,10 +248,7 @@
         </div>
     </div>
     <div class="flex justify-end">
-        <button type="button" class="flex items-center gap-1.5 rounded-lg bg-lf-action px-3 py-1.5 text-sm text-lf-on-action hover:bg-lf-action-hover disabled:opacity-50" onclick={run} disabled={controller.replayLoading} data-testid="risk-replay-run">
-            <Play size={14} />
-            {$t('risk.actions.runReplay')}
-        </button>
+        <Button label={$t('risk.actions.runReplay')} icon={Play} variant="primary" compact busy={controller.replayLoading} onclick={run} data-testid="risk-replay-run" />
     </div>
 
     {#if output}
@@ -263,7 +274,7 @@
             {@render suggestionButton()}
         {/if}
         <!-- The sentence is withheld, not degraded, when the scope has no aggregate.
-             `stress.py::_historical` sets `portfolio_return` on every weighted scope —
+             `StressAnalytic._historical` sets `portfolio_return` on every weighted scope —
              0.0 at worst — and leaves it null on the unweighted ones, so this guard
              can never fire on a portfolio. A `—` is right inside a card and wrong
              inside a sentence: a set of assets has no composition return, so the
@@ -271,15 +282,17 @@
         {#if output.portfolio_return != null}
             {@const total = output.portfolio_return}
             <p class="text-sm text-lf-secondary" data-testid="risk-replay-total">
-                {$t('risk.levels.l4.replayTotal', {
+                {$t(oneAsset ? 'risk.levels.l4.replayTotalAsset' : 'risk.levels.l4.replayTotal', {
                     values: {
                         percent: `${total < 0 ? '−' : '+'}${formatPercent(Math.abs(total), {scale: 100, signed: false})}`,
-                        amount: !showMoney || output.impact_amount == null ? '' : formatCurrencyAmount(output.impact_amount, currency),
+                        amount: oneAsset ? positionAmount(total) : !showMoney || output.impact_amount == null ? '' : formatCurrencyAmount(output.impact_amount, currency),
                     },
                 })}
             </p>
         {/if}
-        <TornadoChart {rows} label={rowLabel} amount={rowAmount} testId="risk-replay-tornado" />
+        {#if !oneAsset}
+            <TornadoChart {rows} label={rowLabel} amount={rowAmount} testId="risk-replay-tornado" />
+        {/if}
     {:else if nothingLeft}
         <div class="space-y-2 rounded-lg bg-lf-warning-soft p-3 text-xs text-lf-warning-on-soft" data-testid="risk-replay-nothing">
             <p class="font-medium">{$t('risk.levels.l4.replayNothing')}</p>
@@ -313,19 +326,18 @@
 {#snippet suggestionButton()}
     {#if suggestion}
         <div class="flex flex-wrap items-center gap-2">
-            <button
-                type="button"
-                class="flex items-center gap-1.5 rounded-lg border border-lf-link px-2.5 py-1 text-xs text-lf-link hover:bg-lf-selected disabled:opacity-50"
+            <Button
+                label={$t('risk.levels.l4.replaySuggested', {values: {start: formatReplayDate(suggestion.start, uiLocale()), end: formatReplayDate(suggestion.end, uiLocale()), count: suggestion.recovers.length}})}
+                icon={RotateCcw}
+                size="sm"
+                compact
                 onclick={applySuggestion}
                 disabled={controller.replayLoading}
                 data-testid="risk-replay-suggested"
                 data-start={suggestion.start}
                 data-end={suggestion.end}
                 data-recovers={suggestion.recovers.length}
-            >
-                <RotateCcw size={13} />
-                {$t('risk.levels.l4.replaySuggested', {values: {start: formatReplayDate(suggestion.start, uiLocale()), end: formatReplayDate(suggestion.end, uiLocale()), count: suggestion.recovers.length}})}
-            </button>
+            />
             {#if partOfCrisis}
                 <span class="text-lf-muted" data-testid="risk-replay-suggested-partial">{$t('risk.levels.l4.replaySuggestedPartial')}</span>
             {/if}

@@ -49,7 +49,7 @@ exports never get the shortened variant.
 | Role | Path |
 |------|------|
 | Signal param + warmup | `backend/app/services/signal_plugins/drawdown/plugin.py` |
-| Warmup contract | `backend/app/schemas/signals.py` (`SignalWarmupRequirement.full_history`) |
+| Warmup contract | `backend/app/schemas/signals/` (`SignalWarmupRequirement.full_history`) |
 | Plan aggregation | `backend/app/services/signals/planning.py` (`requires_full_history`) |
 | Fetch window | `backend/app/services/assets/price_query.py` (`get_prices_bulk`) |
 | AI Export full-history call | `backend/app/services/ai_export/components/drawdown_context.py` |

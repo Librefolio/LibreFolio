@@ -94,7 +94,7 @@ from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.app.services.brim_providers import _brim_io as io
-from backend.app.services.provider_registry import register_provider
+from backend.app.services.platform.provider_registry import register_provider
 from backend.app.utils.datetime_utils import server_today
 
 logger = structlog.get_logger(__name__)
@@ -142,7 +142,7 @@ REQUIRED_NUMBER_COLUMNS: Dict[TransactionType, Tuple[int, ...]] = {
 # The notes' texts, in the export's language (the wizard shows the translation of each code, importWizard.brimNotice.*).
 NOT_SETTLED_MESSAGE = "Righe non ancora regolate (data valuta dopo oggi): {n}. Non sono state importate e arriveranno con il prossimo export."
 NOT_SETTLED_COMMENT = "La data valuta di queste righe è dopo oggi: non sono ancora regolate."
-INCOMPLETE_MESSAGE = "Questo import potrebbe essere sbagliato: righe senza un numero necessario (quantità o controvalore): {n}. Controlla le righe; se il file è giusto, è probabilmente un errore del plugin: apri una issue su GitHub " "per analizzarlo e risolverlo."
+INCOMPLETE_MESSAGE = "Questo import potrebbe essere sbagliato: righe senza un numero necessario (quantità o controvalore): {n}. Controlla le righe; se il file è giusto, è probabilmente un errore del plugin: apri una issue su GitHub per analizzarlo e risolverlo."
 INCOMPLETE_COMMENT = "L'ultima colonna nomina il campo senza numero; la riga è importata così com'è."
 INCOMPLETE_COLUMN = "Campo vuoto"
 
@@ -221,7 +221,8 @@ class FinecoBrokerProvider(BRIMProvider):
         # 1.3.0 — dated with the operation date, Operazione; the value date only decides whether a row has settled (B-52).
         # 1.4.0 — a trade's Controvalore already holds its commission, so the BUY/SELL are net of it (W-B92).
         # 1.5.0 — the rows it cannot read or recognise are listed in the two shared notices, with the link to open an issue (W-B86).
-        return "1.5.0"
+        # 1.6.0 — the commission of a row is linked to the operation of that row (project 66, P2a).
+        return "1.6.0"
 
     @property
     def detection_priority(self) -> int:
@@ -404,7 +405,7 @@ class FinecoBrokerProvider(BRIMProvider):
                 # Resolve asset link for asset-bearing types
                 asset_id = _resolve_asset_id(isin, ticker, name, row_num)
 
-                self._create_transaction(
+                operation = self._create_transaction(
                     row_num=row_num,
                     transactions=transactions,
                     validation_issues=validation_issues,
@@ -436,22 +437,27 @@ class FinecoBrokerProvider(BRIMProvider):
                         tags=["import", "fineco", "maturity_premium"],
                     )
 
-                # Variant B: emit a separate FEE transaction for total commissions
+                # Variant B: emit a separate FEE transaction for total commissions, linked to the operation of its row
+                # (project 66). A row refused above leaves its commission free, as before.
                 if fee_total > 0:
-                    self._create_transaction(
-                        row_num=row_num,
-                        transactions=transactions,
-                        validation_issues=validation_issues,
-                        context=f"Fineco commissions: {name}" if name else "Fineco commissions",
-                        broker_id=broker_id,
-                        asset_id=asset_id,
-                        type=TransactionType.FEE,
-                        date=tx_date,
-                        quantity=Decimal("0"),
-                        cash=Currency(code=FEE_CURRENCY, amount=-fee_total),
-                        description=f"Commissioni: {name}" if name else "Commissioni",
-                        tags=["import", "fineco", "fee"],
-                    )
+                    fee_fields = {
+                        "row_num": row_num,
+                        "transactions": transactions,
+                        "validation_issues": validation_issues,
+                        "context": f"Fineco commissions: {name}" if name else "Fineco commissions",
+                        "broker_id": broker_id,
+                        "asset_id": asset_id,
+                        "type": TransactionType.FEE,
+                        "date": tx_date,
+                        "quantity": Decimal("0"),
+                        "cash": Currency(code=FEE_CURRENCY, amount=-fee_total),
+                        "description": f"Commissioni: {name}" if name else "Commissioni",
+                        "tags": ["import", "fineco", "fee"],
+                    }
+                    if operation is None:
+                        self._create_transaction(**fee_fields)
+                    else:
+                        self._create_linked_charge(parent=operation, **fee_fields)
 
         except BRIMParseError:
             raise

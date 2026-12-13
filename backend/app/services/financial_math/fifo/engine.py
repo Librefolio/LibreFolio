@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal
 from typing import Callable, Literal, Sequence
 
 from backend.app.services.financial_math.fifo.eligibility import eligible_income_quantity
@@ -27,8 +27,11 @@ from backend.app.services.financial_math.fifo.models import (
     IssueCode,
     LotClosure,
     LotEconomicAccumulators,
+    LotMatchingMethod,
     ReferencePriceLookup,
     ReferencePriceResolution,
+    RewardAllocation,
+    RewardMerge,
     SplitQuantitySnapshot,
     TargetOperationAllocation,
     TransactionLike,
@@ -36,6 +39,7 @@ from backend.app.services.financial_math.fifo.models import (
     _require_decimal,
     _require_id,
 )
+from backend.app.services.financial_math.income import IN_KIND_INCOME_TYPES, INCOME_TYPES
 from backend.app.services.financial_math.splits import is_valid_split_ratio
 from backend.app.utils.datetime_utils import day_before
 
@@ -47,6 +51,16 @@ from backend.app.utils.datetime_utils import day_before
 # would crash the engine on ordinary, common split ratios. Genuine logic errors
 # produce discrepancies many orders of magnitude larger than this tolerance.
 _COST_INVARIANT_TOLERANCE = Decimal("0.01")
+
+# The phase of each event kind within one day (``FifoLotEngine._event_sort_key``): transfers at the start of the day,
+# then splits, then a reward merged into the lots (MERGED view, STK-3: first of the day's movements, on the lots held the
+# day before), then the inflows (BUY, REWARD, ADJUSTMENT_IN), and last the outflows (SELL, ADJUSTMENT_OUT).
+_EVENT_PHASES: dict[str, int] = {"TRANSFER_DEPART": 0, "TRANSFER_ARRIVE": 1, "SPLIT": 2, "REWARD_MERGE": 3, "BUY": 4, "REWARD": 4, "ADJUSTMENT_IN": 4, "SELL": 5, "ADJUSTMENT_OUT": 5}
+# The precision of a quantity in the database: the shares of a merged reward are cut to it, the rest goes to one lot.
+_QUANTITY_QUANTUM = Decimal("1e-10")
+# The income types the economic stage allocates to the lots held the day before (D-1): cash income, and a REWARD's value
+# at receipt (income in kind, financial_math.income). A REWARD is never the parent of a linked charge.
+_INCOME_ECONOMIC_TYPES = INCOME_TYPES
 
 
 @dataclass(slots=True)
@@ -71,8 +85,22 @@ class _EconomicStageResult:
     orphan_taxes: Decimal = Decimal("0")
 
 
+@dataclass(frozen=True, slots=True)
+class _IncomeParent:
+    """Project 66 (M2, M2b): the income a charge is linked to, as step 0 needs it — from the engine's income event, or
+    from the facts the service read when the engine has no event for it (an income of amount 0, M2b)."""
+
+    transaction_id: int
+    broker_id: int
+    date: date
+
+
 class FifoLotEngine:
-    """Pure event-sourced FIFO engine for one asset across many brokers.
+    """Pure event-sourced lot engine for one asset across many brokers, replayed in FIFO or in LIFO.
+
+    ``matching_method`` (default FIFO) is the order in which every outflow of a broker — a sale, an outgoing adjustment,
+    a transfer departure, a buy covering a short — takes that broker's open lots (``_broker_fragments``): FIFO the
+    oldest lot first, LIFO the most recent, by opening date then lot id. The lots themselves are the same in both.
 
     Split scope judgement call: only fragments touched by broker with explicit split-linked
     transaction are transformed. Broker-custodied fragments match on `broker_id`; in-transit
@@ -95,6 +123,8 @@ class FifoLotEngine:
         economic_events: Sequence[EconomicEvent] = (),
         target_currency: str = "",
         replay_until: date | None = None,
+        matching_method: LotMatchingMethod = LotMatchingMethod.FIFO,
+        reward_allocation: RewardAllocation = RewardAllocation.OWN_LOT,
     ) -> None:
         normalized = [tx if isinstance(tx, FifoInputTransaction) else FifoInputTransaction.from_transaction(tx) for tx in transactions]
         if not normalized:
@@ -113,7 +143,13 @@ class FifoLotEngine:
         # J-47: the replay stops at this day. An event after it is neither applied nor reported: the arrival of a
         # transfer still in transit then, whose units stay in transit.
         self.replay_until = replay_until
+        self.matching_method = LotMatchingMethod(matching_method)
+        # STK-3: OWN_LOT gives a REWARD a lot of its own; MERGED spreads its units over the lots the broker held the day before
+        self.reward_allocation = RewardAllocation(reward_allocation)
+        self._reward_merges: list[RewardMerge] = []
         self._tx_by_id = {tx.id: tx for tx in normalized}
+        # Project 66 (M2): the income events by id, the parents a linked charge can follow onto the lots that earned them.
+        self._income_by_id = {event.transaction_id: event for event in self.economic_events if event.economic_type in ("DIVIDEND", "INTEREST")}  # a REWARD is never a parent
         self._issues: list[FifoDataQualityIssue] = []
         self._lots: dict[int, FifoLot] = {}
         self._intervals: list[FragmentInterval] = []
@@ -127,21 +163,20 @@ class FifoLotEngine:
 
     def run(self) -> FifoEngineResult:
         events = self.classify_events()
+        # One handler per event kind (EventKind); every kind the classification makes has one
+        handlers = {
+            "BUY": self._apply_buy,
+            "SELL": self._apply_sell,
+            "REWARD": self._apply_reward,
+            "REWARD_MERGE": self._apply_reward_merge,
+            "ADJUSTMENT_IN": self._apply_adjustment_in,
+            "ADJUSTMENT_OUT": self._apply_adjustment_out,
+            "TRANSFER_DEPART": self._apply_transfer_depart,
+            "TRANSFER_ARRIVE": self._apply_transfer_arrive,
+            "SPLIT": self._apply_split,
+        }
         for event in events:
-            if event.kind == "BUY":
-                self._apply_buy(event)
-            elif event.kind == "SELL":
-                self._apply_sell(event)
-            elif event.kind == "ADJUSTMENT_IN":
-                self._apply_adjustment_in(event)
-            elif event.kind == "ADJUSTMENT_OUT":
-                self._apply_adjustment_out(event)
-            elif event.kind == "TRANSFER_DEPART":
-                self._apply_transfer_depart(event)
-            elif event.kind == "TRANSFER_ARRIVE":
-                self._apply_transfer_arrive(event)
-            elif event.kind == "SPLIT":
-                self._apply_split(event)
+            handlers[event.kind](event)
         economic = self._allocate_economics()
         return FifoEngineResult(
             asset_id=self.asset_id,
@@ -156,6 +191,8 @@ class FifoLotEngine:
             asset_orphan_income=economic.orphan_income,
             asset_orphan_fees=economic.orphan_fees,
             asset_orphan_taxes=economic.orphan_taxes,
+            reward_allocation=self.reward_allocation,
+            reward_merges=list(self._reward_merges),
         )
 
     def classify_events(self) -> list[FifoEvent]:  # noqa: C901 — tx-type if/elif dispatch mapping to events
@@ -232,6 +269,15 @@ class FifoLotEngine:
                 events.append(FifoEvent(kind="BUY", date=tx.date, transaction_id=tx.id, broker_id=tx.broker_id, quantity=abs(tx.quantity), unit_price=_unit_price(tx.amount, tx.quantity), raw_transaction_ids=(tx.id,)))
             elif tx.type == "SELL":
                 events.append(FifoEvent(kind="SELL", date=tx.date, transaction_id=tx.id, broker_id=tx.broker_id, quantity=abs(tx.quantity), unit_price=_unit_price(tx.amount, tx.quantity), raw_transaction_ids=(tx.id,)))
+            elif tx.type == "REWARD" and tx.quantity > Decimal("0"):
+                # Income in kind (project 79): a lot opened as a BUY at the value of the units on receipt, the row's
+                # per-unit cost_basis_override; without one its cost is unknown and the lot opens at 0
+                # (MISSING_COST_BASIS, reported by the average cost).
+                reward_unit_price = tx.cost_basis_override if tx.cost_basis_override is not None else Decimal("0")
+                # STK-3: in the MERGED view the units join the lots held the day before instead, at no cost
+                reward_kind = "REWARD_MERGE" if self.reward_allocation is RewardAllocation.MERGED else "REWARD"
+                # A merged reward costs nothing: its units come at no cost (and a lot of its own, with no lot to join, opens at 0)
+                events.append(FifoEvent(kind=reward_kind, date=tx.date, transaction_id=tx.id, broker_id=tx.broker_id, quantity=tx.quantity, unit_price=reward_unit_price if reward_kind == "REWARD" else Decimal("0"), raw_transaction_ids=(tx.id,)))
             elif tx.type == "ADJUSTMENT" and tx.quantity > Decimal("0"):
                 # A positive ADJUSTMENT that carries a per-unit cost_basis_override opens a lot
                 # with a real cost basis (e.g. broker-snapshot imports with a known WAC). Without
@@ -284,7 +330,15 @@ class FifoLotEngine:
 
     @staticmethod
     def _event_sort_key(event: FifoEvent) -> tuple[date, int, int, int]:
-        phase = 0 if event.kind == "TRANSFER_DEPART" else 1 if event.kind == "TRANSFER_ARRIVE" else 2 if event.kind == "SPLIT" else 3
+        """The replay order: by day; within a day transfer departures, arrivals, splits, then the inflows (BUY, REWARD,
+        ADJUSTMENT-in) and last the outflows (SELL, ADJUSTMENT-out); by id inside each phase.
+
+        Inflows before outflows (project 69, D4 and D4b, both methods): a transaction carries a day, not a time, and the
+        balance check reads the quantity at the end of the day. A sale recorded before the purchase of its day closes
+        that purchase instead of failing a broker without shorting; on a broker with shorting it no longer opens a short
+        of a few hours: the purchase opens a long lot and the sale closes it, with the same realized gain.
+        """
+        phase = _EVENT_PHASES[event.kind]
         return event.date, phase, event.transaction_id, event.pair_id or event.transaction_id
 
     def _apply_buy(self, event: FifoEvent) -> None:
@@ -310,6 +364,105 @@ class FifoLotEngine:
                 currency=self._tx_by_id[event.transaction_id].currency,
                 reference_resolution=None,
             )
+
+    def _apply_reward(self, event: FifoEvent) -> None:
+        """A REWARD (project 79) is a BUY at the value of its units on receipt, with no cash: it closes a short of its
+        broker first, then opens a LONG lot at that value, in the cost basis's currency. No reference price: the value
+        on receipt is the lot's cost, as a purchase's price is."""
+        tx = self._tx_by_id[event.transaction_id]
+        price_currency = tx.cost_basis_currency or tx.currency
+        broker_id = _require_id(event.broker_id)
+        closed = self._consume_broker_fragments(
+            broker_id=broker_id,
+            direction="SHORT",
+            quantity=_require_decimal(event.quantity),
+            event_date=event.date,
+            transaction_id=event.transaction_id,
+            close_reason="BUY",
+            close_unit_price=_require_decimal(event.unit_price),
+            close_currency=price_currency,
+        )
+        remainder = _require_decimal(event.quantity) - closed
+        if remainder > Decimal("0"):
+            self._open_lot(
+                transaction_id=event.transaction_id,
+                broker_id=broker_id,
+                opened_at=event.date,
+                direction="LONG",
+                quantity=remainder,
+                unit_price=_require_decimal(event.unit_price),
+                currency=price_currency,
+                reference_resolution=None,
+            )
+
+    def _apply_reward_merge(self, event: FifoEvent) -> None:
+        """A REWARD in the MERGED view (STK-3): its units join the LONG lots its broker held in custody at the close of the
+        day before, pro rata to their open quantity there, at no cost and with no date of their own — a partial split of
+        those lots: their cost stays, their unit cost falls. Units in transit take no part (they are not at the broker).
+
+        Each lot's share is cut to the database's quantity precision; the rest goes to the lot with the most units (the
+        oldest on a tie), so the shares add up to the reward exactly. With no such lot the reward opens a lot of its own at
+        cost 0, and an informational issue says so (``REWARD_NOT_MERGED_NO_OPEN_LOT``).
+        """
+        broker_id = _require_id(event.broker_id)
+        quantity = _require_decimal(event.quantity)
+        cutoff = day_before(event.date)
+        held = {fragment.lot_id for fragment in self._intervals if fragment.direction == "LONG" and fragment.custody_type == "BROKER" and fragment.broker_id == broker_id and fragment.start_date <= cutoff and (fragment.end_date is None or cutoff < fragment.end_date)} if cutoff is not None else set()
+        fragments = [fragment for fragment in self._active_fragments.values() if fragment.direction == "LONG" and fragment.custody_type == "BROKER" and fragment.broker_id == broker_id and fragment.lot_id in held]
+        lot_quantities: dict[int, Decimal] = defaultdict(Decimal)
+        for fragment in fragments:
+            lot_quantities[fragment.lot_id] += fragment.quantity
+        total = sum(lot_quantities.values(), Decimal("0"))
+        if total <= Decimal("0"):
+            # As an OWN_LOT reward, at no cost (the event's price is 0): it covers a short of its broker first
+            self._apply_reward(event)
+            self._issue(
+                code="REWARD_NOT_MERGED_NO_OPEN_LOT",
+                transaction_id=event.transaction_id,
+                lot_id=event.transaction_id,
+                broker_id=broker_id,
+                message="No lot held at the broker the day before: the reward keeps a lot of its own, at no cost.",
+            )
+            return
+        # Largest open quantity first, then the oldest: the first one takes the rest of the rounding
+        order = sorted(lot_quantities, key=lambda lot_id: (-lot_quantities[lot_id], self._lots[lot_id].opening_date, lot_id))
+        shares = {lot_id: (quantity * lot_quantities[lot_id] / total).quantize(_QUANTITY_QUANTUM, rounding=ROUND_DOWN) for lot_id in order}
+        shares[order[0]] += quantity - sum(shares.values(), Decimal("0"))
+        for lot_id in order:
+            share = shares[lot_id]
+            if share <= Decimal("0"):
+                continue
+            self._merge_into_lot(lot_id, [fragment for fragment in fragments if fragment.lot_id == lot_id], share, event)
+
+    def _merge_into_lot(self, lot_id: int, fragments: list[FragmentInterval], share: Decimal, event: FifoEvent) -> None:
+        """Add ``share`` units at no cost to the lot's ``fragments`` at the broker, each part cut to the quantity precision and
+        the largest fragment taking the rest. The merge row's ``ratio`` is the whole lot's growth (its open units anywhere,
+        in transit included), the factor its unit cost falls by."""
+        lot = self._lots[lot_id]
+        lot_quantity = sum((fragment.quantity for fragment in fragments), Decimal("0"))
+        open_before = lot.open_quantity
+        ordered = sorted(fragments, key=lambda fragment: (-fragment.quantity, fragment.fragment_id))
+        additions = {fragment.fragment_id: (share * fragment.quantity / lot_quantity).quantize(_QUANTITY_QUANTUM, rounding=ROUND_DOWN) for fragment in ordered}
+        additions[ordered[0].fragment_id] += share - sum(additions.values(), Decimal("0"))
+        for fragment in ordered:
+            added = additions[fragment.fragment_id]
+            new_quantity = fragment.quantity + added
+            self._transition_fragment(fragment, event.date, new_quantity=new_quantity, new_unit_price=fragment.quantity * fragment.unit_price / new_quantity)
+        lot.open_quantity = sum((fragment.quantity for fragment in self._active_fragments.values() if fragment.lot_id == lot_id), Decimal("0"))
+        lot.original_quantity += share
+        lot.opening_unit_price = lot.original_cost / lot.original_quantity if lot.original_quantity else Decimal("0")
+        if lot.reference_unit_price is not None and open_before > Decimal("0") and lot.open_quantity > Decimal("0"):
+            lot.reference_unit_price *= open_before / lot.open_quantity
+        self._reward_merges.append(
+            RewardMerge(
+                transaction_id=event.transaction_id,
+                date=event.date,
+                broker_id=_require_id(event.broker_id),
+                lot_id=lot_id,
+                added_quantity=share,
+                ratio=(open_before + share) / open_before if open_before > Decimal("0") else (lot_quantity + share) / lot_quantity,
+            )
+        )
 
     def _apply_sell(self, event: FifoEvent) -> None:
         broker_id = _require_id(event.broker_id)
@@ -628,7 +781,7 @@ class FifoLotEngine:
         close_currency: str | None = None,
         close_currency_of: Callable[[FragmentInterval], str | None] | None = None,
     ) -> Decimal:
-        """Close up to ``quantity`` of the broker's open fragments, oldest lot first; the quantity closed.
+        """Close up to ``quantity`` of the broker's open fragments, in the order of the replay's method; the quantity closed.
 
         Each fragment closes at ``close_unit_price``, or at the price ``close_unit_price_of`` gives it, in
         ``close_currency`` or in the one ``close_currency_of`` gives it.
@@ -798,10 +951,17 @@ class FifoLotEngine:
         )
 
     def _broker_fragments(self, broker_id: int, direction: Direction) -> list[FragmentInterval]:
-        return sorted(
-            [fragment for fragment in self._active_fragments.values() if fragment.custody_type == "BROKER" and fragment.broker_id == broker_id and fragment.direction == direction],
-            key=lambda fragment: (self._lots[fragment.lot_id].opening_date, fragment.lot_id, fragment.start_date, fragment.fragment_id),
-        )
+        """The broker's open fragments of ``direction``, in the order an outflow takes them: the one queue of the replay.
+
+        FIFO: the oldest lot first, by opening date then lot id. LIFO: the most recent first, both descending. A lot that
+        arrived by transfer keeps its purchase date here (D10). Within one lot, its fragments stay in the order they
+        started, in both methods.
+        """
+        fragments = [fragment for fragment in self._active_fragments.values() if fragment.custody_type == "BROKER" and fragment.broker_id == broker_id and fragment.direction == direction]
+        in_lot_order = sorted(fragments, key=lambda fragment: (fragment.start_date, fragment.fragment_id))
+        if self.matching_method is LotMatchingMethod.LIFO:
+            return sorted(in_lot_order, key=lambda fragment: (self._lots[fragment.lot_id].opening_date, fragment.lot_id), reverse=True)
+        return sorted(in_lot_order, key=lambda fragment: (self._lots[fragment.lot_id].opening_date, fragment.lot_id))
 
     def signed_quantity_for_broker(self, broker_id: int) -> Decimal:
         total = Decimal("0")
@@ -849,7 +1009,7 @@ class FifoLotEngine:
             fragments_by_lot[fragment.lot_id].append(fragment)
         mutable_accumulators: dict[int, dict[str, Decimal]] = {}
 
-        income_events = [event for event in self.economic_events if event.economic_type in ("DIVIDEND", "INTEREST")]
+        income_events = [event for event in self.economic_events if event.economic_type in _INCOME_ECONOMIC_TYPES]
         stage.orphan_income += self._allocate_income_pools(income_events, fragments_by_lot, stage.groups, mutable_accumulators)
 
         fee_events = [event for event in self.economic_events if event.economic_type == "FEE"]
@@ -868,10 +1028,14 @@ class FifoLotEngine:
         groups: list[EconomicAllocationGroup],
         accumulators: dict[int, dict[str, Decimal]],
     ) -> Decimal:
-        """Allocate DIVIDEND/INTEREST to lots eligible as of D-1 within the paying broker.
+        """Allocate DIVIDEND/INTEREST/REWARD income to lots eligible as of D-1 within the paying broker.
+
+        A REWARD's income is its value on receipt (income in kind), allocated as the dividend of the DIVIDEND + BUY pair
+        it stands for: to the lots held the day before; only when there are none (Q-D: an airdrop, a learning reward),
+        to the lot it opens itself (``REWARD_OWN_LOT``), never as orphan income.
 
         Pool key = (broker, date, economic_type, native_currency, target_currency). Eligibility
-        (open LONG quantity on ``date - 1``) is shared across DIVIDEND and INTEREST since it is a
+        (open LONG quantity on ``date - 1``) is shared across the income types since it is a
         function of holdings, but the two remain distinct audit groups by economic_type. A pool sums the
         signed amounts, as the Dashboard does: a negative correction lowers the income. It is
         allocated entirely (running-remainder conserves the total) or, when no lot is eligible,
@@ -897,6 +1061,11 @@ class FifoLotEngine:
             native_pool = sum((event.native_amount for event in pool_events), Decimal("0"))
             target_pool = sum((event.target_amount for event in pool_events), Decimal("0"))
             source_ids = tuple(sorted(event.transaction_id for event in pool_events))
+            # Project 79, Q-D: a reward with no lot held the day before (an airdrop, a learning reward) earns its income on
+            # the lot it opens itself, never as orphan income: a normal case, not a data error.
+            if not eligible and economic_type in IN_KIND_INCOME_TYPES and (own_lot_group := self._own_lot_group(key, pool_events, source_ids, accumulators)) is not None:
+                groups.append(own_lot_group)
+                continue
             if not eligible:
                 orphan_total += target_pool
                 self._issues.append(
@@ -977,8 +1146,62 @@ class FifoLotEngine:
             )
         return orphan_total
 
+    def _own_lot_group(
+        self,
+        key: tuple[int, date, str, str | None, str],
+        pool_events: Sequence[EconomicEvent],
+        source_ids: tuple[int, ...],
+        accumulators: dict[int, dict[str, Decimal]],
+    ) -> EconomicAllocationGroup | None:
+        """The pool of rewards ``key`` names, each on the LONG lot it opened itself (Q-D, rule ``REWARD_OWN_LOT``); None
+        when one of them opened none (its units all covered a short), and the whole pool then follows the orphan rule.
+        Fills ``accumulators`` only when it returns a group."""
+        lots = [self._lots.get(event.transaction_id) for event in pool_events]
+        if any(lot is None or lot.direction != "LONG" for lot in lots):
+            return None
+        broker_id, event_date, economic_type, native_currency, target_currency = key
+        native_pool = sum((event.native_amount for event in pool_events), Decimal("0"))
+        target_pool = sum((event.target_amount for event in pool_events), Decimal("0"))
+        operations: list[TargetOperationAllocation] = []
+        for event in sorted(pool_events, key=lambda item: item.transaction_id):
+            accumulator = accumulators.setdefault(event.transaction_id, _new_economic_accumulator())
+            accumulator["gross_income"] += event.target_amount
+            weight = event.target_amount / target_pool if target_pool != Decimal("0") else Decimal("1") / len(pool_events)
+            operations.append(
+                TargetOperationAllocation(
+                    context="OPENING",
+                    operation_transaction_id=event.transaction_id,
+                    weight=weight,
+                    lot_allocations=(EconomicLotAllocation(lot_id=event.transaction_id, weight=Decimal("1"), native_amount=event.native_amount, target_amount=event.target_amount),),
+                )
+            )
+        return EconomicAllocationGroup(
+            economic_type=economic_type,  # type: ignore[arg-type]  # a pool key's type is an EconomicType
+            asset_id=self.asset_id,
+            broker_id=broker_id,
+            date=event_date,
+            native_currency=native_currency,
+            target_currency=target_currency,
+            rule="REWARD_OWN_LOT",
+            source_transaction_ids=source_ids,
+            native_pool_total=native_pool,
+            target_pool_total=target_pool,
+            operation_allocations=tuple(operations),
+        )
+
     # ------------------------------------------------------------------
-    # FEE/TAX allocation (asset-linked costs). Deterministic matching order
+    # FEE/TAX allocation (asset-linked costs).
+    # Step 0 (project 66, M1): a charge the user linked to a BUY/SELL the engine replayed goes, alone, to the lots
+    #         that trade opened and closed (rule LINKED_TRADE, its own audit group dated on the charge). M2: a charge
+    #         linked to a DIVIDEND/INTEREST the engine allocated — or, M2b, one of amount 0 the engine knows only by its
+    #         facts — goes, alone, to the lots that earned it (rule LINKED_INCOME, the income's D-1 eligibility); when no
+    #         lot earned it, the charge stays orphan with it, in
+    #         its own empty LINKED_INCOME group, with an ASSET_COST_LINKED_INCOME_NO_ELIGIBLE_LOTS issue. A charge
+    #         whose parent of its own broker lies after ``replay_until`` waits (M1b): orphan, in its own empty group
+    #         (LINKED_TRADE or LINKED_INCOME, by the parent's kind), with an ASSET_COST_LINKED_PARENT_AFTER_RANGE issue.
+    #         Any other charge — unlinked, or linked to a parent the engine neither replays nor knows the facts of —
+    #         follows the ladder, unchanged.
+    # Deterministic matching order of the ladder
     # (§4.3): FEE  = same-day trades -> previous-day trades -> holdings fallback -> orphan;
     #         TAX  = same-day income -> same-day trades -> previous-day income ->
     #                previous-day trades -> holdings fallback -> orphan.
@@ -994,10 +1217,11 @@ class FifoLotEngine:
         groups: list[EconomicAllocationGroup],
         accumulators: dict[int, dict[str, Decimal]],
     ) -> Decimal:
-        """Allocate FEE or TAX pools; returns the orphaned target total (unallocatable pools)."""
-        orphan_total = Decimal("0")
+        """Allocate FEE or TAX: the linked charges first (step 0), then the pools of the rest; returns the orphaned
+        target total (the charges waiting for their parent, and the unallocatable pools)."""
+        pooled, orphan_total = self._allocate_linked_charges(cost_events, economic_type, accumulator_field, fragments_by_lot, groups, accumulators)
         pools: dict[tuple[int, date, str | None, str], list[EconomicEvent]] = defaultdict(list)
-        for event in cost_events:
+        for event in pooled:
             pools[(event.broker_id, event.date, event.native_currency, event.target_currency)].append(event)
         for key in sorted(pools, key=lambda item: (item[1], item[0], str(item[2] or ""))):
             broker_id, event_date, native_currency, target_currency = key
@@ -1066,6 +1290,221 @@ class FifoLotEngine:
                 )
             )
         return orphan_total
+
+    def _allocate_linked_charges(
+        self,
+        cost_events: Sequence[EconomicEvent],
+        economic_type: EconomicType,
+        accumulator_field: str,
+        fragments_by_lot: dict[int, list[FragmentInterval]],
+        groups: list[EconomicAllocationGroup],
+        accumulators: dict[int, dict[str, Decimal]],
+    ) -> tuple[list[EconomicEvent], Decimal]:
+        """Step 0 (project 66, M1, M1b, M2 and M2b): each charge linked to a trade the engine replayed goes alone to that
+        trade's lots (``LINKED_TRADE``); each charge linked to an income — the engine's event, or the facts of one of
+        amount 0 (M2b) — goes alone to the lots that earned it (``LINKED_INCOME``), or stays orphan with it; each charge whose parent lies after
+        ``replay_until`` waits, orphan. Every one gets its own group, in one list sorted by charge date, then id.
+        Returns the other events, for the pools, and the target total of the orphan linked charges (waiting, or linked
+        to an orphan income)."""
+        pooled: list[EconomicEvent] = []
+        # (event, rule, operations, waiting parent date, income parent): operations None with an income parent is
+        # a charge orphan with its income (D12).
+        linked: list[tuple[EconomicEvent, AllocationRule, list[TargetOperationAllocation] | None, date | None, _IncomeParent | None]] = []
+        for event in cost_events:
+            waiting = self._waiting_parent(event)
+            if waiting is not None:
+                parent_date, rule = waiting
+                linked.append((event, rule, [], parent_date, None))
+                continue
+            operations = self._linked_trade_operations(event)
+            if operations is not None:
+                linked.append((event, "LINKED_TRADE", operations, None, None))
+                continue
+            income = self._linked_income_parent(event)
+            if income is None:
+                pooled.append(event)
+                continue
+            native = abs(event.native_amount)
+            target = abs(event.target_amount)
+            income_operations = self._holding_operations(income.broker_id, day_before(income.date), native, target, fragments_by_lot, "INCOME", operation_transaction_id=income.transaction_id)
+            linked.append((event, "LINKED_INCOME", income_operations, None, income))
+        orphan_total = Decimal("0")
+        for event, rule, operations, parent_date, income in sorted(linked, key=lambda item: (item[0].date, item[0].transaction_id)):
+            if parent_date is not None:
+                orphan_total += self._wait_for_parent(event, economic_type, parent_date, rule, groups)
+                continue
+            if operations is None and income is not None:
+                orphan_total += self._orphan_with_income(event, economic_type, income, groups)
+                continue
+            for operation in operations or ():
+                for allocation in operation.lot_allocations:
+                    accumulator = accumulators.setdefault(allocation.lot_id, _new_economic_accumulator())
+                    accumulator[accumulator_field] += allocation.target_amount
+            groups.append(
+                EconomicAllocationGroup(
+                    economic_type=economic_type,
+                    asset_id=self.asset_id,
+                    broker_id=event.broker_id,
+                    date=event.date,
+                    native_currency=event.native_currency,
+                    target_currency=event.target_currency,
+                    rule=rule,
+                    source_transaction_ids=(event.transaction_id,),
+                    native_pool_total=abs(event.native_amount),
+                    target_pool_total=abs(event.target_amount),
+                    operation_allocations=tuple(operations or ()),
+                )
+            )
+        return pooled, orphan_total
+
+    def _waiting_parent(self, event: EconomicEvent) -> tuple[date, AllocationRule] | None:
+        """Project 66 (M1b, M2): the date of the parent ``event`` waits for and the rule of its group, or ``None`` when
+        it does not wait.
+
+        A charge waits when the engine has an end (``replay_until``) and its parent — read from the engine's own
+        transactions, else from its income events, else from the facts the service read (``event.parent``) — is a
+        BUY/SELL (``LINKED_TRADE``) or a DIVIDEND/INTEREST (``LINKED_INCOME``) of the charge's broker dated after that
+        end. A parent at another broker can only be one edited after the link, and keeps the ladder, never named."""
+        if self.replay_until is None or event.parent_transaction_id is None:
+            return None
+        replayed = self._tx_by_id.get(event.parent_transaction_id)
+        income = self._income_by_id.get(event.parent_transaction_id)
+        if replayed is not None:
+            parent_date, parent_type, parent_broker = replayed.date, replayed.type, replayed.broker_id
+        elif income is not None:
+            parent_date, parent_type, parent_broker = income.date, income.economic_type, income.broker_id
+        elif event.parent is not None:
+            parent_date, parent_type, parent_broker = event.parent.date, event.parent.type, event.parent.broker_id
+        else:
+            return None
+        if parent_date <= self.replay_until or parent_broker != event.broker_id:
+            return None
+        if parent_type in ("BUY", "SELL"):
+            return parent_date, "LINKED_TRADE"
+        if parent_type in ("DIVIDEND", "INTEREST"):
+            return parent_date, "LINKED_INCOME"
+        return None
+
+    def _wait_for_parent(self, event: EconomicEvent, economic_type: EconomicType, parent_date: date, rule: AllocationRule, groups: list[EconomicAllocationGroup]) -> Decimal:
+        """Project 66 (M1b): leave ``event`` orphan until the analysis reaches its parent: its own empty group (``rule``
+        follows the parent's kind), all of it orphan, and one ``ASSET_COST_LINKED_PARENT_AFTER_RANGE`` issue. Returns
+        its target amount."""
+        target = abs(event.target_amount)
+        self._issues.append(
+            FifoDataQualityIssue(
+                code="ASSET_COST_LINKED_PARENT_AFTER_RANGE",
+                transaction_id=event.transaction_id,
+                broker_id=event.broker_id,
+                params={
+                    "economic_type": economic_type,
+                    "as_of_date": event.date.isoformat(),
+                    "target_amount": target,
+                    "target_currency": event.target_currency,
+                    "parent_transaction_id": event.parent_transaction_id,
+                    "parent_date": parent_date.isoformat(),
+                },
+            )
+        )
+        groups.append(self._orphan_linked_group(event, economic_type, rule))
+        return target
+
+    def _orphan_with_income(self, event: EconomicEvent, economic_type: EconomicType, income: _IncomeParent, groups: list[EconomicAllocationGroup]) -> Decimal:
+        """Project 66 (M2, D12): ``event`` is linked to an income no lot earned, so it stays orphan with it: its own
+        empty ``LINKED_INCOME`` group, all of it orphan, and one ``ASSET_COST_LINKED_INCOME_NO_ELIGIBLE_LOTS`` issue
+        dated on the charge. Returns its target amount."""
+        target = abs(event.target_amount)
+        self._issues.append(
+            FifoDataQualityIssue(
+                code="ASSET_COST_LINKED_INCOME_NO_ELIGIBLE_LOTS",
+                transaction_id=event.transaction_id,
+                broker_id=event.broker_id,
+                params={
+                    "economic_type": economic_type,
+                    "as_of_date": event.date.isoformat(),
+                    "target_amount": target,
+                    "target_currency": event.target_currency,
+                    "parent_transaction_id": income.transaction_id,
+                    "parent_date": income.date.isoformat(),
+                },
+            )
+        )
+        groups.append(self._orphan_linked_group(event, economic_type, "LINKED_INCOME"))
+        return target
+
+    def _orphan_linked_group(self, event: EconomicEvent, economic_type: EconomicType, rule: AllocationRule) -> EconomicAllocationGroup:
+        """The empty group of one orphan linked charge, dated on the charge: all of it orphan."""
+        native = abs(event.native_amount)
+        target = abs(event.target_amount)
+        return EconomicAllocationGroup(
+            economic_type=economic_type,
+            asset_id=self.asset_id,
+            broker_id=event.broker_id,
+            date=event.date,
+            native_currency=event.native_currency,
+            target_currency=event.target_currency,
+            rule=rule,
+            source_transaction_ids=(event.transaction_id,),
+            native_pool_total=native,
+            target_pool_total=target,
+            operation_allocations=(),
+            native_orphan=native,
+            target_orphan=target,
+        )
+
+    def _linked_trade_operations(self, event: EconomicEvent) -> list[TargetOperationAllocation] | None:
+        """Step 0 (project 66, M1): the lots of the trade ``event`` is linked to, or ``None`` when it is not linked to
+        a trade the engine replayed.
+
+        The charge goes alone on ``_split_trade_cost`` of its parent: the lots that trade opened (by original quantity)
+        and closed (by closed quantity, in the run's matching order), whatever the charge's date (rule 4: the date is
+        never judged). ``None`` — the charge then tries its income parent (M2), else joins its day's pool, as before
+        the link — when:
+
+        - it has no parent;
+        - the engine does not see the parent: not among its transactions, or after ``replay_until`` (a BUY/SELL of the
+          charge's broker after the end never reaches here: it waits, ``_waiting_parent``, M1b);
+        - the parent is not a BUY/SELL of the charge's broker (an income parent is ``_linked_income_parent``, M2;
+          another broker can only be a parent edited after the link);
+        - the parent opened and closed nothing (``_split_trade_cost`` is empty): this branch never makes an empty
+          group (the only empty ``LINKED_TRADE`` group is a waiting charge's, M1b).
+        """
+        if event.parent_transaction_id is None:
+            return None
+        parent = self._tx_by_id.get(event.parent_transaction_id)
+        # Not seen by the engine (out of the period or the scope, and not waiting): back to the ladder.
+        if parent is None or (self.replay_until is not None and parent.date > self.replay_until):
+            return None
+        # Not a trade of the charge's broker: the ladder.
+        if parent.type not in ("BUY", "SELL") or parent.broker_id != event.broker_id:
+            return None
+        native = abs(event.native_amount)
+        target = abs(event.target_amount)
+        return self._split_trade_cost(parent, native, target, target) or None
+
+    def _linked_income_parent(self, event: EconomicEvent) -> _IncomeParent | None:
+        """Step 0 (project 66, M2, M2b): the income ``event`` is linked to, or ``None`` for the ladder.
+
+        The parent is one of the engine's DIVIDEND/INTEREST events; else, when the engine has no event for it, the
+        facts the service read (``event.parent``) of a DIVIDEND/INTEREST — an income of amount 0, which the service's
+        income loader leaves out (M2b). The engine's event wins over the facts. Either must be of the charge's broker
+        and not after ``replay_until`` (one after the end never reaches here: it waits, ``_waiting_parent``). The
+        charge then goes on the lots open the day before that income, by quantity: the eligibility of the income itself
+        (``_allocate_income_pools``) and of the TAX on it (``SAME_DAY_INCOME``); the amount of the income plays no
+        part. Another broker's income, or a parent with no event and no facts, keeps the ladder, never named."""
+        if event.parent_transaction_id is None:
+            return None
+        income = self._income_by_id.get(event.parent_transaction_id)
+        if income is not None:
+            parent = _IncomeParent(income.transaction_id, income.broker_id, income.date)
+        elif event.parent is not None and event.parent.type in ("DIVIDEND", "INTEREST"):
+            parent = _IncomeParent(event.parent_transaction_id, event.parent.broker_id, event.parent.date)
+        else:
+            return None
+        if parent.broker_id != event.broker_id:
+            return None
+        if self.replay_until is not None and parent.date > self.replay_until:
+            return None
+        return parent
 
     def _match_cost_operations(  # noqa: C901 — ordered matching-level fallback chain, early returns per level
         self,
@@ -1217,11 +1656,14 @@ class FifoLotEngine:
         target_pool: Decimal,
         fragments_by_lot: dict[int, list[FragmentInterval]],
         context: AllocationContext,
+        *,
+        operation_transaction_id: int | None = None,
     ) -> list[TargetOperationAllocation] | None:
         """Distribute the whole pool over LONG lots open at ``cutoff`` (D-1 holdings). ``None`` when
         no lot is eligible (orphan), or without a cutoff (an event on ``date.min``: no day before).
-        Reused for the FEE/TAX holdings fallback and for TAX-on-income (same D-1 eligibility as the
-        income, ``context=INCOME``)."""
+        Reused for the FEE/TAX holdings fallback, for TAX-on-income (same D-1 eligibility as the
+        income, ``context=INCOME``) and for a charge linked to an income (M2), whose operation names that income
+        (``operation_transaction_id``)."""
         if cutoff is None:
             return None
         eligible: list[tuple[int, Decimal]] = []
@@ -1234,7 +1676,7 @@ class FifoLotEngine:
         if not eligible:
             return None
         eligible.sort(key=lambda item: item[0])
-        return [self._lot_operation(context, None, eligible, native_pool, target_pool, target_pool)]
+        return [self._lot_operation(context, operation_transaction_id, eligible, native_pool, target_pool, target_pool)]
 
     def _lot_operation(
         self,
@@ -1291,7 +1733,11 @@ def run_fifo_lot_engine(
     economic_events: Sequence[EconomicEvent] = (),
     target_currency: str = "",
     replay_until: date | None = None,
+    matching_method: LotMatchingMethod = LotMatchingMethod.FIFO,
+    reward_allocation: RewardAllocation = RewardAllocation.OWN_LOT,
 ) -> FifoEngineResult:
+    """Replay ``transactions`` of one asset into lots, matching outflows in ``matching_method`` order (default FIFO), a
+    REWARD in a lot of its own or merged into the lots held the day before (``reward_allocation``, STK-3)."""
     return FifoLotEngine(
         transactions=transactions,
         broker_shorting=broker_shorting,
@@ -1301,6 +1747,8 @@ def run_fifo_lot_engine(
         economic_events=economic_events,
         target_currency=target_currency,
         replay_until=replay_until,
+        matching_method=matching_method,
+        reward_allocation=reward_allocation,
     ).run()
 
 

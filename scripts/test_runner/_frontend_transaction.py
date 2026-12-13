@@ -3,7 +3,9 @@
 import subprocess
 
 from . import _common
-from ._common import PROJECT_ROOT, Colors, _get_category_tests_for_all, _run_test_suite, print_error, print_section, print_success
+from ._backend_db import db_populate
+from ._common import PROJECT_ROOT, Colors, _get_category_tests_for_all, _run_test_suite, add_test, make_category, print_error, print_section, print_success
+from ._coverage import vitest_env
 from ._frontend_common import _ensure_db_populated, _ensure_frontend_build, _ensure_test_users, _run_playwright, reset_setup_scope
 
 
@@ -23,6 +25,7 @@ def front_tx_unit(verbose: bool = False, ui: bool = False, headed: bool = False,
         "src/lib/features/transactions/bulk/bulkDisplay.test.ts",
         "src/lib/features/transactions/import/importReportSets.test.ts",
         "src/lib/features/transactions/import/importPairs.test.ts",
+        "src/lib/features/transactions/import/importChargeNames.test.ts",
         "src/lib/features/transactions/bulk/promoteSuggest.test.ts",
         "src/lib/features/transactions/bulk/costCellState.test.ts",
         "src/lib/features/transactions/import/defaultPluginCheck.test.ts",
@@ -37,15 +40,21 @@ def front_tx_unit(verbose: bool = False, ui: bool = False, headed: bool = False,
         "src/lib/features/transactions/import/ReportSetCard.test.ts",
         "src/lib/features/transactions/import/ParseDetailModal.test.ts",
         "src/lib/features/transactions/import/BrimNoticeList.test.ts",
+        "src/lib/features/transactions/import/BrimNoticeList.amounts.test.ts",
         "src/lib/features/transactions/import/importNotices.test.ts",
         "src/lib/features/transactions/import/NoticeCounts.test.ts",
         "src/lib/features/transactions/import/AnalyzeStep.test.ts",
+        "src/lib/features/transactions/import/UploadStep.test.ts",
         "src/lib/features/transactions/bulk/bulkTodos.test.ts",
+        "src/lib/features/transactions/bulk/bulkTodos.rewardFill.test.ts",
+        "src/lib/features/transactions/bulk/bulkCharges.test.ts",
+        "src/lib/features/transactions/bulk/splitTypes.test.ts",
         "src/lib/features/transactions/bulk/selectionGuards.test.ts",
         "src/lib/features/transactions/bulk/PossibleSplitRow.test.ts",
         "src/lib/features/transactions/bulk/TxBulkBanners.possibleSplit.test.ts",
         "src/lib/features/transactions/import/ReviewStep.possibleSplit.test.ts",
         "src/lib/features/transactions/bulk/TxBulkBanners.preFloor.test.ts",
+        "src/lib/features/transactions/bulk/TxBulkBanners.rewardFill.test.ts",
         "src/lib/features/transactions/import/ReviewStep.preFloor.test.ts",
         "src/lib/features/transactions/transactionTypeStore.test.ts",
         "src/lib/features/transactions/filterState.test.ts",
@@ -53,7 +62,7 @@ def front_tx_unit(verbose: bool = False, ui: bool = False, headed: bool = False,
     print(f"\n{Colors.BLUE}Running: TX Vitest unit tests{Colors.NC}")
     print(f"Command:\n└─▶ $ cd frontend && {' '.join(cmd)}")
     try:
-        result = subprocess.run(cmd, cwd=PROJECT_ROOT / "frontend", text=True)
+        result = subprocess.run(cmd, cwd=PROJECT_ROOT / "frontend", text=True, env=vitest_env("front-transaction"))
         if result.returncode == 0:
             print_success("TX Vitest unit tests - PASSED")
             return True
@@ -195,6 +204,258 @@ def front_tx_split_promote(verbose: bool = False, ui: bool = False, headed: bool
     if not _ensure_test_users():
         return False
     return _run_playwright("transactions/tx-split-promote.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_charges_view(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Linked charges in the transaction form, read-only (project 66, F2)."""
+    print_section("Frontend TX Linked Charges View Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-charges-view.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_form_phone_width(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """The transaction form fits a 375 px phone sideways (testlist 3.9)."""
+    print_section("Frontend TX Form Phone Width Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-form-phone-width.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_form_mobile(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """The transaction form on an Android phone (lane 66, TL-1d): view values and fit, date field, charge row."""
+    print_section("Frontend TX Form Mobile Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-form-mobile.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_charges_table(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Linked charges folded under their parent in the transactions table (project 66, F5)."""
+    print_section("Frontend TX Linked Charges Table Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-charges-table.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_charges_link_delete(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Link charges from the table's selection bar, delete a parent with charges (project 66, F6)."""
+    print_section("Frontend TX Charges Link and Delete Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-charges-link-delete.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_charges_unlink(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """«Unlink the charges» from the Transactions page's selection bar, saved after a confirmation (project 66, TL-9)."""
+    print_section("Frontend TX Charges Unlink Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-charges-unlink.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_charges_write(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Write a parent's linked charges from the form the Bulk hosts: create, note, unlink, delete (project 66, F7-b)."""
+    print_section("Frontend TX Charges Write Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-charges-write.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_bulk_charges_grid(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """The Bulk groups a parent's linked charges under it: chip, indented rows, entry read, paging (project 66, F7-c1)."""
+    print_section("Frontend TX Bulk Charges Grid Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-bulk-charges-grid.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_bulk_charges_delete(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """«Delete» on a parent with charges inside the Bulk asks first: the panel V1, Keep / Delete all / Cancel (project 66, F7-c2)."""
+    print_section("Frontend TX Bulk Charges Delete Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-bulk-charges-delete.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_bulk_charges_link(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """«Link» a parent and its charges inside the Bulk (U3), and «Open» a parent from its charge's form (project 66, F7-d)."""
+    print_section("Frontend TX Bulk Charges Link Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-bulk-charges-link.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_bulk_charges_unlink(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """A checkbox on the charges under their parent and «Scollega» on the Bulk's selection bar (project 66, TL-4)."""
+    print_section("Frontend TX Bulk Charges Unlink Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-bulk-charges-unlink.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_clone_charges(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """«Clona» carries the linked-charges structure: a parent's charges copied under its copy, a charge's copy linked to the same parent (project 66, TL-3)."""
+    print_section("Frontend TX Clone Charges Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-clone-charges.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_bulk_charges_picker(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """«Link an existing charge…» of a parent's form inside the Bulk sees the Bulk's rows (project 66, TL-2)."""
+    print_section("Frontend TX Bulk Charges Picker Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-bulk-charges-picker.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_bulk_group_sync(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """An all-new group (a new parent and its new linked charges) keeps broker and asset in step inside the Bulk (project 66, TL-3b)."""
+    print_section("Frontend TX Bulk Group Sync Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-bulk-group-sync.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_bulk_charges_context(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """A saved charge unlinked in the Bulk shows its saved parent: a context row, or «perde N» on the parent's row (project 66, TL-14)."""
+    print_section("Frontend TX Bulk Charges Context Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-bulk-charges-context.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_bulk_role_break(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """A change of type that takes a new row of the Bulk out of its role asks first: Cancel, Unlink, Delete (project 66, TL-15)."""
+    print_section("Frontend TX Bulk Role Break Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-bulk-role-break.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_bulk_new_group_nav(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """In the Bulk, moving between a new parent and its charges, and unlinking them, from both forms (project 66, TL-11)."""
+    print_section("Frontend TX Bulk New Group Navigation Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-bulk-new-group-nav.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_view_open_edit(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """The view's pencil on a row reached with «Open» opens that row in the Bulk, also when the page's list lacks it (project 66, TL-1c)."""
+    print_section("Frontend TX View Open Edit Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-view-open-edit.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_bulk_promote_charges(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """No pair-promote for a leg that still has linked charges; «scollega» then merge, saved in one batch (project 66, C21)."""
+    print_section("Frontend TX Bulk Promote Charges Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-bulk-promote-charges.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_promote_charges_off(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """«Link as pair» on the Transactions page, off with its reason when a leg has linked charges (project 66, C22)."""
+    print_section("Frontend TX Promote Charges Off Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-promote-charges-off.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_import_charge_links(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """The linked charges a plugin names (ref / parent_ref) through the import wizard to the Bulk and the save (project 66, P1b)."""
+    print_section("Frontend TX Import Charge Links Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-import-charge-links.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
 def front_tx_crud_full(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
@@ -421,8 +682,6 @@ def front_tx_brim_import(verbose: bool = False, ui: bool = False, headed: bool =
     if not _ensure_frontend_build():
         return False
     # Populate DB with broker report files (--with-reports flag)
-    from ._backend_db import db_populate
-
     if not db_populate(verbose=verbose, force=True, with_reports=True):
         return False
     if not _ensure_test_users():
@@ -460,8 +719,6 @@ def front_tx_import_resolution(verbose: bool = False, ui: bool = False, headed: 
     if not _ensure_frontend_build():
         return False
     # Populate DB with broker report files (--with-reports flag for generic_simple.csv)
-    from ._backend_db import db_populate
-
     if not db_populate(verbose=verbose, force=True, with_reports=True):
         return False
     if not _ensure_test_users():
@@ -646,8 +903,6 @@ def front_tx_import_flow(verbose: bool = False, ui: bool = False, headed: bool =
     if not _ensure_frontend_build():
         return False
     # Parses the seeded generic_simple.csv report → needs --with-reports.
-    from ._backend_db import db_populate
-
     if not db_populate(verbose=verbose, force=True, with_reports=True):
         return False
     if not _ensure_test_users():
@@ -665,6 +920,30 @@ def front_tx_broker_icon_hydration(verbose: bool = False, ui: bool = False, head
     if not _ensure_test_users():
         return False
     return _run_playwright("transactions/tx-broker-icon-hydration.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_reward_form(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run TX REWARD form E2E tests (79 STK-2a: value on receipt prefilled from the price history, no Auto, a typed value saved)."""
+    print_section("Frontend TX Reward Form Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-reward-form.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_reward_fill(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the bulk «fill from price history» E2E test (79 STK-4b: imported REWARDs valued at the close of their day)."""
+    print_section("Frontend TX Reward Fill Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-reward-fill.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
 def front_tx_bulk_row_order(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
@@ -722,20 +1001,165 @@ def front_transaction_all(verbose: bool = False, ui: bool = False, headed: bool 
 
 def populate_registry(registry: dict) -> None:
     """Register all frontend transaction test entries."""
-    from ._common import add_test, make_category
-
     cat = make_category(help_text="Frontend Transaction E2E tests (bulk modal, form, paired, type swap, table read-view, broker access, tooltips)", description="""Frontend Transaction Tests\n\nOptions: --ui, --headed, --debug""")
     add_test(cat, "transactions-modals", front_transactions_modals, name="Transaction Modal Tests", desc="BulkModal, FormModal, paired rows, type swap, i18n, CRUD", tests="transactions/transactions-modals.spec.ts")
     add_test(cat, "transactions-table", front_transactions_table, name="TransactionsTable Tests", desc="Main read-view table: pairs, ghost rows, GoTo, actions, selection", tests="transactions/transactions-table.spec.ts")
     add_test(cat, "tx-broker-access", front_tx_broker_access, name="TX Broker Access Tests", desc="Broker dropdown filtering, hidden broker lock, edit button visibility, enum filters", tests="transactions/tx-broker-access.spec.ts")
     add_test(cat, "tx-paired-edit", front_tx_paired_edit, name="TX Paired Edit Tests", desc="Clone INTEREST qty=0, paired edit payload, flat mode adjacency", tests="transactions/tx-paired-edit.spec.ts")
-    add_test(cat, "tx-tooltips", front_tx_tooltips, name="TX Tooltip Tests", desc="Linked pair tooltip: favicon, bold name, SVG role icon, hidden broker", tests="transactions/tx-tooltips.spec.ts")
+    add_test(cat, "tx-tooltips", front_tx_tooltips, name="TX Tooltip Tests", desc="Linked pair 🔗: its name, and its help naming the partner broker with the role in words; a hidden broker says no access", tests="transactions/tx-tooltips.spec.ts")
     add_test(cat, "tx-delete", front_tx_delete, name="TX Delete Tests", desc="Single-row delete through the bulk workspace (T4): pre-marked rows, pair auto-include + collapse, split hint, committed:false inline error, PickerModal guard", tests="transactions/tx-delete.spec.ts")
     add_test(cat, "tx-picker-pagination", front_tx_picker_pagination, name="TX Picker Pagination Tests", desc="PickerModal pagination, reset on reopen, tooltip richness, validation banners", tests="transactions/tx-picker-pagination.spec.ts")
     add_test(cat, "tx-clone", front_tx_clone, name="TX Clone Tests", desc="Clone standalone, paired, qty=0, commit pair, viewer guard", tests="transactions/tx-clone.spec.ts")
     add_test(cat, "tx-bulk-operations", front_tx_bulk_operations, name="TX Bulk Operations Tests", desc="Mixed commit, reset, picker guard, pair validation, mark delete", tests="transactions/tx-bulk-operations.spec.ts")
     add_test(cat, "tx-edit-save-gate", front_tx_edit_save_gate, name="TX Edit Save Gate Tests", desc="Issue #58: changing the type or the asset of a stored row keeps Apply and Save-all enabled, and the discard question agrees", tests="transactions/tx-edit-save-gate.spec.ts")
     add_test(cat, "tx-split-promote", front_tx_split_promote, name="TX Split & Promote Tests", desc="Split paired, promote standalone, merge modal, guards, non-regression", tests="transactions/tx-split-promote.spec.ts")
+    add_test(cat, "tx-charges-view", front_tx_charges_view, name="TX Linked Charges View Tests", desc="Project 66 F2: a BUY with a FEE and a TAX linked, opened read-only: the section lists the two charges with their notes and the total charged", tests="transactions/tx-charges-view.spec.ts")
+    add_test(
+        cat,
+        "tx-form-phone-width",
+        front_tx_form_phone_width,
+        name="TX Form Phone Width Tests",
+        desc="Testlist 3.9, at 375 px on a disposable account: a BUY and an asset TRANSFER pair of IWDA (long display name) opened in view mode then edit mode — tx-form-body and tx-form-modal-root do not scroll sideways, the view-mode pencil sits inside the screen",
+        tests="transactions/tx-form-phone-width.spec.ts",
+    )
+    add_test(
+        cat,
+        "tx-form-mobile",
+        front_tx_form_mobile,
+        name="TX Form Mobile Tests",
+        desc="Lane 66 TL-1d, on a disposable account: the view of a BUY of a long-named asset at 412/375 px fits sideways and shows the saved quantity and the amount's magnitude with no check fired; the date field shows the whole date at 320-640 px in the New and Edit forms; a new FEE's trash, and a saved FEE's Open/Unlink/trash in the Bulk edit form, sit on the charge's title line; guard at 1280 px",
+        tests="transactions/tx-form-mobile.spec.ts",
+    )
+    add_test(cat, "tx-charges-table", front_tx_charges_table, name="TX Linked Charges Table Tests", desc="Project 66 F5: charges folded under the BUY, kept under a broker filter, on their own under types=FEE, flat under a sort", tests="transactions/tx-charges-table.spec.ts")
+    add_test(cat, "tx-charges-link-delete", front_tx_charges_link_delete, name="TX Charges Link and Delete Tests", desc="Project 66 F6: link BUY+FEE+TAX from the bar, otherBroker off, delete with all/keep, no panel if all selected", tests="transactions/tx-charges-link-delete.spec.ts")
+    add_test(
+        cat,
+        "tx-charges-unlink",
+        front_tx_charges_unlink,
+        name="TX Charges Unlink Tests",
+        desc="Project 66 TL-9: on the Transactions page, a BUY and its TAX ticked → «Unlink» (count 1) → the panel; cancel saves nothing; confirm → event tx.charges.unlinked and the TAX has no parent, read back by id; a BUY and a free FEE → no «Unlink»; on a phone a BUY and the TAX of another BUY → «Link» off (linked) and «Unlink» (1) together, no sideways scroll, «Unlink» tapped",
+        tests="transactions/tx-charges-unlink.spec.ts",
+    )
+    add_test(
+        cat,
+        "tx-charges-write",
+        front_tx_charges_write,
+        name="TX Charges Write Tests",
+        desc="Project 66 F7-b: in the form the Bulk hosts, a new BUY with a FEE and a TAX saved linked; on a saved BUY the FEE note changed, the TAX unlinked, the FEE deleted — read back by id",
+        tests="transactions/tx-charges-write.spec.ts",
+    )
+    add_test(
+        cat,
+        "tx-bulk-charges-grid",
+        front_tx_bulk_charges_grid,
+        name="TX Bulk Charges Grid Tests",
+        desc="Project 66 F7-c1: in the Bulk a saved BUY's FEE and TAX are read on entry and grouped under it (chip with the count, closed; open when brought with the parent), indented rows without checkbox, double-click opens the charge's Form, an open group never split by a page, an unlinked TAX a top-level row «unlink»",
+        tests="transactions/tx-bulk-charges-grid.spec.ts",
+    )
+    add_test(
+        cat,
+        "tx-bulk-charges-delete",
+        front_tx_bulk_charges_delete,
+        name="TX Bulk Charges Delete Tests",
+        desc="Project 66 F7-c2: in the Bulk, «Delete» on a saved BUY with FEE+TAX opens the panel before marking; Cancel changes nothing; Keep → the BUY goes, its charges stay unlinked; Delete all → all three go; on a phone by tap — read back by id",
+        tests="transactions/tx-bulk-charges-delete.spec.ts",
+    )
+    add_test(
+        cat,
+        "tx-bulk-charges-link",
+        front_tx_bulk_charges_link,
+        name="TX Bulk Charges Link Tests",
+        desc="Project 66 F7-d: in the Bulk, «Link» a new BUY + new FEE and a saved BUY + saved free FEE (also by tap on a phone), saved and read back by id; «Open» from a FEE's form to its parent absent from the Bulk adds the parent",
+        tests="transactions/tx-bulk-charges-link.spec.ts",
+    )
+    add_test(
+        cat,
+        "tx-bulk-charges-unlink",
+        front_tx_bulk_charges_unlink,
+        name="TX Bulk Charges Unlink Tests",
+        desc="Project 66 TL-4: in the Bulk, a charge under its parent ticked → «Scollega» (saved, read back by id); P-19 «Delete selected» keeps a «del» charge «del»; select-all with an open and a closed group; long press on a phone; «Reset selected» after «Scollega»",
+        tests="transactions/tx-bulk-charges-unlink.spec.ts",
+    )
+    add_test(
+        cat,
+        "tx-clone-charges",
+        front_tx_clone_charges,
+        name="TX Clone Charges Tests",
+        desc="Project 66 TL-3: «Clona» on a BUY with FEE+TAX copies them under the BUY copy on their own dates (page, selection, Bulk «Clona riga»); TL-10: a FEE cloned alone (page or Bulk «Clona riga», under any parent) is a free copy, nothing said; a failed charges read copies the BUY alone with a warning; «del»/«scollega» charges are not copied; trash on the BUY copy takes its untouched charge copies; a free FEE copy given another asset asks nothing and is saved free; TL-3b: the BUY copy given another asset takes its charge copies along (all-new group), saved with each copy on its own date — read back from the server",
+        tests="transactions/tx-clone-charges.spec.ts",
+    )
+    add_test(
+        cat,
+        "tx-bulk-charges-picker",
+        front_tx_bulk_charges_picker,
+        name="TX Bulk Charges Picker Tests",
+        desc="Project 66 TL-2: in the Bulk, «Link an existing charge…» of a parent's form offers the Bulk's rows — a new FEE row (by its row reference) to a new BUY row or to a BUY still in its first form, picked → under the BUY, saved linked; a saved FEE «del» here is not offered, one unlinked here is and saves with its new parent; a saved free FEE outside the Bulk is offered, one also in the Bulk once — read back by id",
+        tests="transactions/tx-bulk-charges-picker.spec.ts",
+    )
+    add_test(
+        cat,
+        "tx-bulk-group-sync",
+        front_tx_bulk_group_sync,
+        name="TX Bulk Group Sync Tests",
+        desc="Project 66 TL-3b: in the Bulk, an all-new group (a BUY copy from «Clona» and its charge copies) keeps broker and asset in step — the asset changed in a charge copy's Form moves the parent and the sibling (help line shown), a FEE born in the parent's Form keeps the asset of its own Form and moves the group; a new BUY with a saved FEE linked under it (no help line): its asset changed in a reopened Form (TL-12) asks first, naming the FEE — «Cancel» keeps everything, «Confirm» leaves the FEE free on its asset and «Save all» passes; the same with the FEE picked in the same opening, beside a new FEE that follows — read back from the server",
+        tests="transactions/tx-bulk-group-sync.spec.ts",
+    )
+    add_test(
+        cat,
+        "tx-bulk-charges-context",
+        front_tx_bulk_charges_context,
+        name="TX Bulk Charges Context Tests",
+        desc="Project 66 TL-14 (D-12): a saved FEE unlinked in the Bulk from its saved BUY — the BUY absent: a grey context row of the BUY above the FEE («perde 1», never an operation), the FEE «era sotto #BUY»; the BUY in the Bulk: no context row, «perde 1» on its own row; «Save all» frees the FEE and leaves the BUY counting its TAX — read back from the server",
+        tests="transactions/tx-bulk-charges-context.spec.ts",
+    )
+    add_test(
+        cat,
+        "tx-bulk-role-break",
+        front_tx_bulk_role_break,
+        name="TX Bulk Role Break Tests",
+        desc="Project 66 TL-15: a change of type that takes a new row of the Bulk out of its role opens one window (tx-form-role-break) — a new FEE under a new BUY turned into a DEPOSIT, «Delete the buy» → saved as a free DEPOSIT with no asset and no BUY; a new BUY turned into a TAX on another day, «Unlink» → both free, the FEE on the BUY's old broker, asset and day; at 375 px the three buttons fit with no sideways scroll — read back by id",
+        tests="transactions/tx-bulk-role-break.spec.ts",
+    )
+    add_test(
+        cat,
+        "tx-bulk-new-group-nav",
+        front_tx_bulk_new_group_nav,
+        name="TX Bulk New Group Navigation Tests",
+        desc="Project 66 TL-11: in the Bulk, a new BUY and the FEE born in its form — the FEE's form shows the BUY by its row label, «Open» there (the FEE highlighted) and back, «Unlink» from either form → a row of its own, saved with no parent on the BUY's broker, asset and date; a saved free FEE linked under a new BUY, unlinked in its form → nothing sent about its parent, still free — read back by id",
+        tests="transactions/tx-bulk-new-group-nav.spec.ts",
+    )
+    add_test(
+        cat,
+        "tx-view-open-edit",
+        front_tx_view_open_edit,
+        name="TX View Open Edit Tests",
+        desc="Project 66 TL-1c, Transactions page: a second FEE saved after the page loaded, reached with «Open» from its BUY's view (fetched by id, not in the page's list) — the view's pencil opens that FEE in edit in the Bulk, not an empty Bulk; guard: a BUY of the list reached with «Open» from its FEE opens in edit",
+        tests="transactions/tx-view-open-edit.spec.ts",
+    )
+    add_test(
+        cat,
+        "tx-bulk-promote-charges",
+        front_tx_bulk_promote_charges,
+        name="TX Bulk Promote Charges Tests",
+        desc="Project 66 C21, on a disposable account with two brokers: a saved DEPOSIT with a linked FEE and the saved WITHDRAWAL that cancels it — the Bulk offers no merge while the FEE is linked; «scollega» in the DEPOSIT's Form brings the banner's offer back (the search asked again); merged and saved in one batch (unlink + promote): the server holds the CASH_TRANSFER pair and the FEE with no parent",
+        tests="transactions/tx-bulk-promote-charges.spec.ts",
+    )
+    add_test(
+        cat,
+        "tx-promote-charges-off",
+        front_tx_promote_charges_off,
+        name="TX Promote Charges Off Tests",
+        desc="Project 66 C22, on a disposable account with two brokers: a saved DEPOSIT with a linked FEE and the saved WITHDRAWAL that cancels it — on the Transactions page «Link as pair» is off (aria-disabled, data-disabled-reason hasCharges), a click opens its reason naming the DEPOSIT and no dialog; without a charge it is on and opens the confirmation",
+        tests="transactions/tx-promote-charges-off.spec.ts",
+    )
+    add_test(
+        cat,
+        "tx-import-charge-links",
+        front_tx_import_charge_links,
+        name="TX Import Charge Links Tests",
+        desc="Project 66 P1b: a generic CSV BUY + FEE named by ref / parent_ref (added on the wire) imported through the wizard: the FEE arrives under the BUY and is saved linked; with the BUY or the FEE already saved (a duplicate, unticked) the other is saved alone, nothing refused — read back by broker",
+        tests="transactions/tx-import-charge-links.spec.ts",
+    )
     add_test(cat, "tx-crud-full", front_tx_crud_full, name="TX CRUD Full Lifecycle Tests", desc="Full CRUD lifecycle: standalone, paired, split, promote, bulk, suggest, cash sign", tests="transactions/tx-crud-full.spec.ts")
     add_test(cat, "tx-commit-all-types", front_tx_commit_all_types, name="TX Commit All Types Tests", desc="End-to-end commit for every TX type: standalone + paired create, edit, delete", tests="transactions/tx-commit-all-types.spec.ts")
     add_test(cat, "tx-bulk-suggest-ux", front_tx_bulk_suggest_ux, name="TX Bulk Suggest UX Tests", desc="Split badge, type preview, undo split, suggest banner, ActionModal AFTER rows", tests="transactions/tx-bulk-suggest-ux.spec.ts")
@@ -883,8 +1307,17 @@ def populate_registry(registry: dict) -> None:
         "tx-broker-icon-hydration",
         front_tx_broker_icon_hydration,
         name="TX Broker Icon Hydration Tests",
-        desc="C3: an owned broker without icon fields is asked for (GET /brokers/{id}) at most once per cache generation, across a Refresh round trip; portal_url control never asked",
+        desc="C3: a broker icon never asks GET /brokers/{id} (an owned broker without icon fields, and one with a portal_url): it waits for the broker list, asked once, across a Refresh round trip; a by-id GET sent by hand is the witnesses' control",
         tests="transactions/tx-broker-icon-hydration.spec.ts",
+    )
+    add_test(cat, "tx-reward-form", front_tx_reward_form, name="TX Reward Form Tests", desc="79 STK-2a: REWARD through the FormModal, its value on receipt prefilled from the price history, no Auto toggle, a typed value saved", tests="transactions/tx-reward-form.spec.ts")
+    add_test(
+        cat,
+        "tx-reward-fill",
+        front_tx_reward_fill,
+        name="TX Reward Fill Tests",
+        desc="79 STK-4b: a generic CSV of two REWARDs imported into the bulk editor, «fill from price history»: the day with a close filled (Manual, the close, its currency), the gap day left open though the day before has a close; banner data-pending / result counts and the tx.bulk.rewards.filled event; nothing saved",
+        tests="transactions/tx-reward-fill.spec.ts",
     )
     add_test(cat, "tx-bulk-row-order", front_tx_bulk_row_order, name="TX Bulk Row Order Tests", desc="C4 E-order: five new same-date rows keep their creation order in the BulkModal grid, read by owned description; editor discarded, nothing saved", tests="transactions/tx-bulk-row-order.spec.ts")
     add_test(
@@ -909,7 +1342,7 @@ def populate_registry(registry: dict) -> None:
         front_tx_unit,
         test_names=False,
         name="TX Unit Tests (Vitest)",
-        desc="Pure unit tests: txPayloadHelpers + txCommitApi + promoteHelpers + splitRowCharges + fixRowLifecycle + duplicateRecheckPayload + importReportSets + gapFixModel + GapFixStep (jsdom) + BrimNoticeList's report-issue link (jsdom) + the notice counts of step 3 (importNotices, NoticeCounts, AnalyzeStep; jsdom)",
+        desc="Pure unit tests: txPayloadHelpers + txCommitApi + promoteHelpers + splitRowCharges + fixRowLifecycle + duplicateRecheckPayload + importReportSets + gapFixModel + GapFixStep (jsdom) + BrimNoticeList's report-issue link and figures (jsdom) + the notice counts of step 3 (importNotices, NoticeCounts, AnalyzeStep; jsdom)",
         tests="vitest",
     )
     add_test(cat, "all", front_transaction_all, test_names=False, name="All Transaction Tests", desc="Run all Transaction E2E tests")

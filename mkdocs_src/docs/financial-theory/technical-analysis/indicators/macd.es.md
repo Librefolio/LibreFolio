@@ -8,6 +8,13 @@ El MACD responde a: *"¿Se está acelerando la tendencia o está perdiendo impul
 
 Los traders observan cuando la línea MACD cruza la línea de señal: un cruce alcista sugiere un aumento del impulso, mientras que uno bajista sugiere agotamiento. El MACD **no** indica que el precio esté subiendo (eso ya se puede observar); indica si el impulso está aumentando o disminuyendo.
 
+En el gráfico del activo, la línea MACD, su línea de señal y su histograma se dibujan sobre el precio, en un eje propio:
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-macd" alt="Gráfico del activo con el MACD, su línea de señal y su histograma"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ---
 
 ## 🔢 Fórmulas Matemáticas

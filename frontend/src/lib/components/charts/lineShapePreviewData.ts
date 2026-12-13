@@ -4,7 +4,7 @@
  * preview shows what the choice does to the lines on top of a price too. Nothing here is a financial quantity: it is a drawing.
  */
 
-import type {RenderedSignal} from '$lib/charts/signals';
+import type {RenderedSignal} from '$lib/components/charts/chartSignalContract';
 import {SIGNAL_DEFAULT_PALETTE} from '$lib/theme/chartPalettes';
 import type {LineDataPoint} from './LineChart.svelte';
 
@@ -26,10 +26,10 @@ export function previewPrice(): LineDataPoint[] {
 }
 
 /** A signal over the price: its average over the last three held values. Drawn on the same axis. */
-export function previewSignal(price: readonly LineDataPoint[]): RenderedSignal {
+export function previewSignal(price: readonly LineDataPoint[], label: string): RenderedSignal {
     const data = price.map((point, index) => {
         const window = price.slice(Math.max(0, index - 5), index + 1);
         return {date: point.date, value: Math.round((window.reduce((sum, item) => sum + item.value, 0) / window.length) * 100) / 100};
     });
-    return {id: 'preview:average', label: 'Average', data, color: SIGNAL_DEFAULT_PALETTE[1], lineWidth: 2, lineType: 'dashed', markerStart: null, markerEnd: null, yAxisIndex: 0, aggregationProfile: 'last_with_range'};
+    return {id: 'preview:average', label, data, color: SIGNAL_DEFAULT_PALETTE[1], lineWidth: 2, lineType: 'dashed', markerStart: null, markerEnd: null, yAxisIndex: 0, aggregationProfile: 'last_with_range'};
 }

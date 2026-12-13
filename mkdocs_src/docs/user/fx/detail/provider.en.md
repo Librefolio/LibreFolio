@@ -60,5 +60,5 @@ answer — it moves on to the next; the pair fails only when every route does. W
 
 - ➕ **[Adding a Pair](../add-pair.md)** — Full route discovery (direct + chain routes)
 - 🔄 **[Synchronization](../sync.md)** — How sync uses the configured providers
-- 🔌 **[FX Providers](../providers/index.md)** — User guide and details on each provider (ECB, FED, BOE, SNB)
+- 🔌 **[FX Providers](../providers/index.md)** — User guide and details on each provider
 - 🧮 **For developers: [FX Chain Algorithm](../../../developer/frontend/fx-chain-algorithm.md)** — How chain routes are found and calculated

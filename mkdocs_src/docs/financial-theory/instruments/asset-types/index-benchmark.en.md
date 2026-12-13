@@ -39,6 +39,8 @@ LibreFolio offers two types of benchmarks:
 
 Compare your asset's chart against another real asset (e.g., compare your stock against the S&P 500 ETF). This uses the **Asset Comparison** signal overlay.
 
+Any asset can be marked as a **comparison benchmark** with a separate flag (`is_benchmark`, shared across users). The flag does not depend on the asset type: an index is not flagged automatically, and a non-index asset can be flagged. Flagged assets are listed first in the comparison pickers (risk and chart selectors).
+
 ### 🎯 Synthetic Benchmarks
 
 Mathematical reference curves that answer "what if my asset had grown at X% per year?":

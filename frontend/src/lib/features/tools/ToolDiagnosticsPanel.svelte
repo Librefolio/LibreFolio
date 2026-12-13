@@ -1,6 +1,7 @@
 <script lang="ts">
     import {AlertTriangle, LoaderCircle, RefreshCw} from 'lucide-svelte';
     import {t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import type {ToolClientError, ToolDiagnosticsResponse} from './contracts';
     import {toolDocumentationPath, toolErrorMessage, toolName} from './presentation';
@@ -90,17 +91,7 @@
                 default: 'This snapshot describes one responding API process, not the whole instance. Catalogue and diagnostics are separate reads. Reload to update the snapshot.',
             })}
         </p>
-        <button
-            type="button"
-            onclick={onRefresh}
-            disabled={loading}
-            class="inline-flex items-center gap-2 rounded-lg border border-lf-input px-3 py-2 text-sm text-lf-secondary hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50"
-            aria-label={$t('common.refresh')}
-            data-testid="tool-diagnostics-refresh"
-        >
-            <RefreshCw size={15} aria-hidden="true" />
-            <span class="hidden sm:inline">{$t('common.refresh')}</span>
-        </button>
+        <Button label={$t('common.refresh')} icon={RefreshCw} display="auto" hideWordBelow="sm" busy={loading} data-testid="tool-diagnostics-refresh" onclick={onRefresh} />
     </header>
 
     {#if loading}
@@ -111,7 +102,7 @@
     {:else if error && errorCopy}
         <div class="space-y-2 rounded-lg border border-lf-danger-line bg-lf-danger-soft p-3 text-sm text-lf-danger-on-soft" role="alert" data-testid="tool-diagnostics-error" data-error-code={error.code}>
             <p>{$t(errorCopy.key, {default: errorCopy.fallback})}</p>
-            <button type="button" onclick={onRefresh} class="rounded border border-current px-3 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="tool-diagnostics-retry">{$t('common.retry')}</button>
+            <Button variant="chip" tone="danger" label={$t('common.retry')} data-testid="tool-diagnostics-retry" onclick={onRefresh} />
         </div>
     {:else if snapshot}
         <dl class="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">

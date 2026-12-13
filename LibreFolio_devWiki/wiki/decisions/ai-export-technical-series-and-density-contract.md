@@ -79,6 +79,13 @@ empty-temporal-row hardening, the explicit Broker nomenclature, and targeted run
 targeted prompts with no failure, skip, or regression, exact UI/probe
 equivalence, a passed secret scan, and unchanged source and production databases.
 
+## 1.4: only Compact reduces the Signal set (78 L7, developer D5 of 23/11/2026)
+
+The computed set never changes; at Compact the history components publish 10 of the 20 Asset instances and 7 of the
+12 FX ones (`ASSET_/FX_COMPACT_HISTORY_INSTANCE_IDS`, `history_publication()` in `technical_shared.py`, `e9f56bc86`)
+and say which are left out. Summaries read every result at every detail. The Asset set keeps MACD (its events), the FX
+set PPO. Standard and Full are unchanged. A Compact history prompt is about a third shorter (a quarter for FX).
+
 ## Consequences
 
 - Financial valuation and technical interpretation may use different resources by design; their currencies and denominators must be explicit.
@@ -109,12 +116,12 @@ The original real-service diagnostic probe completed all 27 Asset/Broker/Portfol
 
 | Role | Path |
 |------|------|
-| Findings and quantitative report | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/02_aiExport/report-phase00AiExportSizeAndTechnicalDensity.md` |
-| Raw 27-case probe output | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/02_aiExport/probe-phase00AiExportTechnicalDensity.json` |
-| Signal Density V2 report | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/02_aiExport/report-phase00AiExportSignalDensityV2.md` |
-| Signal Density V2 probe output | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/02_aiExport/probe-phase00AiExportSignalDensityV2.json` |
-| Cross-domain density audit and applied-policy evidence | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/02_aiExport/report-phase00AiExportCrossDomainDensityAuditV1.md` |
-| Final hardening approval and targeted evidence | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/02_aiExport/report-phase00AiExportFinalHardeningAndDocumentationV1.md` |
+| Findings and quantitative report | `LibreFolio_developer_journal/librefolio/Release_2/phases/01_signalMigration/02_aiExport/report-phase00AiExportSizeAndTechnicalDensity.md` |
+| Raw 27-case probe output | `LibreFolio_developer_journal/librefolio/Release_2/phases/01_signalMigration/02_aiExport/probe-phase00AiExportTechnicalDensity.json` |
+| Signal Density V2 report | `LibreFolio_developer_journal/librefolio/Release_2/phases/01_signalMigration/02_aiExport/report-phase00AiExportSignalDensityV2.md` |
+| Signal Density V2 probe output | `LibreFolio_developer_journal/librefolio/Release_2/phases/01_signalMigration/02_aiExport/probe-phase00AiExportSignalDensityV2.json` |
+| Cross-domain density audit and applied-policy evidence | `LibreFolio_developer_journal/librefolio/Release_2/phases/01_signalMigration/02_aiExport/report-phase00AiExportCrossDomainDensityAuditV1.md` |
+| Final hardening approval and targeted evidence | `LibreFolio_developer_journal/librefolio/Release_2/phases/01_signalMigration/02_aiExport/report-phase00AiExportFinalHardeningAndDocumentationV1.md` |
 | Reproducible diagnostic probe | `backend/test_scripts/diagnostics/ai_export_technical_density_probe.py` |
 | Real-prompt validation probe | `backend/test_scripts/diagnostics/ai_export_real_prompt_probe.py` |
 | Central indicator sampling matrix | `backend/app/services/ai_export/temporal/policy.py` |
@@ -130,5 +137,5 @@ The original real-service diagnostic probe completed all 27 Asset/Broker/Portfol
 | Broker scope nomenclature | `backend/app/services/ai_export/components/portfolio_financial.py`, `backend/app/services/ai_export/runtime_service.py` |
 | 20k/60k warning without automatic cap | `frontend/src/lib/features/ai-export/aiExportOptions.ts`, `frontend/src/lib/features/ai-export/AiExportOptionsPanel.svelte` |
 | Snapshot architecture guide | `mkdocs_src/docs/developer/architecture/patterns/ai_export_snapshot.md` |
-| Composition and manifest guide | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition.md` |
+| Composition and manifest guide | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition/index.md` |
 | Sampling and event-selection guide | `mkdocs_src/docs/developer/architecture/patterns/ai_export_sampling.md` |

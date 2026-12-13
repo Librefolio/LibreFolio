@@ -49,6 +49,13 @@ def api_preview_cache(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "Preview cache tests", verbose=verbose)
 
 
+def api_uploads_resize_image(verbose: bool = False, test_names: list = None) -> bool:
+    """Run tests for the image preview of the uploads API (_resize_image)."""
+    print_section("Uploads Resize Image Tests")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_uploads_resize_image.py", test_names)
+    return run_command(cmd, "Uploads resize image tests", verbose=verbose)
+
+
 def api_fx_unit(verbose: bool = False, test_names: list = None) -> bool:
     """Run direct unit tests for FX API handlers (no live server/network)."""
     print_section("FX API Unit Tests")
@@ -98,6 +105,15 @@ def api_period_changes(verbose: bool = False, test_names: list = None) -> bool:
     print_info("Tests: 401 without a session, 422 for base == quote, answer shape, the pages' numbers")
     cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_period_changes_api.py", test_names)
     return run_command(cmd, "Period changes API tests", verbose=verbose)
+
+
+def api_reward_values(verbose: bool = False, test_names: list = None) -> bool:
+    """Run the 79 STK-4b reward-value route tests."""
+    print_section("Reward Values API Tests (79 STK-4b)")
+    print_info("Tests: POST /assets/prices/reward-values — the close of that very day ÷ quote base, NO_PRICE_THAT_DAY on a gap, NO_HISTORY, request order")
+    print_info("Tests: 1 001 items 422 bulk_too_many_items, 401 without a session")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_reward_values_api.py", test_names)
+    return run_command(cmd, "Reward values API tests", verbose=verbose)
 
 
 def api_signal_catalogs(verbose: bool = False, test_names: list = None) -> bool:
@@ -204,10 +220,9 @@ def api_parametric_provider_semantics(verbose: bool = False, test_names: list = 
 
 
 def api_assets_metadata(verbose: bool = False, test_names: list = None) -> bool:
-    """Run Assets Metadata API endpoint tests."""
+    """Run the asset bulk read API tests (GET /assets)."""
     print_section("Assets Metadata API Endpoint Tests")
-    print_info("Testing REST API endpoints for asset metadata management")
-    print_info("Tests: PATCH metadata, bulk read, refresh endpoints")
+    print_info("Testing GET /assets, the bulk read in request order")
     print_info("Note: Server will be automatically started and stopped by test")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_assets_metadata.py", test_names)
@@ -483,6 +498,16 @@ def api_batch_split_promote(verbose: bool = False, test_names: list = None) -> b
     return run_command(cmd, "Batch split/promote tests", verbose=verbose)
 
 
+def api_transactions_charges(verbose: bool = False, test_names: list = None) -> bool:
+    """Run the linked charges API tests (project 66, lot R3)."""
+    print_section("Linked Charges API Tests")
+    print_info("Testing: ref / parent_ref / parent_transaction_id on creates, parent_transaction_id and charges_count on reads")
+    print_info("Tests: the parent_ids and without_parent filters, /validate writes nothing, a parent of another user is not found, charge_role in /transactions/types")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_transactions_charges_api.py", test_names)
+    return run_command(cmd, "Linked charges API tests", verbose=verbose)
+
+
 def api_transactions_wac_inline(verbose: bool = False, test_names: list = None) -> bool:
     """Run WAC inline validate/commit tests (P16-P28)."""
     print_section("WAC Inline Validate/Commit Tests")
@@ -497,11 +522,51 @@ def api_transactions_wac_inline(verbose: bool = False, test_names: list = None) 
 def api_assets_patch_fields(verbose: bool = False, test_names: list = None) -> bool:
     """Run asset PATCH fields tests."""
     print_section("Assets Patch Fields Tests")
-    print_info("Testing PATCH /assets/{id} field-level updates")
+    print_info("Testing PATCH /assets field-level updates, all or nothing batches, assetNameTaken")
     print_info("Note: Server will be automatically started and stopped by test")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_assets_patch_fields.py", test_names)
     return run_command(cmd, "Assets patch fields tests", verbose=verbose)
+
+
+def api_assets_enrichers(verbose: bool = False, test_names: list = None) -> bool:
+    """Run the enrichers and profile of an asset through the asset routes (project 68, lot B3)."""
+    print_section("Assets Enrichers (project 68 B3) API Tests")
+    print_info("Testing GET /assets/enrichers; enrichers and profile on POST/PATCH /assets and POST /assets/validate; enrichers on GET /assets")
+    print_info("Note: Server will be automatically started and stopped by test")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_assets_enrichers.py", test_names)
+    return run_command(cmd, "Assets enrichers tests", verbose=verbose)
+
+
+def api_assets_profile_read(verbose: bool = False, test_names: list = None) -> bool:
+    """Run reading the profile from the enrichers through the routes (project 68, lots B5a and B5b)."""
+    print_section("Assets Profile Read (project 68 B5a) API Tests")
+    print_info("Testing POST /assets/profile/ask and POST /assets/profile/refresh with mockenrich")
+    print_info("Note: Server will be automatically started and stopped by test")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_assets_profile_read.py", test_names)
+    return run_command(cmd, "Assets profile read tests", verbose=verbose)
+
+
+def api_assets_profile(verbose: bool = False, test_names: list = None) -> bool:
+    """Run reading and forgetting the asset profile through the routes (project 68, lot D1)."""
+    print_section("Assets Profile (project 68 D1) API Tests")
+    print_info("Testing GET /assets/profile/catalogue, POST /assets/profile/query and DELETE /assets/profile")
+    print_info("Note: Server will be automatically started and stopped by test")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_assets_profile.py", test_names)
+    return run_command(cmd, "Assets profile tests", verbose=verbose)
+
+
+def api_assets_validate(verbose: bool = False, test_names: list = None) -> bool:
+    """Run POST /assets/validate (dry run of the asset PATCH) tests."""
+    print_section("Assets Validate (lane 65 B4) API Tests")
+    print_info("Testing POST /assets/validate: never writes, a currency change keeps prices and events, same issues and warnings as PATCH")
+    print_info("Note: Server will be automatically started and stopped by test")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_assets_validate.py", test_names)
+    return run_command(cmd, "Assets validate tests", verbose=verbose)
 
 
 def api_ohlc_sentinel(verbose: bool = False, test_names: list = None) -> bool:
@@ -534,7 +599,7 @@ def api_prices_currency_coherence(verbose: bool = False, test_names: list = None
 def api_asset_currency_change(verbose: bool = False, test_names: list = None) -> bool:
     """Run asset currency-change flow tests."""
     print_section("Asset Currency Change (N68) API Tests")
-    print_info("Testing PATCH /assets currency change: never blocked, prices + non-split events removed, SPLITs and their transactions kept, mixed batch partial")
+    print_info("Testing PATCH /assets currency change: never blocked, prices + non-split events removed, SPLITs and their transactions kept, mixed batch with a missing asset saves nothing")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_asset_currency_change.py", test_names)
     return run_command(cmd, "Asset currency change tests", verbose=verbose)
@@ -794,7 +859,7 @@ def api_plugin_settings(verbose: bool = False, test_names: list[str] | None = No
     """Run the plugin settings API tests: catalogue, all-or-nothing writes, write-only secrets, isolation, delivery."""
     print_section("Plugin Settings API Tests")
     print_info("Testing GET /settings/plugins and PATCH /settings/plugins/bulk with the test double mockprov (MOCKFX read-only)")
-    print_info("Tests: catalogue and roles, write-only secrets, 422 with every item, no input echo, isolation, delivery to the plugin, CASCADE and SET NULL")
+    print_info("Tests: catalogue and roles, write-only secrets, 422 with every item, no input echo, isolation, delivery to the plugin, CASCADE and SET NULL, G2: the shared group mock (entry, used_by, write, echo)")
     print_info("Note: Server will be automatically started and stopped by test")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_plugin_settings_api.py", test_names)
@@ -1043,6 +1108,26 @@ def api_portfolio(verbose: bool = False, test_names: list[str] | None = None) ->
     return run_command(cmd, "Portfolio API tests", verbose=verbose)
 
 
+def api_portfolio_group_by(verbose: bool = False, test_names: list[str] | None = None) -> bool:
+    """Run the group_by tests of POST /portfolio/report (project 74, the Dashboard's «Globale» view)."""
+    print_section("Portfolio group_by API Tests")
+    print_info("Testing POST /portfolio/report group_by=asset: holdings, holding groups, Performance rows and other effects summed over the brokers")
+    print_info("Note: Server will be automatically started and stopped by test")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_portfolio_group_by_api.py", test_names)
+    return run_command(cmd, "Portfolio group_by API tests", verbose=verbose)
+
+
+def api_portfolio_allocation(verbose: bool = False, test_names: list[str] | None = None) -> bool:
+    """Run the tests of POST /portfolio/allocation (lane 80, the «Allocazione» tab)."""
+    print_section("Portfolio Allocation API Tests")
+    print_info("Testing POST /portfolio/allocation: validation, the filtered view on the page's engine run, broker scope, ownership share")
+    print_info("Note: Server will be automatically started and stopped by test")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_portfolio_allocation_api.py", test_names)
+    return run_command(cmd, "Portfolio allocation API tests", verbose=verbose)
+
+
 def api_lots_wac_history(verbose: bool = False, test_names: list[str] | None = None) -> bool:
     """Run the average-cost (WAC) history tests of the lots analysis."""
     print_section("Lots WAC History API Tests")
@@ -1072,6 +1157,16 @@ def api_email_verification(verbose: bool = False, test_names: list[str] | None =
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_email_verification_api.py", test_names)
     return run_command(cmd, "Email verification API tests", verbose=verbose)
+
+
+def api_profile_email_change(verbose: bool = False, test_names: list[str] | None = None) -> bool:
+    """Run the API tests of the Profile routes of a verified change of address (project 71), in-process."""
+    print_section("Profile Email Change API Tests")
+    print_info("Testing PUT /auth/profile (pending with email on: no cookie, nothing changed; applied without links), DELETE /auth/profile/email-change, POST /auth/profile/email-change/resend, pending_email_change in the answer, /auth/me and the sign-in; 400, 409, 429, 502, 404")
+    print_info("In-process: the real auth router on a private SQLite, the confirmation sent to an outbox, the background emails recorded; the lane's backend is never called")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_profile_email_change_api.py", test_names)
+    return run_command(cmd, "Profile email change API tests", verbose=verbose)
 
 
 def api_owner_email_change(verbose: bool = False, test_names: list[str] | None = None) -> bool:
@@ -1184,6 +1279,15 @@ def e2e_brim(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "BRIM E2E tests", verbose=verbose)
 
 
+def e2e_planner_engine(verbose: bool = False, test_names: list = None) -> bool:
+    """Run the planner engine E2E (lot T0 of project 67): a portfolio built through the API, planned through the Tool."""
+    print_section("E2E: Planner Engine From the Portfolio")
+    print_info("Testing: brokers, assets, prices, transactions → POST /portfolio/allocation-source → request → POST /tools/compute")
+    print_info("Tests: PAC hand plan and in-process equality, the Broker profile issue, Rebalancer T4/T5/no holdings, a saved FX rate read")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_e2e/test_planner_engine_e2e.py", test_names)
+    return run_command(cmd, "Planner engine E2E tests", verbose=verbose)
+
+
 def e2e_backup_roundtrip(verbose: bool = False, test_names: list = None) -> bool:
     """Test the founder's acceptance of the instance backup: a populated instance backed up, restored on an empty one."""
     print_section("E2E: Backup and Restore Round Trip")
@@ -1275,8 +1379,17 @@ Tests for REST API endpoints (server auto-started):
         name="FX API",
         desc="Conversion, providers, pair sources; X-R65 422 date_out_of_range on manual rates; X-R75: POST /fx/providers/routes?replace=true keeps exactly the posted routes of each pair named (the MANUAL item alone leaves the pair manual), a refused replace (400, 422) changes nothing, without replace the upsert as before",
     )
-    add_test(api, "fx-compress-errors", api_fx_compress_errors, name="FX Compress Errors", desc="_compress_convert_errors utility")
+    add_test(api, "fx-compress-errors", api_fx_compress_errors, name="FX Compress Errors", desc="split_fx_issues, group_fx_issues, issue detail text")
     add_test(api, "preview-cache", api_preview_cache, name="Preview Cache", desc="PreviewCache in uploads API")
+    # PURE: images in tmp_path, Pillow only; no database, no server, no network.
+    add_test(
+        api,
+        "uploads-resize-image",
+        api_uploads_resize_image,
+        name="Uploads Resize Image",
+        desc="_resize_image of ?img_preview=WxH: the preview is written in the format of the file (PNG, JPEG, MPO as JPEG, WebP, GIF, BMP, TIFF), the box and the aspect kept, a source already inside the box is not resized, a format Pillow cannot write falls back to PNG",
+        isolation="pure",
+    )
     add_test(api, "fx-unit", api_fx_unit, name="FX API Unit", desc="Direct handler unit tests, no live server")
     add_test(api, "fx-sync", api_fx_sync, name="FX Sync API", desc="FX rate synchronization endpoints")
     # PURE: the handler runs in process with convert_bulk replaced by a double; no database, no server.
@@ -1291,6 +1404,14 @@ Tests for REST API endpoints (server auto-started):
     add_test(api, "assets-price", api_assets_price, name="Assets Price API", desc="Bulk upsert, delete, query, sync; X-R65 422 date_out_of_range; X-R71 422 price_currency_mismatch; X-R29 POST /assets/prices/stored-count (stored and manual rows of a range, 1 001 items 422, 401 without a session)")
     # Write-scoped (the category default): own user, own asset (deleted), rates only on AWG/TMT, a pair no other test uses.
     add_test(api, "period-changes", api_period_changes, name="Period Changes API", desc="MF-P2: login, base == quote 422, answer shape, and the Assets/FX pages' numbers from the price query and the conversions; MF-P2b: list caps, ≤ 5 distinct as_of; X5-6: no 1900 floor")
+    # Write-scoped (the category default): own user, own assets and their prices (deleted); the unknown asset is an id no lane holds.
+    add_test(
+        api,
+        "reward-values",
+        api_reward_values,
+        name="Reward Values API (79 STK-4b)",
+        desc="POST /assets/prices/reward-values: the close of that very day (a gap between two closes is NO_PRICE_THAT_DAY), ÷ the quote base, in the price's currency; NO_HISTORY for no stored price or no such asset; request order; 1 001 items 422; 401 without a session",
+    )
     add_test(api, "signal-catalogs", api_signal_catalogs, name="Signal Catalogs", desc="Static authenticated Asset/FX signal definitions")
     add_test(api, "asset-signals", api_asset_signals, name="Asset Signals", desc="Price-query legacy, signal-only, annotations and isolation")
     add_test(api, "fx-signals", api_fx_signals, name="FX Signals", desc="Combined conversion, grouped signals, identity/rates and legacy output")
@@ -1309,7 +1430,7 @@ Tests for REST API endpoints (server auto-started):
         isolation="pure",
     )
     add_test(api, "tools", api_tools, name="Tools API", desc="Catalog, bulk compute, diagnostics, and authorization")
-    add_test(api, "pac-planner-tool", api_pac_planner_tool, name="PAC Planner Tool API", desc="pac_allocator plan through the live compute endpoint")
+    add_test(api, "pac-planner-tool", api_pac_planner_tool, name="PAC Planner Tool API", desc="pac_allocator and portfolio_rebalancer plan through the live compute endpoint")
     add_test(api, "risk", api_risk, name="Risk Analysis API", desc="Catalog, bulk query, isolation, and populated-DB analytics, and per-period asset eligibility")
     add_test(api, "assets-provider", api_assets_provider, name="Assets Provider API", desc="Provider assignment endpoints")
     add_test(
@@ -1319,7 +1440,7 @@ Tests for REST API endpoints (server auto-started):
         name="Parametric Provider Semantics",
         desc="What survives a provider removal and a switch away from a parametric provider",
     )
-    add_test(api, "assets-metadata", api_assets_metadata, name="Assets Metadata API", desc="PATCH metadata, bulk read, refresh")
+    add_test(api, "assets-metadata", api_assets_metadata, name="Assets Metadata API", desc="Bulk read of several assets, in request order")
     add_test(api, "assets-events", api_assets_events, name="Assets Events API", desc="Bulk upsert, delete, query")
     add_test(api, "events-target-currency", api_events_target_currency, name="Events Target Currency", desc="FX conversion on events query (E.8)")
     add_test(api, "assets-crud", api_assets_crud, name="Assets CRUD API", desc="Create, list, filter, delete assets, and held-now flags in the list")
@@ -1473,8 +1594,37 @@ Tests for REST API endpoints (server auto-started):
     add_test(api, "tx-balance-walk", api_tx_balance_walk, name="TX Balance Walk", desc="Same-day ordering, cascade, end-of-day")
     add_test(api, "broker-overdraft-off-refused", api_broker_overdraft_off_refused, name="Broker Overdraft Off Refused", desc="PATCH allow_cash_overdraft=false over a negative cash is refused and the stored flag stays on (own user and broker)")
     add_test(api, "batch-split-promote", api_batch_split_promote, name="Batch Split/Promote", desc="Split/promote in unified batch + suggest")
+    add_test(
+        api,
+        "transactions-charges",
+        api_transactions_charges,
+        name="Linked Charges",
+        desc="Project 66 R3: charges linked to their parent in a batch (ref, parent_ref, parent_transaction_id), read back with parent_transaction_id and charges_count, the parent_ids and without_parent filters, /validate, another user's parent not found, charge_role in /transactions/types",
+    )
     add_test(api, "transactions-wac", api_transactions_wac_inline, name="WAC Cost Basis", desc="WAC inline validate/commit (P16-P28)")
-    add_test(api, "assets-patch-fields", api_assets_patch_fields, name="Assets Patch Fields", desc="PATCH /assets/{id} field-level updates")
+    add_test(api, "assets-patch-fields", api_assets_patch_fields, name="Assets Patch Fields", desc="PATCH /assets field-level updates, all or nothing batches, assetNameTaken; POST/PATCH write the profile in the authenticated user's name")
+    add_test(
+        api,
+        "assets-enrichers",
+        api_assets_enrichers,
+        name="Assets Enrichers",
+        desc="Project 68 B3: GET /assets/enrichers (mockenrich, a default order for every type); enrichers on POST/PATCH /assets kept in the order sent with free keys, replaced, cleared by {} or null, absent unchanged, malformed 422, state answered by GET; profile on PATCH (user row by the caller, null empties, absent untouched, invalid value profileValueInvalid on profile.<voice> and nothing saved, the same on validate) and on POST (user rows, invalid item not created); B4: POST /assets/enrichers/recognize SSE (enricher_result found with the LEI, identifier_learned, done with found_order/default_order/identifiers; unknown ISIN not found; codes restricts; uncovered type; 422 empty identifiers), GET /assets/enrichers/{code}/search (400 no search, 404 unknown), POST /assets/enrichers/{code}/test (mockenrich answer, not found, 404, writes nothing); B5b: the enrichers sent bind codes never installed and the test route's asset is bound on the lane DB, so no background read runs beside the test; ENR-LINK: enrichers.page_urls on GET /assets (mockenrich's page, none for a code not installed or esma, {} when none, null without enrichers)",
+    )
+    add_test(
+        api,
+        "assets-profile-read",
+        api_assets_profile_read,
+        name="Assets Profile Read",
+        desc="Project 68 B5a: POST /assets/profile/ask with asset_type+enrichers (mockenrich, unique ISIN: ter 0.0022, geography stored form, description, one ok outcome) and with asset_id (same, nothing written), keys restricts, 422 without asset_id or type+enrichers and with both; POST /assets/profile/refresh writes mockenrich rows without user, state ok on GET /assets, a second refresh writes nothing new, a missing asset answers error, MOCK_RATE_LIMITED outcome RATE_LIMITED with retry_after (assets bound on the lane DB, not by a route); B5b: POST /assets with enrichers and a committed PATCH that sets them read the assets in the background (state ok and mockenrich rows within a deadline), never /validate, a refused batch or a PATCH without enrichers (after a marker POST read to ok); profile {from: mockenrich, seen} warns profileSourceChanged on validate and PATCH and writes the row in mockenrich's name",
+    )
+    add_test(
+        api,
+        "assets-profile",
+        api_assets_profile,
+        name="Assets Profile",
+        desc="Project 68 D1: GET /assets/profile/catalogue (every catalogue voice once, in order, every field); POST /assets/profile/query (steps date/through/value/source/update_id in a range, start min, one day; keys restricts, absent is every voice with rows; results in request order, a missing asset answers no voice; as_of aware UTC; unknown voice in keys or changes.key 422 PROFILE_VOICE_UNKNOWN; over MAX_BULK_ITEMS 422 bulk_too_many_items; changes: the panel keeps of a volatile voice the user row and the first source row after it, one voice lists every row, newest first with previous/has_previous, never filtered by the range); DELETE /assets/profile (forget the last row, the previous value holds; a row of another asset 404 PROFILE_UPDATES_NOT_FOUND, a row created after as_of 409 PROFILE_UPDATES_NEWER, all or nothing over the request, as_of required); rows seeded on the lane DB for the test's own assets, no enricher bound",
+    )
+    add_test(api, "assets-validate", api_assets_validate, name="Assets Validate", desc="POST /assets/validate dry run of the all-or-nothing asset PATCH: never writes, a currency change keeps prices and events, same issues and warnings as PATCH")
     add_test(api, "ohlc-sentinel", api_ohlc_sentinel, name="OHLC Sentinel", desc="F.4 merge on POST /assets/prices (N92): null or absent keeps the stored value, 'clear' empties it, a number writes it; -1, any other text and a close not above 0 refused with 422, nothing written")
     add_test(api, "current-price-persistence", api_current_price_persistence, name="Current Price Persistence", desc="/current endpoint OHLC upsert")
     add_test(api, "prices-currency-coherence", api_prices_currency_coherence, name="Prices Currency Coherence", desc="Hard reject on currency mismatch; X-R71: 422 price_currency_mismatch (items per asset at fault, count), the whole upload refused, no asset written; an unknown asset still reported")
@@ -1483,7 +1633,7 @@ Tests for REST API endpoints (server auto-started):
         "asset-currency-change",
         api_asset_currency_change,
         name="Asset Currency Change",
-        desc="N68 policy A: the currency PATCH is never blocked; prices and non-split events go, their transactions are unlinked, SPLITs and their transactions stay; same currency and nothing-to-lose unchanged; mixed batch 200 partial",
+        desc="N68 policy A: the currency PATCH is never blocked; prices and non-split events go, their transactions are unlinked, SPLITs and their transactions stay; same currency and nothing-to-lose unchanged; mixed batch with a missing asset: 200, committed=false, nothing saved",
     )
     add_test(api, "asset-prices-export", api_asset_prices_export, name="Asset Prices Export", desc="CSV/JSON export + round-trip")
     add_test(api, "prices-sync-delta", api_prices_sync_delta, name="Prices Sync Delta", desc="changed_points payload")
@@ -1523,7 +1673,7 @@ Tests for REST API endpoints (server auto-started):
         "login-throttle",
         api_login_throttle,
         name="Login Throttle API",
-        desc="F15 (A8a): 429 TOO_MANY_ATTEMPTS with an exact Retry-After before any password check, the same for an unknown identifier; per address; change of password and of address under the account's username; the switch; GET /security/checks admin-only, every check once, no secret in the body",
+        desc="F15 (A8a): 429 TOO_MANY_ATTEMPTS with an exact Retry-After before any password check, the same for an unknown identifier; the identifier locked from its address only (the right password from another signs in); per address; change of password and of address under the account's username from that address; the switch; GET /security/checks admin-only, every check once, no secret in the body",
         # PURE: in-process apps on private SQLite files under tmp_path, limiters of their own on a fake clock; no lane DB,
         # no server.
         isolation="pure",
@@ -1567,9 +1717,9 @@ Tests for REST API endpoints (server auto-started):
         "plugin-settings",
         api_plugin_settings,
         name="Plugin Settings API",
-        desc="Catalogue and roles, write-only secrets, all-or-nothing 422 with every item, no input echo in FastAPI's 422, user isolation, delivery to mockprov, CASCADE and SET NULL",
+        desc="Catalogue and roles, write-only secrets, all-or-nothing 422 with every item, no input echo in FastAPI's 422, user isolation, delivery to mockprov, CASCADE and SET NULL, the shared test-only group mock (catalogue entry, used_by, admin write, delivery via lf-group-echo)",
         # The user fields are written by accounts the module registers and deletes; the system fields are not scopable.
-        exclusive_because="writes and clears the instance-wide plugin settings of mockprov, whose values make the fingerprint in the cache keys of every mockprov call: a concurrent unit would see its mockprov values change and miss its cache entries mid-test",
+        exclusive_because="writes and clears the instance-wide plugin settings of mockprov and of the shared group mock, whose values make the fingerprint in the cache keys of every mockprov call: a concurrent unit would see its mockprov values change and miss its cache entries mid-test",
     )
     add_test(
         api,
@@ -1748,6 +1898,14 @@ Tests for REST API endpoints (server auto-started):
     add_test(api, "broker-multiuser", api_broker_multiuser, name="Broker Multi-User", desc="Role-based permissions")
     add_test(api, "users-search", api_users_search, name="User Search API", desc="User search, share validation")
     add_test(api, "portfolio", api_portfolio, name="Portfolio API", desc="Summary, history, asset-history, FIFO lots endpoints")
+    add_test(api, "portfolio-group-by", api_portfolio_group_by, name="Portfolio group_by API", desc="POST /portfolio/report group_by=asset: an asset summed over its brokers (holdings, groups, Performance rows, other effects)")
+    add_test(
+        api,
+        "portfolio-allocation",
+        api_portfolio_allocation,
+        name="Portfolio Allocation API",
+        desc="POST /portfolio/allocation (lane 80): 401, 422 on an unknown dimension, on Liquidity as an excluded bucket, on an unknown field; «solo azioni» on a real book (the equity ETF in, bond and cash outside, base + outside + excluded = the report's net worth, names, matrix, history); geography (the cash with no country); broker scope, an unreadable broker gives an empty view, the owner's share and the whole broker",
+    )
     add_test(api, "lots-wac-history", api_lots_wac_history, name="Lots WAC History API", desc="BROKER_WAC_HISTORY of the lots analysis (average-cost line, split)")
     add_test(
         api,
@@ -1758,6 +1916,16 @@ Tests for REST API endpoints (server auto-started):
         # PURE: the real auth and email routers and the instance route run in-process on a private SQLite file under tmp_path, the
         # SMTP and LIBREFOLIO_PUBLIC_URL variables are set with monkeypatch in this process, the limiters are private on a fake clock
         # and the fake SMTP server listens on 127.0.0.1: the lane's backend is never called.
+        isolation="pure",
+    )
+    add_test(
+        api,
+        "profile-email-change",
+        api_profile_email_change,
+        name="Profile Email Change API",
+        desc="PUT /auth/profile with email on: 200 email_change pending, the address unchanged, no Set-Cookie, pending_email_change {email, expires_at} in the answer, /auth/me and the sign-in, the confirmation to the new address and the notice to the old one scheduled; without links (email off, SMTP without LIBREFOLIO_PUBLIC_URL) applied as before; a username alone null; a taken address 400 and a spent budget 429 (Retry-After) save no username; 502 EMAIL_DELIVERY_FAILED without smtp_code keeps the username and leaves nothing waiting; the owner 409 before the password; DELETE /auth/profile/email-change 204 twice; resend 429 / 200 / 409 EMAIL_TAKEN / 404 / 409 EMAIL_UNAVAILABLE; route names and models agreed with the web app",
+        # PURE: the real auth router runs in-process on a private SQLite file under tmp_path; the confirmation goes to an
+        # outbox, the background emails to recorders, the service's clock is the test's; the lane's backend is never called.
         isolation="pure",
     )
     add_test(
@@ -1829,6 +1997,18 @@ Complete workflow tests via REST API:
     )
     add_test(e2e, "search-to-prices", search2prices_test, name="Search to Prices", desc="Full asset lifecycle flow", prereq="Database created", tests="Search → Create → Assign → Metadata → Prices")
     add_test(e2e, "brim-e2e", e2e_brim, name="BRIM E2E", desc="Test complete BRIM import flow", prereq="Database created", tests="Upload → Parse → Asset Mapping → Import")
+    add_test(
+        e2e,
+        "planner-engine",
+        e2e_planner_engine,
+        name="Planner Engine E2E",
+        desc="Lot T0 of project 67: a portfolio built through the API (broker, assets, prices, transactions), read back with POST /portfolio/allocation-source, composed into a request with what no endpoint gives yet written by hand (order modes, fees, routes, targets, strategy, fidelity), planned through POST /tools/compute with the identity and engine window of GET /tools/catalog: PAC hand plan and in-process equality; the Broker profile issue until P3; Rebalancer «Invest only» T4 (buy 195 of B, J = 1001/200), T5 (no operation, J = 2), no holdings (needs_input); T4 with a USD Asset valued at a saved EUR/USD rate read, never written",
+        prereq="Database populated (the FX case reads a saved EUR/USD rate)",
+        tests="Build → Source → Compose → Compute → Hand numbers and in-process plan",
+        # WRITE-SCOPED: every test registers its own user, creates its own Broker and uuid-named Assets, their prices and
+        # the Broker's transactions, addresses them by id and deletes them; the FX rate is only read (D13), never written.
+        isolation="write-scoped",
+    )
     add_test(
         e2e,
         "backup-roundtrip",

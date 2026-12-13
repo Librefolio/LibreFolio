@@ -23,14 +23,21 @@ LibreFolio's performance metrics are organized around three calculation engines.
 
 Aggregate, WAC-based accounting for the whole portfolio (or any broker/asset scope).
 
+<div class="chart-crop-container">
+    <img class="gallery-img" data-category="dashboard" data-name="main" alt="Growth Chart — Absolute Mode: the Purchase Cost, Returns and Capital areas, the Net Asset Value line and the dashed Deposited Capital line">
+</div>
+
+Every line and area of the Growth Chart is a daily state of this engine.
+
 | Metric / Concept | Description |
 |------------------|-------------|
 | **[Portfolio Engine Overview](portfolio-engine/index.md)** | Complete mathematical model: unified price resolver, WAC, aggregation, 3-pool model, contribution, one daily replay. |
 | **[Price Resolution](portfolio-engine/price-resolution.md)** | Unified resolver tiers: MARKET → TRADE_AVG → CARRIED → MISSING, with native marks and per-date FX. |
 | **[Net Asset Value (NAV)](portfolio-engine/nav.md)** | Total market valuation of the portfolio (assets + cash + in-transit), using the unified resolver. |
 | **[Book Value](portfolio-engine/book-value.md)** | Historical accounting cost of open positions (WAC × qty) plus cash. Difference from NAV = unrealized P&L. |
-| **[Period P&L](portfolio-engine/period-pnl.md)** | Cash-flow adjusted monetary profit/loss in a window. Decomposes into: unrealized delta + realized + income − fees. Includes per-asset contribution attribution. |
-| **[Deposited Capital & Total P&L](portfolio-engine/deposited-capital.md)** | Net external capital since inception. Documents the **3-pool event-driven** cash decomposition model (K, R, W) with formal transaction-level update rules. |
+| **[Period P&L](portfolio-engine/period-pnl/index.md)** | Cash-flow adjusted monetary profit/loss in a window. Decomposes into: unrealized delta + realized + income − fees. Includes per-asset contribution attribution. |
+| **[Deposited Capital & Total P&L](portfolio-engine/deposited-capital/index.md)** | Net external capital since inception, and Total P&L as the value above it. |
+| **[Three-Pool Cash Model](portfolio-engine/cash-pools.md)** | Splits the cash by where it came from — capital put in or returns earned — with transaction-level update rules (K, R, W). |
 | **[Timing Effect](portfolio-engine/timing-effect.md)** | Difference between Cumulative MWRR and Cumulative TWRR — quantifies the impact of cash flow timing on returns. |
 | **[Simple ROI](portfolio-engine/roi.md)** | Percentage return relative to net invested capital. Simple but subject to cash flow dilution. |
 | **[Net Annualized Return](portfolio-engine/net-annualized-return.md)** | Net CAGR definitions for holdings, period contribution, and FIFO lots, with 30-day minimum window. |
@@ -42,12 +49,24 @@ Aggregate, WAC-based accounting for the whole portfolio (or any broker/asset sco
 
 Per-lot accounting: tracks each acquisition batch through its own lifecycle instead of blending it into one average.
 
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-panel" alt="Dashboard FIFO Lots Analysis — Overview">
+</div>
+
+The lots panel of an asset is where the engine's lots appear, one by one.
+
 | Metric / Concept | Description |
 |------------------|-------------|
 | **[FIFO Engine Overview](fifo-engine/index.md)** | Lot lifecycle states, chronological event processing, FIFO matching, splits, and transfers between brokers. |
-| **[FIFO Lot Analysis](fifo-engine/fifo-lot-analysis.md)** | Per-lot complement to WAC: tracks each acquisition batch through its own lifecycle, matches sells in FIFO order, and computes open/total return per lot. |
+| **[FIFO Lot Analysis](fifo-engine/fifo-lot-analysis/index.md)** | Per-lot complement to WAC: tracks each acquisition batch through its own lifecycle, matches sells in FIFO order, and computes open/total return per lot. |
 
 ### 📊 Weighted Average Cost
+
+One average cost per position, blending every acquisition; the portfolio engine reads it, and the lots panel draws it against the lots.
+
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-wac-chart" alt="WAC / Market Price chart — one bubble per lot against the WAC lines and the market price line">
+</div>
 
 | Metric / Concept | Description |
 |------------------|-------------|
@@ -69,7 +88,7 @@ To help you choose the right metric for your analysis, use this comparison guide
 * **Formula Concept:** $\text{Open Cost Basis} + \text{Cash} + \text{In Transit Book Value}$ using Weighted Average Cost (WAC).
 * **Best Use Case:** Evaluating acquisition costs and comparing with current market value (NAV) to find latent gains.
 
-### 📊 3. [Period P&L](portfolio-engine/period-pnl.md)
+### 📊 3. [Period P&L](portfolio-engine/period-pnl/index.md)
 * **Core Question:** "How much money did I actually earn or lose during this period?"
 * **Formula Concept:** $\text{NAV}_{\text{end}} - \text{NAV}_{\text{start}} - \Delta\text{CapitalBaseline}$.
 * **Best Use Case:** Measuring period gains in absolute currency, independent of investor cash injections/withdrawals.
@@ -156,6 +175,12 @@ This represents the annualized speed of capital loss over this specific window.
 
 ## ⚖️ Why LibreFolio shows both side-by-side
 
+<div class="kpi-card-crop-container card-returns">
+    <img class="gallery-img" data-category="dashboard" data-name="kpi-top" alt="Returns Card">
+</div>
+
+The big number on the **Returns** card is the gap between the two, the [Timing Effect](portfolio-engine/timing-effect.md).
+
 By placing TWRR and MWRR next to each other on your Dashboard, LibreFolio gives you an immediate behavioral diagnosis:
 
 * **TWRR > MWRR:** *"You are picking good investments, but your timing is bad. You are likely buying at the top (FOMO) and dragging your personal returns down."*
@@ -168,6 +193,6 @@ By placing TWRR and MWRR next to each other on your Dashboard, LibreFolio gives 
 To aid navigation, the three KPI cards on the LibreFolio dashboard — **Period P&L**, **Returns**, and **Net Worth** — each carry a help icon. The path to these theory chapters is two steps:
 
 1. The help icon opens the matching section of the user guide's [KPI Cards](../../../user/dashboard/kpi-cards.md) page ([Card 1](../../../user/dashboard/kpi-cards.md#card-1-period-pl), [Card 2](../../../user/dashboard/kpi-cards.md#card-2-returns), [Card 3](../../../user/dashboard/kpi-cards.md#card-3-net-worth)).
-2. From there, each metric links to its financial theory chapter: [Period P&L](portfolio-engine/period-pnl.md), [Book Value](portfolio-engine/book-value.md), [ROI](portfolio-engine/roi.md), [TWRR](portfolio-engine/twrr.md), [MWRR](portfolio-engine/mwrr.md), [Timing Effect](portfolio-engine/timing-effect.md), [NAV / Net Worth](portfolio-engine/nav.md), [Deposited Capital & Total P&L](portfolio-engine/deposited-capital.md).
+2. From there, each metric links to its financial theory chapter: [Period P&L](portfolio-engine/period-pnl/index.md), [Book Value](portfolio-engine/book-value.md), [ROI](portfolio-engine/roi.md), [TWRR](portfolio-engine/twrr.md), [MWRR](portfolio-engine/mwrr.md), [Timing Effect](portfolio-engine/timing-effect.md), [NAV / Net Worth](portfolio-engine/nav.md), [Deposited Capital & Total P&L](portfolio-engine/deposited-capital/index.md).
 
 Elsewhere in the app, the WAC preview in the transaction form links directly to the [Weighted Average Cost](weighted-average-cost.md) chapter, the Holdings table links its YOC column to [Yield on Cost](portfolio-engine/yield-on-cost.md), and each chart signal/indicator links to its own theory page.

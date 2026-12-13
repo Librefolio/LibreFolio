@@ -39,4 +39,4 @@ other client caches.
 |------|------|
 | Cache store | `frontend/src/lib/stores/files/imagePreviewCache.ts` |
 | LazyImage (Svelte 5) | `frontend/src/lib/components/ui/media/LazyImage.svelte` |
-| Source plan | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-10-subplan/plan-independent-LazyImageCache.prompt.md` |
+| Source plan | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-10-subplan/plan-independent-LazyImageCache.prompt.md` |

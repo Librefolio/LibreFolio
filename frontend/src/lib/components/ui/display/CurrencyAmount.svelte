@@ -11,17 +11,24 @@
   In runes mode the same call is tracked through, so the same markup follows the toggle
   both ways. Prefer migrating a legacy parent to runes when it is small; use this where
   it is not.
+
+  `tweened` (ANIM, 01/12/2026): the amount moves to a new value instead of jumping (`TweenedValue`, so it starts at its
+  value under a page's hydration context and follows «reduce motion»). It reads as the formatter's markup: the amount
+  (`formatCurrencyAmountNumber`) in `.currency-amount`, then the currency of `formatCurrencyCodeHtml` (symbol, flag, code).
 -->
 <script lang="ts">
-    import {formatCurrencyAmountHtml, type CurrencyAmountFormatOptions} from '$lib/utils/currency/currencyFormat';
+    import TweenedValue from '$lib/components/ui/TweenedValue.svelte';
+    import {formatCurrencyAmountHtml, formatCurrencyAmountNumber, formatCurrencyCodeHtml, type CurrencyAmountFormatOptions} from '$lib/utils/currency/currencyFormat';
 
     interface Props {
         amount: number;
         code: string;
         options?: CurrencyAmountFormatOptions;
+        /** The amount moves to a new value instead of jumping. */
+        tweened?: boolean;
     }
 
-    let {amount, code, options = {}}: Props = $props();
+    let {amount, code, options = {}, tweened = false}: Props = $props();
 </script>
 
-{@html formatCurrencyAmountHtml(amount, code, options)}
+{#if tweened}<span class="currency-amount"><TweenedValue value={amount} format={(v) => formatCurrencyAmountNumber(v, options)} /></span> {@html formatCurrencyCodeHtml(code)}{:else}{@html formatCurrencyAmountHtml(amount, code, options)}{/if}

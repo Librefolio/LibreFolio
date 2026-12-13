@@ -1,21 +1,3 @@
-<script module lang="ts">
-    import type {BrimPlugin} from '$lib/types';
-
-    // Module-level cache: shared across all ImportPluginSelect instances
-    let cachedPlugins: BrimPlugin[] | null = null;
-    let cachePromise: Promise<BrimPlugin[]> | null = null;
-
-    /** Export for other components to reuse the cached plugin list */
-    export function getCachedPlugins(): BrimPlugin[] | null {
-        return cachedPlugins;
-    }
-
-    /** Set cache from external source (e.g. after API call) */
-    export function setCachedPlugins(plugins: BrimPlugin[]) {
-        cachedPlugins = plugins;
-    }
-</script>
-
 <script lang="ts">
     /**
      * ImportPluginSelect - Svelte 5
@@ -23,8 +5,11 @@
      * Uses SearchSelect with broker icons for better UX.
      * Supports filtering by compatible plugins (from BrimFile.compatible_plugins).
      */
+    import {onMount} from 'svelte';
     import {_} from '$lib/i18n';
-    import {zodiosApi} from '$lib/api';
+    import type {BrimPlugin} from '$lib/types';
+    import {importPluginCatalogue} from '$lib/stores/reference/pluginCatalogues';
+    import {isCatalogueSessionChange} from '$lib/stores/reference/referenceCatalogue';
     import {SearchSelect, type SelectOption} from '$lib/components/ui/select';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
     import {brimPluginDescription, brimPluginName} from '$lib/utils/brim/pluginText';
@@ -42,8 +27,10 @@
 
     let {value = $bindable(''), disabled = false, placeholder = '', compatiblePlugins, compact = false, onchange}: Props = $props();
 
-    let plugins: BrimPlugin[] = $state([]);
-    let loading = $state(!cachedPlugins); // Start as not-loading if cache exists
+    /** The list the session already holds is drawn at once. */
+    const held = importPluginCatalogue.peek() as BrimPlugin[] | undefined;
+    let plugins: BrimPlugin[] = $state.raw(held ?? []);
+    let loading = $state(held === undefined);
     let error: string | null = $state(null);
 
     // Filter and order plugins by compatible list
@@ -74,31 +61,19 @@
     let selectedPlugin = $derived(plugins.find((p) => p.code === value));
     let selectedDescription = $derived(selectedPlugin ? brimPluginDescription(selectedPlugin, $_) : '');
 
-    // Load plugins on component initialization — sync path for cache hits
-    $effect(() => {
-        if (cachedPlugins) {
-            plugins = cachedPlugins;
-            loading = false;
-        } else {
-            loadPlugins();
-        }
+    onMount(() => {
+        void loadPlugins();
     });
 
+    /** The session's list: asked of the server only when none is held or it turned old. */
     async function loadPlugins() {
-        loading = true;
         error = null;
-
         try {
-            if (!cachePromise) {
-                cachePromise = zodiosApi.list_plugins_api_v1_brokers_import_plugins_get().then((r) => (r as BrimPlugin[]) || []);
-            }
-            const result = await cachePromise;
-            cachedPlugins = result;
-            plugins = result;
+            plugins = ((await importPluginCatalogue.load()) as BrimPlugin[]) || [];
         } catch (e) {
+            if (isCatalogueSessionChange(e)) return;
             console.error('Failed to load import plugins:', e);
-            error = 'Failed to load plugins';
-            cachePromise = null;
+            if (plugins.length === 0) error = 'Failed to load plugins';
         } finally {
             loading = false;
         }

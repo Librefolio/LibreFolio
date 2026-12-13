@@ -60,4 +60,4 @@ with `DeferredAppPopups` skipping the wait for that one (`7c4a6ffab`, 2026-09-24
 | Donation state | `frontend/src/lib/stores/app/donationPopupStore.svelte.ts` |
 | Donation decision at sign-in | `backend/app/services/accounts/donation_popup_service.py` |
 | Layout mount | `frontend/src/routes/(app)/+layout.svelte` |
-| Developer doc | `mkdocs_src/docs/developer/frontend/onboarding.md` |
+| Developer doc | `mkdocs_src/docs/developer/frontend/onboarding/index.md` |

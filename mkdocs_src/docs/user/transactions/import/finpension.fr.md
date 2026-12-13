@@ -22,12 +22,12 @@ Pour exporter vos transactions depuis Finpension :
 
 !!! warning "Do Not Modify Delimiters"
 
-    Les exports de Finpension utilisent le point-virgule `;` comme séparateur de colonnes et des formats allemands/suisses. Le parseur BRIM détecte automatiquement ces paramètres régionaux. Évitez d'ouvrir le fichier dans des tableurs (comme Excel) et de le réenregistrer, car cela pourrait modifier la structure brute du CSV.
+    Les exports de Finpension utilisent le point-virgule `;` comme séparateur de colonnes : LibreFolio le détecte. Les dates ne sont lues qu'au format `YYYY-MM-DD`, et les nombres uniquement avec un point pour les décimales et sans séparateur de milliers. Évitez d'ouvrir le fichier dans des tableurs (comme Excel) et de le réenregistrer, car cela pourrait modifier la structure brute du CSV.
 
 ## 📝 Notes
 
 - Plateforme de prévoyance suisse.
-- Commission, achat, vente, dépôts d'espèces, retenues d'impôts et frais de gestion.
+- Importe les achats, les ventes, les intérêts, les dividendes, les dépôts d'espèces, les retraits et les frais administratifs forfaitaires. Les lignes d'une autre catégorie sont ignorées avec un avertissement « catégorie inconnue ».
 - Dénommé en CHF.
 
 ## 🔗 Référence pour les Développeurs

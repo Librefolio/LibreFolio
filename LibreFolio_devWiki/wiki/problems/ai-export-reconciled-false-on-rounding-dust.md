@@ -72,5 +72,5 @@ would print `0` next to `reconciled: false`.
 | Compact map `{1, 2}` | `frontend/src/lib/features/ai-export/templates/snapshotDataRenderer.ts` |
 | `CONVERSION_DUST` | `backend/app/services/financial_math/native_cash.py` |
 | `is_reconciled` (shared rule) | `backend/app/services/financial_math/portfolio/period.py` |
-| Doc paragraph | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition.md` |
-| Analysis and implementation notes | `LibreFolio_developer_journal/Release_2/Phase_0/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |
+| Doc paragraph | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition/index.md` |
+| Analysis and implementation notes | `LibreFolio_developer_journal/librefolio/Release_2/phases/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |

@@ -60,4 +60,4 @@ known in the field: the bug was "one nobody has lived yet", in the developer's w
 | `delete_account` (calls `delete_user`, then the file clean-up after the commit) | `backend/app/services/accounts/user_service.py` |
 | File clean-up | `backend/app/services/brim/brim_provider.py` |
 | Account-deletion API tests | `backend/test_scripts/test_api/test_account_deletion_api.py` |
-| Plan | `LibreFolio_developer_journal/Release_2/phases/34_accountAndIdReuse/plan-phase00AccountAndIdReuse.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/34_accountAndIdReuse/plan-phase00AccountAndIdReuse.prompt.md` |

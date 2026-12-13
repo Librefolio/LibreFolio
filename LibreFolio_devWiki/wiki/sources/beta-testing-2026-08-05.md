@@ -3,7 +3,7 @@ title: "Beta testing 2026-08-05 — the tester report and its taxonomy"
 category: source
 source_type: journal
 date_ingested: 2026-08-31
-original_path: LibreFolio_developer_journal/Release_2/phases/06_betaTestingReportAndFixing/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/06_betaTestingReportAndFixing/
 tags: [beta-testing, brim, credit-agricole, import, reconciliation, product-defect, bonds]
 related:
   - concepts/characterisation-test-latch
@@ -163,11 +163,11 @@ The merge and the inactive-asset rule were added to [[features/F-024]], the two 
 
 | Role | Path |
 |------|------|
-| Tester report | `LibreFolio_developer_journal/Release_2/phases/06_betaTestingReportAndFixing/00_20260805_betaTester_report.md` |
+| Tester report | `LibreFolio_developer_journal/librefolio/Release_2/phases/06_betaTestingReportAndFixing/00_20260805_betaTester_report.md` |
 | Taxonomy of findings | `.../01_tassonomia_findings.md` |
 | Reconciliation | `.../02_riconciliazione_credit_agricole.md` |
 | Index and P1-P8 status | `.../INDEX.md` |
 | BRIM provider | `backend/app/services/brim_providers/broker_credit_agricole/plugin.py` |
 | Provider tests | `backend/test_scripts/test_external/test_brim_providers.py` |
 | mkdocs | `mkdocs_src/docs/developer/backend/brim/` |
-| Plans and F1–F17 classification | `LibreFolio_developer_journal/Release_2/phases/06_betaTestingReportAndFixing/` |
+| Plans and F1–F17 classification | `LibreFolio_developer_journal/librefolio/Release_2/phases/06_betaTestingReportAndFixing/` |

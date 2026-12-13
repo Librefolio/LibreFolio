@@ -4,35 +4,44 @@ import subprocess
 
 from . import _common
 from ._common import PROJECT_ROOT, Colors, _get_category_tests_for_all, _run_test_suite, add_test, make_category, print_error, print_section, print_success
+from ._coverage import vitest_env
 from ._frontend_common import _ensure_db_populated, _ensure_frontend_build, _ensure_test_users, _run_playwright, reset_setup_scope
 
 AI_EXPORT_UNIT_TEST_PATHS = (
     "src/lib/features/ai-export/__tests__/aiExportClient.test.ts",
     "src/lib/features/ai-export/__tests__/aiExportClipboard.test.ts",
     "src/lib/features/ai-export/__tests__/aiExportMemory.test.ts",
+    "src/lib/features/ai-export/__tests__/aiExportNoOwnedBrokers.test.ts",
     "src/lib/features/ai-export/__tests__/aiExportOptions.test.ts",
     "src/lib/features/ai-export/__tests__/aiExportTooManyPriceDays.test.ts",
     "src/lib/features/ai-export/__tests__/aiExportUi.test.ts",
     "src/lib/features/ai-export/__tests__/backendCatalogCompatibility.test.ts",
     "src/lib/features/ai-export/__tests__/catalogCompatibility.test.ts",
     "src/lib/features/ai-export/__tests__/drawdownContextCatalog.test.ts",
+    "src/lib/features/ai-export/__tests__/riskEvidenceRendering.test.ts",
+    "src/lib/features/ai-export/__tests__/recentVolatilityRendering.test.ts",
     "src/lib/features/ai-export/__tests__/promptRenderer.test.ts",
+    "src/lib/features/ai-export/__tests__/promptRenderer.newShape.test.ts",
+    "src/lib/features/ai-export/__tests__/promptRenderer.exportScope.test.ts",
+    "src/lib/features/ai-export/__tests__/promptRenderer.librefolioTool.test.ts",
     "src/lib/features/ai-export/__tests__/publicCatalogContract.test.ts",
     "src/lib/features/ai-export/__tests__/snapshotDataRenderer.test.ts",
     "src/lib/features/ai-export/__tests__/snapshotDataRenderer.priceSeriesGap.test.ts",
     "src/lib/features/ai-export/__tests__/snapshotDataRendererFailedLots.test.ts",
     "src/lib/features/ai-export/__tests__/snapshotDataRendererV2Bump.test.ts",
+    "src/lib/features/ai-export/__tests__/snapshotDataRendererL6.test.ts",
+    "src/lib/features/ai-export/__tests__/toolBlockFormatting.test.ts",
     "src/lib/features/ai-export/__tests__/safeSerialization.test.ts",
     "src/lib/components/charts/__tests__/timeSeriesAggregation.test.ts",
     "src/lib/components/charts/chartCoreHelpers.test.ts",
-    "src/lib/charts/signals/__tests__/backendRenderer.test.ts",
-    "src/lib/charts/signals/__tests__/backendTypes.test.ts",
-    "src/lib/charts/signals/__tests__/catalogMapper.test.ts",
-    "src/lib/charts/signals/__tests__/localSignalRegression.test.ts",
-    "src/lib/charts/signals/__tests__/previewPolicy.test.ts",
-    "src/lib/charts/signals/__tests__/requestResultMapper.test.ts",
-    "src/lib/charts/signals/__tests__/schemaMapper.test.ts",
-    "src/lib/charts/signals/__tests__/signalProblem.test.ts",
+    "src/lib/features/signals/__tests__/backendRenderer.test.ts",
+    "src/lib/features/signals/__tests__/backendTypes.test.ts",
+    "src/lib/features/signals/__tests__/catalogMapper.test.ts",
+    "src/lib/features/signals/__tests__/localSignalRegression.test.ts",
+    "src/lib/features/signals/__tests__/previewPolicy.test.ts",
+    "src/lib/features/signals/__tests__/requestResultMapper.test.ts",
+    "src/lib/features/signals/__tests__/schemaMapper.test.ts",
+    "src/lib/features/signals/__tests__/signalProblem.test.ts",
 )
 
 AI_EXPORT_E2E_SPECS = (
@@ -40,6 +49,7 @@ AI_EXPORT_E2E_SPECS = (
     "ai-export/ai-export-catalog.spec.ts",
     "ai-export/ai-export-memory.spec.ts",
     "ai-export/ai-export-contract.spec.ts",
+    "ai-export/ai-export-acceptance.spec.ts",
 )
 
 
@@ -50,7 +60,7 @@ def front_ai_export_unit(verbose: bool = False, ui: bool = False, headed: bool =
     print(f"\n{Colors.BLUE}Running: AI Export + signal Vitest unit tests{Colors.NC}")
     print(f"Command:\n└─▶ $ cd frontend && {' '.join(cmd)}")
     try:
-        result = subprocess.run(cmd, cwd=PROJECT_ROOT / "frontend", text=True)
+        result = subprocess.run(cmd, cwd=PROJECT_ROOT / "frontend", text=True, env=vitest_env("front-ai-export"))
         if result.returncode == 0:
             print_success("AI Export + signal Vitest unit tests - PASSED")
             return True
@@ -96,8 +106,13 @@ def front_ai_export_contract(verbose: bool = False, ui: bool = False, headed: bo
     return _run_ai_export_e2e(AI_EXPORT_E2E_SPECS[3], "Frontend AI Export Contract Tests", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_ai_export_acceptance(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the AI Export acceptance notice E2E tests (78 R1)."""
+    return _run_ai_export_e2e(AI_EXPORT_E2E_SPECS[4], "Frontend AI Export Acceptance Tests", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_ai_export_cutover(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
-    """Compatibility alias: run all four AI Export E2E concerns."""
+    """Compatibility alias: run all five AI Export E2E concerns."""
     return _run_ai_export_e2e(list(AI_EXPORT_E2E_SPECS), "Frontend AI Export Cutover Tests", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
@@ -169,11 +184,20 @@ def populate_registry(registry: dict) -> None:
     )
     add_test(
         cat,
+        "acceptance",
+        front_ai_export_acceptance,
+        name="AI Export Acceptance Tests",
+        desc="The notice before a flagged analysis: accept, cancel, a new press, the other selections, three widths",
+        tests=AI_EXPORT_E2E_SPECS[4],
+        in_all=False,  # run by "cutover" in a single Playwright invocation
+    )
+    add_test(
+        cat,
         "cutover",
         front_ai_export_cutover,
         name="AI Export Cutover Tests",
-        desc="Compatibility alias running panel, catalog, memory, and contract E2E specs",
+        desc="Compatibility alias running panel, catalog, memory, contract, and acceptance E2E specs",
         tests=", ".join(AI_EXPORT_E2E_SPECS),
     )
-    add_test(cat, "all", front_ai_export_all, test_names=False, name="All AI Export Tests", desc="Run unit tests, then all four E2E concerns")
+    add_test(cat, "all", front_ai_export_all, test_names=False, name="All AI Export Tests", desc="Run unit tests, then all five E2E concerns")
     registry["front-ai-export"] = cat

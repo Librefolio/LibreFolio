@@ -28,10 +28,10 @@ import type {ColumnDef, DataRow} from './DataEditorTypes';
 import CsvEditor from './CsvEditor.svelte';
 import type {CsvColumnDef, CsvIdentityDef, ParsedRow} from './CsvEditor.svelte';
 import DataImportModal from './DataImportModal.svelte';
-import DistributionDataImportModal from '$lib/components/assets/DistributionDataImportModal.svelte';
+import DistributionDataImportModal from '$lib/features/assets/DistributionDataImportModal.svelte';
 import DistributionEditor from '$lib/components/ui/input/DistributionEditor.svelte';
-import EventDataImportModal, {unescapeFormulaText} from '$lib/components/assets/EventDataImportModal.svelte';
-import PriceDataImportModal from '$lib/components/assets/PriceDataImportModal.svelte';
+import EventDataImportModal, {unescapeFormulaText} from '$lib/features/assets/EventDataImportModal.svelte';
+import PriceDataImportModal from '$lib/features/assets/PriceDataImportModal.svelte';
 import DataEditorImportHarness from '$test/harness/DataEditorImportHarness.svelte';
 import en from '$lib/i18n/en.json';
 import itCatalogue from '$lib/i18n/it.json';
@@ -144,6 +144,74 @@ describe('DataEditor — adding a row publishes it as an appended dirty row', ()
     });
 });
 
+/**
+ * DE-KEY (86, developer's decision of 02/12/2026): a new row keeps the id it was born with when its date changes. The
+ * table keys its rows by id (86 ANIM step 2), so a row whose id followed its date was drawn again on every new date, and
+ * the field the user was in lost the focus. The new date here keeps the row in its place (the rows are sorted by date).
+ */
+describe('DataEditor — a new row keeps its id, and the focus, when its date changes', () => {
+    /** The date field of a row, its text input. */
+    function dateInput(container: HTMLElement, rowId: string): HTMLInputElement {
+        const el = container.querySelector<HTMLInputElement>(`tr[data-row-id="${rowId}"] td[data-column-id="date"] input[type="text"]`);
+        if (!el) throw new Error(`no date input for row ${rowId}`);
+        return el;
+    }
+
+    async function addRowAfter(latest: string) {
+        const mounted = mount([row(latest)]);
+        await fireEvent.click(screen.getByTestId('fx-data-add-row-btn'));
+        await tick();
+        return mounted;
+    }
+
+    it('Enter on a new date: the date field keeps the focus, the row keeps its id', async () => {
+        const {container, onchange} = await addRowAfter('2024-06-10');
+        const input = dateInput(container, '2024-06-11');
+        input.focus();
+        await fireEvent.input(input, {target: {value: '2024-06-12'}});
+        await fireEvent.keyDown(input, {key: 'Enter'});
+        await tick();
+
+        expect(lastDirty(onchange).find((r) => r.status === 'appended')?.date, 'barrier: the new date was taken').toBe('2024-06-12');
+        expect(container.querySelector('tr[data-row-id="2024-06-11"]'), 'the row keeps the id it was born with').not.toBeNull();
+        expect(document.activeElement).toBe(dateInput(container, '2024-06-11'));
+    });
+
+    it('leaving the date for the value of the same row: the value field keeps the focus', async () => {
+        const {container, onchange} = await addRowAfter('2024-06-10');
+        const input = dateInput(container, '2024-06-11');
+        input.focus();
+        await fireEvent.input(input, {target: {value: '2024-06-12'}});
+        rateInput(container, '2024-06-11').focus(); // the blur of the date commits it
+        await tick();
+
+        expect(lastDirty(onchange).find((r) => r.status === 'appended')?.date, 'barrier: the new date was taken').toBe('2024-06-12');
+        expect(document.activeElement).toBe(rateInput(container, '2024-06-11'));
+    });
+
+    it('a row added later on the old date of a moved one still gets an id of its own', async () => {
+        const {container, onchange} = await addRowAfter('2024-06-10');
+        const input = dateInput(container, '2024-06-11');
+        input.focus();
+        await fireEvent.input(input, {target: {value: '2024-06-09'}});
+        await fireEvent.keyDown(input, {key: 'Enter'});
+        await tick();
+        // The next new row takes the day after the latest (06-10): 06-11, the id the moved row was born with.
+        await fireEvent.click(screen.getByTestId('fx-data-add-row-btn'));
+        await tick();
+        expect(
+            lastDirty(onchange)
+                .filter((r) => r.status === 'appended')
+                .map((r) => r.date)
+                .sort(),
+            'barrier: two new rows',
+        ).toEqual(['2024-06-09', '2024-06-11']);
+        const ids = [...container.querySelectorAll('tbody tr[data-row-id]')].map((tr) => tr.getAttribute('data-row-id'));
+        expect(ids).toHaveLength(3);
+        expect(new Set(ids).size, 'every row has its own id').toBe(3);
+    });
+});
+
 describe('DataEditor — editing a cell flips the row to edited, and back', () => {
     it('a changed value publishes the row as edited with the new number', async () => {
         const {onchange, container} = mount([row('2024-06-10', 1.1)]);
@@ -197,11 +265,11 @@ describe('DataEditor — the delete / revert lifecycle through the row menu', ()
 describe('DataEditor — bulk-selecting rows and deleting them in one action', () => {
     it('checking two rows then hitting bulk-delete publishes both as deleted', async () => {
         const {onchange, container} = mount([row('2024-06-10'), row('2024-06-11'), row('2024-06-12')]);
-        // Selecting rows is a DataTable concern surfaced back through onSelectionChange; the
-        // bulk-delete affordance only appears once something is selected.
+        // Selecting rows is a DataTable concern; the selection bar's «Delete» only appears once something is selected
+        // (77 SEL-D2: the bar at the top of the table replaced the tools row's own bin).
         await fireEvent.click(container.querySelector<HTMLElement>('[data-testid="dt-row-checkbox-2024-06-10"]')!);
         await fireEvent.click(container.querySelector<HTMLElement>('[data-testid="dt-row-checkbox-2024-06-11"]')!);
-        const bulkDelete = await screen.findByTestId('data-editor-bulk-delete');
+        const bulkDelete = await screen.findByTestId('toolbar-action-delete');
         await fireEvent.click(bulkDelete);
         await waitFor(() => expect(onchange).toHaveBeenCalled());
         const dirty = lastDirty(onchange);
@@ -1366,10 +1434,11 @@ describe('DataImportModal — the help and close buttons are named from the cata
         render(EventDataImportModal, {open: true, onclose});
         const buttons = within(await screen.findByTestId('data-import-modal-header')).getAllByRole('button');
         expect(buttons, 'premise: the header holds the help button and the close button').toHaveLength(2);
-        const help = buttons.find((button) => button.getAttribute('title') === marked('csvImport.helpTitle'));
-        if (!help) throw new Error(`control: no header button is titled ${marked('csvImport.helpTitle')}: the help button lost its title, or the marker locale is not live (titles: ${JSON.stringify(buttons.map((button) => button.getAttribute('title')))})`);
-        const close = buttons.find((button) => button !== help);
-        if (!close) throw new Error('premise: the header holds a second button besides the help button');
+        // BTN-2a: both are standard Buttons, found by test id; the name is the aria-label (no native title any more).
+        const help = screen.getByTestId('data-import-modal-help');
+        const close = screen.getByTestId('data-import-modal-close');
+        expect(buttons, 'premise: the two header buttons are the help and the close').toEqual(expect.arrayContaining([help, close]));
+        expect(help.hasAttribute('title'), 'one name, the standard tooltip: no native title').toBe(false);
         const said = {help: help.getAttribute('aria-label'), close: close.getAttribute('aria-label')};
 
         await fireEvent.click(close);
@@ -1771,4 +1840,67 @@ describe('CsvEditor / DataImportModal — the status words come from the catalog
             expect(confirm).toHaveAttribute('data-has-duplicates', 'true');
         });
     }
+});
+
+/**
+ * 77 SEL-D2 — the editor's rows on the selection panel (designer's choice (b), 20/11): the tools row is a command bar,
+ * not a section head, so it stays as it is, outside the box that scrolls, and the selection bar sits at the top of the
+ * table, inside that box, its slot empty while nothing is ticked. «Delete» carries the number of rows it takes:
+ * a row already deleted is not taken again. The old counter and bin of the tools row are gone.
+ */
+describe('DataEditor — the selection bar at the top of the table (77 SEL-D2)', () => {
+    const box = (container: HTMLElement, rowId: string) => container.querySelector<HTMLElement>(`[data-testid="dt-row-checkbox-${rowId}"]`)!;
+
+    it('nothing ticked: the bar’s slot is at the top of the table, not in the tools row, and it is empty', () => {
+        mount([row('2024-06-10'), row('2024-06-11')]);
+        const top = screen.getByTestId('dt-selection-top');
+        expect(top.textContent?.trim()).toBe('');
+        expect(screen.queryByTestId('selection-toolbar')).toBeNull();
+        expect(within(screen.getByTestId('data-editor-tools')).queryByTestId('dt-selection-top')).toBeNull();
+        expect(screen.queryByTestId('data-editor-bulk-delete')).toBeNull();
+    });
+
+    it('two ticked: «Delete 2» deletes both and clears the ticks', async () => {
+        const {onchange, container} = mount([row('2024-06-10'), row('2024-06-11'), row('2024-06-12')]);
+        await fireEvent.click(box(container, '2024-06-10'));
+        await fireEvent.click(box(container, '2024-06-11'));
+        const bar = within(screen.getByTestId('dt-selection-top')).getByTestId('selection-toolbar');
+        expect(within(bar).getByTestId('toolbar-action-delete-count').textContent?.trim()).toBe('2');
+        await fireEvent.click(within(bar).getByTestId('toolbar-action-delete'));
+        await waitFor(() =>
+            expect(
+                lastDirty(onchange)
+                    .map((r) => r.date)
+                    .sort(),
+            ).toEqual(['2024-06-10', '2024-06-11']),
+        );
+        expect(lastDirty(onchange).every((r) => r.status === 'deleted')).toBe(true);
+        expect(box(container, '2024-06-10')).toHaveAttribute('data-state', 'unchecked');
+    });
+
+    it('a row already deleted is not counted again', async () => {
+        const {container} = mount([row('2024-06-10'), row('2024-06-11')]);
+        await runRowAction('2024-06-10', 'delete');
+        await fireEvent.click(box(container, '2024-06-10'));
+        await fireEvent.click(box(container, '2024-06-11'));
+        expect(screen.getByTestId('toolbar-action-delete-count').textContent?.trim()).toBe('1');
+    });
+});
+
+/** 85 BTN-9, group 2: the «✗» of an invalid line is named «Error», and the line's error is the description. */
+describe('CsvEditor — the sign of an invalid line has a name (85 BTN-9)', () => {
+    it('named by common.error, described by the line’s own error (the same text its tooltip opens with)', async () => {
+        const onvalidchange = vi.fn();
+        render(CsvEditor, {columns: CSV_COLUMNS, value: 'date;note;amount\n2024-01-02;ok;12tail', onvalidchange});
+        const invalid = await screen.findByText('✗');
+        expect(invalid, 'barrier: the line is invalid').toHaveAttribute('data-state', 'invalid');
+        const trigger = invalid.closest<HTMLElement>('[role="button"]')!;
+        expect(trigger, 'a plain trigger around the sign').not.toBeNull();
+        expect(trigger).toHaveAccessibleName(get(translate)('common.error'));
+        await fireEvent.keyDown(trigger, {key: 'Enter'});
+        const tip = await screen.findByTestId('tooltip-content');
+        const said = (tip.textContent ?? '').replace(/\s+/g, ' ').trim();
+        expect(said, 'the line says what is wrong').not.toBe('');
+        expect(trigger).toHaveAccessibleDescription(said);
+    });
 });

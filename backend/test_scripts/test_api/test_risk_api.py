@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from datetime import date, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
@@ -21,15 +22,10 @@ from backend.app.api.v1.risk import (
     router,
 )
 from backend.app.config import set_test_mode
-from backend.app.db.models import Asset, AssetType, PriceHistory, User
+from backend.app.db.models import Asset, AssetType, Broker, BrokerUserAccess, PriceHistory, Transaction, TransactionType, User, UserRole, UserSettings
 from backend.app.db.session import get_async_engine
-from backend.app.schemas.risk import (
-    RiskAnalyticResult,
-    RiskError,
-    RiskErrorCode,
-    RiskQueryResponse,
-    RiskResultStatus,
-)
+from backend.app.schemas.risk.results import RiskAnalyticResult, RiskError, RiskQueryResponse
+from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskHistoricalReplayExclusionReason, RiskResultStatus
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS, STALE_PRICE_THRESHOLD_DAYS
 from backend.app.services.risk.quant.workers import (
     shutdown_quant_worker_pools,
@@ -64,7 +60,7 @@ async def fixture_user_id() -> int:
 
     if user_id is None:
         pytest.fail(
-            f"Test database is not populated: user '{FIXTURE_USERNAME}' is missing.\n" "These tests run real analytics against the mock portfolio, so they need the fixtures.\n" "Seed them with: ./dev.py test db populate --force",
+            f"Test database is not populated: user '{FIXTURE_USERNAME}' is missing.\nThese tests run real analytics against the mock portfolio, so they need the fixtures.\nSeed them with: ./dev.py test db populate --force",
         )
     return user_id
 
@@ -150,6 +146,8 @@ async def test_risk_catalog_requires_auth_and_lists_plugins():
             "historical_kpi",
             "historical_var",
             "portfolio_optimization",
+            # RN-25: one asset's price under a move of its yield, from the profile's modified duration.
+            "rate_shock",
             "risk_contribution",
             "simulation",
             "stress",
@@ -491,6 +489,13 @@ async def test_risk_query_runs_all_analytics_against_populated_test_database():
         "p95": pytest.approx(0),
     }
     assert len(simulation["percentile_bands"]) == 31
+    # RN-16: estimated on its own history read from the database — all the common history up to today, never the
+    # page's period — and stated with the answer, with none of the page-period warnings (it has no requested start).
+    assert simulation["estimation_start"] is not None and simulation["estimation_end"] is not None
+    assert simulation["estimation_start"] < simulation["estimation_end"] <= date.today().isoformat()
+    assert simulation["estimation_observations"] == simulation_result["metadata"]["n_observations"]
+    assert simulation["requested_path_count"] == 256
+    assert not {"analysis_starts_late", "short_history"} & {warning["code"] for warning in simulation_result["warnings"]}
 
 
 @pytest.mark.asyncio
@@ -592,104 +597,114 @@ async def test_risk_query_simulates_with_canonical_names_and_no_seed():
     assert len(output["percentile_bands"]) == 31
 
 
+# ---------------------------------------------------------------------------
+# POST /risk/query — portfolio_optimization on a book the test owns
+# ---------------------------------------------------------------------------
+
+OPTIMIZATION_START = date(2012, 1, 2)
+OPTIMIZATION_END = date(2012, 10, 26)
+#: The book's deposit and purchases, before the window, and the first close (one month before them).
+OPTIMIZATION_BUY_DAY = date(2011, 12, 1)
+OPTIMIZATION_CLOSES_FROM = date(2011, 11, 1)
+#: Two EUR series that rise on average and wave with different periods: a positive mean, a real variance and no
+#: collinearity, so max-Sharpe has a feasible portfolio and the covariance is not singular. EUR assets with a EUR
+#: target: no FX rate, a global row other units write, takes part.
+OPTIMIZATION_SERIES = {"steady": (0.0008, 0.7, 0.0), "choppy": (0.0005, 1.3, 1.0)}
+
+
+def optimization_closes(drift: float, frequency: float, phase: float) -> list[tuple[date, Decimal]]:
+    """(day, close) on every weekday from OPTIMIZATION_CLOSES_FROM to OPTIMIZATION_END: a compound drift times a
+    3 % wave."""
+    days = [day for day in quote_days(OPTIMIZATION_CLOSES_FROM, OPTIMIZATION_END) if day.weekday() < 5]
+    return [(day, Decimal(f"{100 * (1 + drift) ** index * (1 + 0.03 * math.sin(frequency * index + phase)):.4f}")) for index, day in enumerate(days)]
+
+
+async def store_optimization_book(marker: str) -> dict[str, int]:
+    """A user of its own, owning one broker that holds the two priced assets, plus an asset never priced; the ids."""
+    async with AsyncSession(get_async_engine(), expire_on_commit=False) as session:
+        user = User(username=f"risk_opt_{marker}", email=f"risk_opt_{marker}@test.com", hashed_password="fakehash", is_active=True)
+        broker = Broker(name=f"Risk optimization {marker}")
+        assets = {key: Asset(display_name=f"Risk optimization {key} {marker}", currency="EUR", asset_type=AssetType.STOCK) for key in (*OPTIMIZATION_SERIES, "unpriced")}
+        session.add_all([user, broker, *assets.values()])
+        await session.flush()
+        session.add(BrokerUserAccess(broker_id=broker.id, user_id=user.id, role=UserRole.OWNER, share_percentage=Decimal("1")))
+        session.add(Transaction(broker_id=broker.id, asset_id=None, type=TransactionType.DEPOSIT, date=OPTIMIZATION_BUY_DAY, quantity=Decimal("0"), amount=Decimal("2000"), currency="EUR"))
+        for key, series in OPTIMIZATION_SERIES.items():
+            closes = optimization_closes(*series)
+            session.add(Transaction(broker_id=broker.id, asset_id=assets[key].id, type=TransactionType.BUY, date=OPTIMIZATION_BUY_DAY, quantity=Decimal("10"), amount=Decimal("-1000"), currency="EUR"))
+            session.add_all(PriceHistory(asset_id=assets[key].id, date=day, open=close, high=close, low=close, close=close, currency="EUR", source_plugin_key="risk_optimization_api_test") for day, close in closes)
+        await session.commit()
+        return {"user": user.id, "broker": broker.id, **{key: asset.id for key, asset in assets.items()}}
+
+
+async def delete_optimization_book(book: dict[str, int]) -> None:
+    asset_ids = [book[key] for key in (*OPTIMIZATION_SERIES, "unpriced")]
+    async with AsyncSession(get_async_engine(), expire_on_commit=False) as session:
+        await session.execute(delete(Transaction).where(Transaction.broker_id == book["broker"]))
+        await session.execute(delete(BrokerUserAccess).where(BrokerUserAccess.broker_id == book["broker"]))
+        await session.execute(delete(Broker).where(Broker.id == book["broker"]))
+        await session.execute(delete(PriceHistory).where(PriceHistory.asset_id.in_(asset_ids)))
+        await session.execute(delete(Asset).where(Asset.id.in_(asset_ids)))
+        await session.execute(delete(UserSettings).where(UserSettings.user_id == book["user"]))
+        await session.execute(delete(User).where(User.id == book["user"]))
+        await session.commit()
+
+
 @pytest.mark.asyncio
 async def test_portfolio_optimization_supports_all_scopes_and_strategies():
-    user_id = await fixture_user_id()
+    """Every scope kind and strategy, on a book this test owns.
+
+    It used to read the seeded broker 3 and assets 1, 2 (USD) over the last 300 days: a unit that synced EUR/USD
+    through MOCKFX earlier in the run rewrote the window's last rates (1.2345 against about 1.12), the EUR value of
+    the USD holdings fell 10 % in one day, no asset's mean return beat the risk-free rate any more and max-Sharpe
+    was infeasible (journal 78, triage of 03/12/2026). The book here is EUR, in a fixed window of 2012.
+    """
+    set_test_mode(True)
+    book = await store_optimization_book(uuid4().hex[:10])
+    priced = [book[key] for key in OPTIMIZATION_SERIES]
 
     app = FastAPI()
     app.include_router(router, prefix="/api/v1")
 
     async def current_user():
-        return SimpleNamespace(id=user_id)
+        return SimpleNamespace(id=book["user"])
 
     app.dependency_overrides[get_current_user] = current_user
-    end = date.today() - timedelta(days=3)
-    start = end - timedelta(days=297)
+    date_range = {"start": OPTIMIZATION_START.isoformat(), "end": OPTIMIZATION_END.isoformat()}
     cases = [
-        (
-            {"kind": "portfolio", "broker_ids": [3]},
-            "max_sharpe",
-            {"ok", "partial"},
-        ),
-        (
-            {"kind": "asset_set", "asset_ids": [1, 2]},
-            "risk_parity",
-            {"ok", "partial"},
-        ),
-        (
-            # Asset 17 (Test KRW Stock) carries transactions but no price history by
-            # design, so its series is unusable and the optimizer has nothing to work
-            # with. This case exists to cover the unavailable branch; it used to point
-            # at the whole portfolio, which was unavailable only because the seeded
-            # history was too short to optimize — a defect the fixtures no longer have.
-            {"kind": "asset_set", "asset_ids": [17]},
-            "min_risk",
-            {"unavailable"},
-        ),
+        ({"kind": "portfolio", "broker_ids": [book["broker"]]}, "max_sharpe", {"ok", "partial"}),
+        ({"kind": "asset_set", "asset_ids": priced}, "risk_parity", {"ok", "partial"}),
+        # An asset with no price at all: the optimizer has nothing to work with (the unavailable branch).
+        ({"kind": "asset_set", "asset_ids": [book["unpriced"]]}, "min_risk", {"unavailable"}),
     ]
 
+    def query(scope: dict, instance_id: str, parameters: dict) -> dict:
+        return {
+            "scope": scope,
+            "date_range": date_range,
+            "target_currency": "EUR",
+            "mode": "historical",
+            "analytics": [{"instance_id": instance_id, "analytic_code": "portfolio_optimization", "parameters": parameters}],
+        }
+
     try:
-        async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app),
-            base_url="http://test",
-        ) as client:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
             for scope, strategy, expected_statuses in cases:
-                response = await client.post(
-                    f"{API_BASE}/query",
-                    json={
-                        "scope": scope,
-                        "date_range": {
-                            "start": start.isoformat(),
-                            "end": end.isoformat(),
-                        },
-                        "target_currency": "EUR",
-                        "mode": "historical",
-                        "analytics": [
-                            {
-                                "instance_id": strategy,
-                                "analytic_code": ("portfolio_optimization"),
-                                "parameters": {
-                                    "strategy": strategy,
-                                },
-                            },
-                        ],
-                    },
-                )
-                assert response.status_code == 200
+                response = await client.post(f"{API_BASE}/query", json=query(scope, strategy, {"strategy": strategy}))
+                assert response.status_code == 200, (scope, strategy, response.text)
                 item = response.json()["items"][0]
-                assert item["status"] in expected_statuses, item.get("error")
+                assert item["status"] in expected_statuses, (scope, strategy, item.get("error"))
                 if item["output"] is not None:
                     assert item["output"]["strategy"] == strategy
+                    assert {weight["asset_id"] for weight in item["output"]["weights"]} <= set(priced), (scope, strategy)
                     assert sum(weight["weight"] for weight in item["output"]["weights"]) == pytest.approx(1.0, abs=1e-6)
                 else:
-                    assert item["error"]["code"] == "insufficient_history"
+                    assert item["error"]["code"] == "insufficient_history", (scope, strategy, item["error"])
 
-            invalid = await client.post(
-                f"{API_BASE}/query",
-                json={
-                    "scope": {
-                        "kind": "asset_set",
-                        "asset_ids": [1, 2],
-                    },
-                    "date_range": {
-                        "start": start.isoformat(),
-                        "end": end.isoformat(),
-                    },
-                    "target_currency": "EUR",
-                    "mode": "historical",
-                    "analytics": [
-                        {
-                            "instance_id": "invalid",
-                            "analytic_code": ("portfolio_optimization"),
-                            "parameters": {
-                                "max_weight": 0.4,
-                            },
-                        },
-                    ],
-                },
-            )
+            invalid = await client.post(f"{API_BASE}/query", json=query({"kind": "asset_set", "asset_ids": priced}, "invalid", {"max_weight": 0.4}))
     finally:
         await shutdown_quant_worker_pools()
+        await delete_optimization_book(book)
 
     assert invalid.status_code == 200
     invalid_item = invalid.json()["items"][0]
@@ -869,6 +884,9 @@ async def test_asset_eligibility_judges_each_asset_on_its_own_quotes_in_request_
     # The facts behind each verdict travel with it.
     assert (by_key["eligible"]["quotes_in_period"], by_key["eligible"]["first_quote"], by_key["eligible"]["last_quote"]) == (20, start.isoformat(), (start + timedelta(days=76)).isoformat())
     assert (by_key["no_prices"]["quotes_in_period"], by_key["no_prices"]["first_quote"], by_key["no_prices"]["last_quote"]) == (0, (start - timedelta(days=30)).isoformat(), (start - timedelta(days=10)).isoformat())
+    # CP-11: the asset with no exchange rate says which conversion is missing, in its direction, and that no rate is stored at all; the others say nothing.
+    assert by_key["no_fx"]["missing_fx"] == {"from_currency": "KES", "to_currency": "EUR", "first_rate_date": None}
+    assert [key for key, item in by_key.items() if item["missing_fx"] is not None] == ["no_fx"]
     assert by_key["late"]["first_quote"] == (start + timedelta(days=10)).isoformat()
     assert by_key["stale"]["last_quote"] == (end - timedelta(days=10)).isoformat()
     # The quoted histories do not overlap (one ends before another begins): both fields present, null.
@@ -903,3 +921,79 @@ async def test_asset_eligibility_carries_the_common_span_and_the_proposal_it_ver
     assert body["common_range"] == {"start": "2013-02-01", "end": "2013-06-30"}
     # The period trimmed to the common span, from the day after the late asset's first quote.
     assert body["suggested_range"] == {"start": "2013-02-02", "end": ELIGIBILITY_END.isoformat()}
+
+
+@pytest.mark.asyncio
+async def test_risk_query_answers_the_asset_detail_s_own_levels_on_one_asset():
+    """RN-17: the Asset Detail's tab asks, on one asset in `current_composition`, the KPI, the asset's own risk/return pair
+    (`asset_risk_return` on scope `asset`, consultant 17/11 «A») and the comparison with a reference, and a replay with nothing left — the real service on
+    the populated test database answers all three, the pair being the asset's own, weight 1."""
+    user_id = await fixture_user_id()
+
+    app = FastAPI()
+    app.include_router(router, prefix="/api/v1")
+
+    async def current_user():
+        return SimpleNamespace(id=user_id)
+
+    app.dependency_overrides[get_current_user] = current_user
+    end = date.today() - timedelta(days=3)
+    start = end - timedelta(days=297)
+    window = {"start": start.isoformat(), "end": end.isoformat()}
+
+    try:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            # Two held, priced assets of broker 3, chosen by what they are (a measured volatility), lowest ids first.
+            holdings = await client.post(
+                f"{API_BASE}/query",
+                json={"scope": {"kind": "portfolio", "broker_ids": [3]}, "date_range": window, "target_currency": "EUR", "mode": "current_composition", "composition_policy": "current_buy_and_hold", "analytics": [{"instance_id": "pairs", "analytic_code": "asset_risk_return"}]},
+            )
+            assert holdings.status_code == 200
+            measured = sorted(item["asset_id"] for item in holdings.json()["items"][0]["output"]["items"] if item["volatility"] is not None)
+            assert len(measured) >= 2, "premise: broker 3 holds two priced assets"
+            subject, reference = measured[0], measured[1]
+
+            response = await client.post(
+                f"{API_BASE}/query",
+                json={
+                    "scope": {"kind": "asset", "asset_id": subject},
+                    "date_range": window,
+                    "target_currency": "EUR",
+                    "mode": "current_composition",
+                    "composition_policy": "current_buy_and_hold",
+                    "analytics": [
+                        {"instance_id": "kpi", "analytic_code": "historical_kpi"},
+                        {"instance_id": "pair", "analytic_code": "asset_risk_return"},
+                        {"instance_id": "comparison", "analytic_code": "comparison", "parameters": {"comparison_asset_id": reference}},
+                        # A replay long before any seeded price: on one asset nothing is left to replay.
+                        {"instance_id": "replay", "analytic_code": "stress", "parameters": {"method": "historical_replay", "replay_range": {"start": "2000-01-03", "end": "2000-03-31"}}},
+                        # RN-16b: a simulation on one asset — its only holding is never left out, and its window of one
+                        # holding stays in the calendar (a million-day price budget once started it before year 1).
+                        {"instance_id": "simulation", "analytic_code": "simulation", "parameters": {"horizon_days": 30, "path_count": 1024}},
+                    ],
+                },
+            )
+    finally:
+        await shutdown_quant_worker_pools()
+
+    assert response.status_code == 200
+    by_id = {item["instance_id"]: item for item in response.json()["items"]}
+    for instance in ("kpi", "pair", "comparison"):
+        assert by_id[instance]["status"] in {"ok", "partial"} and by_id[instance]["output"] is not None, by_id[instance]
+        assert by_id[instance]["metadata"]["scope"] == "asset"
+    pair = by_id["pair"]["output"]
+    assert [(item["asset_id"], item["weight"]) for item in pair["items"]] == [(subject, 1.0)]
+    assert pair["portfolio_expected_annual_return"] == pytest.approx(pair["items"][0]["expected_annual_return"], rel=1e-12)
+    assert pair["portfolio_volatility"] == pytest.approx(pair["items"][0]["volatility"], rel=1e-12)
+    assert by_id["comparison"]["output"]["comparison_asset_id"] == reference
+    # The «nothing left» answer the tab's replay reads (`replayNothingLeft`): refused as insufficient history, the asset
+    # listed with its reason and no weight (one asset is an unweighted scope) — never another code, which the tab
+    # would show as a plain error.
+    simulation = by_id["simulation"]
+    assert simulation["status"] in {"ok", "partial"} and simulation["output"] is not None, simulation
+    assert not any(warning["code"] == "simulation_asset_shorter_than_horizon" for warning in simulation["warnings"])
+    replay = by_id["replay"]
+    assert replay["status"] == "unavailable" and replay["error"]["code"] == "insufficient_history", replay
+    assert [(item["asset_id"], item["weight"]) for item in replay["error"]["details"]["excluded_assets"]] == [(subject, None)]
+    # The reason is the engine's (here the first gap it meets: prices, or FX that far back), always one the tab names.
+    assert replay["error"]["details"]["excluded_assets"][0]["reason"] in {reason.value for reason in RiskHistoricalReplayExclusionReason}

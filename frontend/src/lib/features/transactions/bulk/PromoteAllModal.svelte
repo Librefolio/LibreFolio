@@ -9,6 +9,7 @@
     import {_ as t} from '$lib/i18n';
     import {Link2} from 'lucide-svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     export type PromoteAllStrategy = 'left' | 'merge' | 'right';
 
@@ -62,13 +63,8 @@
         </div>
     </div>
 
-    <div class="flex items-center justify-end gap-3 px-5 py-4 border-t border-lf-subtle">
-        <button type="button" class="px-4 py-2 text-sm font-medium rounded-lg bg-lf-panel text-lf-secondary hover:bg-lf-neutral" onclick={onCancel} data-testid="promote-all-cancel">
-            {$t('common.cancel')}
-        </button>
-        <button type="button" class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg bg-lf-action text-lf-on-action hover:bg-lf-action-hover" onclick={() => onConfirm(strategy)} data-testid="promote-all-confirm">
-            <Link2 size={14} />
-            {$t('transactions.promoteSuggest.mergeAllConfirm', {values: {n: count}})}
-        </button>
+    <div class="flex flex-wrap items-center justify-end gap-3 px-5 py-4 border-t border-lf-subtle">
+        <Button label={$t('common.cancel')} variant="secondary" onclick={onCancel} data-testid="promote-all-cancel" />
+        <Button label={$t('transactions.promoteSuggest.mergeAllConfirm', {values: {n: count}})} icon={Link2} variant="primary" onclick={() => onConfirm(strategy)} data-testid="promote-all-confirm" />
     </div>
 </ModalBase>

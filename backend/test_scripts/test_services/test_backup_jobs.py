@@ -94,7 +94,7 @@ Under test: ``backend/app/services/platform/instance_backup/jobs.py``.
     written before L3-2, without them, reads ``False`` / ``()``. The sealed run itself is ``test_backup_secure.py``'s (k).
 
 (m) FB-24, the kept backups (contract ``B6r-fb24-backend-interface`` §2). A run that ends ``done`` with ``keep=True`` (what
-    ``start_backup`` always does, and ``run_backup`` by default) renames its folder to ``backups/<kept name>`` after the
+    ``start_backup`` does for every origin but a hosting panel's, see (o), and ``run_backup`` by default) renames its folder to ``backups/<kept name>`` after the
     final state is written and before the lock is released; the job id does not change; ``run_backup`` answers that
     folder. ``get_job``, ``job_archive`` and ``delete_job`` find a job in ``.jobs/<id>`` or in ``backups/``, by the
     name's ending (the first 8 digits of the id) and the ``job_id`` of the state; a kept job never expires, and
@@ -105,6 +105,12 @@ Under test: ``backend/app/services/platform/instance_backup/jobs.py``.
     (``retention.apply_cleanup``); an error there changes nothing in the backup's outcome.
 (n) A10 (T-10): a run that ends ``done`` records what its archive holds once restored, from the manifest's sizes
     (``content_bytes``, and the database, the uploads and the broker reports apart); a state written before reads none.
+(o) Lot 90 B2, a hosting panel's backup is temporary (the four criteria of librefolio-cloud): ``start_backup`` of an
+    origin of ``TEMPORARY_ORIGINS`` (``panel``) does not keep it: it ends done in ``.jobs/<id>/``, never in a kept folder
+    nor in ``list_kept``, so the owner's clean-up neither counts it nor keeps it as the latest; its id reads, serves and
+    deletes it; it counts in ``backups_bytes`` until ``remove_expired_jobs`` removes it, a second past ``JOB_RETENTION``
+    after its end (a minute short of it, it stays); its id then answers not found. Every other origin is still kept. A
+    folder that vanishes while the sweep looks at it is skipped.
 
 Pure: every data directory is in ``tmp_path`` and every call is given its ``data_dir``; ``jobs.get_data_dir`` is
 replaced by a guard that fails the test, so the lane's data directory is never reached (the cases of the routes' views,
@@ -2339,7 +2345,7 @@ def test_a_sealed_state_is_written_and_read_back(data_dir):
 DAY = timedelta(days=1)
 
 
-@pytest.mark.parametrize("origin", ["ui", "cli", "panel", "pre-restore"])
+@pytest.mark.parametrize("origin", ["ui", "cli", "panel"])
 def test_a_backup_that_ended_done_is_a_kept_folder_named_by_its_origin_and_its_job_id(data_dir, origin):
     """(m) ``backups/librefolio-backup-<UTC date>-<origin>-<8 digits of the id>``, the job id unchanged, the archive inside
     under the name it always had; the product's ``kept_folder_name`` says the same."""
@@ -2575,3 +2581,94 @@ def test_the_cleanup_after_a_backup_removes_the_kept_backups_the_policy_names_an
     assert isinstance(made, BackupJob) and made.status == "done", f"precondition: {made}"
     assert not old.folder.exists(), "the old kept backup was removed by the clean-up of the run"
     assert kept_folders(data_dir) == [kept_folder(data_dir, made).name], f"the new backup stays: {kept_folders(data_dir)}"
+
+
+# =============================================================================
+# (o) Lot 90 B2: a hosting panel's backup is temporary
+# =============================================================================
+
+
+def test_a_panel_backup_started_in_the_background_stays_a_job_of_jobs_and_is_never_kept(data_dir):
+    """(o) Criterion 2 of the cloud: ``start_backup(origin="panel")`` ends done in ``backups/.jobs/<id>/``, its state and
+    archive there, never a kept folder, never in ``list_kept``; the job id finds it (state, archive) and deletes it."""
+    first = start_backup(origin="panel", data_dir=data_dir)
+    job = wait_until_finished(first.job_id, data_dir)
+    assert job.status == "done", f"the panel's backup ends done: {job}"
+    folder = job_dir(data_dir, job.job_id)
+    assert sorted(os.listdir(folder)) == sorted([STATE_FILE, job.file_name]), f"the state and the archive stay in .jobs/<id>: {sorted(os.listdir(folder))}"
+    assert kept_folders(data_dir) == [], f"no kept folder: {kept_folders(data_dir)}"
+    assert [item.job.job_id for item in retention_cases.retention_module().list_kept(data_dir)] == [], "never among the owner's kept backups"
+    assert get_job(job.job_id, data_dir=data_dir) == job, "its id still reads it"
+    path, name = job_archive(job.job_id, data_dir=data_dir)
+    assert path == folder / job.file_name and name == job.file_name, f"and serves its archive: {path}"
+    delete_job(job.job_id, data_dir=data_dir)
+    assert not folder.exists(), "the panel's DELETE removes it, archive and all"
+    with pytest.raises(BackupJobNotFoundError):
+        get_job(job.job_id, data_dir=data_dir)
+    print_success("panel: done in .jobs/<id>, not kept, read, served, deleted")
+
+
+@pytest.mark.parametrize("origin", ["ui", "cli"])
+def test_a_backup_of_any_other_origin_started_in_the_background_is_still_kept(data_dir, origin):
+    """(o) Barrier: only the hosting panel's backups are temporary (``jobs.TEMPORARY_ORIGINS``)."""
+    assert jobs.TEMPORARY_ORIGINS == frozenset({"panel"}), f"the temporary origins: {jobs.TEMPORARY_ORIGINS}"
+    first = start_backup(origin=origin, data_dir=data_dir)
+    job = wait_until_finished(first.job_id, data_dir)
+    assert job.status == "done" and kept_folders(data_dir) == [kept_folder(data_dir, job).name], f"{origin}: kept as before: {kept_folders(data_dir)}"
+    assert not job_dir(data_dir, job.job_id).exists(), f"{origin}: nothing left in .jobs/"
+
+
+def test_a_panel_job_counts_in_the_space_used_until_its_hour_then_any_sweep_removes_it(data_dir):
+    """(o) Criteria 1 and 3 of the cloud: until it is removed the job counts in ``backups_bytes`` (``.jobs/`` included);
+    a minute short of ``JOB_RETENTION`` after its end the sweep keeps it, a second past it the sweep removes it, and its
+    id then answers not found, its deletion too (the panel's ``DELETE`` 404 ``backup_job_not_found``)."""
+    from backend.app.services.platform.storage_usage import measure_storage  # noqa: PLC0415 — the space bar's own measure
+
+    first = start_backup(origin="panel", data_dir=data_dir)
+    job = wait_until_finished(first.job_id, data_dir)
+    folder = job_dir(data_dir, job.job_id)
+    with_job = measure_storage(data_dir, limit_mb=0).backups_bytes
+    assert with_job >= job.file_size, f"the panel's archive counts in the backups' space: {with_job} < {job.file_size}"
+    assert remove_expired_jobs(data_dir, now=job.finished_at + JOB_RETENTION - timedelta(minutes=1)) == 0 and folder.is_dir(), "within its hour it stays"
+    assert remove_expired_jobs(data_dir, now=job.finished_at + JOB_RETENTION + timedelta(seconds=1)) == 1, "past its hour the sweep removes it"
+    assert not folder.exists(), "archive and state gone"
+    assert with_job - measure_storage(data_dir, limit_mb=0).backups_bytes >= job.file_size, "and the space it took is free again"
+    for read in (get_job, delete_job):
+        with pytest.raises(BackupJobNotFoundError):
+            read(job.job_id, data_dir=data_dir)
+    print_success(f"counted ({job.file_size} B) for JOB_RETENTION, then removed by the sweep")
+
+
+def test_a_folder_removed_while_the_sweep_looks_at_it_is_skipped(data_dir, monkeypatch):
+    """(o) The sweep runs in every scheduler run of every process, beside the reads that remove an expired job: a folder
+    whose state vanished and that is gone by the time its date is read is skipped, never an error."""
+    old = datetime.now(UTC) - JOB_RETENTION - timedelta(hours=1)
+    job = write_job(data_dir, status="done", created=old, finished=old, origin="panel")
+    folder = job_dir(data_dir, job.job_id)
+    real_read = jobs._read_state
+
+    def read_then_vanish(path: Path) -> BackupJob:
+        if path == folder:
+            for entry in folder.iterdir():
+                entry.unlink()
+            folder.rmdir()
+        return real_read(path)
+
+    monkeypatch.setattr(jobs, "_read_state", read_then_vanish)
+    assert remove_expired_jobs(data_dir) == 0, "a folder another remover took is not counted"
+    assert not folder.exists()
+
+
+def test_the_owners_cleanup_never_sees_a_panel_backup(data_dir):
+    """(o) Criterion 2 of the cloud: the clean-up of the kept backups keeps the owner's latest backup whatever the panel
+    did after it; the panel's job is neither «the latest» nor removed by it."""
+    retention = retention_cases.retention_module()
+    older, _ = run_backup(origin="ui", data_dir=data_dir)
+    latest, _ = run_backup(origin="ui", data_dir=data_dir)
+    first = start_backup(origin="panel", data_dir=data_dir)
+    panel = wait_until_finished(first.job_id, data_dir)
+    removed = retention.apply_cleanup(data_dir, retention.CleanupPolicy(max_days=1), now=datetime.now(UTC) + timedelta(days=30))
+    assert removed == (older.job_id,), f"only the owner's older backup goes, the owner's latest stays: {removed}"
+    assert kept_folders(data_dir) == [kept_folder(data_dir, latest).name], f"the owner's latest is kept: {kept_folders(data_dir)}"
+    assert job_dir(data_dir, panel.job_id).is_dir(), "and the panel's job is untouched, left to its own expiry"
+    print_success("owner's latest kept, older removed, panel's job untouched")

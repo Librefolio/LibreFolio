@@ -182,6 +182,6 @@ owner. Recorded here as an open task, unclaimed.
 | Test server manager | `backend/test_scripts/test_server_helper.py` |
 | API tests | `backend/test_scripts/test_api/` |
 | Mock data (E2E only) | `backend/test_scripts/test_db/populate_mock_data.py` |
-| Source KB file | `LibreFolio_developer_journal/knowledge_base/06_testing_backend.md` |
+| Source KB file | `LibreFolio_developer_journal/librefolio/knowledge_base/06_testing_backend.md` |
 | Replacement — isolation | `LibreFolio_devWiki/wiki/concepts/test-isolation-classes.md` |
 | Replacement — naming | `LibreFolio_devWiki/wiki/concepts/unique-test-identifiers.md` |

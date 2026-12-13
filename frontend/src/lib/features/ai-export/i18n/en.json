@@ -1,0 +1,393 @@
+{
+  "aiExport": {
+    "panelLabel": "AI Export options",
+    "category": "Export type",
+    "exportData": "Export Data",
+    "requestAnalysis": "Request Analysis",
+    "exportDataHelp": "Copies only the selected LibreFolio facts, without an AI question or response instructions.",
+    "requestAnalysisHelp": "Copies the required facts plus a focused question, verification rules, and response structure.",
+    "selection": "Dataset or analysis",
+    "detailLevel": "Detail level",
+    "detailLevelHelp": {
+      "compact": "Same data, but the history tables carry only the main technical indicators; temporal buckets up to 30 days for prices and up to 84 days for the slowest indicators.",
+      "standard": "Same data universe, with temporal buckets up to 14 days for prices and up to 28 days for the slowest indicators.",
+      "full": "Same data universe, with temporal buckets up to 7 days for prices and up to 14 days for the slowest indicators."
+    },
+    "details": {
+      "compact": "Compact",
+      "standard": "Standard",
+      "full": "Full"
+    },
+    "period": "AI period",
+    "periodHelp": "Independent export period ending on the snapshot date.",
+    "periodCustom": "Custom",
+    "userNotes": "Your question",
+    "userNotesPlaceholder": "Optional. Ask your own question, or add context the AI should know…",
+    "payloadStats": "Final prompt size",
+    "payloadStatsHelp": "Estimated size of the text that will actually be copied to the clipboard.",
+    "tokenSeverity": {
+      "normal": "Prompt size is within the usual range.",
+      "warning": "Large prompt: some AI tools may truncate it.",
+      "large": "Very large prompt: it may exceed AI tool limits."
+    },
+    "copy": "Copy AI Export",
+    "preparing": "Preparing export…",
+    "copyAnyway": "Copy Anyway",
+    "useCompact": "Use Compact",
+    "copied": "AI export copied to clipboard:\n• {tokens} (💾 {bytes})\n• detail: {detail}",
+    "privacyNotice": "Detail level: {detail}. This export may contain sensitive financial data; review it before sharing.",
+    "catalogUnavailable": "AI Export is currently unavailable. Refresh and try again.",
+    "contractMismatch": "AI Export is out of sync with the server. Refresh and try again.",
+    "selectionNotApplicable": "This selection is not applicable to the current data.",
+    "entityNotFound": "The requested financial data is unavailable.",
+    "sourceUnavailable": "A required data source is unavailable. Try again later.",
+    "validationFailed": "AI Export data could not be validated. Refresh and try again.",
+    "networkFailed": "Could not reach the server. Check your connection and try again.",
+    "clipboardUnavailable": "Clipboard access is unavailable. Check browser permissions.",
+    "genericFailed": "AI Export failed. Try again.",
+    "analysis": {
+      "portfolio": {
+        "pac_planning": {
+          "display": "Recurring Investment Plan",
+          "description": "Plan conditional recurring investments using portfolio facts, market context, constraints, and missing user decisions."
+        },
+        "rebalancing": {
+          "display": "Portfolio Rebalancing",
+          "description": "Compare current composition with user-supplied targets and frame conditional rebalancing paths."
+        },
+        "performance_market_drivers": {
+          "display": "Portfolio Performance & Market Drivers",
+          "description": "Explain what drove the portfolio's result in the period, with dated market news for the movements that matter."
+        },
+        "fiscal_lots": {
+          "display": "Capital-Loss Offset Strategies",
+          "description": "Explore how available or expiring tax losses might offset eligible gains using economic FIFO lots, after clarifying the official tax-loss inventory, jurisdiction, regime, expiries, and legal rules."
+        },
+        "protection_strategies": {
+          "display": "Protection Strategies",
+          "description": "Assess whether protecting the portfolio makes sense now and, only if it does, with which strategy."
+        },
+        "market_regime": {
+          "display": "Market Regime and Risk Management",
+          "description": "Identify which phase the most exposed part of the portfolio is in and which course makes most sense now: do nothing, rebalance, hold cash in stages, or hedge."
+        }
+      },
+      "broker": {
+        "review": {
+          "display": "Broker Review",
+          "description": "Review holdings, cash, concentration, performance, costs, economic FIFO, and compact market context."
+        },
+        "performance_market_drivers": {
+          "display": "Broker Performance & Market Drivers",
+          "description": "Explain what drove the selected broker's result in the period, with dated market news for the movements that matter."
+        },
+        "fiscal_lots": {
+          "display": "Capital-Loss Offset Strategies",
+          "description": "Explore how available or expiring tax losses might offset eligible gains using the selected Broker's economic FIFO lots, after clarifying the official tax-loss inventory, jurisdiction, regime, expiries, and legal rules."
+        }
+      },
+      "asset": {
+        "position_review": {
+          "display": "Position Review",
+          "description": "Review position value, cost, P&L, broker scope, economic lots, and focused market context."
+        },
+        "market_analysis": {
+          "display": "Asset Market Analysis",
+          "description": "Analyze price history, returns, trend, momentum, volatility, drawdown, events, and coverage."
+        }
+      },
+      "fx": {
+        "exposure_impact": {
+          "display": "FX Exposure Impact",
+          "description": "Describe direct cash and position links to the currency pair using market context and explicit limits."
+        },
+        "pair_analysis": {
+          "display": "FX Pair Analysis",
+          "description": "Analyze pair direction, returns, trend, momentum, volatility, events, coverage, and dated macro context."
+        }
+      }
+    },
+    "additionalData": {
+      "heading": "Additional LibreFolio Data",
+      "intro": "Ask for these exports only when they materially improve the analysis.",
+      "none": "No additional LibreFolio export is recommended.",
+      "what": "What it contains",
+      "why": "Why it may help",
+      "necessityLabel": "Need",
+      "path": "LibreFolio path",
+      "recommended": "Recommended parameters",
+      "steps": {
+        "openLibreFolio": "Open LibreFolio",
+        "page": "Page",
+        "feature": "Feature",
+        "exportType": "Export type",
+        "dataset": "Dataset",
+        "period": "Period",
+        "detail": "Detail"
+      },
+      "period": {
+        "3m": "3 months",
+        "6m": "6 months",
+        "1y": "1 year",
+        "maximum_available": "Maximum available period"
+      },
+      "necessity": {
+        "required": "Required",
+        "optional": "Optional"
+      },
+      "reason": {
+        "deeperTechnical": "Use it when complete technical history and all available Signal are materially needed.",
+        "positionContext": "Use it when the asset's actual position, cost, value, P&L, Broker scope, or FIFO role matters.",
+        "directExposure": "Use it when direct cash or position exposure to the FX pair is relevant."
+      }
+    },
+    "tokenUnit": "tokens",
+    "dataset": {
+      "portfolio": {
+        "overview_and_history": {
+          "display": "Portfolio Overview & History",
+          "description": "Portfolio composition, positions, cash, performance, flows, income, recorded costs, economic FIFO summary, compact per-Asset market context, drawdown, and provenance."
+        },
+        "asset_history": {
+          "display": "Portfolio Asset History",
+          "description": "Detailed per-Asset prices, returns, indicators, states, events, breadth, coverage, and provenance."
+        },
+        "overview": {
+          "display": "Portfolio Overview",
+          "description": "Summary, all positions, allocations, cash, semantics, and provenance."
+        },
+        "performance_flows": {
+          "display": "Portfolio Performance & Flows",
+          "description": "Performance, contributors, flows, income, fees, taxes, and reconciliation."
+        },
+        "technical_summary": {
+          "display": "Portfolio Technical Summary",
+          "description": "Technical coverage, aggregate breadth, and a recent event digest without complete per-asset history."
+        },
+        "asset_snapshot": {
+          "display": "Portfolio Asset Snapshot",
+          "description": "Small uniform per-asset snapshot with recent returns, trend, momentum, volatility, and latest event."
+        },
+        "asset_comparison": {
+          "display": "Portfolio Asset Comparison",
+          "description": "Uniform per-asset market comparison with coverage, breadth, and selected structural events."
+        },
+        "drawdown_context": {
+          "display": "Portfolio Drawdown Context",
+          "description": "Deterministic current and maximum peak-relative drawdown with episode dates, recovery status, calculation basis, and coverage for the whole portfolio (TWRR)."
+        },
+        "income_evidence": {
+          "display": "Portfolio Income Evidence",
+          "description": "Dated recorded income timeline with per-currency conversion coverage; no future coupon or accrual forecasts."
+        },
+        "technical": {
+          "display": "Portfolio Technical Data",
+          "description": "Prices, returns, indicators, breadth, states, and events for all eligible positions."
+        },
+        "fifo": {
+          "display": "Portfolio FIFO Lots",
+          "description": "FIFO summary, all open/partial lots, and lots closed in the AI period."
+        },
+        "all_data": {
+          "display": "All Portfolio Data",
+          "description": "Deduplicated union of every applicable portfolio dataset."
+        },
+        "risk_evidence": {
+          "display": "Portfolio Risk Evidence",
+          "description": "Deterministic risk measures on today's holdings, over a window of up to 12 months that does not depend on the AI period: where risk is concentrated, the loss of a bad month, and the pairs of holdings that move together, with the measured window, coverage and exclusions."
+        },
+        "volatility_evidence": {
+          "display": "Portfolio Volatility Evidence",
+          "description": "The recent volatility of the portfolio and of each of today's holdings beside that of a long window of up to 12 months, both annualized by the Risk engine, with each window's measured range, observations and the holdings' quotes."
+        }
+      },
+      "broker": {
+        "overview_and_history": {
+          "display": "Broker Overview & History",
+          "description": "Broker holdings, cash, concentration, performance, flows, costs, economic FIFO summary, compact per-Asset market context, drawdown, and provenance."
+        },
+        "asset_history": {
+          "display": "Broker Asset History",
+          "description": "Detailed broker-scoped Asset prices, returns, indicators, states, events, breadth, coverage, and provenance."
+        },
+        "overview": {
+          "display": "Broker Overview",
+          "description": "Broker summary, all positions, allocation, concentration, and provenance."
+        },
+        "performance_flows": {
+          "display": "Broker Performance & Flows",
+          "description": "Performance, contributors, flows, income, costs, and reconciliation."
+        },
+        "technical_summary": {
+          "display": "Broker Technical Summary",
+          "description": "Broker-scoped technical coverage and aggregate breadth only."
+        },
+        "asset_comparison": {
+          "display": "Broker Asset Comparison",
+          "description": "Uniform broker-scoped asset comparison with market context, breadth, and structural events."
+        },
+        "drawdown_context": {
+          "display": "Broker Drawdown Context",
+          "description": "Deterministic current and maximum peak-relative drawdown with episode dates, recovery status, calculation basis, and coverage for the selected broker scope (TWRR)."
+        },
+        "concentration_evidence": {
+          "display": "Broker Concentration Evidence",
+          "description": "Concentration by position, asset type, sector, geography, and currency, with an optional whole-portfolio comparison; unknown coverage and liquidity are disclosed, not assumed."
+        },
+        "cost_efficiency_evidence": {
+          "display": "Broker Cost Efficiency Evidence",
+          "description": "Recorded fee status with share-adjusted turnover and activity denominators and ratio availability; missing data stays unavailable, never zero."
+        },
+        "technical": {
+          "display": "Broker Technical Data",
+          "description": "Broker-scoped indicators, breadth, states, and events."
+        },
+        "fifo": {
+          "display": "Broker FIFO Lots",
+          "description": "All applicable FIFO lots in the selected broker scope."
+        },
+        "all_data": {
+          "display": "All Broker Data",
+          "description": "Deduplicated union of every applicable broker dataset."
+        }
+      },
+      "asset": {
+        "position_and_history": {
+          "display": "Position & Market History (full)",
+          "description": "Your holdings on this asset — cost, value, P&L, performance, economic lots — plus compact market context, drawdown, and provenance. The complete export."
+        },
+        "market_history": {
+          "display": "Market History Only (no holdings)",
+          "description": "Prices, returns, indicators, states, events, drawdown, coverage, and provenance — market data only, no holdings. The lighter export."
+        },
+        "overview": {
+          "display": "Asset Overview",
+          "description": "Identity, current market snapshot, position scope, and provenance."
+        },
+        "position_performance": {
+          "display": "Asset Position Performance",
+          "description": "Positions by broker, cost, value, P&L, performance, and applicable lot detail."
+        },
+        "position_context": {
+          "display": "Asset Position Context",
+          "description": "Focused position market context with limited history, technical states, volatility, and recent events."
+        },
+        "drawdown_context": {
+          "display": "Asset Drawdown Context",
+          "description": "Deterministic current and maximum peak-relative drawdown with episode dates, recovery status, and coverage, computed in the asset's native price currency (price-only basis)."
+        },
+        "market_technical": {
+          "display": "Asset Market & Technical Data",
+          "description": "OHLC/return buckets, indicators, states, and events."
+        },
+        "all_data": {
+          "display": "All Asset Data",
+          "description": "Deduplicated union of every applicable asset dataset."
+        }
+      },
+      "fx": {
+        "market_and_exposure": {
+          "display": "FX Market & Exposure",
+          "description": "Current pair facts, compact market and timing context, direct exposure, and provenance."
+        },
+        "market_history": {
+          "display": "FX Market History",
+          "description": "Rate OHLC, returns, volatility, indicators, states, events, coverage, and conversion provenance."
+        },
+        "overview": {
+          "display": "FX Pair Overview",
+          "description": "Pair identity, current rate, conversion path, and provenance."
+        },
+        "market_context": {
+          "display": "FX Market Context",
+          "description": "Focused rate, return, volatility, trend, event, and source-history context."
+        },
+        "conversion_timing_context": {
+          "display": "FX Conversion Timing Context",
+          "description": "Non-predictive timing context: observed range position, observed returns and realized volatility, and source coverage or staleness; amount, deadline, spread, and fees are not included and no forecasts are made."
+        },
+        "market_technical": {
+          "display": "FX Market & Technical Data",
+          "description": "Rate OHLC, returns, volatility, indicators, states, and events."
+        },
+        "direct_exposure": {
+          "display": "Direct FX Exposure",
+          "description": "Direct base/quote cash and position links with conversion provenance."
+        },
+        "all_data": {
+          "display": "All FX Data",
+          "description": "Deduplicated union of every applicable FX dataset."
+        }
+      }
+    },
+    "tooManyPriceDays": "This export would read too many days of prices. Choose a shorter period.",
+    "replyInstructions": {
+      "dataReceived": "Data received, I'm ready for your questions."
+    },
+    "noOwnedBrokers": "You own no broker: this selection reads your positions and cash, and those in brokers shared with you are not included.",
+    "tool": {
+      "heading": "Calculate it in LibreFolio",
+      "intro": "The number of units and the orders are calculated with LibreFolio's tool, which uses a mathematical optimization engine and weighs fees, minimum orders, currency conversions and rounding together. Give the user this path, with the values of your plan in place of the descriptions. A calculation done in the chat is discouraged: do it only if the user asks, and say so.",
+      "when": "When to use it",
+      "steps": {
+        "sidebar": "Sidebar",
+        "card": "Card"
+      },
+      "inputs": "What to do, step by step",
+      "returns": "What it returns",
+      "pacAllocator": {
+        "when": "to split new money among several Assets. It starts from an empty portfolio: what the user already holds is not counted.",
+        "steps": {
+          "scenario": "the {currency}, in which amounts are compared and summarized.",
+          "liquidity": "where the money comes from: {contribution} with the instalment amount, {fromBrokers} for the cash already on the Brokers, or {external}. The sources can be combined.",
+          "brokers": "the Brokers where the plan may buy, with their fees and order modes. LibreFolio does not record them: the user enters them.",
+          "assets": "the Assets the plan may buy. The {auto} price is the latest price stored in LibreFolio.",
+          "routing": "which Broker may buy which Asset (usually {allowAll}).",
+          "targets": "the percentage of this contribution for each Asset. The total must be 100%.",
+          "fx": "it appears only when exchange rates are needed. Each rate usually stays on {auto}, the latest one stored in LibreFolio. When a Broker can pay for an Asset with cash in another currency, there is also the conversion spread: a percentage of every converted amount, which starts at 0.",
+          "strategy": "{proportional}: purchases only, it sells nothing.",
+          "review": "a last check, then {calculate}."
+        },
+        "returns": "the orders to enter, Broker by Broker (in units or as an amount), the costs, the money left not invested and, for each Asset, the weight reached next to its target. It is a simulation: no order is sent."
+      },
+      "portfolioRebalancer": {
+        "when": "to bring an already invested portfolio closer to its targets. It starts from what the user holds today, plus the cash the user selects. Today it only buys: it sells nothing.",
+        "steps": {
+          "scenario": "the {currency}, in which amounts are compared and summarized.",
+          "liquidity": "the cash the plan may use: {fromBrokers} for the cash already on the Brokers, {contribution} for new money, or {external}. The sources can be combined.",
+          "brokers": "the Brokers where the plan may buy, with their fees and the way each one takes orders. LibreFolio does not record them: the user enters them.",
+          "assets": "the Assets of the plan. Under each Asset, the {positions} table shows what the user holds of it, Broker by Broker, as LibreFolio records it today: the plan starts from those quantities. The {auto} price is the latest price stored in LibreFolio.",
+          "routing": "which Broker may buy which Asset (usually {allowAll}).",
+          "targets": "the target weight of each Asset and of the cash, as a percentage of the total that enters the plan: today's holdings plus the cash selected.",
+          "fx": "it appears only when exchange rates are needed. Each rate usually stays on {auto}, the latest one stored in LibreFolio. When a Broker can pay for an Asset with cash in another currency, there is also the conversion spread: a percentage of every converted amount, which starts at 0.",
+          "strategy": "{investOnly}: it buys what is below target with the cash and sells nothing. Then the {fidelity}, that is how much getting closer to the target is worth compared with what it costs: {costAware} spends little to get closer, {balanced} sits in between, {faithful} gets close even when it costs more, {targetFirst} reaches the closest possible portfolio first and only then cuts the costs. A custom value is also available.",
+          "review": "a last check, then {calculate}."
+        },
+        "returns": "every Asset and cash item before the plan, at its target and after, as an amount and as a percentage; the steps in the order to execute them; the money the plan loses, item by item. It is a simulation: no order is sent."
+      },
+      "shortIntro": "To go from the chosen course to the numbers, LibreFolio has these tools and this analysis. Point the user, by the name written here, only to the one the chosen course needs; if it needs none, point to none.",
+      "analysisPointer": {
+        "portfolio": {
+          "protection_strategies": "This analysis says whether a hedge is needed now and, only then, which one and how large. Find it in {page}, {feature}."
+        }
+      }
+    },
+    "copyReady": "Copy the ready text",
+    "clipboardNotFocused": "The text is ready, but the browser did not copy it because this window was not active. Press «Copy the ready text».",
+    "progress": "Export in progress",
+    "step": {
+      "request": "Computing the data on the server…",
+      "render": "Writing the text…",
+      "copy": "Copying to the clipboard…"
+    },
+    "acceptance": {
+      "title": "Warning",
+      "line1": "With this prompt LibreFolio will ask the AI of your choice to give you financial suggestions, and will also give it the objective data of your portfolio.",
+      "line2": "We are not financial advisers and we have no way of checking what the AI will suggest to you.",
+      "line3Strong": "Use this prompt at your own discretion",
+      "line3": "{strong}: we are not responsible for any errors the AI makes.",
+      "accept": "I accept, copy the AI Export"
+    },
+    "detailLevelUnsupported": "This export has no such level of detail"
+  }
+}

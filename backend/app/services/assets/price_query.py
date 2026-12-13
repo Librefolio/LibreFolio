@@ -36,21 +36,25 @@ from backend.app.schemas.common import (
     Currency,
     DateRangeModel,
     FxBackwardFillInfo,
+    FxConversionIssue,
     MinStartDateRangeModel,
 )
 from backend.app.schemas.prices import FACurrentPriceItem, FACurrentValue, FAPriceQueryItem, FAPriceQueryResult, FAPriceSampleBounds
 from backend.app.schemas.provider import (
     FAVolumeKind,
 )
-from backend.app.services.assets import core
+from backend.app.services.assets import bulk_current, core
 from backend.app.services.assets.base import ASSET_HISTORY_MIN_FALLBACK, AssetRateLimitedError, AssetSourceProvider
 from backend.app.services.assets.market_calendar import ensure_market_holidays
 from backend.app.services.assets.observed_prices import ObservedPrices, fill_point, observe, series_points
 from backend.app.services.assets.price_sampling import SampleResolution, choose_resolution, resolve_sample_references, sample_dates
 from backend.app.services.assets.price_store import storable_current_value
 from backend.app.services.assets.registry import AssetProviderRegistry
+from backend.app.services.financial_math.fx_rates import fx_days_back
 from backend.app.services.fx.conversion import convert_bulk
+from backend.app.services.fx.conversion_issues import day_issue, group_fx_issues, split_fx_issues
 from backend.app.services.market_series import mark_market_closed_carries, prepare_asset_series_set
+from backend.app.services.plugin_settings import runtime
 from backend.app.services.signals.execution import SignalPreparedSeriesBundle
 from backend.app.services.signals.sampling import sample_signal_result
 from backend.app.services.signals.service import SignalService
@@ -140,7 +144,7 @@ async def _live_quote_item(asset_id: int, assignment: AssetProviderAssignment, s
     ``(None, None)`` without a configured provider, after a failure, or for a quote no price column keeps: the caller
     then falls back to the last stored price. The quote is served as the price columns keep it
     (``storable_current_value``: truncated like the history, or refused and logged once; X-R40, W-B62), and a quote is
-    cached only once its item is built: the current-value cache (2 minutes, shared with the refresh) never holds one
+    cached only once its item is built: the current-value cache (2 minutes, or the provider's interval, shared with the refresh) never holds one
     that cannot be served.
     """
     provider = await core.configured_provider(assignment.provider_code)
@@ -150,7 +154,7 @@ async def _live_quote_item(asset_id: int, assignment: AssetProviderAssignment, s
     mapped_id_type = AssetSourceProvider.map_input_type_to_identifier_type(assignment.identifier_type)
     source = f"provider:{assignment.provider_code}"
 
-    # Check core cache first (TTL 2min), under the key a refresh uses too: with the provider's parameters
+    # Check core cache first (TTL 2min, or the provider's interval), under the key a refresh uses too: with the provider's parameters
     # and settings (core.asset_cache_key), so that assets with other parameters never share a value (X-R28)
     cache_key = core.asset_cache_key(assignment.provider_code, assignment.identifier, assignment.identifier_type, params, core.settings_cache_part(provider))
     cached_cv, cache_ok = core._asset_current_cache.get(cache_key)
@@ -178,7 +182,7 @@ async def _live_quote_item(asset_id: int, assignment: AssetProviderAssignment, s
             if quote is None:
                 return None, None
             item = _quote_item(asset_id, quote, source)
-            core._asset_current_cache.set(cache_key, quote)
+            core.remember_current_value(provider, cache_key, quote)
             return item, None
     except AssetRateLimitedError as refused:
         # Paused after «too many requests»: no call was made, or the provider refused this one. The
@@ -716,7 +720,8 @@ class PriceQueryOperations:
             if index in sampled:
                 known, dates, _first_apart = sampled[index]
                 points, conversion_errors = await series_points(session, known, dates, req.target_currency)
-                results.append(FAPriceQueryResult(asset_id=aid, prices=points, errors=conversion_errors, resolution=sample_plans[index].resolution if index in sample_plans else "daily"))
+                plain_errors, fx_issues = split_fx_issues(conversion_errors)
+                results.append(FAPriceQueryResult(asset_id=aid, prices=points, errors=plain_errors, fx_issues=fx_issues, resolution=sample_plans[index].resolution if index in sample_plans else "daily"))
                 continue
             price_map = price_maps.get(aid, {})
             in_memory_seed = max(
@@ -727,7 +732,8 @@ class PriceQueryOperations:
             seed = in_memory_seed or seed_prices.get(aid)
             observed = await observe(session, aid, list(price_map.values()), seed, start, end, req.target_currency)
             events = [event for event in event_maps.get(aid, []) if start <= event.date <= end] if aid in event_requests else []
-            results.append(FAPriceQueryResult(asset_id=aid, prices=observed.points(), errors=list(observed.errors), events=events))
+            plain_errors, fx_issues = split_fx_issues(observed.errors)
+            results.append(FAPriceQueryResult(asset_id=aid, prices=observed.points(), errors=plain_errors, fx_issues=fx_issues, events=events))
 
         dependency_results: dict[
             tuple[int, int],
@@ -770,10 +776,12 @@ class PriceQueryOperations:
                 )
                 comparison_seed = in_memory_seed or seed_prices.get(comparison_asset_id)
                 observed_comparison = await observe(session, comparison_asset_id, list(comparison_price_map.values()), comparison_seed, start, end, target)
+                comparison_errors, comparison_issues = split_fx_issues(observed_comparison.errors)
                 dependency_results[(request_index, comparison_asset_id)] = FAPriceQueryResult(
                     asset_id=comparison_asset_id,
                     prices=observed_comparison.points(),
-                    errors=list(observed_comparison.errors),
+                    errors=comparison_errors,
+                    fx_issues=comparison_issues,
                 )
 
         # X-Q2: the prices above are already converted — a stored row under a rate row is converted once
@@ -861,16 +869,17 @@ class PriceQueryOperations:
                 continue
 
             conv_results, conv_errors = await convert_bulk(session, conversions, raise_on_error=False)
+            event_issues: list[FxConversionIssue] = []
 
             for idx, ei in enumerate(event_indices):
                 conv = conv_results[idx]
                 original_ep = result.events[ei]
                 if conv is None:
                     # FX miss — surface non-fatal warning, leave event untouched.
-                    result.errors.append(f"Missing FX rate {original_ep.value.code}->{target} for event on {original_ep.date.isoformat()}")
+                    event_issues.append(day_issue("event_rate_missing", original_ep.value.code, target, original_ep.date))
                     continue
                 new_cur, rate_date, _bfill = conv
-                days_back = (original_ep.date - rate_date).days if rate_date else 0
+                days_back = fx_days_back(original_ep.date, rate_date)
                 result.events[ei] = FAAssetEventPointOut(
                     date=original_ep.date,
                     type=original_ep.type,
@@ -881,10 +890,11 @@ class PriceQueryOperations:
                     original_value=original_ep.value,
                     fx_info=FxBackwardFillInfo(fx_rate_date=rate_date, fx_days_back=days_back),
                 )
-            # Include any extra convert_bulk errors (dedup against per-event ones)
-            for err in conv_errors:
-                if err not in result.errors:
-                    result.errors.append(err)
+            # Include any extra convert_bulk errors that are not a missing rate (dedup against the ones already there): a missing rate of
+            # an event is already its ``event_rate_missing`` issue, and must not read as a price that failed
+            extra_errors, _event_rate_failures = split_fx_issues(conv_errors)
+            result.errors.extend(err for err in extra_errors if err not in result.errors)
+            result.fx_issues = group_fx_issues([*result.fx_issues, *event_issues])
 
         # ── Signal computation and response slicing ────────────────────────
         for (
@@ -966,6 +976,7 @@ class PriceQueryOperations:
         return results
 
     @staticmethod
+    @runtime.with_one_binding_per_plugin  # each provider's settings read once for the whole read (U4)
     async def get_current_prices_bulk(  # noqa: C901 — per-asset provider→cache→DB fallback chain
         asset_ids: list[int],
         session: AsyncSession,
@@ -976,7 +987,8 @@ class PriceQueryOperations:
 
         For each asset:
         1. If a provider is assigned → call provider.get_current_value() (parallel, semaphore-limited), served as the
-           price columns keep it: a quote they cannot keep is neither served nor cached (X-R40, W-B62)
+           price columns keep it: a quote they cannot keep is neither served nor cached (X-R40, W-B62). A provider that
+           reads in bulk is called once per group of its assets instead (project 76, ``bulk_current.py``)
         2. Fallback → the latest PriceHistory row whose close reads a number (W-B62)
 
         **Side effect (F.2 + F.3)**: for every successful provider fetch whose
@@ -1021,9 +1033,15 @@ class PriceQueryOperations:
                 return None, None
             return await _live_quote_item(asset_id, assignment, sem)
 
-        # The live quotes in parallel, one per distinct id (R13-SEC9-1: a repeated id is fetched, and written back, once)
+        # The live quotes in parallel, one per distinct id (R13-SEC9-1: a repeated id is fetched, and written back, once).
+        # The assets of a provider that reads in bulk are grouped, one call per group (project 76, bulk_current.py); the
+        # plan is built with the session, the reads run without it (MF-SEC9c); the others keep one call per asset.
         distinct_ids = list(dict.fromkeys(asset_ids))
-        live = dict(zip(distinct_ids, await asyncio.gather(*(_live_one(aid) for aid in distinct_ids)), strict=True))
+        bulk = await bulk_current.prepare_bulk(session, [(aid, assign_map[aid]) for aid in distinct_ids if aid in asset_map and aid in assign_map])
+        per_asset_ids = [aid for aid in distinct_ids if aid not in bulk.asked]
+        bulk_quotes, per_asset_live = await asyncio.gather(bulk.read(sem), asyncio.gather(*(_live_one(aid) for aid in per_asset_ids)))
+        live = {aid: ((_quote_item(aid, quote.quote, f"provider:{assign_map[aid].provider_code}") if quote.quote is not None else None), quote.refusal) for aid, quote in bulk_quotes.items()}
+        live.update(zip(per_asset_ids, per_asset_live, strict=True))
 
         # Fallback: the last known price from the DB, for the assets without a live quote, in one grouped read once the
         # quotes are in (MF-SEC9c). The latest close that reads a number: one the file holds as ±inf reads None, and is

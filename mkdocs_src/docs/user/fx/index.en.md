@@ -1,7 +1,7 @@
 # 💱 FX Rates (Currency Exchange)
 
 LibreFolio converts your amounts between currencies with the rates kept here. Each currency pair
-downloads its rates from a central bank (ECB, FED, BOE or SNB), or holds rates you enter yourself.
+downloads its rates from a central bank (the ECB, the FED and [many others](providers/index.md)), or holds rates you enter yourself.
 
 ---
 
@@ -26,7 +26,7 @@ its [detail page](detail/index.md).
   choice.
 - In the table, the **Δ** columns show the change over the last day, over the period and, on long
   periods, over 1W to 5Y. **Columns** adds hidden ones, such as each pair's **Providers**.
-- Select rows to act on several pairs at once, or right-click a row.
+- Select rows to act on several pairs at once, from the bar above the table (it moves to the bottom when you scroll), or right-click a row (on a phone, press and hold it). Each action shows how many pairs it acts on: **Sync** takes only the pairs with a provider.
 
 ### 🔍 Filter by currency
 
@@ -66,8 +66,42 @@ the list to one pair; ✕ clears both.
 
 ## 🔮 What's next?
 
-- ➕ **[Adding a Pair](add-pair.md)** — Create a pair with a direct or chain route
-- 🔄 **[Synchronization](sync.md)** — Download rates, by hand or on a schedule
-- 📊 **[Pair Detail Page](detail/index.md)** — Chart, signals, measures, rate editor and providers
-- ⚙️ **[Chart Settings](chart-settings.md)** — Chart look and overlay signals
-- 🔌 **[Providers](providers/index.md)** — The central banks LibreFolio reads (ECB, FED, BOE, SNB)
+### ➕ [Adding a Pair](add-pair.md)
+
+Create a pair with a direct or chain route.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="add-pair-routes" alt="Add Pair — Direct Routes" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### 🔄 [Synchronization](sync.md)
+
+Download rates, by hand or on a schedule.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="sync-progress" alt="Sync Progress" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### 📊 [Pair Detail Page](detail/index.md)
+
+Chart, signals, measures, rate editor and providers.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="detail-chart" alt="FX Detail Chart" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### ⚙️ [Chart Settings](chart-settings.md)
+
+Chart look and overlay signals.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="chart-settings" alt="Chart Settings Modal" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### 🔌 [Providers](providers/index.md)
+
+The central banks LibreFolio reads, one page each.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="provider-config" alt="Provider Configuration" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>

@@ -62,4 +62,4 @@ goes unnoticed. `public` skips the store read, so it causes no re-render.
 | E2E (desktop and mobile) | `frontend/e2e/portfolio/privacy-masking.spec.ts` |
 | Developer doc ("Privacy masking") | `mkdocs_src/docs/developer/frontend/state/app-state.md` |
 | User doc ("Privacy mode") | `mkdocs_src/docs/user/settings/preferences.en.md` |
-| Analysis (§0 decisions) | `LibreFolio_developer_journal/Release_2/phases/24_privacyGlobal/analysis-phase00PrivacyGlobal.md` |
+| Analysis (§0 decisions) | `LibreFolio_developer_journal/librefolio/Release_2/phases/24_privacyGlobal/analysis-phase00PrivacyGlobal.md` |

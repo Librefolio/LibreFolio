@@ -35,9 +35,10 @@ export interface SimulationEditorState {
     pathCount: number;
     randomSeed: number;
     sobolStartIndex: number;
+    /** RSK-SIM1: the period the days are drawn from, ISO days; absent or null = all the common history (the default). */
+    historyStart?: string | null;
+    historyEnd?: string | null;
 }
-
-export type SimulationView = 'evolution' | 'terminal_distribution';
 
 interface BuildRiskQueryRequestInput {
     scope: RiskScope;
@@ -176,28 +177,10 @@ export function buildHypotheticalShockParameters(state: HypotheticalShockEditorS
 }
 
 /**
- * Every bucket an `asset_class` shock can name: the backend `AssetType` enum itself.
- *
- * This used to be a hand-written copy of nine values while the enum had seventeen.
- * The eight it missed — `COMMODITY`, `REAL_ESTATE` and the six `ETF_*` subtypes — were
- * not rejected: the backend accepts any `AssetType` (`stress.py:150`) and shocks an
- * absent bucket by **zero, silently**. The backend guards its own scenario catalogue
- * against exactly that (`test_risk_scenario_catalog.py`, both directions); this list
- * lives one layer above, where that gate does not reach, so it is derived rather than
- * written, and `stressBuckets.test.ts` binds it to the enum.
- */
-export const STRESS_ASSET_CLASSES: readonly string[] = schemas.AssetType.options;
-
-/** One shock applied to every asset class — the "uniform" stress over a weighted scope. */
-export function uniformAssetClassShocks(fraction: number): Record<string, number> {
-    return Object.fromEntries(STRESS_ASSET_CLASSES.map((assetType) => [assetType, fraction]));
-}
-
-/**
  * Turn an editor state into simulation parameters the server can accept.
  *
  * The two engines take **disjoint** parameter sets, and the server enforces the
- * difference rather than tolerating it (`simulation.py:149-169`): the block
+ * difference rather than tolerating it (`SimulationParams.validate_engine_contract`): the block
  * bootstrap requires `bootstrap_seed`, forbids `random_seed` and
  * `sobol_start_index`, and only resamples under pseudo-random sampling; the
  * parametric engine requires exactly one of the two parametric seeds, forbids
@@ -213,6 +196,9 @@ export function buildSimulationParameters(state: SimulationEditorState): RiskAna
     const shared = {
         horizon_days: state.horizonDays,
         path_count: state.pathCount,
+        // Only a chosen period travels: all the common history is the backend's default, so the wire stays as it was.
+        ...(state.historyStart ? {history_start: state.historyStart} : {}),
+        ...(state.historyEnd ? {history_end: state.historyEnd} : {}),
     };
 
     if (state.process === 'block_bootstrap') {

@@ -11,8 +11,9 @@
 import {IntlMessageFormat} from 'intl-messageformat';
 import {expect, test} from '../fixtures/playwright';
 import type {Locator, Page, Request} from '../fixtures/playwright';
-import {login, navigateTo} from '../fixtures/auth-helpers';
+import {login, navigateTo, setLanguage} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
+import {deleteDisposableUser, prepareOnboardingAccount, registerDisposableUser, type DisposableUser} from '../fixtures/onboarding-accounts';
 import {waitForSettled} from '../fixtures/app-events';
 import {goToAssetsPage} from './assets-helpers';
 import {assetIdByName, pairComparison, seedChartComparisons} from '../fixtures/chartComparisons';
@@ -20,7 +21,7 @@ import {createOwnedAsset, deleteOwned, jsonFrom, type Owned, type OwnedAsset} fr
 import {uniqueSuffix, uniqueToken} from '../fixtures/unique';
 import {t} from '../fixtures/i18n-data';
 import {daysAgoIso, localIso, todayIso} from '../fixtures/dates';
-import {describeShown, isStoredPoint, overwriteCounts, overwriteWarningSentence, pageLanguage, recordSyncRequests, storedAssetPrices, type SyncPeriod} from '../fixtures/sync-overwrite';
+import {describeShown, isStoredPoint, overwriteCounts, overwriteManualCount, overwriteWarningSentence, pageLanguage, recordSyncRequests, storedAssetPrices, type SyncPeriod} from '../fixtures/sync-overwrite';
 import {chooseTheme} from '../fixtures/galleryFiles';
 import {parkPointer} from '../fixtures/galleryRiskLab';
 import {schemas} from '../../src/lib/api/generated';
@@ -32,7 +33,6 @@ type SyntheticAsset = {
     currency: string;
     asset_type: 'STOCK';
     active: boolean;
-    has_metadata: boolean;
     provider_code: null;
     tx_count: number;
     tx_count_own: number;
@@ -54,7 +54,6 @@ function syntheticAsset(id: number, txCount = 0, txCountOwn = 0, options: Synthe
         currency: 'EUR',
         asset_type: 'STOCK',
         active: options.active ?? true,
-        has_metadata: false,
         provider_code: null,
         tx_count: txCount,
         tx_count_own: txCountOwn,
@@ -147,9 +146,7 @@ test.describe('Asset List Page', () => {
         // Wait for either card grid or table view
         const cards = page.locator('[data-testid^="asset-card-"]');
         const table = page.locator('[data-testid="assets-table"]');
-        const cardCount = await cards.count();
-        const tableVisible = await table.isVisible().catch(() => false);
-        expect(cardCount > 0 || tableVisible).toBeTruthy();
+        await expect(cards.first().or(table)).toBeVisible({timeout: 10_000});
     });
 
     // ========================================================================
@@ -1183,8 +1180,9 @@ test.describe('Assets list — the sync dialog warns before replacing stored pri
         expect(total, 'counted out of every asset the dialog syncs').toBe(Number(await scope.getAttribute('data-item-count')));
         expect(existing, 'some asset the dialog syncs stores a price in the period').toBeGreaterThanOrEqual(1);
         expect(existing, 'only assets the dialog syncs are counted').toBeLessThanOrEqual(total);
-        // One section: the sentence alone — the catalogue's, for these counts, in the page's language.
-        await expect(warning).toHaveText(overwriteWarningSentence(await pageLanguage(page), existing, total));
+        // One section: the sentence alone — the catalogue's, for these counts, in the page's language — and, when some of the
+        // stored prices were entered by hand (other specs enter them in this shared range), the catalogue's second sentence.
+        await expect(warning).toHaveText(overwriteWarningSentence(await pageLanguage(page), existing, total, await overwriteManualCount(warning)));
 
         // Still before the start, and closed from there: the dialog is never started.
         await expect(modal.getByTestId('sync-modal-start')).toBeEnabled();
@@ -2096,13 +2094,22 @@ test.describe('Assets list — a delete that transactions block opens already bl
     /** What the running test created; deleted after it, whatever its outcome. */
     let owned: Owned = {assetIds: [], brokerIds: []};
 
-    test.beforeEach(async ({page}) => {
+    /** The account the running test writes with: its own, so its broker and rows are seen by no other spec. */
+    let account: DisposableUser | null = null;
+
+    test.beforeEach(async ({page, request}) => {
         owned = {assetIds: [], brokerIds: []};
-        await login(page, TEST_USER);
+        account = await registerDisposableUser(request, 'alx');
+        await prepareOnboardingAccount(page, account, []);
     });
 
-    test.afterEach(async ({page}) => {
-        await deleteOwned(page, owned);
+    test.afterEach(async ({page, request}) => {
+        try {
+            await deleteOwned(page, owned);
+        } finally {
+            if (account) await deleteDisposableUser(request, account);
+            account = null;
+        }
     });
 
     for (const entry of ['card', 'list row'] as const) {
@@ -2622,11 +2629,51 @@ test.describe('Assets list — a compared pair is drawn at the first load (Y-41)
 });
 
 /**
+ * Assets list — a pair compared on a card is drawn in the rolling-return view (FB-11 follow-up).
+ *
+ * In the rolling-return view the cards compared only assets: the FX pair of a saved comparison was left out. Now the page asks the
+ * rolling return of the pairs of all its cards in one `POST /fx/currencies/convert` (not one per card) and each card draws its pair.
+ * The card publishes how many overlay lines it draws (`data-overlay-count`). The comparisons are seeded in this browser's storage.
+ *
+ * Red before: 0 lines on the card, and no conversion asked.
+ */
+test.describe('Assets list — a compared FX pair is drawn in the rolling-return view (FB-11)', () => {
+    test.describe.configure({timeout: 60_000});
+
+    test.beforeEach(async ({page}) => {
+        await login(page, TEST_USER);
+    });
+
+    test('two cards with a compared pair each: one conversion request for the list, each card draws its line', async ({page}) => {
+        await goToAssetsPage(page);
+        const appleId = await assetIdByName(page, 'Apple Inc.');
+        const otherId = await assetIdByName(page, 'Microsoft Corporation');
+        await seedChartComparisons(page, [[`asset-${appleId}`, [pairComparison('e2e-fb11-pair-a', 'EUR-USD')]]]);
+
+        await goToAssetsPage(page);
+        await page.getByTestId('view-mode-grid').click();
+        await waitForSettled(page.getByTestId('assets-page'), 20_000);
+
+        const conversions: string[] = [];
+        page.on('request', (request) => {
+            if (request.method() === 'POST' && request.url().includes('/fx/currencies/convert') && (request.postData() ?? '').includes('ASSET_CALENDAR_ROLLING_RETURN')) conversions.push(request.postData() ?? '');
+        });
+        await page.getByTestId('assets-global-view-calendar-return').click();
+        await waitForSettled(page.getByTestId('assets-page'), 20_000);
+
+        await expect(page.getByTestId(`asset-card-${appleId}`), 'the pair is drawn in the rolling-return view').toHaveAttribute('data-overlay-count', '1', {timeout: 15_000});
+        expect(conversions, 'one conversion request for the whole list, not one per card').toHaveLength(1);
+        expect(JSON.parse(conversions[0]), 'it asks the compared pair once').toHaveLength(1);
+        await expect(page.getByTestId(`asset-card-${otherId}`), 'a card with no comparison draws no line').toHaveAttribute('data-overlay-count', '0');
+    });
+});
+
+/**
  * Assets list — the grid toolbar: an icon for the absolute view, a tooltip on settings, sync all and refresh all (Y5-F1).
  *
  * The first button of the cards' view group (`assets-global-view-absolute`) draws the price-line icon and no text, with an
- * `aria-label`; the percentage one stays text. The three action buttons are each wrapped in the shared Tooltip (it opens
- * after a rest of 500 ms of plain hover). Nothing here asserts the translated text: the tooltip must be non-empty and
+ * `aria-label`; the percentage one stays text. The three action buttons are standard Buttons, their hint their own `help`
+ * (85 BTN-5c; the tooltip opens after a rest of 500 ms of plain hover). Nothing here asserts the translated text: the tooltip must be non-empty and
  * not a raw catalogue key. Sync all and refresh all are never clicked; nothing shared is written.
  *
  * Red today: the Absolute button is text, and the three buttons carry no tooltip wrapper.
@@ -2669,18 +2716,17 @@ test.describe('Assets list — the grid toolbar: the Absolute icon and the actio
     });
 
     for (const action of [
-        {name: 'settings', wrapper: 'assets-chart-settings-tooltip', button: 'assets-chart-settings-button'},
-        {name: 'sync all', wrapper: 'assets-sync-all-tooltip', button: 'assets-sync-all-button'},
-        {name: 'refresh all', wrapper: 'assets-refresh-tooltip', button: 'assets-refresh-button'},
+        {name: 'settings', button: 'assets-chart-settings-button'},
+        {name: 'sync all', button: 'assets-sync-all-button'},
+        {name: 'refresh all', button: 'assets-refresh-button'},
     ]) {
-        test(`the ${action.name} button is wrapped in a tooltip that opens on hover with a rendered text`, async ({page}) => {
+        test(`the ${action.name} button has a tooltip that opens on hover with a rendered text`, async ({page}) => {
             await goToAssetsPage(page);
             await page.getByTestId('view-mode-grid').click();
             await waitForSettled(page.getByTestId('assets-page'), 20_000);
 
-            const wrapper = page.getByTestId(action.wrapper);
-            const button = wrapper.getByTestId(action.button);
-            await expect(button, `the ${action.name} button sits inside ${action.wrapper}`).toBeVisible({timeout: 10_000});
+            const button = page.getByTestId(action.button);
+            await expect(button, `the ${action.name} button is drawn`).toBeVisible({timeout: 10_000});
 
             // No tooltip of another control is open when this one is hovered.
             await page.mouse.move(0, 0);
@@ -2704,8 +2750,7 @@ test.describe('Assets list — the grid toolbar: the Absolute icon and the actio
             await page.getByTestId('view-mode-grid').click();
             await waitForSettled(page.getByTestId('assets-page'), 20_000);
 
-            const wrapper = page.getByTestId('assets-global-view-' + view + '-tooltip');
-            const button = wrapper.getByTestId('assets-global-view-' + view);
+            const button = page.getByTestId('assets-global-view-' + view);
             await expect(button).toBeVisible({timeout: 10_000});
             expect(await button.getAttribute('title'), 'a title attribute is a browser tooltip, not the design system').toBeNull();
 
@@ -2744,7 +2789,7 @@ test.describe('Assets list — the grid toolbar: the Absolute icon and the actio
         await page.getByTestId('view-mode-grid').click();
         await waitForSettled(page.getByTestId('assets-page'), 20_000);
 
-        const button = page.getByTestId('assets-chart-settings-tooltip').getByTestId('assets-chart-settings-button');
+        const button = page.getByTestId('assets-chart-settings-button');
         await expect(button).toBeVisible({timeout: 10_000});
         await button.hover();
         await button.click();
@@ -2948,6 +2993,36 @@ test.describe('Asset List Page — the live poll brings the Δ with the quote (Y
         await login(page, TEST_USER);
     });
 
+    /** The poll's answer for `assetId`: a quote at 110.00 and, over the range, +10.00 (+10 %). */
+    function liveQuoteWithRangeChange(assetId: number) {
+        return {
+            results: [{asset_id: assetId, value: '110.00', currency: 'EUR', as_of_date: todayIso(), source: 'provider:test', error: null, error_code: null, retry_after: null, range_change: {reference_date: daysAgoIso(30), change_abs: '10.00', change_ratio: '0.1000'}}],
+            success_count: 1,
+            errors: [],
+        };
+    }
+
+    /**
+     * Answers a period-changes request (`POST /assets/prices/period-changes`) itself, for the synthetic assets the real
+     * backend does not know: every asked item back, its fixed periods without a figure and `rangeChange` over the range.
+     * The answer is validated against the generated schema first: a shape the client refused would fail the request,
+     * and a failed full request drops the cards' Δ by another path than the one under test.
+     */
+    async function answerPeriodChanges(route: import('@playwright/test').Route, rangeChange: AssetRangeChange): Promise<void> {
+        const asked = (route.request().postDataJSON() as AssetRangeChangesQuery[] | null) ?? [];
+        const json = schemas.FAPeriodChangesResponse.parse({
+            items: asked.map((item) => ({
+                asset_id: item.asset_id,
+                as_of: item.as_of,
+                currency: 'EUR',
+                periods: PERIOD_DAYS.map(([key, days]) => ({key, days, change_ratio: null})),
+                range_change: {reference_date: item.range_start ?? null, ...rangeChange},
+                errors: [],
+            })),
+        });
+        await route.fulfill({json});
+    }
+
     test('while the period ends today the poll asks the Δ over the range (range_start) and the card shows the one the backend answers', async ({page}) => {
         const asset = syntheticAsset(88101, 0, 0, {displayName: `Live delta ${uniqueSuffix()}`});
         await mockAssets(page, [asset]);
@@ -2955,14 +3030,11 @@ test.describe('Asset List Page — the live poll brings the Δ with the quote (Y
         // Registered after the mocks of the list: a later route wins.
         await page.route('**/api/v1/assets/prices/current*', async (route) => {
             asked.push(route.request().url());
-            await route.fulfill({
-                json: {
-                    results: [{asset_id: asset.id, value: '110.00', currency: 'EUR', as_of_date: todayIso(), source: 'provider:test', error: null, error_code: null, retry_after: null, range_change: {reference_date: daysAgoIso(30), change_abs: '10.00', change_ratio: '0.1000'}}],
-                    success_count: 1,
-                    errors: [],
-                },
-            });
+            await route.fulfill({json: liveQuoteWithRangeChange(asset.id)});
         });
+        // The full request of the Δ says the same as the poll: the real backend does not know the synthetic asset, and its
+        // empty answer would race the poll's Δ (the order of the two is the other Y6-1 test's subject, not this one's).
+        await page.route(ASSET_PERIOD_CHANGES, (route) => answerPeriodChanges(route, {change_abs: '10.00', change_ratio: '0.1000'}));
 
         await navigateTo(page, '/assets');
         const card = page.getByTestId(`asset-card-${asset.id}`);
@@ -2973,4 +3045,327 @@ test.describe('Asset List Page — the live poll brings the Δ with the quote (Y
         expect(url.searchParams.get('range_start'), 'the poll carries the range start').toMatch(/^\d{4}-\d{2}-\d{2}$/);
         expect(url.searchParams.get('range_start')! <= todayIso(), 'a day that is not after today').toBe(true);
     });
+
+    // The order is forced at both ends, never by the clock: the full period-changes request is begun (it reached the
+    // route) before the poll is answered, and it lands only after the card shows the poll's Δ. A Δ applied after a full
+    // request began is fresher than that request's answer, whichever of the two lands first.
+    test('Y6-1 a full period-changes answer landing after the poll does not erase the poll’s Δ', async ({page}) => {
+        const asset = syntheticAsset(88102, 0, 0, {displayName: `Live delta kept ${uniqueSuffix()}`});
+        await mockAssets(page, [asset]);
+
+        let fullRequestsHeld = 0;
+        let fullRequestsAfterPoll = 0;
+        let pollsAnswered = 0;
+        let releaseFullRequests: () => void = () => undefined;
+        const fullRequestsReleased = new Promise<void>((resolve) => (releaseFullRequests = resolve));
+        let fullRequestBegun: () => void = () => undefined;
+        const fullRequestArrived = new Promise<void>((resolve) => (fullRequestBegun = resolve));
+
+        // Registered after the mocks of the list: later routes win.
+        await page.route(ASSET_PERIOD_CHANGES, async (route) => {
+            if (pollsAnswered > 0) {
+                fullRequestsAfterPoll += 1;
+            } else {
+                fullRequestsHeld += 1;
+                fullRequestBegun();
+                await fullRequestsReleased;
+            }
+            // What the backend says of an asset it has no price for: no figure over the range.
+            await answerPeriodChanges(route, NO_RANGE_CHANGE);
+        });
+        await page.route('**/api/v1/assets/prices/current*', async (route) => {
+            await fullRequestArrived;
+            await route.fulfill({json: liveQuoteWithRangeChange(asset.id)});
+            pollsAnswered += 1;
+        });
+
+        try {
+            await navigateTo(page, `/assets?${new URLSearchParams({start: daysAgoIso(30), end: todayIso()})}`);
+            const root = page.getByTestId('assets-page');
+            const card = page.getByTestId(`asset-card-${asset.id}`);
+            await expect(card, 'the card of the asset the poll quoted').toBeVisible({timeout: 20_000});
+            await expect.poll(() => fullRequestsHeld, {message: 'the list never asked POST /assets/prices/period-changes', timeout: 20_000}).toBeGreaterThan(0);
+            await expect.poll(() => pollsAnswered, {message: 'the live poll never asked POST /assets/prices/current', timeout: 20_000}).toBe(1);
+
+            const delta = card.getByTestId('asset-range-delta');
+            await expect(delta, 'the poll’s Δ reaches the card while the full request is held').toBeVisible({timeout: 20_000});
+            await expect(delta).toHaveAttribute('data-mode', 'percentage');
+            await expect(delta).toHaveText(arrowedPercent('+10.00'));
+            // The held full request is the page's: it says it is busy until that answer is settled.
+            await expect(root, 'the page is busy with the held period changes').toHaveAttribute('data-busy', 'true');
+
+            const landed = page.waitForResponse((response) => ASSET_PERIOD_CHANGES.test(new URL(response.url()).pathname));
+            releaseFullRequests();
+            await (await landed).finished();
+            // The barrier: the full answer has been settled into the cards' Δ (the ledger's `finally` clears the busy flag).
+            await waitForSettled(root, 20_000);
+
+            expect(fullRequestsAfterPoll, 'premise: no full period-changes request began after the poll’s Δ').toBe(0);
+            expect(pollsAnswered, 'premise: one poll only, none to bring the Δ back').toBe(1);
+            await expect(delta, 'the full answer begun before the poll erased the poll’s Δ').toBeVisible();
+            await expect(delta).toHaveText(arrowedPercent('+10.00'));
+        } finally {
+            releaseFullRequests();
+        }
+    });
+});
+
+/**
+ * RN-23 (Q10 a) — the risk columns of the table: each row is its own asset's question (`asset` scope, never one shared
+ * calendar), over the page's period and in its currency, so a row is the figure of that asset's Risk tab. The max
+ * drawdown is shown; a figure the engine cannot give is «—» with its reason; the page says when the columns are in
+ * (`data-risk-columns`). A new period asks again, about the new period.
+ */
+test.describe('Asset list — the risk columns (RN-23)', () => {
+    test.beforeEach(async ({page}) => {
+        await login(page, TEST_USER);
+    });
+
+    interface ListRiskRequest {
+        scope: {kind: string; asset_id?: number};
+        date_range: {start: string; end: string | null};
+        target_currency: string;
+        mode: string;
+        analytics: Array<{instance_id: string; analytic_code: string}>;
+    }
+
+    /**
+     * The risk requests the table's columns send (their instances are `list-…`), as the browser sent them, and the HTTP status of
+     * each refused answer, 404 about an asset the test does not own (`own`) left out.
+     */
+    function recordListRiskRequests(page: Page, own: Set<number>): {sent: ListRiskRequest[]; refused: string[]} {
+        const sent: ListRiskRequest[] = [];
+        const refused: string[] = [];
+        const isList = (request: Request) => request.method() === 'POST' && request.url().includes('/api/v1/risk/query') && (request.postDataJSON() as ListRiskRequest).analytics.some((analytic) => analytic.instance_id.startsWith('list-'));
+        page.on('request', (request: Request) => {
+            if (isList(request)) sent.push(request.postDataJSON() as ListRiskRequest);
+        });
+        page.on('response', (answer) => {
+            if (!isList(answer.request()) || answer.status() === 200) return;
+            const asked = answer.request().postDataJSON() as ListRiskRequest;
+            // A neighbour test may delete its own asset between the list and this question: that 404 is not the engine's refusal.
+            if (answer.status() === 404 && !own.has(asked.scope.asset_id ?? -1)) return;
+            refused.push(`${answer.status()} ${asked.mode}`);
+        });
+        return {sent, refused};
+    }
+
+    async function openTable(page: Page, period: {start: string; end: string}): Promise<Locator> {
+        await goToAssetsPage(page, period);
+        await page.getByTestId('view-mode-list').click();
+        const root = page.getByTestId('assets-page');
+        await expect(root, 'the risk columns never said they were in').toHaveAttribute('data-risk-columns', 'ready', {timeout: 30_000});
+        await expect(root).toHaveAttribute('data-busy', 'false', {timeout: 20_000});
+        return root;
+    }
+
+    const cell = (root: Locator, assetId: number, column: string) => root.locator(`tbody tr[data-row-id="${assetId}"] [data-testid="asset-risk-cell"][data-column="${column}"]`);
+
+    test('each row asks about its own asset over the page’s period: the max drawdown shown, a blank with its reason', async ({page}) => {
+        // Slow by construction: two full page loads and three waves of risk questions (first opening, Refresh, new period)
+        // about every asset of the shared database, so the time grows with what the neighbouring tests have added.
+        test.slow();
+        const apple = await assetIdByName(page, 'Apple Inc.');
+        const btpPiu = await assetIdByName(page, 'BTP Più Sc Fb33 EUR');
+        const {sent, refused} = recordListRiskRequests(page, new Set([apple, btpPiu]));
+        const period = {start: daysAgoIso(120), end: todayIso()};
+        const root = await openTable(page, period);
+
+        // Every question the columns sent is about one asset, over the page's period, in one currency.
+        expect(sent.length, 'the risk columns asked nothing').toBeGreaterThan(0);
+        // Every wave is a question the engine accepts, the hidden columns' too (a current-composition request without its policy is a 422).
+        expect(refused, 'the engine refused a question of the risk columns').toEqual([]);
+        expect(
+            sent.filter((request) => request.scope.kind !== 'asset').map((request) => request.scope.kind),
+            'a row was measured inside a set of assets',
+        ).toEqual([]);
+        expect(new Set(sent.map((request) => `${request.date_range.start}…${request.date_range.end}`))).toEqual(new Set([`${period.start}…${period.end}`]));
+        expect(new Set(sent.map((request) => request.target_currency)).size, 'the rows were asked in more than one currency').toBe(1);
+        const aboutApple = sent.filter((request) => request.scope.asset_id === apple);
+        expect(aboutApple.map((request) => request.mode).sort(), 'Apple’s row did not ask both of the Risk tab’s waves').toEqual(['current_composition', 'historical']);
+
+        // Apple has prices over the period: its max drawdown is a figure. BTP Più has a current price only: a blank, with why.
+        await expect(cell(root, apple, 'maxDrawdown')).toHaveAttribute('data-state', 'value');
+        expect(Number(await cell(root, apple, 'maxDrawdown').getAttribute('data-value'))).toBeLessThanOrEqual(0);
+        await expect(cell(root, btpPiu, 'maxDrawdown')).toHaveAttribute('data-state', 'blank');
+        await expect(cell(root, btpPiu, 'maxDrawdown')).toHaveAttribute('data-reason', /\S/);
+        // The figure is the Risk tab's: its whole historical wave on Apple (`buildBaseAnalytics`, with the monthly VaR and the
+        // summary, as `RiskLevelsPanel` asks it), over the same period and currency, gives the same max drawdown.
+        const listQuestion = aboutApple.find((request) => request.mode === 'historical')!;
+        const listRate = (listQuestion.analytics.find((analytic) => analytic.analytic_code === 'historical_kpi') as {parameters?: Record<string, number>} | undefined)?.parameters ?? {};
+        const tab = await page.request.post('/api/v1/risk/query', {
+            data: {
+                scope: {kind: 'asset', asset_id: apple},
+                date_range: listQuestion.date_range,
+                target_currency: listQuestion.target_currency,
+                mode: 'historical',
+                analytics: [
+                    {instance_id: 'base-historical-historical_kpi', analytic_code: 'historical_kpi', parameters: listRate},
+                    {instance_id: 'base-historical-historical_var', analytic_code: 'historical_var', parameters: {confidence_level: 0.95, horizon_days: 1}},
+                    {instance_id: 'base-historical-historical_var-monthly', analytic_code: 'historical_var', parameters: {confidence_level: 0.95, horizon_days: 30}},
+                    {instance_id: 'base-historical-drawdown_summary', analytic_code: 'drawdown_summary', parameters: {}},
+                ],
+            },
+        });
+        expect(tab.ok(), `the Risk tab's wave answered HTTP ${tab.status()}`).toBe(true);
+        const tabItems = ((await tab.json()) as {items: Array<{analytic_code: string; status: string; output: {maximum_drawdown?: number} | null}>}).items;
+        const tabDrawdown = tabItems.find((item) => item.analytic_code === 'drawdown_summary');
+        expect(tabDrawdown?.status).toBe('ok');
+        expect(Number(await cell(root, apple, 'maxDrawdown').getAttribute('data-value')), 'the row is not the Risk tab’s figure').toBe(tabDrawdown?.output?.maximum_drawdown);
+
+        // The other figures wait in the column menu.
+        await expect(root.locator('[data-testid="asset-risk-cell"][data-column="volatility"]')).toHaveCount(0);
+
+        // The toolbar's Refresh (prices invalidated): the same question is asked again, not served from the page's cache.
+        const beforeRefresh = sent.length;
+        await page.getByTestId('assets-refresh-button').click();
+        await expect.poll(() => sent.slice(beforeRefresh).filter((request) => request.scope.asset_id === apple).length, {timeout: 15_000, message: 'a refresh did not ask the risk columns again'}).toBeGreaterThan(0);
+        await expect(root).toHaveAttribute('data-risk-columns', 'ready', {timeout: 30_000});
+
+        // A new period: Apple's row asks again, about the new period.
+        const before = sent.length;
+        const later = {start: daysAgoIso(60), end: todayIso()};
+        await openTable(page, later);
+        const asked = sent.slice(before).filter((request) => request.scope.asset_id === apple);
+        expect(
+            asked.map((request) => request.date_range.start),
+            'the new period was not asked about',
+        ).toContain(later.start);
+        await expect(cell(root, apple, 'maxDrawdown')).toHaveAttribute('data-state', 'value');
+    });
+});
+
+/**
+ * «A2» (RN-21) — a card's signal bound to the reader's risk-free rate follows it. The lab, on this page's correlation tab,
+ * has the rate field: a rate changed there asks again the cards whose signals read it, so a card never shows a Rolling
+ * Sharpe at the old rate. The rate lives in the browser per context: this test leaves nothing behind.
+ */
+test.describe('Asset list — a card signal bound to the risk-free rate follows it («A2», RN-21)', () => {
+    test.beforeEach(async ({page}) => {
+        await login(page, TEST_USER);
+    });
+
+    interface SignalAsk {
+        signal_code?: string;
+        params?: Record<string, unknown>;
+    }
+
+    /** The rates a request asks a Rolling Sharpe with, when it is a card load (`POST /assets/prices/query`). */
+    function sharpeRatesOf(request: Request): number[] {
+        if (request.method() !== 'POST' || new URL(request.url()).pathname !== '/api/v1/assets/prices/query') return [];
+        let body: unknown;
+        try {
+            body = request.postDataJSON();
+        } catch {
+            return [];
+        }
+        const rates: number[] = [];
+        for (const item of Array.isArray(body) ? body : []) {
+            for (const signal of ((item as {signals?: SignalAsk[]}).signals ?? []) as SignalAsk[]) {
+                if (signal.signal_code === 'RISK_ROLLING_SHARPE' && typeof signal.params?.risk_free_annual_rate === 'number') rates.push(signal.params.risk_free_annual_rate);
+            }
+        }
+        return rates;
+    }
+
+    test('changing the rate in the lab asks the card’s rolling Sharpe again, with the new rate', async ({page}) => {
+        await goToAssetsPage(page);
+        const appleId = await assetIdByName(page, 'Apple Inc.');
+        const sharpe = {id: 'e2e-a2-sharpe', signalType: 'risk-rolling-sharpe', params: {window: 20}, style: {color: '#f59e0b', lineWidth: 2, lineType: 'solid', markerStart: null, markerEnd: null}};
+        await seedChartComparisons(page, [[`asset-${appleId}`, [sharpe as unknown as Parameters<typeof seedChartComparisons>[1][number][1][number]]]]);
+        const rates: number[] = [];
+        page.on('request', (request: Request) => rates.push(...sharpeRatesOf(request)));
+
+        await goToAssetsPage(page);
+        await page.getByTestId('view-mode-grid').click();
+        await waitForSettled(page.getByTestId('assets-page'), 20_000);
+        await expect.poll(() => rates.length, {message: 'the card never asked its rolling Sharpe', timeout: 15_000}).toBeGreaterThan(0);
+        expect(
+            rates.every((rate) => rate === 0),
+            `premise: a fresh reader's rate is 0, asked ${JSON.stringify(rates)}`,
+        ).toBe(true);
+
+        await page.getByTestId('assets-tab-correlation').click();
+        const field = page.getByTestId('asset-global-risk-panel').getByTestId('risk-asset-set-benchmark-row').getByTestId('risk-free-rate');
+        await expect(field, 'the lab shows the rate field only once its opening selection is analysed (the seeded holdings)').toBeVisible({timeout: 20_000});
+        // The answer to the card load at the new rate: the engine must accept it, not only receive it.
+        const answeredAtNewRate = page.waitForResponse((response) => sharpeRatesOf(response.request()).includes(0.025), {timeout: 15_000});
+        await field.fill('2.5');
+        await field.press('Enter');
+
+        await expect.poll(() => rates.includes(0.025), {message: `the card did not ask its rolling Sharpe at the new rate, asked ${JSON.stringify(rates)}`, timeout: 15_000}).toBe(true);
+        expect((await answeredAtNewRate).status(), 'the card load at the new rate was refused').toBe(200);
+    });
+});
+
+/**
+ * 81 U33 — the table's columns hold their text: «Max drawdown» sat over «Δ 3m» (testlist of 23/11). At every width the page is
+ * used on, in every language, no header and no cell of the table draws a text past its own column, so one column never runs
+ * into the next. Measured, not looked at: the right edge of each cell's text (a Range over its text nodes) against the right
+ * edge of its cell. The period is two years, so the page offers every Δ column the table can show, and the risk column
+ * that is on by default sits right after them.
+ */
+test.describe('Asset list — the columns hold their text (81 U33)', () => {
+    test.beforeEach(async ({page}) => {
+        await login(page, TEST_USER);
+    });
+
+    interface RunOver {
+        kind: 'header' | 'cell';
+        column: string;
+        text: string;
+        over: number;
+    }
+
+    /** Every header and the cells of the first rows whose text ends past its own box, by how much. */
+    async function textPastItsColumn(page: Page): Promise<RunOver[]> {
+        return page.evaluate(() => {
+            const table = document.querySelector('[data-testid="assets-page"] table');
+            if (!table) throw new Error('the assets table is not on the page');
+            const headers = [...table.querySelectorAll('thead th')];
+            const found: RunOver[] = [];
+            const textRight = (cell: Element): {right: number; text: string} | null => {
+                const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+                let right = -Infinity;
+                let text = '';
+                for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+                    if (!node.textContent?.trim()) continue;
+                    const range = document.createRange();
+                    range.selectNodeContents(node);
+                    for (const rect of range.getClientRects()) if (rect.width > 0) right = Math.max(right, rect.right);
+                    text += node.textContent.trim();
+                }
+                return right === -Infinity ? null : {right, text};
+            };
+            const check = (cell: Element, kind: 'header' | 'cell', column: string) => {
+                const measured = textRight(cell);
+                if (!measured) return;
+                const over = Math.round((measured.right - cell.getBoundingClientRect().right) * 10) / 10;
+                if (over > 0.5) found.push({kind, column, text: measured.text.slice(0, 30), over});
+            };
+            headers.forEach((th, index) => check(th, 'header', th.getAttribute('data-testid') ?? `#${index}`));
+            for (const row of [...table.querySelectorAll('tbody tr')].slice(0, 8)) {
+                [...row.querySelectorAll('td')].forEach((td, index) => check(td, 'cell', headers[index]?.getAttribute('data-testid') ?? `#${index}`));
+            }
+            return found;
+        });
+    }
+
+    for (const lang of ['en', 'it', 'fr', 'es'] as const) {
+        for (const width of [1440, 1024]) {
+            test(`${lang} at ${width} px: no header and no cell draws its text past its column`, async ({page}) => {
+                test.skip(test.info().project.name !== 'desktop', 'the width is set here: one project is enough');
+                await page.setViewportSize({width, height: 900});
+                await setLanguage(page, lang);
+                await goToAssetsPage(page, {start: daysAgoIso(730), end: todayIso()});
+                await page.getByTestId('view-mode-list').click();
+                const root = page.getByTestId('assets-page');
+                await expect(root, 'the risk columns never said they were in').toHaveAttribute('data-risk-columns', 'ready', {timeout: 30_000});
+                await expect(root).toHaveAttribute('data-busy', 'false', {timeout: 20_000});
+                await expect(page.locator('[data-testid="assets-page"] tbody tr').first(), 'the table has no rows').toBeVisible({timeout: 10_000});
+                const over = await textPastItsColumn(page);
+                expect(over, `text past its column at ${width} px in ${lang}: ${JSON.stringify(over)}`).toEqual([]);
+            });
+        }
+    }
 });

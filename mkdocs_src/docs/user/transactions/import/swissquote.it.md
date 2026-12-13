@@ -6,7 +6,7 @@
 
 ## 📥 Come esportare
 
-Esporta la cronologia delle tue transazioni in formato **CSV** da Swissquote e caricala in LibreFolio. Per la procedura di importazione passo passo, consulta la **[Guida all'importazione](how-to.md)**.
+Esporta la cronologia delle tue transazioni in formato **CSV** da Swissquote e caricala in LibreFolio. Per la procedura di importazione passo passo, consulta la **[Guida all'importazione](how-to/index.md)**.
 
 ## 🔄 Cosa viene importato
 

@@ -1,56 +1,313 @@
 <!--
-  DataTableToolbar - Compact toolbar showing selection counter and bulk actions.
+  DataTableToolbar - The selection bar: the counter of the selected rows and the bulk actions.
   Shown when rows are selected and bulkActions are defined.
+
+  Four variants:
+  - `inline` (default): a compact row of icons, placed by the parent. It is the bar of the modals that hold a table.
+  - `top` (77 SEL-A): the bar at the top of a table, only with a selection: the count button and the actions with their
+    words (the rule below) and their numbers. In the flow: nothing fixed, nothing reserved (its slot in `SelectionPanel`
+    keeps the height, so the table does not jump at the first tick, Q-SEL-15).
+  - `dock` (77 SEL-A): the actions row of a table's dock, the balloon at its bottom: the floating card's content, in the
+    flow of its dock, without reserving room at the bottom of the page. Only with a selection.
+  - `floating` (U8, the pages): a card fixed at the bottom of the content, centred on it (the sidebar is left out through
+    `--lf-content-left`, set by the app layout), visible only while at least one row is selected. The words of the actions
+    show from 1024 px up; at 640-1023 px only the primary and the destructive action keep theirs; below, icons only (the
+    name is the tooltip and the `aria-label`). While it shows it reserves room at the bottom of the page
+    (`--lf-selbar-space` on the root element, read by the layout) so the last row is never hidden behind it. It is a
+    `role="toolbar"`; `Esc` deselects only while the focus is inside it. It sits over the content and under the dialogs and the mobile sidebar.
+
+  In all: `data-testid="selection-toolbar"` with `data-variant` and `data-selected-count`, the count button
+  `selection-toolbar-clear`, one `toolbar-action-<id>` per action, and `toolbar-action-<id>-count` for an action that
+  carries the number of rows it acts on (`count`, Q-SEL-1: always shown when given). A disabled action with a `hint` shows the hint as its tooltip (the label stays its
+  name) and publishes its `reason` code as `data-disabled-reason`.
+
+  An action with a `menu` (85 BTN-0d, the consultant's answer: «Copy ▾») opens a small menu anchored to it instead of
+  running: `aria-haspopup`, `aria-expanded`, a ▾, no number of its own (its items say it), its name always in the tooltip;
+  `busy` while one of its items runs. Escape closes the menu and stops there: the selection stays.
 -->
 <script lang="ts">
+    import {onDestroy} from 'svelte';
     import {t} from '$lib/i18n';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import ContextMenu, {type ContextMenuItem} from '$lib/components/ui/ContextMenu.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     interface BulkActionInfo {
         id: string;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         icon: any;
         label: string | (() => string);
+        /** The word shown in the floating bar when it is shorter than the label (the label stays the tooltip and the name). */
+        shortLabel?: string | (() => string);
         variant?: 'default' | 'danger';
+        /** The main action of the bar: drawn solid (floating variant). */
+        primary?: boolean;
         onClick: () => void;
         /** CSS class applied to the icon (e.g. 'animate-spin' for loading) */
         iconClass?: string;
         /** Disable the button */
         disabled?: boolean;
+        /** Why a disabled action is off: its tooltip while disabled (the label stays its name). Ignored when enabled. */
+        hint?: string | (() => string);
+        /** A code for why a disabled action is off, published as `data-disabled-reason` (tests read it, not the text). */
+        reason?: string;
+        /** The number of rows the action acts on (77 SEL-A, `resolveSelectionAction`): drawn beside it. */
+        count?: number;
+        /** The button's test id when the table keeps its own (77 SEL-E); its label and count take it as their prefix. */
+        testid?: string;
+        /** A menu instead of a click: its items, each run on its own. */
+        menu?: {id: string; label: string; icon?: unknown; testid: string; onClick: () => void}[];
+        /** One of the menu's items is running. */
+        busy?: boolean;
     }
 
     interface Props {
         selectedCount: number;
         bulkActions: BulkActionInfo[];
         onClearSelection?: () => void;
+        variant?: 'inline' | 'floating' | 'top' | 'dock';
+        /** The `top` bar sits in a section's head (77 SEL-D2): one line, and the compact form when the head is narrow. */
+        inHead?: boolean;
     }
 
-    let {selectedCount, bulkActions, onClearSelection}: Props = $props();
+    let {selectedCount, bulkActions, onClearSelection, variant = 'inline', inHead = false}: Props = $props();
+
+    /** Room kept at the bottom of the page for the floating bar: its height, its gap and the phone's safe area. */
+    const SELBAR_SPACE = 'calc(5.5rem + env(safe-area-inset-bottom, 0px))';
+
+    function resolve(value: string | (() => string) | undefined): string {
+        return typeof value === 'function' ? value() : (value ?? '');
+    }
 
     function getActionLabel(action: BulkActionInfo): string {
-        return typeof action.label === 'function' ? action.label() : action.label;
+        return resolve(action.label);
+    }
+
+    /**
+     * A disabled action that says why (66 F7): the Button's `reason`, so it keeps `aria-disabled`, the focus, the tap and
+     * the click that open its reason (a natively disabled button gets none of them, and a phone shows no `title`). Its
+     * own click never runs the action.
+     */
+    function offWithReason(action: BulkActionInfo): boolean {
+        return !!action.disabled && !!resolve(action.hint);
+    }
+
+    /** The button's test id: the table's own, or `toolbar-action-<id>`. */
+    function testIdOf(action: BulkActionInfo): string {
+        return action.testid ?? `toolbar-action-${action.id}`;
+    }
+
+    /** The action whose menu is open, and the button it hangs from. */
+    let openMenu = $state<{action: BulkActionInfo; anchor: HTMLElement} | null>(null);
+
+    function runAction(action: BulkActionInfo, event?: MouseEvent) {
+        if (action.disabled || action.busy) return;
+        if (action.menu) {
+            const anchor = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+            openMenu = openMenu?.action.id === action.id || !anchor ? null : {action, anchor};
+            return;
+        }
+        action.onClick();
+    }
+
+    function menuItems(action: BulkActionInfo): ContextMenuItem[] {
+        return (action.menu ?? []).map((item) => ({id: item.id, label: item.label, icon: item.icon as ContextMenuItem['icon'], testid: item.testid}));
+    }
+
+    function runMenuItem(id: string) {
+        const item = openMenu?.action.menu?.find((candidate) => candidate.id === id);
+        openMenu = null;
+        item?.onClick();
+    }
+
+    function getShownLabel(action: BulkActionInfo): string {
+        return resolve(action.shortLabel) || getActionLabel(action);
+    }
+
+    /** The button's name: the label, or the shown word and the number when the action carries one (77 SEL-B). */
+    function nameOf(action: BulkActionInfo): string {
+        return action.count !== undefined ? `${getShownLabel(action)}, ${action.count}` : getActionLabel(action);
+    }
+
+    /** The code of a disabled action, published whether or not it has a hint (tests read it, never the text). */
+    function disabledReason(action: BulkActionInfo): string | undefined {
+        return action.disabled && action.reason ? action.reason : undefined;
+    }
+
+    /** A menu's popup kind, only on an action that has one: never an `aria-*` passed as `undefined` to the Button. */
+    function menuAria(action: BulkActionInfo): Record<string, string> {
+        return action.menu ? {'aria-haspopup': 'menu'} : {};
+    }
+
+    /**
+     * The action's size and position classes. On a phone the fixed panel and the dock row draw icons only, 10 px each
+     * side instead of the `md` 12 px: four actions and «125 ×» then fit a 320 px screen with its scrollbar (273 px of
+     * panel), and every number stays inside the panel (77 SEL-B, asset-bulk-edit measures it; 85 BTN-3).
+     */
+    function actionClass(action: BulkActionInfo): string {
+        return [action.menu ? 'bar-menu' : '', variant === 'top' ? '' : 'max-sm:px-2.5'].filter(Boolean).join(' ');
+    }
+
+    let floating = $derived(variant === 'floating');
+    /** The variants drawn as a toolbar with the words of the actions: the floating card, the top bar, the dock row. */
+    let worded = $derived(variant !== 'inline');
+    let reserving = $derived(floating && selectedCount > 0);
+
+    // The page keeps a margin at the bottom while the bar shows.
+    $effect(() => {
+        if (!reserving) return;
+        document.documentElement.style.setProperty('--lf-selbar-space', SELBAR_SPACE);
+        return () => document.documentElement.style.removeProperty('--lf-selbar-space');
+    });
+    onDestroy(() => {
+        if (floating) document.documentElement.style.removeProperty('--lf-selbar-space');
+    });
+
+    // The destructive actions go last, apart from the others.
+    let safeActions = $derived(bulkActions.filter((action) => action.variant !== 'danger'));
+    let dangerActions = $derived(bulkActions.filter((action) => action.variant === 'danger'));
+
+    function handleKeydown(event: KeyboardEvent) {
+        if (event.key !== 'Escape' || !worded) return;
+        event.stopPropagation();
+        onClearSelection?.();
     }
 </script>
 
-<div class="toolbar" data-testid="selection-toolbar" data-selected-count={selectedCount}>
-    <div class="toolbar-right">
-        {#if selectedCount > 0}
-            <button type="button" class="selected-count-btn" onclick={() => onClearSelection?.()} title={$t('common.clearSelection') || 'Clear selection'}>
-                <span class="count-text">{selectedCount} {$t('common.selected')}</span>
-                <span class="clear-icon">×</span>
-            </button>
-            <div class="bulk-actions">
-                {#each bulkActions as action}
-                    <Tooltip text={getActionLabel(action)}>
-                        <button type="button" class="bulk-btn" class:danger={action.variant === 'danger'} onclick={action.onClick} disabled={action.disabled} data-testid="toolbar-action-{action.id}">
-                            <action.icon size={16} class={action.iconClass || ''} />
-                        </button>
-                    </Tooltip>
-                {/each}
+{#snippet countButton()}
+    <!-- The count is the word, «Clear selection» the name (85 BTN-3): a press clears the selection. -->
+    <Button variant="secondary" size={worded && variant !== 'top' ? 'md' : 'sm'} compact label={$t('common.clearSelection') || 'Clear selection'} onclick={() => onClearSelection?.()} data-testid="selection-toolbar-clear">
+        <span class="count-text">{selectedCount} <span class="count-word">{$t('common.selected')}</span></span>
+        <span class="clear-icon" aria-hidden="true">×</span>
+    </Button>
+{/snippet}
+
+{#snippet countBadge(action: BulkActionInfo, corner: boolean)}
+    {#if action.count !== undefined}
+        <span class="n" class:corner class:on-action={action.primary && !corner} data-testid="{testIdOf(action)}-count">{action.count}</span>
+    {/if}
+{/snippet}
+
+{#snippet floatingAction(action: BulkActionInfo)}
+    {@const shown = getShownLabel(action)}
+    {@const keep = action.primary || action.variant === 'danger'}
+    <!-- 85 BTN-3: the standard Button. The word hides by the U8 rule (`hideWordBelow`): every word from 1024 px, the primary
+         and the destructive one from 640 px; while it is hidden the name shows on a long press, a resting mouse and Tab.
+         A disabled action with a hint says it at the first tap, click or focus (`reason`, 66 F7). A menu (85 BTN-0d) is a
+         disclosure with `aria-haspopup="menu"`; its name is always its help, since «Copy» alone does not say what.
+         No bordered variant in a row of actions: `primary` and `danger` have no border, so a bordered one would stand
+         2 px taller than its neighbours (tx-charges-link-delete measures the row). -->
+    <Button
+        variant={action.primary ? 'primary' : action.variant === 'danger' ? 'danger' : 'ghost-strong'}
+        size={variant === 'top' ? 'sm' : 'md'}
+        display="auto"
+        hideWordBelow={keep ? 'sm' : 'lg'}
+        dense={variant === 'top'}
+        label={getActionLabel(action)}
+        help={action.menu && shown !== getActionLabel(action) ? getActionLabel(action) : undefined}
+        disabled={action.disabled}
+        reason={offWithReason(action) ? resolve(action.hint) : undefined}
+        reasonCode={action.reason}
+        busy={action.busy}
+        expanded={action.menu ? openMenu?.action.id === action.id : undefined}
+        class={actionClass(action)}
+        onclick={(event) => runAction(action, event)}
+        {...menuAria(action)}
+        aria-label={nameOf(action)}
+        data-disabled-reason={disabledReason(action)}
+        data-primary={action.primary ? 'true' : 'false'}
+        data-danger={action.variant === 'danger' ? 'true' : 'false'}
+        data-testid={testIdOf(action)}
+    >
+        {#snippet leading()}<action.icon size={16} class={action.iconClass || ''} />{/snippet}
+        <span data-testid="{testIdOf(action)}-label">{shown}</span>
+        {#snippet badge()}{@render countBadge(action, false)}{/snippet}
+    </Button>
+{/snippet}
+
+{#snippet wordedActions()}
+    {#each safeActions as action (action.id)}
+        {@render floatingAction(action)}
+    {/each}
+    {#if dangerActions.length > 0 && safeActions.length > 0}
+        <span class="sep" aria-hidden="true"></span>
+    {/if}
+    {#each dangerActions as action (action.id)}
+        {@render floatingAction(action)}
+    {/each}
+{/snippet}
+
+{#if floating}
+    {#if selectedCount > 0}
+        <div class="floating-wrap">
+            <!-- The toolbar itself takes no focus: its buttons do, and the key reaches it from them (roving focus is not needed for five buttons). -->
+            <!-- svelte-ignore a11y_interactive_supports_focus -->
+            <div class="floating" role="toolbar" aria-label={$t('common.selectionActions')} data-testid="selection-toolbar" data-variant="floating" data-selected-count={selectedCount} onkeydown={handleKeydown}>
+                {@render countButton()}
+                <span class="visually-hidden" role="status">{selectedCount} {$t('common.selected')}</span>
+                <span class="sep" aria-hidden="true"></span>
+                {@render wordedActions()}
             </div>
-        {/if}
+        </div>
+    {/if}
+{:else if variant === 'dock'}
+    {#if selectedCount > 0}
+        <!-- svelte-ignore a11y_interactive_supports_focus -->
+        <div class="dock-row" role="toolbar" aria-label={$t('common.selectionActions')} data-testid="selection-toolbar" data-variant="dock" data-selected-count={selectedCount} onkeydown={handleKeydown}>
+            {@render countButton()}
+            <span class="visually-hidden" role="status">{selectedCount} {$t('common.selected')}</span>
+            <span class="sep" aria-hidden="true"></span>
+            {@render wordedActions()}
+        </div>
+    {/if}
+{:else if variant === 'top'}
+    {#if selectedCount > 0}
+        <!-- svelte-ignore a11y_interactive_supports_focus -->
+        <div class="top-bar" class:in-head={inHead} role="toolbar" aria-label={$t('common.selectionActions')} data-testid="selection-toolbar" data-variant="top" data-in-head={inHead ? 'true' : undefined} data-selected-count={selectedCount} onkeydown={handleKeydown}>
+            {@render countButton()}
+            <span class="visually-hidden" role="status">{selectedCount} {$t('common.selected')}</span>
+            {@render wordedActions()}
+        </div>
+    {/if}
+{:else}
+    <div class="toolbar" data-testid="selection-toolbar" data-variant="inline" data-selected-count={selectedCount}>
+        <div class="toolbar-right">
+            {#if selectedCount > 0}
+                {@render countButton()}
+                <div class="bulk-actions">
+                    {#each bulkActions as action}
+                        <!-- 85 BTN-3: an icon Button; its name (or the hint of a disabled action, 66 F7) at a long press, a
+                             resting mouse, Tab. `dense`: the icons sit side by side. -->
+                        <Button
+                            variant={action.variant === 'danger' ? 'danger' : 'ghost'}
+                            size="sm"
+                            display="icon"
+                            dense
+                            label={getActionLabel(action)}
+                            disabled={action.disabled}
+                            reason={offWithReason(action) ? resolve(action.hint) : undefined}
+                            reasonCode={action.reason}
+                            busy={action.busy}
+                            expanded={action.menu ? openMenu?.action.id === action.id : undefined}
+                            onclick={(event) => runAction(action, event)}
+                            {...menuAria(action)}
+                            aria-label={nameOf(action)}
+                            data-disabled-reason={disabledReason(action)}
+                            data-testid={testIdOf(action)}
+                        >
+                            {#snippet leading()}<action.icon size={16} class={action.iconClass || ''} />{/snippet}
+                            {#snippet badge()}{@render countBadge(action, true)}{/snippet}
+                        </Button>
+                    {/each}
+                </div>
+            {/if}
+        </div>
     </div>
-</div>
+{/if}
+
+{#if openMenu}
+    {@const rect = openMenu.anchor.getBoundingClientRect()}
+    <ContextMenu x={rect.left} y={rect.bottom + 4} items={menuItems(openMenu.action)} anchorEl={openMenu.anchor} onAction={runMenuItem} onClose={() => (openMenu = null)} />
+{/if}
 
 <style>
     .toolbar {
@@ -67,34 +324,18 @@
         gap: 0.5rem;
     }
 
-    .selected-count-btn {
-        display: flex;
-        align-items: center;
-        gap: 0.375rem;
-        padding: 0.25rem 0.5rem;
-        border: 1px solid transparent;
-        border-radius: 6px;
-        background: var(--lf-selected);
-        font-size: 0.8125rem;
-        color: var(--lf-link);
-        font-weight: 500;
-        cursor: pointer;
-        transition: all 0.15s;
+    /* The count button's ✕ (85 BTN-3: a Button, its colours from the variant). */
+    .count-text {
+        white-space: nowrap;
     }
 
-    .selected-count-btn:hover {
-        background: color-mix(in oklab, var(--lf-checked) 20%, transparent);
-        border-color: color-mix(in oklab, var(--lf-checked) 20%, transparent);
-        color: var(--lf-text-primary);
-    }
-
-    .selected-count-btn .clear-icon {
+    .clear-icon {
         font-size: 1rem;
         line-height: 1;
         opacity: 0.6;
     }
 
-    .selected-count-btn:hover .clear-icon {
+    :global(.lf-btn:hover) .clear-icon {
         opacity: 1;
     }
 
@@ -103,31 +344,191 @@
         gap: 0.25rem;
     }
 
-    .bulk-btn {
+    /* ===== floating variant ===== */
+
+    /* A full-width strip fixed at the bottom of the content area (`--lf-content-left` is the sidebar's width, set by the
+       layout); it takes no clicks itself, only the card inside does. Over the content and the sticky header (z 30), under the mobile sidebar and its veil (z 40) and the dialogs (z 50). */
+    .floating-wrap {
+        position: fixed;
+        left: var(--lf-content-left, 0px);
+        right: 0;
+        bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+        z-index: 35;
+        display: flex;
+        justify-content: center;
+        padding: 0 1rem;
+        pointer-events: none;
+    }
+
+    .floating {
+        pointer-events: auto;
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        max-width: 100%;
+        padding: 0.375rem 0.375rem 0.375rem 0.5rem;
+        background: var(--lf-surface-card);
+        border: 1px solid var(--lf-border-raised);
+        border-radius: 14px;
+        box-shadow: 0 10px 30px -8px var(--lf-shadow-raised);
+        animation: selbar-rise 0.16s ease-out;
+    }
+
+    @keyframes selbar-rise {
+        from {
+            transform: translateY(12px);
+            opacity: 0;
+        }
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .floating {
+            animation: none;
+        }
+    }
+
+    .sep {
+        align-self: stretch;
+        width: 1px;
+        margin: 0.25rem 0.25rem;
+        background: var(--lf-border-subtle);
+    }
+
+    /* ===== the number of rows an action takes (77 SEL-A) ===== */
+    .n {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        border-radius: 9999px;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        background: var(--lf-surface-panel);
+        color: var(--lf-text-secondary);
+    }
+
+    /* On the primary action's fill. */
+    .n.on-action {
+        background: var(--lf-on-action);
+        color: var(--lf-action);
+    }
+
+    /* A dot on the icon's corner (the Button is `relative`): the inline bar, and the forms below. */
+    .n.corner {
+        position: absolute;
+        top: -6px;
+        right: -6px;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        font-size: 0.625rem;
+    }
+
+    /* A menu (the rows' «Copy ▾») stays out of the bar at the top on a phone, whose row is full already: it is in the dock,
+       and «Copy N rows» is in the row menu (the consultant, 26/11, (a)). */
+    @media (max-width: 639px) {
+        .top-bar :global(.bar-menu) {
+            display: none;
+        }
+    }
+
+    /* ===== top: the bar at the top of a table (77 SEL-A) ===== */
+    .top-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.375rem;
+        min-height: 2rem;
+    }
+
+    /* The actions on the selected rows, when they are not floating, sit on the right edge (81 U20); the hint before the
+       first tick sits there too, so the bar grows from one edge and nothing jumps when it appears. A section's head
+       (`in-head`, `data-in-head`) places the bar itself. */
+    .top-bar:not(.in-head):not([data-in-head]) {
+        justify-content: flex-end;
+    }
+
+    /* In a section's head (77 SEL-D2) the bar keeps one line, so the head keeps its height: below 50rem of head (the
+       `dt-head` container, `SelectionPanel`) it takes the compact form of the phone — «2 ×», each action an icon with
+       its number on the corner; its name shows on a long press, a resting mouse and Tab, and is the `aria-label`.
+       Measured on the heads of SEL-D2 in the four languages: the whole bar fits from 800 px of head (the sectors with
+       «Balance», in French, the widest; the Asset window's heads are 812 px), not at 760 px (the same sectors) nor at
+       645 px (the schedule in French). The word is the Button's (`data-lf-word`): no `hideWordBelow` names a container
+       by its name, so the rule stays here (85 BTN-3). */
+    .top-bar.in-head {
+        flex-wrap: nowrap;
+    }
+
+    @container dt-head (max-width: 49.98rem) {
+        /* A menu (the «Copy ▾» of the rows) is left out of the compact head: the head must not grow nor cover its own
+           buttons (SEL-D2, the consultant's answer of 26/11); the bar at the top of a wide head and the dock keep it. */
+        .top-bar.in-head :global(.bar-menu) {
+            display: none;
+        }
+
+        .top-bar.in-head .count-word,
+        .top-bar.in-head :global([data-primary] [data-lf-word]) {
+            display: none;
+        }
+
+        .top-bar.in-head .n {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            min-width: 16px;
+            height: 16px;
+            padding: 0 4px;
+            font-size: 0.625rem;
+        }
+    }
+
+    /* On a phone the top bar, the dock row and a page's fixed panel keep the number only (the mock B2/B6; the status line
+       still says it all). In the fixed panel and the dock row the number of each action becomes a dot on the icon's
+       corner, as in the inline bar: the button keeps its width, so four actions fit a 320 px screen up to three digits,
+       and its name says the number (the designer, 20/11, 77 SEL-B). The top bar wraps instead. */
+    @media (max-width: 639px) {
+        .top-bar .count-word,
+        .dock-row .count-word,
+        .floating .count-word {
+            display: none;
+        }
+
+        .floating .n,
+        .dock-row .n {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            min-width: 16px;
+            height: 16px;
+            padding: 0 4px;
+            font-size: 0.625rem;
+        }
+    }
+
+    /* ===== dock: the actions row of a table's dock (77 SEL-A) ===== */
+    .dock-row {
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 28px;
-        height: 28px;
-        border: none;
-        border-radius: 6px;
-        background: var(--lf-surface-panel);
-        color: var(--lf-text-muted);
-        cursor: pointer;
-        transition: all 0.15s;
+        gap: 0.25rem;
+        padding: 0.375rem 0.375rem 0.375rem 0.5rem;
     }
 
-    .bulk-btn:hover {
-        background: var(--lf-surface-neutral);
-        color: var(--lf-text-primary);
-    }
-
-    .bulk-btn.danger {
-        color: var(--lf-danger);
-    }
-
-    .bulk-btn.danger:hover {
-        background: var(--lf-danger-soft);
-        color: var(--lf-danger-on-soft);
+    .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        border: 0;
+        white-space: nowrap;
     }
 </style>

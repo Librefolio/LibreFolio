@@ -296,6 +296,26 @@ describe('failed lot reconstruction (J-12)', () => {
         expect(pipeTableAfter(block, 'TABLE lots').rows.map((row) => row.get('lot_ref'))).toEqual(['L1']);
     });
 
+    // 78 Q: the portfolio's and the asset's lots count the owner's share of each broker — the values change, never the
+    // shape, so the new versions render as the very same text as the ones before them.
+    it('renders portfolio.fifo_lots v4 as the very same text as its v3', () => {
+        const target = targetOf('portfolio.fifo_lots');
+        const v3 = renderSnapshotDataText([fifoLotsSection('portfolio.fifo_lots', 3)], target, directory);
+        const v4 = renderSnapshotDataText([fifoLotsSection('portfolio.fifo_lots', 4)], target, directory);
+
+        expect(blockOf(v4, 'portfolio.fifo_lots')).not.toContain('PAYLOAD YAML FALLBACK');
+        expect(blockOf(v4, 'portfolio.fifo_lots')).toBe(blockOf(v3, 'portfolio.fifo_lots'));
+    });
+
+    it('renders asset.lot_detail v5 as the very same text as its v4', () => {
+        const target = {kind: 'asset', asset_id: COMPLETE_ASSET_ID} as const;
+        const v4 = renderSnapshotDataText([lotDetailSection(4, COMPLETE_ASSET_ID, 'COMPLETE', [], [COMPLETE_LOT_DETAIL])], target, directory);
+        const v5 = renderSnapshotDataText([lotDetailSection(5, COMPLETE_ASSET_ID, 'COMPLETE', [], [COMPLETE_LOT_DETAIL])], target, directory);
+
+        expect(blockOf(v5, 'asset.lot_detail')).not.toContain('PAYLOAD YAML FALLBACK');
+        expect(blockOf(v5, 'asset.lot_detail')).toBe(blockOf(v4, 'asset.lot_detail'));
+    });
+
     it.each(['portfolio.fifo_summary', 'broker.fifo_summary'] as const)('GUARD: renders %s v3 compactly with the failed asset declared and the scope totals null', (componentId) => {
         // Green today and after: the FIFO summaries are v3 already, and the generic renderer prints the new fields.
         const rendered = renderSnapshotDataText([fifoSummarySection(componentId, 3)], targetOf(componentId), directory);

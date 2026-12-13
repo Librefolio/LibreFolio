@@ -56,6 +56,8 @@
  * section from its title.
  */
 
+import {closeSync, openSync, rmSync, writeSync} from 'node:fs';
+import path from 'node:path';
 import type {APIResponse} from '@playwright/test';
 import {expect, type Locator, type Page} from './playwright';
 import {navigateTo} from './auth-helpers';
@@ -70,7 +72,7 @@ export const PAC_URL = '/tools/pac_allocator';
 const PAC_BROKER_NAMES = {ib: 'Interactive Brokers', degiro: 'DEGIRO'} as const;
 const PAC_ASSET_NAMES = {apple: 'Apple Inc.', microsoft: 'Microsoft Corporation'} as const;
 
-/** Apple and Microsoft are both 100% USA in the seed (populate_mock_data.py, `classification_params`). */
+/** Apple and Microsoft are both 100% USA in the seed (populate_mock_data.py, their `legacy` profile rows). */
 const SEEDED_COUNTRY = 'USA';
 
 /**
@@ -91,15 +93,19 @@ export const PAC_SCENARIO = {
     degiroFee: {floor: '1.5', ratePercent: '0.19', cap: '18'},
     microsoftManualPrice: '410',
     manualAsset: {name: 'Global Bond ETF', price: '52.4'},
-    /** DEGIRO's route to the Manual Asset: every limit filled, so the shot shows each one with a value. */
-    bondOnDegiro: {minimum: '100', required: '300', cap: '2500', marginPercent: '0.5'},
+    /** DEGIRO's route to the Manual Asset: every limit filled (the minimum if active and the cap), so the shot shows each one with a value. */
+    bondOnDegiro: {minimum: '100', cap: '2500', marginPercent: '0.5'},
     /** The same Asset on Interactive Brokers, less preferred: the plan buys it on DEGIRO. */
     bondOnIbPriority: '1',
-    appleRequiredOnIb: '2',
     microsoftCapOnIb: '3',
     targets: {apple: '30', microsoft: '30', bond: '40'},
     /** The Review is shot with the target total at 90%: one field still to complete. */
     incompleteBondTarget: '30',
+    /**
+     * The result's two market data typed by hand ({@link pinPacMarketData}), at values the engine proved optimal in repeated
+     * runs (checked on 20/11/2026: Apple 280 $ with EUR/USD 1.12). A data pin, not part of the story the shots tell.
+     */
+    resultMarketData: {applePrice: '280', eurUsd: '1.12'},
 } as const;
 
 /** Database ids of what the draft copies, found by name — never assumed from the populate order. */
@@ -132,6 +138,20 @@ const READ_TIMEOUT = 20_000;
  * assertion then names. The engine needs milliseconds for a draft this size.
  */
 const CALCULATION_TIMEOUT = 75_000;
+/**
+ * The Tool platform admits one batch per user at a time (backend services/tools/executor.py, `_admit`: a second batch of the same
+ * user is refused, 429 `queue_full`). The gallery's projects calculate as the same `TEST_ADMIN`, in parallel workers, so one
+ * Tool batch at a time per lane: a lock file in the lane's data directory (playwright.config.ts exports it). A batch is a
+ * calculation, and also the scenario preview the page sends by itself, 600 ms after every edit of the draft and after every
+ * plan (preview.svelte.ts; lot 0c of project 67: a preview of one project met the other's calculation, 429). So the lock
+ * covers every section that edits the draft or calculates, until the page's own preview has landed
+ * ({@link withToolBatches}). The name carries the Playwright runner's pid, the parent of every worker of this run: a file left
+ * by an earlier, killed run never blocks this one, and no lock is ever taken over. The wait covers the other workers'
+ * sections, a whole draft each, queued.
+ */
+const TOOL_BATCH_LOCK = path.join(process.env.LIBREFOLIO_TEST_DATA_DIR ?? '.', `.gallery-tool-batch.${process.ppid}.lock`);
+const TOOL_BATCH_LOCK_WAIT = 3 * CALCULATION_TIMEOUT;
+const TOOL_BATCH_LOCK_POLL = 200;
 /**
  * The result's Exposures: the world map, read once per page — a static file of the app (`/data/world.json`, about 1 MB), no
  * third-party host — then each chart's first drawing, its animation included (chartReady.ts). The budget the shot's settle gives
@@ -285,9 +305,9 @@ async function copyFromBroker(page: Page, kind: 'liquidity' | 'broker', brokerId
         const cashRows = row.getByTestId(`${testid}-cash`).locator(`:scope > [data-currency="${currency}"]`);
         await expect(cashRows, `Broker ${brokerId} holds no ${currency} cash: check populate_mock_data.py`).not.toHaveCount(0);
     }
-    // A Broker is a tile pressed to choose it (P2), not a tick box.
+    // A Broker is a tile ticked to choose it (P2): a checkbox role on the tile, so its state is aria-checked (67 BTN-1).
     await row.getByTestId(`${testid}-check`).click();
-    await expect(row.getByTestId(`${testid}-check`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(row.getByTestId(`${testid}-check`)).toHaveAttribute('aria-checked', 'true');
     await expect(row).toHaveAttribute('data-selected', 'true');
     await dialog.getByTestId(`${testid}-apply`).click();
     await expect(dialog).toHaveCount(0);
@@ -320,6 +340,10 @@ async function editBroker(page: Page, brokerKey: string, configure: (editor: Loc
  * nothing left to complete. Every step is visited, so the step list marks them all; the FX step reads its rate (Auto).
  */
 export async function buildPacDraft(page: Page, ids: PacIds): Promise<PacDraft> {
+    return withToolBatches(page, () => buildPacDraftSteps(page, ids));
+}
+
+async function buildPacDraftSteps(page: Page, ids: PacIds): Promise<PacDraft> {
     const s = PAC_SCENARIO;
     const keys = {
         ib: `broker:${ids.brokers.ib}`,
@@ -376,11 +400,15 @@ export async function buildPacDraft(page: Page, ids: PacIds): Promise<PacDraft> 
     }
     await expect(brokerCard(page, keys.degiro).locator('[data-testid="pac-planner-broker-mode"][data-currency="EUR"]'), 'DEGIRO has no EUR order mode').toBeVisible();
 
-    // Interactive Brokers: by units (the default), a fixed fee in USD; you convert before buying (the default).
+    // Interactive Brokers: by units (the default), a fixed fee in USD; you convert before buying — chosen: since TL-6 of
+    // project 67 a Broker that said nothing converts by itself.
     await editBroker(page, keys.ib, async (editor) => {
         const usd = editor.locator('[data-testid="pac-planner-mode"][data-currency="USD"]');
         await expect(usd).toHaveAttribute('data-kind', 'whole_quantity');
         await typeValue(usd.getByTestId('pac-planner-mode-fee-fixed'), s.ibUsdFixedFee);
+        const manual = editor.locator('[data-testid="pac-planner-conversion-mode"][data-mode="manual"]');
+        await manual.click();
+        await expect(manual).toHaveAttribute('data-selected', 'true');
     });
 
     // DEGIRO, the Broker of the shot: orders in EUR only — the seed's USD share transfers gave it a USD mode too, which goes —
@@ -471,12 +499,10 @@ export async function buildPacDraft(page: Page, ids: PacIds): Promise<PacDraft> 
     await expect(bondOnDegiro).toHaveAttribute('data-enabled', 'true');
     await expect(bondOnDegiro).toHaveAttribute('data-ready', 'true');
     await typeValue(bondOnDegiro.getByTestId('pac-planner-route-minimum-if-active'), s.bondOnDegiro.minimum);
-    await typeValue(bondOnDegiro.getByTestId('pac-planner-route-required-minimum'), s.bondOnDegiro.required);
     await typeValue(bondOnDegiro.getByTestId('pac-planner-route-cap'), s.bondOnDegiro.cap);
     await typeValue(bondOnDegiro.getByTestId('pac-planner-route-margin'), s.bondOnDegiro.marginPercent);
     await expect(bondOnDegiro.getByTestId('pac-planner-route-priority-field')).toBeVisible();
     await typeValue(routeCard(page, keys.bond, keys.ib).getByTestId('pac-planner-route-priority'), s.bondOnIbPriority);
-    await typeValue(routeCard(page, keys.apple, keys.ib).getByTestId('pac-planner-route-required-minimum'), s.appleRequiredOnIb);
     await typeValue(routeCard(page, keys.microsoft, keys.ib).getByTestId('pac-planner-route-cap'), s.microsoftCapOnIb);
 
     // Targets: 30 / 30 / 40.
@@ -499,6 +525,35 @@ export async function buildPacDraft(page: Page, ids: PacIds): Promise<PacDraft> 
     await expect(review.getByTestId('pac-planner-review-problems'), 'the draft is not complete').toHaveCount(0);
     await expect(review.getByTestId('pac-planner-calculate')).toBeEnabled();
     return {ids, keys};
+}
+
+/**
+ * The result's data pin (coordinator, 20/11/2026): Apple's price and EUR/USD typed by hand, for the «PAC allocator result»
+ * shots only. The two are the draft's only market data copied from LibreFolio (DEGIRO's cash is copied too, but the plan
+ * spends the amount typed), and the mock data draw them up to the day of the populate (`populate_mock_data.py`,
+ * `date.today()`). Typed here, the result is the same every day. It came in for the known defect GPAC-b, the PAC's chain of
+ * pinned objectives slipping inside SCIP's tolerance on some days («not proven»): SLIP of project 67 replaced that chain
+ * with the common score, and two runs without the pin on 03/12/2026 were proven (SLIP-E). What the pin still gives is
+ * shots that do not move from day to day.
+ */
+export async function pinPacMarketData(page: Page, draft: PacDraft): Promise<void> {
+    await withToolBatches(page, () => pinPacMarketDataSteps(page, draft));
+}
+
+async function pinPacMarketDataSteps(page: Page, draft: PacDraft): Promise<void> {
+    const pinned = PAC_SCENARIO.resultMarketData;
+    await goToPacStep(page, 'assets');
+    const apple = assetCard(page, draft.keys.apple);
+    await apple.getByTestId('pac-planner-asset-price-mode-manual').click();
+    await expect(apple).toHaveAttribute('data-price-mode', 'manual');
+    await typeValue(apple.getByTestId('pac-planner-asset-price-input'), pinned.applePrice);
+
+    await goToPacStep(page, 'fx');
+    const pair = page.getByTestId('pac-planner-fx').locator('[data-testid="pac-planner-fx-pair"][data-pair="EUR/USD"]');
+    await pair.getByTestId('pac-planner-fx-mode-manual').click();
+    await expect(pair).toHaveAttribute('data-mode', 'manual');
+    await typeValue(pair.getByTestId('pac-planner-fx-rate'), pinned.eurUsd);
+    await expect(pair).toHaveAttribute('data-rate', 'set');
 }
 
 // ---------------------------------------------------------------------------
@@ -710,16 +765,18 @@ export async function framePacRouting(page: Page, draft: PacDraft): Promise<Loca
     const bond = routeCard(page, draft.keys.bond, draft.keys.degiro);
     await expect(bond.getByTestId('pac-planner-route-fields')).toBeVisible();
     await expect(bond.getByTestId('pac-planner-route-priority-field')).toBeVisible();
-    await expect(bond.getByTestId('pac-planner-route-required-minimum')).toHaveValue(PAC_SCENARIO.bondOnDegiro.required);
+    await expect(bond.getByTestId('pac-planner-route-minimum-if-active')).toHaveValue(PAC_SCENARIO.bondOnDegiro.minimum);
     await framePacBlock(page, {first: step, last: degiro, fallback: degiro});
     return step;
 }
 
 /** Bring the target total to 90%, so the Review has one field still to complete; {@link framePacTargets} puts it back. */
 export async function leavePacTargetsIncomplete(page: Page, draft: PacDraft): Promise<void> {
-    await goToPacStep(page, 'targets');
-    await typeValue(targetInput(page, draft.keys.bond), PAC_SCENARIO.incompleteBondTarget);
-    await expect(page.getByTestId('pac-planner-targets-control')).toHaveAttribute('data-state', 'missing');
+    await withToolBatches(page, async () => {
+        await goToPacStep(page, 'targets');
+        await typeValue(targetInput(page, draft.keys.bond), PAC_SCENARIO.incompleteBondTarget);
+        await expect(page.getByTestId('pac-planner-targets-control')).toHaveAttribute('data-state', 'missing');
+    });
 }
 
 /**
@@ -786,11 +843,14 @@ async function scrollBackToFirstColumn(field: Locator): Promise<void> {
 export async function framePacTargets(page: Page, draft: PacDraft): Promise<Locator> {
     const step = await goToPacStep(page, 'targets');
     const bond = targetInput(page, draft.keys.bond);
-    await typeValue(bond, PAC_SCENARIO.targets.bond);
     // `fill` focuses the field and scrolls it into view, sideways too inside the table's own scroller (on a phone the table is
     // wider than the screen); the shot wants the table at rest from its first column, with no focus ring. So the focus goes,
-    // the table goes back to its start, and the spec's settle (settlePacShot: motion, stillness) runs after both.
-    await bond.blur();
+    // the table goes back to its start, and the spec's settle (settlePacShot: motion, stillness) runs after both. The edit and
+    // the blur that may commit it are one Tool batch section.
+    await withToolBatches(page, async () => {
+        await typeValue(bond, PAC_SCENARIO.targets.bond);
+        await bond.blur();
+    });
     await scrollBackToFirstColumn(bond);
     await expect(bond, 'the bond target changed when its field let the focus go').toHaveValue(PAC_SCENARIO.targets.bond);
     const control = page.getByTestId('pac-planner-targets-control');
@@ -807,18 +867,77 @@ export async function framePacTargets(page: Page, draft: PacDraft): Promise<Loca
 // ---------------------------------------------------------------------------
 
 /**
+ * Run `work` holding this run's Tool batch lock (see `TOOL_BATCH_LOCK`): the file is created exclusively, with the worker's pid
+ * for whoever reads it, waited for by polling and removed when `work` ends, whatever its outcome.
+ */
+async function withToolBatchLock<T>(work: () => Promise<T>): Promise<T> {
+    // Re-entrant within a worker: a section inside another (a calculation inside a whole draft) keeps the lock it holds.
+    if (toolBatchLockDepth > 0) return nested(work);
+    const deadline = Date.now() + TOOL_BATCH_LOCK_WAIT;
+    for (;;) {
+        try {
+            const fd = openSync(TOOL_BATCH_LOCK, 'wx');
+            writeSync(fd, String(process.pid));
+            closeSync(fd);
+            break;
+        } catch (error) {
+            if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+            if (Date.now() > deadline) throw new Error(`another worker held the Tool batch lock for over ${TOOL_BATCH_LOCK_WAIT} ms (${TOOL_BATCH_LOCK})`);
+            await new Promise((resolve) => setTimeout(resolve, TOOL_BATCH_LOCK_POLL));
+        }
+    }
+    try {
+        return await nested(work);
+    } finally {
+        rmSync(TOOL_BATCH_LOCK, {force: true});
+    }
+}
+
+/** How deep this worker is inside {@link withToolBatchLock}: one file per lock, whatever the nesting. */
+let toolBatchLockDepth = 0;
+
+async function nested<T>(work: () => Promise<T>): Promise<T> {
+    toolBatchLockDepth += 1;
+    try {
+        return await work();
+    } finally {
+        toolBatchLockDepth -= 1;
+    }
+}
+
+/**
+ * Run `work`, a section that edits the draft or calculates, under the lane's Tool batch lock, and release it only once the
+ * page's own scenario preview has landed with its numbers: the planner's `data-preview` reads `ready` (PlannerShell.svelte;
+ * `waiting` while one is scheduled or on its way, `error` when refused). A preview is scheduled 600 ms after the last edit
+ * and once more after a plan, so a section that ended without waiting for it would leave a batch on its way after the
+ * release. Every section of the gallery's drafts ends `ready`, the 90% target total included (seen on 20/11/2026): a
+ * refused preview fails here instead of reaching a shot.
+ */
+async function withToolBatches<T>(page: Page, work: () => Promise<T>): Promise<T> {
+    return withToolBatchLock(async () => {
+        const result = await work();
+        await expect(page.getByTestId('pac-planner'), "the page's own preview did not land, or was refused").toHaveAttribute('data-preview', 'ready', {timeout: READ_TIMEOUT});
+        return result;
+    });
+}
+
+/**
  * Calculate the complete draft from its Review and end on a plan: the copied facts read again and nothing missing from them,
  * the result current (not stale), state `ready_incumbent`. A no-op, an infeasible draft or a tool error fails here, named.
+ * The click and the wait run under the lane's Tool batch lock, until the preview the page sends after the plan has landed:
+ * the other project calculates as the same user.
  */
 export async function calculatePacPlan(page: Page): Promise<Locator> {
     const review = (await goToPacStep(page, 'review')).getByTestId('pac-planner-review');
     await expect(review.getByTestId('pac-planner-review-problems')).toHaveCount(0);
     const calculate = review.getByTestId('pac-planner-calculate');
     await expect(calculate).toBeEnabled();
-    await calculate.click();
     const planner = page.getByTestId('pac-planner');
-    await expect(planner).toHaveAttribute('data-view', 'result');
-    await expect(planner, 'the calculation is still running').toHaveAttribute('data-busy', 'false', {timeout: CALCULATION_TIMEOUT});
+    await withToolBatches(page, async () => {
+        await calculate.click();
+        await expect(planner).toHaveAttribute('data-view', 'result');
+        await expect(planner, 'the calculation is still running').toHaveAttribute('data-busy', 'false', {timeout: CALCULATION_TIMEOUT});
+    });
     await expect(planner, 'the calculation did not end on a plan').toHaveAttribute('data-state', 'ready_incumbent');
     const result = planner.getByTestId('pac-planner-result');
     await expect(result).toHaveAttribute('data-state', 'ready_incumbent');
@@ -850,12 +969,13 @@ export async function framePacResult(page: Page): Promise<Locator> {
         await expect(badges.locator(`[data-testid="pac-planner-outcome-badge"][data-badge="${badge}"]`), `the ${badge} badge is not ${tone}`).toHaveAttribute('data-tone', tone);
     }
     const kpi = result.getByTestId('pac-planner-kpi');
-    for (const id of ['fixed_reference', 'final_invested', 'shortfall', 'selected_funding', 'explicit_cost', 'orders']) await expect(kpi.locator(`[data-testid="pac-planner-kpi-item"][data-kpi="${id}"]`)).toBeVisible();
+    for (const id of ['fixed_reference', 'final_invested', 'final_cash', 'selected_funding', 'explicit_cost', 'orders']) await expect(kpi.locator(`[data-testid="pac-planner-kpi-item"][data-kpi="${id}"]`)).toBeVisible();
     await expect(kpi.getByTestId('pac-planner-kpi-compute')).toBeVisible();
     const allocation = resultSection(page, 'allocation');
     await expect(allocation).toHaveAttribute('data-open', 'true');
-    // One row per Asset of the draft: three, all this test's own.
-    await expect(allocation.getByTestId('pac-planner-assets-table').locator('tbody tr[data-row-id]')).toHaveCount(3);
+    // One Asset row per Asset of the draft: three, all this test's own (SLIP-D3c: the common allocation table, with the cash
+    // entries and the uninvested row's two parts below them).
+    await expect(allocation.getByTestId('pac-planner-allocation-table').locator('[data-testid="pac-planner-allocation-item"][data-asset]')).toHaveCount(3);
     await framePacBlock(page, {first: outcome, last: allocation, fallback: outcome});
     return result;
 }
@@ -900,16 +1020,19 @@ const UNCATEGORISED_EXPOSURE = 'allocation.uncategorised';
  *   under the maps, which cannot place it.
  * - Asset type: Apple and Microsoft are stocks (the seed's `asset_type`) and the Manual Asset an ETF, as a new one is until
  *   another type is picked (AssetEditor.svelte, `emptyManual`): nothing is left undeclared.
- * - Sector: «Uncategorised» alone, which the section folds into one line (result/model.ts, `onlyUncategorised`). The seed splits
- *   Apple into Technology and Services and Microsoft into Technology and Cloud; Services and Cloud are not sectors LibreFolio
- *   knows (FinancialSector), so the planner's source rejects both splits whole (pac_allocator/source/classifications.py,
- *   `allocation.classification_invalid`) and the draft holds no sector at all.
+ * - Sector: Other and Technology, then «Uncategorised» for the Manual Asset, which declares none. The seed splits Apple into
+ *   Technology and Services and Microsoft into Technology and Cloud; since plan 68 the planner reads the asset profile (D4),
+ *   which stores a map in the catalogue's form: a sector LibreFolio does not know (FinancialSector) is stored as «Other»
+ *   (catalogue.normalize_value), so Apple is Technology 85 % + Other 15 % and Microsoft Technology 70 % + Other 30 %, both valid.
+ *   Before, the planner read the raw `classification_params` and rejected both splits whole; the draft held no sector and the
+ *   section folded it into one line. PROF's decision (18/11/2026): the gallery shows the sectors as the app now reads them.
  */
-const PAC_EXPOSURE_ROWS = {geography: [SEEDED_COUNTRY, UNCATEGORISED_EXPOSURE], asset_type: ['ETF', 'STOCK']} as const;
+const PAC_EXPOSURE_ROWS = {geography: [SEEDED_COUNTRY, UNCATEGORISED_EXPOSURE], asset_type: ['ETF', 'STOCK'], sector: ['Other', 'Technology', UNCATEGORISED_EXPOSURE]} as const;
 
 /**
- * `tools/pac-result-exposures`: «Exposures – ideal vs actual» — the two world maps, target shares and shares after the plan, the
- * bars by Asset type, and the sector folded into its one line ({@link PAC_EXPOSURE_ROWS} says why). The section starts closed
+ * `tools/pac-result-exposures`: «Exposures – ideal vs actual» — the bars by Asset type and by sector side by side, then the
+ * countries: the two world maps, target shares and shares after the plan, and their bars under them (TL-5 of project 67: one
+ * layout in both Tools; {@link PAC_EXPOSURE_ROWS} says which rows). The section starts closed
  * (ResultView.svelte, `OPEN_BY_DEFAULT`) and renders its body only while open (ResultSection.svelte): it is opened from its title
  * and the outcome asserted, so a lost click fails here instead of shooting the closed section; {@link closePacExposures} closes it
  * after the shot. The body is then waited for on what it publishes: the three dimensions, each folded or not, with their rows; the
@@ -919,8 +1042,8 @@ const PAC_EXPOSURE_ROWS = {geography: [SEEDED_COUNTRY, UNCATEGORISED_EXPOSURE], 
  * - desktop: from the section's title; the spec's tall-screen rule (galleryTallShots.ts, `extendScreenToBlock`) then grows the
  *   screen down to the section's end, so the whole section is in one image;
  * - mobile: the section is far taller than the phone's screen, and the bars are the subject — the colours of the two
- *   distributions — so the body ends at the bottom of the screen with as much of the maps above it as fits, and the type and sector
- *   blocks are asserted whole in the shot.
+ *   distributions — so the shot takes the section from its title, the type and sector blocks first and whole in it, the countries
+ *   below the fold.
  * Returns the section, the region the shot settles.
  */
 export async function framePacExposures(page: Page, viewport: 'desktop' | 'mobile'): Promise<Locator> {
@@ -936,16 +1059,16 @@ export async function framePacExposures(page: Page, viewport: 'desktop' | 'mobil
 
     const exposures = section.getByTestId('pac-planner-exposures');
     await expect(exposures).toBeVisible();
-    // Always the three dimensions (result/model.ts, `exposureGroups`), the countries first.
+    // Always the three dimensions (result/model.ts, `exposureGroups`): types, sectors, then the countries (TL-5).
     await expect(exposures.getByTestId('pac-planner-exposures-dimension')).toHaveCount(3);
+    await expect.poll(() => exposures.getByTestId('pac-planner-exposures-dimension').evaluateAll((blocks) => blocks.map((block) => block.getAttribute('data-dimension'))), {message: 'the dimensions are not in the order of TL-5'}).toEqual(['asset_type', 'sector', 'geography']);
     const dimension = (id: 'geography' | 'asset_type' | 'sector') => exposures.locator(`[data-testid="pac-planner-exposures-dimension"][data-dimension="${id}"]`);
     const geography = dimension('geography');
     const types = dimension('asset_type');
     const sectors = dimension('sector');
     await expect(geography, 'the plan has no declared country').toHaveAttribute('data-folded', 'false');
     await expect(types, 'the plan has no declared Asset type').toHaveAttribute('data-folded', 'false');
-    await expect(sectors, 'the sectors are no longer all «Uncategorised»: the draft holds a sector now (populate_mock_data.py) — see PAC_EXPOSURE_ROWS').toHaveAttribute('data-folded', 'true');
-    await expect(sectors.getByTestId('pac-planner-exposures-show')).toBeVisible();
+    await expect(sectors, 'the plan has no declared sector: the draft lost the sectors of Apple and Microsoft (populate_mock_data.py) — see PAC_EXPOSURE_ROWS').toHaveAttribute('data-folded', 'false');
     // The accessible list under each chart carries its rows by category id, in the order the chart draws them.
     const rowIds = (block: Locator) =>
         block
@@ -954,6 +1077,7 @@ export async function framePacExposures(page: Page, viewport: 'desktop' | 'mobil
             .evaluateAll((rows) => rows.map((row) => row.getAttribute('data-id')));
     await expect.poll(() => rowIds(geography), {message: 'the countries of the plan are not those of the draft: check populate_mock_data.py'}).toEqual(PAC_EXPOSURE_ROWS.geography);
     await expect.poll(() => rowIds(types), {message: 'the Asset types of the plan are not those of the draft: check populate_mock_data.py'}).toEqual(PAC_EXPOSURE_ROWS.asset_type);
+    await expect.poll(() => rowIds(sectors), {message: 'the sectors of the plan are not those of the draft: check populate_mock_data.py'}).toEqual(PAC_EXPOSURE_ROWS.sector);
 
     // The maps are drawn once the world map is read (once per page); a file that fails leaves the list of weights in their place.
     const maps = geography.getByTestId('pac-planner-exposures-maps');
@@ -965,14 +1089,16 @@ export async function framePacExposures(page: Page, viewport: 'desktop' | 'mobil
     // The undeclared share, which no map can place, listed under them.
     await expect(maps.getByTestId('pac-planner-exposures-off-map')).toBeVisible();
     await expect(types.getByTestId('pac-planner-exposures-bars'), 'the bars by Asset type are not drawn').toHaveAttribute('data-chart-ready', 'true', {timeout: DRAW_TIMEOUT});
+    await expect(sectors.getByTestId('pac-planner-exposures-bars'), 'the bars by sector are not drawn').toHaveAttribute('data-chart-ready', 'true', {timeout: DRAW_TIMEOUT});
+    await expect(geography.getByTestId('pac-planner-exposures-bars'), 'the bars by country are not drawn').toHaveAttribute('data-chart-ready', 'true', {timeout: DRAW_TIMEOUT});
 
     if (viewport === 'desktop') {
         await framePacBlock(page, {first: section, last: section});
         return section;
     }
-    await framePacBlock(page, {first: section, last: exposures, keep: 'bottom'});
+    await framePacBlock(page, {first: section, last: sectors});
     await expect(types, 'the bars by Asset type are not whole in the shot').toBeInViewport({ratio: 1});
-    await expect(sectors, 'the sector line is not whole in the shot').toBeInViewport({ratio: 1});
+    await expect(sectors, 'the bars by sector are not whole in the shot').toBeInViewport({ratio: 1});
     return section;
 }
 
@@ -996,8 +1122,8 @@ export async function closePacExposures(page: Page): Promise<void> {
 }
 
 /**
- * `tools/pac-result-proof`: Proof and solver from its title — the outcome, proof and stop badges, the exact value of each objective
- * of the Proportional cascade, the solver stages and the backend timings. Opened once, through «Proof and timings» (it scrolls
+ * `tools/pac-result-proof`: Proof and solver from its title — the outcome, proof and stop badges, the score's card with its
+ * exact value and parts, the tie-breaks below it, the solver stages and the backend timings. Opened once, through «Proof and timings» (it scrolls
  * there smoothly: the frame waits for the section to arrive); it stays open for the next languages and themes. On the desktop the
  * shot then gets a screen as tall as the section: {@link fitScreenToPacProof}.
  */
@@ -1013,10 +1139,14 @@ export async function framePacProof(page: Page): Promise<Locator> {
     const panel = proof.getByTestId('pac-planner-proof');
     await expect(panel).toHaveAttribute('data-proof', 'optimal_proven');
     await expect(panel.getByTestId('pac-planner-proof-stop')).toBeVisible();
-    // policies.ts, POLICY_OBJECTIVES.proportional: the cascade the result publishes, one exact value each.
-    for (const objective of ['fixed_l2', 'shortfall', 'route_priority', 'explicit_cost', 'active_order_rows']) {
-        await expect(panel.locator(`[data-testid="pac-planner-objective"][data-objective="${objective}"]`).getByTestId('pac-planner-objective-value')).toBeVisible();
-    }
+    // SLIP of project 67: the common cascade (SLIP-0 §5.2). One objective card, the score, with its exact value and its three
+    // parts; the tie-breaks named below it, then the fixed order (SLIP-D3a, D3b).
+    const score = panel.locator('[data-testid="pac-planner-objective"][data-objective="plan_score"]');
+    await expect(score.getByTestId('pac-planner-objective-value')).toBeVisible();
+    await expect(panel.getByTestId('pac-planner-objective')).toHaveCount(1);
+    await expect(score.locator('[data-part]')).toHaveCount(3);
+    const tieBreaks = panel.locator('[data-testid="pac-planner-proof-tie-break"] [data-objective]');
+    await expect.poll(() => tieBreaks.evaluateAll((items) => items.map((item) => item.getAttribute('data-objective')).join(' '))).toBe('operation_count route_priority fixed_order');
     await expect(panel.getByTestId('pac-planner-solver-stages')).toBeVisible();
     // The platform's «Backend timings» box, then the planner's own bar of where the time went.
     const timings = panel.getByTestId('tool-execution-metrics');

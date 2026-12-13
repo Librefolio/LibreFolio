@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import bisect
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date as date_type
 from datetime import timedelta
 from decimal import Decimal
+from typing import NamedTuple
 
 import structlog
 
@@ -20,6 +21,7 @@ from backend.app.services.financial_math.average_cost import (
 )
 from backend.app.services.financial_math.change_days import change_days, reading_change_days
 from backend.app.services.financial_math.fx_rates import AskedDayRates
+from backend.app.services.financial_math.income import CASH_INCOME_TYPES, transaction_type_code
 from backend.app.services.financial_math.native_cash import NativeCash
 from backend.app.services.financial_math.portfolio.classifier import _CASH_LINKED_TYPES, _LINKED_TYPES
 from backend.app.services.financial_math.portfolio.models import (
@@ -45,10 +47,91 @@ from backend.app.services.financial_math.portfolio.models import (
     ValuationSource,
 )
 from backend.app.services.financial_math.price_marks import AssetPriceSeries, ResolvedMark
+from backend.app.services.financial_math.series_steps import value_at
 from backend.app.services.financial_math.valuation import compute_holding_value
-from backend.app.services.platform.data_quality_thresholds import QUANTITY_DUST_THRESHOLD, STALE_PRICE_THRESHOLD_DAYS
+from backend.app.services.platform.data_quality_thresholds import QUANTITY_DUST_THRESHOLD, STALE_PRICE_THRESHOLD_DAYS, first_stale_day, is_stale
 
 logger = structlog.get_logger(__name__)
+
+#: The profile voices of an asset's countries and sectors (plan 68, D2), the two dimensions of the allocation it splits.
+GEOGRAPHY_VOICE = "geography"
+SECTOR_VOICE = "sector"
+#: The bucket of a value with no country or sector: no profile, a voice emptied on purpose, or the country «Other».
+_UNKNOWN = "Unknown"
+
+
+@dataclass(frozen=True, slots=True)
+class ClassificationStep:
+    """One stretch of an asset's countries or sectors (plan 68, D2): from ``date`` to ``through``, both included, the
+    value splits by ``weights`` (key → fraction, summing to 1). ``None``: the voice emptied on purpose, read as unknown."""
+
+    date: date_type
+    through: date_type
+    weights: Mapping[str, Decimal] | None
+
+
+#: An asset's classification: voice (``GEOGRAPHY_VOICE``, ``SECTOR_VOICE``) → its steps, in ascending order.
+AssetClassification = Mapping[str, Sequence[ClassificationStep]]
+
+
+def _weights_on(steps: Sequence[ClassificationStep], day: date_type) -> Mapping[str, Decimal] | None:
+    """The weights of ``day``: the step holding it; before the first step the first (the replay starts before the range
+    the steps were read for, plan I18), after the last the last."""
+    step = value_at(steps, day)
+    if step is None:
+        step = steps[0] if day < steps[0].date else steps[-1]
+    return step.weights
+
+
+class AllocationParts(NamedTuple):
+    """How one asset's value splits on one day (lane 80, B1a): the whole value under its type, and ordered ``(key,
+    amount)`` pairs for its sectors and its countries. A key can repeat (the country «Other» is named ``Unknown`` beside
+    a real ``Unknown``): a caller adds every pair, in order. A named tuple: built for every held position on every
+    computed day, it costs what a tuple costs."""
+
+    type_key: str
+    sector: tuple[tuple[str, Decimal], ...]
+    geography: tuple[tuple[str, Decimal], ...]
+
+
+def _voice_parts(steps: Sequence[ClassificationStep] | None, voice: str, day: date_type, value: Decimal) -> tuple[tuple[str, Decimal], ...]:
+    """The pairs of one voice: ``value * weight`` per key of the day's weights, in their order; no weights → all
+    ``Unknown``. In geography the country «Other» (a source's «rest of the world») is ``Unknown`` too."""
+    weights = _weights_on(steps, day) if steps else None
+    if not weights:
+        return ((_UNKNOWN, value),)
+    if voice == GEOGRAPHY_VOICE:
+        return tuple([(_UNKNOWN if name == "Other" else name, value * weight) for name, weight in weights.items()])
+    return tuple([(name, value * weight) for name, weight in weights.items()])
+
+
+def allocation_parts(asset_type: str, classification: AssetClassification | None, day: date_type, value: Decimal) -> AllocationParts:
+    """The allocation parts of ``value`` held in one asset on ``day``: by its type, and by the countries and sectors its
+    profile has on that day (plan 68, D2). No profile, a voice absent or emptied on purpose: the whole value is unknown
+    in that dimension. The one home of this split: the daily replay and the filtered views of the «Allocazione» tab
+    both read it."""
+    voices = classification or {}
+    return AllocationParts(
+        type_key=asset_type,
+        sector=_voice_parts(voices.get(SECTOR_VOICE), SECTOR_VOICE, day, value),
+        geography=_voice_parts(voices.get(GEOGRAPHY_VOICE), GEOGRAPHY_VOICE, day, value),
+    )
+
+
+def allocation_voice_parts(classification: AssetClassification | None, voice: str, day: date_type, value: Decimal) -> tuple[tuple[str, Decimal], ...]:
+    """One voice of :func:`allocation_parts` (``SECTOR_VOICE`` or ``GEOGRAPHY_VOICE``), the same pairs: for a reader of
+    one dimension, which need not split the other on every day of a history (the «Allocazione» tab)."""
+    return _voice_parts((classification or {}).get(voice), voice, day, value)
+
+
+def _classification_change_days(classifications: Mapping[int, AssetClassification | None]) -> set[date_type]:
+    """The first day of every step whose weights differ from the step before it, for any asset and voice: the days the
+    allocation changes with nothing else moving. A step that only changes source (same weights) is not one."""
+    days: set[date_type] = set()
+    for voices in classifications.values():
+        for steps in (voices or {}).values():
+            days.update(step.date for previous, step in zip(steps, steps[1:], strict=False) if step.weights != previous.weights)
+    return days
 
 
 def _is_held(qty: Decimal) -> bool:
@@ -276,7 +359,7 @@ class DailyStateBuilder:
         price_map: dict[int, list[tuple[date_type, Decimal, str]]],
         quote_base_map: dict[int, int | None],
         fx_rate_map: dict[tuple[str, str, date_type], Decimal],
-        asset_classifications: dict[int, dict | None],
+        asset_classifications: Mapping[int, AssetClassification | None],
         asset_types: dict[int, str],
         asset_currencies: dict[int, str],
         average_costs: Mapping[tuple[int, int], AverageCost],
@@ -486,17 +569,21 @@ class DailyStateBuilder:
                 cumulative_ecf_by_broker[bid] += ecf_by_date_by_broker.get((current, bid), zero)
 
             day_all_txs = all_txs_by_date.get(current, [])
-            # Sort: additions (qty > 0) first, then reductions (qty < 0), then non-position txs
+            # Sort: cash income (DIVIDEND, INTEREST) first, then additions (qty > 0), then reductions (qty < 0), then the
+            # other non-position txs. STK1-1 (P-21, the developer, 24/11/2026): an income reinvested the same day reaches R
+            # before the BUY that spends it, so the BUY draws on the income, not on the capital (a broker's DRIP).
             day_additions = [c for c in day_all_txs if c.tx.quantity and c.tx.quantity > 0 and c.tx.asset_id]
             day_reductions = [c for c in day_all_txs if c.tx.quantity and c.tx.quantity < 0 and c.tx.asset_id]
             day_non_position = [c for c in day_all_txs if not (c.tx.quantity and c.tx.quantity != 0 and c.tx.asset_id)]
+            day_cash_income = [c for c in day_non_position if transaction_type_code(c.tx) in CASH_INCOME_TYPES]
+            day_non_position = [c for c in day_non_position if transaction_type_code(c.tx) not in CASH_INCOME_TYPES]
             # J2: a linked cash arrival takes up its departure's K/R split, so it comes after a departure of the same day.
             day_ids = {c.tx.id for c in day_non_position}
             same_day_arrivals = [c for c in day_non_position if _is_linked_cash_arrival(c) and c.paired_tx is not None and c.paired_tx.id in day_ids]
             if same_day_arrivals:
                 day_non_position = [c for c in day_non_position if c not in same_day_arrivals] + same_day_arrivals
 
-            for ctxn in day_additions + day_reductions + day_non_position:
+            for ctxn in day_cash_income + day_additions + day_reductions + day_non_position:
                 tx = ctxn.tx
                 bid = tx.broker_id
                 key = (tx.asset_id, tx.broker_id) if tx.asset_id else None
@@ -609,7 +696,7 @@ class DailyStateBuilder:
                     market_value += valuation.market_value
                     market_value_by_broker[position_broker_id] += valuation.market_value
                     by_asset[asset_id] = by_asset.get(asset_id, zero) + valuation.market_value
-                    self._distribute_allocation(asset_id, valuation.market_value, by_type, by_sector, by_geo)
+                    self._distribute_allocation(asset_id, current, valuation.market_value, by_type, by_sector, by_geo)
                     if self.compute_candles:
                         has_ohlc = valuation.market_value_open is not None and valuation.market_value_high is not None and valuation.market_value_low is not None
                         candle_open_sum += valuation.market_value_open if has_ohlc else valuation.market_value
@@ -833,6 +920,8 @@ class DailyStateBuilder:
             realized_sales=realized_sales,
             market_value_transfers=market_value_transfers,
             missing_fx={pair: set(dates) for pair, dates in self._missing_fx.items()},
+            asset_types=dict(self.asset_types),
+            asset_classifications=dict(self.asset_classifications),
         )
 
     # ── Helper methods ──
@@ -1029,8 +1118,8 @@ class DailyStateBuilder:
         A movement (cash, position, external or internal flow); a rate change of a held foreign currency (its cash is
         revalued) or of a rate the day reads for its securities or its cash in transit; an in-transit boundary; a market
         quote (it sets the day's mark and restarts the price's age); the day a carried price turns stale (only when no
-        newer observation of its mark comes first); the day a rate read for the securities turns stale; a split; the
-        first replayed day, date_from and the period's start.
+        newer observation of its mark comes first); the day a rate read for the securities turns stale; a split; the day
+        an asset's countries or sectors change (plan 68, D2); the first replayed day, date_from and the period's start.
         """
         start, end = self._replay_from, self.date_to
         dirty_days = {day for day in movement_days if day >= start}
@@ -1046,6 +1135,7 @@ class DailyStateBuilder:
         dirty_days.update(day for day in self._stale_turn_days() if start <= day <= end)
         for history in self.split_history.values():
             dirty_days.update(split.date for split in history if start <= split.date <= end)
+        dirty_days.update(day for day in _classification_change_days(self.asset_classifications) if start <= day <= end)
         dirty_days.add(start)
         for day in (self.date_from, self.period_start):
             if start <= day <= end:
@@ -1109,7 +1199,7 @@ class DailyStateBuilder:
         for series in self.mark_series.values():
             observed = series.observation_dates
             for index, day in enumerate(observed):
-                first_stale = day + timedelta(days=STALE_PRICE_THRESHOLD_DAYS + 1)
+                first_stale = first_stale_day(day)
                 if index + 1 < len(observed) and observed[index + 1] <= first_stale:
                     continue
                 turns.add(first_stale)
@@ -1131,7 +1221,7 @@ class DailyStateBuilder:
         if not currency or currency == self.target_currency or not isinstance(self.fx_rate_map, AskedDayRates):
             return None
         rate_day = self.fx_rate_map.rate_day_at(currency, self.target_currency, day)
-        if rate_day is None or (day - rate_day).days <= STALE_PRICE_THRESHOLD_DAYS:
+        if rate_day is None or not is_stale(rate_day, day):
             return None
         return f"{currency}/{self.target_currency}", rate_day
 
@@ -1575,40 +1665,18 @@ class DailyStateBuilder:
     def _distribute_allocation(
         self,
         asset_id: int,
+        day: date_type,
         mv: Decimal,
         by_type: dict[str, Decimal],
         by_sector: dict[str, Decimal],
         by_geo: dict[str, Decimal],
     ) -> None:
-        """Distribute market value into allocation buckets."""
-        asset_type = self.asset_types.get(asset_id, "Unknown")
-        by_type[asset_type] = by_type.get(asset_type, Decimal("0")) + mv
-
-        cp = self.asset_classifications.get(asset_id)
-        if cp and isinstance(cp, dict):
-            sector_area = cp.get("sector_area")
-            if sector_area and isinstance(sector_area, dict):
-                dist = sector_area.get("distribution", {})
-                if dist:
-                    for sector, weight in dist.items():
-                        by_sector[sector] = by_sector.get(sector, Decimal("0")) + mv * Decimal(str(weight))
-                else:
-                    by_sector["Unknown"] = by_sector.get("Unknown", Decimal("0")) + mv
-            else:
-                by_sector["Unknown"] = by_sector.get("Unknown", Decimal("0")) + mv
-
-            geo_area = cp.get("geographic_area")
-            if geo_area and isinstance(geo_area, dict):
-                dist = geo_area.get("distribution", {})
-                if dist:
-                    for country, weight in dist.items():
-                        # "Other" is a provider placeholder for "rest of world" — merge into Unknown
-                        bucket = "Unknown" if country == "Other" else country
-                        by_geo[bucket] = by_geo.get(bucket, Decimal("0")) + mv * Decimal(str(weight))
-                else:
-                    by_geo["Unknown"] = by_geo.get("Unknown", Decimal("0")) + mv
-            else:
-                by_geo["Unknown"] = by_geo.get("Unknown", Decimal("0")) + mv
-        else:
-            by_sector["Unknown"] = by_sector.get("Unknown", Decimal("0")) + mv
-            by_geo["Unknown"] = by_geo.get("Unknown", Decimal("0")) + mv
+        """Distribute market value into allocation buckets, with the countries and sectors the asset's profile has on
+        ``day`` (plan 68, D2). No profile, a voice absent or emptied on purpose: the whole value is unknown in that
+        dimension; the country «Other» (a source's «rest of the world») is unknown too. The split is
+        :func:`allocation_parts`'s."""
+        parts = allocation_parts(self.asset_types.get(asset_id, "Unknown"), self.asset_classifications.get(asset_id), day, mv)
+        by_type[parts.type_key] = by_type.get(parts.type_key, Decimal("0")) + mv
+        for bucket, pairs in ((by_sector, parts.sector), (by_geo, parts.geography)):
+            for key, amount in pairs:
+                bucket[key] = bucket.get(key, Decimal("0")) + amount

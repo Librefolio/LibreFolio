@@ -202,9 +202,9 @@ Filled on 2026-10-14; the last two rows after the publication.
 | Role | Path |
 |------|------|
 | The chapter | `CHANGELOG.md` (`## [1.2.0]`) |
-| Backlog after 1.2 | `LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
-| R's final report | `LibreFolio_developer_journal/Release_2/Phase_0/38_postReleaseBacklog/report-R-final-run-coverage-20261013.md` |
-| R's report of 12/10 | `LibreFolio_developer_journal/Release_2/Phase_0/38_postReleaseBacklog/report-R-full-run-coverage-20261012.md` |
+| Backlog after 1.2 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| R's final report | `LibreFolio_developer_journal/librefolio/Release_2/phases/38_postReleaseBacklog/report-R-final-run-coverage-20261013.md` |
+| R's report of 12/10 | `LibreFolio_developer_journal/librefolio/Release_2/phases/38_postReleaseBacklog/report-R-full-run-coverage-20261012.md` |
 | Migration | `backend/alembic/versions/004_release_1_2_0_schema.py` |
 | CLI gates and their tests | `backend/test_scripts/test_utilities/` |
 | Deliberate future | `TODO_FUTURI.md` |

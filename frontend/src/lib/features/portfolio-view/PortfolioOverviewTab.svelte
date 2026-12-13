@@ -9,7 +9,7 @@
     import {_} from '$lib/i18n';
     import {Wallet} from 'lucide-svelte';
     import {currentLanguage} from '$lib/stores/app/language';
-    import {formatCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
+    import CurrencyAmount from '$lib/components/ui/display/CurrencyAmount.svelte';
     import AllocationPanel from '$lib/features/dashboard/AllocationPanel.svelte';
     import GrowthChart from '$lib/features/dashboard/GrowthChart.svelte';
     import KpiSection from '$lib/features/dashboard/KpiSection.svelte';
@@ -26,9 +26,11 @@
         onRequestPnlCandles: () => void;
         /** The tab's test ids: the Dashboard's and a broker's pages keep their own (`portfolioScopeProfile`). */
         testIds: {overviewTab: string; cashBalances: string; cashBalance: string};
+        /** Opens the Allocation tab (the «Analyze →» link of the Allocation card). */
+        onAnalyzeAllocation?: () => void;
     }
 
-    let {snapshot, displayCurrency, brokerIds, onRequestPnlCandles, testIds}: Props = $props();
+    let {snapshot, displayCurrency, brokerIds, onRequestPnlCandles, testIds, onAnalyzeAllocation}: Props = $props();
 
     const summaryLoading = $derived(snapshot.reportLoading && !snapshot.summary);
     const historyLoading = $derived(snapshot.reportLoading && snapshot.history.length === 0);
@@ -48,9 +50,11 @@
 
         {#if snapshot.summary?.cash_balances && snapshot.summary.cash_balances.length > 0}
             <div class="flex flex-wrap gap-2">
-                {#each [...snapshot.summary.cash_balances].sort((a, b) => parseFloat(b.amount) - parseFloat(a.amount)) as balance}
-                    <span class="inline-flex items-center px-3 py-1.5 bg-lf-panel rounded-lg text-sm font-medium text-lf-primary" data-testid={testIds.cashBalance}>
-                        {@html formatCurrencyAmountHtml(parseFloat(balance.amount), balance.code)}
+                <!-- Keyed by currency: the chips are sorted by size, so a refresh can reorder them, and each amount moves from its
+                     own chip's figure (`CurrencyAmount` tweened), never from another currency's (ANIM). -->
+                {#each [...snapshot.summary.cash_balances].sort((a, b) => parseFloat(b.amount) - parseFloat(a.amount)) as balance (balance.code)}
+                    <span class="inline-flex items-center px-3 py-1.5 bg-lf-panel rounded-lg text-sm font-medium text-lf-primary tabular-nums" data-testid={testIds.cashBalance} data-currency={balance.code}>
+                        <CurrencyAmount amount={parseFloat(balance.amount)} code={balance.code} options={{sensitivity: 'personal'}} tweened />
                     </span>
                 {/each}
             </div>
@@ -81,6 +85,6 @@
         </div>
 
         <!-- Allocation Panel — 2/5 -->
-        <AllocationPanel summary={snapshot.summary} loading={summaryLoading} {displayCurrency} {brokerIds} currentLanguage={$currentLanguage} allocationHistory={snapshot.allocationHistory} />
+        <AllocationPanel summary={snapshot.summary} loading={summaryLoading} {displayCurrency} {brokerIds} currentLanguage={$currentLanguage} allocationHistory={snapshot.allocationHistory} onAnalyze={onAnalyzeAllocation} />
     </div>
 </div>

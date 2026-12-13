@@ -62,4 +62,4 @@ No release shipped with it: `plan` had been wired the day before (`a538ee94d`, 2
 | Fallback budget and SCIP limits | `backend/app/services/pac_allocator/solver.py` |
 | Engine window | `backend/app/services/tools/base.py` |
 | Tool API tests | `backend/test_scripts/test_api/test_pac_planner_tool_api.py` |
-| Budget plan | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacSolverBudget.prompt.md` |
+| Budget plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacSolverBudget.prompt.md` |

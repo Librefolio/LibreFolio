@@ -71,8 +71,8 @@ securities rule: the purchase's cash leg makes the native cash hold that currenc
 | The securities' rate days, quote days, first stale days (CP-6) | `backend/app/services/financial_math/portfolio/daily_state.py` (`_valuation_rate_change_days`) |
 | CP-6 tests (R1–R7, guards, `change_days`) | `backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_fx_only_days.py` |
 | The report-currency golden (W1 regenerated in CP-6) | `backend/test_scripts/fixtures/native_cash_guard/eur_only_golden.json` |
-| Plan of CP-6 | `LibreFolio_developer_journal/Release_2/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md` |
+| Plan of CP-6 | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md` |
 | Case 3 (d2) and the internal-flow cases | `backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_broker_internal_flows.py` |
 | Revaluation scenarios | `backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_foreign_cash_revaluation.py` |
-| Backlog row B11 | `LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
-| Plan (§14 B11, §15 F-2, §17.6) | `LibreFolio_developer_journal/Release_2/Phase_0/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |
+| Backlog row B11 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| Plan (§14 B11, §15 F-2, §17.6) | `LibreFolio_developer_journal/librefolio/Release_2/phases/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |

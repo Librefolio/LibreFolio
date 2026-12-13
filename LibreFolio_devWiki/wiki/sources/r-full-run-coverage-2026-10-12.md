@@ -3,7 +3,7 @@ title: "R's full run with coverage (2026-10-12, on train 68): 29 E2E reds, 27 of
 category: source
 source_type: report
 date_ingested: 2026-10-13
-original_path: LibreFolio_developer_journal/Release_2/Phase_0/38_postReleaseBacklog/report-R-full-run-coverage-20261012.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/38_postReleaseBacklog/report-R-full-run-coverage-20261012.md
 tags: [testing, coverage, full-run, triage, load, e2e, playwright, release-1.2, workstream-r]
 related:
   - problems/jscoverage-teardown-spends-the-test-budget
@@ -45,6 +45,6 @@ is `report-R-final-run-coverage-20261013.md` in the same folder.
 
 | Role | Path |
 |------|------|
-| The report | `LibreFolio_developer_journal/Release_2/Phase_0/38_postReleaseBacklog/report-R-full-run-coverage-20261012.md` |
+| The report | `LibreFolio_developer_journal/librefolio/Release_2/phases/38_postReleaseBacklog/report-R-full-run-coverage-20261012.md` |
 | Playwright's budgets | `frontend/playwright.config.ts` |
 | The PAC planner (C-69) | `frontend/src/lib/features/tools/pac-allocator/planner/` |

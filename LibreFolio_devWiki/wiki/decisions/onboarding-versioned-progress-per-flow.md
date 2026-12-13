@@ -80,4 +80,4 @@ That is the released-phase rule applied as written: an existing file is edited o
 | TS ↔ Python contract test (since `ad2910b54`) | `frontend/src/lib/features/onboarding/onboardingGuideCatalog.contract.test.ts` |
 | Registry test | `backend/test_scripts/test_services/test_settings_service.py` |
 | API test | `backend/test_scripts/test_api/test_settings_api.py` |
-| Developer doc | `mkdocs_src/docs/developer/frontend/onboarding.md` |
+| Developer doc | `mkdocs_src/docs/developer/frontend/onboarding/index.md` |

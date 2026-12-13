@@ -62,8 +62,8 @@ Two defects, one on top of the other:
 | Models (`ShareMismatch`) | `backend/app/services/financial_math/portfolio/models.py` |
 | Report builder | `backend/app/services/financial_math/portfolio/data_quality.py` |
 | Engine | `backend/app/services/financial_math/portfolio/engine.py` |
-| Service | `backend/app/services/portfolio_service.py` |
-| Issue code | `backend/app/schemas/portfolio.py` |
+| Service | `backend/app/services/portfolio/portfolio_service.py` |
+| Issue code | `backend/app/schemas/portfolio/` |
 | Message (4 languages) | `frontend/src/lib/i18n/dataQuality/en.json` |
-| Developer docs | `mkdocs_src/docs/developer/frontend/data-quality-banner.md` |
-| Plan | `LibreFolio_developer_journal/Release_2/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md` |
+| Developer docs | `mkdocs_src/docs/developer/frontend/data-quality-banner/index.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md` |

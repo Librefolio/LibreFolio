@@ -9,14 +9,15 @@ The basic workflow for making a schema change is:
 
 1. **Modify SQLAlchemy Models**: Make changes to your `db/models.py` files (e.g., add a new column, create a new table).
 
-2. **Generate a Migration Script**: Run the `dev.py` command to automatically generate a new migration script.
-   ```bash
-   ./dev.py db migrate "Your descriptive message"
-   ```
-   This command compares your SQLAlchemy models to the current state of the database and generates a Python script in `backend/alembic/versions/` that contains the necessary
-   `upgrade()` and `downgrade()` functions.
+2. **Edit the release's migration file**: a schema change goes into the single migration file of the release in
+   development (`backend/alembic/versions/006_release_1_4_0_schema.py` for 1.4), as one `_upgrade_<step>` /
+   `_downgrade_<step>` pair, never into a new revision (see [One Migration per Release](#one-migration-per-release)).
 
-3. **Review the Migration Script**: **Always review the generated script.** Alembic is not perfect, especially with SQLite, and may require manual adjustments.
+    `./dev.py db migrate "Your descriptive message"` runs `alembic revision --autogenerate` and creates a new
+    revision file, so it does not record a schema change of a release in development. Use it at most to see what
+    Alembic detects, then move the steps into the release's file and delete the generated one.
+
+3. **Review the Migration Script**: **Always review it.** Alembic is not perfect, especially with SQLite, and may require manual adjustments.
 
 4. **Apply the Migration**: Run the `upgrade` command to apply the changes to your database.
    ```bash
@@ -25,54 +26,62 @@ The basic workflow for making a schema change is:
 
 ## 📦 One Migration per Release {: #one-migration-per-release }
 
-Each release ships one migration: `004_release_1_2_0_schema` for 1.2, `005_release_1_3_0_schema` for 1.3 (the
-developer's decision, 19/10/2026). During a cycle a migration is written whenever the work needs one; before the
-release, the cycle's unreleased migrations are folded into one `00N_release_<version>_schema`, on the head of the
-previous release. The chain as it stands is in [Migrations](../database/index.md#migrations).
+Each release ships one migration: `004_release_1_2_0_schema` for 1.2, `005_release_1_3_0_schema` for 1.3,
+`006_release_1_4_0_schema` for 1.4. Between one release and the next there is exactly one migration file,
+`00N_release_<version>_schema`, on the head of the previous release; there is no fold at the end. The chain as it
+stands is in [Migrations](../database/migrations.md#migrations).
 
-1. **Only what no released tag holds.** A database stores the revision id in `alembic_version`, so an id that a
-   released tag holds stays in the chain for good. Check each file before folding it:
+1. **Edit the release's file, never add a revision.** A schema change of the cycle goes into the steps of
+   `00N_release_<x_y_z>_schema.py` (`006_release_1_4_0_schema.py` for 1.4), each step checking before it acts so that
+   a run stopped half way can run again. `db create-clean` is only for fresh or test databases, never a way to
+   record a change.
+2. **Parallel branches merge into the one file.** Each parallel branch edits the file; when the branches
+   merge, their steps are merged into that one file. Never `alembic merge`, never a second head.
+3. **A file inside a released tag is frozen.** A database stores the revision id in `alembic_version`, so an id that a
+   released tag holds stays in the chain for good (`001`, `002`, `003`, `004` and `005` today). Check a file before
+   touching it:
 
     ```bash
     git cat-file -e <tag>:backend/alembic/versions/<file>   # succeeds when the tag holds the file
     ```
 
-2. **Freeze the schema, then delete the chain.** Once its files are gone the chain cannot run, so first freeze the
-   schema it builds on a new database. For 1.3: every row of `sqlite_master`, its SQL with whitespace collapsed, in
-   `backend/test_scripts/fixtures/migrations/schema_1_3_retired_chain_v4.json`, never regenerated.
-3. **Test the new file against it.** A new database taken to the new revision must be the frozen schema. For 1.3:
-   `./dev.py test db migration-005` (`backend/test_scripts/test_db/test_migration_005_release_1_3.py`), which also
-   carries the data scenarios of the retired tests.
-4. **Keep the id within 32 characters**, as for any revision: Alembic's `alembic_version.version_num` is
+4. **Test the upgrade from the previous release's head.** A database at the previous release's head, taken to the new
+   revision, must end with the schema the models describe, and its data must survive. For 1.3 the check is
+   `./dev.py test db migration-005` (`backend/test_scripts/test_db/test_migration_005_release_1_3.py`); 1.4 has
+   several `migration-006-…` actions.
+5. **Keep the id within 32 characters**, as for any revision: Alembic's `alembic_version.version_num` is
    `VARCHAR(32)`. `005_release_1_3_0_schema` has 24.
 
-`005_release_1_3_0_schema` keeps the work of the retired revisions as steps, in their order, each checking before it
-acts, so that a run stopped half way can run again; its docstring maps each retired id to its step.
+??? info "Retired revision ids"
 
-A database stamped with a retired id comes from an unreleased build. It is brought forward by hand, with the
-procedure the developer journal keeps, never by code in the app: the server does not start on it, and a backup at
-such an id is refused as from a newer LibreFolio (see «Retired revision ids» in
-[Migrations](../database/index.md#migrations)).
+    `005_release_1_3_0_schema` holds the work of a chain of unreleased (retired) revisions as steps, in their order.
+    Its docstring maps each retired id to its step, and the schema the retired chain built is frozen in
+    `backend/test_scripts/fixtures/migrations/schema_1_3_retired_chain_v4.json`.
+
+    A database stamped with a retired id comes from an unreleased build. The server does not start on it, and a backup
+    at such an id is refused as from a newer LibreFolio. It is brought forward by hand, with the procedure the
+    developer journal keeps, never by code in the app (see «Retired revision ids» in
+    [Migrations](../database/migrations.md#migrations)).
 
 ## 🗂️ Indexes: Only the Ones a Query Uses {: #indexes }
 
-An index costs space, and time on every insert and update, and serves only the queries that read it. The rule (the
-developer's decision, 19/10/2026) came with an analysis that read every query of 67 endpoints with
-`EXPLAIN QUERY PLAN`: `005_release_1_3_0_schema` dropped 13 indexes of `001_initial` (`001_initial.py` stays as
-released), and no query plan got worse.
+An index costs space, and time on every insert and update, and serves only the queries that read it. Every query of
+67 endpoints was read with `EXPLAIN QUERY PLAN`: `005_release_1_3_0_schema` drops 13 indexes of `001_initial`
+(`001_initial.py` stays as released), and no query plan is worse for it. The three rules below each name the dropped
+indexes they cover.
 
 - **A `UNIQUE` constraint already creates its index** (`sqlite_autoindex_<table>_<n>`). Never add an `Index`,
   `index=True` or `CREATE INDEX` on the same columns: in a model, `Field(unique=True)` or a `UniqueConstraint`
-  alone. `unique=True, index=True` makes `create_all` build a unique index where a migration writes the constraint,
-  and `001_initial`, which wrote both, left six copies: `idx_price_history_asset_date`, `idx_asset_provider_asset_id`,
+  alone. `unique=True, index=True` makes `create_all` build a unique index where a migration writes the constraint.
+  `001_initial` wrote both, so it has six copies: `idx_price_history_asset_date`, `idx_asset_provider_asset_id`,
   `uq_assets_display_name` (the index; the `UNIQUE` on `display_name` stays), `ix_brokers_name`,
   `ix_users_username` and `ix_users_email`.
 - **No index that is the left prefix of another.** `(broker_id, date, id)` already serves every query on
-  `broker_id`, and SQLite's foreign-key checks on it. Five of the 13 were such prefixes:
+  `broker_id`, and SQLite's foreign-key checks on it. Five of the 13 are such prefixes:
   `ix_transactions_broker_id`, `ix_transactions_asset_id`, `ix_broker_user_access_user_id`, `idx_route_base_quote`
   and `ix_fx_conversion_routes_base`.
 - **Every new index has a query that uses it, proven with `EXPLAIN QUERY PLAN`.** Name the query in the
-  migration's docstring, with its plan line. The last two of the 13 had no reader: `ix_transactions_date` (every
+  migration's docstring, with its plan line. The last two of the 13 have no reader: `ix_transactions_date` (every
   query on transactions is scoped by broker or asset) and `ix_fx_conversion_routes_quote` (a pair is always looked
   up with its base).
 
@@ -88,19 +97,27 @@ QUERY PLAN
 ```
 
 `SEARCH <table> USING INDEX <name>` (or `USING COVERING INDEX <name>`) is the proof that `<name>` serves the query;
-`SCAN <table>` means that no index does. Here `idx_transactions_broker_date` serves a filter on its first column,
-which is why `ix_transactions_broker_id` could go, and its `date` and `id` give the order with no
-`USE TEMP B-TREE FOR ORDER BY` line. Filtered on `date` alone, the same query answers `SCAN transactions`: no index
-serves it, and none needs to, since every query of the app on transactions is scoped by broker or asset.
+`SCAN <table>` means that no index does.
+
+Here `idx_transactions_broker_date` serves a filter on its first column, which is why `ix_transactions_broker_id` is
+not needed, and its `date` and `id` give the order with no `USE TEMP B-TREE FOR ORDER BY` line. Filtered on `date`
+alone, the same query answers `SCAN transactions`: no index serves it, and none needs to, since every query of the
+app on transactions is scoped by broker or asset.
 
 **The guard.** `./dev.py test db validate` runs `test_no_redundant_indexes`
 (`backend/test_scripts/test_db/db_schema_validate.py`). It reads every index of every table from SQLite's catalogue,
-the automatic ones of the `UNIQUE` and `PRIMARY KEY` constraints included, and fails on an index whose key columns
-equal another's, or are a left prefix of them, naming both. A `UNIQUE` index on a left prefix of a longer index (it
-enforces a constraint the longer one does not), a partial index and an index on an expression (such as
-`ux_users_email_lower` on `lower(email)`) are not redundancy. A redundancy kept on purpose goes in
-`_REDUNDANT_INDEXES_ALLOWED`, the pair with its reason on one line; an entry that no longer matches a pair fails too.
-An index nobody reads cannot be told from the catalogue: that is what the `EXPLAIN QUERY PLAN` rule is for.
+the automatic ones of the `UNIQUE` and `PRIMARY KEY` constraints included. It fails on an index whose key columns
+equal another's, or are a left prefix of them, naming both.
+
+These are not redundancy:
+
+- a `UNIQUE` index on a left prefix of a longer index (it enforces a constraint the longer one does not);
+- a partial index;
+- an index on an expression (such as `ux_users_email_lower` on `lower(email)`).
+
+A redundancy kept on purpose goes in `_REDUNDANT_INDEXES_ALLOWED`, the pair with its reason on one line; an entry that
+matches no pair fails too. An index nobody reads cannot be told from the catalogue: that is what the
+`EXPLAIN QUERY PLAN` rule is for.
 
 ## ⚠️ SQLite and Alembic Limitations
 
@@ -151,4 +168,6 @@ def downgrade() -> None:
         batch_op.drop_constraint('check_quantity_positive', type_='check')
 ```
 
-The `dev.py db upgrade` command includes a post-flight check that will warn you if `CHECK` constraints are missing after a migration, guiding you to fix the issue.
+`./dev.py db upgrade` only runs `alembic upgrade head`. The check for missing `CHECK` constraints is a separate command,
+`./dev.py db check`, which runs `backend.alembic.check_constraints_hook` on the database; `./dev.py test db validate`
+exercises it too.
