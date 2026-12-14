@@ -82,9 +82,9 @@ def read_mark(data_dir: Path | None = None) -> datetime | None:
     try:
         text = ((data_dir or get_data_dir()) / MARK_FILE).read_text(encoding="utf-8")
         moment = datetime.fromisoformat(json.loads(text)[_KEY])
-    except (OSError, ValueError, TypeError, KeyError):
+        return moment.astimezone(UTC) if moment.tzinfo is not None else None
+    except (OSError, ValueError, TypeError, KeyError, OverflowError):  # OverflowError: an instant that leaves the calendar in UTC
         return None
-    return moment.astimezone(UTC) if moment.tzinfo is not None else None
 
 
 @contextlib.contextmanager
