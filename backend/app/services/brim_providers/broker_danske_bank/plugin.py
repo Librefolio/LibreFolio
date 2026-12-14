@@ -64,6 +64,7 @@ from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider, BRIMSetRequiredError
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.app.services.brim_providers._brim_io import read_decimal
+from backend.app.services.financial_math.trade_amount import amount_from_unit_price
 from backend.app.services.platform.provider_registry import register_provider
 from backend.app.utils.day_spans import merged_spans
 
@@ -1384,7 +1385,7 @@ def _trade_split(tx_type: TransactionType, quantity: Decimal, row: Row, amount: 
     if tx_type == TransactionType.DIVIDEND:
         return None
     price = _to_decimal(row["custody:Kurssi"]) or ZERO
-    gross = (abs(quantity) * price).quantize(CENT)
+    gross = amount_from_unit_price(abs(quantity), price, None, scale=2)
     if gross <= ZERO:
         return None
     charges = abs(amount) - gross if tx_type == TransactionType.BUY else gross - abs(amount)
