@@ -104,7 +104,8 @@ Weight ratios use gross absolute open-position value:
 
 - `eligible_portfolio_weight_ratio` sums over all eligible assets;
 - `covered_portfolio_weight_ratio` sums over covered assets only;
-- `covered_weight_ratio` is their ratio (covered ÷ eligible).
+- `covered_weight_ratio` is their ratio (covered ÷ eligible), and `null` when no weight is eligible: a share of a zero
+  total is not 0. A breadth state's `technical_normalized_weight_ratio` is `null` for the same reason.
 
 Single Asset/FX targets are not a universe: they report `selected`/`eligible`/`covered` entity tallies (0 or 1) and
 carry no portfolio weight.

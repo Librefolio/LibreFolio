@@ -23,6 +23,7 @@ is genuinely exercised, not stubbed away.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import math
 from collections import Counter
@@ -2043,6 +2044,22 @@ class TestPortfolioUniverseAndBreadth:
         assert sum(summary["exported_count"] for summary in events["selection_summaries"]) == events["exported_event_count"]
 
     @pytest.mark.asyncio
+    async def test_states_without_any_weight_have_no_weighted_share(self, monkeypatch):
+        _patch_get_prices_bulk(monkeypatch)
+        monkeypatch.setattr(technical_shared.asset_universe, "compute_nav_weights", lambda _positions: {})
+        scope = _scope()
+        _patch_get_report(monkeypatch, _report(scope, [_contribution(1, end_value=1000)]))
+        context = _make_context(scope)
+
+        breadth = _envelope_payload(await context.resolve("portfolio.technical_breadth", required=True))
+        indicators = _envelope_payload(await context.resolve("portfolio.technical_indicators", required=True))
+
+        assert breadth["states"], "precondition: the asset is classified"
+        assert breadth["covered_weight_ratio"] is None
+        assert {state["technical_normalized_weight_ratio"] for state in breadth["states"]} == {None}
+        assert indicators["covered_weight_ratio"] is None
+
+    @pytest.mark.asyncio
     async def test_empty_portfolio_yields_valid_empty_technical_payload(self, monkeypatch):
         _patch_get_prices_bulk(monkeypatch)
         scope = _scope()
@@ -2062,7 +2079,8 @@ class TestPortfolioUniverseAndBreadth:
         assert breadth_payload["covered_asset_count"] == 0
         assert breadth_payload["eligible_portfolio_weight_ratio"] == 0
         assert breadth_payload["covered_portfolio_weight_ratio"] == 0
-        assert breadth_payload["covered_weight_ratio"] == 0
+        assert breadth_payload["covered_weight_ratio"] is None
+        assert indicators_payload["covered_weight_ratio"] is None
         assert breadth_payload["states"] == []
         assert events_payload["detected_event_count"] == 0
         assert events_payload["exported_event_count"] == 0
@@ -2510,6 +2528,18 @@ class TestTechnicalContextComponents:
         instance_ids = [sig["instance_id"] for sig in payload["signals"]]
         assert len(instance_ids) == len(set(instance_ids))
         assert payload["covered_asset_count"] <= payload["eligible_asset_count"] <= payload["period_contributor_asset_count"] <= payload["period_position_leg_count"]
+
+    @pytest.mark.asyncio
+    async def test_a_universe_without_weight_has_no_covered_share(self, monkeypatch):
+        scope = _scope()
+        base = _context_universe_bundle((1,), start=scope.period_start, end=scope.period_end)
+        _patch_context_universe_bundle(monkeypatch, dataclasses.replace(base, weights={}, current_scope_weights={}))
+        context = _context_make_context(scope)
+
+        coverage = _envelope_payload(await context.resolve("portfolio.technical_coverage", required=True))
+
+        assert coverage["eligible_portfolio_weight_ratio"] == 0
+        assert coverage["covered_weight_ratio"] is None
 
     @pytest.mark.asyncio
     async def test_portfolio_coverage_names_current_assets_excluded_from_technical_eligibility(self, monkeypatch):
