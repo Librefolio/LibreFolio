@@ -53,6 +53,9 @@ theme:
     repo: fontawesome/brands/github
   logo: static/logo.png
   favicon: static/favicon.png
+  # No Google Fonts: without this, Material makes every page load Roboto from fonts.googleapis.com, which hands the
+  # reader's address to a third party (PRV-2). The system fonts of static/extra.css take over, as in the web app.
+  font: false
 
 markdown_extensions:
   - admonition
