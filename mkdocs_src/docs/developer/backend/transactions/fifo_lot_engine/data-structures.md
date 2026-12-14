@@ -122,6 +122,7 @@ The snapshot a run returns.
 | `economic_accumulators_by_lot` | Per lot, in the target currency: `gross_income` (signed: a negative correction lowers it), `allocated_fees`, `allocated_taxes` (positive magnitudes). |
 | `asset_orphan_income` / `asset_orphan_fees` / `asset_orphan_taxes` | Amounts with no eligible lot, kept at asset level. |
 | `reward_allocation`, `reward_merges` | The reward view used and, in `MERGED`, one `RewardMerge` per lot a reward joined. |
+| `lot_state_changes` | Each lot's state before and after each event that touched it, in the replay's order (see [Lot states](#lot-states)). |
 
 Helpers on the result:
 
@@ -131,6 +132,24 @@ Helpers on the result:
 - `get_lot_states(lot_id)`: `LONG` / `SHORT`, `OPEN` / `PARTIALLY_CLOSED` / `CLOSED`, plus `IN_TRANSIT`,
   `DISTRIBUTED` (active fragments in more than one place) and `DEGRADED` (an issue names the lot);
 - `active_fragments(...)`: the live fragments, filtered by lot, broker or custody type.
+
+### 📏 Lot states {: #lot-states }
+
+A `LotState` is a lot's open units, wherever they are (at a broker, in transit, or between the two legs of a same-day
+transfer), and their `cost` in the lot's currency. `lot_state_changes` maps `(id, lot_id, leg)` to a `LotStateChange`
+(`before`, `after`):
+
+- `id` is what the event's rows carry: the transaction's id, or the pair's for a transfer, whose `leg` is
+  `TRANSFER_DEPART` or `TRANSFER_ARRIVE` (None for every other event);
+- `before` is taken when the event first touches the lot (`_apply_recorded()`, `_touch_lot()`), so the record follows
+  the day's phases and a departure that waited for the day's inflows; it is None when the event opened the lot;
+- a transaction that touches a lot in several pieces (a sale over two fragments) has one change, from before its first
+  piece to after its last.
+
+!!! example "A split and a sale on one day"
+
+    A lot holds 10 units at 100. On one day a sale of 4 (the lower id) and a 2:1 split: the split runs first (phase 2),
+    10 at 100 → 20 at 50, then the sale, 20 → 16 at 50.
 
 ---
 
