@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="480" height="392" viewBox="0 0 480 392" role="img" aria-label="Container image downloads by version, as of 14 Dec 2026" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
 <title>Container image downloads by version, as of 14 Dec 2026</title>
 <text x="0.0" y="18.0" font-size="16" font-weight="600" text-anchor="start" fill="#1f2328">Downloads by version</text>
-<text x="0.0" y="38.0" font-size="12" font-weight="400" text-anchor="start" fill="#59636e">5,222 downloads as of 14 Dec 2026.</text>
+<text x="0.0" y="38.0" font-size="12" font-weight="400" text-anchor="start" fill="#59636e">5,224 downloads as of 14 Dec 2026.</text>
 <text x="0.0" y="54.0" font-size="12" font-weight="400" text-anchor="start" fill="#59636e">A version keeps everything published until the next one.</text>
 <rect x="0" y="68" width="10" height="10" rx="2" fill="#257de0"/>
 <text x="16.0" y="77.0" font-size="12" font-weight="400" text-anchor="start" fill="#59636e">Release image</text>
 <rect x="130" y="68" width="10" height="10" rx="2" fill="#f47230"/>
 <text x="146.0" y="77.0" font-size="12" font-weight="400" text-anchor="start" fill="#59636e">Nightly and other</text>
 <text x="100.0" y="113.0" font-size="12" font-weight="600" text-anchor="end" fill="#1f2328">1.4.0</text>
-<path d="M110.0,100.0h3.5q3.5,0 3.5,3.5v11.0q0,3.5 -3.5,3.5h-3.5z" fill="#257de0" fill-opacity="1"><title>1.4.0 · release image: 73</title></path>
-<text x="125.0" y="113.0" font-size="12" font-weight="400" text-anchor="start" fill="#1f2328">73</text>
+<path d="M110.0,100.0h3.6q3.6,0 3.6,3.6v10.8q0,3.6 -3.6,3.6h-3.6z" fill="#257de0" fill-opacity="1"><title>1.4.0 · release image: 75</title></path>
+<text x="125.2" y="113.0" font-size="12" font-weight="400" text-anchor="start" fill="#1f2328">75</text>
 <text x="100.0" y="145.0" font-size="12" font-weight="600" text-anchor="end" fill="#1f2328">1.3.0</text>
 <path d="M110.0,132.0h258.2v18.0h-258.2z" fill="#257de0" fill-opacity="1"><title>1.3.0 · release image: 2,710</title></path>
 <text x="239.1" y="145.0" font-size="11" font-weight="600" text-anchor="middle" fill="#0d1117">2,710</text>
