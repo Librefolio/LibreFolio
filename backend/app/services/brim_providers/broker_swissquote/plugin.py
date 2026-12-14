@@ -27,6 +27,7 @@ This plugin parses Swissquote semicolon-separated CSV exports.
 - ``Costs`` on a buy, a sell, a deposit or a withdrawal is a ``FEE`` row linked to
   it, and the operation's cash is ``Net Amount`` without it. The costs of any other row,
   and the accrued interest, stay inside ``Net Amount`` and are written in the description.
+- A negative ``Interests`` row is interest charged: a ``FEE``.
 """
 
 from __future__ import annotations
@@ -199,10 +200,11 @@ class SwissquoteBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # 1.4.0 — interest charged (a negative ``Interests``) is a FEE, not an INTEREST received.
         # 1.3.0 — the Costs of a trade or a cash movement are a FEE linked to it, and its cash is without them.
         # 1.2.0 — the two forex legs of an order are imported as one linked FX_CONVERSION pair (W-B87).
         # 1.1.0 — the rows left out (forex legs, unknown or unreadable rows) are listed in shared notices with the link to open an issue (W-B87).
-        return "1.3.0"
+        return "1.4.0"
 
     def can_parse(self, file_path: Path) -> bool:
         """Detect Swissquote format by checking the exact distinctive header."""
@@ -299,6 +301,10 @@ class SwissquoteBrokerProvider(BRIMProvider):
                     if not currency:
                         skips.unreadable(row_num, row, "missing currency")
                         continue
+
+                    # Interest charged is a cost: an INTEREST can only be money in.
+                    if tx_type == TransactionType.INTEREST and amount < 0:
+                        tx_type = TransactionType.FEE
 
                     quantity = _parse_swissquote_number(row.get(COL_QUANTITY, ""))
                     if quantity is None:

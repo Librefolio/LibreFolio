@@ -1,5 +1,5 @@
 """
-Test Suite: the Swissquote plugin — ``broker_swissquote`` 1.3.0: the costs are a FEE of their own, linked to their operation
+Test Suite: the Swissquote plugin — ``broker_swissquote`` 1.4.0: the costs are a linked FEE, debit interest is a FEE
 
 Swissquote's «Net Amount» is the cash that moved, «Costs» already inside it. The plugin gives the costs their own FEE row
 and no longer writes them in the operation's description. The rest of Swissquote is in ``test_brim_row_skips.py`` and
@@ -13,7 +13,8 @@ What is pinned:
 - when that would change sign or give zero the operation keeps the Net Amount, and the FEE is emitted and linked all the
   same;
 - the description loses «costs CCY X» whenever the FEE is emitted, and keeps «accrued interest CCY Y»;
-- DIVIDEND, INTEREST, FEE and TAX rows stay as they were, with no new row, their description still naming the costs; the
+- interest the file charges («Interests» with a negative Net Amount) is a FEE of that amount, not an INTEREST;
+- DIVIDEND, INTEREST received, FEE and TAX rows stay as they were, with no new row, their description still naming the costs; the
   forex pairs are unchanged; a row left out leaves no FEE behind.
 
 RED before the code change: the version, the ``split-*`` and ``keep-*`` amounts and links (no FEE row exists yet), their
@@ -39,7 +40,7 @@ from backend.test_scripts.brim_charge_links import RowKey, assert_charge_link_st
 from backend.test_scripts.brim_samples import SampleDir
 
 PLUGIN_CODE = "broker_swissquote"
-PLUGIN_VERSION = "1.3.0"
+PLUGIN_VERSION = "1.4.0"
 SAMPLE = SampleDir() / "swissquote-export.csv"
 # Not 1: every row must carry the broker parse was given.
 BROKER_ID = 7
@@ -222,6 +223,15 @@ class TestLinkedFees:
         assert_charge_link_structure(out, PLUGIN_CODE)
 
 
+class TestInterestCharged:
+    def test_interest_charged_is_a_fee_not_an_income(self, tmp_path: Path):
+        """RED before the change: it is imported as an INTEREST of +0.01."""
+        out = _parse(_file(tmp_path, _row("Interests", "-0.01", "0.00", security=False)))
+
+        _assert_rows(out, [("FEE", "0", "-0.01", "CHF")])
+        assert_expected_charge_links(out, PLUGIN_CODE, linked=[], free=[("FEE", DAY, "-0.01", "CHF", None)])
+
+
 class TestSamples:
     #: The twelve rows of the sample that are split: (day, type, security, currency, FEE, own cash).
     PAID = [
@@ -240,10 +250,17 @@ class TestSamples:
     ]
 
     def test_the_rows_of_the_sample_with_costs_are_split(self):
-        """RED before the change. The custody fee of the sample keeps its amount and stays free."""
+        """The custody fee of the sample keeps its amount and stays free; so does its debit interest, a FEE (RED before
+        that change)."""
         out = _parse(SAMPLE)
 
         linked: List[Tuple[RowKey, RowKey]] = [(("FEE", day, fee, currency, isin), (kind, day, own, currency, isin)) for day, kind, isin, currency, fee, own in self.PAID]
-        free: List[RowKey] = [("FEE", "2022-06-30", "-53.85", "CHF", None)]
+        free: List[RowKey] = [("FEE", "2022-06-30", "-53.85", "CHF", None), ("FEE", "2022-01-01", "-0.01", "CHF", None)]
         assert_expected_charge_links(out, PLUGIN_CODE, linked=linked, free=free)
         assert_charge_link_structure(out, PLUGIN_CODE)
+
+    def test_the_sample_holds_no_interest_income(self):
+        """RED before the change: the sample's one «Interests» row is money charged."""
+        out = _parse(SAMPLE)
+
+        assert [(tx.date.isoformat(), tx.cash.amount) for tx in out.transactions if tx.type.value == "INTEREST"] == []
