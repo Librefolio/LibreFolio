@@ -1579,6 +1579,16 @@ def services_fifo_same_day_transfer(verbose: bool = False, test_names: list = No
     return run_command(cmd, "Lot engine same-day transfer tests", verbose=verbose)
 
 
+def services_lot_event_states(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the lot's state before and after each row of its event history (L4, lane K8 of 1.5)."""
+    print_section("Services: Lot Event States (L4)")
+    print_info("Testing: backend/app/services/financial_math/fifo/engine.py (_apply_recorded, _lot_state), backend/app/services/portfolio/lots_analysis_rows.py (_lot_state_fields)")
+    print_info("Tests: the opening row, a split and a sale on one day in replay order, a sale over two fragments, transfers, the opening rate, a missing rate, a short covered first, a merged reward")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial/test_lot_event_states.py", test_names)
+    return run_command(cmd, "Lot event state tests", verbose=verbose)
+
+
 def services_dust_threshold(verbose: bool = False, test_names: list = None) -> bool:
     """Test that the daily state holds a position only above QUANTITY_DUST_THRESHOLD (MF6-2, backlog MF-A6)."""
     print_section("Services: Daily State Dust Threshold (MF6-2)")
@@ -4122,6 +4132,17 @@ Note: No backend server required.
         services_fifo_same_day_transfer,
         name="Lot Engine same-day transfer",
         desc="LIFO-1 (K8 of 1.5): a departure its broker cannot serve at the start of its day waits whole for the day's inflows, then follows the method (FIFO, LIFO); its same-day arrival runs after it; units still missing are today's FIFO_SOURCE_QUANTITY_MISSING with the true quantity; no wait on a broker with shorting or on a split day",
+        # The file sits in test_financial/, which roi-fifo-utils runs whole: the derived "all" skips this action.
+        in_all=False,
+        # PURE: run_fifo_lot_engine and the lots analysis' event rows on hand-written rows; no DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "lot-event-states",
+        services_lot_event_states,
+        name="Lot event states",
+        desc="L4 (K8 of 1.5): each row of a lot's event history carries the lot's units and unit cost before and after it, in the replay's order (a split before a same-day sale), the whole transaction's state on each of its rows, before None on the opening row, before = after on a transfer, the cost at the lot's opening rate",
         # The file sits in test_financial/, which roi-fifo-utils runs whole: the derived "all" skips this action.
         in_all=False,
         # PURE: run_fifo_lot_engine and the lots analysis' event rows on hand-written rows; no DB, no server, no network.

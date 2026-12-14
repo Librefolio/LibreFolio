@@ -578,6 +578,20 @@ class TestCollectFxNeeds:
         )
         assert resolver._needs == [("USD", date(2024, 3, 2))]
 
+    def test_event_history_asks_the_opening_rate_of_a_lot_with_only_moves(self):
+        """L4 (lane K8 of 1.5): each event row carries the lot's unit cost at the rate of its opening date. A selected lot
+        whose rows are only a transfer or a split (no opening event, no closure in view) still asks that rate, or every
+        row of it would report a rate the analysis never asked for as missing. An unselected lot asks nothing."""
+        resolver = _resolver("EUR")
+        self._call(
+            resolver,
+            analyses=[LotAnalysisType.EVENT_HISTORY],
+            lots_by_id={1: _lot(1, currency="USD", opening_date=date(2024, 1, 10)), 2: _lot(2, currency="GBP")},
+            selected_ids=[1],
+            fragments=[_fragment(1, fragment_id="lot:1/transfer:5/transit", custody_type="IN_TRANSIT", broker_id=None), _fragment(2, fragment_id="frag-2")],
+        )
+        assert resolver._needs == [("USD", date(2024, 1, 10))]
+
     def test_custody_history_ignores_a_closure_of_an_unselected_lot(self):
         resolver = _resolver("EUR")
         self._call(
