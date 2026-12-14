@@ -25,6 +25,7 @@
     import {AlertTriangle, Info} from 'lucide-svelte';
     import {t} from 'svelte-i18n';
     import BrimEvidenceTable from './BrimEvidenceTable.svelte';
+    import {noticeSeverity} from '$lib/features/transactions/import/importNotices';
     import {resolveBrimEvidenceComment, resolveBrimNoticeMessage} from '$lib/features/transactions/resolveBrimNotice';
     import {GITHUB_NEW_ISSUE_URL} from '$lib/features/support/supportChannel';
     import type {BrimNotice} from '$lib/types';
@@ -41,10 +42,6 @@
 
     let {notices, dense = false, collapsibleEvidence = false, onGotoRow}: Props = $props();
 
-    function severityOf(notice: BrimNotice): 'info' | 'warning' {
-        return notice.severity === 'info' ? 'info' : 'warning';
-    }
-
     /** Whether the plugin asks the user to report its reading (`context.report_issue`, the boolean `true` only). */
     function reportsIssue(notice: BrimNotice): boolean {
         return (notice.context as Record<string, unknown> | null | undefined)?.report_issue === true;
@@ -53,7 +50,7 @@
 
 <ul class={dense ? 'space-y-1.5' : 'space-y-2'} data-testid="brim-notice-list">
     {#each notices as notice}
-        {@const severity = severityOf(notice)}
+        {@const severity = noticeSeverity(notice)}
         <li class="flex items-start gap-2" data-testid="brim-notice" data-severity={severity}>
             {#if severity === 'info'}
                 <Info size={dense ? 12 : 14} class="mt-0.5 shrink-0 text-lf-info" />
