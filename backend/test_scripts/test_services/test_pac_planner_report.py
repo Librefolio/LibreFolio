@@ -304,7 +304,7 @@ def test_undeclared_asset_emits_uncategorised_residual_preserving_real_weight() 
 def test_partial_declaration_routes_the_undeclared_remainder_to_the_residual() -> None:
     """An asset declaring 60% Tech contributes 40%*w to the residual.
 
-    ``normalize.py`` validates each exposure's range and ``(dimension,
+    ``normalize/assets.py`` validates each exposure's range and ``(dimension,
     category)`` uniqueness but never requires a per-asset dimension to close,
     so a 60%-only declaration is real input, not a corner case. The Tech
     target is exactly ``w_A * 3/5`` and the residual is exactly
