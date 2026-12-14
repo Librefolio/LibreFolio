@@ -19,18 +19,22 @@ This plugin parses CSV exports from eToro (social trading platform).
 - Deposit → DEPOSIT
 - Non-zero Withdraw Fee / Withdrawal Conversion Fee → FEE
 
+**Linked charges:** a FEE or a TAX with the Position ID of one Open Position row is linked to that BUY.
+
 **Columns:**
 - Date: Transaction date
 - Type: Transaction type
 - Details: Contains ticker (SYMBOL/CURRENCY)
 - Amount: Cash amount
 - Units: Quantity
+- Position ID: The number of the position a row belongs to
 """
 
 from __future__ import annotations
 
 import csv
 import re
+from collections import Counter
 from datetime import date as date_type
 from decimal import Decimal
 from pathlib import Path
@@ -58,6 +62,7 @@ COL_TYPE = "Type"
 COL_DETAILS = "Details"
 COL_AMOUNT = "Amount"
 COL_UNITS = "Units"
+COL_POSITION_ID = "Position ID"
 
 # Type mapping
 TYPE_MAPPINGS: Dict[str, TransactionType] = {
@@ -111,6 +116,12 @@ def _parse_ticker_from_details(details: str) -> Tuple[Optional[str], str]:
     return details.strip(), "USD"
 
 
+def _position_id(row: Dict[str, str]) -> str:
+    """The row's position number; ``""`` when the file gives none (no column, empty or ``-``)."""
+    value = (row.get(COL_POSITION_ID) or "").strip()
+    return "" if value == "-" else value
+
+
 # =============================================================================
 # PLUGIN IMPLEMENTATION
 # =============================================================================
@@ -160,6 +171,10 @@ class EtoroBrokerProvider(BRIMProvider):
         asset_to_fake_id: Dict[str, int] = {}
         next_fake_id = FAKE_ASSET_ID_BASE
         skips = io.RowSkips()
+        # Charges and the position that paid them, matched once every row is read (a fee may come before its opening).
+        opening_rows: Counter[str] = Counter()  # every Open Position row, also one left out below
+        buys: Dict[str, TXCreateItem] = {}
+        charges: List[Tuple[str, TXCreateItem, int]] = []
 
         detected_delim = self.detect_csv_delimiter(file_path)
 
@@ -191,6 +206,10 @@ class EtoroBrokerProvider(BRIMProvider):
                     if tx_type is None:
                         warnings.append(f"Row {row_num}: unknown type '{tx_type_raw}', skipping")
                         continue
+
+                    position_id = _position_id(row)
+                    if tx_type == TransactionType.BUY and position_id:
+                        opening_rows[position_id] += 1
 
                     # Parse date
                     tx_date = _parse_etoro_date(row.get(COL_DATE, ""))
@@ -245,7 +264,7 @@ class EtoroBrokerProvider(BRIMProvider):
                         amount = -amount  # money given back: the type decides the sign, as for the fees
 
                     # Create transaction
-                    self._create_transaction(
+                    created = self._create_transaction(
                         row_num=row_num,
                         transactions=transactions,
                         validation_issues=validation_issues,
@@ -259,11 +278,21 @@ class EtoroBrokerProvider(BRIMProvider):
                         description=f"{tx_type_raw}: {details}" if details else tx_type_raw,
                         tags=["import", "etoro"],
                     )
+                    if created is not None and position_id:
+                        if tx_type == TransactionType.BUY:
+                            buys[position_id] = created
+                        elif tx_type in (TransactionType.FEE, TransactionType.TAX):
+                            charges.append((position_id, created, row_num))
 
         except FileNotFoundError:
             raise BRIMParseError(f"File not found: {file_path}", details={"code": "file_not_found", "context": {"file": file_path.name}}) from None
         except Exception as e:
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
+
+        # One certain parent only: with two openings of a number the charge stays free.
+        for position_id, charge, charge_row in charges:
+            if opening_rows[position_id] == 1 and position_id in buys:
+                self._link_existing_charge(charge, buys[position_id], transactions, row_num=charge_row)
 
         if not transactions:
             warnings.append("No valid transactions found in file")
@@ -298,10 +327,11 @@ class EtoroBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # 1.5.0 — a fee or a tax is linked to the opening of its Position ID; an overnight fee takes that asset.
         # 1.4.0 — overnight refunds become INTEREST (money given back, no asset): nothing is listed in the eToro notice any more (W-B87, D1).
         # 1.3.0 — overnight fees become FEE and SDRT becomes TAX; only the overnight refunds are still listed (W-B87).
         # 1.2.0 — overnight fees, their refunds and SDRT are listed in a notice with the link to open an issue (W-B87).
-        return "1.4.0"
+        return "1.5.0"
 
     @property
     def test_file_pattern(self) -> Optional[str]:

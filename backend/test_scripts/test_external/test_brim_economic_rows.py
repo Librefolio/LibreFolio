@@ -5,7 +5,8 @@ Until now ``broker_etoro``, ``broker_swissquote``, ``broker_revolut`` and ``brok
 ``rows_not_recognized`` (with ``report_issue``) and imported nothing from them. The developer decided (no data cleaning, the plugins stay
 in beta, a plugin never creates an asset event) that these rows become real transactions:
 
-- A. eToro: an ``Overnight fee`` is one FEE (cash negative, no asset, quantity 0); an ``SDRT`` row is one TAX on the asset of the ticker in
+- A. eToro: an ``Overnight fee`` is one FEE (cash negative, quantity 0, no asset of its own: since plugin 1.5.0 it takes the one of its
+  ``Open Position``, ``test_brim_etoro.py``); an ``SDRT`` row is one TAX on the asset of the ticker in
   ``Details`` (the same fake asset id a dividend of that ticker has); an ``Overnight refund`` is one INTEREST (money given back: cash is the
   absolute amount, positive, no asset, quantity 0; developer decision D1, 24/10/2026, lot W5-2c), so the sample has no notice at all;
 - B. Swissquote: a ``Forex credit`` + ``Forex debit`` pair (same ``Order #`` and timestamp, nothing in ``Costs``) is two FX_CONVERSION legs
@@ -239,14 +240,16 @@ class TestEtoroOvernightFee:
         assert len(fees) == 1, "presence barrier: the withdrawal conversion fee of the sample is one FEE in USD"
 
     @pytest.mark.parametrize(("day", "amount"), [(date(2020, 4, 15), "-0.10"), (date(2020, 5, 19), "-0.31")], ids=["15-04-2020 (0,10)", "19-05-2020 (0,31)"])
-    def test_an_overnight_fee_row_is_one_fee_without_an_asset(self, day: date, amount: str):
+    def test_an_overnight_fee_row_is_one_fee_on_the_asset_of_its_position(self, day: date, amount: str):
         out = _sample(ETORO, ETORO_SAMPLE)
 
         fees = _find(out, TransactionType.FEE, code=ETORO_FILE_CURRENCY, amount=Decimal(amount), day=day)
 
         assert len(fees) == 1, f"the overnight fee of {day} ({amount} {ETORO_FILE_CURRENCY}) gives {len(fees)} FEE transaction(s)"
         fee = fees[0]
-        assert (fee.quantity, fee.asset_id, fee.broker_id) == (Decimal("0"), None, BROKER_ID)
+        assert (fee.quantity, fee.broker_id) == (Decimal("0"), BROKER_ID)
+        assert fee.asset_id is not None, "the file has the Open Position of this fee: the fee takes its asset"
+        assert out.extracted_assets[fee.asset_id].extracted_symbol == "NKE"
         assert fee.cash == Currency(code=ETORO_FILE_CURRENCY, amount=Decimal(amount))
 
     def test_a_positive_overnight_fee_amount_is_still_a_cost(self, tmp_path: Path):
