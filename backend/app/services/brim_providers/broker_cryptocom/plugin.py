@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -62,16 +61,7 @@ REWARD_KIND_PARTS = ["reward", "interest", "cashback"]
 
 def _parse_cryptocom_datetime(value: str) -> Optional[date_type]:
     """Parse Crypto.com UTC timestamp."""
-    value = value.strip()
-    if not value:
-        return None
-    formats = ["%Y-%m-%d %H:%M:%S", "%Y-%m-%d"]
-    for fmt in formats:
-        try:
-            return datetime.strptime(value, fmt).date()
-        except ValueError:
-            continue
-    return None
+    return io.read_date(value.strip(), ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"))
 
 
 def _parse_decimal(value: str) -> Optional[Decimal]:

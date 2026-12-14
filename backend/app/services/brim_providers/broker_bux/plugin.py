@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -47,15 +46,7 @@ COL_DESCRIPTION = "Transaction Description"
 
 
 def _parse_bux_datetime(value: str) -> Optional[date_type]:
-    value = value.strip()
-    if not value:
-        return None
-    for fmt in ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
-        try:
-            return datetime.strptime(value[:26], fmt).date()
-        except ValueError:
-            continue
-    return None
+    return io.read_date(value.strip()[:26], ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"))
 
 
 def _parse_bux_number(value: str) -> Optional[Decimal]:
