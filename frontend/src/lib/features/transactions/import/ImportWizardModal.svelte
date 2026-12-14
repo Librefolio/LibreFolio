@@ -8,15 +8,14 @@
   Step 4: Review & Import — asset resolution + TX selection + handoff to BulkModal
 -->
 <script lang="ts">
-    import {onDestroy, untrack} from 'svelte';
+    import {onDestroy} from 'svelte';
     import {_ as t} from '$lib/i18n';
     import {Upload, Trash2, Search, ChevronDown, ChevronRight, Check, Plus, CheckCircle, CheckSquare, Square, ListChecks, Wand2, Pencil, Loader2} from 'lucide-svelte';
     import {axiosInstance, zodiosApi} from '$lib/api';
     import {extractErrorMessage, trySave} from '$lib/utils/trySave';
-    import {storageLimitNumbersOfError, type StorageLimitNumbers} from '$lib/utils/files/storageLimit';
     import {isOutsideClick} from '$lib/utils/core/clickOutside';
     import {formatCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
-    import {ensureBrokersLoaded, getEditableBrokers, refreshAllBrokers, getBrokerInfo, type BrokerInfo} from '$lib/stores/reference/brokerStore';
+    import {getBrokerInfo} from '$lib/stores/reference/brokerStore';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {getAssetInfo, refreshAllAssets, type AssetInfo} from '$lib/stores/reference/assetStore';
@@ -46,7 +45,7 @@
         type SimilarityLink,
     } from '$lib/features/assets/assetGrouping';
     import AssetSelect from '$lib/components/ui/select/AssetSelect.svelte';
-    import {getTypeRule, ensureTypesLoaded} from '$lib/features/transactions/transactionTypeStore';
+    import {getTypeRule} from '$lib/features/transactions/transactionTypeStore';
 
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -58,15 +57,11 @@
     import {importPluginCatalogue} from '$lib/stores/reference/pluginCatalogues';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
     import BrokerModal from '$lib/features/brokers/BrokerModal.svelte';
-    import FileUploader from '$lib/components/ui/media/FileUploader.svelte';
     import FilePreviewModal from '$lib/features/files/FilePreviewModal.svelte';
     import ParseDetailModal from '$lib/features/transactions/import/ParseDetailModal.svelte';
-    import ImportBrokerMismatchModal, {type BrokerMismatchBroker, type BrokerMismatchPlugin, type BrokerMismatchTarget} from '$lib/features/transactions/import/ImportBrokerMismatchModal.svelte';
-    import {findDefaultPluginMismatch, resolveParseRefusalMessage, type ParseRefusal} from '$lib/features/transactions/import/defaultPluginCheck';
+    import ImportBrokerMismatchModal from '$lib/features/transactions/import/ImportBrokerMismatchModal.svelte';
     import {resolveGapFixFailureMessage, resolveParseFailureMessage} from '$lib/features/transactions/import/parseFailure';
     import {brimPluginName} from '$lib/utils/brim/pluginText';
-    import {isFallbackPlugin} from '$lib/utils/brim/pluginKind';
-    import {fetchFilePreview} from '$lib/utils/files/filePreview';
     import {generateUUID} from '$lib/utils/core/uuid';
     import {mapWithConcurrency} from '$lib/features/transactions/import/requestConcurrency';
     import DataTable from '$lib/components/table/DataTable.svelte';
@@ -120,7 +115,7 @@
     import {translateOr} from '$lib/utils/core/translateOr';
     import {onboardingGuide, type ImportGuideStepId} from '$lib/features/onboarding/onboardingGuide.svelte';
 
-    import type {TransactionCreateItem, BrimFile, BrimParseResponse, BrimPlugin, BrimSetCombineResponse, BrimSetPreview, FilePreviewResponse} from '$lib/types';
+    import type {TransactionCreateItem, BrimFile, BrimParseResponse, BrimPlugin, BrimSetCombineResponse, BrimSetPreview} from '$lib/types';
     import type {BrokerOpeningIssue, FileSelection, ParsedFileResult, ParsedSetInfo, PendingFileEntry, SetPreviewEntry, StepId, Step1SetWarning} from './wizardTypes';
     import {buildPendingFileColumns} from './uploadColumns';
     import {buildBrokerFileColumns} from './brokerFileColumns';
@@ -129,6 +124,9 @@
     import {buildResolverMemberColumns} from './duplicateColumns';
     import ImportWarningConfirm from './ImportWarningConfirm.svelte';
     import ImportIdentifierPrompt from './ImportIdentifierPrompt.svelte';
+    import {createUploadFlow} from './uploadFlow.svelte';
+    import {createFilePreview} from './filePreview.svelte';
+    import {createBrokerEditing} from './brokerEditing.svelte';
     import UploadStep from './UploadStep.svelte';
     import SelectFilesStep from './SelectFilesStep.svelte';
     import AnalyzeStep from './AnalyzeStep.svelte';
@@ -160,8 +158,6 @@
     // =========================================================================
     // Constants
     // =========================================================================
-
-    const ALLOWED_EXTENSIONS = ['.csv', '.xlsx', '.xls'];
 
     /**
      * Wizard steps, in canonical order.
@@ -242,21 +238,19 @@
     // Step 1 State — Upload & Assign Broker
     // =========================================================================
 
-    let pendingFiles = $state<PendingFileEntry[]>([]);
-    let globalBrokerId = $state<number | null>(null);
-    let uploading = $state(false);
-    let uploadError = $state<string | null>(null);
-    /** C9-1: the space limit refused an upload of step 1: said on that step, which the wizard does not leave. */
-    let uploadRefusal = $state<StorageLimitNumbers | null>(null);
-    let fileUploaderRef: FileUploader | undefined = $state(undefined);
-    let dropZoneExpanded = $state(true); // T2: collapsible drop zone
-    let dropZoneContainerRef: HTMLDivElement | undefined = $state(undefined);
+    const preview = createFilePreview({zIndex: () => zIndex, t: (key, options) => $t(key, options)});
+    const {openPreview, loadPreview, closePreviewModal} = preview;
 
-    /**
-     * One upload batch per wizard session: the files uploaded together form a report set
-     * (design D-S22), and an export dropped after the "missing export" warning joins that set.
-     */
-    let uploadBatchId = $state(generateUUID());
+    const upload = createUploadFlow({t: (key, options) => $t(key, options), brokers: () => brokers, open: () => open, ensureImportPlugins});
+    const {handleFilesChanged, uploadAllPendingFiles, retryRefusedUploads, reviewDefaultPluginMismatches, answerMismatch, clearAllPendingFiles, onGlobalBrokerChange, onFileBrokerChange, renamePendingFile, removePendingFileById, removePendingFilesByIds} = upload;
+    const pendingFiles = $derived(upload.pendingFiles);
+    const uploading = $derived(upload.uploading);
+    const uploadRefusal = $derived(upload.uploadRefusal);
+    const mismatchPrompt = $derived(upload.mismatchPrompt);
+    const mismatchBusy = $derived(upload.mismatchBusy);
+    /** Continue on step 1 is running — uploads, the default-plugin check, the report-set check: a second click waits, or it would skip them. */
+    let step1Continuing = $state(false);
+    let dropZoneContainerRef: HTMLDivElement | undefined = $state(undefined);
 
     let step1SetWarnings = $state<Step1SetWarning[]>([]);
 
@@ -264,10 +258,10 @@
     // for its missing export: collapsing on the mousedown of Next resized the modal under the
     // pointer, and the click that should have moved on was lost.
     $effect(() => {
-        if (!dropZoneExpanded || pendingFiles.length === 0 || step1SetWarnings.length > 0) return;
+        if (!upload.dropZoneExpanded || pendingFiles.length === 0 || step1SetWarnings.length > 0) return;
         function handleClickOutside(e: MouseEvent) {
             if (isOutsideClick(e.target, (el) => !dropZoneContainerRef || dropZoneContainerRef.contains(el))) {
-                dropZoneExpanded = false;
+                upload.dropZoneExpanded = false;
             }
         }
         // Delay listener to avoid collapsing from the same click that opened it
@@ -628,37 +622,22 @@
     let createPrimaryIsin = $state<string | null>(null);
     let createPrimarySymbol = $state<string | null>(null);
     let createPrimaryPending = $state<'identifier_isin' | 'identifier_ticker' | null>(null);
-    let createBrokerOpen = $state(false);
-    /** Tracks which context opened the create-broker modal: 'global' or a pendingFile id */
-    let createBrokerContext = $state<'global' | string | null>(null);
     let step4ShowResolveSection = $state(true);
     let step4TableRef = $state<DataTable<MergedTx> | undefined>(undefined);
-    let brokers = $state<BrokerInfo[]>([]);
-    let brokersLoading = $state(false);
-    /**
-     * Broker-list loads in flight; `brokersLoading` is the signal the template reads.
-     * A plain variable, never `$state`: the open effect starts a load, and a reactive counter
-     * read and written there would make the effect depend on it (see `importPluginsRequest`).
-     */
-    let brokerLoadsInFlight = 0;
+    const brokerEditing = createBrokerEditing({
+        t: (key) => $t(key),
+        ensureImportPlugins,
+        onGlobalBrokerChange,
+        onFileBrokerChange,
+        onOpeningsRefreshed: reselectImportableRows,
+    });
+    const {loadBrokers, openBrokerOpeningEditById, autoFixBrokerOpening, handleBrokerCreated, closeCreateBroker, recheckOpenings, closeEditBroker} = brokerEditing;
+    const brokers = $derived(brokerEditing.brokers);
+    const brokersLoading = $derived(brokerEditing.brokersLoading);
+    const recheckingOpenings = $derived(brokerEditing.recheckingOpenings);
+    const autoFixingBrokerId = $derived(brokerEditing.autoFixingBrokerId);
     let confirmCloseOpen = $state(false);
     let showWarningConfirm = $state(false);
-
-    interface BrokerModalInitialData {
-        name?: string;
-        description?: string | null;
-        portal_url?: string | null;
-        icon_url?: string | null;
-        default_import_plugin?: string | null;
-        allow_cash_overdraft?: boolean;
-        allow_asset_shorting?: boolean;
-        is_active?: boolean;
-        opened_at?: string | null;
-    }
-
-    let editBrokerOpen = $state(false);
-    let editBrokerId = $state<number | null>(null);
-    let editBrokerInitialData = $state<BrokerModalInitialData>({});
 
     // N-way compare modal state — side-by-side comparison of lot-duplicate members or parsed-vs-DB rows
     let nwCompareOpen = $state(false);
@@ -1804,42 +1783,6 @@
         await openBrokerOpeningEditById(brokerId);
     }
 
-    async function openBrokerOpeningEditById(brokerId: number) {
-        let broker = getBrokerInfo(brokerId) ?? brokers.find((b) => b.id === brokerId) ?? null;
-        if (!broker) {
-            await refreshAllBrokers();
-            brokers = getEditableBrokers();
-            broker = getBrokerInfo(brokerId) ?? brokers.find((b) => b.id === brokerId) ?? null;
-        }
-        if (!broker) return;
-
-        editBrokerId = brokerId;
-        editBrokerInitialData = {
-            name: broker.name,
-            description: broker.description ?? null,
-            portal_url: broker.portal_url ?? null,
-            icon_url: broker.icon_url ?? null,
-            default_import_plugin: broker.default_import_plugin ?? null,
-            allow_cash_overdraft: broker.allow_cash_overdraft,
-            allow_asset_shorting: broker.allow_asset_shorting,
-            is_active: broker.is_active,
-            opened_at: broker.opened_at ?? null,
-        };
-        editBrokerOpen = true;
-    }
-
-    async function refreshEditableBrokers() {
-        await refreshAllBrokers();
-        brokers = getEditableBrokers();
-    }
-
-    /**
-     * Re-evaluate the opening-date gate after a broker's opening date was edited.
-     * Refreshes the broker list (so `beforeOpeningIndices` recomputes) and re-selects rows
-     * that just became importable (no longer before-opening and not a likely duplicate).
-     */
-    let recheckingOpenings = $state(false);
-
     /**
      * Re-select rows that are now importable: not before-opening, asset resolved,
      * not already selected, and their duplicate verdict allows it (W7).
@@ -1853,33 +1796,6 @@
      */
     function reselectImportableRows() {
         mergedTransactions = mergedTransactions.map((t) => (shouldAutoSelectOnRecheck(t, parseResults, brokers, assetResolutions) ? {...t, selected: true} : t));
-    }
-
-    async function recheckOpenings() {
-        recheckingOpenings = true;
-        try {
-            await refreshEditableBrokers();
-            reselectImportableRows();
-        } finally {
-            recheckingOpenings = false;
-        }
-    }
-
-    let autoFixingBrokerId = $state<number | null>(null);
-
-    /**
-     * Auto-fix a broker's opening-date gate: set `opened_at` to the broker's
-     * earliest transaction date, then recheck so its rows become importable.
-     */
-    async function autoFixBrokerOpening(issue: BrokerOpeningIssue) {
-        if (!issue.minTxDate || autoFixingBrokerId !== null) return;
-        autoFixingBrokerId = issue.brokerId;
-        try {
-            const result = await trySave(() => zodiosApi.update_broker_api_v1_brokers__broker_id__patch({opened_at: issue.minTxDate}, {params: {broker_id: issue.brokerId}}), {fallback: $t('importWizard.autoFixFailed')});
-            if (result.status === 'success') await recheckOpenings();
-        } finally {
-            autoFixingBrokerId = null;
-        }
     }
 
     let step4Columns = $derived.by<ColumnDef<MergedTx>[]>(() =>
@@ -2013,7 +1929,7 @@
     $effect(() => {
         if (open) {
             loadBrokers();
-            globalBrokerId = defaultBrokerId ?? null;
+            upload.globalBrokerId = defaultBrokerId ?? null;
         } else {
             resetState();
         }
@@ -2027,22 +1943,13 @@
         inspectAssetData = null;
         inspectAssetLoading = false;
         currentStepId = 'upload';
-        pendingFiles = [];
-        globalBrokerId = null;
-        uploading = false;
-        uploadError = null;
-        dropZoneExpanded = true;
-        // A prompt left open by a closed wizard answers "keep": nothing is moved or removed behind the user's back.
-        answerMismatch({action: 'keep'});
-        mismatchPrompt = null;
-        mismatchBusy = false;
+        upload.reset();
         step1Continuing = false;
         selectedFiles = [];
         brokerFilesMap = new Map();
         brokerFilesLoading = false;
         expandedBrokers = new Set();
         filePluginOverrides = new Map();
-        uploadBatchId = generateUUID();
         step1SetWarnings = [];
         setPreviewEpoch += 1;
         setPreviews = new Map();
@@ -2090,38 +1997,7 @@
         createPrimaryPending = null;
         createPrimaryIsin = null;
         createPrimarySymbol = null;
-        editBrokerOpen = false;
-        editBrokerId = null;
-        editBrokerInitialData = {};
-    }
-
-    // =========================================================================
-    // Broker Loading
-    // =========================================================================
-
-    /**
-     * Runs one load of the broker list. Step 1 stays busy, and its Next disabled, until every load
-     * in flight has finished: the open load and the refresh after a broker created from Step 1 can
-     * overlap, and Step 2 opens the panels of the brokers known when Next is pressed.
-     */
-    async function trackBrokerLoad(load: () => Promise<void>): Promise<void> {
-        brokerLoadsInFlight += 1;
-        brokersLoading = true;
-        try {
-            await load();
-        } finally {
-            brokerLoadsInFlight -= 1;
-            brokersLoading = brokerLoadsInFlight > 0;
-        }
-    }
-
-    function loadBrokers(): Promise<void> {
-        return trackBrokerLoad(async () => {
-            // allSettled: a failed list must neither release Next while the others are still in
-            // flight nor lock it once they have landed. Each loader logs its own failure.
-            await Promise.allSettled([ensureBrokersLoaded(), ensureTypesLoaded(), ensureImportPlugins()]);
-            brokers = getEditableBrokers();
-        });
+        brokerEditing.reset();
     }
 
     // =========================================================================
@@ -2618,7 +2494,7 @@
             // Next is disabled while the broker list loads; a click that lands anyway waits for it too.
             if (step1Continuing || brokersLoading) return;
             // A file a refusal left behind (the space limit, say) is sent again with the next Continue.
-            pendingFiles = pendingFiles.map((f) => (f.status === 'error' && f.uploadFailed === true ? {...f, status: 'pending', errorMessage: undefined, uploadFailed: false} : f));
+            retryRefusedUploads();
             const uploadIds = new Set(pendingFiles.filter((f) => f.status === 'pending' && f.brokerId !== null).map((f) => f.id));
             const uploadsNow = uploadIds.size > 0;
             step1Continuing = true;
@@ -2629,7 +2505,7 @@
                     // file can be sent again or removed, instead of going on without it (C9-1).
                     const refused = pendingFiles.filter((f) => uploadIds.has(f.id) && f.status === 'error');
                     if (refused.length > 0) {
-                        if (uploadRefusal === null) uploadError = refused[0].errorMessage ?? null;
+                        if (uploadRefusal === null) upload.uploadError = refused[0].errorMessage ?? null;
                         return;
                     }
                     if (uploadsNow) await reviewDefaultPluginMismatches(uploadIds);
@@ -2642,7 +2518,7 @@
                     if (!open || currentStepId !== 'upload') return;
                     step1SetWarnings = warnings;
                     if (warnings.length > 0) {
-                        dropZoneExpanded = true;
+                        upload.dropZoneExpanded = true;
                         return;
                     }
                     currentStepId = 'select';
@@ -2686,253 +2562,6 @@
     }
 
     // =========================================================================
-    // Step 1: File handling (files stored locally, uploaded on Next)
-    // =========================================================================
-
-    function validateExtension(filename: string): boolean {
-        const ext = '.' + (filename.split('.').pop()?.toLowerCase() ?? '');
-        return ALLOWED_EXTENSIONS.includes(ext);
-    }
-
-    function handleFilesChanged({files}: {files: globalThis.File[]}) {
-        if (!files?.length) return;
-
-        const existingNames = new Set(pendingFiles.map((f) => f.fileName));
-        for (const file of files) {
-            if (existingNames.has(file.name)) continue;
-
-            if (!validateExtension(file.name)) {
-                const ext = '.' + (file.name.split('.').pop() ?? '');
-                pendingFiles = [
-                    ...pendingFiles,
-                    {
-                        id: generateUUID(),
-                        file,
-                        fileName: file.name,
-                        brokerId: globalBrokerId,
-                        status: 'error',
-                        errorMessage: $t('importWizard.extensionError', {values: {ext}}),
-                    },
-                ];
-            } else {
-                pendingFiles = [
-                    ...pendingFiles,
-                    {
-                        id: generateUUID(),
-                        file,
-                        fileName: file.name,
-                        brokerId: globalBrokerId,
-                        status: 'pending',
-                    },
-                ];
-            }
-        }
-
-        fileUploaderRef?.clearFiles();
-        // T2: collapse drop zone after adding files
-        dropZoneExpanded = false;
-    }
-
-    // Uploads run in parallel, bounded: the browser will not open unlimited connections and
-    // the rest of the app still needs some. Each file writes its own row by id, so completion
-    // order is irrelevant — see requestConcurrency.ts.
-    async function uploadAllPendingFiles() {
-        const toUpload = pendingFiles.filter((f) => f.status === 'pending' && f.brokerId !== null);
-        if (toUpload.length === 0) return;
-
-        uploading = true;
-        uploadError = null;
-        uploadRefusal = null;
-        // The files of one wizard session form one report set: they share the session's batch id.
-        const batchId = uploadBatchId;
-
-        await mapWithConcurrency(toUpload, async (entry) => {
-            pendingFiles = pendingFiles.map((f) => (f.id === entry.id ? {...f, status: 'uploading'} : f));
-
-            const formData = new FormData();
-            formData.append('file', entry.file);
-            formData.append('broker_id', String(entry.brokerId));
-            formData.append('batch_id', batchId);
-            if (entry.fileName !== entry.file.name) {
-                formData.append('custom_filename', entry.fileName);
-            }
-            const result = await trySave(() => axiosInstance.post(`/api/v1/brokers/import/upload`, formData), {
-                toast: false,
-                fallback: 'Upload failed',
-                prefix: entry.fileName,
-                onError: (error) => {
-                    uploadRefusal = storageLimitNumbersOfError(error) ?? uploadRefusal;
-                },
-            });
-
-            if (result.status === 'error') {
-                pendingFiles = pendingFiles.map((f) => (f.id === entry.id ? {...f, status: 'error', errorMessage: result.message, uploadFailed: true} : f));
-            } else {
-                const serverInfo = result.data?.data as BrimFile | undefined;
-                const serverFileId = serverInfo?.file_id ?? generateUUID();
-                pendingFiles = pendingFiles.map((f) => (f.id === entry.id ? {...f, status: 'uploaded', serverFileId, serverInfo} : f));
-            }
-        });
-
-        uploading = false;
-    }
-
-    // =========================================================================
-    // Step 1: a file its broker's default import plugin cannot read
-    // =========================================================================
-
-    type MismatchChoice = {action: 'move'; brokerId: number} | {action: 'keep'} | {action: 'remove'};
-
-    interface MismatchPrompt {
-        entryId: string;
-        fileName: string;
-        broker: BrokerMismatchBroker;
-        defaultPlugin: BrokerMismatchPlugin;
-        reason: string | null;
-        targets: BrokerMismatchTarget[];
-        readerNames: string[];
-        current: number;
-        total: number;
-    }
-
-    let mismatchPrompt = $state<MismatchPrompt | null>(null);
-    let mismatchBusy = $state(false);
-    /** Continue on step 1 is running — uploads, the default-plugin check, the report-set check: a second click waits, or it would skip them. */
-    let step1Continuing = $state(false);
-    let mismatchAnswer: ((choice: MismatchChoice) => void) | null = null;
-
-    function askMismatch(prompt: MismatchPrompt): Promise<MismatchChoice> {
-        return new Promise((resolve) => {
-            mismatchAnswer = resolve;
-            mismatchPrompt = prompt;
-        });
-    }
-
-    function answerMismatch(choice: MismatchChoice) {
-        const answer = mismatchAnswer;
-        mismatchAnswer = null;
-        answer?.(choice);
-    }
-
-    /** The default plugin's reason in the UI language; a reason that cannot be fetched is left out, the prompt still says where the file belongs. */
-    async function fetchRefusalReason(fileId: string, pluginCode: string): Promise<string | null> {
-        try {
-            const check = await zodiosApi.check_file_plugin_api_v1_brokers_import_files__file_id__plugin_check_get({params: {file_id: fileId}, queries: {plugin_code: pluginCode}});
-            // The generated TS type adds an impossible array branch to an optional object (anyOf + null); the zod schema has validated the real shape.
-            const refusal = check.refusal as ParseRefusal | null | undefined;
-            return refusal ? resolveParseRefusalMessage(refusal, $t) : null;
-        } catch {
-            return null;
-        }
-    }
-
-    /**
-     * Right after an upload, a file that its broker's default import plugin cannot read was
-     * probably assigned to the wrong broker: without this, `pickBestPlugin` would quietly import it
-     * there with another plugin. One prompt per such file, in upload order: move it to a broker
-     * whose default plugin reads it, keep it, or remove it. A broker without a default plugin is
-     * never questioned.
-     */
-    async function reviewDefaultPluginMismatches(entryIds: Set<string>): Promise<void> {
-        const plugins = await ensureImportPlugins();
-        const pluginName = (code: string) => brimPluginName({code, name: plugins.find((p) => p.code === code)?.name}, $t);
-        const pluginView = (code: string): BrokerMismatchPlugin => ({code, name: pluginName(code), iconUrl: (plugins.find((p) => p.code === code)?.icon_url as string | null | undefined) ?? null});
-        const brokerView = (id: number): BrokerMismatchBroker => {
-            const broker = brokers.find((b) => b.id === id);
-            return {id, name: broker?.name ?? String(id), iconUrl: broker?.icon_url ?? null, portalUrl: broker?.portal_url ?? null, pluginCode: broker?.default_import_plugin ?? null};
-        };
-        const options = {
-            reportSetPlugins: new Set(plugins.filter((p) => (p.report_roles ?? []).length > 0).map((p) => p.code)),
-            fallbackPlugins: new Set(plugins.filter(isFallbackPlugin).map((p) => p.code)),
-        };
-        const found = pendingFiles.flatMap((entry) => {
-            if (!entryIds.has(entry.id) || entry.status !== 'uploaded' || !entry.serverFileId || entry.brokerId === null) return [];
-            const mismatch = findDefaultPluginMismatch(entry.serverInfo?.compatible_plugins as string[] | undefined, entry.brokerId, brokers, options);
-            return mismatch ? [{entryId: entry.id, fileId: entry.serverFileId, fileName: entry.fileName, mismatch}] : [];
-        });
-        for (const [position, {entryId, fileId, fileName, mismatch}] of found.entries()) {
-            if (!open) break;
-            const reason = await fetchRefusalReason(fileId, mismatch.defaultPlugin);
-            const choice = await askMismatch({
-                entryId,
-                fileName,
-                broker: brokerView(mismatch.brokerId),
-                defaultPlugin: pluginView(mismatch.defaultPlugin),
-                reason,
-                targets: mismatch.targets.map((target) => ({...brokerView(target.id), name: target.name, plugin: pluginView(target.pluginCode)})),
-                readerNames: mismatch.readers.map(pluginName),
-                current: position + 1,
-                total: found.length,
-            });
-            mismatchBusy = true;
-            if (choice.action === 'move') await moveUploadedFile(entryId, choice.brokerId);
-            else if (choice.action === 'remove') await removeUploadedFile(entryId);
-            mismatchBusy = false;
-            mismatchPrompt = null;
-        }
-    }
-
-    /** Upload the same file to `brokerId`, in this session's batch, then delete the copy in the wrong broker. */
-    async function moveUploadedFile(entryId: string, brokerId: number): Promise<void> {
-        const entry = pendingFiles.find((f) => f.id === entryId);
-        if (!entry?.serverFileId) return;
-        const formData = new FormData();
-        formData.append('file', entry.file);
-        formData.append('broker_id', String(brokerId));
-        formData.append('batch_id', uploadBatchId);
-        if (entry.fileName !== entry.file.name) {
-            formData.append('custom_filename', entry.fileName);
-        }
-        const uploaded = await trySave(() => axiosInstance.post(`/api/v1/brokers/import/upload`, formData), {fallback: $t('importWizard.brokerMismatch.moveFailed'), prefix: entry.fileName});
-        const serverInfo = uploaded.status === 'success' ? (uploaded.data?.data as BrimFile | undefined) : undefined;
-        if (!serverInfo?.file_id) return;
-        const oldFileId = entry.serverFileId;
-        // The entry follows the moved file even when the old copy cannot be deleted: the error says so, and Files can remove it.
-        pendingFiles = pendingFiles.map((f) => (f.id === entryId ? {...f, brokerId, serverFileId: serverInfo.file_id, serverInfo} : f));
-        await trySave(() => zodiosApi.delete_file_api_v1_brokers_import_files__file_id__delete(undefined, {params: {file_id: oldFileId}}), {fallback: $t('importWizard.brokerMismatch.removeFailed'), prefix: entry.fileName});
-    }
-
-    async function removeUploadedFile(entryId: string): Promise<void> {
-        const entry = pendingFiles.find((f) => f.id === entryId);
-        if (!entry?.serverFileId) return;
-        const fileId = entry.serverFileId;
-        const removed = await trySave(() => zodiosApi.delete_file_api_v1_brokers_import_files__file_id__delete(undefined, {params: {file_id: fileId}}), {fallback: $t('importWizard.brokerMismatch.removeFailed'), prefix: entry.fileName});
-        if (removed.status === 'success') removePendingFileById(entryId);
-    }
-
-    function clearAllPendingFiles() {
-        pendingFiles = [];
-        dropZoneExpanded = true;
-    }
-
-    function onGlobalBrokerChange(brokerId: number | null) {
-        globalBrokerId = brokerId;
-        if (brokerId) {
-            pendingFiles = pendingFiles.map((f) => (f.brokerId === null ? {...f, brokerId} : f));
-        }
-    }
-
-    function onFileBrokerChange(fileId: string, brokerId: number | null) {
-        pendingFiles = pendingFiles.map((f) => (f.id === fileId ? {...f, brokerId} : f));
-    }
-
-    function renamePendingFile(fileId: string, newName: string) {
-        if (!newName.trim()) return;
-        pendingFiles = pendingFiles.map((f) => (f.id === fileId ? {...f, fileName: newName} : f));
-    }
-
-    function removePendingFileById(fileId: string) {
-        pendingFiles = pendingFiles.filter((f) => f.id !== fileId);
-        if (pendingFiles.length === 0) dropZoneExpanded = true;
-    }
-
-    function removePendingFilesByIds(ids: string[]) {
-        const idSet = new Set(ids);
-        pendingFiles = pendingFiles.filter((f) => !idSet.has(f.id));
-        if (pendingFiles.length === 0) dropZoneExpanded = true;
-    }
-
-    // =========================================================================
     // Step 1: DataTable columns + actions
     // =========================================================================
 
@@ -2942,8 +2571,8 @@
         renamePendingFile,
         onFileBrokerChange,
         requestCreateBroker: (rowId) => {
-            createBrokerContext = rowId;
-            createBrokerOpen = true;
+            brokerEditing.createBrokerContext = rowId;
+            brokerEditing.createBrokerOpen = true;
         },
     });
 
@@ -3515,49 +3144,6 @@
         mergeAllTransactions();
     }
 
-    // =========================================================================
-    // File Preview
-    // =========================================================================
-
-    let showPreviewModal = $state(false);
-    let previewLoading = $state(false);
-    let previewError = $state<string | null>(null);
-    let previewData = $state<FilePreviewResponse | null>(null);
-    let previewFileId = $state<string | null>(null);
-    let previewRequestToken = 0;
-    /** z-index for FilePreviewModal — set dynamically based on the caller's z-index. */
-    let previewZIndex = $state(untrack(() => zIndex + 20));
-    /** 1-based lines to tint, when the preview is opened from specific rows. */
-    let previewHighlightRows = $state<number[]>([]);
-
-    async function openPreview(fileId: string, callerZIndex?: number, highlightRows?: number[]) {
-        previewZIndex = (callerZIndex ?? zIndex) + 20;
-        previewHighlightRows = highlightRows ?? [];
-        previewFileId = fileId;
-        showPreviewModal = true;
-        previewData = null;
-        previewError = null;
-        await loadPreview();
-    }
-
-    async function loadPreview(sheetName?: string) {
-        if (!previewFileId) return;
-        const token = ++previewRequestToken;
-        previewLoading = true;
-        previewError = null;
-        try {
-            const response = await fetchFilePreview({source: 'brim', fileId: previewFileId}, sheetName);
-            if (token === previewRequestToken) previewData = response;
-        } catch (error) {
-            if (token === previewRequestToken) {
-                previewData = null;
-                previewError = resolveParseFailureMessage(error, $t, 'Preview failed');
-            }
-        } finally {
-            if (token === previewRequestToken) previewLoading = false;
-        }
-    }
-
     /**
      * Opens the file a flagged row came from, scrolled to that row. A charge line often
      * cannot be judged on its own — what it was charged on is written on a neighbouring
@@ -3567,16 +3153,6 @@
         const fileId = mergedTransactions.find((m) => m.index === index)?.sourceFileId;
         if (!fileId) return;
         await openPreview(fileId, undefined, rowNumbers);
-    }
-
-    function closePreviewModal() {
-        previewRequestToken += 1;
-        showPreviewModal = false;
-        previewLoading = false;
-        previewError = null;
-        previewData = null;
-        previewFileId = null;
-        previewHighlightRows = [];
     }
 </script>
 
@@ -3655,17 +3231,17 @@
             <UploadStep
                 {brokers}
                 {brokersLoading}
-                bind:createBrokerContext
-                bind:createBrokerOpen
+                bind:createBrokerContext={brokerEditing.createBrokerContext}
+                bind:createBrokerOpen={brokerEditing.createBrokerOpen}
                 bind:dropZoneContainerRef
-                bind:dropZoneExpanded
-                bind:fileUploaderRef
-                {globalBrokerId}
+                bind:dropZoneExpanded={upload.dropZoneExpanded}
+                bind:fileUploaderRef={upload.fileUploaderRef}
+                globalBrokerId={upload.globalBrokerId}
                 {pendingFiles}
                 bind:step1SelectedIds
                 {step1SetWarnings}
                 bind:step1TableRef
-                bind:uploadError
+                bind:uploadError={upload.uploadError}
                 {uploadRefusal}
                 {uploading}
                 {pendingFileActions}
@@ -3954,19 +3530,19 @@
 
 <!-- File preview modal -->
 <FilePreviewModal
-    open={showPreviewModal}
-    preview={previewData}
-    loading={previewLoading}
-    error={previewError}
+    open={preview.show}
+    preview={preview.data}
+    loading={preview.loading}
+    error={preview.error}
     onRequestClose={closePreviewModal}
     onSheetChange={(name) => {
         // The line numbers belong to the sheet they came from; on another sheet they point
         // at unrelated rows, which is worse than pointing at nothing.
-        previewHighlightRows = [];
+        preview.highlightRows = [];
         loadPreview(name);
     }}
-    highlightRows={previewHighlightRows}
-    zIndex={previewZIndex}
+    highlightRows={preview.highlightRows}
+    zIndex={preview.zIndex}
 />
 
 <!-- Parse detail modal (single file) -->
@@ -4130,42 +3706,6 @@
     onConfirm={confirmAddIdentifier}
 />
 
-<BrokerModal
-    isOpen={createBrokerOpen}
-    mode="create"
-    zIndex={zIndex + 10}
-    oncreated={(d) => {
-        if (createBrokerContext === 'global') {
-            onGlobalBrokerChange(d.id);
-        } else if (createBrokerContext) {
-            pendingFiles = pendingFiles.map((f) => (f.id === createBrokerContext ? {...f, brokerId: d.id} : f));
-        }
-        // Force full refetch so user_role is included (mergeBrokers alone lacks role data).
-        void trackBrokerLoad(async () => {
-            await refreshAllBrokers();
-            brokers = getEditableBrokers();
-        });
-        createBrokerOpen = false;
-        createBrokerContext = null;
-    }}
-    onclose={() => {
-        createBrokerOpen = false;
-        createBrokerContext = null;
-    }}
-/>
+<BrokerModal isOpen={brokerEditing.createBrokerOpen} mode="create" zIndex={zIndex + 10} oncreated={(d) => handleBrokerCreated(d.id)} onclose={closeCreateBroker} />
 
-<BrokerModal
-    isOpen={editBrokerOpen}
-    mode="edit"
-    brokerId={editBrokerId}
-    initialData={editBrokerInitialData}
-    zIndex={zIndex + 20}
-    onupdated={() => {
-        void recheckOpenings();
-    }}
-    onclose={() => {
-        editBrokerOpen = false;
-        editBrokerId = null;
-        editBrokerInitialData = {};
-    }}
-/>
+<BrokerModal isOpen={brokerEditing.editBrokerOpen} mode="edit" brokerId={brokerEditing.editBrokerId} initialData={brokerEditing.editBrokerInitialData} zIndex={zIndex + 20} onupdated={() => void recheckOpenings()} onclose={closeEditBroker} />
