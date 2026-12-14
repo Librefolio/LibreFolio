@@ -804,6 +804,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/settings/users/UserRow.selfHint.test.ts",
             "src/routes/(app)/settings/[...path]/page.tabs.test.ts",
             "src/routes/(app)/welcome/page.userDirectory.test.ts",
+            "src/routes/(app)/welcome/page.returnTo.test.ts",
             "src/routes/(app)/fx/page.reloadFailure.test.ts",
             "src/routes/(app)/fx/page.ratesReloadFailure.test.ts",
             "src/lib/features/signals/__tests__/calendarReturnAnswers.test.ts",
