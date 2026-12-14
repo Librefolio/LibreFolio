@@ -56,6 +56,7 @@ class DailyStateValuationMixin:
         quote (it sets the day's mark and restarts the price's age); the day a carried price turns stale (only when no
         newer observation of its mark comes first); the day a rate read for the securities turns stale; a split; the day
         an asset's countries or sectors change (plan 68, D2); the first replayed day, date_from and the period's start.
+        A quote, and the day a price turns stale, count from their asset's first movement on (``first_movements``, L10).
         """
         start, end = self._replay_from, self.date_to
         dirty_days = {day for day in movement_days if day >= start}
@@ -66,8 +67,9 @@ class DailyStateValuationMixin:
             if interval.end_date < end:
                 boundaries.add(interval.end_date + timedelta(days=1))
             dirty_days.update(day for day in boundaries if day >= start)
-        for prices in self.price_map.values():
-            dirty_days.update(dt for dt, _close, _currency in prices if start <= dt <= end)
+        for asset_id, prices in self.price_map.items():
+            held_from = max(start, self.first_movements.get(asset_id, start))
+            dirty_days.update(dt for dt, _close, _currency in prices if held_from <= dt <= end)
         dirty_days.update(day for day in self._stale_turn_days() if start <= day <= end)
         for history in self.split_history.values():
             dirty_days.update(split.date for split in history if start <= split.date <= end)
@@ -132,13 +134,17 @@ class DailyStateValuationMixin:
         securities turns stale the same way: its stored row grows older than the threshold before a newer step comes.
         """
         turns: set[date_type] = set()
-        for series in self.mark_series.values():
+        for asset_id, series in self.mark_series.items():
+            held_from = self.first_movements.get(asset_id)
             observed = series.observation_dates
             for index, day in enumerate(observed):
                 first_stale = first_stale_day(day)
                 if index + 1 < len(observed) and observed[index + 1] <= first_stale:
                     continue
-                turns.add(first_stale)
+                # L10: a price that turns stale before its asset is held makes no day dirty; the first movement's day is
+                # dirty anyway (a movement), and reads the price's age there.
+                if held_from is None or first_stale >= held_from:
+                    turns.add(first_stale)
         if isinstance(self.fx_rate_map, AskedDayRates):
             for currency in self._valuation_currencies():
                 turns.update(self.fx_rate_map.stale_turn_days(currency, self.target_currency, STALE_PRICE_THRESHOLD_DAYS))

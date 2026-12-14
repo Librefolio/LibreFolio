@@ -97,6 +97,7 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
         split_linked_tx_ids: set[int] | None = None,
         split_history: dict[int, SplitHistory] | None = None,
         mark_series: dict[int, AssetPriceSeries] | None = None,
+        first_movements: Mapping[int, date_type] | None = None,
         compute_candles: bool = False,
         compute_acquisition_funding: bool = False,
         compute_position_frames: bool = False,
@@ -131,6 +132,10 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
         self.period_start = period_start if period_start is not None else date_from
         # The first day replayed: date_from, or an earlier movement's date (set by build()).
         self._replay_from = date_from
+        # L10: the first day each asset moves (the engine's, outside legs of transfers included). An asset's quotes and
+        # the days its price turns stale make a day dirty only from that day on: the P&L of a day, its candle included,
+        # never depends on an asset not yet held. Without it (a direct builder) every quote counts, as before.
+        self.first_movements: Mapping[int, date_type] = first_movements or {}
         self.split_history: dict[int, SplitHistory] = {}
         for asset_id, history in (split_history or {}).items():
             unique_by_event_id: dict[int, SplitRecord] = {}
