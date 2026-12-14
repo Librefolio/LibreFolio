@@ -717,7 +717,7 @@ These tests verify external API integrations:
         name="BRIM Schwab",
         desc="Test the Schwab plugin's fees: counted once and linked to their operation",
         prereq="Sample files in test fixtures",
-        tests="Operation cash = broker cash + fee, rounding and sign guards, FEE linked to the operation of its row, free charges, sample, version",
+        tests="Operation cash = broker cash + fee, rounding and sign guards, FEE linked to the operation of its row, free charges, a dividend with no ticker has no asset, sample, version",
         # PURE: the sample and tmp_path files; no server, no database.
         isolation="pure",
     )
