@@ -42,20 +42,7 @@
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import DateRangePicker from '$lib/components/ui/date/DateRangePicker.svelte';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
-    import {
-        buildBackendSignalRequestPlan,
-        getSignalProblem,
-        getSignalInputFirstDate,
-        getLocalSignalDefinitions,
-        mapSignalInstanceResults,
-        renderedSignalPointCount,
-        SignalResultState,
-        type BackendSignalResult,
-        type RenderedSignal,
-        type SignalConfig,
-        type SignalDefinition,
-        type SignalInstanceResult,
-    } from '$lib/features/signals';
+    import {buildBackendSignalRequestPlan, getLocalSignalDefinitions, mapSignalInstanceResults, SignalResultState, type BackendSignalResult, type RenderedSignal, type SignalConfig, type SignalDefinition, type SignalInstanceResult} from '$lib/features/signals';
     import {DEFAULT_AXIS_SCALE, effectiveCalendarReturnWindow, getGlobalLineShape, getSettingsForPair, lineShapeFollowsGlobal, normalizeAxisScaleSettings, resolveLineShape, setPairSettings, type AxisScaleSettings, type ChartPrimaryView} from '$lib/stores/chartSettingsStore.svelte';
     import type {LineShape} from '$lib/components/charts/lineShape';
     import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
@@ -76,6 +63,7 @@
     import {replaceHistoryDateRange} from '$lib/utils/url/dateRangeUrl';
     import type {SignalLabelInfo} from '$lib/components/charts/signalLabel';
     import {buildOverlaySignalInfoMap} from '$lib/components/charts/signalLabel';
+    import {fxDetailEventMarkers, fxDetailSignalSummaries, fxDetailSyncAssets, fxDetailSyncPairs} from '$lib/features/fx/detail/fxDetailSignalViews';
     import {ensureSignalFxPairs, fxPairSlugsOf} from '$lib/features/signals/comparisonSeries';
     import {applyComparisonAssetsData, clearComparisonAssetsData, earliestComparisonDate, type ComparisonAssetsLoadResult, comparisonAnswerGenerations, comparisonAnswerIsCacheable, comparisonAnswerKey, loadComparisonAssetsData} from '$lib/features/signals/loadComparisonData';
     import {comparisonAssetIds, detailPageSignalSources, parseBackendSignalResults, signalDataContextFingerprint} from '$lib/features/signals/chartPageSignals';
@@ -314,34 +302,10 @@
     let showPageSyncModal = $state(false);
 
     /** All FX pairs to sync: main pair + overlay FX pair signals */
-    let syncAllFxPairs = $derived.by(() => {
-        const slugs = new Set<string>();
-        slugs.add(data.canonicalSlug);
-        for (const cfg of signals) {
-            if (cfg.signalType === 'fx-pair') {
-                const pairSlug = String(cfg.params.pairSlug || '');
-                if (pairSlug) slugs.add(pairSlug);
-            }
-        }
-        return Array.from(slugs);
-    });
+    let syncAllFxPairs = $derived(fxDetailSyncPairs(data.canonicalSlug, signals));
 
     /** All assets to sync from comparison signals */
-    let syncAllAssets = $derived.by(() => {
-        const items: Array<{id: number; display_name: string; icon_url?: string | null; asset_type?: string | null; provider_code?: string | null}> = [];
-        const seenIds = new Set<number>();
-        for (const cfg of signals) {
-            if (cfg.signalType !== 'asset-comparison') continue;
-            const aid = Number(cfg.params.assetId);
-            if (!aid || seenIds.has(aid)) continue;
-            seenIds.add(aid);
-            const meta = allAssets.find((a) => a.id === aid);
-            if (meta) {
-                items.push({id: aid, display_name: meta.display_name, icon_url: meta.icon_url ?? undefined, asset_type: meta.asset_type ?? null, provider_code: 'unknown'});
-            }
-        }
-        return items;
-    });
+    let syncAllAssets = $derived(fxDetailSyncAssets(signals, allAssets));
 
     /** The sync dialog's pairs whose shown rates hold a stored row in its range (C-66), for its warning: this pair from
      * its chart, a compared pair from its rate store; a comparison asset is not counted. */
@@ -514,76 +478,12 @@
     let calendarOverlaySignalInfoMap = $derived(buildOverlaySignalInfoMap(calendarOverlaySignals));
 
     // Event markers for the chart (comparison asset events — FX pairs don't have own events)
-    let chartEventMarkers: EventMarker[] = $derived.by(() => {
-        const markers: EventMarker[] = [];
-        for (const [aid, evts] of comparisonEvents) {
-            const targetAsset = allAssets.find((a) => a.id === aid);
-            const label = targetAsset?.display_name ?? $t('chartSettings.signals.assetFallback', {values: {id: String(aid)}});
-            const sigColor = overlaySignals.find((s) => s.label === label)?.color;
-            for (const ev of evts) {
-                markers.push({
-                    date: ev.date,
-                    type: ev.type ?? 'OTHER',
-                    value: ev.value?.amount != null ? Number(ev.value.amount) : undefined,
-                    currency: ev.value?.code ?? '',
-                    notes: ev.notes ?? undefined,
-                    assetLabel: label,
-                    signalColor: sigColor,
-                });
-            }
-        }
-        return markers;
-    });
+    let chartEventMarkers: EventMarker[] = $derived(fxDetailEventMarkers(comparisonEvents, allAssets, overlaySignals, (assetId) => $t('chartSettings.signals.assetFallback', {values: {id: String(assetId)}})));
 
     // Summary data per signal (point count, event counts, first date) — for ChartSignalsSection
     let signalSummaries: Map<string, SignalDataSummary> = $derived.by(() => {
         void overlayDataVersion; // recompute when overlay data changes (e.g. after sync)
-        const result = new Map<string, SignalDataSummary>();
-        const instanceById = new Map(signalInstanceResults.map((item) => [item.config.id, item]));
-        for (const cfg of signals) {
-            const definition = signalDefinitionsByType.get(cfg.signalType);
-            if (definition?.source === 'backend') {
-                const rendered = backendOverlaySignals.filter((signal) => signal.id === cfg.id || signal.id.startsWith(`${cfg.id}:`));
-                const dates = rendered.flatMap((signal) => signal.data.map((point) => point.date)).sort();
-                result.set(cfg.id, {
-                    pointCount: renderedSignalPointCount(rendered),
-                    eventCounts: {},
-                    firstDate: dates[0] ?? null,
-                    inputFirstDate: getSignalInputFirstDate(instanceById.get(cfg.id)),
-                    problem: getSignalProblem(instanceById.get(cfg.id)) ?? undefined,
-                });
-            } else if (cfg.signalType === 'asset-comparison') {
-                const targetId = Number(cfg.params.assetId);
-                if (!targetId) continue;
-                const resolvedData = cfg.params._resolvedData as Array<{date: string; value: number}> | undefined;
-                const evts = comparisonEvents.get(targetId) ?? [];
-                const eventCounts: Record<string, number> = {};
-                for (const ev of evts) {
-                    const t = ev.type ?? 'OTHER';
-                    eventCounts[t] = (eventCounts[t] ?? 0) + 1;
-                }
-                result.set(cfg.id, {
-                    pointCount: resolvedData?.length ?? 0,
-                    eventCounts,
-                    firstDate: resolvedData && resolvedData.length > 0 ? resolvedData[0].date : null,
-                });
-            } else if (cfg.signalType === 'fx-pair') {
-                const pairSlug = String(cfg.params.pairSlug || '');
-                if (!pairSlug) continue;
-                try {
-                    const store = getFxStore(pairSlug);
-                    const storeData = store.getAllSorted();
-                    result.set(cfg.id, {
-                        pointCount: storeData.length,
-                        eventCounts: {},
-                        firstDate: storeData.length > 0 ? storeData[0].date : null,
-                    });
-                } catch {
-                    result.set(cfg.id, {pointCount: 0, eventCounts: {}, firstDate: null});
-                }
-            }
-        }
-        return result;
+        return fxDetailSignalSummaries({signals, definitionsByType: signalDefinitionsByType, instanceResults: signalInstanceResults, backendSignals: backendOverlaySignals, comparisonEvents, pairPoints: (pairSlug) => getFxStore(pairSlug).getAllSorted()});
     });
 
     // Provider config: build editRoutes for the modal
