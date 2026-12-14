@@ -4,6 +4,9 @@ Three charts read the panel's state: `LotWacPriceChart` (Block 1, price and cost
 life and custody) and `LotComparisonChart` (Block 3, value and return of the selection). Block 1 and Block 2 share the
 panel's zoom.
 
+Each component keeps its state, its ECharts instances and its axis; data, series and tooltips sit in modules beside it
+(`lotWac*.ts`, `lotGantt*.ts`, `lotComparison*.ts`).
+
 ## 📈 `LotWacPriceChart` {: #lot-wac-price-chart }
 
 This chart is the **price / cost-basis** view of the selected asset.
