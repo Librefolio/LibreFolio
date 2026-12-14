@@ -29,7 +29,14 @@
  * trade amount plus or minus the charges, per currency. A read-only line, never a field: every voice is only itself, so
  * the trade amount never holds its charges (developer decisions of 12/11/2026), and there is no sum across currencies.
  *
- * @financial-math-exception W5-9 (#47), the transaction form: the amount of a trade from the unit price the user types, or the unit price from the amount (quantity / quote_base_quantity × price), exact decimal arithmetic rounded half-even to the stored scales; and (project 66, F1) the total of a parent with its linked charges, «Addebito totale» / «Netto incassato», one exact sum per currency of the amounts the user types
+ * ## A cost basis typed as a total
+ *
+ * The cost basis is stored per unit; the form also lets it be typed and read as the total of the quantity. Both
+ * directions are here (`perUnitFromTotal`, `totalFromPerUnit`). The result is rounded half-even to the column's decimals
+ * AND to 15 significant digits, the two limits the backend refuses a value past (`db/precision.py`), as it rounds the
+ * values it computes itself.
+ *
+ * @financial-math-exception W5-9 (#47), the transaction form: the amount of a trade from the unit price the user types, or the unit price from the amount (quantity / quote_base_quantity × price), exact decimal arithmetic rounded half-even to the stored scales; and (project 66, F1) the total of a parent with its linked charges, «Addebito totale» / «Netto incassato», one exact sum per currency of the amounts the user types; and the cost basis typed or read as a total (total / quantity, per-unit × quantity)
  */
 import {decimalDigitCounts, REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
 
@@ -230,4 +237,44 @@ export function tradeTotalWithCharges(direction: CashDirection, trade: CashLine,
 /** `plain` for a coefficient that may be negative. */
 function signedPlain(coefficient: bigint, scale: number): string {
     return coefficient < 0n ? `-${plain(-coefficient, scale)}` : plain(coefficient, scale);
+}
+
+// ─── cost basis: typed or read as the total of the quantity ─────────────────────────────────────────────────────────
+
+/** A signed decimal text of any length as `sign`, `coefficient × 10^-scale`; `null` when it is not a canonical decimal. */
+function signedDecimal(text: string): {sign: '' | '-'; coefficient: bigint; scale: number} | null {
+    if (decimalDigitCounts(text) === null) return null;
+    const negative = text.startsWith('-');
+    return {sign: negative ? '-' : '', ...scaled(negative ? text.slice(1) : text)};
+}
+
+/** `numerator / denominator` rounded half-even to at most `maxDecimals` decimals and `REAL_SIGNIFICANT_DIGITS` digits. */
+function boundedRatio(numerator: bigint, denominator: bigint, maxDecimals: number): string {
+    const integer = numerator / denominator;
+    const integerDigits = integer === 0n ? 0 : integer.toString().length;
+    return ratio(numerator, denominator, Math.max(0, Math.min(maxDecimals, REAL_SIGNIFICANT_DIGITS - integerDigits)));
+}
+
+/** A plain result with the sign of the amount it comes from; zero has none. */
+function withSign(sign: '' | '-', magnitude: string): string {
+    return magnitude === '0' ? magnitude : `${sign}${magnitude}`;
+}
+
+/**
+ * The cost per unit that `total` paid for `quantity` units (its magnitude), with the total's sign; `null` when the
+ * quantity is zero or either text is not a canonical decimal.
+ */
+export function perUnitFromTotal(quantity: string, total: string): string | null {
+    const q = signedDecimal(quantity);
+    const t = signedDecimal(total);
+    if (!q || !t || q.coefficient === 0n) return null;
+    return withSign(t.sign, boundedRatio(t.coefficient * 10n ** BigInt(q.scale), q.coefficient * 10n ** BigInt(t.scale), UNIT_PRICE_DECIMALS));
+}
+
+/** The total that `quantity` units (its magnitude) at `perUnit` each come to, with the sign of `perUnit`; `null` as above. */
+export function totalFromPerUnit(quantity: string, perUnit: string): string | null {
+    const q = signedDecimal(quantity);
+    const p = signedDecimal(perUnit);
+    if (!q || !p || q.coefficient === 0n) return null;
+    return withSign(p.sign, boundedRatio(q.coefficient * p.coefficient, 10n ** BigInt(q.scale + p.scale), AMOUNT_DECIMALS));
 }
