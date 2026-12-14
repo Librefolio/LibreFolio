@@ -20,8 +20,8 @@ backend server. They need an internet connection, except the BRIM suites, which 
 | `brim-fineco`, `brim-directa` | Linked charges of the Fineco and Directa plugins: each commission or tax tied to its trade (local sample files, no network) |
 | `brim-cointracking`, `brim-delta`, `brim-relai`, `brim-investimental`, `brim-ibkr`, `brim-parqet`, `brim-trading212` | Per-plugin suites: same-row fee and tax linked to their booking, free charges by rule, snapshot, reimport, version (local sample files, no network) |
 | `brim-revolut` | The Revolut plugin: linked charges, plus Revolut X (local sample files, no network) |
-| `brim-bitvavo`, `brim-coinbase`, `brim-schwab` | Fees of the Bitvavo, Coinbase and Schwab plugins: counted once and linked to their operation, sign and rounding guards, version (local sample files, no network) |
-| `brim-avanza`, `brim-swissquote`, `brim-bux`, `brim-freetrade` | The Avanza, Swissquote, BUX and Freetrade plugins: a fee or a tax of the row as its own linked transaction, the operation without it, interest charged as a fee, a dividend withheld in full, version (local sample files, no network) |
+| `brim-bitvavo`, `brim-coinbase`, `brim-schwab` | Fees of the Bitvavo, Coinbase and Schwab plugins: counted once and linked to their operation, sign and rounding guards, a sell below its fee, version (local sample files, no network) |
+| `brim-avanza`, `brim-swissquote`, `brim-bux`, `brim-freetrade` | The Avanza, Swissquote, BUX and Freetrade plugins: a fee or a tax of the row as its own linked transaction, the operation without it, interest charged as a fee, a dividend withheld in full, a sale below its charges, version (local sample files, no network) |
 | `brim-deblock` | The Deblock plugin: the monthly crypto transactions CSV export (local sample files, no network) |
 | `brim-scalable` | The Scalable Capital plugins (broker and overnight account): recognition, refusals, legs, notices, linked charges (local sample files, no network) |
 | `brim-xtb` | The XTB plugin: the History report workbook (`.xlsx` only) (local sample files, no network) |

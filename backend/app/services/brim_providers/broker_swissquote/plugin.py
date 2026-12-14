@@ -200,11 +200,12 @@ class SwissquoteBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # 1.5.0 — a sale or a deposit whose costs exceed it keeps its own figure: the two rows sum to ``Net Amount``.
         # 1.4.0 — interest charged (a negative ``Interests``) is a FEE, not an INTEREST received.
         # 1.3.0 — the Costs of a trade or a cash movement are a FEE linked to it, and its cash is without them.
         # 1.2.0 — the two forex legs of an order are imported as one linked FX_CONVERSION pair (W-B87).
         # 1.1.0 — the rows left out (forex legs, unknown or unreadable rows) are listed in shared notices with the link to open an issue (W-B87).
-        return "1.4.0"
+        return "1.5.0"
 
     def can_parse(self, file_path: Path) -> bool:
         """Detect Swissquote format by checking the exact distinctive header."""
@@ -306,6 +307,7 @@ class SwissquoteBrokerProvider(BRIMProvider):
                     if tx_type == TransactionType.INTEREST and amount < 0:
                         tx_type = TransactionType.FEE
 
+                    net_amount = amount  # as the file signs it; the type sets the sign of ``amount`` below
                     quantity = _parse_swissquote_number(row.get(COL_QUANTITY, ""))
                     if quantity is None:
                         quantity = Decimal("0")
@@ -364,7 +366,7 @@ class SwissquoteBrokerProvider(BRIMProvider):
                     # «Net Amount» has the costs in it: on a trade or a cash movement they get their own row below.
                     fee = costs if tx_type in _TYPES_WITH_A_FEE_ROW else None
                     if fee:
-                        amount = io.cash_without_charge(amount, fee) or amount
+                        amount = io.cash_without_charge(amount, fee, file_cash=net_amount) or amount
                     elif costs:
                         description_parts.append(f"costs {currency} {costs}")
                     accrued_interest = _parse_swissquote_number(row.get(COL_ACCRUED_INTEREST, ""))

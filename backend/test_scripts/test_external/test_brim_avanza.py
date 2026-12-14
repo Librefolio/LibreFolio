@@ -1,5 +1,5 @@
 """
-Test Suite: the Avanza plugin — ``broker_avanza`` 1.2.0: the courtage is a linked FEE, debit interest is a FEE
+Test Suite: the Avanza plugin — ``broker_avanza`` 1.3.0: the courtage is a linked FEE, debit interest is a FEE
 
 Avanza's «Belopp» is the cash that moved, the courtage already inside it, and the «Courtage (SEK)» column says how much
 of it that was. The plugin gives the courtage its own FEE row. The rest of Avanza is in ``test_brim_providers.py``.
@@ -14,7 +14,12 @@ What is pinned:
   cannot be taken out), a FEE or a TAX row (no parent types);
 - the FEE of a refused row never names another operation;
 - interest the file charges (a «Ränta» with a negative Belopp) is a FEE of that amount, not an INTEREST; interest received
-  stays an INTEREST.
+  stays an INTEREST;
+- a sale whose courtage exceeds its proceeds has a negative Belopp: the sale is still the Belopp plus the courtage, so the
+  two rows sum to the file's figure. A buy written without its sign is read as money out all the same;
+- left unchanged, pending a developer decision: a sale whose negative Belopp is as large as its courtage, or larger, is
+  a figure the courtage cannot explain. Its sign is still forced and the courtage still added, so the two rows do not
+  sum to the file's figure.
 
 RED before the code change: the version, the ``split-*`` and ``keep-*-cash`` amounts and links (no FEE row exists yet),
 the sample's two buys. Guards, green before and after: the rows that stay as they were.
@@ -39,7 +44,7 @@ from backend.test_scripts.brim_charge_links import RowKey, assert_charge_link_st
 from backend.test_scripts.brim_samples import SampleDir
 
 PLUGIN_CODE = "broker_avanza"
-PLUGIN_VERSION = "1.2.0"
+PLUGIN_VERSION = "1.3.0"
 SAMPLE = SampleDir() / "avanza-export.csv"
 # Not 1: every row must carry the broker parse was given.
 BROKER_ID = 7
@@ -115,6 +120,10 @@ SPLIT_CASES = [
     _case("split-tie-stays-even", "Köp", "-10,00", "0,0000015", "BUY", "1", "-9.999998", "-0.0000015"),
     # -9.9999975: the 6th decimal is odd, so it goes to the even one (truncation would give -9.999997).
     _case("split-tie-rounds-to-even", "Köp", "-10,00", "0,0000025", "BUY", "1", "-9.999998", "-0.0000025"),
+    # The courtage took more than the sale brought in: -5 = 10 - 15. RED: the sign is forced, so it is a sale of 20.
+    _case("split-sale-below-its-courtage", "Sälj", "-5,00", "15", "SELL", "-2", "10", "-15"),
+    # Guard: a buy written without its sign is money out, as before.
+    _case("split-unsigned-buy", "Köp", "1800", "19", "BUY", "2", "-1781", "-19"),
 ]
 #: Taking the courtage out would give zero or change sign: the operation keeps the Belopp, the FEE names it all the same.
 SIGN_GUARD_CASES = [
@@ -123,6 +132,13 @@ SIGN_GUARD_CASES = [
     _case("keep-withdrawal-of-the-courtage-alone", "Uttag", "-25", "25", "WITHDRAWAL", "0", "-25", "-25", isin=""),
     # -0.0000001 rounds to zero.
     _case("keep-rounds-to-zero-cash", "Köp", "-1", "0,9999999", "BUY", "1", "-1", "-0.9999999"),
+]
+
+#: LEFT UNCHANGED, pending a developer decision: a negative sale whose courtage is not larger than the loss. The courtage
+#: cannot explain the figure, so it is handled as before: the sign is forced (20, 15), then the courtage is added to it.
+UNEXPLAINED_CASES = [
+    _case("unchanged-loss-larger-than-courtage", "Sälj", "-20", "15", "SELL", "-2", "35", "-15"),
+    _case("unchanged-loss-equal-to-courtage", "Sälj", "-15", "15", "SELL", "-2", "30", "-15"),
 ]
 
 #: Rows that stay as they were, with no FEE: the row and its one output row.
@@ -144,7 +160,7 @@ class TestIdentity:
 
 
 class TestOwnCash:
-    @pytest.mark.parametrize(("row", "operation", "isin", "fee"), [*SPLIT_CASES, *SIGN_GUARD_CASES])
+    @pytest.mark.parametrize(("row", "operation", "isin", "fee"), [*SPLIT_CASES, *SIGN_GUARD_CASES, *UNEXPLAINED_CASES])
     def test_the_operation_and_its_courtage(self, tmp_path: Path, row: Dict[str, str], operation: Tuple[str, str, str, str], isin: Optional[str], fee: str):
         """RED before the change."""
         out = _parse(_file(tmp_path, row))
@@ -160,7 +176,7 @@ class TestOwnCash:
 
 
 class TestLinkedFees:
-    @pytest.mark.parametrize(("row", "operation", "isin", "fee"), [*SPLIT_CASES, *SIGN_GUARD_CASES])
+    @pytest.mark.parametrize(("row", "operation", "isin", "fee"), [*SPLIT_CASES, *SIGN_GUARD_CASES, *UNEXPLAINED_CASES])
     def test_the_fee_names_the_operation_of_its_row(self, tmp_path: Path, row: Dict[str, str], operation: Tuple[str, str, str, str], isin: Optional[str], fee: str):
         """RED before the change."""
         kind, _, own, currency = operation

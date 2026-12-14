@@ -127,9 +127,10 @@ class AvanzaBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # 1.3.0 — a sale whose courtage exceeds its proceeds keeps its own figure: the two rows sum to ``Belopp``.
         # 1.2.0 — interest charged (a negative ``Ränta``) is a FEE, not an INTEREST received.
         # 1.1.0 — the courtage of a SEK row is a FEE linked to its operation, and the operation's cash is without it.
-        return "1.2.0"
+        return "1.3.0"
 
     @property
     def icon_url(self) -> Optional[str]:
@@ -195,6 +196,7 @@ class AvanzaBrokerProvider(BRIMProvider):
                     # Interest charged is a cost: an INTEREST can only be money in.
                     if tx_type == TransactionType.INTEREST and amount is not None and amount < 0:
                         tx_type = TransactionType.FEE
+                    belopp = amount  # as the file signs it; the type sets the sign of ``amount``
                     amount = _normalize_cash_sign(tx_type, amount)
                     if amount is None or amount == 0:
                         warnings.append(f"Row {row_num}: missing cash amount for '{tx_type_raw}', skipping")
@@ -232,7 +234,7 @@ class AvanzaBrokerProvider(BRIMProvider):
                     # «Belopp» has the courtage in it. The courtage is in SEK: only a SEK row can be split.
                     courtage = _parse_avanza_number(row.get(COL_COURTAGE) or "") if currency == "SEK" and tx_type in charge_parent_types() else None
                     if courtage:
-                        amount = cash_without_charge(amount, courtage) or amount
+                        amount = cash_without_charge(amount, courtage, file_cash=belopp) or amount
 
                     description = f"{tx_type_raw}: {name}" if name else tx_type_raw
                     operation = self._create_transaction(
