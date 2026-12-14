@@ -611,6 +611,7 @@ plugins:
             "❤️ Community": "❤️ Comunità"
             "Support the Project": "Supporta il Progetto"
             "Credits & Legal": "Crediti & Note Legali"
+            "Privacy of This Guide": "Privacy di questa guida"
         - locale: fr
           name: Français
           build: true
@@ -1134,6 +1135,7 @@ plugins:
             "❤️ Community": "❤️ Communauté"
             "Support the Project": "Soutenir le Projet"
             "Credits & Legal": "Crédits & Mentions Légales"
+            "Privacy of This Guide": "Confidentialité de ce guide"
         - locale: es
           name: Español
           build: true
@@ -1657,6 +1659,7 @@ plugins:
             "❤️ Community": "❤️ Comunidad"
             "Support the Project": "Apoyar el Proyecto"
             "Credits & Legal": "Créditos & Aviso Legal"
+            "Privacy of This Guide": "Privacidad de esta guía"
 
 extra_javascript:
   # MathJax configuration (must load before MathJax)
@@ -2790,6 +2793,7 @@ nav:
       - FAQ: community/faq.md
       - Support the Project: community/contribute.md
       - Credits & Legal: community/credits-legal.md
+      - Privacy of This Guide: community/privacy.md
 
 hooks:
   - hooks/lf_theme_tokens.py
