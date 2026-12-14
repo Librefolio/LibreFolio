@@ -467,7 +467,7 @@ class TestFreetradeRewards:
     """Freetrade 1.1.0: a free share is a REWARD at its price per share, read verbatim, with no cash."""
 
     def test_version(self):
-        assert FreetradeBrokerProvider().plugin_version == NEW_VERSION
+        assert FreetradeBrokerProvider().plugin_version == "1.2.0"
 
     def test_free_shares(self, tmp_path: Path):
         """The price is the file's, verbatim and in the account currency: 2.5 shares, a Total of 9.99, a price of 3.21000000 GBP

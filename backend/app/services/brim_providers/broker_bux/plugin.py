@@ -2,6 +2,9 @@
 BUX Broker Report Import Plugin.
 
 Parses comma-delimited CSV exports from BUX.
+
+A dividend whose gross, tax and net columns add up is the gross amount, with a ``TAX`` row linked to it. Any other
+dividend is its net amount.
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers._brim_io import charge_adds_up
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -36,6 +40,8 @@ COL_ASSET_NAME = "Asset Name"
 COL_QUANTITY = "Asset Quantity"
 COL_DIVIDEND_CURRENCY = "Dividend Currency"
 COL_DIVIDEND_NET = "Dividend Net Amount"
+COL_DIVIDEND_GROSS = "Dividend Gross Amount"
+COL_DIVIDEND_TAX = "Dividend Tax Amount"
 COL_DESCRIPTION = "Transaction Description"
 
 
@@ -102,6 +108,18 @@ def _row_amount_currency(row: Dict[str, str], tx_type: TransactionType):
     return amount, currency if _is_currency_code(currency) else "EUR"
 
 
+def _gross_and_tax(row: Dict[str, str]) -> Optional[tuple[Decimal, Decimal]]:
+    """A dividend's gross amount and tax, both positive, when the row's columns prove them: gross less tax is the net."""
+    if not (row.get(COL_DIVIDEND_CURRENCY) or "").strip():
+        return None
+    gross = _parse_bux_number(row.get(COL_DIVIDEND_GROSS) or "")
+    tax = _parse_bux_number(row.get(COL_DIVIDEND_TAX) or "")
+    net = _parse_bux_number(row.get(COL_DIVIDEND_NET) or "")
+    if gross is None or not tax or net is None or not charge_adds_up(gross, tax, net):
+        return None
+    return abs(gross), abs(tax)
+
+
 def _normalize_cash_sign(tx_type: TransactionType, amount: Optional[Decimal]) -> Optional[Decimal]:
     if amount is None or amount == 0:
         return amount
@@ -143,6 +161,11 @@ class BUXBrokerProvider(BRIMProvider):
     @property
     def detection_priority(self) -> int:
         return 100
+
+    @property
+    def plugin_version(self) -> str:
+        # 1.1.0 — a dividend whose tax the file proves is gross, with a TAX linked to it.
+        return "1.1.0"
 
     @property
     def icon_url(self) -> Optional[str]:
@@ -247,7 +270,11 @@ class BUXBrokerProvider(BRIMProvider):
                         description_parts.append(extra_desc)
                     description = ": ".join(description_parts)
 
-                    self._create_transaction(
+                    split = _gross_and_tax(row) if tx_type == TransactionType.DIVIDEND else None
+                    if split:
+                        amount = split[0]
+
+                    operation = self._create_transaction(
                         row_num=row_num,
                         transactions=transactions,
                         validation_issues=validation_issues,
@@ -261,6 +288,23 @@ class BUXBrokerProvider(BRIMProvider):
                         description=description,
                         tags=["import", "bux"],
                     )
+                    if split:
+                        tax_description = f"Dividend tax: {name}" if name else "Dividend tax"
+                        self._create_charge_of(
+                            operation,
+                            row_num=row_num,
+                            transactions=transactions,
+                            validation_issues=validation_issues,
+                            context=tax_description,
+                            broker_id=broker_id,
+                            asset_id=asset_id,
+                            type=TransactionType.TAX,
+                            date=tx_date,
+                            quantity=Decimal("0"),
+                            cash=Currency(code=currency, amount=-split[1]),
+                            description=tax_description,
+                            tags=["import", "bux", "tax"],
+                        )
         except FileNotFoundError:
             raise BRIMParseError(f"File not found: {file_path}", details={"code": "file_not_found", "context": {"file": file_path.name}}) from None
         except Exception as e:
