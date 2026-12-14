@@ -820,6 +820,12 @@ dello stesso gruppo, che legge il `mkdocs.yml` esistente (guida di migrazione:
   traduzioni, formule, diagrammi) e scrivere cosa manca.
 - **Scadenza**: migrare prima del 5 maggio 2027, con margine.
 
+> **Studio ZS del 14/12/2026** (journal, `Release_2/Phase_1.5/09_zensical/STUDIO-ZENSICAL-1.5.md`): non semplice.
+> Zensical 0.1.6 (beta) non esegue gli hook (ne abbiamo 9) e non ha le lingue (`mkdocs-static-i18n` ignorato; i18n
+> nella roadmap senza data). Rifarli noi: 15–20 giornate. **Si riprende quando Zensical pubblica la Module API e
+> l'internazionalizzazione** (controllo di mezza giornata all'inizio di ogni release); allora 5–8 giornate. Material
+> resta, bloccato a una versione fissa, anche dopo il 5/5/2027. PRV-2 e PRV-6 si fanno nella 1.5 su Material.
+
 ## 🔒 Ripensare struttura di accesso ai broker Utente-SuperUtente per essere GDPR compliant
 
 **Data aggiunta**: Gennaio 2026 · **Status**: 📋 PIANIFICATO · **Priorità**: Media
