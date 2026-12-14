@@ -52,7 +52,7 @@ from pathlib import Path
 
 import pytest
 
-from backend.app.services.pac_allocator import constraints, models
+from backend.app.services.pac_allocator import constraints, models, normalize
 from backend.test_scripts.test_utils import print_section, print_success
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -73,7 +73,7 @@ KNOWN_ENGINE_MODULES = (
     "backend/app/services/pac_allocator/__init__.py",
     "backend/app/services/pac_allocator/planner.py",
     "backend/app/services/pac_allocator/solver.py",
-    "backend/app/services/pac_allocator/normalize.py",
+    "backend/app/services/pac_allocator/normalize/__init__.py",
     "backend/app/services/pac_allocator/evaluation/__init__.py",
     "backend/app/services/pac_allocator/evaluation/evaluator.py",
     "backend/app/services/pac_allocator/evaluation/economics.py",
@@ -388,6 +388,30 @@ def test_models_package_keeps_its_import_surface():
     missing = [name for name in MODELS_IMPORT_SURFACE if not hasattr(models, name)]
     assert not missing, f"names no longer importable from pac_allocator.models: {missing}"
     print_success(f"{len(MODELS_IMPORT_SURFACE)} names importable from the package")
+
+
+# The names other modules and tests use from ``pac_allocator.normalize``, taken before it became a package. Whoever imports
+# one from the old path still can.
+NORMALIZE_IMPORT_SURFACE = (
+    "COUNTED_ANYWAY",
+    "PlannerV2NormalizationResult",
+    "_PlannerV2Normalizer",
+    "_deposit_id",
+    "currency_minor_unit",
+    "exact_fidelity",
+    "exact_number_to_ratio",
+    "normalize_pac_plan",
+    "normalize_planner_request",
+    "normalize_rebalancer_plan",
+)
+
+
+def test_normalize_package_keeps_its_import_surface():
+    assert (PAC_ROOT / "normalize" / "__init__.py").is_file(), "normalize is a package"
+    assert not (PAC_ROOT / "normalize.py").exists(), "the single file and the package cannot both stand"
+    missing = [name for name in NORMALIZE_IMPORT_SURFACE if not hasattr(normalize, name)]
+    assert not missing, f"names no longer importable from pac_allocator.normalize: {missing}"
+    print_success(f"{len(NORMALIZE_IMPORT_SURFACE)} names importable from the package")
 
 
 def test_engine_defines_no_fee_formula():
