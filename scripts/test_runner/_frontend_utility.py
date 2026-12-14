@@ -561,6 +561,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/table/DataTable.tween.test.ts",
             "src/lib/components/table/TweenedCell.test.ts",
             "src/lib/components/table/DataTable.headerAction.test.ts",
+            "src/lib/components/table/DataTable.surface.test.ts",
             "src/lib/features/portfolio-view/PortfolioTransactionsBar.test.ts",
             "src/lib/features/portfolio-view/PortfolioTransactionsTab.test.ts",
             "src/lib/components/table/rowTouch.test.ts",
