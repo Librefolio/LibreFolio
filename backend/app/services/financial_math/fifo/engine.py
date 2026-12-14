@@ -23,6 +23,9 @@ from backend.app.services.financial_math.fifo.models import (
     IssueCode,
     LotClosure,
     LotMatchingMethod,
+    LotState,
+    LotStateChange,
+    LotStateKey,
     ReferencePriceLookup,
     ReferencePriceResolution,
     RewardAllocation,
@@ -139,6 +142,10 @@ class FifoLotEngine(FifoEventsMixin, FifoEconomicsMixin):
         self._postponed_departures: dict[int, FifoEvent] = {}
         self._postponed_arrivals: dict[int, FifoEvent] = {}
         self._split_days: set[tuple[date, int]] = {(tx.date, tx.broker_id) for tx in self.transactions if tx.id in self.split_ratios_by_tx_id}
+        # L4: each lot's state before and after each event that touched it; while an event runs, the state each lot had
+        # when the event first touched it (None: the event opened it)
+        self._lot_state_changes: dict[LotStateKey, LotStateChange] = {}
+        self._touched_lots: dict[int, LotState | None] | None = None
 
     def run(self) -> FifoEngineResult:
         events = self.classify_events()
@@ -158,7 +165,7 @@ class FifoLotEngine(FifoEventsMixin, FifoEconomicsMixin):
             # LIFO-1: a postponed departure runs once its day's inflows are done, before the first outflow or the next day
             if self._postponed_departures and (event.date > next(iter(self._postponed_departures.values())).date or _EVENT_PHASES[event.kind] > _INFLOW_PHASE):
                 self._run_postponed_departures()
-            handlers[event.kind](event)
+            self._apply_recorded(event, handlers[event.kind])
         self._run_postponed_departures()
         economic = self._allocate_economics()
         return FifoEngineResult(
@@ -176,7 +183,37 @@ class FifoLotEngine(FifoEventsMixin, FifoEconomicsMixin):
             asset_orphan_taxes=economic.orphan_taxes,
             reward_allocation=self.reward_allocation,
             reward_merges=list(self._reward_merges),
+            lot_state_changes=dict(self._lot_state_changes),
         )
+
+    def _apply_recorded(self, event: FifoEvent, handler: Callable[[FifoEvent], None]) -> None:
+        """Apply ``event`` and record the state of every lot it touched, before and after (``LotStateChange``).
+
+        A lot's state before is taken when the event first touches it (``_touch_lot``), so the record follows the replay's
+        own order: the day's phases, a departure that waited for the day's inflows. An event that changes nothing (a
+        departure put off until the inflows) records nothing; its later run records under the same key.
+        """
+        self._touched_lots = {}
+        handler(event)
+        touched, self._touched_lots = self._touched_lots, None
+        leg = event.kind if event.kind in ("TRANSFER_DEPART", "TRANSFER_ARRIVE") else None
+        event_id = _require_id(event.pair_id) if leg is not None else event.transaction_id
+        for lot_id, before in touched.items():
+            key: LotStateKey = (event_id, lot_id, leg)
+            earlier = self._lot_state_changes.get(key)
+            self._lot_state_changes[key] = LotStateChange(before=earlier.before if earlier is not None else before, after=self._lot_state(lot_id))
+
+    def _touch_lot(self, lot_id: int) -> None:
+        """Keep the lot's state before the running event changes it, the first time the event touches it."""
+        if self._touched_lots is not None and lot_id not in self._touched_lots:
+            self._touched_lots[lot_id] = self._lot_state(lot_id) if lot_id in self._lots else None
+
+    def _lot_state(self, lot_id: int) -> LotState:
+        """The lot's open units and their cost, in its currency: its open fragments, in transit included, and the pieces of
+        a same-day transfer between its departure and its arrival (they have no transit fragment)."""
+        pieces = [(fragment.quantity, fragment.unit_price) for fragment in self._active_fragments.values() if fragment.lot_id == lot_id]
+        pieces += [(piece.quantity, piece.unit_price) for transfer in self._pending_transfers.values() for piece in transfer if piece.lot_id == lot_id and piece.transit_fragment_id is None]
+        return LotState(quantity=sum((quantity for quantity, _ in pieces), Decimal("0")), cost=sum((quantity * unit_price for quantity, unit_price in pieces), Decimal("0")))
 
     def _apply_buy(self, event: FifoEvent) -> None:
         closed = self._consume_broker_fragments(
@@ -499,10 +536,10 @@ class FifoLotEngine(FifoEventsMixin, FifoEconomicsMixin):
         while self._postponed_departures:
             pair_id, departure = next(iter(self._postponed_departures.items()))
             del self._postponed_departures[pair_id]
-            self._apply_transfer_depart(departure, may_wait=False)
+            self._apply_recorded(departure, lambda event: self._apply_transfer_depart(event, may_wait=False))
             arrival = self._postponed_arrivals.pop(pair_id, None)
             if arrival is not None:
-                self._apply_transfer_arrive(arrival)
+                self._apply_recorded(arrival, self._apply_transfer_arrive)
 
     def _apply_transfer_arrive(self, event: FifoEvent) -> None:
         pair_id = _require_id(event.pair_id)
@@ -510,6 +547,8 @@ class FifoLotEngine(FifoEventsMixin, FifoEconomicsMixin):
             # LIFO-1: its departure waits for the day's inflows; the arrival runs right after it
             self._postponed_arrivals[pair_id] = event
             return
+        for piece in self._pending_transfers.get(pair_id, []):
+            self._touch_lot(piece.lot_id)  # before the pieces leave the pending list: a same-day piece counts there
         pieces = self._pending_transfers.pop(pair_id, [])
         if not pieces:
             return
@@ -736,6 +775,7 @@ class FifoLotEngine(FifoEventsMixin, FifoEconomicsMixin):
         currency: str | None,
         reference_resolution: ReferencePriceResolution | None,
     ) -> None:
+        self._touch_lot(transaction_id)  # before the lot exists: the event opens it
         lot = FifoLot(
             lot_id=transaction_id,
             asset_id=self.asset_id,
@@ -787,6 +827,7 @@ class FifoLotEngine(FifoEventsMixin, FifoEconomicsMixin):
         source_broker_id: int | None = None,
         destination_broker_id: int | None = None,
     ) -> FragmentInterval:
+        self._touch_lot(lot_id)
         fragment = FragmentInterval(
             fragment_id=fragment_id,
             lot_id=lot_id,
@@ -804,6 +845,7 @@ class FifoLotEngine(FifoEventsMixin, FifoEconomicsMixin):
         return fragment
 
     def _close_fragment(self, fragment: FragmentInterval, event_date: date) -> None:
+        self._touch_lot(fragment.lot_id)
         fragment.end_date = event_date
         self._active_fragments.pop(fragment.fragment_id, None)
 
