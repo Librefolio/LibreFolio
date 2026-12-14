@@ -18,6 +18,7 @@
     import KpiDivergingFlowBar from '$lib/components/ui/display/KpiDivergingFlowBar.svelte';
     import {safeString} from '$lib/types';
     import {formatFixed} from '$lib/utils/core/formatFixed';
+    import {ratioToPercent} from '$lib/utils/rangeChange';
     import {SIGN_BAR, SIGN_TEXT} from '$lib/theme/toneClasses';
 
     interface Props {
@@ -122,9 +123,7 @@
     // period ROI (simple_roi_percent) belongs to Card 2's period-based returns only.
     const absRoiPct = $derived.by(() => {
         if (!summary) return null;
-        const roi = parseFloat(summary.total_gain_loss_percent);
-        if (!Number.isFinite(roi)) return null;
-        return roi * 100;
+        return ratioToPercent(summary.total_gain_loss_percent);
     });
     const nwBarMax = $derived(Math.max(navHeroAmt, marketValueStartAmt, marketValueAmt, purchaseCostAmt, purchaseCostStartAmt, cashAmt, cashStartAmt, totalDepositedAmt, totalWithdrawnAmt) || 1);
     const marketBarPct = $derived((marketValueAmt / nwBarMax) * 100);
@@ -227,13 +226,10 @@
         return val >= 0 ? SIGN_TEXT.kpi.gain : SIGN_TEXT.kpi.loss;
     }
 
-    const roiVal = $derived(summary ? parseFloat(summary.simple_roi_percent) * 100 : 0);
+    const roiVal = $derived(summary ? (ratioToPercent(summary.simple_roi_percent) ?? Number.NaN) : 0);
     /** A return in percent, or null when the backend could not compute it (the field is optional and nullable). */
     function returnPct(raw: unknown): number | null {
-        const text = safeString(raw);
-        if (text == null) return null;
-        const pct = parseFloat(text) * 100;
-        return Number.isFinite(pct) ? pct : null;
+        return ratioToPercent(safeString(raw));
     }
     const twrrCumVal = $derived(summary ? returnPct(summary.twrr_percent) : null);
     const mwrrCumVal = $derived(summary ? returnPct(summary.mwrr_cumulative_percent) : null);

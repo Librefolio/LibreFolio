@@ -38,6 +38,7 @@
     import {countSpannedPeriods} from './growthLadderBuckets';
     import {bucketEndDays, buildAggregationInputs, rungWitnessDays, type StepSources} from './growthStepInputs';
     import {todayIso} from '$lib/utils/dateOnly';
+    import {ratioToPercent} from '$lib/utils/rangeChange';
     import {coveredRange, dayOfAxisValue, nearestPoint} from '$lib/utils/stepSeries';
     import ResolutionBadge from '$lib/components/charts/ResolutionBadge.svelte';
     import {effectiveLineShape, type LineShape} from '$lib/components/charts/lineShape';
@@ -839,8 +840,8 @@
             pctRows: pctSeries.map((series) => ({key: series.key, name: series.name, colorKey: series.colorKey})),
             mwrrAt: (day: string) => {
                 const point = nearestPoint(mwrrLine, day);
-                const value = point?.cumulative != null ? Number(point.cumulative) * 100 : null;
-                return point && value !== null && Number.isFinite(value) ? {date: point.date, value} : null;
+                const value = ratioToPercent(point?.cumulative);
+                return point && value !== null ? {date: point.date, value} : null;
             },
         };
     }
