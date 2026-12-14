@@ -57,9 +57,10 @@ backend/app/services/financial_math/
 │                            clipped (points_between), the steps of a list of change rows
 │                            (steps_from_rows, Decimals compared with their exponent)
 ├── yield_on_cost.py         Yield on Cost of holdings, replayed from the transaction ledger
-├── weights.py               a share of a total (none on a total ≤ 0), allocation slices (none on a
-│                            sum ≤ 0), gross weights, concentration (largest weight, HHI), N_eff, the
-│                            largest deviation from targets
+├── weights.py               a sum of parts that may be unknown (none if one is), a share of a total
+│                            (none on a total ≤ 0), allocation slices (none on a sum ≤ 0), gross
+│                            weights, concentration (largest weight, HHI), N_eff, the largest
+│                            deviation from targets
 ├── splits.py                stock splits in the ledger: the ADJUSTMENT rows linked to a SPLIT asset
 │                            event (one query), the ids an average-cost replay rescales, the usable-ratio
 │                            rule, the incoming adjustments without a cost that a SPLIT retype must not
