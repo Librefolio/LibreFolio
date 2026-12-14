@@ -22,11 +22,13 @@ from __future__ import annotations
 import warnings
 from dataclasses import dataclass, field
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
 import openpyxl
+
+from backend.app.services.brim_providers import _brim_io as io
 
 CASH_SHEET = "Cash Operations"
 OPEN_SHEET = "Open Positions"
@@ -59,13 +61,7 @@ def cell_decimal(value: Any) -> Optional[Decimal]:
         return Decimal(value)
     if isinstance(value, float):
         return Decimal(repr(value))
-    text = str(value).strip().replace(",", ".")
-    if not text:
-        return None
-    try:
-        return Decimal(text)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(str(value), comma="decimal")
 
 
 def cell_datetime(value: Any) -> Optional[datetime]:
