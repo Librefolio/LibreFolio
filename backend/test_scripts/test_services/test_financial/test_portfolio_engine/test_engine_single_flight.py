@@ -999,7 +999,7 @@ class TestTheSharedResultIsNotMutatedByItsConsumers:
         assert _differences(_snapshot(build_segments()), _snapshot(build_segments())) == [], "two equal segmented results snapshot differently"
 
         # MF6-1: the engine's marks — a price series (slotted, no equality of its own) and the rates they convert with
-        from backend.app.services.financial_math.portfolio.daily_state import AssetMarks  # noqa: PLC0415
+        from backend.app.services.financial_math.portfolio.marks import AssetMarks  # noqa: PLC0415
         from backend.app.services.financial_math.price_marks import build_asset_price_series  # noqa: PLC0415
 
         def build_marks() -> PortfolioCalculationResult:
