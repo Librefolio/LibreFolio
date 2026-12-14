@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import csv
 from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -41,6 +41,7 @@ from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.brim_providers._brim_io import reward_value_todo
 from backend.app.services.platform.provider_registry import register_provider
 from backend.app.services.plugin_settings.fields import PluginSettingField, SettingOption, SettingScope, SettingType
@@ -327,38 +328,8 @@ def parse_decimal(value: str) -> Optional[Decimal]:
     if value.startswith("(") and value.endswith(")"):
         value = "-" + value[1:-1]
 
-    # Determine decimal separator
-    # If both . and , present, the last one is likely the decimal separator
-    has_comma = "," in value
-    has_dot = "." in value
-
-    if has_comma and has_dot:
-        # Both present: determine which is decimal separator
-        comma_pos = value.rfind(",")
-        dot_pos = value.rfind(".")
-
-        if comma_pos > dot_pos:
-            # Comma is decimal separator (European): 1.234,56
-            value = value.replace(".", "").replace(",", ".")
-        else:
-            # Dot is decimal separator (US): 1,234.56
-            value = value.replace(",", "")
-    elif has_comma:
-        # Only comma: might be decimal or thousands
-        # If exactly 3 digits after comma, likely thousands (Italian/European)
-        # Otherwise, treat as decimal separator
-        parts = value.split(",")
-        if len(parts) == 2 and len(parts[1]) == 3 and parts[1].isdigit():
-            # Likely thousands separator: 1,234
-            value = value.replace(",", "")
-        else:
-            # Likely decimal separator: 123,45
-            value = value.replace(",", ".")
-
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    # A lone comma with exactly three digits after it groups thousands, else it is the decimal mark.
+    return io.read_decimal(value, comma="groups_before_three")
 
 
 # =============================================================================
