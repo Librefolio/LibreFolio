@@ -1636,6 +1636,16 @@ def services_transfer_cost_estimate(verbose: bool = False, test_names: list = No
     return engine_ok and grace_ok
 
 
+def services_portfolio_price_anchor(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that the portfolio engine loads each asset's prices from its anchor, with the old whole-history load's results (L10)."""
+    print_section("Services: Portfolio Price Anchor (L10)")
+    print_info("Testing: backend/app/services/financial_math/portfolio/engine.py (_load_price_rows) through calculate and PortfolioService.get_report")
+    print_info("Tests: each asset's rows from its last close before the day before its first movement; daily states, marks and report equal to the old load's on three periods; a quote currency used only before it; the price API keeps the whole history")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_price_anchor_load.py", test_names)
+    return run_command(cmd, "Portfolio price anchor tests", verbose=verbose)
+
+
 def services_engine_shared_run(verbose: bool = False, test_names: list = None) -> bool:
     """Test that the Portfolio page's report, Performance table, positions chart and BUY funding share one engine run (FB-14)."""
     print_section("Services: Engine Shared Run (FB-14)")
@@ -4215,6 +4225,18 @@ Note: No backend server required.
         # skips this action so that the file runs once there.
         in_all=False,
         # PURE: DailyStateBuilder over mock transactions, and PortfolioService on a private SQLite file under tmp_path; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "portfolio-price-anchor",
+        services_portfolio_price_anchor,
+        name="Portfolio Price Anchor",
+        desc="L10: the portfolio engine loads each asset's prices from its anchor, the last close on or before the day before its first movement (in the scope or on the outside leg of a transfer), a row without a close skipped; daily states, end state, the marks from that day and the whole report equal, bit for bit, to the old whole-history load on a period, the full history and a period ending on a first buy; a quote currency used only before the first movement leaves the load and reaches nothing; the price API still answers from the first stored price; an asset not yet held makes no day of the P&L, its candle included (bought on a Wednesday or a Monday, the Sunday anchor too): a quiet Saturday carries Friday's candle; a price turns stale on the same day, and a turn before the asset is held makes no day dirty",
+        # The file sits in test_financial/, which roi-fifo-utils runs whole: the derived "all"
+        # skips this action so that the file runs once there.
+        in_all=False,
+        # PURE: PortfolioCalculationEngine and PortfolioService on private SQLite files under tmp_path; no lane DB, no server, no network.
         isolation="pure",
     )
     add_test(
