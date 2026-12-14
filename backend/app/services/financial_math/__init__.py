@@ -42,7 +42,8 @@ Modules:
   net return of a holding, a gain or loss as a fraction of its base (of one holding or a
   group), a change as a fraction of its base (and a holding's one-day change in percent), the timing effect (MWRR −
   TWRR), the gain or loss a
-  disposal realizes, the return between two prices (also as a float for a return series), the
+  disposal realizes, the return between two prices (also as a float for a return series, and of a chart line from
+  its first value), the
   observed annualization factor of a return series (with ``DAYS_PER_YEAR``, its validator and
   the conversions between calendar days and observations), the change of a price or rate over the
   fixed periods of the Assets and FX tables, and the gain that recovers a drawdown.
