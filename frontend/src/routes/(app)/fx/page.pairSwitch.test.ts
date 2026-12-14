@@ -4,14 +4,14 @@
  *
  * «Detail» on a compared pair of the signals panel navigates to that pair on the same route, so SvelteKit keeps the page
  * and only `data` changes. What the page holds about the pair it showed must not follow it: its providers (the Sync
- * button), the first day «All» had resolved, its saved view and the measures drawn on it.
+ * button), the first day «All» had resolved, its saved view, the measures drawn on it and the data editor opened on it.
  *
  * How it is tested: the real page, mounted once, then given the `data` of another pair. Stand-ins are the API client, the
  * reads the page makes at start (routes, currencies, assets, signal catalogue, AI Export catalogue, Δ of the range) and
  * the children that draw a canvas or open a dialog.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
-import {render, screen, setupI18n, waitFor} from '$test/component';
+import {fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 
 const boundary = vi.hoisted(() => ({
     convert: vi.fn(),
@@ -117,6 +117,8 @@ beforeAll(async () => {
 
 beforeEach(() => {
     transitionClientSession(String(++session));
+    // The chart settings outlive a test: the view one test saves for GBP/USD must not open it in the next.
+    setPairSettings('GBP-USD', {...getSettingsForPair('GBP-USD', 'fx'), primaryView: 'absolute', signals: []});
     forgetAllFirstDates();
     removeFxStore('EUR-USD');
     removeFxStore('GBP-USD');
@@ -157,6 +159,23 @@ describe('FX pair page — switching pair on the same page', () => {
         await openThenSwitch();
 
         expect(boundary.clearMeasures).toHaveBeenCalled();
+    });
+
+    it('closes the data editor opened on the pair before, and puts its panel back', async () => {
+        const view = render(FxPairPage, {props: {data: EUR_USD}});
+        await settled('EUR-USD');
+        const aesthetics = () => screen.getByTestId('fx-detail-aesthetics-toggle');
+        await fireEvent.click(aesthetics());
+        await fireEvent.click(screen.getByTestId('fx-detail-edit-btn'));
+        expect(screen.getByTestId('fx-detail-editor-panel'), 'precondition: the editor is open').toBeInTheDocument();
+        expect(aesthetics(), 'precondition: the editor folds the panel').toHaveAttribute('aria-expanded', 'false');
+
+        await view.rerender({data: GBP_USD});
+        await settled('GBP-USD');
+
+        expect(screen.queryByTestId('fx-detail-editor-panel')).not.toBeInTheDocument();
+        expect(screen.getByTestId('fx-detail-edit-btn')).toHaveAttribute('aria-pressed', 'false');
+        expect(aesthetics()).toHaveAttribute('aria-expanded', 'true');
     });
 
     it('keeps the measures when the direction is swapped: the pair is the same', async () => {

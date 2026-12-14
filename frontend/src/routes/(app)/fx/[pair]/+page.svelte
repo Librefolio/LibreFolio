@@ -788,6 +788,7 @@
         measurePanel?.clearMeasures();
         measureSignals = [];
         measureMode = false;
+        if (showDataEditor) closeDataEditor();
         chartData = [];
         signalInstanceResults = [];
         // «All» starts on the new pair's own first day (known this session, or asked), not on the day of the pair before.
@@ -1633,18 +1634,22 @@
     // Swap direction (Step 8+9)
     // =========================================================================
 
+    /** Leave the data editor without saving: its preview and the question about its edits go, the panels it folded come back. */
+    function closeDataEditor() {
+        showDataEditor = false;
+        showSwapConfirm = false;
+        pendingPreviewSignal = null;
+        if (savedPanelStates) {
+            showAesthetics = savedPanelStates.aesthetics;
+            showMeasures = savedPanelStates.measures;
+            showSignals = savedPanelStates.signals;
+            savedPanelStates = null;
+        }
+    }
+
     function doSwap() {
         // Exit edit mode if active
-        if (showDataEditor) {
-            showDataEditor = false;
-            pendingPreviewSignal = null;
-            if (savedPanelStates) {
-                showAesthetics = savedPanelStates.aesthetics;
-                showMeasures = savedPanelStates.measures;
-                showSignals = savedPanelStates.signals;
-                savedPanelStates = null;
-            }
-        }
+        if (showDataEditor) closeDataEditor();
         // Persist inversion state so FxCard shows the same direction on back-navigation
         setCardInverted(data.canonicalSlug, !inverted);
         goto(`/fx/${displayQuote}-${displayBase}`, {replaceState: true});
@@ -1893,14 +1898,7 @@
                                 bind:element={editButton}
                                 onclick={() => {
                                     if (showDataEditor) {
-                                        showDataEditor = false;
-                                        pendingPreviewSignal = null;
-                                        if (savedPanelStates) {
-                                            showAesthetics = savedPanelStates.aesthetics;
-                                            showMeasures = savedPanelStates.measures;
-                                            showSignals = savedPanelStates.signals;
-                                            savedPanelStates = null;
-                                        }
+                                        closeDataEditor();
                                     } else {
                                         savedPanelStates = {aesthetics: showAesthetics, measures: showMeasures, signals: showSignals};
                                         showAesthetics = false;
@@ -1997,21 +1995,7 @@
                     <Pencil size={15} />
                     {$t('fxDetail.editRates')}
                 </span>
-                <CloseButton
-                    label={$t('common.closeEditor')}
-                    size="sm"
-                    tint="warning"
-                    onclick={() => {
-                        showDataEditor = false;
-                        pendingPreviewSignal = null;
-                        if (savedPanelStates) {
-                            showAesthetics = savedPanelStates.aesthetics;
-                            showMeasures = savedPanelStates.measures;
-                            showSignals = savedPanelStates.signals;
-                            savedPanelStates = null;
-                        }
-                    }}
-                />
+                <CloseButton label={$t('common.closeEditor')} size="sm" tint="warning" onclick={closeDataEditor} />
             </div>
             <p class="px-4 pt-2 text-xs text-lf-warning-on-soft/70">
                 💡 {pageLayoutMode === 'oneColumn' ? $t('dataEditor.editorTipMobile') : $t('dataEditor.editorTipDesktop')}
@@ -2032,24 +2016,9 @@
                             activePreset = null;
                         }
                         await handleRefresh();
-                        showDataEditor = false;
-                        if (savedPanelStates) {
-                            showAesthetics = savedPanelStates.aesthetics;
-                            showMeasures = savedPanelStates.measures;
-                            showSignals = savedPanelStates.signals;
-                            savedPanelStates = null;
-                        }
+                        closeDataEditor();
                     }}
-                    oncancel={() => {
-                        showDataEditor = false;
-                        pendingPreviewSignal = null;
-                        if (savedPanelStates) {
-                            showAesthetics = savedPanelStates.aesthetics;
-                            showMeasures = savedPanelStates.measures;
-                            showSignals = savedPanelStates.signals;
-                            savedPanelStates = null;
-                        }
-                    }}
+                    oncancel={closeDataEditor}
                     onpendingchange={(signal) => (pendingPreviewSignal = signal)}
                 />
             </div>
