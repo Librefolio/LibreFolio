@@ -332,3 +332,9 @@ export const KIND_TONES = {
         name: 'border-lf-cat-hold/40 bg-lf-cat-hold-soft text-lf-cat-hold-on-soft',
     },
 } as const;
+
+/** The text colour of a price or rate delta: muted when there is none, gain from zero up, loss below. */
+export function marketDeltaClass(value: number | null | undefined): string {
+    if (value === null || value === undefined) return SIGN_TEXT.market.none;
+    return value >= 0 ? SIGN_TEXT.market.gain : SIGN_TEXT.market.loss;
+}
