@@ -20,7 +20,22 @@
  * The inputs arrive canonical (dot decimal, the comma already normalised by the field).
  */
 import {describe, expect, it} from 'vitest';
-import {AMOUNT_DECIMALS, UNIT_PRICE_DECIMALS, amountFromUnitPrice, calculateTradeValue, driverAfterEdit, rowUnitPrice, tradeTotalWithCharges, unitPriceFromAmount, type CashLine, type TradeAmountDriver, type TradeAmountEdit, type TradeAmountInput} from './txTradeAmount';
+import {
+    AMOUNT_DECIMALS,
+    UNIT_PRICE_DECIMALS,
+    amountFromUnitPrice,
+    calculateTradeValue,
+    driverAfterEdit,
+    perUnitFromTotal,
+    rowUnitPrice,
+    totalFromPerUnit,
+    tradeTotalWithCharges,
+    unitPriceFromAmount,
+    type CashLine,
+    type TradeAmountDriver,
+    type TradeAmountEdit,
+    type TradeAmountInput,
+} from './txTradeAmount';
 
 const DRIVERS: TradeAmountDriver[] = ['amount', 'unit_price'];
 
@@ -754,5 +769,38 @@ describe('tradeTotalWithCharges: the total of a parent and its linked charges, p
             expect(tradeTotalWithCharges('out', eur('100'), [{amount: '5', currency: null}])).toBeNull();
             expect(tradeTotalWithCharges('in', eur('100'), [eur('5'), {amount: '2', currency: undefined}])).toBeNull();
         });
+    });
+});
+
+describe('cost basis typed as a total (perUnitFromTotal / totalFromPerUnit)', () => {
+    it.each([
+        ['3', '100', '33.333333333333'],
+        ['3', '10000', '3333.33333333333'],
+        ['7', '123456789.123456', '17636684.1604937'],
+        ['8', '0.000001', '0.000000125'],
+        ['3', '0', '0'],
+        ['-4', '-100', '-25'],
+        ['3', '2999999999999999', '1000000000000000'],
+    ])('%s units for %s: %s per unit, at most 12 decimals and 15 significant digits', (quantity, total, expected) => {
+        expect(perUnitFromTotal(quantity, total)).toBe(expected);
+    });
+
+    it.each([
+        ['3', '3333.33333333333', '10000'],
+        ['7', '17636684.1604937', '123456789.123456'],
+        ['3', '33.333333333333', '100'],
+        ['-3', '-2.5', '-7.5'],
+    ])('%s units at %s each: a total of %s, at the 6 decimals of an amount', (quantity, perUnit, expected) => {
+        expect(totalFromPerUnit(quantity, perUnit)).toBe(expected);
+    });
+
+    it.each(['', '0', '0.000', 'abc', '1e3'])('nothing to calculate with the quantity «%s»', (quantity) => {
+        expect(perUnitFromTotal(quantity, '100')).toBeNull();
+        expect(totalFromPerUnit(quantity, '100')).toBeNull();
+    });
+
+    it.each(['', '-', 'abc', '1e3'])('nothing to calculate with the amount «%s»', (amount) => {
+        expect(perUnitFromTotal('3', amount)).toBeNull();
+        expect(totalFromPerUnit('3', amount)).toBeNull();
     });
 });

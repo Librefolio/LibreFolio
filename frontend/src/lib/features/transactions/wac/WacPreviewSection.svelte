@@ -15,6 +15,7 @@
     import {t} from 'svelte-i18n';
     import {Lightbulb, AlertTriangle, RefreshCw} from 'lucide-svelte';
     import CompactCashCell from '$lib/features/transactions/form/CompactCashCell.svelte';
+    import {perUnitFromTotal, totalFromPerUnit} from '$lib/features/transactions/form/txTradeAmount';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -178,33 +179,34 @@
         setUserStorage(UNIT_MODE_STORAGE_KEY, next);
     }
 
-    /** Absolute quantity for this transaction, or 0 if unknown/invalid — a
-     *  quantity of 0 makes "Total" meaningless, so conversions fall back to
-     *  the raw per-unit value in that case regardless of `unitMode`. */
-    let quantityNum = $derived.by(() => {
-        const n = Math.abs(Number(normalizeDecimalInput(quantity ?? '0')));
-        return Number.isFinite(n) ? n : 0;
-    });
-    /** Whether the Total/Per-unit toggle can actually take effect right now. */
-    let unitToggleActive = $derived(unitMode === 'total' && quantityNum > 0);
+    /** The quantity in canonical decimal form; its sign is ignored below. */
+    let quantityText = $derived(normalizeDecimalInput(quantity ?? ''));
+    /** Whether the Total/Per-unit toggle can take effect: with no quantity (or a zero one) there is no total, and the
+     *  value is shown and typed per unit whatever `unitMode` says. */
+    let unitToggleActive = $derived(unitMode === 'total' && totalFromPerUnit(quantityText, '1') !== null);
+
+    /** The total last typed, with the per-unit cost it gave. While the value is still that one, the total shown is the
+     *  typed one: the per unit keeps 12 decimals and 15 significant digits, so multiplying back may not give it. */
+    let typedTotal = $state<{quantity: string; code: string; total: string; perUnit: string} | null>(null);
 
     /** Convert a per-unit {code,amount} to the display representation
      *  (× quantity when in "Total" mode), or pass through unchanged. */
     function toDisplayAmount(v: {code: string; amount: string} | null): {code: string; amount: string} | null {
         if (!v || !unitToggleActive) return v;
-        const amt = Number(normalizeDecimalInput(v.amount));
-        if (!Number.isFinite(amt)) return v;
-        return {code: v.code, amount: String(amt * quantityNum)};
+        if (typedTotal && typedTotal.quantity === quantityText && typedTotal.code === v.code && typedTotal.perUnit === v.amount) return {code: v.code, amount: typedTotal.total};
+        const total = totalFromPerUnit(quantityText, normalizeDecimalInput(v.amount));
+        return total === null ? v : {code: v.code, amount: total};
     }
 
     /** Convert a displayed amount back to per-unit (÷ quantity when in
      *  "Total" mode) — used before propagating any user-entered value, so
-     *  `value`/`onChange` always deal in per-unit amounts. */
+     *  `value`/`onChange` always deal in per-unit amounts. A blank or unfinished text goes through as it is. */
     function toPerUnitAmount(v: {code: string; amount: string} | null): {code: string; amount: string} | null {
         if (!v || !unitToggleActive) return v;
-        const amt = Number(normalizeDecimalInput(v.amount));
-        if (!Number.isFinite(amt)) return v;
-        return {code: v.code, amount: String(amt / quantityNum)};
+        const perUnit = perUnitFromTotal(quantityText, normalizeDecimalInput(v.amount));
+        if (perUnit === null) return v;
+        typedTotal = {quantity: quantityText, code: v.code, total: v.amount, perUnit};
+        return {code: v.code, amount: perUnit};
     }
 
     /** What `CompactCashCell` actually renders — `value` converted for
