@@ -9,7 +9,7 @@ from decimal import ROUND_DOWN, Decimal
 from typing import Callable, Literal, Sequence
 
 from backend.app.services.financial_math.fifo.economics import FifoEconomicsMixin
-from backend.app.services.financial_math.fifo.events import FifoEventsMixin
+from backend.app.services.financial_math.fifo.events import _EVENT_PHASES, FifoEventsMixin
 from backend.app.services.financial_math.fifo.models import (
     CustodyType,
     Direction,
@@ -44,6 +44,9 @@ from backend.app.utils.datetime_utils import day_before
 # produce discrepancies many orders of magnitude larger than this tolerance.
 _COST_INVARIANT_TOLERANCE = Decimal("0.01")
 
+# LIFO-1: the phase of the day's inflows (BUY, REWARD, ADJUSTMENT-in), after which a postponed departure runs
+_INFLOW_PHASE = _EVENT_PHASES["BUY"]
+
 # The precision of a quantity in the database: the shares of a merged reward are cut to it, the rest goes to one lot.
 _QUANTITY_QUANTUM = Decimal("1e-10")
 
@@ -74,6 +77,13 @@ class FifoLotEngine(FifoEventsMixin, FifoEconomicsMixin):
     window follows chronological `[min(date_a, date_b), max(date_a, date_b))`. To preserve
     half-open intervals for same-day split handling, transfer depart/arrive state transitions
     run at start of day before split events and ordinary transactions.
+
+    LIFO-1 (K8 of 1.5, road B of EX): a departure whose broker does not hold the units yet at the start of its day — a
+    broker without shorting, on a day with no split at its source or destination — waits whole for the day's inflows, and
+    runs after the last of them (phase 4), before the outflows (phase 5), with its arrival when that is the same day
+    (``_apply_transfer_depart``). Only a day that would fail without it changes: the departure then takes the lots the
+    method takes from everything the broker holds by then, and a remainder still missing is today's
+    ``FIFO_SOURCE_QUANTITY_MISSING``, with its true quantity.
     """
 
     def __init__(
@@ -124,6 +134,11 @@ class FifoLotEngine(FifoEventsMixin, FifoEconomicsMixin):
         self._applied_split_fragments: dict[tuple[int, str], Decimal] = {}
         self._split_quantities_by_transaction_id: dict[int, SplitQuantitySnapshot] = {}
         self._classified_events_cache: list[FifoEvent] | None = None
+        # LIFO-1: the departures waiting for the inflows of their day, by pair, in replay order, and the same-day
+        # arrival of each one met while it waited
+        self._postponed_departures: dict[int, FifoEvent] = {}
+        self._postponed_arrivals: dict[int, FifoEvent] = {}
+        self._split_days: set[tuple[date, int]] = {(tx.date, tx.broker_id) for tx in self.transactions if tx.id in self.split_ratios_by_tx_id}
 
     def run(self) -> FifoEngineResult:
         events = self.classify_events()
@@ -140,7 +155,11 @@ class FifoLotEngine(FifoEventsMixin, FifoEconomicsMixin):
             "SPLIT": self._apply_split,
         }
         for event in events:
+            # LIFO-1: a postponed departure runs once its day's inflows are done, before the first outflow or the next day
+            if self._postponed_departures and (event.date > next(iter(self._postponed_departures.values())).date or _EVENT_PHASES[event.kind] > _INFLOW_PHASE):
+                self._run_postponed_departures()
             handlers[event.kind](event)
+        self._run_postponed_departures()
         economic = self._allocate_economics()
         return FifoEngineResult(
             asset_id=self.asset_id,
@@ -414,7 +433,7 @@ class FifoLotEngine(FifoEventsMixin, FifoEconomicsMixin):
             return lot_currency
         return tx.cost_basis_currency or lot_currency
 
-    def _apply_transfer_depart(self, event: FifoEvent) -> None:
+    def _apply_transfer_depart(self, event: FifoEvent, *, may_wait: bool = True) -> None:
         pair_id = _require_id(event.pair_id)
         # An issue names the giving leg, the row to fix (J-12): the departure event carries the lower id of a same-day
         # pair, or the leg dated first, which can be the receiving one.
@@ -430,6 +449,9 @@ class FifoLotEngine(FifoEventsMixin, FifoEconomicsMixin):
                 related_transaction_id=pair_id,
                 message="Transfer of SHORT position is not supported in phase 1.",
             )
+            return
+        if may_wait and self._waits_for_the_days_inflows(event, source_broker_id, destination_broker_id, quantity):
+            self._postponed_departures[pair_id] = event
             return
         pieces = self._extract_transfer_pieces(
             source_broker_id=source_broker_id,
@@ -452,8 +474,42 @@ class FifoLotEngine(FifoEventsMixin, FifoEconomicsMixin):
         if pieces:
             self._pending_transfers[pair_id] = pieces
 
+    def _waits_for_the_days_inflows(self, event: FifoEvent, source_broker_id: int, destination_broker_id: int, quantity: Decimal) -> bool:
+        """Whether a departure waits, whole, for the inflows of its day (LIFO-1, road B of EX, 14/12/2026).
+
+        Only when its broker holds fewer units than it sends at that point of the day — today's failure — on a broker
+        without shorting, and on a day with no split of the asset at its source or destination broker: a split rescales
+        the units that leave and those in transit, so its day keeps today's order and its failure. A departure its broker
+        can serve runs at the start of the day as before, so no day that works today changes.
+        """
+        if self.broker_shorting.get(source_broker_id, False):
+            return False
+        if (event.date, source_broker_id) in self._split_days or (event.date, destination_broker_id) in self._split_days:
+            return False
+        held = sum((fragment.quantity for fragment in self._broker_fragments(source_broker_id, "LONG")), Decimal("0"))
+        return held < quantity
+
+    def _run_postponed_departures(self) -> None:
+        """Run the departures that waited for their day's inflows, in replay order, each with its arrival of the same day.
+
+        Each runs as a departure of the start of the day would (no second wait): what its broker still lacks is today's
+        ``FIFO_SOURCE_QUANTITY_MISSING``. An arrival on a later day finds the pieces waiting in ``_pending_transfers``, as
+        it always did.
+        """
+        while self._postponed_departures:
+            pair_id, departure = next(iter(self._postponed_departures.items()))
+            del self._postponed_departures[pair_id]
+            self._apply_transfer_depart(departure, may_wait=False)
+            arrival = self._postponed_arrivals.pop(pair_id, None)
+            if arrival is not None:
+                self._apply_transfer_arrive(arrival)
+
     def _apply_transfer_arrive(self, event: FifoEvent) -> None:
         pair_id = _require_id(event.pair_id)
+        if pair_id in self._postponed_departures:
+            # LIFO-1: its departure waits for the day's inflows; the arrival runs right after it
+            self._postponed_arrivals[pair_id] = event
+            return
         pieces = self._pending_transfers.pop(pair_id, [])
         if not pieces:
             return

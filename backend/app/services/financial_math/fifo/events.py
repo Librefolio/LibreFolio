@@ -20,7 +20,8 @@ from backend.app.services.financial_math.splits import is_valid_split_ratio
 
 # The phase of each event kind within one day (``FifoLotEngine._event_sort_key``): transfers at the start of the day,
 # then splits, then a reward merged into the lots (MERGED view, STK-3: first of the day's movements, on the lots held the
-# day before), then the inflows (BUY, REWARD, ADJUSTMENT_IN), and last the outflows (SELL, ADJUSTMENT_OUT).
+# day before), then the inflows (BUY, REWARD, ADJUSTMENT_IN), and last the outflows (SELL, ADJUSTMENT_OUT). A departure
+# its broker cannot serve at the start of its day waits for the day's inflows instead (LIFO-1, ``FifoLotEngine.run``).
 _EVENT_PHASES: dict[str, int] = {"TRANSFER_DEPART": 0, "TRANSFER_ARRIVE": 1, "SPLIT": 2, "REWARD_MERGE": 3, "BUY": 4, "REWARD": 4, "ADJUSTMENT_IN": 4, "SELL": 5, "ADJUSTMENT_OUT": 5}
 
 
@@ -163,7 +164,8 @@ class FifoEventsMixin:
     @staticmethod
     def _event_sort_key(event: FifoEvent) -> tuple[date, int, int, int]:
         """The replay order: by day; within a day transfer departures, arrivals, splits, then the inflows (BUY, REWARD,
-        ADJUSTMENT-in) and last the outflows (SELL, ADJUSTMENT-out); by id inside each phase.
+        ADJUSTMENT-in) and last the outflows (SELL, ADJUSTMENT-out); by id inside each phase. The order classified, which
+        the result keeps: a departure that waits for the day's inflows (LIFO-1) is applied later, but stays listed here.
 
         Inflows before outflows (project 69, D4 and D4b, both methods): a transaction carries a day, not a time, and the
         balance check reads the quantity at the end of the day. A sale recorded before the purchase of its day closes
