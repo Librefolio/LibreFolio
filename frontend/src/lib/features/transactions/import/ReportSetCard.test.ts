@@ -149,7 +149,7 @@ beforeAll(async () => {
     } catch (error) {
         harnessLoaded = {error};
     }
-}, 60_000);
+});
 
 function card(): Component<Record<string, unknown>> {
     if (loaded === undefined) throw new Error('the component under test was never loaded: its beforeAll did not run');
