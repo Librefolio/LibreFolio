@@ -513,6 +513,16 @@ def external_brim_rewards(verbose: bool = False, test_names: list = None) -> boo
     return run_command(cmd, "BRIM rewards tests", verbose=verbose)
 
 
+def external_brim_number_parsing(verbose: bool = False, test_names: list = None) -> bool:
+    """Test what each BRIM plugin's text-to-Decimal parser reads."""
+    print_section("External: BRIM Number Parsing Tests")
+    print_info("Testing: the number parser of each BRIM plugin and the shared ones: lone separator per broker, symbols, spaces, signs, empty and non-finite")
+    print_info("Tests: today's reading of each parser; with both ',' and '.', the last one is the decimal mark")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_number_parsing.py", test_names or None)
+    return run_command(cmd, "BRIM number parsing tests", verbose=verbose)
+
+
 def external_all(verbose: bool = False, providers: list = None, exclude_providers: list = None) -> bool:
     """Run all external tests (network-dependent)."""
     return _run_test_suite(
@@ -842,6 +852,17 @@ These tests verify external API integrations:
         prereq="Sample files in test fixtures",
         tests="reward_unit_value, reward_value_todo, REWARD type/units/no cash/value per plugin, the todo, rows not imported, samples, version 1.1.0; Bitvavo 1.1.0 (staking → REWARD + todo, Distributed settled for staking only, negative → ADJUSTMENT, the sample's 9 rewards), CoinTracking 1.2.0 (crypto staking → REWARD + todo, its fee a free FEE, fiat staking still a linked INTEREST)",
         # PURE: untouched samples and files of tmp_path; no server, no database, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-number-parsing",
+        external_brim_number_parsing,
+        name="BRIM Number Parsing",
+        desc="Test what each BRIM plugin's text-to-Decimal parser reads",
+        prereq="None",
+        tests="Lone separator per broker, symbols, spaces, quotes, parentheses, minus signs, empty, non-finite, two separators (last one is the decimal mark)",
+        # PURE: pure functions on literals; no file, no server, no database.
         isolation="pure",
     )
     add_test(cat, "all", external_all, test_names=False, name="All External Tests", desc="Run all external tests")
