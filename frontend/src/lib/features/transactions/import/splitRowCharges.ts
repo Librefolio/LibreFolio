@@ -12,6 +12,10 @@
  * statement it came from. The user can only ever move money *between* legs, never in or
  * out of the import.
  *
+ * @financial-math-exception The import wizard, «split the charges»: the charges summed and the trade leg left over,
+ * computed at once while the user types, with no backend field to wait for (developer decision DEC-4: a calculation
+ * that follows the typing stays in the frontend).
+ *
  * @module features/transactions/import/splitRowCharges
  */
 
