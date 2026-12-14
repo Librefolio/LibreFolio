@@ -127,6 +127,8 @@
     import {buildGapFixRequests, buildGapFixView, defaultGapFixSelection, gapFixHasSomethingToShow, gapFixSelectedCount, resolveTruthAssetId, selectedGapFixCreates, truthSourcesOf, type GapFixOutcome, type GapFixView, type TruthSource} from '$lib/features/transactions/import/gapFixModel';
     import {groupPartitions as groupPartitionsPure, defaultKeeperIndices as defaultKeeperIndicesPure, resolverSelectionFor as resolverSelectionForPure, outlierIndexSet, carryResolverChoices, type ResolverChoices} from '$lib/features/transactions/import/importDuplicateResolver';
     import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
+    import {resolveBrokerName} from '$lib/features/brokers/lots/lotChartShared';
+    import {translateOr} from '$lib/utils/core/translateOr';
     import {onboardingGuide, type ImportGuideStepId} from '$lib/features/onboarding/onboardingGuide.svelte';
 
     import type {TransactionCreateItem, BrimFile, BrimParseResponse, BrimPlugin, BrimSetCombineResponse, BrimSetPreview, FilePreviewResponse} from '$lib/types';
@@ -1424,9 +1426,7 @@
     }
 
     function localizeGapFixTodo(reasonCode: string, message: string): string {
-        const key = `importWizard.reportSet.gapFix.todo.${reasonCode}`;
-        const translated = $t(key);
-        return translated === key ? message : translated;
+        return translateOr($t, `importWizard.reportSet.gapFix.todo.${reasonCode}`, message);
     }
 
     function gapFixBrokerName(brokerId: number): string {
@@ -3922,15 +3922,13 @@ ${arrow}<span>${label}</span>${badge}</span>`,
             const plugin = plugins.find((p) => p.code === set.pluginCode);
             for (const missing of entry.preview.missing ?? []) {
                 const role = plugin?.report_roles?.find((r) => r.code === missing.role);
-                const roleKey = `importWizard.reportSet.roleName.${missing.role}`;
-                const translated = $t(roleKey);
                 warnings.push({
                     key: `${set.key}:${missing.role}`,
                     pluginCode: set.pluginCode,
                     pluginName: plugin ? brimPluginName(plugin, $t) : set.pluginCode,
                     docsUrl: plugin?.docs_url ?? null,
                     roleCode: missing.role,
-                    roleLabel: translated === roleKey ? (role?.description ?? missing.role) : translated,
+                    roleLabel: translateOr($t, `importWizard.reportSet.roleName.${missing.role}`, role?.description ?? missing.role),
                     extensions: (role?.extensions ?? []).map((ext) => ext.replace(/^\./, '').toUpperCase()).join(', '),
                     start: missing.start ? String(missing.start) : null,
                     end: missing.end ? String(missing.end) : null,
@@ -4041,7 +4039,7 @@ ${arrow}<span>${label}</span>${badge}</span>`,
     // =========================================================================
 
     function getBrokerName(brokerId: number): string {
-        return brokers.find((b) => b.id === brokerId)?.name ?? `Broker #${brokerId}`;
+        return resolveBrokerName(brokerId, brokers, {unknown: (id) => `Broker #${id}`});
     }
 
     /** The import plugins the session holds, none before they are read. */
