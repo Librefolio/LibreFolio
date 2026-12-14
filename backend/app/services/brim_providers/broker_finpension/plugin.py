@@ -124,22 +124,8 @@ class FinpensionBrokerProvider(BRIMProvider):
 
     def can_parse(self, file_path: Path) -> bool:
         """Detect Finpension format by checking for distinctive headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-
-        try:
-            content = self._read_file_head(file_path, num_lines=3)
-            first_line = content.split("\n")[0].lower() if content else ""
-
-            # Finpension uses semicolon and has specific columns
-            if ";" not in first_line:
-                return False
-
-            required = ["date", "category", "asset name", "isin", "number of shares", "cash flow"]
-            return all(col in first_line for col in required)
-
-        except Exception:
-            return False
+        # The semicolon is part of the recognition: the export is semicolon-separated.
+        return io.first_line_has(file_path, (";", "date", "category", "asset name", "isin", "number of shares", "cash flow"))
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row loop: validation guards and per-type field mapping, no nested logic
         """Parse Finpension CSV export file."""
