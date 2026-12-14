@@ -523,6 +523,16 @@ def external_brim_number_parsing(verbose: bool = False, test_names: list = None)
     return run_command(cmd, "BRIM number parsing tests", verbose=verbose)
 
 
+def external_brim_date_parsing(verbose: bool = False, test_names: list = None) -> bool:
+    """Test what each BRIM plugin's text-to-date parser reads."""
+    print_section("External: BRIM Date Parsing Tests")
+    print_info("Testing: the date parser of each BRIM plugin and the shared ones: accepted formats, pre-processing, spaces, empty, refused formats, impossible dates")
+    print_info("Tests: today's reading of each parser, result type included")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_date_parsing.py", test_names or None)
+    return run_command(cmd, "BRIM date parsing tests", verbose=verbose)
+
+
 def external_all(verbose: bool = False, providers: list = None, exclude_providers: list = None) -> bool:
     """Run all external tests (network-dependent)."""
     return _run_test_suite(
@@ -862,6 +872,17 @@ These tests verify external API integrations:
         desc="Test what each BRIM plugin's text-to-Decimal parser reads",
         prereq="None",
         tests="Lone separator per broker, symbols, spaces, quotes, parentheses, minus signs, empty, non-finite, two separators (last one is the decimal mark)",
+        # PURE: pure functions on literals; no file, no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-date-parsing",
+        external_brim_date_parsing,
+        name="BRIM Date Parsing",
+        desc="Test what each BRIM plugin's text-to-date parser reads",
+        prereq="None",
+        tests="Accepted formats per broker, pre-processing (suffixes, quotes, cuts), spaces, empty, another broker's format, impossible dates, generic CSV date order, workbook cells",
         # PURE: pure functions on literals; no file, no server, no database.
         isolation="pure",
     )
