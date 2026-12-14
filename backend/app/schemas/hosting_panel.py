@@ -50,7 +50,7 @@ class PanelRestoreSummary(BaseModel):
 
 class PanelStatusResponse(BaseModel):
     """``GET /api/v1/panel/status``: the state of the initial administrator's setup, the instance's mode and restore, how
-    many places its users take, and where a change of the owner's address stands.
+    many places its users take, where a change of the owner's address stands, and when the data last changed.
 
     No email, no username: the panel learns whether the customer has activated the instance, until when the setup link
     works, two counts (``users_used``, ``users_limit``) and whether the owner's new address waits for its confirmation
@@ -84,6 +84,10 @@ class PanelStatusResponse(BaseModel):
     owner_language: Literal["en", "it", "fr", "es"] | None = Field(
         None,
         description="The language the instance's owner (the paying administrator) chose in their account settings, for the hosting provider's own messages to them; null when the instance has no owner, the owner has not chosen one yet, or it is not one of the four. Never anything else of the account (CL-9)",
+    )
+    data_changed_at: datetime | None = Field(
+        None,
+        description="When the instance's data last changed in a way a backup would lose, in UTC; every start of the instance counts too. A copy is fresh only if this is not later than the created_at of its backup job; null when the time cannot be read: take a new copy (CLD-14)",
     )
 
 
