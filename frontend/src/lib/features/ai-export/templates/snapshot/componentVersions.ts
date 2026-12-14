@@ -61,14 +61,22 @@ export const COMPACT_COMPONENT_VERSIONS: ReadonlyMap<string, ReadonlySet<number>
     ['portfolio.fees_taxes', new Set([1, 2])],
     ['broker.flows_income_costs', new Set([1, 2])],
     // 78 L7: at Compact the history publishes a reduced Signal set and names the instances it does not list (v2)
-    ['portfolio.technical_indicators', new Set([1, 2])],
-    ['broker.technical_indicators', new Set([1, 2])],
+    ['portfolio.technical_indicators', new Set([1, 2, 3])],
+    ['broker.technical_indicators', new Set([1, 2, 3])],
     ['asset.indicators', new Set([1, 2])],
     ['fx.indicators', new Set([1, 2])],
     ['portfolio.technical_events', new Set([1, 2])],
     ['broker.technical_events', new Set([1, 2])],
     ['asset.states_events', new Set([1, 2])],
     ['fx.states_events', new Set([1, 2])],
+    // A share of a zero total is null, not 0 (covered weight; technical_indicators above); asset.performance gives no
+    // percentage while a broker is missing; the FX cash rows convert the amount itself.
+    ['portfolio.technical_coverage', new Set([1, 2])],
+    ['broker.technical_coverage', new Set([1, 2])],
+    ['portfolio.technical_breadth', new Set([1, 2])],
+    ['broker.technical_breadth', new Set([1, 2])],
+    ['asset.performance', new Set([1, 2])],
+    ['fx.exposure_base_quote', new Set([1, 2])],
 ]);
 export const DEFAULT_COMPACT_VERSIONS: ReadonlySet<number> = new Set([1]);
 

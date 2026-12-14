@@ -34,6 +34,7 @@ from backend.app.services.ai_export.components.types import DetailLevel, Domain,
 from backend.app.services.ai_export.dependencies import BuildContext
 from backend.app.services.ai_export.temporal import ObservedPoint, uniform_observed_buckets, value_on_or_before
 from backend.app.services.financial_math.returns import index_base_100, price_return
+from backend.app.services.financial_math.weights import share_of
 from backend.app.services.signals.registry import SignalPluginRegistry
 from backend.app.utils.datetime_utils import months_before
 
@@ -736,8 +737,11 @@ def _universe_coverage(universe: TechnicalUniverseBundle, *, period_start: date,
         results_by_entity.append(signals)
         if coverage.included_signal_count:
             covered_ids.add(asset_id)
-    eligible_weight = float(sum(universe.weights.values(), Decimal(0)))
-    covered_weight = float(sum((universe.weights.get(asset_id, Decimal(0)) for asset_id in covered_ids), Decimal(0)))
+    eligible_total = sum(universe.weights.values(), Decimal(0))
+    covered_total = sum((universe.weights.get(asset_id, Decimal(0)) for asset_id in covered_ids), Decimal(0))
+    covered_share = share_of(covered_total, eligible_total)
+    eligible_weight = float(eligible_total)
+    covered_weight = float(covered_total)
     eligible_scope_weight = float(sum((universe.current_scope_weights.get(asset_id, Decimal(0)) for asset_id in universe.asset_ids), Decimal(0)))
     covered_scope_weight = float(sum((universe.current_scope_weights.get(asset_id, Decimal(0)) for asset_id in covered_ids), Decimal(0)))
     excluded_scope_weight = float(sum((universe.current_scope_weights.get(asset_id, Decimal(0)) for asset_id in universe.excluded_current_assets), Decimal(0)))
@@ -749,7 +753,7 @@ def _universe_coverage(universe: TechnicalUniverseBundle, *, period_start: date,
         covered_asset_count=len(covered_ids),
         eligible_portfolio_weight_ratio=eligible_weight,
         covered_portfolio_weight_ratio=covered_weight,
-        covered_weight_ratio=(covered_weight / eligible_weight if eligible_weight else 0.0),
+        covered_weight_ratio=None if covered_share is None else float(covered_share),
         entities=tuple(entities),
         current_position_asset_count=len(universe.current_position_asset_ids),
         current_scope_valued_asset_count=len(universe.current_scope_weights),
@@ -1001,14 +1005,14 @@ async def _build_broker_context_events(context: BuildContext, dependencies: Mapp
 
 
 PORTFOLIO_TECHNICAL_CONTEXT_COMPONENTS: tuple[ComponentSpec, ...] = (
-    ComponentSpec("portfolio.technical_coverage", 1, frozenset({Domain.PORTFOLIO}), TechnicalUniverseCoveragePayload, _build_portfolio_coverage, period_behavior=PeriodBehavior.WINDOWED),
+    ComponentSpec("portfolio.technical_coverage", 2, frozenset({Domain.PORTFOLIO}), TechnicalUniverseCoveragePayload, _build_portfolio_coverage, period_behavior=PeriodBehavior.WINDOWED),
     ComponentSpec("portfolio.asset_market_context", 2, frozenset({Domain.PORTFOLIO}), TechnicalMarketContextPayload, _build_portfolio_market_context, period_behavior=PeriodBehavior.WINDOWED),
     ComponentSpec("portfolio.context_events", 1, frozenset({Domain.PORTFOLIO}), TechnicalContextEventsPayload, _build_portfolio_context_events, period_behavior=PeriodBehavior.WINDOWED),
     ComponentSpec("portfolio.event_digest", 1, frozenset({Domain.PORTFOLIO}), TechnicalEventDigestPayload, _build_portfolio_event_digest, period_behavior=PeriodBehavior.WINDOWED),
 )
 
 BROKER_TECHNICAL_CONTEXT_COMPONENTS: tuple[ComponentSpec, ...] = (
-    ComponentSpec("broker.technical_coverage", 1, frozenset({Domain.BROKER}), TechnicalUniverseCoveragePayload, _build_broker_coverage, period_behavior=PeriodBehavior.WINDOWED),
+    ComponentSpec("broker.technical_coverage", 2, frozenset({Domain.BROKER}), TechnicalUniverseCoveragePayload, _build_broker_coverage, period_behavior=PeriodBehavior.WINDOWED),
     ComponentSpec("broker.asset_market_context", 2, frozenset({Domain.BROKER}), TechnicalMarketContextPayload, _build_broker_market_context, period_behavior=PeriodBehavior.WINDOWED),
     ComponentSpec("broker.context_events", 1, frozenset({Domain.BROKER}), TechnicalContextEventsPayload, _build_broker_context_events, period_behavior=PeriodBehavior.WINDOWED),
 )
