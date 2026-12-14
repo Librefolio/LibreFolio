@@ -2,6 +2,9 @@
 Avanza Broker Report Import Plugin.
 
 Parses semicolon-delimited CSV exports from Avanza (Sweden).
+
+``Courtage (SEK)`` on a row in SEK is a ``FEE`` row linked to the row's operation. ``Belopp`` includes it, so the
+operation's cash is ``Belopp`` without the courtage. A row in another currency keeps its ``Belopp`` whole.
 """
 
 from __future__ import annotations
@@ -19,8 +22,10 @@ from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMParseOutput, BRIMValidationIssue
 from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
+from backend.app.schemas.transactions.type_metadata import charge_parent_types
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers._brim_io import cash_without_charge
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -32,6 +37,7 @@ COL_QUANTITY = "Antal"
 COL_AMOUNT = "Belopp"
 COL_CURRENCY = "Transaktionsvaluta"
 COL_ISIN = "ISIN"
+COL_COURTAGE = "Courtage (SEK)"
 
 TYPE_MAPPINGS: Dict[str, TransactionType] = {
     "köp": TransactionType.BUY,
@@ -116,6 +122,11 @@ class AvanzaBrokerProvider(BRIMProvider):
     @property
     def detection_priority(self) -> int:
         return 100
+
+    @property
+    def plugin_version(self) -> str:
+        # 1.1.0 — the courtage of a SEK row is a FEE linked to its operation, and the operation's cash is without it.
+        return "1.1.0"
 
     @property
     def icon_url(self) -> Optional[str]:
@@ -211,8 +222,13 @@ class AvanzaBrokerProvider(BRIMProvider):
                             }
                             next_fake_id -= 1
 
+                    # «Belopp» has the courtage in it. The courtage is in SEK: only a SEK row can be split.
+                    courtage = _parse_avanza_number(row.get(COL_COURTAGE) or "") if currency == "SEK" and tx_type in charge_parent_types() else None
+                    if courtage:
+                        amount = cash_without_charge(amount, courtage) or amount
+
                     description = f"{tx_type_raw}: {name}" if name else tx_type_raw
-                    self._create_transaction(
+                    operation = self._create_transaction(
                         row_num=row_num,
                         transactions=transactions,
                         validation_issues=validation_issues,
@@ -226,6 +242,23 @@ class AvanzaBrokerProvider(BRIMProvider):
                         description=description,
                         tags=["import", "avanza"],
                     )
+                    if courtage:
+                        fee_description = f"Courtage: {name}" if name else "Courtage"
+                        self._create_charge_of(
+                            operation,
+                            row_num=row_num,
+                            transactions=transactions,
+                            validation_issues=validation_issues,
+                            context=fee_description,
+                            broker_id=broker_id,
+                            asset_id=asset_id,
+                            type=TransactionType.FEE,
+                            date=tx_date,
+                            quantity=Decimal("0"),
+                            cash=Currency(code=currency, amount=-abs(courtage)),
+                            description=fee_description,
+                            tags=["import", "avanza", "fee"],
+                        )
         except FileNotFoundError:
             raise BRIMParseError(f"File not found: {file_path}", details={"code": "file_not_found", "context": {"file": file_path.name}}) from None
         except Exception as e:

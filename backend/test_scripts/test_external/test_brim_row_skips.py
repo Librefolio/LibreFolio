@@ -93,7 +93,7 @@ NEW_VERSIONS = {
     "broker_trading212": "1.3.0",  # project 66 P4: the withholding is linked to its dividend
     "broker_etoro": "1.4.0",
     "broker_traderepublic": "1.3.0",  # lane 73: the Transaction export; 1.3.0 project 66 P2a: its charges are linked
-    "broker_swissquote": "1.2.0",
+    "broker_swissquote": "1.3.0",  # 1.3.0 P5b: the costs of a trade, a deposit or a withdrawal are a linked FEE
     "broker_ibkr": "1.2.0",  # project 66 P4: the commission is linked to its trade
     "broker_fineco": "1.6.0",  # project 66 P2a: the commission is linked to its trade
     "broker_intesa": "1.1.0",  # lane 82 LABELS: leaves the beta, RowSkips for the rows left out
@@ -757,7 +757,7 @@ SAMPLE_TRANSACTIONS = {
     ("broker_traderepublic", "traderepublic-export.csv"): 9,
     ("broker_traderepublic", "traderepublic-transactions.csv"): 15,  # 9 rows: each amount, fee and tax column is a transaction
     ("broker_traderepublic", "traderepublic-transactions-excel.csv"): 15,
-    ("broker_swissquote", "swissquote-export.csv"): 21,  # 17 + two forex pairs, two legs each (W-B87 block 1)
+    ("broker_swissquote", "swissquote-export.csv"): 33,  # 17 + two forex pairs, two legs each (W-B87 block 1) + the FEE of 12 rows with costs (P5b)
     ("broker_ibkr", "ibkr-trades-export.csv"): 16,
     ("broker_ibkr", "ibkr-default-currency-export.csv"): 2,
     ("broker_fineco", "fineco-export.csv"): 20,
