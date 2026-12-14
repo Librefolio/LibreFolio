@@ -55,6 +55,20 @@ broker; the arguments say the rest. A plugin that must be stricter than that kee
 
 `to_decimal_it` and `to_decimal_plain` are its shortcuts for cells that may already hold a number (XLSX).
 
+### 📆 Dates written as text {: #dates-as-text }
+
+Never write a `strptime` loop in a plugin. Remove what the broker writes around the date, then hand the text to
+`_brim_io`:
+
+| Call | Reads |
+|---|---|
+| `io.read_date(text, formats)` | The day, by the first format that takes the whole text |
+| `io.read_datetime(text, formats)` | The same, keeping the time |
+| `io.read_iso_date(text)` | The day of an ISO 8601 text |
+| `io.to_date(value, formats)` | A cell that may already hold a date (XLSX) |
+
+A date inside a longer text (a pattern) or one that needs a time zone stays the plugin's own reading.
+
 ---
 
 ## 📅 The operation date, and only settled rows {: #operation-date }

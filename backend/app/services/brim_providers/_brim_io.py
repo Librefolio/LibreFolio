@@ -332,6 +332,33 @@ def to_decimal_plain(value: Any) -> Optional[Decimal]:
 _DATE_FORMATS = ("%d/%m/%Y", "%d.%m.%Y", "%Y-%m-%d", "%d-%m-%Y", "%d/%m/%y", "%d.%m.%y")
 
 
+def read_datetime(text: str, formats: Sequence[str]) -> Optional[datetime]:
+    """``text`` read by the first of ``formats`` that takes it whole; ``None`` when none does (an empty text too).
+
+    The text is read as it is given: what a broker writes around its dates is the plugin's to remove.
+    """
+    for fmt in formats:
+        try:
+            return datetime.strptime(text, fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def read_date(text: str, formats: Sequence[str]) -> Optional[date_type]:
+    """The day ``read_datetime`` reads in ``text``, as written there."""
+    moment = read_datetime(text, formats)
+    return None if moment is None else moment.date()
+
+
+def read_iso_date(text: str) -> Optional[date_type]:
+    """The day of an ISO 8601 text, in the offset it names; ``None`` when ``fromisoformat`` does not take it."""
+    try:
+        return datetime.fromisoformat(text).date()
+    except ValueError:
+        return None
+
+
 def to_date(value: Any, formats: Sequence[str] = _DATE_FORMATS) -> Optional[date_type]:
     """Parse a date from a native datetime/date or a string in common IT formats."""
     if value is None:
@@ -340,15 +367,7 @@ def to_date(value: Any, formats: Sequence[str] = _DATE_FORMATS) -> Optional[date
         return value.date()
     if isinstance(value, date_type):
         return value
-    s = str(value).strip()
-    if not s:
-        return None
-    for fmt in formats:
-        try:
-            return datetime.strptime(s, fmt).date()
-        except ValueError:
-            continue
-    return None
+    return read_date(str(value).strip(), formats)
 
 
 # Bond redemption mechanics are shared across Italian-broker plugins: a bond is
