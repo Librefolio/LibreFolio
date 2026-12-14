@@ -204,7 +204,6 @@
       "stateDel": "del",
       "suggestLightbulb": "Show suggestion",
       "partnerInaccessible": "Partner on inaccessible broker",
-      "eventTooltipAmount": "Amount",
       "splitHint": "To delete only one side, first use Split to unlink the pair.",
       "workspaceRows": "Workspace rows: {rows}",
       "dateSortHint": "Date is primary. Pairs stay together, ordered by earliest leg date, then latest leg date and stable row ID.",

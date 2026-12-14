@@ -204,7 +204,6 @@
       "stateDel": "eliminar",
       "suggestLightbulb": "Mostrar sugerencia",
       "partnerInaccessible": "Contraparte en bróker inaccesible",
-      "eventTooltipAmount": "Importe",
       "splitHint": "Para eliminar solo un lado, primero usa Dividir para desenlazar el par.",
       "workspaceRows": "Filas del espacio de trabajo: {rows}",
       "dateSortHint": "La fecha es el criterio principal. Los pares se mantienen unidos: primero la fecha más antigua de las dos operaciones, después la más reciente y el ID estable de la fila.",
