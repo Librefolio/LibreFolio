@@ -81,7 +81,7 @@ from __future__ import annotations
 import csv
 from datetime import date as date_type
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -164,18 +164,7 @@ def _parse_fineco_number(value: str) -> Optional[Decimal]:
     Tolerates both dot-decimal (e.g. ``105.71``) and Italian comma-decimal /
     thousands-separator formats (e.g. ``1.990,00``).
     """
-    value = value.strip()
-    if not value:
-        return None
-
-    # Italian format: comma is the decimal separator, dot is the thousands sep.
-    if "," in value:
-        value = value.replace(".", "").replace(",", ".")
-
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="decimal")
 
 
 # =============================================================================

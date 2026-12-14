@@ -30,7 +30,7 @@ from bisect import bisect_right
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from itertools import groupby
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
@@ -63,6 +63,7 @@ from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider, BRIMSetRequiredError
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers._brim_io import read_decimal
 from backend.app.services.platform.provider_registry import register_provider
 from backend.app.utils.day_spans import merged_spans
 
@@ -170,18 +171,8 @@ def _to_date(text: str) -> Optional[date]:
 
 def _to_decimal(text: str) -> Optional[Decimal]:
     """A Finnish or plain number: spaces (also NBSP) as thousands, comma or dot as decimal, Unicode minus."""
-    cleaned = text.strip().replace("\u2212", "-")
-    for space in (" ", "\u00a0", "\u202f"):
-        cleaned = cleaned.replace(space, "")
-    if "," in cleaned:
-        cleaned = cleaned.replace(".", "").replace(",", ".")
-    if not cleaned:
-        return None
-    try:
-        value = Decimal(cleaned)
-    except InvalidOperation:
-        return None
-    return value if value.is_finite() else None
+    value = read_decimal(text.replace("\u2212", "-"), comma="decimal", drop=" \xa0\u202f")
+    return value if value is not None and value.is_finite() else None
 
 
 # =============================================================================
