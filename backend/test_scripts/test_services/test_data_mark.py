@@ -19,7 +19,7 @@ The contract pinned here:
    and partly counted ones.
 4. ``note_change(session)`` for the changes the listener cannot tell; consumed by the commit, dropped by a rollback.
 5. What the app does by itself (a login, the startup steps of a later start of a managed instance, the weekly profile
-   read, a price refresh) does not move it.
+   read, a price refresh, a whole run of the scheduler with its FX sync, the wake-up) does not move it.
 6. **The start.** ``get_async_engine()`` calls ``mark_start`` when it creates the engine, once per process: every start of
    a process that opens the database moves the mark, so a process killed between a commit and the write of the mark is
    covered by the next start. A command line run that never creates that async engine leaves it alone: ``backup pending``,
@@ -68,6 +68,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import NullPool
 from sqlmodel import Session as SQLModelSession
 
+from backend.app.api.v1.system import wake
 from backend.app.config import PROJECT_ROOT
 from backend.app.db import session as db_session
 from backend.app.db.base import SQLModel  # imports every model, and backend.app.db.session with its PRAGMA listener
@@ -109,8 +110,12 @@ from backend.app.services.assets.profile import store
 from backend.app.services.assets.registry import AssetProviderRegistry
 from backend.app.services.enrichers import bindings, refresh
 from backend.app.services.enrichers.registry import EnricherRegistry
+from backend.app.services.fx.registry import FXProviderRegistry
 from backend.app.services.platform import app_lifespan
 from backend.app.services.platform.lifecycle import run_startup_steps
+from backend.app.services.platform.scheduler import scheduler
+from backend.app.services.platform.scheduler import state as scheduler_state
+from backend.app.services.platform.sleep_wake import activity as activity_module
 from backend.app.utils.runtime.cache import clear_cache
 from backend.test_scripts.test_utilities import test_backup_cli as cli
 
@@ -444,8 +449,8 @@ def test_read_mark_of_a_missing_file_or_directory_is_none(tmp_path: Path) -> Non
 
 @pytest.mark.parametrize(
     "content",
-    [b"", b"not json", b"[]", b"{}", b'{"data_changed_at": null}', b'{"data_changed_at": 5}', b'{"data_changed_at": "yesterday"}', b'"2001-01-01T00:00:00+00:00"', b"\xff\xfe\x00"],
-    ids=["empty", "not-json", "a-list", "no-key", "null", "a-number", "not-a-date", "a-bare-string", "not-utf8"],
+    [b"", b"not json", b"[]", b"{}", b'{"data_changed_at": null}', b'{"data_changed_at": 5}', b'{"data_changed_at": "yesterday"}', b'"2001-01-01T00:00:00+00:00"', b"\xff\xfe\x00", b'{"data_changed_at": "0001-01-01T00:00:00+01:00"}'],
+    ids=["empty", "not-json", "a-list", "no-key", "null", "a-number", "not-a-date", "a-bare-string", "not-utf8", "before-year-one-in-utc"],
 )
 def test_read_mark_of_a_garbled_file_is_none(tmp_path: Path, content: bytes) -> None:
     mark = _module()
@@ -1576,6 +1581,53 @@ async def test_a_price_history_refresh_does_not_move_the_mark(app_db: Db) -> Non
         assert app_db.rows("SELECT COUNT(*) FROM price_history WHERE asset_id = ?", world.asset_id) == [(3,)]
         assert app_db.rows("SELECT last_fetch_at IS NOT NULL FROM asset_provider_assignments WHERE id = ?", world.assignment_id) == [(1,)]
         assert _assets_table(app_db) == assets, "the price refresh wrote in assets"
+
+
+def _all_jobs_due(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The scheduler's saved state holds a retry whose time has come for each job, so the three are due whatever the clock
+    says. No switch keeps them off, the clock is not waited for, and the run's process-wide records are this test's own."""
+    past = (datetime.now(UTC) - timedelta(minutes=1)).isoformat()
+    scheduler_state.save_state(scheduler_state.SchedulerState(**{name: scheduler_state.JobState(retry_at=past) for name in scheduler.JOB_NAMES}))
+    for name in ("LIBREFOLIO_NO_SCHEDULER", "LIBREFOLIO_AWAIT_RESTORE", "LIBREFOLIO_INSTANCE_KEY", "LIBREFOLIO_INSTANCE_KEY_FILE", "LIBREFOLIO_INSTANCE_KEY_ACCEPT"):
+        monkeypatch.delenv(name, raising=False)
+
+    async def settled() -> None:
+        return None
+
+    monkeypatch.setattr(scheduler, "settle_clock", settled)
+    monkeypatch.setattr(scheduler, "PRICE_REFRESH", scheduler.PriceRefreshTracker())
+    monkeypatch.setattr(scheduler, "_last_backup_cleanup", None)
+    monkeypatch.setattr(activity_module, "ACTIVITY", activity_module.Activity())
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("entry", ["scheduled", "wake-up"])
+async def test_a_run_of_every_scheduler_job_does_not_move_the_mark(app_db: Db, monkeypatch: pytest.MonkeyPatch, fresh_read_cache: None, entry: str) -> None:
+    """A tick's run, and the run ``POST /system/wake-sync`` starts, with nobody around: the current price, the history sync
+    of the asset and of an FX route of the mock provider, and the profile read all write, and the mark stays."""
+    _module()
+    for registry in (AssetProviderRegistry, EnricherRegistry, FXProviderRegistry):
+        registry.auto_discover()
+    world = await _seed(app_db)
+    async with app_db.session() as session:  # a user's change, made before the mark is watched
+        session.add(FxConversionRoute(base="EUR", quote="USD", chain_steps=json.dumps([{"from": "EUR", "to": "USD", "provider": "MOCKFX"}])))
+        await session.commit()
+    _all_jobs_due(monkeypatch)
+    assets = _assets_table(app_db)
+    source_rows = "SELECT COUNT(*) FROM asset_profile_updates WHERE source = 'mockenrich' AND user_id IS NULL"
+    ((seeded_rows,),) = app_db.rows(source_rows)
+
+    async with _stays(app_db):
+        report = await (scheduler.run_due_jobs("tick") if entry == "scheduled" else wake._wake_run())
+        ran = [(job.name, job.status) for job in report.jobs]
+        assert (report.status, ran) == ("ok", [(name, "ok") for name in scheduler.JOB_NAMES]), f"barrier: every job ran and succeeded: {report}"
+        assert app_db.rows("SELECT COUNT(*) > 1 FROM price_history WHERE asset_id = ?", world.asset_id) == [(1,)], "barrier: today's price and the history were written"
+        assert app_db.rows("SELECT COUNT(*) > 1 FROM fx_rates WHERE base = 'EUR' AND quote = 'USD' AND source = 'MOCKFX'") == [(1,)], "barrier: the FX sync wrote the route's rates"
+        assert app_db.rows("SELECT last_fetch_at IS NOT NULL FROM asset_provider_assignments WHERE id = ?", world.assignment_id) == [(1,)], "barrier: the history sync read the asset"
+        assert app_db.rows("SELECT state != '{}' FROM asset_enrichers WHERE asset_id = ?", world.asset_id) == [(1,)], "barrier: the profile read saved its state"
+        ((read_rows,),) = app_db.rows(source_rows)
+        assert read_rows > seeded_rows, f"barrier: the profile read wrote rows: {seeded_rows} before, {read_rows} after"
+        assert _assets_table(app_db) == assets, "the run wrote in assets"
 
 
 # =============================================================================
