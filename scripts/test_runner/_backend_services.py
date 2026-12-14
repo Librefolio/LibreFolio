@@ -874,7 +874,7 @@ def services_transfer_pair_order(verbose: bool = False, test_names: list = None)
 def services_transaction_decimal_places(verbose: bool = False, test_names: list = None) -> bool:
     """Test how many decimal places a transaction keeps, where a batch refuses more, and the balances summed exactly (C-97a)."""
     print_section("Services: Transaction Decimal Places")
-    print_info("Testing: transaction_batch_stages.py (check_decimal_limits) + transactions/balances.py + assets/crud.py (held) + BRIMProvider._create_transaction")
+    print_info("Testing: transaction_batch_stages.py (check_decimal_limits) + transactions/balances.py + assets/crud_list.py (held) + BRIMProvider._create_transaction")
     print_info("Tests: quantities read back to 10 decimals; over the limit refused at /validate and /commit on its row, never rounded; exact balances; held set; BRIM parse does not refuse (D2)")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_transaction_decimal_places.py", test_names)
@@ -1964,7 +1964,7 @@ def services_test_only_providers(verbose: bool = False, test_names: list = None)
 def services_market_data_wipe_keeps_splits(verbose: bool = False, test_names: list = None) -> bool:
     """Run N68: the market-data wipe and the currency change keep the SPLIT events."""
     print_section("Services: Market Data Wipe Keeps Splits")
-    print_info("Testing: backend/app/services/assets/currency_change.py (wipe_market_data_for_currency_change), backend/app/services/assets/crud.py (patch_assets_bulk), backend/app/api/v1/assets/market_data.py")
+    print_info("Testing: backend/app/services/assets/currency_change.py (wipe_market_data_for_currency_change), backend/app/services/assets/crud_patch.py (patch_assets_bulk), backend/app/api/v1/assets/market_data.py")
     print_info("Tests: the wipe service and the currency PATCH delete the prices and the non-split events, unlink their transactions and keep every SPLIT with the transactions linked to it, never refusing; summary keys incl. splits_kept")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_market_data_wipe_keeps_splits.py", test_names)
     return run_command(cmd, "Market data wipe keeps splits tests", verbose=verbose)
