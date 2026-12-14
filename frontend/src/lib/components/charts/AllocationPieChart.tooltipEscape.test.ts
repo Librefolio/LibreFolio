@@ -169,8 +169,7 @@ beforeAll(async () => {
     await setupI18n();
     AllocationPieChart = (await import('./AllocationPieChart.svelte')).default;
     sectorsEndpoint.mockResolvedValue(SECTOR_LIST);
-    // The dynamic import compiles the component tree inside this hook: a budget of its own under a loaded machine.
-}, 60_000);
+});
 
 beforeEach(() => {
     chartInstances.length = 0;
