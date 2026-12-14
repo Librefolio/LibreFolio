@@ -7316,6 +7316,7 @@
               "A"
             ],
             "broker_name": "A",
+            "cost_basis": "493.82400000",
             "current_price": "131.07",
             "current_value": "524.28000000",
             "gain_loss": "30.45600000",
@@ -7368,6 +7369,7 @@
               "A"
             ],
             "broker_name": "A",
+            "cost_basis": "987.654000000",
             "current_price": "9.913198263386396526772793053",
             "current_value": "991.3198263386396526772793053",
             "gain_loss": "3.6658263386396526772793053",
@@ -7417,6 +7419,7 @@
               "B"
             ],
             "broker_name": "B",
+            "cost_basis": "250.2500000",
             "current_price": "100.1",
             "current_value": "250.2500000",
             "gain_loss": "0E-7",
@@ -7466,6 +7469,7 @@
               "B"
             ],
             "broker_name": "B",
+            "cost_basis": null,
             "current_price": "131.07",
             "current_value": "131.07000000",
             "gain_loss": null,
@@ -7962,6 +7966,7 @@
             "A"
           ],
           "broker_name": "A",
+          "cost_basis": "493.82400000",
           "current_price": "131.07",
           "current_value": "524.28000000",
           "gain_loss": "30.45600000",
@@ -8014,6 +8019,7 @@
             "A"
           ],
           "broker_name": "A",
+          "cost_basis": "987.654000000",
           "current_price": "9.913198263386396526772793053",
           "current_value": "991.3198263386396526772793053",
           "gain_loss": "3.6658263386396526772793053",
@@ -8063,6 +8069,7 @@
             "B"
           ],
           "broker_name": "B",
+          "cost_basis": "250.2500000",
           "current_price": "100.1",
           "current_value": "250.2500000",
           "gain_loss": "0E-7",
@@ -8112,6 +8119,7 @@
             "B"
           ],
           "broker_name": "B",
+          "cost_basis": null,
           "current_price": "131.07",
           "current_value": "131.07000000",
           "gain_loss": null,
@@ -11232,6 +11240,7 @@
               "A"
             ],
             "broker_name": "A",
+            "cost_basis": "493.82400000",
             "current_price": "130.20",
             "current_value": "520.80000000",
             "gain_loss": "26.97600000",
@@ -11284,6 +11293,7 @@
               "A"
             ],
             "broker_name": "A",
+            "cost_basis": "987.654000000",
             "current_price": "9.271963143224390173452145406",
             "current_value": "927.1963143224390173452145406",
             "gain_loss": "-60.4576856775609826547854594",
@@ -11333,6 +11343,7 @@
               "B"
             ],
             "broker_name": "B",
+            "cost_basis": "250.2500000",
             "current_price": "100.1",
             "current_value": "250.2500000",
             "gain_loss": "0E-7",
@@ -11829,6 +11840,7 @@
             "A"
           ],
           "broker_name": "A",
+          "cost_basis": "493.82400000",
           "current_price": "130.20",
           "current_value": "520.80000000",
           "gain_loss": "26.97600000",
@@ -11881,6 +11893,7 @@
             "A"
           ],
           "broker_name": "A",
+          "cost_basis": "987.654000000",
           "current_price": "9.271963143224390173452145406",
           "current_value": "927.1963143224390173452145406",
           "gain_loss": "-60.4576856775609826547854594",
@@ -11930,6 +11943,7 @@
             "B"
           ],
           "broker_name": "B",
+          "cost_basis": "250.2500000",
           "current_price": "100.1",
           "current_value": "250.2500000",
           "gain_loss": "0E-7",
