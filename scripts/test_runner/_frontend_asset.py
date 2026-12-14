@@ -36,6 +36,8 @@ def front_asset_unit(verbose: bool = False, ui: bool = False, headed: bool = Fal
         "src/lib/workers/__tests__/priceProcessing.worker.test.ts",
         "src/lib/features/signals/signalCatalogStore.test.ts",
         "src/lib/features/signals/pageSignalHelpers.test.ts",
+        "src/lib/features/assets/list/assetListFilters.test.ts",
+        "src/routes/(app)/assets/page.filters.test.ts",
         "src/lib/features/signals/fxIssue.test.ts",
         "src/lib/features/assets/assetSimilarity.test.ts",
         "src/lib/features/assets/assetGrouping.test.ts",

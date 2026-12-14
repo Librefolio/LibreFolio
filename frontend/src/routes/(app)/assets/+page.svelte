@@ -15,7 +15,7 @@
      */
     import {onDestroy, onMount, tick, untrack} from 'svelte';
     import {onPricesCaughtUp} from '$lib/features/price-refresh/onPricesCaughtUp';
-    import {goto} from '$app/navigation';
+    import {afterNavigate, goto} from '$app/navigation';
     import {page} from '$app/stores';
     import {_ as t} from '$lib/i18n';
     import {zodiosApi, axiosInstance} from '$lib/api';
@@ -100,7 +100,8 @@
     import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
     import {defaultDisplayCurrency} from '$lib/stores/app/settings';
     import {matchesAssetLifecycle, orderAssetsByLifecycle} from '$lib/features/assets/assetLifecycle';
-    import {buildTabUrl, getResolvedTabParam} from '$lib/utils/url/tabUrl';
+    import {buildTabUrlFromLocation, getResolvedTabParam} from '$lib/utils/url/tabUrl';
+    import {readAssetListFilters, withAssetListFilters} from '$lib/features/assets/list/assetListFilters';
     import {buildTransactionsFiltersUrl} from '$lib/features/transactions/filterState';
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
@@ -235,10 +236,12 @@
         clearTimeout(widthReloadTimer);
     });
 
-    // Filters
-    let searchText = $state('');
-    let filterTypes = $state<Set<string>>(new Set());
-    let filterCurrencies = $state<Set<string>>(new Set());
+    // Filters. The address holds them too (K-19): the page is mounted anew on the way back from a detail page, and reads
+    // them there.
+    const restoredFilters = readAssetListFilters($page.url.searchParams);
+    let searchText = $state(restoredFilters.search);
+    let filterTypes = $state<Set<string>>(new Set(restoredFilters.types));
+    let filterCurrencies = $state<Set<string>>(new Set(restoredFilters.currencies));
     // Tri-state active filter: two independent toggles for Active / Inactive.
     // Intuitive semantics (both selected OR both deselected = no filter):
     //   - [✓Active ✗Inactive] → only active
@@ -246,8 +249,19 @@
     //   - [✓Active ✓Inactive] → show all (both)
     //   - [✗Active ✗Inactive] → show all (both)
     // Default: only active (legacy behaviour).
-    let filterShowActive = $state(true);
-    let filterShowInactive = $state(false);
+    let filterShowActive = $state(restoredFilters.showActive);
+    let filterShowInactive = $state(restoredFilters.showInactive);
+
+    /** Writes the filters into the address bar, without a new history entry and without a navigation. */
+    function writeFiltersInAddress(): void {
+        const filters = {search: searchText, types: [...filterTypes], currencies: [...filterCurrencies], showActive: filterShowActive, showInactive: filterShowInactive};
+        const url = withAssetListFilters(window.location.href, filters);
+        if (url.href !== window.location.href) history.replaceState(history.state, '', url);
+    }
+
+    $effect(writeFiltersInAddress);
+    // A navigation that stays on this page (the sidebar, a change of period) keeps the filters: the address gets them back.
+    afterNavigate(writeFiltersInAddress);
 
     // Date range — global store is source of truth; URL seeds only on fresh page load.
     // dateStart/dateEnd are ALWAYS a concrete, resolved date (sentinels resolved immediately)
@@ -310,7 +324,8 @@
     function handleAssetTabChange(tabId: string): void {
         if (!ASSET_TAB_IDS.includes(tabId as AssetTabId)) return;
         activeTab = tabId as AssetTabId;
-        void goto(buildTabUrl($page.url, tabId), {replaceState: true, noScroll: true});
+        // From the address bar, which has the filters and the period: `$page.url` does not (K-20).
+        void goto(buildTabUrlFromLocation(window.location.href, tabId), {replaceState: true, noScroll: true});
     }
 
     // The view of the grid's cards (Y-40): the list's, saved with the chart settings, which the top bar sets for every card;
