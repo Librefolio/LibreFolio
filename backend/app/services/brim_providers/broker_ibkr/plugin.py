@@ -30,7 +30,6 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -64,13 +63,7 @@ COL_COMMISSION_CURRENCY = "IBCommissionCurrency"
 
 def _parse_ibkr_date(value: str) -> Optional[date_type]:
     """Parse IBKR date format (YYYYMMDD)."""
-    value = value.strip().replace('"', "")
-    if not value:
-        return None
-    try:
-        return datetime.strptime(value, "%Y%m%d").date()
-    except ValueError:
-        return None
+    return io.read_date(value.strip().replace('"', ""), ("%Y%m%d",))
 
 
 def _parse_ibkr_number(value: str) -> Optional[Decimal]:

@@ -80,7 +80,6 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -149,13 +148,7 @@ INCOMPLETE_COLUMN = "Campo vuoto"
 
 def _parse_fineco_date(value: str) -> Optional[date_type]:
     """Parse Fineco date format (DD/MM/YYYY)."""
-    value = value.strip()
-    if not value:
-        return None
-    try:
-        return datetime.strptime(value, DATE_FORMAT).date()
-    except ValueError:
-        return None
+    return io.read_date(value.strip(), (DATE_FORMAT,))
 
 
 def _parse_fineco_number(value: str) -> Optional[Decimal]:
