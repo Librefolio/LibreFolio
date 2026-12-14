@@ -20,7 +20,8 @@ What is pinned:
   its own transaction, read verbatim; a positive tax is an INTEREST «Tax refund» with an info notice counting the rows;
   a row dated (or with a ``value_date``) after today is left out whole with an info notice; a repeated
   ``transaction_id`` is dropped without a notice, and so is a row with nothing to book; each reason for
-  ``rows_not_recognized`` and ``rows_unreadable``; ISIN vs ticker, CRYPTO always a ticker; a lone decimal comma read.
+  ``rows_not_recognized`` and ``rows_unreadable``; ISIN vs ticker (an ISIN only in upper case with the right check digit), CRYPTO always
+  a ticker; a lone decimal comma read.
 - E. the wording: the plugin's three info notes are in the four UI catalogues (the developer, 11/11/2026), message and
   evidence comment, so the user reads them in the UI language rather than the plugin's English fallback.
 
@@ -34,8 +35,9 @@ What is pinned:
   is read as before. The Transaction export is another parser and is not covered here.
 
 Every input is a sample of ``sample_reports/`` or a file written in ``tmp_path``; every synthetic value is invented (the
-ISINs are public securities). The far-future day is in 2099, so no clock is patched. No server, no shared database, no
-network: the reimport tests of F open a private in-memory SQLite each and dispose it.
+ISINs are public securities, and the one with a wrong check digit is made from one of them). The far-future day is in
+2099, so no clock is patched. No server, no shared database, no network: the reimport tests of F open a private
+in-memory SQLite each and dispose it.
 """
 
 from __future__ import annotations
@@ -52,6 +54,7 @@ import pytest
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMNotice, BRIMParseOutput
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.utils.asset.identifier_shape import isin_shaped
 from backend.test_scripts.brim_charge_links import (
     RowKey,
     assert_charge_link_structure,
@@ -660,7 +663,7 @@ class TestRowsLeftOut:
 
 class TestExtractedAssets:
     def test_isin_or_ticker(self, tmp_path: Path):
-        """D: a symbol shaped as an ISIN is an ISIN; any other symbol, and every CRYPTO symbol, is a ticker; one asset per symbol."""
+        """D: a symbol shaped as an ISIN, check digit right, is an ISIN; any other symbol, and every CRYPTO symbol, is a ticker; one asset per symbol."""
         rows = [
             _row(),
             _buy(asset_class="FUND", name="Core MSCI World USD (Acc)", symbol=MSCI_WORLD),
@@ -679,6 +682,23 @@ class TestExtractedAssets:
         ]
         assert sorted(out.extracted_assets) == [FAKE_ASSET_ID_BASE - 3, FAKE_ASSET_ID_BASE - 2, FAKE_ASSET_ID_BASE - 1, FAKE_ASSET_ID_BASE]
         assert Counter(_asset_key(out, tx.asset_id) for tx in out.transactions if tx.type.value == "BUY") == Counter({MSCI_WORLD: 2, "BTC": 1, "XF000BTC0017": 1, "AAPL": 1})
+
+    def test_isin_shape_with_a_wrong_check_digit_is_a_ticker(self, tmp_path: Path):
+        """D: two letters, nine letters or digits and a digit are not enough: with a wrong check digit the symbol is kept as a ticker."""
+        mistyped = MSCI_WORLD[:-1] + "4"
+        assert isin_shaped(MSCI_WORLD) and not isin_shaped(mistyped)
+        out = _parse(_write_case(tmp_path, _buy(asset_class="FUND", name="Core MSCI World mistyped", symbol=mistyped)))
+        assets = [(info.extracted_isin, info.extracted_symbol, info.extracted_name) for info in out.extracted_assets.values()]
+        assert assets == [(None, mistyped, "Core MSCI World mistyped")]
+        assert Counter(_asset_key(out, tx.asset_id) for tx in out.transactions if tx.type.value == "BUY") == Counter({mistyped: 1})
+
+    def test_isin_written_in_lower_case_is_a_ticker(self, tmp_path: Path):
+        """D: an ISIN is read only when written in upper case: a valid one in lower case stays a ticker, kept as written."""
+        lower = MSCI_WORLD.lower()
+        assert isin_shaped(MSCI_WORLD)
+        out = _parse(_write_case(tmp_path, _buy(asset_class="FUND", name="Core MSCI World lower case", symbol=lower)))
+        assets = [(info.extracted_isin, info.extracted_symbol, info.extracted_name) for info in out.extracted_assets.values()]
+        assert assets == [(None, lower, "Core MSCI World lower case")]
 
     def test_cash_rows_have_no_asset(self, tmp_path: Path):
         """D: a transfer with a counterparty name and no symbol books no asset and extracts none."""

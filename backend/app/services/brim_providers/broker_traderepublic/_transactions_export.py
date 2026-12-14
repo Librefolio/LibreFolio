@@ -52,6 +52,7 @@ from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMEvidence, BRIMExtra
 from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim_providers import _brim_io as io
+from backend.app.utils.asset.identifier_shape import isin_shaped
 from backend.app.utils.datetime_utils import server_today
 
 if TYPE_CHECKING:
@@ -63,7 +64,6 @@ REQUIRED_COLUMNS = frozenset({"datetime", "date", "category", "type", "symbol", 
 DELIMITERS = (",", ";")
 DEFAULT_ACCOUNT = "DEFAULT"
 TAGS = ["import", "traderepublic"]
-ISIN = re.compile(r"^[A-Z]{2}[A-Z0-9]{9}\d$")
 
 # --- (category, type) → how the row is read ---------------------------------------------------------------------------------------------
 TRADE = "trade"
@@ -308,7 +308,7 @@ class TransactionsExportParser:
         asset_id = self.next_fake_id
         self.next_fake_id -= 1
         self.asset_ids[symbol] = asset_id
-        is_isin = row.get.get("asset_class", "").upper() != "CRYPTO" and ISIN.match(symbol) is not None
+        is_isin = row.get.get("asset_class", "").upper() != "CRYPTO" and symbol == symbol.strip().upper() and isin_shaped(symbol)
         self.extracted_assets[asset_id] = BRIMExtractedAssetInfo(
             extracted_symbol=None if is_isin else symbol,
             extracted_isin=symbol if is_isin else None,
