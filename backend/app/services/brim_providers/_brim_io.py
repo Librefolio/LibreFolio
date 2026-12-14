@@ -46,6 +46,8 @@ from backend.app.db.precision import round_computed_value
 from backend.app.schemas.brim import BRIMEvidence, BRIMExtractedAssetInfo, BRIMFieldTodo, BRIMNotice
 from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMProvider
+from backend.app.services.financial_math.trade_amount import unit_price_on_quote_axis
+from backend.app.services.financial_math.valuation import compute_holding_value
 
 try:
     import openpyxl
@@ -528,7 +530,7 @@ def model_bond_maturity(
         return BondMaturityModel(nominal=Decimal(0), principal_cash=ctv, surplus_cash=Decimal(0), par_price=par, source="derived")
 
     nominal = nominal.quantize(Decimal("0.001"))
-    principal = (nominal * par / Decimal(100)).quantize(Decimal("0.01"))
+    principal = compute_holding_value(nominal, par, 100).quantize(Decimal("0.01"))
     surplus = ctv - principal
     if surplus < 0:
         principal = ctv
@@ -691,7 +693,7 @@ def reward_unit_value(total: Optional[Decimal], quantity: Decimal) -> Optional[D
     """
     if total is None or not total.is_finite() or quantity <= 0:
         return None
-    return round_computed_value(abs(total) / quantity, Transaction, "cost_basis_override")
+    return round_computed_value(unit_price_on_quote_axis(quantity, abs(total), None), Transaction, "cost_basis_override")
 
 
 def reward_value_todo(tx_index: int, row_number: int, symbol: Optional[str] = None) -> BRIMFieldTodo:
