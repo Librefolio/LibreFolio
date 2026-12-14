@@ -27,6 +27,7 @@ from dataclasses import replace
 from decimal import Decimal
 
 from backend.app.services.financial_math.fifo.models import EconomicEvent, FifoEngineResult, FifoLot, FragmentInterval, LotClosure
+from backend.app.services.financial_math.weights import sum_or_none
 
 _ZERO = Decimal("0")
 
@@ -66,22 +67,13 @@ def _closure_brokers(fragments: Sequence[FragmentInterval]) -> dict[str, int]:
     return brokers
 
 
-def _sum_or_none(values: Iterable[Decimal | None]) -> Decimal | None:
-    total = _ZERO
-    for value in values:
-        if value is None:
-            return None
-        total += value
-    return total
-
-
 def _shared_lot(lot: FifoLot, open_pieces: Sequence[FragmentInterval], closures: Sequence[LotClosure], whole_open: Sequence[FragmentInterval], whole_closures: Sequence[LotClosure], opening_share: Decimal) -> FifoLot:
     whole = sum((abs(piece.quantity) for piece in whole_open), _ZERO) + sum((abs(closure.quantity) for closure in whole_closures), _ZERO)
     scaled = sum((abs(piece.quantity) for piece in open_pieces), _ZERO) + sum((abs(closure.quantity) for closure in closures), _ZERO)
     effective = scaled / whole if whole != 0 else opening_share
-    realized_pnl = _sum_or_none(closure.realized_pnl for closure in closures) if lot.realized_pnl is not None else None
+    realized_pnl = sum_or_none(closure.realized_pnl for closure in closures) if lot.realized_pnl is not None else None
     if lot.direction == "LONG":
-        proceeds = _sum_or_none(closure.proceeds for closure in closures) if lot.cumulative_proceeds is not None else None
+        proceeds = sum_or_none(closure.proceeds for closure in closures) if lot.cumulative_proceeds is not None else None
     else:
         proceeds = lot.cumulative_proceeds * effective if lot.cumulative_proceeds is not None else None
     return replace(
