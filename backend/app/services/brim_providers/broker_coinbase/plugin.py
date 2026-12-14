@@ -36,7 +36,6 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -88,22 +87,7 @@ SKIP_TYPES = [
 
 def _parse_coinbase_datetime(value: str) -> Optional[date_type]:
     """Parse Coinbase datetime format (YYYY-MM-DD HH:MM:SS UTC)."""
-    value = value.strip().replace(" UTC", "")
-    if not value:
-        return None
-
-    formats = [
-        "%Y-%m-%d %H:%M:%S",
-        "%Y-%m-%d",
-    ]
-
-    for fmt in formats:
-        try:
-            return datetime.strptime(value, fmt).date()
-        except ValueError:
-            continue
-
-    return None
+    return io.read_date(value.strip().replace(" UTC", ""), ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"))
 
 
 def _parse_coinbase_amount(value: str) -> Optional[Decimal]:

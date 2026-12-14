@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -59,16 +58,7 @@ EXPECTED_HEADER = ["Type", "Buy", "Cur.", "Sell", "Cur.", "Fee", "Cur.", "Exchan
 
 def _parse_cointracking_date(value: str) -> Optional[date_type]:
     """Parse CoinTracking dates in dd.mm.yyyy and ISO datetime formats."""
-    value = value.strip()
-    if not value:
-        return None
-
-    for fmt in ("%d.%m.%Y %H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
-        try:
-            return datetime.strptime(value, fmt).date()
-        except ValueError:
-            continue
-    return None
+    return io.read_date(value.strip(), ("%d.%m.%Y %H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"))
 
 
 def _parse_cointracking_number(value: str) -> Optional[Decimal]:
