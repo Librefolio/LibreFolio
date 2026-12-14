@@ -8,6 +8,9 @@
  * `renderCalendarPairComparisons(`, publishes `data-primary-mode` on its chart card and saves the mode with the pair's chart
  * settings (`setPairSettings(` with `primaryView`).
  *
+ * The mode, its loads and its saving live in `features/fx/detail/fxDetailRollingReturn.svelte.ts`: the page creates it
+ * (`createFxDetailRollingReturn(`) and draws; the module asks and saves. Both sources are read, each for its own part.
+ *
  * Mounting the page loads a dozen endpoints and stores, so, like the «Y-41 wiring» and «N64 wiring» blocks of
  * `chartPageSignals.test.ts` (whose helpers are copied below, the file being its own), the adoption is proven from the source
  * with its comments blanked: a floor, not a proof. What the page shows and sends is pinned by
@@ -17,6 +20,8 @@ import {describe, expect, it} from 'vitest';
 import {readFileSync} from 'node:fs';
 
 const FX_PAGE = new URL('../../../../routes/(app)/fx/[pair]/+page.svelte', import.meta.url);
+const FX_MODULE = new URL('../../fx/detail/fxDetailRollingReturn.svelte.ts', import.meta.url);
+const MODULE_IMPORT = '$lib/features/fx/detail/fxDetailRollingReturn.svelte';
 
 // ---------------------------------------------------------------------------
 // Helpers (own copies of the ones in chartPageSignals.test.ts)
@@ -120,25 +125,33 @@ function controlsProblems(source: string): string[] {
     return problems;
 }
 
-/** What keeps the FX page from asking the rolling return and drawing the compared pairs from its answer. */
-function requestProblems(source: string): string[] {
-    const code = withoutComments(source);
+/** What keeps the FX page from creating its rolling return. */
+function creationProblems(code: string): string[] {
     const problems: string[] = [];
+    if (!importsNamedValue(code, 'createFxDetailRollingReturn', MODULE_IMPORT)) problems.push(`createFxDetailRollingReturn is not imported as a value from ${MODULE_IMPORT}`);
+    if (!callsFunction(code, 'createFxDetailRollingReturn')) problems.push('createFxDetailRollingReturn( is never called');
+    return problems;
+}
+
+/** What keeps the FX page from asking the rolling return and drawing the compared pairs from its answer. */
+function requestProblems(page: string, module: string): string[] {
+    const pageCode = withoutComments(page);
+    const moduleCode = withoutComments(module);
+    const problems = creationProblems(pageCode);
     for (const name of ['buildFxDetailCalendarQuery', 'fxDetailCalendarViews']) {
-        if (!importsNamedValue(code, name, '$lib/features/signals/fxDetailCalendar')) problems.push(`${name} is not imported as a value from $lib/features/signals/fxDetailCalendar`);
-        if (!callsFunction(code, name)) problems.push(`${name}( is never called`);
+        if (!importsNamedValue(moduleCode, name, '$lib/features/signals/fxDetailCalendar')) problems.push(`${name} is not imported as a value from $lib/features/signals/fxDetailCalendar`);
+        if (!callsFunction(moduleCode, name)) problems.push(`${name}( is never called`);
     }
-    if (!importsNamedValue(code, 'renderCalendarPairComparisons', '$lib/features/signals/chartSignalRendering')) problems.push('renderCalendarPairComparisons is not imported as a value from $lib/features/signals/chartSignalRendering');
-    if (!callsFunction(code, 'renderCalendarPairComparisons')) problems.push('renderCalendarPairComparisons( is never called');
+    if (!importsNamedValue(pageCode, 'renderCalendarPairComparisons', '$lib/features/signals/chartSignalRendering')) problems.push('renderCalendarPairComparisons is not imported as a value from $lib/features/signals/chartSignalRendering');
+    if (!callsFunction(pageCode, 'renderCalendarPairComparisons')) problems.push('renderCalendarPairComparisons( is never called');
     return problems;
 }
 
 /** What keeps the FX page from publishing its mode and saving it with the pair's chart settings. */
-function modeProblems(source: string): string[] {
-    const code = withoutComments(source);
+function modeProblems(page: string, module: string): string[] {
     const problems: string[] = [];
-    if (!/(?<![\w$-])data-primary-mode\s*=\s*\{/.test(code)) problems.push('data-primary-mode={…} is never written on the chart card');
-    const saves = callArguments(code, 'setPairSettings');
+    if (!/(?<![\w$-])data-primary-mode\s*=\s*\{/.test(withoutComments(page))) problems.push('data-primary-mode={…} is never written on the chart card');
+    const saves = callArguments(withoutComments(module), 'setPairSettings');
     if (saves.length === 0) problems.push('setPairSettings( is never called');
     else if (!saves.some((args) => /(?<![\w$])primaryView(?![\w$])/.test(args))) problems.push('no setPairSettings( call carries primaryView: the mode is not saved with the pair’s chart settings');
     return problems;
@@ -148,6 +161,7 @@ const listed = (what: string, problems: readonly string[]): string => ['', `The 
 
 describe('X5-F1 wiring, read from the FX detail page’s source', () => {
     const source = readFileSync(FX_PAGE, 'utf8');
+    const module = readFileSync(FX_MODULE, 'utf8');
 
     it('renders the mode toggle and the window controls of the asset page, under the ids of idPrefix="fx"', () => {
         const problems = controlsProblems(source);
@@ -156,13 +170,13 @@ describe('X5-F1 wiring, read from the FX detail page’s source', () => {
     });
 
     it('asks the rolling return of the pair and of its compared pairs, reads the answer, and draws the compared pairs', () => {
-        const problems = requestProblems(source);
+        const problems = requestProblems(source, module);
 
         expect(problems, listed('does not ask or draw the rolling return: build the request with buildFxDetailCalendarQuery(, read it with fxDetailCalendarViews( and draw the compared pairs with renderCalendarPairComparisons(', problems)).toEqual([]);
     });
 
     it('publishes its mode on the chart card and saves it with the pair’s chart settings', () => {
-        const problems = modeProblems(source);
+        const problems = modeProblems(source, module);
 
         expect(problems, listed('does not publish or save its primary mode: write data-primary-mode on the chart card and call setPairSettings( with primaryView', problems)).toEqual([]);
     });
@@ -171,23 +185,28 @@ describe('X5-F1 wiring, read from the FX detail page’s source', () => {
         const WIRED = [
             "import AssetChartModeToggle, {type AssetChartPrimaryMode} from '$lib/features/assets/detail/AssetChartModeToggle.svelte';",
             "import AssetCalendarWindowControls from '$lib/features/assets/detail/AssetCalendarWindowControls.svelte';",
-            "import {buildFxDetailCalendarQuery, fxDetailCalendarViews} from '$lib/features/signals/fxDetailCalendar';",
+            "import {createFxDetailRollingReturn} from '$lib/features/fx/detail/fxDetailRollingReturn.svelte';",
             "import {renderCalendarPairComparisons, renderLocalSignals} from '$lib/features/signals/chartSignalRendering';",
-            "import {setPairSettings} from '$lib/stores/chartSettingsStore.svelte';",
-            'const entries = buildFxDetailCalendarQuery(input);',
-            'const views = fxDetailCalendarViews(answer, entries);',
-            'const rendered = renderCalendarPairComparisons(signals, views.targets);',
-            "setPairSettings(slug, {...settings, primaryView: 'calendar-return', signals: [...signals]});",
+            'const rollingReturn = createFxDetailRollingReturn(deps);',
+            'const rendered = renderCalendarPairComparisons(signals, rollingReturn.targetViews);',
             '<div data-testid="fx-detail-chart" data-primary-mode={primaryMode}>',
             '    <AssetChartModeToggle {primaryMode} onselect={setPrimaryMode} idPrefix="fx" />',
             "    <AssetCalendarWindowControls selection={sel} onpreset={(p) => pick(p > 1 ? 'a' : 'b')} idPrefix={'fx'} />",
             '</div>',
         ].join('\n');
 
+        const MODULE = [
+            "import {buildFxDetailCalendarQuery, fxDetailCalendarViews} from '$lib/features/signals/fxDetailCalendar';",
+            "import {setPairSettings} from '$lib/stores/chartSettingsStore.svelte';",
+            'const entries = buildFxDetailCalendarQuery(input);',
+            'const views = fxDetailCalendarViews(answer, entries);',
+            "setPairSettings(slug, {...settings, primaryView: 'calendar-return', signals: [...signals]});",
+        ].join('\n');
+
         it('pass a page that does all of it', () => {
             expect(controlsProblems(WIRED)).toEqual([]);
-            expect(requestProblems(WIRED)).toEqual([]);
-            expect(modeProblems(WIRED)).toEqual([]);
+            expect(requestProblems(WIRED, MODULE)).toEqual([]);
+            expect(modeProblems(WIRED, MODULE)).toEqual([]);
         });
 
         it('fail an import of the type only, a component never rendered, and one without the fx prefix or with another', () => {
@@ -205,17 +224,21 @@ describe('X5-F1 wiring, read from the FX detail page’s source', () => {
         });
 
         it('fail a call only in a comment, an import of the type only, and a page that asks nothing', () => {
-            expect(requestProblems(WIRED.replace('const entries = buildFxDetailCalendarQuery(input);', '// const entries = buildFxDetailCalendarQuery(input);'))).toEqual(['buildFxDetailCalendarQuery( is never called']);
-            expect(requestProblems(WIRED.replace('import {buildFxDetailCalendarQuery, fxDetailCalendarViews}', 'import {type buildFxDetailCalendarQuery, fxDetailCalendarViews}'))).toEqual(['buildFxDetailCalendarQuery is not imported as a value from $lib/features/signals/fxDetailCalendar']);
-            expect(requestProblems(WIRED.replace('renderCalendarPairComparisons(signals, views.targets)', 'other.renderCalendarPairComparisons(signals, views.targets)'))).toEqual(['renderCalendarPairComparisons( is never called']);
-            expect(requestProblems('')).toHaveLength(6);
+            expect(requestProblems(WIRED, MODULE.replace('const entries = buildFxDetailCalendarQuery(input);', '// const entries = buildFxDetailCalendarQuery(input);'))).toEqual(['buildFxDetailCalendarQuery( is never called']);
+            expect(requestProblems(WIRED, MODULE.replace('import {buildFxDetailCalendarQuery, fxDetailCalendarViews}', 'import {type buildFxDetailCalendarQuery, fxDetailCalendarViews}'))).toEqual(['buildFxDetailCalendarQuery is not imported as a value from $lib/features/signals/fxDetailCalendar']);
+            expect(requestProblems(WIRED.replace('renderCalendarPairComparisons(signals, rollingReturn.targetViews)', 'other.renderCalendarPairComparisons(signals, views)'), MODULE)).toEqual(['renderCalendarPairComparisons( is never called']);
+            expect(requestProblems('', '')).toHaveLength(8);
+        });
+
+        it('fail a module the page never creates', () => {
+            expect(requestProblems(WIRED.replace('const rollingReturn = createFxDetailRollingReturn(deps);', ''), MODULE)).toEqual(['createFxDetailRollingReturn( is never called']);
         });
 
         it('fail a mode never published, and a save without primaryView', () => {
-            expect(modeProblems(WIRED.replace('data-primary-mode={primaryMode}', 'data-view-mode={viewMode}'))).toEqual(['data-primary-mode={…} is never written on the chart card']);
-            expect(modeProblems(WIRED.replace(" primaryView: 'calendar-return',", ''))).toEqual(['no setPairSettings( call carries primaryView: the mode is not saved with the pair’s chart settings']);
-            expect(modeProblems(WIRED.replace("setPairSettings(slug, {...settings, primaryView: 'calendar-return', signals: [...signals]});", "// setPairSettings(slug, {primaryView: 'x'});"))).toEqual(['setPairSettings( is never called']);
-            expect(modeProblems(WIRED.replace('primaryView: ', 'primaryViewX: '))).toHaveLength(1);
+            expect(modeProblems(WIRED.replace('data-primary-mode={primaryMode}', 'data-view-mode={viewMode}'), MODULE)).toEqual(['data-primary-mode={…} is never written on the chart card']);
+            expect(modeProblems(WIRED, MODULE.replace(" primaryView: 'calendar-return',", ''))).toEqual(['no setPairSettings( call carries primaryView: the mode is not saved with the pair’s chart settings']);
+            expect(modeProblems(WIRED, MODULE.replace("setPairSettings(slug, {...settings, primaryView: 'calendar-return', signals: [...signals]});", "// setPairSettings(slug, {primaryView: 'x'});"))).toEqual(['setPairSettings( is never called']);
+            expect(modeProblems(WIRED, MODULE.replace('primaryView: ', 'primaryViewX: '))).toHaveLength(1);
         });
     });
 });
