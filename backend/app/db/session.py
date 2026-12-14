@@ -150,7 +150,7 @@ def get_async_engine() -> AsyncEngine:
         echo=False,
         poolclass=NullPool,  # NullPool for SQLite - each connection is independent
     )
-    data_mark.ensure_mark()  # every start reaches here: a data directory without a mark gets one
+    data_mark.mark_start()  # once per process: what a killed one committed and did not mark is covered here
     return async_engine
 
 
