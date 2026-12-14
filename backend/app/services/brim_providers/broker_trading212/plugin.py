@@ -107,13 +107,7 @@ SPLIT_PAIR_SECONDS = 2.0
 
 def _parse_trading212_timestamp(value: str) -> Optional[datetime]:
     """The ``Time`` of a row to the microsecond, ``None`` when it cannot be read."""
-    value = value.strip()
-    for fmt in ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S"):
-        try:
-            return datetime.strptime(value[:26], fmt)
-        except ValueError:
-            continue
-    return None
+    return io.read_datetime(value.strip()[:26], ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S"))
 
 
 def _split_shares(row: Dict[str, str]) -> Optional[Decimal]:
@@ -127,24 +121,8 @@ def _split_shares(row: Dict[str, str]) -> Optional[Decimal]:
 
 def _parse_trading212_datetime(value: str) -> Optional[date_type]:
     """Parse Trading212 datetime format."""
-    value = value.strip()
-    if not value:
-        return None
-
-    # Try multiple formats
-    formats = [
-        "%Y-%m-%d %H:%M:%S.%f",
-        "%Y-%m-%d %H:%M:%S",
-        "%Y-%m-%d",
-    ]
-
-    for fmt in formats:
-        try:
-            return datetime.strptime(value[:26], fmt).date()  # Limit to 26 chars for microseconds
-        except ValueError:
-            continue
-
-    return None
+    # 26 characters keep the microseconds and drop what follows.
+    return io.read_date(value.strip()[:26], ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"))
 
 
 def _parse_trading212_number(value: str) -> Optional[Decimal]:
