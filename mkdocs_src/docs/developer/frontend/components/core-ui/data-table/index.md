@@ -97,7 +97,9 @@ flowchart LR
     DT["DataTable.svelte<br/>state + structure"] --> H["DataTableColumnHeader"]
     DT --> C["DataTableCellContent"]
     DT --> O["DataTableOffscreenRows"]
+    DT --> K["DataTableConfirms"]
     H --> F["DataTableColumnFilter"]
+    DT -.-> M["columnPreferences, columnResize,<br/>rowMenu, rowCopy (.svelte.ts)"]
     DT -.-> L["dataTableLogic.ts<br/>pure rules"]
     H -.-> L
     C -.-> L
@@ -105,7 +107,12 @@ flowchart LR
 
 | File | Holds |
 |:--|:--|
-| `DataTable.svelte` | The public API (`Props` and the public methods) and all the table's state (`$state`, `$derived`), effects and handlers. The structure: `table`, `thead`, `tbody`, `tfoot`, every `th` and `td` with classes, sticky offsets and test ids, the loading and empty rows, the pagination, the context menu and the two confirm modals. |
+| `DataTable.svelte` | The public API (the public methods, and the props typed by `DataTableProps` in `types.ts`), the state of sorting, filters, pagination and selection with its effects and handlers, and the structure: `table`, `thead`, `tbody`, `tfoot`, every `th` and `td` with classes, sticky offsets and test ids, the loading and empty rows, the pagination and the context menu. |
+| `columnPreferences.svelte.ts` | Column visibility, order, widths and the page size, and their saving in `localStorage`. |
+| `columnResize.svelte.ts` | The drag of a column's resize handle. |
+| `rowMenu.svelte.ts` | What opens the row menu (right click, keyboard, ⋮, a long press), its items and what choosing one does. |
+| `rowCopy.svelte.ts` | **Copy rows**: the selected rows as text. |
+| `DataTableConfirms.svelte` | The two confirm modals, of a bulk action and of a row action. |
 | `DataTableColumnHeader.svelte` | One data-column header (`div.header-content` inside `th.th-data`): the sort button with `header` or `headerHtml` and the `headerTooltip` through `pressable` (`explainOnly`, `guide`, `onlongpress`); the filter button and its `DataTableColumnFilter` popover; the resize handle. Its only `$state` is `filterBtn`; `openFilterColumnId` is bound to the parent. |
 | `DataTableColumnFilter.svelte` | The filter popover: its place, the outside click, the header with its reset, the `date` filter, and the styles the filters share. |
 | `filters/` | One filter each: `TextFilter`, `NumberRangeFilter`, `SizeRangeFilter`, `EnumFilter` (`enum` and `multi-enum`), `CurrencyStackFilter`; `rangeControls.ts` is the slider scale they share. Each builds its own `FilterValue` and exposes `reset()`. |
@@ -114,8 +121,9 @@ flowchart LR
 | `DataTableOffscreenRows.svelte` | The selected rows the table does not draw, drawn out of view through the same cells, so **Copy rows** reads them as the screen shows them. |
 | `dataTableLogic.ts` | The pure rules: cell value extraction, filter predicates, typed comparison, min/max, enum options, `formatCellDate`, the column-order rules (`withNewColumns`, `reorderKeepingAbsent`), `paginateFlat`. Unit-tested in `dataTableLogic.test.ts`; `DataTable.test.ts` covers the wiring and the public methods. |
 
-**State.** `$state` holds sorting, pagination, filters, selection and the column layout; `$derived` computes the
-filtered, sorted and paginated rows.
+**State.** In `DataTable.svelte`, `$state` holds sorting, pagination, filters and selection, and `$derived` computes the
+filtered, sorted and paginated rows. The `.svelte.ts` modules keep their own `$state` (the column layout, the drag, the
+open menu, the copy running), which the component reads through getters.
 
 **Styles across the boundary.** Each component imports `$lib/theme/components/table.css`, the area file of the
 `--lf-cmp-datatable-*` tokens: the gate `frontend/src/themeComponentTokens.gate.test.ts` requires it wherever a token is
