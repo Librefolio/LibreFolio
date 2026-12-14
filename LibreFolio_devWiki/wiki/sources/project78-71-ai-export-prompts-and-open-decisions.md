@@ -97,7 +97,7 @@ lane 58's and already merged. Closed 20/11; «never two backups made while block
 | AI Export prompt templates and renderer | `frontend/src/lib/features/ai-export/templates/sharedInstructions.ts`, `frontend/src/lib/features/ai-export/templates/promptRenderer.ts` |
 | Copy refused, kept ready; acceptance notice | `frontend/src/lib/features/ai-export/AiExportMenu.svelte`, `frontend/src/lib/features/ai-export/__tests__/AiExportMenu.clipboard.test.ts` |
 | Compact signal set | `backend/app/services/ai_export/components/technical_shared/bundles.py` |
-| Component versions on the renderer side | `frontend/src/lib/features/ai-export/templates/snapshotDataRenderer.ts` (`COMPACT_COMPONENT_VERSIONS`) |
+| Component versions on the renderer side | `frontend/src/lib/features/ai-export/templates/snapshot/componentVersions.ts` (`COMPACT_COMPONENT_VERSIONS`) |
 | Asset identity v2 and profile | `backend/app/services/ai_export/components/asset_core.py` |
 | Catalogue counts (13 analyses, 42 datasets, 72 components) | `backend/test_scripts/test_services/test_ai_export_dataset_analysis_catalogs.py` |
 | Email change | `backend/app/services/accounts/email_change.py` |
