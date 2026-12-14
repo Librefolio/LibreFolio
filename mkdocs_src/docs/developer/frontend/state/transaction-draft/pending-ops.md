@@ -95,7 +95,7 @@ leaves stale data in the workspace.
 
 ### 2. Derived Row Status
 
-The row status is computed at runtime by `deriveStatus(op)`, never stored:
+The row status is computed at runtime by `deriveStatus(op)` (`bulk/bulkPayloads.ts`), never stored:
 
 | Operation Mode | Condition | Derived Status | Description |
 |----------------|-----------|----------------|-------------|
