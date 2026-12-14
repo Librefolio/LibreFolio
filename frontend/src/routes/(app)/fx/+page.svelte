@@ -32,6 +32,7 @@
     import {CALENDAR_RETURN_INSTANCE_ID, emptyCalendarReturnView, extractCalendarReturnView, type CalendarReturnView} from '$lib/features/signals/calendarReturn';
     import {calendarReturnRangeDays, calendarReturnWindowDays} from '$lib/components/charts/calendarReturnWindow';
     import {formatSignalProblem} from '$lib/features/signals/components/chartSignalsHelpers';
+    import {backendRequestFingerprint, problemTranslator} from '$lib/features/signals/pageSignalHelpers';
     import {DEFAULT_COMPACT_PLOT_WIDTH_PX} from '$lib/components/charts/timeSeriesAggregation';
     import {buildFxCalendarQuery, estimateFxCalendarDays, fxCalendarRequest, type FxCalendarCardInput, type FxCalendarEntry} from '$lib/utils/reducedFxQuery';
     import {MIN_START, sendBulkBatches} from '$lib/api/bulkBatches';
@@ -51,7 +52,7 @@
     import {bulkRefusalMessage} from '$lib/api/bulkRefusal';
     import {hasStoredPointInRange} from '$lib/utils/sync/syncHelpers';
     import {fetchFxPeriodChanges, PeriodChangesLedger, visiblePeriodColumns, type PeriodDeltas, type PeriodSpec} from '$lib/utils/periodChanges';
-    import type {RangeDelta} from '$lib/utils/rangeChange';
+    import {rangeKey, type RangeDelta} from '$lib/utils/rangeChange';
     import {isCardInverted} from '$lib/features/fx/fxCardInversionStore';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
@@ -239,11 +240,6 @@
     let rangeDeltas = $state<Map<string, {direct: RangeDelta; inverse: RangeDelta}>>(new Map());
     const rangeDeltaLedger = new PeriodChangesLedger<string>();
 
-    /** The identity of a range for the range-Δ ledger: both its days. */
-    function rangeKey(start: string, end: string): string {
-        return `${start}…${end}`;
-    }
-
     // Which delta periods are visible for the selected date range
     let visiblePeriods = $derived(visiblePeriodColumns(periodSpecs, dateStart, dateEnd));
 
@@ -311,14 +307,6 @@
             signalResultStates.set(slug, state);
         }
         return state;
-    }
-
-    function backendRequestFingerprint(configs: SignalConfig[]): string {
-        return JSON.stringify(
-            buildBackendSignalRequestPlan(configs, signalDefinitions)
-                .requests.map((request) => `${request.signal_code}:${JSON.stringify(request.params ?? {})}`)
-                .sort(),
-        );
     }
 
     async function retryBackendSignals() {
@@ -711,14 +699,10 @@
         }
     }
 
-    function translateCalendarProblem(key: string, values?: Record<string, string | number>): string {
-        return values ? $_(key, {values}) : $_(key);
-    }
-
     /** A card's rolling return, with the detail's message when the backend has none (V-7 a). */
     function cardCalendarReturn(slug: string) {
         const view = calendarBySlug.get(slug)?.own ?? emptyCalendarReturnView('loading');
-        const problemMessage = view.problem ? formatSignalProblem(view.problem, translateCalendarProblem, (field) => $_(`signals.dataFields.${field}`)) : view.state === 'error' ? $_('chartSettings.signalResultsUnavailable') : null;
+        const problemMessage = view.problem ? formatSignalProblem(view.problem, problemTranslator($_), (field) => $_(`signals.dataFields.${field}`)) : view.state === 'error' ? $_('chartSettings.signalResultsUnavailable') : null;
         return {state: view.state, points: view.points, problemCode: view.problem?.code ?? null, problemMessage};
     }
 
@@ -1097,7 +1081,7 @@
     }
 
     function handleSettingsSave(s: ChartSettings) {
-        const shouldReloadBackend = backendRequestFingerprint(settingsForModal.signals) !== backendRequestFingerprint(s.signals);
+        const shouldReloadBackend = backendRequestFingerprint(settingsForModal.signals, signalDefinitions) !== backendRequestFingerprint(s.signals, signalDefinitions);
         const target = settingsTargetSlug;
         // The rolling-return view asks its own data (Y-40): entering it, leaving it, or a window or a pair changed in it.
         const calendarBefore = target ? cardPrimaryView(target) === 'calendar-return' : pairs.some((pair) => cardPrimaryView(pair.config.slug) === 'calendar-return');
