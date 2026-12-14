@@ -11,10 +11,9 @@ Two layouts, told apart by the header:
 from __future__ import annotations
 
 import csv
-import re
 from datetime import date as date_type
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -89,14 +88,7 @@ def _parse_traderepublic_date(value: str) -> Optional[date_type]:
 
 def _parse_traderepublic_number(value: str) -> Optional[Decimal]:
     """Parse Trade Republic decimal, accepting comma or dot decimals."""
-    value = re.sub(r"[€\s]", "", value.strip())
-    if not value:
-        return None
-    value = io.resolve_both_separators(value).replace(",", ".")
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="decimal", drop=r"€\s")
 
 
 @register_provider(BRIMProviderRegistry)
