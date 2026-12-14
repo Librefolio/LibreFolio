@@ -44,7 +44,7 @@
     import {attachDaySnap} from '$lib/components/charts/dayPointerSnap';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {formatDay, formatDayWithWeekday} from '$lib/utils/core/formatAxisDate';
-    import {bucketSpanUpTo} from '$lib/components/charts/priceChartHelpers';
+    import {bucketSpanUpTo, formatMonthLabel} from '$lib/components/charts/priceChartHelpers';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {applyLineShape, effectiveLineShape} from '$lib/components/charts/lineShape';
     import {getGlobalLineShape} from '$lib/stores/chartSettingsStore.svelte';
@@ -321,10 +321,6 @@
         return rawName;
     }
 
-    function toUtcDate(value: string): Date {
-        return new Date(`${value}T00:00:00Z`);
-    }
-
     function normalizeAxisDate(value: unknown): string | null {
         if (typeof value === 'string') return value.slice(0, 10);
         if (typeof value === 'number') return new Date(value).toISOString().slice(0, 10);
@@ -574,14 +570,6 @@
                 endValue: visibleRows[visibleRows.length - 1].date,
             },
         ];
-    }
-
-    function formatMonthLabel(date: string): string {
-        return new Intl.DateTimeFormat(uiLocale(), {
-            month: 'long',
-            year: 'numeric',
-            timeZone: 'UTC',
-        }).format(toUtcDate(date));
     }
 
     /**

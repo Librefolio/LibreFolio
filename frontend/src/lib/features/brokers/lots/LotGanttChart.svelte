@@ -317,10 +317,6 @@
         return formatDate(value, {day: '2-digit', month: '2-digit'});
     }
 
-    function formatDateLong(value: string): string {
-        return formatDate(value, {year: 'numeric', month: 'short', day: 'numeric'});
-    }
-
     function formatMoneyField(value: unknown): string {
         const parsed = parseUnknownNumber(value);
         return parsed == null ? '—' : formatCurrencyAmountPlain(parsed, currency);
@@ -372,7 +368,7 @@
      * 1) date, 2) broker, 3) quantity, 4) the word "Lot" — so variants are built by dropping
      * from the END of that list first. */
     function buildSegmentLabel(meta: RenderedSegment, availableWidthPx: number): string {
-        const dateText = formatDateLong(meta.startDate);
+        const dateText = formatAxisDate(undefined, meta.startDate, true);
 
         if (meta.custodyType === 'IN_TRANSIT') {
             const transit = buildTransitLabel(meta);
@@ -800,7 +796,7 @@
             masked: shouldMaskAmount(),
         });
         const closeDate = isClosedLot ? (latestLotEndDate(meta.lotId) ?? meta.endDate) : null;
-        const footer = isClosedLot ? `${formatDateLong(openingDate)} → ${closeDate ? formatDateLong(closeDate) : '…'}` : `${translateOr($t, 'brokers.lots.tooltip.since', 'Since')} ${formatDateLong(openingDate)}`;
+        const footer = isClosedLot ? `${formatAxisDate(undefined, openingDate, true)} → ${closeDate ? formatAxisDate(undefined, closeDate, true) : '…'}` : `${translateOr($t, 'brokers.lots.tooltip.since', 'Since')} ${formatAxisDate(undefined, openingDate, true)}`;
         let html = buildTooltipHeader(escapeHtml(lotLabel(openingDate)), theme.textColor);
         html += `<div style="margin-top:6px;font-weight:700;color:${theme.textColor}">${escapeHtml(brokerLabel)} · ${escapeHtml(meta.direction)} · ${escapeHtml(stateLabel)}</div>`;
         html += `<div style="margin-top:2px;color:${theme.mutedColor}">${escapeHtml(quantityLine)}</div>`;
@@ -851,7 +847,7 @@
         return ganttMarkerTooltipBlocks(meta.events, {
             t: (key) => translateOr($t, key, MARKER_TEXT_FALLBACKS[key] ?? key.split('.').at(-1) ?? key),
             brokerName,
-            formatDate: formatDateLong,
+            formatDate: (value: string) => formatAxisDate(undefined, value, true),
             formatQuantity: (value) => formatQuantity(value),
             maskQuantity: maskableQuantity,
         });
@@ -1320,7 +1316,7 @@
                     dataIndex,
                     date: meta.date,
                     kinds: meta.kind,
-                    label: `${titles.join(', ')} — ${formatDateLong(meta.date)}`,
+                    label: `${titles.join(', ')} — ${formatAxisDate(undefined, meta.date, true)}`,
                     left: center[0] - MARKER_HIT_SIZE / 2,
                     top: center[1] - MARKER_HIT_SIZE / 2,
                     size: MARKER_HIT_SIZE,

@@ -18,12 +18,11 @@
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
-    import {utcMs} from '$lib/utils/dateOnly';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {translateOr} from '$lib/utils/core/translateOr';
-    import {formatDayWithWeekday, parseDisplayDate} from '$lib/utils/core/formatAxisDate';
+    import {formatAxisDate, formatDayWithWeekday, parseDisplayDate} from '$lib/utils/core/formatAxisDate';
     import {axisLabelMeasure, buildResponsiveXAxisPolicy, timeAxisGridRight} from '$lib/components/charts/responsiveXAxis';
-    import {bucketSpanUpTo} from '$lib/components/charts/priceChartHelpers';
+    import {bucketSpanUpTo, formatMonthLabel} from '$lib/components/charts/priceChartHelpers';
     import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import {safeDecimal} from '$lib/types';
     import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
@@ -271,12 +270,6 @@
         return date.toLocaleDateString(uiLocale(), {day: '2-digit', month: '2-digit', year: '2-digit'});
     }
 
-    function formatLongDate(value: number | string): string {
-        const date = parseDisplayDate(value);
-        if (!date) return String(value);
-        return date.toLocaleDateString(uiLocale(), {year: 'numeric', month: 'short', day: 'numeric'});
-    }
-
     /** This chart's numbers are already percentages, hence scale 1 (the default). */
     const formatPercent = (value: number): string => sharedFormatPercent(value);
 
@@ -421,15 +414,6 @@
         scheduleResolutionSync();
     }
 
-    function formatTooltipMonth(date: string): string {
-        const [year, month] = date.split('-').map(Number);
-        return new Intl.DateTimeFormat(uiLocale(), {
-            month: 'long',
-            year: 'numeric',
-            timeZone: 'UTC',
-        }).format(new Date(utcMs(year, month - 1, 1)));
-    }
-
     function buildTooltipBucketHeader(params: any[], fallbackDate: number | string, theme: ReturnType<typeof buildTooltipTheme>): string {
         const bucket = tooltipBucketInfo(params);
         if (!bucket || bucket.resolution === 'daily') {
@@ -439,13 +423,13 @@
 
         // The point stands for its bucket up to its own day, the last one with data: the period still running ends there.
         const span = bucketSpanUpTo(bucket.date, bucket);
-        const contextLine = `<div style="font-size:10px;color:${theme.mutedColor};margin-bottom:4px">${escapeHtml($_('chart.tooltip.valueAt', {values: {date: formatLongDate(span.bucketEnd)}}))}</div>`;
+        const contextLine = `<div style="font-size:10px;color:${theme.mutedColor};margin-bottom:4px">${escapeHtml($_('chart.tooltip.valueAt', {values: {date: formatAxisDate(undefined, span.bucketEnd, true)}}))}</div>`;
         if (bucket.resolution === 'weekly') {
-            const label = $_('chart.tooltip.weekRange', {values: {start: formatLongDate(span.bucketStart), end: formatLongDate(span.bucketEnd)}});
+            const label = $_('chart.tooltip.weekRange', {values: {start: formatAxisDate(undefined, span.bucketStart, true), end: formatAxisDate(undefined, span.bucketEnd, true)}});
             return `${buildTooltipHeader(escapeHtml(label), theme.textColor, {from: span.bucketStart, to: span.bucketEnd})}${contextLine}`;
         }
 
-        const month = formatTooltipMonth(span.bucketEnd);
+        const month = formatMonthLabel(span.bucketEnd);
         const label = $_('chart.tooltip.monthLabel', {values: {month}});
         return `${buildTooltipHeader(escapeHtml(label), theme.textColor, {from: span.bucketStart, to: span.bucketEnd})}${contextLine}`;
     }
@@ -658,7 +642,7 @@
         const theme = buildTooltipTheme(isDark);
         const rows = [
             buildTooltipRow(escapeHtml(modeLabels.incomeType), escapeHtml(incomeEventTypeLabel(event.type)), incomeEventColor(event.type)),
-            buildTooltipRow(escapeHtml(modeLabels.incomeDate), escapeHtml(formatLongDate(event.date))),
+            buildTooltipRow(escapeHtml(modeLabels.incomeDate), escapeHtml(formatAxisDate(undefined, event.date, true))),
             buildTooltipRow(escapeHtml(modeLabels.incomeBroker), escapeHtml(brokerName(event.broker_id))),
             buildTooltipRow(escapeHtml(modeLabels.incomeAmount), escapeHtml(formatIncomeEventAmount(event.amount))),
             buildTooltipRow(escapeHtml(modeLabels.incomeLotCount), escapeHtml(String(event.lot_ids?.length ?? 0))),
