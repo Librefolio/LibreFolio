@@ -24,6 +24,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import threading
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -48,6 +49,8 @@ _KEY = "data_changed_at"
 _LOCK_FILE = ".data_changed.lock"
 #: The flag, in ``Session.info``, of a transaction that changed counted data.
 _PENDING = "librefolio_data_changed"
+#: The threads of one process take turns too: explicit calls come from worker threads, and they share the temporary file.
+_WRITERS = threading.Lock()
 
 #: Every change of a row counts.
 COUNTED_TABLES = frozenset({"brokers", "broker_user_access", "transactions", "assets", "fx_conversion_routes", "global_settings", "plugin_system_settings", "plugin_user_settings", "user_settings"})
@@ -107,7 +110,7 @@ def mark_changed(data_dir: Path | None = None) -> None:
     folder = data_dir or get_data_dir()
     temp = folder / f"{MARK_FILE}.{os.getpid()}.tmp"
     try:
-        with _locked(folder):
+        with _WRITERS, _locked(folder):
             now = datetime.now(UTC)
             current = read_mark(folder)
             if current is None or current < now:
