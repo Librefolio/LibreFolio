@@ -35,6 +35,7 @@ Paths are relative to the data directory; the writers are under `backend/app/`.
 | `logs/librefolio.log` | `logging_config.py` | The server log ([below](#logs)) |
 | `scheduler_state.json` | `services/platform/scheduler/state.py` | The scheduler's last runs ([below](#scheduler-files)) |
 | `.scheduler.lock` | `services/platform/scheduler/run_lock.py` | Lock that serialises the scheduler's runs ([below](#scheduler-files)) |
+| `data_changed.json` + `.data_changed.lock` | `services/platform/data_mark.py` | When data last changed, and the lock of its writers ([The data-changed mark](../security/endpoints.md#data-changed-mark)); not in a backup, and a restore does not swap them |
 | `secrets/instance.key` | `services/platform/instance_key.py` | The [instance key](../security/secrets.md#instance-key), when no variable gives it ([below](#instance-key-file)) |
 | `cache/pdf-fonts/<package>/<file>` | `services/files/pdf_fonts.py` (`cache_dir()`) | The PDF viewer's CJK fonts ([below](#pdf-font-cache)) |
 | `scenario_catalog/{historical,hypothetical}/` | the administrator | Optional host scenarios ([Scenario Catalogue](../../backend/risk/architecture/data_quality.md#scenario-catalog)); carried whole by an instance backup |
