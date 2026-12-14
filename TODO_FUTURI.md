@@ -1,7 +1,8 @@
 # TODO FUTURI
 
-Idee e miglioramenti ancora da ponderare, per tema. Le voci completate o scartate stanno in `TODO_Completati.md`; i
-lavori già decisi per la 1.4 stanno nel journal, `Release_2/Phase_1.4/ATTIVITA_INIZIO_1.4.md`.
+Idee e miglioramenti ancora da ponderare, per tema. Una voce che viene data a un progettista, o realizzata, si toglie da
+qui: la sua storia sta nel journal, nella cartella del tema. I lavori già decisi per la release in corso stanno nel
+journal, `Release_2/Phase_1.5/ATTIVITA_INIZIO_1.5.md`.
 
 ---
 
@@ -139,6 +140,12 @@ rettificata si calcola in lettura.
 - **Ordine**: tutto in un treno (normalizzatore + lettori), altrimenti i grafici mostrano il −75 % nel giorno dello split.
   Stima 4-6 giorni (MF il fattore e il motore; X/Z il contratto dei plugin e l'ingresso; Z/J `price_query` e
   `market_series`; X dividendi e doc).
+
+**Anche la traiettoria mobile (1.5) ne soffre** (14/12/2026, orientamento del developer: nella 1.5 la traiettoria non tratta
+gli split). Il punto Portafoglio della cometa legge la valutazione: il giorno di uno split entra nella
+finestra come un rendimento enorme (il +313 % dell'esempio qui sopra), la volatilità esplode per tutta la durata della
+finestra e poi crolla quando il giorno ne esce. Il punto di un asset soffre solo finché la sua serie mescola righe
+salvate prima e dopo lo split, cioè fino al «Sync completo». Quando si fa MF-SPL1, va verificata anche la traiettoria.
 
 ## 📐 Chiusura «rendimento totale» calcolata da noi (idea remota, 22/10/2026)
 
@@ -407,51 +414,36 @@ Aggiunto: 26/10/26
 
 # Portafoglio e grafici
 
-## 🏦 Regime Fiscale — Metodo di Vendita (FIFO, LIFO, PMC, Select ID)
+## 🏦 Metodo dei lotti (FIFO e LIFO): cosa resta
 
-**Data aggiunta**: 20 Febbraio 2026  
-**Status**: 🟡 IN PARTE FATTO — FIFO e LIFO nell'analisi dei lotti (1.4, progetto 69); il resto è backlog  
-**Priorità**: Alta (architettura core)
+**Data aggiunta**: 20 Febbraio 2026 · **Status**: 🟡 IN PARTE FATTO: FIFO e LIFO nell'analisi dei lotti (1.4, progetto 69)
+· **Priorità**: Media · **Ripulita il 14/12/2026**, sul piano 69 e sul codice
 
 > Tocca il motore dei lotti (`backend/app/services/financial_math/fifo/`): da coordinare con ogni lavoro sul cost basis.
 
-### Cosa c'è (1.4, progetto 69)
+**Cosa c'è.** L'analisi dei lotti calcola FIFO e LIFO in una richiesta e il pannello sceglie con un selettore (vista
+iniziale FIFO, non salvata). La norma (in Italia LIFO nel regime dichiarativo, costo medio nell'amministrato) è nella
+pagina di teoria `mkdocs_src/docs/financial-theory/fundamentals/taxation.en.md`, sezione «Italy». Dettagli: piano 69
+nel journal, `Release_2/Phase_1.4/69_lotsLifo/`.
 
-- L'analisi dei lotti calcola **FIFO e LIFO in una richiesta** (`matching_methods`); il pannello sceglie con un selettore,
-  vista iniziale FIFO, non salvata. La selezione dei lotti resta al cambio di metodo (i lotti sono gli stessi).
-- Coda **per broker**; nel giorno **prima le entrate, poi le uscite**, nei due metodi; con tutti i broker nello scope il
-  lotto trasferito tiene la data d'acquisto, visto da un broker solo nasce all'arrivo.
-- Nessun dato salvato sui lotti, nessuna migrazione. L'AI Export resta FIFO (D7), la finestra di detenzione della
-  Dashboard resta FIFO (D6), la Dashboard realizza sul costo medio.
+**Escluso, da non riaprire:**
+- il **costo medio come metodo di abbinamento**: le sue linee esistono già (piano 69);
+- la **Select ID**, cioè la scelta manuale dei lotti chiusi da una vendita col campo `link_transactions_id`, e con lei
+  le note tecniche che la riguardavano (acquisti divisi, dizionario di abbinamento dai plugin BRIM). Esclusa dal
+  developer il 14/12/2026.
 
-### Contesto (la norma)
-
-- **Italia, regime dichiarativo**: **LIFO** — art. 67, comma 1-bis, TUIR; dal 2027 art. 76, comma 2, del nuovo TUIR
-  (d.lgs. 117/2026). Il FIFO non è il metodo di nessun regime italiano.
-- **Italia, regime amministrato**: **costo medio ponderato** — art. 6, comma 4, d.lgs. 461/1997; dal 2027 art. 306,
-  comma 5. Non è un metodo di abbinamento: le linee del costo medio esistono già.
-- **USA**: FIFO, LIFO, Select ID (scelta specifica dell'utente). **Altre**: HIFO (Highest In First Out), etc.
-- Punti incerti (più conti: per conto o sul contribuente; ETF e fondi; cripto) e fonti: pagina di teoria
-  `mkdocs_src/docs/financial-theory/fundamentals/taxation.en.md`, sezione «Italy».
-
-### Ancora da fare
-
-1. **Preferenza dell'utente, impostazione per broker, default dell'admin** (D1: «poi vedremo»): legata a quale metodo
-   è il default.
-2. **Il LIFO nell'AI Export** (D7): legato alla stessa decisione sul default.
-3. **Select ID**: il sell collegato ai buy tramite `link_transactions_id`, scelto dall'utente (vedi le note qui sotto).
-4. **Rinomino** di `fifo/` e delle classi `Fifo*` (D5), in una finestra quieta, senza toccare il codice di errore.
-5. **Una gamba d'arrivo che porti le date d'acquisto** (D10): oggi, visto da un broker solo, il lotto trasferito nasce
+**Ancora da fare** (dal piano 69, «Fuori dal piano»):
+1. **Una preferenza salvata del metodo** (D1, «poi vedremo»): dell'utente, per broker o come default dell'admin. Il
+   default potrebbe venire dal regime fiscale del profilo del broker.
+2. **Il LIFO nell'AI Export** (D7, J-10): oggi esporta i lotti in FIFO e lo dichiara; segue la decisione del punto 1.
+3. **Rinomino** di `fifo/` e delle classi `Fifo*` (D5), in una finestra quieta, senza toccare il codice di errore.
+4. **Una gamba d'arrivo che porti le date d'acquisto** (D10): oggi, visto da un broker solo, il lotto trasferito nasce
    all'arrivo.
-6. **Una coda LIFO unica su tutti i broker** (D3): solo se la norma la chiede.
+5. **Una coda LIFO unica su tutti i broker** (D3): solo se la norma la chiede (punto incerto nella pagina di teoria).
 
-### Note Tecniche
-
-- Analizzare le strade per lo split dei buy: slittare buy e connettere la parte residua, tabella di appoggio, lista di link
-- Deve essere possibile identificare transazioni già importate per evitare doppio import
-- Per PMC il problema del collegamento non sussiste, basta calcolare il valore on-the-fly
-- I plugin BRIM in fase di vendita devono fornire un dizionario di remap con le transazioni linkate più probabili
-- Il vincolo di over-sell va esteso nell'import
+Due vecchie note generiche sono già coperte: i doppioni all'import li trova BRIM (`duplicates`), e la vendita oltre la
+quantità posseduta la ferma la validazione del lotto di transazioni (`BALANCE_ASSET_NEGATIVE`), da cui passa anche
+l'import.
 
 ## 💱 L'effetto del cambio sul rendimento (FX Impact)
 
@@ -465,7 +457,17 @@ cambio, valuta per valuta (`period_unrealized_breakdown`), e la cassa ha la riga
 
 ## ⚡ Motore del portafoglio — caricare solo i prezzi che servono
 
-**Data aggiunta**: 1 Ottobre 2026 · **Status**: 📋 FUTURO · **Priorità**: Media, prima va misurata
+**Data aggiunta**: 1 Ottobre 2026 · **Status**: 📌 NELLA 1.5, ondata 0, corsia K8 (proposta del 14/12/2026) · **Priorità**: Media
+
+**Perché oggi legge tutto** (verificato il 14/12/2026): la query è scritta solo con `date <= actual_to`. Prima del
+periodo serve un prezzo solo, l'ultimo prima dell'inizio, da cui il valutatore riporta in avanti il prezzo del primo
+giorno. Il resto della storia non lo legge nessuno: i segnali non passano da qui, leggono i prezzi da
+`assets/price_query.py`. Attenzione all'insieme delle valute dei prezzi (`range_ccys`, per i cambi da precaricare):
+con la finestra stretta deve restare giusto anche per un asset che ha cambiato valuta.
+
+**Vincolo del developer (14/12/2026)**: se un utente chiede tutti i prezzi, il backend li deve dare tutti. Il taglio
+vale solo per il precaricamento interno del motore del portafoglio; le API dei prezzi (il grafico dell'asset, l'export,
+il «MAX» del periodo) restano come sono, e un test lo fissa.
 
 La PR [#30](https://github.com/Librefolio/LibreFolio/pull/30) ha corretto `convert_bulk` (finestra [ultimo cambio ≤ prima data,
 ultima data] e `bisect`: la ricerca passa da 120–200 ms a meno di 1 ms). Una ricerca O(1) è stata valutata e scartata: meno
@@ -531,12 +533,6 @@ dell'asse per guardare la zona vicina a 1. Un asse logaritmico renderebbe leggib
 ---
 
 # Analisi del rischio
-
-## ✅ La simulazione risponde alla finestra, non al portafoglio — superata (1.4, RN-06/RN-16)
-
-**Misurata il 21/09/2026, superata il 20/11/2026.** Nella 1.4 (corsia 70) la simulazione legge la sua storia, non il
-periodo della pagina, e la dichiara (RN-16, RN-16b); il banner beta è tolto (RN-06); il «denominatore gonfiato» non c'è più,
-perché il calendario conta le quotazioni vere (journal, `Release_2/Phase_1.4/70_riskNext/plan-phase02RiskNext.prompt.md`, r.20–21).
 
 ## Avanzamento della simulazione Monte Carlo — si può fare, e si sa già dove è difficile
 
@@ -681,6 +677,21 @@ in produzione.
 - **Primo passo**: un mockup HTML interattivo partendo dalla pagina di oggi (tabella compresa), poi si itera col
   developer.
 
+## 💸 Simulazione con un PAC: versamenti periodici nella Simulazione del Rischio (J-11, 23/11/2026)
+
+**Data aggiunta**: 14 Dicembre 2026 (da `PENDING_IDEA_JOBS_1.4` J-11, testlist 6.6) · **Status**: 📋 FUTURO ·
+**Priorità**: 🔽 Bassa (developer, 14/12/2026)
+
+- **L'idea** (developer): nella Simulazione del Rischio, una frequenza (settimanale, mensile… annuale) e un importo di
+  versamento. A ogni scadenza, in ogni percorso simulato, l'importo entra nel portafoglio e viene investito. Il risultato
+  diventa «quanto avrò, avendo versato N volte», con accanto il capitale versato.
+- **Com'è oggi**: la Simulazione (`risk_plugins/simulation/plugin.py`, `SimulationParams`) prende il portafoglio di oggi
+  e ne mostra il valore all'orizzonte, senza denaro che entra o esce.
+- **Il nodo**, già visto dal developer: su quali asset va il versamento e con quali pesi. Le strade sono tre: i pesi di
+  oggi, un PAC salvato (vedi «💾 Scenari salvati degli Strumenti»), oppure i pesi di un piano del pianificatore. Va
+  progettata.
+- Dettaglio completo: journal, `Release_2/Phase_1.4/PENDING_IDEA_JOBS_1.4.md`, J-11.
+
 ## 📉 Risk Analysis — Tracking Error / Information Ratio con benchmark selezionabile
 
 **Data aggiunta**: 16 Settembre 2026 · **Status**: 📋 FUTURO · **Priorità**: 🔽 Bassa
@@ -717,26 +728,6 @@ questi»): affianca `risk_contribution`, si fa in poche righe di NumPy e non ric
 (Ledoit-Wolf 25 ms contro 0,2 ms). Se la pagina resta descrittiva, lo stimatore storico è quello onesto; se diventa
 prescrittiva, uno stimatore ristretto è obbligatorio e va dichiarato nella UI.
 
-## 🔄 Rivalutare le otto misure reimplementate da N contro riskfolio-lib
-
-**Priorità**: Media, non blocca il rilascio.
-
-Il developer, 18/09/2026: «Anche se è un wrapper di NumPy, è meglio usare una libreria collaudata, anche perché nel tempo, se
-arrivano migliorie, le abbiamo for free».
-
-`backend/app/services/risk/acquired.py` reimplementa misure che esistono in riskfolio (`maximum_drawdown`, `ulcer_index`,
-`drawdown_at_risk`…), perché riskfolio si importa solo nel worker e le analitiche sono sincrone.
-
-**Le domande vere.**
-1. Il confine processo/worker è ancora quello giusto?
-2. Quanto costa l'import (~340 MB nativi) in un processo che già carica NumPy e SciPy?
-3. Le due convenzioni nostre (il segno e la baseline della serie underwater) stanno in un adattatore sottile?
-
-La rete c'è già: `test_risk_metrics_oracle.py` confronta le due implementazioni.
-
-🔴 **Divieto che resta** (D130/D244): `riskfolio.SemiDeviation` non è la nostra deviazione di ribasso, perché misura lo scarto
-dalla propria media e non da un MAR fisso.
-
 ## 🔴 I 110 `raise ValueError` del motore di rischio — il metodo per separarli, non il risultato
 
 **Aperto il 21/09/2026** · **Priorità**: Bassa. Il conteggio è di quella data: il 05/11 i `raise ValueError(` in `services/risk` e
@@ -766,6 +757,8 @@ raggiungibile», mai «irraggiungibile». I 110 siti ora loggano: conviene parti
    ripiego silenzioso che B1(b) ha chiuso.
 2. `except ValueError` in `portfolio_optimization/plugin.py` ha ancora il difetto latente corretto in `simulation/plugin.py`:
    avvolge tutta la costruzione della richiesta, quindi anche un errore del motore diventa «parametri non validi».
+   **Nella 1.5, ondata 0** (approvato dal developer il 14/12/2026): il `try` si restringe alla preparazione della
+   richiesta, con un test.
 
 ---
 
@@ -1092,7 +1085,11 @@ identico sugli endpoint `SafeDecimal` e un benchmark su dati reali.
 
 ## 🔎 Gate sui campi di contratto senza consumatore
 
-**Data aggiunta**: 21 Settembre 2026 · **Status**: 📋 DIFFERITO · **Priorità**: Media
+**Data aggiunta**: 21 Settembre 2026 · **Status**: 📌 NELLA 1.5, ondata 0 · **Priorità**: Media
+
+**Decisione del developer, 14/12/2026**: è il momento della «condensazione», visto che l'ondata 0 divide i file. Compito
+meccanico: una ricerca dei campi che il backend manda e nessuno legge, poi la bonifica (si tolgono, o si collegano dove
+servivano). Il controllo permanente si valuta alla fine del lavoro, quando il rumore è sparito.
 
 **Il buco.** Un campo aggiunto al contratto backend e mai letto dal frontend non dà nessun errore, né in compilazione né in
 esecuzione: il contratto cresce e nulla lo dice.
@@ -1240,15 +1237,18 @@ graphify/grep (tempi e token), poi decidere se registrarlo come MCP del progetto
 # Residui della 1.3 (10/11/2026)
 
 Voci trovate aperte nella verifica di chiusura della 1.3 e rimandate a quando servono (decisione del developer, 10/11).
-Dettagli nel journal, `Release_2/Phase_1.4/DA-DECIDERE-residui-1.3.md`.
+Dettagli nel journal, `Release_2/Phase_1.4/DA-DECIDERE-residui-1.3.md`. Ripulita il 14/12/2026: tolte la variazione del
+giorno in euro (c'è, nella tabella dell'esposizione della Dashboard), O-19 (corretto il 17/11, `f0cbbd916`, senza un
+test dedicato) e i lotti alla quota dell'Owner (78 Q: il riepilogo dei lotti e il report leggono la quota, ed è quello che
+usano l'AI Export e il rischio; le altre analisi dei lotti, chieste con la quota, sono rifiutate apposta e nessuno le
+chiede: il pannello dei lotti mostra il broker intero).
 
 - **Prova vera della connessione** (H-38, H-40): Docker Desktop, Tailscale Serve e IPv6 su una macchina vera. La guida c'è.
 - **PAC `worker_crashed` sotto carico** (J-19): la strumentazione è pronta (`tools/executor.py`), la causa non si è mai
   vista. Se ricapita, si guarda il log.
-- **Variazione del giorno in euro per posizione**: nella tabella delle posizioni, accanto a quella in percentuale.
-- **Colori degli indicatori per tema** (S9): `SIGNAL_DEFAULT_PALETTE` è uguale nel tema chiaro e in quello scuro.
+- **Colori degli indicatori per tema** (S9): `SIGNAL_DEFAULT_PALETTE` è uguale nel tema chiaro e in quello scuro. **Da
+  chiedere alla designer** (developer, 14/12/2026): si aspetta lei.
 - **Base media nel tempo** al posto di MF-A11, per i rendimenti sul capitale (MF, seguito 1).
-- **Lotti e report sulla quota dell'Owner** (MF, seguito 3): oggi l'analisi dei lotti non legge la quota.
 - **Selettore dell'icona del broker** (C-40).
 - **`SearchSelect` che sceglie la voce sbagliata dopo una ricerca**: sospeso finché non ricapita.
 - **Traduzioni dei plugin montati a runtime** (U-B1): facoltativo, oggi c'è il ripiego in inglese.
@@ -1257,8 +1257,6 @@ Dettagli nel journal, `Release_2/Phase_1.4/DA-DECIDERE-residui-1.3.md`.
 - **Immagine d'avvio su iPhone** (K-6): `app.html` non ha `apple-touch-startup-image`; serve un'immagine per formato.
 - **Quadrato nero sull'icona Android** (K-7): prima una prova sul telefono.
 - **I filtri della lista asset persi al ritorno** (K-19): decisione del 06/10, dopo la lista del Rischio.
-- **Catene FX e provider** (O-19): `leg_rates` ha la chiave `(base, quote, data)` senza provider (`fx/sync.py:75`), quindi
-  due provider della stessa coppia nella stessa sync si sovrascrivono. Mai visto: prima un test di caratterizzazione.
 - **Valuta dei dividendi eToro** (C-6): presa dal ticker (`broker_etoro/plugin.py:256`); serve un export vero con `KER/EUR`.
 
 ## 🧵 Python con thread davvero paralleli (C-60, 10/11/2026)
