@@ -61,6 +61,7 @@ from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.app.services.brim_providers import _brim_io as io
+from backend.app.services.financial_math.valuation import compute_holding_value
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -175,11 +176,11 @@ def _fill_of(before: Optional[Dict[str, str]], row: Dict[str, str]) -> _Fill:
             return _Fill(row=row, quantity=Decimal("0"), amount=Decimal("0"))
         if value == 0:
             price = _number_or_zero(row, COL_PRICE)
-            return _Fill(row=row, quantity=volume, amount=price * volume, estimated=price > 0)
+            return _Fill(row=row, quantity=volume, amount=compute_holding_value(volume, price, None), estimated=price > 0)
         return _Fill(row=row, quantity=volume, amount=value)
     quantity = volume if closing else _number_or_zero(before, COL_VOLUME) - volume
     amount = _number_or_zero(before, COL_VALUE) - value
-    mismatched = abs(quantity * _number_or_zero(before, COL_PRICE) - amount) > _FILL_TOLERANCE
+    mismatched = abs(compute_holding_value(quantity, _number_or_zero(before, COL_PRICE), None) - amount) > _FILL_TOLERANCE
     fee = _number_or_zero(before, COL_FEE) - _number_or_zero(row, COL_FEE)
     return _Fill(row=row, quantity=quantity, amount=amount, mismatched=mismatched, fee=fee)
 
