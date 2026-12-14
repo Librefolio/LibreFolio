@@ -1,6 +1,6 @@
 # 📋 DataTable — Props and public methods
 
-The source of truth is the `Props` interface of `lib/components/table/DataTable.svelte`.
+The source of truth is `DataTableProps` in `lib/components/table/types.ts`.
 
 ## 🧩 Props
 
