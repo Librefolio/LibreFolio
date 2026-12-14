@@ -82,8 +82,22 @@ flowchart LR
   without shorting. This matches the balance check at saving time, which reads the quantity at the end of the day.
 - On a broker with shorting, selling and buying back on the same day opens a LONG lot closed that day. Its realized
   P&L equals the one a short would give; a long lot is the preferred reading.
+- **A departure its broker cannot serve waits for the day's inflows.** When the source broker holds fewer units than
+  the leg moves at the start of the day, the whole departure runs after the last inflow and before the outflows, with
+  its arrival if that is the same day (`_waits_for_the_days_inflows`, `_run_postponed_departures`). It then takes the
+  lots the method takes from everything the broker holds by then. Never on a broker with shorting, and never on a day
+  with a split at the source or destination broker: those days keep the order above. A departure the broker can serve
+  runs first, so no day that works without the wait changes. `classified_events` keeps the classified order.
 
 !!! example "A sale typed before its purchase"
 
     On one day a broker without shorting records a `SELL` of 5 (id 11) and a `BUY` of 5 (id 12). The `BUY` runs first
     and opens a lot of 5; the `SELL` closes it. No `FIFO_SOURCE_QUANTITY_MISSING`.
+
+!!! example "Bought and sent away on the same day"
+
+    A broker without shorting holds 10 units bought in January at 100. On 1 March it buys 5 at 120 and sends 12 to
+    another broker. At the start of the day it holds 10, so the departure waits for the purchase. FIFO then sends the
+    10 of January and 2 of March, and leaves 3 of March at 120. LIFO sends the 5 of March and 7 of January, and
+    leaves 3 of January at 100. Sending 20 instead still lacks 5: `FIFO_SOURCE_QUANTITY_MISSING` with
+    `missing_quantity` 5.
