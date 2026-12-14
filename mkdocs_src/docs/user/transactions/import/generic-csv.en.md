@@ -87,6 +87,48 @@ twentieth such row one note counts the rest.
 
 ---
 
+## 💸 Fees and taxes {: #fees-and-taxes }
+
+A fee or a tax can arrive already [linked](../form.md#linked-charges) to its operation, in one of two ways.
+
+### ➕ In two more columns
+
+Write the cost in the `fee` or `tax` column of the operation's row, and keep `amount` for the operation alone.
+
+```csv
+date,type,quantity,amount,currency,asset,fee,tax,description
+2025-01-02,BUY,10,-1000.00,EUR,AAPL,2.00,1.00,Buy with its costs
+2025-03-15,DIVIDEND,,20.00,EUR,AAPL,,5.20,Dividend with its withholding
+```
+
+The buy gets a 2.00 EUR **Fee** and a 1.00 EUR **Tax**, the dividend a 5.20 EUR **Tax**, each on the row's date,
+currency and instrument. A minus sign in these two columns changes nothing: they are always costs.
+
+!!! warning "Do not count a cost twice"
+
+    `amount` must not include the fee or the tax. If your total includes them, take them out of it first.
+
+### 🔗 In rows of their own
+
+For a cost with another date or currency, write its own `fee` or `tax` row. Give the operation a name in the
+`ref` column, and write the same name in the `parent_ref` column of the cost.
+
+```csv
+date,type,quantity,amount,currency,asset,ref,parent_ref,description
+2025-01-02,BUY,5,-500.00,USD,MSFT,order-1,,Buy
+2025-01-03,FEE,,-1.50,EUR,,,order-1,Order fee billed the next day
+```
+
+??? info "A cost that stays on its own"
+
+    A cost is imported unlinked when its `parent_ref` names no row or two rows, a row that cannot have costs, or a
+    row with another instrument. The **Parse** step warns you with the row number.
+
+    It also warns you when a `fee` or `tax` cell is not a number, and when a `fee` or `tax` row fills those
+    two columns: they are not read there.
+
+---
+
 ## 🔄 Converting a Custom Report
 
 If your data comes from another tool, a short script can turn it into a Generic CSV. The
@@ -109,6 +151,10 @@ These are the columns LibreFolio recognises in a Generic CSV file. Column names 
 | **`currency`** | Optional (defaults to EUR) | `valuta`, `ccy`, `curr`, `currency_code`, `divisa`, `währung` | ISO 4217 currency code. EUR applies only when the file has no currency column: if it has one, fill it on every row with an `amount`, or that row is skipped. |
 | **`asset`** | Required for BUY/SELL/DIVIDEND/ADJUSTMENT/REWARD | `symbol`, `ticker`, `isin`, `asset_id`, `instrument`, `strumento`, `security`, `titolo`, `name`, `nome` | Ticker, ISIN, or a consistent name string for unlisted assets |
 | **`description`** | Optional | `descrizione`, `notes`, `memo`, `note`, `details`, `dettagli`, `comment`, `commento` | Free text notes |
+| **`fee`** | Optional | — | A fee paid for the row's operation ([Fees and taxes](#fees-and-taxes)) |
+| **`tax`** | Optional | — | A tax paid for the row's operation |
+| **`ref`** | Optional | — | A name you give to an operation |
+| **`parent_ref`** | Optional | — | On a `fee` or `tax` row: the `ref` of its operation |
 
 ### 🏷️ Valid `type` values
 
@@ -119,8 +165,8 @@ read as `reward`, `rewards`, `staking`, `staking reward`, `airdrop` or `premio`.
 
 !!! warning "Not supported: TRANSFER, FX_CONVERSION, CASH_TRANSFER"
 
-    These need two linked rows, which a CSV cannot express: such rows are skipped with a warning.
-    Enter them by hand from the Transactions page, or use your broker's own importer.
+    Each of these is one movement written as two rows that move together, which this importer does not build:
+    such rows are skipped with a warning. Enter them from the Transactions page, or use your broker's importer.
 
 ---
 
