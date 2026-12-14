@@ -1,5 +1,4 @@
 <script lang="ts">
-    import {createEventDispatcher} from 'svelte';
     import {_} from '$lib/i18n';
     import {Share2} from 'lucide-svelte';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
@@ -7,17 +6,20 @@
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
     import {scrollOnOverflow} from '$lib/actions/scrollOnOverflow';
 
-    export let broker: {
-        id: number;
-        name: string;
-        icon_url?: string | null;
-    };
+    interface Props {
+        broker: {
+            id: number;
+            name: string;
+            icon_url?: string | null;
+        };
+        onshare?: (data: {id: number}) => void;
+    }
 
-    const dispatch = createEventDispatcher<{share: {id: number}}>();
+    let {broker, onshare}: Props = $props();
 
     function handleShare(event: MouseEvent) {
         event.stopPropagation();
-        dispatch('share', {id: broker.id});
+        onshare?.({id: broker.id});
     }
 </script>
 
