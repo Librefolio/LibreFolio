@@ -52,7 +52,7 @@ from pathlib import Path
 
 import pytest
 
-from backend.app.services.pac_allocator import constraints
+from backend.app.services.pac_allocator import constraints, models
 from backend.test_scripts.test_utils import print_section, print_success
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -296,6 +296,98 @@ def test_constraints_package_keeps_its_import_surface():
     public = [name for name in CONSTRAINTS_IMPORT_SURFACE if not name.startswith("_") and name != "as_float"]
     assert sorted(constraints.__all__) == sorted(public)
     print_success(f"{len(CONSTRAINTS_IMPORT_SURFACE)} names importable from the package")
+
+
+# The public names of ``pac_allocator.models`` before it became a package: every class, function, type alias and constant the
+# one file defined without a leading underscore (not what it imported). Whoever imports one from the old path still can.
+MODELS_IMPORT_SURFACE = (
+    "BALANCED_FIDELITY",
+    "CandidateActionVector",
+    "CandidateDecision",
+    "CapabilityKind",
+    "Checkpoint",
+    "ConstraintEnforcement",
+    "ConstraintPhase",
+    "ConstraintRef",
+    "ConversionMode",
+    "DecisionAccess",
+    "DecisionFamily",
+    "DecisionMode",
+    "EntityRef",
+    "ExactAccountingEvaluation",
+    "ExactAsset",
+    "ExactAssetEvaluation",
+    "ExactAssetQuote",
+    "ExactAssetTax",
+    "ExactBroker",
+    "ExactBrokerLedgerEvaluation",
+    "ExactCashEntry",
+    "ExactCashLimitOvershoot",
+    "ExactCashTargetEvaluation",
+    "ExactConflict",
+    "ExactConstraintCode",
+    "ExactConstraintEvaluation",
+    "ExactContribution",
+    "ExactCostBasis",
+    "ExactCostEvaluation",
+    "ExactCurrencySpec",
+    "ExactEvaluation",
+    "ExactExistingCash",
+    "ExactExposure",
+    "ExactFeeSchedule",
+    "ExactFundingRoute",
+    "ExactFundingSourceEvaluation",
+    "ExactFundingTransferEvaluation",
+    "ExactFxEvaluation",
+    "ExactFxRate",
+    "ExactHolding",
+    "ExactHoldingEvaluation",
+    "ExactLedgerPosting",
+    "ExactLimit",
+    "ExactMoney",
+    "ExactObjectiveCode",
+    "ExactObjectiveEvaluation",
+    "ExactOrderCap",
+    "ExactOrderCapability",
+    "ExactOrderEvaluation",
+    "ExactOrderMinimum",
+    "ExactOrderRoute",
+    "ExactPlannerScenario",
+    "ExactPolicyPurpose",
+    "ExactPolicyView",
+    "ExactProvenance",
+    "ExactRoundingTopUp",
+    "ExactSellContext",
+    "ExactSnapshot",
+    "ExactTargetFidelity",
+    "ExactTargetWeight",
+    "ExactTransferLane",
+    "ExactUnit",
+    "ExactUnitKind",
+    "ExactWithholding",
+    "FIDELITY_LEVEL_WEIGHTS",
+    "IdentityKind",
+    "LedgerPostingDirection",
+    "LedgerPostingFamily",
+    "ObjectiveRef",
+    "ObjectiveSense",
+    "OrderCapKind",
+    "OrderMinimumKind",
+    "OrderSide",
+    "PlannerPolicy",
+    "PlannerProduct",
+    "ProvenanceKind",
+    "TieBreakRef",
+    "check_budget",
+)
+
+
+def test_models_package_keeps_its_import_surface():
+    assert (PAC_ROOT / "models" / "__init__.py").is_file(), "models is a package"
+    assert not (PAC_ROOT / "models.py").exists(), "the single file and the package cannot both stand"
+    missing = [name for name in MODELS_IMPORT_SURFACE if not hasattr(models, name)]
+    assert not missing, f"names no longer importable from pac_allocator.models: {missing}"
+    print_success(f"{len(MODELS_IMPORT_SURFACE)} names importable from the package")
 
 
 def test_engine_defines_no_fee_formula():
