@@ -25,9 +25,12 @@
 -->
 <script lang="ts">
     import {todayIso} from '$lib/utils/dateOnly';
+    import {translateOr} from '$lib/utils/core/translateOr';
+    import {parseDisplayDate} from '$lib/utils/core/formatAxisDate';
     import {onDestroy, tick, untrack} from 'svelte';
     import {_ as t} from '$lib/i18n';
     import {asFxSyncBusy, fxSyncBusyText, guardedFxSync} from '$lib/features/fx/fxSyncGuard.svelte';
+    import {padSyncRange, pairSlug} from '$lib/utils/sync/syncRange';
     import {currentLanguage} from '$lib/stores/app/language';
     import {X, Plus, Pencil, Copy, Trash2, Check, Undo2, Save, Unlink, Link2, Lightbulb, Upload, ChevronDown, ChevronRight, Zap} from 'lucide-svelte';
 
@@ -52,8 +55,8 @@
     import {ensureAssetsLoaded, getAssetInfo, getAllAssets} from '$lib/stores/reference/assetStore';
     import {ensureBrokersLoaded, getAccessibleBrokers, getEditableBrokers, brokerStoreVersion, type BrokerInfo} from '$lib/stores/reference/brokerStore';
     import {getBrokerIconHtmlById} from '$lib/utils/broker/brokerHelpers';
-    import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
-    import {type TransactionTypeCode, getTypeRule, isDraftReadyForValidation, ensureTypesLoaded, isTypesLoaded, getTransactionTypeIconUrl, getCostBasisRule} from '$lib/features/transactions/transactionTypeStore';
+    import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
+    import {type TransactionTypeCode, getTypeRule, isDraftReadyForValidation, ensureTypesLoaded, isTypesLoaded, getTransactionTypeIconUrl, getCostBasisRule, getEventTypeEmoji} from '$lib/features/transactions/transactionTypeStore';
     import {findPromoteMatch, type PromoteContext} from '$lib/features/transactions/transactionTypeStore';
     import PromoteMergeModal from './PromoteMergeModal.svelte';
     import PromoteAllModal, {type PromoteAllStrategy} from './PromoteAllModal.svelte';
@@ -84,7 +87,7 @@
     import {resolveIssueMessage, type ResolverContext} from '$lib/features/transactions/resolveValidationMessage';
     import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
     import {generateUUID} from '$lib/utils/core/uuid';
-    import {formatCurrencyAmountHtml, formatCurrencyCodeHtml} from '$lib/utils/currency/currencyFormat';
+    import {currencyParts, formatCurrencyAmountHtml, formatCurrencyCodeHtml} from '$lib/utils/currency/currencyFormat';
     import {getStringColor} from '$lib/utils/colors';
     import {getUserStorage} from '$lib/utils/storage';
     import {lookupFxRate, type FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
@@ -2114,13 +2117,12 @@
             if (op?.fields.date) dates.push(op.fields.date);
         }
         const sortedDates = dates.sort();
-        const minDate = sortedDates[0] ?? new Date().toISOString().slice(0, 10);
+        const minDate = sortedDates[0] ?? todayIso();
         const maxDate = sortedDates[sortedDates.length - 1] ?? minDate;
-        // Expand range ±7 days
-        const start = new Date(new Date(minDate).getTime() - 7 * 86400000).toISOString().slice(0, 10);
-        const end = new Date(new Date(maxDate).getTime() + 7 * 86400000).toISOString().slice(0, 10);
-        // Convert pair format: "EUR/USD" → "EUR-USD"
-        const pairs = allPairs.map((p) => p.replace('/', '-'));
+        // A week either side, never past today: the server refuses a sync that ends in the future.
+        const {start, end} = padSyncRange({start: minDate, end: maxDate});
+        // The sync's own spelling of a pair: "USD/EUR" → "EUR-USD", alphabetical.
+        const pairs = [...new Set(allPairs.map(pairSlug).filter((pair): pair is string => pair !== null))];
         syncFxLoading = true;
         try {
             await guardedFxSync(pairs, () => zodiosApi.post('/api/v1/fx/currencies/sync', {pairs, start, end}));
@@ -2650,22 +2652,23 @@
                     if (row.fields.asset_event_id == null) return {type: 'html', html: '<span class="text-lf-muted">—</span>'};
                     const ev = eventCache.get(row.fields.asset_event_id);
                     if (!ev) return {type: 'html', html: `<span class="font-mono text-xs">#${row.fields.asset_event_id}</span>`};
-                    const emojiMap: Record<string, string> = {DIVIDEND: '💰', INTEREST: '🏦', SPLIT: '✂️', PRICE_ADJUSTMENT: '📊', MATURITY_SETTLEMENT: '📅'};
-                    const emoji = emojiMap[ev.type] ?? '📋';
-                    const shortDate = new Date(ev.date).toLocaleDateString(uiLocale(), {day: 'numeric', month: 'short'});
-                    const fullDate = new Date(ev.date).toLocaleDateString(uiLocale(), {day: 'numeric', month: 'long', year: 'numeric'});
+                    const emoji = getEventTypeEmoji(ev.type);
+                    // A calendar day, read on the local calendar: `new Date('YYYY-MM-DD')` is UTC midnight, the day before west of Greenwich.
+                    const day = parseDisplayDate(ev.date);
+                    const shortDate = day?.toLocaleDateString(uiLocale(), {day: 'numeric', month: 'short'}) ?? ev.date;
+                    const fullDate = day?.toLocaleDateString(uiLocale(), {day: 'numeric', month: 'long', year: 'numeric'}) ?? ev.date;
                     const amt = parseFloat(ev.amount);
                     let fmtAmt = '';
                     if (amt !== 0) {
-                        const ci = getCurrencyInfo(ev.code);
-                        const sym = ci.symbol && ci.symbol !== ev.code ? `${ci.symbol} ` : '';
-                        const flag = ci.flag_emoji && ci.flag_emoji !== '🏳️' ? `<span class="emoji-flag">${ci.flag_emoji}</span> ` : '';
-                        fmtAmt = `${formatFixed(amt, Number.isInteger(amt) ? 0 : 2)} ${sym}${flag}${ev.code}`;
+                        const {symbol, flag} = currencyParts(ev.code);
+                        const sym = symbol ? `${symbol} ` : '';
+                        const flagHtml = flag ? `<span class="emoji-flag">${flag}</span> ` : '';
+                        fmtAmt = `${formatFixed(amt, Number.isInteger(amt) ? 0 : 2)} ${sym}${flagHtml}${ev.code}`;
                     }
                     // Build rich HTML tooltip
                     const typeLabel = $t(`assetDetail.eventType.${ev.type}`) || ev.type.replace(/_/g, ' ');
                     let tooltipHtml = `<strong>${emoji} ${typeLabel}</strong><br>${fullDate}`;
-                    if (amt !== 0) tooltipHtml += `<br>${$t('transactions.bulk.eventTooltipAmount')}: <span style="font-family:monospace">${formatFixed(amt, 4)} ${ev.code}</span>`;
+                    if (amt !== 0) tooltipHtml += `<br>${$t('common.amount')}: <span style="font-family:monospace">${formatFixed(amt, 4)} ${ev.code}</span>`;
                     if (ev.notes) tooltipHtml += `<br>📝 ${$t('common.notes')}: ${escapeHtml(ev.notes)}`;
                     return {
                         type: 'html',
@@ -2890,8 +2893,7 @@
     // =========================================================================
 
     function bulkDisplayText(key: string, fallback: string, values?: Record<string, string | number>): string {
-        const translated = $t(key, {values});
-        return translated === key ? fallback : translated;
+        return translateOr((k) => $t(k, {values}), key, fallback);
     }
 
     function getIssueRows(issue: ValidationIssue): BulkIssueRow[] {
