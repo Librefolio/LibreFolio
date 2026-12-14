@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import calendar
 import math
 from collections.abc import Mapping, Sequence
 from datetime import date, timedelta
@@ -33,9 +32,10 @@ from backend.app.services.ai_export.components.technical_shared import (
 )
 from backend.app.services.ai_export.components.types import DetailLevel, Domain, PeriodBehavior
 from backend.app.services.ai_export.dependencies import BuildContext
-from backend.app.services.ai_export.temporal import ObservedPoint, uniform_observed_buckets
-from backend.app.services.financial_math.returns import price_return
+from backend.app.services.ai_export.temporal import ObservedPoint, uniform_observed_buckets, value_on_or_before
+from backend.app.services.financial_math.returns import index_base_100, price_return
 from backend.app.services.signals.registry import SignalPluginRegistry
+from backend.app.utils.datetime_utils import months_before
 
 _ASSET_CONTEXT_EVENT_KEYS = frozenset(
     {
@@ -384,13 +384,6 @@ class TechnicalEventDigestPayload(StrictModel):
     rows: tuple[TechnicalEventDigestRow, ...]
 
 
-def _subtract_calendar_months(value: date, months: int) -> date:
-    total_months = value.year * 12 + value.month - 1 - months
-    year, month_index = divmod(total_months, 12)
-    month = month_index + 1
-    return value.replace(year=year, month=month, day=min(value.day, calendar.monthrange(year, month)[1]))
-
-
 def _observed_asset_closes(result: FAPriceQueryResult | None, *, start: date, end: date) -> tuple[tuple[date, Decimal], ...]:
     """The closes actually observed in the window, as stored (no carried-forward day)."""
     if result is None or coherent_price_currency(result) is None:
@@ -411,15 +404,10 @@ def _observed_fx_points(series: FxRateSeriesResource, *, start: date, end: date)
     return tuple((day, float(rate)) for day, rate in _observed_fx_rates(series, start=start, end=end))
 
 
-def _value_on_or_before(points: Sequence[tuple[date, float]], target: date) -> tuple[date, float] | None:
-    candidates = [point for point in points if point[0] <= target]
-    return candidates[-1] if candidates else None
-
-
 def _return_ratio(points: Sequence[tuple[date, float]], target: date) -> float | None:
     if not points:
         return None
-    start = _value_on_or_before(points, target)
+    start = value_on_or_before(points, target)
     end = points[-1]
     if start is None or start[0] >= end[0]:
         return None
@@ -689,8 +677,8 @@ def _market_context_row[RowT: MarketContextRowBase](
         available_end=points[-1][0] if points else None,
         current_value=current_value,
         current_date=latest[0] if latest else None,
-        return_1m_ratio=_return_ratio(points, _subtract_calendar_months(period_end, 1)),
-        return_3m_ratio=_return_ratio(points, _subtract_calendar_months(period_end, 3)),
+        return_1m_ratio=_return_ratio(points, months_before(period_end, 1)),
+        return_3m_ratio=_return_ratio(points, months_before(period_end, 3)),
         return_period_ratio=_return_ratio(points, period_start),
         minimum_value=minimum[1] if minimum else None,
         minimum_date=minimum[0] if minimum else None,
@@ -728,7 +716,7 @@ def _history_rows(
             observation_count=bucket.observation_count,
             observed_date=bucket.representative.date,
             current_value=float(bucket.representative.value),
-            normalized_index_base_100=(float(bucket.representative.value / first_value * Decimal(100)) if first_value else None),
+            normalized_index_base_100=(float(index) if (index := index_base_100(first_value, bucket.representative.value)) is not None else None),
             return_from_first_ratio=(float(change) if (change := price_return(first_value, bucket.representative.value)) is not None else None),
         )
         for bucket in buckets

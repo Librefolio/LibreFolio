@@ -54,7 +54,7 @@ from backend.app.services.ai_export.temporal.plan import Bucket, BucketPlan
 from backend.app.services.ai_export.temporal.uniform import uniform_calendar_buckets
 from backend.app.services.financial_math.fifo.models import LotMatchingMethod
 from backend.app.services.financial_math.lots.summary import residual_cost
-from backend.app.services.financial_math.returns import price_return
+from backend.app.services.financial_math.returns import index_base_100, price_return
 from backend.app.services.financial_math.series_steps import points_between
 from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService, analysis_failure_codes
 from backend.app.services.portfolio.portfolio_service import PortfolioService
@@ -400,11 +400,7 @@ def build_performance_bucket_rows(
                 net_external_flow=net_external_flow,
                 period_pnl=period_pnl,
                 return_percent=return_percent,
-                normalized_index_base_100=(
-                    (Decimal(1) + Decimal(end_point.twrr)) / (Decimal(1) + Decimal(first_twrr_observation.twrr)) * Decimal("100")
-                    if first_twrr_observation is not None and first_twrr_observation.twrr is not None and end_point.twrr is not None and Decimal(1) + Decimal(first_twrr_observation.twrr) != 0
-                    else None
-                ),
+                normalized_index_base_100=(index_base_100(Decimal(1) + Decimal(first_twrr_observation.twrr), Decimal(1) + Decimal(end_point.twrr)) if first_twrr_observation is not None and first_twrr_observation.twrr is not None and end_point.twrr is not None else None),
                 return_from_first_ratio=(price_return(Decimal(1) + Decimal(first_twrr_observation.twrr), Decimal(1) + Decimal(end_point.twrr)) if first_twrr_observation is not None and first_twrr_observation.twrr is not None and end_point.twrr is not None else None),
                 reconciliation_diff=reconciliation_diff,
             )
