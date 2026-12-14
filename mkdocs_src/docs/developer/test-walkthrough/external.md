@@ -26,6 +26,7 @@ backend server. They need an internet connection, except the BRIM suites, which 
 | `brim-scalable` | The Scalable Capital plugins (broker and overnight account): recognition, refusals, legs, notices, linked charges (local sample files, no network) |
 | `brim-xtb` | The XTB plugin: the History report workbook (`.xlsx` only) (local sample files, no network) |
 | `brim-row-skips`, `brim-operation-date`, `brim-economic-rows`, `brim-date-order`, `brim-rewards` | Rules shared across BRIM plugins: rows left out, operation date, rows with an economic effect, the generic CSV `date_order` field, rewards in kind (local sample files, no network) |
+| `brim-number-parsing` | What each BRIM plugin reads as a number from a text: a lone separator per broker, symbols and signs, two separators (pure functions, no network) |
 | `all` | Every sub-command registered above, run in sequence |
 
 `--providers` and `--exclude-providers` (see [Provider Filtering](#provider-filtering)) filter `fx-providers`,
