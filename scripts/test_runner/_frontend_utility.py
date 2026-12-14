@@ -397,6 +397,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/api/apiErrorConsole.test.ts",
             "src/lib/api/requestIdMessage.test.ts",
             "src/lib/api/apiClientRuneFree.gate.test.ts",
+            "src/lib/api/backupDownload.test.ts",
             "src/lib/features/live-updates/activityTracker.test.ts",
             "src/lib/features/live-updates/activePolling.test.ts",
             "src/lib/services/livePriceService.test.ts",
