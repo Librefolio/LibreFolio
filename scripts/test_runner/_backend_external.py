@@ -533,6 +533,16 @@ def external_brim_date_parsing(verbose: bool = False, test_names: list = None) -
     return run_command(cmd, "BRIM date parsing tests", verbose=verbose)
 
 
+def external_brim_shared_helpers(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the helpers several BRIM plugins share: file recognition, row type rules, coin IDs, combined files."""
+    print_section("External: BRIM Shared Helpers Tests")
+    print_info("Testing: first_line_has, header_has, the cash sign and asset rules of a row type, crypto_asset_id, the order and reading of a combined file")
+    print_info("Tests: the shared behaviour, and the labels the can_parse of each of 15 plugins asks for")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_shared_helpers.py", test_names or None)
+    return run_command(cmd, "BRIM shared helpers tests", verbose=verbose)
+
+
 def external_all(verbose: bool = False, providers: list = None, exclude_providers: list = None) -> bool:
     """Run all external tests (network-dependent)."""
     return _run_test_suite(
@@ -884,6 +894,17 @@ These tests verify external API integrations:
         prereq="None",
         tests="Accepted formats per broker, pre-processing (suffixes, quotes, cuts), spaces, empty, another broker's format, impossible dates, generic CSV date order, workbook cells",
         # PURE: pure functions on literals; no file, no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-shared-helpers",
+        external_brim_shared_helpers,
+        name="BRIM Shared Helpers",
+        desc="Test the helpers several BRIM plugins share and the labels each can_parse asks for",
+        prereq="None",
+        tests="first_line_has, header_has, per-plugin header labels, cash sign and asset rules per transaction type, coin fake IDs, combined file order and reading",
+        # PURE: literals and files of tmp_path; no server, no database, no network.
         isolation="pure",
     )
     add_test(cat, "all", external_all, test_names=False, name="All External Tests", desc="Run all external tests")

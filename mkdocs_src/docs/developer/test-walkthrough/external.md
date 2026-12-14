@@ -28,6 +28,7 @@ backend server. They need an internet connection, except the BRIM suites, which 
 | `brim-row-skips`, `brim-operation-date`, `brim-economic-rows`, `brim-date-order`, `brim-rewards` | Rules shared across BRIM plugins: rows left out, operation date, rows with an economic effect, the generic CSV `date_order` field, rewards in kind (local sample files, no network) |
 | `brim-number-parsing` | What each BRIM plugin reads as a number from a text: a lone separator per broker, symbols and signs, two separators (pure functions, no network) |
 | `brim-date-parsing` | What each BRIM plugin reads as a date from a text: accepted and refused formats, suffixes and quotes, impossible dates, the generic CSV date order (pure functions, no network) |
+| `brim-shared-helpers` | The helpers several BRIM plugins share: recognition by the header line, sign and asset rules of a row type, coin IDs, combined files, and the header labels each `can_parse` asks for (pure functions and temporary files, no network) |
 | `all` | Every sub-command registered above, run in sequence |
 
 `--providers` and `--exclude-providers` (see [Provider Filtering](#provider-filtering)) filter `fx-providers`,

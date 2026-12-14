@@ -1,0 +1,325 @@
+"""
+Test Suite: the helpers several BRIM plugins share
+
+Recognising a file (``first_line_has``, ``header_has``), the cash sign and the asset rules of a row type, the fake ID of
+a coin, and, for report sets, the order and the reading of a combined file. Every value here is invented.
+
+Also pinned, per plugin, the labels its ``can_parse`` asks for: they are written out here, never read from the plugin, so
+that a later edit of a label list is noticed.
+
+PURE: literals and files in ``tmp_path``; no database, no server.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+
+from backend.app.db.models import TransactionType
+from backend.app.services.brim import brim_report_set_core as core
+from backend.app.services.brim.brim_provider import BRIMParseError
+from backend.app.services.brim_providers import _brim_io
+from backend.app.services.brim_providers.broker_avanza.plugin import AvanzaBrokerProvider
+from backend.app.services.brim_providers.broker_bitvavo.plugin import BitvavoBrokerProvider
+from backend.app.services.brim_providers.broker_bux.plugin import BUXBrokerProvider
+from backend.app.services.brim_providers.broker_coinbase.plugin import CoinbaseBrokerProvider
+from backend.app.services.brim_providers.broker_cryptocom.plugin import CryptoComBrokerProvider
+from backend.app.services.brim_providers.broker_delta.plugin import DeltaBrokerProvider
+from backend.app.services.brim_providers.broker_disnat.plugin import DisnatBrokerProvider
+from backend.app.services.brim_providers.broker_etoro.plugin import EtoroBrokerProvider
+from backend.app.services.brim_providers.broker_finpension.plugin import FinpensionBrokerProvider
+from backend.app.services.brim_providers.broker_freetrade.plugin import FreetradeBrokerProvider
+from backend.app.services.brim_providers.broker_ibkr.plugin import IBKRBrokerProvider
+from backend.app.services.brim_providers.broker_investimental.plugin import InvestimentalBrokerProvider
+from backend.app.services.brim_providers.broker_relai.plugin import RelaiBrokerProvider
+from backend.app.services.brim_providers.broker_schwab.plugin import SchwabBrokerProvider
+from backend.app.services.brim_providers.broker_trading212.plugin import Trading212BrokerProvider
+
+
+def _file(folder: Path, text: str, name: str = "export.csv", encoding: str = "utf-8") -> Path:
+    path = folder / name
+    path.write_text(text, encoding=encoding)
+    return path
+
+
+def _unreadable(folder: Path) -> Path:
+    """A ``.csv`` path that cannot be opened as a file, whoever runs the test."""
+    path = folder / "folder.csv"
+    path.mkdir()
+    return path
+
+
+# =============================================================================
+# first_line_has / header_has
+# =============================================================================
+
+LABELS = ("trade day", "régime", "units")
+
+
+@pytest.mark.parametrize(
+    "name, text, expected",
+    [
+        ("export.csv", "Trade Day,Régime,Units\n1,2,3\n", True),
+        ("EXPORT.CSV", "TRADE DAY;RÉGIME;UNITS\n", True),
+        ("export.csv", "my trade days | the régime | units held", True),  # found anywhere in the line, no splitting
+        ("export.csv", "Trade Day,Units\n", False),
+        ("export.csv", "Trade Day,Units\nrégime,2\n", False),  # only the first line counts
+        ("export.csv", "\nTrade Day,Régime,Units\n", False),
+        ("export.csv", "", False),
+        ("export.txt", "Trade Day,Régime,Units\n", False),
+        ("export.xlsx", "Trade Day,Régime,Units\n", False),
+    ],
+)
+def test_first_line_has(tmp_path: Path, name: str, text: str, expected: bool):
+    assert _brim_io.first_line_has(_file(tmp_path, text, name), LABELS) is expected
+
+
+@pytest.mark.parametrize("encoding", ["utf-8-sig", "cp1252"])
+def test_first_line_has_reads_other_encodings(tmp_path: Path, encoding: str):
+    assert _brim_io.first_line_has(_file(tmp_path, "Trade Day,Régime,Units\n", encoding=encoding), LABELS) is True
+
+
+@pytest.mark.parametrize("helper", [_brim_io.first_line_has, _brim_io.header_has])
+def test_missing_or_unreadable_file_is_not_recognised(tmp_path: Path, helper):
+    assert helper(tmp_path / "absent.csv", ("units",)) is False
+    assert helper(_unreadable(tmp_path), ("units",)) is False
+
+
+COLUMNS = ("Trade day", "Régime", "Units")
+
+
+@pytest.mark.parametrize(
+    "name, text, expected",
+    [
+        ("export.csv", "Trade day,Régime,Units\n1,2,3\n", True),
+        ("EXPORT.CSV", "Units,Extra,Régime,Trade day\n", True),  # order and other columns do not matter
+        ("export.csv", '"Trade day","Régime","Units"\n', True),
+        ("export.csv", '"Trade day","Régime","Units, net"\n', False),  # read as CSV: one quoted cell, not two
+        ("export.csv", "trade day,régime,units\n", False),  # exact case
+        ("export.csv", "Trade day ,Régime,Units\n", False),  # exact spaces
+        ("export.csv", "Trade day,Régime,Units held\n", False),  # whole cell, not a part of it
+        ("export.csv", "Trade day;Régime;Units\n", False),  # comma-separated only
+        ("export.csv", "Trade day,Régime\nUnits\n", False),
+        ("export.csv", "", False),
+        ("export.tsv", "Trade day,Régime,Units\n", False),
+    ],
+)
+def test_header_has(tmp_path: Path, name: str, text: str, expected: bool):
+    assert _brim_io.header_has(_file(tmp_path, text, name), COLUMNS) is expected
+
+
+def test_header_has_ignores_a_bom(tmp_path: Path):
+    assert _brim_io.header_has(_file(tmp_path, "Trade day,Régime,Units\n", encoding="utf-8-sig"), COLUMNS) is True
+
+
+# =============================================================================
+# What each plugin's can_parse asks for
+# =============================================================================
+
+# code -> (provider, name of the shared helper it calls, delimiter of the test header, labels as the plugin asks for them)
+PLUGINS = {
+    "avanza": (AvanzaBrokerProvider, "first_line_has", ";", ("datum", "typ av transaktion", "värdepapper/beskrivning", "transaktionsvaluta", "courtage (sek)", "isin")),
+    "bitvavo": (BitvavoBrokerProvider, "first_line_has", ",", ("timezone", "date", "time", "type", "currency", "amount", "quote currency", "received / paid amount")),
+    "bux": (BUXBrokerProvider, "first_line_has", ",", ("transaction time (cet)", "transaction category", "transaction type", "asset id", "asset quantity", "dividend net amount")),
+    "coinbase": (CoinbaseBrokerProvider, "first_line_has", ",", ("timestamp", "transaction type", "asset", "quantity transacted", "price currency")),
+    "cryptocom": (CryptoComBrokerProvider, "first_line_has", ",", ("timestamp (utc)", "transaction description", "native currency", "transaction kind")),
+    "delta": (DeltaBrokerProvider, "header_has", ",", ("Date", "Way", "Base amount", "Base currency (name)", "Base type", "Quote amount", "Quote currency", "Fee amount", "Fee currency (name)", "Notes")),
+    "disnat": (DisnatBrokerProvider, "first_line_has", ",", ("date de transaction", "date de règlement", "type de transaction", "classe d'actif", "montant de l'opération", "devise du compte")),
+    "etoro": (EtoroBrokerProvider, "first_line_has", ",", ("date", "type", "details", "amount", "units", "realized equity")),
+    # ";" is a label too: see test_can_parse_of_finpension_needs_the_semicolon.
+    "finpension": (FinpensionBrokerProvider, "first_line_has", ";", (";", "date", "category", "asset name", "isin", "number of shares", "cash flow")),
+    "freetrade": (FreetradeBrokerProvider, "first_line_has", ",", ("title", "type", "timestamp", "account currency", "buy / sell", "isin", "stamp duty")),
+    # IBKR's labels carry their quotes.
+    "ibkr": (IBKRBrokerProvider, "first_line_has", ",", ('"buy/sell"', '"tradedate"', '"isin"', '"ibcommission"')),
+    "investimental": (
+        InvestimentalBrokerProvider,
+        "header_has",
+        ",",
+        ("Order ID", "Order Number", "Side", "Exchange", "Symbol", "Market", "Price", "Volume", "Value", "Fee", "Account Name", "Last Trade ID", "Status", "Update Type", "Update Time", "Request Status"),
+    ),
+    "relai": (RelaiBrokerProvider, "first_line_has", ",", ("transaction type", "btc amount", "currency pair", "fiat amount (excl. fees)", "fiat currency")),
+    "schwab": (SchwabBrokerProvider, "first_line_has", ",", ("date", "action", "symbol", "description", "quantity", "fees & comm", "amount")),
+    "trading212": (Trading212BrokerProvider, "first_line_has", ",", ("action", "time", "isin", "ticker", "no. of shares")),
+}
+
+# Labels that another label of the same plugin already contains: leaving their column out changes nothing.
+# Today's behaviour, not a wish: "time" is inside "timezone", "currency" inside "quote currency", and so on.
+ACCEPTED_WITHOUT = {"bitvavo": {"time", "currency", "amount"}}
+
+
+def _header(labels, delimiter: str) -> str:
+    """A header line holding ``labels`` as its columns (";" is the delimiter, not a column)."""
+    return delimiter.join(label for label in labels if label != ";") + "\n"
+
+
+@pytest.mark.parametrize("code", sorted(PLUGINS))
+def test_can_parse_accepts_its_header_and_refuses_it_with_a_label_removed(tmp_path: Path, code: str):
+    provider, _, delimiter, labels = PLUGINS[code]
+    plugin = provider()
+    assert plugin.can_parse(_file(tmp_path, _header(labels, delimiter))) is True
+
+    accepted_without = set()
+    for label in labels:
+        if label == ";":
+            continue
+        rest = [other for other in labels if other != label]
+        if plugin.can_parse(_file(tmp_path, _header(rest, delimiter))):
+            accepted_without.add(label)
+    assert accepted_without == ACCEPTED_WITHOUT.get(code, set())
+
+
+def test_can_parse_of_finpension_needs_the_semicolon(tmp_path: Path):
+    provider, _, _, labels = PLUGINS["finpension"]
+    assert provider().can_parse(_file(tmp_path, _header(labels, ","))) is False
+
+
+@pytest.mark.parametrize("code", sorted(PLUGINS))
+def test_can_parse_asks_for_exactly_these_labels(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, code: str):
+    """An added label, or a removed one that another label implies, changes no answer above: pin the list itself."""
+    provider, helper, _, labels = PLUGINS[code]
+    asked = []
+    monkeypatch.setattr(_brim_io, helper, lambda _path, wanted: asked.append(tuple(wanted)) or True)
+
+    assert provider().can_parse(tmp_path / "export.csv") is True
+    assert asked == [labels]
+
+
+# =============================================================================
+# Cash sign and asset rules of a row type
+# =============================================================================
+
+# type -> (cash direction: -1 out, +1 in, 0 as written), requires an asset, may link one
+ROW_TYPES = {
+    TransactionType.BUY: (-1, True, False),
+    TransactionType.SELL: (1, True, False),
+    TransactionType.DIVIDEND: (1, True, False),
+    TransactionType.INTEREST: (1, False, True),
+    TransactionType.DEPOSIT: (1, False, False),
+    TransactionType.WITHDRAWAL: (-1, False, False),
+    TransactionType.FEE: (-1, False, True),
+    TransactionType.TAX: (-1, False, True),
+    TransactionType.TRANSFER: (0, False, False),
+    TransactionType.ADJUSTMENT: (0, False, False),
+    TransactionType.FX_CONVERSION: (0, False, False),
+    TransactionType.CASH_TRANSFER: (0, False, False),
+    TransactionType.REWARD: (0, False, False),
+}
+
+
+def test_every_transaction_type_is_covered():
+    assert set(ROW_TYPES) == set(TransactionType)
+
+
+@pytest.mark.parametrize("tx_type", list(TransactionType))
+def test_row_type_rules(tx_type: TransactionType):
+    direction, requires, may_link = ROW_TYPES[tx_type]
+
+    for written in (Decimal("12.34"), Decimal("-12.34")):
+        expected = direction * Decimal("12.34") if direction else written
+        assert _brim_io.normalize_cash_sign(tx_type, written) == expected
+    assert _brim_io.normalize_cash_sign(tx_type, None) is None
+    zero = Decimal("0.00")
+    assert _brim_io.normalize_cash_sign(tx_type, zero) is zero
+
+    assert _brim_io.requires_asset(tx_type) is requires
+    assert _brim_io.may_link_asset(tx_type) is may_link
+
+
+def test_row_type_rules_without_a_type():
+    written = Decimal("-12.34")
+    assert _brim_io.normalize_cash_sign(None, written) is written
+    assert _brim_io.requires_asset(None) is False
+    assert _brim_io.may_link_asset(None) is False
+
+
+# =============================================================================
+# The fake asset ID of a coin
+# =============================================================================
+
+
+def test_crypto_asset_id_creates_a_coin_once_and_counts_down():
+    ids: dict = {}
+    assets: dict = {}
+
+    assert _brim_io.crypto_asset_id("AAA", ids, assets, 900) == (900, 899)
+    first = assets[900]
+    assert (first.extracted_symbol, first.extracted_isin, first.extracted_name, first.notices) == ("AAA", None, "AAA (Crypto)", [])
+
+    assert _brim_io.crypto_asset_id("BBB", ids, assets, 899) == (899, 898)
+    assert _brim_io.crypto_asset_id("AAA", ids, assets, 898) == (900, 898)
+
+    assert ids == {"AAA": 900, "BBB": 899}
+    assert sorted(assets) == [899, 900]
+    assert assets[900] is first
+
+
+# =============================================================================
+# Order of the lines of a combined file
+# =============================================================================
+
+
+def test_combined_lines_order():
+    monday, tuesday = date(2030, 1, 7), date(2030, 1, 8)
+    expected = [
+        core.data_key(None, 1, 0, 5),  # a line without a day comes first
+        core.data_key(monday, 0, 0, 9),  # then by day, role rank, file, row
+        core.data_key(monday, 0, 1, 2),
+        core.data_key(monday, 0, 1, 3),
+        core.data_key(monday, 1, 0, 1),
+        core.truth_key(monday, 0, ""),  # the truths of a day after all its data lines, by rank and detail
+        core.truth_key(monday, 1, "Alpha"),
+        core.truth_key(monday, 1, "Beta"),
+        core.truth_key(monday, 2, ""),
+        core.data_key(tuesday, 0, 0, 1),
+    ]
+    scrambled = expected[5:] + expected[:5]
+    assert sorted(scrambled) == expected
+
+
+# =============================================================================
+# Reading a combined file
+# =============================================================================
+
+HEADERS = ["kind", "day", "note"]
+REFUSAL = {"message": "Not an invented combined file", "code": "invented_columns_missing"}
+
+
+def test_read_combined_lines(tmp_path: Path):
+    text = "\n".join(
+        [
+            " note ;extra; kind ;﻿day",  # line 1: spaces and a BOM in the header, its own order, one column more
+            "first; x ;a;2030-01-07",
+            "",
+            ";;;",
+            "  ; ;",
+            ' padded ;x;"b;c"',  # line 6: short row, quoted delimiter, spaces of a value kept
+            "",
+            ";x",  # line 8: only the extra column is filled: still a line
+        ]
+    )
+    path = _file(tmp_path, text + "\n", encoding="utf-8-sig")
+
+    assert core.read_combined_lines(path, HEADERS, **REFUSAL) == [
+        (2, {"kind": "a", "day": "2030-01-07", "note": "first"}),
+        (6, {"kind": "b;c", "day": "", "note": " padded "}),
+        (8, {"kind": "", "day": "", "note": ""}),
+    ]
+
+
+@pytest.mark.parametrize(
+    "text, missing",
+    [
+        ("day;extra\n2030-01-07;x\n", ["kind", "note"]),
+        ("kind,day,note\n", HEADERS),  # ";" is the only delimiter
+        ("", HEADERS),
+    ],
+)
+def test_read_combined_lines_refuses_a_missing_column(tmp_path: Path, text: str, missing: list):
+    with pytest.raises(BRIMParseError) as refusal:
+        core.read_combined_lines(_file(tmp_path, text), HEADERS, **REFUSAL)
+
+    assert refusal.value.message == REFUSAL["message"]
+    assert refusal.value.details == {"missing": missing, "code": REFUSAL["code"], "context": {"missing": ", ".join(missing)}}
