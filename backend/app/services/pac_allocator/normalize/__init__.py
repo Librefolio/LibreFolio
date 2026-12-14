@@ -83,7 +83,7 @@ from backend.app.services.pac_allocator.wire_numbers import ratio_to_display_dec
 type _PlannerV2Request = PacPlannerRequest | RebalancerPlannerRequest
 _RATIO_WIRE_INTEGER_CHARS = 192
 # Half a unit of the tenth decimal: the rounding error of an FX rate stored as
-# Numeric(24, 10) (``backend/app/db/models.py``, ``FxRate.rate``).
+# Numeric(24, 10) (``backend/app/db/models/market_data.py``, ``FxRate.rate``).
 _FX_STORED_RATE_HALF_UNIT = ExactRatio(1, 2 * 10**10)
 
 
