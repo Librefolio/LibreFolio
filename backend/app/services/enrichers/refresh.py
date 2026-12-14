@@ -29,7 +29,7 @@ the last read that gave it, kept across failed and partial reads, D1d). The ``co
 binding the user removed meanwhile writes nothing, and the merge follows the order of now.
 
 This module holds the TTL cache, whose library starts a thread at import: import it lazily from modules in the import
-chain of the BRIM parse pool's forkserver preload (``services/assets/crud.py``).
+chain of the BRIM parse pool's forkserver preload (``services/assets/crud_profile.py``, imported by ``crud.py``).
 
 **The source's value** (``source_value``): what one enricher gives for one voice, from the cache or a read of that voice,
 for the user's «use the source's value» (``{"from": …}``). **The read after a save** (``refresh_in_background``):

@@ -97,9 +97,9 @@ class IdentifierType(StrEnum):
        - FAinfoResponse: Add identifier_{value.lower()} field
        - FAAinfoFiltersRequest: Add filter field (exact or partial match)
 
-    4. SERVICE LAYER (backend/app/services/assets/crud.py):
-       - list_assets(): Add condition for new filter
-       - create_assets_bulk(): Pass new field to Asset()
+    4. SERVICE LAYER (backend/app/services/assets/):
+       - crud_list.py, list_assets(): Add condition for new filter
+       - crud.py, create_assets_bulk(): Pass new field to Asset()
 
     5. BRIM PROVIDER (backend/app/services/brim/candidates.py):
        - search_asset_candidates(): Add search priority if relevant
