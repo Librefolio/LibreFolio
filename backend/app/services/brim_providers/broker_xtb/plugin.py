@@ -19,7 +19,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -92,13 +92,7 @@ TAGS = ["import", "xtb"]
 
 def _parse_xtb_number(value: str) -> Optional[Decimal]:
     """Parse XTB decimal number."""
-    value = value.strip().replace(",", ".")
-    if not value or value in {"-", "-."}:
-        return None
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="decimal")
 
 
 def _map_xtb_type(value: str) -> Optional[TransactionType]:
