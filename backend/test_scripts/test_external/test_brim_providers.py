@@ -1586,7 +1586,7 @@ class TestBrokerParserCoverageHelpers:
         assert sell_tx.broker_id == 42
         assert sell_tx.date == date(2025, 2, 1)
         assert sell_tx.quantity == Decimal("-0.01000000")
-        assert sell_tx.cash is not None and sell_tx.cash.amount == Decimal("995.00")
+        assert sell_tx.cash is not None and sell_tx.cash.amount == Decimal("1000.00")  # 995 received + the 5 of the FEE row
         assert fee_tx.cash is not None and fee_tx.cash.amount == Decimal("-5.00")
         assert sell_tx.asset_id in out.extracted_assets
         assert out.extracted_assets[sell_tx.asset_id].extracted_symbol == "BTC"

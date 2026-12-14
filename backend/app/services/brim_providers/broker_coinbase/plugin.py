@@ -18,6 +18,9 @@ This plugin parses CSV exports from Coinbase (crypto exchange).
 
 **Skipped rows:** Send and Receive (internal crypto transfers) are skipped, not imported (``SKIP_TYPES``).
 
+**Fees:** a ``FEE`` row linked to its buy or sell. The total includes it, so the trade's cash is the total without
+the fee.
+
 **Columns:**
 - Timestamp: ISO datetime with UTC
 - Transaction Type: Type of transaction
@@ -25,7 +28,7 @@ This plugin parses CSV exports from Coinbase (crypto exchange).
 - Quantity Transacted: Amount
 - Price Currency: Currency code
 - Subtotal: value of the row before fees (a reward's value on receipt)
-- Total (inclusive of fees and/or spread): Net amount
+- Total (inclusive of fees and/or spread): What moved, fees included
 - Fees and/or Spread: Transaction fees
 """
 
@@ -47,7 +50,7 @@ from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
-from backend.app.services.brim_providers._brim_io import reward_unit_value, reward_value_todo
+from backend.app.services.brim_providers._brim_io import cash_without_charge, reward_unit_value, reward_value_todo
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -153,7 +156,8 @@ class CoinbaseBrokerProvider(BRIMProvider):
     @property
     def plugin_version(self) -> str:
         # 1.1.0 — staking, rewards and learning income are REWARD rows at the Subtotal's value (project 79, STK-4a).
-        return "1.1.0"
+        # 1.2.0 — a trade's cash is the total without its fee, and the fee is linked to the trade.
+        return "1.2.0"
 
     @property
     def icon_url(self) -> str:
@@ -270,6 +274,11 @@ class CoinbaseBrokerProvider(BRIMProvider):
                         reward_value = Currency(code=currency, amount=unit_value) if unit_value is not None else None
                         amount = None  # a REWARD moves no cash
 
+                    # The total includes the fee, which has its own row below.
+                    fees = _parse_coinbase_amount(row.get(COL_FEES, ""))
+                    if fees and fees > 0 and amount:
+                        amount = cash_without_charge(amount, fees) or amount
+
                     # INTEREST/DIVIDEND are pure cash — no quantity.
                     orig_quantity = quantity
                     if tx_type in (TransactionType.INTEREST, TransactionType.DIVIDEND):
@@ -303,9 +312,9 @@ class CoinbaseBrokerProvider(BRIMProvider):
                         field_todos.append(reward_value_todo(len(transactions) - 1, row_num, asset))
 
                     # Handle fees as separate transaction
-                    fees = _parse_coinbase_amount(row.get(COL_FEES, ""))
                     if fees and fees > 0:
-                        self._create_transaction(
+                        self._create_charge_of(
+                            created,
                             row_num=row_num,
                             transactions=transactions,
                             validation_issues=validation_issues,

@@ -250,7 +250,7 @@ class TestCoinbaseRewards:
     """Coinbase 1.1.0: rewards income in kind is a REWARD at the Subtotal's value."""
 
     def test_version(self):
-        assert CoinbaseBrokerProvider().plugin_version == NEW_VERSION
+        assert CoinbaseBrokerProvider().plugin_version == "1.2.0"
 
     def test_each_reward_type_with_and_without_a_value(self, tmp_path: Path):
         """A buy with a fee (two transactions) comes first, so a todo's tx_index is not its row's position; the reward with no
@@ -613,7 +613,7 @@ class TestBitvavoRewards:
         return BitvavoBrokerProvider().parse(_write_csv(tmp_path / "bitvavo-rewards.csv", BITVAVO_HEADER, rows), broker_id=BROKER_ID)
 
     def test_version(self):
-        assert BitvavoBrokerProvider().plugin_version == "1.1.0"
+        assert BitvavoBrokerProvider().plugin_version == "1.2.0"
 
     def test_the_rows_imported(self, output: BRIMParseOutput):
         """A buy with its fee comes first, so a todo's tx_index is not its row's position in the file."""

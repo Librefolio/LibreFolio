@@ -15,6 +15,9 @@ Only ``Status=Completed`` rows are imported, and staking rows with
 ``Status=Distributed``: Bitvavo's own word for a reward paid out (every staking
 row of its export has it). Rows with other statuses are reported as warnings
 and skipped.
+
+A fee in fiat money is a ``FEE`` row linked to the row's operation. The paid or received amount of a buy or a sell
+includes it, so the trade's cash is that amount without the fee. A fee in crypto is an outgoing ``ADJUSTMENT``.
 """
 
 from __future__ import annotations
@@ -35,7 +38,7 @@ from backend.app.schemas.common import Currency, is_fiat_currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
-from backend.app.services.brim_providers._brim_io import reward_value_todo
+from backend.app.services.brim_providers._brim_io import cash_without_charge, reward_value_todo
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -130,7 +133,8 @@ class BitvavoBrokerProvider(BRIMProvider):
     def plugin_version(self) -> str:
         # 1.1.0 — a staking reward is a REWARD whose value the row asks for, and its «Distributed» status is a settled one
         # (project 79, STK-4b).
-        return "1.1.0"
+        # 1.2.0 — a buy's or a sell's cash is the amount without its fee, and a fiat fee is linked to its operation.
+        return "1.2.0"
 
     @property
     def icon_url(self) -> Optional[str]:
@@ -208,6 +212,9 @@ class BitvavoBrokerProvider(BRIMProvider):
                     cash_amount = _parse_decimal(row.get(COL_PAID_AMOUNT, ""))
                     tx_id = row.get(COL_TX_ID, "").strip()
                     desc_suffix = f" ({tx_id})" if tx_id else ""
+                    fee_amount = _parse_decimal(row.get(COL_FEE_AMOUNT, ""))
+                    fee_currency = row.get(COL_FEE_CURRENCY, "").strip().upper()
+                    operation: Optional[TXCreateItem] = None
 
                     if tx_type_raw in ("buy", "sell"):
                         if not symbol:
@@ -220,7 +227,10 @@ class BitvavoBrokerProvider(BRIMProvider):
                         tx_type = TransactionType.BUY if tx_type_raw == "buy" else TransactionType.SELL
                         quantity = abs(quantity) if tx_type == TransactionType.BUY else -abs(quantity)
                         cash_amount = -abs(cash_amount) if tx_type == TransactionType.BUY else abs(cash_amount)
-                        self._create_transaction(
+                        # «Received / Paid Amount» has the fee in it; a fee in another currency cannot be taken out of it.
+                        if fee_amount and fee_amount > 0 and fee_currency == cash_currency:
+                            cash_amount = cash_without_charge(cash_amount, fee_amount) or cash_amount
+                        operation = self._create_transaction(
                             row_num=row_num,
                             transactions=transactions,
                             validation_issues=validation_issues,
@@ -245,7 +255,7 @@ class BitvavoBrokerProvider(BRIMProvider):
                             if cash_amount_for_type == 0:
                                 warnings.append(f"Row {row_num}: zero cash {tx_type_raw}, skipping")
                                 continue
-                            self._create_transaction(
+                            operation = self._create_transaction(
                                 row_num=row_num,
                                 transactions=transactions,
                                 validation_issues=validation_issues,
@@ -265,7 +275,7 @@ class BitvavoBrokerProvider(BRIMProvider):
                             if quantity == 0:
                                 warnings.append(f"Row {row_num}: zero crypto {tx_type_raw}, skipping")
                                 continue
-                            self._create_transaction(
+                            operation = self._create_transaction(
                                 row_num=row_num,
                                 transactions=transactions,
                                 validation_issues=validation_issues,
@@ -311,11 +321,11 @@ class BitvavoBrokerProvider(BRIMProvider):
                         warnings.append(f"Row {row_num}: unknown type '{tx_type_raw}', skipping")
                         continue
 
-                    fee_amount = _parse_decimal(row.get(COL_FEE_AMOUNT, ""))
-                    fee_currency = row.get(COL_FEE_CURRENCY, "").strip().upper()
                     if fee_amount and fee_amount > 0 and fee_currency:
                         if is_fiat_currency(fee_currency):
-                            self._create_transaction(
+                            # A staking or a crypto movement cannot have charges: its fee stays free.
+                            self._create_charge_of(
+                                operation,
                                 row_num=row_num,
                                 transactions=transactions,
                                 validation_issues=validation_issues,
