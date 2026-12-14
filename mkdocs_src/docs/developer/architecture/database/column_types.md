@@ -6,7 +6,7 @@ decimals, UTC timestamps and enum values.
 ## 🔢 Decimal Columns {: #decimal-columns }
 
 SQLite keeps the value of a `NUMERIC` column as a double (`REAL`, or `INTEGER` for a whole value) and ignores the
-declared precision. So the model's column type decides how a value is read back (`backend/app/db/models.py`).
+declared precision. So the model's column type decides how a value is read back (`backend/app/db/models/`).
 
 | Columns | Type | Decimal places | Digits before the point |
 |---------|------|----------------|-------------------------|
@@ -187,7 +187,7 @@ row stamps nothing
 ## 📏 `asset_type` and `transactions.type` lengths {: #enum-column-length }
 
 `assets.asset_type` and `transactions.type` are plain `VARCHAR` columns with no `CHECK` constraint. The allowed values
-live in the Python enums (`AssetType` and `TransactionType` in `backend/app/db/models.py`), so adding a value is a code
+live in the Python enums (`AssetType` and `TransactionType` in `backend/app/db/models/enums.py`), so adding a value is a code
 change, not a migration.
 
 `001_initial` declares both columns `VARCHAR(32)`. A schema built from the migrations on an engine that enforces
