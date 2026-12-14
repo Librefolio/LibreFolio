@@ -34,6 +34,7 @@ Pure: no database, no server, no network.
 from __future__ import annotations
 
 from collections.abc import Iterable
+from datetime import date
 from decimal import Decimal
 
 import pytest
@@ -230,3 +231,78 @@ class TestGroupGainLoss:
         assert gain == D("100.30")
         assert ratio == D("100.30") / D("3030")
         assert ratio != ratio.quantize(D("0.000001")), f"rounded: {ratio}"
+
+
+# =============================================================================
+# holding_day_change_percent and days_before (D0 §K8.3-4, lane K8 of 1.5)
+# =============================================================================
+
+
+class TestHoldingDayChangePercent:
+    """The «1D %» of a holding row and of a group of rows: one rule, ``returns.holding_day_change_percent``. Before L8b it
+    was written twice, in ``portfolio/summary.py`` (a row) and ``portfolio/asset_groups.py`` (a group). Red by absence
+    before L8b: AttributeError."""
+
+    @pytest.mark.parametrize(
+        ("change", "previous", "expected"),
+        [
+            ("5", "100", "5.00"),  # 100 → 105
+            ("-1", "3", "-33.33"),  # rounded to the cent
+            ("2", "-10", "20.00"),  # a negative value (a short) rising by 2: +20 %, the change's sign
+            ("-2", "-10", "-20.00"),
+            ("0", "100", "0.00"),
+        ],
+    )
+    def test_the_change_over_the_size_of_the_previous_value_in_percent_to_the_cent(self, change, previous, expected):
+        result = returns.holding_day_change_percent(D(change), D(previous))
+        assert result is not None and str(result) == expected
+
+    @pytest.mark.parametrize("previous", ["0.01", "-0.01", "0", "0.001"])
+    def test_none_within_a_cent_of_zero(self, previous):
+        assert returns.holding_day_change_percent(D("1"), D(previous)) is None
+
+    def test_just_above_a_cent_gives_a_percentage(self):
+        assert str(returns.holding_day_change_percent(D("0.011"), D("0.011"))) == "100.00"
+
+    @pytest.mark.parametrize(("change", "previous"), [(None, "100"), ("5", None), (None, None)])
+    def test_none_on_a_missing_figure(self, change, previous):
+        assert returns.holding_day_change_percent(None if change is None else D(change), None if previous is None else D(previous)) is None
+
+    def test_it_is_change_ratio_times_a_hundred(self):
+        """The same quotient as :func:`returns.change_ratio`, only scaled and rounded: one division, one rounding."""
+        ratio = returns.change_ratio(D("7"), D("-30"))
+        assert ratio is not None
+        assert returns.holding_day_change_percent(D("7"), D("-30")) == (ratio * 100).quantize(D("0.01"))
+
+
+class TestDaysBefore:
+    """``returns.days_before(day, days)``: the calendar day ``days`` before, None before 0001-01-01. Renamed from
+    ``day_before`` so it no longer shares its name with ``utils.datetime_utils.day_before(day)``."""
+
+    def test_the_day_that_many_calendar_days_before(self):
+        assert returns.days_before(date(2025, 3, 1), 1) == date(2025, 2, 28)
+        assert returns.days_before(date(2025, 3, 1), 365) == date(2024, 3, 1)
+
+    def test_none_before_the_calendar_starts(self):
+        assert returns.days_before(date(1, 1, 2), 1) == date(1, 1, 1)
+        assert returns.days_before(date(1, 1, 1), 1) is None
+
+    def test_the_old_name_is_gone(self):
+        assert not hasattr(returns, "day_before")
+
+
+class TestNetInvestedCapital:
+    """``returns.net_invested_capital``: ``max(0, −Σ flows)``, the capital of the simple ROI, one rule for the line
+    (``calculate_simple_roi_series``) and its card (``portfolio/summary.py``), which wrote it twice (D0 §K8.4)."""
+
+    @pytest.mark.parametrize(("cumulative_flow", "expected"), [("-1000", "1000"), ("-0.01", "0.01"), ("0", "0"), ("250", "0")])
+    def test_the_net_of_the_deposits_never_below_zero(self, cumulative_flow, expected):
+        assert returns.net_invested_capital(D(cumulative_flow)) == D(expected)
+
+    def test_the_line_divides_by_it(self):
+        """A deposit of 1000 then a withdrawal of 1200: the second point has no capital, and its ROI is 0, not a division by
+        a negative capital."""
+        snapshots = [returns.NAVSnapshot(date=date(2025, 1, 1), nav=D("1000")), returns.NAVSnapshot(date=date(2025, 1, 2), nav=D("50"))]
+        flows = [returns.CashFlowInput(date=date(2025, 1, 1), amount=D("-1000")), returns.CashFlowInput(date=date(2025, 1, 2), amount=D("1200"))]
+        roi = returns.calculate_simple_roi_series(snapshots, flows)
+        assert [point.roi for point in roi] == [D("0"), D("0")]
