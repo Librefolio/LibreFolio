@@ -239,6 +239,20 @@ def resolve_both_separators(text: str) -> str:
     return text.replace(",", "")
 
 
+def cash_without_charge(cash: Decimal, charge: Decimal) -> Optional[Decimal]:
+    """The operation's own cash, when the broker's figure already has its fee or tax in it.
+
+    ``cash`` is signed as the row moves it (money out is negative), ``charge`` is what the broker took on it, read as a
+    magnitude: the result plus the charge's own row (``-charge``) is the broker's figure. A computed value, so rounded
+    to what the column keeps. ``None`` when the result would be zero or change direction: that figure cannot hold the
+    charge, and the row stays as the file writes it.
+    """
+    own = round_computed_value(cash + abs(charge), Transaction, "amount")
+    if own == 0 or (own > 0) != (cash > 0):
+        return None
+    return own
+
+
 def to_decimal_it(value: Any) -> Optional[Decimal]:
     """Parse an Italian-formatted number: ``.`` = thousands, ``,`` = decimal.
 
