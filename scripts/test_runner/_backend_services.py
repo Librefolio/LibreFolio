@@ -1569,6 +1569,16 @@ def services_lifo_lot_engine(verbose: bool = False, test_names: list = None) -> 
     return run_command(cmd, "Lot engine LIFO tests", verbose=verbose)
 
 
+def services_fifo_same_day_transfer(verbose: bool = False, test_names: list = None) -> bool:
+    """Test a transfer that leaves on the day its units are bought (LIFO-1, lane K8 of 1.5)."""
+    print_section("Services: Lot Engine, same-day buy and transfer (LIFO-1)")
+    print_info("Testing: backend/app/services/financial_math/fifo/engine.py (_waits_for_the_days_inflows, _run_postponed_departures)")
+    print_info("Tests: the departure waits whole for the day's inflows and follows the method; same-day and later arrival; what still misses; the days that keep today's replay (enough units, shorting, a split day)")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial/test_fifo_same_day_buy_and_transfer.py", test_names)
+    return run_command(cmd, "Lot engine same-day transfer tests", verbose=verbose)
+
+
 def services_dust_threshold(verbose: bool = False, test_names: list = None) -> bool:
     """Test that the daily state holds a position only above QUANTITY_DUST_THRESHOLD (MF6-2, backlog MF-A6)."""
     print_section("Services: Daily State Dust Threshold (MF6-2)")
@@ -4104,6 +4114,17 @@ Note: No backend server required.
         # skips this action so that the file runs once there.
         in_all=False,
         # PURE: run_fifo_lot_engine and read_transfers_at_scope_boundary on hand-written rows; no DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "fifo-same-day-transfer",
+        services_fifo_same_day_transfer,
+        name="Lot Engine same-day transfer",
+        desc="LIFO-1 (K8 of 1.5): a departure its broker cannot serve at the start of its day waits whole for the day's inflows, then follows the method (FIFO, LIFO); its same-day arrival runs after it; units still missing are today's FIFO_SOURCE_QUANTITY_MISSING with the true quantity; no wait on a broker with shorting or on a split day",
+        # The file sits in test_financial/, which roi-fifo-utils runs whole: the derived "all" skips this action.
+        in_all=False,
+        # PURE: run_fifo_lot_engine and the lots analysis' event rows on hand-written rows; no DB, no server, no network.
         isolation="pure",
     )
     add_test(
