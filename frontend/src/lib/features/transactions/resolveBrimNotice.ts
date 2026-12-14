@@ -19,6 +19,7 @@
  */
 import type {BrimNotice} from '$lib/types';
 import {formatMessageFigures, formatMoneyFigureAnyCurrency, type MessageFigures} from '$lib/utils/currency/messageFigures';
+import {translateOr} from '$lib/utils/core/translateOr';
 
 type TranslateFn = (key: string, opts?: {values?: Record<string, any>}) => string;
 
@@ -68,9 +69,7 @@ export function resolveBrimNoticeMessage(notice: BrimNotice, t: TranslateFn): st
     // `n` is the conventional count placeholder across the i18n catalogue.
     if (values.n === undefined && typeof values.row_count === 'number') values.n = values.row_count;
 
-    const key = `importWizard.brimNotice.${code}`;
-    const translated = t(key, {values});
-    return translated === key ? notice.message : translated;
+    return translateOr((key) => t(key, {values}), `importWizard.brimNotice.${code}`, notice.message);
 }
 
 /**
@@ -82,9 +81,7 @@ export function resolveBrimNoticeMessage(notice: BrimNotice, t: TranslateFn): st
  */
 export function resolveBrimEvidenceComment<C>(notice: BrimNotice, comment: C, t: TranslateFn): C | string {
     if (typeof comment !== 'string' || !comment || !notice.code) return comment;
-    const key = `importWizard.brimEvidence.${notice.code}`;
-    const translated = t(key, {values: brimNoticeValues(notice.context)});
-    return translated === key ? comment : translated;
+    return translateOr((key) => t(key, {values: brimNoticeValues(notice.context)}), `importWizard.brimEvidence.${notice.code}`, comment);
 }
 
 /** What the wording of a BRIM field todo depends on: `ImportTodo` fits, and so does the raw schema once mapped. */
@@ -103,7 +100,5 @@ export interface BrimTodoText {
  */
 export function resolveBrimTodoMessage(todo: BrimTodoText, t: TranslateFn): string {
     if (!todo.reasonCode) return todo.message;
-    const key = `importWizard.brimNotice.${todo.reasonCode}`;
-    const translated = t(key, {values: brimNoticeValues(todo.context)});
-    return translated === key ? todo.message : translated;
+    return translateOr((key) => t(key, {values: brimNoticeValues(todo.context)}), `importWizard.brimNotice.${todo.reasonCode}`, todo.message);
 }
