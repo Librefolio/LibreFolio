@@ -114,7 +114,7 @@ SPLIT_EVENT_TYPE_HOMES = {
 # the readers that wrote the join themselves before MF-I2 (the broker summary, the third, is gone).
 KNOWN_APP_MODULES = (
     *SPLIT_EVENT_TYPE_HOMES,
-    "db/models.py",
+    "db/models/enums.py",
     "services/portfolio/portfolio_service.py",
     "services/transactions/auto_cost.py",
 )
