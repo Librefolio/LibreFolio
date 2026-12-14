@@ -21,8 +21,7 @@
  *   for a broker that is present by id but has no name — a caller's choice, so
  *   it became a parameter rather than a reason for three functions.
  *
- * A fourth copy of `clamp` lives in `$lib/utils/layout/dropdownPosition.ts`; it
- * is outside this campaign's area and is left untouched (reported, not moved).
+ * `clamp` itself lives in `$lib/utils/layout/dropdownPosition.ts`.
  *
  * `LOT_QUANTITY_FRACTION_DIGITS` is not a chart helper: it is the one number of
  * decimals every lot view writes a quantity with (C-97c), the table's
@@ -33,6 +32,7 @@
  */
 
 import type {BrokerLike} from '$lib/utils/broker/brokerColors';
+import {clamp} from '$lib/utils/layout/dropdownPosition';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 
 /**
@@ -50,10 +50,8 @@ export function normalizeZero(value: number): number {
     return Object.is(value, -0) ? 0 : value;
 }
 
-/** Constrain `value` to the inclusive `[min, max]` range. */
-export function clamp(value: number, min: number, max: number): number {
-    return Math.min(max, Math.max(min, value));
-}
+/** The app's one `clamp`, re-exported for the lot charts. */
+export {clamp};
 
 /**
  * Whether a lot amount row must be shown: an unknown amount (`null`, an FX rate is
