@@ -294,6 +294,17 @@ def price_return(start: Decimal | None, end: Decimal | None) -> Decimal | None:
     return end / start - 1
 
 
+def returns_from_first_value(values: Sequence[Decimal | None]) -> list[Decimal | None]:
+    """Each value's :func:`price_return` from the series' first known, non-zero value (its base), unrounded, in order.
+
+    The percentage view of a chart line (a price, an average cost): every point read against where the line starts.
+    A point before the base is read against it too; a missing point has none, and a series without a base has none at
+    all — never a division by zero.
+    """
+    base = next((value for value in values if value is not None and value != 0), None)
+    return [price_return(base, value) for value in values] if base is not None else [None] * len(values)
+
+
 def float_price_return(start: Decimal, end: Decimal) -> float:
     """``price_return`` as a float, for the return series that the risk and signal statistics read.
 
