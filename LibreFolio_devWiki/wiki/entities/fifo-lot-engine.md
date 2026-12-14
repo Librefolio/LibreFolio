@@ -86,6 +86,8 @@ T-1's rename commit (`5dcfdec4f`, so `git log --follow` on `fifo/engine.py` keep
   date then lot id, ascending in FIFO and descending in LIFO. A transferred lot keeps its purchase date (D10). Within a
   day, `_EVENT_PHASES` orders transfer departures 0, arrivals 1, splits 2, merged rewards 3, inflows (BUY, REWARD,
   ADJUSTMENT_IN) 4, outflows (SELL, ADJUSTMENT_OUT) 5, then by id. Inflows come before outflows in both methods (D4).
+  A departure its broker cannot serve at the start of the day (no shorting, no split at either broker that day) waits
+  whole for the day's inflows, then follows the method, with its same-day arrival (LIFO-1, road B of EX, 1.5).
   A REWARD opens a lot like a BUY at its value on receipt (`_apply_reward`). In the MERGED view (`RewardAllocation`)
   it merges into the lots held at D-1 (`_apply_reward_merge`). See [[decisions/lots-fifo-and-lifo-one-request]],
   [[decisions/reward-income-in-kind]], [[decisions/rewards-apart-or-in-lots]].
@@ -112,6 +114,7 @@ T-1's rename commit (`5dcfdec4f`, so `git log --follow` on `fifo/engine.py` keep
 | 2026-07 (v4/v5, commits `ff7479a3b`, `e4d417381`) | Added economic pooling/allocation (D-1/broker-scoped income, deterministic FEE/TAX ladders, gross/net metrics, 3-state status, inline 3-level audit). Became the single canonical FIFO path — the old service-level income allocator was deleted. See [[sources/fifo-v4-fee-tax-integration]]. |
 | 2026-10-12 (`5dcfdec4f`, `94901d98a`) | T-1: moved into the financial math layer as `financial_math/fifo/`, then cut into `models`, `eligibility`, `engine`; no behaviour change (`roi-fifo-utils` 652 before and after). See [[decisions/financial-math-one-home]]. |
 | 2026-11-12 (`7020ca121`) | Project 69: `LotMatchingMethod` FIFO/LIFO; inflows before outflows within a day, in both methods. |
+| 2026-12-14 (K8 of 1.5) | LIFO-1: a departure bought on its own day waits for the day's inflows (`_waits_for_the_days_inflows`); before, `FIFO_SOURCE_QUANTITY_MISSING` and a FAILED analysis. |
 | 2026-11-23/24 (`df52415ef`, `2fb54c46a`) | Project 79: REWARD opens a lot at its value on receipt, income on D-1 lots or its own (`REWARD_OWN_LOT`); MERGED view (`REWARD_MERGE`, phase 3). |
 | 2026-11-20 (`caeebf709`, `b8d3d43aa`, `714b8fb44`, `deee90d87`) | Project 66: step 0 for linked charges (M1, M1b, M2, M2b), before the pools; conservation unchanged. See [[decisions/linked-charge-lots-step-zero]]. |
 
