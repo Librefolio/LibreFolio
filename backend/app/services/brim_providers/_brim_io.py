@@ -18,8 +18,9 @@ Responsibilities:
 - Locate a header row dynamically and map header labels to column indexes, so a
   plugin never hardcodes a fixed column offset (the same logical export has the
   data starting at column A in CSV but column C in the XLSX variant).
-- Parse Italian-formatted numbers (``1.234,56`` -> ``1234.56``) and plain/Anglo
-  numbers (``1867.178`` -> ``1867.178``) and multi-format dates.
+- Read a number written as text by each broker's rules (``read_decimal``, the one
+  text-to-``Decimal`` reading every plugin uses), with Italian (``1.234,56``) and
+  plain/Anglo (``1867.178``) shortcuts, and multi-format dates.
 - Collect the rows a plugin leaves out and turn them into the two shared notices (``RowSkips``): *known rows quietly,
   unknown rows loudly* (the plugin guide's rule 10, W-B86).
 
@@ -30,6 +31,7 @@ transcribe and normalise what the broker reported (BRIM verbatim rule).
 from __future__ import annotations
 
 import csv
+import re
 import warnings
 from dataclasses import dataclass
 from datetime import date as date_type
@@ -37,7 +39,7 @@ from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Union
+from typing import Any, Callable, Dict, List, Literal, Mapping, Optional, Sequence, Union
 
 from backend.app.db.models import Transaction
 from backend.app.db.precision import round_computed_value
@@ -195,7 +197,7 @@ def is_blank_row(row: Sequence[Any]) -> bool:
 # ---------------------------------------------------------------------------
 
 
-def _coerce_number(value: Any, *, decimal_sep: str, thousands_sep: str) -> Optional[Decimal]:  # noqa: C901 — flat type/normalization dispatch, early returns only
+def _coerce_number(value: Any, *, comma: LoneComma, dot_groups: bool = False) -> Optional[Decimal]:  # noqa: C901 — flat type/normalization dispatch, early returns only
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, Decimal):
@@ -215,13 +217,8 @@ def _coerce_number(value: Any, *, decimal_sep: str, thousands_sep: str) -> Optio
     if s.startswith("(") and s.endswith(")"):
         negative = True
         s = s[1:-1]
-    if thousands_sep:
-        s = s.replace(thousands_sep, "")
-    if decimal_sep and decimal_sep != ".":
-        s = s.replace(decimal_sep, ".")
-    try:
-        result = Decimal(s)
-    except InvalidOperation:
+    result = read_decimal(s, comma=comma, dot_groups=dot_groups)
+    if result is None:
         return None
     return -result if negative else result
 
@@ -237,6 +234,50 @@ def resolve_both_separators(text: str) -> str:
     if text.rfind(",") > text.rfind("."):
         return text.replace(".", "").replace(",", ".")
     return text.replace(",", "")
+
+
+#: What a ``,`` means in a broker's numbers when no ``.`` stands beside it.
+LoneComma = Literal["decimal", "groups", "unreadable", "decimal_up_to_two", "groups_before_three"]
+
+
+def _up_to_two_decimals(text: str) -> str:
+    parts = text.split(",")
+    return text.replace(",", ".") if len(parts) == 2 and len(parts[1]) <= 2 else text.replace(",", "")
+
+
+def _three_digits_group(text: str) -> str:
+    parts = text.split(",")
+    return text.replace(",", "") if len(parts) == 2 and len(parts[1]) == 3 and parts[1].isdigit() else text.replace(",", ".")
+
+
+_LONE_COMMA: Dict[str, Callable[[str], str]] = {
+    "decimal": lambda text: text.replace(",", "."),
+    "groups": lambda text: text.replace(",", ""),
+    "unreadable": lambda text: text,
+    "decimal_up_to_two": _up_to_two_decimals,
+    "groups_before_three": _three_digits_group,
+}
+
+
+def read_decimal(text: str, *, comma: LoneComma, drop: str = "", dot_groups: bool = False) -> Optional[Decimal]:
+    """A number written as text, read by one broker's rules; ``None`` when it is not one.
+
+    With both ``,`` and ``.`` the last one is the decimal mark, for every broker. The rest is the broker's own:
+    ``drop`` holds the characters it writes around or inside a number (the inside of a regex character class,
+    so ``]``, ``^``, ``-`` and ``\\`` need escaping), ``comma`` says what a lone comma means, ``dot_groups`` that a
+    dot with no comma groups thousands.
+    """
+    cleaned = re.sub(f"[{drop}]", "", text.strip()) if drop else text.strip()
+    if "," in cleaned and "." in cleaned:
+        cleaned = resolve_both_separators(cleaned)
+    elif "," in cleaned:
+        cleaned = _LONE_COMMA[comma](cleaned)
+    elif dot_groups:
+        cleaned = cleaned.replace(".", "")
+    try:
+        return Decimal(cleaned)
+    except InvalidOperation:
+        return None
 
 
 def cash_without_charge(cash: Decimal, charge: Decimal, file_cash: Optional[Decimal] = None) -> Optional[Decimal]:
@@ -272,9 +313,10 @@ def to_decimal_it(value: Any) -> Optional[Decimal]:
 
     Accepts native ``int``/``float``/``Decimal`` unchanged and tolerates trailing
     currency symbols/spaces (``"50.683,13"`` -> ``50683.13``,
-    ``"107,7662 €"`` -> ``107.7662``, ``"9.991"`` -> ``9991``).
+    ``"107,7662 €"`` -> ``107.7662``, ``"9.991"`` -> ``9991``). With both marks the last one is the decimal
+    mark, whatever it is (``read_decimal``).
     """
-    return _coerce_number(value, decimal_sep=",", thousands_sep=".")
+    return _coerce_number(value, comma="decimal", dot_groups=True)
 
 
 def to_decimal_plain(value: Any) -> Optional[Decimal]:
@@ -282,9 +324,9 @@ def to_decimal_plain(value: Any) -> Optional[Decimal]:
 
     Used for columns that use dotted decimals even in an otherwise Italian file
     (e.g. Crédit Agricole fund ``Quantità`` such as ``"1867.178"``; integer
-    bond nominals such as ``"50000"`` parse unchanged).
+    bond nominals such as ``"50000"`` parse unchanged). With both marks the last one is the decimal mark.
     """
-    return _coerce_number(value, decimal_sep=".", thousands_sep=",")
+    return _coerce_number(value, comma="groups")
 
 
 _DATE_FORMATS = ("%d/%m/%Y", "%d.%m.%Y", "%Y-%m-%d", "%d-%m-%Y", "%d/%m/%y", "%d.%m.%y")
