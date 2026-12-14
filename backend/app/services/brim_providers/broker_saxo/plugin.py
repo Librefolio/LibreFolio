@@ -29,7 +29,6 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -81,17 +80,7 @@ SAXO_HEADER = [
 
 def _parse_saxo_date(value: str) -> Optional[date_type]:
     """Parse Saxo DD-Mon-YYYY dates."""
-    value = value.strip()
-    if not value:
-        return None
-
-    for fmt in ("%d-%b-%Y", "%d-%B-%Y"):
-        try:
-            return datetime.strptime(value, fmt).date()
-        except ValueError:
-            continue
-
-    return None
+    return io.read_date(value.strip(), ("%d-%b-%Y", "%d-%B-%Y"))
 
 
 def _parse_saxo_number(value: str) -> Optional[Decimal]:

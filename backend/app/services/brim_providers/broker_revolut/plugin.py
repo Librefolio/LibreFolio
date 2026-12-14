@@ -133,28 +133,11 @@ CURRENCY_SYMBOLS = {
 
 def _parse_revolut_datetime(value: str) -> Optional[date_type]:
     """Parse Revolut ISO datetime format."""
-    value = value.strip()
-    if not value:
-        return None
-
     # Remove timezone Z and truncate microseconds
-    value = value.replace("Z", "")
+    value = value.strip().replace("Z", "")
     if "." in value:
         value = value[:26]  # Keep up to 6 decimal places
-
-    formats = [
-        "%Y-%m-%dT%H:%M:%S.%f",
-        "%Y-%m-%dT%H:%M:%S",
-        "%Y-%m-%d",
-    ]
-
-    for fmt in formats:
-        try:
-            return datetime.strptime(value, fmt).date()
-        except ValueError:
-            continue
-
-    return None
+    return io.read_date(value, ("%Y-%m-%dT%H:%M:%S.%f", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d"))
 
 
 def _parse_revolut_amount(value: str) -> Tuple[Optional[Decimal], str]:
@@ -218,12 +201,7 @@ def _parse_revolut_crypto_moment(value: str) -> Optional[datetime]:
     if not value:
         return None
     value = value.replace("Sept ", "Sep ")  # the British abbreviation, which strptime does not know
-    for fmt in _CRYPTO_DATETIME_FORMATS:
-        try:
-            return datetime.strptime(value, fmt)
-        except ValueError:
-            continue
-    return None
+    return io.read_datetime(value, _CRYPTO_DATETIME_FORMATS)
 
 
 def _parse_revolut_crypto_datetime(value: str) -> Optional[date_type]:
