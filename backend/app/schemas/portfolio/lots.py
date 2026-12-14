@@ -213,6 +213,16 @@ class LotTimelineEventSchema(StrictModel):
         None,
         description="For a row of a TRANSFER leg whose partner sits at a broker outside the scope, read as an adjustment: IN when its units came into the scope, OUT when they left it. A label only, the economics follow kind; the partner broker is never named. None on every other row.",
     )
+    lot_quantity_before: Optional[SafeDecimal] = Field(
+        None,
+        description="The lot's open units before this row's transaction (every piece of the lot, in transit included), as the replay applied it: its day's phases, not the order of the list. None on the row that opens the lot. Every row of one transaction and lot carries the state of the whole transaction; a TRANSFER leaves it unchanged.",
+    )
+    lot_quantity_after: Optional[SafeDecimal] = Field(None, description="The lot's open units after this row's transaction: 0 once it is closed.")
+    lot_unit_cost_before: Optional[SafeDecimal] = Field(
+        None,
+        description="The cost of one unit of the lot's open units before this row's transaction (their cost ÷ lot_quantity_before), per single unit, in target_currency at the rate of the lot's opening date, like the lot summary's opening_unit_price. None on the opening row, with no units, or when that rate is missing.",
+    )
+    lot_unit_cost_after: Optional[SafeDecimal] = Field(None, description="The same unit cost after this row's transaction: None once the lot is closed or when the rate is missing.")
 
 
 class LotValueHistoryPoint(StepSpan):

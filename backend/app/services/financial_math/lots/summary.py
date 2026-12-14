@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import date as date_type
 from decimal import Decimal
 
-from backend.app.services.financial_math.fifo.models import FifoLot
+from backend.app.services.financial_math.fifo.models import FifoLot, LotState
 from backend.app.services.financial_math.returns import cumulative_to_annualized, price_return
 from backend.app.services.financial_math.valuation import compute_holding_value
 
@@ -32,6 +32,14 @@ def residual_cost(original_cost: Decimal | None, open_quantity: Decimal, origina
     if original_quantity == 0:
         return _ZERO
     return original_cost * abs(open_quantity) / abs(original_quantity)
+
+
+def lot_state_unit_cost(state: LotState | None) -> Decimal | None:
+    """The unit cost of a lot's open units, per single unit, in the lot's currency: their cost ÷ their quantity,
+    unrounded. None with no units (a closed lot) or no state (before the lot opened)."""
+    if state is None or state.quantity == 0:
+        return None
+    return state.cost / state.quantity
 
 
 def lot_value(direction: str, open_value: Decimal, proceeds: Decimal, buybacks: Decimal, original_cost: Decimal) -> tuple[Decimal, Decimal]:

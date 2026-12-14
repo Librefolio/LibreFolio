@@ -22,6 +22,8 @@ from backend.app.services.financial_math.fifo.models import (
     FifoLot,
     FragmentInterval,
     LotClosure,
+    LotStateChange,
+    LotStateKey,
     fails_the_replay,
 )
 from backend.app.services.financial_math.lots.conversions import FxRateResolver, convert_closure
@@ -34,7 +36,7 @@ from backend.app.services.financial_math.lots.histories import (
 )
 from backend.app.services.financial_math.lots.prices import opening_reference_price
 from backend.app.services.financial_math.lots.scope_boundary import BoundaryDirection, BoundaryLeg
-from backend.app.services.financial_math.lots.summary import lot_summary_figures
+from backend.app.services.financial_math.lots.summary import lot_state_unit_cost, lot_summary_figures
 from backend.app.services.financial_math.price_marks import AssetPriceSeries
 
 _WARNING_ISSUE_CODES = {
@@ -62,6 +64,8 @@ _NO_BOUNDARY_LEGS: Mapping[int, BoundaryLeg] = MappingProxyType({})
 _NO_FRAGMENT_BROKERS: Mapping[str, int | None] = MappingProxyType({})
 
 _NO_TRANSFER_BROKERS: Mapping[int, tuple[int | None, int | None]] = MappingProxyType({})
+
+_NO_LOT_STATES: Mapping[LotStateKey, LotStateChange] = MappingProxyType({})
 
 
 def _lot_opening_kinds(engine_result: FifoEngineResult) -> dict[int, LotTimelineEventKind]:
@@ -108,6 +112,44 @@ def _boundary_direction(legs: Mapping[int, BoundaryLeg], transaction_id: int) ->
 def _transfer_brokers(events: Sequence[FifoEvent]) -> dict[int, tuple[int | None, int | None]]:
     """The brokers of each TRANSFER pair the replay classified: ``pair id`` → (source, destination) (J-68)."""
     return {event.pair_id: (event.source_broker_id, event.destination_broker_id) for event in events if event.kind == "TRANSFER_DEPART" and event.pair_id is not None}
+
+
+def _lot_state_fields(changes: Mapping[LotStateKey, LotStateChange], key: LotStateKey, lot: FifoLot, fx_resolver: FxRateResolver) -> dict[str, Decimal | None]:
+    """The lot's state before and after the row's transaction (L4), from the replay's record: its open units and their unit
+    cost, converted at the rate of the lot's opening date (decision 26, the rate of every other cost of the lot). All
+    None when the replay recorded nothing under ``key``."""
+    change = changes.get(key)
+    if change is None:
+        return {"lot_quantity_before": None, "lot_quantity_after": None, "lot_unit_cost_before": None, "lot_unit_cost_after": None}
+    return {
+        "lot_quantity_before": change.before.quantity if change.before is not None else None,
+        "lot_quantity_after": change.after.quantity,
+        "lot_unit_cost_before": fx_resolver.convert(lot_state_unit_cost(change.before), lot.currency, lot.opening_date),
+        "lot_unit_cost_after": fx_resolver.convert(lot_state_unit_cost(change.after), lot.currency, lot.opening_date),
+    }
+
+
+def _whole_split_changes(result: FifoEngineResult) -> Mapping[LotStateKey, LotStateChange]:
+    """The replay's record, with every row of one split reading the state of the whole split.
+
+    A split of the asset is one event stored as one ADJUSTMENT row per broker: the replay records each row on its own, so
+    a lot held at two brokers would read a mixed state between them (units split at one broker, not yet at the other),
+    and a lot the second row finds already split (in transit) would read nothing. Each of those rows reads instead the
+    lot's state before the event's first row and after its last, in the replay's order.
+    """
+    rows_by_split: dict[int, list[int]] = {}
+    for event in result.classified_events:
+        if event.kind == "SPLIT" and event.asset_event_id is not None:
+            rows_by_split.setdefault(event.asset_event_id, []).append(event.transaction_id)
+    changes = dict(result.lot_state_changes)
+    for transaction_ids in rows_by_split.values():
+        lot_ids = {lot_id for (event_id, lot_id, leg) in result.lot_state_changes if leg is None and event_id in transaction_ids}
+        for lot_id in lot_ids:
+            recorded = [result.lot_state_changes[(transaction_id, lot_id, None)] for transaction_id in transaction_ids if (transaction_id, lot_id, None) in result.lot_state_changes]
+            whole = LotStateChange(before=recorded[0].before, after=recorded[-1].after)
+            for transaction_id in transaction_ids:
+                changes[(transaction_id, lot_id, None)] = whole
+    return changes
 
 
 def _parse_transfer_pair_id(fragment_id: str) -> int:
@@ -274,9 +316,10 @@ class LotsAnalysisRowsMixin:
         selected = set(selected_ids)
         rows: list[LotTimelineEventSchema] = []
         rows.extend(self._build_opening_and_split_rows(engine_result, selected, fx_resolver, lots_by_id, boundary_legs))
-        rows.extend(self._build_transfer_rows(engine_result.fragment_intervals, selected, lots_by_id, fx_resolver, transfer_brokers=_transfer_brokers(engine_result.classified_events)))
+        lot_states = engine_result.lot_state_changes
+        rows.extend(self._build_transfer_rows(engine_result.fragment_intervals, selected, lots_by_id, fx_resolver, transfer_brokers=_transfer_brokers(engine_result.classified_events), lot_states=lot_states))
         fragment_brokers = {fragment.fragment_id: fragment.broker_id for fragment in engine_result.fragment_intervals}
-        rows.extend(self._build_closure_rows(engine_result.closures, selected, lots_by_id, fx_resolver, boundary_legs, fragment_brokers=fragment_brokers))
+        rows.extend(self._build_closure_rows(engine_result.closures, selected, lots_by_id, fx_resolver, boundary_legs, fragment_brokers=fragment_brokers, lot_states=lot_states))
         # A departure reads before the arrival of a move that takes one day (J-68): both rows carry the pair id as their
         # transaction id, so the name of the kind would put the arrival first.
         return sorted(rows, key=lambda row: (row.date, row.lot_id, row.transaction_id, row.kind != LotTimelineEventKind.TRANSFER_DEPART, row.kind))
@@ -290,6 +333,7 @@ class LotsAnalysisRowsMixin:
         boundary_legs: Mapping[int, BoundaryLeg] = _NO_BOUNDARY_LEGS,
     ) -> list[LotTimelineEventSchema]:
         rows: list[LotTimelineEventSchema] = []
+        split_states = _whole_split_changes(engine_result)
         for event in engine_result.classified_events:
             # A REWARD_MERGE that found no lot held the day before opened a lot of its own (STK-3): its opening row
             if event.kind in {"BUY", "REWARD", "ADJUSTMENT_IN"} or (event.kind == "REWARD_MERGE" and event.transaction_id in lots_by_id):
@@ -321,6 +365,7 @@ class LotsAnalysisRowsMixin:
                         ratio=event.ratio,
                         opening_value=opening_value,
                         scope_boundary=_boundary_direction(boundary_legs, event.transaction_id),
+                        **_lot_state_fields(engine_result.lot_state_changes, (event.transaction_id, lot_id, None), lot, fx_resolver),
                     )
                 )
             elif event.kind == "SPLIT":
@@ -344,6 +389,7 @@ class LotsAnalysisRowsMixin:
                             realized_pnl=None,
                             proceeds=None,
                             ratio=event.ratio,
+                            **_lot_state_fields(split_states, (event.transaction_id, lot_id, None), lots_by_id[lot_id], fx_resolver),
                         )
                     )
         # STK-3: in the MERGED view each lot a reward joined gets a row, like a split's: quantity × ratio, cost unchanged
@@ -368,6 +414,7 @@ class LotsAnalysisRowsMixin:
                     realized_pnl=None,
                     proceeds=None,
                     ratio=merge.ratio,
+                    **_lot_state_fields(engine_result.lot_state_changes, (merge.transaction_id, merge.lot_id, None), lots_by_id[merge.lot_id], fx_resolver),
                 )
             )
         return rows
@@ -380,6 +427,7 @@ class LotsAnalysisRowsMixin:
         fx_resolver: FxRateResolver,
         *,
         transfer_brokers: Mapping[int, tuple[int | None, int | None]] = _NO_TRANSFER_BROKERS,
+        lot_states: Mapping[LotStateKey, LotStateChange] = _NO_LOT_STATES,
     ) -> list[LotTimelineEventSchema]:
         """The TRANSFER rows of the history, off the fragments of the replay.
 
@@ -422,6 +470,7 @@ class LotsAnalysisRowsMixin:
                         realized_pnl=None,
                         proceeds=None,
                         ratio=None,
+                        **_lot_state_fields(lot_states, (transfer_pair_id, fragment.lot_id, "TRANSFER_DEPART"), lot, fx_resolver),
                     )
                 )
                 # Still in transit at the end of the replay (J-47): no arrival yet.
@@ -445,6 +494,7 @@ class LotsAnalysisRowsMixin:
                         realized_pnl=None,
                         proceeds=None,
                         ratio=None,
+                        **_lot_state_fields(lot_states, (transfer_pair_id, fragment.lot_id, "TRANSFER_ARRIVE"), lot, fx_resolver),
                     )
                 )
             elif "/to:" in fragment_id and f"lot:{fragment.lot_id}/transfer:{_parse_transfer_pair_id(fragment_id)}/transit" not in fragment_ids:
@@ -469,6 +519,7 @@ class LotsAnalysisRowsMixin:
                             realized_pnl=None,
                             proceeds=None,
                             ratio=None,
+                            **_lot_state_fields(lot_states, (transfer_pair_id, fragment.lot_id, "TRANSFER_DEPART"), lot, fx_resolver),
                         )
                     )
                 rows.append(
@@ -489,6 +540,7 @@ class LotsAnalysisRowsMixin:
                         realized_pnl=None,
                         proceeds=None,
                         ratio=None,
+                        **_lot_state_fields(lot_states, (transfer_pair_id, fragment.lot_id, "TRANSFER_ARRIVE"), lot, fx_resolver),
                     )
                 )
         return rows
@@ -502,6 +554,7 @@ class LotsAnalysisRowsMixin:
         boundary_legs: Mapping[int, BoundaryLeg] = _NO_BOUNDARY_LEGS,
         *,
         fragment_brokers: Mapping[str, int | None] = _NO_FRAGMENT_BROKERS,
+        lot_states: Mapping[LotStateKey, LotStateChange] = _NO_LOT_STATES,
     ) -> list[LotTimelineEventSchema]:
         rows: list[LotTimelineEventSchema] = []
         for closure in closures:
@@ -531,6 +584,7 @@ class LotsAnalysisRowsMixin:
                     proceeds=converted.proceeds,
                     ratio=None,
                     scope_boundary=_boundary_direction(boundary_legs, closure.transaction_id),
+                    **_lot_state_fields(lot_states, (closure.transaction_id, closure.lot_id, None), lot, fx_resolver),
                 )
             )
         return rows
