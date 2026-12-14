@@ -31,6 +31,9 @@
     import {profilePatch, type PendingChanges} from './profile/profileEditState';
     import {todayIso} from '$lib/utils/dateOnly';
     import {createAssetModalProfile} from './modal/assetModalProfile.svelte';
+    import {createAssetComparison, suggestionHint, type QuoteBaseHint} from './modal/assetModalComparison.svelte';
+    import {createIdentifierChoice} from './modal/assetModalIdentifierChoice.svelte';
+    import {createAssetReuse} from './modal/assetModalReuse.svelte';
     import AssetModalFooter from './AssetModalFooter.svelte';
     import AssetModalImportNotices from './AssetModalImportNotices.svelte';
     import AssetModalIdentifiers from './AssetModalIdentifiers.svelte';
@@ -39,13 +42,10 @@
     import ProviderAssignmentSection from './ProviderAssignmentSection.svelte';
     import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
     import ProviderComparisonModal from './ProviderComparisonModal.svelte';
-    import type {DiffItem} from './ProviderComparisonModal.svelte';
-    import type {IdentifierChoice} from './IdentifierPrimaryChooser.svelte';
     import AssetCurrencyChangeModal from './AssetCurrencyChangeModal.svelte';
     import {getIndexColor} from '$lib/utils/colors';
     import ImagePickerWrapper from '$lib/components/ui/media/ImagePickerWrapper.svelte';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
-    import {probeRateLimitMessage} from './resolveProviderError';
     import {userSettings} from '$lib/stores/app/settings';
     import {get} from 'svelte/store';
     import {trySave} from '$lib/utils/trySave';
@@ -54,20 +54,18 @@
     import {assertPatchCommitted} from './assetPatchResult';
     import {IMPACT_DIALOG, impactValues, loadProviderImpact, type ProviderImpact} from './providerImpact';
     import {currentLanguage} from '$lib/stores/app/language';
-    import {IDENTIFIER_TYPES} from '$lib/utils/assetTypes';
-    import {columnsToIdentifierRows, fieldToIdType, identifierValue, withIdentifier, mergeOtherIdentifierValues, withElectedPrimary} from './assetIdentifiers';
+    import {columnsToIdentifierRows, identifierValue, withIdentifier} from './assetIdentifiers';
     import {searchResultAssetType, searchResultAssignmentType, searchResultIdentifier, searchResultProviderParams} from './assetSearchSelection';
-    import {compareMetadata, type ComparisonAction, type ComparisonScope, type ComparisonSnapshot} from './assetMetadataComparison';
     import {hasSomethingToLose, loadCurrencyChangeImpact, type CurrencyChangeImpact} from './currencyImpact';
     import {buildCreateItem, buildPatchItem, buildProviderAssignItem, savesEnrichers, type AssetFormFields, type ProviderAssignment} from './assetPayload';
-    import {isQuoteBaseQuantityInvalid, quoteBaseQuantityErrorKey, defaultQuoteBaseQuantity, proposeQuoteBase, quoteBaseNote, computeHasProvider, computeProviderDirty, groupImportNotices, type QuoteBaseSource, type QuoteBaseSuggestion} from './assetFormState';
+    import {isQuoteBaseQuantityInvalid, quoteBaseQuantityErrorKey, defaultQuoteBaseQuantity, proposeQuoteBase, computeHasProvider, computeProviderDirty, groupImportNotices, type QuoteBaseSuggestion} from './assetFormState';
     import {ensureAssetProvidersCached, getAssetProviderAcceptedTypes, getAssetProviderName, getAssetProviderParamKeys, isParametricProvider} from '$lib/utils/providerHelpers';
     import type {AssetCreateSyncResult} from '$lib/utils/sync/syncHelpers';
     import {mergeAssets, invalidateAfterMutation, loadAssetCatalogue} from '$lib/stores/reference/assetStore';
     import {entityDetailLinkHtml} from '$lib/utils/core/entityLink';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {createProviderProbeState, providerConfigurationKey, type ProviderConfiguration, type ProviderRequestTicket} from './providerProbeState.svelte';
-    import {decideComparison, identifierQuestion, type IdentifierQuestion} from './providerComparisonQueue';
+    import {identifierQuestion, type IdentifierQuestion} from './providerComparisonQueue';
 
     // =========================================================================
     // Types
@@ -221,14 +219,6 @@
     let assetType = $state('STOCK');
     let iconUrl: string | null = $state(null);
     let quoteBaseQuantity = $state(1);
-    // Z-32 (d): the provider's suggestion behind the current quote base, shown under the field while it holds for the
-    // provider line it came from (`key`, that line's `providerConfigKey`); null for a typed value or a type default.
-    interface QuoteBaseHint {
-        key: string;
-        provider: string;
-        quoteCurrency: string | null;
-        quantity: number;
-    }
     let quoteBaseHint = $state<QuoteBaseHint | null>(null);
     // R1: the latest explicit suggestion the provider gave for a line (search or probe), for a later probe whose own
     // suggestion failed (a timeout, a pause): it never proposes to undo it.
@@ -293,7 +283,6 @@
     let saving = $state(false);
     let formError: string | null = $state(null);
     let askingProvider = $derived(providerProbe.metadataPending);
-    let autoFilledFields: Set<string> = $state(new Set());
     let conflictFields: Map<string, string> = $state(new Map());
 
     // Confirmation modals
@@ -331,32 +320,12 @@
     let currencyChangeProviderAssigned = $state(false);
     let pendingSearchResult: any = $state(null);
 
-    // ── Provider vs report: which code leads ────────────────────────────────────────────
-    // A provider search is a *source of information*, not an authority. When it returns an
-    // identifier of a type the form already holds with a different value, overwriting it
-    // silently destroys a code the user got from a document he owns — which is exactly how
-    // the CUM ISIN of an Italian retail BTP used to disappear. So the two values are put
-    // side by side, with their provenance, and the user says which one leads.
-    let identifierChoiceOpen = $state(false);
-    let identifierChoiceType = $state<string | null>(null);
-    let identifierChoiceOptions = $state<IdentifierChoice[]>([]);
-    let identifierChoicePrimary = $state<string | null>(null);
-    let identifierChoiceProvider = $state<string | null>(null);
-    let identifierChoiceDiscardOpen = $state(false);
-
-    // Provider comparison modal
-    let showComparisonModal = $state(false);
-    let comparisonDifferences: DiffItem[] = $state([]);
-    let comparisonContext: ProviderRequestTicket | null = null;
-    let comparisonIntent = new Map<string, number>();
-
     // ── A search selection asks each identifier question once (R18) ─────────────────────
     // Picking a search result can open the primary-identifier chooser at once *and* start the
     // metadata read whose comparison asks the same ISIN again. That comparison waits while any
     // prompt of the selection is open, and loses the rows the chooser already put to the user —
     // whether the answer came before or after the read. `providerComparisonQueue.ts` decides.
     let selectionQuestions: IdentifierQuestion[] = [];
-    let heldComparison: {differences: DiffItem[]; context: ProviderRequestTicket; intent: Map<string, number>} | null = null;
     const manualFieldRevisions = new Map<string, number>();
 
     function markManualField(field: string) {
@@ -364,30 +333,95 @@
         if (field === 'quote_base_quantity') quoteBaseHint = null;
     }
 
+    /** The form fields the comparison and the identifier choice write. */
+    const comparedFields = {
+        get displayName() {
+            return displayName;
+        },
+        set displayName(value) {
+            displayName = value;
+        },
+        get assetType() {
+            return assetType;
+        },
+        set assetType(value) {
+            assetType = value;
+        },
+        get currency() {
+            return currency;
+        },
+        set currency(value) {
+            currency = value;
+        },
+        get currencyUserSet() {
+            return currencyUserSet;
+        },
+        get iconUrl() {
+            return iconUrl;
+        },
+        set iconUrl(value) {
+            iconUrl = value;
+        },
+        get quoteBaseQuantity() {
+            return quoteBaseQuantity;
+        },
+        set quoteBaseQuantity(value) {
+            quoteBaseQuantity = value;
+        },
+        get identifierRows() {
+            return identifierRows;
+        },
+        set identifierRows(value) {
+            identifierRows = value;
+        },
+        get quoteBaseHint() {
+            return quoteBaseHint;
+        },
+        set quoteBaseHint(value) {
+            quoteBaseHint = value;
+        },
+        get lineQuoteBaseSuggestion() {
+            return lineQuoteBaseSuggestion;
+        },
+        set lineQuoteBaseSuggestion(value) {
+            lineQuoteBaseSuggestion = value;
+        },
+        get moreInfoExpanded() {
+            return moreInfoExpanded;
+        },
+        set moreInfoExpanded(value) {
+            moreInfoExpanded = value;
+        },
+    };
+    const identifierChoice = createIdentifierChoice({fields: comparedFields, prefilledIdentifiers: () => prefilledIdentifiers, editMode: () => editMode});
+    const reuse = createAssetReuse({providerProbe, onReuseExisting: () => onReuseExisting, editMode: () => editMode, open: () => open, saving: () => saving, displayName: () => displayName, log: naLog});
+    const comparison = createAssetComparison({
+        fields: comparedFields,
+        providerProbe,
+        manualFieldRevisions,
+        selectionQuestions: () => selectionQuestions,
+        selectionPromptOpen: () => selectionPromptOpen,
+        open: () => open,
+        saving: () => saving,
+        hasProvider: () => hasProvider,
+        providerConfigKey: () => providerConfigKey,
+        getIdentifierByType,
+        translate: () => $t,
+    });
+
     function resetDraftReads(seedUrl: string | null = null) {
         providerProbe.reset(seedUrl);
         manualFieldRevisions.clear();
         lineQuoteBaseSuggestion = null;
-        comparisonContext = null;
-        comparisonIntent.clear();
-        showComparisonModal = false;
-        comparisonDifferences = [];
-        heldComparison = null;
+        comparison.reset();
         selectionQuestions = [];
         showSaveWithoutTestConfirm = false;
         saveConfirmContext = null;
-        reuseModalOpen = false;
-        reuseExistingId = null;
+        reuse.reset();
     }
 
     function reconcileProviderContext() {
-        if (providerProbe.configure()) autoFilledFields = new Set();
-        if (comparisonContext && !providerProbe.isMetadataCurrent(comparisonContext)) {
-            showComparisonModal = false;
-            comparisonDifferences = [];
-            comparisonContext = null;
-        }
-        if (heldComparison && !providerProbe.isMetadataCurrent(heldComparison.context)) heldComparison = null;
+        comparison.reconcile(providerProbe.configure());
         if (saveConfirmContext && !providerProbe.isContextCurrent(saveConfirmContext)) {
             showSaveWithoutTestConfirm = false;
             saveConfirmContext = null;
@@ -429,20 +463,14 @@
     // Duplicate name detection
     let duplicateAssetName: string | null = $state(null);
 
-    // Reuse-existing prompt (wizard create context only): shown after a search selection
-    // whose provider name matches an existing asset — offers to reuse it instead of creating a dup.
-    let reuseModalOpen = $state(false);
-    let reuseExistingId: number | null = $state(null);
-    let reuseExistingName = $state('');
-
     /** A prompt of the current search selection is on screen: its comparison has to wait (R18). */
-    let selectionPromptOpen = $derived(identifierChoiceOpen || identifierChoiceDiscardOpen || reuseModalOpen);
+    let selectionPromptOpen = $derived(identifierChoice.identifierChoiceOpen || identifierChoice.identifierChoiceDiscardOpen || reuse.reuseModalOpen);
 
     // The last prompt of the selection just closed — confirmed, discarded or dismissed: a held
     // comparison may now open, with what is left once the answered rows are gone.
     $effect(() => {
         if (selectionPromptOpen) return;
-        untrack(releaseHeldComparison);
+        untrack(comparison.releaseHeldComparison);
     });
 
     // =========================================================================
@@ -572,7 +600,7 @@
             // populateFromEditData reads $state vars it just wrote (e.g. identifierRows.length)
             // which would create a dependency loop → effect_update_depth_exceeded.
             untrack(() => {
-                closeIdentifierPrimary();
+                identifierChoice.closeIdentifierPrimary();
                 activeSearchQuery = initialSearchQuery;
                 if (editMode && editData) {
                     populateFromEditData(editData);
@@ -639,11 +667,9 @@
         // Edit mode: the stored currency is a real prior value, not a blank default —
         // treat it as user-set so the provider probe flags a genuine mismatch.
         currencyUserSet = true;
-        autoFilledFields = new Set();
+        comparison.clear();
         conflictFields = new Map();
         formError = null;
-        showComparisonModal = false;
-        comparisonDifferences = [];
         duplicateAssetName = null;
     }
 
@@ -671,12 +697,10 @@
         providerExpanded = false;
         searchResultSelected = false;
         currencyUserSet = false;
-        autoFilledFields = new Set();
+        comparison.clear();
         conflictFields = new Map();
         formError = null;
         saving = false;
-        showComparisonModal = false;
-        comparisonDifferences = [];
         duplicateAssetName = null;
     }
 
@@ -747,7 +771,7 @@
     }
 
     function applySearchResult(result: any) {
-        closeIdentifierPrimary();
+        identifierChoice.closeIdentifierPrimary();
         let question: IdentifierQuestion | null = null;
         // Auto-fill form
         displayName = result.display_name || displayName;
@@ -763,7 +787,7 @@
             // Two codes of the same type, both legitimate: don't pick for the user.
             // The provider link below is established regardless — the search did its job;
             // only the *identity* question is deferred to the chooser.
-            askIdentifierPrimary(identifier.type, identifier.incoming, identifier.current, result.provider_code);
+            identifierChoice.askIdentifierPrimary(identifier.type, identifier.incoming, identifier.current, result.provider_code);
             question = identifierQuestion(identifier.type, [identifier.incoming, identifier.current]);
         } else if (identifier.kind === 'rows') {
             identifierRows = identifier.rows;
@@ -797,76 +821,14 @@
         // Auto-trigger test + metadata fetch (global ask provider). The read is the selection's:
         // its comparison waits for the chooser and never re-asks what the chooser asked.
         autoTriggerProbe();
-        void fetchAndCompareMetadata('all', 'selection');
+        void comparison.fetchAndCompareMetadata('all', 'selection');
 
         // Wizard create context: if the selected result's provider name matches an existing
         // asset, offer to reuse it (and add the search keys) instead of creating a duplicate.
-        void maybePromptReuse(result.display_name);
+        void reuse.maybePromptReuse(result.display_name);
 
         naLog(`search result selected → name="${result.display_name ?? ''}" provider=${result.provider_code ?? '—'} ${(result.identifier_type ?? 'ID').toUpperCase()}=${result.identifier ?? '—'} type=${result.asset_type ?? '—'} currency=${result.currency ?? '—'}`);
         naLog(`identifiers now present: ${identifiersSummary()}`);
-    }
-
-    /**
-     * Two codes of the same type are on the table — ask which one leads.
-     *
-     * The one the user does *not* elect is not discarded: it lands among the alternate
-     * identifiers, where it no longer quotes but still *recognises*, so any future import
-     * quoting it finds this asset. That is the whole CUM/quoted mechanism for a BTP.
-     */
-    function askIdentifierPrimary(idType: string, incoming: string, current: string, providerCodeForResult?: string | null) {
-        identifierChoiceType = idType;
-        identifierChoiceProvider = providerCodeForResult ? getAssetProviderName(providerCodeForResult) : null;
-        identifierChoiceOptions = [
-            {value: incoming, origin: 'provider'},
-            {value: current, origin: prefilledIdentifiers.has(current.toUpperCase()) ? 'report' : editMode ? 'stored' : 'report'},
-        ];
-        // Default to the provider's value: it is the one a price provider can index.
-        identifierChoicePrimary = incoming;
-        identifierChoiceOpen = true;
-    }
-
-    /** Write the elected primary into its typed row and demote the rest to alternates. */
-    function confirmIdentifierPrimary() {
-        const idType = identifierChoiceType;
-        const primary = identifierChoicePrimary;
-        if (!idType || !primary) return;
-        identifierRows = withElectedPrimary(
-            identifierRows,
-            idType,
-            primary,
-            identifierChoiceOptions.map((c) => c.value),
-        );
-        moreInfoExpanded = true;
-        closeIdentifierPrimary();
-    }
-
-    /**
-     * Leaving without choosing is a real outcome, not a non-event: the provider's code is
-     * dropped and the asset stays on the identifier it started with. Cheap to undo now,
-     * invisible later — so it is stated before it happens, never after.
-     */
-    function requestCloseIdentifierPrimary() {
-        identifierChoiceDiscardOpen = true;
-    }
-
-    function closeIdentifierPrimary() {
-        identifierChoiceDiscardOpen = false;
-        identifierChoiceOpen = false;
-        identifierChoiceType = null;
-        identifierChoiceOptions = [];
-        identifierChoicePrimary = null;
-        identifierChoiceProvider = null;
-    }
-
-    /** A provider's display name, its code when unknown. */
-    function providerDisplayName(code: string | null | undefined): string {
-        return code ? getAssetProviderName(code) || code : '';
-    }
-
-    /** The hint under the quote base field for a proposal of a provider line (Z-32 d): only for its suggestion. */
-    function suggestionHint(source: QuoteBaseSource, code: string | null | undefined, key: string): QuoteBaseHint | null {
-        return source.kind === 'suggestion' ? {key, provider: providerDisplayName(code), quoteCurrency: source.quoteCurrency, quantity: source.quantity} : null;
     }
 
     /**
@@ -888,265 +850,8 @@
         return identifierRows.map((r) => `${r.type}=${r.value}`).join(', ') || 'none';
     }
 
-    /**
-     * After a search selection in the wizard create flow, check whether an existing asset
-     * already has the same provider-supplied name. If so, prompt the user to reuse it
-     * (optionally adding the import's search keys to its identifiers) instead of creating a
-     * duplicate. No-op outside the wizard create context (onReuseExisting undefined) or edit mode.
-     */
-    async function maybePromptReuse(name: string) {
-        if (!onReuseExisting || editMode) return;
-        const trimmed = (name ?? '').trim();
-        if (trimmed.length < 2) return;
-        const context = providerProbe.captureContext();
-        try {
-            const items = await loadAssetCatalogue();
-            if (!open || saving || !providerProbe.isContextCurrent(context) || displayName.trim() !== trimmed) return;
-            const match = items.find((a) => (a.display_name ?? '').toLowerCase() === trimmed.toLowerCase());
-            if (match) {
-                reuseExistingId = match.id;
-                reuseExistingName = match.display_name;
-                reuseModalOpen = true;
-                naLog(`duplicate name detected → existing asset #${match.id} "${match.display_name}" matches provider name "${trimmed}". Prompting reuse (annulla / usa / usa+aggiungi identificatore).`);
-            } else {
-                naLog(`no duplicate for provider name "${trimmed}" → proceeding as a new asset`);
-            }
-        } catch {
-            /* best-effort: if the lookup fails, just let the user create the asset normally */
-        }
-    }
-
-    function reuseExisting(addKeys: boolean) {
-        const id = reuseExistingId;
-        reuseModalOpen = false;
-        reuseExistingId = null;
-        naLog(`reuse choice → asset #${id} ${addKeys ? 'REUSE + add provider search key to its identifiers' : 'REUSE only (no identifier change)'}`);
-        if (id != null) onReuseExisting?.(id, addKeys);
-    }
-
-    function dismissReuse() {
-        reuseModalOpen = false;
-        reuseExistingId = null;
-        naLog('reuse dismissed → keeping the new-asset form (will create a distinct asset)');
-    }
-
     async function autoTriggerProbe() {
         await providerProbe.run('auto');
-    }
-
-    // =========================================================================
-    // Ask Provider (metadata) — unified fetch + compare logic (C1+C2 refactoring)
-    // =========================================================================
-
-    /** Set or update an identifier row by type */
-    function setIdentifierByType(type: string, val: string) {
-        identifierRows = withIdentifier(identifierRows, type, val);
-    }
-
-    /**
-     * Merge provider "soft" identifiers (identifier_other, a JSON list) as separate OTHER rows.
-     * Additive + deduped: never route the array through the string-oriented compare path
-     * (which would stuff the whole list into one row.value and throw `.trim` at save time).
-     * Returns how many new rows were added.
-     */
-    function mergeOtherIdentifiers(raw: unknown): number {
-        const merged = mergeOtherIdentifierValues(identifierRows, raw);
-        if (merged.added > 0) identifierRows = merged.rows;
-        return merged.added;
-    }
-
-    /**
-     * Unified metadata fetch + comparison logic.
-     * Used by: handleAskProvider() [global], handleAskProviderSection() [per-section],
-     *          and applySearchResult() [auto after search].
-     *
-     * @param scope Which fields to compare. 'all' = everything, others = section-specific.
-     */
-    async function fetchAndCompareMetadata(scope: ComparisonScope, origin: 'manual' | 'selection' = 'manual') {
-        if (!hasProvider || saving) return;
-        const request = providerProbe.beginMetadata();
-        const requestIntent = new Map(manualFieldRevisions);
-        const manuallyChanged = (field: string) => (manualFieldRevisions.get(field) ?? 0) !== (requestIntent.get(field) ?? 0);
-        autoFilledFields = new Set();
-        showComparisonModal = false;
-        comparisonContext = null;
-        heldComparison = null;
-
-        try {
-            const response = (await zodiosApi.probe_provider_config_api_v1_assets_provider_probe_post(providerProbe.requestPayload(request, ['metadata']))) as any;
-            if (!open || saving || !providerProbe.isMetadataCurrent(request)) return;
-
-            const meta = response.metadata;
-            // R1: the provider's explicit suggestion for this line is remembered, for a later probe without one
-            const probeSuggestion: QuoteBaseSuggestion | null = meta?.quote_base_suggestion ?? null;
-            if (probeSuggestion && proposeQuoteBase(probeSuggestion, assetType).kind === 'suggestion') lineQuoteBaseSuggestion = {key: request.key, suggestion: probeSuggestion};
-            if (!meta?.success || !meta.patch_data) {
-                toasts.info($t('assets.identifiers.askProviderHint') + ' — no data from provider');
-                return;
-            }
-            // The decision is pure (./assetMetadataComparison.ts); the writes are applied here, in order.
-            const lineSuggestion = lineQuoteBaseSuggestion?.key === request.key ? lineQuoteBaseSuggestion.suggestion : null;
-            const providerName = providerDisplayName(request.configuration.providerCode);
-            const {actions, differences} = compareMetadata(
-                meta.patch_data,
-                comparisonSnapshot(),
-                scope,
-                manuallyChanged,
-                {
-                    name: $t('common.name'),
-                    type: $t('common.type'),
-                    currency: $t('common.currency'),
-                    icon: $t('common.icon'),
-                    quoteBase: $t('assets.modal.quoteBaseQuantity'),
-                    quoteBaseNote: (source) => {
-                        const note = quoteBaseNote(source, providerName);
-                        return note ? $t(note.key, {values: note.values}) : undefined;
-                    },
-                },
-                lineSuggestion,
-            );
-            for (const action of actions) applyComparisonAction(action);
-
-            // --- RESULTS ---
-            if (differences.length > 0) {
-                const intent = new Map(manualFieldRevisions);
-                if (origin === 'manual') {
-                    openComparison(differences, request, intent);
-                } else {
-                    // Every row answered by the chooser is a silent drop: no dialog, and no "all
-                    // match" either — the differences existed, the user has already settled them.
-                    const decision = decideComparison({differences, questions: selectionQuestions, promptOpen: selectionPromptOpen, current: true});
-                    if (decision.kind === 'open') openComparison(decision.differences, request, intent);
-                    else if (decision.kind === 'hold') heldComparison = {differences: decision.differences, context: request, intent};
-                }
-            } else {
-                toasts.success($t('assets.comparison.allMatch'));
-            }
-        } catch (e: any) {
-            if (!open || saving || !providerProbe.isMetadataCurrent(request)) return;
-            console.error(`Ask Provider (${scope}) failed:`, e);
-            // The probe's own limit (X-R66) says when to try again; any other failure stays generic
-            toasts.error(probeRateLimitMessage(e, $t) ?? $t('common.errorOccurred'));
-        } finally {
-            providerProbe.finishMetadata(request);
-        }
-    }
-
-    function openComparison(differences: DiffItem[], context: ProviderRequestTicket, intent: Map<string, number>) {
-        comparisonDifferences = differences;
-        comparisonContext = context;
-        comparisonIntent = intent;
-        showComparisonModal = true;
-    }
-
-    /** Open the comparison held behind the selection's prompts, if it is still current and still asks something. */
-    function releaseHeldComparison() {
-        const held = heldComparison;
-        if (!held) return;
-        heldComparison = null;
-        const decision = decideComparison({differences: held.differences, questions: selectionQuestions, promptOpen: false, current: open && !saving && providerProbe.isMetadataCurrent(held.context)});
-        if (decision.kind === 'open') openComparison(decision.differences, held.context, held.intent);
-    }
-
-    /** Global "Ask Provider" — compares all fields */
-    function handleAskProvider() {
-        fetchAndCompareMetadata('all');
-    }
-
-    /** Per-section "Ask Provider" — compares only the given section (the identifiers: plan 68 E9 left them alone) */
-    function handleAskProviderSection(section: Exclude<ComparisonScope, 'all'>) {
-        fetchAndCompareMetadata(section);
-    }
-
-    /** The form values a metadata comparison reads (see ./assetMetadataComparison.ts). */
-    function comparisonSnapshot(): ComparisonSnapshot {
-        return {
-            identifiers: Object.fromEntries(IDENTIFIER_TYPES.filter((type) => type !== 'OTHER').map((type) => [type, getIdentifierByType(type)])),
-            displayName,
-            assetType,
-            currency,
-            currencyUserSet,
-            iconUrl: iconUrl ?? '',
-            quoteBaseQuantity,
-        };
-    }
-
-    /** Apply one write of a metadata comparison and mark its field auto-filled. */
-    function applyComparisonAction(action: ComparisonAction) {
-        switch (action.kind) {
-            case 'fill':
-                setFieldValue(action.field, action.value);
-                break;
-            case 'mergeOther':
-                if (mergeOtherIdentifiers(action.values) === 0) return;
-                break;
-            case 'agree':
-                break;
-        }
-        autoFilledFields = new Set([...autoFilledFields, action.field]);
-    }
-
-    /** Generic setter used by comparison logic */
-    function setFieldValue(field: string, value: string) {
-        if (field.startsWith('identifier_')) {
-            const idType = fieldToIdType(field);
-            setIdentifierByType(idType, value);
-        } else {
-            switch (field) {
-                case 'display_name':
-                    displayName = value;
-                    break;
-                case 'asset_type':
-                    assetType = value;
-                    break;
-                case 'quote_base_quantity':
-                    quoteBaseQuantity = Number(value);
-                    break;
-                case 'currency':
-                    currency = value;
-                    break;
-                case 'icon_url':
-                    // The provider's logo (project 76, P3)
-                    iconUrl = value || null;
-                    break;
-            }
-        }
-    }
-
-    /**
-     * Apply selected fields from ProviderComparisonModal.
-     *
-     * Identifier rows carry a `resolution` (P3/B-04): the chosen value lands in the
-     * structured column and everything else is merged into `identifier_other` instead of
-     * being discarded. Keeping the loser matters — for an Italian BTP the two ISINs are
-     * two phases of one security, and losing either breaks a future reimport.
-     */
-    function handleComparisonApply(selectedFields: string[], resolutions: Record<string, {primary: string; alternates: string[]}> = {}) {
-        if (!comparisonContext || !providerProbe.isMetadataCurrent(comparisonContext)) {
-            showComparisonModal = false;
-            return;
-        }
-        const changed = comparisonDifferences.some((diff) => selectedFields.includes(diff.field) && (manualFieldRevisions.get(diff.field) ?? 0) !== (comparisonIntent.get(diff.field) ?? 0));
-        if (changed) {
-            void fetchAndCompareMetadata('all');
-            return;
-        }
-        for (const diff of comparisonDifferences) {
-            if (selectedFields.includes(diff.field)) {
-                if (diff.type === 'string') {
-                    const resolution = resolutions[diff.field];
-                    if (resolution) {
-                        setFieldValue(diff.field, resolution.primary);
-                        mergeOtherIdentifiers(resolution.alternates);
-                    } else {
-                        setFieldValue(diff.field, diff.providerValue);
-                    }
-                    if (diff.field === 'quote_base_quantity') quoteBaseHint = diff.quoteBaseSource ? suggestionHint(diff.quoteBaseSource, comparisonContext?.configuration.providerCode, comparisonContext?.key ?? providerConfigKey) : null;
-                }
-                autoFilledFields = new Set([...autoFilledFields, diff.field]);
-            }
-        }
-        showComparisonModal = false;
     }
 
     // =========================================================================
@@ -1568,7 +1273,7 @@
                 {quoteBaseQuantityInvalid}
                 {quoteBaseQuantityError}
                 onmanualedit={markManualField}
-                onaskprovider={handleAskProvider}
+                onaskprovider={comparison.handleAskProvider}
                 onpickicon={() => (showImagePicker = true)}
                 oncurrencychange={(v) => {
                     currency = v;
@@ -1615,7 +1320,7 @@
 
                 {#if moreInfoExpanded}
                     <div class="px-4 py-3 space-y-4 border-t border-lf-subtle">
-                        <AssetModalIdentifiers bind:rows={identifierRows} {hasProvider} {askingProvider} onmanualedit={markManualField} onaskprovider={() => handleAskProviderSection('identifiers')} onbulkdelete={handleIdentifierBulkDelete} />
+                        <AssetModalIdentifiers bind:rows={identifierRows} {hasProvider} {askingProvider} onmanualedit={markManualField} onaskprovider={() => comparison.handleAskProviderSection('identifiers')} onbulkdelete={handleIdentifierBulkDelete} />
                     </div>
                 {/if}
             </div>
@@ -1672,15 +1377,15 @@
 <AssetModalSelectionPrompts
     {zIndex}
     assetName={displayName}
-    choiceOpen={identifierChoiceOpen}
-    choiceType={identifierChoiceType}
-    choiceOptions={identifierChoiceOptions}
-    bind:choicePrimary={identifierChoicePrimary}
-    choiceProvider={identifierChoiceProvider}
-    bind:choiceDiscardOpen={identifierChoiceDiscardOpen}
-    onchoicerequestclose={requestCloseIdentifierPrimary}
-    onchoiceconfirm={confirmIdentifierPrimary}
-    onchoicediscard={closeIdentifierPrimary}
+    choiceOpen={identifierChoice.identifierChoiceOpen}
+    choiceType={identifierChoice.identifierChoiceType}
+    choiceOptions={identifierChoice.identifierChoiceOptions}
+    bind:choicePrimary={identifierChoice.identifierChoicePrimary}
+    choiceProvider={identifierChoice.identifierChoiceProvider}
+    bind:choiceDiscardOpen={identifierChoice.identifierChoiceDiscardOpen}
+    onchoicerequestclose={identifierChoice.requestCloseIdentifierPrimary}
+    onchoiceconfirm={identifierChoice.confirmIdentifierPrimary}
+    onchoicediscard={identifierChoice.closeIdentifierPrimary}
     identifierChangeOpen={showIdentifierChangeConfirm}
     onidentifierchangeconfirm={() => {
         showIdentifierChangeConfirm = false;
@@ -1691,11 +1396,11 @@
         showIdentifierChangeConfirm = false;
         pendingSearchResult = null;
     }}
-    reuseOpen={reuseModalOpen}
+    reuseOpen={reuse.reuseModalOpen}
     {reuseAllowKeyMerge}
-    {reuseExistingName}
-    onreuse={reuseExisting}
-    onreusedismiss={dismissReuse}
+    reuseExistingName={reuse.reuseExistingName}
+    onreuse={reuse.reuseExisting}
+    onreusedismiss={reuse.dismissReuse}
 />
 
 <!-- Confirmation: Discard unsaved changes -->
@@ -1801,13 +1506,13 @@
 {/if}
 
 <ProviderComparisonModal
-    bind:open={showComparisonModal}
-    differences={comparisonDifferences}
+    bind:open={comparison.showComparisonModal}
+    differences={comparison.comparisonDifferences}
     assetName={displayName}
     zIndex={zIndex + 20}
-    onapply={handleComparisonApply}
+    onapply={comparison.handleComparisonApply}
     oncancel={() => {
-        showComparisonModal = false;
+        comparison.showComparisonModal = false;
     }}
 />
 
