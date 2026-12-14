@@ -8,10 +8,9 @@ sells with fiat cash and a separate fee column.
 from __future__ import annotations
 
 import csv
-import re
 from datetime import date as date_type
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -23,6 +22,7 @@ from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -52,18 +52,7 @@ def _parse_relai_datetime(value: str) -> Optional[date_type]:
 
 def _parse_decimal(value: str) -> Optional[Decimal]:
     """Parse Relai decimal."""
-    value = value.strip()
-    if not value:
-        return None
-    value = re.sub(r"[€$£\s]", "", value)
-    if "," in value and "." not in value:
-        value = value.replace(",", ".")
-    else:
-        value = value.replace(",", "")
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="decimal", drop=r"€$£\s")
 
 
 @register_provider(BRIMProviderRegistry)

@@ -16,10 +16,9 @@ reward with no crypto units to credit is not imported: a warning names it.
 from __future__ import annotations
 
 import csv
-import re
 from datetime import date as date_type
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -31,6 +30,7 @@ from backend.app.schemas.common import Currency, is_fiat_currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.brim_providers._brim_io import reward_unit_value, reward_value_todo
 from backend.app.services.platform.provider_registry import register_provider
 
@@ -76,18 +76,7 @@ def _parse_cryptocom_datetime(value: str) -> Optional[date_type]:
 
 def _parse_decimal(value: str) -> Optional[Decimal]:
     """Parse Crypto.com decimal."""
-    value = value.strip()
-    if not value:
-        return None
-    value = re.sub(r"[€$£\s]", "", value)
-    if "," in value and "." not in value:
-        value = value.replace(",", ".")
-    else:
-        value = value.replace(",", "")
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="decimal", drop=r"€$£\s")
 
 
 @register_provider(BRIMProviderRegistry)
