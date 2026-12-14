@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -61,13 +60,7 @@ EXPECTED_HEADER = [
 
 def _parse_rabobank_date(value: str) -> Optional[date_type]:
     """Parse Rabobank date (DD-MM-YYYY)."""
-    value = value.strip()
-    if not value:
-        return None
-    try:
-        return datetime.strptime(value, "%d-%m-%Y").date()
-    except ValueError:
-        return None
+    return io.read_date(value.strip(), ("%d-%m-%Y",))
 
 
 def _parse_rabobank_number(value: str) -> Optional[Decimal]:

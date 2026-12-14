@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -53,13 +52,7 @@ TYPE_MAPPINGS: Dict[str, TransactionType] = {
 
 def _parse_parqet_date(value: str) -> Optional[date_type]:
     """Parse Parqet ISO datetime."""
-    value = value.strip()
-    if not value:
-        return None
-    try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00")).date()
-    except ValueError:
-        return None
+    return io.read_iso_date(value.strip().replace("Z", "+00:00"))
 
 
 def _parse_parqet_number(value: str) -> Optional[Decimal]:

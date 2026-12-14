@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -40,14 +39,7 @@ COL_OPERATION_ID = "Operation ID"
 
 def _parse_relai_datetime(value: str) -> Optional[date_type]:
     """Parse Relai ISO-Z datetime."""
-    value = value.strip()
-    if not value:
-        return None
-    value = value.replace("Z", "+00:00")
-    try:
-        return datetime.fromisoformat(value).date()
-    except ValueError:
-        return None
+    return io.read_iso_date(value.strip().replace("Z", "+00:00"))
 
 
 def _parse_decimal(value: str) -> Optional[Decimal]:

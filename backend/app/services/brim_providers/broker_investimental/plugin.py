@@ -101,25 +101,11 @@ REQUIRED_COLUMNS = [
 
 def _parse_investimental_date(value: str) -> Optional[date_type]:
     """Parse Investimental update date/time."""
-    value = value.strip()
-    if not value:
-        return None
-    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
-        try:
-            return datetime.strptime(value, fmt).date()
-        except ValueError:
-            continue
-    return None
+    return io.read_date(value.strip(), ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"))
 
 
 def _parse_investimental_datetime(value: str) -> Optional[datetime]:
-    value = value.strip()
-    if not value:
-        return None
-    try:
-        return datetime.strptime(value, "%Y-%m-%d %H:%M:%S")
-    except ValueError:
-        return None
+    return io.read_datetime(value.strip(), ("%Y-%m-%d %H:%M:%S",))
 
 
 def _parse_investimental_number(value: str) -> Optional[Decimal]:
