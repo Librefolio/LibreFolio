@@ -106,24 +106,6 @@ def _gross_and_tax(row: Dict[str, str]) -> Optional[tuple[Decimal, Decimal]]:
     return abs(gross), abs(tax)
 
 
-def _normalize_cash_sign(tx_type: TransactionType, amount: Optional[Decimal]) -> Optional[Decimal]:
-    if amount is None or amount == 0:
-        return amount
-    if tx_type in (TransactionType.BUY, TransactionType.WITHDRAWAL, TransactionType.FEE, TransactionType.TAX):
-        return -abs(amount)
-    if tx_type in (TransactionType.SELL, TransactionType.DIVIDEND, TransactionType.INTEREST, TransactionType.DEPOSIT):
-        return abs(amount)
-    return amount
-
-
-def _requires_asset(tx_type: TransactionType) -> bool:
-    return tx_type in (TransactionType.BUY, TransactionType.SELL, TransactionType.DIVIDEND)
-
-
-def _may_link_asset(tx_type: TransactionType) -> bool:
-    return tx_type in (TransactionType.INTEREST, TransactionType.FEE, TransactionType.TAX)
-
-
 @register_provider(BRIMProviderRegistry)
 class BUXBrokerProvider(BRIMProvider):
     """BUX CSV export import plugin."""
@@ -164,22 +146,7 @@ class BUXBrokerProvider(BRIMProvider):
 
     def can_parse(self, file_path: Path) -> bool:
         """Detect BUX format by checking distinctive CSV headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-        try:
-            content = self._read_file_head(file_path, num_lines=2)
-            first_line = content.split("\n")[0].lower() if content else ""
-            required = [
-                "transaction time (cet)",
-                "transaction category",
-                "transaction type",
-                "asset id",
-                "asset quantity",
-                "dividend net amount",
-            ]
-            return all(col in first_line for col in required)
-        except Exception:
-            return False
+        return io.first_line_has(file_path, ("transaction time (cet)", "transaction category", "transaction type", "asset id", "asset quantity", "dividend net amount"))
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row loop: validation guards and per-type field mapping, no nested logic
         """Parse BUX CSV export file."""
@@ -216,7 +183,7 @@ class BUXBrokerProvider(BRIMProvider):
                         continue
 
                     amount, currency = _row_amount_currency(row, tx_type)
-                    amount = _normalize_cash_sign(tx_type, amount)
+                    amount = io.normalize_cash_sign(tx_type, amount)
                     # Before the empty-amount check: a dividend withheld in full has a net of zero and still has two rows.
                     split = _gross_and_tax(row) if tx_type == TransactionType.DIVIDEND else None
                     if split:
@@ -237,7 +204,7 @@ class BUXBrokerProvider(BRIMProvider):
                     name = (row.get(COL_ASSET_NAME) or "").strip()
 
                     asset_id = None
-                    if _requires_asset(tx_type) or (_may_link_asset(tx_type) and isin):
+                    if io.requires_asset(tx_type) or (io.may_link_asset(tx_type) and isin):
                         if not isin:
                             warnings.append(f"Row {row_num}: {tx_type.value} requires asset identifier, skipping")
                             continue
