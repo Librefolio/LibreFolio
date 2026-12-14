@@ -20,6 +20,8 @@ def front_fx_unit(verbose: bool = False, ui: bool = False, headed: bool = False,
         "src/lib/features/fx/fxStoreRegistry.test.ts",
         "src/lib/features/fx/fxRoutes.test.ts",
         "src/lib/features/fx/detail/fxDetailSignalViews.test.ts",
+        "src/lib/features/fx/detail/fxDetailCalendarStates.test.ts",
+        "src/lib/features/fx/detail/fxDetailRollingReturn.test.ts",
         "src/lib/features/signals/countedQueue.test.ts",
         "src/lib/stores/currencyGraphStore.test.ts",
         # Lane 75 L20b: the route search in a Web Worker (decision Q6).
@@ -255,7 +257,7 @@ def populate_registry(registry: dict) -> None:
         front_fx_unit,
         test_names=False,
         name="FX Unit Tests",
-        desc="Vitest unit tests: EditBuffer, TimeSeriesStore, fxStoreRegistry, fxRoutes, fxDetailSignalViews, currencyGraphStore (an incomplete graph is not cached, B-4; the depth rule of Q6), the route-search worker and its pool (L20b), flag font gate (static/lf-flags.css, LF Flags-first stacks, no emoji family named in src/offline.html)",
+        desc="Vitest unit tests: EditBuffer, TimeSeriesStore, fxStoreRegistry, fxRoutes, fxDetailSignalViews, fxDetailCalendarStates, fxDetailRollingReturn, currencyGraphStore (an incomplete graph is not cached, B-4; the depth rule of Q6), the route-search worker and its pool (L20b), flag font gate (static/lf-flags.css, LF Flags-first stacks, no emoji family named in src/offline.html)",
         tests="vitest",
     )
     add_test(cat, "fx-list", front_fx_list, name="FX List Page", desc="List page navigation, cards, filters", tests="fx/fx-list.spec.ts")
