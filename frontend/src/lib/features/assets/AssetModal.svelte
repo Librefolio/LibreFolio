@@ -23,15 +23,14 @@
     import AssetSearchAutocomplete from './AssetSearchAutocomplete.svelte';
     import AssetModalDetails from './AssetModalDetails.svelte';
     import AssetEnrichersModal from './enrichers/AssetEnrichersModal.svelte';
-    import {createEnricherRecognitionState} from './enrichers/enricherRecognition.svelte';
-    import {entersAlone, recognitionLine, type EnricherBinding, type EnricherInfo, type EnricherReadState, type EnrichersBanner} from './enrichers/enrichersEditState';
-    import {invalidateAssetProfile, loadProfileCatalogue, readAssetProfile, type ProfileVoice} from './profile/profileStore';
+    import {type EnricherBinding, type EnricherReadState} from './enrichers/enrichersEditState';
+    import {invalidateAssetProfile} from './profile/profileStore';
     import AssetModalProfileRow from './profile/AssetModalProfileRow.svelte';
     import ProfileEditModal from './profile/ProfileEditModal.svelte';
-    import {createProfileAutoAsk} from './profile/profileAutoAsk.svelte';
-    import {autoAskRequest, currentFromRead, descriptionShown, mergeAutoFills, profileBlocksSave, profileRowSummary, userChanges, withDescription, withoutFillsOutside} from './profile/assetProfileDraft';
-    import {profilePatch, type AskAnswer, type CurrentVoice, type PendingChanges, type PendingVoice} from './profile/profileEditState';
+    import {userChanges, withDescription, withoutFillsOutside} from './profile/assetProfileDraft';
+    import {profilePatch, type PendingChanges} from './profile/profileEditState';
     import {todayIso} from '$lib/utils/dateOnly';
+    import {createAssetModalProfile} from './modal/assetModalProfile.svelte';
     import AssetModalFooter from './AssetModalFooter.svelte';
     import AssetModalImportNotices from './AssetModalImportNotices.svelte';
     import AssetModalIdentifiers from './AssetModalIdentifiers.svelte';
@@ -62,7 +61,6 @@
     import {hasSomethingToLose, loadCurrencyChangeImpact, type CurrencyChangeImpact} from './currencyImpact';
     import {buildCreateItem, buildPatchItem, buildProviderAssignItem, savesEnrichers, type AssetFormFields, type ProviderAssignment} from './assetPayload';
     import {isQuoteBaseQuantityInvalid, quoteBaseQuantityErrorKey, defaultQuoteBaseQuantity, proposeQuoteBase, quoteBaseNote, computeHasProvider, computeProviderDirty, groupImportNotices, type QuoteBaseSource, type QuoteBaseSuggestion} from './assetFormState';
-    import {enricherCatalogue as installedEnrichers} from '$lib/stores/reference/pluginCatalogues';
     import {ensureAssetProvidersCached, getAssetProviderAcceptedTypes, getAssetProviderName, getAssetProviderParamKeys, isParametricProvider} from '$lib/utils/providerHelpers';
     import type {AssetCreateSyncResult} from '$lib/utils/sync/syncHelpers';
     import {mergeAssets, invalidateAfterMutation, loadAssetCatalogue} from '$lib/stores/reference/assetStore';
@@ -488,234 +486,29 @@
     );
     let title = $derived(editMode ? $t('assets.modal.titleEdit') : $t('assets.modal.title'));
 
-    // =========================================================================
-    // Enrichers (plan 68, E8a)
-    // =========================================================================
-
-    /** The asset's enrichers: code → binding, the order is the priority. */
-    let enrichersConfig = $state<Record<string, EnricherBinding>>({});
-    /** The list the window opened with: an edit sends `enrichers` only when it differs. */
-    let initialEnrichers: Record<string, EnricherBinding> = {};
-    let enrichersReadState = $state<Record<string, EnricherReadState>>({});
-    /** The user applied a list of their own: «Riconosci» no longer changes it. Always true in edit mode. */
-    let enrichersChosen = $state(false);
-    let enrichersModalOpen = $state(false);
-    let enricherCatalogue = $state<EnricherInfo[]>([]);
-    let profileTopics = $state<ProfileVoice[]>([]);
-    const recognition = createEnricherRecognitionState();
-
-    function resetEnrichers(data: AssetData['enrichers'] | null, edit: boolean) {
-        recognition.cancel();
-        enrichersConfig = {...(data?.config ?? {})};
-        initialEnrichers = {...enrichersConfig};
-        enrichersReadState = {...(data?.state ?? {})};
-        enrichersChosen = edit;
-        enrichersModalOpen = false;
-    }
-
-    /** The identifiers of the form, type → value, as «Riconosci» and the enrichers' window read them. */
-    let formIdentifiers = $derived(Object.fromEntries(identifierRows.filter((row) => row.type !== 'OTHER' && row.value.trim() !== '').map((row) => [row.type, row.value.trim()])));
-
-    /** The enrichers that cover the asset's type, and the identifier types they accept between them. */
-    let coveringEnrichers = $derived(enricherCatalogue.filter((info) => info.default_priority?.[assetType as keyof typeof info.default_priority] != null));
-    let coveringTypes = $derived([...new Set(coveringEnrichers.flatMap((info) => info.accepted_identifier_types))]);
-
-    /** The price assignment as «Riconosci»'s seed (ENR-2): the enricher of the same code is asked first with it, its
-     *  parameters too (Borsa Italiana's `codice_fondo`), and its symbol is the ticker a found one may enter by. */
-    let priceSeed = $derived(hasProvider && providerCode && providerIdentifier.trim() ? {code: providerCode, identifier_type: providerIdentifierType, identifier: providerIdentifier.trim(), params: {...(providerParams ?? {})}} : null);
-
-    /** What «Riconosci» asks with: at creation a whole ISIN is needed; for an asset that exists any identifier a covering
-     *  enricher accepts, the price assignment's too (ENR-1, R1; ENR-2). */
-    let recognitionInput = $derived({assetType, identifiers: formIdentifiers, priceProviderCode: hasProvider ? providerCode : null, seed: priceSeed, ...(editMode ? {acceptedTypes: coveringTypes} : {})});
-
-    // At creation «Riconosci» starts by itself with a whole ISIN (PROF, rounds 18 and 21); never in the tour's preview.
-    // A question already asked is not asked again (enricherRecognition).
-    $effect(() => {
-        if (!open || editMode || tourPreview) return;
-        const input = recognitionInput;
-        untrack(() => {
-            if (recognition.start(input)) loadEnricherCatalogues();
-        });
+    // Enrichers and profile (plan 68): see ./modal/assetModalProfile.svelte.ts
+    const assetProfile = createAssetModalProfile({
+        open: () => open,
+        editMode: () => editMode,
+        tourPreview: () => tourPreview,
+        editData: () => editData,
+        assetType: () => assetType,
+        identifierRows: () => identifierRows,
+        hasProvider: () => hasProvider,
+        providerCode: () => providerCode,
+        providerIdentifier: () => providerIdentifier,
+        providerIdentifierType: () => providerIdentifierType,
+        providerParams: () => providerParams,
+        translate: () => $t,
     });
-
-    // For an asset that exists it starts when its enrichers' window opens, once the catalogue says what the enrichers
-    // accept (ENR-1, R1): the same question once per opening of the asset window, not at every opening of the window.
-    // At creation the window's first opening asks too, when nothing was asked yet (ENR-2, E2-1: a symbol picked from
-    // Yahoo's search, no ISIN): opening it is a deliberate gesture, a key typed is not
-    $effect(() => {
-        if (!open || tourPreview || !enrichersModalOpen || !coveringEnrichers.length) return;
-        const input = {...recognitionInput, acceptedTypes: coveringTypes};
-        const edit = editMode;
-        untrack(() => {
-            if (edit || recognition.status === 'idle') recognition.start(input);
-        });
-    });
-
-    // What «Riconosci» proposes is the list until the user applies one of their own
-    $effect(() => {
-        const proposal = recognition.proposal;
-        if (editMode || untrack(() => enrichersChosen)) return;
-        untrack(() => (enrichersConfig = proposal));
-    });
-
-    /**
-     * The catalogues the enrichers' window and the line under the header need: read once, when «Riconosci» starts or the
-     * window opens, never just because the asset window opened.
-     */
-    let enricherCataloguesAsked = false;
-    function loadEnricherCatalogues() {
-        if (enricherCataloguesAsked) return;
-        enricherCataloguesAsked = true;
-        void installedEnrichers.load().then(
-            (catalogue) => (enricherCatalogue = ((catalogue as {enrichers?: EnricherInfo[]} | undefined)?.enrichers ?? []) as EnricherInfo[]),
-            () => (enricherCataloguesAsked = false),
-        );
-        void loadProfileCatalogue().then(
-            (voices) => (profileTopics = voices ?? []),
-            () => (profileTopics = []),
-        );
-    }
-
-    function openEnrichers() {
-        loadEnricherCatalogues();
-        enrichersModalOpen = true;
-    }
-
-    /** The covering enrichers «Riconosci» asks: configured, accepting an identifier the form holds (the cascade never
-     *  answers for the others). */
-    let askableEnrichers = $derived(coveringEnrichers.filter((info) => info.configured !== false && info.accepted_identifier_types.some((type) => type in formIdentifiers || type === priceSeed?.identifier_type)).map((info) => info.code));
-
-    /** The codes «Riconosci» is still asking: the askable ones not answered yet. */
-    let enrichersSearching = $derived(recognition.status === 'running' ? askableEnrichers.filter((code) => !recognition.recognitions[code]) : []);
-
-    /** The line of «Riconosci» on top of the enrichers' window (ENR-1), once the catalogue is known: in edit mode always
-     *  (it says when there is nothing to recognise with), at creation once «Riconosci» has started (the asset window's
-     *  own line says the rest). */
-    let enrichersLine = $derived(
-        coveringEnrichers.length && (editMode || recognition.status !== 'idle')
-            ? recognitionLine(
-                  recognition.status,
-                  recognition.recognitions,
-                  coveringEnrichers.map((info) => info.code),
-                  recognition.canRecognize(recognitionInput),
-                  askableEnrichers,
-              )
-            : null,
-    );
-
-    /** The line under the header: what «Riconosci» found. Only at creation, once it has run. */
-    let enrichersBanner = $derived.by((): EnrichersBanner | null => {
-        if (editMode) return null;
-        if (recognition.status === 'running') return {state: 'running', text: $t('assets.modal.enrichersSearching'), reading: 'none', readingText: null};
-        if (recognition.status === 'refused') return {state: 'refused', text: $t('assets.modal.enrichersRefused'), reading: 'none', readingText: null};
-        if (recognition.status === 'error') return {state: 'error', text: $t('assets.modal.enrichersError'), reading: 'none', readingText: null};
-        if (recognition.status !== 'done') return null;
-        const codes = Object.keys(enrichersConfig);
-        // Found by a ticker alone: not in the list by itself (ENR-1, R2), named so the user checks and adds them
-        const byTicker = Object.values(recognition.recognitions)
-            .filter((answer) => answer.status === 'found' && !(answer.code in enrichersConfig) && !entersAlone(answer, recognition.trustedTickers))
-            .map((answer) => enricherCatalogue.find((info) => info.code === answer.code)?.name ?? answer.name ?? answer.code);
-        const tickerText = byTicker.length ? ` ${$t('assets.modal.enrichersTickerOnly', {values: {names: byTicker.join(', ')}})}` : '';
-        if (!codes.length) return {state: 'none', text: $t('assets.modal.enrichersNone') + tickerText, reading: 'none', readingText: null};
-        const names = codes.map((code) => enricherCatalogue.find((info) => info.code === code)?.name ?? recognition.recognitions[code]?.name ?? code).join(', ');
-        // What the automatic «Chiedi» is doing with them (E9b2, the mock's «I loro dati si stanno leggendo adesso»)
-        const reading = autoAsk.status === 'running' ? 'running' : autoAsk.status === 'refused' ? 'waiting' : 'none';
-        const readingText = reading === 'running' ? $t('assets.modal.enrichersReading') : reading === 'waiting' ? $t('assets.modal.enrichersReadingWaiting') : null;
-        return {state: 'found', text: $t('assets.modal.enrichersFound', {values: {count: codes.length, names}}) + tickerText, reading, readingText};
-    });
-
-    // =========================================================================
-    // Profile (plan 68, E8b2): the «Dati del profilo» row and window, the automatic «Chiedi»
-    // =========================================================================
-
-    /** The changes the profile window kept, and the automatic fills: they leave with the save (`profilePatch`). */
-    let profilePending = $state<PendingChanges>({});
-    /** The automatic fills now in place: a later answer replaces those the user did not touch. */
-    let profileAuto = $state<Record<string, PendingVoice>>({});
-    /** «Adesso» of an asset that exists: its profile of today, read when the asset window opens in edit mode. */
-    let profileCurrent = $state<Record<string, CurrentVoice>>({});
-    let profileVoices = $state<ProfileVoice[]>([]);
-    let profileModalOpen = $state(false);
-    let profileCurrentAsked = false;
-    const autoAsk = createProfileAutoAsk(
-        (request) => zodiosApi.ask_profile_api_v1_assets_profile_ask_post(request as never) as Promise<AskAnswer>,
-        (answer) => {
-            const merged = mergeAutoFills(profilePending, profileAuto, answer, profileCurrent);
-            profilePending = merged.pending;
-            profileAuto = merged.auto;
-            loadProfileVoices();
-        },
-    );
-
-    /** The profile's catalogue: read when something of the profile is shown, never just because the window opened. */
-    function loadProfileVoices() {
-        void loadProfileCatalogue().then(
-            (voices) => (profileVoices = voices ?? []),
-            () => undefined,
-        );
-    }
-
-    function resetProfile() {
-        autoAsk.cancel();
-        profilePending = {};
-        profileAuto = {};
-        profileCurrent = {};
-        profileModalOpen = false;
-        profileCurrentAsked = false;
-    }
-
-    /** «Adesso» of the asset being edited: its profile of today, once per opening (the description field shows it). */
-    function loadProfileCurrent() {
-        const id = editMode ? editData?.id : undefined;
-        if (!id || profileCurrentAsked) return;
-        profileCurrentAsked = true;
-        void readAssetProfile(id, {start: todayIso()}).then(
-            (read) => {
-                if (read.kind === 'found' && editData?.id === id) profileCurrent = currentFromRead(read.voices);
-            },
-            () => (profileCurrentAsked = false),
-        );
-    }
-
-    function openProfile() {
-        loadProfileVoices();
-        loadProfileCurrent();
-        profileModalOpen = true;
-    }
-
-    // At creation, once the enrichers are settled («Riconosci» done, or a list the user applied), the automatic «Chiedi»
-    // fills the empty voices (PROF §14.8); never on the proposal still growing, never in edit mode or in the preview
-    $effect(() => {
-        if (!open) return;
-        const request = autoAskRequest({editMode, tourPreview, assetType, enrichers: enrichersConfig, settled: recognition.status === 'done' || enrichersChosen});
-        if (request) untrack(() => autoAsk.start($state.snapshot(request) as typeof request));
-    });
-
-    // A fill whose source left the list goes: the creation would refuse the whole asset
-    $effect(() => {
-        const config = enrichersConfig;
-        untrack(() => {
-            const kept = withoutFillsOutside(profilePending, config);
-            if (Object.keys(kept).length === Object.keys(profilePending).length) return;
-            profilePending = kept;
-            profileAuto = Object.fromEntries(Object.entries(profileAuto).filter(([key]) => key in kept));
-        });
-    });
-
-    let profileSummary = $derived(profileRowSummary(profilePending, profileVoices));
-    /** The description field: a view of the profile's description, the one waiting else «Adesso»'s (E9). */
-    let descriptionValue = $derived(descriptionShown(profilePending, profileCurrent));
-    /** A value the profile window would refuse blocks the save. */
-    let profileBlocked = $derived(profileBlocksSave(profilePending, profileVoices));
-    let enricherNames = $derived(Object.fromEntries(enricherCatalogue.map((info) => [info.code, info.name])));
 
     /** Build form snapshot for dirty tracking — single source of truth */
     function buildFormSnapshot(): string {
         return JSON.stringify([
             // The profile's changes count once they are the user's: the automatic fills alone change nothing to discard
-            JSON.stringify(userChanges(profilePending, profileAuto)),
+            JSON.stringify(userChanges(assetProfile.profilePending, assetProfile.profileAuto)),
             // The enrichers count only once the user chose them: «Riconosci»'s proposal alone changes nothing to discard
-            enrichersChosen ? JSON.stringify(Object.entries(enrichersConfig)) : null,
+            assetProfile.enrichersChosen ? JSON.stringify(Object.entries(assetProfile.enrichersConfig)) : null,
             displayName,
             currency,
             assetType,
@@ -796,19 +589,19 @@
                     providerNoProvider = false;
                     providerExpanded = true;
                 }
-                resetEnrichers(editMode && editData ? (editData.enrichers ?? null) : null, editMode);
-                if (editMode && enrichersOnOpen && !tourPreview) openEnrichers();
-                resetProfile();
+                assetProfile.resetEnrichers(editMode && editData ? (editData.enrichers ?? null) : null, editMode);
+                if (editMode && enrichersOnOpen && !tourPreview) assetProfile.openEnrichers();
+                assetProfile.resetProfile();
                 initialSnapshot = buildFormSnapshot();
                 // The description field shows «Adesso»'s description: the profile of today is read at once in edit mode
-                if (editMode && editData) loadProfileCurrent();
+                if (editMode && editData) assetProfile.loadProfileCurrent();
             });
         } else {
             untrack(() => {
                 providerProbe.cancelPending();
                 // No work in the background (round 28): the answers in flight are dropped with the window
-                recognition.cancel();
-                autoAsk.cancel();
+                assetProfile.recognition.cancel();
+                assetProfile.autoAsk.cancel();
             });
         }
     });
@@ -1361,7 +1154,7 @@
     // =========================================================================
 
     function handleSave() {
-        if (tourPreview || !isValid || profileBlocked) return;
+        if (tourPreview || !isValid || assetProfile.profileBlocked) return;
         // I-bis #2 — retest 1.3 follow-up: when the user changes the provider
         // dropdown, ``ProviderAssignmentSection.handleProviderChange`` clears
         // the identifier on purpose (different providers use different ID
@@ -1451,8 +1244,8 @@
             isBenchmark,
             userUrl: providerUserUrl,
             identifierRows,
-            enrichers: $state.snapshot(enrichersConfig),
-            profile: profilePatch(withoutFillsOutside($state.snapshot(profilePending) as PendingChanges, enrichersConfig)),
+            enrichers: $state.snapshot(assetProfile.enrichersConfig),
+            profile: profilePatch(withoutFillsOutside($state.snapshot(assetProfile.profilePending) as PendingChanges, assetProfile.enrichersConfig)),
         };
     }
 
@@ -1473,8 +1266,8 @@
         }
         const assetId = result.asset_id;
         // Created: what «Riconosci» and the automatic «Chiedi» still have in flight is dropped (round 28)
-        recognition.cancel();
-        autoAsk.cancel();
+        assetProfile.recognition.cancel();
+        assetProfile.autoAsk.cancel();
         invalidateAssetProfile(assetId);
         naLog(`created asset #${assetId} "${displayName.trim()}" type=${assetType} currency=${currency} qbq=${createItem.quote_base_quantity} · identifiers: ${identifiersSummary()} · provider=${hasProvider ? providerCode : 'none'}`);
 
@@ -1560,7 +1353,7 @@
         }
 
         // Step 1: Patch asset (the profile's changes ride along as `profile`)
-        const patchItem = buildPatchItem(assetId, formFields(), initialEnrichers);
+        const patchItem = buildPatchItem(assetId, formFields(), assetProfile.initialEnrichers);
         const patchPayload = [patchItem];
 
         // N68 — a currency change is never refused, but the PATCH that makes it deletes, in the same call, the asset's prices and
@@ -1766,7 +1559,7 @@
                 bind:quoteBaseQuantity
                 quoteBaseSuggestion={visibleQuoteBaseHint}
                 bind:providerUserUrl
-                description={descriptionValue}
+                description={assetProfile.descriptionValue}
                 {currency}
                 {iconUrl}
                 {hasProvider}
@@ -1782,14 +1575,14 @@
                     currencyUserSet = true;
                     markManualField('currency');
                 }}
-                ondescriptioninput={(text) => (profilePending = withDescription(profilePending, profileCurrent, text))}
-                enricherCount={Object.keys(enrichersConfig).length}
-                {enrichersBanner}
-                onenrichers={tourPreview ? undefined : openEnrichers}
+                ondescriptioninput={(text) => (assetProfile.profilePending = withDescription(assetProfile.profilePending, assetProfile.profileCurrent, text))}
+                enricherCount={Object.keys(assetProfile.enrichersConfig).length}
+                enrichersBanner={assetProfile.enrichersBanner}
+                onenrichers={tourPreview ? undefined : assetProfile.openEnrichers}
             />
 
             <!-- The profile's data (plan 68, E8b2), right under the description (87, A1): a window over this one; what it keeps leaves with the save -->
-            <AssetModalProfileRow summary={profileSummary} onopen={openProfile} disabled={tourPreview} />
+            <AssetModalProfileRow summary={assetProfile.profileSummary} onopen={assetProfile.openProfile} disabled={tourPreview} />
 
             <!-- More Info (collapsible — Identifiers) -->
             <div class="border border-lf-subtle rounded-lg" use:guideAnchor={'asset.provider'} data-testid="asset-tour-provider">
@@ -1858,7 +1651,7 @@
         </fieldset>
     </div>
 
-    <AssetModalFooter bind:active bind:isBenchmark {saving} isValid={isValid && !profileBlocked} {tourPreview} {editMode} oncancel={handleClose} onsave={handleSave} />
+    <AssetModalFooter bind:active bind:isBenchmark {saving} isValid={isValid && !assetProfile.profileBlocked} {tourPreview} {editMode} oncancel={handleClose} onsave={handleSave} />
 </ModalBase>
 
 <!-- Confirmation: Save without test -->
@@ -1957,53 +1750,53 @@
 <!-- Provider Comparison Modal -->
 <!-- The enrichers' window over the asset window (plan 68, E8a): it hands the list back, saved with the asset -->
 <!-- The profile window over the asset window (plan 68, E8b2): «Tieni le modifiche» hands the changes back here -->
-{#if profileModalOpen}
+{#if assetProfile.profileModalOpen}
     <ProfileEditModal
-        bind:open={profileModalOpen}
+        bind:open={assetProfile.profileModalOpen}
         assetName={displayName}
         mode="keep"
         {assetType}
         assetId={editMode ? (editData?.id ?? null) : null}
-        askTarget={editMode ? null : {asset_type: assetType, enrichers: enrichersConfig}}
-        catalogue={profileVoices}
-        current={profileCurrent}
-        pending={profilePending}
-        sourceNames={enricherNames}
+        askTarget={editMode ? null : {asset_type: assetType, enrichers: assetProfile.enrichersConfig}}
+        catalogue={assetProfile.profileVoices}
+        current={assetProfile.profileCurrent}
+        pending={assetProfile.profilePending}
+        sourceNames={assetProfile.enricherNames}
         zIndex={zIndex + 30}
         onkeep={(pending) => {
-            profilePending = pending;
-            profileModalOpen = false;
+            assetProfile.profilePending = pending;
+            assetProfile.profileModalOpen = false;
         }}
-        oncancel={() => (profileModalOpen = false)}
+        oncancel={() => (assetProfile.profileModalOpen = false)}
     />
 {/if}
 
-{#if enrichersModalOpen}
+{#if assetProfile.enrichersModalOpen}
     <AssetEnrichersModal
-        bind:open={enrichersModalOpen}
-        asset={{name: displayName, assetType, identifiers: formIdentifiers}}
-        config={enrichersConfig}
-        readState={enrichersReadState}
-        catalogue={enricherCatalogue}
-        profileCatalogue={profileTopics}
-        recognitions={recognition.recognitions}
-        searching={enrichersSearching}
-        proposal={recognition.proposal}
-        adopt={editMode ? Object.keys(enrichersConfig).length === 0 : !enrichersChosen}
-        line={enrichersLine}
-        price={priceSeed ? {name: getAssetProviderName(priceSeed.code), identifier: priceSeed.identifier} : null}
-        trustedTickers={recognition.trustedTickers}
+        bind:open={assetProfile.enrichersModalOpen}
+        asset={{name: displayName, assetType, identifiers: assetProfile.formIdentifiers}}
+        config={assetProfile.enrichersConfig}
+        readState={assetProfile.enrichersReadState}
+        catalogue={assetProfile.enricherCatalogue}
+        profileCatalogue={assetProfile.profileTopics}
+        recognitions={assetProfile.recognition.recognitions}
+        searching={assetProfile.enrichersSearching}
+        proposal={assetProfile.recognition.proposal}
+        adopt={editMode ? Object.keys(assetProfile.enrichersConfig).length === 0 : !assetProfile.enrichersChosen}
+        line={assetProfile.enrichersLine}
+        price={assetProfile.priceSeed ? {name: getAssetProviderName(assetProfile.priceSeed.code), identifier: assetProfile.priceSeed.identifier} : null}
+        trustedTickers={assetProfile.recognition.trustedTickers}
         zIndex={zIndex + 30}
         onapply={(config, extras) => {
-            enrichersConfig = config;
-            enrichersChosen = true;
-            enrichersModalOpen = false;
+            assetProfile.enrichersConfig = config;
+            assetProfile.enrichersChosen = true;
+            assetProfile.enrichersModalOpen = false;
             // R7: what the search found goes to the asset's empty columns only, as suggested rows saved with the asset
             for (const [type, value] of Object.entries(extras?.identifiers ?? {})) {
                 if (!identifierValue(identifierRows, type).trim()) identifierRows = withIdentifier(identifierRows, type, value);
             }
         }}
-        oncancel={() => (enrichersModalOpen = false)}
+        oncancel={() => (assetProfile.enrichersModalOpen = false)}
     />
 {/if}
 
