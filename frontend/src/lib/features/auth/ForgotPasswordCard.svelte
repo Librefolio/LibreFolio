@@ -1,5 +1,5 @@
 <script lang="ts">
-    import {createEventDispatcher, onMount} from 'svelte';
+    import {onMount} from 'svelte';
     import {AlertTriangle, ArrowLeft, Terminal, UserCog} from 'lucide-svelte';
     import {_} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -7,10 +7,11 @@
     import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
     import {managedConfirmed} from '$lib/features/instance/profile';
 
-    type _DispatchEvents = {
-        gotoLogin: void;
-    };
-    const dispatch = createEventDispatcher();
+    interface Props {
+        ongotoLogin?: () => void;
+    }
+
+    let {ongotoLogin}: Props = $props();
 
     // Workstream E: with an email with a link able to go out, the reset link comes by email and the card shows no server
     // commands — the administrator's guide keeps them (developer's decision, 09/11/2026, lot UA1; it replaces the closed
@@ -92,6 +93,6 @@
         {/if}
 
         <!-- Back to Login Button -->
-        <Button label={$_('auth.backToLogin')} icon={ArrowLeft} variant="primary" size="lg" onclick={() => dispatch('gotoLogin')} data-testid="forgot-back-to-login" />
+        <Button label={$_('auth.backToLogin')} icon={ArrowLeft} variant="primary" size="lg" onclick={() => ongotoLogin?.()} data-testid="forgot-back-to-login" />
     </div>
 </div>
