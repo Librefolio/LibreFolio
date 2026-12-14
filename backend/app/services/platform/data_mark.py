@@ -6,13 +6,17 @@ move missed loses data. The file is no part of a backup, and a restore does not 
 
 Importing this module registers listeners on SQLAlchemy's ``Session`` (``db/session.py`` imports it, so every process
 that reaches the database has them). A transaction that changed counted data moves the mark once it has **committed**,
-and only the outermost one: what a failed or rolled back transaction wrote never happened. They see ORM flushes and the
+and only the outermost one: what a failed or rolled back transaction wrote never happened. Every process also moves it
+when it first opens the database (``mark_start``), whatever it then does. They see ORM flushes and the
 insert, update and delete statements a session executes; a write on ``session.connection()``, raw ``sqlite3`` or
 Alembic is not seen. What a statement cannot tell, its caller says with ``note_change``; a change outside the database
 (a file) is written at once with ``mark_changed``.
 
 Tables and columns are classified by name, so that this module imports no model: a new one is classified here, and a
 test fails until it is. Nothing here ever fails a write.
+
+The file is written synchronously, also on the event loop: a commit listener cannot ``await``. That is safe: a few
+dozen bytes on the local data volume, with no ``fsync``, under a lock the writers hold for that one write only.
 """
 
 from __future__ import annotations
@@ -116,10 +120,14 @@ def mark_changed(data_dir: Path | None = None) -> None:
                 path.unlink(missing_ok=True)
 
 
-def ensure_mark(data_dir: Path | None = None) -> None:
-    """A data directory without a mark gets one, now; a directory that does not exist gets nothing."""
+def mark_start(data_dir: Path | None = None) -> None:
+    """A process opened the database: the mark takes this instant; a directory that does not exist gets nothing.
+
+    Every start counts, because a process killed between a commit and the write of the mark leaves the old instant
+    behind: the next start covers what it wrote.
+    """
     folder = data_dir or get_data_dir()
-    if folder.is_dir() and not (folder / MARK_FILE).exists():
+    if folder.is_dir():
         mark_changed(folder)
 
 
