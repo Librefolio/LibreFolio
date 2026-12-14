@@ -41,9 +41,10 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Literal, Mapping, Optional, Sequence, Union
 
-from backend.app.db.models import Transaction
+from backend.app.db.models import Transaction, TransactionType
 from backend.app.db.precision import round_computed_value
-from backend.app.schemas.brim import BRIMEvidence, BRIMFieldTodo, BRIMNotice
+from backend.app.schemas.brim import BRIMEvidence, BRIMExtractedAssetInfo, BRIMFieldTodo, BRIMNotice
+from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMProvider
 
 try:
@@ -190,6 +191,76 @@ def row_get(row: Sequence[Any], col_index: Dict[str, int], key: str) -> Any:
 def is_blank_row(row: Sequence[Any]) -> bool:
     """True when every cell in the row is empty/blank."""
     return all(cell_str(c) == "" for c in row)
+
+
+# ---------------------------------------------------------------------------
+# Recognising a file, and the rules several plugins share
+# ---------------------------------------------------------------------------
+
+
+def first_line_has(file_path: Path, labels: Sequence[str]) -> bool:
+    """A ``.csv`` whose first line holds every one of ``labels`` (lower case, found anywhere in the line).
+
+    ``False`` for another suffix and for a file that cannot be read.
+    """
+    if file_path.suffix.lower() != ".csv":
+        return False
+    try:
+        content = BRIMProvider._read_file_head(file_path, num_lines=1)
+        first_line = content.split("\n")[0].lower() if content else ""
+        return all(label in first_line for label in labels)
+    except Exception:
+        return False
+
+
+def header_has(file_path: Path, columns: Sequence[str]) -> bool:
+    """A ``.csv`` whose first line, read as CSV, holds every one of ``columns`` exactly as written."""
+    if file_path.suffix.lower() != ".csv":
+        return False
+    try:
+        content = BRIMProvider._read_file_head(file_path, num_lines=1)
+        first_line = content.splitlines()[0] if content else ""
+        header = next(csv.reader([first_line]))
+        return all(column in header for column in columns)
+    except Exception:
+        return False
+
+
+def normalize_cash_sign(tx_type: TransactionType, amount: Optional[Decimal]) -> Optional[Decimal]:
+    """``amount`` signed by the row's type: money out for a purchase, a withdrawal, a fee or a tax; in for a sale, a
+    dividend, interest or a deposit. Any other type, zero and no amount stay as they are."""
+    if amount is None or amount == 0:
+        return amount
+    if tx_type in (TransactionType.BUY, TransactionType.WITHDRAWAL, TransactionType.FEE, TransactionType.TAX):
+        return -abs(amount)
+    if tx_type in (TransactionType.SELL, TransactionType.DIVIDEND, TransactionType.INTEREST, TransactionType.DEPOSIT):
+        return abs(amount)
+    return amount
+
+
+def requires_asset(tx_type: TransactionType) -> bool:
+    """A purchase, a sale and a dividend are always about an asset."""
+    return tx_type in (TransactionType.BUY, TransactionType.SELL, TransactionType.DIVIDEND)
+
+
+def may_link_asset(tx_type: TransactionType) -> bool:
+    """Interest, a fee and a tax may be about an asset, and may stand alone."""
+    return tx_type in (TransactionType.INTEREST, TransactionType.FEE, TransactionType.TAX)
+
+
+def crypto_asset_id(symbol: str, asset_to_fake_id: Dict[str, int], extracted_assets: Dict[int, BRIMExtractedAssetInfo], next_fake_id: int) -> tuple[int, int]:
+    """The fake asset ID of a coin, created on first sight. Returns ``(asset_id, next_fake_id)``."""
+    if symbol in asset_to_fake_id:
+        return asset_to_fake_id[symbol], next_fake_id
+
+    asset_id = next_fake_id
+    asset_to_fake_id[symbol] = asset_id
+    extracted_assets[asset_id] = BRIMExtractedAssetInfo(
+        extracted_symbol=symbol,
+        extracted_isin=None,
+        extracted_name=f"{symbol} (Crypto)",
+    )
+    return asset_id, next_fake_id - 1
 
 
 # ---------------------------------------------------------------------------
@@ -539,11 +610,6 @@ _RATIO_EXACT_PLACES = Decimal("0.00000001")  # the ratio shown as implied by the
 _RATIO_EVENT_PLACES = Decimal("0.000001")  # what an asset event keeps (AssetEvent.value, 6 decimals)
 
 
-def _plain(value: Decimal) -> str:
-    """A decimal as plain text, trailing zeros dropped, never in scientific notation (``0`` for zero)."""
-    return format(value.normalize(), "f") if value != 0 else "0"
-
-
 def split_ratio_hint(held_before: Decimal, added: Decimal) -> Dict[str, str]:
     """What a split row says about its ratio, given the shares held just before it; {} when that cannot be read.
 
@@ -566,10 +632,10 @@ def split_ratio_hint(held_before: Decimal, added: Decimal) -> Dict[str, str]:
         suggested = ratio.quantize(_RATIO_EVENT_PLACES)
     delta = (held_before * (suggested - 1) - added).quantize(_RATIO_EXACT_PLACES)
     return {
-        "held_before": _plain(held_before),
-        "ratio": _plain(ratio.quantize(_RATIO_EXACT_PLACES)),
-        "suggested_ratio": _plain(suggested),
-        "rounding_delta": _plain(delta),
+        "held_before": core.plain(held_before),
+        "ratio": core.plain(ratio.quantize(_RATIO_EXACT_PLACES)),
+        "suggested_ratio": core.plain(suggested),
+        "rounding_delta": core.plain(delta),
     }
 
 
@@ -594,7 +660,7 @@ def possible_split_todo(
     """
     names = [cell_str(header) for header in headers]
     cells = [cell_str(row.get(name)) for name in names] if isinstance(row, Mapping) else [cell_str(cell) for cell in row]
-    context: Dict[str, Any] = {"ticker": ticker, "added_quantity": format(added_quantity.normalize(), "f")}
+    context: Dict[str, Any] = {"ticker": ticker, "added_quantity": core.plain(added_quantity)}
     if isin:
         context["isin"] = isin
     if held_before is not None:
@@ -605,7 +671,7 @@ def possible_split_todo(
         field="asset_event_id",
         severity="warning",
         reason_code=POSSIBLE_SPLIT,
-        message=f"Line {row_number}: {ticker} may be a stock split of {format(added_quantity.normalize(), 'f')} new shares — link a SPLIT event.",
+        message=f"Line {row_number}: {ticker} may be a stock split of {core.plain(added_quantity)} new shares — link a SPLIT event.",
         context=context,
         evidence=[evidence],
     )
