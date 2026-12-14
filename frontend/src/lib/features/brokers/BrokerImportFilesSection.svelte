@@ -115,12 +115,11 @@
         }
     }
 
-    function handleFileChange(event: CustomEvent<{files: globalThis.File[]}>) {
-        pendingFiles = event.detail.files;
+    function handleFileChange({files}: {files: globalThis.File[]}) {
+        pendingFiles = files;
     }
 
-    async function handleUpload(event: CustomEvent<{files: globalThis.File[]}>) {
-        const uploadFiles = event.detail.files;
+    async function handleUpload({files: uploadFiles}: {files: globalThis.File[]}) {
         if (!uploadFiles.length) return;
 
         uploading = true;
@@ -225,14 +224,13 @@
     }
 
     // File rename handlers
-    function handleEditFile(event: CustomEvent<{file: File; index: number}>) {
-        editingFile = event.detail.file;
-        editingFileIndex = event.detail.index;
+    function handleEditFile({file, index}: {file: File; index: number}) {
+        editingFile = file;
+        editingFileIndex = index;
         showFileEdit = true;
     }
 
-    function handleFileEditComplete(event: CustomEvent<{url: string | null; file: File}>) {
-        const {file: renamedFile} = event.detail;
+    function handleFileEditComplete({file: renamedFile}: {url: string | null; file: File}) {
         // Replace file in pending list with renamed version
         if (editingFileIndex >= 0 && editingFileIndex < pendingFiles.length) {
             pendingFiles[editingFileIndex] = renamedFile;
@@ -344,7 +342,7 @@
     <!-- Upload Area (collapsible) -->
     {#if showUploader && !uploading}
         <div class="upload-area" transition:fade={{duration: 150}}>
-            <FileUploader on:upload={handleUpload} on:change={handleFileChange} on:editFile={handleEditFile} on:error={(e) => (error = e.detail.message)} multiple={true} accept=".csv,.xlsx,.xls" />
+            <FileUploader onupload={handleUpload} onchange={handleFileChange} oneditFile={handleEditFile} onerror={(e) => (error = e.message)} multiple={true} accept=".csv,.xlsx,.xls" />
         </div>
     {:else if uploading}
         <div class="upload-area" transition:fade={{duration: 150}}>
@@ -388,8 +386,8 @@
         file={editingFile}
         open={showFileEdit}
         uploadOnComplete={false}
-        on:complete={handleFileEditComplete}
-        on:cancel={() => {
+        oncomplete={handleFileEditComplete}
+        oncancel={() => {
             showFileEdit = false;
             editingFile = null;
         }}

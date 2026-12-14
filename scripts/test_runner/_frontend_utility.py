@@ -623,6 +623,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/fx/FxPairAddModal.test.ts",
             "src/lib/features/files/FilePreviewModal.test.ts",
             "src/lib/features/files/FilesTable.test.ts",
+            "src/lib/features/files/FilesTable.brokerColor.test.ts",
             "src/lib/components/ui/select/ImportPluginSelect.test.ts",
             "src/lib/features/files/FileGrid.test.ts",
             "src/lib/features/transactions/import/ImportWizardModal.test.ts",

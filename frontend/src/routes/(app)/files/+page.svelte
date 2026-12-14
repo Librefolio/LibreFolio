@@ -104,60 +104,61 @@
 
     // Load broker filter from user-scoped localStorage
 
-    let activeTab: Tab = 'static';
+    let activeTab = $state<Tab>('static');
     // The tab of the backups the instance keeps is for administrators (FB-24); the server refuses everyone else anyway.
-    $: isAdmin = $auth.user?.is_superuser ?? false;
-    $: tabs = [{id: 'static', label: $t('uploads.staticResources'), testId: 'files-tab-static'}, {id: 'brim', label: $t('uploads.brokerReports'), testId: 'files-tab-brim'}, ...(isAdmin ? [{id: 'backup', label: $t('uploads.backups'), testId: 'files-tab-backup'}] : [])];
-    let staticFiles: UploadedFile[] = [];
-    let brimFiles: BrimFile[] = [];
-    let loading = true;
-    let error: string | null = null;
-    let showUploader = false;
+    const isAdmin = $derived($auth.user?.is_superuser ?? false);
+    const tabs = $derived([{id: 'static', label: $t('uploads.staticResources'), testId: 'files-tab-static'}, {id: 'brim', label: $t('uploads.brokerReports'), testId: 'files-tab-brim'}, ...(isAdmin ? [{id: 'backup', label: $t('uploads.backups'), testId: 'files-tab-backup'}] : [])]);
+    let staticFiles = $state.raw<UploadedFile[]>([]);
+    let brimFiles = $state.raw<BrimFile[]>([]);
+    let loading = $state(true);
+    let error = $state<string | null>(null);
+    let showUploader = $state(false);
     /** C9-1: the space limit refused an upload: said inside the uploader, or the report dialog, where the user is. */
-    let uploadRefusal: StorageLimitNumbers | null = null;
-    let brimRefusal: StorageLimitNumbers | null = null;
+    let uploadRefusal = $state.raw<StorageLimitNumbers | null>(null);
+    let brimRefusal = $state.raw<StorageLimitNumbers | null>(null);
     // C9-1: `?storage=limit` (an «Open the settings» link) opens the «Advanced» panel of the space bar.
-    $: storageLimitOpen = $page.url.searchParams.get('storage') === 'limit';
-    let pendingStaticFiles: globalThis.File[] = []; // Track files in static uploader
+    const storageLimitOpen = $derived($page.url.searchParams.get('storage') === 'limit');
+    let pendingStaticFiles = $state.raw<globalThis.File[]>([]); // Track files in static uploader
 
     // View mode with localStorage persistence (default: list/table)
-    let viewMode: 'grid' | 'list' = 'list';
+    let viewMode = $state<'grid' | 'list'>('list');
 
     // Max upload size from global settings (default: 10MB)
-    let maxUploadSizeMB: number = 10;
+    let maxUploadSizeMB = $state(10);
 
     // Broker state for BRIM multi-user
-    let brokers: StoreBrokerInfo[] = [];
-    let brokerMap: Map<number, BrokerInfo> = new Map();
+    let brokers = $state.raw<StoreBrokerInfo[]>([]);
+    let brokerMap = $state.raw<Map<number, BrokerInfo>>(new Map());
 
     // Broker IDs where user is VIEWER (cannot upload — greyed out in selector)
-    $: viewerBrokerIds = new Set(brokers.filter((b) => b.user_role === 'VIEWER').map((b) => b.id));
+    const viewerBrokerIds = $derived(new Set(brokers.filter((b) => b.user_role === 'VIEWER').map((b) => b.id)));
 
     // URL filter state
     let initialFilters: Record<string, FilterValue> = {};
-    let currentFilters: Record<string, FilterValue> = {};
+    let currentFilters = $state.raw<Record<string, FilterValue>>({});
     let urlInitialized = false; // Prevent URL update on initial load
 
     // FilesTable refs for column visibility toggle
-    let staticTableRef: FilesTable;
-    let brimTableRef: FilesTable;
-    $: activeTableRef = activeTab === 'static' ? staticTableRef : brimTableRef;
+    let staticTableRef = $state.raw<FilesTable>();
+    let brimTableRef = $state.raw<FilesTable>();
+    const activeTableRef = $derived(activeTab === 'static' ? staticTableRef : brimTableRef);
 
     // The rows the user selected in the active list (the shared selection panel acts on its own part of them)
-    let selectedFileIds: string[] = [];
+    let selectedFileIds = $state.raw<string[]>([]);
 
     // BRIM upload with broker selection
-    let showBrimUploader = false;
-    let showBrimUploadModal = false; // New modal for broker assignment
-    let pendingBrimFiles: globalThis.File[] = [];
+    let showBrimUploader = $state(false);
+    let showBrimUploadModal = $state(false); // New modal for broker assignment
+    let pendingBrimFiles = $state.raw<globalThis.File[]>([]);
     // Map of file index -> broker_id for per-file assignment
-    let fileBrokerAssignments: Map<number, number | null> = new Map();
+    let fileBrokerAssignments = $state.raw<Map<number, number | null>>(new Map());
 
     // Image edit modal state
-    let showImageEditModal = false;
-    let imageEditFile: globalThis.File | null = null;
-    let imageEditFileIndex: number | null = null; // Index in pendingStaticFiles for replacement
-    let fileUploaderRef: FileUploader; // Reference to FileUploader for replacing files
+    let showImageEditModal = $state(false);
+    let imageEditFile = $state.raw<globalThis.File | null>(null);
+    let imageEditFileIndex = $state<number | null>(null); // Index in pendingStaticFiles for replacement
+    // Reference to FileUploader for replacing files
+    let fileUploaderRef = $state.raw<ReturnType<typeof FileUploader>>();
 
     // Grid search & copy — now handled internally by FileGrid component
 
@@ -166,20 +167,20 @@
     // Clipboard helper — now handled internally by FileGrid component
 
     // File edit modal state (for non-image files)
-    let showFileEditModal = false;
-    let fileEditFile: globalThis.File | null = null;
-    let fileEditFileIndex: number | null = null;
-    let createBrokerOpen = false;
+    let showFileEditModal = $state(false);
+    let fileEditFile = $state.raw<globalThis.File | null>(null);
+    let fileEditFileIndex = $state<number | null>(null);
+    let createBrokerOpen = $state(false);
 
     // Confirm modal for closing uploader with pending files
-    let showCloseUploaderConfirm = false;
+    let showCloseUploaderConfirm = $state(false);
     let closeUploaderCallback: (() => void) | null = null;
 
     // File preview modal state
-    let showPreviewModal = false;
-    let previewLoading = false;
-    let previewError: string | null = null;
-    let previewData: FilePreviewResponse | null = null;
+    let showPreviewModal = $state(false);
+    let previewLoading = $state(false);
+    let previewError = $state<string | null>(null);
+    let previewData = $state.raw<FilePreviewResponse | null>(null);
     let previewTarget: PreviewTarget | null = null;
     let previewRequestToken = 0;
 
@@ -373,8 +374,7 @@
         }
     }
 
-    async function handleUpload(event: CustomEvent<{files: globalThis.File[]}>) {
-        const {files} = event.detail;
+    async function handleUpload({files}: {files: globalThis.File[]}) {
         uploadRefusal = null;
 
         try {
@@ -403,9 +403,7 @@
     let pendingImageFiles: globalThis.File[] = [];
 
     // Handle completion of image editing - process next image or finish
-    async function handleImageEditComplete(event: CustomEvent<{url: string | null; file: File}>) {
-        const {file: croppedFile} = event.detail;
-
+    async function handleImageEditComplete({file: croppedFile}: {url: string | null; file: File}) {
         // Case 1: Edit from button (not during upload flow)
         if (imageEditFileIndex !== null) {
             // Replace the file in the pending list with the cropped version
@@ -437,8 +435,7 @@
     }
 
     // Handle edit image button click from FileUploader
-    function handleEditImage(event: CustomEvent<{file: globalThis.File; index: number}>) {
-        const {file, index} = event.detail;
+    function handleEditImage({file, index}: {file: globalThis.File; index: number}) {
         imageEditFile = file;
         imageEditFileIndex = index;
         showImageEditModal = true;
@@ -454,17 +451,14 @@
     }
 
     // Handle edit file (non-image) button click from FileUploader
-    function handleEditFile(event: CustomEvent<{file: globalThis.File; index: number}>) {
-        const {file, index} = event.detail;
+    function handleEditFile({file, index}: {file: globalThis.File; index: number}) {
         fileEditFile = file;
         fileEditFileIndex = index;
         showFileEditModal = true;
     }
 
     // Handle completion of file editing (rename)
-    function handleFileEditComplete(event: CustomEvent<{url: string | null; file: File}>) {
-        const {file: renamedFile} = event.detail;
-
+    function handleFileEditComplete({file: renamedFile}: {url: string | null; file: File}) {
         if (fileEditFileIndex !== null) {
             if (activeTab === 'brim' && fileEditFileIndex < pendingBrimFiles.length) {
                 // BRIM context: replace in pendingBrimFiles
@@ -489,8 +483,7 @@
     }
 
     // BRIM Upload handlers
-    function handleBrimFileSelect(event: CustomEvent<{files: globalThis.File[]}>) {
-        const {files} = event.detail;
+    function handleBrimFileSelect({files}: {files: globalThis.File[]}) {
         pendingBrimFiles = files;
 
         // If no files, close the modal
@@ -537,8 +530,7 @@
         return pendingBrimFiles.length > 0;
     }
 
-    // Reactive derived: Svelte needs explicit var refs to track reactivity
-    $: canConfirmBrim = pendingBrimFiles.length > 0 && [...fileBrokerAssignments.values()].every((v) => v !== null);
+    const canConfirmBrim = $derived(pendingBrimFiles.length > 0 && [...fileBrokerAssignments.values()].every((v) => v !== null));
 
     async function confirmBrimUpload() {
         if (!canConfirmBrimUpload()) return;
@@ -587,8 +579,8 @@
     }
 
     // Handle static file selection change
-    function handleStaticFileChange(event: CustomEvent<{files: globalThis.File[]}>) {
-        pendingStaticFiles = event.detail.files;
+    function handleStaticFileChange({files}: {files: globalThis.File[]}) {
+        pendingStaticFiles = files;
     }
 
     // Toggle uploader visibility with confirmation if files are pending
@@ -696,24 +688,27 @@
      * 77 SEL-A/B: both lists draw the shared selection panel. «Delete» takes the files the user may delete (the others stay
      * out of its number) and acts on those only; the table puts its own «Download» before it.
      */
-    let fileSelectionActions: BulkAction<FileData>[];
-    $: fileSelectionActions = [
-        {
-            id: 'delete',
-            icon: Trash2,
-            label: () => $t('common.delete') || 'Delete',
-            variant: 'danger',
-            // 81 U21: a file is gone for good, so the table asks first (the modal lists the files that will go).
-            requireConfirm: true,
-            confirmMessage: (count) => $t('uploads.confirmBulkDelete.message', {values: {n: count}}),
-            confirmText: () => $t('common.delete'),
-            appliesTo: (file) => (file as {can_delete?: boolean}).can_delete !== false,
-            onClick: (files) => handleBulkDeleteFiles(files.map((file) => ('file_id' in file ? file.file_id : file.id))),
-        },
-    ];
+    // Rebuilt on a language change, so the table draws the labels again
+    const fileSelectionActions = $derived.by<BulkAction<FileData>[]>(() => {
+        void $t;
+        return [
+            {
+                id: 'delete',
+                icon: Trash2,
+                label: () => $t('common.delete') || 'Delete',
+                variant: 'danger',
+                // 81 U21: a file is gone for good, so the table asks first (the modal lists the files that will go).
+                requireConfirm: true,
+                confirmMessage: (count) => $t('uploads.confirmBulkDelete.message', {values: {n: count}}),
+                confirmText: () => $t('common.delete'),
+                appliesTo: (file) => (file as {can_delete?: boolean}).can_delete !== false,
+                onClick: (files) => handleBulkDeleteFiles(files.map((file) => ('file_id' in file ? file.file_id : file.id))),
+            },
+        ];
+    });
 
     // Scope (decision 36): sharing is immediate; making a file personal asks first, since the others lose it
-    let scopeConfirmFile: UploadedFile | null = null;
+    let scopeConfirmFile = $state.raw<UploadedFile | null>(null);
 
     function requestScopeChange(file: UploadedFile, scope: UploadScope) {
         if (scope === 'personal') {
@@ -846,14 +841,14 @@
             {#if uploadRefusal}
                 <StorageLimitRefusal numbers={uploadRefusal} />
             {/if}
-            <FileUploader bind:this={fileUploaderRef} on:upload={handleUpload} on:change={handleStaticFileChange} on:editImage={handleEditImage} on:editFile={handleEditFile} on:error={(e: CustomEvent<{message: string}>) => (error = e.detail.message)} multiple={true} maxSizeMB={maxUploadSizeMB} />
+            <FileUploader bind:this={fileUploaderRef} onupload={handleUpload} onchange={handleStaticFileChange} oneditImage={handleEditImage} oneditFile={handleEditFile} onerror={(e) => (error = e.message)} multiple={true} maxSizeMB={maxUploadSizeMB} />
         </div>
     {/if}
 
     <!-- Upload area (BRIM) - just the file selector -->
     {#if showBrimUploader && activeTab === 'brim' && !showBrimUploadModal}
         <div class="upload-area brim-upload-area">
-            <FileUploader on:change={handleBrimFileSelect} on:editFile={handleEditFile} on:error={(e: CustomEvent<{message: string}>) => (error = e.detail.message)} multiple={true} maxSizeMB={maxUploadSizeMB} accept=".csv,.xlsx,.xls" />
+            <FileUploader onchange={handleBrimFileSelect} oneditFile={handleEditFile} onerror={(e) => (error = e.message)} multiple={true} maxSizeMB={maxUploadSizeMB} accept=".csv,.xlsx,.xls" />
         </div>
     {/if}
 
@@ -1061,10 +1056,10 @@
 <!-- Image Edit Modal -->
 <ImageEditModal
     file={imageEditFile}
-    on:cancel={handleImageEditCancel}
-    on:complete={handleImageEditComplete}
-    on:error={(e: CustomEvent<{message: string}>) => {
-        error = e.detail.message;
+    oncancel={handleImageEditCancel}
+    oncomplete={handleImageEditComplete}
+    onerror={(e) => {
+        error = e.message;
     }}
     open={showImageEditModal}
     preset="custom"
@@ -1075,10 +1070,10 @@
 <!-- File Edit Modal (non-image files) -->
 <FileEditModal
     file={fileEditFile}
-    on:cancel={handleFileEditCancel}
-    on:complete={handleFileEditComplete}
-    on:error={(e) => {
-        error = e.detail.message;
+    oncancel={handleFileEditCancel}
+    oncomplete={handleFileEditComplete}
+    onerror={(e) => {
+        error = e.message;
     }}
     open={showFileEditModal}
     uploadOnComplete={fileEditFileIndex === null}

@@ -22,7 +22,7 @@
  *   - FPM-05: self-hosted with email links — E's form alone: no command box, no panel (`forgot-commands-panel`), no
  *     heading, no `forgot-ask-admin` — the reset link comes by email and the administrator's guide keeps the commands
  *     (developer's decision, 09/11/2026, lot UA1; `ForgotPasswordCard.email.test.ts` owns the rest of that branch);
- *   - FPM-06/07: drawn before the answer, the card — a legacy component — follows it in place: `forgot-ask-admin`
+ *   - FPM-06/07: drawn before the answer, the card follows it in place: `forgot-ask-admin`
  *     appears once the answer says managed, the commands once it says self-hosted, never before;
  *   - FPM-08 (A9 fix-forward): the request failed before any answer (`loaded: false`, `failed: true`, the defaults in
  *     force: self-hosted, no `email`) — `forgot-ask-admin` on view, saying its key; no command, no heading, no

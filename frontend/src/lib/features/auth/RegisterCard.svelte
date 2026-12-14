@@ -1,5 +1,5 @@
 <script lang="ts">
-    import {createEventDispatcher} from 'svelte';
+    import {untrack} from 'svelte';
     import {_} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {zodiosApi} from '$lib/api';
@@ -10,37 +10,37 @@
     import {minutesUntil} from '$lib/features/email/emailText';
     import {describeRegistrationError} from './registrationErrors';
 
-    type _DispatchEvents = {
-        gotoLogin: {message?: string; tone?: 'warning'};
-    };
-    const dispatch = createEventDispatcher();
+    interface Props {
+        /** The token of an invitation link (the `/invite` page): sent with the form, it sets the role of the account. */
+        inviteToken?: string | null;
+        /** The address the administrator wrote on the invitation: a suggestion, the field stays editable. */
+        initialEmail?: string;
+        /** The invitation creates an administrator. */
+        grantsAdmin?: boolean;
+        ongotoLogin?: (data: {message?: string; tone?: 'warning'}) => void;
+    }
 
-    /** The token of an invitation link (the `/invite` page): sent with the form, it sets the role of the account. */
-    export let inviteToken: string | null = null;
-    /** The address the administrator wrote on the invitation: a suggestion, the field stays editable. */
-    export let initialEmail = '';
-    /** The invitation creates an administrator. */
-    export let grantsAdmin = false;
+    let {inviteToken = null, initialEmail = '', grantsAdmin = false, ongotoLogin}: Props = $props();
 
-    let username = '';
-    let email = initialEmail;
-    let password = '';
-    let confirmPassword = '';
+    let username = $state('');
+    let email = $state(untrack(() => initialEmail));
+    let password = $state('');
+    let confirmPassword = $state('');
     // The refusal of the server: a catalogue key, or its own words when nothing better is known (translated where drawn)
-    let errorKey = '';
-    let errorRaw = '';
-    $: error = errorKey ? $_(errorKey) : errorRaw;
-    let loading = false;
+    let errorKey = $state('');
+    let errorRaw = $state('');
+    const error = $derived(errorKey ? $_(errorKey) : errorRaw);
+    let loading = $state(false);
 
     // Validation states: each holds a catalogue key, translated where it is drawn, so a language picked afterwards
     // changes the message on screen (FB-21)
-    let usernameError = '';
-    let emailError = '';
-    let passwordError = '';
-    let confirmPasswordError = '';
+    let usernameError = $state('');
+    let emailError = $state('');
+    let passwordError = $state('');
+    let confirmPasswordError = $state('');
 
     // The rules are the app's own, read from PasswordStrength (`bind:valid`, decision 37): this card keeps no copy of them.
-    let passwordRulesMet = false;
+    let passwordRulesMet = $state(false);
 
     function validateUsername() {
         if (username.length < 3) {
@@ -86,6 +86,11 @@
         return true;
     }
 
+    function handleSubmitForm(event: SubmitEvent) {
+        event.preventDefault();
+        void handleSubmit();
+    }
+
     async function handleSubmit() {
         errorKey = '';
         errorRaw = '';
@@ -115,7 +120,7 @@
             const retryAfter = answer.verification_retry_after_seconds;
             // and how long until it fits again: the server's time (the longest of the counters that stopped it), in minutes
             const message = !answer.verification_required ? $_('auth.accountCreated') : held ? $_('email.verification.registeredHeld', {values: {minutes: minutesUntil(typeof retryAfter === 'number' ? retryAfter : null)}}) : $_('email.verification.registered');
-            dispatch('gotoLogin', held ? {message, tone: 'warning'} : {message});
+            ongotoLogin?.(held ? {message, tone: 'warning'} : {message});
         } catch (e: unknown) {
             const described = describeRegistrationError(e);
             errorKey = 'key' in described ? described.key : '';
@@ -139,7 +144,7 @@
 
     <!-- Body Section -->
     <div class="p-8 pt-6">
-        <form class="space-y-4" data-testid="register-form" on:submit|preventDefault={handleSubmit}>
+        <form class="space-y-4" data-testid="register-form" onsubmit={handleSubmitForm}>
             <!-- General Error Message -->
             <InfoBanner
                 dismissible
@@ -182,7 +187,7 @@
                         disabled={loading}
                         id="register-email"
                         name="email"
-                        on:blur={validateEmail}
+                        onblur={validateEmail}
                         placeholder={$_('auth.email')}
                         type="email"
                     />
@@ -213,7 +218,7 @@
                         disabled={loading}
                         id="register-username"
                         name="username"
-                        on:blur={validateUsername}
+                        onblur={validateUsername}
                         placeholder={$_('auth.username')}
                         spellcheck="false"
                         type="text"
@@ -227,7 +232,7 @@
             <!-- Password Input -->
             <div>
                 <label class="sr-only" for="register-password">{$_('auth.password')}</label>
-                <PasswordInput autocomplete="new-password" bind:value={password} disabled={loading} hasError={!!passwordError} icon={Lock} id="register-password" name="new-password" on:blur={validatePassword} placeholder={$_('auth.password')} testId="register-password" />
+                <PasswordInput autocomplete="new-password" bind:value={password} disabled={loading} hasError={!!passwordError} icon={Lock} id="register-password" name="new-password" onblur={validatePassword} placeholder={$_('auth.password')} testId="register-password" />
                 <PasswordStrength {password} bind:valid={passwordRulesMet} />
                 {#if passwordError}
                     <p class="text-lf-danger text-xs mt-1">{$_(passwordError)}</p>
@@ -245,7 +250,7 @@
                     icon={Lock}
                     id="register-confirm-password"
                     name="confirm-password"
-                    on:blur={validateConfirmPassword}
+                    onblur={validateConfirmPassword}
                     placeholder={$_('auth.confirmPassword')}
                     testId="register-confirm-password"
                 />
@@ -260,7 +265,7 @@
             <!-- Login Link -->
             <div class="text-center pt-2 text-xs text-lf-secondary">
                 <span>{$_('auth.hasAccount')} </span>
-                <Button label={$_('auth.loginHere')} variant="link" size="sm" dense onclick={() => dispatch('gotoLogin', {})} data-testid="goto-login" />
+                <Button label={$_('auth.loginHere')} variant="link" size="sm" dense onclick={() => ongotoLogin?.({})} data-testid="goto-login" />
             </div>
         </form>
     </div>

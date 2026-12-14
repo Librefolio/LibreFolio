@@ -2694,8 +2694,7 @@
         return ALLOWED_EXTENSIONS.includes(ext);
     }
 
-    function handleFilesChanged(event: CustomEvent<{files: globalThis.File[]}>) {
-        const files = event.detail?.files;
+    function handleFilesChanged({files}: {files: globalThis.File[]}) {
         if (!files?.length) return;
 
         const existingNames = new Set(pendingFiles.map((f) => f.fileName));

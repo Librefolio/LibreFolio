@@ -221,7 +221,7 @@ explained version, with examples, is the developer page `components/core-ui/butt
 - **Rest props win**: an `aria-*` passed to a `Button` lands after its own, so it replaces it. Never pass one as
   `undefined` (`aria-expanded={cond ? x : undefined}` wipes the value `expanded` sets): pass a defined value
 - **A guide anchor on a `Button`**: `bind:element={el}` and `$effect(() => { if (el) return guideAnchors.register('id',
-  el); })` (a legacy component: the Sidebar pattern, `$:` and `onDestroy`), on the element that carries the step's test
+  el); })`, on the element that carries the step's test
   id. There is no `guide` prop: `ui/` never imports from `features/onboarding`
 - **Tests**: a button is found by its accessible name from the i18n key, never by a `title` (it has none);
   `aria-busy`, `aria-disabled` and `data-disabled-reason` say why it is off. The `toBeDisabled` of `$test/component`
