@@ -17655,7 +17655,7 @@
     }
   },
   "admin/configuration/tool_parameters.en.md": {
-    "md5": "b02692e5d2cef7b500e9c48cc57058ca",
+    "md5": "4905806c503a11c7d5e3a7ff9a902dba",
     "langs_done": [
       "es",
       "fr",
@@ -17664,15 +17664,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-14T23:04:54.636494+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-14T23:04:54.636494+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-14T23:04:54.636494+00:00",
         "stamped_by": "translate-stamp"
       }
     }
