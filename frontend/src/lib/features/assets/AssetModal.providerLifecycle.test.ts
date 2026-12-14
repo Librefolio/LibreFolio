@@ -1859,6 +1859,8 @@ describe('AssetModal search selection asks each identifier question once (R18)',
         });
         const metadata = await selectProviderIsin({identifier_isin: PROVIDER_ISIN, display_name: PROVIDER_TITLE});
         expect(screen.getByTestId('reuse-existing-title')).toBeVisible();
+        // The prompt names the asset it offers to reuse.
+        expect(screen.getByTestId('reuse-existing-message')).toHaveTextContent(SELECTION_NAME);
         if (withChooser) expectIsinChooser(REPORT_ISIN, PROVIDER_ISIN);
         else expect(screen.queryByTestId('asset-modal-identifier-primary')).toBeNull();
 
