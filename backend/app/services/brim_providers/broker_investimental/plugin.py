@@ -47,7 +47,7 @@ import csv
 from dataclasses import dataclass
 from datetime import date as date_type
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -59,6 +59,7 @@ from backend.app.schemas.common import Currency, iso_currency_code
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -123,13 +124,7 @@ def _parse_investimental_datetime(value: str) -> Optional[datetime]:
 
 def _parse_investimental_number(value: str) -> Optional[Decimal]:
     """Parse Investimental decimal numbers."""
-    value = value.strip()
-    if not value:
-        return None
-    try:
-        return Decimal(value.replace(",", ""))
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="groups")
 
 
 def _extract_currency_from_account(value: str) -> Optional[str]:
