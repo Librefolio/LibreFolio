@@ -1,7 +1,7 @@
 /**
  * From/To cells of a linked pair, in the bulk editor's visual language (D3, plan 31_brimDegiro).
  *
- * The markup mirrors `renderDualHtml` of `TransactionBulkModal.svelte`, so a pair reads the same in
+ * The markup mirrors `renderDualHtml` of `bulk/bulkColumns.ts`, so a pair reads the same in
  * the import wizard and in the editor; the implied-rate chip mirrors its promote suggestion.
  * Callers pass already-escaped HTML for the values.
  */
