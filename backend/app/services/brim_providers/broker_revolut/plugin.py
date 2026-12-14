@@ -202,8 +202,7 @@ def _parse_revolut_quantity(value: str) -> Optional[Decimal]:
     if not value:
         return None
 
-    # Handle European format
-    value = value.replace(",", ".")
+    value = _normalise_revolut_number_text(value)
 
     try:
         return Decimal(value)
@@ -214,11 +213,7 @@ def _parse_revolut_quantity(value: str) -> Optional[Decimal]:
 def _normalise_revolut_number_text(value: str) -> str:
     """Normalise decimal/thousands separators before Decimal parsing."""
     value = value.strip().replace("\u00a0", " ")
-    if "," in value and "." in value:
-        return value.replace(",", "")
-    if "," in value:
-        return value.replace(",", ".")
-    return value
+    return io.resolve_both_separators(value).replace(",", ".")
 
 
 _CRYPTO_DATETIME_FORMATS = (
