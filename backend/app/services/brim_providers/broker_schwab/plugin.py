@@ -43,7 +43,7 @@ from __future__ import annotations
 import csv
 from datetime import date as date_type
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -61,6 +61,7 @@ from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.schemas.transactions.type_metadata import charge_parent_types
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.brim_providers._brim_io import cash_without_charge
 from backend.app.services.platform.provider_registry import register_provider
 
@@ -151,20 +152,7 @@ def _parse_schwab_date(value: str) -> Optional[date_type]:
 
 def _parse_schwab_amount(value: str) -> Optional[Decimal]:
     """Parse Schwab amount ($1,234.56 format)."""
-    value = value.strip()
-    if not value:
-        return None
-
-    # Remove $ and quotes
-    value = value.replace("$", "").replace('"', "")
-
-    # Remove thousands separator (but keep decimal point)
-    value = value.replace(",", "")
-
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="groups", drop='$"')
 
 
 # =============================================================================

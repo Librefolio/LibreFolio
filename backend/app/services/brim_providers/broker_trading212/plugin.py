@@ -34,10 +34,9 @@ This plugin parses CSV exports from Trading212 (UK/EU broker).
 from __future__ import annotations
 
 import csv
-import re
 from datetime import date as date_type
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -150,20 +149,7 @@ def _parse_trading212_datetime(value: str) -> Optional[date_type]:
 
 def _parse_trading212_number(value: str) -> Optional[Decimal]:
     """Parse Trading212 number."""
-    value = value.strip()
-    if not value:
-        return None
-
-    # Remove currency symbols and quotes
-    value = re.sub(r'[€$£""]', "", value).strip()
-
-    # Handle comma as thousands separator
-    value = value.replace(",", "")
-
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="groups", drop='€$£"')
 
 
 # =============================================================================
