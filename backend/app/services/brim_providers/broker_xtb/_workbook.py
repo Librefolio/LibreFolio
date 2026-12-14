@@ -68,15 +68,7 @@ def cell_datetime(value: Any) -> Optional[datetime]:
     """A time cell: a native datetime, or text in one of XTB's formats."""
     if isinstance(value, datetime):
         return value
-    text = cell_text(value)
-    if not text:
-        return None
-    for fmt in TIME_FORMATS:
-        try:
-            return datetime.strptime(text, fmt)
-        except ValueError:
-            continue
-    return None
+    return io.read_datetime(cell_text(value), TIME_FORMATS)
 
 
 @dataclass

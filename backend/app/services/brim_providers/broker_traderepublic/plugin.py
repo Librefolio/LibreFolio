@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -75,15 +74,7 @@ TYPE_MAPPINGS: Dict[str, TransactionType] = {
 
 def _parse_traderepublic_date(value: str) -> Optional[date_type]:
     """Parse Trade Republic ISO date/datetime."""
-    value = value.strip()
-    if not value:
-        return None
-    for fmt in ("%Y-%m-%d", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S"):
-        try:
-            return datetime.strptime(value[:19], fmt).date()
-        except ValueError:
-            continue
-    return None
+    return io.read_date(value.strip()[:19], ("%Y-%m-%d", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S"))
 
 
 def _parse_traderepublic_number(value: str) -> Optional[Decimal]:
