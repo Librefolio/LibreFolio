@@ -57,7 +57,7 @@ from backend.app.services.ai_export.components.payloads.portfolio_broker import 
 from backend.app.services.ai_export.components.resources import BROKER_REPORT_RESOURCE
 from backend.app.services.ai_export.components.spec import ComponentSpec
 from backend.app.services.ai_export.components.types import BuildScope, Domain, PeriodBehavior, ResourceKey
-from backend.app.services.ai_export.dependencies import BuildContext
+from backend.app.services.ai_export.dependencies import BuildContext, BuildContextScopeError, require_scope
 from backend.app.services.financial_math.native_cash import broker_shares
 from backend.app.services.financial_math.weights import share_of
 
@@ -76,10 +76,6 @@ REASON_COSTS_UNAVAILABLE = "recorded_costs_unavailable"
 REASON_SUBTYPE_UNAVAILABLE = "cost_subtype_not_separately_classified"
 
 
-class BrokerCostEfficiencyScopeError(RuntimeError):
-    """Raised when the broker cost-efficiency builder is invoked without a matching `BuildScope`."""
-
-
 class BrokerCostEfficiencyAccessError(RuntimeError):
     """Raised when the scoped user has no `BrokerUserAccess` row for the selected broker.
 
@@ -90,13 +86,9 @@ class BrokerCostEfficiencyAccessError(RuntimeError):
 
 
 def _require_broker_scope(context: BuildContext) -> BuildScope:
-    scope = context.scope
-    if scope is None:
-        raise BrokerCostEfficiencyScopeError("broker.cost_efficiency requires BuildContext.scope")
-    if scope.domain is not Domain.BROKER:
-        raise BrokerCostEfficiencyScopeError(f"expected Domain.BROKER scope, got {scope.domain!r}")
+    scope = require_scope(context, Domain.BROKER, owner="broker.cost_efficiency")
     if scope.broker_id is None:
-        raise BrokerCostEfficiencyScopeError("broker.cost_efficiency requires BuildScope.broker_id")
+        raise BuildContextScopeError("broker.cost_efficiency requires BuildScope.broker_id")
     return scope
 
 
@@ -714,7 +706,6 @@ __all__ = [
     "TRADE_TYPES",
     "BrokerCostEfficiencyAccessError",
     "BrokerCostEfficiencyPayload",
-    "BrokerCostEfficiencyScopeError",
     "BrokerPeriodActivity",
     "CostContributor",
     "CostDenominators",
