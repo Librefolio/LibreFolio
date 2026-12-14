@@ -10,17 +10,9 @@ from backend.app.api.v1.auth import get_current_user
 from backend.app.db.models import User
 from backend.app.db.session import get_session_generator
 from backend.app.schemas.ai_export_runtime import (
-    AiExportAssetSnapshotRequest,
-    AiExportAssetTargetReference,
     AiExportBrokerAccessDeniedProblem,
-    AiExportBrokerSnapshotRequest,
-    AiExportBrokerTargetReference,
     AiExportCatalogResponse,
     AiExportEntityNotFoundProblem,
-    AiExportFxPairTargetReference,
-    AiExportFxSnapshotRequest,
-    AiExportPortfolioSnapshotRequest,
-    AiExportPortfolioTargetReference,
     AiExportProblem,
     AiExportProblemBase,
     AiExportProblemResponse,
@@ -28,7 +20,6 @@ from backend.app.schemas.ai_export_runtime import (
     AiExportSnapshotRequest,
     AiExportSnapshotResponse,
     AiExportSnapshotSourceFailureProblem,
-    AiExportTargetReference,
     AiExportUnsupportedSelectionProblem,
     AiExportVersionMismatchProblem,
 )
@@ -40,6 +31,7 @@ from backend.app.services.ai_export.runtime_service import (
     AiExportSnapshotSourceError,
     AiExportUnsupportedSelectionError,
     AiExportVersionMismatchError,
+    target_reference,
 )
 
 router = APIRouter(prefix="/ai-export", tags=["AI Export"])
@@ -50,22 +42,6 @@ _PROBLEM_ADAPTER = TypeAdapter(AiExportProblem)
 def _problem_detail(problem: AiExportProblemBase) -> dict[str, object]:
     validated = _PROBLEM_ADAPTER.validate_python(problem)
     return validated.model_dump(mode="json", exclude_none=True)
-
-
-def _target_reference(request: AiExportSnapshotRequest) -> AiExportTargetReference:
-    if isinstance(request, AiExportPortfolioSnapshotRequest):
-        return AiExportPortfolioTargetReference(kind="portfolio")
-    if isinstance(request, AiExportBrokerSnapshotRequest):
-        return AiExportBrokerTargetReference(kind="broker", broker_id=request.broker_id)
-    if isinstance(request, AiExportAssetSnapshotRequest):
-        return AiExportAssetTargetReference(kind="asset", asset_id=request.asset_id)
-    if isinstance(request, AiExportFxSnapshotRequest):
-        return AiExportFxPairTargetReference(
-            kind="fx_pair",
-            base_currency=request.base_currency,
-            quote_currency=request.quote_currency,
-        )
-    raise TypeError(f"unsupported AI Export request type: {type(request).__name__}")
 
 
 def _problem_base(request: AiExportSnapshotRequest) -> dict[str, object]:
@@ -138,7 +114,7 @@ async def build_ai_export_snapshot(
         problem = AiExportEntityNotFoundProblem(
             code="entity_not_found",
             message="Requested AI Export entity was not found.",
-            entity_reference=_target_reference(body),
+            entity_reference=target_reference(body),
             **_problem_base(body),
         )
         raise HTTPException(status_code=404, detail=_problem_detail(problem)) from exc
