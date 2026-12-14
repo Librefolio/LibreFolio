@@ -137,8 +137,10 @@ Both answer `200`, `401`, `404`, `429` and `503`, on a blocked instance and on o
 
 ### 📊 `GET /panel/metrics`
 
-`PanelMetricsResponse` holds the read-only figures of the instance: fifteen keys, always all present, each `null`
-when it cannot be measured, never a `500`. Sizes are in MiB; counts of brokers, transactions and assets; the checks
+`PanelMetricsResponse` holds the read-only figures of the instance: seventeen keys, always all present, each `null`
+when it cannot be measured, never a `500`. Sizes are in MiB, except `data_bytes`: everything in the data directory,
+in exact bytes, the used space the storage limit counts. `backups_mb` counts the backups the instance keeps, without
+the work files of the backup jobs. The other figures: counts of brokers, transactions and assets; the checks
 of the Security tab that are not ok, as `PanelConfigWarning` (id and severity only); the failures of the last 24
 hours, counted from the scheduler's job log, which keeps 500 entries.
 
