@@ -85,9 +85,9 @@ value: no magnitude, no digit count, no sign.
   separate, searchable name with no `sensitivity`, and a site that must stay visible (`formatTxQuantity` in
   `lib/features/transactions/txDisplayHelpers.ts`) does not call it.
 - **Its callers**: `ExposureTable.svelte`, `unifiedLotsTableHelpers.ts`, `LotCustodyModal.svelte`,
-  `LotGanttChart.svelte`, `lotWacTooltips.ts` (the WAC chart), `LotAnalysisFailedNotice.svelte` and `GapFixStep.svelte`. Units
-  and tickers stay outside the argument, as the currency does for money; a partially closed lot keeps its open share
-  (`formatLotQuantityCell` renders `••• (60%)`).
+  `lotGanttSeries.ts` and `lotGanttTooltips.ts` (the Gantt), `lotWacTooltips.ts` (the WAC chart),
+  `LotAnalysisFailedNotice.svelte` and `GapFixStep.svelte`. Units and tickers stay outside the argument, as the currency
+  does for money; a partially closed lot keeps its open share (`formatLotQuantityCell` renders `••• (60%)`).
 
 ??? info "Known limit: `pt-CV`"
 
@@ -183,7 +183,8 @@ called again:
 
 - `lib/features/brokers/lots/LotComparisonChart.svelte`: axis formatters; each render replaces `xAxis`, `yAxis` and
   `series` (`replaceMerge`);
-- `lib/features/brokers/lots/LotGanttChart.svelte`: the lot quantity on each bar is built in `renderItem`.
+- `lib/features/brokers/lots/LotGanttChart.svelte`: the lot quantity on each bar is built in `renderItem`
+  (`lotGanttSeries.ts`).
 
 Both effects also read `void uiLocale();`, so a language switch redraws the chart as a toggle does
 ([Numbers, amounts and dates](../../i18n/numbers-and-dates.md#ui-locale-reactivity)).
