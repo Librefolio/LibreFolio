@@ -713,7 +713,7 @@
 | [[sources/phase00-ai-export-backend-snapshot]] | Completed AI Export chain through first public V1, single runtime, separated semantic probes, 114/114 closure evidence, and zero orphan tests | 2026-08-05 | phase0, ai-export, snapshot, composition, runtime, testing, mcp |
 | [[sources/fifo-v4-fee-tax-integration]] | `RoadmapV4_UI/fifo-engine/v4-fee_tax_integration/` | 2026-07-22 | backend, fifo, fee, tax, dividend, cost-basis |
 | [[sources/roadmap-v1-summary]] | `RoadMapV1/01-Riassunto_generale.md` | 2026-04-24 | roadmap, architecture, history |
-| [[sources/todos]] | `TODO_Completati.md` + `TODO_FUTURI.md` | 2026-05-10 | todo, planning, roadmap, features |
+| [[sources/todos]] | `TODO_FUTURI.md` (`TODO_Completati.md` removed 2026-12-14) | 2026-05-10 | todo, planning, roadmap, features |
 | [[sources/kb-03-documentation]] | `knowledge_base/03_documentation.md` | 2026-04-24 | mkdocs, documentation, i18n, aphra, gallery |
 | [[sources/kb-06-testing-backend]] | `knowledge_base/06_testing_backend.md` | 2026-04-24 | testing, backend, pytest, api, coverage |
 | [[sources/kb-07-testing-frontend]] | `knowledge_base/07_testing_frontend.md` | 2026-04-24 | testing, frontend, playwright, e2e, coverage |
