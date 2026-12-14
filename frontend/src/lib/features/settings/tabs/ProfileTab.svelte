@@ -44,21 +44,21 @@
     }
 
     // Edit lock state
-    let isLocked = true;
+    let isLocked = $state(true);
 
     // Confirm discard dialog
-    let showDiscardConfirm = false;
+    let showDiscardConfirm = $state(false);
 
     // Password change modal state
-    let showPasswordModal = false;
+    let showPasswordModal = $state(false);
 
     // Delete account modal state
-    let showDeleteModal = false;
+    let showDeleteModal = $state(false);
 
     // Avatar state
-    let originalAvatarUrl: string | null = null;
-    let editedAvatarUrl: string | null = null;
-    let showAvatarPicker = false;
+    let originalAvatarUrl = $state<string | null>(null);
+    let editedAvatarUrl = $state<string | null>(null);
+    let showAvatarPicker = $state(false);
 
     // Load avatar URL from settings on mount
     onMount(async () => {
@@ -82,56 +82,58 @@
     });
 
     // Profile editing state
-    let saving = false;
-    let error: string | null = null;
+    let saving = $state(false);
+    let error = $state<string | null>(null);
     /** The code of a refusal the tab words itself (A6e), published on profile-error as data-error-code. */
-    let errorCode: string | null = null;
+    let errorCode = $state<string | null>(null);
     // The paying administrator of a managed instance may not change its address from here (A5-1b)
-    let protectedEmailOpen = false;
+    let protectedEmailOpen = $state(false);
     /** The current password, asked only while the email is changed (A6e). */
-    let emailPassword = '';
+    let emailPassword = $state('');
     /** The server asked for the password for an address the tab read as unchanged (A-36): the field shows anyway. */
-    let serverAsksPassword = false;
+    let serverAsksPassword = $state(false);
 
     /** The change of address that waits for its link (project 71): the address the account does not have yet, and its expiry. */
-    $: pendingChange = readPendingChange($currentUser?.pending_email_change);
+    const pendingChange = $derived(readPendingChange($currentUser?.pending_email_change));
     /** «Send again» or «Cancel the request» is running: the box waits. */
-    let pendingBusy = false;
+    let pendingBusy = $state(false);
 
     // Original values (from server)
-    let originalUsername = $currentUser?.username ?? '';
-    let originalEmail = $currentUser?.email ?? '';
+    let originalUsername = $state($currentUser?.username ?? '');
+    let originalEmail = $state($currentUser?.email ?? '');
 
     // Edited values (local state)
-    let editedUsername = $currentUser?.username ?? '';
-    let editedEmail = $currentUser?.email ?? '';
+    let editedUsername = $state($currentUser?.username ?? '');
+    let editedEmail = $state($currentUser?.email ?? '');
 
     // Sync original values when currentUser changes (separate from edited to avoid cycles)
-    $: {
+    $effect.pre(() => {
         const user = $currentUser;
         if (user) {
             debug.log('ProfileTab', 'User data updated', user.username);
             originalUsername = user.username;
             originalEmail = user.email;
         }
-    }
+    });
 
-    // Track modifications (separate reactive statements)
-    $: usernameModified = editedUsername !== originalUsername;
-    $: emailModified = editedEmail !== originalEmail;
+    // Track modifications
+    const usernameModified = $derived(editedUsername !== originalUsername);
+    const emailModified = $derived(editedEmail !== originalEmail);
     // P18: the same address in other A–Z capitals is no change of address — saved as typed, with no password and
     // nobody signed out. Only a real change asks for the current password (A6e).
-    $: emailChangesAddress = emailModified && !sameEmail(editedEmail, originalEmail);
+    const emailChangesAddress = $derived(emailModified && !sameEmail(editedEmail, originalEmail));
     // Where the tab and the server disagree on «same address» the server decides: after its 400 the password is asked.
-    $: if (!emailModified) serverAsksPassword = false;
-    $: emailAsksPassword = emailChangesAddress || (emailModified && serverAsksPassword);
+    $effect.pre(() => {
+        if (!emailModified) serverAsksPassword = false;
+    });
+    const emailAsksPassword = $derived(emailChangesAddress || (emailModified && serverAsksPassword));
     // The password belongs to the change it was typed for: back to the stored address, in any capitals, it is gone.
-    $: if (!emailAsksPassword) emailPassword = '';
-    $: emailNeedsPassword = emailAsksPassword && emailPassword === '';
-    $: avatarModified = editedAvatarUrl !== originalAvatarUrl;
-    $: hasAnyChanges = usernameModified || emailModified || avatarModified;
-
-    // Check if delete confirmation matches username
+    $effect.pre(() => {
+        if (!emailAsksPassword) emailPassword = '';
+    });
+    const emailNeedsPassword = $derived(emailAsksPassword && emailPassword === '');
+    const avatarModified = $derived(editedAvatarUrl !== originalAvatarUrl);
+    const hasAnyChanges = $derived(usernameModified || emailModified || avatarModified);
 
     function toggleLock() {
         if (!isLocked && hasAnyChanges) {
@@ -541,7 +543,7 @@
             {#if !isLocked}
                 <!-- svelte-ignore a11y_click_events_have_key_events -->
                 <!-- svelte-ignore a11y_no_static_element_interactions -->
-                <div class="absolute inset-0 rounded-full bg-lf-overlay opacity-0 group-hover:opacity-100 flex items-center justify-center cursor-pointer transition-opacity" on:click={() => (showAvatarPicker = true)} data-testid="profile-avatar-trigger">
+                <div class="absolute inset-0 rounded-full bg-lf-overlay opacity-0 group-hover:opacity-100 flex items-center justify-center cursor-pointer transition-opacity" onclick={() => (showAvatarPicker = true)} data-testid="profile-avatar-trigger">
                     <Camera size={20} class="text-lf-on-overlay" />
                 </div>
             {/if}
@@ -747,14 +749,14 @@
 </div>
 
 <!-- Password Change Modal -->
-<PasswordChangeModal bind:isOpen={showPasswordModal} on:close={() => (showPasswordModal = false)} />
+<PasswordChangeModal isOpen={showPasswordModal} onclose={() => (showPasswordModal = false)} />
 
 <!-- Discard Changes Confirmation -->
 {#if showDiscardConfirm}
-    <!-- svelte-ignore a11y_no_static_element_interactions a11y_no_noninteractive_element_interactions -->
-    <div class="fixed inset-0 bg-lf-overlay z-50 flex items-center justify-center p-4" on:click={cancelDiscard} on:keydown={(e) => e.key === 'Escape' && cancelDiscard()} role="dialog" data-testid="profile-discard-dialog" aria-modal="true" tabindex="-1">
+    <!-- svelte-ignore a11y_no_static_element_interactions, a11y_no_noninteractive_element_interactions -->
+    <div class="fixed inset-0 bg-lf-overlay z-50 flex items-center justify-center p-4" onclick={cancelDiscard} onkeydown={(e) => e.key === 'Escape' && cancelDiscard()} role="dialog" data-testid="profile-discard-dialog" aria-modal="true" tabindex="-1">
         <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-        <div class="bg-lf-card text-lf-primary border border-lf-raised rounded-2xl shadow-xl shadow-lf-shadow w-full max-w-sm p-6" role="document" on:click|stopPropagation on:keydown|stopPropagation>
+        <div class="bg-lf-card text-lf-primary border border-lf-raised rounded-2xl shadow-xl shadow-lf-shadow w-full max-w-sm p-6" role="document" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()}>
             <h2 class="text-lg font-semibold text-lf-primary mb-2">
                 {$_('common.discardChanges')}
             </h2>
