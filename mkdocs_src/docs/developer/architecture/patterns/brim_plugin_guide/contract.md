@@ -84,6 +84,10 @@ What several plugins do the same way is a function of `_brim_io.py` (imported as
 The two plugins with a combined file read it with `read_combined_lines`, and order its lines with `data_key` and
 `truth_key` (`services/brim/brim_report_set_core.py`).
 
+A figure a plugin has to compute that `services/financial_math/` already knows (a unit price from a total, an amount
+from a price, a value quoted per 100 of nominal) comes from there (`trade_amount.py`, `valuation.py`), not from a
+formula of the plugin's own.
+
 A fee or a tax that belongs to a trade or a withdrawal of the same output goes through three more helpers
 (`_create_charge_of`, `_create_linked_charge`, `_link_existing_charge`): when to link, and when to leave the charge
 free, is in [Charges and their parent](../../../backend/brim/architecture/parse_contract.md#linked-charges).
