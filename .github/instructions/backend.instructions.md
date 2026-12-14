@@ -10,7 +10,7 @@ applyTo: "backend/**"
 backend/
 ├── app/
 │   ├── api/v1/                # REST API endpoints (~82)
-│   ├── db/models.py           # SQLModel ORM models
+│   ├── db/models/             # SQLModel ORM models, one module per domain
 │   ├── schemas/               # Pydantic schemas (I/O validation)
 │   ├── services/              # Business logic
 │   │   ├── platform/                 # app startup/shutdown steps, middleware stack, static site, DB bootstrap; scheduler, container registry, date sentinels, data-quality thresholds, per-series exports, instance backup, instance key, config checks, readiness, provider pauses
@@ -154,7 +154,7 @@ the browser console (lot H-60).
 
 | What | Where |
 |------|-------|
-| DB Models | `backend/app/db/models.py` |
+| DB Models | `backend/app/db/models/` (one module per domain; import every name from the package) |
 | API Schemas | `backend/app/schemas/*.py` |
 | Business Logic | `backend/app/services/*.py` |
 | App startup and shutdown: one line per step (`STARTUP_STEPS`, `SHUTDOWN_STEPS`), run by `lifecycle.py`; middleware, outermost first (`MIDDLEWARE_STACK`); MkDocs and SPA serving; DB create/migrate at startup. `main.py` only wires them | `backend/app/services/platform/app_lifespan.py`, `lifecycle.py`, `middleware.py`, `static_site.py`, `database_bootstrap.py` |

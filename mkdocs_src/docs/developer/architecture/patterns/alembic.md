@@ -7,7 +7,7 @@ schema.
 
 The basic workflow for making a schema change is:
 
-1. **Modify SQLAlchemy Models**: Make changes to your `db/models.py` files (e.g., add a new column, create a new table).
+1. **Modify SQLAlchemy Models**: Make changes to the modules of `db/models/` (e.g., add a new column, create a new table).
 
 2. **Edit the release's migration file**: a schema change goes into the single migration file of the release in
    development (`backend/alembic/versions/006_release_1_4_0_schema.py` for 1.4), as one `_upgrade_<step>` /
