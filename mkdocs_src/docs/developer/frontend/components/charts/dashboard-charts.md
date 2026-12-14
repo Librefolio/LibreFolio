@@ -120,8 +120,8 @@ The code calls the daily, weekly and monthly resolutions of the time-axis views 
 The tooltip headers of `GrowthChart`, `AllocationHistoryChart` and the broker lots' `LotComparisonChart` write every day
 in the interface locale, never as a raw ISO date.
 
-- The first two go through `formatDay` (`lib/utils/core/formatAxisDate.ts`: *1 Oct 2026* in `en-GB`, *Oct 1, 2026* in
-  `en-US`); the third through the chart's own `formatLongDate`, same format.
+- All three write the day with the shared formatters of `lib/utils/core/formatAxisDate.ts` (*1 Oct 2026* in `en-GB`,
+  *Oct 1, 2026* in `en-US`).
 - On their time axes, `chart.tooltip.valueAt` under a weekly or monthly point prints the point's own day.
 - A weekly header (`chart.tooltip.weekRange`) runs from the bucket's first day up to that day (`bucketSpanUpTo`,
   `priceChartHelpers.ts`, as in `PriceChartFull` and `CandlestickChart`).
