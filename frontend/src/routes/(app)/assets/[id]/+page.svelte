@@ -1213,6 +1213,18 @@
         await loadSignalFxPairs();
     }
 
+    /** Leave the data editor without saving: its preview goes, the panels it folded come back. */
+    function closeDataEditor() {
+        showDataEditor = false;
+        pendingPreviewSignal = null;
+        if (savedPanelStates) {
+            showAesthetics = savedPanelStates.aesthetics;
+            showMeasures = savedPanelStates.measures;
+            showSignals = savedPanelStates.signals;
+            savedPanelStates = null;
+        }
+    }
+
     // Track previous asset id for same-route navigation detection (plain var — not $state)
     let _prevAssetId: number | undefined;
 
@@ -1239,6 +1251,10 @@
         const newId = data.assetId;
         if (_prevAssetId !== undefined && newId !== _prevAssetId) {
             _prevAssetId = newId;
+            // The editor holds the pending rows of the asset before, and saves under the asset on screen.
+            untrack(() => {
+                if (showDataEditor) closeDataEditor();
+            });
             void pageBusy
                 .track('asset-change', () => reloadPage())
                 .then(() => {
@@ -2766,14 +2782,7 @@
                                     bind:element={editDataButton}
                                     onclick={() => {
                                         if (showDataEditor) {
-                                            showDataEditor = false;
-                                            pendingPreviewSignal = null;
-                                            if (savedPanelStates) {
-                                                showAesthetics = savedPanelStates.aesthetics;
-                                                showMeasures = savedPanelStates.measures;
-                                                showSignals = savedPanelStates.signals;
-                                                savedPanelStates = null;
-                                            }
+                                            closeDataEditor();
                                         } else {
                                             savedPanelStates = {aesthetics: showAesthetics, measures: showMeasures, signals: showSignals};
                                             showAesthetics = false;
@@ -2916,22 +2925,7 @@
                         <Pencil size={15} />
                         {$t('assetDetail.editData')}
                     </span>
-                    <CloseButton
-                        label={$t('common.closeEditor')}
-                        size="sm"
-                        tint="warning"
-                        onclick={() => {
-                            showDataEditor = false;
-                            pendingPreviewSignal = null;
-                            if (savedPanelStates) {
-                                showAesthetics = savedPanelStates.aesthetics;
-                                showMeasures = savedPanelStates.measures;
-                                showSignals = savedPanelStates.signals;
-                                savedPanelStates = null;
-                            }
-                        }}
-                        data-testid="asset-detail-editor-close"
-                    />
+                    <CloseButton label={$t('common.closeEditor')} size="sm" tint="warning" onclick={closeDataEditor} data-testid="asset-detail-editor-close" />
                 </div>
                 <p class="px-4 pt-2 text-xs text-lf-warning-on-soft/70">
                     💡 {pageLayoutMode === 'oneColumn' ? $t('dataEditor.editorTipMobile') : $t('dataEditor.editorTipDesktop')}
@@ -2947,14 +2941,7 @@
                         bind:saving={savingEdit}
                         bind:dirtyCount={editorDirtyCount}
                         onsave={async (expandedRange) => {
-                            showDataEditor = false;
-                            pendingPreviewSignal = null;
-                            if (savedPanelStates) {
-                                showAesthetics = savedPanelStates.aesthetics;
-                                showMeasures = savedPanelStates.measures;
-                                showSignals = savedPanelStates.signals;
-                                savedPanelStates = null;
-                            }
+                            closeDataEditor();
                             if (expandedRange) {
                                 dateStart = expandedRange.start;
                                 dateEnd = expandedRange.end;
@@ -2962,16 +2949,7 @@
                             }
                             await pageBusy.track('asset-reload', () => handleRefresh());
                         }}
-                        oncancel={() => {
-                            showDataEditor = false;
-                            pendingPreviewSignal = null;
-                            if (savedPanelStates) {
-                                showAesthetics = savedPanelStates.aesthetics;
-                                showMeasures = savedPanelStates.measures;
-                                showSignals = savedPanelStates.signals;
-                                savedPanelStates = null;
-                            }
-                        }}
+                        oncancel={closeDataEditor}
                         onpendingchange={(sig) => (pendingPreviewSignal = sig)}
                     />
                 </div>
