@@ -194,8 +194,7 @@ async def load_technical_universe_bundle(  # noqa: C901 — thin wrapper; comple
                     continue
                 valued_asset_ids.add(holding.asset_id)
                 current_values_by_asset[holding.asset_id] = current_values_by_asset.get(holding.asset_id, Decimal("0")) + abs(holding.current_value)
-        current_total = sum(current_values_by_asset.values(), Decimal("0"))
-        current_scope_weights = MappingProxyType({asset_id: value / current_total for asset_id, value in sorted(current_values_by_asset.items())}) if current_total > 0 else MappingProxyType({})
+        current_scope_weights = MappingProxyType(gross_weights(dict(sorted(current_values_by_asset.items()))))
         current_unvalued_asset_ids = tuple(sorted(set(current_position_asset_ids) - valued_asset_ids))
         contributions_by_asset: dict[int, list[AssetPeriodContribution]] = {}
         if report.positions_contribution is not None:

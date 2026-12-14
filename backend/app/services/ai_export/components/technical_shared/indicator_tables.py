@@ -39,6 +39,7 @@ from backend.app.services.ai_export.temporal.policy import (
     indicator_history_row_limit,
 )
 from backend.app.services.signals.registry import SignalPluginRegistry
+from backend.app.utils.decimal_utils import parse_decimal_value
 
 
 def _technical_dated_value(value: DatedValue | None) -> TechnicalDatedValue | None:
@@ -98,9 +99,9 @@ def _band_series_points(series: SignalBandSeries) -> tuple[BandObservedPoint, ..
     return tuple(
         BandObservedPoint(
             date=point.date,
-            lower=(Decimal(str(point.lower)) if point.lower is not None else None),
-            middle=(Decimal(str(point.middle)) if point.middle is not None else None),
-            upper=(Decimal(str(point.upper)) if point.upper is not None else None),
+            lower=parse_decimal_value(point.lower),
+            middle=parse_decimal_value(point.middle),
+            upper=parse_decimal_value(point.upper),
         )
         for point in series.points
         if any(value is not None for value in (point.lower, point.middle, point.upper))
