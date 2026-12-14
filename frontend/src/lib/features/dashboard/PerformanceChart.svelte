@@ -225,11 +225,6 @@
         return `<span style="color:${signValueColor(value, themeDark)}">${escapeHtml(formatCurrencyAmountPlain(value, displayCurrency, {showSign: true}))}${returnSuffix(fraction)}</span>`;
     }
 
-    function trimLabel(value: string, max = 31): string {
-        if (value.length <= max) return value;
-        return `${value.slice(0, Math.max(0, max - 1)).trimEnd()}…`;
-    }
-
     function estimatedCanvasTextWidth(text: string, fontSize: number): number {
         return text.length * fontSize * TEXT_WIDTH_ESTIMATE_EM;
     }
@@ -495,10 +490,10 @@
         if (row.kind === 'asset') {
             const badgeKey = row.isFullySold ? 'closedBadge' : 'openBadge';
             const badgeText = row.isFullySold ? labels.closedShort : labels.openShort;
-            return `{name|${escapeRichText(trimLabel(row.label))}} {${badgeKey}|${escapeRichText(badgeText)}}`;
+            return `{name|${escapeRichText(truncateName(row.label, 31))}} {${badgeKey}|${escapeRichText(badgeText)}}`;
         }
 
-        return `{name|${escapeRichText(trimLabel(otherEffectDescriptionLabel(row.label, row.code)))}}`;
+        return `{name|${escapeRichText(truncateName(otherEffectDescriptionLabel(row.label, row.code), 31))}}`;
     }
 
     /** Mobile row header renders name, status badge and net P&L as three
@@ -517,7 +512,7 @@
         }
 
         const name = otherEffectDescriptionLabel(row.label, row.code);
-        return `{name|${escapeRichText(trimLabel(name, 42))}}`;
+        return `{name|${escapeRichText(truncateName(name, 42))}}`;
     }
 
     function axisRowBadgeOnly(row: ChartRow): string | null {
