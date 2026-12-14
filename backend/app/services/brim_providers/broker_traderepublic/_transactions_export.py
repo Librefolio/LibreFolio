@@ -41,7 +41,7 @@ import re
 from dataclasses import dataclass
 from datetime import date as date_type
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import TYPE_CHECKING, Dict, List, Optional, Sequence, Tuple
 
@@ -148,12 +148,10 @@ def _number(value: str) -> Optional[Decimal]:
     value = value.strip()
     if not value:
         return None
-    if "," in value and "." not in value and value.count(",") == 1:
-        value = value.replace(",", ".")
-    try:
-        return Decimal(value)
-    except InvalidOperation as e:
-        raise ValueError(value) from e
+    result = io.read_decimal(value, comma="decimal")
+    if result is None:
+        raise ValueError(value)
+    return result
 
 
 def _day(value: str) -> date_type:
