@@ -75,7 +75,7 @@ The files named above (`aiExportBuilder.ts`, `assetLabel.ts`, `aiPromptRenderer.
 `technical/technicalExportBuilder.ts`, `templates/responseStyleTemplate.ts`) were deleted when AI Export moved to the
 backend-built V3 snapshot (commit `a332884f0`, 2026-07-27). The naming rule survives in the shared preamble,
 `frontend/src/lib/features/ai-export/templates/sharedInstructions.ts`: refer to assets and brokers by their display
-names, never by internal codes; the snapshot renderer (`templates/snapshotDataRenderer.ts`) prints identifiers in
+names, never by internal codes; the snapshot renderer (`templates/snapshot/entityDirectory.ts`) prints identifiers in
 their own column.
 
 ## Impact

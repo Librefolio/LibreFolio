@@ -193,7 +193,7 @@ average cost comes from this one function.
 - **AI Export:** `portfolio.provenance` and `broker.provenance` moved to component version 2 (schema 1 unchanged) with
   a new `valuation_semantics` text — historical WAC in T; FIFO lot `original_cost` converted at the lot's opening
   date; market value at the valuation date's rate, so unrealized P&L includes the exchange-rate effect. The frontend
-  renderer (`snapshotDataRenderer.ts`, `COMPACT_COMPONENT_VERSIONS`) renders both compactly at v1 and v2.
+  renderer (`snapshot/componentVersions.ts`, `COMPACT_COMPONENT_VERSIONS`) renders both compactly at v1 and v2.
 - **A fixture the old code had been hiding:** an AI Export integration fixture inserted a SELL with a positive
   quantity, bypassing the API sign rule. It passed only because the old WAC silently added those units at zero cost;
   it now sells `-4`.
