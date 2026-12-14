@@ -69,7 +69,7 @@ inventory: `SHORT_ADJUSTMENT_NOT_SUPPORTED` on a broker with SHORT exposure, `FI
 
 ## 📅 Event ordering on the same date {: #event-ordering-on-the-same-date }
 
-`classify_events()` sorts by date, then by phase (`_EVENT_PHASES` in `engine.py`), then by transaction id:
+`classify_events()` sorts by date, then by phase (`_EVENT_PHASES` in `fifo/events.py`), then by transaction id:
 
 ```mermaid
 flowchart LR
