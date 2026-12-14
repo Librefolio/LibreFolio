@@ -393,6 +393,46 @@ def external_brim_schwab(verbose: bool = False, test_names: list = None) -> bool
     return run_command(cmd, "BRIM Schwab tests", verbose=verbose)
 
 
+def external_brim_avanza(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the Avanza plugin's charges: the courtage is a FEE linked to its operation; the rest of Avanza is elsewhere."""
+    print_section("External: BRIM Avanza Tests")
+    print_info("Testing: broker_avanza — the operation's cash without the courtage, the linked FEE")
+    print_info("Tests: the sample and invented rows, guards, links, version")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_avanza.py", test_names or None)
+    return run_command(cmd, "BRIM Avanza tests", verbose=verbose)
+
+
+def external_brim_swissquote(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the Swissquote plugin's charges: the costs are a FEE linked to their operation; the rest of Swissquote is elsewhere."""
+    print_section("External: BRIM Swissquote Tests")
+    print_info("Testing: broker_swissquote — the operation's cash without the costs, the linked FEE")
+    print_info("Tests: the sample and invented rows, guards, links, version")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_swissquote.py", test_names or None)
+    return run_command(cmd, "BRIM Swissquote tests", verbose=verbose)
+
+
+def external_brim_bux(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the BUX plugin's charges: a dividend's tax is a TAX linked to it; the rest of BUX is elsewhere."""
+    print_section("External: BRIM BUX Tests")
+    print_info("Testing: broker_bux — the gross dividend and its linked TAX")
+    print_info("Tests: the sample and invented rows, guards, links, version")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_bux.py", test_names or None)
+    return run_command(cmd, "BRIM BUX tests", verbose=verbose)
+
+
+def external_brim_freetrade(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the Freetrade plugin's charges: a dividend's withheld tax is a TAX linked to it; the rest of Freetrade is elsewhere."""
+    print_section("External: BRIM Freetrade Tests")
+    print_info("Testing: broker_freetrade — the gross dividend and its linked TAX")
+    print_info("Tests: the sample and invented rows, guards, links, version")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_freetrade.py", test_names or None)
+    return run_command(cmd, "BRIM Freetrade tests", verbose=verbose)
+
+
 def external_brim_deblock(verbose: bool = False, test_names: list = None) -> bool:
     """Test the Deblock plugin (1.0.0): its crypto transactions CSV export; the parametrized contract is in brim-providers."""
     print_section("External: BRIM Deblock Tests")
@@ -678,6 +718,50 @@ These tests verify external API integrations:
         desc="Test the Schwab plugin's fees: counted once and linked to their operation",
         prereq="Sample files in test fixtures",
         tests="Operation cash = broker cash + fee, rounding and sign guards, FEE linked to the operation of its row, free charges, sample, version",
+        # PURE: the sample and tmp_path files; no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-avanza",
+        external_brim_avanza,
+        name="BRIM Avanza",
+        desc="Test the Avanza plugin's charges: the courtage is a FEE linked to its operation",
+        prereq="Sample files in test fixtures",
+        tests="Operation cash = Belopp + courtage, rounding and sign guards, another currency, FEE linked to the operation of its row, sample, version",
+        # PURE: the sample and tmp_path files; no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-swissquote",
+        external_brim_swissquote,
+        name="BRIM Swissquote",
+        desc="Test the Swissquote plugin's charges: the costs are a FEE linked to their operation",
+        prereq="Sample files in test fixtures",
+        tests="Operation cash = Net Amount without costs, rounding and sign guards, description, FEE linked to the operation of its row, unchanged rows, sample, version",
+        # PURE: the sample and tmp_path files; no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-bux",
+        external_brim_bux,
+        name="BRIM BUX",
+        desc="Test the BUX plugin's charges: a dividend's tax is a TAX linked to it",
+        prereq="Sample files in test fixtures",
+        tests="Gross less tax exactly the net, Dividend Currency, unchanged rows, TAX linked to the dividend of its row, sample, version",
+        # PURE: the sample and tmp_path files; no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-freetrade",
+        external_brim_freetrade,
+        name="BRIM Freetrade",
+        desc="Test the Freetrade plugin's charges: a dividend's withheld tax is a TAX linked to it",
+        prereq="Sample files in test fixtures",
+        tests="Same-currency dividend with a withheld tax, per-share figure, unchanged rows, TAX linked to the dividend of its row, sample, version",
         # PURE: the sample and tmp_path files; no server, no database.
         isolation="pure",
     )
