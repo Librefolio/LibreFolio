@@ -343,6 +343,16 @@ def external_brim_parqet(verbose: bool = False, test_names: list = None) -> bool
     return run_command(cmd, "BRIM Parqet tests", verbose=verbose)
 
 
+def external_brim_etoro(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the eToro plugin's linked charges (1.5.0, the Position ID column); the rest of eToro is in brim-providers."""
+    print_section("External: BRIM eToro Tests")
+    print_info("Testing: broker_etoro — a fee or a tax linked to the Open Position of its Position ID")
+    print_info("Tests: the sample and invented rows, free charges by rule, snapshot of the previous version, reimport")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_etoro.py", test_names or None)
+    return run_command(cmd, "BRIM eToro tests", verbose=verbose)
+
+
 def external_brim_trading212(verbose: bool = False, test_names: list = None) -> bool:
     """Test the Trading 212 plugin's linked charges (project 66, lot P4a); the rest of Trading 212 is in brim-providers."""
     print_section("External: BRIM Trading 212 Tests")
@@ -693,6 +703,17 @@ These tests verify external API integrations:
         desc="Test the Parqet plugin's linked charges (project 66, lot P4a)",
         prereq="Sample files in test fixtures",
         tests="Same-row fee and tax linked to their booking, free charges by rule, snapshot, reimport, version",
+        # PURE: the sample and tmp_path files; the reimport test opens a private in-memory SQLite and disposes it.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-etoro",
+        external_brim_etoro,
+        name="BRIM eToro",
+        desc="Test the eToro plugin's linked charges (Position ID, plugin 1.5.0)",
+        prereq="Sample files in test fixtures",
+        tests="Fees and SDRT linked to their open position, free charges by rule, snapshot, reimport",
         # PURE: the sample and tmp_path files; the reimport test opens a private in-memory SQLite and disposes it.
         isolation="pure",
     )
