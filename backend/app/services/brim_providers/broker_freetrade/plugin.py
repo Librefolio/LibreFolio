@@ -156,9 +156,10 @@ class FreetradeBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # 1.3.0 — a dividend withheld in full is imported; a negative one is never split.
         # 1.2.0 — a dividend in the account currency with tax withheld is gross, with a TAX linked to it.
         # 1.1.0 — a free share is a REWARD at its price per share, with no cash (project 79, STK-4a).
-        return "1.2.0"
+        return "1.3.0"
 
     @property
     def icon_url(self) -> str:
@@ -300,8 +301,9 @@ class FreetradeBrokerProvider(BRIMProvider):
                         amount = None
 
                     # The dividend columns are in the instrument's currency: they split only a cash of that same currency.
+                    # A cash of 0 is a dividend withheld in full; a negative one is left as it is.
                     withheld = None
-                    if tx_type == TransactionType.DIVIDEND and amount and row.get(COL_INSTRUMENT_CURRENCY, "").strip().upper() == currency:
+                    if tx_type == TransactionType.DIVIDEND and amount is not None and amount >= 0 and row.get(COL_INSTRUMENT_CURRENCY, "").strip().upper() == currency:
                         gross = _parse_freetrade_number(row.get(COL_DIVIDEND_GROSS, ""))
                         tax = _parse_freetrade_number(row.get(COL_DIVIDEND_TAX, ""))
                         if gross is not None and tax is not None and tax > 0 and charge_adds_up(gross, tax, amount):

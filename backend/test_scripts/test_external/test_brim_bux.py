@@ -1,5 +1,5 @@
 """
-Test Suite: the BUX plugin — ``broker_bux`` 1.1.0: a dividend's tax is a TAX of its own, linked to the dividend
+Test Suite: the BUX plugin — ``broker_bux`` 1.2.0: a dividend's tax is a TAX of its own, linked to the dividend
 
 A BUX dividend row may state the gross, the tax and the net. The plugin imported the net alone. The sample leaves these
 columns empty, so every row here is invented. The rest of BUX is in ``test_brim_providers.py``.
@@ -9,6 +9,8 @@ What is pinned:
 - on a dividend row that states gross, tax and net, with a tax that is not zero and ``|gross| - |tax| == |net|``
   exactly (the two rows must sum to the figure the file prints): a DIVIDEND of the gross, as the file writes it, and a
   TAX of ``-|tax|`` that names it and takes its asset, both in the «Dividend Currency»;
+- a dividend withheld in full (net 0, gross = tax) gives the same two rows; a net of 0 that the columns do not prove (no
+  gross and tax, or a tax that is not the gross) is left out, as before;
 - otherwise the row stays as it was: a missing amount or currency, no tax, figures that do not add up, a row that is not
   a dividend.
 
@@ -35,7 +37,7 @@ from backend.test_scripts.brim_charge_links import RowKey, assert_charge_link_st
 from backend.test_scripts.brim_samples import SampleDir
 
 PLUGIN_CODE = "broker_bux"
-PLUGIN_VERSION = "1.1.0"
+PLUGIN_VERSION = "1.2.0"
 SAMPLE = SampleDir() / "bux-export.csv"
 # Not 1: every row must carry the broker parse was given.
 BROKER_ID = 7
@@ -132,6 +134,8 @@ SPLIT_CASES = [
     pytest.param(_row("10.00", "8.50", "-1.50"), "10.00", "-1.50", "EUR", id="split-tax-written-negative"),
     # The cash of the row is in EUR, the dividend's figures in USD: both rows are in USD.
     pytest.param(_row("10.00", "8.50", "1.50", currency="USD", amount="7.40"), "10.00", "-1.50", "USD", id="split-in-the-dividend-currency"),
+    # Nothing was paid in: the whole gross was withheld.
+    pytest.param(_row("10.00", "0.00", "10.00", amount="0.00"), "10.00", "-10.00", "EUR", id="split-withheld-in-full"),
 ]
 #: Rows that stay as they were: the row and its one output row.
 UNCHANGED_CASES = [
@@ -168,6 +172,19 @@ class TestAmounts:
         out = _parse(_file(tmp_path, row))
 
         _assert_rows(out, [operation])
+
+    @pytest.mark.parametrize(
+        "row",
+        [
+            pytest.param(_row("0.00", "0.00", "0.00", amount="0.00"), id="nothing-at-all"),
+            pytest.param(_row("10.00", "0.00", "5.00", amount="0.00"), id="tax-is-not-the-gross"),
+        ],
+    )
+    def test_a_net_of_zero_that_proves_no_split_is_left_out(self, tmp_path: Path, row: Dict[str, str]):
+        """Guard: the row gives nothing; the ordinary dividend above it shows that the file was read."""
+        out = _parse(_file(tmp_path, _row("8.50", "8.50", "0.00"), row))
+
+        _assert_rows(out, [("DIVIDEND", "0", "8.50", "EUR")])
 
 
 class TestLinkedTaxes:
