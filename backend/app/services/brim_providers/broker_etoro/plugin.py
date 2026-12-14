@@ -33,7 +33,7 @@ import csv
 import re
 from datetime import date as date_type
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -98,39 +98,14 @@ def _parse_etoro_date(value: str) -> Optional[date_type]:
 def _parse_etoro_number(value: str) -> Optional[Decimal]:
     """Parse eToro number (may have parentheses for negative, spaces, commas)."""
     value = value.strip()
-    if not value or value == "-":
-        return None
-
-    # Handle parentheses for negative
-    is_negative = False
-    if value.startswith("(") and value.endswith(")"):
-        is_negative = True
+    # Parentheses mark a negative value.
+    negative = value.startswith("(") and value.endswith(")")
+    if negative:
         value = value[1:-1]
-
-    # Remove spaces and currency symbols
-    value = re.sub(r"[\s€$£]", "", value)
-
-    # Handle European format (1.234,56) vs US format (1,234.56)
-    if "." in value and "," in value:
-        if value.rfind(",") > value.rfind("."):
-            # European: 1.234,56
-            value = value.replace(".", "").replace(",", ".")
-        else:
-            # US: 1,234.56
-            value = value.replace(",", "")
-    elif "," in value:
-        # Could be decimal or thousands
-        parts = value.split(",")
-        if len(parts) == 2 and len(parts[1]) <= 2:
-            value = value.replace(",", ".")
-        else:
-            value = value.replace(",", "")
-
-    try:
-        result = Decimal(value)
-        return -result if is_negative else result
-    except InvalidOperation:
+    result = io.read_decimal(value, comma="decimal_up_to_two", drop=r"\s€$£")
+    if result is None:
         return None
+    return -result if negative else result
 
 
 def _parse_ticker_from_details(details: str) -> Tuple[Optional[str], str]:

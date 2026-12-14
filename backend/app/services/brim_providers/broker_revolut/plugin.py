@@ -49,7 +49,7 @@ from __future__ import annotations
 import csv
 from datetime import date as date_type
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -187,13 +187,10 @@ def _parse_revolut_amount(value: str) -> Tuple[Optional[Decimal], str]:
         currency = "GBP"
         value = value[1:]
 
-    value = _normalise_revolut_number_text(value)
-
-    try:
-        result = Decimal(value)
-        return (-result if negative else result), currency
-    except InvalidOperation:
+    result = io.read_decimal(value, comma="decimal")
+    if result is None:
         return None, currency
+    return (-result if negative else result), currency
 
 
 def _parse_revolut_quantity(value: str) -> Optional[Decimal]:
@@ -202,18 +199,7 @@ def _parse_revolut_quantity(value: str) -> Optional[Decimal]:
     if not value:
         return None
 
-    value = _normalise_revolut_number_text(value)
-
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
-
-
-def _normalise_revolut_number_text(value: str) -> str:
-    """Normalise decimal/thousands separators before Decimal parsing."""
-    value = value.strip().replace("\u00a0", " ")
-    return io.resolve_both_separators(value).replace(",", ".")
+    return io.read_decimal(value, comma="decimal")
 
 
 _CRYPTO_DATETIME_FORMATS = (
@@ -273,13 +259,10 @@ def _parse_revolut_money_with_currency(value: str) -> Tuple[Optional[Decimal], O
         currency = parts[1].upper()
         value = parts[0].strip()
 
-    value = _normalise_revolut_number_text(value)
-
-    try:
-        amount = Decimal(value)
-        return (-amount if negative else amount), currency
-    except InvalidOperation:
+    amount = io.read_decimal(value, comma="decimal")
+    if amount is None:
         return None, currency
+    return (-amount if negative else amount), currency
 
 
 def _header_set(fieldnames: Optional[List[str]]) -> set[str]:
