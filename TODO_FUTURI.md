@@ -306,19 +306,34 @@ Fineco e Trade Republic. Danske Bank ha le schermate di LibreFolio ma non quelle
 
 ## 📥 BRIM — riconoscere all'import una posizione chiusa (Directa, CSV generico)
 
-**Data aggiunta**: 30 Settembre 2026 (appunto del 22/09) · **Status**: ⏳ IN ATTESA — da approfondire se ne vale la pena · **Priorità**: Bassa
+**Data aggiunta**: 30 Settembre 2026 (appunto del 22/09) · **Rivista**: 14/12/2026 dal progettista Import della 1.5, che
+non la prende nella 1.5 · **Status**: ⏳ IN ATTESA — da approfondire se ne vale la pena · **Priorità**: Bassa
 
 ### Contesto
 
-Il flag che fa comparire nel frontend il banner «posizione importata già chiusa: la ricerca potrebbe
-non dare risultati» esiste, ma oggi lo usa solo Crédit Agricole.
+Il segnale esiste già. È l'avviso sull'asset `maturity_suspected` (`_brim_io.py`: `looks_like_maturity`,
+`detect_maturity_hits`; `_brim_output.py`: `attach_maturity_notices`), che il wizard mostra come «titolo forse scaduto o
+rimborsato: la ricerca potrebbe non trovarlo».
+- **Chi lo usa**: Crédit Agricole e Intesa.
+- **Come scatta**: cerca parole di scadenza o rimborso nella descrizione della riga (`scadut`, `rimbors`, `estinzion`…).
+- **A cosa serve**: avvisare che un titolo scaduto o rimborsato non ha più quotazioni, quindi la ricerca dell'asset può
+  non trovarlo.
 
-### Azione Futura
+### Perché non adesso
 
-- **Directa**: con ETF venduti completamente, verificare se dal solo messaggio si capisce che la
-  posizione si è estinta, e in quel caso alzare il flag.
-- **CSV generico** (per esempio Recrowd importato in blocco): tenere traccia della quantità per
-  capire quando la posizione si annulla.
+- **Directa**: un ETF venduto tutto è ancora quotato. La ricerca lo trova, quindi l'avviso direbbe una cosa falsa.
+  Serve solo per un titolo scaduto o tolto dal listino, e solo se il messaggio di Directa lo dice.
+- **CSV generico** (per esempio Recrowd importato in blocco): il plugin non tiene traccia della quantità, e nemmeno P6
+  (le spese collegate della 1.5) lo fa. Non c'è niente su cui appoggiarsi.
+
+### Azione futura
+
+Se un utente lo chiede, una versione sola, nel nucleo BRIM e non nei singoli plugin. Si alza l'avviso quando sono vere
+tutte e due le condizioni:
+- la quantità di un asset, sommata sulle righe del file, torna a zero;
+- una parola di scadenza o di rimborso compare nelle sue righe.
+
+Taglia S. Prima di farlo, un caso vero (un file con un titolo scaduto che la ricerca non trova).
 
 ## 💱 Settlement multicurrency ed esposizione — feedback 2026-09-08
 
