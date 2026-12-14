@@ -2570,6 +2570,14 @@ def services_backup_jobs(verbose: bool = False, test_names: list = None) -> bool
     return run_command(cmd, "Instance backup jobs tests", verbose=verbose)
 
 
+def services_switch_reads(verbose: bool = False, test_names: list = None) -> bool:
+    """DF-7: one rule for an on/off switch (``utils/switch.py``), read the same by every environment variable and setting."""
+    print_section("Services: Switch Reads (DF-7)")
+    print_info("Testing: backend/app/utils/switch.py and its readers in config/ (accounts, __init__, plugins), global_settings_service, scheduler/settings")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_switch_reads.py", test_names)
+    return run_command(cmd, "Switch reads tests", verbose=verbose)
+
+
 def services_backup_state_durable(verbose: bool = False, test_names: list = None) -> bool:
     """H-5: the state of a backup job and of a restore check written durably (file fsync, rename, folder fsync)."""
     print_section("Services: Instance Backup State Durable (H-5)")
@@ -5100,6 +5108,16 @@ Note: No backend server required.
         desc="start_backup to done in the background, job_archive, delete_job; run_backup in the calling thread; busy for both while the run lock is held; a running state with a free lock read as backup_interrupted and written down; a failed build (backup_failed) and no space (backup_no_space) end with the work files removed and the lock free, the final state on disk before the lock is released; one-hour retention of finished, dead and unreadable jobs, never links or other entries, a running job holding the lock kept; job ids never paths; state round trip, unknown keys ignored, 50 left-out entries kept; the process-local lock without fcntl; a full disk or quota during the build (ENOSPC, EDQUOT, SQLITE_FULL, through causes and contexts) ends as backup_no_space, any other failure as backup_failed; backup_in_progress (the run lock or the restore checks' lock held by anyone, read only, without fcntl the process's locks); FB-24: a backup that ends done moves to backups/<kept name> before the lock is released (same job id, run_backup answers that folder), the three readers find a job in .jobs/ or in backups/ (by the 8 digits and the state's job id, one retry if the move lands meanwhile), a kept job never expires, a failed one or keep=False stays in .jobs/ and expires after an hour, a move that fails is logged and leaves the job valid, apply_cleanup runs after each kept backup and its errors change nothing",
         # PURE: data directories under tmp_path, every call given its data_dir (jobs.get_data_dir is a guard that fails
         # the test); every background run ends, joined, inside its test. No lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "switch-reads",
+        services_switch_reads,
+        name="Switch Reads (DF-7)",
+        desc="DF-7: switch_on is on for 1, true, on, yes in any case, spaces around ignored, off for anything else; the donation popup, What's new, test mode and link finder variables, a bool global setting and the scheduler's switch all read by it, the link finder still on when unset",
+        # PURE: environment variables through monkeypatch, the scheduler's reader and session replaced by fakes. No lane
+        # DB, no server, no network.
         isolation="pure",
     )
     add_test(
