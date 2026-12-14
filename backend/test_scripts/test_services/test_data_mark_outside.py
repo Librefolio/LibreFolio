@@ -17,6 +17,7 @@ The contract pinned here, one prefix per point (``-k p1``):
 * **p5** a restore: applied, committed, rolled back and recovered move it; a restore that waits does not; the two files
   of the mark are no part of an archive nor of the swap.
 * **p6** a price refresh that writes a provider's asset event does not move it.
+* **p7** the panel's status answers the mark's instant and does not move it, with the static token and with a ticket.
 
 Everything is called in-process: endpoint functions with every parameter passed, services as they are. Every database
 and every file is under ``tmp_path``. No server, no network, no clock wait.
@@ -28,6 +29,7 @@ import contextlib
 import io
 import json
 import os
+import secrets
 import shutil
 import zipfile
 from collections.abc import Iterator
@@ -37,15 +39,18 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import httpx
 import pytest
-from fastapi import HTTPException, UploadFile
+from fastapi import FastAPI, HTTPException, UploadFile
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 from starlette.datastructures import Headers
+from structlog.testing import capture_logs
 
 from backend.app.api.v1 import uploads
 from backend.app.api.v1.assets.prices import delete_prices_bulk, upsert_prices_bulk
 from backend.app.api.v1.fx import currencies
+from backend.app.config import API_V1_PREFIX
 from backend.app.db.models import AssetEventType, FxRate, PriceHistory
 from backend.app.schemas.assets.events import FAAssetEventPoint
 from backend.app.schemas.brim import BRIMCombinedTable, BRIMDerivedRef
@@ -60,8 +65,12 @@ from backend.app.services.brim import combined_files, storage
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.app.services.files import static_uploads
 from backend.app.services.platform import data_mark
+from backend.app.services.platform.hosting_panel import access as panel_access_module
+from backend.app.services.platform.sleep_wake import activity as activity_module
 from backend.app.utils.runtime.cache import clear_cache
+from backend.app.utils.runtime.rate_window import SlidingWindowLimiter
 from backend.app.utils.runtime.version import get_git_version
+from backend.test_scripts.test_api import test_panel_restore_api as panel_cases
 from backend.test_scripts.test_services import test_backup_apply as restores
 from backend.test_scripts.test_services import test_backup_staging as cases
 from backend.test_scripts.test_services import test_data_mark as marks
@@ -648,3 +657,50 @@ async def test_p6_a_refresh_that_writes_a_provider_event_does_not_move_the_mark(
             assert [result.status for result in response.results] == [SyncStatus.OK], f"barrier: the refresh ran: {response}"
             stored = app_db.rows("SELECT value FROM asset_events WHERE asset_id = ? AND date = ? AND provider_assignment_id = ?", world.asset_id, EVENT_DAY.isoformat(), world.assignment_id)
             assert [Decimal(str(row[0])) for row in stored] == [value], f"barrier: the provider's event was written: {stored}"
+
+
+# =============================================================================
+# p7 — the panel's status reads the mark
+# =============================================================================
+
+
+def _panel_credentials(monkeypatch: pytest.MonkeyPatch, credential: str) -> list[str]:
+    """Two ``Authorization`` values of ``credential``, with no other switch or credential of the panel from the runner; a
+    ticket serves once, so each call has its own."""
+    for name in (*panel_cases.PANEL_ENVIRONMENT, panel_cases.AWAIT_VARIABLE, panel_cases.BLOCKED_VARIABLE, "LIBREFOLIO_INSTANCE_KEY", "LIBREFOLIO_INSTANCE_KEY_FILE", "LIBREFOLIO_INSTANCE_KEY_ACCEPT"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(activity_module, "ACTIVITY", activity_module.Activity())
+    monkeypatch.setattr(panel_access_module, "PANEL_ATTEMPTS", SlidingWindowLimiter(20, 600, clock=lambda: 1_000_000.0))
+    if credential == "static-token":
+        token = secrets.token_hex(32)
+        monkeypatch.setenv(panel_cases.STATUS_TOKEN_VARIABLE, token)
+        return [f"Bearer {token}"] * 2
+    monkeypatch.setenv(panel_cases.PUBLIC_URL_VARIABLE, panel_cases.PUBLIC_URL)
+    monkeypatch.setenv(panel_cases.KEYS_VARIABLE, panel_cases.KEY.entry)
+    return [panel_cases.ticket("status").authorization for _ in range(2)]
+
+
+@pytest.fixture(scope="module")
+def server_app() -> FastAPI:
+    """The server's app. Of the module, so it is imported before any test opens an engine: its first import empties the
+    engines, and the next use would be a start, which moves the mark."""
+    from backend.app.main import app  # noqa: PLC0415 — only this point needs the whole app
+
+    return app
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("credential", ["static-token", "signed-ticket"])
+async def test_p7_the_panels_status_answers_the_mark_and_does_not_move_it(server_app: FastAPI, app_db: marks.Db, monkeypatch: pytest.MonkeyPatch, credential: str) -> None:
+    """Two calls on the app's own database, where the listener would see a write: the file keeps its bytes, and each call
+    answered the instant it holds."""
+    authorizations = _panel_credentials(monkeypatch, credential)
+    async with marks._stays(app_db):
+        with capture_logs():
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=server_app), base_url="http://librefolio.test") as client:
+                responses = [await client.get(f"{API_V1_PREFIX}/panel/status", headers={"Authorization": value}) for value in authorizations]
+        assert [response.status_code for response in responses] == [200, 200], f"barrier: the status answered: {[response.text for response in responses]}"
+
+    answered = [response.json().get("data_changed_at") for response in responses]
+    assert all(answered), f"each answer holds data_changed_at: {[response.text for response in responses]}"
+    assert [datetime.fromisoformat(value) for value in answered] == [marks.OLD, marks.OLD], f"the instant of the mark, {marks.OLD.isoformat()}: {answered}"
