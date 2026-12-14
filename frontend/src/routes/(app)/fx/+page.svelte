@@ -48,7 +48,7 @@
     import {fxPointToLineDataPoint, renderBackendResults, renderCalendarComparisons, renderCalendarPairComparisons, renderLocalSignals, type SignalDataSources} from '$lib/features/signals/chartSignalRendering';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
     import {asFxSyncBusy, fxSyncBusyFor, fxSyncBusyText, guardedFxSync} from '$lib/features/fx/fxSyncGuard.svelte';
-    import {createPairSlug, type FxDataPoint, type FxPairConfig, getFxStore, invalidateAllFxStores, loadFxRatesAndSignalsBulk, removeFxStore} from '$lib/features/fx/fxStoreRegistry';
+    import {type FxDataPoint, type FxPairConfig, getFxStore, invalidateAllFxStores, loadFxRatesAndSignalsBulk, removeFxStore} from '$lib/features/fx/fxStoreRegistry';
     import {bulkRefusalMessage} from '$lib/api/bulkRefusal';
     import {hasStoredPointInRange} from '$lib/utils/sync/syncHelpers';
     import {fetchFxPeriodChanges, PeriodChangesLedger, visiblePeriodColumns, type PeriodDeltas, type PeriodSpec} from '$lib/utils/periodChanges';
@@ -66,6 +66,7 @@
     import PageToolbar from '$lib/components/ui/toolbar/PageToolbar.svelte';
     import {gotoDateRange} from '$lib/utils/url/dateRangeUrl';
     import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
+    import {fxPairConfigs, isManualOnlyPair} from '$lib/features/fx/fxRoutes';
     import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
     import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
@@ -277,7 +278,7 @@
                 base: p.config.base,
                 quote: p.config.quote,
                 data: p.data,
-                manualOnly: p.config.providers.length === 1 && p.config.providers[0].providerCode === 'MANUAL',
+                manualOnly: isManualOnlyPair(p.config.providers),
                 providers: p.config.providers,
                 deltas,
                 rangeDeltas: rangeDeltas.get(`${p.config.base}/${p.config.quote}`) ?? null,
@@ -350,35 +351,9 @@
             if (!current()) return;
             const items = response?.items ?? [];
 
-            // Group by unique pair (base/quote)
-            const pairMap = new Map<string, FxPairConfig>();
-            for (const item of items) {
-                const slug = createPairSlug(item.base, item.quote);
-                if (!pairMap.has(slug)) {
-                    pairMap.set(slug, {
-                        base: item.base < item.quote ? item.base : item.quote,
-                        quote: item.base < item.quote ? item.quote : item.base,
-                        slug,
-                        providers: [],
-                    });
-                }
-                const steps = item.chain_steps ?? [];
-                const providerCode = item.is_chain ? 'CHAIN:' + steps.map((s) => s.provider).join('+') : steps[0].provider;
-                pairMap.get(slug)!.providers.push({
-                    providerCode,
-                    priority: item.priority,
-                    chainSteps: steps,
-                });
-            }
-
-            // Sort providers by priority
-            for (const config of pairMap.values()) {
-                config.providers.sort((a, b) => a.priority - b.priority);
-            }
-
             // Initialize pair states
             const previous = opts?.soft ? new Map(pairs.map((p) => [p.config.slug, p])) : null;
-            pairs = Array.from(pairMap.values()).map((config) => {
+            pairs = fxPairConfigs(items).map((config) => {
                 const kept = previous?.get(config.slug);
                 return {
                     config,
@@ -1353,7 +1328,7 @@
     }
 
     function handleSyncAll() {
-        syncModalPairs = pairs.filter((p) => !(p.config.providers.length === 1 && p.config.providers[0].providerCode === 'MANUAL')).map((p) => `${p.config.base}-${p.config.quote}`);
+        syncModalPairs = pairs.filter((p) => !isManualOnlyPair(p.config.providers)).map((p) => `${p.config.base}-${p.config.quote}`);
         syncModalOpen = true;
     }
 
@@ -1769,7 +1744,7 @@
                     loading={pair.loading}
                     dateStart={urlDateStart}
                     dateEnd={urlDateEnd}
-                    manualOnly={pair.config.providers.length === 1 && pair.config.providers[0].providerCode === 'MANUAL'}
+                    manualOnly={isManualOnlyPair(pair.config.providers)}
                     primaryView={cardPrimaryView(pair.config.slug)}
                     onprimaryviewchange={handleCardPrimaryView}
                     calendarReturn={cardPrimaryView(pair.config.slug) === 'calendar-return' ? cardCalendarReturn(pair.config.slug) : undefined}

@@ -100,6 +100,7 @@
     import {aiExportCatalogLoader, emptyAiExportCompatibility, type AiExportCatalogCompatibilityResult} from '$lib/features/ai-export/catalog/compatibility';
     import {buildAiExportMenuLabels, getAiExportErrorMessage, getAiExportSuccessMessages} from '$lib/features/ai-export/ui';
     import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
+    import {fxConfiguredSlugs, fxRouteProvider, fxRoutesOfPair} from '$lib/features/fx/fxRoutes';
     import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
     import {clientSessionUserId, getClientSessionGeneration, getClientSessionUserId, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
@@ -1017,27 +1018,10 @@
             const response = await fetchFxRoutes();
             const items = response?.items ?? [];
 
-            // Extract ALL unique configured pair slugs (for FxPair signal dropdown)
-            const slugSet = new Set<string>();
-            for (const i of items) {
-                const b = i.base < i.quote ? i.base : i.quote;
-                const q = i.base < i.quote ? i.quote : i.base;
-                slugSet.add(`${b}-${q}`);
-            }
-            allConfiguredSlugs = [...slugSet].sort();
-
-            // Filter routes for current pair only
-            providers = items
-                .filter((i) => ((i.base === data.canonicalBase && i.quote === data.canonicalQuote) || (i.base === data.canonicalQuote && i.quote === data.canonicalBase)) && !(!i.is_chain && i.chain_steps[0]?.provider === 'MANUAL'))
-                .sort((a, b) => a.priority - b.priority)
-                .map((i) => {
-                    const steps = i.chain_steps ?? [];
-                    return {
-                        providerCode: i.is_chain ? 'CHAIN:' + steps.map((s) => s.provider).join('+') : steps[0].provider,
-                        priority: i.priority,
-                        chainSteps: steps,
-                    };
-                });
+            // ALL unique configured pair slugs (for the FxPair signal dropdown)
+            allConfiguredSlugs = fxConfiguredSlugs(items);
+            // The routes of the pair on screen only
+            providers = fxRoutesOfPair(items, data.canonicalBase, data.canonicalQuote).map(fxRouteProvider);
         } catch (e) {
             console.error('Failed to load providers:', e);
         }
