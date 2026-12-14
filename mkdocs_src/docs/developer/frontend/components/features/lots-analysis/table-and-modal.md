@@ -25,6 +25,15 @@ when **any visible row** carries allocated FEE/TAX or a fee or tax the API could
 Visibility follows the `DataTable` override policy: the dynamic default applies until the user explicitly toggles a
 column, and **Reset layout** clears that override and re-applies the dynamic default.
 
+**Where the code lives.** `UnifiedLotsTable.svelte` holds the state, the wiring of `DataTable` and the markup:
+
+| File | Holds |
+|:--|:--|
+| `unifiedLotsRows.ts` | One row per lot, the group row of a broker's reward lots, the entries under a lot. |
+| `unifiedLotsCells.ts` | The cells that need the component's state (brokers, currency, what is open) and the footer. |
+| `unifiedLotsColumns.ts` | The column definitions. |
+| `unifiedLotsTableHelpers.ts` | The pure functions: states, quantities, sums and returns. |
+
 ## 🪟 `LotCustodyModal` {: #lot-custody-modal }
 
 The modal is the **deep audit view** for one lot. It shows summary metrics, current custody fragments, and a clickable
