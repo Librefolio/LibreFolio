@@ -36,7 +36,7 @@ import csv
 import uuid
 from datetime import date as date_type
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -105,15 +105,7 @@ def _parse_swissquote_date(value: str) -> Optional[date_type]:
 
 def _parse_swissquote_number(value: str) -> Optional[Decimal]:
     """Parse Swissquote dot-decimal numbers."""
-    value = value.strip().replace('"', "")
-    if not value:
-        return None
-
-    value = value.replace("'", "").replace(" ", "")
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="unreadable", drop="\"' ")
 
 
 # Namespace of the link ids of the forex pairs: the same file always gives the same ids.

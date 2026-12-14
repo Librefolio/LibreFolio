@@ -31,7 +31,7 @@ from __future__ import annotations
 import csv
 from datetime import date as date_type
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -75,13 +75,7 @@ def _parse_ibkr_date(value: str) -> Optional[date_type]:
 
 def _parse_ibkr_number(value: str) -> Optional[Decimal]:
     """Parse IBKR number (quoted, US format)."""
-    value = value.strip().replace('"', "")
-    if not value:
-        return None
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="unreadable", drop='"')
 
 
 # =============================================================================
