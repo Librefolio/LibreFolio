@@ -306,3 +306,27 @@ class TestNetInvestedCapital:
         flows = [returns.CashFlowInput(date=date(2025, 1, 1), amount=D("-1000")), returns.CashFlowInput(date=date(2025, 1, 2), amount=D("1200"))]
         roi = returns.calculate_simple_roi_series(snapshots, flows)
         assert [point.roi for point in roi] == [D("0"), D("0")]
+
+
+class TestReturnsFromFirstValue:
+    """``returns.returns_from_first_value``: a chart line's percentage view (DEC-8.1, lane K8 of 1.5), each value's
+    ``price_return`` from the first known non-zero value, unrounded. Red by absence before DEC-8.1."""
+
+    def test_every_value_against_the_first(self):
+        assert returns.returns_from_first_value([D("100"), D("110"), D("90")]) == [D("0"), D("0.1"), D("-0.1")]
+
+    def test_the_base_skips_missing_and_zero_values_which_are_read_against_it(self):
+        """A leading None has no return; a leading 0 is not the base but is read against it: −100 %."""
+        assert returns.returns_from_first_value([None, D("0"), D("50"), D("75"), None]) == [None, D("-1"), D("0"), D("0.5"), None]
+
+    def test_a_negative_base_divides_by_itself(self):
+        """end / start − 1 = (end − start) / start, the chart's own rule, whatever the sign."""
+        assert returns.returns_from_first_value([D("-10"), D("-5")]) == [D("0"), D("-0.5")]
+
+    def test_no_base_no_returns(self):
+        assert returns.returns_from_first_value([None, D("0")]) == [None, None]
+        assert returns.returns_from_first_value([]) == []
+
+    def test_unrounded(self):
+        third = returns.returns_from_first_value([D("3"), D("4")])[1]
+        assert third == D("4") / D("3") - 1
