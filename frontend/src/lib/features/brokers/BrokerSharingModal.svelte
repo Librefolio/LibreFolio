@@ -16,15 +16,19 @@
     import {ConfirmModal} from '$lib/components/table';
     import BrokerSharingPanel from './BrokerSharingPanel.svelte';
 
-    export let open: boolean = false;
-    export let brokerId: number;
-    export let brokerName: string = '';
-    export let readOnly: boolean = false;
-    export let onClose: () => void = () => {};
-    export let onChanged: (() => void) | undefined = undefined;
+    interface Props {
+        open?: boolean;
+        brokerId: number;
+        brokerName?: string;
+        readOnly?: boolean;
+        onClose?: () => void;
+        onChanged?: () => void;
+    }
 
-    let hasChanges = false;
-    let confirmCloseOpen = false;
+    let {open = false, brokerId, brokerName = '', readOnly = false, onClose = () => {}, onChanged}: Props = $props();
+
+    let hasChanges = $state(false);
+    let confirmCloseOpen = $state(false);
 
     function handleRequestClose() {
         if (!readOnly && hasChanges) {
