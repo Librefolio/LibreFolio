@@ -748,6 +748,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/table/DataTableHeaderTooltip.test.ts",
             "src/lib/features/transactions/import/FixFlaggedStep.test.ts",
             "src/lib/features/transactions/import/ReportSetCard.escape.test.ts",
+            "src/lib/features/transactions/import/uploadFlow.test.ts",
             "src/lib/components/layout/ChangelogModal.test.ts",
             "src/lib/features/changelog/WhatsNewModal.test.ts",
             "src/lib/components/layout/ChangelogModal.managed.test.ts",

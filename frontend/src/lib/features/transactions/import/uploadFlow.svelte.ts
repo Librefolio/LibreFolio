@@ -294,6 +294,7 @@ export function createUploadFlow({t, brokers, open, ensureImportPlugins}: Upload
         globalBrokerId = null;
         uploading = false;
         uploadError = null;
+        uploadRefusal = null;
         dropZoneExpanded = true;
         // A prompt left open by a closed wizard answers "keep": nothing is moved or removed behind the user's back.
         answerMismatch({action: 'keep'});
