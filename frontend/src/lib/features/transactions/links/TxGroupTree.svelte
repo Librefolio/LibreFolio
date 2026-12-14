@@ -15,6 +15,7 @@
     import {_ as t} from '$lib/i18n';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {getTransactionTypeIconUrl} from '../transactionTypeStore';
+    import {transactionTypeName} from '../transactionTypeName';
     import type {TXReadItem} from '../types';
     import type {GroupRow} from './txGroupRows';
 
@@ -31,7 +32,7 @@
     let {rows, part, flat = false, boxed = false}: Props = $props();
 
     /** A row whose type is not known yet (a saved parent still being read) draws no name and no logo. */
-    const typeLabel = (type: string): string => (type ? $t(`transactions.types.${type}`) || type : '');
+    const typeLabel = (type: string): string => transactionTypeName($t, type);
     /** One format in every row of every tree: the sign, the currency, masked as a personal figure. */
     const amountOf = (tx: TXReadItem): string => (tx.cash ? formatCurrencyAmountPlain(Number(tx.cash.amount), tx.cash.code, {showSign: true, sensitivity: 'personal'}) : '—');
 </script>
