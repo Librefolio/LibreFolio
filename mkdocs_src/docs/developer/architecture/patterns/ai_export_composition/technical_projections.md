@@ -28,7 +28,7 @@ selected full-policy event.
 ## 📈 Daily Return Volatility {: #daily-return-volatility }
 
 Every component that reports a daily return volatility computes it one way, `daily_return_volatility` in
-`technical_shared.py`:
+`technical_shared/price_series.py`:
 
 1. the simple returns between consecutive observed values of the period (`financial_math.returns.price_return`; no
    carried-forward day);
@@ -177,7 +177,7 @@ A gap is missing data: never a zero, and never proof that the price or rate stay
 
 ### 🧰 Code and Tests
 
-- `series_gaps()` in `components/technical_shared.py` is pure: it reads the period's observed points, the bucket plan,
+- `series_gaps()` in `components/technical_shared/price_series.py` is pure: it reads the period's observed points, the bucket plan,
   that seed and a holiday set.
 - `load_series_gaps()` reads the holiday table through `ensure_market_holidays()` only when some run of empty buckets
   has to be judged.
