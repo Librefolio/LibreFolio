@@ -218,7 +218,10 @@
       "revolut_staking_moves": "{count, plural, one {# fila Stake o Unstake no se ha importado} other {# filas Stake o Unstake no se han importado}}: las monedas que pones en staking o retiras del staking siguen siendo tuyas, así que tus posiciones no cambian. Las recompensas de staking se importan en sus propias filas.",
       "revolut_local_time": "{count, plural, one {# fila tiene} other {# filas tienen}} una hora a menos de dos horas de la medianoche. Revolut escribe la hora en tu zona horaria sin decir cuál, y LibreFolio usa el día escrito en el archivo: si tu cuenta de Revolut usa otra zona horaria, {count, plural, one {revísala} other {revísalas}}.",
       "danske_trade_charges_split": "{count, plural, one {# operación: la comisión incluida en su importe se ha convertido en una Comisión aparte, enlazada a la operación.} other {# operaciones: la comisión incluida en su importe se ha convertido en una Comisión aparte, enlazada a cada operación.}} Tu efectivo no cambia.",
-      "danske_trade_charges_included": "Fila {row}: {type, select, SELL {venta} other {compra}} de {name} — el importe incluye la comisión."
+      "danske_trade_charges_included": "Fila {row}: {type, select, SELL {venta} other {compra}} de {name} — el importe incluye la comisión.",
+      "cost_ref_unlinked": "Fila {row}: parent_ref «{value}» no vincula este coste. El nombre debe estar en una sola operación, del mismo instrumento. El coste se importa solo.",
+      "cost_unreadable": "Fila {row}: «{value}» en la columna {column} no es un número, así que no se importa ningún coste.",
+      "cost_column_not_read": "Fila {row}: la columna {column} no se lee en una fila fee o tax, para no contar el coste dos veces."
     },
     "evidenceRowsTitle": "Filas del archivo",
     "evidenceRowCount": "{n} filas",
