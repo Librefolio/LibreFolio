@@ -75,7 +75,7 @@ layer — its boundaries, imports and guards — are in `financial-math.instruct
 | The income of a transaction: cash income (DIVIDEND, INTEREST) and income in kind (REWARD, its value on receipt, no cash) | `services/financial_math/income.py` (`income_value`; the in-kind flows of `native_cash.py` read it) |
 | The days something can change on: an FX reading's candidate days, the days a reading changes, the day after each | `services/financial_math/change_days.py` |
 | Control totals of the ledger (backup manifest, restore check) | `services/financial_math/ledger_totals.py` |
-| Daily portfolio state: NAV, capital baseline, P&L, per-broker contributions; the price of an asset on a day as the replay values it (`AssetMarks`, on the engine's result) | `services/financial_math/portfolio/` (`daily_state.py`, run by `engine.py`) |
+| Daily portfolio state: NAV, capital baseline, P&L, per-broker contributions; the price of an asset on a day as the replay values it (`AssetMarks`, on the engine's result) | `services/financial_math/portfolio/` (`daily_state.py` and its two mixins, run by `engine.py`; `AssetMarks` and `marked_price` in `marks.py`) |
 | A period's boundary states, P&L and identity; the day's change of the total P&L | `services/financial_math/portfolio/period.py` |
 | A position's period contribution (Performance table): the transfer split between brokers, return on the start value, annualized window, closed positions | `services/financial_math/portfolio/contributions.py` |
 | An asset held at several brokers as one row (Dashboard «Globale», project 74): its holding, Performance row, Yield on Cost and other effects summed over its brokers, every ratio from the sums | `services/financial_math/portfolio/asset_groups.py` |

@@ -78,7 +78,8 @@ FORBIDDEN_PREFIXES = (
     "backend.app.services.portfolio.portfolio_service",
     "backend.app.services.brokers",
     "backend.app.services.transactions",
-    "backend.app.services.portfolio.lots_analysis_service",
+    # every module of the lots analysis: the service and the mixins K8 of 1.5 cut out of it
+    "backend.app.services.portfolio.lots_analysis",
     "backend.app.api",
     "backend.app.services.ai_export",
     "backend.app.services.risk",
