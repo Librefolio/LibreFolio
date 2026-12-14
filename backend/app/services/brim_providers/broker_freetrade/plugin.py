@@ -144,27 +144,7 @@ class FreetradeBrokerProvider(BRIMProvider):
 
     def can_parse(self, file_path: Path) -> bool:
         """Detect Freetrade format by checking for distinctive headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-
-        try:
-            content = self._read_file_head(file_path, num_lines=3)
-            first_line = content.split("\n")[0].lower() if content else ""
-
-            # Freetrade specific columns - must have ALL of these
-            required = [
-                "title",
-                "type",
-                "timestamp",
-                "account currency",
-                "buy / sell",
-                "isin",
-                "stamp duty",
-            ]
-            return all(col in first_line for col in required)
-
-        except Exception:
-            return False
+        return io.first_line_has(file_path, ("title", "type", "timestamp", "account currency", "buy / sell", "isin", "stamp duty"))
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row loop: validation guards and per-type field mapping, no nested logic
         """Parse Freetrade CSV export file."""
