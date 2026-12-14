@@ -32,46 +32,29 @@
   data-testid everywhere.
 -->
 <script lang="ts">
-    import {todayIso} from '$lib/utils/dateOnly';
     import {onDestroy, tick, untrack} from 'svelte';
     import {_ as t, locale} from '$lib/i18n';
     import {currentLanguage} from '$lib/stores/app/language';
-    import {X, ArrowRight, ArrowDown, Check, Pencil, Save, Info, Unlink} from 'lucide-svelte';
-    import {getRoleIcon, getRoleIconColor} from '$lib/utils/broker/brokerRoleHelpers';
+    import {X, Check, Pencil, Save} from 'lucide-svelte';
     import {getBrokerIconHtmlById} from '$lib/utils/broker/brokerHelpers';
 
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
-    import AssetSelect from '$lib/components/ui/select/AssetSelect.svelte';
-    import BrokerSearchSelect from '$lib/components/ui/select/BrokerSearchSelect.svelte';
-    import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
-    import SingleDatePicker from '$lib/components/ui/date/SingleDatePicker.svelte';
-    import TagInput from '$lib/components/ui/input/TagInput.svelte';
-    import ExactQuantityInput from '$lib/components/ui/input/ExactQuantityInput.svelte';
-    import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
-    import CompactCashCell from '$lib/features/transactions/form/CompactCashCell.svelte';
-    import FxSyncModal from '$lib/features/fx/FxSyncModal.svelte';
-    import TransactionTypeSearchSelect from '../TransactionTypeSearchSelect.svelte';
     import WacPreviewSection from '../wac/WacPreviewSection.svelte';
-    import AssetEventPicker from '../events/AssetEventPicker.svelte';
-    import EventCreateMiniModal from '../events/EventCreateMiniModal.svelte';
-    import BrokerModal from '$lib/features/brokers/BrokerModal.svelte';
-    import AssetModal from '$lib/features/assets/AssetModal.svelte';
 
     import {zodiosApi} from '$lib/api';
     import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
-    import {assetStoreVersion, ensureAssetsLoaded, getAssetInfo, getAllAssets, refreshAllAssets} from '$lib/stores/reference/assetStore';
+    import {assetStoreVersion, ensureAssetsLoaded, getAssetInfo, getAllAssets} from '$lib/stores/reference/assetStore';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
-    import {ensureBrokersLoaded, getEditableBrokers, brokerStoreVersion, refreshAllBrokers, getBrokerInfo, getBrokerRole, type BrokerInfo} from '$lib/stores/reference/brokerStore';
-    import {type TransactionTypeCode, type PairFormLayout, TX_TYPES, getTransactionTypeIconUrl, getTypeRule, getPairFormLayout, isDraftReadyForValidation, ensureTypesLoaded, isTypesLoaded, getSwapGroup, typesVersion} from '$lib/features/transactions/transactionTypeStore';
+    import {ensureBrokersLoaded, getEditableBrokers, brokerStoreVersion, getBrokerInfo, getBrokerRole, type BrokerInfo} from '$lib/stores/reference/brokerStore';
+    import {type TransactionTypeCode, type PairFormLayout, TX_TYPES, getTypeRule, getPairFormLayout, isDraftReadyForValidation, ensureTypesLoaded, isTypesLoaded, getSwapGroup, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import {createValidateScheduler} from '$lib/features/transactions/useValidateScheduler.svelte';
     import {commitTransactions, validateTransactions} from '$lib/features/transactions/txCommitApi';
-    import {resolveIssueMessage, type ResolverContext} from '$lib/features/transactions/resolveValidationMessage';
-    import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
+    import {type ResolverContext} from '$lib/features/transactions/resolveValidationMessage';
     import {generateUUID} from '$lib/utils/core/uuid';
+    import {draftFromTx, dualCreatesOf, dualUpdatesOf, emptyDraftFor, emptyDualTo, txFieldsOf, withPartnerSides} from './txFormDraft';
     import {normalizeDecimalInput} from '$lib/utils/core/parseDecimalInput';
     import {preFloorDates} from '$lib/features/transactions/preFloorDate';
     import {calculateTradeValue, tradeHasUnitPrice, type TradeAmountDriver} from '$lib/features/transactions/form/txTradeAmount';
@@ -79,22 +62,19 @@
     import {computeTxFormChecks, type TxFormCell, type TxFormCheckKind} from '$lib/features/transactions/form/txFormChecks';
     import {deduplicateIssues, signLabel, signHintKey} from '$lib/features/transactions/form/txFormFields';
     import {isBulkBalanceIssue} from '$lib/features/transactions/bulk/bulkDisplay';
-    import {applySign, buildCreatePayload, buildSignedCash, buildUpdateDiff, diffDualItem, buildDualCreatePayloads, exactDecimalSign, upgradeAutoToDetail, type TxFields, type TxOriginal, type TxDualSide, type PairFormLayout as PayloadPairLayout} from '$lib/features/transactions/txPayloadHelpers';
+    import {buildCreatePayload, buildSignedCash, buildUpdateDiff, exactDecimalSign, upgradeAutoToDetail, type TxFields, type TxOriginal} from '$lib/features/transactions/txPayloadHelpers';
     import {lookupFxRate, type FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
-    import {computeFxConversionInfo, buildFxTooltipData, buildFxTooltipHtml} from '$lib/features/fx/fxConversionHelper';
     import type {TXReadItem} from '../types';
     import {type FormModalItems, isInaccessible} from '../resolveFormItems';
     import {guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
-    import {formatFixed} from '$lib/utils/core/formatFixed';
-    import type {DualDraftTo, FormDraft, TxFormWacResult, ValidationIssue} from './txFormTypes';
+    import type {DualDraftTo, FormDraft, PendingChange, PendingRoleBreak, RoleBreakAfter, RoleBreakView, SavedLinksView, TxFormWacResult, ValidationIssue} from './txFormTypes';
     import TxFormBanners from './TxFormBanners.svelte';
     import TxFormPairSection from './TxFormPairSection.svelte';
     import TxFormSingleSection from './TxFormSingleSection.svelte';
     import TxFormOptionalSection from './TxFormOptionalSection.svelte';
     import TxFormChargesSection from './TxFormChargesSection.svelte';
     import TxFormParentSection from './TxFormParentSection.svelte';
-    import TransactionPickerModal from '../bulk/TransactionPickerModal.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {
         brokenSavedLinks,
@@ -116,9 +96,10 @@
     } from './txCharges';
     import {txRowRef} from '../chargeLinkRules';
     import {transactionTypeName} from '../transactionTypeName';
-    import TxGroupTree from '../links/TxGroupTree.svelte';
-    import TxChangeBlock, {type TxChange} from '../links/TxChangeBlock.svelte';
-    import {roleBreakTree, savedLinksTree, type GroupRow, type GroupRowSource} from '../links/txGroupRows';
+    import type {TxChange} from '../links/TxChangeBlock.svelte';
+    import TxFormLinkDialogs from './TxFormLinkDialogs.svelte';
+    import TxFormSideModals from './TxFormSideModals.svelte';
+    import {roleBreakTree, savedLinksTree, type GroupRowSource} from '../links/txGroupRows';
 
     // =========================================================================
     // Types
@@ -301,76 +282,9 @@
     // Form state
     // =========================================================================
 
-    function emptyDraft(): FormDraft {
-        const brokers = getEditableBrokers();
-        // Bugfix-2 §C9: only auto-pick a broker if exactly one is available;
-        // otherwise leave the field empty (0 = unset sentinel) so the user
-        // is forced to choose consciously. defaultBrokerId (soft, editable) wins
-        // over that heuristic but not over forcedBroker (hard-locked).
-        const defaultBroker = forcedBroker ?? defaultBrokerId ?? (brokers.length === 1 ? brokers[0].id : 0);
-        return {
-            broker_id: defaultBroker,
-            asset_id: null,
-            type: 'BUY',
-            date: todayIso(),
-            // Empty on purpose (T1-b): a pre-filled "0" forces the user to
-            // cursor around it just to type decimals. Validation already
-            // rejects empty/zero until a real quantity is typed.
-            quantity: '',
-            cash: null,
-            tags: [],
-            description: '',
-            asset_event_id: null,
-            cost_basis_override: null,
-            link_uuid: null,
-        };
-    }
-
-    function emptyDualTo(): DualDraftTo {
-        return {broker_id: 0, cash: null, date: todayIso()};
-    }
-
-    function fromTx(tx: TXReadItem, opts: {regenerateLink?: boolean} = {}): FormDraft {
-        const txRule = getTypeRule(tx.type);
-        // Auto-sign: show positive values for auto-negated types
-        // Also normalize paired types (transfer_asset, transfer_cash) — the dual
-        // form always displays absolute values; sign is determined by From/To sides.
-        let qty = tx.quantity;
-        if (txRule.quantityRule === 'negative' || txRule.pairFormLayout != null) {
-            qty = applySign(qty, 'positive');
-        }
-        let cash = tx.cash ? {code: tx.cash.code, amount: tx.cash.amount} : null;
-        // Paired cash editors show magnitudes; the collector signs the two legs.
-        if (cash && (txRule.cashSign === 'negative' || (txRule.requiresPair && mode !== 'view'))) {
-            cash = {code: cash.code, amount: applySign(cash.amount, 'positive')};
-        }
-        return {
-            broker_id: tx.broker_id,
-            asset_id: tx.asset_id ?? null,
-            type: tx.type as TransactionTypeCode,
-            // T3: the date is always preserved — duplicating is how users fix a
-            // misclassified historical row, and resetting to today destroyed
-            // exactly the field they needed to keep.
-            date: tx.date,
-            quantity: qty,
-            cash,
-            tags: [...(tx.tags ?? [])],
-            description: tx.description ?? '',
-            asset_event_id: tx.asset_event_id ?? null,
-            cost_basis_override: (() => {
-                const cbo = tx.cost_basis_override;
-                if (!cbo) return null;
-                if (typeof cbo === 'object' && cbo !== null) return {code: String((cbo as any).code ?? ''), amount: String((cbo as any).amount ?? '')};
-                // Legacy string "42.50" (no currency) → use TX cash code as fallback
-                const s = String(cbo).trim();
-                if (!s) return null;
-                const parts = s.split(/\s+/);
-                if (parts.length >= 2) return {amount: parts[0], code: parts[1]};
-                return {amount: parts[0], code: tx.cash?.code ?? ''};
-            })(),
-            link_uuid: opts.regenerateLink ? generateUUID() : null,
-        };
-    }
+    const emptyDraft = () => emptyDraftFor(forcedBroker, defaultBrokerId);
+    /** `mode` is read at each call: a partner may arrive after the form changed mode. */
+    const fromTx = (tx: TXReadItem) => draftFromTx(tx, mode);
 
     // Single source-of-truth state (computed from props in $effect, never read inside the same effect).
     let draft = $state<FormDraft>(emptyDraft());
@@ -440,7 +354,7 @@
      *  the saved charges under this new parent (`chargeKeys`), the saved parent of this new charge (`parent`), the saved
      *  sisters under its new parent (`siblings`). Nothing of it reaches the draft before «Confirm». DLG-5: `change` is «The
      *  change», `from` and `to` the field's values by name (`null`: none); the rest the window draws is `savedLinksView`. */
-    let pendingChange = $state.raw<{apply: () => void; chargeKeys: string[]; parent: boolean; siblings: number[]; change: TxChange; from: string | null; to: string | null} | null>(null);
+    let pendingChange = $state.raw<PendingChange | null>(null);
     /** 66 TL-16: the saved charges beside this new charge under its new parent that «Unlink» took out of the group; the Bulk
      *  unlinks them (`_sibling_unlink`) before the group moves together. */
     let siblingUnlink = $state.raw<number[]>([]);
@@ -449,7 +363,7 @@
     /** 66 TL-15: a change of type that would take this new row out of its role in a link, waiting for the answer. Nothing
      *  of it reaches the draft before «Unlink» or «Delete». DLG-4: only the change is kept; what the window draws (the
      *  group, «After», why «Delete…» is missing) is derived from the form's data as it is now (`roleBreakView`). */
-    let pendingRoleBreak = $state.raw<{apply: () => void; reason: 'type' | 'no-asset'; change: TxChange; found: RoleBreak; deleteLabel: string | null} | null>(null);
+    let pendingRoleBreak = $state.raw<PendingRoleBreak | null>(null);
     /** 66 TL-15: «Delete the <type>» from a charge's window: its new parent leaves the Bulk on «Apply» (with `parentUnlinked`). */
     let parentDelete = $state(false);
     /** 66 TL-15: the parent's window answered, so `_charges` goes even when the new type hides the section. */
@@ -705,66 +619,10 @@
         }
     }
 
-    /** C1-fix: apply partner data to the dual-form "To" side. Shared by
-     *  both `fetchPartner` (API) and items[1] injection. */
     function applyPartnerToDualTo(row: TXReadItem, partner: TXReadItem, layout: PairFormLayout) {
-        if (layout === 'fx') {
-            const myAmount = Number(row.cash?.amount ?? 0);
-            const partnerAmount = Number(partner.cash?.amount ?? 0);
-            if (myAmount > 0 && partnerAmount < 0) {
-                draft = fromTx(partner);
-                dualTo = {
-                    broker_id: partner.broker_id,
-                    cash: row.cash ? {code: row.cash.code, amount: applySign(row.cash.amount, 'positive')} : null,
-                    date: row.date,
-                };
-            } else {
-                dualTo = {
-                    broker_id: partner.broker_id,
-                    cash: partner.cash ? {code: partner.cash.code, amount: applySign(partner.cash.amount, 'positive')} : null,
-                    date: partner.date,
-                };
-            }
-        } else if (layout === 'transfer_asset') {
-            const myQtySign = exactDecimalSign(row.quantity) ?? 0;
-            if (myQtySign > 0) {
-                // row is receiver (qty>0), partner is sender (qty<0)
-                draft = fromTx(partner);
-                dualTo = {broker_id: row.broker_id, cash: null, date: row.date, cost_basis_override: row.cost_basis_override ? (typeof row.cost_basis_override === 'object' ? (row.cost_basis_override as {code: string; amount: string}) : null) : null};
-            } else {
-                // row is sender (qty<0), partner is receiver (qty>0)
-                dualTo = {broker_id: partner.broker_id, cash: null, date: partner.date, cost_basis_override: partner.cost_basis_override ? (typeof partner.cost_basis_override === 'object' ? (partner.cost_basis_override as {code: string; amount: string}) : null) : null};
-            }
-            // Sender draft must have empty cost_basis_override
-            draft = {...draft, cost_basis_override: null};
-            // Dual form always shows absolute qty — sign is determined by From/To sides
-            draft = {...draft, quantity: applySign(draft.quantity, 'positive')};
-        } else if (layout === 'transfer_cash') {
-            const myAmount = Number(row.cash?.amount ?? 0);
-            const fromRow = myAmount < 0 ? row : partner;
-            const toRow = myAmount < 0 ? partner : row;
-            draft = fromTx(fromRow);
-            if (draft.cash) {
-                draft = {...draft, cash: {code: draft.cash.code, amount: applySign(draft.cash.amount, 'positive')}};
-            }
-            dualTo = {broker_id: toRow.broker_id, cash: null, date: toRow.date};
-        }
-        // B1-fix: if the pair has mismatched description, concatenate with explanatory note
-        const rowDesc = row.description ?? '';
-        const partnerDesc = partner.description ?? '';
-        if (rowDesc !== partnerDesc) {
-            const parts: string[] = [];
-            if (rowDesc) parts.push(rowDesc);
-            if (partnerDesc) parts.push(partnerDesc);
-            draft = {...draft, description: parts.join(' | ') + ' [auto-merged: pair had mismatched descriptions]'};
-        }
-        // B1-fix: if the pair has mismatched tags, union them
-        const rowTags = row.tags ?? [];
-        const partnerTags = partner.tags ?? [];
-        if (JSON.stringify([...rowTags].sort()) !== JSON.stringify([...partnerTags].sort())) {
-            const merged = [...new Set([...rowTags, ...partnerTags])].sort();
-            draft = {...draft, tags: merged};
-        }
+        const sides = withPartnerSides(row, partner, layout, {draft, dualTo}, mode);
+        draft = sides.draft;
+        dualTo = sides.dualTo;
         initialDraftKey = baselineKey();
     }
 
@@ -1564,26 +1422,9 @@
         return buildUpdateDiff(draftToTxFields(), mainRow as unknown as TxOriginal, rule, origRule);
     }
 
-    /** Convert the form draft to the shared TxFields interface. */
+    /** The form draft as the payload builders read it. */
     function draftToTxFields(): TxFields {
-        // Normalize cost_basis_override: treat empty amount as null
-        const cbo = draft.cost_basis_override?.amount?.trim() ? draft.cost_basis_override : null;
-        // In auto mode, use wacCurrencyHint as currency override (amount=0 sentinel)
-        const cbOverride = costBasisMode === 'auto' ? (wacCurrencyHint ? {code: wacCurrencyHint, amount: '0'} : null) : cbo;
-        return {
-            type: draft.type,
-            broker_id: draft.broker_id,
-            date: draft.date,
-            quantity: draft.quantity,
-            asset_id: draft.asset_id,
-            cash: draft.cash,
-            tags: draft.tags,
-            description: draft.description,
-            cost_basis_override: cbOverride,
-            cost_basis_mode: costBasisMode,
-            asset_event_id: draft.asset_event_id,
-            link_uuid: draft.link_uuid,
-        };
+        return txFieldsOf(draft, costBasisMode, wacCurrencyHint);
     }
 
     /** Handle WAC currency chip change — re-trigger validate without switching to manual */
@@ -1598,57 +1439,17 @@
     // Dual-form collect helpers
     // =========================================================================
 
-    /**
-     * Build 2 TXCreateItem payloads for dual-form mode.
-     * Shared link_uuid connects them as a pair.
-     */
     function collectDualCreates(): Record<string, unknown>[] {
         // Bug14-fix: reuse existing link_uuid in edit mode so BulkModal can
         // match the hidden partner draft; only generate a new UUID for create.
         const linkUuid = draft.link_uuid || generateUUID();
         if (!pairLayout) return [collectCreate()];
-
-        const toSide: TxDualSide = {
-            broker_id: effectiveDualTo.broker_id,
-            date: effectiveDualTo.date,
-            cash: effectiveDualTo.cash,
-            quantity: effectiveDualTo.quantity,
-            cost_basis_override: effectiveDualTo.cost_basis_override,
-        };
-        return buildDualCreatePayloads(pairLayout as PayloadPairLayout, draftToTxFields(), toSide, linkUuid);
+        return dualCreatesOf(pairLayout, draftToTxFields(), effectiveDualTo, linkUuid);
     }
 
-    /**
-     * Build 2 TXUpdateItem payloads for dual-form edit mode.
-     * Only include PATCHABLE fields that actually changed vs the original.
-     */
     function collectDualUpdates(): Record<string, unknown>[] {
         if (!mainRow || !partnerRow) return [];
-        const items = collectDualCreates();
-
-        // Determine which original row maps to which item (From=items[0], To=items[1])
-        let fromOrig: TXReadItem = mainRow;
-        let toOrig: TXReadItem = partnerRow;
-        if (pairLayout === 'fx') {
-            if (Number(mainRow.cash?.amount ?? 0) > 0) {
-                fromOrig = partnerRow;
-                toOrig = mainRow;
-            }
-        } else if (pairLayout === 'transfer_asset') {
-            if ((exactDecimalSign(mainRow.quantity) ?? 0) > 0) {
-                fromOrig = partnerRow;
-                toOrig = mainRow;
-            }
-        } else if (pairLayout === 'transfer_cash') {
-            if (Number(mainRow.cash?.amount ?? 0) >= 0) {
-                fromOrig = partnerRow;
-                toOrig = mainRow;
-            }
-        }
-
-        const allItems = [diffDualItem(items[0], fromOrig as unknown as TxOriginal, null), diffDualItem(items[1], toOrig as unknown as TxOriginal, costBasisMode)];
-        // Only include items that have actual changes (more than just `id`)
-        return allItems.filter((item) => Object.keys(item).length > 1);
+        return dualUpdatesOf(collectDualCreates(), pairLayout, mainRow, partnerRow, costBasisMode);
     }
 
     // =========================================================================
@@ -1925,13 +1726,11 @@
         pendingRoleBreak = {apply: change.apply, reason: change.reason, change: change.change, found, deleteLabel};
     }
 
+    /** This row's name in the Bulk («row 2»); `null` for a row that has none (a row of «Add row»). */
+    let selfRowRef = $derived((mainRow as unknown as {_rowRef?: string} | null)?._rowRef || null);
     /** 66 DLG-4: what the role-break window draws, from the form's data as it is now — the group read for a saved parent
      *  (DLG-3) may land while the window is open. The window's own data only draws: the buttons and what they send are
      *  `found` and `deleteLabel`, as before. */
-    type RoleBreakAfter = {action: 'unlink' | 'delete'; label: string; text: string};
-    type RoleBreakView = {message: string; rows: GroupRow[]; after: RoleBreakAfter[]; why: string | null; loadFailed: boolean};
-    /** This row's name in the Bulk («row 2»); `null` for a row that has none (a row of «Add row»). */
-    let selfRowRef = $derived((mainRow as unknown as {_rowRef?: string} | null)?._rowRef || null);
     let roleBreakView = $derived<RoleBreakView | null>(pendingRoleBreak ? buildRoleBreakView(pendingRoleBreak) : null);
 
     // The two windows name and draw rows alike (DLG-4, DLG-5).
@@ -2048,7 +1847,6 @@
      *    - `charge`: this new charge leaves its saved parent, which stays with its other charges;
      *    - `sibling`: this new charge's saved sisters stay behind; the new parent, this row and the new sisters follow.
      *  «After» is one line, for «Unlink»: who leaves and who follows, or this row leaving alone. */
-    type SavedLinksView = {shape: 'parent' | 'charge' | 'sibling'; rows: GroupRow[]; leave: string | null; follow: string | null; selfLeaves: string | null; loadFailed: boolean};
     let savedLinksView = $derived<SavedLinksView | null>(pendingChange ? buildSavedLinksView(pendingChange) : null);
 
     function buildSavedLinksView(pending: NonNullable<typeof pendingChange>): SavedLinksView {
@@ -2574,164 +2372,43 @@
     zIndex={70}
 />
 
-<!-- «The group» of the two link windows (DLG-4, DLG-5): the tree, and a line when a saved parent's charges were not read. -->
-{#snippet linkGroup(rows: GroupRow[], loadFailed: boolean)}
-    <div class="flex flex-col gap-1.5" data-testid="tx-link-group">
-        <div class="text-xs font-semibold text-lf-muted uppercase tracking-wide">{$t('transactions.links.group')}</div>
-        <TxGroupTree {rows} />
-        {#if loadFailed}
-            <p class="text-xs text-lf-warning" data-testid="tx-link-load-failed">{$t('transactions.links.loadFailed')}</p>
-        {/if}
-    </div>
-{/snippet}
-
-<!-- 66 TL-12, DLG-5: a change of broker or asset that would unlink transactions already saved. «The change», one sentence,
-     «The group» (what stays behind `data-affected`), «After» (who leaves, who follows), and the way to keep them together. -->
-<ConfirmModal
-    open={pendingChange !== null}
-    title={$t('transactions.form.savedLinks.title', {values: {n: pendingChange ? pendingChange.chargeKeys.length + pendingChange.siblings.length + (pendingChange.parent ? 1 : 0) : 0}})}
-    message={$t('transactions.form.savedLinks.keep')}
-    confirmText={$t('transactions.form.charges.unlink')}
-    confirmIcon={Unlink}
-    cancelText={$t('common.cancel')}
-    warning
-    onConfirm={confirmChange}
-    onCancel={cancelChange}
-    zIndex={zIndex + 10}
-    testId="tx-form-unlink-saved"
-    headerData={{'data-shape': savedLinksView?.shape}}
->
-    {#snippet lead()}
-        {#if pendingChange}
-            <TxChangeBlock change={pendingChange.change} rowRef={selfRowRef ?? undefined} />
-        {/if}
-    {/snippet}
-    {#snippet details()}
-        {#if savedLinksView}
-            <div class="mt-3 flex flex-col gap-3 text-sm">
-                {@render linkGroup(savedLinksView.rows, savedLinksView.loadFailed)}
-                <div class="flex flex-col gap-1.5">
-                    <div class="text-xs font-semibold text-lf-muted uppercase tracking-wide">{$t('common.after')}</div>
-                    <ul class="flex flex-col gap-1 leading-normal text-lf-secondary" data-testid="tx-link-after">
-                        <li data-testid="tx-link-after-unlink">
-                            <b class="font-medium text-lf-primary">{$t('transactions.form.charges.unlink')}</b>:
-                            {#if savedLinksView.selfLeaves}
-                                <span data-testid="tx-link-after-selfLeaves">{savedLinksView.selfLeaves}</span>
-                            {:else}
-                                <span data-testid="tx-link-after-leave">{savedLinksView.leave}</span>
-                                {#if savedLinksView.follow}
-                                    <span data-testid="tx-link-after-follow">{savedLinksView.follow}</span>
-                                {/if}
-                            {/if}
-                        </li>
-                    </ul>
-                </div>
-                <p class="leading-normal text-lf-muted" data-testid="tx-form-unlink-saved-way-out">{$t('transactions.form.savedLinks.wayOut')}</p>
-            </div>
-        {/if}
-    {/snippet}
-</ConfirmModal>
-
-<!-- 66 TL-15, DLG-4: a change of type (or an asset) that takes this new row out of its role in a link. «The change», the
-     sentence, «The group» (the other end of the link `data-affected`), «After» one line per button, and why «Delete…» is
-     missing when it is. -->
-<ConfirmModal
-    open={pendingRoleBreak !== null}
-    title={$t('transactions.form.roleBreak.title')}
-    message={roleBreakView?.message ?? ''}
-    confirmText={$t('transactions.form.charges.unlink')}
-    confirmIcon={Unlink}
-    cancelText={$t('common.cancel')}
-    warning
-    onConfirm={confirmRoleBreak}
-    onCancel={cancelRoleBreak}
-    extraAction={pendingRoleBreak?.deleteLabel ? {label: pendingRoleBreak.deleteLabel, onclick: deleteRoleBreak, testId: 'tx-form-role-break-delete'} : undefined}
-    zIndex={zIndex + 10}
-    testId="tx-form-role-break"
-    headerData={{'data-case': pendingRoleBreak?.found.case, 'data-reason': pendingRoleBreak?.reason}}
->
-    {#snippet lead()}
-        {#if pendingRoleBreak}
-            <TxChangeBlock change={pendingRoleBreak.change} rowRef={selfRowRef ?? undefined} />
-        {/if}
-    {/snippet}
-    {#snippet details()}
-        {#if roleBreakView}
-            <div class="mt-3 flex flex-col gap-3 text-sm">
-                {@render linkGroup(roleBreakView.rows, roleBreakView.loadFailed)}
-                <div class="flex flex-col gap-1.5">
-                    <div class="text-xs font-semibold text-lf-muted uppercase tracking-wide">{$t('common.after')}</div>
-                    <ul class="flex flex-col gap-1 leading-normal text-lf-secondary" data-testid="tx-link-after">
-                        {#each roleBreakView.after as line (line.action)}
-                            <li data-testid="tx-link-after-{line.action}"><b class="font-medium text-lf-primary">{line.label}</b>: {line.text}</li>
-                        {/each}
-                    </ul>
-                </div>
-                {#if roleBreakView.why}
-                    <p class="leading-normal text-lf-muted" data-testid="tx-link-why">{roleBreakView.why}</p>
-                {/if}
-            </div>
-        {/if}
-    {/snippet}
-</ConfirmModal>
-
-<!-- F4: the picker of the charges of this parent, or of the parent of this charge -->
-<TransactionPickerModal
-    open={pickerMode !== null}
-    excludeIds={new Set()}
-    rows={pickerRows}
-    title={pickerMode === 'parent' ? $t('transactions.picker.parentTitle') : $t('transactions.picker.chargesTitle')}
-    filterLabel={pickerMode === 'parent'
-        ? {short: $t('transactions.picker.parentFilterShort'), long: $t('transactions.picker.parentFilterLong', {values: {broker: getBrokerInfo(draft.broker_id)?.name ?? `#${draft.broker_id}`, asset: assetLabel()}})}
-        : {short: $t('transactions.picker.chargesFilterShort'), long: $t('transactions.picker.chargesFilterLong', {values: {broker: getBrokerInfo(draft.broker_id)?.name ?? `#${draft.broker_id}`, asset: assetLabel()}})}}
-    addLabel={(n) => (pickerMode === 'parent' ? $t('transactions.picker.link') : $t('transactions.picker.linkN', {values: {n}}))}
-    maxSelect={pickerMode === 'parent' ? 1 : undefined}
-    zIndex={zIndex + 10}
-    onAdd={handlePicked}
-    onClose={() => (pickerMode = null)}
+<TxFormLinkDialogs
+    {zIndex}
+    {pendingChange}
+    {savedLinksView}
+    onConfirmChange={confirmChange}
+    onCancelChange={cancelChange}
+    {pendingRoleBreak}
+    {roleBreakView}
+    onConfirmRoleBreak={confirmRoleBreak}
+    onCancelRoleBreak={cancelRoleBreak}
+    onDeleteRoleBreak={deleteRoleBreak}
+    {selfRowRef}
+    {pickerMode}
+    {pickerRows}
+    brokerId={draft.broker_id}
+    {assetLabel}
+    onPicked={handlePicked}
+    onPickerClose={() => (pickerMode = null)}
 />
 
-<!-- W39: Inline broker creation modal. -->
-<BrokerModal isOpen={createBrokerOpen} mode="create" zIndex={zIndex + 10} oncreated={(d) => handleBrokerCreated(d)} onclose={() => (createBrokerOpen = false)} />
-
-<!-- W39: Inline asset creation modal. AssetModal is Svelte 5 (runes). -->
-<AssetModal bind:open={createAssetOpen} zIndex={zIndex + 10} oncreated={handleAssetCreated} onclose={() => (createAssetOpen = false)} />
-
-<!-- Inline event creation mini-modal -->
-{#if draft.asset_id != null}
-    <EventCreateMiniModal
-        open={createEventOpen}
-        assetId={draft.asset_id}
-        assetName={getAssetInfo(draft.asset_id)?.display_name || ''}
-        assetCurrency={getAssetInfo(draft.asset_id)?.currency || 'USD'}
-        defaultDate={draft.date}
-        suggestedAmount={draft.cash?.amount || ''}
-        defaultEventType={draft.type}
-        zIndex={zIndex + 10}
-        oncreated={(eventId) => {
-            draft = {...draft, asset_event_id: eventId};
-            createEventOpen = false;
-        }}
-        onclose={() => (createEventOpen = false)}
-    />
-{/if}
-
-<!-- FxSyncModal for WAC missing pairs -->
-{#if showFxSyncModal}
-    <FxSyncModal
-        bind:open={showFxSyncModal}
-        dateStart={fxSyncDateStart}
-        dateEnd={fxSyncDateEnd}
-        pairs={fxSyncPairs}
-        zIndex={zIndex + 10}
-        onsynced={() => {
-            if (!hasLocalErrors) scheduler.trigger('manual');
-        }}
-        onclose={() => {
-            showFxSyncModal = false;
-        }}
-    />
-{/if}
+<TxFormSideModals
+    {zIndex}
+    bind:createBrokerOpen
+    bind:createAssetOpen
+    bind:createEventOpen
+    onBrokerCreated={handleBrokerCreated}
+    onAssetCreated={handleAssetCreated}
+    {draft}
+    onEventCreated={(eventId) => (draft = {...draft, asset_event_id: eventId})}
+    bind:showFxSyncModal
+    {fxSyncDateStart}
+    {fxSyncDateEnd}
+    {fxSyncPairs}
+    onFxSynced={() => {
+        if (!hasLocalErrors) scheduler.trigger('manual');
+    }}
+/>
 
 <style>
     /* Bugfix-5 walkthrough #6: numeric inputs (quantity, cost basis) — hide
