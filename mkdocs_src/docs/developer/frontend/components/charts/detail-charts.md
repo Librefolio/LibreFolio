@@ -91,7 +91,11 @@ empty points the result is `partial` (`undefined_metric_window` warning); with n
 
 `routes/(app)/fx/[pair]/+page.svelte` has the same two modes, with the same `AssetChartPrimaryMode` type. Tests:
 `frontend/e2e/fx/fx-detail-rolling-return.spec.ts`, `lib/features/signals/__tests__/fxDetailCalendar.test.ts` and
-`fxDetailRollingReturn.wiring.test.ts`. What differs from the asset page:
+`fxDetailRollingReturn.wiring.test.ts`.
+
+The page creates the mode with `createFxDetailRollingReturn()` (`lib/features/fx/detail/fxDetailRollingReturn.svelte.ts`)
+and draws it. The module holds the mode, the views the server answered and the window, and owns every function named
+below that asks or saves. What differs from the asset page:
 
 ### 💾 State and persistence
 

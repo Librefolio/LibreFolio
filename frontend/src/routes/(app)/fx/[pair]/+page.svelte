@@ -43,7 +43,7 @@
     import DateRangePicker from '$lib/components/ui/date/DateRangePicker.svelte';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
     import {buildBackendSignalRequestPlan, getLocalSignalDefinitions, mapSignalInstanceResults, SignalResultState, type BackendSignalResult, type RenderedSignal, type SignalConfig, type SignalDefinition, type SignalInstanceResult} from '$lib/features/signals';
-    import {DEFAULT_AXIS_SCALE, effectiveCalendarReturnWindow, getGlobalLineShape, getSettingsForPair, lineShapeFollowsGlobal, normalizeAxisScaleSettings, resolveLineShape, setPairSettings, type AxisScaleSettings, type ChartPrimaryView} from '$lib/stores/chartSettingsStore.svelte';
+    import {DEFAULT_AXIS_SCALE, getGlobalLineShape, getSettingsForPair, lineShapeFollowsGlobal, normalizeAxisScaleSettings, resolveLineShape, setPairSettings, type AxisScaleSettings} from '$lib/stores/chartSettingsStore.svelte';
     import type {LineShape} from '$lib/components/charts/lineShape';
     import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
     import {currencyFlag} from '$lib/utils/currency/currencyFlag';
@@ -68,15 +68,13 @@
     import {applyComparisonAssetsData, clearComparisonAssetsData, earliestComparisonDate, type ComparisonAssetsLoadResult, comparisonAnswerGenerations, comparisonAnswerIsCacheable, comparisonAnswerKey, loadComparisonAssetsData} from '$lib/features/signals/loadComparisonData';
     import {comparisonAssetIds, detailPageSignalSources, parseBackendSignalResults, signalDataContextFingerprint} from '$lib/features/signals/chartPageSignals';
     import {fxPointToLineDataPoint, renderBackendResults, renderCalendarComparisons, renderCalendarPairComparisons, renderLocalSignals, type SignalDataSources} from '$lib/features/signals/chartSignalRendering';
-    import {buildAssetComparisonQuery} from '$lib/features/signals/crossTypeCalendar';
-    import {buildFxDetailCalendarQuery, fxDetailCalendarViews} from '$lib/features/signals/fxDetailCalendar';
+    import {fxPairTargets} from '$lib/features/fx/detail/fxDetailCalendarStates';
+    import {createFxDetailRollingReturn} from '$lib/features/fx/detail/fxDetailRollingReturn.svelte';
     import {firstDateOf, forgetFirstDate, rememberFirstDate} from '$lib/stores/firstSeriesDates';
-    import AssetChartModeToggle, {type AssetChartPrimaryMode} from '$lib/features/assets/detail/AssetChartModeToggle.svelte';
+    import AssetChartModeToggle from '$lib/features/assets/detail/AssetChartModeToggle.svelte';
     import AssetCalendarWindowControls from '$lib/features/assets/detail/AssetCalendarWindowControls.svelte';
     import {formatSignalProblem} from '$lib/features/signals/components/chartSignalsHelpers';
-    import {backendRequestFingerprint, customWindowSelection, presetWindowSelection, problemTranslator} from '$lib/features/signals/pageSignalHelpers';
-    import {emptyCalendarReturnView, extractCalendarReturnViewsByAsset, type CalendarReturnView} from '$lib/features/signals/calendarReturn';
-    import {DEFAULT_CALENDAR_RETURN_WINDOW, calendarReturnRangeDays, calendarReturnWindowDays, type CalendarReturnPresetKey, type CalendarReturnWindowSelection, type CalendarReturnWindowUnit} from '$lib/components/charts/calendarReturnWindow';
+    import {backendRequestFingerprint, problemTranslator} from '$lib/features/signals/pageSignalHelpers';
     import {getStart, getEnd, setDateRange, resolveDateSentinel, isMaxSentinel} from '$lib/stores/dateRangeStore.svelte';
     import {buildAssetSyncToast, buildFxSyncToast} from '$lib/utils/sync/syncToastHelpers';
     import {COLORS} from '$lib/components/charts/lineChartHelpers';
@@ -190,22 +188,6 @@
     // View mode is parent-owned so chart, signals, tooltips, and measures stay aligned.
     let viewMode: ViewMode = $state('percentage');
 
-    // X5-F1 — the rolling return of the pair: a second primary mode of the chart, saved with the pair's chart settings
-    // (`primaryView: 'calendar-return'`), asked of `POST /fx/currencies/convert` when the page is in it. Prices stay in the
-    // FX store, so going back to them asks nothing.
-    let primaryMode: AssetChartPrimaryMode = $state('price');
-    let calendarReturnView: CalendarReturnView = $state(emptyCalendarReturnView());
-    let calendarTargetViews: Map<string, CalendarReturnView> = $state(new Map());
-    // FB-11: the rolling return of the assets its `asset-comparison` signals compare, by asset id
-    let calendarAssetViews: Map<number, CalendarReturnView> = $state(new Map());
-    let calendarRequestGeneration = 0;
-    let calendarCustomAmount = $state(DEFAULT_CALENDAR_RETURN_WINDOW.customAmount);
-    let calendarCustomUnit: CalendarReturnWindowUnit = $state(DEFAULT_CALENDAR_RETURN_WINDOW.customUnit);
-    let calendarCustomEditing = $state(false);
-    let calendarWindowHydratedFor: string | null = null;
-    /** The price view the pair had before the rolling return (what the list card shows again when the user comes back to prices). */
-    let priceViewBeforeCalendar: ChartPrimaryView = 'absolute';
-
     // Provider config
     let providers: Array<{providerCode: string; priority: number; chainSteps?: Array<{from: string; to: string; provider: string}>}> = $state([]);
 
@@ -232,10 +214,23 @@
     // Chart settings (from store) — keyed by canonical slug (not URL direction)
     let settings = $derived(getSettingsForPair(data.canonicalSlug, 'fx'));
     let signals = $derived<SignalConfig[]>([...settings.signals]);
-    let calendarRangeDays = $derived(calendarReturnRangeDays(dateStart, dateEnd));
-    /** The window in force: the one chosen for this pair, else the largest preset that fits the period on screen (Y-40). */
-    let calendarWindowSelection: CalendarReturnWindowSelection = $derived(effectiveCalendarReturnWindow(settings, calendarRangeDays));
-    let calendarWindowDays = $derived(calendarReturnWindowDays(calendarWindowSelection) ?? 30);
+
+    // X5-F1 — the rolling return of the pair: a second primary mode of the chart (`fxDetailRollingReturn`).
+    const rollingReturn = createFxDetailRollingReturn({
+        pair: () => data,
+        settings: () => settings,
+        signals: () => signals,
+        period: () => ({start: dateStart, end: dateEnd}),
+        mounted: () => pageMounted,
+        track: (label, load) => pageBusy.track(label, load),
+        stopMeasure: () => measurePanel?.stopMeasureMode(),
+    });
+    let primaryMode = $derived(rollingReturn.primaryMode);
+    let calendarReturnView = $derived(rollingReturn.returnView);
+    let calendarWindowDays = $derived(rollingReturn.windowDays);
+    let calendarChartState = $derived(rollingReturn.chartState);
+    let calendarComparisonState = $derived(rollingReturn.comparisonState);
+    let calendarAssetComparisonState = $derived(rollingReturn.assetComparisonState);
     let signalDefinitions = $state<SignalDefinition[]>([]);
     let signalInstanceResults = $state<SignalInstanceResult[]>([]);
     let signalCatalogFailed = $state(false);
@@ -402,10 +397,10 @@
 
     // X5-F1 — what the chart draws in the rolling-return mode: the pair's return and the compared pairs' lines
     let calendarOverlaySignals: RenderedSignal[] = $derived([
-        ...renderCalendarPairComparisons(signals, calendarTargetViews),
+        ...renderCalendarPairComparisons(signals, rollingReturn.targetViews),
         ...renderCalendarComparisons(
             signals,
-            calendarAssetViews,
+            rollingReturn.assetViews,
             (assetId) => {
                 const asset = allAssets.find((candidate) => candidate.id === assetId);
                 return asset ? {displayName: asset.display_name, iconUrl: asset.icon_url ?? null, assetType: asset.asset_type ?? null} : null;
@@ -413,27 +408,6 @@
             (assetId) => $t('chartSettings.signals.assetFallback', {values: {id: String(assetId)}}),
         ),
     ]);
-    /** The assets compared in the rolling return by the state of their view (asset ids). */
-    let calendarAssetComparisonState = $derived.by(() => {
-        const byState: Record<'ready' | 'partial' | 'unavailable' | 'error', number[]> = {ready: [], partial: [], unavailable: [], error: []};
-        for (const [assetId, view] of calendarAssetViews) {
-            if (view.state === 'ready' || view.state === 'partial' || view.state === 'unavailable' || view.state === 'error') byState[view.state].push(assetId);
-        }
-        for (const ids of Object.values(byState)) ids.sort((left, right) => left - right);
-        return byState;
-    });
-    /** The state of the rolling return as the page shows it: before the first answer it is loading, not idle. */
-    let calendarChartState = $derived(calendarReturnView.state === 'idle' ? 'loading' : calendarReturnView.state);
-    /** The `fx-pair` signals by the state of their rolling return (config ids). */
-    let calendarComparisonState = $derived.by(() => {
-        const byState: Record<'ready' | 'partial' | 'unavailable' | 'error', string[]> = {ready: [], partial: [], unavailable: [], error: []};
-        for (const target of pairTargetsOf(signals)) {
-            if (target.pairSlug === data.canonicalSlug) continue;
-            const state = calendarTargetViews.get(target.configId)?.state;
-            if (state === 'ready' || state === 'partial' || state === 'unavailable' || state === 'error') byState[state].push(target.configId);
-        }
-        return byState;
-    });
     let calendarProblemMessage = $derived(calendarReturnView.problem ? formatSignalProblem(calendarReturnView.problem, problemTranslator($t), (field) => $t(`signals.dataFields.${field}`)) : null);
     let chartSeriesState = $derived.by(() => {
         if (primaryMode === 'calendar-return') return calendarChartState;
@@ -584,10 +558,7 @@
             // Persist URL inversion so FxCard reflects it on back-navigation.
             setCardInverted(data.canonicalSlug, data.inverted);
             // X5-F1: the pair opens in the mode saved with its settings (a card of the list in the rolling return opens it).
-            primaryMode = openingMode();
-            calendarReturnView = emptyCalendarReturnView();
-            calendarTargetViews = new Map();
-            calendarAssetViews = new Map();
+            rollingReturn.open();
             void loadFxAiExportCompatibility();
 
             await (initialSignalDefinitions ??= loadFxSignalDefinitions());
@@ -604,7 +575,7 @@
             flagVersion++;
             await maybeLoadComparison();
             await loadSignalFxPairs();
-            await loadCalendarReturn();
+            await rollingReturn.loadCalendarReturn();
         } catch (initializationError) {
             if (!current() || initialLoadVersion !== chartLoadVersion) return;
             console.error('Failed to initialize FX detail:', initializationError);
@@ -633,7 +604,7 @@
                             await loadChartData();
                             await maybeLoadComparison();
                             await loadSignalFxPairs();
-                            await loadCalendarReturn();
+                            await rollingReturn.loadCalendarReturn();
                         })
                         .then(() => {
                             if (pageMounted) onboardingGuide.maybeStartContextual('fx_detail_guide');
@@ -681,13 +652,7 @@
         // «All» starts on the new pair's own first day (known this session, or asked), not on the day of the pair before.
         rearmMaxPendingBeforeReload(false);
         // The view saved for the new pair.
-        priceViewBeforeCalendar = 'absolute';
-        calendarRequestGeneration += 1;
-        calendarReturnView = emptyCalendarReturnView();
-        calendarTargetViews = new Map();
-        calendarAssetViews = new Map();
-        calendarCustomEditing = false;
-        primaryMode = openingMode();
+        rollingReturn.resetForPair();
         void loadProviders();
     }
 
@@ -1071,139 +1036,21 @@
                 await chart;
                 await maybeLoadComparison();
                 await loadSignalFxPairs();
-                await loadCalendarReturn();
+                await rollingReturn.loadCalendarReturn();
             });
             return;
         }
         await chart;
         await trackComparisonLoad(label);
         await loadSignalFxPairs();
-        if (primaryMode === 'calendar-return') await trackCalendarLoad(label);
+        if (primaryMode === 'calendar-return') await rollingReturn.trackCalendarLoad(label);
     }
 
     // =========================================================================
     // Rolling return (X5-F1)
     // =========================================================================
 
-    /** The FX pairs the page's `fx-pair` signals compare, each the way its signal shows it. */
-    function pairTargetsOf(configs: readonly SignalConfig[]): Array<{configId: string; pairSlug: string; inverted: boolean}> {
-        return configs.filter((config) => config.signalType === 'fx-pair' && config.params.pairSlug).map((config) => ({configId: config.id, pairSlug: String(config.params.pairSlug), inverted: Boolean(config.params._inverted)}));
-    }
-
-    /**
-     * Ask the rolling return of the pair, and of the pairs its `fx-pair` signals compare, over the period on screen
-     * (`buildFxDetailCalendarQuery`: the daily return, one signal each); the view is `loading` (a spinner) until the answer lands. A request the page has moved past is dropped. Never throws: a failure is the `error` state of the view.
-     */
-    async function loadCalendarReturn(requestedSignalConfigs: SignalConfig[] = signals): Promise<void> {
-        if (!pageMounted || primaryMode !== 'calendar-return') return;
-        const slug = data.canonicalSlug;
-        const base = data.urlBase;
-        const quote = data.urlQuote;
-        const sessionGeneration = getClientSessionGeneration();
-        const requestVersion = ++calendarRequestGeneration;
-        const current = () => pageMounted && primaryMode === 'calendar-return' && requestVersion === calendarRequestGeneration && isClientSessionCurrent(sessionGeneration) && data.canonicalSlug === slug && data.urlBase === base && data.urlQuote === quote;
-        const entries = buildFxDetailCalendarQuery({ownSlug: slug, base, quote, start: dateStart, end: dateEnd, windowDays: calendarWindowDays, pairTargets: pairTargetsOf(requestedSignalConfigs)});
-        calendarReturnView = {...calendarReturnView, state: 'loading'};
-        try {
-            const response = await zodiosApi.convert_currency_bulk_api_v1_fx_currencies_convert_post(entries.map((entry) => entry.request));
-            if (!current()) return;
-            const views = fxDetailCalendarViews(response, entries);
-            calendarReturnView = views.own;
-            calendarTargetViews = views.targets;
-        } catch (error) {
-            if (!current()) return;
-            console.error('Failed to load the FX rolling return:', error);
-            calendarReturnView = emptyCalendarReturnView('error');
-            calendarTargetViews = new Map();
-        }
-        await loadCalendarAssetComparisons(requestedSignalConfigs, current);
-    }
-
-    /**
-     * FB-11: the rolling return of the assets the `asset-comparison` signals compare, each asked of `POST /assets/prices/query`
-     * (no prices, no events, the asset's own currency). A failure marks each asset `error`; it never touches the pair's own view.
-     */
-    async function loadCalendarAssetComparisons(requestedSignalConfigs: SignalConfig[], current: () => boolean): Promise<void> {
-        const assetIds = comparisonAssetIds(requestedSignalConfigs);
-        if (assetIds.length === 0) {
-            calendarAssetViews = new Map();
-            return;
-        }
-        try {
-            const response = await zodiosApi.query_prices_bulk_api_v1_assets_prices_query_post(buildAssetComparisonQuery({start: dateStart, end: dateEnd, windowDays: calendarWindowDays, assetIds}));
-            if (!current()) return;
-            calendarAssetViews = extractCalendarReturnViewsByAsset((response as {items?: unknown}).items, assetIds);
-        } catch (error) {
-            if (!current()) return;
-            console.error('Failed to load the rolling return of the compared assets:', error);
-            calendarAssetViews = new Map(assetIds.map((assetId) => [assetId, emptyCalendarReturnView('error')]));
-        }
-    }
-
-    /** The rolling return under the page's busy token: it always asks the server. */
-    function trackCalendarLoad(label: string, requestedSignalConfigs: SignalConfig[] = signals): Promise<void> {
-        return pageBusy.track(label, () => loadCalendarReturn(requestedSignalConfigs));
-    }
-
-    /** The mode the pair opens in: the rolling return when its saved view is that one (from the list card too), else prices. */
-    function openingMode(): AssetChartPrimaryMode {
-        const view = getSettingsForPair(data.canonicalSlug, 'fx').primaryView;
-        if (view !== 'calendar-return') priceViewBeforeCalendar = view;
-        return view === 'calendar-return' ? 'calendar-return' : 'price';
-    }
-
-    /** The view the page saves with the pair's settings: the rolling return, or the price view the pair had. */
-    function persistPrimaryView(): void {
-        const view: ChartPrimaryView = primaryMode === 'calendar-return' ? 'calendar-return' : priceViewBeforeCalendar;
-        if (settings.primaryView === view) return;
-        setPairSettings(data.canonicalSlug, {...settings, primaryView: view, signals: [...signals]});
-    }
-
-    function setPrimaryMode(mode: AssetChartPrimaryMode): void {
-        if (mode === primaryMode) return;
-        measurePanel?.stopMeasureMode();
-        primaryMode = mode;
-        persistPrimaryView();
-        if (mode === 'calendar-return') {
-            void trackCalendarLoad('fx-detail-mode');
-        } else {
-            calendarCustomEditing = false;
-            calendarRequestGeneration += 1; // an answer still on its way is no longer wanted
-        }
-    }
-
-    function persistCalendarWindow(selection: CalendarReturnWindowSelection): void {
-        setPairSettings(data.canonicalSlug, {
-            ...settings,
-            calendarReturnWindow: {...selection},
-            // Y-40: a window picked here is chosen, no longer the automatic one — also when it equals the window saved before.
-            calendarReturnWindowAuto: false,
-            signals: [...signals],
-        });
-    }
-
-    function setCalendarPreset(preset: CalendarReturnPresetKey): void {
-        const selection = presetWindowSelection(calendarWindowSelection, preset);
-        if (selection === null) return;
-        calendarCustomEditing = false;
-        persistCalendarWindow(selection);
-        if (primaryMode === 'calendar-return') void trackCalendarLoad('fx-detail-calendar-window');
-    }
-
-    function setCalendarCustom(customAmount: number, customUnit: CalendarReturnWindowUnit): void {
-        const custom = customWindowSelection(calendarWindowSelection, customAmount, customUnit);
-        if (custom === null) return;
-        persistCalendarWindow(custom.selection);
-        if (custom.changed && primaryMode === 'calendar-return') void trackCalendarLoad('fx-detail-calendar-window');
-    }
-
-    $effect(() => {
-        const scope = `${getClientSessionGeneration()}:${data.canonicalSlug}`;
-        if (calendarWindowHydratedFor === scope) return;
-        calendarCustomAmount = settings.calendarReturnWindow.customAmount;
-        calendarCustomUnit = settings.calendarReturnWindow.customUnit;
-        calendarWindowHydratedFor = scope;
-    });
+    $effect(() => rollingReturn.hydrateCalendarWindow());
 
     // =========================================================================
     // Actions
@@ -1260,7 +1107,7 @@
         }
         overlayDataVersion++;
         await maybeLoadComparison(requestedSignals, true);
-        await loadCalendarReturn(requestedSignals);
+        await rollingReturn.loadCalendarReturn(requestedSignals);
     }
 
     async function loadFxAiExportCompatibility() {
@@ -1370,13 +1217,13 @@
         const shouldLoadFxPairs = fxPairSlugsOf(signals, data.canonicalSlug).join() !== fxPairSlugsOf(newSignals, data.canonicalSlug).join();
         // Read before `setPairSettings`, which makes `signals` the new list at once (FB-11: the calendar targets were read after it, so a comparison added from the panel never loaded)
         const calendarTargetsFingerprint = (configs: SignalConfig[]) =>
-            pairTargetsOf(configs)
+            fxPairTargets(configs)
                 .map((t) => `${t.configId}:${t.pairSlug}:${t.inverted}`)
                 .join() + `|${comparisonAssetIds(configs).join()}`;
         const shouldReloadCalendarTargets = calendarTargetsFingerprint(signals) !== calendarTargetsFingerprint(newSignals);
         setPairSettings(data.canonicalSlug, {...settings, signals: JSON.parse(JSON.stringify(newSignals))});
         if (shouldLoadFxPairs) void loadSignalFxPairs(newSignals);
-        if (primaryMode === 'calendar-return' && shouldReloadCalendarTargets) void trackCalendarLoad('fx-detail-calendar-pairs', newSignals);
+        if (primaryMode === 'calendar-return' && shouldReloadCalendarTargets) void rollingReturn.trackCalendarLoad('fx-detail-calendar-pairs', newSignals);
         if (shouldReloadComparison) void trackComparisonLoad('fx-detail-comparison', newSignals);
         if (shouldReloadBackend) {
             void trackChartLoad('fx-detail-signals', newSignals);
@@ -1691,9 +1538,17 @@
             </div>
         {:else if (primaryMode === 'price' && lineData.length > 0) || primaryMode === 'calendar-return'}
             <div class="mb-3 flex flex-wrap items-center justify-between gap-2" data-testid="fx-chart-primary-controls">
-                <AssetChartModeToggle {primaryMode} onselect={setPrimaryMode} idPrefix="fx" />
+                <AssetChartModeToggle {primaryMode} onselect={rollingReturn.setPrimaryMode} idPrefix="fx" />
                 {#if primaryMode === 'calendar-return'}
-                    <AssetCalendarWindowControls selection={calendarWindowSelection} bind:customAmount={calendarCustomAmount} bind:customUnit={calendarCustomUnit} bind:customEditing={calendarCustomEditing} onpreset={setCalendarPreset} oncustom={setCalendarCustom} idPrefix="fx" />
+                    <AssetCalendarWindowControls
+                        selection={rollingReturn.windowSelection}
+                        bind:customAmount={rollingReturn.customAmount}
+                        bind:customUnit={rollingReturn.customUnit}
+                        bind:customEditing={rollingReturn.customEditing}
+                        onpreset={rollingReturn.setCalendarPreset}
+                        oncustom={rollingReturn.setCalendarCustom}
+                        idPrefix="fx"
+                    />
                 {/if}
             </div>
 
