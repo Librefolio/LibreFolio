@@ -265,6 +265,26 @@ Every refusal but the `404` has the body `{"detail": {"code": …, "message": �
   The seven restore routes then answer `423 instance_blocked` themselves, past the ticket
   ([Awaiting Restore](instance-block.md#await-restore)).
 
+### 🕒 The data-changed mark {: #data-changed-mark }
+
+A hosting provider need not copy an instance whose data has not changed. `<data dir>/data_changed.json` holds the time
+of the last change a backup would lose (`backend/app/services/platform/data_mark.py`).
+
+- **Database changes.** Listeners on SQLAlchemy's `Session` move the mark when a transaction that changed counted data
+  commits. A rolled back transaction moves nothing.
+- **Everything else** calls `mark_changed()` itself: files, manual prices and rates, a restore.
+- **Every start counts.** A process that opens the database moves the mark (`mark_start()`): what a process killed
+  between a commit and the file write left unmarked is covered by the next start.
+- **What does not count.** What the sources give again (prices, rates, provider events and profiles), sign-ins and what
+  they count.
+- **A doubt moves it.** A move too many costs one backup, a move missed loses data. A mark that cannot be written is
+  removed, so that a new copy is made.
+- **Written on the event loop.** A commit listener cannot `await`. That is safe: a few dozen bytes on the local data
+  volume, with no `fsync`, under a lock the writers hold for that one write only.
+- **Not seen.** A write on `session.connection()`, raw `sqlite3` or Alembic.
+
+`data_changed.json` and its lock file `.data_changed.lock` are no part of a backup, and a restore does not swap them.
+
 ## 🎫 The Hosting Panel's Signed Tickets {: #panel-tickets }
 
 Beside the tokens, `panel_access()` accepts a ticket signed by the panel's Ed25519 key, scope by scope. The panel's
