@@ -14,7 +14,7 @@ memoization and deterministic ordering.
 Mirrors `test_ai_export_components_portfolio_broker_financial.py`'s lightweight
 pattern: no real database schema (a tableless in-memory `AsyncSession` only
 satisfies `BuildContext`'s `isinstance` check). `AssetSourceManager.
-get_prices_bulk`/`PortfolioService.get_report`/`technical_shared.convert_bulk`
+get_prices_bulk`/`PortfolioService.get_report`/`technical_shared.fx_series.convert_bulk`
 are monkeypatched with deterministic synthetic data, but every monkeypatch
 still drives the **real** `SignalService.compute`/`AssetSourceManager.
 derive_signal_source_capability` so indicator/warm-up/volume-gating behavior
@@ -59,6 +59,7 @@ from backend.app.services.ai_export.components.technical_context import (
     FX_TECHNICAL_CONTEXT_COMPONENTS,
     PORTFOLIO_TECHNICAL_CONTEXT_COMPONENTS,
 )
+from backend.app.services.ai_export.components.technical_shared import fx_series, price_series
 from backend.app.services.ai_export.components.types import BrokerScopeSource, BuildScope, DetailLevel, Domain, PeriodBehavior
 from backend.app.services.ai_export.dependencies import (
     BuildContext,
@@ -422,7 +423,7 @@ def _synthetic_fx_rate(day: date) -> Decimal:
 
 
 def _patch_convert_bulk(monkeypatch: pytest.MonkeyPatch, *, holes: _HistoryHoles | None = None) -> list[int]:
-    """Monkeypatches `technical_shared.convert_bulk` with a deterministic synthetic FX rate function.
+    """Monkeypatches `technical_shared.fx_series.convert_bulk` with a deterministic synthetic FX rate function.
 
     With ``holes`` (E-23), a day without a stored rate answers the last stored rate before it, with that rate's date and
     ``backward_filled`` True, as the real `convert_bulk` backward-fills; a day before the first stored rate answers None.
@@ -448,7 +449,7 @@ def _patch_convert_bulk(monkeypatch: pytest.MonkeyPatch, *, holes: _HistoryHoles
             results.append((converted, rate_date, rate_date != as_of_date))
         return results, []
 
-    monkeypatch.setattr(technical_shared, "convert_bulk", _fake_convert_bulk)
+    monkeypatch.setattr(fx_series, "convert_bulk", _fake_convert_bulk)
     return calls
 
 
@@ -458,7 +459,7 @@ def _patch_convert_bulk(monkeypatch: pytest.MonkeyPatch, *, holes: _HistoryHoles
 
 
 def _patch_market_holidays(monkeypatch: pytest.MonkeyPatch, holidays: frozenset[date] = frozenset()) -> list[int]:
-    """Replaces `technical_shared.ensure_market_holidays` with a stub serving ``holidays``; returns the log of its calls.
+    """Replaces `technical_shared.price_series.ensure_market_holidays` with a stub serving ``holidays``; returns the log of its calls.
 
     E-23 (plan, «E-23.2» item 5): the technical builders read the market holiday table through that name, and only when a
     run of empty buckets has to be judged; the real one builds the table in a QuantLib process. ``raising=False``: the
@@ -470,7 +471,7 @@ def _patch_market_holidays(monkeypatch: pytest.MonkeyPatch, holidays: frozenset[
         calls.append(1)
         return holidays
 
-    monkeypatch.setattr(technical_shared, "ensure_market_holidays", _serve_market_holidays, raising=False)
+    monkeypatch.setattr(price_series, "ensure_market_holidays", _serve_market_holidays)
     return calls
 
 
@@ -2959,13 +2960,13 @@ class TestQuoteDayWarmup:
         sessions = _fx_bundle_session_requirement(scope)
         assert sessions == 1200  # premise: EMA 200 drives the curated FX bundle
 
-        assert technical_shared._fx_warmup_days(scope) == 2 * sessions
+        assert fx_series._fx_warmup_days(scope) == 2 * sessions
 
     def test_fx_warmup_days_stay_capped_at_the_first_representable_date(self):
         """T8 — guard: the cap at ``date.min`` is unchanged."""
         scope = _fx_scope(period_start=date.min + timedelta(days=100), period_end=date.min + timedelta(days=130))
 
-        assert technical_shared._fx_warmup_days(scope) == 100
+        assert fx_series._fx_warmup_days(scope) == 100
 
     @pytest.mark.asyncio
     async def test_fx_rate_series_requests_the_doubled_warmup_window(self, monkeypatch):
