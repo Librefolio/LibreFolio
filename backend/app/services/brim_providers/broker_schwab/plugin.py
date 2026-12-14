@@ -188,27 +188,7 @@ class SchwabBrokerProvider(BRIMProvider):
 
     def can_parse(self, file_path: Path) -> bool:
         """Detect Schwab format by checking for distinctive headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-
-        try:
-            content = self._read_file_head(file_path, num_lines=3)
-            first_line = content.split("\n")[0].lower() if content else ""
-
-            # Schwab specific columns
-            required = [
-                "date",
-                "action",
-                "symbol",
-                "description",
-                "quantity",
-                "fees & comm",
-                "amount",
-            ]
-            return all(col in first_line for col in required)
-
-        except Exception:
-            return False
+        return io.first_line_has(file_path, ("date", "action", "symbol", "description", "quantity", "fees & comm", "amount"))
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row loop: validation guards and per-type field mapping, no nested logic
         """Parse Charles Schwab CSV export file."""
