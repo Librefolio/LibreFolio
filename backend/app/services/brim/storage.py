@@ -22,6 +22,7 @@ from backend.app.schemas.brim import (
     BRIMFileStatus,
 )
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.platform import data_mark
 from backend.app.utils.datetime_utils import utcnow
 
 try:
@@ -264,6 +265,7 @@ def save_uploaded_file(
     meta_path = uploaded_dir / f"{file_id}.json"
     with _broker_metadata_lock(_broker_id_of(meta_path)):
         _write_metadata_atomic(meta_path, metadata)
+    data_mark.mark_changed()
 
     logger.info(
         "Saved uploaded file",
@@ -588,7 +590,10 @@ def delete_file(file_id: str) -> bool:
     if meta_path is None:
         return False
     with _broker_metadata_lock(_broker_id_of(meta_path)):
-        return _delete_file_locked(file_id)
+        deleted = _delete_file_locked(file_id)
+    if deleted:
+        data_mark.mark_changed()
+    return deleted
 
 
 def delete_files_for_brokers(broker_ids: List[int]) -> int:
@@ -840,7 +845,10 @@ def _move_file(file_id: str, target_status: BRIMFileStatus, error_message: Optio
     # The whole move holds the broker lock: a writer that read the sidecar before the move then finds
     # it gone, and never writes it back at the old address (which would make the file appear twice).
     with _broker_metadata_lock(_broker_id_of(meta_path)):
-        return _move_file_locked(file_id, target_status, error_message)
+        moved = _move_file_locked(file_id, target_status, error_message)
+    if moved:
+        data_mark.mark_changed()
+    return moved
 
 
 def _move_file_locked(file_id: str, target_status: BRIMFileStatus, error_message: Optional[str]) -> bool:

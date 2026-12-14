@@ -56,6 +56,7 @@ from backend.app.services.files.static_uploads import (
     save_upload,
     set_upload_scope,
 )
+from backend.app.services.platform import data_mark
 from backend.app.services.platform.storage_limit import StorageLimitExceededError, require_room_for, storage_limit_detail
 from backend.app.utils.runtime.paths import confined_path
 
@@ -255,6 +256,8 @@ async def upload_file(
             scope=scope,
         )
 
+        await asyncio.to_thread(data_mark.mark_changed)
+
         logger.info(
             "File uploaded via API",
             file_id=file_info.id,
@@ -363,6 +366,8 @@ async def delete_file(
     if not success:
         raise HTTPException(status_code=500, detail="Failed to delete file")
 
+    await asyncio.to_thread(data_mark.mark_changed)
+
     # Invalidate any cached preview thumbnails
     preview_cache.invalidate(file_id)
 
@@ -393,6 +398,8 @@ async def update_file(
     updated = await asyncio.to_thread(set_upload_scope, file_id, body.scope)
     if updated is None:
         raise HTTPException(status_code=404, detail=FILE_NOT_FOUND)
+
+    await asyncio.to_thread(data_mark.mark_changed)
 
     logger.info("File scope changed via API", file_id=file_id, user_id=current_user.id, scope=updated.scope.value)
     return _for_user(updated, current_user)
