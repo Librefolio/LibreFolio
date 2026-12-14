@@ -512,7 +512,8 @@ test.describe('NR — Sync on create with provider (Bug K)', () => {
             // code sent '1975-01-01', which would have discarded every earlier year without a
             // word.
             expect(item.date_range.start).toBe('resume');
-            expect(item.date_range.end).toBe(new Date().toISOString().slice(0, 10));
+            // The user's today, not UTC's (FE-B1).
+            expect(item.date_range.end).toBe(todayIso());
         } finally {
             if (assetId !== null) {
                 await page.request.delete(`/api/v1/assets?asset_ids=${assetId}`).catch(() => {});

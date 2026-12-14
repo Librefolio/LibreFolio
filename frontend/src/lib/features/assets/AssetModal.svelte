@@ -1522,7 +1522,7 @@
         // so this is a full-history fetch — expressed as the same rule every other auto-sync
         // uses, instead of a hardcoded date that silently truncates whatever precedes it.
         if (syncing) {
-            const end = new Date().toISOString().slice(0, 10);
+            const end = todayIso();
             void zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post([{asset_id: assetId, date_range: {start: 'resume', end}}]).then(
                 (response) => onsynced?.(assetId, ((response as any)?.results?.[0] ?? null) as AssetCreateSyncResult | null),
                 // Only the request's failure: an error of the caller's handler must not report the sync a second time.
@@ -1648,7 +1648,7 @@
         const shouldAutoSync = (didRegenerate && isParametricProvider(providerCode)) || providerChanged;
         if (shouldAutoSync && !providerNoProvider) {
             try {
-                const end = new Date().toISOString().slice(0, 10);
+                const end = todayIso();
                 // One rule for both cases: resume from the day after the last price we already
                 // have, and fall back to the provider's full history when there is none.
                 //
