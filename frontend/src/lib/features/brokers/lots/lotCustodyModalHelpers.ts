@@ -9,11 +9,8 @@
  * history sort order — is lifted here so it can be unit tested without mounting
  * the modal.
  *
- * Note the deliberate divergence from `unifiedLotsTableHelpers.findBroker`: that
- * one returns `null` on a miss (the table then falls back through its icon chain),
- * while {@link getBroker} here returns a synthetic `{id, name: '#<id>'}` so the
- * modal's broker badge always has a label. Same idea, genuinely different
- * post-condition — kept as two functions on purpose.
+ * {@link getBroker} returns a synthetic `{id, name: '#<id>'}` on a miss, so the
+ * modal's broker badge always has a label and its icon chain a broker to read.
  *
  * @module brokers/lots/lotCustodyModalHelpers
  */
