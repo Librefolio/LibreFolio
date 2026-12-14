@@ -2661,3 +2661,47 @@ test.describe('Broker detail — the lots panel switches between FIFO and LIFO (
         for (const lotId of lotIds) await expect(row(lotId), `lot ${lotId} is still picked with every lot shown`).toHaveAttribute('data-selected', 'true');
     });
 });
+
+/**
+ * The opening date is a calendar day, with no time. Read as an instant (`new Date('YYYY-MM-DD')` is
+ * UTC midnight) it showed the day before to anyone west of Greenwich, so this block runs there.
+ */
+test.describe('Broker detail — the opening date west of Greenwich', () => {
+    test.use({timezoneId: 'America/New_York'});
+
+    let ownedBrokerId: number | undefined;
+    let account: DisposableUser | null = null;
+
+    test.beforeEach(async ({page, request}) => {
+        ownedBrokerId = undefined;
+        account = await registerDisposableUser(request, 'bdo');
+        await prepareOnboardingAccount(page, account, []);
+    });
+
+    // afterEach, not `finally`: a cleanup throwing from `finally` would replace the assertion error it follows.
+    test.afterEach(async ({page, request}) => {
+        try {
+            if (ownedBrokerId !== undefined) await deleteOwnedBrokerAndFiles(page, ownedBrokerId);
+        } finally {
+            if (account) await deleteDisposableUser(request, account);
+            account = null;
+        }
+    });
+
+    test('the day shown is the day stored', async ({page}) => {
+        test.setTimeout(45_000);
+        // Never sorts first, so a neighbour's "first card" stays a mock broker.
+        const brokerName = `Opening day ${uniqueSuffix()}`;
+        ownedBrokerId = await createOwnedBroker(page, brokerName);
+        const saved = await page.request.patch(`${API}/brokers/${ownedBrokerId}`, {data: {opened_at: '2024-03-15'}});
+        expect(saved.ok(), `set the opening date: HTTP ${saved.status()} ${await saved.text()}`).toBe(true);
+
+        await navigateTo(page, `/brokers/${ownedBrokerId}?tab=info`);
+        await expect(page.getByTestId('broker-name')).toHaveText(brokerName, {timeout: 10_000});
+        expect(await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone), 'control: this browser is west of Greenwich').toBe('America/New_York');
+
+        const shown = page.getByTestId('broker-opened-at');
+        await expect(shown).toContainText('15');
+        await expect(shown).not.toContainText('14');
+    });
+});
