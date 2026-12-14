@@ -79,7 +79,9 @@ class AssetMarks:
     reader of the engine's result. Read-only: the result that holds it is shared by the requests of the blob cache.
 
     It answers on the engine's days only, ``first_day`` … ``last_day``: the rates it converts with are the ones the
-    engine asked (``AskedDayRates``), so a day outside them has no price, in any currency.
+    engine asked (``AskedDayRates``), so a day outside them has no price, in any currency. An asset's price is the
+    replay's from the day before its first movement on: the engine loads its quotes from there (L10), so an earlier day
+    may have none. A position is never held before it.
     """
 
     mark_series: Mapping[int, AssetPriceSeries]
