@@ -72,6 +72,7 @@ FORBIDDEN_MODULES = (
 KNOWN_ENGINE_MODULES = (
     "backend/app/services/pac_allocator/__init__.py",
     "backend/app/services/pac_allocator/planner.py",
+    "backend/app/services/pac_allocator/planner_composition.py",
     "backend/app/services/pac_allocator/solver.py",
     "backend/app/services/pac_allocator/normalize/__init__.py",
     "backend/app/services/pac_allocator/evaluation/__init__.py",
@@ -412,6 +413,45 @@ def test_normalize_package_keeps_its_import_surface():
     missing = [name for name in NORMALIZE_IMPORT_SURFACE if not hasattr(normalize, name)]
     assert not missing, f"names no longer importable from pac_allocator.normalize: {missing}"
     print_success(f"{len(NORMALIZE_IMPORT_SURFACE)} names importable from the package")
+
+
+# The names other modules, tests and the seed probe read from ``pac_allocator.planner`` (some of them monkeypatch them there),
+# taken before the composition of the wire result moved to ``planner_composition``. They stay readable from ``planner``.
+PLANNER_IMPORT_SURFACE = (
+    "plan_pac_allocation",
+    "plan_rebalancing",
+    "plan_exact_scenario",
+    "PlanReport",
+    "SeededRunsFailedError",
+    "SolverInfeasibilityContradictedError",
+    "REFUSED_PLAN_EVENT",
+    "_Search",
+    "_search",
+    "_single_run",
+    "_seeds_for",
+    "_margin_money",
+    "_executable_steps",
+    "_pac_product",
+    "_rebalancer_product",
+    "_pac_solution_parts",
+    "_rebalancer_solution_parts",
+    "_failure_result",
+    "run_seeds",
+    "compile_policy_program",
+    "solve_policy_program",
+    "cash_limit_overshoots",
+)
+
+
+def test_planner_keeps_its_import_surface_beside_its_composition():
+    # Imported here, not at module level: ``planner`` pulls SCIP, and the rest of this file parses sources without loading it.
+    from backend.app.services.pac_allocator import planner  # noqa: PLC0415
+
+    assert (PAC_ROOT / "planner_composition.py").is_file(), "the composition of the wire result has its own module"
+    assert planner.__all__ == ["plan_pac_allocation", "plan_rebalancing"]
+    missing = [name for name in PLANNER_IMPORT_SURFACE if not hasattr(planner, name)]
+    assert not missing, f"names no longer readable from pac_allocator.planner: {missing}"
+    print_success(f"{len(PLANNER_IMPORT_SURFACE)} names readable from planner")
 
 
 def test_engine_defines_no_fee_formula():
