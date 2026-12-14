@@ -7,7 +7,7 @@ Measured before the cure: ``CurrencyChangeOperations.wipe_market_data_for_curren
 then, unless it is the dry run, refuses with ``MARKET_DATA_SPLIT_ADJUSTMENTS_WITHOUT_COST`` while a SPLIT of the asset has
 incoming adjustments without a cost (X-R48), else sets ``transactions.asset_event_id = NULL`` for every transaction linked
 to an event of the asset, deletes every event, SPLITs included, and every price, and commits. The currency PATCH
-(``AssetCRUDService.patch_assets_bulk``, ``services/assets/crud.py``) refuses an asset that has prices or events with the
+(``AssetCRUDService.patch_assets_bulk``, ``services/assets/crud_patch.py``) refuses an asset that has prices or events with the
 token ``CURRENCY_CHANGE_BLOCKED_BY_MARKET_DATA|...``, and the front end then wipes and PATCHes again.
 
 The contract of N68 (decided by the developer on 19/10, defaults confirmed on 24/10):
