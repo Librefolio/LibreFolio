@@ -92,10 +92,7 @@ def _parse_traderepublic_number(value: str) -> Optional[Decimal]:
     value = re.sub(r"[€\s]", "", value.strip())
     if not value:
         return None
-    if "," in value and "." in value:
-        value = value.replace(".", "").replace(",", ".")
-    elif "," in value:
-        value = value.replace(",", ".")
+    value = io.resolve_both_separators(value).replace(",", ".")
     try:
         return Decimal(value)
     except InvalidOperation:

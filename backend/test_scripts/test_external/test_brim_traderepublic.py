@@ -29,6 +29,10 @@ What is pinned:
   from the previous version's snapshot (``brim_previous_outputs/``, HEAD 890343101) only by its names, and reimporting a
   sample over it adds nothing.
 
+- G. the numbers of the Dutch CSV: a value carrying both separators takes the last one as the decimal mark (``1,234.56``
+  and ``1.234,56`` are both 1234.56), with one group or several, in the amount and in the quantity; a lone decimal comma
+  is read as before. The Transaction export is another parser and is not covered here.
+
 Every input is a sample of ``sample_reports/`` or a file written in ``tmp_path``; every synthetic value is invented (the
 ISINs are public securities). The far-future day is in 2099, so no clock is patched. No server, no shared database, no
 network: the reimport tests of F open a private in-memory SQLite each and dispose it.
@@ -834,3 +838,57 @@ class TestLinkedCharges:
         for sample in LINK_SAMPLES:
             previous = load_previous_snapshot(PLUGIN_CODE, sample, BROKER_ID)
             assert version_tuple(plugin.plugin_version) > version_tuple(previous.plugin_version), f"{PLUGIN_CODE} {plugin.plugin_version}: not above the snapshot's {previous.plugin_version} ({sample})"
+
+
+# =============================================================================
+# G. THE NUMBERS OF THE DUTCH CSV — with both separators, the decimal mark is the last one
+# =============================================================================
+
+DUTCH_HEADER = "Datum;Transactietype;Waarde (netto);Opmerking;ISIN;Aantal;Kosten;Belasting"
+# A plain 100 EUR deposit on line 2: the file is read, whatever happens to the case's row on line 3.
+DUTCH_BASE_KEY: Key = ("DEPOSIT", "2025-04-01", "0", "100", "EUR", None)
+
+
+def _write_dutch(folder: Path, row: str) -> Path:
+    """A Dutch CSV: the exact header, the base deposit, then ``row``."""
+    path = folder / "dutch.csv"
+    path.write_text("\n".join([DUTCH_HEADER, "2025-04-01;Storting;100,00;Synthetic;;;;", row]) + "\n", encoding="utf-8")
+    return path
+
+
+def _assert_dutch_row(folder: Path, row: str, expected: Key) -> None:
+    """The file gives the base deposit and ``expected``; a row dropped or misread shows in the multiset."""
+    out = _parse(_write_dutch(folder, row), allow_issues=True)
+    assert _keys(out) == Counter([DUTCH_BASE_KEY, expected]), f"notices {_codes(out)}, validation issues {[issue.code for issue in out.validation_issues]}"
+
+
+class TestDutchNumbers:
+    """Amounts and quantities of the Dutch CSV. RED before the fix: comma then dot, with one group or several. Guards, green
+    before and after: dot then comma, a lone comma."""
+
+    @pytest.mark.parametrize(
+        ("written", "read"),
+        [
+            pytest.param("1,234.56", "1234.56", id="comma-then-dot"),
+            pytest.param("1,234,567.89", "1234567.89", id="comma-groups-then-dot"),
+            pytest.param("1.234,56", "1234.56", id="dot-then-comma"),
+            pytest.param("1.234.567,89", "1234567.89", id="dot-groups-then-comma"),
+            pytest.param("0,01", "0.01", id="lone-comma"),
+        ],
+    )
+    def test_amount(self, written: str, read: str, tmp_path: Path):
+        """G: ``Waarde (netto)`` of a deposit."""
+        _assert_dutch_row(tmp_path, f"2025-04-02;Storting;{written};Synthetic;;;;", ("DEPOSIT", "2025-04-02", "0", read, "EUR", None))
+
+    @pytest.mark.parametrize(
+        ("written", "read"),
+        [
+            pytest.param("1,000.5", "1000.5", id="comma-then-dot"),
+            pytest.param("1,234,567.5", "1234567.5", id="comma-groups-then-dot"),
+            pytest.param("1.000,5", "1000.5", id="dot-then-comma"),
+            pytest.param("0,5", "0.5", id="lone-comma"),
+        ],
+    )
+    def test_quantity(self, written: str, read: str, tmp_path: Path):
+        """G: ``Aantal`` of a buy."""
+        _assert_dutch_row(tmp_path, f"2025-04-02;Aankoop;-500,00;Synthetic fund;{MSCI_WORLD};{written};;", ("BUY", "2025-04-02", read, "-500", "EUR", MSCI_WORLD))
