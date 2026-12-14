@@ -168,19 +168,7 @@ class Trading212BrokerProvider(BRIMProvider):
 
     def can_parse(self, file_path: Path) -> bool:
         """Detect Trading212 format by checking for distinctive headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-
-        try:
-            content = self._read_file_head(file_path, num_lines=3)
-            first_line = content.split("\n")[0].lower() if content else ""
-
-            # Trading212 specific columns
-            required = ["action", "time", "isin", "ticker", "no. of shares"]
-            return all(col in first_line for col in required)
-
-        except Exception:
-            return False
+        return io.first_line_has(file_path, ("action", "time", "isin", "ticker", "no. of shares"))
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row loop: validation guards and per-type field mapping, no nested logic
         """Parse Trading212 CSV export file."""
