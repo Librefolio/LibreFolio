@@ -10,7 +10,7 @@ Si utilizas LibreFolio y te resulta valioso, nos encantaría contar con tu apoyo
 
 Si LibreFolio te ayuda a gestionar mejor tus inversiones, considera apoyar el desarrollo con un café:
 
-<a href="https://www.buymeacoffee.com/librefolio" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-green.png" alt="Buy Me a Coffee" style="height: 60px !important;width: 217px !important;" ></a>
+<a class="bmc-button" href="https://www.buymeacoffee.com/librefolio" target="_blank" rel="noopener">Buy Me a Coffee</a>
 
 Cada donación —por pequeña que sea— ayuda a cubrir las herramientas de desarrollo, la infraestructura de pruebas y motiva la mejora continua.
 
