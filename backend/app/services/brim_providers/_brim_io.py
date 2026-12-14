@@ -226,6 +226,19 @@ def _coerce_number(value: Any, *, decimal_sep: str, thousands_sep: str) -> Optio
     return -result if negative else result
 
 
+def resolve_both_separators(text: str) -> str:
+    """``text`` ready for ``Decimal`` when it carries both ``,`` and ``.``: the last of the two is the decimal mark.
+
+    The other one groups thousands and is dropped, so ``1.234,56`` and ``1,234.56`` both give ``1234.56``. A text
+    with one kind of mark, or none, comes back unchanged: what a lone mark means is each broker's own.
+    """
+    if "," not in text or "." not in text:
+        return text
+    if text.rfind(",") > text.rfind("."):
+        return text.replace(".", "").replace(",", ".")
+    return text.replace(",", "")
+
+
 def to_decimal_it(value: Any) -> Optional[Decimal]:
     """Parse an Italian-formatted number: ``.`` = thousands, ``,`` = decimal.
 
