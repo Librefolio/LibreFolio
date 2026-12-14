@@ -1,5 +1,5 @@
 """
-Test Suite: the Avanza plugin — ``broker_avanza`` 1.1.0: the courtage is a FEE of its own, linked to its operation
+Test Suite: the Avanza plugin — ``broker_avanza`` 1.2.0: the courtage is a linked FEE, debit interest is a FEE
 
 Avanza's «Belopp» is the cash that moved, the courtage already inside it, and the «Courtage (SEK)» column says how much
 of it that was. The plugin gives the courtage its own FEE row. The rest of Avanza is in ``test_brim_providers.py``.
@@ -12,7 +12,9 @@ What is pinned:
 - when that would change sign or give zero the operation keeps the Belopp, and the FEE is emitted and linked all the same;
 - the row stays as it was, with no FEE: an empty or zero courtage, a row in another currency (the courtage is in SEK, it
   cannot be taken out), a FEE or a TAX row (no parent types);
-- the FEE of a refused row never names another operation.
+- the FEE of a refused row never names another operation;
+- interest the file charges (a «Ränta» with a negative Belopp) is a FEE of that amount, not an INTEREST; interest received
+  stays an INTEREST.
 
 RED before the code change: the version, the ``split-*`` and ``keep-*-cash`` amounts and links (no FEE row exists yet),
 the sample's two buys. Guards, green before and after: the rows that stay as they were.
@@ -37,7 +39,7 @@ from backend.test_scripts.brim_charge_links import RowKey, assert_charge_link_st
 from backend.test_scripts.brim_samples import SampleDir
 
 PLUGIN_CODE = "broker_avanza"
-PLUGIN_VERSION = "1.1.0"
+PLUGIN_VERSION = "1.2.0"
 SAMPLE = SampleDir() / "avanza-export.csv"
 # Not 1: every row must carry the broker parse was given.
 BROKER_ID = 7
@@ -131,6 +133,7 @@ UNCHANGED_CASES = [
     pytest.param(_row("Utdelning", "285,38", "3", currency="EUR"), ("DIVIDEND", "0", "285.38", "EUR"), id="dividend-in-another-currency"),
     pytest.param(_row("Utländsk källskatt", "-16,49", "1"), ("TAX", "0", "-16.49", "SEK"), id="tax-row"),
     pytest.param(_row("Courtage", "-19", "19"), ("FEE", "0", "-19", "SEK"), id="fee-row"),
+    pytest.param(_row("Ränta", "0,84", "", isin=""), ("INTEREST", "0", "0.84", "SEK"), id="interest-received"),
 ]
 
 
@@ -185,6 +188,15 @@ class TestLinkedFees:
         assert [(issue.row, issue.code) for issue in out.validation_issues] == [(3, "qtyPositive")], out.validation_issues
         assert_expected_charge_links(out, PLUGIN_CODE, linked=[(("FEE", DAY, "-1", "SEK", ISIN), ("BUY", DAY, "-100", "SEK", ISIN))], free=[], exhaustive=False)
         assert [tx.parent_ref for tx in out.transactions if tx.type.value == "FEE" and tx.cash.amount == Decimal("-2")] in ([], [None])
+
+
+class TestInterestCharged:
+    def test_interest_charged_is_a_fee_not_an_income(self, tmp_path: Path):
+        """RED before the change: it is imported as an INTEREST of +12.50."""
+        out = _parse(_file(tmp_path, _row("Ränta", "-12,50", "", isin="")))
+
+        _assert_rows(out, [("FEE", "0", "-12.50", "SEK")])
+        assert_expected_charge_links(out, PLUGIN_CODE, linked=[], free=[("FEE", DAY, "-12.50", "SEK", None)])
 
 
 class TestSamples:

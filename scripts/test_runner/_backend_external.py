@@ -728,7 +728,7 @@ These tests verify external API integrations:
         name="BRIM Avanza",
         desc="Test the Avanza plugin's charges: the courtage is a FEE linked to its operation",
         prereq="Sample files in test fixtures",
-        tests="Operation cash = Belopp + courtage, rounding and sign guards, another currency, FEE linked to the operation of its row, sample, version",
+        tests="Operation cash = Belopp + courtage, rounding and sign guards, another currency, FEE linked to the operation of its row, interest charged as a FEE, sample, version",
         # PURE: the sample and tmp_path files; no server, no database.
         isolation="pure",
     )
@@ -739,7 +739,7 @@ These tests verify external API integrations:
         name="BRIM Swissquote",
         desc="Test the Swissquote plugin's charges: the costs are a FEE linked to their operation",
         prereq="Sample files in test fixtures",
-        tests="Operation cash = Net Amount without costs, rounding and sign guards, description, FEE linked to the operation of its row, unchanged rows, sample, version",
+        tests="Operation cash = Net Amount without costs, rounding and sign guards, description, FEE linked to the operation of its row, unchanged rows, interest charged as a FEE, sample, version",
         # PURE: the sample and tmp_path files; no server, no database.
         isolation="pure",
     )

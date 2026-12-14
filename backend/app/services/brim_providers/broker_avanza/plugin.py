@@ -5,6 +5,8 @@ Parses semicolon-delimited CSV exports from Avanza (Sweden).
 
 ``Courtage (SEK)`` on a row in SEK is a ``FEE`` row linked to the row's operation. ``Belopp`` includes it, so the
 operation's cash is ``Belopp`` without the courtage. A row in another currency keeps its ``Belopp`` whole.
+
+A negative ``Ränta`` is interest charged: a ``FEE``.
 """
 
 from __future__ import annotations
@@ -125,8 +127,9 @@ class AvanzaBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # 1.2.0 — interest charged (a negative ``Ränta``) is a FEE, not an INTEREST received.
         # 1.1.0 — the courtage of a SEK row is a FEE linked to its operation, and the operation's cash is without it.
-        return "1.1.0"
+        return "1.2.0"
 
     @property
     def icon_url(self) -> Optional[str]:
@@ -188,7 +191,11 @@ class AvanzaBrokerProvider(BRIMProvider):
                         warnings.append(f"Row {row_num}: invalid date '{row.get(COL_DATE, '')}', skipping")
                         continue
 
-                    amount = _normalize_cash_sign(tx_type, _parse_avanza_number(row.get(COL_AMOUNT) or ""))
+                    amount = _parse_avanza_number(row.get(COL_AMOUNT) or "")
+                    # Interest charged is a cost: an INTEREST can only be money in.
+                    if tx_type == TransactionType.INTEREST and amount is not None and amount < 0:
+                        tx_type = TransactionType.FEE
+                    amount = _normalize_cash_sign(tx_type, amount)
                     if amount is None or amount == 0:
                         warnings.append(f"Row {row_num}: missing cash amount for '{tx_type_raw}', skipping")
                         continue
