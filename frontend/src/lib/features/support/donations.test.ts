@@ -83,7 +83,7 @@ beforeAll(async () => {
     } catch (error) {
         loaded = {error};
     }
-}, 60_000);
+});
 
 function subject(): DonationsModule {
     if (loaded === undefined) throw new Error('the module under test was never loaded: its beforeAll did not run');

@@ -237,7 +237,7 @@ beforeAll(async () => {
     } catch (error) {
         loaded = {error};
     }
-}, 60_000);
+});
 
 function subject(): {modal: Component<Record<string, never>>; store: WhatsNewStore} {
     if (loaded === undefined) throw new Error('WhatsNewModal was never loaded: its beforeAll did not run');
