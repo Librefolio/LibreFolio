@@ -39,3 +39,12 @@ export function getBrokerColor(brokerId: number, brokers: ReadonlyArray<BrokerLi
     // Fallback: hash by id directly so the color is stable even without context.
     return getIndexColor(idx >= 0 ? idx : brokerId, /* startHue */ 200);
 }
+
+/**
+ * A broker's colours as the CSS custom properties of a row's `style`: the row tint, the broker badge and the dot.
+ * `--broker-vivid` tints the rows of the dark theme, `--broker-vivid-light` those of the light one.
+ */
+export function brokerColorVars(brokerId: number, brokers: ReadonlyArray<BrokerLike>): string {
+    const color = getBrokerColor(brokerId, brokers);
+    return `--broker-bg:${color.bg};--broker-text:${color.text};--broker-dark-bg:${color.darkBg};--broker-dark-text:${color.darkText};--broker-vivid:${color.vivid};--broker-vivid-light:${color.vividLight};`;
+}
