@@ -285,6 +285,22 @@ of the last change a backup would lose (`backend/app/services/platform/data_mark
 
 `data_changed.json` and its lock file `.data_changed.lock` are no part of a backup, and a restore does not swap them.
 
+`GET /panel/status` gives the time as `data_changed_at`. A provider's copy is **fresh** only if `data_changed_at` is not
+later than the `created_at` of its backup job, taken before the database is copied. `null` means: take a new copy.
+
+```mermaid
+sequenceDiagram
+    participant P as Hosting panel
+    participant A as Instance
+    Note over A: a change at 02:10
+    P->>A: start a backup
+    A-->>P: created_at 03:00
+    Note over A: a report uploaded at 08:15
+    P->>A: GET /panel/status
+    A-->>P: data_changed_at 08:15
+    Note over P: 08:15 is later than 03:00: take a new copy
+```
+
 ## 🎫 The Hosting Panel's Signed Tickets {: #panel-tickets }
 
 Beside the tokens, `panel_access()` accepts a ticket signed by the panel's Ed25519 key, scope by scope. The panel's
