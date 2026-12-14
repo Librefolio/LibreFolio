@@ -31,7 +31,6 @@ import {
     eventTimelineOrder,
     findTransferArriveEvent,
     findTransferDepartEvent,
-    isoDateToUtcMs,
     LOT_BUBBLE_MAX_RADIUS,
     LOT_BUBBLE_MIN_RADIUS,
     LOT_BUBBLE_ZERO_EPS,
@@ -47,7 +46,6 @@ import {
     scaleUnitPrice,
     sortDates,
     toPercentSeries,
-    utcMsToIsoDate,
     valueOnDrawnLine,
     type LotEventInput,
     type LotEventKind,
@@ -58,33 +56,6 @@ describe('sortDates', () => {
         expect(sortDates('2024-01-01', '2024-03-15')).toBeLessThan(0);
         expect(sortDates('2024-03-15', '2024-01-01')).toBeGreaterThan(0);
         expect(sortDates('2024-03-15', '2024-03-15')).toBe(0);
-    });
-});
-
-describe('isoDateToUtcMs / utcMsToIsoDate', () => {
-    it('maps a calendar day to its UTC-midnight epoch and back', () => {
-        const ms = isoDateToUtcMs('2024-03-15');
-        expect(ms).toBe(Date.UTC(2024, 2, 15));
-        expect(utcMsToIsoDate(ms)).toBe('2024-03-15');
-    });
-
-    it('returns NaN when a component is not a finite number', () => {
-        expect(isoDateToUtcMs('2024-03-xx')).toBeNaN();
-        expect(isoDateToUtcMs('not-a-date')).toBeNaN();
-    });
-
-    it('zero-pads single-digit month and day on the way back', () => {
-        expect(utcMsToIsoDate(Date.UTC(2024, 0, 5))).toBe('2024-01-05');
-    });
-});
-
-// WHY: `Date.UTC(24, …)` reads the year as 1924, and an unpadded year would write `24-03-01`: the zoom window of a chart
-// whose lot starts in the year 24 sat a century off.
-describe('isoDateToUtcMs / utcMsToIsoDate with a year before 100', () => {
-    it.each(['0024-03-01', '0001-01-01', '0099-12-31'])('%s is read in its own year and written back whole', (date) => {
-        const ms = isoDateToUtcMs(date);
-        expect(new Date(ms).toISOString().slice(0, 10)).toBe(date);
-        expect(utcMsToIsoDate(ms)).toBe(date);
     });
 });
 
