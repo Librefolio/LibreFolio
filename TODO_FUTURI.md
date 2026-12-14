@@ -90,21 +90,6 @@ pagamento vedi `RESIDUO_CLOUD.md`.
 - `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.3/PROSSIMI_LAVORI.md` (#50, #51, #52).
 - «💱 Settlement multicurrency ed esposizione»: F-MC-1 e F-MC-2 restano lì.
 
-## 🗓️ Profilo: le versioni su un asse del tempo, al posto del selettore (1.5, 02/12/2026)
-
-**Data aggiunta**: 2 Dicembre 2026 · **Status**: 📋 FUTURO — per la 1.5 · **Priorità**: 🔽 Media-bassa
-**Origine**: il developer, guardando il selettore «dati al» delle Classificazioni nella scheda «Profilo» (corsia 87,
-lotto B8, che ne ha tolto i doppioni: un dato per giorno per fonte, una voce per «dati al»).
-
-Oggi le versioni di paesi e settori si scelgono da un menu a tendina (`ProfileClassification.svelte`,
-`compositionDays` in `profileTabState.ts`). L'idea: un **asse del tempo tipo Gantt**, con una barra per ogni voce
-(paesi, settori) e un segno per ogni versione, nel colore della sua fonte. Si sceglie una versione **puntando e
-cliccando** sul segno; con molte versioni, lo **zoom** sull'asse (e lo scorrimento). Il giorno scelto resta quello che
-oggi sceglie il menu, e i due grafici sotto lo seguono.
-
-Da decidere quando si progetta: se l'asse vale anche per le altre voci con storia (la finestra «Storia del dato» ha già
-un grafico per le voci numeriche), e come si presenta su un telefono.
-
 ## 🔀 Split e prezzi rettificati dai fornitori (MF-SPL1, 23/10/2026)
 
 **Il problema.** Dopo uno split, Yahoo **riscrive all'indietro** le chiusure (e i dividendi) nelle unità di oggi, anche
@@ -432,14 +417,11 @@ nel journal, `Release_2/Phase_1.4/69_lotsLifo/`.
   le note tecniche che la riguardavano (acquisti divisi, dizionario di abbinamento dai plugin BRIM). Esclusa dal
   developer il 14/12/2026.
 
-**Ancora da fare** (dal piano 69, «Fuori dal piano»):
-1. **Una preferenza salvata del metodo** (D1, «poi vedremo»): dell'utente, per broker o come default dell'admin. Il
-   default potrebbe venire dal regime fiscale del profilo del broker.
-2. **Il LIFO nell'AI Export** (D7, J-10): oggi esporta i lotti in FIFO e lo dichiara; segue la decisione del punto 1.
-3. **Rinomino** di `fifo/` e delle classi `Fifo*` (D5), in una finestra quieta, senza toccare il codice di errore.
-4. **Una gamba d'arrivo che porti le date d'acquisto** (D10): oggi, visto da un broker solo, il lotto trasferito nasce
+**Ancora da fare** (dal piano 69, «Fuori dal piano»; le voci della preferenza salvata e del LIFO nell'AI Export sono passate al progettista AI Export della 1.5 il 14/12/2026):
+1. **Rinomino** di `fifo/` e delle classi `Fifo*` (D5), in una finestra quieta, senza toccare il codice di errore.
+2. **Una gamba d'arrivo che porti le date d'acquisto** (D10): oggi, visto da un broker solo, il lotto trasferito nasce
    all'arrivo.
-5. **Una coda LIFO unica su tutti i broker** (D3): solo se la norma la chiede (punto incerto nella pagina di teoria).
+3. **Una coda LIFO unica su tutti i broker** (D3): solo se la norma la chiede (punto incerto nella pagina di teoria).
 
 Due vecchie note generiche sono già coperte: i doppioni all'import li trova BRIM (`duplicates`), e la vendita oltre la
 quantità posseduta la ferma la validazione del lotto di transazioni (`BALANCE_ASSET_NEGATIVE`), da cui passa anche
@@ -650,33 +632,6 @@ in produzione.
 - Usarla nei calcoli di rischio/rendimento: livelli della Dashboard, pagina del broker, laboratorio di Asset Global.
 - Quando arriva: togliere la riga «solo prezzi» dall'interfaccia, l'avviso dal manuale e il TODO dal codice.
 
-## 🌠 Rischio/rendimento come traiettoria mobile — comete, quadranti, retta che ruota (01/12/2026)
-
-**Data aggiunta**: 1 Dicembre 2026 · **Status**: 📋 FUTURO — prima il mockup · **Priorità**: 🔺 Alta, release dopo la 1.4
-(decisione del developer)
-**Origine**: discussione del developer con Gemini (01/12/2026). Richiesta intera e immagine di riferimento nel journal,
-`Release_2/Phase_1.5/idee-1.5/scatter-traiettoria-mobile/`. Assorbe l'idea «snail trail» del 01/10/2026.
-
-- **Cosa**: lo scatter «Sto venendo pagato per questo rischio?» diventa una vista nel tempo. Uno slider con Play/Pausa
-  scorre la data; ogni punto lascia una scia (cometa); Portafoglio e Benchmark la mostrano sempre, un asset quando lo
-  scegli dal grafico o dalla tabella, con le tappe datate. Lo sfondo ha quattro quadranti tenui (Efficienza, Crescita
-  volatile, Difensivo, Stress) centrati sul Benchmark del giorno, con un controllo discreto per cambiare il centro; la
-  retta da $(0, r_f)$ al Benchmark ruota con la data. La finestra di calcolo si sceglie come nella vista Rendimento
-  mobile.
-- **Vincoli del developer**: la **tabella resta** sopra il grafico e parla col grafico; **nessun interruttore
-  statico/mobile** (lo slider su «oggi» è la vista di oggi); tema, palette e componenti dell'app, non dell'immagine.
-- **Calcolo**: finestra scorrevole rettangolare (a oggi coincide coi numeri attuali), somme incrementali o Welford, un
-  solo posto in `financial_math/`; dati di riscaldamento prima dell'orizzonte, così lo slider non ha buchi.
-- **Da decidere prima del mockup**:
-  - **il rumore delle finestre corte**: il rendimento medio annualizzato su un trimestre si scosta per puro caso di
-    circa 2σ (±40 punti per un ETF azionario, ±140 per una cripto, misura del 01/10/2026): con 1M o 3M le comete si
-    muovono anche su un asset che non cambia. Finestre minime, asse non annualizzato o banda d'incertezza: si sceglie
-    con numeri veri;
-  - **il punto Portafoglio**: oggi misura la composizione di oggi; la traiettoria chiede i pesi di ogni giorno (serie
-    TWRR, o $w(t)^T \Sigma_t w(t)$ con covarianza scorrevole).
-- **Primo passo**: un mockup HTML interattivo partendo dalla pagina di oggi (tabella compresa), poi si itera col
-  developer.
-
 ## 💸 Simulazione con un PAC: versamenti periodici nella Simulazione del Rischio (J-11, 23/11/2026)
 
 **Data aggiunta**: 14 Dicembre 2026 (da `PENDING_IDEA_JOBS_1.4` J-11, testlist 6.6) · **Status**: 📋 FUTURO ·
@@ -864,65 +819,6 @@ dello stesso gruppo, che legge il `mkdocs.yml` esistente (guida di migrazione:
 - **Primo passo**: provarlo accanto a MkDocs su una copia, confrontare il sito generato pagina per pagina (link, ancore,
   traduzioni, formule, diagrammi) e scrivere cosa manca.
 - **Scadenza**: migrare prima del 5 maggio 2027, con margine.
-
-## 🔐 Accesso con un provider OIDC esterno (SSO)
-
-**Data aggiunta**: 30 Settembre 2026 · **Status**: ⏳ IN ATTESA — dopo Release 2 · **Priorità**: Media ·
-**Issue**: [#27](https://github.com/Librefolio/LibreFolio/issues/27)
-
-### Contesto
-
-- Richiesta (Johan3F, 29/09): entrare in LibreFolio con il provider di identità del proprio homelab
-  (Authelia, Authentik, Keycloak, Pocket ID…), senza un'altra password.
-- Oggi c'è solo il login locale: username o email e password. Il login emette un JWT senza stato nel
-  cookie `session`, con la durata presa dalle impostazioni globali; a ogni richiesta
-  `get_current_user` ricarica l'utente e controlla `is_active` (`backend/app/api/v1/auth.py:55`).
-  La registrazione è aperta solo se abilitata nelle impostazioni globali, e il primo utente diventa
-  admin (`auth.py:177`).
-- `hashed_password` è obbligatoria (`models.py:370`), ma la password serve solo al login: nessun dato
-  è cifrato con una chiave derivata da lei.
-- **Più utenti**: i permessi stanno tutti in LibreFolio (ruoli OWNER/EDITOR/VIEWER sui broker in
-  `BrokerUserAccess`, `is_superuser`, impostazioni per utente) e sono legati all'id dell'utente, non
-  al modo in cui entra. OIDC sostituisce solo il passo «chi sei», quindi funziona anche con più
-  utenti.
-- **Le risposte del richiedente** (Johan3F, 01/10, nell'issue; esperienza personale da homelab):
-  - usa **Rauthy**, un provider piccolo, già funzionante con quasi tutte le sue app; si offre per i test;
-  - i permessi dovrebbero venire dal provider, con claim di gruppo configurabili e default sensati: il
-    provider resta la fonte di verità. Attenzione: in LibreFolio OWNER/EDITOR/VIEWER sono ruoli di
-    condivisione **per broker**, non globali. Dal provider si possono prendere solo il permesso di entrare
-    (un gruppo) e l'admin (`is_superuser`);
-  - creazione automatica al primo accesso, configurabile; lui la sceglie sempre;
-  - admin dal provider: il primo utente che entra, oppure chi ha un certo claim o gruppo;
-  - il login locale di riserva per lui non serve («se il provider è giù, il problema è altrove»): resta
-    un'opzione, spenta o accesa dall'admin.
-
-### Azione Futura
-
-- Configurazione da variabili d'ambiente: indirizzo del provider, client id e secret, scope, testo
-  del pulsante. Un solo provider, ma l'identità salvata come coppia (issuer, `sub`), per non
-  escluderne altri.
-- Flusso Authorization Code con PKCE, `state` e `nonce`; verifica del token (firma via JWKS, issuer,
-  audience, scadenza); poi lo stesso JWT di oggi, così il resto dell'app non cambia.
-- DB, con una migrazione Alembic incrementale: `oidc_issuer` e `oidc_subject` unici insieme;
-  `hashed_password` facoltativa per chi entra solo con OIDC.
-- Frontend: pulsante «Accedi con …» nella pagina di login; cambio password nascosto a chi non ha
-  una password.
-- Decisioni da prendere, per il caso con più utenti:
-  - creazione automatica al primo accesso, alle stesse condizioni della registrazione, ed
-    eventualmente solo per i membri di un gruppo del provider;
-  - collegamento a un utente locale già esistente: per email solo se il provider la dà per
-    verificata, oppure dal profilo, dopo il login locale;
-  - admin: gestito in LibreFolio, oppure da un gruppo del provider, riletto a ogni accesso;
-  - username ed email presi da `preferred_username` ed `email`; cosa fare se sono già usati (nel DB
-    sono unici);
-  - login locale: tenerlo accanto, oppure spegnerlo lasciando un admin di riserva per quando il
-    provider è giù;
-  - un utente disattivato nel provider non entra più, ma la sessione aperta dura fino alla scadenza
-    del JWT, a meno di disattivarlo anche in LibreFolio.
-- Test con un provider finto; guida per l'admin con esempi (Authelia, Authentik, Keycloak, Rauthy).
-- Alternativa scartata per ora: l'autenticazione fatta dal reverse proxy con un header («forward
-  auth»), rischiosa se il backend è raggiungibile senza passare dal proxy.
-- Stima: qualche giorno, ben delimitato; non tocca i calcoli.
 
 ## 🔒 Ripensare struttura di accesso ai broker Utente-SuperUtente per essere GDPR compliant
 
@@ -1140,14 +1036,6 @@ il bersaglio, perché `_populate_benchmark_indices` normalizza.
 **Il lavoro.** Decidere se `end_price` è un contratto o un'attesa e renderlo esplicito, oppure normalizzare anche le serie non
 indice. Cambia i numeri di tutte le superfici: va fatto come lavoro a sé, con il confronto prima e dopo.
 
-## 🍰 Il rischio di una parte del portafoglio (D58, D59; corsia 70, 16/11/2026)
-
-Idea, da vedere come evolve: guardare il rischio di una sola parte del portafoglio (per esempio la parte azionaria) contro
-un indice scelto per quella parte (un azionario mondiale). Posto: il laboratorio o la Dashboard, non l'Asset Detail. Il
-backend c'è già: `PortfolioRiskScope.asset_ids` e `sliced_asset_ids`, pesi rinormalizzati al 100 % della fetta (D59);
-manca l'interfaccia e la scelta dell'indice di confronto. In modo storico una fetta non può leggere il TWRR e usa la
-composizione di oggi: va detto nella pagina.
-
 ## 📉 Tassi in salita o in discesa sul portafoglio e sul broker (corsia 70, RN-25, 18/11/2026)
 
 **Data aggiunta**: 19 Novembre 2026 · **Status**: 📋 FUTURO — da riparlarne · **Priorità**: 🔽 Bassa
@@ -1179,26 +1067,6 @@ farlo». Il lotto è deciso nella forma, non nei tempi:
   finestra dell'asset propone la quote base giusta: il meccanismo che c'è già per i GBp di Yahoo. Esempio: «prezzo per
   1 000 000» salva 3,514249 invece di 0,000003514249, e il valore resta quantità ÷ 1 000 000 × prezzo.
 - **Dettagli**: il lotto P2c nel piano della corsia 76 (journal, `Release_2/Phase_1.4/76_cryptoPrices/`).
-
-## 🖼️ Le icone dei provider servite da LibreFolio (corsia 76, 20/11/2026)
-
-**Data aggiunta**: 20 Novembre 2026 · **Status**: 📋 FUTURO · **Priorità**: 🔽 Medio-bassa
-**Origine**: domanda 4 delle decisioni aperte della corsia 76; il developer: «non è un idea da scartare, ma ogni tanto
-dovrebbe aggiornare le icone, o meglio verificare se sono cambiate, ma non la farei ora».
-
-Oggi le icone dei provider (i favicon di Yahoo, justETF, CoinGecko, delle banche centrali) e i loghi delle monete sono
-indirizzi dei siti delle fonti: ogni browser che li mostra chiede a quei siti. Idea: LibreFolio le scarica, ne tiene una
-copia e le serve lui, dallo stesso indirizzo dell'istanza.
-
-- **Cosa risolverebbe**: la privacy verso i siti delle fonti; i siti che vietano di mostrare le loro icone altrove
-  (`Cross-Origin-Resource-Policy: same-origin`, come Banca d'Italia, oggi servita da una copia fissa); e la copia di
-  Banca d'Italia stessa, che non si aggiorna mai.
-- **Il punto del developer**: ogni tanto verificare se un'icona è cambiata (per esempio confrontandone l'impronta), e
-  sostituire la copia solo allora.
-- **Cosa costa**: lo scaricamento, una cache, i limiti di dimensione e di formato, e una protezione dagli indirizzi
-  malevoli (SSRF: l'indirizzo di un'icona lo dà un plugin).
-- **Dettagli**: il piano della corsia 76 (journal, `Release_2/Phase_1.4/76_cryptoPrices/`, le decisioni del 20/11) e il
-  triage delle icone a puzzle (journal, `76_cryptoPrices/notes/icons-triage/`).
 
 ## 🔍 Da approfondire: XERJ, ricerca locale per gli agenti
 
