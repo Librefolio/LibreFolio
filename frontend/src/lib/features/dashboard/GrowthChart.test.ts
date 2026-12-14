@@ -4272,7 +4272,7 @@ describe('GrowthChart — the tooltip header writes its dates in the interface l
     /** An ISO day. WHY: what no header line may hold once C2 is in, the negative oracle. */
     const ISO_DAY = /\d{4}-\d{2}-\d{2}/;
 
-    /** A month as the month label writes it in `localeTag`: long month and year, read in UTC as `formatTooltipMonth` reads it. WHY test-side: the oracle never comes from the product. */
+    /** A month as the month label writes it in `localeTag`: long month and year, read in UTC as `formatMonthLabel` reads it. WHY test-side: the oracle never comes from the product. */
     function monthIn(iso: string, localeTag: string): string {
         const [year, month, date] = iso.split('-').map(Number);
         return new Intl.DateTimeFormat(localeTag, {month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(Date.UTC(year, month - 1, date)));
