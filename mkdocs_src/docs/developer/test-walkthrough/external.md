@@ -22,6 +22,7 @@ backend server. They need an internet connection, except the BRIM suites, which 
 | `brim-revolut` | The Revolut plugin: linked charges, plus Revolut X (local sample files, no network) |
 | `brim-bitvavo`, `brim-coinbase`, `brim-schwab` | Fees of the Bitvavo, Coinbase and Schwab plugins: counted once and linked to their operation, sign and rounding guards, a sell below its fee, a Schwab dividend with no ticker, version (local sample files, no network) |
 | `brim-avanza`, `brim-swissquote`, `brim-bux`, `brim-freetrade` | The Avanza, Swissquote, BUX and Freetrade plugins: a fee or a tax of the row as its own linked transaction, the operation without it, interest charged as a fee, a dividend withheld in full, a sale below its charges, version (local sample files, no network) |
+| `brim-etoro` | The eToro plugin: fees and SDRT linked to their position by `Position ID`, free charges by rule, snapshot, reimport (local sample files, no network) |
 | `brim-deblock` | The Deblock plugin: the monthly crypto transactions CSV export (local sample files, no network) |
 | `brim-scalable` | The Scalable Capital plugins (broker and overnight account): recognition, refusals, legs, notices, linked charges (local sample files, no network) |
 | `brim-xtb` | The XTB plugin: the History report workbook (`.xlsx` only) (local sample files, no network) |
