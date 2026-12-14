@@ -58,7 +58,8 @@
     } from '$lib/features/signals';
     import {DEFAULT_AXIS_SCALE, effectiveCalendarReturnWindow, getGlobalLineShape, getSettingsForPair, lineShapeFollowsGlobal, normalizeAxisScaleSettings, resolveLineShape, setPairSettings, type AxisScaleSettings, type ChartPrimaryView} from '$lib/stores/chartSettingsStore.svelte';
     import type {LineShape} from '$lib/components/charts/lineShape';
-    import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+    import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
+    import {currencyFlag} from '$lib/utils/currency/currencyFlag';
     import {loadAssetCatalogue, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
     import {currentLanguage} from '$lib/stores/app/language';
     import {defaultDisplayCurrency} from '$lib/stores/app/settings';
@@ -85,8 +86,9 @@
     import AssetChartModeToggle, {type AssetChartPrimaryMode} from '$lib/features/assets/detail/AssetChartModeToggle.svelte';
     import AssetCalendarWindowControls from '$lib/features/assets/detail/AssetCalendarWindowControls.svelte';
     import {formatSignalProblem} from '$lib/features/signals/components/chartSignalsHelpers';
+    import {backendRequestFingerprint, customWindowSelection, presetWindowSelection, problemTranslator} from '$lib/features/signals/pageSignalHelpers';
     import {emptyCalendarReturnView, extractCalendarReturnViewsByAsset, type CalendarReturnView} from '$lib/features/signals/calendarReturn';
-    import {CALENDAR_RETURN_PRESETS, DEFAULT_CALENDAR_RETURN_WINDOW, calendarReturnRangeDays, calendarReturnWindowDays, type CalendarReturnPresetKey, type CalendarReturnWindowSelection, type CalendarReturnWindowUnit} from '$lib/components/charts/calendarReturnWindow';
+    import {DEFAULT_CALENDAR_RETURN_WINDOW, calendarReturnRangeDays, calendarReturnWindowDays, type CalendarReturnPresetKey, type CalendarReturnWindowSelection, type CalendarReturnWindowUnit} from '$lib/components/charts/calendarReturnWindow';
     import {getStart, getEnd, setDateRange, resolveDateSentinel, isMaxSentinel} from '$lib/stores/dateRangeStore.svelte';
     import {buildAssetSyncToast, buildFxSyncToast} from '$lib/utils/sync/syncToastHelpers';
     import {COLORS} from '$lib/components/charts/lineChartHelpers';
@@ -467,15 +469,7 @@
         }
         return byState;
     });
-    let calendarProblemMessage = $derived(
-        calendarReturnView.problem
-            ? formatSignalProblem(
-                  calendarReturnView.problem,
-                  (key, values) => (values ? $t(key, {values}) : $t(key)),
-                  (field) => $t(`signals.dataFields.${field}`),
-              )
-            : null,
-    );
+    let calendarProblemMessage = $derived(calendarReturnView.problem ? formatSignalProblem(calendarReturnView.problem, problemTranslator($t), (field) => $t(`signals.dataFields.${field}`)) : null);
     let chartSeriesState = $derived.by(() => {
         if (primaryMode === 'calendar-return') return calendarChartState;
         if (loading) return 'loading';
@@ -501,11 +495,11 @@
     let flagVersion = $state(0);
     let baseFlag = $derived.by(() => {
         void flagVersion;
-        return getCurrencyInfo(displayBase).flag_emoji;
+        return currencyFlag(displayBase);
     });
     let quoteFlag = $derived.by(() => {
         void flagVersion;
-        return getCurrencyInfo(displayQuote).flag_emoji;
+        return currencyFlag(displayQuote);
     });
 
     // Signal label info for MeasurePanel and PriceChartFull tooltip
@@ -625,14 +619,6 @@
         if (signalResultState.apply(requestVersion, mapped)) {
             signalInstanceResults = [...signalResultState.values()];
         }
-    }
-
-    function backendRequestFingerprint(configs: SignalConfig[]): string {
-        return JSON.stringify(
-            buildBackendSignalRequestPlan(configs, signalDefinitions)
-                .requests.map((request) => `${request.signal_code}:${JSON.stringify(request.params ?? {})}`)
-                .sort(),
-        );
     }
 
     function comparisonLoadFingerprint(configs: SignalConfig[]): string {
@@ -1313,19 +1299,18 @@
     }
 
     function setCalendarPreset(preset: CalendarReturnPresetKey): void {
-        if (!CALENDAR_RETURN_PRESETS.some((candidate) => candidate.key === preset)) return;
-        if (calendarWindowSelection.kind === 'preset' && calendarWindowSelection.preset === preset) return;
+        const selection = presetWindowSelection(calendarWindowSelection, preset);
+        if (selection === null) return;
         calendarCustomEditing = false;
-        persistCalendarWindow({...calendarWindowSelection, kind: 'preset', preset});
+        persistCalendarWindow(selection);
         if (primaryMode === 'calendar-return') void trackCalendarLoad('fx-detail-calendar-window');
     }
 
     function setCalendarCustom(customAmount: number, customUnit: CalendarReturnWindowUnit): void {
-        const selection: CalendarReturnWindowSelection = {...calendarWindowSelection, kind: 'custom', customAmount, customUnit};
-        if (calendarReturnWindowDays(selection) === null) return;
-        const changed = calendarWindowSelection.kind !== 'custom' || calendarWindowSelection.customAmount !== customAmount || calendarWindowSelection.customUnit !== customUnit;
-        persistCalendarWindow(selection);
-        if (changed && primaryMode === 'calendar-return') void trackCalendarLoad('fx-detail-calendar-window');
+        const custom = customWindowSelection(calendarWindowSelection, customAmount, customUnit);
+        if (custom === null) return;
+        persistCalendarWindow(custom.selection);
+        if (custom.changed && primaryMode === 'calendar-return') void trackCalendarLoad('fx-detail-calendar-window');
     }
 
     $effect(() => {
@@ -1496,7 +1481,7 @@
     }
 
     function handleSignalsChange(newSignals: SignalConfig[]) {
-        const shouldReloadBackend = backendRequestFingerprint(signals) !== backendRequestFingerprint(newSignals);
+        const shouldReloadBackend = backendRequestFingerprint(signals, signalDefinitions) !== backendRequestFingerprint(newSignals, signalDefinitions);
         const shouldReloadComparison = comparisonLoadFingerprint(signals) !== comparisonLoadFingerprint(newSignals);
         const shouldLoadFxPairs = fxPairSlugsOf(signals, data.canonicalSlug).join() !== fxPairSlugsOf(newSignals, data.canonicalSlug).join();
         // Read before `setPairSettings`, which makes `signals` the new list at once (FB-11: the calendar targets were read after it, so a comparison added from the panel never loaded)
