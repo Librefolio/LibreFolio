@@ -600,21 +600,38 @@ def test_a_plan_not_confirmed_publishes_its_margin(monkeypatch) -> None:
 
 
 def test_the_pac_publishes_no_margin_even_with_a_gap() -> None:
-    """Lot MG, the consultant's ruling of 17/11: the PAC is one search, so it has one bound and never the second the
-    margin needs. A PAC plan stopped at its limit with a positive first-stage gap is «not proven», with no margin; its own
-    gap stays in the stage evidence (EUR², `fixed_l2`)."""
+    """Lot MG, the consultant's ruling of 17/11: one run has one bound, never the second the margin needs, so no margin.
+    A PAC plan of one run stopped at its limit with a positive first-stage gap is «not proven», with no margin; its own gap
+    stays in the stage evidence (EUR², `fixed_l2`). The test asks for that one run itself (``seeds=()``): with three seeds,
+    as the product plans, the runs can bound each other and publish a margin.
+
+    Such a stop is searched for, never assumed at a given budget: only a narrow range of budgets falls after the first plan
+    and before the proof, and it moves with the CPU's speed and load. A climb raises the budget by small steps until the
+    optimum is proven, which a larger budget could only prove again. A climb that stepped over the range is followed by
+    another, shifted by a fraction of a step so that it tries the budgets in between."""
     from backend.app.schemas.pac_allocator.results import PAC_PLAN_INPUT_ADAPTER  # noqa: PLC0415
     from backend.app.services.pac_allocator.normalize import normalize_pac_plan  # noqa: PLC0415
     from backend.test_scripts.test_services import _pac_reference_values as reference  # noqa: PLC0415
 
     scenario = normalize_pac_plan(PAC_PLAN_INPUT_ADAPTER.validate_python(reference.CASES["m-1x2"]())).normalized
-    stopped = []
-    for budget in (0.01, 0.02, 0.03, 0.05, 0.08):
-        result = planner.plan_exact_scenario(scenario, solver_time_budget_seconds=budget).result
-        first = result.solver_evidence.stages[0]
-        if result.result_state == "ready_incumbent" and result.proof.kind == "not_proven" and first.absolute_gap not in (None, "0"):
-            stopped.append(result)
-    assert stopped, "PREMISE: at some short budget the PAC stops with a plan and a first-stage gap (measured: 0.02 s)"
+    first_budget, step, climbs = 0.002, 1.15, 5
+    safety_bound = 5.0  # seconds: far past any proof of this case, so that a solver that never proves cannot loop on
+    stopped, seen = [], []
+    for climb in range(climbs):
+        budget, outcomes = first_budget * step ** (climb / climbs), []
+        while not stopped and budget <= safety_bound:
+            result = planner.plan_exact_scenario(scenario, solver_time_budget_seconds=budget, seeds=()).result
+            first = result.solver_evidence.stages[0]
+            if result.result_state == "ready_incumbent" and result.proof.kind == "not_proven" and first.absolute_gap not in (None, "0"):
+                stopped.append(result)
+            outcomes.append(f"{budget:.4f}s {result.result_state.removeprefix('ready_')} {result.proof.kind} gap={first.absolute_gap}")
+            if result.proof.kind == "optimal_proven":
+                break
+            budget *= step
+        seen.append("; ".join(outcomes))
+        if stopped or result.proof.kind != "optimal_proven":
+            break
+    assert stopped, "PREMISE: no budget stopped the PAC with a plan and a first-stage gap; seen, one line per climb:\n" + "\n".join(seen)
     assert all(result.proof.margin is None for result in stopped)
 
 
