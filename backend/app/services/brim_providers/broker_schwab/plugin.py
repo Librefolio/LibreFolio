@@ -42,7 +42,6 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -137,17 +136,10 @@ def _parse_schwab_date(value: str) -> Optional[date_type]:
     date (first date) is used.
     """
     value = value.strip()
-    if not value:
-        return None
-
     # Strip " as of MM/DD/YYYY" suffix if present (corporate action settlement date)
     if " as of " in value:
         value = value.split(" as of ")[0].strip()
-
-    try:
-        return datetime.strptime(value, "%m/%d/%Y").date()
-    except ValueError:
-        return None
+    return io.read_date(value, ("%m/%d/%Y",))
 
 
 def _parse_schwab_amount(value: str) -> Optional[Decimal]:
