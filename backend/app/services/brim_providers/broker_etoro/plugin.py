@@ -32,7 +32,6 @@ from __future__ import annotations
 import csv
 import re
 from datetime import date as date_type
-from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -77,22 +76,7 @@ FEE_TYPES = ("withdraw fee", "withdrawal conversion fee", "conversion fee", "ove
 
 def _parse_etoro_date(value: str) -> Optional[date_type]:
     """Parse eToro date format (DD/MM/YYYY HH:MM:SS)."""
-    value = value.strip()
-    if not value:
-        return None
-
-    formats = [
-        "%d/%m/%Y %H:%M:%S",
-        "%d/%m/%Y",
-    ]
-
-    for fmt in formats:
-        try:
-            return datetime.strptime(value, fmt).date()
-        except ValueError:
-            continue
-
-    return None
+    return io.read_date(value.strip(), ("%d/%m/%Y %H:%M:%S", "%d/%m/%Y"))
 
 
 def _parse_etoro_number(value: str) -> Optional[Decimal]:

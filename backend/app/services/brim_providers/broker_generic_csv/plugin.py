@@ -28,7 +28,7 @@ It uses header mapping to identify columns regardless of language or naming conv
 from __future__ import annotations
 
 import csv
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -281,17 +281,7 @@ def parse_date(value: str, order: str = DAY_FIRST) -> Optional[date]:
     Returns:
         date object or None if parsing fails
     """
-    value = value.strip()
-    if not value:
-        return None
-
-    for fmt in _date_formats(order):
-        try:
-            return datetime.strptime(value, fmt).date()
-        except ValueError:
-            continue
-
-    return None
+    return io.read_date(value.strip(), _date_formats(order))
 
 
 # =============================================================================
