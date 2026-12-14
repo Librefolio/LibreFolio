@@ -17,7 +17,6 @@ Number and account identifiers (the dossier, the supporting account) are never c
 
 from __future__ import annotations
 
-import csv
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date
@@ -125,14 +124,6 @@ def _line(
     return [values[header] for header in COMBINED_HEADERS]
 
 
-def _data_key(day: date, role_rank: int, file_index: int, row: int) -> Tuple[Any, ...]:
-    return (day, 0, role_rank, file_index, row, "")
-
-
-def _truth_key(day: date, rank: int, detail: str) -> Tuple[Any, ...]:
-    return (day, 1, rank, 0, 0, detail)
-
-
 # =============================================================================
 # THE TABLE
 # =============================================================================
@@ -161,14 +152,14 @@ class TableBuilder:
         for securities, account in analysis.pairs:
             # A pair is dated with the securities operation date, like the transaction it becomes.
             match = core.match_key_text(account.value, account.amount, account.currency)
-            self._add(_data_key(securities.op, 0, securities.file_index, securities.row), _line("pair", zone=account.outcome.zone, source=f"{securities.source} + {account.source}", match_key=match, securities=securities, account=account))
+            self._add(core.data_key(securities.op, 0, securities.file_index, securities.row), _line("pair", zone=account.outcome.zone, source=f"{securities.source} + {account.source}", match_key=match, securities=securities, account=account))
         paired = {id(row) for pair in analysis.pairs for row in pair}
         for row in [*analysis.securities, *(item for item in analysis.superseded if isinstance(item, SecuritiesRow))]:
             if id(row) not in paired:
-                self._add(_data_key(row.op, 0, row.file_index, row.row), self._securities_line(row))
+                self._add(core.data_key(row.op, 0, row.file_index, row.row), self._securities_line(row))
         for row in [*analysis.account, *(item for item in analysis.superseded if isinstance(item, AccountRow))]:
             if id(row) not in paired:
-                self._add(_data_key(row.op, 1, row.file_index, row.row), self._account_line(row))
+                self._add(core.data_key(row.op, 1, row.file_index, row.row), self._account_line(row))
 
     @staticmethod
     def _securities_line(row: SecuritiesRow) -> List[str]:
@@ -189,12 +180,12 @@ class TableBuilder:
         for checkpoint in analysis.checkpoints:
             truth = checkpoint.cash
             zone = ZONE_BEFORE if checkpoint.kind == "opening" else ZONE_GAP
-            self._add(_truth_key(truth.as_of, 0, ""), _line("truth_cash", zone=zone, checkpoint=truth.as_of, source=truth.source, value=core.money(truth.amount), currency=truth.currency))
+            self._add(core.truth_key(truth.as_of, 0, ""), _line("truth_cash", zone=zone, checkpoint=truth.as_of, source=truth.source, value=core.money(truth.amount), currency=truth.currency))
             for position in checkpoint.positions:
                 proof_row = position.rows[0]
-                self._add(_truth_key(truth.as_of, 1, core.norm(position.name)), _line("truth_position", zone=zone, checkpoint=truth.as_of, source=proof_row.source, value=core.plain(position.quantity), proof=position.proof, securities=proof_row))
+                self._add(core.truth_key(truth.as_of, 1, core.norm(position.name)), _line("truth_position", zone=zone, checkpoint=truth.as_of, source=proof_row.source, value=core.plain(position.quantity), proof=position.proof, securities=proof_row))
         for truth in analysis.verifications:
-            self._add(_truth_key(truth.as_of, 2, truth.source), _line("verification", zone=analysis.zone(truth.as_of), checkpoint=truth.as_of, source=truth.source, value=core.money(truth.amount), currency=truth.currency))
+            self._add(core.truth_key(truth.as_of, 2, truth.source), _line("verification", zone=analysis.zone(truth.as_of), checkpoint=truth.as_of, source=truth.source, value=core.money(truth.amount), currency=truth.currency))
 
     # ----------------------------------------------------------------- the summary
 
@@ -236,22 +227,7 @@ class TableBuilder:
 
 def read_combined(path: Path) -> List[Line]:
     """The lines of a combined file: ``(line number, {column: text})``, blank lines skipped."""
-    with BRIMProvider._open_text(path, newline="") as handle:
-        reader = csv.reader(handle, delimiter=";")
-        header = [cell.strip().lstrip("﻿") for cell in next(reader, [])]
-        missing = [name for name in COMBINED_HEADERS if name not in header]
-        if missing:
-            raise BRIMParseError(
-                "Not a Crédit Agricole combined file: columns are missing",
-                details={"missing": missing, "code": "credit_agricole_combined_columns_missing", "context": {"missing": ", ".join(str(c) for c in missing)}},
-            )
-        positions = {name: header.index(name) for name in COMBINED_HEADERS}
-        lines: List[Line] = []
-        for cells in reader:
-            if not any(cell.strip() for cell in cells):
-                continue
-            lines.append((reader.line_num, {name: cells[position] if position < len(cells) else "" for name, position in positions.items()}))
-        return lines
+    return core.read_combined_lines(path, COMBINED_HEADERS, message="Not a Crédit Agricole combined file: columns are missing", code="credit_agricole_combined_columns_missing")
 
 
 def _cells(row: Dict[str, str], prefix: str, columns: Sequence[str]) -> Dict[str, str]:

@@ -955,7 +955,7 @@ class Booking:
         """Link the charges a description ties to another row, once every row is booked; the output order never changes.
 
         A charge names its parent only through a date in its description, and the combined file may book it before that
-        parent (``_data_key`` sorts by day, then keeps the account's order), so the matching runs on the whole output.
+        parent (``core.data_key`` sorts by day, then keeps the account's order), so the matching runs on the whole output.
         A charge is linked only to exactly one candidate; with none or several it stays free, as before.
 
         - «SPESE STACCO CEDOLA DEL <date> … TIT: <ISIN>» → the one coupon (INTEREST or DIVIDEND) of that security dated

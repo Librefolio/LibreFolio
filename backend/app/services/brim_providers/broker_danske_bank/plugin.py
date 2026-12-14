@@ -871,14 +871,6 @@ def _line(kind: str, *, zone: str = "", reason: str = "", checkpoint: Optional[d
     return [values[header] for header in COMBINED_HEADERS]
 
 
-def _data_key(day: Optional[date], role_rank: int, file_index: int, row: int) -> Tuple[Any, ...]:
-    return (day or date.min, 0, role_rank, file_index, row, "")
-
-
-def _truth_key(day: date, rank: int, detail: str) -> Tuple[Any, ...]:
-    return (day, 1, rank, 0, 0, detail)
-
-
 class _TableBuilder:
     """Writes the analysis as the combined table: one line per source row, plus the truth rows."""
 
@@ -902,16 +894,16 @@ class _TableBuilder:
     def _data_lines(self) -> None:
         analysis = self.analysis
         for custody, cash in analysis.pairs:
-            key = _data_key(cash.value, 0, custody.file_index, custody.row)
+            key = core.data_key(cash.value, 0, custody.file_index, custody.row)
             match = core.match_key_text(cash.value, cash.amount, CURRENCY)
             self._add(key, _line("pair", zone=cash.outcome.zone, source=f"{custody.source} + {cash.source}", match_key=match, custody=custody, cash=cash))
         paired = {id(row) for pair in analysis.pairs for row in pair}
         for row in [*analysis.custody, *(item for item in analysis.superseded if isinstance(item, _CustodyRow))]:
             if id(row) not in paired:
-                self._add(_data_key(row.day, 0, row.file_index, row.row), self._custody_line(row))
+                self._add(core.data_key(row.day, 0, row.file_index, row.row), self._custody_line(row))
         for row in [*analysis.cash, *(item for item in analysis.superseded if isinstance(item, _CashRow))]:
             if id(row) not in paired:
-                self._add(_data_key(row.value, 1, row.file_index, row.row), self._cash_line(row))
+                self._add(core.data_key(row.value, 1, row.file_index, row.row), self._cash_line(row))
 
     @staticmethod
     def _custody_line(row: _CustodyRow) -> List[str]:
@@ -947,13 +939,13 @@ class _TableBuilder:
         else:
             amount = balance + analysis.border_cash(segment) + flight_cash
         self._add(
-            _truth_key(segment.checkpoint, 0, ""),
+            core.truth_key(segment.checkpoint, 0, ""),
             _line("truth_cash", zone=segment.zone, reason=reason, checkpoint=segment.checkpoint, source=source.source if source else "", value=core.money(amount) if amount is not None else "", currency=CURRENCY if amount is not None else "", cash=source),
         )
         proofs = analysis.proofs(segment)
         for proof in proofs:
             quantity = core.plain(proof.quantity + flight_quantities.get(proof.row.title, ZERO)) if proof.quantity is not None and not proof.reason else ""
-            self._add(_truth_key(segment.checkpoint, 1, proof.row.title), _line("truth_position", zone=segment.zone, checkpoint=segment.checkpoint, source=proof.row.source, value=quantity, proof=proof.proof_text, custody=proof.row))
+            self._add(core.truth_key(segment.checkpoint, 1, proof.row.title), _line("truth_position", zone=segment.zone, checkpoint=segment.checkpoint, source=proof.row.source, value=quantity, proof=proof.proof_text, custody=proof.row))
         self.summary_checkpoints.append(
             {
                 "as_of": segment.checkpoint.isoformat(),
@@ -969,7 +961,7 @@ class _TableBuilder:
 
     def _verification_line(self, day: date, zone: str, balance: Decimal, source: Optional[_CashRow]) -> None:
         self._add(
-            _truth_key(day, 2, ""),
+            core.truth_key(day, 2, ""),
             _line("verification", zone=zone, checkpoint=day, source=source.source if source else "", value=core.money(balance), currency=CURRENCY, cash=source),
         )
         self.summary_verifications.append({"as_of": day.isoformat(), "cash": core.money(balance)})
@@ -1063,26 +1055,7 @@ def _row_evidence(lines: Sequence[Line], comment: str) -> List[BRIMEvidence]:
 
 
 def _read_combined(path: Path) -> List[Line]:
-    with BRIMProvider._open_text(path, newline="") as handle:
-        reader = csv.reader(handle, delimiter=";")
-        header = [cell.strip().lstrip("\ufeff") for cell in next(reader, [])]
-        missing = [name for name in COMBINED_HEADERS if name not in header]
-        if missing:
-            raise BRIMParseError(
-                "Not a Danske Bank combined file: columns are missing",
-                details={
-                    "missing": missing,
-                    "code": "danske_combined_columns_missing",
-                    "context": {"missing": ", ".join(str(c) for c in missing)},
-                },
-            )
-        positions = {name: header.index(name) for name in COMBINED_HEADERS}
-        lines: List[Line] = []
-        for cells in reader:
-            if not any(cell.strip() for cell in cells):
-                continue
-            lines.append((reader.line_num, {name: cells[position] if position < len(cells) else "" for name, position in positions.items()}))
-        return lines
+    return core.read_combined_lines(path, COMBINED_HEADERS, message="Not a Danske Bank combined file: columns are missing", code="danske_combined_columns_missing")
 
 
 @dataclass
