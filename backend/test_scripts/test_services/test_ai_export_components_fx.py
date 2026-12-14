@@ -40,6 +40,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 import backend.app.services.ai_export.components.fx_core as fx_core_module
 import backend.app.services.ai_export.components.technical_shared as technical_shared_module
+import backend.app.services.ai_export.components.technical_shared.fx_series as technical_fx_series_module
 import backend.app.services.portfolio.portfolio_service as portfolio_service_module
 from backend.app.db.models import Asset, AssetType, Broker, BrokerUserAccess, FxRate, PriceHistory, Transaction, TransactionType, User
 from backend.app.db.session import get_async_engine
@@ -399,8 +400,8 @@ class TestConversionProvenance:
         # `fx.current_rate`/`fx.conversion_provenance` delegate to the technical
         # sibling wave's `load_fx_rate_series` (parent integration gate,
         # requirement 4), so the batched `convert_bulk` call happens under
-        # `technical_shared`'s own module binding, not `fx_core`'s.
-        monkeypatch.setattr(technical_shared_module, "convert_bulk", _counting_convert_bulk)
+        # `technical_shared.fx_series`'s own module binding, not `fx_core`'s.
+        monkeypatch.setattr(technical_fx_series_module, "convert_bulk", _counting_convert_bulk)
 
         context = _context(session, scope)
         await context.resolve("fx.current_rate", required=True)
