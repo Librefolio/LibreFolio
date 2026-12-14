@@ -62,8 +62,7 @@
     import PromoteAllModal, {type PromoteAllStrategy} from './PromoteAllModal.svelte';
     import {createValidateScheduler} from '$lib/features/transactions/useValidateScheduler.svelte';
     import {commitTransactions, validateTransactions} from '$lib/features/transactions/txCommitApi';
-    import {buildCreatePayload, buildUpdateDiff, buildBatchPayload, diffDualItem, applySign, applySignRules, exactDecimalSign, magnitudeForRule, upgradeAutoToDetail, type TxFields, type TxOriginal, type ImportTodo} from '$lib/features/transactions/txPayloadHelpers';
-    import {formatDecimalForDisplay} from '$lib/utils/core/formatDecimal';
+    import {buildCreatePayload, buildUpdateDiff, buildBatchPayload, diffDualItem, applySign, applySignRules, magnitudeForRule, upgradeAutoToDetail, type TxFields, type TxOriginal, type ImportTodo} from '$lib/features/transactions/txPayloadHelpers';
     import {
         buildBulkOperationIndex,
         buildBulkRowLabels,
@@ -143,6 +142,8 @@
     import {resolveFormItemsFromOps, type FormModalItems} from '../resolveFormItems';
     import type {TXReadItem, ValidationIssue} from '../types';
     import type {DraftFields, PendingOp, PromoteSelection, SuggestEntry, WacResultEntry} from './txBulkTypes';
+    import {applyFormPayload, collapseIntoPaired, costBasisModeAllowed, fieldsFromTx, opTxId, quantityText} from './bulkRowModel';
+    import {linkImportedCharges, linkPairedImportOps, txCreateItemToPendingOp} from './bulkImportRows';
     import TxBulkBanners from './TxBulkBanners.svelte';
     import TxBulkToolbar from './TxBulkToolbar.svelte';
     import TxBulkTypeCell from './TxBulkTypeCell.svelte';
@@ -226,52 +227,6 @@
         return {op: 'create', tempId: generateUUID(), createdSeq: nextCreatedSeq(), fields: defaultFields(), link_uuid: null};
     }
 
-    /** A quantity's digits as the grid shows them, trailing zeros dropped, never in exponent notation (C-97b): through
-     *  Number a satoshi read `1e-8`, in the cell and in the payload. Never cut: a value past the budget stays whole, and
-     *  the Save says why. */
-    function quantityText(value: string): string {
-        return formatDecimalForDisplay(value, {maxFrac: value.length});
-    }
-
-    /** Extract display-ready DraftFields from a TXReadItem (auto-sign applied). */
-    function fieldsFromTx(tx: TXReadItem): DraftFields {
-        const rule = getTypeRule(tx.type);
-        // The editor's convention (W-B65): a value whose rule demands a negative is held as its magnitude, exactly; never
-        // through Number, which turned a satoshi into `1e-8` (C-97b) and an amount read back with noise into another one.
-        const qty = magnitudeForRule(tx.quantity, rule.quantityRule);
-        const cash = tx.cash ? {code: tx.cash.code, amount: magnitudeForRule(tx.cash.amount, rule.cashSign)} : null;
-        const cbo = tx.cost_basis_override
-            ? typeof tx.cost_basis_override === 'object' && tx.cost_basis_override !== null
-                ? {code: String((tx.cost_basis_override as any).code ?? ''), amount: String((tx.cost_basis_override as any).amount ?? '')}
-                : {amount: String(tx.cost_basis_override), code: tx.cash?.code ?? ''}
-            : null;
-        // Derive cost_basis_mode from backend rules
-        // For DB rows: if cost_basis is present → 'manual'; if absent but applicable → still 'manual'
-        // (existing rows without cost_basis were saved intentionally or before the feature existed).
-        // Only NEW creates get 'auto' (see applyFormPayload fallback).
-        const rawQty = Number(tx.quantity);
-        const side: 'from' | 'to' | 'self' = tx.related_transaction_id != null ? (rawQty < 0 ? 'from' : 'to') : 'self';
-        const cbRule = getCostBasisRule(tx.type, side);
-        let cbMode: 'auto' | 'manual' | null = null;
-        // A cost only where units come in: an ADJUSTMENT taking units out has no value (N78-1).
-        if (cbRule !== 'forbidden' && !(cbRule === 'required_qty_pos' && rawQty <= 0)) {
-            cbMode = 'manual';
-        }
-        return {
-            broker_id: tx.broker_id,
-            asset_id: tx.asset_id ?? null,
-            type: tx.type as TransactionTypeCode,
-            date: tx.date,
-            quantity: qty,
-            cash,
-            tags: [...(tx.tags ?? [])],
-            description: tx.description ?? '',
-            asset_event_id: tx.asset_event_id ?? null,
-            cost_basis_override: cbo,
-            cost_basis_mode: cbMode,
-        };
-    }
-
     /** Create 'edit' PendingOp from DB transaction (reads txStore, zero copies). */
     function editOpFromTx(txId: number, opts?: {markedDelete?: boolean; addedViaPicker?: boolean; loadedWithParent?: boolean}): PendingOp {
         const tx = txStoreGet(txId)!;
@@ -288,11 +243,6 @@
         const rule = getTypeRule(tx.type);
         if (rule.quantityRule === 'zero') fields.quantity = '0';
         return {op: 'create', tempId: generateUUID(), createdSeq: nextCreatedSeq(), fields, link_uuid: linkUuid ?? null};
-    }
-
-    /** Get DB id from PendingOp (undefined for creates). */
-    function opTxId(op: PendingOp): number | undefined {
-        return op.op === 'edit' ? op.txId : undefined;
     }
 
     // =========================================================================
@@ -1089,27 +1039,6 @@
         return opArr;
     }
 
-    /** Collapse two standalone ops into one paired row (main + hidden partner).
-     *  Used post-promote (DD-BF2). The "to" op becomes hidden (pairedWith set).
-     *  "from" = negative cash or negative qty. */
-    function collapseIntoPaired(opA: PendingOp, opB: PendingOp): {main: PendingOp; removeTempId: string} {
-        const cashA = Number(opA.fields.cash?.amount ?? 0);
-        const cashB = Number(opB.fields.cash?.amount ?? 0);
-        const qtyA = Number(opA.fields.quantity ?? 0);
-        let from = opA,
-            to = opB;
-        if (cashA > 0 && cashB <= 0) {
-            from = opB;
-            to = opA;
-        } else if (cashA === 0 && cashB === 0 && qtyA > 0) {
-            from = opB;
-            to = opA;
-        }
-        // Mark "to" as hidden partner of "from"
-        to.pairedWith = from.tempId;
-        return {main: from, removeTempId: ''}; // no removal — to stays in ops but hidden
-    }
-
     /** Apply the form-collected payload to a brand-new draft row; returns its tempId. */
     function addRowFromForm(payload: Record<string, unknown>): string {
         const next = createOpEmpty();
@@ -1153,66 +1082,6 @@
             const fields = followedFields(d, opArr);
             return fields === d.fields || (fields.broker_id === d.fields.broker_id && fields.asset_id === d.fields.asset_id && fields.date === d.fields.date) ? d : {...d, fields};
         });
-    }
-
-    /** Whether a row of these fields takes a cost-basis mode: the guardrail of `applyFormPayload` below, on the exact sign
-     *  of the quantity as the payload reads it (`diffDualItem`). */
-    function costBasisModeAllowed(fields: DraftFields): boolean {
-        const sign = exactDecimalSign(fields.quantity ?? '0') ?? 0;
-        const side: 'from' | 'to' | 'self' = sign < 0 ? 'from' : sign > 0 ? 'to' : 'self';
-        const cbRule = getCostBasisRule(fields.type, side);
-        return cbRule !== 'forbidden' && !(cbRule === 'required_qty_pos' && sign <= 0);
-    }
-
-    function applyFormPayload(target: DraftFields, p: Record<string, unknown>) {
-        const prevType = target.type; // Capture before overwrite for type-change detection
-        if (typeof p.broker_id === 'number') target.broker_id = p.broker_id;
-        if (typeof p.type === 'string') target.type = p.type as TransactionTypeCode;
-        if (typeof p.date === 'string') target.date = p.date;
-        if (typeof p.quantity === 'string') target.quantity = p.quantity;
-        target.asset_id = (p.asset_id as number | null | undefined) ?? null;
-        target.cash = (p.cash as DraftFields['cash']) ?? null;
-        target.tags = Array.isArray(p.tags) ? (p.tags as string[]) : [];
-        target.description = typeof p.description === 'string' ? p.description : '';
-        target.asset_event_id = (p.asset_event_id as number | null | undefined) ?? null;
-        target.cost_basis_override = p.cost_basis_override && typeof p.cost_basis_override === 'object' && 'code' in (p.cost_basis_override as any) ? (p.cost_basis_override as {code: string; amount: string}) : null;
-
-        // Derive cost_basis_mode with backend-driven guardrail
-        const typeChanged = target.type !== prevType;
-        const qty = Number(target.quantity ?? 0);
-        const side: 'from' | 'to' | 'self' = qty < 0 ? 'from' : qty > 0 ? 'to' : 'self';
-        const cbRule = getCostBasisRule(target.type, side);
-
-        if (cbRule === 'forbidden' || (cbRule === 'required_qty_pos' && qty <= 0)) {
-            // Guardrail: forbidden OR required_qty_pos with non-positive qty → no cost_basis
-            target.cost_basis_mode = null;
-            target.cost_basis_override = null;
-        } else if (typeof p._cost_basis_mode === 'string') {
-            // Explicit mode from FormModal — only accept if backend rule allows it
-            // (cbRule is already != 'forbidden' here thanks to the guard above)
-            const cbAllowed = !(cbRule === 'required_qty_pos' && qty <= 0);
-            target.cost_basis_mode = cbAllowed ? (p._cost_basis_mode as 'auto' | 'manual') : null;
-        } else if (target.cost_basis_mode === null || typeChanged) {
-            // Re-derive: mode was null (fresh from defaultFields) or type actually changed
-            const cbAllowed = !(cbRule === 'required_qty_pos' && qty <= 0);
-            if (target.cost_basis_override) {
-                target.cost_basis_mode = 'manual';
-            } else if (cbAllowed) {
-                target.cost_basis_mode = 'auto';
-            } else {
-                target.cost_basis_mode = null;
-            }
-        }
-        // else: target already has 'auto' or 'manual' and no explicit override → preserve
-        // A type whose cost basis is a stated value (`costBasisAuto` false: a REWARD, project 79) never takes Auto
-        if (target.cost_basis_mode === 'auto' && !getTypeRule(target.type).costBasisAuto) target.cost_basis_mode = 'manual';
-
-        // Back to the editor's convention, last, so the derivation above reads the Form's payload as it always has
-        // (W-B65): the Form pushes signed values, the editor holds a negative-rule value as its magnitude (`fieldsFromTx`),
-        // and an untouched «Apply» must land where the row started — its cell, its status and the close guard's key.
-        const heldRule = getTypeRule(target.type);
-        target.quantity = magnitudeForRule(target.quantity, heldRule.quantityRule);
-        if (target.cash) target.cash = {code: target.cash.code, amount: magnitudeForRule(target.cash.amount, heldRule.cashSign)};
     }
 
     // =========================================================================
@@ -3111,119 +2980,9 @@
      *  re-imported row is not flagged as a duplicate of a transaction that is about to go. */
     let pendingDeleteTxIds = $derived.by<number[]>(() => ops.flatMap((op) => (op.op === 'edit' && op.markedDelete ? [op.txId] : [])));
 
-    /** Convert a TXCreateItem (from BRIM parse) to a PendingOp 'create' row.
-     *  Signs are converted to display values (BulkModal convention: positive display,
-     *  sign applied on commit/validate via getTypeRule().quantityRule + cashSign). */
-    function txCreateItemToPendingOp(tx: TransactionCreateItem): PendingOp {
-        const rule = getTypeRule(tx.type);
-
-        // Quantity: convert storage sign → display sign
-        let qty = String(tx.quantity ?? '0');
-        if (rule.quantityRule === 'negative' && exactDecimalSign(qty) === -1) qty = quantityText(applySign(String(qty), 'positive'));
-
-        // Cash: convert storage sign → display sign
-        let cash: {code: string; amount: string} | null = null;
-        const rawCash = tx.cash && !Array.isArray(tx.cash) ? tx.cash : null;
-        if (rawCash) {
-            // B-47: the editor's convention (W-B65), as in `fieldsFromTx`: exact, never through Number.
-            cash = {code: String(rawCash.code), amount: magnitudeForRule(String(rawCash.amount), rule.cashSign)};
-        }
-
-        // cost_basis_override
-        const rawCbo = tx.cost_basis_override && !Array.isArray(tx.cost_basis_override) ? tx.cost_basis_override : null;
-        const cbo = rawCbo ? {code: String((rawCbo as any).code ?? ''), amount: String((rawCbo as any).amount ?? '')} : null;
-
-        // cost_basis_mode
-        const rawCbm = tx.cost_basis_mode && !Array.isArray(tx.cost_basis_mode) ? tx.cost_basis_mode : null;
-        const cbMode = (rawCbm as 'auto' | 'auto-detail' | 'manual' | null | undefined) ?? null;
-        // BulkModal only uses 'auto' | 'manual' | null
-        const cbDisplay: 'auto' | 'manual' | null = cbMode === 'auto-detail' ? 'auto' : (cbMode ?? null);
-
-        // asset_id: only accept plain number (no arrays, no null for typed ops)
-        const assetId = typeof tx.asset_id === 'number' ? tx.asset_id : null;
-
-        // link_uuid
-        const linkUuid = tx.link_uuid && !Array.isArray(tx.link_uuid) ? String(tx.link_uuid) : null;
-
-        return {
-            op: 'create',
-            tempId: generateUUID(),
-            createdSeq: nextCreatedSeq(),
-            link_uuid: linkUuid,
-            fields: {
-                broker_id: tx.broker_id,
-                asset_id: assetId,
-                type: tx.type as TransactionTypeCode,
-                date: tx.date,
-                quantity: qty,
-                cash,
-                tags: Array.isArray(tx.tags) ? (tx.tags as string[]).filter((t): t is string => typeof t === 'string') : [],
-                description: String(tx.description ?? ''),
-                asset_event_id: typeof tx.asset_event_id === 'number' ? tx.asset_event_id : null,
-                cost_basis_override: cbo,
-                cost_basis_mode: cbDisplay,
-            },
-        };
-    }
-
-    /** Link paired ops by shared link_uuid: second op becomes hidden partner. */
-    function linkPairedImportOps(newOps: PendingOp[]): PendingOp[] {
-        const byUuid = new Map<string, PendingOp[]>();
-        for (const op of newOps) {
-            if (op.link_uuid) {
-                const list = byUuid.get(op.link_uuid) ?? [];
-                list.push(op);
-                byUuid.set(op.link_uuid, list);
-            }
-        }
-        for (const pair of byUuid.values()) {
-            if (pair.length === 2) {
-                pair[1].pairedWith = pair[0].tempId;
-            }
-        }
-        return newOps;
-    }
-
-    /**
-     * 66 P1b: the names of ONE hand-over become the Bulk's links. A row carrying `ref` is a parent, a row naming it in
-     * `parent_ref` its charge (`chargeOf`), when the Bulk's own rule accepts the group (`bulkLinkSelection` → `ok`, the
-     * same answer «Link» gets); otherwise the charges stay free. A name carried by two rows links nothing. No
-     * `followsParent`: an imported charge keeps its values. The groups start closed (an import brings its charges
-     * closed); the names are not kept, so two hand-overs never cross. `newOps[i]` is the op of `creates[i]`.
-     */
-    function linkImportedCharges(all: PendingOp[], creates: ReadonlyArray<{tx: TransactionCreateItem}>, newOps: readonly PendingOp[]): PendingOp[] {
-        const named = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null);
-        const parentByName = new Map<string, PendingOp | null>();
-        const chargesByName = new Map<string, PendingOp[]>();
-        creates.forEach((item, i) => {
-            const names = item.tx as {ref?: string | null; parent_ref?: string | null};
-            const ref = named(names.ref);
-            if (ref) parentByName.set(ref, parentByName.has(ref) ? null : newOps[i]);
-            const parentRef = named(names.parent_ref);
-            if (parentRef) chargesByName.set(parentRef, [...(chargesByName.get(parentRef) ?? []), newOps[i]]);
-        });
-        let result = all;
-        for (const [name, charges] of chargesByName) {
-            const parent = parentByName.get(name);
-            const own = charges.filter((c) => c !== parent);
-            if (!parent || own.length === 0) continue;
-            const current = (op: PendingOp) => result.find((d) => d.tempId === op.tempId) ?? op;
-            // Charge by charge, as the backend judges a link (66 P1b §6.1): one charge that breaks a rule (another
-            // asset) stays free and never takes the link away from its siblings.
-            const valid = own.filter((charge) => {
-                const state = bulkLinkSelection([current(parent), current(charge)], result, txStoreGet, {roleOf: (type) => getTypeRule(type).chargeRole, canEdit: (brokerId) => canEditBroker(brokerId)}, (op) => postSplitType(op, pendingSplits));
-                // The parent must be the row that carried the name: the rule picks the parent by type.
-                return state.kind === 'ok' && state.parent.tempId === parent.tempId;
-            });
-            if (valid.length === 0) continue;
-            result = linkInBulk(result, current(parent), valid.map(current));
-        }
-        return result;
-    }
-
     async function onImportBatch(creates: Array<{tx: TransactionCreateItem; todos: ImportTodo[]}>, guideProgress?: {current: number; total: number}) {
         const newOps = creates.map((item) => {
-            const op = txCreateItemToPendingOp(item.tx);
+            const op = txCreateItemToPendingOp(item.tx, nextCreatedSeq);
             if (item.todos.length > 0) op.todos = item.todos;
             // Q-J57-5 (a) and Q-J57-1 (c): a row the plugin left without a cost mode starts in Auto where its type takes a
             // cost, so the hand-over's validation costs it or refuses it and leads to it; a cost the plugin wrote, or a
@@ -3232,7 +2991,7 @@
             return op;
         });
         const linked = linkPairedImportOps(newOps);
-        ops = linkImportedCharges([...ops, ...linked], creates, newOps);
+        ops = linkImportedCharges([...ops, ...linked], creates, newOps, pendingSplits);
         importGuideBulkReady = true;
         importGuideBulkProgress = guideProgress;
         importWizardOpen = false;
