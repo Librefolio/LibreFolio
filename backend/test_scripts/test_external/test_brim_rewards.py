@@ -198,6 +198,7 @@ class TestRewardUnitValue:
     def test_the_form_of_a_value_that_fits_is_kept(self):
         """``round_computed_value`` leaves a value that fits as it is: 100.00 ÷ 100 stays 1.00, not 1.000000000000."""
         assert str(brim_io.reward_unit_value(Decimal("100.00"), Decimal("100"))) == "1.00"
+        assert str(brim_io.reward_unit_value(Decimal("100"), Decimal("10"))) == "10"
 
     @pytest.mark.parametrize(
         ("total", "quantity"),
