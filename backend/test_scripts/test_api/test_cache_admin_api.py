@@ -41,7 +41,6 @@ KNOWN_CACHES = {
     "search_queries",
     "asset_history_fetch",
     "asset_current_fetch",
-    "asset_metadata_fetch",
     "fx_provider_responses",
     "portfolio_blob",
     "portfolio_layer2",

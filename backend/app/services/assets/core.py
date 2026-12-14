@@ -59,7 +59,6 @@ logger = get_logger(__name__)
 
 _asset_history_cache = get_ttl_cache("asset_history_fetch", maxsize=500, ttl=900)  # 15 min
 _asset_current_cache = get_ttl_cache("asset_current_fetch", maxsize=5000, ttl=120)  # 2 min, or the provider's interval (current_cache_ttl); a bulk read caches every active asset of its provider (76)
-_asset_metadata_cache = get_ttl_cache("asset_metadata_fetch", maxsize=200, ttl=1800)  # 30 min
 _search_result_cache = get_ttl_cache("search_results", maxsize=5000, ttl=86400)  # 24h — individual items
 _search_query_cache = get_ttl_cache("search_queries", maxsize=500, ttl=900)  # 15 min — query→results
 _RISK_WARMUP_DAY_MULTIPLIER = 2
