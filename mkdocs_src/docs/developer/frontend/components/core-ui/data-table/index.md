@@ -107,6 +107,8 @@ flowchart LR
 |:--|:--|
 | `DataTable.svelte` | The public API (`Props` and the public methods) and all the table's state (`$state`, `$derived`), effects and handlers. The structure: `table`, `thead`, `tbody`, `tfoot`, every `th` and `td` with classes, sticky offsets and test ids, the loading and empty rows, the pagination, the context menu and the two confirm modals. |
 | `DataTableColumnHeader.svelte` | One data-column header (`div.header-content` inside `th.th-data`): the sort button with `header` or `headerHtml` and the `headerTooltip` through `pressable` (`explainOnly`, `guide`, `onlongpress`); the filter button and its `DataTableColumnFilter` popover; the resize handle. Its only `$state` is `filterBtn`; `openFilterColumnId` is bound to the parent. |
+| `DataTableColumnFilter.svelte` | The filter popover: its place, the outside click, the header with its reset, the `date` filter, and the styles the filters share. |
+| `filters/` | One filter each: `TextFilter`, `NumberRangeFilter`, `SizeRangeFilter`, `EnumFilter` (`enum` and `multi-enum`), `CurrencyStackFilter`; `rangeControls.ts` is the slider scale they share. Each builds its own `FilterValue` and exposes `reset()`. |
 | `DataTableCellContent.svelte` | The switch over the kinds of `CellContent`, with the input handling of the editable kinds. Footer cells render through it too (`FooterCellContent` is a subset), so a clickable `html` footer cell with a `testId` carries its `data-testid`. |
 | `rowTouch.ts` | The finger's gesture on a row: timer, tolerance, second finger, the dropped click of the release. |
 | `DataTableOffscreenRows.svelte` | The selected rows the table does not draw, drawn out of view through the same cells, so **Copy rows** reads them as the screen shows them. |
@@ -123,5 +125,7 @@ side's markup, so a rename breaks them silently.
 - The parent's `:has(:global(.cell-editable-select-wrapper))`, on the `td` and the `tbody tr` that hold an editable
   select.
 - The header's `:global(th:hover) .resize-handle`.
+- The filter popover's `.filter-popover :global(:where(…))` rules: the fields and sliders the components of `filters/`
+  share. `:where()` keeps them as specific as a single scoped class.
 - The `.filter-btn` rules, the same in both files: the parent's for the "show selected only" toggle of the selection
   header, the header's for the column filter.
