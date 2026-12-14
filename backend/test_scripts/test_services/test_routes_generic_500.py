@@ -53,7 +53,7 @@ Isolation: PURE — no database, no server, no network. The services, the sessio
 lookups are replaced for the test only (``monkeypatch``).
 
 Reference: backend/app/api/v1/assets/providers.py, crud.py, events.py, market_data.py; backend/app/api/v1/fx/providers.py,
-currencies.py; backend/app/services/assets/crud.py (``merge_assets``). The model:
+currencies.py; backend/app/services/assets/crud_merge.py (``merge_assets``). The model:
 ``test_current_prices_bulk.py::test_sec9_3_a_failure_answers_500_without_echoing_it``.
 """
 
@@ -81,7 +81,7 @@ from backend.app.schemas.common import DateRangeModel
 from backend.app.schemas.fx import FXConversionRouteItem, FXDeleteRouteItem
 from backend.app.schemas.provider import FAProviderAssignmentItem, FAProviderProbeRequest, ProbeOperation
 from backend.app.schemas.refresh import FXSyncPairRequest
-from backend.app.services.assets import crud as crud_service
+from backend.app.services.assets import crud_merge as merge_service
 from backend.app.services.assets.base import AssetSourceError
 from backend.app.services.assets.crud import AssetCRUDService
 from backend.app.services.assets.manager import AssetSourceManager
@@ -412,7 +412,7 @@ async def test_xr74_a_failed_merge_names_no_error_and_logs_it(monkeypatch):
     failing = _LookupsThenFailing([SimpleNamespace(id=1, identifier_other=None), SimpleNamespace(id=2, identifier_other=None)], error)
     session = _Session(failing)
     log = _RecordingLogger()
-    monkeypatch.setattr(crud_service, "logger", log)
+    monkeypatch.setattr(merge_service, "logger", log)
     payload = FAAssetMergeRequest(source_asset_id=1, target_asset_id=2, dry_run=False)
 
     outcome = await _outcome(lambda: crud_routes.merge_assets(payload=payload, session=session, _current_user=USER))
