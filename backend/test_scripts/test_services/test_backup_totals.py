@@ -297,11 +297,11 @@ def test_an_empty_wal_beside_the_file_is_read_normally(totals, ledger_database, 
         conn.execute("SELECT count(*) FROM transactions").fetchone()
     wal = database.with_name(database.name + "-wal")
     assert wal.is_file() and wal.stat().st_size == 0, f"precondition: an empty -wal beside it: {sorted(os.listdir(database.parent))}"
-    before = (cases.fingerprint(database.parent), database.stat().st_mtime_ns)
+    before = (cases.fingerprint(database.parent, mark_files=True), database.stat().st_mtime_ns)
     with capture_logs() as events:
         found = totals.ledger_totals_of(database)
     assert found == expected, f"an empty -wal holds nothing: J's totals of the file: {found} (errors: {errors_in(events)})"
-    after = (cases.fingerprint(database.parent), database.stat().st_mtime_ns)
+    after = (cases.fingerprint(database.parent, mark_files=True), database.stat().st_mtime_ns)
     assert after == before, f"the file, its -wal and its -shm as they were: {cases.changed(before[0], after[0])}"
     print_success("empty -wal: read")
 
@@ -326,7 +326,7 @@ def test_a_wal_still_holding_frames_is_never_read_past(totals, ledger_database, 
         writer.close()
     wal = database.with_name(database.name + "-wal")
     assert wal.stat().st_size > 0 and sorted(os.listdir(folder)) == ["app.db", "app.db-wal"], f"precondition: a -wal with frames beside the copy: {sorted(os.listdir(folder))}"
-    before = (cases.fingerprint(folder), database.stat().st_mtime_ns)
+    before = (cases.fingerprint(folder, mark_files=True), database.stat().st_mtime_ns)
     with capture_logs() as events:
         try:
             found = totals.ledger_totals_of(database)
@@ -334,7 +334,7 @@ def test_a_wal_still_holding_frames_is_never_read_past(totals, ledger_database, 
             pytest.fail(f"ledger_totals_of raised {type(exc).__name__}: {exc}: it never raises")
     assert found is None, f"a pending -wal: nothing read, not the totals of the file alone: {found}"
     assert the_read_error(events, database) == "PendingWriteAheadLog", "the error names the pending -wal"
-    after = (cases.fingerprint(folder), database.stat().st_mtime_ns)
+    after = (cases.fingerprint(folder, mark_files=True), database.stat().st_mtime_ns)
     assert after == before, f"nothing created or changed: {cases.changed(before[0], after[0])}"
     print_success("pending -wal: None, error=PendingWriteAheadLog")
 
@@ -428,7 +428,7 @@ def test_what_it_cannot_read_is_none_and_one_error_without_a_path(totals, ledger
     folder = tmp_path / "data"
     folder.mkdir()
     database = make(folder, ledger_database)
-    before = cases.fingerprint(folder)
+    before = cases.fingerprint(folder, mark_files=True)
     mtime = database.stat().st_mtime_ns if database.is_file() else None
     with capture_logs() as events:
         try:
@@ -437,7 +437,7 @@ def test_what_it_cannot_read_is_none_and_one_error_without_a_path(totals, ledger
             pytest.fail(f"ledger_totals_of raised {type(exc).__name__}: {exc}: it never raises")
     assert found is None, f"nothing read: None, not {found}"
     error = the_read_error(events, database)
-    assert cases.fingerprint(folder) == before, f"nothing created or changed: {cases.changed(before, cases.fingerprint(folder))}"
+    assert cases.fingerprint(folder, mark_files=True) == before, f"nothing created or changed: {cases.changed(before, cases.fingerprint(folder, mark_files=True))}"
     assert (database.stat().st_mtime_ns if database.is_file() else None) == mtime, "the file's mtime as it was"
     print_success(f"{make.__name__}: None, error={error}")
 
