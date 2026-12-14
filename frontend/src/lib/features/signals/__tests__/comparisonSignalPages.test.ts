@@ -63,10 +63,15 @@ const CATALOGUES: Record<SupportedLocale, unknown> = {en, it: itCatalogue, fr, e
 
 type Page = 'asset' | 'fx';
 
-const SOURCES: Record<Page, string> = {
-    asset: readFileSync(new URL('../../../../routes/(app)/assets/[id]/+page.svelte', import.meta.url), 'utf8'),
-    fx: readFileSync(new URL('../../../../routes/(app)/fx/[pair]/+page.svelte', import.meta.url), 'utf8'),
-};
+// A page is read with the modules split out of it, as one text; the page comes first, so its line numbers stay.
+
+/** The asset detail page and its modules. */
+const ASSET_SOURCE = [readFileSync(new URL('../../../../routes/(app)/assets/[id]/+page.svelte', import.meta.url), 'utf8')].join('\n');
+
+/** The FX pair page and its modules. */
+const FX_SOURCE = [readFileSync(new URL('../../../../routes/(app)/fx/[pair]/+page.svelte', import.meta.url), 'utf8')].join('\n');
+
+const SOURCES: Record<Page, string> = {asset: ASSET_SOURCE, fx: FX_SOURCE};
 
 /** A name written by hand: a quote or a backtick directly followed by `Asset #`. */
 const HAND_WRITTEN_NAME = /[`'"]Asset #/;
