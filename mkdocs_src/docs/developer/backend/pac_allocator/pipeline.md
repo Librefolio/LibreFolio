@@ -227,7 +227,7 @@ The terms, in exact arithmetic (`evaluation/facts.rebalancer_score_of`, `evaluat
 
 A weighted fidelity is **one score**, `plan_score = λ·D/R + C`: the money a plan spends competes with the distance it
 removes, at the rate `λ`. «Target first» minimizes `target_distance` first, then `wealth_loss`. `λ` per level is
-`FIDELITY_LEVEL_WEIGHTS` in `models.py`:
+`FIDELITY_LEVEL_WEIGHTS` in `models/targets.py`:
 
 | Level | `λ` |
 |---|---|
