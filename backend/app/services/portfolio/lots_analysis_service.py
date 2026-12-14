@@ -37,8 +37,10 @@ from backend.app.services.financial_math.lots.histories import (
     build_price_history,
     build_return_history,
     build_value_history,
+    drawn_average_cost,
     group_closures,
     group_fragments,
+    with_change_ratios,
 )
 from backend.app.services.financial_math.lots.ownership import shared_economic_events, shared_engine_result
 from backend.app.services.financial_math.lots.prices import last_day_without_observation
@@ -422,32 +424,44 @@ class LotsAnalysisService(LotsAnalysisLoadingMixin, LotsAnalysisRowsMixin):
 
         market_price_history = None
         if LotAnalysisType.MARKET_PRICE_HISTORY in shown_by_any:
-            market_price_history = history_steps(
-                build_market_price_history(estimated_market_prices=estimated_market_prices, history_dates=change_days, target_currency=target_currency),
-                key=lambda row: None,
-                change_days=change_days,
-                range_start=range_start,
-                range_end=actual_to,
+            market_price_history = with_change_ratios(
+                history_steps(
+                    build_market_price_history(estimated_market_prices=estimated_market_prices, history_dates=change_days, target_currency=target_currency),
+                    key=lambda row: None,
+                    change_days=change_days,
+                    range_start=range_start,
+                    range_end=actual_to,
+                ),
+                value=lambda point: point.market_price,
+                key=lambda point: None,
             )
 
         broker_wac_history = None
         if LotAnalysisType.BROKER_WAC_HISTORY in shown_by_any:
-            broker_wac_history = history_steps(
-                build_broker_wac_history(inputs.scope_broker_ids, average_cost_lines, change_days),
-                key=lambda row: row.broker_id,
-                change_days=change_days,
-                range_start=range_start,
-                range_end=actual_to,
+            broker_wac_history = with_change_ratios(
+                history_steps(
+                    build_broker_wac_history(inputs.scope_broker_ids, average_cost_lines, change_days),
+                    key=lambda row: row.broker_id,
+                    change_days=change_days,
+                    range_start=range_start,
+                    range_end=actual_to,
+                ),
+                value=lambda point: drawn_average_cost(point.wac, point.pool_qty),
+                key=lambda point: point.broker_id,
             )
 
         cumulative_wac_history = None
         if LotAnalysisType.CUMULATIVE_WAC_HISTORY in shown_by_any:
-            cumulative_wac_history = history_steps(
-                build_cumulative_wac_history(average_cost_lines, change_days),
-                key=lambda row: None,
-                change_days=change_days,
-                range_start=range_start,
-                range_end=actual_to,
+            cumulative_wac_history = with_change_ratios(
+                history_steps(
+                    build_cumulative_wac_history(average_cost_lines, change_days),
+                    key=lambda row: None,
+                    change_days=change_days,
+                    range_start=range_start,
+                    range_end=actual_to,
+                ),
+                value=lambda point: drawn_average_cost(point.wac, point.pool_qty),
+                key=lambda point: None,
             )
 
         # The rates read on the last day of the analysis that are old: a notice, no value changes (CP-11a); on every

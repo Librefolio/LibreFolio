@@ -486,3 +486,36 @@ async def test_market_price_history_is_none_unless_requested(session):
 
     assert result.price_history, "precondition: the per-lot price line was computed"
     assert result.market_price_history is None
+
+
+# --------------------------------------------------------------------------- #
+# DEC-8.1 (lane K8 of 1.5) — each line's percentage view, from the backend
+# --------------------------------------------------------------------------- #
+
+
+def _rebased(values: list[Decimal | None]) -> list[Decimal | None]:
+    """The chart's percentage rule, written out: each value against the line's first known non-zero value, end / start − 1."""
+    base = next((value for value in values if value is not None and value != 0), None)
+    return [None if base is None or value is None else value / base - 1 for value in values]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("date_from", [None, date(2025, 3, 8)], ids=["whole-window", "trimmed-from-8-Mar"])
+async def test_each_line_carries_its_change_ratio_from_its_first_point_in_the_answer(session, date_from):
+    """DEC-8.1. Ledger LIFE, from the first transaction or from 8 Mar: every point of the price line and of the two WAC
+    lines carries ``change_ratio``, its value against its line's first point in the answer — after the trim, where the
+    chart's percentage view starts. A WAC point of an empty pool (the lot sold whole) has none and is never the base.
+
+    Before DEC-8.1 the points have no ``change_ratio`` (AttributeError): the browser rebased them (``toPercentSeries``)."""
+    book = await seed_life(session)
+    analyses = [MARKET_PRICE_HISTORY, LotAnalysisType.BROKER_WAC_HISTORY, LotAnalysisType.CUMULATIVE_WAC_HISTORY]
+
+    result = await _analysis(session, book, analyses, date_from=date_from, date_to=date(2025, 3, 15))
+
+    market = result.market_price_history or []
+    assert market and [point.change_ratio for point in market] == _rebased([point.market_price for point in market])
+    assert market[0].change_ratio == 0
+    for line in (result.broker_wac_history or [], result.cumulative_wac_history or []):
+        drawn = [None if point.wac == 0 or point.pool_qty == 0 else point.wac for point in line]
+        assert line and any(value is None for value in drawn) and any(value is not None for value in drawn), "precondition: a line with an empty pool and a priced one"
+        assert [point.change_ratio for point in line] == _rebased(drawn)
