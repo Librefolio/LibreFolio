@@ -113,7 +113,6 @@
       "confirmTitle": "Sincronizzare {name}?",
       "confirmMessage": "{stored, plural, one {# prezzo salvato} other {# prezzi salvati}} in questo intervallo {stored, plural, one {sarà sostituito} other {saranno sostituiti}} con i valori del provider.",
       "confirmManual": "Di questi, {manual, plural, one {# è stato inserito a mano e sarà sostituito} other {# sono stati inseriti a mano e saranno sostituiti}} comunque.",
-      "confirmAction": "Sincronizza",
       "overwriteManual": "{manual, plural, one {# è stato inserito a mano} other {# sono stati inseriti a mano}}.",
       "failedReason": "Sincronizzazione non riuscita: {error}",
       "fxFailed": "Sincronizzazione FX non riuscita: {error}"
@@ -238,7 +237,6 @@
       "providerImpact": {
         "pricesPart": "{n, plural, one {# punto prezzo} other {# punti prezzo}}",
         "eventsPart": "{n, plural, one {# evento generato dal provider} other {# eventi generati dal provider}}",
-        "unlinkedSentence": "{n, plural, one {# transazione perde il collegamento a un evento cancellato} other {# transazioni perdono il collegamento a un evento cancellato}} (le transazioni restano).",
         "regenerateTitle": "Rigenerare i prezzi?",
         "regenerateMessage": "La modifica di questi parametri cancella {what}. {unlinked} Il provider ricostruirà lo storico con i nuovi parametri. Gli eventi manuali restano. L'operazione non è reversibile. Continuare?",
         "regenerateConfirm": "Rigenera",

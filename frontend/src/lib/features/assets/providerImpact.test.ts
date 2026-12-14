@@ -19,7 +19,7 @@
  *     the kind from the reason: params_changed → regenerate, provider_changed → switch, provider_removed → remove.
  *   - `impactValues(impact, t, locale)` gives `{what, unlinked}`: `what` the non-zero parts of prices and events joined
  *     with `Intl.ListFormat(locale, {style: 'long', type: 'conjunction'})`, each part from the catalogue keys
- *     `assets.modal.providerImpact.pricesPart` / `.eventsPart` (`{n}`); `unlinked` the key `.unlinkedSentence` (`{n}`)
+ *     `assets.modal.providerImpact.pricesPart` / `.eventsPart` (`{n}`); `unlinked` the key `assetDetail.currencyChange.summaryLinkedTx` (`{n}`, the sentence the currency change shows too)
  *     when transactions are unlinked, else the empty string.
  *   - `IMPACT_DIALOG` maps each kind to the whole-literal keys of its dialog and the testId of its ConfirmModal.
  *
@@ -194,7 +194,7 @@ function words(key: string, values: Record<string, string | number> = {}): strin
 
 const PRICES = 'assets.modal.providerImpact.pricesPart';
 const EVENTS = 'assets.modal.providerImpact.eventsPart';
-const UNLINKED = 'assets.modal.providerImpact.unlinkedSentence';
+const UNLINKED = 'assetDetail.currencyChange.summaryLinkedTx';
 
 function impactOf(pricesDeleted: number, eventsDeleted: number, transactionsUnlinked: number, kind: ProviderImpactKind = 'regenerate'): ProviderImpact {
     return {kind, pricesDeleted, eventsDeleted, transactionsUnlinked};
