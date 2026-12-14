@@ -1,5 +1,5 @@
 """
-Test Suite: the Freetrade plugin — ``broker_freetrade`` 1.2.0: a dividend's withheld tax is a TAX of its own, linked to it
+Test Suite: the Freetrade plugin — ``broker_freetrade`` 1.3.0: a dividend's withheld tax is a TAX of its own, linked to it
 
 Freetrade's «Total Amount» of a dividend is what was paid in, after the withheld tax. The plugin imported that alone. The
 free shares are pinned in ``test_brim_rewards.py``, the rest of Freetrade in ``test_brim_providers.py``.
@@ -10,6 +10,9 @@ What is pinned:
   «Gross Distribution» − withheld == «Total Amount» exactly (the two rows must sum to the figure the file prints): a
   DIVIDEND of the gross and a TAX of ``-withheld``, both as the file writes them; the TAX names the DIVIDEND and takes its asset; the «per share» figure of the description is
   the gross over the row's «Quantity»;
+- a dividend withheld in full («Total Amount» 0, gross = withheld) gives the same two rows; a total of 0 that the columns
+  do not prove is refused, as before;
+- a negative «Total Amount» is never split: the row keeps its own figure, which the dividend's sign rule refuses;
 - otherwise the row stays as it was, with no note: another instrument currency, nothing withheld, no gross, figures that
   do not add up.
 
@@ -40,7 +43,7 @@ from backend.test_scripts.brim_charge_links import RowKey, assert_charge_link_st
 from backend.test_scripts.brim_samples import SampleDir
 
 PLUGIN_CODE = "broker_freetrade"
-PLUGIN_VERSION = "1.2.0"
+PLUGIN_VERSION = "1.3.0"
 SAMPLE = SampleDir() / "freetrade-export.csv"
 # Not 1: every row must carry the broker parse was given.
 BROKER_ID = 7
@@ -152,6 +155,8 @@ SPLIT_CASES = [
     pytest.param(_dividend("8.50", "10.00", "1.50"), "10.00", "-1.50", "GBP", "0.1", id="split-dividend"),
     pytest.param(_dividend("8.50", "10.00", "1.50", account="USD", instrument="USD"), "10.00", "-1.50", "USD", "0.1", id="split-on-a-usd-account"),
     pytest.param(_dividend("1049.38", "1234.56", "185.18"), "1234.56", "-185.18", "GBP", "12.3456", id="split-larger-figures"),
+    # Nothing was paid in: the whole gross was withheld.
+    pytest.param(_dividend("0.00", "10.00", "10.00"), "10.00", "-10.00", "GBP", "0.1", id="split-withheld-in-full"),
 ]
 #: Rows that stay as they were: the row, the cash of its one DIVIDEND and that cash per share.
 UNCHANGED_CASES = [
@@ -196,6 +201,22 @@ class TestAmounts:
         _assert_rows(out, [("DIVIDEND", "0", cash, "GBP")])
         assert out.warnings == [] and out.field_todos == [], (out.warnings, out.field_todos)
         assert _per_share(out, "GBP") == Decimal(per_share)
+
+    @pytest.mark.parametrize(
+        ("row", "code"),
+        [
+            pytest.param(_dividend("0.00", "0.00", "0.00"), "cashRequired", id="nothing-at-all"),
+            pytest.param(_dividend("0.00", "10.00", "5.00"), "cashRequired", id="tax-is-not-the-gross"),
+            # RED before the change: the magnitudes add up (10 − 2 = 8), so it was split into a DIVIDEND of +10.
+            pytest.param(_dividend("-8.00", "10.00", "2.00"), "cashSignPositive", id="negative-total"),
+        ],
+    )
+    def test_a_total_that_proves_no_split_is_refused(self, tmp_path: Path, row: Dict[str, str], code: str):
+        """Guard for a total of 0: no row, the refusal's code. The ordinary dividend above shows that the file was read."""
+        out = _parse(_file(tmp_path, _dividend("10.00", "10.00", "0.00"), row))
+
+        assert [(issue.row, issue.code) for issue in out.validation_issues] == [(3, code)], out.validation_issues
+        assert _shape(out) == _expected(("DIVIDEND", "0", "10.00", "GBP"))
 
 
 class TestLinkedTaxes:

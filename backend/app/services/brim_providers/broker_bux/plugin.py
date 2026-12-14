@@ -164,8 +164,9 @@ class BUXBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # 1.2.0 — a dividend withheld in full (net 0) is imported, gross and tax.
         # 1.1.0 — a dividend whose tax the file proves is gross, with a TAX linked to it.
-        return "1.1.0"
+        return "1.2.0"
 
     @property
     def icon_url(self) -> Optional[str]:
@@ -230,6 +231,10 @@ class BUXBrokerProvider(BRIMProvider):
 
                     amount, currency = _row_amount_currency(row, tx_type)
                     amount = _normalize_cash_sign(tx_type, amount)
+                    # Before the empty-amount check: a dividend withheld in full has a net of zero and still has two rows.
+                    split = _gross_and_tax(row) if tx_type == TransactionType.DIVIDEND else None
+                    if split:
+                        amount = split[0]
                     if amount is None or amount == 0:
                         warnings.append(f"Row {row_num}: missing cash amount for '{tx_type_raw}', skipping")
                         continue
@@ -269,10 +274,6 @@ class BUXBrokerProvider(BRIMProvider):
                     if extra_desc:
                         description_parts.append(extra_desc)
                     description = ": ".join(description_parts)
-
-                    split = _gross_and_tax(row) if tx_type == TransactionType.DIVIDEND else None
-                    if split:
-                        amount = split[0]
 
                     operation = self._create_transaction(
                         row_num=row_num,

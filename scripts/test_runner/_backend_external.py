@@ -750,7 +750,7 @@ These tests verify external API integrations:
         name="BRIM BUX",
         desc="Test the BUX plugin's charges: a dividend's tax is a TAX linked to it",
         prereq="Sample files in test fixtures",
-        tests="Gross less tax exactly the net, Dividend Currency, unchanged rows, TAX linked to the dividend of its row, sample, version",
+        tests="Gross less tax exactly the net, Dividend Currency, unchanged rows, TAX linked to the dividend of its row, a dividend withheld in full, sample, version",
         # PURE: the sample and tmp_path files; no server, no database.
         isolation="pure",
     )
@@ -761,7 +761,7 @@ These tests verify external API integrations:
         name="BRIM Freetrade",
         desc="Test the Freetrade plugin's charges: a dividend's withheld tax is a TAX linked to it",
         prereq="Sample files in test fixtures",
-        tests="Same-currency dividend with a withheld tax, per-share figure, unchanged rows, TAX linked to the dividend of its row, sample, version",
+        tests="Same-currency dividend with a withheld tax, per-share figure, unchanged rows, TAX linked to the dividend of its row, a dividend withheld in full, a negative one not split, sample, version",
         # PURE: the sample and tmp_path files; no server, no database.
         isolation="pure",
     )
