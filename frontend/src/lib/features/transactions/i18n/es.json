@@ -122,7 +122,6 @@
         "new": "nuevo",
         "notePlaceholder": "Nota (p. ej. tasa Tobin)",
         "unlink": "Desenlazar",
-        "remove": "Eliminar",
         "totalOut": "Cargo total",
         "totalIn": "Neto cobrado",
         "loadError": "No se pudieron cargar los gastos enlazados",
@@ -133,7 +132,6 @@
       },
       "parent": {
         "title": "Enlazada a",
-        "unlink": "Desenlazar",
         "unlinked": "Desenlazada: al guardar será una transacción independiente",
         "loadError": "No se pudo cargar la transacción enlazada",
         "loading": "Cargando la transacción enlazada…",
@@ -160,7 +158,6 @@
         "chargeMessage": "Solo una comisión o un impuesto puede ser el gasto de otra transacción: como {type}, {row} no puede seguir enlazada.",
         "parentMessage": "Una transacción de tipo {type} no puede tener gastos enlazados: los de {named, select, yes {la {ref}} other {esta fila}} no pueden seguir enlazados.",
         "noAssetMessage": "Una transacción de tipo {type} no tiene activo: con un activo, {row} no puede seguir enlazada.",
-        "unlink": "Desenlazar",
         "deleteOne": "{type, select, BUY {Eliminar la compra} SELL {Eliminar la venta} DIVIDEND {Eliminar el dividendo} INTEREST {Eliminar el interés} DEPOSIT {Eliminar el depósito} WITHDRAWAL {Eliminar el retiro} FEE {Eliminar la comisión} TAX {Eliminar el impuesto} other {Eliminar la transacción}}",
         "deleteOneRow": "{type, select, BUY {Eliminar la compra ({ref})} SELL {Eliminar la venta ({ref})} DIVIDEND {Eliminar el dividendo ({ref})} INTEREST {Eliminar el interés ({ref})} DEPOSIT {Eliminar el depósito ({ref})} WITHDRAWAL {Eliminar el retiro ({ref})} FEE {Eliminar la comisión ({ref})} TAX {Eliminar el impuesto ({ref})} other {Eliminar la transacción ({ref})}}",
         "deleteMany": "Eliminar los gastos ({n})",

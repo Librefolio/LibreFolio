@@ -134,7 +134,7 @@
                             <Button label={$t('transactions.form.charges.unlink')} icon={Link2Off} display="icon" size="sm" data-testid={`tx-form-charge-unlink-${charge.key}`} onclick={() => unlink(charge)} />
                         {/if}
                         {#if editable}
-                            <Button label={$t('transactions.form.charges.remove')} icon={Trash2} display="icon" variant="danger" size="sm" data-testid={`tx-form-charge-remove-${charge.key}`} onclick={() => remove(charge)} />
+                            <Button label={$t('common.delete')} icon={Trash2} display="icon" variant="danger" size="sm" data-testid={`tx-form-charge-remove-${charge.key}`} onclick={() => remove(charge)} />
                         {/if}
                     </span>
                 {/if}
