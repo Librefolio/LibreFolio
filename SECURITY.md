@@ -23,4 +23,9 @@ attaching them.
 
 ## After you report
 
-Please give us the time to release a fix before you make the problem public.
+Every report is looked into as soon as possible. Please give us the time to release a fix before you make the problem
+public.
+
+## Dependencies
+
+GitHub's Dependabot alerts watch the dependencies of this repository for known vulnerabilities and malware.
