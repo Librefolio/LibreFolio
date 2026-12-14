@@ -20,13 +20,10 @@
     import {notify} from '$lib/stores/app/notify.svelte';
     import {getAssetInfo, refreshAllAssets} from '$lib/stores/reference/assetStore';
     import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
-    import {safeString} from '$lib/types/common';
     import {isFakeAssetId} from '$lib/features/transactions/import/isFakeAssetId';
     import AssetModal from '$lib/features/assets/AssetModal.svelte';
     import {loadAssetEditData, type AssetEditData} from '$lib/features/assets/assetEditData';
     import IdentifierPrimaryChooser from '$lib/features/assets/IdentifierPrimaryChooser.svelte';
-    import {pendingIdentifier, needsPrimaryChoice, mergeOther, demotedValues} from '$lib/features/assets/identifierQuestions';
-    import {assertPatchCommitted} from '$lib/features/assets/assetPatchResult';
     import {clusterSignature, electPrimary, groupExtractedAssets, groupSignature, memberKey, orderedIdentifiers, representativeMap, representativeOf, type AssetGroup, type ExtractedAsset, type GroupOverride, type IdentifierKind, type PrimaryMap} from '$lib/features/assets/assetGrouping';
     import {getTypeRule} from '$lib/features/transactions/transactionTypeStore';
 
@@ -40,7 +37,6 @@
     import ImportBrokerMismatchModal from '$lib/features/transactions/import/ImportBrokerMismatchModal.svelte';
     import {resolveGapFixFailureMessage} from '$lib/features/transactions/import/parseFailure';
     import {generateUUID} from '$lib/utils/core/uuid';
-    import {mapWithConcurrency} from '$lib/features/transactions/import/requestConcurrency';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import {attachOverflowMarqueeToDescendants} from '$lib/actions/scrollOnOverflow';
     import type {ColumnDef, RowAction} from '$lib/components/table/types';
@@ -61,7 +57,7 @@
     import {buildDedupKey, buildDuplicateGroups, compareTargetFor, dedupKeysMatch, duplicateStatusIsSelectedWarning, isResolvedAwayDuplicate, pendingDuplicateStatusFor, rowAfterRecheck} from '$lib/features/transactions/import/importDedup';
     import {buildMergedTransactions, mergeCandidates, uniqueCandidateId} from '$lib/features/transactions/import/importMerge';
     import {cmpSourceFromTx, cmpSourceFromExisting, compareTypeCellHtml, type CmpSource} from '$lib/features/transactions/import/importCompare';
-    import {createNamesFor, createOtherFor, duplicateCandidates, resolutionLabel as resolutionLabelPure} from '$lib/features/transactions/import/importResolutionHelpers';
+    import {createNamesFor, createOtherFor, resolutionLabel as resolutionLabelPure} from '$lib/features/transactions/import/importResolutionHelpers';
     import {brokerIdForTx, beforeOpeningInfo, isBeforeHistory as isBeforeHistoryPure, isBeforeOpening as isBeforeOpeningPure, isRowAssetResolved as isRowAssetResolvedPure, shouldAutoSelectOnRecheck} from '$lib/features/transactions/import/importRowState';
     import {formatIsoDay} from '$lib/features/transactions/import/importReportSets';
     import {completePairsOnly, freshLinkFor, linkedPairs, setPairSelected} from '$lib/features/transactions/import/importPairs';
@@ -81,6 +77,8 @@
     import {buildResolverMemberColumns} from './duplicateColumns';
     import ImportWarningConfirm from './ImportWarningConfirm.svelte';
     import ImportIdentifierPrompt from './ImportIdentifierPrompt.svelte';
+    import {createAssetResolution} from './assetResolution.svelte';
+    import {createIdentifierPrompt} from './identifierPrompt.svelte';
     import {createReportSetFlow} from './reportSetFlow.svelte';
     import {createParseEngine} from './parseEngine.svelte';
     import {createUploadFlow} from './uploadFlow.svelte';
@@ -438,15 +436,38 @@
     }
 
     let mergedTransactions = $state<MergedTx[]>([]);
-    let assetResolutions = $state<AssetResolution[]>([]);
-    let candidatesRefreshing = $state(false);
-    let candidatesError = $state<string | null>(null);
-    let candidateRequestEpoch = 0;
+    // Asset resolution and the questions about its codes (assetResolution.svelte.ts, identifierPrompt.svelte.ts)
+    const resolution = createAssetResolution({
+        t: (key, options) => $t(key, options),
+        open: () => open,
+        wizardDataEpoch: () => wizardDataEpoch,
+        onBindingChanged: () => (duplicateRecheckDone = false),
+        reselectImportableRows,
+    });
+    const {resolveAsset, clearResolution, openMergeFromCard, onCardMerged, closeMerge, refreshCandidates, manualAssetSelections} = resolution;
+    const assetResolutions = $derived(resolution.assetResolutions);
+    const candidatesRefreshing = $derived(resolution.candidatesRefreshing);
+    const candidatesError = $derived(resolution.candidatesError);
+    const mergeSourceAsset = $derived(resolution.mergeSourceAsset);
+    const identifierPrompt = createIdentifierPrompt({t: (key, options) => $t(key, options), assetResolutions: () => assetResolutions, resolveAsset, clearResolution, refreshCandidates});
+    const {startCreateAsset, confirmCreatePrimary, reuseExistingForCreate, resolveAssetManual, checkAndPromptIdentifier, confirmAddIdentifier, cancelAddIdentifier, skipAddIdentifier} = identifierPrompt;
+    const createAssetForFakeId = $derived(identifierPrompt.createAssetForFakeId);
+    const createPrimaryIsin = $derived(identifierPrompt.createPrimaryIsin);
+    const createPrimarySymbol = $derived(identifierPrompt.createPrimarySymbol);
+    const createPrimaryPending = $derived(identifierPrompt.createPrimaryPending);
+    const identifierPromptOpen = $derived(identifierPrompt.identifierPromptOpen);
+    const identifierPromptField = $derived(identifierPrompt.identifierPromptField);
+    const identifierPromptValues = $derived(identifierPrompt.identifierPromptValues);
+    const identifierPromptAssetName = $derived(identifierPrompt.identifierPromptAssetName);
+    const identifierPromptSaving = $derived(identifierPrompt.identifierPromptSaving);
+    const identifierPromptIsConflict = $derived(identifierPrompt.identifierPromptIsConflict);
+    const identifierPromptExistingValue = $derived(identifierPrompt.identifierPromptExistingValue);
+    const identifierPromptExtraOther = $derived(identifierPrompt.identifierPromptExtraOther);
+    const identifierPromptLabels = $derived(identifierPrompt.identifierPromptLabels);
     let wizardDataEpoch = 0;
     let navigationEpoch = 0;
     let duplicateRequestEpoch = 0;
     let importPreparing = $state(false);
-    const manualAssetSelections = new Map<string, number | null>();
     /** "Align with the bank" (report sets): the view of the last gap-fix, and the corrections the user keeps. */
     let gapFixView = $state<GapFixView | null>(null);
     let gapFixSelected = $state<ReadonlySet<string>>(new Set());
@@ -456,11 +477,9 @@
 
     function invalidateCandidateRequests() {
         wizardDataEpoch += 1;
-        candidateRequestEpoch += 1;
+        resolution.invalidate();
         navigationEpoch += 1;
         duplicateRequestEpoch += 1;
-        candidatesRefreshing = false;
-        candidatesError = null;
         duplicateRecheckRunning = false;
     }
 
@@ -526,18 +545,6 @@
     let duplicateRecheckError = $state<string | null>(null);
     /** True once the duplicate report has been recomputed on the corrected transactions. */
     let duplicateRecheckDone = $state(false);
-    let createAssetForFakeId = $state<number | null>(null);
-    /**
-     * Which code leads on an asset about to be created from a unified group.
-     *
-     * A group that absorbed two files can carry two ISINs — the retail bond's non-tradeable
-     * issue code and its quoted one — and picking either by position would be a coin toss with
-     * a real cost: only the quoted code can ever return a price. So the question is asked once,
-     * before the form opens, and the form then arrives already correct.
-     */
-    let createPrimaryIsin = $state<string | null>(null);
-    let createPrimarySymbol = $state<string | null>(null);
-    let createPrimaryPending = $state<'identifier_isin' | 'identifier_ticker' | null>(null);
     let step4ShowResolveSection = $state(true);
     let step4TableRef = $state<DataTable<MergedTx> | undefined>(undefined);
     const brokerEditing = createBrokerEditing({
@@ -564,62 +571,6 @@
     let nwCompareDefaultKept = $state<string[] | undefined>(undefined);
     let nwCompareResetKept = $state<string[] | undefined>(undefined);
     let nwCompareOnKeep = $state<((keptIds: string[]) => void) | undefined>(undefined);
-
-    /*
-     * Add-identifier prompt — raised when the asset the user just picked does not already carry
-     * the identifier the report quoted.
-     *
-     * Two shapes, one modal:
-     *  - the asset holds no code of that type → a plain "save it as the primary?" confirmation;
-     *  - it holds a different one → `IdentifierPrimaryChooser`, because the right answer is never
-     *    to throw one away. An Italian retail bond bought at issue quotes its non-tradeable CUM
-     *    code in the report while the asset already holds the quoted one: both must survive, one
-     *    leads.
-     */
-    let identifierPromptOpen = $state(false);
-    let identifierPromptAssetId = $state<number | null>(null);
-    let identifierPromptFakeAssetId = $state<number | null>(null);
-    let identifierPromptField = $state<'identifier_ticker' | 'identifier_isin' | null>(null);
-    /** The codes the group offers that the asset does not know. More than one after unification. */
-    let identifierPromptValues = $state<string[]>([]);
-    let identifierPromptAssetName = $state<string | null>(null);
-    let identifierPromptSaving = $state(false);
-    /** true = there is an election to hold (a stored code, or several offered) → chooser shown. */
-    let identifierPromptIsConflict = $state(false);
-    /** Normalised: an empty column reads as `null`, never `''`, or every blank looks like a clash. */
-    let identifierPromptExistingValue = $state<string | null>(null);
-    /** The asset's current `identifier_other`: the PATCH replaces the list, so it must travel whole. */
-    let identifierPromptExistingOther = $state<string[]>([]);
-    /** Extra search keys to merge in the same PATCH — the reuse-existing flow feeds these. */
-    let identifierPromptExtraOther = $state<string[]>([]);
-    /** The value elected as primary (bound to `IdentifierPrimaryChooser`). */
-    let identifierPromptPrimary = $state<string | null>(null);
-    /** Fields already settled in this chain, so a second pass cannot re-ask the same question. */
-    let identifierPromptSettled = $state<string[]>([]);
-    /**
-     * Cancel means "wrong asset" when the user reached the prompt by picking one from the list,
-     * so the row goes back to unresolved. After *creating* an asset there is nothing to undo —
-     * it exists, and unbinding it would only orphan it.
-     */
-    let identifierPromptClearOnCancel = $state(true);
-
-    /**
-     * Button labels for the two shapes of the prompt. Kept as plain `$t` calls rather than
-     * ternaries inside the markup so the i18n audit can see every key it needs to account for.
-     */
-    let identifierPromptLabels = $derived(
-        identifierPromptIsConflict
-            ? {
-                  cancel: $t('assets.identifiers.primaryChooser.cancel'),
-                  skip: $t('assets.identifiers.primaryChooser.skip'),
-                  confirm: $t('assets.identifiers.primaryChooser.confirm'),
-              }
-            : {
-                  cancel: $t('common.cancel'),
-                  skip: $t('importWizard.addIdentifier.skip'),
-                  confirm: $t('importWizard.addIdentifier.confirm'),
-              },
-    );
 
     function getBrokerIdForTx(mt: MergedTx): number | null {
         return brokerIdForTx(mt, parseResults);
@@ -790,7 +741,7 @@
         }
 
         mergedTransactions = txArr;
-        assetResolutions = [...assetMap.values()];
+        resolution.assetResolutions = [...assetMap.values()];
         step4ShowResolveSection = assetMap.size > 0;
     }
 
@@ -986,310 +937,6 @@
         mergedTransactions = txArr;
         duplicateRecheckDone = true;
         return changed;
-    }
-
-    function resolveAsset(fakeAssetId: number, realAssetId: number) {
-        assetResolutions = assetResolutions.map((r): AssetResolution => {
-            if (r.fakeAssetId !== fakeAssetId) return r;
-            manualAssetSelections.set(groupSignature({members: r.groupMembers}), realAssetId);
-            return {...r, resolvedAssetId: realAssetId, selectionOrigin: 'manual'};
-        });
-        duplicateRecheckDone = false;
-        // W7: rows gated on before-opening while this asset was unresolved never
-        // got re-selected — re-run the importable pass now that they resolve.
-        reselectImportableRows();
-    }
-
-    function clearResolution(fakeAssetId: number) {
-        assetResolutions = assetResolutions.map((r): AssetResolution => {
-            if (r.fakeAssetId !== fakeAssetId) return r;
-            manualAssetSelections.set(groupSignature({members: r.groupMembers}), null);
-            return {...r, resolvedAssetId: null, selectionOrigin: 'manual'};
-        });
-        duplicateRecheckDone = false;
-        reselectImportableRows();
-    }
-
-    /**
-     * Open the creation form for a resolution, electing the leading code first when the group
-     * offers more than one and nobody has ruled yet.
-     *
-     * The unification step is where the choice belongs — the codes are on screen there, next to
-     * the files that carried them. This prompt is the fallback for the user who walked past it.
-     */
-    function startCreateAsset(res: AssetResolution) {
-        createPrimaryIsin = null;
-        createPrimarySymbol = null;
-        createAssetForFakeId = res.fakeAssetId;
-        if (res.groupIsins.length > 1 && !res.groupPrimaryIsin) {
-            createPrimaryPending = 'identifier_isin';
-            identifierPromptPrimary = res.groupIsins[0];
-        } else if (res.groupSymbols.length > 1 && !res.groupPrimarySymbol) {
-            createPrimaryPending = 'identifier_ticker';
-            identifierPromptPrimary = res.groupSymbols[0];
-        } else {
-            createPrimaryPending = null;
-        }
-    }
-
-    /** Record the elected code and move on to the ticker if it too is contested. */
-    function confirmCreatePrimary() {
-        const res = assetResolutions.find((r) => r.fakeAssetId === createAssetForFakeId);
-        if (!res) return;
-        if (createPrimaryPending === 'identifier_isin') {
-            createPrimaryIsin = identifierPromptPrimary;
-            if (res.groupSymbols.length > 1 && !res.groupPrimarySymbol) {
-                createPrimaryPending = 'identifier_ticker';
-                identifierPromptPrimary = res.groupSymbols[0];
-                return;
-            }
-        } else if (createPrimaryPending === 'identifier_ticker') {
-            createPrimarySymbol = identifierPromptPrimary;
-        }
-        createPrimaryPending = null;
-    }
-
-    /**
-     * Wizard create flow: the user selected a search result whose provider name matches an
-     * existing asset and chose to reuse it (instead of creating a duplicate). Bind the fake id
-     * to the existing asset and, if requested, merge the import's identity into it.
-     *
-     * "Search keys" used to mean names only, so the ISIN and the ticker the report carried were
-     * dropped on the floor — and the next import of the same file asked the very same question
-     * again. They now go through the identifier prompt, which knows the difference between a code
-     * the asset is *missing* (it becomes the primary: an asset with no ISIN cannot be quoted) and
-     * one that *competes* with a code it already holds (the user elects, nothing is lost).
-     */
-    async function reuseExistingForCreate(existingAssetId: number, addKeys: boolean) {
-        const fakeId = createAssetForFakeId;
-        if (fakeId === null) return;
-        const res = assetResolutions.find((r) => r.fakeAssetId === fakeId);
-        resolveAsset(fakeId, existingAssetId);
-        createAssetForFakeId = null;
-        if (!addKeys || !res) {
-            await refreshCandidates(fakeId);
-            return;
-        }
-        await checkAndPromptIdentifier(fakeId, existingAssetId, res, {clearOnCancel: false, extraOther: createNamesFor(res)});
-    }
-
-    /** Asset offered for folding in the merge modal, opened from a resolution card. */
-    let mergeSourceAsset = $state<{id: number; display_name: string} | null>(null);
-    let mergeForFakeAssetId = $state<number | null>(null);
-
-    function openMergeFromCard(res: AssetResolution) {
-        const strong = duplicateCandidates(res);
-        // Fold the one the user is *not* keeping: the bound asset is their stated answer.
-        const source = strong.find((c) => c.asset_id !== res.resolvedAssetId) ?? strong[1];
-        if (!source) return;
-        mergeForFakeAssetId = res.fakeAssetId;
-        mergeSourceAsset = {id: source.asset_id, display_name: source.name ?? source.isin ?? `#${source.asset_id}`};
-    }
-
-    async function onCardMerged(targetId: number) {
-        const fakeId = mergeForFakeAssetId;
-        mergeSourceAsset = null;
-        mergeForFakeAssetId = null;
-        if (fakeId === null) return;
-        resolveAsset(fakeId, targetId);
-        await refreshCandidates(fakeId);
-    }
-
-    /** Refresh catalog-dependent matches, never the cached parser facts or manual choices. */
-    async function refreshCandidates(fakeAssetId?: number): Promise<boolean> {
-        const targets = assetResolutions.filter((resolution) => fakeAssetId === undefined || resolution.fakeAssetId === fakeAssetId);
-        if (targets.length === 0) return true;
-        const request = ++candidateRequestEpoch;
-        const context = wizardDataEpoch;
-        const session = getClientSessionGeneration();
-        const current = () => open && request === candidateRequestEpoch && context === wizardDataEpoch && isClientSessionCurrent(session);
-        candidatesRefreshing = true;
-        candidatesError = null;
-        try {
-            await refreshAllAssets();
-            if (!current()) return false;
-            const updates = new Map<number, AssetResolution['candidates']>();
-            await mapWithConcurrency(
-                targets,
-                async (resolution) => {
-                    const isins = resolution.groupIsins.length ? resolution.groupIsins : [resolution.extractedIsin ?? ''];
-                    const symbols = resolution.groupSymbols.length ? resolution.groupSymbols : [resolution.extractedSymbol ?? ''];
-                    const names = resolution.groupNames.length ? resolution.groupNames : [resolution.extractedName ?? ''];
-                    const stages = [isins.filter(Boolean).map((value) => ({extracted_isin: value})), symbols.filter(Boolean).map((value) => ({extracted_symbol: value})), names.filter(Boolean).map((value) => ({extracted_name: value}))];
-                    let candidates: AssetResolution['candidates'] = [];
-                    // Match the backend's precedence across the whole group: fuzzy names must
-                    // not compete with a primary/alternate ISIN found through another member.
-                    for (const queries of stages) {
-                        for (const query of queries) {
-                            if (!current()) return;
-                            const result = await zodiosApi.get_asset_candidates_api_v1_brokers_import_asset_candidates_post(query);
-                            candidates = mergeCandidates(
-                                candidates,
-                                result.map((candidate) => ({asset_id: candidate.asset_id, symbol: safeString(candidate.symbol), isin: safeString(candidate.isin), name: candidate.name, match_confidence: candidate.match_confidence})),
-                            );
-                        }
-                        if (candidates.length > 0) break;
-                    }
-                    updates.set(resolution.fakeAssetId, candidates);
-                },
-                {shouldStop: () => !current()},
-            );
-            if (!current()) return false;
-            assetResolutions = assetResolutions.map((r) => {
-                const candidates = updates.get(r.fakeAssetId);
-                if (!candidates) return r;
-                const resolvedAssetId = r.selectionOrigin === 'manual' ? r.resolvedAssetId : uniqueCandidateId(candidates);
-                if (resolvedAssetId !== r.resolvedAssetId) duplicateRecheckDone = false;
-                return {...r, candidates, resolvedAssetId};
-            });
-            return true;
-        } catch (error: unknown) {
-            if (!current()) return false;
-            candidatesError = extractErrorMessage(error, $t('common.errorOccurred'));
-            toasts.error(candidatesError);
-            return false;
-        } finally {
-            if (current()) candidatesRefreshing = false;
-        }
-    }
-
-    /**
-     * Called when the user manually picks an existing asset via AssetSelect (not a candidate chip).
-     * Resolves the asset and, if the selected asset is missing the extracted identifier, opens the
-     * "add identifier" prompt.
-     */
-    async function resolveAssetManual(fakeAssetId: number, realAssetId: number, res: AssetResolution) {
-        resolveAsset(fakeAssetId, realAssetId);
-        await checkAndPromptIdentifier(fakeAssetId, realAssetId, res);
-    }
-
-    /**
-     * Check if a resolved asset is missing the extracted identifier and, if so, open the prompt.
-     * Shared by resolveAssetManual, the oncreated callback and the reuse-existing flow.
-     *
-     * `extraOther` are search keys to merge in the same PATCH as the decision; when there is
-     * nothing to decide they are still written, silently, because the user already asked for them.
-     */
-    async function checkAndPromptIdentifier(fakeAssetId: number, realAssetId: number, res: AssetResolution, options: {clearOnCancel?: boolean; extraOther?: string[]; settled?: string[]} = {}) {
-        let info = getAssetInfo(realAssetId);
-        if (!info) {
-            await refreshAllAssets();
-            info = getAssetInfo(realAssetId);
-            if (!info) return;
-        }
-        const settled = options.settled ?? [];
-        const extraOther = options.extraOther ?? [];
-        const currentOther: string[] = Array.isArray(info.identifier_other) ? (info.identifier_other as string[]) : [];
-        // The whole group speaks, not just its representative: a unified BTP carries the CUM code
-        // and the quoted one, and offering only one of them would silently drop the other.
-        // ISIN before ticker: it is the more precise of the two, and one question at a time.
-        const isins = res.groupIsins.length > 0 ? res.groupIsins : [res.extractedIsin];
-        const symbols = res.groupSymbols.length > 0 ? res.groupSymbols : [res.extractedSymbol];
-        const pending = (settled.includes('identifier_isin') ? null : pendingIdentifier(isins, info.identifier_isin, currentOther, 'identifier_isin')) ?? (settled.includes('identifier_ticker') ? null : pendingIdentifier(symbols, info.identifier_ticker, currentOther, 'identifier_ticker'));
-
-        if (!pending) {
-            // Nothing to decide — but the search keys still have to land somewhere.
-            await mergeSearchKeys(realAssetId, currentOther, extraOther);
-            await refreshCandidates();
-            return;
-        }
-
-        identifierPromptAssetId = realAssetId;
-        identifierPromptFakeAssetId = fakeAssetId;
-        identifierPromptField = pending.field;
-        identifierPromptValues = pending.extracted;
-        identifierPromptAssetName = info.display_name ?? `#${realAssetId}`;
-        identifierPromptIsConflict = needsPrimaryChoice(pending);
-        identifierPromptExistingValue = pending.existing;
-        identifierPromptExistingOther = currentOther;
-        identifierPromptExtraOther = extraOther;
-        identifierPromptSettled = settled;
-        // Default to what the asset already holds: the stored code is usually the quoted one,
-        // and demoting it without being asked is exactly the destructive act being removed here.
-        identifierPromptPrimary = pending.existing ?? pending.extracted[0];
-        identifierPromptClearOnCancel = options.clearOnCancel ?? true;
-        identifierPromptOpen = true;
-    }
-
-    /** Merge leftover search keys when the prompt had nothing to ask. The PATCH replaces the list. */
-    async function mergeSearchKeys(assetId: number, currentOther: string[], extra: string[]) {
-        const merged = mergeOther(currentOther, extra);
-        if (merged.length === currentOther.length) return;
-        try {
-            // Lane 65: not `committed` means nothing was saved; the throw lands in the error toast below, never the success one.
-            assertPatchCommitted(await zodiosApi.patch_assets_bulk_api_v1_assets_patch([{asset_id: assetId, identifier_other: merged}]), $t, $t('importWizard.reuseExisting.error'));
-            toasts.success($t('importWizard.reuseExisting.success'));
-            await refreshAllAssets();
-        } catch {
-            toasts.error($t('importWizard.reuseExisting.error'));
-        }
-    }
-
-    /**
-     * Confirm the prompt: a single PATCH writes the elected primary and the full alternate list.
-     *
-     * Nothing is dropped. Whatever the user did not elect lands in `identifier_other`, where it no
-     * longer quotes but still *recognises* — which is what makes a dual-ISIN bond resolvable from
-     * either code on any future import. Then the store is refreshed (so the new code is visible to
-     * AssetSelect and to the second pass) and the candidates are re-queried, so confidence comes
-     * from the database rather than from an assumption.
-     */
-    async function confirmAddIdentifier() {
-        const assetId = identifierPromptAssetId;
-        const field = identifierPromptField;
-        const extracted = identifierPromptValues;
-        const fakeId = identifierPromptFakeAssetId;
-        if (assetId === null || !field || extracted.length === 0 || fakeId === null) return;
-
-        const primary = identifierPromptPrimary ?? extracted[0];
-        const demoted = demotedValues(primary, [identifierPromptExistingValue, ...extracted]);
-        const other = mergeOther(identifierPromptExistingOther, [...demoted, ...identifierPromptExtraOther]);
-
-        const res = assetResolutions.find((r) => r.fakeAssetId === fakeId);
-        const settled = [...identifierPromptSettled, field];
-        const clearOnCancel = identifierPromptClearOnCancel;
-        identifierPromptSaving = true;
-        try {
-            assertPatchCommitted(await zodiosApi.patch_assets_bulk_api_v1_assets_patch([{asset_id: assetId, [field]: primary, identifier_other: other}]), $t, $t('importWizard.addIdentifier.error'));
-            toasts.success($t('importWizard.addIdentifier.success'));
-            await refreshAllAssets();
-            identifierPromptSaving = false;
-            identifierPromptOpen = false;
-            // A report can quote both an ISIN and a ticker; this pass settled one of the two.
-            if (res) await checkAndPromptIdentifier(fakeId, assetId, res, {clearOnCancel, settled});
-            else await refreshCandidates(fakeId);
-        } catch {
-            toasts.error($t('importWizard.addIdentifier.error'));
-            identifierPromptSaving = false;
-            identifierPromptOpen = false;
-        }
-    }
-
-    /**
-     * Cancel. Reaching the prompt by picking an asset from the list means cancelling is "wrong
-     * asset", so the row goes back to unresolved instead of silently keeping a binding the user
-     * just backed out of.
-     */
-    function cancelAddIdentifier() {
-        const fakeId = identifierPromptFakeAssetId;
-        const clear = identifierPromptClearOnCancel;
-        identifierPromptOpen = false;
-        if (clear && fakeId !== null) clearResolution(fakeId);
-    }
-
-    /**
-     * Keep the binding, decline the identifier — but still write the search keys. The user asked
-     * for those when they chose to reuse the asset, and declining one question is not declining
-     * both. Cancel is the gesture that discards everything.
-     */
-    async function skipAddIdentifier() {
-        const fakeId = identifierPromptFakeAssetId;
-        const assetId = identifierPromptAssetId;
-        const currentOther = identifierPromptExistingOther;
-        const extra = identifierPromptExtraOther;
-        identifierPromptOpen = false;
-        if (assetId !== null && extra.length > 0) await mergeSearchKeys(assetId, currentOther, extra);
-        if (fakeId !== null) await refreshCandidates(fakeId);
     }
 
     function buildFinalTxList(): Array<{tx: TransactionCreateItem; todos: ImportTodo[]}> {
@@ -1870,7 +1517,7 @@
         parse.reset();
         // Step 4 reset
         mergedTransactions = [];
-        assetResolutions = [];
+        resolution.assetResolutions = [];
         assetGroups = [];
         clearGapFix();
         mergeFakeRemapByFile = new Map();
@@ -1895,10 +1542,7 @@
         duplicateRecheckDone = false;
         duplicateRecheckError = null;
         step4ShowResolveSection = true;
-        createAssetForFakeId = null;
-        createPrimaryPending = null;
-        createPrimaryIsin = null;
-        createPrimarySymbol = null;
+        identifierPrompt.reset();
         brokerEditing.reset();
     }
 
@@ -2334,7 +1978,7 @@
     /** The review of an earlier parse says nothing about a new one. */
     function clearReviewForFreshParse() {
         mergedTransactions = [];
-        assetResolutions = [];
+        resolution.assetResolutions = [];
         assetGroups = [];
         duplicateGroups = [];
         duplicateFilePriorityIds = [];
@@ -2346,7 +1990,7 @@
     function resetDownstreamState() {
         invalidateCandidateRequests();
         mergedTransactions = [];
-        assetResolutions = [];
+        resolution.assetResolutions = [];
         assetGroups = [];
         duplicateGroups = [];
         duplicateFilePriorityIds = [];
@@ -2988,13 +2632,13 @@
             const fakeId = createAssetForFakeId!;
             const res = assetResolutions.find((r) => r.fakeAssetId === fakeId);
             resolveAsset(fakeId, assetId);
-            createAssetForFakeId = null;
+            identifierPrompt.createAssetForFakeId = null;
             if (res) {
                 // The asset was just created, so cancelling the prompt must not unbind it.
                 void checkAndPromptIdentifier(fakeId, assetId, res, {clearOnCancel: false});
             }
         }}
-        onclose={() => (createAssetForFakeId = null)}
+        onclose={() => (identifierPrompt.createAssetForFakeId = null)}
     />
 {/if}
 
@@ -3007,18 +2651,18 @@
 -->
 {#if createAssetForFakeId !== null && createPrimaryPending !== null}
     {@const _primaryRes = assetResolutions.find((r) => r.fakeAssetId === createAssetForFakeId)}
-    <ModalBase open={true} maxWidth="lg" onRequestClose={() => (createAssetForFakeId = null)} zIndex={zIndex + 30}>
+    <ModalBase open={true} maxWidth="lg" onRequestClose={() => (identifierPrompt.createAssetForFakeId = null)} zIndex={zIndex + 30}>
         <div class="p-6">
             <IdentifierPrimaryChooser
                 choices={(createPrimaryPending === 'identifier_isin' ? (_primaryRes?.groupIsins ?? []) : (_primaryRes?.groupSymbols ?? [])).map((v) => ({value: v, origin: 'report' as const}))}
                 assetName={_primaryRes?.extractedName ?? ''}
                 typeLabel={createPrimaryPending === 'identifier_ticker' ? 'Ticker' : 'ISIN'}
                 isIsin={createPrimaryPending === 'identifier_isin'}
-                bind:primary={identifierPromptPrimary}
+                bind:primary={identifierPrompt.identifierPromptPrimary}
                 testid="create-primary-chooser"
             />
             <div class="mt-5 flex justify-end gap-2">
-                <Button label={$t('assets.identifiers.primaryChooser.cancel')} compact onclick={() => (createAssetForFakeId = null)} data-testid="create-primary-cancel" />
+                <Button label={$t('assets.identifiers.primaryChooser.cancel')} compact onclick={() => (identifierPrompt.createAssetForFakeId = null)} data-testid="create-primary-cancel" />
                 <Button label={$t('assets.identifiers.primaryChooser.confirm')} variant="primary" compact onclick={confirmCreatePrimary} data-testid="create-primary-confirm" />
             </div>
         </div>
@@ -3027,7 +2671,7 @@
 
 <!-- Duplicate assets, merged from the resolution card where the two are visible side by side -->
 {#if mergeSourceAsset !== null}
-    <AssetMergeModal open={true} sourceAsset={mergeSourceAsset} zIndex={zIndex + 30} onmerged={(targetId) => void onCardMerged(targetId)} onclose={() => ((mergeSourceAsset = null), (mergeForFakeAssetId = null))} />
+    <AssetMergeModal open={true} sourceAsset={mergeSourceAsset} zIndex={zIndex + 30} onmerged={(targetId) => void onCardMerged(targetId)} onclose={closeMerge} />
 {/if}
 
 <!-- Asset inspection from the resolution step — the picked instrument, in full -->
@@ -3095,7 +2739,7 @@
     extraOther={identifierPromptExtraOther}
     labels={identifierPromptLabels}
     saving={identifierPromptSaving}
-    bind:primary={identifierPromptPrimary}
+    bind:primary={identifierPrompt.identifierPromptPrimary}
     zIndex={zIndex + 30}
     onCancel={cancelAddIdentifier}
     onSkip={skipAddIdentifier}
