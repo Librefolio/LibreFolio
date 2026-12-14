@@ -33,7 +33,7 @@
 
     import {assetStoreVersion, ensureAssetsLoaded} from '$lib/stores/reference/assetStore';
     import {ensureCurrenciesLoaded, currencyStoreVersion} from '$lib/stores/reference/currencyStore';
-    import {getBrokerColor, type BrokerLike} from '$lib/utils/broker/brokerColors';
+    import {brokerColorVars, type BrokerLike} from '$lib/utils/broker/brokerColors';
     import {getTxTypeDocUrl, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import {canEditBroker, getPairedAccessLevel, brokerStoreVersion} from '$lib/stores/reference/brokerStore';
     import {buildTxColumns} from './table/txTableColumns';
@@ -374,14 +374,6 @@
     // Helpers
     // =========================================================================
 
-    function brokerStyle(brokerId: number): string {
-        const c = getBrokerColor(brokerId, brokers);
-        // Inject CSS custom properties for row tint, broker badge, and dot.
-        // --broker-vivid is hsl(hue, 75%, 50%) for dark-mode row tints.
-        // --broker-vivid-light is hsl(hue, 60%, 80%) for light-mode row tints.
-        return `--broker-bg:${c.bg};--broker-text:${c.text};--broker-dark-bg:${c.darkBg};--broker-dark-text:${c.darkText};--broker-vivid:${c.vivid};--broker-vivid-light:${c.vividLight};`;
-    }
-
     // =========================================================================
     // DataTable wiring
     // =========================================================================
@@ -401,7 +393,7 @@
     }
 
     function getRowStyle(d: DisplayRow): string {
-        return brokerStyle(d.tx.broker_id);
+        return brokerColorVars(d.tx.broker_id, brokers);
     }
 
     function isRowSelectable(d: DisplayRow): boolean {
