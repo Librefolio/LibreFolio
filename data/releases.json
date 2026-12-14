@@ -91,6 +91,28 @@
     "tag": "1.3.0",
     "version": "1.3.0"
   },
+  "1759083793": {
+    "digest": "sha256:901b230b76519f1d89a76d4d22902d181c4f761e3b5e72cdb0a39504c099ef78",
+    "platforms": {
+      "sha256:45cbe532a3cd68c2d638059c667a31bcf30e921a3893cc86d81febeb8715210c": "linux/amd64",
+      "sha256:46a9941cf02f16773b3600350084476a4d4c2a3ef00cebf4391d66b43451ecf9": "unknown/unknown",
+      "sha256:a9b7b31ffbc629133321a70c30501e6214fd6b2f4e5320b27b649951d278cced": "linux/arm64"
+    },
+    "published_at": "2026-12-13T20:59:06Z",
+    "tag": "1.4.0-light",
+    "version": "1.4.0"
+  },
+  "1759119596": {
+    "digest": "sha256:b4bc21645121f03ecc4b388204e55b238f3d1b7c817ffc8f8754c08f84e7630c",
+    "platforms": {
+      "sha256:15b693573d88bb1b714165ba6c72d68e581eb2d4641f9e91104eba1bb1d7749d": "linux/arm64",
+      "sha256:475d8c6c75c2c07990456b8c5cd0d5e54ae76f2c34ff2ff1766119bbcf6a21a7": "unknown/unknown",
+      "sha256:b5eba87cf165434bd491b1f76cb241daf33d192b9f72aa5337a9b32863f19a17": "linux/amd64"
+    },
+    "published_at": "2026-12-13T21:08:17Z",
+    "tag": "1.4.0",
+    "version": "1.4.0"
+  },
   "965021969": {
     "digest": "sha256:97da13308e3975438041ae894c85a51cb9d9a80251748a06bccfe0eb66116030",
     "platforms": {

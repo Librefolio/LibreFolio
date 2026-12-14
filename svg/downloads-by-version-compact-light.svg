@@ -1,61 +1,64 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360" role="img" aria-label="Container image downloads by version, as of 13 Dec 2026" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
-<title>Container image downloads by version, as of 13 Dec 2026</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="392" viewBox="0 0 480 392" role="img" aria-label="Container image downloads by version, as of 14 Dec 2026" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<title>Container image downloads by version, as of 14 Dec 2026</title>
 <text x="0.0" y="18.0" font-size="16" font-weight="600" text-anchor="start" fill="#1f2328">Downloads by version</text>
-<text x="0.0" y="38.0" font-size="12" font-weight="400" text-anchor="start" fill="#59636e">5,108 downloads as of 13 Dec 2026.</text>
+<text x="0.0" y="38.0" font-size="12" font-weight="400" text-anchor="start" fill="#59636e">5,222 downloads as of 14 Dec 2026.</text>
 <text x="0.0" y="54.0" font-size="12" font-weight="400" text-anchor="start" fill="#59636e">A version keeps everything published until the next one.</text>
 <rect x="0" y="68" width="10" height="10" rx="2" fill="#257de0"/>
 <text x="16.0" y="77.0" font-size="12" font-weight="400" text-anchor="start" fill="#59636e">Release image</text>
 <rect x="130" y="68" width="10" height="10" rx="2" fill="#f47230"/>
 <text x="146.0" y="77.0" font-size="12" font-weight="400" text-anchor="start" fill="#59636e">Nightly and other</text>
-<text x="100.0" y="113.0" font-size="12" font-weight="600" text-anchor="end" fill="#1f2328">1.3.0</text>
-<path d="M110.0,100.0h258.7v18.0h-258.7z" fill="#257de0" fill-opacity="1"><title>1.3.0 · release image: 2,679</title></path>
-<text x="239.3" y="113.0" font-size="11" font-weight="600" text-anchor="middle" fill="#0d1117">2,679</text>
-<path d="M370.7,100.0h35.3q4.0,0 4.0,4.0v10.0q0,4.0 -4.0,4.0h-35.3z" fill="#f47230" fill-opacity="1"><title>1.3.0 · nightly and other: 404</title></path>
-<text x="390.3" y="113.0" font-size="11" font-weight="600" text-anchor="middle" fill="#0d1117">404</text>
-<text x="418.0" y="113.0" font-size="12" font-weight="400" text-anchor="start" fill="#1f2328">3,083</text>
-<text x="100.0" y="145.0" font-size="12" font-weight="600" text-anchor="end" fill="#1f2328">1.2.1</text>
-<path d="M110.0,132.0h59.5v18.0h-59.5z" fill="#257de0" fill-opacity="1"><title>1.2.1 · release image: 632</title></path>
-<text x="139.7" y="145.0" font-size="11" font-weight="600" text-anchor="middle" fill="#0d1117">632</text>
-<path d="M171.5,132.0h13.6q4.0,0 4.0,4.0v10.0q0,4.0 -4.0,4.0h-13.6z" fill="#f47230" fill-opacity="1"><title>1.2.1 · nightly and other: 181</title></path>
-<text x="197.1" y="145.0" font-size="12" font-weight="400" text-anchor="start" fill="#1f2328">813</text>
-<rect x="229.4" y="137" width="8" height="8" rx="2" fill="#f47230"/>
-<text x="240.4" y="145.0" font-size="11" font-weight="400" text-anchor="start" fill="#59636e">181</text>
-<text x="100.0" y="177.0" font-size="12" font-weight="600" text-anchor="end" fill="#1f2328">1.2.0</text>
-<path d="M110.0,164.0h2.1q2.1,0 2.1,2.1v13.7q0,2.1 -2.1,2.1h-2.1z" fill="#257de0" fill-opacity="1"><title>1.2.0 · release image: 44</title></path>
-<text x="122.3" y="177.0" font-size="12" font-weight="400" text-anchor="start" fill="#1f2328">44</text>
-<text x="100.0" y="209.0" font-size="12" font-weight="600" text-anchor="end" fill="#1f2328">1.1.0</text>
-<path d="M110.0,196.0h80.1v18.0h-80.1z" fill="#257de0" fill-opacity="1"><title>1.1.0 · release image: 844</title></path>
-<text x="150.1" y="209.0" font-size="11" font-weight="600" text-anchor="middle" fill="#0d1117">844</text>
-<path d="M192.1,196.0h3.7q3.7,0 3.7,3.7v10.5q0,3.7 -3.7,3.7h-3.7z" fill="#f47230" fill-opacity="1"><title>1.1.0 · nightly and other: 77</title></path>
-<text x="207.6" y="209.0" font-size="12" font-weight="400" text-anchor="start" fill="#1f2328">921</text>
-<rect x="239.9" y="201" width="8" height="8" rx="2" fill="#f47230"/>
-<text x="250.9" y="209.0" font-size="11" font-weight="400" text-anchor="start" fill="#59636e">77</text>
-<text x="100.0" y="241.0" font-size="12" font-weight="600" text-anchor="end" fill="#1f2328">1.0.1</text>
-<path d="M110.0,228.0h12.3v18.0h-12.3z" fill="#257de0" fill-opacity="1"><title>1.0.1 · release image: 147</title></path>
-<path d="M124.3,228.0h1.6q1.6,0 1.6,1.6v14.9q0,1.6 -1.6,1.6h-1.6z" fill="#f47230" fill-opacity="1"><title>1.0.1 · nightly and other: 32</title></path>
-<text x="135.4" y="241.0" font-size="12" font-weight="400" text-anchor="start" fill="#1f2328">179</text>
-<rect x="167.7" y="233" width="8" height="8" rx="2" fill="#257de0"/>
-<text x="178.7" y="241.0" font-size="11" font-weight="400" text-anchor="start" fill="#59636e">147</text>
-<rect x="209.2" y="233" width="8" height="8" rx="2" fill="#f47230"/>
-<text x="220.2" y="241.0" font-size="11" font-weight="400" text-anchor="start" fill="#59636e">32</text>
-<text x="100.0" y="273.0" font-size="12" font-weight="600" text-anchor="end" fill="#1f2328">0.10.1</text>
-<path d="M110.0,260.0h1.0v18.0h-1.0z" fill="#257de0" fill-opacity="1"><title>0.10.1 · release image: 21</title></path>
-<path d="M112.0,260.0h0.9q0.9,0 0.9,0.9v16.2q0,0.9 -0.9,0.9h-0.9z" fill="#f47230" fill-opacity="1"><title>0.10.1 · nightly and other: 18</title></path>
-<text x="121.8" y="273.0" font-size="12" font-weight="400" text-anchor="start" fill="#1f2328">39</text>
-<rect x="146.7" y="265" width="8" height="8" rx="2" fill="#257de0"/>
-<text x="157.7" y="273.0" font-size="11" font-weight="400" text-anchor="start" fill="#59636e">21</text>
-<rect x="181.3" y="265" width="8" height="8" rx="2" fill="#f47230"/>
-<text x="192.3" y="273.0" font-size="11" font-weight="400" text-anchor="start" fill="#59636e">18</text>
-<text x="100.0" y="305.0" font-size="12" font-weight="600" text-anchor="end" fill="#1f2328">0.10.0</text>
-<path d="M110.0,292.0h1.0v18.0h-1.0z" fill="#257de0" fill-opacity="1"><title>0.10.0 · release image: 11</title></path>
-<path d="M111.1,292.0h0.5q0.5,0 0.5,0.5v17.0q0,0.5 -0.5,0.5h-0.5z" fill="#f47230" fill-opacity="1"><title>0.10.0 · nightly and other: 10</title></path>
-<text x="120.0" y="305.0" font-size="12" font-weight="400" text-anchor="start" fill="#1f2328">21</text>
-<rect x="144.9" y="297" width="8" height="8" rx="2" fill="#257de0"/>
-<text x="155.9" y="305.0" font-size="11" font-weight="400" text-anchor="start" fill="#59636e">11</text>
-<rect x="179.6" y="297" width="8" height="8" rx="2" fill="#f47230"/>
-<text x="190.6" y="305.0" font-size="11" font-weight="400" text-anchor="start" fill="#59636e">10</text>
-<text x="100.0" y="337.0" font-size="12" font-weight="600" text-anchor="end" fill="#1f2328">before 0.10.0</text>
-<path d="M110.0,324.0h0.5q0.5,0 0.5,0.5v17.0q0,0.5 -0.5,0.5h-0.5z" fill="#f47230" fill-opacity="1"><title>before 0.10.0 · nightly and other: 8</title></path>
-<text x="118.8" y="337.0" font-size="12" font-weight="400" text-anchor="start" fill="#1f2328">8</text>
-<line x1="110.0" y1="94.0" x2="110.0" y2="348.0" stroke="#8c959f" stroke-width="1"/>
+<text x="100.0" y="113.0" font-size="12" font-weight="600" text-anchor="end" fill="#1f2328">1.4.0</text>
+<path d="M110.0,100.0h3.5q3.5,0 3.5,3.5v11.0q0,3.5 -3.5,3.5h-3.5z" fill="#257de0" fill-opacity="1"><title>1.4.0 · release image: 73</title></path>
+<text x="125.0" y="113.0" font-size="12" font-weight="400" text-anchor="start" fill="#1f2328">73</text>
+<text x="100.0" y="145.0" font-size="12" font-weight="600" text-anchor="end" fill="#1f2328">1.3.0</text>
+<path d="M110.0,132.0h258.2v18.0h-258.2z" fill="#257de0" fill-opacity="1"><title>1.3.0 · release image: 2,710</title></path>
+<text x="239.1" y="145.0" font-size="11" font-weight="600" text-anchor="middle" fill="#0d1117">2,710</text>
+<path d="M370.2,132.0h35.8q4.0,0 4.0,4.0v10.0q0,4.0 -4.0,4.0h-35.8z" fill="#f47230" fill-opacity="1"><title>1.3.0 · nightly and other: 414</title></path>
+<text x="390.1" y="145.0" font-size="11" font-weight="600" text-anchor="middle" fill="#0d1117">414</text>
+<text x="418.0" y="145.0" font-size="12" font-weight="400" text-anchor="start" fill="#1f2328">3,124</text>
+<text x="100.0" y="177.0" font-size="12" font-weight="600" text-anchor="end" fill="#1f2328">1.2.1</text>
+<path d="M110.0,164.0h58.7v18.0h-58.7z" fill="#257de0" fill-opacity="1"><title>1.2.1 · release image: 632</title></path>
+<text x="139.3" y="177.0" font-size="11" font-weight="600" text-anchor="middle" fill="#0d1117">632</text>
+<path d="M170.7,164.0h13.4q4.0,0 4.0,4.0v10.0q0,4.0 -4.0,4.0h-13.4z" fill="#f47230" fill-opacity="1"><title>1.2.1 · nightly and other: 181</title></path>
+<text x="196.1" y="177.0" font-size="12" font-weight="400" text-anchor="start" fill="#1f2328">813</text>
+<rect x="228.4" y="169" width="8" height="8" rx="2" fill="#f47230"/>
+<text x="239.4" y="177.0" font-size="11" font-weight="400" text-anchor="start" fill="#59636e">181</text>
+<text x="100.0" y="209.0" font-size="12" font-weight="600" text-anchor="end" fill="#1f2328">1.2.0</text>
+<path d="M110.0,196.0h2.1q2.1,0 2.1,2.1v13.8q0,2.1 -2.1,2.1h-2.1z" fill="#257de0" fill-opacity="1"><title>1.2.0 · release image: 44</title></path>
+<text x="122.2" y="209.0" font-size="12" font-weight="400" text-anchor="start" fill="#1f2328">44</text>
+<text x="100.0" y="241.0" font-size="12" font-weight="600" text-anchor="end" fill="#1f2328">1.1.0</text>
+<path d="M110.0,228.0h79.0v18.0h-79.0z" fill="#257de0" fill-opacity="1"><title>1.1.0 · release image: 844</title></path>
+<text x="149.5" y="241.0" font-size="11" font-weight="600" text-anchor="middle" fill="#0d1117">844</text>
+<path d="M191.0,228.0h3.7q3.7,0 3.7,3.7v10.6q0,3.7 -3.7,3.7h-3.7z" fill="#f47230" fill-opacity="1"><title>1.1.0 · nightly and other: 77</title></path>
+<text x="206.4" y="241.0" font-size="12" font-weight="400" text-anchor="start" fill="#1f2328">921</text>
+<rect x="238.8" y="233" width="8" height="8" rx="2" fill="#f47230"/>
+<text x="249.8" y="241.0" font-size="11" font-weight="400" text-anchor="start" fill="#59636e">77</text>
+<text x="100.0" y="273.0" font-size="12" font-weight="600" text-anchor="end" fill="#1f2328">1.0.1</text>
+<path d="M110.0,260.0h12.1v18.0h-12.1z" fill="#257de0" fill-opacity="1"><title>1.0.1 · release image: 147</title></path>
+<path d="M124.1,260.0h1.5q1.5,0 1.5,1.5v14.9q0,1.5 -1.5,1.5h-1.5z" fill="#f47230" fill-opacity="1"><title>1.0.1 · nightly and other: 32</title></path>
+<text x="135.2" y="273.0" font-size="12" font-weight="400" text-anchor="start" fill="#1f2328">179</text>
+<rect x="167.5" y="265" width="8" height="8" rx="2" fill="#257de0"/>
+<text x="178.5" y="273.0" font-size="11" font-weight="400" text-anchor="start" fill="#59636e">147</text>
+<rect x="209.0" y="265" width="8" height="8" rx="2" fill="#f47230"/>
+<text x="220.0" y="273.0" font-size="11" font-weight="400" text-anchor="start" fill="#59636e">32</text>
+<text x="100.0" y="305.0" font-size="12" font-weight="600" text-anchor="end" fill="#1f2328">0.10.1</text>
+<path d="M110.0,292.0h1.0v18.0h-1.0z" fill="#257de0" fill-opacity="1"><title>0.10.1 · release image: 21</title></path>
+<path d="M112.0,292.0h0.9q0.9,0 0.9,0.9v16.3q0,0.9 -0.9,0.9h-0.9z" fill="#f47230" fill-opacity="1"><title>0.10.1 · nightly and other: 18</title></path>
+<text x="121.7" y="305.0" font-size="12" font-weight="400" text-anchor="start" fill="#1f2328">39</text>
+<rect x="146.6" y="297" width="8" height="8" rx="2" fill="#257de0"/>
+<text x="157.6" y="305.0" font-size="11" font-weight="400" text-anchor="start" fill="#59636e">21</text>
+<rect x="181.3" y="297" width="8" height="8" rx="2" fill="#f47230"/>
+<text x="192.3" y="305.0" font-size="11" font-weight="400" text-anchor="start" fill="#59636e">18</text>
+<text x="100.0" y="337.0" font-size="12" font-weight="600" text-anchor="end" fill="#1f2328">0.10.0</text>
+<path d="M110.0,324.0h1.0v18.0h-1.0z" fill="#257de0" fill-opacity="1"><title>0.10.0 · release image: 11</title></path>
+<path d="M111.1,324.0h0.5q0.5,0 0.5,0.5v17.0q0,0.5 -0.5,0.5h-0.5z" fill="#f47230" fill-opacity="1"><title>0.10.0 · nightly and other: 10</title></path>
+<text x="120.0" y="337.0" font-size="12" font-weight="400" text-anchor="start" fill="#1f2328">21</text>
+<rect x="144.9" y="329" width="8" height="8" rx="2" fill="#257de0"/>
+<text x="155.9" y="337.0" font-size="11" font-weight="400" text-anchor="start" fill="#59636e">11</text>
+<rect x="179.5" y="329" width="8" height="8" rx="2" fill="#f47230"/>
+<text x="190.5" y="337.0" font-size="11" font-weight="400" text-anchor="start" fill="#59636e">10</text>
+<text x="100.0" y="369.0" font-size="12" font-weight="600" text-anchor="end" fill="#1f2328">before 0.10.0</text>
+<path d="M110.0,356.0h0.5q0.5,0 0.5,0.5v17.0q0,0.5 -0.5,0.5h-0.5z" fill="#f47230" fill-opacity="1"><title>before 0.10.0 · nightly and other: 8</title></path>
+<text x="118.8" y="369.0" font-size="12" font-weight="400" text-anchor="start" fill="#1f2328">8</text>
+<line x1="110.0" y1="94.0" x2="110.0" y2="380.0" stroke="#8c959f" stroke-width="1"/>
 </svg>
