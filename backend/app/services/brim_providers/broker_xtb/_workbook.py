@@ -121,13 +121,6 @@ def column_index(header: Sequence[Any]) -> Dict[str, int]:
     return index
 
 
-def get(row: Sequence[Any], columns: Dict[str, int], label: str) -> Any:
-    position = columns.get(label)
-    if position is None or position >= len(row):
-        return None
-    return row[position]
-
-
 def is_xtb_workbook(book: Workbook) -> bool:
     """The three sheets' names, and a Cash Operations table whose header carries the identifying columns."""
     if CASH_SHEET not in book.sheets or OPEN_SHEET not in book.sheets:
@@ -146,7 +139,7 @@ def account_currencies(book: Workbook) -> List[str]:
     for row in rows[start + 1 :]:
         if not any(cell not in (None, "") for cell in row):
             break  # the summary ends at the first blank row
-        code = cell_text(get(row, columns, "Currency")).upper()
+        code = cell_text(io.row_get(row, columns, "Currency")).upper()
         if code and code not in found:
             found.append(code)
     return found
@@ -175,11 +168,11 @@ def open_positions(book: Workbook) -> List[OpenPosition]:
     headers = [cell_text(cell) for cell in rows[start]]
     result: List[OpenPosition] = []
     for offset, row in enumerate(rows[start + 1 :], start=start + 2):
-        category = cell_text(get(row, columns, "Category"))
-        ticker = cell_text(get(row, columns, "Ticker"))
-        volume = cell_decimal(get(row, columns, "Volume"))
+        category = cell_text(io.row_get(row, columns, "Category"))
+        ticker = cell_text(io.row_get(row, columns, "Ticker"))
+        volume = cell_decimal(io.row_get(row, columns, "Volume"))
         if not category or not ticker or volume is None:
             continue
-        name = cell_text(get(row, columns, "Instrument/Position")) or cell_text(get(row, columns, "Instrument")) or ticker
+        name = cell_text(io.row_get(row, columns, "Instrument/Position")) or cell_text(io.row_get(row, columns, "Instrument")) or ticker
         result.append(OpenPosition(line=offset, ticker=ticker, name=name, category=category, volume=volume, cells=[cell_text(c) for c in row], headers=headers))
     return result
