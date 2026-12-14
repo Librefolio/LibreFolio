@@ -52,6 +52,10 @@ class PortfolioHolding(StrictModel):
     broker_ids: List[int] = Field(default_factory=list, description="The brokers the row stands for: [broker_id] for a position, every broker holding the asset for a row summed over them (group_by=asset)")
     quantity: SafeDecimal
     wac_per_unit: Optional[SafeDecimal] = Field(None, description="None if FX rate missing")
+    cost_basis: Optional[SafeDecimal] = Field(
+        None,
+        description="Purchase cost of the open quantity in report currency, as the portfolio engine books it (gain_loss = current_value - cost_basis); for an asset summed over several brokers (group_by=asset) the sum of theirs. None when the cost is incomplete (a missing FX rate, a lot without a cost)",
+    )
     current_price: Optional[SafeDecimal] = Field(None, description="Effective current-unit price converted to report currency. None if FX rate missing")
     current_value: Optional[SafeDecimal] = Field(None, description="Snapshot position value at report end date")
     valuation_source: Optional[Literal["MARKET_PRICE", "LAST_TRADE_PRICE", "ESTIMATED_AT_COST", "MISSING"]] = Field(
