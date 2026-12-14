@@ -778,18 +778,49 @@
         }),
     );
 
+    /**
+     * Another pair on the same page («Detail» of a compared pair, or the browser's back and forward): SvelteKit keeps the page and only `data`
+     * changes, so what the page holds about the pair before is dropped here, before the new pair's rates are asked — as the asset page does on a
+     * change of asset.
+     */
+    function resetForPair() {
+        setCardInverted(data.canonicalSlug, data.inverted);
+        measurePanel?.clearMeasures();
+        measureSignals = [];
+        measureMode = false;
+        chartData = [];
+        signalInstanceResults = [];
+        // «All» starts on the new pair's own first day (known this session, or asked), not on the day of the pair before.
+        rearmMaxPendingBeforeReload(false);
+        // The view saved for the new pair.
+        priceViewBeforeCalendar = 'absolute';
+        calendarRequestGeneration += 1;
+        calendarReturnView = emptyCalendarReturnView();
+        calendarTargetViews = new Map();
+        calendarAssetViews = new Map();
+        calendarCustomEditing = false;
+        primaryMode = openingMode();
+        void loadProviders();
+    }
+
     let previousDisplayOrientation = $state('');
+    let previousPairSlug = '';
     $effect(() => {
         const orientation = `${data.urlBase}-${data.urlQuote}`;
         if (!previousDisplayOrientation) {
             previousDisplayOrientation = orientation;
+            previousPairSlug = data.canonicalSlug;
             return;
         }
         if (orientation !== previousDisplayOrientation) {
             previousDisplayOrientation = orientation;
+            // A swap keeps the pair: nothing of it is dropped.
+            const pairChanged = data.canonicalSlug !== previousPairSlug;
+            previousPairSlug = data.canonicalSlug;
             if (pageMounted) {
                 connectCreationCompletion();
                 invalidateComparisonState();
+                if (pairChanged) untrack(resetForPair);
                 if (signalDefinitionsReady) {
                     void trackChartAndComparison('fx-detail-orientation');
                 }
@@ -825,11 +856,13 @@
      * the frozen, narrower dateStart). Widening dateStart back to the anchor
      * and re-arming isMaxPending lets resolveMaxStartFromChartData() pick up
      * the new true earliest date once the fresh (wide) query returns.
+     *
+     * `dataChanged`: false when only the page moved to another pair — the first day already known for it still holds.
      */
-    function rearmMaxPendingBeforeReload() {
+    function rearmMaxPendingBeforeReload(dataChanged = true) {
         if (activePreset !== 'MAX') return;
         // FB-7b: a sync, a catch-up or Refresh may have moved the pair's first day: it is asked again
-        forgetFirstDate('fx', data.canonicalSlug);
+        if (dataChanged) forgetFirstDate('fx', data.canonicalSlug);
         isMaxPending = true;
         dateStart = resolveDateSentinel('min');
         displayDateStart = 'min';
