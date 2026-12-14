@@ -119,7 +119,7 @@ T-1's rename commit (`5dcfdec4f`, so `git log --follow` on `fifo/engine.py` keep
 
 | Role | Path |
 |------|------|
-| Engine | `backend/app/services/financial_math/fifo/engine.py` |
+| Engine | `backend/app/services/financial_math/fifo/engine.py` (the replay), `backend/app/services/financial_math/fifo/events.py` (the events and their order in a day), `backend/app/services/financial_math/fifo/economics.py` (the economic stage) |
 | Types and results | `backend/app/services/financial_math/fifo/models.py` |
 | Income eligibility | `backend/app/services/financial_math/fifo/eligibility.py` |
 | Orchestration service (calls the engine) | `backend/app/services/portfolio/lots_analysis_service.py` |
