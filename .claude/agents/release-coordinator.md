@@ -78,7 +78,8 @@ workers are never blocked.
 
 Before creating children:
 
-1. Read the current master plan and the source backlog entries.
+1. Read the current master plan and the source backlog entries. Design topics go through a designer session (skill
+   `theme-designer`); mechanical tasks start at once.
 2. Run `wiki-search` for each domain with project history.
 3. Verify the target checkout:
    - current branch;

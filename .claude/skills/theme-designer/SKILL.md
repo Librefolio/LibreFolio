@@ -65,6 +65,9 @@ sequenceDiagram
   release to release. The plans and the working notes (`notes/`) live there. The folder is the topic's memory: the
   coordinator and the lanes read the plans there, and a new session picks the work up from it (skill `plan-archive`
   for the layout and the archive).
+- **A topic from `TODO_FUTURI.md`.** If the topic comes from `TODO_FUTURI.md`, its section moves into the designer's
+  folder (copy it into the first plan or a note) and is removed from `TODO_FUTURI.md`: from then on the plan is the one
+  place it lives.
 
 ## 2. Design: the designer with the developer
 
@@ -156,4 +159,4 @@ A topic is not closed when its last lane says OK. It closes after a final check 
    lists it in the closing note.
 4. **The consultant writes a short closing note** in its folder: what was delivered, what was left and why, where each
    residue went (the next release's starting list or the future backlog). Then the topic folder is ready for the
-   archive (skill `plan-archive`).
+   archive (skill `plan-archive`). Any `TODO_FUTURI.md` item the topic realised is removed there too.
