@@ -41,6 +41,20 @@ Windows often write Windows-1252 or Latin-1, and a UTF-8 read fails on the first
 - `test_sample_parses_identically_when_saved_as_windows_1252` requires every non-ASCII CSV sample, re-saved as
   Windows-1252, to be detected and parsed identically by each plugin that accepts the original.
 
+### 🔢 Numbers written as text {: #numbers-as-text }
+
+Read them with `_brim_io.read_decimal`, never with `Decimal(text)` or a local parser:
+`io.read_decimal(value, comma="groups", drop="€$£")`. With both `,` and `.`, the last one is the decimal mark for every
+broker; the arguments say the rest. A plugin that must be stricter than that keeps its own pattern (Deblock does).
+
+| Argument | What it says about the broker's file |
+|---|---|
+| `comma` (lone comma) | `decimal`, `groups` (thousands), `unreadable`, `decimal_up_to_two` (decimal with at most two digits after it) or `groups_before_three` (thousands with exactly three) |
+| `drop` | The characters written around or inside a number: the inside of a regex character class |
+| `dot_groups` | A lone dot groups thousands (Italian-style files) |
+
+`to_decimal_it` and `to_decimal_plain` are its shortcuts for cells that may already hold a number (XLSX).
+
 ---
 
 ## 📅 The operation date, and only settled rows {: #operation-date }
