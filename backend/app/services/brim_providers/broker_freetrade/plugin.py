@@ -38,7 +38,6 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -95,23 +94,7 @@ SKIP_TYPES = [
 
 def _parse_freetrade_datetime(value: str) -> Optional[date_type]:
     """Parse Freetrade ISO datetime format."""
-    value = value.strip().replace("Z", "")
-    if not value:
-        return None
-
-    formats = [
-        "%Y-%m-%dT%H:%M:%S.%f",
-        "%Y-%m-%dT%H:%M:%S",
-        "%Y-%m-%d",
-    ]
-
-    for fmt in formats:
-        try:
-            return datetime.strptime(value[:26], fmt).date()
-        except ValueError:
-            continue
-
-    return None
+    return io.read_date(value.strip().replace("Z", "")[:26], ("%Y-%m-%dT%H:%M:%S.%f", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d"))
 
 
 def _parse_freetrade_number(value: str) -> Optional[Decimal]:

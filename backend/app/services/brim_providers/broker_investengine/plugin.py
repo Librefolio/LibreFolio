@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -55,15 +54,7 @@ TYPE_MAPPINGS: Dict[str, TransactionType] = {
 
 def _parse_investengine_date(value: str) -> Optional[date_type]:
     """Parse InvestEngine date/time (DD/MM/YY HH:MM:SS)."""
-    value = value.strip()
-    if not value:
-        return None
-    for fmt in ("%d/%m/%y %H:%M:%S", "%d/%m/%y", "%d/%m/%Y %H:%M:%S", "%d/%m/%Y"):
-        try:
-            return datetime.strptime(value, fmt).date()
-        except ValueError:
-            continue
-    return None
+    return io.read_date(value.strip(), ("%d/%m/%y %H:%M:%S", "%d/%m/%y", "%d/%m/%Y %H:%M:%S", "%d/%m/%Y"))
 
 
 def _parse_investengine_number(value: str) -> Optional[Decimal]:
