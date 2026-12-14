@@ -40,14 +40,17 @@
     }
 </script>
 
-{#if isCharge}<span class="mr-1.5 ml-1 inline-block align-middle text-base leading-none text-lf-muted" data-testid="tx-charge-arrow-{txId}" aria-hidden="true">↳</span>{/if}<Tooltip text={label} position="top">
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <!-- svelte-ignore a11y_click_events_have_key_events -->
-    <span class="tx-type-icon-link" data-testid="tx-type-icon-{txId}" ondblclick={handleDblClick}>
-        <img src={iconUrl} alt={label} class="tx-type-icon" />
-    </span>
-</Tooltip>{#if charges}{#if charges.interactive}<Button label={charges.label} variant="secondary" size="xs" pill dense class="ml-1" expanded={charges.expanded} data-tx-charges-badge={txId} data-testid="tx-charges-badge-{txId}" data-expanded={charges.expanded ? 'true' : 'false'} />{:else}<span
-            class="ml-1 inline-flex items-center whitespace-nowrap rounded-full bg-lf-neutral px-2 text-[11px] font-medium leading-5 text-lf-secondary"
-            data-testid="tx-charges-badge-{txId}"
-            data-expanded="false">{charges.label}</span
-        >{/if}{/if}
+<!-- One flex line, so the arrow, the icon and the badge share a centre: as inline boxes they sit on the text baseline. -->
+<span class="inline-flex items-center align-middle"
+    >{#if isCharge}<span class="mr-1.5 ml-1 text-base leading-none text-lf-muted" data-testid="tx-charge-arrow-{txId}" aria-hidden="true">↳</span>{/if}<Tooltip text={label} position="top">
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <!-- svelte-ignore a11y_click_events_have_key_events -->
+        <span class="tx-type-icon-link" data-testid="tx-type-icon-{txId}" ondblclick={handleDblClick}>
+            <img src={iconUrl} alt={label} class="tx-type-icon" />
+        </span>
+    </Tooltip>{#if charges}{#if charges.interactive}<Button label={charges.label} variant="secondary" size="xs" pill dense class="ml-1" expanded={charges.expanded} data-tx-charges-badge={txId} data-testid="tx-charges-badge-{txId}" data-expanded={charges.expanded ? 'true' : 'false'} />{:else}<span
+                class="ml-1 inline-flex items-center whitespace-nowrap rounded-full bg-lf-neutral px-2 text-[11px] font-medium leading-5 text-lf-secondary"
+                data-testid="tx-charges-badge-{txId}"
+                data-expanded="false">{charges.label}</span
+            >{/if}{/if}</span
+>
