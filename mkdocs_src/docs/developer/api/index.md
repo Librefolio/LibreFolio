@@ -146,7 +146,7 @@ hours, counted from the scheduler's job log, which keeps 500 entries.
 
 ### 🚦 `GET /panel/status`
 
-`PanelStatusResponse` holds exactly ten keys. It never carries a name, an email address, an id or the key:
+`PanelStatusResponse` holds exactly eleven keys. It never carries a name, an email address, an id or the key:
 
 | Key | Values | Meaning |
 |---|---|---|
@@ -160,6 +160,7 @@ hours, counted from the scheduler's job log, which keeps 500 entries.
 | `instance_key` | `ok`, `mismatch` | Whether the instance key is the one its data was written with ([The Key Check](../architecture/security/secrets.md#instance-key-check)) |
 | `users_over_limit` | boolean | True while the active accounts outnumber the plan's limit, as `user_limit_service.over_limit_state()` reads it ([Over the limit](../architecture/access_control/registration.md#user-limit)) |
 | `owner_language` | `en`, `it`, `fr`, `es`, `null` | The language the owner chose in their account settings; `null` without an owner or a chosen language |
+| `data_changed_at` | UTC time or `null` | [The data-changed mark](../architecture/security/endpoints.md#data-changed-mark): the last change a backup would lose; `null` when there is no readable mark |
 
 ??? info "The special states of `restore`"
 
