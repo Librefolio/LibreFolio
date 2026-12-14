@@ -363,6 +363,36 @@ def external_brim_revolut(verbose: bool = False, test_names: list = None) -> boo
     return run_command(cmd, "BRIM Revolut tests", verbose=verbose)
 
 
+def external_brim_bitvavo(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the Bitvavo plugin's fees: counted once, linked to their operation; the rest of Bitvavo is elsewhere."""
+    print_section("External: BRIM Bitvavo Tests")
+    print_info("Testing: broker_bitvavo — the operation's cash without the fee, the FEE linked to the operation of its row")
+    print_info("Tests: the sample and invented rows, sign and rounding guards, free charges, version")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_bitvavo.py", test_names or None)
+    return run_command(cmd, "BRIM Bitvavo tests", verbose=verbose)
+
+
+def external_brim_coinbase(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the Coinbase plugin's fees: counted once, linked to their operation; the rest of Coinbase is elsewhere."""
+    print_section("External: BRIM Coinbase Tests")
+    print_info("Testing: broker_coinbase — the operation's cash without the fee, the FEE linked to the operation of its row")
+    print_info("Tests: the sample and invented rows, sign and rounding guards, free charges, version")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_coinbase.py", test_names or None)
+    return run_command(cmd, "BRIM Coinbase tests", verbose=verbose)
+
+
+def external_brim_schwab(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the Schwab plugin's fees: counted once, linked to their operation; the rest of Schwab is elsewhere."""
+    print_section("External: BRIM Schwab Tests")
+    print_info("Testing: broker_schwab — the operation's cash without the fee, the FEE linked to the operation of its row")
+    print_info("Tests: the sample and invented rows, sign and rounding guards, free charges, version")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_schwab.py", test_names or None)
+    return run_command(cmd, "BRIM Schwab tests", verbose=verbose)
+
+
 def external_brim_deblock(verbose: bool = False, test_names: list = None) -> bool:
     """Test the Deblock plugin (1.0.0): its crypto transactions CSV export; the parametrized contract is in brim-providers."""
     print_section("External: BRIM Deblock Tests")
@@ -616,6 +646,39 @@ These tests verify external API integrations:
         prereq="Sample files in test fixtures",
         tests="Same-row fee and tax linked to their booking, free charges by rule, snapshot (plus the 3 added rewards), reimport, version; Revolut X: both date styles, REWARD + reward_value todo, Stake/Unstake info note, near-midnight info note and its boundaries, four-language wording",
         # PURE: the sample and tmp_path files; the reimport test opens a private in-memory SQLite and disposes it.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-bitvavo",
+        external_brim_bitvavo,
+        name="BRIM Bitvavo",
+        desc="Test the Bitvavo plugin's fees: counted once and linked to their operation",
+        prereq="Sample files in test fixtures",
+        tests="Operation cash = broker cash + fee, rounding and sign guards, FEE linked to the operation of its row, free charges, sample, version",
+        # PURE: the sample and tmp_path files; no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-coinbase",
+        external_brim_coinbase,
+        name="BRIM Coinbase",
+        desc="Test the Coinbase plugin's fees: counted once and linked to their operation",
+        prereq="Sample files in test fixtures",
+        tests="Operation cash = broker cash + fee, rounding and sign guards, FEE linked to the operation of its row, free charges, sample, version",
+        # PURE: the sample and tmp_path files; no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-schwab",
+        external_brim_schwab,
+        name="BRIM Schwab",
+        desc="Test the Schwab plugin's fees: counted once and linked to their operation",
+        prereq="Sample files in test fixtures",
+        tests="Operation cash = broker cash + fee, rounding and sign guards, FEE linked to the operation of its row, free charges, sample, version",
+        # PURE: the sample and tmp_path files; no server, no database.
         isolation="pure",
     )
     add_test(
