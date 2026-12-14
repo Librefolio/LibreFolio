@@ -264,6 +264,7 @@ class MarketPriceHistoryPoint(StepSpan):
     market_price: SafeDecimal
     currency: str = Field(..., description="Currency of market_price: the response target_currency.")
     estimated: bool = Field(default=False, description="True when market_price is estimated from the last-known trade (no real market quote on/before this date), False for an actual price-history quote, exact or carried forward.")
+    change_ratio: Optional[SafeDecimal] = Field(None, description="market_price as a return from the first non-zero market_price of the response (end / start - 1, unrounded): the line's percentage view. None without such a price.")
 
     @field_validator("currency")
     @classmethod
@@ -277,6 +278,9 @@ class BrokerWACHistoryPoint(StepSpan):
     broker_id: int
     wac: SafeDecimal
     pool_qty: SafeDecimal
+    change_ratio: Optional[SafeDecimal] = Field(
+        None, description="wac as a return from this broker's first point of the response with a non-zero wac and pool_qty (end / start - 1, unrounded): the line's percentage view. None where wac or pool_qty is 0 (an empty pool has no average cost) or without such a point."
+    )
 
 
 class CumulativeWACHistoryPoint(StepSpan):
@@ -284,6 +288,7 @@ class CumulativeWACHistoryPoint(StepSpan):
 
     wac: SafeDecimal
     pool_qty: SafeDecimal
+    change_ratio: Optional[SafeDecimal] = Field(None, description="wac as a return from the first point of the response with a non-zero wac and pool_qty (end / start - 1, unrounded): the line's percentage view. None where wac or pool_qty is 0 or without such a point.")
 
 
 class PerformanceHistoryPoint(StepSpan):
