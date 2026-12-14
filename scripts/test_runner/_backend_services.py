@@ -1789,6 +1789,15 @@ def services_current_price_fetched_at(verbose: bool = False, test_names: list = 
     return run_command(cmd, "Current price fetched_at tests", verbose=verbose)
 
 
+def services_data_mark(verbose: bool = False, test_names: list = None) -> bool:
+    """CLD-14: the «data changed» mark a hosting provider compares with its last backup (private SQLite, no server, no network)."""
+    print_section("Services: Data Changed Mark (CLD-14)")
+    print_info("Testing: services/platform/data_mark.py (read_mark, mark_changed, ensure_mark, note_change, the Session listener, the table and column classification), db/session.py")
+    print_info("Tests: what moves the mark and what does not, commit, rollback and savepoints, only <dir>/sqlite/app.db, the file itself, a later start of a managed instance, the weekly profile read and a price refresh")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_data_mark.py", test_names)
+    return run_command(cmd, "Data changed mark tests", verbose=verbose)
+
+
 def services_fx_pairs_per_query(verbose: bool = False, test_names: list = None) -> bool:
     """R13-SEC9-2: rate queries read 1 000+ pairs in chunks SQLite can parse (private in-memory DB)."""
     print_section("Services: FX Pairs per Query (R13-SEC9-2)")
@@ -4334,6 +4343,16 @@ Note: No backend server required.
         desc="MF-FA: on the F.3 path close is written only when it differs numerically and fetched_at stamped only when open, high, low or close changes, so an unchanged quote leaves the price fingerprint (COUNT + MAX(fetched_at)) of the engine and of the report's L2 key alone; F.2 still creates and stamps; a db:last_known fallback on today's row writes nothing",
         # PURE: the service on a private SQLite file under tmp_path (create_all), a fresh session per poll; the live quote
         # is price_query._live_quote_item replaced by a double, the service's today and utcnow frozen, all by monkeypatch.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "data-mark",
+        services_data_mark,
+        name="Data Changed Mark (CLD-14)",
+        desc="data_changed.json moves at the outermost commit of a counted change (ORM flush or session.execute statement) and only then: not for a login, a later start of a managed instance, the weekly profile read, a price refresh, a rollback or a statement that matches nothing; every table and column classified",
+        # PURE: every database is a SQLite file of the test under tmp_path (create_all), the configured data directory
+        # another folder of tmp_path, the providers the in-process mocks: no lane database, no server, no network.
         isolation="pure",
     )
     add_test(
