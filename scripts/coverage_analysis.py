@@ -166,8 +166,8 @@ def classify_category(filepath: str, func_name: str, stmts: int) -> str:  # noqa
     if stmts <= 1 and "schemas/" in filepath:
         return "SCHEMA_PROP"
 
-    # DB model validators
-    if "models.py" in filepath and "validate" in func_name:
+    # Model validators: a models module is one file (models.py) or a package (models/)
+    if ("models.py" in filepath or "/models/" in filepath) and "validate" in func_name:
         return "MODEL_VALID"
 
     # Infrastructure
