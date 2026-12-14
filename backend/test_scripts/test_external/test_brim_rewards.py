@@ -64,6 +64,8 @@ from backend.test_scripts.brim_samples import plugin_samples_dir
 
 BROKER_ID = 1
 NEW_VERSION = "1.1.0"
+# The generic CSV moved on: 1.2.0 links the charges of its fee, tax, ref and parent_ref columns (test_brim_generic_csv.py).
+GENERIC_NEW_VERSION = "1.2.0"
 REWARD_VALUE = "reward_value"
 COST_FIELD = "cost_basis_override"
 # The amount column keeps 6 decimals (RealDecimal(18, 6)): a reward's value × its quantity must give back the file's
@@ -512,10 +514,10 @@ class TestFreetradeRewards:
 
 
 class TestGenericCsvRewards:
-    """Generic CSV 1.1.0: the REWARD aliases, each REWARD with the ``reward_value`` todo."""
+    """Generic CSV (REWARD since 1.1.0): the REWARD aliases, each REWARD with the ``reward_value`` todo."""
 
     def test_version(self):
-        assert GenericCSVBrokerProvider().plugin_version == NEW_VERSION
+        assert GenericCSVBrokerProvider().plugin_version == GENERIC_NEW_VERSION
 
     @pytest.mark.parametrize("alias", [*GENERIC_REWARD_ALIASES, "Airdrop", "STAKING REWARD"])
     def test_each_alias_is_a_reward_that_asks_for_its_value(self, tmp_path: Path, alias: str):
