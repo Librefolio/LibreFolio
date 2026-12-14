@@ -31,7 +31,9 @@ from backend.app.services.financial_math.returns import (
     cumulative_to_annualized,
     gain_loss_ratio,
     group_gain_loss,
+    holding_day_change_percent,
     net_holding_return,
+    net_invested_capital,
     period_mwrr,
     period_twrr,
     realized_gain,
@@ -267,9 +269,7 @@ class PortfolioSummaryMixin:
                         current_position_value = compute_holding_value(ps.quantity, current_price, asset.quote_base_quantity)
                         previous_position_value = compute_holding_value(ps.quantity, prev_price_base, asset.quote_base_quantity)
                         gain_loss_change_1d = current_position_value - previous_position_value
-                        if abs(previous_position_value) > Decimal("0.01"):
-                            value_ratio_1d = change_ratio(gain_loss_change_1d, previous_position_value)
-                            gain_loss_change_1d_percent = (value_ratio_1d * 100).quantize(Decimal("0.01")) if value_ratio_1d is not None else None
+                        gain_loss_change_1d_percent = holding_day_change_percent(gain_loss_change_1d, previous_position_value)
 
             if ps.valuation_source == "MISSING":
                 missing_price_assets.append(
@@ -430,8 +430,8 @@ class PortfolioSummaryMixin:
         period_start_date_perf = period.start_date if period.start_date is not None else today
 
         # Net invested for the period (sum of deposits minus withdrawals), from the same flows as the ROI line (MF-K3)
-        period_net_invested = sum(-cf.amount for cf in views.build_roi_cash_flows(date_from, nav_snapshots, cash_flows_perf))
-        simple_roi = calculate_simple_roi(engine_nav, period_net_invested) if period_net_invested > 0 else Decimal("0")
+        period_net_invested = net_invested_capital(sum((cf.amount for cf in views.build_roi_cash_flows(date_from, nav_snapshots, cash_flows_perf)), Decimal("0")))
+        simple_roi = calculate_simple_roi(engine_nav, period_net_invested)
         mwrr_result: Decimal | None = None
         # The Dashboard's TWRR rule lives in the house: the card is the last point of the line (MF-K3), «—» at a value at
         # or below zero
