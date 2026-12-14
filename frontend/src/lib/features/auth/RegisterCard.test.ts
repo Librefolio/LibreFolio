@@ -13,8 +13,8 @@
  * Two things make this a component test rather than an E2E:
  *   - the error ladder needs eight *different* server responses, and six of them
  *     (pydantic `loc`/`msg` shapes) are hard to provoke against a real backend;
- *   - the thing worth asserting on success is the `gotoLogin` event, which never
- *     appears on screen.
+ *   - the thing worth asserting on success is the `ongotoLogin` callback, whose
+ *     data never appears on screen.
  *
  * On not asserting translated text. Every message in this component comes from
  * `$_()`, and the app ships in EN/IT/FR/ES. `$lib/i18n` is therefore mocked with
@@ -23,9 +23,6 @@
  * four languages, never a sentence — with one deliberate exception, marked where
  * it occurs, where the component echoes a raw server string that is not a key at
  * all. That exception is the defect this file documents.
- *
- * `createEventDispatcher` is Svelte 4 API kept alive by Svelte 5's legacy layer:
- * `$on()` is gone, and the listener arrives through the `$$events` prop instead.
  *
  * The block before the last pins markup no user looks at and Chrome's password
  * manager reads (developer note, 30/09: Chrome offered saved credentials on the
@@ -150,7 +147,7 @@ interface InviteProps {
 
 function mount(props: InviteProps = {}): Mounted {
     const gotoLogin = vi.fn();
-    render(RegisterCard, {...props, $$events: {gotoLogin: (event: CustomEvent) => gotoLogin(event.detail)}} as never);
+    render(RegisterCard, {...props, ongotoLogin: gotoLogin});
     return {gotoLogin};
 }
 
