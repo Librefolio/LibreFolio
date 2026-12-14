@@ -6153,6 +6153,20 @@ class TestComputedValuesAreRounded:
         issue = _decimal_limit_issue()(amount, Transaction, "cost_basis_override")
         assert issue is None, f"the per-unit cost basis {amount} the Intesa plugin computed is refused by decimal_limit_issue: {issue}"
 
+    def test_intesa_snapshot_per_unit_cost_that_divides_exactly_keeps_its_short_form(self):
+        """A fiscal cost of 1000.00 EUR for 100 units seeds 10.00: a value that fits is not padded to 12 decimals."""
+        rows = read_rows(INTESA_PATRIMONIO_SAMPLE)
+        header = next(row for row in rows if any(str(cell).strip() == "Numero Quote" for cell in row))
+        cost_column = next(str(cell).strip() for cell in header if str(cell).strip().startswith("Controvalore di carico fiscale"))
+        assert _set_cells(rows, header, {"ISIN": self.INTESA_FUND_ISIN}, {"Numero Quote": "100", cost_column: "1.000,00"}) == 1, f"the sample has no fund {self.INTESA_FUND_ISIN} to edit"
+
+        out = IntesaSanpaoloBrokerProvider()._parse_patrimonio(rows, broker_id=9)
+
+        seed = next(tx for tx in out.transactions if tx.type == TransactionType.ADJUSTMENT and tx.asset_id in out.extracted_assets and out.extracted_assets[tx.asset_id].extracted_isin == self.INTESA_FUND_ISIN)
+        assert seed.cost_basis_override is not None
+        amount = seed.cost_basis_override.amount
+        assert str(amount) == "10.00", f"1000.00 EUR for 100 units seeds {amount}, expected 10.00"
+
     def test_credit_agricole_bond_succession_price_over_100_is_rounded_by_the_plugin(self, tmp_path):
         """Red. A bond carried in (GIRO ALTRO DOSSIER) at 95,123456789087 per 100 of nominal.
 
