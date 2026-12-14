@@ -343,6 +343,16 @@ def external_brim_parqet(verbose: bool = False, test_names: list = None) -> bool
     return run_command(cmd, "BRIM Parqet tests", verbose=verbose)
 
 
+def external_brim_generic_csv(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the generic CSV plugin's linked charges (1.2.0: fee, tax, ref, parent_ref); the rest of it is in brim-providers."""
+    print_section("External: BRIM Generic CSV Tests")
+    print_info("Testing: broker_generic_csv — fee and tax columns, and fee or tax rows naming their operation by ref")
+    print_info("Tests: the guide examples, free charges by rule and their notices, todos, snapshot of the previous version, reimport, version")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_generic_csv.py", test_names or None)
+    return run_command(cmd, "BRIM generic CSV tests", verbose=verbose)
+
+
 def external_brim_etoro(verbose: bool = False, test_names: list = None) -> bool:
     """Test the eToro plugin's linked charges (1.5.0, the Position ID column); the rest of eToro is in brim-providers."""
     print_section("External: BRIM eToro Tests")
@@ -708,6 +718,17 @@ These tests verify external API integrations:
     )
     add_test(
         cat,
+        "brim-generic-csv",
+        external_brim_generic_csv,
+        name="BRIM Generic CSV",
+        desc="Test the generic CSV plugin's linked charges (fee, tax, ref, parent_ref; plugin 1.2.0)",
+        prereq="Sample files in test fixtures",
+        tests="Column charges and referenced charges, free charges and cost notices, todos, snapshot, reimport, version",
+        # PURE: the samples and tmp_path files; the reimport test opens a private in-memory SQLite and disposes it.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "brim-etoro",
         external_brim_etoro,
         name="BRIM eToro",
@@ -891,7 +912,7 @@ These tests verify external API integrations:
         name="BRIM Rewards",
         desc="Test rewards in kind imported as REWARD (project 79, STK-4a): Coinbase, Crypto.com, Freetrade, generic CSV; STK-4b: Bitvavo and CoinTracking staking rewards",
         prereq="Sample files in test fixtures",
-        tests="reward_unit_value, reward_value_todo, REWARD type/units/no cash/value per plugin, the todo, rows not imported, samples, version 1.1.0; Bitvavo 1.1.0 (staking → REWARD + todo, Distributed settled for staking only, negative → ADJUSTMENT, the sample's 9 rewards), CoinTracking 1.2.0 (crypto staking → REWARD + todo, its fee a free FEE, fiat staking still a linked INTEREST)",
+        tests="reward_unit_value, reward_value_todo, REWARD type/units/no cash/value per plugin, the todo, rows not imported, samples, version 1.1.0 (generic CSV 1.2.0); Bitvavo 1.1.0 (staking → REWARD + todo, Distributed settled for staking only, negative → ADJUSTMENT, the sample's 9 rewards), CoinTracking 1.2.0 (crypto staking → REWARD + todo, its fee a free FEE, fiat staking still a linked INTEREST)",
         # PURE: untouched samples and files of tmp_path; no server, no database, no network.
         isolation="pure",
     )
