@@ -25,13 +25,16 @@ This plugin parses CSV exports from Charles Schwab.
 - Stock Split / Reverse Split / Stock Merger / Name Change / Spin-Off
 - Journaled Shares / Conversion / Internal Transfer / Stock Div Dist
 
+**Fees:** a non-zero ``Fees & Comm`` is a ``FEE`` row linked to its operation. ``Amount`` is net of it, so the
+operation's cash is ``Amount`` without the fee.
+
 **Columns:**
 - Date: MM/DD/YYYY
 - Action: Transaction type
 - Symbol: Asset ticker
 - Description: Asset name
 - Quantity: Number of shares
-- Amount: Total value (with $)
+- Amount: Cash that moved, net of fees (with $)
 - Fees & Comm: Commission
 """
 
@@ -55,8 +58,10 @@ from backend.app.schemas.brim import (
 )
 from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
+from backend.app.schemas.transactions.type_metadata import charge_parent_types
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers._brim_io import cash_without_charge
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -190,6 +195,11 @@ class SchwabBrokerProvider(BRIMProvider):
     @property
     def detection_priority(self) -> int:
         return 100
+
+    @property
+    def plugin_version(self) -> str:
+        # 1.1.0 — an operation's cash is «Amount» without «Fees & Comm», and the fee is linked to the operation.
+        return "1.1.0"
 
     @property
     def icon_url(self) -> str:
@@ -338,7 +348,12 @@ class SchwabBrokerProvider(BRIMProvider):
                     if is_corporate:
                         tx_tags.append("corporate-action")
 
-                    self._create_transaction(
+                    # «Amount» is net of «Fees & Comm», which has its own row below.
+                    fees = _parse_schwab_amount(row.get(COL_FEES, ""))
+                    if fees and amount and tx_type in charge_parent_types():
+                        amount = cash_without_charge(amount, fees) or amount
+
+                    operation = self._create_transaction(
                         row_num=row_num,
                         transactions=transactions,
                         validation_issues=validation_issues,
@@ -354,9 +369,9 @@ class SchwabBrokerProvider(BRIMProvider):
                     )
 
                     # Handle fees as separate transaction
-                    fees = _parse_schwab_amount(row.get(COL_FEES, ""))
                     if fees and fees != 0:
-                        self._create_transaction(
+                        self._create_charge_of(
+                            operation,
                             row_num=row_num,
                             transactions=transactions,
                             validation_issues=validation_issues,
