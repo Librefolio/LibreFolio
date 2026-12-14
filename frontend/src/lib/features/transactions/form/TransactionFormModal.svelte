@@ -1413,7 +1413,10 @@
             // Context-aware: merge bulk context if available
             let payload: Record<string, unknown>;
             let myOperation: 'create' | 'update' = mode === 'edit' ? 'update' : 'create';
-            let myIndex: number;
+            // Where my rows sit in the list sent: after the batch's, at the end. The answer names rows by position.
+            let myFirst = 0;
+            const myCount = (myPayload[`${myOperation}s`] as unknown[]).length;
+            const isMyRow = (i: {operation?: unknown; index?: unknown}) => i.operation === myOperation && typeof i.index === 'number' && i.index >= myFirst && i.index < myFirst + myCount;
             if (getBulkContext) {
                 const ctx = getBulkContext();
                 const mergedCreates = [...(ctx.creates || []), ...((myPayload.creates as Record<string, unknown>[]) || [])];
@@ -1422,10 +1425,9 @@
                 if (mergedCreates.length > 0) payload.creates = mergedCreates;
                 if (mergedUpdates.length > 0) payload.updates = mergedUpdates;
                 if (ctx.deletes?.length > 0) payload.deletes = ctx.deletes;
-                myIndex = myOperation === 'create' ? mergedCreates.length - 1 : mergedUpdates.length - 1;
+                myFirst = (myOperation === 'create' ? mergedCreates : mergedUpdates).length - myCount;
             } else {
                 payload = myPayload;
-                myIndex = 0;
             }
 
             upgradeAutoToDetail(payload);
@@ -1438,13 +1440,12 @@
 
             if (result.networkError) {
                 issues = [{operation: myOperation, index: 0, error: result.networkError}];
-            } else if (pairLayout) {
-                // W42: deduplicate issues by code (both halves produce the same error)
-                issues = deduplicateIssues(result.issues as unknown as ValidationIssue[]);
             } else {
-                // Filter: show only issues for my row (or global with index=-1)
+                // Filter: show only issues for my rows (or global with index=-1)
                 const allIssues = result.issues as unknown as ValidationIssue[];
-                issues = getBulkContext ? allIssues.filter((i) => (i.operation === myOperation && i.index === myIndex) || i.index === -1) : allIssues;
+                const mine = getBulkContext ? allIssues.filter((i) => isMyRow(i) || i.index === -1) : allIssues;
+                // W42: deduplicate issues by code (both halves produce the same error)
+                issues = pairLayout ? deduplicateIssues(mine) : mine;
             }
             lastValidatedDraftKey = sentKey;
             issuesDismissed = false;
@@ -1454,9 +1455,8 @@
                 const rawResp = result.rawResponse as Record<string, unknown> | null;
                 const rawWacResults = (rawResp?.wac_results as Array<Record<string, unknown>> | null | undefined) ?? null;
                 if (rawWacResults && rawWacResults.length > 0) {
-                    // Find my WAC result — for paired creates the receiver (toItem) is at myIndex+1
-                    // The backend returns WAC only for items with cost_basis_mode, so find the first match
-                    const myWr = rawWacResults.find((wr) => wr.operation === myOperation) ?? null;
+                    // The backend answers only for rows with a cost_basis_mode: of a pair, the receiving one.
+                    const myWr = rawWacResults.find(isMyRow) ?? null;
                     if (myWr) {
                         formWacResult = {
                             wac: (myWr.wac as {code: string; amount: string} | null) ?? null,
