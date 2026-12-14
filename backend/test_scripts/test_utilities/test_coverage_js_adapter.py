@@ -19,6 +19,7 @@ person to write tests for code that is already covered.
 
 import pytest
 
+from scripts.coverage_analysis import classify_category
 from scripts.coverage_js import _branches_in_range, _statements_in_range, is_istanbul, istanbul_to_analysis
 
 
@@ -243,3 +244,21 @@ class TestBranchesReachTheSummary:
         summary = istanbul_to_analysis(data)["files"]["src/lib/y.ts"]["functions"]["plain"]["summary"]
         assert summary["num_branches"] == 0
         assert summary["missing_branches"] == 0
+
+
+class TestModelValidators:
+    """The report ranks a model's `validate*` functions; a models module can be one file or a package."""
+
+    @pytest.mark.parametrize(
+        "filepath",
+        [
+            "backend/app/db/models.py",
+            "backend/app/db/models/transactions.py",
+            "backend/app/services/pac_allocator/models/scenario.py",
+        ],
+    )
+    def test_a_validator_in_a_models_module_or_package_is_a_model_validator(self, filepath):
+        assert classify_category(filepath, "Scenario.validate_shape", 5) == "MODEL_VALID"
+
+    def test_a_validator_outside_the_models_is_not(self):
+        assert classify_category("backend/app/services/pac_allocator/planner.py", "validate_request", 5) != "MODEL_VALID"
