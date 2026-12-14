@@ -71,24 +71,6 @@ def _map_transaction_type(value: str) -> Optional[TransactionType]:
     return None
 
 
-def _normalize_cash_sign(tx_type: TransactionType, amount: Optional[Decimal]) -> Optional[Decimal]:
-    if amount is None or amount == 0:
-        return amount
-    if tx_type in (TransactionType.BUY, TransactionType.WITHDRAWAL, TransactionType.FEE, TransactionType.TAX):
-        return -abs(amount)
-    if tx_type in (TransactionType.SELL, TransactionType.DIVIDEND, TransactionType.INTEREST, TransactionType.DEPOSIT):
-        return abs(amount)
-    return amount
-
-
-def _requires_asset(tx_type: TransactionType) -> bool:
-    return tx_type in (TransactionType.BUY, TransactionType.SELL, TransactionType.DIVIDEND)
-
-
-def _may_link_asset(tx_type: TransactionType) -> bool:
-    return tx_type in (TransactionType.INTEREST, TransactionType.FEE, TransactionType.TAX)
-
-
 @register_provider(BRIMProviderRegistry)
 class AvanzaBrokerProvider(BRIMProvider):
     """Avanza CSV export import plugin."""
@@ -130,22 +112,7 @@ class AvanzaBrokerProvider(BRIMProvider):
 
     def can_parse(self, file_path: Path) -> bool:
         """Detect Avanza format by checking distinctive Swedish CSV headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-        try:
-            content = self._read_file_head(file_path, num_lines=2)
-            first_line = content.split("\n")[0].lower() if content else ""
-            required = [
-                "datum",
-                "typ av transaktion",
-                "värdepapper/beskrivning",
-                "transaktionsvaluta",
-                "courtage (sek)",
-                "isin",
-            ]
-            return all(col in first_line for col in required)
-        except Exception:
-            return False
+        return io.first_line_has(file_path, ("datum", "typ av transaktion", "värdepapper/beskrivning", "transaktionsvaluta", "courtage (sek)", "isin"))
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row loop: validation guards and per-type field mapping, no nested logic
         """Parse Avanza CSV export file."""
@@ -185,7 +152,7 @@ class AvanzaBrokerProvider(BRIMProvider):
                     if tx_type == TransactionType.INTEREST and amount is not None and amount < 0:
                         tx_type = TransactionType.FEE
                     belopp = amount  # as the file signs it; the type sets the sign of ``amount``
-                    amount = _normalize_cash_sign(tx_type, amount)
+                    amount = io.normalize_cash_sign(tx_type, amount)
                     if amount is None or amount == 0:
                         warnings.append(f"Row {row_num}: missing cash amount for '{tx_type_raw}', skipping")
                         continue
@@ -203,7 +170,7 @@ class AvanzaBrokerProvider(BRIMProvider):
                     name = (row.get(COL_NAME) or "").strip()
 
                     asset_id = None
-                    if _requires_asset(tx_type) or (_may_link_asset(tx_type) and isin):
+                    if io.requires_asset(tx_type) or (io.may_link_asset(tx_type) and isin):
                         if not isin:
                             warnings.append(f"Row {row_num}: {tx_type.value} requires asset identifier, skipping")
                             continue
