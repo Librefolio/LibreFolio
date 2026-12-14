@@ -170,7 +170,7 @@ beforeAll(async () => {
     // The reactivity case and the absences below would pass vacuously where effects never run.
     assertEffectsRun();
     AboutTab = (await import('./AboutTab.svelte')).default;
-}, 180_000);
+});
 
 beforeEach(() => {
     vi.clearAllMocks();
