@@ -81,6 +81,7 @@ PRIORITY_MAP = {
     "backend/app/logging_config.py": "INFRA",
     "backend/app/uploads.py": "INFRA",
     "backend/app/db/models.py": "INFRA",
+    "backend/app/db/models/": "INFRA",
 }
 
 # ---------------------------------------------------------------------------

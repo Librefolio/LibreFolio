@@ -19,7 +19,7 @@ person to write tests for code that is already covered.
 
 import pytest
 
-from scripts.coverage_analysis import classify_category
+from scripts.coverage_analysis import classify_category, classify_priority
 from scripts.coverage_js import _branches_in_range, _statements_in_range, is_istanbul, istanbul_to_analysis
 
 
@@ -262,3 +262,7 @@ class TestModelValidators:
 
     def test_a_validator_outside_the_models_is_not(self):
         assert classify_category("backend/app/services/pac_allocator/planner.py", "validate_request", 5) != "MODEL_VALID"
+
+    @pytest.mark.parametrize("filepath", ["backend/app/db/models.py", "backend/app/db/models/transactions.py"])
+    def test_the_database_models_keep_their_priority_as_a_package(self, filepath):
+        assert classify_priority(filepath) == "INFRA"
