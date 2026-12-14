@@ -10,7 +10,7 @@
 <script lang="ts">
     import {onDestroy} from 'svelte';
     import {_ as t} from '$lib/i18n';
-    import {Upload, Trash2, Search, ChevronDown, ChevronRight, Check, Plus, CheckCircle, CheckSquare, Square, ListChecks, Wand2, Pencil, Loader2} from 'lucide-svelte';
+    import {Upload, Trash2, Check} from 'lucide-svelte';
     import {axiosInstance, zodiosApi} from '$lib/api';
     import {extractErrorMessage, trySave} from '$lib/utils/trySave';
     import {isOutsideClick} from '$lib/utils/core/clickOutside';
@@ -18,44 +18,23 @@
     import {getBrokerInfo} from '$lib/stores/reference/brokerStore';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
-    import {getAssetInfo, refreshAllAssets, type AssetInfo} from '$lib/stores/reference/assetStore';
+    import {getAssetInfo, refreshAllAssets} from '$lib/stores/reference/assetStore';
     import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import {safeString} from '$lib/types/common';
     import {isFakeAssetId} from '$lib/features/transactions/import/isFakeAssetId';
-    import {getIndexColor} from '$lib/utils/colors';
     import AssetModal from '$lib/features/assets/AssetModal.svelte';
     import {loadAssetEditData, type AssetEditData} from '$lib/features/assets/assetEditData';
     import IdentifierPrimaryChooser from '$lib/features/assets/IdentifierPrimaryChooser.svelte';
     import {pendingIdentifier, needsPrimaryChoice, mergeOther, demotedValues} from '$lib/features/assets/identifierQuestions';
     import {assertPatchCommitted} from '$lib/features/assets/assetPatchResult';
-    import {
-        clusterSignature,
-        electPrimary,
-        groupExtractedAssets,
-        groupSignature,
-        memberKey,
-        orderedIdentifiers,
-        representativeMap,
-        representativeOf,
-        type AssetGroup,
-        type ExtractedAsset,
-        type GroupOverride,
-        type IdentifierKind,
-        type PrimaryMap,
-        type SimilarityLink,
-    } from '$lib/features/assets/assetGrouping';
-    import AssetSelect from '$lib/components/ui/select/AssetSelect.svelte';
+    import {clusterSignature, electPrimary, groupExtractedAssets, groupSignature, memberKey, orderedIdentifiers, representativeMap, representativeOf, type AssetGroup, type ExtractedAsset, type GroupOverride, type IdentifierKind, type PrimaryMap} from '$lib/features/assets/assetGrouping';
     import {getTypeRule} from '$lib/features/transactions/transactionTypeStore';
 
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
-    import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
-    import LoadingSpinner from '$lib/components/ui/feedback/LoadingSpinner.svelte';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import {importPluginCatalogue} from '$lib/stores/reference/pluginCatalogues';
-    import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
     import BrokerModal from '$lib/features/brokers/BrokerModal.svelte';
     import FilePreviewModal from '$lib/features/files/FilePreviewModal.svelte';
     import ParseDetailModal from '$lib/features/transactions/import/ParseDetailModal.svelte';
@@ -65,15 +44,12 @@
     import {generateUUID} from '$lib/utils/core/uuid';
     import {mapWithConcurrency} from '$lib/features/transactions/import/requestConcurrency';
     import DataTable from '$lib/components/table/DataTable.svelte';
-    import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
-    import OrderableList from '$lib/components/ui/OrderableList.svelte';
-    import {scrollOnOverflow, attachOverflowMarqueeToDescendants} from '$lib/actions/scrollOnOverflow';
+    import {attachOverflowMarqueeToDescendants} from '$lib/actions/scrollOnOverflow';
     import type {ColumnDef, RowAction} from '$lib/components/table/types';
     import type {BrimDuplicateMatch, BrimNotice} from '$lib/types/files';
     import {noticeCounts, noticeSeverity} from '$lib/features/transactions/import/importNotices';
     import FixFlaggedStep, {type FixPatch} from '$lib/features/transactions/import/FixFlaggedStep.svelte';
     import AssetGroupStep from '$lib/features/transactions/import/AssetGroupStep.svelte';
-    import ReportSetCard from '$lib/features/transactions/import/ReportSetCard.svelte';
     import GapFixStep from '$lib/features/transactions/import/GapFixStep.svelte';
     import AssetMergeModal from '$lib/features/assets/AssetMergeModal.svelte';
     import TransactionCompareModal from '$lib/features/transactions/import/TransactionCompareModal.svelte';
@@ -83,7 +59,7 @@
     import {applySignRules, type ImportTodo} from '$lib/features/transactions/txPayloadHelpers';
     import {buildDuplicateRecheckPayload} from '$lib/features/transactions/import/duplicateRecheckPayload';
     import {isFixStepTodo, rowStaysInFixStep, todosAfterSettle, todosAfterReopen} from '$lib/features/transactions/import/fixRowLifecycle';
-    import {CONF_ORDER, type DuplicateStatus, type DuplicateTier, type DedupKey, type DuplicateGroup, type MergedTx, type AssetResolution} from '$lib/features/transactions/import/importTypes';
+    import {type DuplicateStatus, type DuplicateTier, type DedupKey, type DuplicateGroup, type MergedTx, type AssetResolution} from '$lib/features/transactions/import/importTypes';
     import {buildDedupKey, buildDuplicateGroups, compareTargetFor, dedupKeysMatch, duplicateStatusIsSelectedWarning, isResolvedAwayDuplicate, pendingDuplicateStatusFor, rowAfterRecheck} from '$lib/features/transactions/import/importDedup';
     import {buildMergedTransactions, mergeCandidates, uniqueCandidateId} from '$lib/features/transactions/import/importMerge';
     import {cmpSourceFromTx, cmpSourceFromExisting, compareTypeCellHtml, type CmpSource} from '$lib/features/transactions/import/importCompare';
@@ -104,19 +80,17 @@
         ungroupedSetFiles,
         type ReportSetGroup,
         type SetPluginInfo,
-        type SetPreviewState,
     } from '$lib/features/transactions/import/importReportSets';
     import {completePairsOnly, freshLinkFor, linkedPairs, setPairSelected} from '$lib/features/transactions/import/importPairs';
     import {chargeParents, chargesUnderParents, completeChargeNames, MAX_SPLIT_LEGS, SPLIT_LEG_INDEX_BASE, splitLegRows} from '$lib/features/transactions/import/importChargeNames';
     import {buildGapFixRequests, buildGapFixView, defaultGapFixSelection, gapFixHasSomethingToShow, gapFixSelectedCount, resolveTruthAssetId, selectedGapFixCreates, truthSourcesOf, type GapFixOutcome, type GapFixView, type TruthSource} from '$lib/features/transactions/import/gapFixModel';
     import {groupPartitions as groupPartitionsPure, defaultKeeperIndices as defaultKeeperIndicesPure, resolverSelectionFor as resolverSelectionForPure, carryResolverChoices, type ResolverChoices} from '$lib/features/transactions/import/importDuplicateResolver';
-    import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
     import {resolveBrokerName} from '$lib/features/brokers/lots/lotChartShared';
     import {translateOr} from '$lib/utils/core/translateOr';
     import {onboardingGuide, type ImportGuideStepId} from '$lib/features/onboarding/onboardingGuide.svelte';
 
     import type {TransactionCreateItem, BrimFile, BrimParseResponse, BrimPlugin, BrimSetCombineResponse, BrimSetPreview} from '$lib/types';
-    import type {BrokerOpeningIssue, FileSelection, ParsedFileResult, ParsedSetInfo, PendingFileEntry, SetPreviewEntry, StepId, Step1SetWarning} from './wizardTypes';
+    import type {BrokerOpeningIssue, FileSelection, ParsedFileResult, PendingFileEntry, SetPreviewEntry, StepId, Step1SetWarning} from './wizardTypes';
     import {buildPendingFileColumns} from './uploadColumns';
     import {buildBrokerFileColumns} from './brokerFileColumns';
     import {buildAnalyzeColumns, buildAnalyzeRowActions} from './analyzeColumns';
