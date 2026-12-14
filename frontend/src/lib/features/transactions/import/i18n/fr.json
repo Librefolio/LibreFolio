@@ -218,7 +218,10 @@
       "revolut_staking_moves": "{count, plural, one {# ligne Stake ou Unstake n'a pas été importée} other {# lignes Stake ou Unstake n'ont pas été importées}} : les cryptos placées en staking ou retirées du staking restent à vous, vos positions ne changent donc pas. Les récompenses de staking sont importées sur leurs propres lignes.",
       "revolut_local_time": "{count, plural, one {# ligne a} other {# lignes ont}} une heure à moins de deux heures de minuit. Revolut écrit l'heure dans votre fuseau horaire sans le nommer, et LibreFolio utilise le jour écrit dans le fichier : si votre compte Revolut utilise un autre fuseau horaire, {count, plural, one {vérifiez-la} other {vérifiez-les}}.",
       "danske_trade_charges_split": "{count, plural, one {# opération : la commission comprise dans son montant est devenue des Frais à part, liés à l'opération.} other {# opérations : la commission comprise dans leur montant est devenue des Frais à part, liés à chaque opération.}} Vos liquidités ne changent pas.",
-      "danske_trade_charges_included": "Ligne {row} : {type, select, SELL {vente} other {achat}} de {name} — le montant comprend la commission."
+      "danske_trade_charges_included": "Ligne {row} : {type, select, SELL {vente} other {achat}} de {name} — le montant comprend la commission.",
+      "cost_ref_unlinked": "Ligne {row} : parent_ref « {value} » ne relie pas ce coût. Le nom doit figurer sur une seule opération, du même instrument. Le coût est importé seul.",
+      "cost_unreadable": "Ligne {row} : « {value} » dans la colonne {column} n’est pas un nombre, aucun coût n’en est importé.",
+      "cost_column_not_read": "Ligne {row} : la colonne {column} n’est pas lue sur une ligne fee ou tax, pour ne pas compter le coût deux fois."
     },
     "evidenceRowsTitle": "Lignes du fichier",
     "evidenceRowCount": "{n} lignes",

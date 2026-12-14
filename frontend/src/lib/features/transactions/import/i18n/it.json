@@ -218,7 +218,10 @@
       "revolut_staking_moves": "{count, plural, one {# riga Stake o Unstake non è stata importata} other {# righe Stake o Unstake non sono state importate}}: le monete messe in staking o tolte dallo staking restano tue, quindi le tue posizioni non cambiano. Le ricompense dello staking sono importate nelle loro righe.",
       "revolut_local_time": "{count, plural, one {# riga ha} other {# righe hanno}} un orario entro due ore dalla mezzanotte. Revolut scrive l'ora nel tuo fuso orario senza dire quale, e LibreFolio usa il giorno scritto nel file: se il tuo conto Revolut usa un altro fuso orario, {count, plural, one {controllala} other {controllale}}.",
       "danske_trade_charges_split": "{count, plural, one {# operazione: la commissione compresa nell'importo è diventata una Commissione a sé, collegata all'operazione.} other {# operazioni: la commissione compresa nell'importo è diventata una Commissione a sé, collegata alla sua operazione.}} La liquidità non cambia.",
-      "danske_trade_charges_included": "Riga {row}: {type, select, SELL {vendita} other {acquisto}} di {name} — l'importo comprende la commissione."
+      "danske_trade_charges_included": "Riga {row}: {type, select, SELL {vendita} other {acquisto}} di {name} — l'importo comprende la commissione.",
+      "cost_ref_unlinked": "Riga {row}: parent_ref «{value}» non collega questa spesa. Il nome deve stare su una sola operazione, dello stesso strumento. La spesa è importata da sola.",
+      "cost_unreadable": "Riga {row}: «{value}» nella colonna {column} non è un numero, quindi da lì non si importa nessuna spesa.",
+      "cost_column_not_read": "Riga {row}: la colonna {column} non si legge su una riga fee o tax, per non contare la spesa due volte."
     },
     "evidenceRowsTitle": "Righe del file",
     "evidenceRowCount": "{n} righe",
