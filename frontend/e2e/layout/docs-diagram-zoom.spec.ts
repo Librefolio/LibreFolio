@@ -27,7 +27,8 @@
  *   h. light and dark: the overlay opens in both, the stage takes the page's `--md-default-bg-color` of that scheme, and
  *      the diagram still opens after Material's palette toggle re-draws it (the patch holds);
  *   i. every test ends clean: no console error, no page error, no failed request to the lane, and every request to
- *      another origin was refused and is recorded, expected to be only what the list below tolerates.
+ *      another origin was refused and is recorded, expected to be only what the list below tolerates. One exception on
+ *      the lane: the 404 of the footer's optional coffee button image (`../fixtures/docs-optional-image.ts`).
  *
  * Selectors: `.mermaid`, `.dz-overlay`, `.dz-viewport`, `.dz-stage`, `[data-dz=…]`, `role=dialog`, and the SVG Mermaid
  * draws are not styling, they are the contract under test — the class `mkdocs.yml` gives the custom fence, and the
@@ -44,6 +45,7 @@
  * precondition here (test a fails at the shadow root), never a skip.
  */
 import {expect, test, type Locator, type Page} from '../fixtures/playwright';
+import {isAbsentCoffeeButton, isAbsentCoffeeButtonEcho} from '../fixtures/docs-optional-image';
 
 /** The site's root, as the backend serves it. */
 const SITE_ROOT = '/mkdocs/';
@@ -101,7 +103,7 @@ async function watch(page: Page, origin: string): Promise<Diagnostics> {
         },
     );
     page.on('console', (message) => {
-        if (message.type() !== 'error') return;
+        if (message.type() !== 'error' || isAbsentCoffeeButtonEcho(message, origin)) return;
         const text = message.text();
         if (HARMLESS_CONSOLE.some((known) => known.pattern.test(text))) return;
         diag.consoleErrors.push(`${text} (${message.location().url})`);
@@ -110,7 +112,7 @@ async function watch(page: Page, origin: string): Promise<Diagnostics> {
     page.on('response', (response) => {
         const url = new URL(response.url());
         if (url.origin === origin) diag.served.push(`${response.status()} ${url.pathname}`);
-        if (url.origin === origin && response.status() >= 400) diag.laneFailures.push(`${response.status()} ${url.pathname}`);
+        if (url.origin === origin && response.status() >= 400 && !isAbsentCoffeeButton(response.status(), url)) diag.laneFailures.push(`${response.status()} ${url.pathname}`);
     });
     page.on('requestfailed', (request) => {
         const url = new URL(request.url());
@@ -119,14 +121,14 @@ async function watch(page: Page, origin: string): Promise<Diagnostics> {
     return diag;
 }
 
-/** Hosts the documentation's own pages ask for (fonts, GitHub, a donation button, the sitemap of the published site), refused here: not this spec's subject. Anything else is. */
-const THIRD_PARTY_TOLERATED = /^https:\/\/(fonts\.googleapis\.com|api\.github\.com|cdn\.buymeacoffee\.com|librefolio\.github\.io)\//;
+/** Hosts the documentation's own pages ask for (GitHub, the sitemap of the published site), refused here: not this spec's subject. Anything else is — a web font or a button image from another host included. */
+const THIRD_PARTY_TOLERATED = /^https:\/\/(api\.github\.com|librefolio\.github\.io)\//;
 
 /** What every test must end with (i). */
 function expectClean(diag: Diagnostics): void {
     expect(diag.pageErrors, 'no uncaught error on the page').toEqual([]);
     expect(diag.laneFailures, 'no request to the lane failed or was answered 4xx/5xx').toEqual([]);
-    // The page's own links to the outside (fonts, GitHub, the donation button, the published sitemap) are refused and each
+    // The page's own links to the outside (GitHub, the published sitemap) are refused and each
     // raises a «Failed to load resource: net::ERR_BLOCKED_BY_CLIENT» console error — the refusal's own echo, not a defect of
     // this feature. So: a console error is harmless only if it is that echo for a refused URL; any other one is a failure.
     const echoes = diag.consoleErrors.filter((text) => /net::ERR_BLOCKED_BY_CLIENT/.test(text) && diag.refused.some((url) => text.includes(url)));
