@@ -142,7 +142,7 @@ beforeAll(async () => {
     } catch (error) {
         loaded = {error};
     }
-}, 60_000);
+});
 
 function pieces(): Pieces {
     if (loaded === undefined) throw new Error('the pieces under test were never loaded: their beforeAll did not run');
