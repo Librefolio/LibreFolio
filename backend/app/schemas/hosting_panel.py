@@ -100,8 +100,8 @@ class PanelMetricsResponse(BaseModel):
     """``GET /api/v1/panel/metrics``: read-only figures of the instance for the hosting provider (CL-M1).
 
     Figures, never who or what: no email, user or broker name, path or secret. Every key is always present; a figure
-    that could not be measured is ``null`` (and logged), never an error, and each one fails alone. Sizes are in MiB
-    (1024 * 1024), to a tenth.
+    that could not be measured is ``null`` (and logged), never an error, and each measure fails alone. Sizes are in MiB
+    (1024 * 1024), to a tenth; ``data_bytes`` alone is in bytes, exact.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -111,6 +111,8 @@ class PanelMetricsResponse(BaseModel):
     storage_limit_mb: float | None = Field(..., description="Size of that volume, in MiB: the room the plan gives the instance")
     database_mb: float | None = Field(..., description="Size of the SQLite database file with its write-ahead log, in MiB")
     uploads_mb: float | None = Field(..., description="Size of the uploaded files (the `custom-uploads` folder, symbolic links not followed), in MiB")
+    backups_mb: float | None = Field(..., description="Size of the backups the instance keeps (the `backups` folder without the work files of the backup jobs, symbolic links not followed), in MiB")
+    data_bytes: int | None = Field(..., ge=0, description="Everything the instance's data directory holds, in bytes and exact, not MiB: the used space the storage limit counts (a write that would pass the limit is refused with HTTP 507). More than the parts listed here")
     config_warnings: list[PanelConfigWarning] | None = Field(..., description="The Security tab's checks that are not ok, as `check_id` and `severity` only: no detail, no message, no value; in the tab's order")
     price_refresh_last_ok_at: datetime | None = Field(..., description="When a price refresh of the scheduler (current prices or history sync) last ended ok, from the job log; null when none is in the log")
     price_refresh_errors_24h: int | None = Field(..., ge=0, description="Items the scheduler's price refreshes failed on in the last 24 hours, in total (current prices: the failed items; history sync: the failed assets and rates), from the job log")
