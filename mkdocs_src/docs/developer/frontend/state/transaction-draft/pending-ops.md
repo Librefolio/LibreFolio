@@ -72,8 +72,9 @@ magnitude, a zero, a text that is no plain decimal, any value of another rule. I
 
     `-0.00000001` becomes `0.00000001`; `-0.020000` becomes `0.02`.
 
-Three entries read a row in through it, cash exact: a saved row or a clone of one (`fieldsFromTx`), an imported row
-(`txCreateItemToPendingOp`), and the Form's **Apply**.
+Three entries read a row in through it, cash exact: a saved row or a clone of one (`fieldsFromTx`, in
+`bulk/bulkRowModel.ts`), an imported row (`txCreateItemToPendingOp`, in `bulk/bulkImportRows.ts`), and the Form's
+**Apply**.
 
 On **Apply** the Form pushes back a create-shaped payload, signed as a create is sent (`buildCreatePayload()`, or
 `buildDualCreatePayloads()` for a pair). `applyFormPayload()` copies it into the row's `DraftFields`, reads the signed
