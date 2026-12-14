@@ -9,7 +9,8 @@ The contract pinned here:
 1. **The mark.** ``<data dir>/data_changed.json``, ``{"data_changed_at": <ISO 8601 UTC with offset>}``.
    ``read_mark`` answers aware UTC, or ``None`` for a missing, unreadable or garbled file, and never raises.
    ``mark_changed`` writes now through a temporary file and a rename, never goes backwards, never raises, and removes the
-   file when it cannot write it. ``ensure_mark`` creates it only when missing; a missing data directory means nothing.
+   file when it cannot write it. ``mark_start`` does the same for a data directory that exists (a missing, garbled or
+   older mark ends fresh; one in the future stays); a missing data directory gets nothing.
 2. **The listener**, on SQLAlchemy's ``Session``: ORM flushes and insert/update/delete statements run through
    ``session.execute``. Only the outermost commit writes, with a time taken after it; a rollback drops the pending
    change; a failed savepoint keeps an earlier one; a statement that changes no row does not count; only a session bound
@@ -17,14 +18,19 @@ The contract pinned here:
 3. **The classification**, by table and column names (the module imports no model): counted tables, not counted tables
    and partly counted ones.
 4. ``note_change(session)`` for the changes the listener cannot tell; consumed by the commit, dropped by a rollback.
-5. What the app does by itself (a login, a second start of a managed instance, the weekly profile read, a price refresh)
-   does not move it.
+5. What the app does by itself (a login, the startup steps of a later start of a managed instance, the weekly profile
+   read, a price refresh) does not move it.
+6. **The start.** ``get_async_engine()`` calls ``mark_start`` when it creates the engine, once per process: every start of
+   a process that opens the database moves the mark, so a process killed between a commit and the write of the mark is
+   covered by the next start. A command line run that never creates that async engine leaves it alone: ``backup pending``,
+   and ``backup create``, which reads the database through the sync engine and ``sqlite3``.
 
 How «moved» is read: the mark is set to ``OLD`` (2001) before the action. Moved: the file holds a moment at or after one
 taken just before the action. Not moved: the file's bytes are unchanged — and then, as a barrier, a counted write on the
 same database must move it, so a session the listener does not see cannot pass for a quiet one.
 
-Pure: every database is a SQLite file of this test under ``tmp_path`` (``create_all``), never the lane's; the configured
+Pure: every database is a SQLite file of this test under ``tmp_path`` (``create_all``, or the small one of the backup CLI
+tests for the command line cases, whose child gets a data directory of ``tmp_path``), never the lane's; the configured
 data directory is another folder of ``tmp_path``; no server, no network, no email, no clock wait.
 
 Not pinned (the contract does not say): a naive moment in the file; a ``RETURNING`` statement that matches no row;
@@ -106,6 +112,7 @@ from backend.app.services.enrichers.registry import EnricherRegistry
 from backend.app.services.platform import app_lifespan
 from backend.app.services.platform.lifecycle import run_startup_steps
 from backend.app.utils.runtime.cache import clear_cache
+from backend.test_scripts.test_utilities import test_backup_cli as cli
 
 MODULE = "backend.app.services.platform.data_mark"
 MARK_FILE = "data_changed.json"
@@ -148,6 +155,14 @@ def _module() -> ModuleType:
         if missing.name != MODULE:
             raise
         pytest.fail(f"red until CLD-14: {MODULE} does not exist yet", pytrace=False)
+
+
+def _mark_start() -> Callable[..., None]:
+    """``data_mark.mark_start``, fetched by each test so that its absence says its own red."""
+    mark = _module()
+    if not hasattr(mark, "mark_start"):
+        pytest.fail(f"red until {MODULE}.mark_start exists", pytrace=False)
+    return mark.mark_start
 
 
 def _unique(prefix: str) -> str:
@@ -515,7 +530,8 @@ def test_a_write_that_fails_removes_the_mark(tmp_path: Path, monkeypatch: pytest
 
 
 @pytest.mark.parametrize("case", ["missing-directory", "a-file-for-directory", "a-folder-for-mark"])
-def test_mark_changed_and_ensure_mark_never_raise(tmp_path: Path, case: str) -> None:
+def test_mark_changed_and_mark_start_never_raise(tmp_path: Path, case: str) -> None:
+    mark_start = _mark_start()
     mark = _module()
     target = tmp_path / "data"
     if case == "a-file-for-directory":
@@ -523,13 +539,14 @@ def test_mark_changed_and_ensure_mark_never_raise(tmp_path: Path, case: str) -> 
     elif case == "a-folder-for-mark":
         (target / MARK_FILE).mkdir(parents=True)
     mark.mark_changed(target)
-    mark.ensure_mark(target)
+    mark_start(target)
 
 
 def test_without_a_directory_the_configured_one_is_used(configured: Path) -> None:
+    mark_start = _mark_start()
     mark = _module()
     since = datetime.now(UTC)
-    mark.ensure_mark()
+    mark_start()
     _assert_moved(configured, since)
     assert mark.read_mark() == _stamp(configured)
     _set_old(configured)
@@ -538,40 +555,45 @@ def test_without_a_directory_the_configured_one_is_used(configured: Path) -> Non
     _assert_moved(configured, since)
 
 
-def test_ensure_mark_creates_it_once(tmp_path: Path) -> None:
-    mark = _module()
+@pytest.mark.parametrize("before", [None, b"not json", OLD_BYTES], ids=["missing", "garbled", "older"])
+def test_mark_start_moves_the_mark_to_now(tmp_path: Path, before: bytes | None) -> None:
+    mark_start = _mark_start()
+    if before is not None:
+        (tmp_path / MARK_FILE).write_bytes(before)
     since = datetime.now(UTC)
-    mark.ensure_mark(tmp_path)
+    mark_start(tmp_path)
     _assert_moved(tmp_path, since)
-    _set_old(tmp_path)
-    mark.ensure_mark(tmp_path)
-    assert (tmp_path / MARK_FILE).read_bytes() == OLD_BYTES
 
 
-def test_ensure_mark_leaves_a_garbled_file_as_it_is(tmp_path: Path) -> None:
-    mark = _module()
-    (tmp_path / MARK_FILE).write_bytes(b"not json")
-    mark.ensure_mark(tmp_path)
-    assert (tmp_path / MARK_FILE).read_bytes() == b"not json"
+def test_mark_start_never_moves_backwards(tmp_path: Path) -> None:
+    mark_start = _mark_start()
+    (tmp_path / MARK_FILE).write_text(json.dumps({"data_changed_at": FUTURE.isoformat()}), encoding="utf-8")
+    mark_start(tmp_path)
+    assert _stamp(tmp_path) == FUTURE
 
 
-def test_ensure_mark_of_a_missing_data_directory_does_nothing(tmp_path: Path) -> None:
-    mark = _module()
-    mark.ensure_mark(tmp_path / "nowhere")
+def test_mark_start_of_a_missing_data_directory_does_nothing(tmp_path: Path) -> None:
+    mark_start = _mark_start()
+    mark_start(tmp_path / "nowhere")
     assert not (tmp_path / "nowhere").exists()
 
 
 @pytest.mark.asyncio
-async def test_the_first_engine_creates_the_mark_and_a_later_start_keeps_it(configured: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_each_process_moves_the_mark_once_when_it_creates_the_engine(configured: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _module()
     since = datetime.now(UTC)
     first = db_session.get_async_engine()
     _assert_moved(configured, since)
+
     _set_old(configured)
-    monkeypatch.setattr(db_session, "async_engine", None)  # another start of the process
+    assert db_session.get_async_engine() is first, "barrier: the same process, the same engine"
+    assert (configured / MARK_FILE).read_bytes() == OLD_BYTES, "a later call of the same process moved the mark"
+
+    monkeypatch.setattr(db_session, "async_engine", None)  # another start: a new process has no engine yet
+    since = datetime.now(UTC)
     second = db_session.get_async_engine()
     assert second is not first, "barrier: the engine was built again"
-    assert (configured / MARK_FILE).read_bytes() == OLD_BYTES
+    _assert_moved(configured, since)
     await first.dispose()
     await second.dispose()
 
@@ -1448,8 +1470,22 @@ STARTUP_WRITERS = ("lone-transfer-legs", "global-settings", "admin-bootstrap", "
 SETUP_TOKEN = "cld14-setup-token-0123456789abcdefghijklmnop"
 
 
+@contextlib.asynccontextmanager
+async def _new_process(root: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[Db]:
+    """What a new process does first: it has no engine yet, and creating one moves the mark."""
+    monkeypatch.setattr(db_session, "async_engine", None)
+    _set_old(root)
+    since = datetime.now(UTC)
+    engine = db_session.get_async_engine()
+    try:
+        _assert_moved(root, since)
+        yield Db(root, engine)
+    finally:
+        await engine.dispose()
+
+
 @pytest.mark.asyncio
-async def test_a_later_start_of_a_managed_instance_does_not_move_the_mark(app_db: Db, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_each_later_start_of_a_managed_instance_moves_the_mark_and_its_startup_steps_write_nothing(app_db: Db, monkeypatch: pytest.MonkeyPatch) -> None:
     """The variables give the setup token, so no link is generated and no email is scheduled."""
     _module()
     monkeypatch.setenv("LIBREFOLIO_PROFILE", "managed")
@@ -1471,7 +1507,7 @@ async def test_a_later_start_of_a_managed_instance_does_not_move_the_mark(app_db
         await run_startup_steps(steps)
     assert app_db.rows("SELECT is_active, is_instance_owner FROM users") == [(0, 1)]
 
-    async with _stays(app_db):  # the next one, the setup still pending
+    async with _new_process(app_db.root, monkeypatch) as start, _stays(start):  # the next one, the setup still pending
         assert await later_start() == (bootstrap_admin_service.BootstrapAction.PENDING, instance_owner.OwnerSyncAction.PENDING_ADMIN)
 
     async with _moves(app_db):
@@ -1479,7 +1515,7 @@ async def test_a_later_start_of_a_managed_instance_does_not_move_the_mark(app_db
             assert await bootstrap_admin_service.complete_admin_setup(session, SETUP_TOKEN, "Setup-Pass-2026!") is not None
 
     for _ in range(2):  # a running instance: every start from now on
-        async with _stays(app_db):
+        async with _new_process(app_db.root, monkeypatch) as start, _stays(start):
             assert await later_start() == (bootstrap_admin_service.BootstrapAction.IGNORED, instance_owner.OwnerSyncAction.UNCHANGED)
     assert app_db.rows("SELECT is_active, is_instance_owner FROM users") == [(1, 1)]
 
@@ -1540,3 +1576,25 @@ async def test_a_price_history_refresh_does_not_move_the_mark(app_db: Db) -> Non
         assert app_db.rows("SELECT COUNT(*) FROM price_history WHERE asset_id = ?", world.asset_id) == [(3,)]
         assert app_db.rows("SELECT last_fetch_at IS NOT NULL FROM asset_provider_assignments WHERE id = ?", world.assignment_id) == [(1,)]
         assert _assets_table(app_db) == assets, "the price refresh wrote in assets"
+
+
+# =============================================================================
+# 8. THE COMMAND LINE
+# =============================================================================
+
+
+@pytest.mark.parametrize("command", ["create", "pending"])
+def test_a_backup_command_leaves_the_mark_alone(tmp_path: Path, command: str) -> None:
+    """``python scripts/backup_cli.py`` in a process of its own, on a production data directory of this test: neither
+    command creates the app's async engine, so neither is a start."""
+    data = cli.make_data_dir(tmp_path / "cli-instance").resolve()
+    _set_old(data)
+    done = cli.script(command, env=cli.child_env(data), cwd=tmp_path)
+    said = f"exit {done.returncode}\n{done.stdout[-cli.TAIL :]}{done.stderr[-cli.TAIL :]}"
+    assert done.returncode == 0, said
+    # Barrier: the command did its work on this data directory, so an unchanged mark is not a command that gave up
+    if command == "create":
+        assert len(list((data / "backups").glob("*/*.zip"))) == 1, f"barrier: no archive was written: {said}"
+    else:
+        assert "no restore" in done.stdout.lower(), f"barrier: pending did not answer: {said}"
+    assert (data / MARK_FILE).read_bytes() == OLD_BYTES, f"the mark moved: {(data / MARK_FILE).read_text()}"
