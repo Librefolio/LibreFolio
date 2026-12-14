@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -63,19 +62,8 @@ def _parse_bitvavo_datetime(date_value: str, time_value: str) -> Optional[date_t
     time_value = time_value.strip()
     if not date_value:
         return None
-
     combined = f"{date_value} {time_value}" if time_value else date_value
-    formats = [
-        "%Y-%m-%d %H:%M:%S.%f",
-        "%Y-%m-%d %H:%M:%S",
-        "%Y-%m-%d",
-    ]
-    for fmt in formats:
-        try:
-            return datetime.strptime(combined, fmt).date()
-        except ValueError:
-            continue
-    return None
+    return io.read_date(combined, ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"))
 
 
 def _parse_decimal(value: str) -> Optional[Decimal]:

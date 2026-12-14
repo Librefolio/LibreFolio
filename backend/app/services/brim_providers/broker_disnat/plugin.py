@@ -9,7 +9,6 @@ from __future__ import annotations
 import csv
 import unicodedata
 from datetime import date as date_type
-from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -50,13 +49,7 @@ def _normalize_text(value: str) -> str:
 
 
 def _parse_disnat_date(value: str) -> Optional[date_type]:
-    value = _clean_cell(value)
-    if not value:
-        return None
-    try:
-        return datetime.strptime(value, "%Y-%m-%d").date()
-    except ValueError:
-        return None
+    return io.read_date(_clean_cell(value), ("%Y-%m-%d",))
 
 
 def _parse_disnat_number(value: str) -> Optional[Decimal]:
