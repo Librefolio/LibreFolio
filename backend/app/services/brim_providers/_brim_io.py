@@ -253,6 +253,12 @@ def cash_without_charge(cash: Decimal, charge: Decimal) -> Optional[Decimal]:
     return own
 
 
+def charge_adds_up(gross: Decimal, charge: Decimal, net: Decimal) -> bool:
+    """Whether the file proves the split of ``net``: its ``gross`` less its ``charge`` gives exactly it, so the two rows
+    that replace ``net`` still sum to the figure the file prints (rule 11)."""
+    return abs(gross) - abs(charge) == abs(net)
+
+
 def to_decimal_it(value: Any) -> Optional[Decimal]:
     """Parse an Italian-formatted number: ``.`` = thousands, ``,`` = decimal.
 

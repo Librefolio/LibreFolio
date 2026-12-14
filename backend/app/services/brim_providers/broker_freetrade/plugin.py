@@ -18,6 +18,9 @@ This plugin parses CSV exports from Freetrade (UK broker).
 - INTEREST_FROM_CASH → INTEREST
 - FREESHARE_ORDER → REWARD (a free share: no cash, valued at its Price per Share in Account Currency)
 
+**Dividend tax:** a dividend paid in the account currency, with tax withheld that the gross and ``Total Amount``
+prove, is the gross amount with a ``TAX`` row linked to it. Any other dividend is its ``Total Amount``.
+
 **Columns:**
 - Title: Asset name
 - Type: Transaction type
@@ -48,7 +51,7 @@ from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
-from backend.app.services.brim_providers._brim_io import reward_value_todo
+from backend.app.services.brim_providers._brim_io import charge_adds_up, reward_value_todo
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -67,6 +70,9 @@ COL_TICKER = "Ticker"
 COL_ISIN = "ISIN"
 COL_QUANTITY = "Quantity"
 COL_PRICE_ACCOUNT = "Price per Share in Account Currency"
+COL_INSTRUMENT_CURRENCY = "Instrument Currency"
+COL_DIVIDEND_GROSS = "Dividend Gross Distribution Amount"
+COL_DIVIDEND_TAX = "Dividend Withheld Tax Amount"
 
 # Type mapping
 TYPE_MAPPINGS: Dict[str, TransactionType] = {
@@ -150,8 +156,9 @@ class FreetradeBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # 1.2.0 — a dividend in the account currency with tax withheld is gross, with a TAX linked to it.
         # 1.1.0 — a free share is a REWARD at its price per share, with no cash (project 79, STK-4a).
-        return "1.1.0"
+        return "1.2.0"
 
     @property
     def icon_url(self) -> str:
@@ -292,6 +299,14 @@ class FreetradeBrokerProvider(BRIMProvider):
                         reward_value = Currency(code=currency, amount=unit_price) if unit_price is not None else None
                         amount = None
 
+                    # The dividend columns are in the instrument's currency: they split only a cash of that same currency.
+                    withheld = None
+                    if tx_type == TransactionType.DIVIDEND and amount and row.get(COL_INSTRUMENT_CURRENCY, "").strip().upper() == currency:
+                        gross = _parse_freetrade_number(row.get(COL_DIVIDEND_GROSS, ""))
+                        tax = _parse_freetrade_number(row.get(COL_DIVIDEND_TAX, ""))
+                        if gross is not None and tax is not None and tax > 0 and charge_adds_up(gross, tax, amount):
+                            amount, withheld = gross, tax
+
                     # DIVIDEND/INTEREST are pure cash — CSV may include a residual quantity
                     orig_quantity = quantity
                     if tx_type in (TransactionType.DIVIDEND, TransactionType.INTEREST):
@@ -326,6 +341,23 @@ class FreetradeBrokerProvider(BRIMProvider):
                     )
                     if created is not None and tx_type == TransactionType.REWARD and reward_value is None:
                         field_todos.append(reward_value_todo(len(transactions) - 1, row_num, ticker or isin))
+                    if withheld is not None:
+                        tax_description = f"Dividend tax: {title}" if title else "Dividend tax"
+                        self._create_charge_of(
+                            created,
+                            row_num=row_num,
+                            transactions=transactions,
+                            validation_issues=validation_issues,
+                            context=tax_description,
+                            broker_id=broker_id,
+                            asset_id=asset_id,
+                            type=TransactionType.TAX,
+                            date=tx_date,
+                            quantity=Decimal("0"),
+                            cash=Currency(code=currency, amount=-withheld),
+                            description=tax_description,
+                            tags=["import", "freetrade", "tax"],
+                        )
 
         except FileNotFoundError:
             raise BRIMParseError(f"File not found: {file_path}", details={"code": "file_not_found", "context": {"file": file_path.name}}) from None
