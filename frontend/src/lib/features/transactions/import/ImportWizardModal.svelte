@@ -11,8 +11,8 @@
     import {onDestroy} from 'svelte';
     import {_ as t} from '$lib/i18n';
     import {Upload, Trash2, Check} from 'lucide-svelte';
-    import {axiosInstance, zodiosApi} from '$lib/api';
-    import {extractErrorMessage, trySave} from '$lib/utils/trySave';
+    import {zodiosApi} from '$lib/api';
+    import {extractErrorMessage} from '$lib/utils/trySave';
     import {isOutsideClick} from '$lib/utils/core/clickOutside';
     import {formatCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
     import {getBrokerInfo} from '$lib/stores/reference/brokerStore';
@@ -34,13 +34,11 @@
     import Button from '$lib/components/ui/button/Button.svelte';
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
-    import {importPluginCatalogue} from '$lib/stores/reference/pluginCatalogues';
     import BrokerModal from '$lib/features/brokers/BrokerModal.svelte';
     import FilePreviewModal from '$lib/features/files/FilePreviewModal.svelte';
     import ParseDetailModal from '$lib/features/transactions/import/ParseDetailModal.svelte';
     import ImportBrokerMismatchModal from '$lib/features/transactions/import/ImportBrokerMismatchModal.svelte';
-    import {resolveGapFixFailureMessage, resolveParseFailureMessage} from '$lib/features/transactions/import/parseFailure';
-    import {brimPluginName} from '$lib/utils/brim/pluginText';
+    import {resolveGapFixFailureMessage} from '$lib/features/transactions/import/parseFailure';
     import {generateUUID} from '$lib/utils/core/uuid';
     import {mapWithConcurrency} from '$lib/features/transactions/import/requestConcurrency';
     import DataTable from '$lib/components/table/DataTable.svelte';
@@ -65,22 +63,7 @@
     import {cmpSourceFromTx, cmpSourceFromExisting, compareTypeCellHtml, type CmpSource} from '$lib/features/transactions/import/importCompare';
     import {createNamesFor, createOtherFor, duplicateCandidates, resolutionLabel as resolutionLabelPure} from '$lib/features/transactions/import/importResolutionHelpers';
     import {brokerIdForTx, beforeOpeningInfo, isBeforeHistory as isBeforeHistoryPure, isBeforeOpening as isBeforeOpeningPure, isRowAssetResolved as isRowAssetResolvedPure, shouldAutoSelectOnRecheck} from '$lib/features/transactions/import/importRowState';
-    import {
-        buildParseUnits,
-        combinedFileForSet,
-        groupBrokerFiles,
-        isReportSetPlugin,
-        readAlonePlugins,
-        rememberedChoices,
-        setBlocksAnalysis,
-        formatIsoDay,
-        setPluginFor,
-        setRequest,
-        setSelectionState,
-        ungroupedSetFiles,
-        type ReportSetGroup,
-        type SetPluginInfo,
-    } from '$lib/features/transactions/import/importReportSets';
+    import {formatIsoDay} from '$lib/features/transactions/import/importReportSets';
     import {completePairsOnly, freshLinkFor, linkedPairs, setPairSelected} from '$lib/features/transactions/import/importPairs';
     import {chargeParents, chargesUnderParents, completeChargeNames, MAX_SPLIT_LEGS, SPLIT_LEG_INDEX_BASE, splitLegRows} from '$lib/features/transactions/import/importChargeNames';
     import {buildGapFixRequests, buildGapFixView, defaultGapFixSelection, gapFixHasSomethingToShow, gapFixSelectedCount, resolveTruthAssetId, selectedGapFixCreates, truthSourcesOf, type GapFixOutcome, type GapFixView, type TruthSource} from '$lib/features/transactions/import/gapFixModel';
@@ -89,8 +72,8 @@
     import {translateOr} from '$lib/utils/core/translateOr';
     import {onboardingGuide, type ImportGuideStepId} from '$lib/features/onboarding/onboardingGuide.svelte';
 
-    import type {TransactionCreateItem, BrimFile, BrimParseResponse, BrimPlugin, BrimSetCombineResponse, BrimSetPreview} from '$lib/types';
-    import type {BrokerOpeningIssue, FileSelection, ParsedFileResult, PendingFileEntry, SetPreviewEntry, StepId, Step1SetWarning} from './wizardTypes';
+    import type {TransactionCreateItem, BrimFile} from '$lib/types';
+    import type {BrokerOpeningIssue, PendingFileEntry, StepId, Step1SetWarning} from './wizardTypes';
     import {buildPendingFileColumns} from './uploadColumns';
     import {buildBrokerFileColumns} from './brokerFileColumns';
     import {buildAnalyzeColumns, buildAnalyzeRowActions} from './analyzeColumns';
@@ -98,6 +81,8 @@
     import {buildResolverMemberColumns} from './duplicateColumns';
     import ImportWarningConfirm from './ImportWarningConfirm.svelte';
     import ImportIdentifierPrompt from './ImportIdentifierPrompt.svelte';
+    import {createReportSetFlow} from './reportSetFlow.svelte';
+    import {createParseEngine} from './parseEngine.svelte';
     import {createUploadFlow} from './uploadFlow.svelte';
     import {createFilePreview} from './filePreview.svelte';
     import {createBrokerEditing} from './brokerEditing.svelte';
@@ -215,7 +200,7 @@
     const preview = createFilePreview({zIndex: () => zIndex, t: (key, options) => $t(key, options)});
     const {openPreview, loadPreview, closePreviewModal} = preview;
 
-    const upload = createUploadFlow({t: (key, options) => $t(key, options), brokers: () => brokers, open: () => open, ensureImportPlugins});
+    const upload = createUploadFlow({t: (key, options) => $t(key, options), brokers: () => brokers, open: () => open, ensureImportPlugins: () => ensureImportPlugins()});
     const {handleFilesChanged, uploadAllPendingFiles, retryRefusedUploads, reviewDefaultPluginMismatches, answerMismatch, clearAllPendingFiles, onGlobalBrokerChange, onFileBrokerChange, renamePendingFile, removePendingFileById, removePendingFilesByIds} = upload;
     const pendingFiles = $derived(upload.pendingFiles);
     const uploading = $derived(upload.uploading);
@@ -255,125 +240,82 @@
     let step1TableRef: DataTable<PendingFileEntry> | undefined = $state(undefined);
 
     // =========================================================================
-    // Step 2 State — Select Files from Broker Panels (DataTable)
+    // Step 2 State — files per broker, selection, report sets (reportSetFlow.svelte.ts)
     // =========================================================================
 
-    let selectedFiles = $state<FileSelection[]>([]);
-    let brokerFilesMap = $state<Map<number, BrimFile[]>>(new Map());
-    let brokerFilesLoading = $state(false);
+    const reportSets = createReportSetFlow({t: (key, options) => $t(key, options), brokers: () => brokers, pendingFiles: () => pendingFiles});
+    const {
+        loadBrokerFiles,
+        toggleBrokerExpand,
+        handleSelectionChange,
+        updateFilePlugin,
+        readSetAs,
+        readFileAlone,
+        removeFileFromSet,
+        getFileStatus,
+        requestDeleteFile,
+        confirmDeleteFile,
+        cancelDeleteFile,
+        ensureImportPlugins,
+        isSetAnalysed,
+        toggleSetExpanded,
+        toggleSetSelection,
+        uploadMissingIntoSet,
+        collectStep1SetWarnings,
+    } = reportSets;
+    const selectedFiles = $derived(reportSets.selectedFiles);
+    const brokerFilesMap = $derived(reportSets.brokerFilesMap);
+    const brokerFilesLoading = $derived(reportSets.brokerFilesLoading);
+    const showDeleteFileConfirm = $derived(reportSets.showDeleteFileConfirm);
+    const pendingDeleteFile = $derived(reportSets.pendingDeleteFile);
+    const expandedBrokers = $derived(reportSets.expandedBrokers);
+    const setPreviews = $derived(reportSets.setPreviews);
+    const expandedSets = $derived(reportSets.expandedSets);
+    const setUploadingRole = $derived(reportSets.setUploadingRole);
+    const setPluginInfos = $derived(reportSets.setPluginInfos);
+    const brokerSetGroups = $derived(reportSets.brokerSetGroups);
+    const allReportSets = $derived(reportSets.allReportSets);
+    const selectedFileIdSet = $derived(reportSets.selectedFileIdSet);
+    const parseUnits = $derived(reportSets.parseUnits);
+    const ungroupedFiles = $derived(reportSets.ungroupedFiles);
+    const setBlockReason = $derived(reportSets.setBlockReason);
+    const selectedSetCount = $derived(reportSets.selectedSetCount);
+    const setPreviewsLoading = $derived(reportSets.setPreviewsLoading);
+    const step2CanParse = $derived(reportSets.step2CanParse);
 
-    // Step 2: delete-report (broker import file) confirmation
-    let showDeleteFileConfirm = $state(false);
-    let pendingDeleteFile = $state<{fileId: string; brokerId: number; fileName: string} | null>(null);
-    let expandedBrokers = $state<Set<number>>(new Set());
-    let filePluginOverrides = $state<Map<string, string>>(new Map());
+    // =========================================================================
+    // Step 3 State — parse results and their outcome (parseEngine.svelte.ts)
+    // =========================================================================
 
-    // Report sets (design §4.3): the plugin catalogue, the files grouped into sets, each set's
-    // preview, and which cards are open. A set is selected, analysed and imported as a whole.
-    let importPlugins = $state<BrimPlugin[]>([]);
-    let setPreviews = $state<Map<string, SetPreviewEntry>>(new Map());
-    let expandedSets = $state<Set<string>>(new Set());
-    let setUploadingRole = $state<Map<string, string>>(new Map());
-    let setPreviewEpoch = 0;
-    let setPluginInfos = $derived(importPlugins as unknown as SetPluginInfo[]);
-    /**
-     * How each file is read, as last analysed (phase G): files only uploaded have no memory, an
-     * analysed set remembers its members and plugin, a file analysed alone its plugin.
-     */
-    let rememberedByBroker = $derived(new Map([...brokerFilesMap].map(([brokerId, files]) => [brokerId, rememberedChoices(files, setPluginInfos)] as const)));
-    /** The choices in force: this session's (`filePluginOverrides`) over the memory of the last analysis. */
-    function choicesFor(brokerId: number): Map<string, string> {
-        return new Map([...(rememberedByBroker.get(brokerId) ?? new Map<string, string>()), ...filePluginOverrides]);
-    }
-    let brokerSetGroups = $derived.by(() => {
-        const groups = new Map<number, {sets: ReportSetGroup[]; singles: BrimFile[]}>();
-        for (const [brokerId, files] of brokerFilesMap) groups.set(brokerId, groupBrokerFiles(brokerId, files, setPluginInfos, choicesFor(brokerId)));
-        return groups;
+    const parse = createParseEngine({
+        t: (key, options) => $t(key, options),
+        brokers: () => brokers,
+        brokerName: getBrokerName,
+        brokerFilesMap: () => brokerFilesMap,
+        selectedFiles: () => selectedFiles,
+        parseUnits: () => parseUnits,
+        setRowLabel: reportSets.setRowLabel,
+        mergedTransactions: () => mergedTransactions,
+        assetResolutions: () => assetResolutions,
+        clearReview: clearReviewForFreshParse,
+        syncDuplicateFilePriority,
+        mergeAllTransactions,
     });
-    let allReportSets = $derived([...brokerSetGroups.values()].flatMap((group) => group.sets));
-    let selectedFileIdSet = $derived(new Set(selectedFiles.map((f) => f.fileId)));
-    let blockingSets = $derived(allReportSets.filter((set) => setBlocksAnalysis(set, selectedFileIdSet, setPreviews.get(set.key))));
-    /** R6: a set ticked only in part blocks until it is ticked whole or unticked; its hint comes first. */
-    let partlySelectedSets = $derived(allReportSets.filter((set) => setSelectionState(set, selectedFileIdSet) === 'some'));
-    let parseUnits = $derived(buildParseUnits(selectedFiles, allReportSets));
-    /** #26: selected files read alone with a report-set plugin — in no set (no batch, or failed), so the server would refuse them. */
-    let ungroupedFiles = $derived(ungroupedSetFiles(parseUnits, setPluginInfos));
-    /** Why Continue waits on the sets, in order of precedence: a set ticked in part (R6), a set file in no set (#26), an incomplete set. */
-    let setBlockReason = $derived<'partly-selected' | 'ungrouped' | 'incomplete' | null>(partlySelectedSets.length > 0 ? 'partly-selected' : ungroupedFiles.length > 0 ? 'ungrouped' : blockingSets.length > 0 ? 'incomplete' : null);
-    let selectedSetCount = $derived(parseUnits.filter((unit) => unit.kind === 'set').length);
-    let setPreviewsLoading = $derived([...setPreviews.values()].some((entry) => entry.status === 'loading'));
-
-    // T9: Parse validation — all selected files must have a plugin
-    let step2CanParse = $derived(selectedFiles.length > 0 && selectedFiles.every((f) => f.pluginCode !== '') && blockingSets.length === 0 && ungroupedFiles.length === 0);
-
-    // =========================================================================
-    // Step 3 State — Parse Engine & Results
-    // =========================================================================
-
-    let parseResults = $state<ParsedFileResult[]>([]);
-    let abortParsing = $state(false);
-    let lastParseHash = $state<string | null>(null);
-    let showParseDetail = $state(false);
-    let parseDetailResult = $state<ParsedFileResult | null>(null);
-    let showAggregateDetail = $state(false);
-
-    // Parse progress deriveds
-    let parseCompletedCount = $derived(parseResults.filter((r) => r.status === 'done' || r.status === 'error').length);
-    let parseTotalCount = $derived(parseResults.length);
-    let parseDone = $derived(parseTotalCount > 0 && parseResults.every((r) => r.status === 'done' || r.status === 'error'));
-    let parseHasSuccess = $derived(parseResults.some((r) => r.status === 'done'));
-    let parseHasErrors = $derived(parseResults.some((r) => r.status === 'error'));
-    let parseFailures = $derived(parseResults.filter((r) => r.status === 'error'));
-    let parseParsing = $derived(parseResults.some((r) => r.status === 'parsing'));
-    let step3CanContinue = $derived(parseDone && parseHasSuccess);
-    let usingCachedResults = $state(false);
-
-    // The outcome of the parse, in one machine-readable word. The visible status is a
-    // localized sentence, so without this the only thing an observer can see is that
-    // Continue stays disabled — which is equally true while a parse is still running and
-    // after one has failed. Those two need telling apart: the first is worth waiting for,
-    // the second never resolves.
-    let parseState = $derived(parseTotalCount === 0 ? 'idle' : !parseDone ? 'parsing' : parseHasSuccess ? (parseHasErrors ? 'partial' : 'ok') : 'error');
-
-    // Aggregate stats from done results
-    let parseAggregateStats = $derived(() => {
-        const doneResults = parseResults.filter((r) => r.status === 'done' && r.response);
-        const doneFileCount = doneResults.length;
-        // B-51: a plugin's note (`info`) is not a warning — the tile counts the two apart.
-        const {warnings: totalWarnings, notes: totalNotes} = noticeCounts(doneResults.flatMap((r) => r.response!.warnings ?? []));
-        const totalIssues = doneResults.reduce((sum, r) => sum + ((r.response!.validation_issues as unknown[] | undefined)?.length ?? 0), 0);
-        const fieldTodos = doneResults.flatMap((r) => (r.response!.field_todos as {severity: string}[] | undefined) ?? []);
-        const totalTodos = fieldTodos.length;
-        const todoBlockers = fieldTodos.filter((t) => t.severity === 'blocker').length;
-        const duplicates = doneResults.reduce((sum, r) => {
-            const dup = r.response!.duplicates;
-            if (!dup || Array.isArray(dup)) return sum;
-            return sum + (dup.tx_likely_duplicates?.length ?? 0);
-        }, 0);
-        // W1+W3: once the merge has run, transaction/asset counts come from the
-        // *consolidated* state — identity-grouped assets (a security parsed from
-        // two files is ONE entry) and the current selection (duplicate resolution
-        // and before-opening gates subtract their rows). The summary describes
-        // what will be imported, not what was read. While parsing is still
-        // running (the merge happens only at the end) fall back to the raw
-        // per-file numbers so the tiles fill in progressively.
-        if (mergedTransactions.length > 0) {
-            const totalTx = mergedTransactions.filter((t) => t.selected).length;
-            const uniqueAssets = assetResolutions.length;
-            const unresolvedCount = assetResolutions.filter((r) => r.resolvedAssetId == null).length;
-            return {totalTx, doneFileCount, uniqueAssets, unresolvedCount, totalWarnings, totalNotes, totalIssues, totalTodos, todoBlockers, likelyDuplicates: duplicates};
-        }
-        const totalTx = doneResults.reduce((sum, r) => sum + (r.response!.transactions?.length ?? 0), 0);
-        const allMappings = doneResults.flatMap((r) => r.response!.asset_mappings ?? []);
-        const uniqueAssetIds = new Set(allMappings.map((m) => m.fake_asset_id));
-        const unresolvedCount = allMappings.filter((m) => m.selected_asset_id == null).length;
-        return {totalTx, doneFileCount, uniqueAssets: uniqueAssetIds.size, unresolvedCount, totalWarnings, totalNotes, totalIssues, totalTodos, todoBlockers, likelyDuplicates: duplicates};
-    });
-
-    function computeParseHash(): string {
-        const sorted = [...selectedFiles].sort((a, b) => a.fileId.localeCompare(b.fileId)).map((f) => `${f.fileId}:${f.pluginCode}`);
-        return sorted.join('|');
-    }
+    const {initParseResults, doParseAll, handleReparse, openParseDetail, closeParseDetail, reparseSingleFile, heldImportPlugins} = parse;
+    const parseResults = $derived(parse.parseResults);
+    const usingCachedResults = $derived(parse.usingCachedResults);
+    const showParseDetail = $derived(parse.showParseDetail);
+    const parseDetailResult = $derived(parse.parseDetailResult);
+    const parseCompletedCount = $derived(parse.parseCompletedCount);
+    const parseTotalCount = $derived(parse.parseTotalCount);
+    const parseDone = $derived(parse.parseDone);
+    const parseHasSuccess = $derived(parse.parseHasSuccess);
+    const parseHasErrors = $derived(parse.parseHasErrors);
+    const parseFailures = $derived(parse.parseFailures);
+    const parseParsing = $derived(parse.parseParsing);
+    const step3CanContinue = $derived(parse.step3CanContinue);
+    const parseState = $derived(parse.parseState);
+    const parseAggregateStats = $derived(parse.parseAggregateStats);
 
     // =========================================================================
     // Step 4 State — Review & Import
@@ -600,7 +542,7 @@
     let step4TableRef = $state<DataTable<MergedTx> | undefined>(undefined);
     const brokerEditing = createBrokerEditing({
         t: (key) => $t(key),
-        ensureImportPlugins,
+        ensureImportPlugins: () => ensureImportPlugins(),
         onGlobalBrokerChange,
         onFileBrokerChange,
         onOpeningsRefreshed: reselectImportableRows,
@@ -1919,27 +1861,13 @@
         currentStepId = 'upload';
         upload.reset();
         step1Continuing = false;
-        selectedFiles = [];
-        brokerFilesMap = new Map();
-        brokerFilesLoading = false;
-        expandedBrokers = new Set();
-        filePluginOverrides = new Map();
+        reportSets.reset();
         step1SetWarnings = [];
-        setPreviewEpoch += 1;
-        setPreviews = new Map();
-        expandedSets = new Set();
-        setUploadingRole = new Map();
         showBeforeHistory = false;
         confirmCloseOpen = false;
         step1SelectedIds = [];
         // Step 3 reset
-        parseResults = [];
-        abortParsing = false;
-        lastParseHash = null;
-        usingCachedResults = false;
-        showParseDetail = false;
-        parseDetailResult = null;
-        showAggregateDetail = false;
+        parse.reset();
         // Step 4 reset
         mergedTransactions = [];
         assetResolutions = [];
@@ -2403,6 +2331,18 @@
         return idx >= 0 && idx < currentStepIndex;
     }
 
+    /** The review of an earlier parse says nothing about a new one. */
+    function clearReviewForFreshParse() {
+        mergedTransactions = [];
+        assetResolutions = [];
+        assetGroups = [];
+        duplicateGroups = [];
+        duplicateFilePriorityIds = [];
+        duplicateResolverTouchedKeys = new Set();
+        duplicateResolverSelections = {};
+        expandedDuplicateGroupKeys = new Set();
+    }
+
     function resetDownstreamState() {
         invalidateCandidateRequests();
         mergedTransactions = [];
@@ -2429,7 +2369,7 @@
         invalidateCandidateRequests();
         // Leaving the alignment drops it: the next Import recomputes it on the current selection.
         if (gapFixView !== null) clearGapFix();
-        if (target === 'upload') selectedFiles = [];
+        if (target === 'upload') reportSets.clearSelection();
         if (target === 'upload' || target === 'select') resetDownstreamState();
         currentStepId = target;
     }
@@ -2527,7 +2467,7 @@
     function goBack() {
         invalidateCandidateRequests();
         if (currentStepId === 'analyze' && parseParsing) {
-            abortParsing = true;
+            parse.abort();
         }
         if (currentStepIndex > 0) {
             currentStepId = visibleSteps[currentStepIndex - 1].id;
@@ -2561,378 +2501,6 @@
     ];
 
     // =========================================================================
-    // Step 2: Load Broker Files
-    // =========================================================================
-
-    async function loadBrokerFiles() {
-        brokerFilesLoading = true;
-        const allBrokerIds = brokers.map((b) => b.id);
-        try {
-            const res = await zodiosApi.list_files_api_v1_brokers_import_files_get({
-                queries: {broker_ids: allBrokerIds},
-            });
-            const files = res as BrimFile[];
-            const map = new Map<number, BrimFile[]>();
-            for (const f of files) {
-                const rawBid = f.target_broker_id;
-                const bid = typeof rawBid === 'number' ? rawBid : null;
-                if (bid == null) continue;
-                if (!map.has(bid)) map.set(bid, []);
-                map.get(bid)!.push(f);
-            }
-            brokerFilesMap = map;
-            await ensureImportPlugins();
-
-            const step1FileIds = new Set(pendingFiles.filter((f) => f.status === 'uploaded' && f.serverFileId).map((f) => f.serverFileId!));
-            expandedBrokers = new Set(
-                allBrokerIds.filter((id) => {
-                    const files = map.get(id) ?? [];
-                    return step1FileIds.size > 0 ? files.some((file) => step1FileIds.has(file.file_id)) : files.length > 0;
-                }),
-            );
-
-            // T7: Pre-select files uploaded in Step 1 + auto-pick plugin
-            for (const [brokerId, brokerFiles] of brokerFilesMap) {
-                for (const bf of brokerFiles) {
-                    if (step1FileIds.has(bf.file_id) && !selectedFiles.some((s) => s.fileId === bf.file_id)) {
-                        const pluginCode = pickBestPlugin(bf, brokerId);
-                        selectedFiles = [...selectedFiles, {fileId: bf.file_id, fileName: bf.filename, brokerId, pluginCode}];
-                    }
-                }
-            }
-
-            // The sets of this session open on their card; every set's preview runs in the background.
-            const sessionSets = allReportSets.filter((set) => set.files.some((file) => step1FileIds.has(file.file_id)));
-            expandedSets = new Set([...expandedSets, ...sessionSets.map((set) => set.key)]);
-            void refreshSetPreviews(allReportSets);
-        } catch (e) {
-            console.error('Failed to load broker files:', e);
-        } finally {
-            brokerFilesLoading = false;
-        }
-    }
-
-    // T6: Smart plugin auto-selection
-    function pickBestPlugin(file: BrimFile, brokerId: number): string {
-        // A choice in force (this session's, or the last analysis'): its set, its plugin, or '' (none).
-        const choice = choicesFor(brokerId).get(file.file_id);
-        if (choice !== undefined) {
-            const chosenSet = setPluginFor(file, setPluginInfos, choice);
-            if (chosenSet) return chosenSet;
-            if (!isReportSetPlugin(setPluginInfos.find((plugin) => plugin.code === choice))) return choice;
-        }
-        // A file a report-set plugin recognises is read through its set (A18).
-        const setPlugin = setPluginFor(file, setPluginInfos);
-        if (setPlugin) return setPlugin;
-        const broker = brokers.find((b) => b.id === brokerId);
-        const defaultPlugin = broker?.default_import_plugin ?? '';
-        const compatible = (file.compatible_plugins as string[] | undefined) ?? [];
-
-        if (compatible.length === 0) return defaultPlugin;
-
-        // If broker default is in compatible list, use it
-        if (defaultPlugin && compatible.includes(defaultPlugin)) return defaultPlugin;
-
-        // Use highest priority (first in sorted list), skip if it's the only one and it's generic
-        if (compatible.length === 1) return compatible[0];
-
-        // Multiple: first is highest priority (sorted by backend)
-        return compatible[0];
-    }
-
-    function toggleBrokerExpand(brokerId: number) {
-        const next = new Set(expandedBrokers);
-        if (next.has(brokerId)) next.delete(brokerId);
-        else next.add(brokerId);
-        expandedBrokers = next;
-    }
-
-    function handleSelectionChange(brokerId: number, selectedIds: string[]) {
-        // Remove the single files this table deselected. A set's files are not in the table: they
-        // keep their selection, which the set's card owns.
-        const singleIds = new Set((brokerSetGroups.get(brokerId)?.singles ?? []).map((file) => file.file_id));
-        selectedFiles = selectedFiles.filter((f) => f.brokerId !== brokerId || !singleIds.has(f.fileId) || selectedIds.includes(f.fileId));
-
-        // Add newly selected files with auto-picked plugin
-        const existing = new Set(selectedFiles.map((f) => f.fileId));
-        const brokerFiles = brokerFilesMap.get(brokerId) ?? [];
-        for (const id of selectedIds) {
-            if (!existing.has(id)) {
-                const bf = brokerFiles.find((f) => f.file_id === id);
-                if (bf) {
-                    const pluginCode = pickBestPlugin(bf, brokerId);
-                    selectedFiles = [...selectedFiles, {fileId: id, fileName: bf.filename, brokerId, pluginCode}];
-                }
-            }
-        }
-    }
-
-    function updateFilePlugin(fileId: string, pluginCode: string) {
-        filePluginOverrides = new Map(filePluginOverrides).set(fileId, pluginCode);
-        selectedFiles = selectedFiles.map((f) => (f.fileId === fileId ? {...f, pluginCode} : f));
-        // Choosing a report-set plugin for a single file puts it back in its set.
-        void refreshChangedSetPreviews();
-    }
-
-    /**
-     * «Read as» on a set's card (phase G, A): another report-set plugin for every member, or each
-     * member alone with its best single-file plugin, or none. Only how the files are read changes:
-     * every member keeps its tick (step H, R2), and one no single-file plugin reads stays ticked with
-     * no plugin — Parse waits for a choice, and the set's plugin is still offered to bring it back.
-     */
-    function readSetAs(set: ReportSetGroup, code: string | null) {
-        const brokerDefault = brokers.find((b) => b.id === set.brokerId)?.default_import_plugin ?? null;
-        const next = new Map(filePluginOverrides);
-        const chosen = new Map<string, string>();
-        for (const file of set.files) {
-            const choice = code ?? readAlonePlugins(file, setPluginInfos, brokerDefault)[0]?.code ?? '';
-            next.set(file.file_id, choice);
-            chosen.set(file.file_id, choice);
-        }
-        filePluginOverrides = next;
-        selectedFiles = selectedFiles.map((f) => {
-            const choice = chosen.get(f.fileId);
-            return choice === undefined ? f : {...f, pluginCode: choice};
-        });
-        void refreshChangedSetPreviews();
-    }
-
-    /** «Read alone with» a single-file plugin (phase G, B): the file leaves its set, and keeps its selection. */
-    function readFileAlone(fileId: string, code: string) {
-        filePluginOverrides = new Map(filePluginOverrides).set(fileId, code);
-        selectedFiles = selectedFiles.map((f) => (f.fileId === fileId ? {...f, pluginCode: code} : f));
-        void refreshChangedSetPreviews();
-    }
-
-    /**
-     * «Remove from the set» (phase G, B; R5): the file leaves its set with no plugin, waiting for a new
-     * choice, and keeps its tick — taking a file out of a set says «not with this plugin», not «not at
-     * all». Like «Read as» and «Read alone with», it changes how the file is read, never its tick;
-     * choosing the set's plugin again puts it back.
-     */
-    function removeFileFromSet(fileId: string) {
-        filePluginOverrides = new Map(filePluginOverrides).set(fileId, '');
-        selectedFiles = selectedFiles.map((f) => (f.fileId === fileId ? {...f, pluginCode: ''} : f));
-        void refreshChangedSetPreviews();
-    }
-
-    function getFileStatus(file: BrimFile): string {
-        if (file.parse_is_stale) return 'stale';
-        if (file.status === 'parsed') return 'parsed';
-        if (file.status === 'failed') return 'error';
-        return 'uploaded';
-    }
-
-    /** Ask for confirmation before deleting a broker import file (report) from Step 2. */
-    function requestDeleteFile(file: BrimFile, brokerId: number) {
-        pendingDeleteFile = {fileId: file.file_id, brokerId, fileName: file.filename};
-        showDeleteFileConfirm = true;
-    }
-
-    /** Delete the pending report server-side, then drop it from local selection + broker map. */
-    async function confirmDeleteFile() {
-        const target = pendingDeleteFile;
-        if (!target) return;
-        const affectedSet = allReportSets.find((set) => set.files.some((file) => file.file_id === target.fileId)) ?? null;
-        try {
-            await zodiosApi.delete_file_api_v1_brokers_import_files__file_id__delete(undefined, {
-                params: {file_id: target.fileId},
-            });
-            selectedFiles = selectedFiles.filter((f) => f.fileId !== target.fileId);
-            const map = new Map(brokerFilesMap);
-            map.set(
-                target.brokerId,
-                (map.get(target.brokerId) ?? []).filter((f) => f.file_id !== target.fileId),
-            );
-            brokerFilesMap = map;
-            if (affectedSet) void refreshChangedSetPreviews();
-        } catch (e) {
-            console.error('Delete report failed:', e);
-            toasts.error($t('files.deleteFailed'));
-        } finally {
-            showDeleteFileConfirm = false;
-            pendingDeleteFile = null;
-        }
-    }
-
-    function cancelDeleteFile() {
-        showDeleteFileConfirm = false;
-        pendingDeleteFile = null;
-    }
-
-    // =========================================================================
-    // Report sets (design §4.1–§4.4)
-    // =========================================================================
-
-    /**
-     * The plugin catalogue, with each plugin's report roles; shared with ImportPluginSelect's cache.
-     *
-     * Memoised in a plain variable, never read from `$state`: `loadBrokers()` runs inside the
-     * open effect, and a reactive read here would make the effect depend on the list it writes
-     * after the request — an endless reload whenever the catalogue comes back empty.
-     */
-    let importPluginsRequest: Promise<BrimPlugin[]> | null = null;
-
-    function ensureImportPlugins(): Promise<BrimPlugin[]> {
-        importPluginsRequest ??= loadImportPlugins();
-        return importPluginsRequest;
-    }
-
-    async function loadImportPlugins(): Promise<BrimPlugin[]> {
-        try {
-            const plugins = ((await importPluginCatalogue.load()) as BrimPlugin[] | undefined) ?? [];
-            importPlugins = plugins;
-            return plugins;
-        } catch (e) {
-            console.error('Failed to load import plugins:', e);
-            importPluginsRequest = null;
-            return [];
-        }
-    }
-
-    function setRowLabel(set: ReportSetGroup, fileCount: number): string {
-        return $t('importWizard.reportSet.analyzeRowLabel', {values: {date: formatIsoDay(set.uploadedAt), n: fileCount}});
-    }
-
-    /** A combined file of the set was already parsed: the set was analysed before (design §4.3, case C). */
-    function isSetAnalysed(set: ReportSetGroup): boolean {
-        return combinedFileForSet(set, brokerFilesMap.get(set.brokerId) ?? [])?.status === 'parsed';
-    }
-
-    function toggleSetExpanded(key: string) {
-        const next = new Set(expandedSets);
-        if (next.has(key)) next.delete(key);
-        else next.add(key);
-        expandedSets = next;
-    }
-
-    /** A set is selected or deselected as a whole: its files are read together, through the set's plugin. */
-    function toggleSetSelection(set: ReportSetGroup) {
-        const ids = new Set(set.files.map((file) => file.file_id));
-        const others = selectedFiles.filter((f) => !ids.has(f.fileId));
-        if (setSelectionState(set, selectedFileIdSet) !== 'none') {
-            selectedFiles = others;
-            return;
-        }
-        selectedFiles = [...others, ...set.files.map((file) => ({fileId: file.file_id, fileName: file.filename, brokerId: set.brokerId, pluginCode: set.pluginCode}))];
-        if (setPreviews.get(set.key)?.members !== memberSignature(set)) void previewSet(set);
-    }
-
-    /** The members a set preview is asked for: the cache key beside the set's own. */
-    function memberSignature(set: ReportSetGroup): string {
-        return set.files
-            .map((file) => file.file_id)
-            .sort()
-            .join(',');
-    }
-
-    async function previewSet(set: ReportSetGroup): Promise<SetPreviewEntry> {
-        const epoch = setPreviewEpoch;
-        const members = memberSignature(set);
-        setPreviews = new Map(setPreviews).set(set.key, {status: 'loading', preview: setPreviews.get(set.key)?.preview ?? null, members});
-        let entry: SetPreviewEntry;
-        try {
-            // The originals left out of the set (read alone, removed) are named, so the server reads the same set.
-            const preview = (await zodiosApi.preview_report_set_api_v1_brokers_import_sets_preview_post(setRequest(set, brokerFilesMap.get(set.brokerId) ?? []))) as BrimSetPreview;
-            entry = {status: 'ready', preview, members};
-        } catch (e) {
-            entry = {status: 'error', preview: null, error: extractErrorMessage(e), members};
-        }
-        if (epoch === setPreviewEpoch) setPreviews = new Map(setPreviews).set(set.key, entry);
-        return entry;
-    }
-
-    async function refreshSetPreviews(sets: ReportSetGroup[]) {
-        await mapWithConcurrency(sets, async (set) => {
-            await previewSet(set);
-        });
-    }
-
-    /** After a choice changed a set (its plugin, or its members), read again the previews that no longer match. */
-    async function refreshChangedSetPreviews() {
-        await refreshSetPreviews(allReportSets.filter((set) => setPreviews.get(set.key)?.members !== memberSignature(set)));
-    }
-
-    /** Re-read one broker's files; the list also returns files with no broker, which are left out. */
-    async function refreshBrokerFiles(brokerId: number) {
-        try {
-            const files = (await zodiosApi.list_files_api_v1_brokers_import_files_get({queries: {broker_ids: [brokerId]}})) as BrimFile[];
-            brokerFilesMap = new Map(brokerFilesMap).set(
-                brokerId,
-                files.filter((file) => file.target_broker_id === brokerId),
-            );
-        } catch (e) {
-            console.error('Failed to reload broker files:', e);
-        }
-    }
-
-    /**
-     * "Upload the missing file": the export joins the same set (same broker, same upload batch)
-     * and the card updates; if the set was selected, so is its new file (design §4.1, rule 4).
-     */
-    async function uploadMissingIntoSet(set: ReportSetGroup, roleCode: string, file: globalThis.File) {
-        if (setUploadingRole.has(set.key)) return;
-        setUploadingRole = new Map(setUploadingRole).set(set.key, roleCode);
-        const wasSelected = setSelectionState(set, selectedFileIdSet) !== 'none';
-        try {
-            const formData = new FormData();
-            formData.append('file', file);
-            formData.append('broker_id', String(set.brokerId));
-            formData.append('batch_id', set.batchId);
-            const result = await trySave(() => axiosInstance.post(`/api/v1/brokers/import/upload`, formData), {toast: false, fallback: 'Upload failed', prefix: file.name});
-            if (result.status === 'error') {
-                notify({name: 'tx.import.set.upload_failed', detail: {set: set.key, role: roleCode}, toast: {variant: 'error', message: result.message}});
-                return;
-            }
-            const uploaded = result.data?.data as BrimFile | undefined;
-            await refreshBrokerFiles(set.brokerId);
-            if (wasSelected && uploaded?.file_id && !selectedFileIdSet.has(uploaded.file_id) && setPluginFor(uploaded, setPluginInfos) === set.pluginCode) {
-                selectedFiles = [...selectedFiles, {fileId: uploaded.file_id, fileName: uploaded.filename, brokerId: set.brokerId, pluginCode: set.pluginCode}];
-            }
-            // The set as it is now, with its new file: the one before the upload would name that file as left out.
-            await previewSet(allReportSets.find((current) => current.key === set.key) ?? set);
-            notify({name: 'tx.import.set.file_added', detail: {set: set.key, role: roleCode, fileId: uploaded?.file_id ?? null}});
-        } finally {
-            const next = new Map(setUploadingRole);
-            next.delete(set.key);
-            setUploadingRole = next;
-        }
-    }
-
-    /** The missing exports of the sets this session uploaded, from their previews. */
-    async function collectStep1SetWarnings(): Promise<Step1SetWarning[]> {
-        const plugins = (await ensureImportPlugins()) as unknown as SetPluginInfo[];
-        const byBroker = new Map<number, BrimFile[]>();
-        for (const entry of pendingFiles) {
-            if (entry.status !== 'uploaded' || !entry.serverInfo || entry.brokerId === null) continue;
-            byBroker.set(entry.brokerId, [...(byBroker.get(entry.brokerId) ?? []), entry.serverInfo]);
-        }
-        const sets = [...byBroker].flatMap(([brokerId, files]) => groupBrokerFiles(brokerId, files, plugins).sets);
-        const warnings: Step1SetWarning[] = [];
-        await mapWithConcurrency(sets, async (set) => {
-            const entry = await previewSet(set);
-            if (entry.status !== 'ready' || !entry.preview || entry.preview.complete) return;
-            const plugin = plugins.find((p) => p.code === set.pluginCode);
-            for (const missing of entry.preview.missing ?? []) {
-                const role = plugin?.report_roles?.find((r) => r.code === missing.role);
-                warnings.push({
-                    key: `${set.key}:${missing.role}`,
-                    pluginCode: set.pluginCode,
-                    pluginName: plugin ? brimPluginName(plugin, $t) : set.pluginCode,
-                    docsUrl: plugin?.docs_url ?? null,
-                    roleCode: missing.role,
-                    roleLabel: translateOr($t, `importWizard.reportSet.roleName.${missing.role}`, role?.description ?? missing.role),
-                    extensions: (role?.extensions ?? []).map((ext) => ext.replace(/^\./, '').toUpperCase()).join(', '),
-                    start: missing.start ? String(missing.start) : null,
-                    end: missing.end ? String(missing.end) : null,
-                });
-            }
-        });
-        warnings.sort((a, b) => a.key.localeCompare(b.key));
-        return warnings;
-    }
-
-    // =========================================================================
     // Step 2: DataTable columns (shared across all broker tables)
     // =========================================================================
 
@@ -2955,143 +2523,11 @@
     }
 
     // =========================================================================
-    // Step 3: Parse Engine
+    // Step 3: analysis table (the parse itself: parseEngine.svelte.ts)
     // =========================================================================
 
     function getBrokerName(brokerId: number): string {
         return resolveBrokerName(brokerId, brokers, {unknown: (id) => `Broker #${id}`});
-    }
-
-    /** The import plugins the session holds, none before they are read. */
-    function heldImportPlugins(): BrimPlugin[] {
-        return (importPluginCatalogue.peek() as BrimPlugin[] | undefined) ?? [];
-    }
-
-    function getPluginName(pluginCode: string): string {
-        const plugin = heldImportPlugins().find((p) => p.code === pluginCode);
-        return brimPluginName({code: pluginCode, name: plugin?.name}, $t);
-    }
-
-    function initParseResults() {
-        const newHash = computeParseHash();
-
-        // Cache hit: same files+plugins as last parse, all terminal → skip
-        if (lastParseHash === newHash && parseResults.length > 0 && parseDone) {
-            usingCachedResults = true;
-            return;
-        }
-
-        usingCachedResults = false;
-        mergedTransactions = [];
-        assetResolutions = [];
-        assetGroups = [];
-        duplicateGroups = [];
-        duplicateFilePriorityIds = [];
-        duplicateResolverTouchedKeys = new Set();
-        duplicateResolverSelections = {};
-        expandedDuplicateGroupKeys = new Set();
-
-        // Build fresh ParsedFileResult[]: one per single file, one per report set (its files are analysed together)
-        const results: ParsedFileResult[] = [];
-        for (const unit of parseUnits) {
-            const brokerId = unit.kind === 'file' ? unit.file.brokerId : unit.set.brokerId;
-            const pluginCode = unit.kind === 'file' ? unit.file.pluginCode : unit.set.pluginCode;
-            const broker = brokers.find((b) => b.id === brokerId);
-            const base = {
-                brokerId,
-                brokerName: getBrokerName(brokerId),
-                brokerIconUrl: broker?.icon_url ?? null,
-                brokerPortalUrl: broker?.portal_url ?? null,
-                pluginUsed: pluginCode,
-                pluginName: getPluginName(pluginCode),
-                status: 'pending' as const,
-                response: null,
-            };
-            if (unit.kind === 'file') {
-                results.push({...base, fileId: unit.file.fileId, fileName: unit.file.fileName});
-                continue;
-            }
-            results.push({
-                ...base,
-                // Keyed by the set until the combine answers, then by its combined file.
-                fileId: unit.set.key,
-                fileName: setRowLabel(unit.set, unit.members.length),
-                set: {
-                    key: unit.set.key,
-                    batchId: unit.set.batchId,
-                    excludeFileIds: setRequest(unit.set, brokerFilesMap.get(unit.set.brokerId) ?? []).exclude_file_ids,
-                    uploadedAt: unit.set.uploadedAt,
-                    memberIds: unit.members.map((member) => member.fileId),
-                    memberNames: unit.members.map((member) => member.fileName),
-                    combinedFileId: null,
-                    summary: null,
-                    reused: false,
-                },
-            });
-        }
-        parseResults = results;
-        syncDuplicateFilePriority();
-        lastParseHash = newHash;
-    }
-
-    /**
-     * Parse one row of the analysis in place. A report set is combined first (or its identical
-     * combined file reused), and the combined file is what gets parsed: the set stays one row (§4.4).
-     */
-    async function parseResultInPlace(result: ParsedFileResult) {
-        try {
-            if (result.set) {
-                const combined = (await zodiosApi.combine_report_set_api_v1_brokers_import_sets_combine_post({broker_id: result.brokerId, plugin_code: result.pluginUsed, batch_id: result.set.batchId, exclude_file_ids: result.set.excludeFileIds})) as BrimSetCombineResponse;
-                result.fileId = combined.combined.file_id;
-                result.set = {...result.set, combinedFileId: combined.combined.file_id, summary: (combined.summary ?? null) as Record<string, unknown> | null, reused: combined.reused ?? false};
-            }
-            const res = await zodiosApi.parse_file_api_v1_brokers_import_files__file_id__parse_post({plugin_code: result.pluginUsed, broker_id: result.brokerId}, {params: {file_id: result.fileId}});
-            result.response = res as BrimParseResponse;
-            result.status = 'done';
-        } catch (e) {
-            result.status = 'error';
-            result.errorMessage = resolveParseFailureMessage(e, $t);
-        }
-    }
-
-    // Parses run in parallel too. The server off-loads each parse to its own process, so the
-    // concurrency is real and not just queued behind one event loop (brim_parse_pool.py).
-    // `parseResults` is mutated in place by reference, so order is untouched; the abort flag
-    // stops new parses without pretending to unsend the ones already in flight.
-    async function doParseAll() {
-        abortParsing = false;
-        const pending = parseResults.filter((f) => f.status === 'pending');
-
-        await mapWithConcurrency(
-            pending,
-            async (file) => {
-                file.status = 'parsing';
-                parseResults = [...parseResults];
-
-                await parseResultInPlace(file);
-                parseResults = [...parseResults];
-            },
-            {shouldStop: () => abortParsing},
-        );
-
-        if (!abortParsing && parseHasSuccess) mergeAllTransactions();
-    }
-
-    function handleReparse() {
-        usingCachedResults = false;
-        parseResults = parseResults.map((r) => ({...r, status: 'pending' as const, response: null, errorMessage: undefined}));
-        lastParseHash = computeParseHash();
-        doParseAll();
-    }
-
-    function openParseDetail(result: ParsedFileResult) {
-        parseDetailResult = result;
-        showParseDetail = true;
-    }
-
-    function closeParseDetail() {
-        showParseDetail = false;
-        parseDetailResult = null;
     }
 
     // Step 3 DataTable columns
@@ -3103,20 +2539,6 @@
         reparseSingleFile,
         openPreview,
     });
-
-    async function reparseSingleFile(result: ParsedFileResult) {
-        result.status = 'pending';
-        result.response = null;
-        result.errorMessage = undefined;
-        parseResults = [...parseResults];
-
-        // Parse just this one file
-        result.status = 'parsing';
-        parseResults = [...parseResults];
-        await parseResultInPlace(result);
-        parseResults = [...parseResults];
-        mergeAllTransactions();
-    }
 
     /**
      * Opens the file a flagged row came from, scrolled to that row. A charge line often
@@ -3273,7 +2695,7 @@
                 {candidatesRefreshing}
                 {duplicateRecheckRunning}
                 {parseResults}
-                bind:showAggregateDetail
+                bind:showAggregateDetail={parse.showAggregateDetail}
                 {usingCachedResults}
                 {parseAggregateStats}
                 {parseCompletedCount}
@@ -3524,12 +2946,12 @@
 
 <!-- Parse detail modal (aggregate) -->
 <ParseDetailModal
-    open={showAggregateDetail}
+    open={parse.showAggregateDetail}
     parseResult={null}
     allResults={parseResults}
     zIndex={80}
     onClose={() => {
-        showAggregateDetail = false;
+        parse.showAggregateDetail = false;
     }}
 />
 
