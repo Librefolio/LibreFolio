@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -70,18 +69,7 @@ REQUIRED_COLUMNS = [
 def _parse_delta_date(value: str) -> Optional[date_type]:
     """Parse Delta ISO date/time, including timezone offsets."""
     value = value.strip()
-    if not value:
-        return None
-    try:
-        return datetime.fromisoformat(value).date()
-    except ValueError:
-        pass
-    for fmt in ("%Y-%m-%d %H:%M:%S%z", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
-        try:
-            return datetime.strptime(value, fmt).date()
-        except ValueError:
-            continue
-    return None
+    return io.read_iso_date(value) or io.read_date(value, ("%Y-%m-%d %H:%M:%S%z", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"))
 
 
 def _parse_delta_number(value: str) -> Optional[Decimal]:

@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -57,13 +56,7 @@ TYPE_MAPPINGS: Dict[str, TransactionType] = {
 
 
 def _parse_avanza_date(value: str) -> Optional[date_type]:
-    value = value.strip()
-    if not value:
-        return None
-    try:
-        return datetime.strptime(value, "%Y-%m-%d").date()
-    except ValueError:
-        return None
+    return io.read_date(value.strip(), ("%Y-%m-%d",))
 
 
 def _parse_avanza_number(value: str) -> Optional[Decimal]:
