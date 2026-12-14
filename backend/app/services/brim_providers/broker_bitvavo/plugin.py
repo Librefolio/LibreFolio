@@ -124,33 +124,7 @@ class BitvavoBrokerProvider(BRIMProvider):
 
     def can_parse(self, file_path: Path) -> bool:
         """Detect Bitvavo format by distinctive headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-        try:
-            content = self._read_file_head(file_path, num_lines=3)
-            first_line = content.split("\n")[0].lower() if content else ""
-            required = [
-                "timezone",
-                "date",
-                "time",
-                "type",
-                "currency",
-                "amount",
-                "quote currency",
-                "received / paid amount",
-            ]
-            return all(col in first_line for col in required)
-        except Exception:
-            return False
-
-    @staticmethod
-    def _get_asset_id(symbol: str, asset_to_fake_id: Dict[str, int], extracted_assets: Dict[int, BRIMExtractedAssetInfo], next_fake_id: int) -> tuple[int, int]:
-        if symbol in asset_to_fake_id:
-            return asset_to_fake_id[symbol], next_fake_id
-        asset_id = next_fake_id
-        asset_to_fake_id[symbol] = asset_id
-        extracted_assets[asset_id] = BRIMExtractedAssetInfo(extracted_symbol=symbol, extracted_isin=None, extracted_name=f"{symbol} (Crypto)")
-        return asset_id, next_fake_id - 1
+        return io.first_line_has(file_path, ("timezone", "date", "time", "type", "currency", "amount", "quote currency", "received / paid amount"))
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row-variant dispatch (if/elif over tx types), no nested decisions
         """Parse Bitvavo CSV export file."""
@@ -201,7 +175,7 @@ class BitvavoBrokerProvider(BRIMProvider):
                         if not cash_currency or cash_amount is None or cash_amount == 0:
                             warnings.append(f"Row {row_num}: {tx_type_raw} missing fiat cash amount, skipping")
                             continue
-                        asset_id, next_fake_id = self._get_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
+                        asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                         tx_type = TransactionType.BUY if tx_type_raw == "buy" else TransactionType.SELL
                         quantity = abs(quantity) if tx_type == TransactionType.BUY else -abs(quantity)
                         paid_amount = cash_amount  # as the file signs it
@@ -249,7 +223,7 @@ class BitvavoBrokerProvider(BRIMProvider):
                                 tags=["import", "bitvavo", "cash"],
                             )
                         else:
-                            asset_id, next_fake_id = self._get_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
+                            asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                             quantity = abs(quantity) if tx_type_raw == "deposit" else -abs(quantity)
                             if quantity == 0:
                                 warnings.append(f"Row {row_num}: zero crypto {tx_type_raw}, skipping")
@@ -276,7 +250,7 @@ class BitvavoBrokerProvider(BRIMProvider):
                         if quantity == 0:
                             warnings.append(f"Row {row_num}: zero staking quantity, skipping")
                             continue
-                        asset_id, next_fake_id = self._get_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
+                        asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                         # A staking reward is a REWARD (project 79, STK-4b): the file gives no value, so the row asks for
                         # it (decision S4-Q4). Units taken back (a negative amount) stay an outgoing ADJUSTMENT.
                         is_reward = quantity > 0
@@ -319,7 +293,7 @@ class BitvavoBrokerProvider(BRIMProvider):
                                 tags=["import", "bitvavo", "fee"],
                             )
                         else:
-                            fee_asset_id, next_fake_id = self._get_asset_id(fee_currency, asset_to_fake_id, extracted_assets, next_fake_id)
+                            fee_asset_id, next_fake_id = io.crypto_asset_id(fee_currency, asset_to_fake_id, extracted_assets, next_fake_id)
                             self._create_transaction(
                                 row_num=row_num,
                                 transactions=transactions,

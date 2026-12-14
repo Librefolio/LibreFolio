@@ -109,29 +109,7 @@ class CryptoComBrokerProvider(BRIMProvider):
 
     def can_parse(self, file_path: Path) -> bool:
         """Detect Crypto.com format by distinctive headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-        try:
-            content = self._read_file_head(file_path, num_lines=3)
-            first_line = content.split("\n")[0].lower() if content else ""
-            required = [
-                "timestamp (utc)",
-                "transaction description",
-                "native currency",
-                "transaction kind",
-            ]
-            return all(col in first_line for col in required)
-        except Exception:
-            return False
-
-    @staticmethod
-    def _get_asset_id(symbol: str, asset_to_fake_id: Dict[str, int], extracted_assets: Dict[int, BRIMExtractedAssetInfo], next_fake_id: int) -> tuple[int, int]:
-        if symbol in asset_to_fake_id:
-            return asset_to_fake_id[symbol], next_fake_id
-        asset_id = next_fake_id
-        asset_to_fake_id[symbol] = asset_id
-        extracted_assets[asset_id] = BRIMExtractedAssetInfo(extracted_symbol=symbol, extracted_isin=None, extracted_name=f"{symbol} (Crypto)")
-        return asset_id, next_fake_id - 1
+        return io.first_line_has(file_path, ("timestamp (utc)", "transaction description", "native currency", "transaction kind"))
 
     @staticmethod
     def _should_skip_kind(kind: str) -> bool:
@@ -184,7 +162,7 @@ class CryptoComBrokerProvider(BRIMProvider):
                         if native_amount == 0 or not native_currency:
                             warnings.append(f"Row {row_num}: buy missing native fiat amount, skipping")
                             continue
-                        asset_id, next_fake_id = self._get_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
+                        asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                         self._create_transaction(
                             row_num=row_num,
                             transactions=transactions,
@@ -206,7 +184,7 @@ class CryptoComBrokerProvider(BRIMProvider):
                         if native_amount == 0 or not native_currency:
                             warnings.append(f"Row {row_num}: sell missing native fiat amount, skipping")
                             continue
-                        asset_id, next_fake_id = self._get_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
+                        asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                         self._create_transaction(
                             row_num=row_num,
                             transactions=transactions,
@@ -227,7 +205,7 @@ class CryptoComBrokerProvider(BRIMProvider):
                             # blank Native Amount or Currency leaves the value to the user, with a blocking todo.
                             raw_native = _parse_decimal(row.get(COL_NATIVE_AMOUNT, ""))
                             unit_value = reward_unit_value(raw_native, amount) if native_currency else None
-                            asset_id, next_fake_id = self._get_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
+                            asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                             created = self._create_transaction(
                                 row_num=row_num,
                                 transactions=transactions,
@@ -247,7 +225,7 @@ class CryptoComBrokerProvider(BRIMProvider):
                                 field_todos.append(reward_value_todo(len(transactions) - 1, row_num, symbol))
                         elif symbol and not is_fiat_currency(symbol) and amount < 0:
                             # Units taken back from a reward (a reversal): an outgoing ADJUSTMENT, as before 1.1.0
-                            asset_id, next_fake_id = self._get_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
+                            asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                             self._create_transaction(
                                 row_num=row_num,
                                 transactions=transactions,
