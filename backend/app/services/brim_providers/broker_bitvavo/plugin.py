@@ -134,7 +134,8 @@ class BitvavoBrokerProvider(BRIMProvider):
         # 1.1.0 — a staking reward is a REWARD whose value the row asks for, and its «Distributed» status is a settled one
         # (project 79, STK-4b).
         # 1.2.0 — a buy's or a sell's cash is the amount without its fee, and a fiat fee is linked to its operation.
-        return "1.2.0"
+        # 1.3.0 — a sell whose fee exceeds its proceeds keeps its own figure: the two rows sum to the paid amount.
+        return "1.3.0"
 
     @property
     def icon_url(self) -> Optional[str]:
@@ -226,10 +227,11 @@ class BitvavoBrokerProvider(BRIMProvider):
                         asset_id, next_fake_id = self._get_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                         tx_type = TransactionType.BUY if tx_type_raw == "buy" else TransactionType.SELL
                         quantity = abs(quantity) if tx_type == TransactionType.BUY else -abs(quantity)
+                        paid_amount = cash_amount  # as the file signs it
                         cash_amount = -abs(cash_amount) if tx_type == TransactionType.BUY else abs(cash_amount)
                         # «Received / Paid Amount» has the fee in it; a fee in another currency cannot be taken out of it.
                         if fee_amount and fee_amount > 0 and fee_currency == cash_currency:
-                            cash_amount = cash_without_charge(cash_amount, fee_amount) or cash_amount
+                            cash_amount = cash_without_charge(cash_amount, fee_amount, file_cash=paid_amount) or cash_amount
                         operation = self._create_transaction(
                             row_num=row_num,
                             transactions=transactions,

@@ -42,7 +42,7 @@ currency and the money in in the other. Each leg keeps its own date and its own 
     importing the same period without deleting them adds those operations a second time.
 
     Interest charged to you may be saved as **Interest** received: delete those transactions too before you import the
-    file again.
+    file again. The same holds for a sale that cost more than it brought in, which may have a wrong amount.
 
 ## 🚧 Known limitations
 

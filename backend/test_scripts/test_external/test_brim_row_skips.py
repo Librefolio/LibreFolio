@@ -93,7 +93,7 @@ NEW_VERSIONS = {
     "broker_trading212": "1.3.0",  # project 66 P4: the withholding is linked to its dividend
     "broker_etoro": "1.4.0",
     "broker_traderepublic": "1.3.0",  # lane 73: the Transaction export; 1.3.0 project 66 P2a: its charges are linked
-    "broker_swissquote": "1.4.0",  # 1.3.0 P5b: the costs of a trade, a deposit or a withdrawal are a linked FEE; 1.4.0: debit interest is a FEE
+    "broker_swissquote": "1.5.0",  # 1.3.0 P5b: the costs of a trade, a deposit or a withdrawal are a linked FEE; 1.4.0: debit interest is a FEE; 1.5.0: costs above the proceeds keep the sign
     "broker_ibkr": "1.2.0",  # project 66 P4: the commission is linked to its trade
     "broker_fineco": "1.6.0",  # project 66 P2a: the commission is linked to its trade
     "broker_intesa": "1.1.0",  # lane 82 LABELS: leaves the beta, RowSkips for the rows left out

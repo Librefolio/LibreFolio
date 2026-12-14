@@ -1,5 +1,5 @@
 """
-Test Suite: the Bitvavo plugin — ``broker_bitvavo`` 1.2.0: a trade's fee counted once, and linked to its operation
+Test Suite: the Bitvavo plugin — ``broker_bitvavo`` 1.3.0: a trade's fee counted once, and linked to its operation
 
 Bitvavo's «Received / Paid Amount» already includes the fee, and the plugin books the fee as a FEE row of its own. The
 rest of Bitvavo (staking rewards, statuses) is pinned in ``test_brim_rewards.py``.
@@ -12,7 +12,9 @@ What is pinned:
 - the row stays as it was when the result would change sign or be zero, when the fiat fee is in another currency, on a
   fiat deposit or withdrawal (their cash is the «Amount» column) and for a crypto fee (an ADJUSTMENT);
 - the FEE names the operation of its own row (BUY, SELL, DEPOSIT, WITHDRAWAL) and takes its asset, also when the row
-  stays as it was; the fee of a row whose operation is no parent (REWARD, ADJUSTMENT) or was refused stays free.
+  stays as it was; the fee of a row whose operation is no parent (REWARD, ADJUSTMENT) or was refused stays free;
+- a sale whose fee exceeds its proceeds has a negative «Received / Paid Amount»: the sale is still that figure plus the
+  fee, so the two rows sum to it. A buy written without its sign is read as money out all the same.
 
 RED before the code change: the version, the ``split-*`` amounts, the sample's trade amounts and links, every case of
 ``test_the_fee_names_the_operation_of_its_row``. Guards, green before and after: the ``keep-*`` amounts, the free fees,
@@ -38,7 +40,7 @@ from backend.test_scripts.brim_charge_links import RowKey, assert_charge_link_st
 from backend.test_scripts.brim_samples import SampleDir
 
 PLUGIN_CODE = "broker_bitvavo"
-PLUGIN_VERSION = "1.2.0"
+PLUGIN_VERSION = "1.3.0"
 SAMPLE = SampleDir() / "bitvavo-export.csv"
 # Not 1: every row must carry the broker parse was given.
 BROKER_ID = 7
@@ -127,6 +129,10 @@ SPLIT_CASES = [
     pytest.param(*_buy("-10.00", "0.0000015", "-9.999998"), id="split-tie-stays-even"),
     # -9.9999975: the 6th decimal is odd, so it goes to the even one (truncation would give -9.999997).
     pytest.param(*_buy("-10.00", "0.0000025", "-9.999998"), id="split-tie-rounds-to-even"),
+    # The fee took more than the sale brought in: -0.50 = 0.25 - 0.75. RED: the sign is forced, so it is a sale of 1.25.
+    pytest.param(*_sell("-0.50", "0.75", "0.25"), id="split-sale-below-its-fee"),
+    # Guard: a buy written without its sign is money out, as before.
+    pytest.param(*_buy("10.00", "0.50", "-9.50"), id="split-unsigned-buy"),
 ]
 #: The operation keeps the broker's cash; the FEE names it all the same.
 KEPT_AND_LINKED_CASES = [

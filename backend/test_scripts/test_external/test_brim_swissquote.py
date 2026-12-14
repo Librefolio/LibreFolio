@@ -1,5 +1,5 @@
 """
-Test Suite: the Swissquote plugin — ``broker_swissquote`` 1.4.0: the costs are a linked FEE, debit interest is a FEE
+Test Suite: the Swissquote plugin — ``broker_swissquote`` 1.5.0: the costs are a linked FEE, debit interest is a FEE
 
 Swissquote's «Net Amount» is the cash that moved, «Costs» already inside it. The plugin gives the costs their own FEE row
 and no longer writes them in the operation's description. The rest of Swissquote is in ``test_brim_row_skips.py`` and
@@ -14,6 +14,8 @@ What is pinned:
   same;
 - the description loses «costs CCY X» whenever the FEE is emitted, and keeps «accrued interest CCY Y»;
 - interest the file charges («Interests» with a negative Net Amount) is a FEE of that amount, not an INTEREST;
+- a sale or a deposit whose costs exceed it has a negative Net Amount: the operation is still the Net Amount plus the
+  costs, so the two rows sum to the file's figure. A buy written without its sign is read as money out all the same;
 - DIVIDEND, INTEREST received, FEE and TAX rows stay as they were, with no new row, their description still naming the costs; the
   forex pairs are unchanged; a row left out leaves no FEE behind.
 
@@ -40,7 +42,7 @@ from backend.test_scripts.brim_charge_links import RowKey, assert_charge_link_st
 from backend.test_scripts.brim_samples import SampleDir
 
 PLUGIN_CODE = "broker_swissquote"
-PLUGIN_VERSION = "1.4.0"
+PLUGIN_VERSION = "1.5.0"
 SAMPLE = SampleDir() / "swissquote-export.csv"
 # Not 1: every row must carry the broker parse was given.
 BROKER_ID = 7
@@ -130,6 +132,11 @@ SPLIT_CASES = [
     _case("split-tie-stays-even", "Buy", "-10.00", "0.0000015", "BUY", "1", "-9.999998", "-0.0000015"),
     # -9.9999975: the 6th decimal is odd, so it goes to the even one (truncation would give -9.999997).
     _case("split-tie-rounds-to-even", "Buy", "-10.00", "0.0000025", "BUY", "1", "-9.999998", "-0.0000025"),
+    # The costs took more than came in: -5 = 10 - 15, -2 = 3 - 5. RED: the sign is forced before the costs come out.
+    _case("split-sale-below-its-costs", "Sell", "-5.00", "15.00", "SELL", "-2", "10.00", "-15.00"),
+    _case("split-deposit-below-its-costs", "Credit", "-2.00", "5.00", "DEPOSIT", "0", "3.00", "-5.00"),
+    # Guard: a buy written without its sign is money out, as before.
+    _case("split-unsigned-buy", "Buy", "1005.00", "5.00", "BUY", "10", "-1000.00", "-5.00"),
 ]
 #: Taking the costs out would give zero or change sign: the operation keeps the Net Amount, the FEE names it all the same.
 SIGN_GUARD_CASES = [

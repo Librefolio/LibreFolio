@@ -613,7 +613,7 @@ class TestBitvavoRewards:
         return BitvavoBrokerProvider().parse(_write_csv(tmp_path / "bitvavo-rewards.csv", BITVAVO_HEADER, rows), broker_id=BROKER_ID)
 
     def test_version(self):
-        assert BitvavoBrokerProvider().plugin_version == "1.2.0"
+        assert BitvavoBrokerProvider().plugin_version == "1.3.0"
 
     def test_the_rows_imported(self, output: BRIMParseOutput):
         """A buy with its fee comes first, so a todo's tx_index is not its row's position in the file."""

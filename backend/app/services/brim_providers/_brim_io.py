@@ -239,15 +239,23 @@ def resolve_both_separators(text: str) -> str:
     return text.replace(",", "")
 
 
-def cash_without_charge(cash: Decimal, charge: Decimal) -> Optional[Decimal]:
+def cash_without_charge(cash: Decimal, charge: Decimal, file_cash: Optional[Decimal] = None) -> Optional[Decimal]:
     """The operation's own cash, when the broker's figure already has its fee or tax in it.
 
     ``cash`` is signed as the row moves it (money out is negative), ``charge`` is what the broker took on it, read as a
     magnitude: the result plus the charge's own row (``-charge``) is the broker's figure. A computed value, so rounded
     to what the column keeps. ``None`` when the result would be zero or change direction: that figure cannot hold the
     charge, and the row stays as the file writes it.
+
+    ``file_cash`` is the broker's figure with its own sign, for a plugin that sets the sign of ``cash`` by the row's
+    type. Money out in the file on a row that brings money in, with a charge larger than it, is a charge above what
+    came in: the own cash is counted from the file's figure, and the charge's row takes the total back below zero.
+    A figure the charge cannot explain changes nothing here.
     """
-    own = round_computed_value(cash + abs(charge), Transaction, "amount")
+    figure = cash
+    if file_cash is not None and file_cash < 0 < cash and abs(charge) > abs(file_cash):
+        figure = file_cash
+    own = round_computed_value(figure + abs(charge), Transaction, "amount")
     if own == 0 or (own > 0) != (cash > 0):
         return None
     return own
