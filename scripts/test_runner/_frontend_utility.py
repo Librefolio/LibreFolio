@@ -123,6 +123,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/transactions/dateOutOfRangeCatalogue.test.ts",
             "src/lib/features/transactions/txDisplayHelpers.test.ts",
             "src/lib/features/transactions/txTableRows.test.ts",
+            "src/lib/features/transactions/transactionTypeName.test.ts",
             "src/lib/features/transactions/chargeLinkRules.test.ts",
             "src/lib/features/transactions/links/txGroupRows.test.ts",
             "src/lib/features/transactions/chargesDeleteFlow.svelte.test.ts",

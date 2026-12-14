@@ -115,6 +115,7 @@
         type RoleBreakParent,
     } from './txCharges';
     import {txRowRef} from '../chargeLinkRules';
+    import {transactionTypeName} from '../transactionTypeName';
     import TxGroupTree from '../links/TxGroupTree.svelte';
     import TxChangeBlock, {type TxChange} from '../links/TxChangeBlock.svelte';
     import {roleBreakTree, savedLinksTree, type GroupRow, type GroupRowSource} from '../links/txGroupRows';
@@ -1956,11 +1957,11 @@
 
     function buildRoleBreakView(pending: NonNullable<typeof pendingRoleBreak>): RoleBreakView {
         const {found} = pending;
-        const typeName = (type: string) => $t(`transactions.types.${type}`);
+        const typeName = (type: string) => transactionTypeName($t, type);
         const named = selfRowRef ? 'yes' : 'no';
         const selfName = selfNameText();
         const self = selfSource();
-        const unlinkLabel = $t('transactions.form.roleBreak.unlink');
+        const unlinkLabel = $t('transactions.form.charges.unlink');
         const after: RoleBreakAfter[] = [];
         if (found.case === 'charge') {
             const group = roleBreakParentGroup();
@@ -2590,7 +2591,7 @@
     open={pendingChange !== null}
     title={$t('transactions.form.savedLinks.title', {values: {n: pendingChange ? pendingChange.chargeKeys.length + pendingChange.siblings.length + (pendingChange.parent ? 1 : 0) : 0}})}
     message={$t('transactions.form.savedLinks.keep')}
-    confirmText={$t('transactions.form.roleBreak.unlink')}
+    confirmText={$t('transactions.form.charges.unlink')}
     confirmIcon={Unlink}
     cancelText={$t('common.cancel')}
     warning
@@ -2613,7 +2614,7 @@
                     <div class="text-xs font-semibold text-lf-muted uppercase tracking-wide">{$t('common.after')}</div>
                     <ul class="flex flex-col gap-1 leading-normal text-lf-secondary" data-testid="tx-link-after">
                         <li data-testid="tx-link-after-unlink">
-                            <b class="font-medium text-lf-primary">{$t('transactions.form.roleBreak.unlink')}</b>:
+                            <b class="font-medium text-lf-primary">{$t('transactions.form.charges.unlink')}</b>:
                             {#if savedLinksView.selfLeaves}
                                 <span data-testid="tx-link-after-selfLeaves">{savedLinksView.selfLeaves}</span>
                             {:else}
@@ -2638,7 +2639,7 @@
     open={pendingRoleBreak !== null}
     title={$t('transactions.form.roleBreak.title')}
     message={roleBreakView?.message ?? ''}
-    confirmText={$t('transactions.form.roleBreak.unlink')}
+    confirmText={$t('transactions.form.charges.unlink')}
     confirmIcon={Unlink}
     cancelText={$t('common.cancel')}
     warning
