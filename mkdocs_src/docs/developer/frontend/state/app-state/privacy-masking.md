@@ -85,7 +85,7 @@ value: no magnitude, no digit count, no sign.
   separate, searchable name with no `sensitivity`, and a site that must stay visible (`formatTxQuantity` in
   `lib/features/transactions/txDisplayHelpers.ts`) does not call it.
 - **Its callers**: `ExposureTable.svelte`, `unifiedLotsTableHelpers.ts`, `LotCustodyModal.svelte`,
-  `LotGanttChart.svelte`, `LotWacPriceChart.svelte`, `LotAnalysisFailedNotice.svelte` and `GapFixStep.svelte`. Units
+  `LotGanttChart.svelte`, `lotWacTooltips.ts` (the WAC chart), `LotAnalysisFailedNotice.svelte` and `GapFixStep.svelte`. Units
   and tickers stay outside the argument, as the currency does for money; a partially closed lot keeps its open share
   (`formatLotQuantityCell` renders `••• (60%)`).
 
