@@ -59,6 +59,7 @@ from backend.app.services.ai_export.components.spec import ComponentSpec
 from backend.app.services.ai_export.components.types import BuildScope, Domain, PeriodBehavior, ResourceKey
 from backend.app.services.ai_export.dependencies import BuildContext
 from backend.app.services.financial_math.native_cash import broker_shares
+from backend.app.services.financial_math.weights import share_of
 
 # Frozen transaction-type semantics: the only two types that count as a "trade"
 # and therefore contribute to turnover. BUY settles with amount < 0 (cash out),
@@ -458,7 +459,7 @@ def _available_ratio(*, formula: str, numerator: Currency, denominator: Currency
         formula=formula,
         numerator=numerator,
         denominator=denominator,
-        value_ratio=numerator.amount / denominator.amount,
+        value_ratio=share_of(numerator.amount, denominator.amount),
         coverage_status=coverage_status,
     )
 
