@@ -131,15 +131,7 @@ class DeltaBrokerProvider(BRIMProvider):
 
     def can_parse(self, file_path: Path) -> bool:
         """Detect Delta format by its distinctive first-line header."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-        try:
-            content = self._read_file_head(file_path, num_lines=2)
-            first_line = content.splitlines()[0] if content else ""
-            header = next(csv.reader([first_line]))
-            return all(col in header for col in REQUIRED_COLUMNS)
-        except Exception:
-            return False
+        return io.header_has(file_path, REQUIRED_COLUMNS)
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row-variant dispatch (if/elif over ways), no nested decisions
         """Parse Delta CSV export file."""
