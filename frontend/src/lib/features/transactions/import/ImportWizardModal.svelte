@@ -10,9 +10,7 @@
 <script lang="ts">
     import {onDestroy, untrack} from 'svelte';
     import {_ as t} from '$lib/i18n';
-    import {escapeHtml} from '$lib/utils/core/escapeHtml';
-    import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
-    import {Upload, Trash2, Search, ChevronDown, ChevronRight, Check, AlertTriangle, Info, Plus, CheckCircle, CheckSquare, Square, ListChecks, Wand2, Pencil, Loader2} from 'lucide-svelte';
+    import {Upload, Trash2, Search, ChevronDown, ChevronRight, Check, Plus, CheckCircle, CheckSquare, Square, ListChecks, Wand2, Pencil, Loader2} from 'lucide-svelte';
     import {axiosInstance, zodiosApi} from '$lib/api';
     import {extractErrorMessage, trySave} from '$lib/utils/trySave';
     import {storageLimitNumbersOfError, type StorageLimitNumbers} from '$lib/utils/files/storageLimit';
@@ -77,7 +75,6 @@
     import {scrollOnOverflow, attachOverflowMarqueeToDescendants} from '$lib/actions/scrollOnOverflow';
     import type {ColumnDef, RowAction} from '$lib/components/table/types';
     import type {BrimDuplicateMatch, BrimNotice} from '$lib/types/files';
-    import BrimNoticeList from '$lib/features/transactions/import/BrimNoticeList.svelte';
     import {noticeCounts, noticeSeverity} from '$lib/features/transactions/import/importNotices';
     import FixFlaggedStep, {type FixPatch} from '$lib/features/transactions/import/FixFlaggedStep.svelte';
     import AssetGroupStep from '$lib/features/transactions/import/AssetGroupStep.svelte';
@@ -130,6 +127,8 @@
     import {buildAnalyzeColumns, buildAnalyzeRowActions} from './analyzeColumns';
     import {buildReviewColumns} from './reviewColumns';
     import {buildResolverMemberColumns} from './duplicateColumns';
+    import ImportWarningConfirm from './ImportWarningConfirm.svelte';
+    import ImportIdentifierPrompt from './ImportIdentifierPrompt.svelte';
     import UploadStep from './UploadStep.svelte';
     import SelectFilesStep from './SelectFilesStep.svelte';
     import AnalyzeStep from './AnalyzeStep.svelte';
@@ -3951,64 +3950,8 @@
     onCancel={cancelDeleteFile}
 />
 
-<!-- Step 3 → 4: parser notice acknowledgement (custom modal with accordion).
-     Shown for both `info` and `warning` notices: an `info` is a deliberate plugin
-     decision the user should see before the data lands, not noise to skip. -->
-<ModalBase open={showWarningConfirm} maxWidth="4xl" zIndex={85} onRequestClose={() => (showWarningConfirm = false)}>
-    <!-- Header -->
-    <div class="flex items-center gap-3 p-4 border-b border-lf-subtle">
-        <div class="p-2 {step3HasWarningSeverity ? 'bg-lf-warning-soft' : 'bg-lf-info-soft'} rounded-full shrink-0">
-            {#if step3HasWarningSeverity}
-                <AlertTriangle size={18} class="text-lf-warning" />
-            {:else}
-                <Info size={18} class="text-lf-info" />
-            {/if}
-        </div>
-        <div class="flex-1 min-w-0">
-            <h2 class="text-base font-semibold text-lf-primary">{step3HasWarningSeverity ? $t('importWizard.warningConfirmTitle') : $t('importWizard.noticeConfirmTitle')}</h2>
-            <p class="text-xs text-lf-muted mt-0.5">
-                {step3HasWarningSeverity ? $t('importWizard.warningConfirmMessage', {values: {n: step3NoticeTally.warnings}}) : $t('importWizard.noticeConfirmMessage', {values: {n: step3NoticeTally.notes}})}
-            </p>
-        </div>
-        <CloseButton onclick={() => (showWarningConfirm = false)} />
-    </div>
-    <!-- Body: one block per severity, accordion by file inside -->
-    <div class="p-4 space-y-4 max-h-[55vh] overflow-y-auto">
-        {#each step3NoticeSections as section}
-            <div class="space-y-2">
-                {#if step3NoticeSections.length > 1}
-                    <h3 class="flex items-center gap-1.5 text-xs font-semibold {section.severity === 'info' ? 'text-lf-info' : 'text-lf-warning'}">
-                        {#if section.severity === 'info'}
-                            <Info size={13} class="shrink-0" />
-                        {:else}
-                            <AlertTriangle size={13} class="shrink-0" />
-                        {/if}
-                        {section.severity === 'info' ? $t('importWizard.noticeSectionInfo') : $t('importWizard.noticeSectionWarning')}
-                    </h3>
-                {/if}
-                {#each section.files as group}
-                    <details open class="border {section.severity === 'info' ? 'border-lf-info-line' : 'border-lf-warning-line'} rounded-lg overflow-hidden">
-                        <summary class="flex items-center justify-between px-3 py-2 cursor-pointer {section.severity === 'info' ? 'bg-lf-info-soft hover:bg-lf-info-line' : 'bg-lf-warning-soft hover:bg-lf-warning-line'} transition-colors list-none">
-                            <!-- No file-preview button here: every notice below carries its own
-                                 "open at row N" jump, which lands on the rows that matter. -->
-                            <span class="text-xs font-medium {section.severity === 'info' ? 'text-lf-info-on-soft' : 'text-lf-warning-on-soft'} truncate flex-1 mr-2">
-                                {group.fileName} <span class="opacity-70">({group.warnings.length})</span>
-                            </span>
-                        </summary>
-                        <div class="px-4 py-2 bg-lf-card">
-                            <BrimNoticeList notices={group.warnings} dense collapsibleEvidence onGotoRow={(lines) => openPreview(group.fileId, 85, lines)} />
-                        </div>
-                    </details>
-                {/each}
-            </div>
-        {/each}
-    </div>
-    <!-- Footer -->
-    <div class="flex justify-end gap-2 p-4 border-t border-lf-subtle">
-        <Button label={$t('common.cancel')} onclick={() => (showWarningConfirm = false)} />
-        <Button label={$t('importWizard.warningConfirmOk')} variant={step3HasWarningSeverity ? 'warning' : 'primary'} onclick={goNext} data-testid="import-wizard-warning-confirm" />
-    </div>
-</ModalBase>
+<!-- Step 3 → 4: parser notice acknowledgement. -->
+<ImportWarningConfirm open={showWarningConfirm} hasWarningSeverity={step3HasWarningSeverity} tally={step3NoticeTally} sections={step3NoticeSections} {openPreview} onClose={() => (showWarningConfirm = false)} onConfirm={goNext} />
 
 <!-- File preview modal -->
 <FilePreviewModal
@@ -4171,53 +4114,22 @@
     onClose={() => (nwCompareOpen = false)}
 />
 
-<!--
-  Identifier prompt. Two shapes: a plain confirmation when the asset holds no code of that type,
-  the primary chooser when it already holds a different one — because the answer to two ISINs for
-  one bond is never to throw one away.
--->
-<ModalBase open={identifierPromptOpen} maxWidth="lg" onRequestClose={cancelAddIdentifier} zIndex={zIndex + 30}>
-    <div class="p-6">
-        {#if identifierPromptIsConflict}
-            <IdentifierPrimaryChooser
-                choices={[...(identifierPromptExistingValue ? [{value: identifierPromptExistingValue, origin: 'stored' as const}] : []), ...identifierPromptValues.map((v) => ({value: v, origin: 'report' as const}))]}
-                assetName={identifierPromptAssetName ?? ''}
-                typeLabel={identifierPromptField === 'identifier_ticker' ? 'Ticker' : 'ISIN'}
-                isIsin={identifierPromptField === 'identifier_isin'}
-                bind:primary={identifierPromptPrimary}
-                testid="identifier-prompt-chooser"
-            />
-        {:else}
-            <h2 class="text-base font-semibold text-lf-primary mb-3">
-                {$t('importWizard.addIdentifier.title')}
-            </h2>
-            <p class="text-sm text-lf-secondary leading-relaxed" data-testid="identifier-prompt-body">
-                {@html sanitizeHtml(
-                    $t('importWizard.addIdentifier.body', {
-                        values: {
-                            asset: `<strong>${escapeHtml(identifierPromptAssetName ?? '')}</strong>`,
-                            value: `<strong>${escapeHtml(identifierPromptValues[0] ?? '')}</strong>`,
-                            type: identifierPromptField === 'identifier_ticker' ? 'Ticker' : 'ISIN',
-                        },
-                    }),
-                )}
-            </p>
-        {/if}
-
-        {#if identifierPromptExtraOther.length > 0}
-            <p class="mt-3 text-xs text-lf-muted" data-testid="identifier-prompt-extra-keys">
-                {$t('importWizard.addIdentifier.alsoKeys', {values: {keys: identifierPromptExtraOther.join(', ')}})}
-            </p>
-        {/if}
-
-        <!-- Three buttons that never shrink: on a phone, in the longer languages, the row wraps (85 BTN-4). -->
-        <div class="flex flex-wrap justify-end gap-2 mt-5">
-            <Button label={identifierPromptLabels.cancel} compact onclick={cancelAddIdentifier} data-testid="identifier-prompt-cancel" />
-            <Button label={identifierPromptLabels.skip} compact onclick={skipAddIdentifier} data-testid="identifier-prompt-skip" />
-            <Button label={identifierPromptLabels.confirm} variant="primary" compact busy={identifierPromptSaving} onclick={confirmAddIdentifier} data-testid="identifier-prompt-confirm" />
-        </div>
-    </div>
-</ModalBase>
+<ImportIdentifierPrompt
+    open={identifierPromptOpen}
+    isConflict={identifierPromptIsConflict}
+    existingValue={identifierPromptExistingValue}
+    values={identifierPromptValues}
+    assetName={identifierPromptAssetName}
+    field={identifierPromptField}
+    extraOther={identifierPromptExtraOther}
+    labels={identifierPromptLabels}
+    saving={identifierPromptSaving}
+    bind:primary={identifierPromptPrimary}
+    zIndex={zIndex + 30}
+    onCancel={cancelAddIdentifier}
+    onSkip={skipAddIdentifier}
+    onConfirm={confirmAddIdentifier}
+/>
 
 <BrokerModal
     isOpen={createBrokerOpen}
