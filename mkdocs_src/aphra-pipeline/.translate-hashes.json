@@ -17908,7 +17908,7 @@
     }
   },
   "admin/docker_advanced/commands.en.md": {
-    "md5": "7f00aa6a4f8fc64830babd2d6bf12d9a",
+    "md5": "5a5019db123742ee8560088046515f99",
     "langs_done": [
       "es",
       "fr",
@@ -17917,15 +17917,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-14T18:26:15.359097+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-14T18:26:15.359097+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-14T18:26:15.359097+00:00",
         "stamped_by": "translate-stamp"
       }
     }
