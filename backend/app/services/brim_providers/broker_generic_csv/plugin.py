@@ -19,6 +19,8 @@ It uses header mapping to identify columns regardless of language or naming conv
 - currency: Currency code (optional, default EUR)
 - description: Transaction notes (optional)
 - asset: Asset identifier (optional, for asset transactions)
+- fee, tax: Costs of the row's operation (optional), each imported as a linked FEE or TAX
+- ref, parent_ref: A name for an operation, and the name a FEE or TAX row points to (optional)
 
 **Usage:**
     plugin = BRIMProviderRegistry.get_provider_instance('broker_generic_csv')
@@ -28,10 +30,11 @@ It uses header mapping to identify columns regardless of language or naming conv
 from __future__ import annotations
 
 import csv
+from collections import Counter
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 import structlog
 
@@ -39,6 +42,7 @@ from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMFieldTodo, BRIMNotice, BRIMParseOutput, BRIMRefusal, BRIMValidationIssue
 from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
+from backend.app.schemas.transactions.type_metadata import charge_types
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.app.services.brim_providers import _brim_io as io
@@ -125,7 +129,15 @@ HEADER_MAPPINGS: Dict[str, List[str]] = {
         "name",
         "nome",
     ],
+    # The linked charges. No synonym: a column of a file imported before is not read by chance.
+    "fee": ["fee"],
+    "tax": ["tax"],
+    "ref": ["ref"],
+    "parent_ref": ["parent_ref"],
 }
+
+#: The cost columns of an operation row, in the order their transactions follow it.
+COST_COLUMNS: Tuple[Tuple[str, TransactionType], ...] = (("fee", TransactionType.FEE), ("tax", TransactionType.TAX))
 
 # =============================================================================
 # TYPE MAPPINGS
@@ -323,6 +335,45 @@ def parse_decimal(value: str) -> Optional[Decimal]:
 
 
 # =============================================================================
+# CELLS
+# =============================================================================
+
+
+def _cell(row: Dict[str, str], column_map: Dict[str, str], name: str) -> str:
+    """The stripped text of the column ``name`` maps to; ``""`` when the file has no such column."""
+    column = column_map.get(name)
+    return (row.get(column) or "").strip() if column else ""
+
+
+def _cost_notice(code: str, message: str, **context: object) -> BRIMNotice:
+    """A warning on a cost of the file, with the code and the values the interface words it from."""
+    return BRIMNotice(severity="warning", code=code, message=message, context=context)
+
+
+def _row_costs(row: Dict[str, str], column_map: Dict[str, str], tx_type: TransactionType, row_num: int, warnings: List[str | BRIMNotice]) -> List[Tuple[TransactionType, Decimal]]:
+    """The costs written in the ``fee`` and ``tax`` cells of an operation row, each as money paid (negative).
+
+    The sign in the cell is not read. A ``fee`` or ``tax`` row does not read them (the cost would count twice), and a
+    cell that is not a number gives no transaction: both are said with a warning.
+    """
+    costs: List[Tuple[TransactionType, Decimal]] = []
+    for column, cost_type in COST_COLUMNS:
+        written = _cell(row, column_map, column)
+        if not written:
+            continue
+        value = parse_decimal(written)
+        if value is None or not value.is_finite():
+            message = f"Row {row_num}: the {column} '{written}' is not a number, no {column} imported"
+            warnings.append(_cost_notice("cost_unreadable", message, row=row_num, column=column, value=written))
+        elif value and tx_type in charge_types():
+            message = f"Row {row_num}: the {column} column is not read on a {tx_type.value} row"
+            warnings.append(_cost_notice("cost_column_not_read", message, row=row_num, column=column))
+        elif value:
+            costs.append((cost_type, -abs(value)))
+    return costs
+
+
+# =============================================================================
 # COST BASIS TODO
 # =============================================================================
 
@@ -450,8 +501,9 @@ class GenericCSVBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # 1.2.0 — linked charges: the ``fee`` / ``tax`` columns, and ``ref`` / ``parent_ref`` rows.
         # 1.1.0 — REWARD rows (reward, staking, airdrop…), each with a blocking «value on receipt» todo (project 79, STK-4a).
-        return "1.1.0"
+        return "1.2.0"
 
     def can_parse(self, file_path: Path) -> bool:
         """
@@ -519,6 +571,11 @@ class GenericCSVBrokerProvider(BRIMProvider):
         validation_issues: List[BRIMValidationIssue] = []
         field_todos: List[BRIMFieldTodo] = []
 
+        # ``ref`` / ``parent_ref``: matched once every row is read (a cost may be listed before its operation).
+        ref_rows: Counter[str] = Counter()  # every row of the file with that name, also one left out
+        operations: Dict[str, TXCreateItem] = {}
+        pointing: List[Tuple[str, TXCreateItem, int]] = []
+
         # Track asset identifiers to assign consistent fake IDs
         # Maps extracted identifier -> fake_asset_id
         self._asset_id_map: Dict[str, int] = {}
@@ -554,8 +611,11 @@ class GenericCSVBrokerProvider(BRIMProvider):
                 # Parse rows
                 for row_num, row in enumerate(reader, start=2):  # Start at 2 (1 is header)
                     tx_count_before = len(transactions)
+                    ref = _cell(row, column_map, "ref")
+                    if ref:
+                        ref_rows[ref] += 1
                     try:
-                        self._parse_row(
+                        operation = self._parse_row(
                             row=row,
                             column_map=column_map,
                             broker_id=broker_id,
@@ -563,6 +623,7 @@ class GenericCSVBrokerProvider(BRIMProvider):
                             transactions=transactions,
                             validation_issues=validation_issues,
                             date_order=date_order,
+                            warnings=warnings,
                         )
                     except UnreadableDateError as e:
                         unreadable_dates += 1
@@ -573,27 +634,40 @@ class GenericCSVBrokerProvider(BRIMProvider):
                         warnings.append(f"Row {row_num}: {e!s}")
                         continue
 
+                    if operation is None:
+                        continue
+                    if ref:
+                        operations[ref] = operation
+                    parent_ref = _cell(row, column_map, "parent_ref")
+                    if parent_ref and operation.type in charge_types():
+                        pointing.append((parent_ref, operation, row_num))
+
                     # Emit field_todo for incoming ADJUSTMENT rows missing cost_basis_override (an outgoing one has no
-                    # value, N78-1)
-                    if len(transactions) > tx_count_before:
-                        added_tx = transactions[-1]
-                        if needs_reward_value_todo(added_tx):
-                            field_todos.append(reward_value_todo(len(transactions) - 1, row_num))
-                        elif needs_cost_basis_todo(added_tx):
-                            field_todos.append(
-                                BRIMFieldTodo(
-                                    tx_index=len(transactions) - 1,
-                                    field="cost_basis_override",
-                                    severity="blocker",
-                                    reason_code="corporate_action",
-                                    message="Missing inherited per-unit cost basis (WAC). Enter the cost per single unit (not the total) to import.",
-                                )
+                    # value, N78-1). The row's own transaction comes first; its costs follow it.
+                    if needs_reward_value_todo(operation):
+                        field_todos.append(reward_value_todo(tx_count_before, row_num))
+                    elif needs_cost_basis_todo(operation):
+                        field_todos.append(
+                            BRIMFieldTodo(
+                                tx_index=tx_count_before,
+                                field="cost_basis_override",
+                                severity="blocker",
+                                reason_code="corporate_action",
+                                message="Missing inherited per-unit cost basis (WAC). Enter the cost per single unit (not the total) to import.",
                             )
+                        )
 
         except BRIMParseError:
             raise
         except Exception as e:
             raise BRIMParseError(f"Error reading CSV file: {e!s}", details={"file": file_path.name, "code": "file_unreadable", "context": {"error": str(e)}}) from e
+
+        # One certain operation only: a name on several rows, or on a row left out, leaves the cost free, and says so.
+        for parent_ref, charge, charge_row in pointing:
+            operation = operations.get(parent_ref) if ref_rows[parent_ref] == 1 else None
+            if operation is None or not self._link_existing_charge(charge, operation, transactions, row_num=charge_row):
+                message = f"Row {charge_row}: parent_ref '{parent_ref}' does not link this cost to an operation, it is imported on its own"
+                warnings.append(_cost_notice("cost_ref_unlinked", message, row=charge_row, value=parent_ref))
 
         if unreadable_dates > MAX_UNREADABLE_DATE_NOTICES:
             warnings.append(
@@ -649,7 +723,8 @@ class GenericCSVBrokerProvider(BRIMProvider):
         row_num: int,
         transactions: List[TXCreateItem],
         validation_issues: List[BRIMValidationIssue],
-        date_order: str = DAY_FIRST,
+        date_order: str,
+        warnings: List[str | BRIMNotice],
     ) -> Optional[TXCreateItem]:
         """
         Parse a single CSV row into a TXCreateItem.
@@ -661,6 +736,8 @@ class GenericCSVBrokerProvider(BRIMProvider):
             row_num: Row number for error messages
             transactions: Parsed transactions accumulator
             validation_issues: Structured validation issues accumulator
+            date_order: How the dates of the file are written
+            warnings: Warnings accumulator (the cost cells that are not read)
 
         Returns:
             TXCreateItem or None if row should be skipped or validation fails
@@ -760,10 +837,13 @@ class GenericCSVBrokerProvider(BRIMProvider):
         if tx_type == TransactionType.FX_CONVERSION:
             raise ValueError("FX_CONVERSION type requires paired transactions with link_uuid. Please use manual entry or broker-specific plugin.")
 
+        costs = _row_costs(row, column_map, tx_type, row_num, warnings)
+        paid = [(cost_type, Currency(code=get_val("currency", "EUR").upper(), amount=value)) for cost_type, value in costs]
+
         # Build transaction - parent handles validation issues:
         # - Asset-required types now always have a fake_id assigned
         # - TRANSFER/FX_CONVERSION are rejected above (require link_uuid)
-        return self._create_transaction(
+        operation = self._create_transaction(
             row_num=row_num,
             transactions=transactions,
             validation_issues=validation_issues,
@@ -778,6 +858,25 @@ class GenericCSVBrokerProvider(BRIMProvider):
             description=description,
             tags=["import", "csv"],
         )
+        # The costs of the operation, linked to it (created free when it was refused or cannot have charges).
+        for cost_type, cost in paid:
+            self._create_charge_of(
+                operation,
+                row_num,
+                transactions,
+                validation_issues,
+                context=description or type_str,
+                broker_id=broker_id,
+                asset_id=asset_id,
+                type=cost_type,
+                date=tx_date,
+                quantity=Decimal("0"),
+                cash=cost,
+                link_uuid=None,
+                description=description,
+                tags=["import", "csv"],
+            )
+        return operation
 
     def _classify_asset_identifier(self, identifier: str) -> BRIMExtractedAssetInfo:
         """
