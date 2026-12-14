@@ -86,21 +86,7 @@ class RelaiBrokerProvider(BRIMProvider):
 
     def can_parse(self, file_path: Path) -> bool:
         """Detect Relai format by distinctive headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-        try:
-            content = self._read_file_head(file_path, num_lines=3)
-            first_line = content.split("\n")[0].lower() if content else ""
-            required = [
-                "transaction type",
-                "btc amount",
-                "currency pair",
-                "fiat amount (excl. fees)",
-                "fiat currency",
-            ]
-            return all(col in first_line for col in required)
-        except Exception:
-            return False
+        return io.first_line_has(file_path, ("transaction type", "btc amount", "currency pair", "fiat amount (excl. fees)", "fiat currency"))
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row loop: validation guards and fee handling, no nested logic
         """Parse Relai CSV export file."""
