@@ -72,16 +72,27 @@ backend/app/services/financial_math/
 │   │                        LotMatchingMethod (FIFO, LIFO)
 │   ├── eligibility.py       eligible_income_quantity(): the quantity held at the end of the cutoff day
 │   │                        (D-1 eligibility), shared with Yield on Cost
-│   └── engine.py            FifoLotEngine, run_fifo_lot_engine(matching_method=…): one queue per
-│                            broker, inflows before outflows within a day
+│   ├── engine.py            FifoLotEngine, run_fifo_lot_engine(matching_method=…): one queue per
+│   │                        broker, inflows before outflows within a day
+│   ├── events.py            FifoEventsMixin: the transactions classified into events, transfer pairs
+│   │                        resolved, and the order of a day's events (_EVENT_PHASES)
+│   └── economics.py         FifoEconomicsMixin: the economic stage after the replay, income and
+│                            asset-linked costs allocated to the lots
 ├── portfolio/               daily portfolio state and the views derived from it
 │   ├── __init__.py          docstring only
 │   ├── models.py            classified transactions, daily states, contributions, results
 │   │                        (PortfolioCalculationResult.marks: the result's AssetMarks)
 │   ├── classifier.py        ScopeAwareTransactionClassifier: internal, external, in transit
 │   ├── daily_state.py       DailyStateBuilder: the daily state vector, without I/O; a position held
-│   │                        only above the dust threshold (_is_held); an asset's mark on a day
-│   │                        (marked_price, MarkedPrice) and the result's price reader (AssetMarks)
+│   │                        only above the dust threshold (_is_held)
+│   ├── daily_state_valuation.py  its valuation half (a mixin): rates and their change days, the days
+│   │                        to recompute, positions and foreign cash valued, the quantity in transit
+│   ├── daily_state_transfers.py  its internal transfers (a mixin): pairs, flows, value, leg capital
+│   ├── marks.py             an asset's mark on a day (marked_price, MarkedPrice) and the result's
+│   │                        price reader (AssetMarks)
+│   ├── allocation_parts.py  an asset's classification by country and sector as steps
+│   │                        (AssetClassification), the share of a day's value each voice gets
+│   ├── cash_pools.py        the pools a deposit, withdrawal or cash transfer draws on
 │   ├── derived_views.py     DerivedViewsBuilder (history, P&L, allocation…, the flows of the period's
 │   │                        simple ROI: build_roi_cash_flows), cost positions
 │   ├── data_quality.py      FX pair slug, configured pair sets, build_data_quality_report()

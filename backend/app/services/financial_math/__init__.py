@@ -72,10 +72,11 @@ Modules:
 * ``holding_window`` — how long a position has been held at its broker: the oldest lot still
   open and a closed position's flight time, from its quantity stream (a split rescales the lots).
 * ``fifo`` — FIFO lots: custody fragments, closures, transfers, and the allocation of
-  income and costs to lots (``models``, ``eligibility``, ``engine``).
+  income and costs to lots (``models``, ``eligibility``, ``engine``, ``events``, ``economics``).
 * ``portfolio`` — the daily portfolio state (NAV, capital, P&L, per-broker contributions)
-  and the views derived from it (``models``, ``classifier``, ``daily_state`` — with the price of an
-  asset on a day as the replay values it, ``AssetMarks`` on the engine's result —,
+  and the views derived from it (``models``, ``classifier``, ``daily_state`` — the replay, its valuation
+  and internal transfers in ``daily_state_valuation`` and ``daily_state_transfers`` —, ``marks`` — the price of an
+  asset on a day as the replay values it, ``AssetMarks`` on the engine's result —, ``allocation_parts``, ``cash_pools``,
   ``derived_views``, ``data_quality``, ``period``, ``contributions``, ``asset_groups``, ``allocation_view`` — the
   «Allocazione» tab's filtered allocation —, ``engine``).
 * ``lots`` — the math of the lots analysis: price lookups, conversions (a closure's legs,
