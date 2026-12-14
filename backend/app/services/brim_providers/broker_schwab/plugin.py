@@ -198,8 +198,9 @@ class SchwabBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # 1.2.0 — a dividend with no ticker, read as interest, has no asset (it got one with an empty symbol).
         # 1.1.0 — an operation's cash is «Amount» without «Fees & Comm», and the fee is linked to the operation.
-        return "1.1.0"
+        return "1.2.0"
 
     @property
     def icon_url(self) -> str:
@@ -304,6 +305,7 @@ class SchwabBrokerProvider(BRIMProvider):
                                 warnings.append(f"Row {row_num}: {tx_type.value} requires asset, skipping")
                                 continue
 
+                    if symbol and (asset_required or asset_optional):
                         if symbol in asset_to_fake_id:
                             asset_id = asset_to_fake_id[symbol]
                         else:

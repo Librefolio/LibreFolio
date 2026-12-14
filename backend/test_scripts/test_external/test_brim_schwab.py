@@ -1,5 +1,5 @@
 """
-Test Suite: the Charles Schwab plugin — ``broker_schwab`` 1.1.0: a fee counted once, and linked to its operation
+Test Suite: the Charles Schwab plugin — ``broker_schwab`` 1.2.0: a fee counted once, and linked to its operation
 
 Schwab's «Amount» is the cash that moved, «Fees & Comm» already inside it, and the plugin books that commission as a FEE
 row of its own. The rest of Schwab is pinned in ``test_brim_providers.py`` and ``test_brim_operation_date.py``.
@@ -12,7 +12,9 @@ What is pinned:
 - the row stays as it was when the result would change sign or be zero, and for the file's own FEE and TAX rows and the
   corporate actions (ADJUSTMENT);
 - the commission names the operation of its own row, also when the row stays as it was; on an own FEE or TAX row, a
-  corporate action or a refused row it stays free, and so do the file's own FEE and TAX rows.
+  corporate action or a refused row it stays free, and so do the file's own FEE and TAX rows;
+- a dividend without a symbol is read as interest, with its warning, and has no asset: neither the INTEREST nor its FEE
+  carries one, and no asset with an empty symbol is extracted.
 
 RED before the code change: the version, the ``split-*`` amounts, the ``split-*`` and ``keep-*`` links, the sample's sale
 and its commission's link. Guards, green before and after: the ``keep-*`` amounts and the free charges.
@@ -37,7 +39,7 @@ from backend.test_scripts.brim_charge_links import RowKey, assert_charge_link_st
 from backend.test_scripts.brim_samples import SampleDir
 
 PLUGIN_CODE = "broker_schwab"
-PLUGIN_VERSION = "1.1.0"
+PLUGIN_VERSION = "1.2.0"
 SAMPLE = SampleDir() / "schwab-export.csv"
 # Not 1: every row must carry the broker parse was given.
 BROKER_ID = 7
@@ -114,7 +116,7 @@ SPLIT_CASES = [
     # -9.9999975: the 6th decimal is odd, so it goes to the even one (truncation would give -9.999997).
     _case("split-tie-rounds-to-even", "Buy", "-$10.00", "$0.0000025", "BUY", "1", "-9.999998", "-0.0000025"),
 ]
-#: A dividend without a ticker is read as interest. Its link is pinned apart, without a word on its asset.
+#: A dividend without a ticker is read as interest, with no asset.
 DIVIDEND_WITHOUT_SYMBOL = _case("split-dividend-without-symbol", "Cash Dividend", "$10.00", "$1.00", "INTEREST", "0", "11.00", "-1.00", symbol="")
 SIGN_GUARD_CASES = [
     _case("keep-fee-equals-cash", "Buy", "-$1.00", "$1.00", "BUY", "1", "-1.00", "-1.00"),
@@ -147,7 +149,7 @@ class TestOwnCash:
 
 
 class TestLinkedFees:
-    @pytest.mark.parametrize(("row", "operation", "symbol", "charge"), [*SPLIT_CASES, *SIGN_GUARD_CASES])
+    @pytest.mark.parametrize(("row", "operation", "symbol", "charge"), [*SPLIT_CASES, DIVIDEND_WITHOUT_SYMBOL, *SIGN_GUARD_CASES])
     def test_the_commission_names_the_operation_of_its_row(self, tmp_path: Path, row: Dict[str, str], operation: Tuple[str, str, str, str], symbol: Optional[str], charge: str):
         """RED before the change."""
         kind, _, own, currency = operation
@@ -158,13 +160,16 @@ class TestLinkedFees:
         assert_charge_link_structure(out, PLUGIN_CODE)
 
     def test_the_commission_of_a_dividend_read_as_interest_names_it(self, tmp_path: Path):
-        """RED before the change: the FEE of a dividend without a ticker names the INTEREST it became."""
+        """The FEE of a dividend without a ticker names the INTEREST it became; neither has an asset (RED before that change:
+        both carry an asset with an empty symbol)."""
         out = _parse(_file(tmp_path, _row("Cash Dividend", "$10.00", "$1.00", symbol="")))
 
         assert [tx.type.value for tx in out.transactions] == ["INTEREST", "FEE"]
         interest, fee = out.transactions
         assert interest.ref and fee.parent_ref == interest.ref, f"the FEE names {fee.parent_ref!r}, the INTEREST is {interest.ref!r}"
-        assert fee.asset_id == interest.asset_id
+        assert (interest.asset_id, fee.asset_id) == (None, None), out.extracted_assets
+        assert out.extracted_assets == {}
+        assert len(out.warnings) == 1, f"the reclassification is told once: {out.warnings}"
         assert_charge_link_structure(out, PLUGIN_CODE)
 
     def test_two_trades_of_one_day_and_symbol_each_keep_their_own_commission(self, tmp_path: Path):
@@ -225,7 +230,25 @@ SAMPLE_OWN_CHARGES: List[RowKey] = [
 ]
 
 
+class TestDividendWithoutSymbol:
+    def test_it_adds_no_asset_beside_a_dividend_that_has_one(self, tmp_path: Path):
+        """RED before the change: a second, empty asset is extracted for the dividend without a ticker."""
+        out = _parse(_file(tmp_path, _row("Cash Dividend", "$10.00", ""), _row("Cash Dividend", "$5.00", "", symbol="")))
+
+        assert [info.extracted_symbol for info in out.extracted_assets.values()] == ["ACME"]
+        assert [(tx.type.value, tx.asset_id is None) for tx in out.transactions] == [("DIVIDEND", False), ("INTEREST", True)]
+
+
 class TestSample:
+    def test_the_dividend_without_a_symbol_has_no_asset(self):
+        """RED before the change: the «Non-Qualified Div» of 2023-11-07 has no symbol, and gets an asset with an empty one."""
+        out = _parse(SAMPLE)
+
+        (interest,) = [tx for tx in out.transactions if tx.type.value == "INTEREST" and tx.date.isoformat() == "2023-11-07"]
+        assert (interest.cash.amount, interest.asset_id) == (Decimal("72.06"), None)
+        symbols = [info.extracted_symbol for info in out.extracted_assets.values()]
+        assert "IBN" in symbols and all(symbols), f"the sample's securities, none with an empty symbol: {symbols}"
+
     def test_the_sale_is_gross_of_its_commission(self):
         """RED before the change: $5,000.00 received after $10.00, so the sale is 5010."""
         out = _parse(SAMPLE)
