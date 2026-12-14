@@ -122,7 +122,6 @@
         "new": "nouveau",
         "notePlaceholder": "Note (ex. taxe Tobin)",
         "unlink": "Délier",
-        "remove": "Supprimer",
         "totalOut": "Total débité",
         "totalIn": "Net encaissé",
         "loadError": "Les frais liés n'ont pas pu être chargés",
@@ -133,7 +132,6 @@
       },
       "parent": {
         "title": "Liée à",
-        "unlink": "Délier",
         "unlinked": "Déliée : à l'enregistrement, ce sera une transaction à part",
         "loadError": "La transaction liée n'a pas pu être chargée",
         "loading": "Chargement de la transaction liée…",
@@ -160,7 +158,6 @@
         "chargeMessage": "Seuls des frais ou un impôt peuvent être les frais d'une autre transaction : en tant que {type}, {row} ne peut pas rester liée.",
         "parentMessage": "Une transaction de type {type} ne peut pas avoir de frais liés : ceux de {named, select, yes {la {ref}} other {cette ligne}} ne peuvent pas rester liés.",
         "noAssetMessage": "Une transaction de type {type} n'a pas d'actif : avec un actif, {row} ne peut pas rester liée.",
-        "unlink": "Délier",
         "deleteOne": "{type, select, BUY {Supprimer l'achat} SELL {Supprimer la vente} DIVIDEND {Supprimer le dividende} INTEREST {Supprimer les intérêts} DEPOSIT {Supprimer le dépôt} WITHDRAWAL {Supprimer le retrait} FEE {Supprimer les frais} TAX {Supprimer l'impôt} other {Supprimer la transaction}}",
         "deleteOneRow": "{type, select, BUY {Supprimer l'achat ({ref})} SELL {Supprimer la vente ({ref})} DIVIDEND {Supprimer le dividende ({ref})} INTEREST {Supprimer les intérêts ({ref})} DEPOSIT {Supprimer le dépôt ({ref})} WITHDRAWAL {Supprimer le retrait ({ref})} FEE {Supprimer les frais ({ref})} TAX {Supprimer l'impôt ({ref})} other {Supprimer la transaction ({ref})}}",
         "deleteMany": "Supprimer les frais ({n})",

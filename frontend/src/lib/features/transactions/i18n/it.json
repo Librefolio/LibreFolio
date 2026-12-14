@@ -122,7 +122,6 @@
         "new": "nuova",
         "notePlaceholder": "Nota (es. Tobin tax)",
         "unlink": "Scollega",
-        "remove": "Elimina",
         "totalOut": "Addebito totale",
         "totalIn": "Netto incassato",
         "loadError": "Non è stato possibile caricare le spese collegate",
@@ -133,7 +132,6 @@
       },
       "parent": {
         "title": "Collegamento",
-        "unlink": "Scollega",
         "unlinked": "Scollegata: al salvataggio sarà una transazione a sé",
         "loadError": "Non è stato possibile caricare la transazione collegata",
         "loading": "Caricamento della transazione collegata…",
@@ -160,7 +158,6 @@
         "chargeMessage": "Solo una commissione o un'imposta può essere la spesa di un'altra transazione: come {type}, {row} non può restare collegata.",
         "parentMessage": "Una transazione di tipo {type} non può avere spese collegate: quelle {named, select, yes {della {ref}} other {di questa riga}} non possono restare collegate.",
         "noAssetMessage": "Una transazione di tipo {type} non ha un asset: con un asset, {row} non può restare collegata.",
-        "unlink": "Scollega",
         "deleteOne": "{type, select, BUY {Elimina l'acquisto} SELL {Elimina la vendita} DIVIDEND {Elimina il dividendo} INTEREST {Elimina l'interesse} DEPOSIT {Elimina il deposito} WITHDRAWAL {Elimina il prelievo} FEE {Elimina la commissione} TAX {Elimina l'imposta} other {Elimina la transazione}}",
         "deleteOneRow": "{type, select, BUY {Elimina l'acquisto ({ref})} SELL {Elimina la vendita ({ref})} DIVIDEND {Elimina il dividendo ({ref})} INTEREST {Elimina l'interesse ({ref})} DEPOSIT {Elimina il deposito ({ref})} WITHDRAWAL {Elimina il prelievo ({ref})} FEE {Elimina la commissione ({ref})} TAX {Elimina l'imposta ({ref})} other {Elimina la transazione ({ref})}}",
         "deleteMany": "Elimina le spese ({n})",
