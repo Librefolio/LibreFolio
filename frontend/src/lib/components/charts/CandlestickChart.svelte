@@ -393,7 +393,7 @@
         // ── Candlestick series data: ECharts format = [open, close, low, high] ──
         // DB values have priority; synthesize only fields that are null/undefined.
         // Synthesis: open = prev close, high = max(open, close), low = min(open, close)
-        const candleData: (number[] | null)[] = buildCandleSeriesData(data, isPercentage, baseValue);
+        const candleData = buildCandleSeriesData(data, isPercentage, baseValue);
 
         // ── Volume series data ──
         const hasAnyVolume = hasRenderableVolume(data);

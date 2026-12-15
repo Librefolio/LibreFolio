@@ -24,7 +24,7 @@ import {uiLocale} from '$lib/stores/app/uiLocale';
 import {formatFixed} from '$lib/utils/core/formatFixed';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import type {LineDataPoint} from './LineChart.svelte';
-import {buildCandleSeriesData, buildOhlcQuad, computePercentageBase, formatCandlePrice, formatVolume, hasRenderableVolume, isBullishBar, parseCandleTooltipValue, toPercent} from './candlestickChartHelpers';
+import {buildCandleSeriesData, buildOhlcQuad, computePercentageBase, formatCandlePrice, formatVolume, hasRenderableVolume, isBullishBar, parseCandleTooltipValue, toPercent, ECHARTS_EMPTY_VALUE} from './candlestickChartHelpers';
 
 function pt(overrides: Partial<LineDataPoint> & {date?: string; value?: number} = {}): LineDataPoint {
     return {date: '2024-01-01', value: 0, ...overrides};
@@ -59,8 +59,9 @@ describe('toPercent', () => {
         expect(toPercent(110, false, 100)).toBe(110);
     });
 
-    it('passes the value through when the base is zero (no divide-by-zero)', () => {
-        expect(toPercent(110, true, 0)).toBe(110);
+    it('is null when the base is zero: the % of a move from 0 is unknown (N65), not the raw value on a % axis', () => {
+        expect(toPercent(110, true, 0)).toBeNull();
+        expect(toPercent(0, true, 0)).toBeNull();
     });
 });
 
@@ -85,8 +86,12 @@ describe('buildOhlcQuad', () => {
         expect(buildOhlcQuad(100, 110, 95, 115, false, 999)).toEqual([100, 110, 95, 115]);
     });
 
-    it('passes all four legs through unchanged when the base is zero, even in percentage mode (no divide-by-zero)', () => {
-        expect(buildOhlcQuad(100, 110, 95, 115, true, 0)).toEqual([100, 110, 95, 115]);
+    it('is null when the base is zero in percentage mode: no candle is drawn, never the raw legs on a % axis (N65)', () => {
+        expect(buildOhlcQuad(100, 110, 95, 115, true, 0)).toBeNull();
+    });
+
+    it('with percentage mode off, a base of 0 changes nothing', () => {
+        expect(buildOhlcQuad(100, 110, 95, 115, false, 0)).toEqual([100, 110, 95, 115]);
     });
 });
 
@@ -128,10 +133,15 @@ describe('buildCandleSeriesData', () => {
         expect(explicit[0]).toEqual(buildOhlcQuad(105, 111, 103, 120, true, 100));
     });
 
-    it('yields a null slot (a gap) when a point has no usable close', () => {
+    it('yields a gap slot for every point when the series opens at 0 in percentage mode (N65)', () => {
+        const out = buildCandleSeriesData([pt({value: 0}), pt({value: 110})], true, 0);
+        expect(out).toEqual([ECHARTS_EMPTY_VALUE, ECHARTS_EMPTY_VALUE]);
+    });
+
+    it('yields a gap slot (ECharts empty value, never null: a null item crashes a category-axis candlestick series) when a point has no usable close', () => {
         // Both close and value null: exercises the defensive `c == null` gap.
         const out = buildCandleSeriesData([{date: 'd0', value: null as unknown as number, close: null}], false, 1);
-        expect(out[0]).toBeNull();
+        expect(out[0]).toBe(ECHARTS_EMPTY_VALUE);
     });
 });
 
