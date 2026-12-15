@@ -15,9 +15,6 @@
  *     filters leave visible (`unifiedLotsTableHelpers.ts`, fed by `DataTable.svelte`); the aggregate of the lots
  *     selected in the comparison chart (`lotComparisonChartHelpers.ts`); and the WAC chart's percentage view, its value
  *     series rebased on the first known value (`lotWacPriceChartHelpers.ts`);
- *   - the return chart of the positions the user ticks (Y5-2, #48, `positionsSeries.ts`): the backend's fraction in
- *     «base 100» (a change of unit), and the Dashboard's own history moved to the left edge of the user's window. No
- *     new calculation: a number the backend computed, shifted or re-expressed for the chart.
  *   - the trade amount of the transaction form (W5-9, #47, `txTradeAmount.ts`): the amount from the unit price the user
  *     types, or the unit price from the amount, one product or one quotient on exact decimals (developer decision of
  *     25/10/2026: small sums and products are the frontend's own, a route for a multiplication is not); and the total
@@ -128,7 +125,6 @@ const SINE = 'src/lib/features/signals/SineSignal.ts';
 const LOTS_TABLE = 'src/lib/features/brokers/lots/unifiedLotsTableHelpers.ts';
 const LOT_COMPARISON = 'src/lib/features/brokers/lots/lotComparisonChartHelpers.ts';
 const LOT_WAC = 'src/lib/features/brokers/lots/lotWacPriceChartHelpers.ts';
-const POSITIONS_SERIES = 'src/lib/features/dashboard/positionsSeries.ts';
 const TRADE_AMOUNT = 'src/lib/features/transactions/form/txTradeAmount.ts';
 const ACCEPTABLE_COST = 'src/lib/features/tools/pac-allocator/planner/acceptableCost.ts';
 const LIMIT_SUMS = 'src/lib/features/tools/pac-allocator/planner/limitSums.ts';
@@ -160,7 +156,6 @@ const DECLARED_EXCEPTIONS: readonly DeclaredException[] = [
     {file: LOTS_TABLE, annualizes: false, measure: 'D-MF6(b), the lots table footer: sums, weighted averages and returns over the rows the user selects, else those left visible'},
     {file: LOT_COMPARISON, annualizes: false, measure: 'D-MF6(b), the lot comparison aggregate: value and return of the lots the user selects'},
     {file: LOT_WAC, annualizes: false, measure: "D-MF6(b), the WAC chart's percentage view: the value series rebased on its first known value"},
-    {file: POSITIONS_SERIES, annualizes: false, measure: "Y5-2, the positions return chart: the backend's fraction in base 100, and the Dashboard history moved to the left edge of the window the user picks"},
     {file: TRADE_AMOUNT, annualizes: false, measure: "W5-9 (#47), the transaction form: the trade's amount from the unit price the user types, or the unit price from the amount — one product or one quotient, exact decimals"},
     {file: ACCEPTABLE_COST, annualizes: false, measure: "R1-F (b) of project 67, the Rebalancer's Strategy step: the table «Maximum acceptable cost» (2·λ·d²/F on the preview's total and the levels' λ) and the «Custom» λ from the euros the user types"},
     {file: LIMIT_SUMS, annualizes: false, measure: "TL-4 of project 67, the Targets step's summary row: the minimums typed together and the maximums typed together, an amount as typed and a percentage as share × the preview's total"},
