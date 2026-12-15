@@ -2,15 +2,19 @@
  * The WAC chart's data, out of the three histories and the lot events: one series a broker, the combined one, the
  * market price and the event markers with their height on the price line. Pure: the component's `$derived` calls it.
  *
+ * Nothing is worked out here (K7a L8, DEC-8.1): the percentage view of a line is the backend's `change_ratio` of each point, and the lot's
+ * quantity and unit cost around an event are the `lot_quantity_*` / `lot_unit_cost_*` of its row.
+ *
  * @module brokers/lots/lotWacChartData
  */
 
 import {z} from 'zod';
 import {schemas} from '$lib/api';
 import {safeDecimal} from '$lib/types';
+import {ratioToPercent} from '$lib/utils/rangeChange';
 import type {BrokerLike} from '$lib/utils/broker/brokerColors';
 import {scopeBoundaryOf} from './lotChartShared';
-import {eventCategory, eventKey, findTransferArriveEvent, findTransferDepartEvent, nullifyZeroWac, resolveMarketPriceAtOrBefore, sortDates, toPercentSeries, type marketPriceLine} from './lotWacPriceChartHelpers';
+import {eventCategory, eventKey, findTransferArriveEvent, findTransferDepartEvent, nullifyZeroWac, resolveMarketPriceAtOrBefore, sortDates, type marketPriceLine} from './lotWacPriceChartHelpers';
 
 export type BrokerWACHistoryPoint = z.infer<typeof schemas.BrokerWACHistoryPoint>;
 export type CumulativeWACHistoryPoint = z.infer<typeof schemas.CumulativeWACHistoryPoint>;
@@ -87,8 +91,38 @@ const MARKER_CATEGORY_ORDER: Record<EventMarkerSeriesKind, number> = {
     reward: 5,
 };
 
-function buildBrokerSeries(brokerId: number | null, name: string, points: Array<{date: string; value: number | null}>): BrokerSeries {
-    const valuePoints = toPercentSeries([...points].sort((a, b) => sortDates(a.date, b.date)));
+/** A line's point as the builders take it: the value and the backend's `change_ratio` text (null when it has none). */
+interface RatioPoint {
+    date: string;
+    value: number | null;
+    changeRatio: string | null;
+}
+
+/** The backend's `change_ratio` of a point as the text `ratioToPercent` reads; anything that is not a string is no ratio. */
+function ratioText(raw: unknown): string | null {
+    return typeof raw === 'string' ? raw : null;
+}
+
+/** A line's points in date order, each with its absolute value and its percent (the backend's `change_ratio`, as a percentage). */
+function toValuePoints(points: ReadonlyArray<RatioPoint>): ValuePoint[] {
+    return [...points].sort((a, b) => sortDates(a.date, b.date)).map((point) => ({date: point.date, absolute: point.value, percent: ratioToPercent(point.changeRatio)}));
+}
+
+/**
+ * The lot's open quantity and unit cost before and after an event, as its row says (`lot_quantity_*`, `lot_unit_cost_*`). A row without
+ * a field has none: the opening row has no «before», a closed lot no unit cost after. Nothing is replayed.
+ */
+export function eventStateOf(event: Pick<LotTimelineEventSchema, 'lot_quantity_before' | 'lot_quantity_after' | 'lot_unit_cost_before' | 'lot_unit_cost_after'>): EventStateSnapshot {
+    return {
+        quantityBefore: safeDecimal(event.lot_quantity_before),
+        quantityAfter: safeDecimal(event.lot_quantity_after),
+        unitPriceBefore: safeDecimal(event.lot_unit_cost_before),
+        unitPriceAfter: safeDecimal(event.lot_unit_cost_after),
+    };
+}
+
+function buildBrokerSeries(brokerId: number | null, name: string, points: ReadonlyArray<RatioPoint>): BrokerSeries {
+    const valuePoints = toValuePoints(points);
     return {
         brokerId,
         name,
@@ -113,12 +147,13 @@ export interface LotWacDataInput {
 export function buildLotWacChartData(input: LotWacDataInput) {
     const {brokerWacHistory, cumulativeWacHistory, marketLine, lotEvents, brokers, combinedName, brokerName, scaleUnitPrice} = input;
     const parseNumber = safeDecimal;
-    const groupedBrokerPoints = new Map<number, Array<{date: string; value: number | null}>>();
+    const groupedBrokerPoints = new Map<number, RatioPoint[]>();
     for (const point of brokerWacHistory) {
         const brokerPoints = groupedBrokerPoints.get(point.broker_id) ?? [];
         brokerPoints.push({
             date: point.date,
             value: scaleUnitPrice(nullifyZeroWac(parseNumber(point.wac), parseNumber(point.pool_qty))),
+            changeRatio: ratioText(point.change_ratio),
         });
         groupedBrokerPoints.set(point.broker_id, brokerPoints);
     }
@@ -141,11 +176,12 @@ export function buildLotWacChartData(input: LotWacDataInput) {
                   cumulativeWacHistory.map((point) => ({
                       date: point.date,
                       value: scaleUnitPrice(nullifyZeroWac(parseNumber(point.wac), parseNumber(point.pool_qty))),
+                      changeRatio: ratioText(point.change_ratio),
                   })),
               )
             : null;
 
-    const marketPricePoints = toPercentSeries(marketLine.map(({date, value}) => ({date, value})));
+    const marketPricePoints = toValuePoints(marketLine.map(({date, value, changeRatio}) => ({date, value, changeRatio})));
     const estimatedByDate = new Map<string, boolean>(marketLine.map((point) => [point.date, point.estimated]));
 
     const marketPriceLookupPoints: MarketPriceLookupPoint[] = marketPricePoints.flatMap((point) =>
