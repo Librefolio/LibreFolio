@@ -1637,9 +1637,9 @@ def services_transfer_cost_estimate(verbose: bool = False, test_names: list = No
 
 
 def services_fifo_reward_linked_charge(verbose: bool = False, test_names: list = None) -> bool:
-    """Test that a FEE or TAX linked to a REWARD goes where the reward's income goes, in both views (IP-7b)."""
-    print_section("Services: FIFO Reward Linked Charge (IP-7b)")
-    print_info("Testing: backend/app/services/financial_math/fifo/economics.py (_linked_reward, _reward_charge_operations, _waiting_parent)")
+    """Test that a FEE or TAX linked to a REWARD, or a free TAX on its day, goes where the reward's income goes, in both views (IP-7b, IP-7c)."""
+    print_section("Services: FIFO Reward Linked Charge (IP-7b, IP-7c)")
+    print_info("Testing: backend/app/services/financial_math/fifo/economics.py (_linked_reward, _reward_charge_operations, _waiting_parent, _income_day_operations, _rewards_operations)")
     print_info("Tests: OWN_LOT on the income's lots or the reward's own lot, MERGED on the lots that took its units; same-day trades and the charge's day play no part; orphan with its income; waits for a reward after the end; another broker keeps the ladder")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial/test_fifo_reward_linked_charge.py", test_names)
@@ -4254,7 +4254,7 @@ Note: No backend server required.
         "fifo-reward-linked-charge",
         services_fifo_reward_linked_charge,
         name="FIFO Reward Linked Charge",
-        desc="IP-7b: a FEE or TAX linked to a REWARD goes where the reward's income goes (LINKED_INCOME): in the OWN_LOT view on the lots held the day before by the income's weights, else on the lot the reward opened, also for a reward of unknown value; in the MERGED view on the lots that took its units, by the units each took, else on the reward's own lot; a trade of the same day or the charge's own day never take it; orphan with an orphan income; waits for a reward after the end; a reward of another broker keeps the ladder",
+        desc="IP-7b: a FEE or TAX linked to a REWARD goes where the reward's income goes (LINKED_INCOME): in the OWN_LOT view on the lots held the day before by the income's weights, else on the lot the reward opened, also for a reward of unknown value; in the MERGED view on the lots that took its units, by the units each took, else on the reward's own lot; a trade of the same day or the charge's own day never take it; orphan with an orphan income; waits for a reward after the end; a reward of another broker keeps the ladder. IP-7c: a TAX linked to nothing on a reward's day (or the day after) is taxed income (SAME_DAY_INCOME, PREVIOUS_DAY_INCOME): the same lots, the same numbers in both views, several rewards by their units, orphan with an orphan income; a day with no income, a FEE, another broker's reward and a dividend's day keep the ladder",
         # The file sits in test_financial/, which roi-fifo-utils runs whole: the derived "all"
         # skips this action so that the file runs once there.
         in_all=False,
