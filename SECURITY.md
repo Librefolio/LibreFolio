@@ -1,8 +1,9 @@
 # Security Policy
 
-## Supported versions
+## Versions
 
-Security fixes go into the latest release of LibreFolio. Before reporting a problem, check that it still happens there.
+Before you report a problem, please check that it still happens on the latest release of LibreFolio. It may already be
+fixed there.
 
 ## Reporting a vulnerability
 
@@ -17,14 +18,16 @@ a GitHub account. Only you and the maintainers can read the report.
 - The LibreFolio version, and how you installed it (Docker image tag, or from the source).
 - The steps to reproduce the problem, and what an attacker could gain from it.
 - Any configuration that matters: reverse proxy, settings changed from their defaults.
+- A way to reach you besides your GitHub account, such as an email address. We may need to ask you for clarifications
+  or explanations.
 
 Never include real financial data, passwords, tokens or keys: use invented values, and check logs and screenshots before
 attaching them.
 
 ## After you report
 
-Every report is looked into as soon as possible. Please give us the time to release a fix before you make the problem
-public.
+We analyse every report and work on it as soon as possible, as well as we can. We cannot promise times or versions.
+Please give us the time to release a fix before you make the problem public.
 
 ## Dependencies
 
