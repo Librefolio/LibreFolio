@@ -103,7 +103,7 @@ The repository rule is one implementation per financial calculation, in
 
 | Calculation | Home |
 |---|---|
-| Orientation of a stored FX pair (`rate` or its inverse) | `financial_math/fx_rates.oriented_rate`, called by `normalize.py`, `evaluation/scenario.py`, `constraints/facts.py` and `source/wac.py` |
+| Orientation of a stored FX pair (`rate` or its inverse) | `financial_math/fx_rates.oriented_rate`, called by `normalize/fx.py`, `evaluation/scenario.py`, `constraints/facts.py` and `source/wac.py` |
 | Order fee `fixed + clamp(rate·notional, floor, cap)` | `financial_math/fees.calculate_fee`, called by `evaluation/economics.py` (the model's epigraph linearizes it; only the replay's value is published) |
 | Largest deviation of weights from their targets | `financial_math/weights.largest_weight_deviation_at`, called by `rebalancer_report.py` |
 | Position quantities and native cash of the selected Brokers | `financial_math/ledger_totals.position_quantities`, `financial_math/native_cash` (`source/loaders.py`) |
