@@ -238,3 +238,145 @@ class TestParentOutsideTheReplay:
         result = _run([*HELD, _reward(broker=OTHER_BROKER)], [_reward_income(broker=OTHER_BROKER), _charge()])
         assert _group(result, CHARGE_ID).rule == "OPEN_LOTS_FALLBACK"
         print_success("✓ the ladder, as before")
+
+
+# =============================================================================
+# 4. A free TAX on a reward's day: the reward is that day's income (IP-7c)
+# =============================================================================
+
+FREE_TAX_ID = 21
+BOTH_VIEWS = pytest.mark.parametrize("view", [pytest.param(OWN_LOT, id="own-lot"), pytest.param(MERGED, id="merged")])
+
+
+def _free(economic_type: str = "TAX", amount: str = "2", on: date = REWARD_DAY) -> EconomicEvent:
+    """A charge linked to nothing (no ``parent_transaction_id``): it takes the ladder."""
+    return EconomicEvent(transaction_id=FREE_TAX_ID, broker_id=BROKER, asset_id=ASSET, date=on, economic_type=economic_type, native_amount=-D(amount), native_currency="EUR", target_amount=-D(amount), target_currency="EUR")  # type: ignore[arg-type]
+
+
+def _income_events(view: RewardAllocation) -> list[EconomicEvent]:
+    """The reward's income event as the service sends it: in the OWN_LOT view only (MERGED books no income)."""
+    return [_reward_income()] if view is OWN_LOT else []
+
+
+class TestFreeTaxOnARewardDay:
+    """A TAX linked to nothing, on the day of a REWARD at its broker, is taxed income: like a TAX on a dividend's day it
+    goes where the income goes (``SAME_DAY_INCOME``), the lots held the day before or, with none, the reward's own lot —
+    the same numbers in both views. Before, the ladder did not see the reward: the tax went on a trade of the day, on the
+    lots held, or stayed orphan."""
+
+    @BOTH_VIEWS
+    def test_with_lots_held_the_tax_goes_on_the_income_s_lots(self, view):
+        print_section(f"IP-7c: a free tax on a reward's day, lots held ({view.value})")
+        result = _run([*HELD, _reward()], [*_income_events(view), _free()], view)
+        tax = _group(result, FREE_TAX_ID)
+        assert (tax.rule, _lots(tax)) == ("SAME_DAY_INCOME", {LOT_A: D("0.5"), LOT_B: D("1.5")})
+        assert _charged(result, "allocated_taxes") == {LOT_A: D("0.5"), LOT_B: D("1.5")}
+        print_success("✓ on A and B, as the reward's income")
+
+    @BOTH_VIEWS
+    def test_a_trade_of_the_same_day_does_not_take_the_tax(self, view):
+        print_section(f"IP-7c: a free tax on a reward's day with a BUY that day ({view.value})")
+        result = _run([*HELD, _reward(), _buy(BUY_ID, "50", REWARD_DAY)], [*_income_events(view), _free()], view)
+        tax = _group(result, FREE_TAX_ID)
+        assert (tax.rule, _lots(tax)) == ("SAME_DAY_INCOME", {LOT_A: D("0.5"), LOT_B: D("1.5")})
+        assert BUY_ID not in _charged(result, "allocated_taxes")
+        print_success("✓ the tax follows the income, not the BUY")
+
+    @BOTH_VIEWS
+    def test_with_no_lot_held_the_tax_goes_on_the_reward_s_own_lot(self, view):
+        print_section(f"IP-7c: a free tax on a reward's day, nothing held ({view.value})")
+        result = _run([_reward()], [*_income_events(view), _free()], view)
+        tax = _group(result, FREE_TAX_ID)
+        assert (tax.rule, _lots(tax), tax.target_orphan) == ("SAME_DAY_INCOME", {REWARD_ID: D("2")}, D("0"))
+        assert "ASSET_COST_NO_ELIGIBLE_LOTS" not in _issue_codes(result), "the tax is no longer orphan"
+        print_success("✓ on the reward's own lot")
+
+    @BOTH_VIEWS
+    def test_a_tax_the_day_after_the_reward_is_its_previous_day_income(self, view):
+        """No trade on the tax's day: the reward of the day before is the income it taxes (``PREVIOUS_DAY_INCOME``), not
+        the lots held at the end of the reward's day (which hold the reward's own lot in the OWN_LOT view)."""
+        print_section(f"IP-7c: a free tax the day after a reward ({view.value})")
+        result = _run([*HELD, _reward()], [*_income_events(view), _free(on=NEXT_DAY)], view)
+        tax = _group(result, FREE_TAX_ID)
+        assert (tax.rule, _lots(tax)) == ("PREVIOUS_DAY_INCOME", {LOT_A: D("0.5"), LOT_B: D("1.5")})
+        print_success("✓ on the lots of the reward's income")
+
+    def test_a_reward_of_unknown_value_is_still_that_day_s_income(self):
+        """Its value unknown, a reward has no income event: its income is unknown, never zero (``income.py``)."""
+        print_section("IP-7c: a free tax on the day of a reward of unknown value")
+        held = _run([*HELD, _reward()], [_free()])
+        alone = _run([_reward()], [_free()])
+        assert (_group(held, FREE_TAX_ID).rule, _lots(_group(held, FREE_TAX_ID))) == ("SAME_DAY_INCOME", {LOT_A: D("0.5"), LOT_B: D("1.5")})
+        assert (_group(alone, FREE_TAX_ID).rule, _lots(_group(alone, FREE_TAX_ID))) == ("SAME_DAY_INCOME", {REWARD_ID: D("2")})
+        print_success("✓ on the lots held, else on the reward's own lot")
+
+    @BOTH_VIEWS
+    def test_two_rewards_the_same_day_share_the_tax_by_their_units(self, view):
+        """Nothing held: each reward opens its own lot. The tax is shared by the units each brought (4 and 12 → 0.50 and
+        1.50), one operation per reward, their weights summing to the pool."""
+        print_section(f"IP-7c: a free tax on the day of two rewards ({view.value})")
+        second = FifoInputTransaction(id=11, broker_id=BROKER, asset_id=ASSET, date=REWARD_DAY, type="REWARD", quantity=D("12"), amount=D("0"), currency=None, cost_basis_override=D("2.5"), cost_basis_currency="EUR")
+        result = _run([_reward(), second], [_free()], view)
+        tax = _group(result, FREE_TAX_ID)
+        assert (tax.rule, _lots(tax)) == ("SAME_DAY_INCOME", {REWARD_ID: D("0.5"), 11: D("1.5")})
+        assert [operation.operation_transaction_id for operation in tax.operation_allocations] == [REWARD_ID, 11]
+        assert sum(operation.weight for operation in tax.operation_allocations) == D("1")
+        print_success("✓ by the units of each reward")
+
+    def test_a_reward_that_covered_a_short_leaves_the_tax_orphan_with_its_income(self):
+        print_section("IP-7c: a free tax on the day of a reward whose income is orphan")
+        result = _run([_sell(SHORT_SELL_ID, "10", DAY_A), _reward()], [_reward_income(), _free()], shorting=True)
+        assert _group(result, REWARD_ID).target_orphan == D("10"), "precondition: the income is orphan"
+        tax = _group(result, FREE_TAX_ID)
+        assert (tax.rule, tax.operation_allocations, tax.target_orphan) == ("SAME_DAY_INCOME", (), D("2"))
+        assert "ASSET_COST_NO_ELIGIBLE_LOTS" in _issue_codes(result)
+        print_success("✓ orphan with the income it taxes, as for a dividend")
+
+
+class TestFreeChargeWithoutARewardDay:
+    """What IP-7c leaves as it is: a TAX on a day with no income, a FEE on a reward's day, a reward of another broker."""
+
+    @pytest.mark.parametrize(
+        "trades,rule,lots",
+        [
+            pytest.param((), "OPEN_LOTS_FALLBACK", {LOT_A: D("0.5"), LOT_B: D("1.5")}, id="quiet-day"),
+            pytest.param((_buy(BUY_ID, "50", REWARD_DAY),), "SAME_DAY_TRADES", {BUY_ID: D("2")}, id="a-buy-that-day"),
+        ],
+    )
+    def test_a_tax_on_a_day_with_no_income_keeps_the_ladder(self, trades, rule, lots):
+        print_section(f"IP-7c: a free tax on a day with no income ({rule})")
+        result = _run([*HELD, *trades], [_free()])
+        tax = _group(result, FREE_TAX_ID)
+        assert (tax.rule, _lots(tax)) == (rule, lots)
+        print_success("✓ the ladder, as before")
+
+    def test_a_fee_on_a_reward_s_day_keeps_the_ladder(self):
+        print_section("IP-7c: a free FEE on a reward's day, a BUY that day")
+        result = _run([*HELD, _reward(), _buy(BUY_ID, "50", REWARD_DAY)], [_reward_income(), _free("FEE")])
+        fee = _group(result, FREE_TAX_ID)
+        assert (fee.rule, _lots(fee)) == ("SAME_DAY_TRADES", {BUY_ID: D("2")})
+        print_success("✓ a fee follows the trades, as before")
+
+    def test_a_reward_of_another_broker_is_not_this_broker_s_income(self):
+        print_section("IP-7c: a free tax at a broker, the reward at another")
+        result = _run([*HELD, _reward(broker=OTHER_BROKER)], [_reward_income(broker=OTHER_BROKER), _free()])
+        assert _group(result, FREE_TAX_ID).rule == "OPEN_LOTS_FALLBACK"
+        print_success("✓ the ladder, as before")
+
+    def test_a_dividend_and_a_reward_the_same_day_keep_the_dividend_s_rule(self):
+        print_section("IP-7c: a dividend and a reward the same day, lots held")
+        dividend = EconomicEvent(transaction_id=30, broker_id=BROKER, asset_id=ASSET, date=REWARD_DAY, economic_type="DIVIDEND", native_amount=D("40"), native_currency="EUR", target_amount=D("40"), target_currency="EUR")
+        result = _run([*HELD, _reward()], [dividend, _reward_income(), _free()])
+        tax = _group(result, FREE_TAX_ID)
+        assert (tax.rule, _lots(tax)) == ("SAME_DAY_INCOME", {LOT_A: D("0.5"), LOT_B: D("1.5")})
+        print_success("✓ the income's lots")
+
+    def test_a_dividend_and_a_reward_with_no_lot_held_go_on_the_reward_s_lot(self):
+        """The dividend reaches no lot (nothing held the day before); the reward's income reaches the lot it opens, and the
+        tax goes there rather than orphan."""
+        print_section("IP-7c: a dividend and a reward the same day, nothing held")
+        dividend = EconomicEvent(transaction_id=30, broker_id=BROKER, asset_id=ASSET, date=REWARD_DAY, economic_type="DIVIDEND", native_amount=D("40"), native_currency="EUR", target_amount=D("40"), target_currency="EUR")
+        result = _run([_reward()], [dividend, _reward_income(), _free()])
+        tax = _group(result, FREE_TAX_ID)
+        assert (tax.rule, _lots(tax)) == ("SAME_DAY_INCOME", {REWARD_ID: D("2")})
+        print_success("✓ on the reward's own lot")
