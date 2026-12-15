@@ -71,7 +71,7 @@ Las etiquetas pueden diferir ligeramente según el idioma de tu Revolut X. El no
 | `Buy`, `Sell` | Una **Compra** o una **Venta** de la criptomoneda, por el efectivo de la columna `Value`. Una comisión distinta de cero se convierte en una **Comisión** vinculada a su operación. |
 | `Staking reward` | Una **Recompensa**: las criptomonedas que recibiste, sin efectivo. |
 | `Stake`, `Unstake` | No se importan, se listan en una nota informativa. |
-| Cualquier otro tipo (`Send`, `Receive`…) | Todavía no se importa, se lista en los avisos de importación como tipo no compatible. |
+| Cualquier otro tipo (`Send`, `Receive`…) | Todavía no se importa, se lista en un aviso con un enlace para abrir una incidencia en GitHub. |
 
 **Recompensas de staking.** El archivo no da ningún valor para ellas y LibreFolio nunca inventa uno: cada recompensa pide su valor en el momento de la recepción, el valor de una sola unidad el día en que se recibió (no el total), antes de poder importarse. En el espacio de trabajo masivo, **Rellenar desde el historial de precios** escribe el cierre del activo de ese mismo día, por unidad, en la divisa del precio. Un día sin precio guardado queda para que lo rellenes tú; los valores siempre se pueden cambiar.
 
@@ -87,7 +87,7 @@ Una fila fechada a menos de dos horas de la medianoche podría caer el día ante
 
 - **Los desdoblamientos inversos no se importan.** Una fila **STOCK SPLIT** con una **Quantity** negativa, cero o ausente (o sin ticker) se incluye en un aviso ámbar, con un enlace para abrir una incidencia en GitHub: añádela manualmente.
 - **Solo archivos de Invest.** Los desdoblamientos de acciones se leen en los extractos de Invest, no en los de Cripto.
-- **Las transferencias de cripto todavía no se importan.** En un archivo de cripto (el de la aplicación de Revolut o el de Revolut X), `Send`, `Receive` y cualquier otro tipo no listado en [Qué se importa](#revolut-x-imported) se listan en los avisos de importación como no compatibles: añádelos manualmente.
+- **Las transferencias de cripto todavía no se importan.** En un archivo de cripto (el de la aplicación de Revolut o el de Revolut X), `Send`, `Receive` y cualquier otro tipo no listado en [Qué se importa](#revolut-x-imported) se listan en un aviso con un enlace para abrir una incidencia en GitHub: añádelos manualmente.
 - **¿Algo no cuadra?** Abre una [incidencia](https://github.com/Librefolio/LibreFolio/issues) con un archivo de ejemplo anonimizado.
 
 ## 🔗 Referencia para desarrolladores
