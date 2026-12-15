@@ -207,6 +207,7 @@ The keys of a `BRIMFieldTodo` drive the correction step. The reference producer 
 |-----|------|----------------------|
 | `split_hint` | `str` (e.g. `"trade_charges"`) | **Presence alone** makes the row a split candidate. The split zone appears only if the row's type is `BUY` or `SELL`, the plugin's own or the one the user just picked. |
 | `split_suggestions` | `List[str]` | Bullet list of what the plugin found *elsewhere in the file* about this row. |
+| `split_suggestion_codes` | `List[str]` | One code per suggestion, in the same order, so that a suggestion can be translated (Danske Bank). |
 | `compare_nominal` | `bool` | Shows the "row amount vs face value" comparison. `False` on sales: proceeds need not resemble the face value, and a side-by-side gap would mean nothing. |
 | `nominale` | `str`/`Decimal` | The face value shown in that comparison. Requires `compare_nominal: True`. |
 | `nominale_row` | `int` | Source line the nominal was read from; a link into the file preview. |
