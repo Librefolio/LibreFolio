@@ -267,6 +267,10 @@ class CashTruth:
     source: str
     #: The day of the stated balance this one is computed from (an opening worked out from the account rows), else None.
     computed_from: Optional[date] = None
+    #: The days no account file covers between the first covered day and the stated opening day (an opening worked out over them).
+    uncovered: List[date] = field(default_factory=list)
+    #: The stated balance a computed opening stands in for: on a later import that drops the opening it becomes a correction.
+    replaces_opening: bool = False
 
     @property
     def amount(self) -> Decimal:
@@ -388,24 +392,33 @@ class Analysis:
         """The eve of the first covered day, when the opening can be worked out from the account rows (else ``None``).
 
         An account export with no balance (a CSV) may cover days before the first stated balance. Its rows then run before the
-        opening: the cash would go below zero until the correction of the stated day. When the first covered stretch starts
-        before the stated opening and reaches it with no interruption, the account rows between give the balance of the eve of
-        the first covered day: the stated one less what those rows moved. Nothing is worked out when no balance is stated, when
-        the stated opening is the first covered day, when the covered stretch stops before it, when a row cannot be summed, or
-        when a balance the bank states lies inside the stretch.
+        opening: the cash would go below zero until the correction of the stated day. When the first covered day is before the
+        stated opening, the account rows between give the balance of the eve of the first covered day: the stated one less what
+        those rows moved. A day in between that no file covers (a weekend after the last row, a hole between two downloads) is a
+        day with no movement, like an empty day inside a file; the notice says which days. Nothing is worked out when no balance is
+        stated, when the stated opening is the first covered day, when a row cannot be summed, when a balance the bank states
+        lies inside the stretch, or when a securities row with money has a day in the stretch that no file covers (the bank moved
+        that money where the files show nothing).
         """
         statement = self.opening_statement
         if statement is None or not self.cash_spans:
             return None
-        first, last = self.cash_spans[0]
-        if not first <= statement.as_of <= last:
+        first = self.cash_spans[0][0]
+        if first > statement.as_of:
             return None
         eve = first - timedelta(days=1)
         if any(row.amount is None for row in self.account if eve < row.op <= statement.as_of):
             return None
         if any(eve <= other.as_of < statement.as_of for other in self.statements):
             return None  # a balance the bank states inside the stretch (a file that does not add up): never replace it with a computed one
+        paired = {id(sec) for sec, _acc in self.pairs}
+        if any(id(row) not in paired and self._money_on_uncovered_day(row, eve, statement.as_of) for row in self.securities):
+            return None  # money the bank moved on a day no file shows: "no movement on the uncovered days" would be false
         return eve
+
+    def _money_on_uncovered_day(self, row: SecuritiesRow, eve: date, end: date) -> bool:
+        """A securities row with money (a transfer has a zero Controvalore) whose operation or value day is in ``(eve, end]`` and uncovered."""
+        return bool(row.ctv) and any(day is not None and eve < day <= end and not self._covered(day) for day in (row.op, row.value))
 
     def _computed_opening(self, statement: Statement, eve: date) -> Statement:
         """The statement of ``eve``: the stated balance less the account rows of its currency between ``eve`` and the stated day."""
@@ -556,6 +569,8 @@ class Analysis:
             computed = self._computed_opening(opening, self.opening_eve)
             truth = self._truth("opening", computed)
             truth.computed_from = opening.as_of
+            first = self.opening_eve + timedelta(days=1)
+            truth.uncovered = [first + timedelta(days=offset) for offset in range((opening.as_of - first).days + 1) if not self._covered(first + timedelta(days=offset))]
             found = [Checkpoint("opening", truth, self._opening_positions(computed.as_of))]
         else:
             found = [Checkpoint("opening", self._truth("opening", opening), self._opening_positions(opening.as_of))]
@@ -603,7 +618,9 @@ class Analysis:
         for statement in self.statements:
             usable_start = statement.kind == "start" and (self.opening_statement is None or statement.as_of < self.opening_statement.as_of or statement.as_of in compared_only or (statement == self.opening_statement and self.opening_eve is not None))
             if (statement.kind == "end" or usable_start) and statement.as_of not in marked:
-                found.append(self._truth("verification", statement))
+                truth = self._truth("verification", statement)
+                truth.replaces_opening = statement == self.opening_statement and self.opening_eve is not None
+                found.append(truth)
                 marked.add(statement.as_of)
         for file in self.securities_files:
             testata = file.testata

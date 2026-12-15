@@ -149,6 +149,10 @@ At parse time `apply_history()`:
 
 - keeps only the checkpoints dated on or after the eve of H0, so a first import keeps its opening checkpoint and a
   segment entirely before the history is dropped;
+- when a checkpoint is dropped for that reason, turns each verification with `corrects_if_opening_dropped` (dated from the
+  eve of H0 on) into a `gap` checkpoint of cash only: a plugin that worked its opening back from a later stated balance
+  (Crédit Agricole's [computed opening](../../../backend/brim/credit_agricole/pairing_and_balances.md#computed-opening))
+  keeps the correction that balance made before;
 - on a later import, removes from the kept checkpoints their `opening_cash` and the absorbed rows dated before H0,
   which are already represented, and turns each kept checkpoint dated from H0 on into a `gap` checkpoint (the plugin
   cannot know H0);
