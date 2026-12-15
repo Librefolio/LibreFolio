@@ -163,7 +163,7 @@ describe('ca_account_trade_unresolved names the security and its candidates wher
 describe('the bundled-amount comments (picked by comment_code) follow privacy', () => {
     const todo = {
         reasonCode: 'ca_account_trade_bundled_amount',
-        context: {causale: 'PROBE', row: 3, name: 'Probe Bond', isin: 'IT0000000000', cash: '1234.56', nominale: '1000', delta: '-234.56', currency: 'EUR', nominale_row: 7},
+        context: {causale: 'PROBE', row: 3, name: 'Probe Bond', isin: 'IT0000000000', cash: '1234.56', nominale: '1000', delta: '-234.56', delta_abs: '234.56', currency: 'EUR', nominale_row: 7},
         evidence: [{title: 'Riga di acquisto', headers: [], rows: [], comment: 'plugin text', comment_code: 'bundled_buy_difference'}],
     } as unknown as Parameters<typeof resolveBrimTodoEvidence>[0];
 
@@ -171,6 +171,13 @@ describe('the bundled-amount comments (picked by comment_code) follow privacy', 
         const comment = String(resolveBrimTodoEvidence(todo, t)[0].comment);
         expect(comment).toContain('1,234.56');
         expect(comment).toContain('row 7');
+    });
+
+    it('writes the difference without a sign, as money', () => {
+        const comment = String(resolveBrimTodoEvidence(todo, t)[0].comment);
+        expect(comment).toContain('234.56');
+        expect(comment).not.toContain('-234.56');
+        expect(comment).not.toContain('delta_abs');
     });
 
     it('hides them with privacy on, and keeps the row number', () => {
