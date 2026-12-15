@@ -12,7 +12,7 @@
     import {buildHypotheticalShockParameters, type RiskScenarioDimension} from '$lib/features/risk/riskRequest';
     import type {RiskPanelController} from '$lib/features/risk/riskPanelController.svelte';
 
-    import {amountOnValue, formatCurrencyAmount, stressImpactDimension} from '../../riskAnalysisHelpers';
+    import {amountOnValue, compactCurrencyAmountCopy, formatCompactCurrencyAmount, formatCurrencyAmount, stressImpactDimension} from '../../riskAnalysisHelpers';
     import {geographyGroupNamer, stressBucketLabel} from '../../stressBucketLabel';
     import TornadoChart from './TornadoChart.svelte';
     import {shockOptions, shockScenario, tornadoRows, unconfiguredBuckets, type TornadoRow} from './scenarioHelpers';
@@ -147,7 +147,12 @@
     }
 
     function rowAmount(row: TornadoRow): string {
-        return !showMoney || row.amount === null ? '' : formatCurrencyAmount(String(row.amount), currency);
+        // DF-8h-5: a table, compact; the whole value goes to the copy (`rowAmountCopy`).
+        return !showMoney || row.amount === null ? '' : formatCompactCurrencyAmount(String(row.amount), currency);
+    }
+
+    function rowAmountCopy(row: TornadoRow): string | null {
+        return !showMoney || row.amount === null ? null : compactCurrencyAmountCopy(String(row.amount), currency);
     }
 </script>
 
@@ -194,7 +199,7 @@
                 },
             })}
         </p>
-        <TornadoChart {rows} label={rowLabel} {nameHeader} amount={rowAmount} testId="risk-shock-tornado" />
+        <TornadoChart {rows} label={rowLabel} {nameHeader} amount={rowAmount} amountCopy={rowAmountCopy} testId="risk-shock-tornado" />
         {#if unconfigured.length > 0}
             <!-- A held class the scenario does not name is shocked by zero: the total counts it as untouched. -->
             <p class="text-xs text-lf-warning" data-testid="risk-shock-unconfigured" data-buckets={unconfigured.join(',')}>

@@ -25,10 +25,11 @@
  */
 import {buildRiskAnalyticRequest, type RiskAnalyticParameters, type RiskAnalyticRequest, type RiskMode, type RiskScenarioDimension} from '$lib/features/risk/riskRequest';
 import {singleValue, type RiskDataQualityReport} from '$lib/features/risk/riskTypes';
-import {maskCurrencyParts, maskFormattedNumber} from '$lib/utils/privacy/maskable';
+import {maskCurrencyParts, maskFormattedNumber, shouldMaskAmount} from '$lib/utils/privacy/maskable';
 import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
 import type {DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBanner.svelte';
-import {formatFixed} from '$lib/utils/core/formatFixed';
+import {compactDecimalText, formatFixed} from '$lib/utils/core/formatFixed';
+import {decimalDigitCounts} from '$lib/utils/core/parseDecimalInput';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {riskFreeParameters} from './riskFreeRate';
 
@@ -144,6 +145,41 @@ export function formatCurrencyAmount(value: string | readonly (string | null)[] 
     } catch {
         return `${maskFormattedNumber(amount.toLocaleString(locale, {minimumFractionDigits: 2, maximumFractionDigits: 2}))} ${currency}`;
     }
+}
+
+/** `amount` in `currency` with exactly `digits` decimals, masked; the fallback of `formatCurrencyAmount` for a code Intl rejects. */
+function currencyWithDigits(amount: number, currency: string, digits: number, locale: string): string {
+    try {
+        return maskCurrencyParts(new Intl.NumberFormat(locale, {style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits}).formatToParts(amount));
+    } catch {
+        return `${maskFormattedNumber(amount.toLocaleString(locale, {minimumFractionDigits: digits, maximumFractionDigits: digits}))} ${currency}`;
+    }
+}
+
+/** The compact text of an amount (DF-8h-5) and the decimals of its whole value; null for an absent or invalid one. */
+function compactAmountDigits(value: string | readonly (string | null)[] | null | undefined): {compact: string; shownDigits: number; wholeDigits: number} | null {
+    const scalar = singleValue(value);
+    if (scalar == null) return null;
+    const counts = decimalDigitCounts(String(scalar).trim());
+    const compact = counts === null ? null : compactDecimalText(counts.stripped, 2);
+    if (counts === null || compact === null) return null;
+    return {compact, shownDigits: compact.split('.')[1]?.length ?? 0, wholeDigits: counts.stripped.split('.')[1]?.length ?? 0};
+}
+
+/**
+ * An amount of a table (DF-8h-5: the tornado's «impact»), compact: 2 decimals, or the first 2 significant digits of an
+ * amount under a cent, half-up on its text; masked as `formatCurrencyAmount`, «—» when absent.
+ */
+export function formatCompactCurrencyAmount(value: string | readonly (string | null)[] | null | undefined, currency: string, locale: string = uiLocale()): string {
+    const parts = compactAmountDigits(value);
+    return parts === null ? '—' : currencyWithDigits(Number(parts.compact), currency, parts.shownDigits, locale);
+}
+
+/** What «Copy» takes for `formatCompactCurrencyAmount`: the whole value when digits were dropped; null otherwise, or masked. */
+export function compactCurrencyAmountCopy(value: string | readonly (string | null)[] | null | undefined, currency: string, locale: string = uiLocale()): string | null {
+    const parts = compactAmountDigits(value);
+    if (parts === null || parts.wholeDigits <= parts.shownDigits || shouldMaskAmount('personal')) return null;
+    return currencyWithDigits(Number(singleValue(value)), currency, Math.min(parts.wholeDigits, 20), locale);
 }
 
 /**
