@@ -99,6 +99,7 @@ plugins:
             Overview: Panoramica
             Align with the bank: Allinearsi con la banca
             Export from the bank: Esportare dalla banca
+            Before your account export: "Prima dell'estratto conto"
             Getting Started: Per Iniziare
             "1. Register Your Account": "1. Registra il tuo account"
             "2. Log In": "2. Accedi"
@@ -623,6 +624,7 @@ plugins:
             Overview: "Vue d'ensemble"
             Align with the bank: "S'aligner sur la banque"
             Export from the bank: Exporter depuis la banque
+            Before your account export: "Avant l'export du compte"
             Getting Started: Premiers Pas
             "1. Register Your Account": "1. Créez votre compte"
             "2. Log In": "2. Connexion"
@@ -1147,6 +1149,7 @@ plugins:
             Overview: Resumen
             Align with the bank: Alinear con el banco
             Export from the bank: Exportar desde el banco
+            Before your account export: "Antes de la exportación de la cuenta"
             Getting Started: Primeros Pasos
             "1. Register Your Account": "1. Registra tu cuenta"
             "2. Log In": "2. Inicia sesión"
@@ -1771,6 +1774,7 @@ nav:
                   - Crédit Agricole:
                       - Overview: user/transactions/import/credit_agricole/index.md
                       - Export from the bank: user/transactions/import/credit_agricole/export-from-the-bank.md
+                      - Before your account export: user/transactions/import/credit_agricole/before-your-account-export.md
                   - Danske Bank: user/transactions/import/danske-bank/index.md
                   - BUX: user/transactions/import/bux.md
                   - Rabobank: user/transactions/import/rabobank.md
