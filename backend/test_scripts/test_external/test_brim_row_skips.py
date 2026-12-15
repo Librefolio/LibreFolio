@@ -84,7 +84,7 @@ NEW_VERSIONS = {
     "broker_ibkr": "1.2.1",  # project 66 P4 (1.2.0): the commission is linked to its trade; lane K3c G1 (1.2.1): the whole-file warning is the coded no_valid_transactions
     "broker_fineco": "1.6.1",  # project 66 P2a (1.6.0): the commission is linked to its trade; lane K3c G1 (1.6.1): the whole-file warning is coded
     "broker_intesa": "1.1.1",  # lane 82 LABELS (1.1.0): leaves the beta, RowSkips for the rows left out; lane K3c G6 (1.1.1, D6): its five Italian notes are coded with an English fallback
-    "broker_xtb": "2.1.0",  # lane 83: the History report workbook only, RowSkips for the rows left out; 2.1.0 lot 83-B: the cash keeps the sign of Amount
+    "broker_xtb": "2.1.1",  # lane 83: the History report workbook only, RowSkips for the rows left out; 2.1.0 lot 83-B: the cash keeps the sign of Amount; 2.1.1 lane K3b-L: «no valid transactions» is coded
     "broker_avanza": "1.4.0",  # lane K3 L10 (1.3.2): the rows it leaves out are RowSkips notices; L11 (1.4.0): a row with an amount and no currency is left out, not guessed SEK
     "broker_bux": "1.3.0",  # lane K3 L10 (1.2.2): the same; L11 (1.3.0): a row with an amount and no (or no readable) currency is left out, not guessed EUR
     "broker_freetrade": "1.4.0",  # lane K3 L11: RowSkips for the rows it leaves out, a row with an amount and no currency is left out (not GBP), the file-level notice is coded

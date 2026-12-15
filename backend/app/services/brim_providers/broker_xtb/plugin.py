@@ -198,7 +198,8 @@ class XTBBrokerProvider(BRIMProvider):
         # longer exports it); unknown and unreadable rows in the two shared notices (RowSkips).
         # 2.1.0 — lot 83-B: the cash keeps the sign of Amount: a tax given back is an INTEREST «Tax refund» with an info note,
         # any other sign that does not fit its type (a negative dividend or interest, a positive fee) is a row not recognised.
-        return "2.1.0"
+        # 2.1.1 — lane K3b-L: «No valid transactions found in file» is the shared coded notice, no longer a plain string.
+        return "2.1.1"
 
     @property
     def test_file_pattern(self) -> Optional[str]:
@@ -419,7 +420,7 @@ class XTBBrokerProvider(BRIMProvider):
         if outside:
             notices.append(outside)
         if not transactions:
-            notices.append(BRIMNotice.coerce("No valid transactions found in file"))
+            notices.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         logger.info("XTB file parsed", transaction_count=len(transactions), notice_count=len(notices) + skips.count(), asset_count=len(extracted))
         return BRIMParseOutput(
