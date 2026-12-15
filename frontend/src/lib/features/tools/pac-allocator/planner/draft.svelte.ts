@@ -14,6 +14,7 @@ import {PAC_PLANNER_PROFILE, type PlannerProfile} from './profile';
 import type {DraftLimits, LimitSide} from './limits';
 import type {PlannerStep} from './types';
 import {DEFAULT_CONVERSION_MODE} from '$lib/features/brokers/profile/brokerOperatingProfile';
+import {isCurrencyCode} from '$lib/utils/currency/currencyCode';
 
 export type {ExposureDimension};
 
@@ -800,7 +801,7 @@ export class PlannerDraft {
         return this.data.brokers.flatMap((broker) => {
             const currencies = new Set([...this.data.cash.filter((cash) => cash.brokerKey === broker.key).map((cash) => cash.currency), ...(broker.fundingOnly ? [] : broker.modes.map((mode) => mode.currency))]);
             return [...currencies]
-                .filter((currency) => /^[A-Z]{3}$/.test(currency) && !taken.has(cashEntryKey(broker.key, currency)))
+                .filter((currency) => isCurrencyCode(currency) && !taken.has(cashEntryKey(broker.key, currency)))
                 .sort()
                 .map((currency) => ({brokerKey: broker.key, currency}));
         });

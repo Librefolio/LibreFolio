@@ -36,6 +36,7 @@
         step4TableRef: DataTable<MergedTx> | undefined;
         brokerOpeningIssues: BrokerOpeningIssue[];
         step4BeforeHistoryCount: number;
+        step4RepresentedNoAccountCount: number;
         step4BeforeOpeningCount: number;
         step4Columns: ColumnDef<MergedTx>[];
         step4DeselectDbDup: number;
@@ -75,6 +76,7 @@
         step4TableRef = $bindable(),
         brokerOpeningIssues,
         step4BeforeHistoryCount,
+        step4RepresentedNoAccountCount,
         step4BeforeOpeningCount,
         step4Columns,
         step4DeselectDbDup,
@@ -282,6 +284,9 @@
                 {/if}
                 {#if step4BeforeOpeningCount > 0}
                     <span class="text-xs text-lf-muted">⛔ {step4BeforeOpeningCount} {$t('importWizard.beforeOpeningCount')}</span>
+                {/if}
+                {#if step4RepresentedNoAccountCount > 0}
+                    <span class="text-xs text-lf-info" data-testid="import-wizard-represented-no-account" data-count={step4RepresentedNoAccountCount}>{$t('importWizard.reportSet.alreadyRepresentedNoAccount', {values: {count: step4RepresentedNoAccountCount}})}</span>
                 {/if}
                 {#if step4BeforeHistoryCount > 0}
                     <span class="text-xs text-lf-muted" data-testid="import-wizard-before-history-count" data-count={step4BeforeHistoryCount}>⏮ {$t('importWizard.reportSet.beforeHistoryCount', {values: {n: step4BeforeHistoryCount}})}</span>

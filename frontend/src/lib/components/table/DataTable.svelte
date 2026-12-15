@@ -25,7 +25,8 @@
     import DataTableCellContent from './DataTableCellContent.svelte';
     import DataTableConfirms from './DataTableConfirms.svelte';
     import ContextMenu from '$lib/components/ui/ContextMenu.svelte';
-    import type {BulkAction, ColumnDef, DataTableProps, FilterValue, FooterCellContent, PaginationState, RowAction, SelectionState, SortState} from './types';
+    import {alignedFractionDigits} from '$lib/utils/core/formatFixed';
+    import type {BulkAction, CellContext, ColumnDef, DataTableProps, FilterValue, FooterCellContent, PaginationState, RowAction, SelectionState, SortState} from './types';
     import {compareRowsByColumn, holdRowOrder, matchesColumnFilter, paginateFlat, uniqueRowKeys} from './dataTableLogic';
     import {setTableMotion, TABLE_MOTION_MAX_ROWS} from './TweenedCell.svelte';
     import {createColumnPreferences} from './columnPreferences.svelte';
@@ -238,6 +239,24 @@
         const start = pagination.pageIndex * pagination.pageSize;
         return sortedData.slice(start, start + pagination.pageSize);
     });
+    /**
+     * DF-8h-4b: per column with `alignDecimals`, the decimals its numbers show on this page — counted once on the rows of
+     * the page, after the filter, the order and the paging, so it is counted again when any of them changes.
+     */
+    let alignedDigits = $derived.by(() => {
+        const digits = new Map<string, number>();
+        for (const column of columns) {
+            const read = column.alignDecimals;
+            if (read) digits.set(column.id, alignedFractionDigits(paginatedData.flatMap((row) => read(row) ?? [])));
+        }
+        return digits;
+    });
+    /** The context a cell of `column` gets: only a column with `alignDecimals` has one. */
+    function cellContextOf(column: ColumnDef<T>): CellContext | undefined {
+        const digits = alignedDigits.get(column.id);
+        return digits === undefined ? undefined : {fractionDigits: digits};
+    }
+
     /** The rows drawn with their keys: the row's id, or the id with its rank for a second row with the same id. */
     let keyedRows = $derived.by(() => {
         const keys = uniqueRowKeys(paginatedData.map((row) => String(getRowId(row))));
@@ -851,7 +870,7 @@
 
                                 <!-- Data cells, keyed by the column: a hidden or moved column takes its cells with it. -->
                                 {#each visibleColumns as column (column.id)}
-                                    {@const cellContent = column.cell(row)}
+                                    {@const cellContent = column.cell(row, cellContextOf(column))}
                                     <td
                                         class="td-data"
                                         class:td-fixed={column.pinned != null}

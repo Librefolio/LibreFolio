@@ -2,16 +2,11 @@
  * The per-position return chart's data (Y5-2, #48): the daily series of the positions the user ticked, as lines.
  *
  * The backend computes every number: a position's result since the window's start (`pnl`) and its percent on the capital
- * it employed (`pnl_percent`, a fraction), day by day (`POST /portfolio/positions-series`). This module only shapes
- * those series for a chart: the Abs view draws `pnl`, the % view draws «base 100» (`100 × (1 + pnl_percent)`), and a
- * missing value stays missing so the line breaks instead of dropping to zero.
- *
- * @financial-math-exception Presentation only, declared as `lotComparisonChartHelpers.ts` declares its aggregate. (1)
- * «Base 100» is `100 × (1 + the backend's fraction)`: a change of unit, not a measure. (2) The portfolio line is the
- * Dashboard's own history (`twrr`, `total_pnl`) moved to the window's left edge: its Abs figure is `total_pnl` minus its
- * first point, because the window is the user's and the history carries the lifetime P&L. This is not a new calculation: it
- * only moves a number the backend computed to the window's left edge, as the base 100 changes a unit. It is the Dashboard's return,
- * not the P&L of the positions on the capital they employed, and the legend says so.
+ * it employed, day by day (`POST /portfolio/positions-series`), already as an index of 100 (`base100`); the Dashboard's history
+ * carries the portfolio's own two figures (`twrr_base100`, `pnl_from_start`). This module only shapes those series for a chart:
+ * the Abs view draws `pnl`, the % view draws `base100`, and a missing value stays missing so the line breaks instead of dropping
+ * to zero. No arithmetic is done here (K7a L7, DEC-8.1): the line of the portfolio is not the P&L of the positions on the capital
+ * they employ, and the legend says so.
  *
  * @module features/dashboard/positionsSeries
  */
@@ -72,8 +67,10 @@ export interface HistoryPointLike {
     /** The history is steps: the point holds from `date` to `through`, both included. */
     date: string;
     through: string;
-    total_pnl: {code: string; amount: string};
-    twrr?: string | null;
+    /** The P&L since the first point of the window asked for: the backend subtracts the origin (K7a L7). */
+    pnl_from_start?: {code: string; amount: string} | null;
+    /** The TWRR on an index of 100, `100 × (1 + twrr)`, from the backend (K7a L7); null where there is no TWRR. */
+    twrr_base100?: string | null;
 }
 
 /** The broker of a key as a number, or null for the asset summed over the brokers of the scope. */
@@ -87,11 +84,9 @@ export function positionLineId(key: PositionKey): string {
     return makePositionKey(key.asset_id, brokerOf(key));
 }
 
-/** What a point draws in a view: its result in money, or its return in «base 100»; null when it is not known. */
-export function lineValue(point: Pick<PositionSeriesPoint, 'pnl' | 'pnl_percent'>, view: PositionsSeriesView): number | null {
-    if (view === 'absolute') return safeDecimal(point.pnl);
-    const fraction = safeDecimal(point.pnl_percent);
-    return fraction === null ? null : 100 * (1 + fraction);
+/** What a point draws in a view: its result in money, or its return in «base 100» (the backend's `base100`, no arithmetic here); null when it is not known. */
+export function lineValue(point: Pick<PositionSeriesPoint, 'pnl' | 'base100'>, view: PositionsSeriesView): number | null {
+    return safeDecimal(view === 'absolute' ? point.pnl : point.base100);
 }
 
 /**
@@ -134,21 +129,13 @@ export function positionLines(response: PositionsSeriesResponse | null | undefin
 }
 
 /**
- * The portfolio's line, from the Dashboard's history: its return in «base 100» (`twrr` is a fraction), or its P&L
- * since the first day of the window. One point per step of the history and a closing point on the last day of the last step, so the line
+ * The portfolio's line, from the Dashboard's history: its return in «base 100» (`twrr_base100`), or its P&L
+ * since the first day of the window (`pnl_from_start`), both said by the backend, none computed here. One point per step of the history and a closing point on the last day of the last step, so the line
  * reaches the end of the window; drawn as steps. Null when the history is empty.
  */
 export function portfolioLine(history: ReadonlyArray<HistoryPointLike>, view: PositionsSeriesView, label: string): PositionLine | null {
     if (history.length === 0) return null;
-    const origin = view === 'absolute' ? safeDecimal(history[0].total_pnl?.amount) : null;
-    const points = history.map((point): ChartPoint => {
-        if (view === 'percentage') {
-            const fraction = safeDecimal(point.twrr);
-            return {date: point.date, value: fraction === null ? null : 100 * (1 + fraction)};
-        }
-        const pnl = safeDecimal(point.total_pnl?.amount);
-        return {date: point.date, value: pnl === null || origin === null ? null : pnl - origin};
-    });
+    const points = history.map((point): ChartPoint => ({date: point.date, value: safeDecimal(view === 'percentage' ? point.twrr_base100 : point.pnl_from_start?.amount)}));
     const last = history[history.length - 1];
     const closing = points[points.length - 1];
     if (last.through > last.date) points.push({date: last.through, value: closing.value});

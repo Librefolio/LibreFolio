@@ -4,7 +4,7 @@
  * The component builds them inside a `$derived`: what is read while they are built (the rows, the brokers, the
  * translator) rebuilds them, and what a cell reads while it renders comes in as a function, so the cell keeps following it.
  */
-import type {CellContent, ColumnDef, HeaderAction} from '$lib/components/table/types';
+import type {CellContent, CellContext, ColumnDef, HeaderAction} from '$lib/components/table/types';
 import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
 import {resolveBrokerName} from '$lib/features/brokers/lots/lotChartShared';
 import {getAssetInfo} from '$lib/stores/reference/assetStore';
@@ -92,8 +92,11 @@ export function buildTxColumns({t, locale, mainRows, brokers, isExpanded, charge
             urlKey: 'qty',
             filterable: true,
             getValue: (d) => Number((d.followTx ?? d.tx).quantity),
-            // DF-8 (Q2): compact, the whole quantity in `data-copy-text` for «Copy cell» and «Copy row».
-            cell: (d) => ({type: 'html', html: formatTxQuantityHtml(d.tx.quantity)}),
+            // DF-8 (Q2): compact, the whole quantity in `data-copy-text` for «Copy cell» and «Copy row»; its decimals
+            // lined up with the column on its page (DF-8h-4b, `ctx`).
+            cell: (d, ctx?: CellContext) => ({type: 'html', html: formatTxQuantityHtml(d.tx.quantity, {alignTo: ctx?.fractionDigits})}),
+            // DF-8h-4b: a transaction's quantity is not masked (D5′), so every non-zero one counts.
+            alignDecimals: (d) => (d.tx.quantity && Number(d.tx.quantity) !== 0 ? d.tx.quantity : null),
         },
         {
             id: 'cash',

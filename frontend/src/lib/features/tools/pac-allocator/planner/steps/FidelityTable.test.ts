@@ -30,7 +30,7 @@ import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
 import type {DraftFidelity} from '../draft.svelte';
-import {formatExactMoneyCompact, formatExactMoneyPlain} from '../format';
+import {formatExactMoneyCompact, formatExactMoneyPlain, formatPlannerMoneyPlain} from '../format';
 import {PlannerPreview, type PreviewReady} from '../preview.svelte';
 import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE} from '../profile';
 import en from '$lib/i18n/en.json';
@@ -216,5 +216,32 @@ describe('the PAC’s total line (TL-7c)', () => {
         expect(pacLine).not.toBe(catalogue.tools.portfolioRebalancer.planner.strategy.table.leadTotal);
         expect(lineOf(PAC_PLANNER_PROFILE, 'pac-planner-fidelity-total')).toBe(pacLine.replace('{total}', total));
         expect(lineOf(REBALANCER_PLANNER_PROFILE, 'rebalancer-planner-fidelity-total')).toBe(catalogue.tools.portfolioRebalancer.planner.strategy.table.leadTotal.replace('{total}', total));
+    });
+});
+
+/**
+ * DF-8h-0: a figure shown at two significant digits (G6-1) carries its whole value in `data-copy-text`, on the figure's own
+ * span, so «Copy cell» keeps the words around it («up to …») and copies the amount whole; nothing when the two digits
+ * dropped none, nothing while privacy masks it.
+ */
+describe('the table «Maximum acceptable cost» — the whole value to copy (DF-8h-0)', () => {
+    const figures = (level: string) =>
+        screen
+            .getAllByTestId('rebalancer-planner-fidelity-cell')
+            .filter((cell) => cell.getAttribute('data-level') === level)
+            .map((cell) => cell.querySelector('[data-copy-text]')?.getAttribute('data-copy-text') ?? null);
+
+    it('6.25 € shown as 6.3 € copies 6.25 €; 400 € drops nothing and carries no copy text', () => {
+        mount(previewWith('ready', ready()));
+        expect(figures('cost_aware')[1]).toBe(formatPlannerMoneyPlain('6.25', 'EUR'));
+        expect(figures('balanced')[3]).toBeNull();
+    });
+
+    it('privacy on: no copy text', async () => {
+        mount(previewWith('ready', ready()));
+        setPrivacyEnabled(true);
+        flushSync();
+        await tick();
+        expect(figures('cost_aware').every((copy) => copy === null)).toBe(true);
     });
 });

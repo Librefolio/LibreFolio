@@ -333,3 +333,15 @@ describe('TransactionsTable — the column can be hidden', () => {
         expect(norm((await screen.findByTestId(`tx-unit-price-cell-${BUY.id}`)).textContent)).toBe(clear.buy);
     });
 });
+
+describe('TransactionsTable — the quantity column lines up its decimals on the page (DF-8h-4b)', () => {
+    it('10 and 2.5 on one page read 10.0 and 2.5: the column takes the most decimals of its numbers ≥ 1', async () => {
+        const whole: TXReadItem = {...BUY, id: 8321, quantity: '10'};
+        const half: TXReadItem = {...BUY, id: 8322, quantity: '2.5', cash: {code: 'EUR', amount: '-250.00'}};
+        render(TransactionsTable, {mainRows: [whole, half], partnerRows: [], brokers: [{...BROKER}], eventTooltipMap: new Map()});
+        const quantity = (txId: number) => norm(rowEl(txId).querySelector('td[data-column-id="quantity"]')?.textContent);
+        // The cell also carries the sign and the direction icon: the figure is matched whole, digits on neither side.
+        await waitFor(() => expect(quantity(whole.id)).toMatch(/(^|[^\d.])10\.0(?![\d])/));
+        expect(quantity(half.id)).toMatch(/(^|[^\d.])2\.5(?![\d])/);
+    });
+});

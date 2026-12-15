@@ -327,7 +327,8 @@
       "late": "Retard",
       "graceSummary": "(+{days} j de grâce → ∞)",
       "gracePeriodTitle": "Intérêts de retard — Délai de grâce",
-      "graceTotalDays": "Jours au total :"
+      "graceTotalDays": "Jours au total :",
+      "eventValueSignificantDigits": "Au maximum {max} chiffres significatifs"
     },
     "probe": {
       "history": "Historique",

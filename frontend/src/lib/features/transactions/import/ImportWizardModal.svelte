@@ -48,9 +48,19 @@
     import {duplicateStatusIsSelectedWarning, isResolvedAwayDuplicate} from '$lib/features/transactions/import/importDedup';
     import {buildMergedTransactions, mergeCandidates, uniqueCandidateId} from '$lib/features/transactions/import/importMerge';
     import {createNamesFor, createOtherFor, resolutionLabel as resolutionLabelPure} from '$lib/features/transactions/import/importResolutionHelpers';
-    import {brokerIdForTx, beforeOpeningInfo, isBeforeHistory as isBeforeHistoryPure, isBeforeOpening as isBeforeOpeningPure, isRowAssetResolved as isRowAssetResolvedPure, shouldAutoSelectOnRecheck} from '$lib/features/transactions/import/importRowState';
+    import {
+        brokerIdForTx,
+        beforeOpeningInfo,
+        isBeforeHistory as isBeforeHistoryPure,
+        isBeforeOpening as isBeforeOpeningPure,
+        isRepresentedNoAccount,
+        isRowAssetResolved as isRowAssetResolvedPure,
+        representedOperationCount,
+        shouldAutoSelectOnRecheck,
+    } from '$lib/features/transactions/import/importRowState';
     import {formatIsoDay} from '$lib/features/transactions/import/importReportSets';
     import {completePairsOnly, freshLinkFor, linkedPairs, setPairSelected} from '$lib/features/transactions/import/importPairs';
+    import {completeNeutralLegs, neutralLegPartners, selectWithNeutralLegs} from '$lib/features/transactions/import/importNeutralLegs';
     import {chargeParents, chargesUnderParents, completeChargeNames} from '$lib/features/transactions/import/importChargeNames';
     import {defaultGapFixSelection, gapFixHasSomethingToShow, truthSourcesOf} from '$lib/features/transactions/import/gapFixModel';
     import {resolveBrokerName} from '$lib/features/brokers/lots/lotChartShared';
@@ -527,6 +537,11 @@
     // Step 4 deriveds
     // A linked pair (a currency conversion's two legs) is one table row, its paying leg's; the counts stay in transactions.
     let pairs = $derived(linkedPairs(mergedTransactions));
+    // IP-4: a row made without its account export and its neutral cash leg are two table rows with one selection.
+    let neutralPartners = $derived(neutralLegPartners(mergedTransactions, parseResults));
+    /** The rows the parse lists as made without an account export on a day already imported with it (a subset of the before-history rows). */
+    let representedNoAccountIndices = $derived(new Set(mergedTransactions.filter((t) => isRepresentedNoAccount(t, parseResults)).map((t) => t.index)));
+    let step4RepresentedNoAccountCount = $derived(representedOperationCount(mergedTransactions, parseResults));
     let mergedByIndex = $derived(new Map(mergedTransactions.map((t) => [t.index, t])));
     let step4LegRows = $derived(mergedTransactions.filter((t) => !isResolvedAwayDuplicate(t) && (showBeforeHistory || !beforeHistoryIndices.has(t.index))));
     // 66 TL-18: each linked charge right under its parent, on every row of the step whatever is ticked, so a row never
@@ -535,9 +550,12 @@
     let step4Rows = $derived(chargesUnderParents(hiddenLegsAfterPartners(step4LegRows)).filter((t) => !pairs.hidden.has(t.index)));
     /** The rows one hand-over takes (`buildFinalTxList`): ticked, not before opening or history, pairs whole. */
     let handOverRows = $derived(
-        completePairsOnly(
-            mergedTransactions.filter((t) => t.selected && !beforeOpeningIndices.has(t.index) && !beforeHistoryIndices.has(t.index)),
-            pairs,
+        completeNeutralLegs(
+            completePairsOnly(
+                mergedTransactions.filter((t) => t.selected && !beforeOpeningIndices.has(t.index) && !beforeHistoryIndices.has(t.index)),
+                pairs,
+            ),
+            neutralPartners,
         ),
     );
     /**
@@ -558,9 +576,12 @@
         return counts;
     });
     let step4SelectedCount = $derived(
-        completePairsOnly(
-            mergedTransactions.filter((t) => t.selected && !beforeOpeningIndices.has(t.index)),
-            pairs,
+        completeNeutralLegs(
+            completePairsOnly(
+                mergedTransactions.filter((t) => t.selected && !beforeOpeningIndices.has(t.index)),
+                pairs,
+            ),
+            neutralPartners,
         ).length,
     );
     let step4TotalCount = $derived(step4LegRows.filter((t) => !beforeOpeningIndices.has(t.index) && !beforeHistoryIndices.has(t.index)).length);
@@ -588,6 +609,10 @@
     /** The other leg of a pair's row, shown as its "To"; undefined for a row that is no pair. */
     function pairPartner(mt: MergedTx): MergedTx | undefined {
         const partner = pairs.partnerOf.get(mt.index);
+        return partner === undefined ? undefined : mergedByIndex.get(partner);
+    }
+    function neutralPartner(mt: MergedTx): MergedTx | undefined {
+        const partner = neutralPartners.get(mt.index);
         return partner === undefined ? undefined : mergedByIndex.get(partner);
     }
     let step4UnresolvedCount = $derived(assetResolutions.filter((r) => r.resolvedAssetId === null).length);
@@ -921,6 +946,9 @@
             get beforeHistoryIndices() {
                 return beforeHistoryIndices;
             },
+            get representedNoAccountIndices() {
+                return representedNoAccountIndices;
+            },
             get beforeOpeningIndices() {
                 return beforeOpeningIndices;
             },
@@ -949,13 +977,14 @@
                 return step4HasCharges;
             },
             setRowSelected: (index, selected) => {
-                mergedTransactions = setPairSelected(mergedTransactions, index, selected, pairs);
+                mergedTransactions = selectWithNeutralLegs(setPairSelected(mergedTransactions, index, selected, pairs), index, selected, neutralPartners);
             },
             getAssetDisplayName,
             getBrokerIdForTx,
             openBadgeCompare,
             openBrokerOpeningEdit,
             pairPartner,
+            neutralPartner,
         }),
     );
 
@@ -977,7 +1006,7 @@
         if (ids.size === 0) return;
         // A pair's row stands for both legs: its hidden leg is selected with it.
         for (const id of [...ids]) {
-            const partner = pairs.partnerOf.get(Number(id));
+            const partner = pairs.partnerOf.get(Number(id)) ?? neutralPartners.get(Number(id));
             if (partner !== undefined) ids.add(String(partner));
         }
         mergedTransactions = mergedTransactions.map((t) => {
@@ -1758,6 +1787,7 @@
                 bind:step4TableRef
                 {brokerOpeningIssues}
                 {step4BeforeHistoryCount}
+                {step4RepresentedNoAccountCount}
                 {step4BeforeOpeningCount}
                 {step4Columns}
                 {step4DeselectDbDup}

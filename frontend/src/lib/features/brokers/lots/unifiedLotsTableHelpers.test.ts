@@ -9,10 +9,10 @@
  * Numbers are formatted with an explicit `'en-US'` locale so assertions are
  * deterministic regardless of the machine running them.
  *
- * Two helpers are not pure: `formatLotQuantityMasked` and `formatLotQuantityCell`
- * read the global privacy flag (decision D5′), so their blocks reset it on both
- * sides of each test — the store is module level, and a flag left on by one test
- * would mask the next one's clear-text controls.
+ * Three helpers are not pure: `formatLotQuantityMasked`, `lotQuantityHtml` and
+ * `formatLotQuantityCellHtml` read the global privacy flag (decision D5′), so their blocks
+ * reset it on both sides of each test — the store is module level, and a flag left on by
+ * one test would mask the next one's clear-text controls.
  *
  * `sumCompleteOrNull` is the B3b footer total for columns whose cells can be
  * unknown (`null`: no FX rate). `sumNumeric` skips a hole. `sumCompleteOrNull`
@@ -24,9 +24,8 @@
  * finite, non-zero weight) and has an unknown value makes the average unknown. A row
  * whose weight does not take part is still skipped, as in `weightedAverage`.
  *
- * Without a locale, the three quantity formatters write in the interface language
- * (M-18 CP2): every figure follows the UI language through one source, `uiLocale()`,
- * where until now an absent locale meant the machine's. That is how
+ * Without a locale, the quantity formatters write in the interface language (M-18 CP2):
+ * every figure follows the UI language through one source, `uiLocale()`. That is how
  * `UnifiedLotsTable.svelte`, which passes none, comes to write the reader's notation.
  * An explicit locale still wins. The browser is pinned to en-US before any import —
  * Node's follows the host's ICU locale — so an English UI is written en-US and an
@@ -34,16 +33,14 @@
  * switched as LanguageSelector does and put back to English after each case; Italian
  * digits come from `Intl.NumberFormat` in this runtime, never typed.
  *
- * C-97c-2 (decision D-C97c-1 of the coordinator, 17/10): a quantity on screen loses no
- * digit the database keeps, and a lot quantity keeps ten decimals. `formatLotQuantity`
- * — the table's quantity, its masked and partial cells, and with the cure the custody
- * modal's and the WAC chart's too — cuts it at the sixth today. The contract: up to ten,
- * never in exponent notation. Reds, in the `formatLotQuantity` block: «caps at ten»
- * (which pinned six), 0.1234567891 (today 0.123457) and 0.0000001, a lot of 10 satoshis
- * (today 0: the lot reads empty). Guards there, green today and after: the `—` of an
- * absent quantity, 2.5, and a quantity within six decimals passed `it` explicitly. The
- * M-18 block's quantities stay within six decimals, so they reach no cut before or after
- * the cure and that block reads the notation alone.
+ * DF-8 (the developer, 15/12/2026) replaces the ten-decimal cap of C-97c-2. A table cell
+ * is compact — `max(2, the decimals that give 2 significant digits)`, half-up on the
+ * decimal text, trailing zeros trimmed to `minFraction` (0 for a quantity) — and its HTML
+ * carries the whole value in `data-copy-text` when digits were dropped, never under
+ * privacy. A detail (modal, tooltip, chart) writes every digit: a double through
+ * `floatDecimalText` (≤15 significant digits, no exponent), a backend string whole.
+ * Values that pass through a number stay within what a double holds; longer ones are
+ * strings.
  */
 import {afterAll, afterEach, beforeEach, describe, it, expect, vi} from 'vitest';
 
@@ -56,7 +53,8 @@ import {waitLocale} from 'svelte-i18n';
 import {currentLanguage} from '$lib/stores/app/language';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {uiLocale} from '$lib/stores/app/uiLocale';
-import {primaryState, secondaryStates, filterStates, formatLotQuantity, formatLotQuantityMasked, formatLotQuantityCell, sameIdSet, sumNumeric, sumCompleteOrNull, weightedAverage, weightedAverageCompleteOrNull, ratioOrNull} from './unifiedLotsTableHelpers';
+import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
+import {primaryState, secondaryStates, filterStates, lotQuantityText, formatLotQuantity, formatLotQuantityMasked, lotQuantityHtml, formatLotQuantityCellHtml, sameIdSet, sumNumeric, sumCompleteOrNull, weightedAverage, weightedAverageCompleteOrNull, ratioOrNull} from './unifiedLotsTableHelpers';
 
 afterAll(() => {
     vi.unstubAllGlobals();
@@ -110,48 +108,95 @@ describe('filterStates', () => {
     });
 });
 
-describe('formatLotQuantity', () => {
-    it('renders an em dash for a null value (== null branch)', () => {
-        expect(formatLotQuantity(null, 'en-US')).toBe('—');
+// ---------------------------------------------------------------------------
+// DF-8h-1/4 — a lot quantity: compact in a table cell, every digit in a detail
+// ---------------------------------------------------------------------------
+
+describe('lotQuantityText — the decimal text a lot quantity stands for', () => {
+    it('is null for an absent value', () => {
+        expect(lotQuantityText(null)).toBeNull();
+        expect(lotQuantityText(undefined)).toBeNull();
     });
 
-    it('formats a finite value with up to ten fraction digits (not-null branch)', () => {
-        expect(formatLotQuantity(1000.5, 'en-US')).toBe('1,000.5');
+    it('keeps a backend string as it is, trimmed: every digit, past what a double holds', () => {
+        expect(lotQuantityText('0.123456789012345678')).toBe('0.123456789012345678');
+        expect(lotQuantityText('  2.5 ')).toBe('2.5');
     });
 
-    it('caps at ten fraction digits: the tenth is shown, the eleventh is not (C-97c-2)', () => {
-        // Why: the eleventh decimal, 2, reads the same whether the cap rounds or cuts; the case pins where the cap is.
-        expect(formatLotQuantity(0.12345678912, 'en-US'), 'ten decimals, no more (today cut at the sixth: 0.123457)').toBe('0.1234567891');
+    it('is null for a string that is no decimal', () => {
+        expect(lotQuantityText('abc')).toBeNull();
     });
 
-    it('without a locale, the interface locale: an English UI on an en-US browser writes en-US (M-18)', () => {
-        // M-18 rewrite: this case accepted the machine locale and only looked for the digits. The
-        // absent locale is the interface's now; the Italian side is in the M-18 block below.
-        expect(formatLotQuantity(1234.5)).toBe('1,234.5');
+    it('writes a double without exponent and without float noise (floatDecimalText)', () => {
+        expect(String(0.0000001), 'control: String() writes this double in exponent notation').toBe('1e-7');
+        expect(lotQuantityText(0.0000001)).toBe('0.0000001');
+        expect(String(0.1 + 0.2), 'control: the double carries noise past its 15th significant digit').not.toBe('0.3');
+        expect(lotQuantityText(0.1 + 0.2)).toBe('0.3');
     });
 
-    // C-97c-2 — a lot quantity keeps every decimal of its column (D-C97c-1): red until the cure.
-    it('0.1234567891 reads 0.1234567891: the ten decimals of its column, not six (C-97c-2)', () => {
-        expect(formatLotQuantity(0.1234567891, 'en-US'), 'ten decimals (today cut at the sixth: 0.123457)').toBe('0.1234567891');
+    it('is null for a double that is not finite', () => {
+        expect([NaN, Infinity, -Infinity].map((value) => lotQuantityText(value))).toEqual([null, null, null]);
+    });
+});
+
+describe('formatLotQuantity — table (compact) and detail (every digit)', () => {
+    /** The old form, a ten-decimal cap through Intl on the double: the controls below prove each case tells it apart. */
+    const oldTenDecimals = (value: number) => new Intl.NumberFormat('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 10}).format(value);
+
+    it('renders an em dash for an absent value, in both modes', () => {
+        expect(formatLotQuantity(null, 'table', {locale: 'en-US'})).toBe('—');
+        expect(formatLotQuantity(null, 'detail', {locale: 'en-US'})).toBe('—');
+        expect(formatLotQuantity(undefined, 'table', {locale: 'en-US'})).toBe('—');
     });
 
-    it('0.0000001, a lot of 10 satoshis, reads 0.0000001, not 0 (C-97c-2)', () => {
-        expect(formatLotQuantity(0.0000001, 'en-US'), 'its seventh decimal (today 0: the lot reads empty)').toBe('0.0000001');
+    it('1000.5 reads 1,000.5 in both modes: the compact form keeps 2 decimals for a number of 1 or more, trimmed to 0', () => {
+        expect(formatLotQuantity(1000.5, 'table', {locale: 'en-US'})).toBe('1,000.5');
+        expect(formatLotQuantity(1000.5, 'detail', {locale: 'en-US'})).toBe('1,000.5');
     });
 
-    // C-97c-2 guards: green before and after the cure. The `—` of an absent quantity is the first case of this block.
-    it('guard: 2.5 still reads 2.5 (C-97c-2)', () => {
-        expect(formatLotQuantity(2.5, 'en-US')).toBe('2.5');
+    it('0.12345678912 reads 0.12 in a table and every digit in a detail, past the old tenth decimal', () => {
+        expect(oldTenDecimals(0.12345678912), 'control: the old cap cut the eleventh decimal').toBe('0.1234567891');
+
+        expect(formatLotQuantity(0.12345678912, 'table', {locale: 'en-US'})).toBe('0.12');
+        expect(formatLotQuantity(0.12345678912, 'detail', {locale: 'en-US'})).toBe('0.12345678912');
     });
 
-    it('guard: an explicit it locale writes 12345.123456 in Italian notation, its six decimals whole (C-97c-2)', () => {
-        // Why six decimals: no cut is reached before the cure (six) nor after (ten), so the case reads the notation alone.
-        const atTen = (locale: string) => new Intl.NumberFormat(locale, {minimumFractionDigits: 0, maximumFractionDigits: 10}).format(12345.123456);
-        const italian = atTen('it');
-        expect(italian, 'control: Italian writes the quantity otherwise than English').not.toBe(atTen('en-US'));
-        expect(italian.replace(/\D/g, ''), 'control: and keeps its digits').toBe('12345123456');
+    it('0.0000001, a lot of 10 satoshis, reads 0.0000001 in both modes, never 1e-7', () => {
+        expect(formatLotQuantity(0.0000001, 'table', {locale: 'en-US'})).toBe('0.0000001');
+        expect(formatLotQuantity(0.0000001, 'detail', {locale: 'en-US'})).toBe('0.0000001');
+    });
 
-        expect(formatLotQuantity(12345.123456, 'it')).toBe(italian);
+    it('the compact form rounds half-up on the decimal text, never through the double', () => {
+        expect((1.005).toFixed(2), 'control: the double 1.005 rounds down through toFixed').toBe('1.00');
+        expect(formatLotQuantity(1.005, 'table', {locale: 'en-US'})).toBe('1.01');
+        expect(formatLotQuantity(1.005, 'detail', {locale: 'en-US'})).toBe('1.005');
+    });
+
+    it('the compact form of a number under 1 keeps 2 significant digits, its trailing zeros trimmed to 0', () => {
+        expect(formatLotQuantity(0.0995, 'table', {locale: 'en-US'})).toBe('0.1');
+        expect(formatLotQuantity(0.02600996, 'table', {locale: 'en-US'})).toBe('0.026');
+    });
+
+    it('minFraction pads the compact form: 10 reads 10.00 with minFraction 2', () => {
+        expect(formatLotQuantity(10, 'table', {locale: 'en-US'})).toBe('10');
+        expect(formatLotQuantity(10, 'table', {locale: 'en-US', minFraction: 2})).toBe('10.00');
+    });
+
+    it('a negative quantity keeps its sign: -2.5 reads -2.5', () => {
+        expect(formatLotQuantity(-2.5, 'table', {locale: 'en-US'})).toBe('-2.5');
+        expect(formatLotQuantity(-2.5, 'detail', {locale: 'en-US'})).toBe('-2.5');
+    });
+
+    it('a decimal string from the API keeps every digit in a detail, past what a double holds', () => {
+        expect(String(Number('0.123456789012345678')), 'control: a double would lose its last digits').not.toBe('0.123456789012345678');
+
+        expect(formatLotQuantity('0.123456789012345678', 'detail', {locale: 'en-US'})).toBe('0.123456789012345678');
+        expect(formatLotQuantity('0.123456789012345678', 'table', {locale: 'en-US'})).toBe('0.12');
+    });
+
+    it('an explicit it locale writes 12345.123456 in Italian notation: 12.345,12 compact, 12.345,123456 in a detail', () => {
+        expect(formatLotQuantity(12345.123456, 'table', {locale: 'it'})).toBe('12.345,12');
+        expect(formatLotQuantity(12345.123456, 'detail', {locale: 'it'})).toBe('12.345,123456');
     });
 });
 
@@ -160,88 +205,142 @@ describe('formatLotQuantityMasked', () => {
     beforeEach(() => setPrivacyEnabled(false));
     afterEach(() => setPrivacyEnabled(false));
 
-    it('formats exactly like formatLotQuantity while privacy is off', () => {
-        expect(formatLotQuantityMasked(1000.5, 'en-US')).toBe(formatLotQuantity(1000.5, 'en-US'));
-        expect(formatLotQuantityMasked(-2.5, 'en-US')).toBe('-2.5');
+    it('formats exactly like formatLotQuantity while privacy is off, in both modes', () => {
+        for (const mode of ['table', 'detail'] as const) {
+            expect(formatLotQuantityMasked(0.12345678912, mode, {locale: 'en-US'}), mode).toBe(formatLotQuantity(0.12345678912, mode, {locale: 'en-US'}));
+            expect(formatLotQuantityMasked(-2.5, mode, {locale: 'en-US'}), mode).toBe('-2.5');
+        }
     });
 
     it('masks a present quantity under privacy, keeping the sign of a short one', () => {
         setPrivacyEnabled(true);
 
-        expect(formatLotQuantityMasked(1000.5, 'en-US')).toBe('•••');
-        expect(formatLotQuantityMasked(-2.5, 'en-US')).toBe('-•••');
+        expect(formatLotQuantityMasked(1000.5, 'table', {locale: 'en-US'})).toBe('•••');
+        expect(formatLotQuantityMasked(-2.5, 'table', {locale: 'en-US'})).toBe('-•••');
+        expect(formatLotQuantityMasked('0.123456789012345678', 'detail', {locale: 'en-US'}), 'a detail hides every digit too').toBe('•••');
     });
 
     it('keeps the em dash for an absent quantity in both states', () => {
-        expect(formatLotQuantityMasked(null, 'en-US')).toBe('—');
+        expect(formatLotQuantityMasked(null, 'detail', {locale: 'en-US'})).toBe('—');
 
         setPrivacyEnabled(true);
         // Masking an absence would claim a quantity the lot does not have.
-        expect(formatLotQuantityMasked(null, 'en-US')).toBe('—');
+        expect(formatLotQuantityMasked(null, 'detail', {locale: 'en-US'})).toBe('—');
         // Positive control: in this exact state a present quantity is masked, so
         // the em dash above is the absence check and not a flag that stayed off.
-        expect(formatLotQuantityMasked(6, 'en-US')).toBe('•••');
+        expect(formatLotQuantityMasked(6, 'detail', {locale: 'en-US'})).toBe('•••');
     });
 });
 
-describe('formatLotQuantityCell', () => {
+describe('lotQuantityHtml — a table cell’s quantity: compact, the whole value to copy', () => {
+    beforeEach(() => setPrivacyEnabled(false));
+    afterEach(() => setPrivacyEnabled(false));
+
+    it('carries the whole value in data-copy-text when the compact form drops digits', () => {
+        expect(lotQuantityHtml(0.12345678912, {locale: 'en-US'})).toBe('<span class="quantity" data-copy-text="0.12345678912">0.12</span>');
+    });
+
+    it('carries no copy text when the compact form is the whole value', () => {
+        expect(lotQuantityHtml(10, {locale: 'en-US'})).toBe('<span class="quantity">10</span>');
+        expect(lotQuantityHtml(2.5, {locale: 'en-US'})).toBe('<span class="quantity">2.5</span>');
+    });
+
+    it('keeps every digit of a backend string in the copy text', () => {
+        expect(lotQuantityHtml('0.123456789012345678', {locale: 'en-US'})).toBe('<span class="quantity" data-copy-text="0.123456789012345678">0.12</span>');
+    });
+
+    it('keeps the sign of a short quantity, shown and copied', () => {
+        expect(lotQuantityHtml(-0.12345678912, {locale: 'en-US'})).toBe('<span class="quantity" data-copy-text="-0.12345678912">-0.12</span>');
+    });
+
+    it('pads to minFraction', () => {
+        expect(lotQuantityHtml(10, {locale: 'en-US', minFraction: 1})).toBe('<span class="quantity">10.0</span>');
+    });
+
+    it('is an em dash for an absent quantity', () => {
+        expect(lotQuantityHtml(null, {locale: 'en-US'})).toBe('—');
+    });
+
+    it('under privacy shows the placeholder in the span and never carries the copy text, which would give the number away', () => {
+        setPrivacyEnabled(true);
+
+        const masked = lotQuantityHtml(0.12345678912, {locale: 'en-US'});
+        expect(masked).toBe(`<span class="quantity">${PRIVACY_PLACEHOLDER}</span>`);
+        expect(masked).not.toContain('data-copy-text');
+        expect(/\d/.test(masked), 'no digit of the quantity').toBe(false);
+        expect(lotQuantityHtml(-2.5, {locale: 'en-US'})).toBe(`<span class="quantity">-${PRIVACY_PLACEHOLDER}</span>`);
+        expect(lotQuantityHtml(null, {locale: 'en-US'}), 'an absence is not masked').toBe('—');
+    });
+});
+
+describe('formatLotQuantityCellHtml — the open-quantity cell', () => {
     // A partially closed lot keeps its reading key under privacy as the open share (Q8); percentages stay visible (D6).
     beforeEach(() => setPrivacyEnabled(false));
     afterEach(() => setPrivacyEnabled(false));
 
-    it('shows open / original for a partially closed lot while privacy is off', () => {
-        expect(formatLotQuantityCell(6, 10, true, 'en-US')).toBe('6 / 10');
+    it('a whole lot is its open quantity, through lotQuantityHtml', () => {
+        expect(formatLotQuantityCellHtml(6, 10, false, {locale: 'en-US'})).toBe('<span class="quantity">6</span>');
+        expect(formatLotQuantityCellHtml(0.12345678912, 10, false, {locale: 'en-US'})).toBe(lotQuantityHtml(0.12345678912, {locale: 'en-US'}));
+        expect(formatLotQuantityCellHtml(null, 10, false, {locale: 'en-US'})).toBe('—');
     });
 
-    it('shows the open share instead of the two quantities under privacy', () => {
-        setPrivacyEnabled(true);
-
-        expect(formatLotQuantityCell(6, 10, true, 'en-US')).toBe('••• (60%)');
+    it('a partially closed lot shows open / original, each number in its own span with its own copy text', () => {
+        expect(formatLotQuantityCellHtml(6, 10, true, {locale: 'en-US'})).toBe('<span class="quantity">6</span> / <span class="quantity">10</span>');
+        expect(formatLotQuantityCellHtml(0.12345678912, 0.98765432198, true, {locale: 'en-US'})).toBe('<span class="quantity" data-copy-text="0.12345678912">0.12</span> / <span class="quantity" data-copy-text="0.98765432198">0.99</span>');
     });
 
-    it('falls back to the placeholder alone when there is no share to compute', () => {
+    it('passes minFraction to both numbers', () => {
+        expect(formatLotQuantityCellHtml(12.5, 20, true, {locale: 'en-US', minFraction: 1})).toBe('<span class="quantity">12.5</span> / <span class="quantity">20.0</span>');
+    });
+
+    it('under privacy a partially closed lot shows the open share instead of the two quantities', () => {
         setPrivacyEnabled(true);
 
-        expect(formatLotQuantityCell(6, 0, true, 'en-US')).toBe('•••');
-        expect(formatLotQuantityCell(6, null, true, 'en-US')).toBe('•••');
-        expect(formatLotQuantityCell(null, 10, true, 'en-US')).toBe('•••');
+        expect(formatLotQuantityCellHtml(6, 10, true, {locale: 'en-US'})).toBe('••• (60%)');
+    });
+
+    it('under privacy falls back to the placeholder alone when there is no share to compute', () => {
+        setPrivacyEnabled(true);
+
+        expect(formatLotQuantityCellHtml(6, 0, true, {locale: 'en-US'})).toBe('•••');
+        expect(formatLotQuantityCellHtml(6, null, true, {locale: 'en-US'})).toBe('•••');
+        expect(formatLotQuantityCellHtml(null, 10, true, {locale: 'en-US'})).toBe('•••');
         // Positive control: same flag, and a lot with an original to divide by shows its share.
-        expect(formatLotQuantityCell(6, 10, true, 'en-US')).toBe('••• (60%)');
+        expect(formatLotQuantityCellHtml(6, 10, true, {locale: 'en-US'})).toBe('••• (60%)');
     });
 
-    it('renders a lot that is not partial through formatLotQuantityMasked', () => {
-        expect(formatLotQuantityCell(6, 10, false, 'en-US')).toBe('6');
-        expect(formatLotQuantityCell(null, 10, false, 'en-US')).toBe('—');
-
+    it('under privacy a whole lot is the masked span, and an absent one the em dash', () => {
         setPrivacyEnabled(true);
-        expect(formatLotQuantityCell(6, 10, false, 'en-US')).toBe('•••');
-        expect(formatLotQuantityCell(-2.5, 10, false, 'en-US')).toBe('-•••');
-        expect(formatLotQuantityCell(null, 10, false, 'en-US')).toBe('—');
+
+        expect(formatLotQuantityCellHtml(6, 10, false, {locale: 'en-US'})).toBe(`<span class="quantity">${PRIVACY_PLACEHOLDER}</span>`);
+        expect(formatLotQuantityCellHtml(-2.5, 10, false, {locale: 'en-US'})).toBe(`<span class="quantity">-${PRIVACY_PLACEHOLDER}</span>`);
+        expect(formatLotQuantityCellHtml(null, 10, false, {locale: 'en-US'})).toBe('—');
     });
 
-    it('never shows a quantity through the share: the only digits left are the percentage', () => {
-        // Control: in the clear the partial cell carries both quantities, so the
-        // absence checks below are able to see them.
-        expect(formatLotQuantityCell(1234.5, 5000, true, 'en-US')).toBe('1,234.5 / 5,000');
+    it('never shows a quantity through the share: the only digits left are the percentage, and no copy text', () => {
+        // Control: in the clear the partial cell carries both quantities and the copy text, so the absence checks below can see them.
+        const clear = formatLotQuantityCellHtml(1234.5678, 5000, true, {locale: 'en-US'});
+        expect(clear).toContain('1,234.57');
+        expect(clear).toContain('data-copy-text="1,234.5678"');
 
         setPrivacyEnabled(true);
-        const masked = formatLotQuantityCell(1234.5, 5000, true, 'en-US');
+        const masked = formatLotQuantityCellHtml(1234.5678, 5000, true, {locale: 'en-US'});
         expect(masked).toBe('••• (25%)');
         // Exactly one digit group, and it is the share (24.69%, rounded), not a quantity.
-        expect(masked.match(/\d+/g)).toEqual([String(Math.round((1234.5 / 5000) * 100))]);
-        expect(masked).not.toContain('1,234.5');
-        expect(masked).not.toContain('5,000');
+        expect(masked.match(/\d+/g)).toEqual([String(Math.round((1234.5678 / 5000) * 100))]);
+        expect(masked).not.toContain('data-copy-text');
 
-        const third = formatLotQuantityCell(1, 3, true, 'en-US');
+        const third = formatLotQuantityCellHtml(1, 3, true, {locale: 'en-US'});
         expect(third).toBe('••• (33%)');
         expect(third.match(/\d+/g)).toEqual(['33']);
     });
 });
 
-describe('formatLotQuantity / formatLotQuantityMasked / formatLotQuantityCell — without a locale, the interface language (M-18)', () => {
-    /** A quantity as Intl writes it in `locale`, with the formatter's options: up to ten fraction digits (C-97c-2). */
-    function intlQuantity(locale: string, value: number): string {
-        return new Intl.NumberFormat(locale, {minimumFractionDigits: 0, maximumFractionDigits: 10}).format(value);
+describe('formatLotQuantity / formatLotQuantityMasked / formatLotQuantityCellHtml — without a locale, the interface language (M-18)', () => {
+    /** A plain decimal text as Intl writes it in `locale`, with exactly its own fraction digits, handed over as a string. */
+    function intlText(locale: string, text: string): string {
+        const digits = (text.split('.')[1] ?? '').length;
+        return new Intl.NumberFormat(locale, {minimumFractionDigits: digits, maximumFractionDigits: digits}).format(text as Intl.StringNumericLiteral);
     }
 
     /** Change the UI language as LanguageSelector does; svelte-i18n settles before the next step. */
@@ -264,52 +363,53 @@ describe('formatLotQuantity / formatLotQuantityMasked / formatLotQuantityCell �
         await uiLanguage('en');
     });
 
-    it('formatLotQuantity: an Italian UI reads Italian digits without passing a locale; an explicit locale still wins', async () => {
-        // 1234.5 is grouped in en-US only (Italian groups from five digits), 12345.678 in both, and
-        // 0.123456 shows its six fraction digits. None reaches a cut — the sixth decimal before C-97c-2,
-        // the tenth after — so this case reads the notation alone: how many decimals a quantity keeps
-        // is the subject of the C-97c-2 cases of the `formatLotQuantity` block.
-        const quantities = [1234.5, 12345.678, 0.123456];
-        const italian = quantities.map((value) => intlQuantity('it', value));
-        const american = quantities.map((value) => intlQuantity('en-US', value));
-        italian.forEach((text, index) => expect(text, `control: Italian writes ${quantities[index]} otherwise than en-US`).not.toBe(american[index]));
+    // 1234.5 is grouped in en-US only (Italian groups from five digits), 12345.678 in both, and 0.123456 has a fraction.
+    const quantities = [1234.5, 12345.678, 0.123456];
+    const compactTexts = ['1234.5', '12345.68', '0.12'];
+    const detailTexts = ['1234.5', '12345.678', '0.123456'];
+
+    it('formatLotQuantity: an Italian UI reads Italian digits in both modes without passing a locale; an explicit locale still wins', async () => {
+        compactTexts.forEach((text) => expect(intlText('it', text), `control: Italian writes ${text} otherwise than en-US`).not.toBe(intlText('en-US', text)));
 
         await italianUi();
         expect(
-            quantities.map((value) => formatLotQuantity(value, 'en-US')),
+            quantities.map((value) => formatLotQuantity(value, 'table', {locale: 'en-US'})),
             'an explicit locale still wins',
-        ).toEqual(american);
+        ).toEqual(compactTexts.map((text) => intlText('en-US', text)));
 
         expect(
-            quantities.map((value) => formatLotQuantity(value)),
-            'without a locale, an Italian UI must read Italian quantities',
-        ).toEqual(italian);
+            quantities.map((value) => formatLotQuantity(value, 'table')),
+            'without a locale, an Italian UI must read Italian quantities (table)',
+        ).toEqual(compactTexts.map((text) => intlText('it', text)));
+        expect(
+            quantities.map((value) => formatLotQuantity(value, 'detail')),
+            'without a locale, an Italian UI must read Italian quantities (detail)',
+        ).toEqual(detailTexts.map((text) => intlText('it', text)));
     });
 
     it('formatLotQuantityMasked: in the clear, the same Italian digits, the sign of a short quantity kept', async () => {
-        const quantities = [1234.5, -2.5];
-
         await italianUi();
         expect(
-            quantities.map((value) => formatLotQuantityMasked(value, 'en-US')),
+            [1234.5, -2.5].map((value) => formatLotQuantityMasked(value, 'detail', {locale: 'en-US'})),
             'an explicit locale still wins',
-        ).toEqual(quantities.map((value) => intlQuantity('en-US', value)));
+        ).toEqual(['1,234.5', '-2.5']);
 
         expect(
-            quantities.map((value) => formatLotQuantityMasked(value)),
+            [1234.5, -2.5].map((value) => formatLotQuantityMasked(value, 'detail')),
             'without a locale, an Italian UI must read Italian quantities',
-        ).toEqual(quantities.map((value) => intlQuantity('it', value)));
+        ).toEqual([intlText('it', '1234.5'), `-${intlText('it', '2.5')}`]);
     });
 
-    it('formatLotQuantityCell: open / original for a partially closed lot, the open quantity for a whole one — in Italian digits', async () => {
-        const cells = (locale?: string) => ({partial: formatLotQuantityCell(1234.5, 5000, true, locale), whole: formatLotQuantityCell(1234.5, 5000, false, locale)});
+    it('formatLotQuantityCellHtml: open / original for a partially closed lot, the open quantity for a whole one — in Italian digits', async () => {
+        const span = (text: string) => `<span class="quantity">${text}</span>`;
+        const cells = (opts?: {locale: string}) => ({partial: formatLotQuantityCellHtml(1234.5, 5000, true, opts), whole: formatLotQuantityCellHtml(1234.5, 5000, false, opts)});
 
         await italianUi();
-        expect(cells('en-US'), 'an explicit locale still wins').toEqual({partial: '1,234.5 / 5,000', whole: '1,234.5'});
+        expect(cells({locale: 'en-US'}), 'an explicit locale still wins').toEqual({partial: `${span('1,234.5')} / ${span('5,000')}`, whole: span('1,234.5')});
 
         expect(cells(), 'without a locale, an Italian UI must read Italian quantities').toEqual({
-            partial: `${intlQuantity('it', 1234.5)} / ${intlQuantity('it', 5000)}`,
-            whole: intlQuantity('it', 1234.5),
+            partial: `${span(intlText('it', '1234.5'))} / ${span(intlText('it', '5000'))}`,
+            whole: span(intlText('it', '1234.5')),
         });
     });
 });
