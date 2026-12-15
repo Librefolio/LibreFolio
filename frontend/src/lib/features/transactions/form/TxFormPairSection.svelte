@@ -377,7 +377,7 @@
             {@const tooltipData = buildFxTooltipData(fxInfo, fxMarketPoint)}
             <div class="flex justify-center mt-2" data-testid="tx-form-fx-info">
                 <Tooltip html={buildFxTooltipHtml(tooltipData, $t)} position="bottom">
-                    <span class="inline-flex items-center gap-1 text-xs text-violet-600 dark:text-violet-400 cursor-help px-2 py-0.5 rounded bg-violet-50 dark:bg-violet-900/20">
+                    <span class="inline-flex items-center gap-1 text-xs text-lf-info-on-soft cursor-help px-2 py-0.5 rounded bg-lf-info-soft">
                         <Info size={12} />
                         <span class="font-mono">{formatFixed(fxInfo.impliedRate, 4)}</span>
                         {#if tooltipData.staleDays != null && tooltipData.staleDays > 0}
