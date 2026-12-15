@@ -4,7 +4,7 @@
 Finland from two exports that only make sense together: the custody transactions (XLSX) and the
 cash statement (CSV). It is LibreFolio's reference **report-set plugin**.
 
-- **Code** — `backend/app/services/brim_providers/broker_danske_bank/plugin.py`, `plugin_version`
+- **Code** — `backend/app/services/brim_providers/broker_danske_bank/` (the modules are in the table below), `plugin_version`
   1.2.1, 🔬 Alpha: built from the exports of one account, shared in
   [issue #26](https://github.com/Librefolio/LibreFolio/issues/26).
 - **Shared core** — `backend/app/services/brim/brim_report_set_core.py` (`core` in this guide):
@@ -25,6 +25,17 @@ flowchart LR
     P --> H["apply_history<br/>H0"]
     H --> G["wizard review,<br/>then /gap-fix"]
 ```
+
+| Module | Content |
+|---|---|
+| `plugin.py` | The provider: roles, detection, `describe_set`, `combine`, `parse` |
+| `_common.py` | Constants, the logger, text, number and date helpers |
+| `_rows.py` | The source rows of the two exports and how they are read |
+| `_classify.py` | The class of a custody row and of a cash row |
+| `_pairing.py` | Pairing, segments and zones, the balance chain, the position proofs |
+| `_analysis.py` | `_Analysis` |
+| `_table.py` | `_TableBuilder` |
+| `_parse.py` | `_CombinedParser`, its notices and todos |
 
 `describe_set` and `combine` both build an `_Analysis` of the members; `combine` writes it out
 through `_TableBuilder`, and `parse` reads back only the combined file (`_CombinedParser`). A
