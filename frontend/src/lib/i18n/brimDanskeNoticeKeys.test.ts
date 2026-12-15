@@ -70,10 +70,10 @@ const WORDINGS: readonly Wording[] = [
     {namespace: 'brimEvidence', code: 'ca_no_account_export', contexts: [{}]},
     {namespace: 'brimNotice', code: 'fee_refunds_as_interest', contexts: counted()},
     // L10c: the Crédit Agricole notices and todos that had no wording. A todo is worded by its reason code in the same two spaces.
-    // `ca_account_trade_bundled_amount` has a wording but no comment: its two tables need two comments (one key per code gives one).
+    // `ca_account_trade_bundled_amount` has a wording but no comment of its own code: its two tables carry a `comment_code` each (IP-10, rows below).
     {namespace: 'brimNotice', code: 'ca_securities_empty', contexts: [{}]},
     ...['ca_securities_unknown_causale', 'ca_account_invalid_amount'].flatMap((code) => (['brimNotice', 'brimEvidence'] as const).map((namespace) => ({namespace, code, contexts: [{causale: 'PROBE', row: 3, report_issue: true}]}))),
-    ...(['brimNotice', 'brimEvidence'] as const).map((namespace) => ({namespace, code: 'ca_account_maturity_unlinked', contexts: [{causale: 'PROBE', row: 3}]})),
+    ...(['brimNotice', 'brimEvidence'] as const).map((namespace) => ({namespace, code: 'ca_account_maturity_unlinked', contexts: [{causale: 'PROBE', row: 3, name: 'Probe Bond'}]})),
     {
         namespace: 'brimNotice',
         code: 'ca_unknown_causale',
@@ -91,14 +91,20 @@ const WORDINGS: readonly Wording[] = [
         ],
     })),
     ...(['brimNotice', 'brimEvidence'] as const).map((namespace) => ({namespace, code: 'ca_account_charge_unallocated', contexts: [{causale: 'PROBE', row: 3}]})),
-    ...(['brimNotice', 'brimEvidence'] as const).map((namespace) => ({namespace, code: 'ca_account_trade_sell_quantity_presumed', contexts: [{causale: 'PROBE', row: 3, isin: 'IT0000000000', nominale: '1000'}]})),
-    {namespace: 'brimNotice', code: 'ca_account_trade_bundled_amount', contexts: [{causale: 'PROBE', row: 3, isin: 'IT0000000000', cash: '100.00', nominale: '100.00', delta: '0', currency: 'EUR'}]},
+    ...(['brimNotice', 'brimEvidence'] as const).map((namespace) => ({namespace, code: 'ca_account_trade_sell_quantity_presumed', contexts: [{causale: 'PROBE', row: 3, name: 'Probe Bond', isin: 'IT0000000000', nominale: '1000'}]})),
+    {namespace: 'brimNotice', code: 'ca_account_trade_bundled_amount', contexts: [{causale: 'PROBE', row: 3, name: 'Probe Bond', isin: 'IT0000000000', cash: '100.00', nominale: '100.00', delta: '0', currency: 'EUR'}]},
     ...(['brimNotice', 'brimEvidence'] as const).map((namespace) => ({
         namespace,
         code: 'ca_account_trade_unresolved',
-        contexts: ['sign_mismatch', 'ambiguous_name', 'ambiguous_nominal', 'no_quantity', 'fund_redemption', 'no_keyword'].map((reason) => ({causale: 'PROBE', row: 3, reason, cash: '100.00', currency: 'EUR'})),
+        contexts: ['sign_mismatch', 'ambiguous_name', 'ambiguous_nominal', 'no_quantity', 'fund_redemption', 'no_keyword'].map((reason) => ({causale: 'PROBE', row: 3, reason, name: 'Probe Bond', candidates: 'Probe Bond A, Probe Bond B', cash: '100.00', currency: 'EUR'})),
     })),
-    {namespace: 'brimNotice', code: 'derived_quantity', contexts: [{causale: 'PROBE', ctv: '1000.00', price: '100'}]},
+    {namespace: 'brimNotice', code: 'derived_quantity', contexts: [{causale: 'PROBE', name: 'Probe Bond', ctv: '1000.00', price: '100'}]},
+    // IP-10: the four comments of `ca_account_trade_bundled_amount`, one per table and variant, picked by the table's `comment_code`.
+    ...['bundled_sell_net', 'bundled_buy_difference', 'bundled_buy_par', 'bundled_coupon'].map((code) => ({
+        namespace: 'brimEvidence' as const,
+        code,
+        contexts: [{causale: 'PROBE', row: 3, name: 'Probe Bond', isin: 'IT0000000000', cash: '100.00', nominale: '100.00', delta: '-1.50', currency: 'EUR', nominale_row: 7}],
+    })),
     {namespace: 'brimEvidence', code: 'fee_refunds_as_interest', contexts: counted()},
     // Why a Crédit Agricole securities row is standalone (a label in the parse detail, no values).
     ...['no_account', 'in_gap'].map((code) => ({namespace: 'reportSet.reason' as const, code, contexts: [{}]})),
