@@ -391,6 +391,16 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                     correlation: 0.62,
                     beta: 0.91,
                     observations: 60,
+                    // CF-6c, invented: the window of the pairs, each side's return over it (0.129 − 0.095 = the 0.034
+                    // above), and the same pairs year by year — 2026 is the year in course, not whole.
+                    period_start: '2024-12-31',
+                    period_end: '2026-06-30',
+                    primary_cumulative_return: 0.129,
+                    comparison_cumulative_return: 0.095,
+                    calendar_years: [
+                        {year: 2025, start_date: '2024-12-31', end_date: '2025-12-31', primary_return: 0.05, comparison_return: 0.03, complete: true},
+                        {year: 2026, start_date: '2025-12-31', end_date: '2026-06-30', primary_return: 0.0752, comparison_return: 0.0631, complete: false},
+                    ],
                 },
             };
         }

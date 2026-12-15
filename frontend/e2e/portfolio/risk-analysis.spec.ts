@@ -3521,6 +3521,36 @@ test.describe('Risk analysis functional integration', () => {
             }
         });
 
+        test('CF-6c: three boxes say what each measure means over which window, and the yearly bars set the portfolio beside its benchmark', async ({page}) => {
+            try {
+                const {panel, benchmarkId} = await openWithUnheldBenchmark(page);
+                const boxes = panel.getByTestId('risk-l3-active');
+                await expect(boxes, 'the three boxes are not under the picker').toBeVisible({timeout: 10_000});
+                // Each box reads its figure in a sentence; the information ratio's says the gap paid off, above 0.
+                for (const id of ['risk-l3-active-return-hint', 'risk-l3-tracking-error-hint', 'risk-l3-information-ratio-hint']) await expect(boxes.getByTestId(id), `${id} is missing`).toBeVisible();
+                // The window is the engine's, as it sent it (`risk-mocks.ts`).
+                const period = boxes.getByTestId('risk-l3-active-period');
+                await expect(period).toHaveAttribute('data-start', '2024-12-31');
+                await expect(period).toHaveAttribute('data-end', '2026-06-30');
+
+                // The bars: the chosen benchmark's comparison draws the portfolio and the benchmark, year by year; the
+                // year in course is not whole, so its label is starred.
+                const bars = panel.getByTestId('risk-l3-bars');
+                await expect(bars, 'the yearly bars are not under the table').toBeVisible({timeout: 10_000});
+                await expect(bars).toHaveAttribute('data-years', '2025,2026');
+                await expect(bars).toHaveAttribute('data-incomplete', '2026');
+                await expect.poll(async () => (await bars.getAttribute('data-series'))?.split(',') ?? []).toEqual(expect.arrayContaining(['portfolio', `benchmark-${benchmarkId}`]));
+                await expect(bars.getByTestId(`risk-l3-bars-legend-${benchmarkId}`)).toHaveAttribute('data-state', 'ready');
+                // Its badge toggles its bars; the portfolio's stay.
+                await bars.getByTestId(`risk-l3-bars-legend-${benchmarkId}`).click();
+                await expect(bars.getByTestId(`risk-l3-bars-legend-${benchmarkId}`)).toHaveAttribute('data-state', 'off');
+                await expect.poll(async () => (await bars.getAttribute('data-series'))?.split(',') ?? []).not.toContain(`benchmark-${benchmarkId}`);
+                await expect.poll(async () => (await bars.getAttribute('data-series'))?.split(',') ?? []).toContain('portfolio');
+            } finally {
+                await clearRiskBenchmark(page);
+            }
+        });
+
         test('the portfolio and the benchmark open the table, tinted like their dots and marked by their shape, their names written like any holding’s', async ({page}) => {
             try {
                 const {panel, benchmarkId} = await openWithUnheldBenchmark(page);
@@ -3786,8 +3816,9 @@ test.describe('Risk analysis functional integration', () => {
                 for (const kpi of kpis) expect(kpi.parameters, 'premise: the wave asks every KPI at one rate, its threshold the same').toEqual({risk_free_annual_rate: appliedRate, target_annual_return: appliedRate});
 
                 // The claim. Barrier first: the benchmark's row is drawn (`openWithUnheldBenchmark`), so its
-                // comparison was asked and recorded.
-                const comparisons = requests.filter((request) => portfolioOver(request, owned)).flatMap((request) => request.analytics.filter((analytic) => analytic.analytic_code === 'comparison'));
+                // comparison was asked and recorded. Only the chosen benchmark's: the yearly bars (CF-6c) ask the other
+                // benchmarks too, without a rate — no bar reads it.
+                const comparisons = requests.filter((request) => portfolioOver(request, owned)).flatMap((request) => request.analytics.filter((analytic) => analytic.analytic_code === 'comparison' && Number(analytic.parameters?.comparison_asset_id) === benchmarkId));
                 expect(comparisons.length, `barrier: the Dashboard's comparison is in the capture, asked over every broker the user owns (${readingsText(owned)})`).toBeGreaterThan(0);
                 for (const comparison of comparisons) {
                     expect(comparison.parameters, 'the comparison is not asked at the rates the page applies, beside its benchmark').toEqual({comparison_asset_id: benchmarkId, risk_free_annual_rate: appliedRate, target_annual_return: appliedRate});
