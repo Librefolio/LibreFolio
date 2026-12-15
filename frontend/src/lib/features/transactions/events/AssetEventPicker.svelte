@@ -21,6 +21,7 @@
     import {addDays} from '$lib/utils/dateOnly';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {registerPortfolioMutationListener} from '$lib/stores/portfolio/portfolioMutation';
+    import {ensureTypesLoaded, getEventTypeEmoji, typesVersion} from '$lib/features/transactions/transactionTypeStore';
 
     interface Props {
         assetId: number;
@@ -85,17 +86,22 @@
 
     /* colour: closest role, to review: event-type tiles on state tints (dividend warning, interest info, maturity success,
        price adjustment neutral); they are kinds, not states. SPLIT stays purple (categorical). */
-    const typeConfig: Record<string, {icon: string; bg: string}> = {
-        DIVIDEND: {icon: '💰', bg: 'bg-lf-warning-soft'},
-        INTEREST: {icon: '🏦', bg: 'bg-lf-info-soft'},
-        SPLIT: {icon: '✂️', bg: 'bg-purple-50 dark:bg-purple-900/20'},
-        PRICE_ADJUSTMENT: {icon: '📊', bg: 'bg-lf-neutral'},
-        MATURITY_SETTLEMENT: {icon: '📅', bg: 'bg-lf-success-soft'},
+    const typeBackground: Record<string, string> = {
+        DIVIDEND: 'bg-lf-warning-soft',
+        INTEREST: 'bg-lf-info-soft',
+        SPLIT: 'bg-purple-50 dark:bg-purple-900/20',
+        PRICE_ADJUSTMENT: 'bg-lf-neutral',
+        MATURITY_SETTLEMENT: 'bg-lf-success-soft',
     };
 
+    /** The tile of an event type: the backend's emoji (through the transaction type store, K7a L11) on its tint. */
     function getTypeConfig(type: string) {
-        return typeConfig[type] ?? {icon: '📋', bg: 'bg-lf-neutral'};
+        void $typesVersion;
+        return {icon: getEventTypeEmoji(type), bg: typeBackground[type] ?? 'bg-lf-neutral'};
     }
+
+    // The picker may open before the types are fetched: ask for them; the tile re-reads when they arrive.
+    void ensureTypesLoaded().catch(() => undefined);
 
     function typeLabel(type: string): string {
         const key = `assets.events.types.${type}`;
