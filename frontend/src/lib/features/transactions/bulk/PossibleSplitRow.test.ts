@@ -6,7 +6,7 @@
  * (`possible_split`, see bulkTodos.ts). One row of the banner is one such ADJUSTMENT. Props in, three callbacks out:
  *
  *   entry    — the row, as `possibleSplitEntries` builds it (tempId, rowId, rowNumber, assetId, date, ticker, addedQuantity,
- *              isin, and the ratio the plugin worked out: ratio, suggestedRatio, roundingDelta, heldBefore)
+ *              isin, and the ratio the plugin worked out: ratio, suggestedRatio, heldBefore)
  *   onGoto   — `possible-split-goto`: leads to the row, called with `entry.rowId` (the visible row of a pair)
  *   onCreate — `possible-split-create`: «create the SPLIT event and link it», called with the entry
  *   onLink   — `possible-split-link` opens, and closes again, an inline AssetEventPicker for the asset on the row's date;
@@ -14,8 +14,7 @@
  *
  * The two actions exist only when the asset is resolved (`assetId` a number above 0): an unresolved asset has no events to
  * link or to create on, and says so (`possible-split-asset-needed`) instead. The ratio the plugin worked out is shown
- * (`possible-split-ratio`) when there is one, and a rounding warning (`possible-split-rounding`, values `ratio` and
- * `delta`) only when the shares held do not give the added ones exactly.
+ * (`possible-split-ratio`) when there is one; there is no rounding warning any more (the ratio is exact).
  *
  * On text. `$lib/i18n` is replaced by a translator that renders a key with its values (`key(name=value)`), so a label is
  * proved by its KEY, never by a translation; every control is found by `data-testid`. The picker is the shared stand-in
@@ -54,7 +53,6 @@ interface Entry {
     isin: string | null;
     ratio: string | null;
     suggestedRatio: string | null;
-    roundingDelta: string | null;
     heldBefore: string | null;
 }
 
@@ -81,7 +79,6 @@ function entryOf(overrides: Partial<Entry> = {}): Entry {
         isin: null,
         ratio: null,
         suggestedRatio: null,
-        roundingDelta: null,
         heldBefore: null,
         ...overrides,
     };
@@ -134,13 +131,12 @@ describe('PossibleSplitRow — what the row says', () => {
 });
 
 describe('PossibleSplitRow — the shares written without trailing zeros (66 IMP-AMT)', () => {
-    it('writes the shares added, held before and the rounding as numbers, never as sent', async () => {
-        await mountRow(entryOf({addedQuantity: '12.500000', heldBefore: '1000.000000', ratio: '2.97', suggestedRatio: '3', roundingDelta: '0.200000'}));
+    it('writes the shares added and held before as numbers, never as sent', async () => {
+        await mountRow(entryOf({addedQuantity: '12.500000', heldBefore: '1000.000000', ratio: '2.97', suggestedRatio: '3'}));
 
         const row = screen.getByTestId('possible-split-row').textContent ?? '';
         expect(row).toContain('quantity=12.5)');
         expect(row).toContain('held=1,000, ratio=');
-        expect(row).toContain('delta=0.2,');
         expect(row).not.toContain('12.500000');
         expect(row).not.toContain('1000.000000');
     });
@@ -155,21 +151,17 @@ describe('PossibleSplitRow — the ratio the plugin worked out', () => {
     });
 
     it('shows the ratio when there is one, and no warning when it is exact', async () => {
-        await mountRow(entryOf({heldBefore: '0.08215962', ratio: '3', suggestedRatio: '3', roundingDelta: null}));
+        await mountRow(entryOf({heldBefore: '0.08215962', ratio: '3', suggestedRatio: '3'}));
 
         expect(screen.getByTestId('possible-split-ratio').textContent ?? '', 'the ratio, its digits').toContain('3');
         expect(screen.queryByTestId('possible-split-rounding'), 'an exact ratio has nothing to warn about').toBeNull();
     });
 
-    it('warns about a rounding with the rounding key and the difference, when the delta is not null', async () => {
-        await mountRow(entryOf({heldBefore: '10', ratio: '2.97', suggestedRatio: '3', roundingDelta: '0.2'}));
+    it('never renders the rounding paragraph, even when the ratio differs from the suggested one', async () => {
+        await mountRow(entryOf({heldBefore: '10', ratio: '2.97', suggestedRatio: '3'}));
 
-        const warning = screen.getByTestId('possible-split-rounding');
-        const text = warning.textContent ?? '';
-        expect(text).toContain(`${KEY}.rounding`);
-        expect(text, 'the delta is a value of the message').toContain('delta=0.2');
-        expect(text, 'and so is a ratio').toMatch(/ratio=\S+/);
         expect(screen.getByTestId('possible-split-ratio')).toBeInTheDocument();
+        expect(screen.queryByTestId('possible-split-rounding')).toBeNull();
     });
 });
 

@@ -224,7 +224,7 @@
         "ratioLabel": "Rapporto dello split (azioni nuove per azione vecchia)",
         "ratioHint": "Scrivi 3 per uno split 3 per 1, 0.25 per uno split inverso 1 a 4. Le azioni che possiedi si moltiplicano per questo numero.",
         "ratio": "Rapporto {ratio} (dalle {held} azioni che tenevi)",
-        "rounding": "Il broker ha arrotondato la quantità: con rapporto {ratio} questa riga differisce di {delta} azioni da quelle che tenevi per il rapporto. Lotti e Dashboard possono mostrare un piccolo scarto."
+        "ratioShared": "Questo rapporto vale per tutti quelli che hanno l'asset: se la società ha annunciato un rapporto tondo (es. 3:1), scrivi quello."
       },
       "preFloorDate": {
         "message": "{n} righe hanno una data anteriore al 1° gennaio 1900. Controlla l'anno: spesso è un errore di battitura.",

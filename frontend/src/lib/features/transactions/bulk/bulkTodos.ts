@@ -104,7 +104,6 @@ export interface PossibleSplitEntry {
     isin: string | null;
     ratio: string | null;
     suggestedRatio: string | null;
-    roundingDelta: string | null;
     heldBefore: string | null;
 }
 const text = (v: unknown): string | null => (v === undefined || v === null || v === '' ? null : String(v));
@@ -118,7 +117,6 @@ export function possibleSplitEntries(
         const todo = (op.todos ?? []).find(isPossibleSplitTodo);
         if (!todo) continue;
         const context = todo.context ?? {};
-        const delta = text(context.rounding_delta);
         entries.push({
             tempId: op.tempId,
             rowId: op.pairedWith ?? op.tempId,
@@ -130,7 +128,6 @@ export function possibleSplitEntries(
             isin: context.isin ? String(context.isin) : null,
             ratio: text(context.ratio),
             suggestedRatio: text(context.suggested_ratio),
-            roundingDelta: delta !== null && Number(delta) !== 0 ? delta : null,
             heldBefore: text(context.held_before),
         });
     }
