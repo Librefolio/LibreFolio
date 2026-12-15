@@ -561,7 +561,7 @@ class Analysis:
     def _truth(self, kind: str, statement: Statement) -> CashTruth:
         return CashTruth(kind=kind, as_of=statement.as_of, stated=statement.amount, in_flight=self.in_flight(statement.as_of), currency=statement.currency, source=f"account#{statement.file_index}:{statement.kind}")
 
-    def _opening_day(self, statement: Statement) -> Statement:
+    def _opening_day(self, statement: Statement, after: Optional[date] = None) -> Statement:
         """The statement at the day its correction can be dated: the oldest operation date of the pairs that straddle it.
 
         A pair whose securities date is before the opening and whose account date is after it is recorded before the opening
@@ -569,9 +569,12 @@ class Analysis:
         until the correction. So the opening moves back to the oldest securities date of those pairs. The balance is the same
         (the account export shows no row between the two days; with a row between them the stated balance is not the one of the
         earlier day and nothing moves), and the pairs recorded after the new day are ordinary rows after the opening.
+
+        The correction of a hole goes through here too, with ``after`` = the last day the previous account file covers: the new
+        day must be after it (on or before it lies the file's own closing balance, a verification), else nothing moves.
         """
         earliest = min((sec.op for sec, acc in self.pairs if acc.amount is not None and sec.op < statement.as_of < acc.op), default=None)
-        if earliest is None or any(earliest < row.op <= statement.as_of for row in self.account):
+        if earliest is None or (after is not None and earliest <= after) or any(earliest < row.op <= statement.as_of for row in self.account):
             return statement
         return Statement(earliest, statement.amount, statement.kind, statement.file_index, statement.currency)
 
@@ -590,7 +593,7 @@ class Analysis:
             stated = self._opening_day(opening)
             found = [Checkpoint("opening", self._truth("opening", stated), self._opening_positions(stated.as_of))]
         for hole in self.corrected_holes:
-            found.append(Checkpoint("gap", self._truth("gap", hole.end)))
+            found.append(Checkpoint("gap", self._truth("gap", self._opening_day(hole.end, after=hole.start.as_of))))
         return found
 
     def _paired_movements(self, day: date) -> Tuple[Dict[str, Decimal], set]:
