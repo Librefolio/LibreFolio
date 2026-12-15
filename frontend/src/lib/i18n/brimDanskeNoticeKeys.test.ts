@@ -103,7 +103,7 @@ const WORDINGS: readonly Wording[] = [
     ...['bundled_sell_net', 'bundled_buy_difference', 'bundled_buy_par', 'bundled_coupon'].map((code) => ({
         namespace: 'brimEvidence' as const,
         code,
-        contexts: [{causale: 'PROBE', row: 3, name: 'Probe Bond', isin: 'IT0000000000', cash: '100.00', nominale: '100.00', delta: '-1.50', currency: 'EUR', nominale_row: 7}],
+        contexts: [{causale: 'PROBE', row: 3, name: 'Probe Bond', isin: 'IT0000000000', cash: '100.00', nominale: '100.00', delta: '-1.50', delta_abs: '1.50', currency: 'EUR', nominale_row: 7}],
     })),
     {namespace: 'brimEvidence', code: 'fee_refunds_as_interest', contexts: counted()},
     // Why a Crédit Agricole securities row is standalone (a label in the parse detail, no values).
