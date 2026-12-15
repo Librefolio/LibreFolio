@@ -1307,7 +1307,7 @@
         resolution.assetResolutions = [];
         assetGroups = [];
         duplicates.clearReview();
-        fix.resetDownstream();
+        fix.reset();
         duplicates.clearRecheck();
         clearGapFix();
     }
