@@ -6,7 +6,8 @@
  */
 
 import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
-import {formatExactDecimal} from '$lib/utils/core/formatFixed';
+import {compactDecimalParts, formatExactDecimal} from '$lib/utils/core/formatFixed';
+import {escapeHtml} from '$lib/utils/core/escapeHtml';
 
 /**
  * Format a quantity string for display:
@@ -22,6 +23,23 @@ export function formatTxQuantity(qty: string | null | undefined): string {
     const formatted = formatExactDecimal(qty, {maxFrac: 10});
     const emoji = n > 0 ? ' 📈' : ' 📉';
     return `${n > 0 ? '+' : ''}${formatted}${emoji}`;
+}
+
+/**
+ * A quantity as the transactions table shows it (DF-8, Q2: every number a table shows is compact, the detail and the
+ * copies keep the whole value), as HTML: `+0.12 📈` for `0.12345678`, `+10 📈` for `10` (a quantity is not padded to 2
+ * decimals), «—» for none or zero. When the compact number drops digits, the whole value rides in `data-copy-text`, what
+ * «Copy cell» and «Copy row» copy. A quantity is not masked by privacy (D5′).
+ */
+export function formatTxQuantityHtml(qty: string | null | undefined): string {
+    if (qty == null || qty === '') return '—';
+    const n = parseFloat(qty);
+    if (isNaN(n) || n === 0) return '—';
+    const parts = compactDecimalParts(qty, {minFraction: 0});
+    if (parts === null) return escapeHtml(formatTxQuantity(qty));
+    const sign = n > 0 ? '+' : '-';
+    const copy = parts.whole === null ? '' : ` data-copy-text="${escapeHtml(`${sign}${parts.whole}`)}"`;
+    return `<span class="tx-quantity"${copy}>${escapeHtml(`${sign}${parts.shown}`)}</span>${n > 0 ? ' 📈' : ' 📉'}`;
 }
 
 /**

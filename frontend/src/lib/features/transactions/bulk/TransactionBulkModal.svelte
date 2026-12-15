@@ -84,7 +84,7 @@
     import {resolveIssueMessage, type ResolverContext} from '$lib/features/transactions/resolveValidationMessage';
     import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
     import {generateUUID} from '$lib/utils/core/uuid';
-    import {formatCurrencyAmountHtml, formatCurrencyCodeHtml} from '$lib/utils/currency/currencyFormat';
+    import {formatCompactCurrencyAmountHtml, formatCurrencyCodeHtml} from '$lib/utils/currency/currencyFormat';
     import {getStringColor} from '$lib/utils/colors';
     import {getUserStorage} from '$lib/utils/storage';
     import {lookupFxRate, type FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
@@ -131,6 +131,8 @@
     import {txRowRef} from '../chargeLinkRules';
     import {canEditBroker} from '$lib/stores/reference/brokerStore';
     import TxChargesActionModal from '../TxChargesActionModal.svelte';
+    import {calculateTradeValue} from '../form/txTradeAmount';
+    import {normalizeDecimalInput, roundToSignificantDigits} from '$lib/utils/core/parseDecimalInput';
     import {bulkRowOf, handedNewParent, type BulkSavedGroup, type ChargeDraft, type HandedGroupCharge, type HandedNewParent} from '../form/txCharges';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
@@ -2314,12 +2316,12 @@
         return row.op === 'edit' && row.markedDelete ? 'del' : row.parentUnlink ? 'unlink' : 'linked';
     }
 
-    /** Format a cash value as "±amount CODE". */
+    /** Format a cash value as "±amount CODE", compact as the transactions table shows it (DF-8, Q2). */
     function formatCashText(cash: {code: string; amount: string} | null | undefined): string {
         if (!cash) return '—';
         const amt = Number(cash.amount);
         if (isNaN(amt)) return `${cash.amount} ${cash.code}`;
-        return formatCurrencyAmountHtml(amt, cash.code, {showSign: true});
+        return formatCompactCurrencyAmountHtml(cash.amount, cash.code, {showSign: true});
     }
 
     /** H1-fix: Asset name with icon for readonly cells. */
@@ -2605,7 +2607,11 @@
                     const unitModeStored = getUserStorage('wacPreviewUnitMode', 'unit');
                     const qtyAbs = Math.abs(Number(source.fields.quantity ?? '0'));
                     const showAsTotal = unitModeStored === 'total' && qtyAbs > 0;
-                    const displayAmount = (amount: number) => (showAsTotal ? amount * qtyAbs : amount);
+                    // DF-8 (Q2): the total is the exact product on the decimal text (the form's own, `txTradeAmount`),
+                    // and the cell shows it compact, the whole value in `data-copy-text`.
+                    const quantityText = String(source.fields.quantity ?? '0').replace(/^[-+]/, '');
+                    const displayAmount = (amount: string): string =>
+                        showAsTotal ? (calculateTradeValue({driver: 'unit_price', quoteBaseQuantity: 1, quantity: quantityText, amount: '', unitPrice: roundToSignificantDigits(normalizeDecimalInput(amount))?.value ?? amount})?.result ?? amount) : amount;
                     const modeSuffix = `<span class="text-[9px] text-lf-muted ml-1">${showAsTotal ? ($t('transactions.wacPreview.unitModeTotal') ?? 'Total') : ($t('transactions.wacPreview.unitModePerUnit') ?? 'Per unit')}</span>`;
 
                     // mode 'auto'
@@ -2621,7 +2627,7 @@
                         if (cbo && state === 'ready') {
                             return {
                                 type: 'html',
-                                html: `<span class="text-lf-muted italic" data-testid="tx-bulk-cost-basis-auto" data-state="ready">💡 ${formatCurrencyAmountHtml(displayAmount(Number(cbo.amount)), cbo.code)}${modeSuffix}</span>`,
+                                html: `<span class="text-lf-muted italic" data-testid="tx-bulk-cost-basis-auto" data-state="ready">💡 ${formatCompactCurrencyAmountHtml(displayAmount(cbo.amount), cbo.code)}${modeSuffix}</span>`,
                             };
                         }
                         return {
@@ -2632,7 +2638,7 @@
 
                     // mode 'manual'
                     if (cbo && cbo.amount) {
-                        return {type: 'html', html: `<span class="font-mono text-xs" data-testid="tx-bulk-cost-basis-manual">${formatCurrencyAmountHtml(displayAmount(Number(cbo.amount)), cbo.code)}${modeSuffix}</span>`};
+                        return {type: 'html', html: `<span class="font-mono text-xs" data-testid="tx-bulk-cost-basis-manual">${formatCompactCurrencyAmountHtml(displayAmount(cbo.amount), cbo.code)}${modeSuffix}</span>`};
                     }
                     // User explicitly cleared the value
                     return {type: 'html', html: '<span class="text-lf-muted italic">—</span>'};
