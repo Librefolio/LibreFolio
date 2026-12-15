@@ -19,8 +19,8 @@ Two parts:
   plugins are tested in ``test_brim_beta_importers.py`` and ``test_brim_row_skips.py``.
 - B. GATE over the source of every ``broker_*`` plugin (AST, nothing is run): the code of a call is a string literal, one code has one
   set of context keys and one message template everywhere, the catalogue ``EXPECTED`` below is what the code says, no context key is a
-  name the wizard formats as money, a converted plugin has no bare-string warning left (but the ones its ``BARE_ALLOWED`` entry names: Coinbase's
-  «had quantity» note describes a row that IS imported, so it stays a plain string), no ``io.coded`` call uses a ``row_`` code other
+  name the wizard formats as money, a converted plugin has no bare-string warning left (but the ones its ``BARE_ALLOWED`` entry names; none
+  since lane K3b removed Coinbase's dead «had quantity» note), no ``io.coded`` call uses a ``row_`` code other
   than ``row_discarded_quantity`` (a row left out goes through ``RowSkips``), and no ``io.coded`` call passes ``report_issue`` or ``beta``
   (those two keys belong to ``RowSkips`` and to ``parse_file``). The gate is data driven: converting another plugin is a line in
   ``CONVERTED`` (and, for a new code, in ``EXPECTED``).
@@ -50,17 +50,18 @@ ISIN = "SE0000000001"
 
 #: The plugins whose warnings all carry a code. A later lot adds its plugin here: the gate then holds for it, and nothing else changes.
 #: Lot L11 adds Freetrade and Coinbase (their skipped rows are RowSkips notices, their file-level notice is coded).
-CONVERTED = ("avanza", "bux", "disnat", "freetrade", "coinbase")
+#: Lane K3b adds Swissquote, Bitvavo and eToro (Swissquote's dividend quantity note takes the code of Avanza's).
+CONVERTED = ("avanza", "bux", "disnat", "freetrade", "coinbase", "swissquote", "bitvavo", "etoro")
 
-#: The bare-string warnings a converted plugin may still raise: a text of its message. Coinbase's «Row N: <type> had quantity=… recorded as cash-only
-#: INTEREST …» describes a row that IS imported (like Swissquote's dividend quantity note), so there is nothing to translate into a code or to report.
-BARE_ALLOWED: Dict[str, Tuple[str, ...]] = {"coinbase": ("had quantity=",)}
+#: The bare-string warnings a converted plugin may still raise: a text of its message. Empty since lane K3b: Coinbase's «had quantity» note was dead
+#: code (no Coinbase type is an INTEREST or a DIVIDEND) and is gone.
+BARE_ALLOWED: Dict[str, Tuple[str, ...]] = {}
 
 #: The catalogue: code -> (context keys, the English text with ``{key}`` for each context value, plugins that use it today).
 #: The text is the fallback the wizard shows when a translation is missing. Written out, never read from the plugins.
 EXPECTED: Dict[str, Tuple[frozenset, str, Tuple[str, ...]]] = {
-    "no_valid_transactions": (frozenset(), "No valid transactions found in file", ("avanza", "bux", "disnat", "freetrade", "coinbase")),
-    "row_discarded_quantity": (frozenset({"row", "type"}), "Row {row}: discarded quantity for {type}", ("avanza", "bux", "disnat")),
+    "no_valid_transactions": (frozenset(), "No valid transactions found in file", ("avanza", "bux", "disnat", "freetrade", "coinbase", "swissquote", "bitvavo", "etoro")),
+    "row_discarded_quantity": (frozenset({"row", "type"}), "Row {row}: discarded quantity for {type}", ("avanza", "bux", "disnat", "swissquote")),
 }
 
 #: The wizard formats a context key with one of these names as money, so it must come with a ``currency`` key.
@@ -177,6 +178,25 @@ COINBASE = Layout(
     },
 )
 
+SWISSQUOTE = Layout(
+    "broker_swissquote",
+    ("Date", "Order #", "Transaction", "Symbol", "Name", "ISIN", "Quantity", "Unit price", "Costs", "Accrued Interest", "Net Amount", "Balance", "Currency"),
+    ";",
+    {"Date": "01-04-2025 10:00:00", "Order #": "00000000", "Transaction": "Credit", "Quantity": "0", "Costs": "0.00", "Accrued Interest": "0.00", "Net Amount": "100.00", "Currency": "CHF"},
+)
+BITVAVO = Layout(
+    "broker_bitvavo",
+    ("Timezone", "Date", "Time", "Type", "Currency", "Amount", "Quote Currency", "Quote Price", "Received / Paid Currency", "Received / Paid Amount", "Fee currency", "Fee amount", "Status", "Transaction ID", "Address"),
+    ",",
+    {"Timezone": "Europe/Amsterdam", "Date": DAY, "Time": "10:00:00", "Type": "deposit", "Currency": "EUR", "Amount": "100", "Status": "Completed"},
+)
+ETORO = Layout(
+    "broker_etoro",
+    ("Date", "Type", "Details", "Amount", "Units", "Realized Equity Change", "Realized Equity", "Balance", "Position ID", "Asset type", "NWA"),
+    ",",
+    {"Date": "01/04/2025 10:00:00", "Type": "Deposit", "Details": "-", "Amount": "100.00", "Units": "-", "Position ID": "-"},
+)
+
 
 def _write(folder: Path, layout: Layout, *rows: Dict[str, str]) -> Path:
     path = folder / f"{layout.code}.csv"
@@ -244,6 +264,20 @@ SITUATIONS: Dict[str, Tuple[Layout, Dict[str, Tuple[Optional[Dict[str, str]], Op
     # Lot L11: their rows left out are RowSkips notices (test_brim_beta_importers.py), and nothing they import drops a quantity, so the file-level notice is their only coded one
     "freetrade": (FREETRADE, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
     "coinbase": (COINBASE, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    # Lane K3b: Swissquote's dividend keeps the quantity note, now coded; Bitvavo and eToro have only the file-level notice coded
+    "swissquote": (
+        SWISSQUOTE,
+        {
+            "no_valid_transactions": (None, None, "No valid transactions found in file"),
+            "row_discarded_quantity": (
+                {"Transaction": "Dividend", "Symbol": "SYN", "Name": "Synthetic security", "ISIN": ISIN, "Quantity": "5", "Net Amount": "8.50"},
+                {"row": BAD_ROW, "type": "DIVIDEND"},
+                "Row 3: discarded quantity for DIVIDEND",
+            ),
+        },
+    ),
+    "bitvavo": (BITVAVO, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    "etoro": (ETORO, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
 }
 
 CASES = [pytest.param(plugin, code, id=f"{plugin}-{code}") for plugin, (_, situations) in SITUATIONS.items() for code in situations]
