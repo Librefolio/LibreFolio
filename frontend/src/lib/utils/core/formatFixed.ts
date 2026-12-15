@@ -61,11 +61,28 @@ export interface FormatExactDecimalOptions {
 export function formatExactDecimal(value: string | number | null | undefined, {minFrac = 0, maxFrac = 8, locale = uiLocale()}: FormatExactDecimalOptions = {}): string {
     const plain = formatDecimalForDisplay(value, {minFrac, maxFrac});
     if (!/^-?\d+(\.\d+)?$/.test(plain)) return plain;
-    const digits = plain.split('.')[1]?.length ?? 0;
-    return new Intl.NumberFormat(locale, {minimumFractionDigits: digits, maximumFractionDigits: digits}).format(plain as Intl.StringNumericLiteral);
+    return intlExactText(plain, locale);
 }
 
-/** The most decimals a price shows: what `price_history` keeps (C-97a). */
+/** The most fraction digits Intl writes. */
+const INTL_MAX_FRACTION = 100;
+
+/**
+ * A plain decimal (`-?\d+(\.\d+)?`) written in `locale` with exactly its own fraction digits, handed to Intl as a
+ * string so no digit is lost to a float. Past the 100 fraction digits Intl writes (a value near `1E-100`), the integer
+ * part goes through Intl and the fraction follows the locale's decimal separator as it is: every digit, never a
+ * `RangeError`.
+ */
+function intlExactText(plain: string, locale: string): string {
+    const [integer, fraction = ''] = plain.split('.');
+    if (fraction.length <= INTL_MAX_FRACTION) {
+        return new Intl.NumberFormat(locale, {minimumFractionDigits: fraction.length, maximumFractionDigits: fraction.length}).format(plain as Intl.StringNumericLiteral);
+    }
+    const separator = new Intl.NumberFormat(locale).formatToParts(1.5).find((part) => part.type === 'decimal')?.value ?? '.';
+    return `${new Intl.NumberFormat(locale, {maximumFractionDigits: 0}).format(integer as Intl.StringNumericLiteral)}${separator}${fraction}`;
+}
+
+/** The most decimals `formatPrice` shows (C-97a; a price itself keeps every decimal within 15 significant digits). */
 const PRICE_MAX_DECIMALS = 12;
 /** The significant digits a price shows at least, so one under a cent never reads `0,00` (D-C97c-1). */
 const PRICE_SIGNIFICANT_DIGITS = 4;
@@ -115,9 +132,6 @@ export function formatPrice(value: number | string | null | undefined, {signed =
 
 // ─── compact numbers of a table (DF-8, Q2) ───────────────────────────────────────────────────────────────────────────
 
-/** The most fraction digits Intl writes. */
-const INTL_MAX_FRACTION = 100;
-
 /**
  * The text a number of a table shows (DF-8, Q2: the developer's decision of 15/12/2026, for every number a table shows;
  * the detail and the copies keep the whole value): decimals = 2 when the integer part is not zero, else as many as the
@@ -148,8 +162,7 @@ export function padDecimalFraction(text: string, min: number): string {
 /** A canonical decimal without its sign, written in `locale` with exactly its own fraction digits, handed to Intl as a
  *  string so no digit is lost to a float. */
 export function localeDecimalText(text: string, locale = uiLocale()): string {
-    const digits = Math.min(text.split('.')[1]?.length ?? 0, INTL_MAX_FRACTION);
-    return new Intl.NumberFormat(locale, {minimumFractionDigits: digits, maximumFractionDigits: digits}).format(text as Intl.StringNumericLiteral);
+    return intlExactText(text, locale);
 }
 
 /** A number of a table, compact: its sign, the compact magnitude and, when that drops digits, the whole magnitude (what

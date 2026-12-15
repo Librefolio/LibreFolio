@@ -225,7 +225,7 @@ for every date after the grace period.
 
 A date therefore costs the same however far it is from maturity, and a history costs in proportion to the dates it
 values. The closed form is also more exact than rounding at every step: it differs from a day-by-day walk only in the
-last digits of the 28-digit `Decimal`, far below the 12 decimals a stored price keeps.
+last digits of the 28-digit `Decimal`, far below the 15 significant digits a stored price keeps.
 
 ### 📏 One value per date
 

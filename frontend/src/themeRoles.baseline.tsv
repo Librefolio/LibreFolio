@@ -5,7 +5,6 @@
 # Lines starting with ~ declare a split file (old, new files, its record then) or a file taken as it is (file, reason).
 lib/features/assets/detail/AssetDetailMeasuresSection.svelte	11
 lib/features/brokers/lots/LotCustodyModal.svelte	4
-lib/features/brokers/lots/LotGanttChart.svelte	4
 lib/features/brokers/lots/UnifiedLotsTable.svelte	12
 lib/features/risk/RiskReturnLevel.svelte	4
 lib/features/settings/tabs/AboutTab.svelte	5

@@ -72,15 +72,17 @@ No view names the partner broker.
 
 ## 🔢 Quantities and prices {: #quantities-and-prices }
 
-**Quantities.** Every lot quantity on screen is written with `LOT_QUANTITY_FRACTION_DIGITS` (`lotChartShared.ts`), the
-10 decimals a quantity keeps, through `Intl`, so a lot of 10 satoshis reads `0.0000001`, never `1e-7` or `0`.
+**Quantities.** Every lot quantity on screen is written with `LOT_QUANTITY_FRACTION_DIGITS` (`lotChartShared.ts`), up
+to 10 decimals, through `Intl`, so a lot of 10 satoshis reads `0.0000001`, never `1e-7` or `0`. The lot views do not
+use the [compact table numbers](../../../i18n/numbers-and-dates.md#compact-table-numbers) of the transactions' tables.
 
 - `formatLotQuantity` (`unifiedLotsTableHelpers.ts`) writes the quantities of the table, of the WAC chart
   (`formatQuantityValue`) and of the custody modal.
 - The Gantt's `formatQuantity` (`lotGanttChartHelpers.ts`) writes the same digits.
 - `quantityPluralCount` counts those same digits, so a tooltip's noun follows the figure it shows: «1.0000001 shares»,
   «1 share».
-- `LotAnalysisFailedNotice` writes the backend's decimal string exactly (`formatExactDecimal`, up to 10 decimals).
+- `LotAnalysisFailedNotice` writes the backend's decimal string without a float (`formatExactDecimal`), cut after 10
+  decimals, never rounded.
 
 **Prices per unit.** These are public: the modal's opening and closing price, and the unit, sale, previous and next
 prices of the WAC chart's transaction markers. Each keeps the decimals its first 4 significant digits need, and never

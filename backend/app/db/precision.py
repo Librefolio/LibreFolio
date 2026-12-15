@@ -9,8 +9,10 @@ most 15 significant digits.
 DF-8 (the developer's decision, 15/12/2026): a value keeps as many decimal places as it has. The scale of a
 ``RealDecimal`` column is its SQL declaration only, and no limit: the limits are the 15 significant digits a REAL gives
 back (``REAL_SIGNIFICANT_DIGITS``, decision D1) and the digits before the decimal point (``max_integer_digits``).
-A value over the 15 digits is refused when someone typed it (decision D2), rounded half-even to its 15th digit when a
-file, a provider or a computation brings it (``round_to_significant``; an import says so on its rows).
+A value over the 15 digits is refused when someone typed it (decision D2); a broker file's is rounded half-even to its
+15th digit when the file is parsed, with a ``values_rounded`` warning (``services/brim/parsing.py``); a provider's is
+truncated down to its 15th digit (``truncate_to_db_precision``), a computed one rounded half-even to it
+(``round_computed_value``, ``round_to_significant``).
 
 Usage:
     from backend.app.db.precision import get_model_column_precision, truncate_to_db_precision

@@ -59,11 +59,11 @@ converter.
    `round_computed_value(value, Transaction, "cost_basis_override")` (`backend/app/db/precision.py`):
    a figure you compute is rounded explicitly, never one you read (C-97, decision D6). Set
    `cost_basis_currency` alongside it.
-   Limits: a quantity keeps 10 decimal places, an amount 6, a price or per-unit cost 12,
-   any of them 15 significant digits. A plugin never rounds a number it reads: the parse
+   Limits: any value keeps 15 significant digits, with every decimal place within them (no
+   decimal-place limit). A plugin never rounds a number it reads: the parse
    (`services/brim/parsing.py`) rounds, for every plugin, what has more than 15 significant digits to the 15th (half to even)
-   and adds one `values_rounded` warning (the developer, 15/12/2026, replaces decision D2). Beyond the decimal places the
-   batch still refuses the row at **Save All** with the maximum.
+   and adds one `values_rounded` warning (the developer, 15/12/2026, replaces decision D2). Beyond the digits before the
+   decimal point the batch still refuses the row at **Save All** with the maximum.
 8. **Fake asset IDs.** Emit high positive placeholder asset IDs — start at
    `FAKE_ASSET_ID_BASE` (`2**31 - 1`, in `backend/app/schemas/brim.py`) and count down, one
    per ISIN/ticker — plus the extracted asset info, so the core can drive the

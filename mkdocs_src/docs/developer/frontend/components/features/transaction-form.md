@@ -98,7 +98,26 @@ Shown when the type's rules allow them:
 | Field | Type | Description |
 |-------|------|-------------|
 | `asset_id` | `number \| null` | Selected asset (`TxFormAssetField`, the shared `AssetPickerPanel` in single mode); **New asset**, at the foot of the list while the row can be edited, opens a stacked `AssetModal` |
-| `quantity` | `string` | Exact decimal string, edited with `ExactQuantityInput` (built on `ExactDecimalInput`; at most 15 integer and 10 fraction digits); `'0'` when the type forbids a quantity |
+| `quantity` | `string` | Exact decimal string, edited with `ExactQuantityInput` (built on `ExactDecimalInput`; at most 15 integer digits and 15 significant digits, every decimal place within them); `'0'` when the type forbids a quantity |
+
+### 🔢 Digits in the form
+
+The form holds a value with every digit it has, where the tables show it
+[compact](../../i18n/numbers-and-dates.md#compact-table-numbers).
+
+- The quantity and cash fields take every decimal place within 15 significant digits
+  ([Client-Side Validation](transaction-form/validation.md#client-side-validation)).
+- The **Total** / **Unit price** switch of a BUY or SELL (`form/txTradeAmount.ts`) computes the other value on the
+  decimal text: exact up to 15 significant digits, rounded half-even at the 15th past them.
+- The read-only amounts (the charges' total, the parent amount of a FEE or a TAX) show every digit
+  (`formatExactCurrencyAmountPlain`).
+- The derived line under the amount (`TxCashDerived`, *= 83.40 per unit*) shows at most 6 decimals for a total and 12
+  for a unit price.
+
+!!! example "A unit price from the amount"
+
+    10 shares for 100.00 EUR give a unit price of exactly `10`. 3 shares for 100.00 EUR give `33.3333333333333`:
+    100 ÷ 3, rounded half-even at its 15th significant digit.
 
 ---
 

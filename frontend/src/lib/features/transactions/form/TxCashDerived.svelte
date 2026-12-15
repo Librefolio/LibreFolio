@@ -9,6 +9,7 @@
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
     import {formatExactDecimal} from '$lib/utils/core/formatFixed';
+    import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
 
     interface Props {
         /** What is shown: the total, or the unit price. */
@@ -21,8 +22,8 @@
 
     let {mode, value, base}: Props = $props();
 
-    // The total keeps the 6 decimals of an amount, the unit price the 12 of a price; at least 2, as money is read.
-    let shown = $derived(formatExactDecimal(value, {minFrac: 2, maxFrac: mode === 'total' ? 6 : 12}));
+    // Every digit of the computed value (DF-8: no decimal limit, 15 significant digits); at least 2, as money is read.
+    let shown = $derived(formatExactDecimal(value, {minFrac: 2, maxFrac: NO_DECIMAL_CAP}));
 </script>
 
 <span class="text-[10px] text-lf-muted" data-testid="tx-form-cash-derived" data-mode={mode} data-value={value}>
