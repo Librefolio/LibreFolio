@@ -148,7 +148,7 @@ Los importadores sin etiqueta se basan en exportaciones reales de usuarios y cub
     <img src="https://danskebank.fi/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de Danske Bank">
     <span class="card-title" style="margin: 0;">Danske Bank</span>
     </div>
-    <span class="card-desc">Cuenta de ahorro de renta variable finlandesa: el XLSX de valores y el CSV de efectivo, subidos juntos como un conjunto de informes</span>
+    <span class="card-desc">🔬 Alpha · Cuenta de ahorro de renta variable finlandesa: el XLSX de valores y el CSV de efectivo, subidos juntos como un conjunto de informes</span>
     </a>
     <a href="scalable/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">

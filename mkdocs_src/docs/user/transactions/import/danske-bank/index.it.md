@@ -1,8 +1,11 @@
 # 📥 <img src="https://danskebank.fi/favicon.ico" alt=""> Danske Bank
 
-Questa guida nasce dagli export di un singolo conto, condivisi nella
-[issue #26](https://github.com/Librefolio/LibreFolio/issues/26). Se i tuoi file hanno un aspetto diverso, o una riga viene importata
-in un modo che sembra sbagliato, apri una nuova issue e menziona la #26.
+!!! warning "Alpha — sviluppata con il contributo di un utente, in fase di rifinitura"
+
+    Questo plugin è una **prima versione**, creata a partire dagli export di un singolo conto, condivisi nella
+    [issue #26](https://github.com/Librefolio/LibreFolio/issues/26). Controlla ogni riga importata. Se i tuoi file
+    hanno un aspetto diverso, o una riga viene importata in un modo che sembra sbagliato, apri una nuova issue e
+    menziona la #26.
 
 LibreFolio importa il **conto di risparmio azionario** (*osakesäästötili*) di **Danske Bank Finland**. La banca lo suddivide in **due export**, e nessuno dei due è sufficiente da solo:
 

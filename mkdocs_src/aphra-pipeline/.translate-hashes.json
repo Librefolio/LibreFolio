@@ -5609,7 +5609,7 @@
     }
   },
   "user/transactions/import/index.en.md": {
-    "md5": "635d39d40cd0e8decd7960685e00e72c",
+    "md5": "00b086838f97e9c24b68863cb3299ed0",
     "langs_done": [
       "es",
       "fr",
@@ -5629,7 +5629,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 184.8,
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-15T08:30:42.993971+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -5642,7 +5642,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 142.0,
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-15T08:30:42.993971+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -5655,7 +5655,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 126.6,
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-15T08:30:42.993971+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -24134,7 +24134,7 @@
     }
   },
   "user/transactions/import/danske-bank/index.en.md": {
-    "md5": "d7c84a3088ae55dda858ef2fd7885c82",
+    "md5": "5da24ea2bc5a1e1e3534b62e0ae5ea19",
     "langs_done": [
       "es",
       "fr",
@@ -24143,15 +24143,15 @@
     "last_translated": "2026-12-11T15:03:50.035848+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-15T08:24:36.313026+00:00",
+        "stamped_at": "2026-12-15T08:30:42.993971+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-15T08:24:36.313026+00:00",
+        "stamped_at": "2026-12-15T08:30:42.993971+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-15T08:24:36.313026+00:00",
+        "stamped_at": "2026-12-15T08:30:42.993971+00:00",
         "stamped_by": "translate-stamp"
       }
     }

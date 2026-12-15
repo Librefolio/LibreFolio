@@ -145,7 +145,7 @@ Les importateurs sans étiquette sont construits sur de vrais exports d'utilisat
     <img src="https://danskebank.fi/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de Danske Bank">
     <span class="card-title" style="margin: 0;">Danske Bank</span>
     </div>
-    <span class="card-desc">Compte d'épargne actions finlandais : le XLSX des titres et le CSV des liquidités, téléversés ensemble comme un seul lot de rapports</span>
+    <span class="card-desc">🔬 Alpha · Compte d'épargne actions finlandais : le XLSX des titres et le CSV des liquidités, téléversés ensemble comme un seul lot de rapports</span>
     </a>
     <a href="scalable/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
