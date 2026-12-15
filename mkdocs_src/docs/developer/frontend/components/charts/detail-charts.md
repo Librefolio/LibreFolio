@@ -87,6 +87,29 @@ estimating it, and trims the leading empty points, so each line starts on its ow
 empty points the result is `partial` (`undefined_metric_window` warning); with no computable point it is `unavailable`
 (`undefined_metric`).
 
+## 🧩 Price chart: where each part lives {: #price-chart-parts }
+
+`PriceChartFull` keeps the state, the caches, the observers and the translator; what it draws is built in modules that
+receive a view and touch no component state.
+
+| Module | What it holds |
+|---|---|
+| `priceChartHelpers.ts` | the rebase to a percentage (`toDisplaySeries`), the ghost series of the original currency, the buckets, the delta text |
+| `priceChartTooltip.ts` | the header of the day or period, the axis tooltip, the item tooltip of an event marker |
+| `zoomedAxisLabels.ts` | the category labels re-spaced on the zoomed window (see [the date axis](date-axis.md#category-zoom)) |
+
+`buildAxisTooltip(params, view)` reads values fixed at draw time and `view.chartWidth()`, which only the hover can
+read. The translator is a function of the component that reads the store at each call, so a language change reaches a
+tooltip already built.
+
+!!! note "A first value of 0 has no percentage"
+
+    The one rule of the charts is `changePct()`: a start of 0 gives no change, written «—» in a tooltip. The percentage
+    view follows it. `toDisplaySeries()` leaves every day of such a series empty, at every resolution, and
+    `computeGhostSeries()` keeps the ghost's label (the main row's currency badge reads from it that the data was
+    converted) with no point, instead of drawing the absolute values on a % axis or a flat 0 %. The absolute view is
+    unaffected. The candles' `toPercent()` (`candlestickChartHelpers.ts`) still passes the values through on a zero base.
+
 ## 💱 FX detail: Prices and Rolling Return {: #fx-detail-prices-and-rolling-return }
 
 `routes/(app)/fx/[pair]/+page.svelte` has the same two modes, with the same `AssetChartPrimaryMode` type. Tests:

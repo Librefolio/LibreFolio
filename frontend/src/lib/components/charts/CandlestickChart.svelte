@@ -39,6 +39,7 @@
     import type {AxisScaleSettings} from '$lib/stores/chartSettingsStore.svelte';
     import {truncateName} from '$lib/utils/text';
     import {buildResponsiveXAxisPolicy, categoryAxisLabelPatch, visiblePointCountFromZoom, ZOOM_LABEL_SETTLE_MS} from './responsiveXAxis';
+    import {respaceCategoryLabels} from './zoomedAxisLabels';
     import {clearTimer} from '$lib/utils/core/clearTimer';
     import {formatFixed} from '$lib/utils/core/formatFixed';
     import {uiLocale} from '$lib/stores/app/uiLocale';
@@ -179,15 +180,7 @@
         if (!chartInstance || !chartContainer || lastRenderedDates.length === 0) return;
         const visibleCount = zoomedCategoryCount();
         if (visibleCount === undefined) return;
-        const policy = buildResponsiveXAxisPolicy({
-            width: chartContainer.clientWidth,
-            values: lastRenderedDates,
-            locale: uiLocale(),
-            axisType: 'category',
-            visibleCount,
-        });
-        responsiveXAxisCompact = policy.compact;
-        chartInstance.setOption({xAxis: {axisLabel: categoryAxisLabelPatch(policy)}}, {lazyUpdate: true});
+        responsiveXAxisCompact = respaceCategoryLabels(chartInstance, {width: chartContainer.clientWidth, dates: lastRenderedDates, visibleCount});
     }
 
     // =========================================================================

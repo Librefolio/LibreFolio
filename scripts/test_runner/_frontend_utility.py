@@ -154,6 +154,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/components/charts/worldMap.test.ts",
             "src/lib/components/charts/doublePress.test.ts",
             "src/lib/components/charts/priceChartHelpers.test.ts",
+            "src/lib/components/charts/zoomedAxisLabels.test.ts",
             "src/lib/components/charts/candlestickChartHelpers.test.ts",
             "src/lib/features/signals/components/chartSignalsHelpers.test.ts",
             "src/lib/components/charts/lineChartHelpers.sessionGaps.test.ts",

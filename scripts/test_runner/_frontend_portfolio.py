@@ -418,6 +418,7 @@ def front_portfolio_chart_safety_unit(verbose: bool = False, ui: bool = False, h
             "src/lib/components/charts/AllocationPieChart.tooltipEscape.test.ts",
             "src/lib/components/charts/CandlestickChart.tooltipEscape.test.ts",
             "src/lib/components/charts/PriceChartFull.tooltipEscape.test.ts",
+            "src/lib/components/charts/priceChartTooltip.test.ts",
             "src/lib/features/risk/CorrelationHeatmap.tooltipEscape.test.ts",
             "src/lib/utils/core/escapeHtml.single.test.ts",
             "src/lib/components/charts/chartFlagFont.test.ts",
