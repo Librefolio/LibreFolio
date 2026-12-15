@@ -80,8 +80,7 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -149,13 +148,7 @@ INCOMPLETE_COLUMN = "Campo vuoto"
 
 def _parse_fineco_date(value: str) -> Optional[date_type]:
     """Parse Fineco date format (DD/MM/YYYY)."""
-    value = value.strip()
-    if not value:
-        return None
-    try:
-        return datetime.strptime(value, DATE_FORMAT).date()
-    except ValueError:
-        return None
+    return io.read_date(value.strip(), (DATE_FORMAT,))
 
 
 def _parse_fineco_number(value: str) -> Optional[Decimal]:
@@ -164,18 +157,7 @@ def _parse_fineco_number(value: str) -> Optional[Decimal]:
     Tolerates both dot-decimal (e.g. ``105.71``) and Italian comma-decimal /
     thousands-separator formats (e.g. ``1.990,00``).
     """
-    value = value.strip()
-    if not value:
-        return None
-
-    # Italian format: comma is the decimal separator, dot is the thousands sep.
-    if "," in value:
-        value = value.replace(".", "").replace(",", ".")
-
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="decimal")
 
 
 # =============================================================================

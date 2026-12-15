@@ -91,7 +91,7 @@ layer — its boundaries, imports and guards — are in `financial-math.instruct
 | Daily price mark of an asset for valuation | `services/financial_math/price_marks.py` |
 | A series as steps (date … through): the value of a day, a window, the steps of the change rows | `services/financial_math/series_steps.py` |
 | Yield on Cost | `services/financial_math/yield_on_cost.py` |
-| Stock splits linked to the ledger: their rows, the usable ratio, the incoming adjustments without a cost a SPLIT may not lose by a retype, and the ratio a share change implies (`implied_split_ratio`, an import's «possible split») | `services/financial_math/splits.py` |
+| Stock splits linked to the ledger: their rows, the usable ratio, the incoming adjustments without a cost a SPLIT may not lose by a retype, and the ratio a share change implies (`exact_split_ratio`, an import's «possible split») | `services/financial_math/splits.py` |
 | The Rebalancer's table «maximum acceptable cost»: rows around a round reference (`base unit × 10^x` nearest to 5 % of the total, TL-9), `2·λ·d²/F`, the custom `λ` from euros | the page, `frontend/src/lib/features/tools/pac-allocator/planner/acceptableCost.ts`: a declared frontend exception (developer decision, 2026-11-21, R1-F (b) of project 67), on the preview's `F` and the levels' `λ` of `services/pac_allocator/models.py` (`FIDELITY_LEVEL_WEIGHTS`). Not to be moved back: the plan reads `λ`, never the table |
 | Weights and concentration: a share of a total, allocation slices, gross weights, largest weight and Herfindahl index, the effective number of positions (N_eff = 10 000 ÷ HHI over the weights renormalized on their own sum, RN-15), the largest deviation of weights from their targets (the Rebalancer's, X14) | `services/financial_math/weights.py` |
 | Holding window of a position: oldest lot still open, a closed position's flight time | `services/financial_math/holding_window.py` |
@@ -101,11 +101,14 @@ layer — its boundaries, imports and guards — are in `financial-math.instruct
 | Risk simulation and optimization | `services/risk/quant/` |
 | A broker's fee on an order: `fixed + clamp(rate × notional, floor, cap)`, nothing for a zero notional (the fees of both planner Tools, A0 of project 67) | `services/financial_math/fees.py` (`calculate_fee`) |
 | The tax on a sale in the planner: the taxable gain `max(proceeds − fee − sold cost, 0)` and the reserve set aside for it | `services/pac_allocator/numeric.py` (`calculate_taxable_gain`, `calculate_tax_reserve`), read by `evaluation/economics.py`: modelled but unreachable while both Tools only buy. Not yet in its home: it moves into `financial_math/`, beside `realized_gain`, when the sales arrive (C2 of project 67; no exception, X11) |
+| The implied rate of an FX_CONVERSION pair (one quotient of the two amounts typed) and its spread from the market rate, in the transaction's tooltip | the page, `frontend/src/lib/features/fx/fxConversionHelper.ts`: a declared frontend exception (DEC-4 of release 1.5), on the amounts the user types and the market rate already on the page; null, «—», without a usable market rate |
 | The planner of the PAC allocator and the Portfolio rebalancer: the SCIP model and the exact replay, which call the formulas above | `services/pac_allocator/` |
 
 Risk, signals and the planner stay where they are, but take the common math — returns, annualization, conversions, average
 cost, valuation — from `financial_math/`. The frontend computes none of these (`.github/copilot-instructions.md`,
-decision 1).
+decision 1), but for its declared exceptions (`financial-math.instructions.md`, rule 6). The line, in one sentence
+(DEC-4 of release 1.5): a calculation stays in the frontend only if the user sees it change in real time as they type
+or choose; if it waits for the backend's data anyway, it belongs to the backend.
 
 A calculation moves into `financial_math/` when it is a general financial formula or when something outside its
 subsystem needs it; until then a statistic of a return series stays in `risk/metrics.py`. This split can change as the

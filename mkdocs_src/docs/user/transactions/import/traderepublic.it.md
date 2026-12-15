@@ -49,6 +49,7 @@ ciascuno di essi in una transazione a sé, con il valore scritto nel file:
 | Un dividendo o una distribuzione | **Dividendo** (lordo), più un'**Imposta** per la ritenuta |
 | Imposta di bollo (*TAX_OPTIMIZATION*) | **Imposta** |
 | Un'imposta restituita (un'imposta positiva) | **Interesse** denominato «Tax refund»: fa parte del rendimento del tuo investimento |
+| Cripto ricevute gratuitamente (una ricompensa di staking) | **Ricompensa**: le cripto che hai ricevuto, senza contanti, valutate al prezzo scritto nel file. La sua imposta resta un'**Imposta** a sé stante |
 | Un trasferimento in entrata, un trasferimento in uscita, un pagamento con carta | **Deposito**, **Prelievo** |
 
 - **La commissione e l'imposta di una riga** sono [collegate](../form.md#linked-charges) alla transazione di quella riga: un acquisto, una

@@ -71,7 +71,7 @@ A known order type with other signs is `invalid`.
 
 1. The label (`Saaja/Maksaja`) `Varaus` makes the row `reservation`, whatever its `Tila`: a hold
    the bank replaces with the booked movement. It is a known row, left out without a notice
-   ([Finnish notices](charges_and_notices.md#finnish-notices)).
+   ([Notices](charges_and_notices.md#danske-notices)).
 2. A `Tila` other than `Toteutunut` is `status`.
 3. A row without a date, or with a zero or missing amount, is `invalid`.
 4. The label and the sign decide (`_cash_label_class`):

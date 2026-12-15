@@ -64,6 +64,8 @@ from backend.test_scripts.brim_samples import plugin_samples_dir
 
 BROKER_ID = 1
 NEW_VERSION = "1.1.0"
+# The generic CSV moved on: 1.2.0 links the charges of its fee, tax, ref and parent_ref columns (test_brim_generic_csv.py).
+GENERIC_NEW_VERSION = "1.2.0"
 REWARD_VALUE = "reward_value"
 COST_FIELD = "cost_basis_override"
 # The amount column keeps 6 decimals (RealDecimal(18, 6)): a reward's value × its quantity must give back the file's
@@ -175,17 +177,19 @@ def _sample_rows(path: Path) -> List[tuple]:
 
 
 class TestRewardUnitValue:
-    """``reward_unit_value(total, quantity)``: the per-unit value on receipt, rounded to what the column keeps."""
+    """``reward_unit_value(total, quantity)``: the per-unit value on receipt, rounded to what the column keeps: 15
+    significant digits, half-even, every decimal place within them (DF-8, 15/12/2026; 12 decimal places before)."""
 
     @pytest.mark.parametrize(
         ("total", "quantity", "expected"),
         [
             pytest.param("10.00", "0.5", "20", id="exact-quotient"),
             pytest.param("-10", "4", "2.5", id="a-negative-total-is-taken-as-its-size"),
-            pytest.param("1", "3", "0.333333333333", id="rounded-to-12-decimals"),
-            pytest.param("2", "3", "0.666666666667", id="rounded-to-12-decimals-up"),
-            pytest.param("0.0000000000025", "1", "0.000000000002", id="half-even-tie-at-12-decimals"),
-            pytest.param("0.0000000000035", "1", "0.000000000004", id="half-even-tie-to-the-even-digit"),
+            pytest.param("1", "3", "0.333333333333333", id="rounded-to-15-significant-digits"),
+            pytest.param("2", "3", "0.666666666666667", id="rounded-to-15-significant-digits-up"),
+            pytest.param("0.0000000000025", "1", "0.0000000000025", id="13-decimals-kept"),
+            pytest.param("1.000000000000025", "1", "1.00000000000002", id="half-even-tie-at-15-significant-digits"),
+            pytest.param("1.000000000000035", "1", "1.00000000000004", id="half-even-tie-to-the-even-digit"),
             pytest.param("100000", "3", "33333.3333333333", id="capped-at-15-significant-digits"),
             pytest.param("0", "3", "0", id="a-total-of-0-is-a-value"),
         ],
@@ -198,6 +202,7 @@ class TestRewardUnitValue:
     def test_the_form_of_a_value_that_fits_is_kept(self):
         """``round_computed_value`` leaves a value that fits as it is: 100.00 ÷ 100 stays 1.00, not 1.000000000000."""
         assert str(brim_io.reward_unit_value(Decimal("100.00"), Decimal("100"))) == "1.00"
+        assert str(brim_io.reward_unit_value(Decimal("100"), Decimal("10"))) == "10"
 
     @pytest.mark.parametrize(
         ("total", "quantity"),
@@ -250,7 +255,7 @@ class TestCoinbaseRewards:
     """Coinbase 1.1.0: rewards income in kind is a REWARD at the Subtotal's value."""
 
     def test_version(self):
-        assert CoinbaseBrokerProvider().plugin_version == NEW_VERSION
+        assert CoinbaseBrokerProvider().plugin_version == "1.3.0"
 
     def test_each_reward_type_with_and_without_a_value(self, tmp_path: Path):
         """A buy with a fee (two transactions) comes first, so a todo's tx_index is not its row's position; the reward with no
@@ -259,7 +264,7 @@ class TestCoinbaseRewards:
             _coinbase_row("Buy", "BTC", "0.01", "€500.00", "€505.00", fees="€5.00"),  # line 2 → BUY, FEE
             _coinbase_row("Staking Income", "ETH", "0.5", "€10.00", "€10.25", fees="€0.25"),  # line 3 → REWARD 20 EUR (Subtotal, not Total), FEE
             _coinbase_row("Rewards Income", "SOL", "2", "", "€5.00", fees="€0.10", currency="USD"),  # line 4 → REWARD (todo: no Subtotal, the Total is not a value), FEE
-            _coinbase_row("Learning Reward", "GRT", "3", "€1.00", "€1.00", currency="GBP"),  # line 5 → REWARD 0.333333333333 GBP
+            _coinbase_row("Learning Reward", "GRT", "3", "€1.00", "€1.00", currency="GBP"),  # line 5 → REWARD 0.333333333333333 GBP
         ]
         output = CoinbaseBrokerProvider().parse(_write_csv(tmp_path / "coinbase-rewards.csv", COINBASE_HEADER, rows), broker_id=BROKER_ID)
 
@@ -275,7 +280,7 @@ class TestCoinbaseRewards:
         ], f"the file's rows, in order: {_shape(output)}"
         _assert_reward(output.transactions[2], "0.5", "20", "EUR", "staking income (line 3): Subtotal 10.00 ÷ 0.5, never the Total 10.25")
         _assert_reward(output.transactions[4], "2", None, None, "rewards income without Subtotal (line 4)")
-        _assert_reward(output.transactions[6], "3", "0.333333333333", "GBP", "learning reward (line 5)")
+        _assert_reward(output.transactions[6], "3", "0.333333333333333", "GBP", "learning reward (line 5)")
         for index, line, fee_amount, currency in ((3, 3, "-0.25", "EUR"), (5, 4, "-0.10", "USD")):
             fee = output.transactions[index]
             assert fee.cash is not None and (fee.cash.amount, fee.cash.code) == (Decimal(fee_amount), currency), f"line {line}: the reward's fee stays a FEE: {fee.cash}"
@@ -467,7 +472,7 @@ class TestFreetradeRewards:
     """Freetrade 1.1.0: a free share is a REWARD at its price per share, read verbatim, with no cash."""
 
     def test_version(self):
-        assert FreetradeBrokerProvider().plugin_version == NEW_VERSION
+        assert FreetradeBrokerProvider().plugin_version == "1.4.0"
 
     def test_free_shares(self, tmp_path: Path):
         """The price is the file's, verbatim and in the account currency: 2.5 shares, a Total of 9.99, a price of 3.21000000 GBP
@@ -511,10 +516,10 @@ class TestFreetradeRewards:
 
 
 class TestGenericCsvRewards:
-    """Generic CSV 1.1.0: the REWARD aliases, each REWARD with the ``reward_value`` todo."""
+    """Generic CSV (REWARD since 1.1.0): the REWARD aliases, each REWARD with the ``reward_value`` todo."""
 
     def test_version(self):
-        assert GenericCSVBrokerProvider().plugin_version == NEW_VERSION
+        assert GenericCSVBrokerProvider().plugin_version == GENERIC_NEW_VERSION
 
     @pytest.mark.parametrize("alias", [*GENERIC_REWARD_ALIASES, "Airdrop", "STAKING REWARD"])
     def test_each_alias_is_a_reward_that_asks_for_its_value(self, tmp_path: Path, alias: str):
@@ -613,7 +618,7 @@ class TestBitvavoRewards:
         return BitvavoBrokerProvider().parse(_write_csv(tmp_path / "bitvavo-rewards.csv", BITVAVO_HEADER, rows), broker_id=BROKER_ID)
 
     def test_version(self):
-        assert BitvavoBrokerProvider().plugin_version == "1.1.0"
+        assert BitvavoBrokerProvider().plugin_version == "1.3.0"
 
     def test_the_rows_imported(self, output: BRIMParseOutput):
         """A buy with its fee comes first, so a todo's tx_index is not its row's position in the file."""
