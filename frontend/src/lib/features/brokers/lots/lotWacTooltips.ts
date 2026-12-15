@@ -11,14 +11,14 @@ import {safeDecimal, safeNumber} from '$lib/types';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {formatAxisDate, formatDayWithWeekday} from '$lib/utils/core/formatAxisDate';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
-import {formatExactDecimal, priceFractionDigits} from '$lib/utils/core/formatFixed';
+import {floatDecimalText, formatExactDecimal} from '$lib/utils/core/formatFixed';
 import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
 import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
 import type {Translate} from '$lib/utils/core/translateOr';
-import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
-import {maskableQuantity} from '$lib/utils/privacy/maskable';
+import {formatExactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+import {maskableQuantity, type AmountSensitivity} from '$lib/utils/privacy/maskable';
 import {dayOfAxisValue} from '$lib/utils/stepSeries';
-import {eventLabelKind, floatDecimalText, normalizeZero, scopeBoundaryOf} from './lotChartShared';
+import {eventLabelKind, normalizeZero, scopeBoundaryOf} from './lotChartShared';
 import {buildIncomeEventTooltip as buildSharedIncomeEventTooltip, buildIncomeMarkerLabels, type LotIncomeEvent} from './lotIncomeMarkers';
 import {formatLotQuantity} from './unifiedLotsTableHelpers';
 import type {DisplayMode, EventMarkerDatum, EventStateSnapshot, LotTimelineEventSchema} from './lotWacChartData';
@@ -47,10 +47,16 @@ export function formatLotDate(value: number | string): string {
 /** This chart's numbers are already percentages, hence scale 1 (the default). */
 export const formatPercent = (value: number): string => sharedFormatPercent(value);
 
-/** Every quantity this chart renders goes through here; masked under privacy (D5′). The lots' shared formatter, up to
- *  10 decimals (C-97c): `formatExactDecimal` wrote a number through `String()`, so a 10-satoshi lot read `1e-7`. */
+/** Every quantity this chart renders goes through here; masked under privacy (D5′). A tooltip is a detail: the lots'
+ *  shared formatter with every digit (DF-8h-4), never `1e-7`. */
 function formatQuantityValue(value: number): string {
-    return maskableQuantity(formatLotQuantity(Math.abs(value)));
+    return maskableQuantity(formatLotQuantity(Math.abs(value), 'detail'));
+}
+
+/** An amount or a price of a tooltip, a detail: every digit of the double's decimal text (DF-8h-3, DF-8h-5). */
+function exactAmount(value: number, currency: string, sensitivity: AmountSensitivity, showSign = false): string {
+    const text = floatDecimalText(value);
+    return text == null ? '—' : formatExactCurrencyAmountPlain(text, currency, {sensitivity, showSign});
 }
 
 function formatSignedQuantityValue(value: number): string {
@@ -64,7 +70,7 @@ function formatMaybeQuantity(value: number | null): string {
 }
 
 function formatMaybeMoney(value: number | null, currency: string): string {
-    return value == null ? '—' : formatCurrencyAmountPlain(value, currency);
+    return value == null ? '—' : exactAmount(value, currency, 'personal');
 }
 
 /**
@@ -73,10 +79,7 @@ function formatMaybeMoney(value: number | null, currency: string): string {
  * with quantities masked (D5′) price × quantity rebuilds nothing. Totals keep `formatMaybeMoney`.
  */
 function formatMaybePrice(value: number | null, currency: string): string {
-    if (value == null) return '—';
-    // C-97c: a price under a cent keeps 4 significant digits instead of reading 0.00.
-    const {min, max} = priceFractionDigits(value);
-    return formatCurrencyAmountPlain(value, currency, {minFraction: min, maxFraction: max, sensitivity: 'public'});
+    return value == null ? '—' : exactAmount(value, currency, 'public');
 }
 
 /** The label of an event's kind; a transfer leg read at the scope's edge gets its transfer label (J-48). */
@@ -225,7 +228,7 @@ export function buildAxisTooltip(params: any[], view: LotWacTooltipView): string
             const value = Number(rawValue);
             if (!Number.isFinite(value)) return null;
             // The line series are WAC and market price, both per unit: public, like the axis beside them.
-            const formatted = displayMode === 'absolute' ? formatCurrencyAmountPlain(value, currency, {sensitivity: 'public'}) : formatPercent(value);
+            const formatted = displayMode === 'absolute' ? exactAmount(value, currency, 'public') : formatPercent(value);
             return buildTooltipRow(escapeHtml(String(param.seriesName ?? '')), escapeHtml(formatted), typeof param.color === 'string' ? param.color : undefined);
         })
         .filter((row): row is string => row != null);

@@ -20,8 +20,8 @@ import {buildTooltipDivider, buildTooltipRow} from '$lib/components/charts/echar
 import {utcMs} from '$lib/utils/dateOnly';
 import {getBrokerColor, type BrokerLike} from '$lib/utils/broker/brokerColors';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
-import {clamp, LOT_QUANTITY_FRACTION_DIGITS, scopeBoundaryOf, type ScopeBoundary} from './lotChartShared';
-import {uiLocale} from '$lib/stores/app/uiLocale';
+import {floatDecimalText} from '$lib/utils/core/formatFixed';
+import {clamp, scopeBoundaryOf, type ScopeBoundary} from './lotChartShared';
 import {themed} from '$lib/theme/themePair';
 import {CHART_GAIN_LOSS, LOT_GANTT_COLORS} from '$lib/theme/chartTheme';
 
@@ -99,29 +99,16 @@ export function firstPresentUnknown(...values: unknown[]): unknown {
 // ---------------------------------------------------------------------------
 
 /**
- * Format a quantity with the lots' `LOT_QUANTITY_FRACTION_DIGITS`, up to 10 (C-97a, C-97c). `locale` is exposed for
- * deterministic tests; it defaults to the interface locale (`uiLocale()`, M-18).
+ * The ICU plural count of a quantity as its detail form shows it (`formatLotQuantity(value, 'detail')`, every digit): the
+ * integer part, plus 0.5 when a fraction is shown. The plural follows the digits the user reads, never `Number(value)`:
+ * «1.0004» is plural in English, although `Intl.PluralRules`, which rounds to three decimals, reads the raw number as
+ * singular. `NaN` (`other` in every language) for a value that is not finite.
  */
-export function formatQuantity(value: number, locale: string = uiLocale()): string {
-    return value.toLocaleString(locale, {minimumFractionDigits: 0, maximumFractionDigits: LOT_QUANTITY_FRACTION_DIGITS});
-}
-
-/**
- * The ICU plural count of `formatQuantity`: the integer part shown, plus 0.5 when a fraction is shown. The plural
- * follows the digits the user reads, never `Number(value)`: «1.0004» is plural in English, although
- * `Intl.PluralRules`, which rounds to three decimals, reads the raw number as singular. `NaN` (`other` in every
- * language) for a value that is not finite.
- */
-export function quantityPluralCount(value: number, locale: string = uiLocale()): number {
-    if (!Number.isFinite(value)) return NaN;
-    const parts = new Intl.NumberFormat(locale, {minimumFractionDigits: 0, maximumFractionDigits: LOT_QUANTITY_FRACTION_DIGITS}).formatToParts(Math.abs(value));
-    const whole = Number(
-        parts
-            .filter((part) => part.type === 'integer')
-            .map((part) => part.value)
-            .join(''),
-    );
-    return whole + (parts.some((part) => part.type === 'fraction') ? 0.5 : 0);
+export function quantityPluralCount(value: number): number {
+    const text = Number.isFinite(value) ? floatDecimalText(Math.abs(value)) : null;
+    if (text === null) return NaN;
+    const [whole, fraction] = text.split('.');
+    return Number(whole) + (fraction ? 0.5 : 0);
 }
 
 /** The translator `lotQuantityLine` needs: the app's `$t`. */
