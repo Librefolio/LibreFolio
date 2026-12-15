@@ -17,7 +17,8 @@ import type {BrokerSeries, DisplayMode, EventMarkerDatum, LotWacChartData, Marke
 import {computePaddedValueBounds, resolveMarketPriceAtOrBefore, valueOnDrawnLine} from './lotWacPriceChartHelpers';
 import type {RenderableLotBubble} from './lotWacBubbles';
 import type {LotWacLabels} from './lotWacLabels';
-import {incomeMarkerColor, type LotIncomeEvent} from './lotWacTooltips';
+import {buildIncomeMarkerScatter, incomeMarkerDatum, type IncomeMarkerDatum, type LotIncomeEvent} from './lotIncomeMarkers';
+import {incomeMarkerColor} from './lotWacTooltips';
 
 // Bidirectional "back-and-forth" arrow (custom path renders identically in chart + legend,
 // unlike a rotated built-in which the legend icon ignores).
@@ -27,8 +28,6 @@ const TRANSFER_MARKER_SYMBOL = 'path://M1 10 L6 5 L6 8 L14 8 L14 5 L19 10 L14 15
 const BUY_MARKER_SYMBOL = 'path://M0 17 L20 17 L10 0 Z';
 const SELL_MARKER_SYMBOL = 'path://M0 0 L20 0 L10 17 Z';
 const SPLIT_MARKER_SYMBOL = 'diamond';
-// Income (dividend/interest) "|" markers share this series id so the ECharts series stays stable.
-const LOT_INCOME_MARKER_SERIES_ID = 'lot-income-markers';
 
 /** What the series read of the chart; the three tooltips are called later, when the pointer is on a marker. */
 export interface LotWacSeriesView {
@@ -161,34 +160,14 @@ function incomeMarkerYValue(event: LotIncomeEvent, priceLookupPoints: MarketPric
 function buildIncomeMarkerSeries(view: LotWacSeriesView): echarts.SeriesOption | undefined {
     const {displayMode, labels, isDark, incomeMarkerEvents, priceLookupPoints, openingUnitPriceByLot, incomeTooltip} = view;
     if (displayMode !== 'absolute' || incomeMarkerEvents.length === 0) return undefined;
-    const data = incomeMarkerEvents
-        .map((event) => {
-            const y = incomeMarkerYValue(event, priceLookupPoints, openingUnitPriceByLot);
-            if (y == null) return null;
-            return {
-                value: [event.date, y],
-                incomeEvent: event,
-                itemStyle: {color: incomeMarkerColor(isDark), opacity: 0.95},
-            };
-        })
-        .filter((entry): entry is {value: (string | number)[]; incomeEvent: LotIncomeEvent; itemStyle: {color: string; opacity: number}} => entry != null);
+    const color = incomeMarkerColor(isDark);
+    const data: IncomeMarkerDatum[] = [];
+    for (const event of incomeMarkerEvents) {
+        const y = incomeMarkerYValue(event, priceLookupPoints, openingUnitPriceByLot);
+        if (y != null) data.push(incomeMarkerDatum(event, y, color));
+    }
     if (data.length === 0) return undefined;
-    return {
-        id: LOT_INCOME_MARKER_SERIES_ID,
-        name: labels.markerLegend.income,
-        type: 'scatter',
-        symbol: 'rect',
-        symbolSize: [2, 16],
-        itemStyle: {color: incomeMarkerColor(isDark), opacity: 0.95},
-        clip: true,
-        z: 5,
-        data,
-        emphasis: {scale: 1.4},
-        tooltip: {
-            trigger: 'item',
-            formatter: (param: any) => incomeTooltip((param?.data?.incomeEvent ?? null) as LotIncomeEvent | null),
-        },
-    } as echarts.SeriesOption;
+    return buildIncomeMarkerScatter({name: labels.markerLegend.income, data, incomeTooltip, z: 5, seriesColor: color});
 }
 
 /** Append the income "|" markers so vertical distribution glyphs appear on the income dates

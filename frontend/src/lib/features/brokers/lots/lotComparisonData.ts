@@ -11,7 +11,9 @@ import type {namedPoint} from '$lib/components/charts/echartsAnimationConfig';
 import type {ChartResolution} from '$lib/components/charts/timeSeriesAggregation';
 import {safeDecimal} from '$lib/types';
 import {findPointAtOrBefore, parseValueSeriesPoint, pnlWithIncome, type AggregateReturnPoint, type AggregatedValuePoint, type LotIncomeKind, type LotValueSeriesPoint} from './lotComparisonChartHelpers';
-import type {LotComparisonLabels, Translate} from './lotComparisonLabels';
+import type {LotTranslate} from './lotChartShared';
+import type {LotComparisonLabels} from './lotComparisonLabels';
+import type {LotIncomeEvent} from './lotIncomeMarkers';
 
 export type LotSummarySchema = z.infer<typeof schemas.LotSummarySchema>;
 export type LotValueHistoryPoint = z.infer<typeof schemas.LotValueHistoryPoint>;
@@ -19,15 +21,6 @@ export type LotReturnHistoryPoint = z.infer<typeof schemas.LotReturnHistoryPoint
 export type ChartMode = 'value' | 'return';
 export type LotValueSource = 'MARKET_PRICE' | 'ESTIMATED_AT_COST';
 export type ReturnUnit = 'abs' | 'pct';
-
-export type LotIncomeEvent = {
-    type: LotIncomeKind;
-    date: string;
-    broker_id: number | null;
-    /** `null` when the income has no rate to the target currency. */
-    amount: string | null;
-    lot_ids: number[];
-};
 
 export interface LotModel {
     lotId: number;
@@ -82,7 +75,7 @@ export function groupReturnPoints(returnHistory: ReadonlyArray<LotReturnHistoryP
 
 /** What the series and the tooltips read of the chart. ECharts calls the tooltips later: the view is built at that moment. */
 export interface LotComparisonView {
-    t: Translate;
+    t: LotTranslate;
     labels: LotComparisonLabels;
     currency: string;
     isDark: boolean;

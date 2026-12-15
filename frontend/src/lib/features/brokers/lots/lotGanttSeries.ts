@@ -16,13 +16,13 @@ import {formatAxisDate} from '$lib/utils/core/formatAxisDate';
 import {maskableQuantity} from '$lib/utils/privacy/maskable';
 import {estimateTextWidthPx, eventMarkerSymbol, formatQuantity, segmentBaseColor, segmentOpacity} from './lotGanttChartHelpers';
 import {LANE_ROW_HEIGHT, type EventMarkerDatum, type LaneHighlightDatum, type RenderedSegment, type SegmentDatum, type SegmentModel} from './lotGanttData';
-import type {Translate} from './lotGanttTooltips';
+import type {LotTranslate} from './lotChartShared';
 
 const LANE_GAP_PX = 4;
 
 /** What the series read of the chart. */
 export interface LotGanttRenderView {
-    t: Translate;
+    t: LotTranslate;
     brokers: ReadonlyArray<BrokerLike>;
     brokerName: (brokerId: number | null) => string;
     highlights: LaneHighlightDatum[];
@@ -42,7 +42,7 @@ function buildTransitLabel(segment: SegmentModel, view: LotGanttRenderView): str
     return `${prefix} · ${from} → ${to}`;
 }
 
-function lotWordText(t: Translate): string {
+function lotWordText(t: LotTranslate): string {
     const translated = t('brokers.lots.lotWord');
     return !translated || translated === 'brokers.lots.lotWord' ? 'Lot' : translated;
 }

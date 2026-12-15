@@ -48,7 +48,8 @@
     import {buildLotWacLabels} from './lotWacLabels';
     import {buildLotBubblePoints, buildLotBubbleSeries, buildLotBubbleTooltip, buildRenderableLotBubbles, type LotBubbleView} from './lotWacBubbles';
     import {attachIncomeMarkers, buildLotWacSeries, collectLegendNames, computeLotWacYBounds, type LotWacSeriesView} from './lotWacSeries';
-    import {buildAxisTooltip, buildIncomeEventTooltip, buildMarkerTooltip, type LotIncomeEvent, type LotWacTooltipView} from './lotWacTooltips';
+    import {buildAxisTooltip, buildIncomeEventTooltip, buildMarkerTooltip, type LotWacTooltipView} from './lotWacTooltips';
+    import type {LotIncomeEvent} from './lotIncomeMarkers';
 
     // Fixed (non-containLabel) grid bounds shared byte-for-byte with LotGanttChart.svelte so the
     // two charts' X axes are pixel-perfect aligned regardless of how wide either chart's Y-axis

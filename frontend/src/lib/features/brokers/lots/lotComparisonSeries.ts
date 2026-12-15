@@ -13,7 +13,8 @@ import {LOT_COMPARISON_COLORS} from '$lib/theme/chartTheme';
 import {withAlpha} from '$lib/theme/colorAlpha';
 import {themed} from '$lib/theme/themePair';
 import {comprehensiveValue, findPointAtOrBefore, incomeEventColor as sharedIncomeEventColor, lotColor as sharedLotColor, parseTimeMs, pnlWithIncome} from './lotComparisonChartHelpers';
-import {returnValueForLotAt, type ChartSeriesPoint, type LotComparisonView, type LotIncomeEvent} from './lotComparisonData';
+import {returnValueForLotAt, type ChartSeriesPoint, type LotComparisonView} from './lotComparisonData';
+import {buildIncomeMarkerScatter, incomeMarkerDatum, LOT_INCOME_MARKER_SERIES_ID, type IncomeMarkerDatum} from './lotIncomeMarkers';
 
 /**
  * Empirically confirmed ECharts 6.0.0 bug (r2-hover-lines-disappear-per-lot): with the
@@ -60,8 +61,6 @@ export const AXIS_TRIGGER_ANCHOR_ID = 'axis-trigger-anchor';
  */
 export const PER_LOT_HOVER_DOTS_ID = 'per-lot-hover-dots';
 
-/** Income (dividend/interest) "|" markers series id — filtered out of the legend and axis tooltip. */
-export const LOT_INCOME_MARKER_SERIES_ID = 'lot-income-markers';
 export const AGGREGATE_RETURN_SERIES_ID = 'return-aggregate';
 
 export function aggregateReturnColor(isDark: boolean): string {
@@ -106,24 +105,23 @@ export function returnSeriesName(label: string, view: LotComparisonView): string
  *  - value mode: one marker on the aggregate comprehensive-value line.
  *  - return mode: one marker per involved lot at its total-return line height.
  * Coloured by type (dividend/interest). */
-function buildIncomeMarkerData(view: LotComparisonView): Array<{value: [string, number]; incomeEvent: LotIncomeEvent; itemStyle: {color: string; opacity: number}}> {
+function buildIncomeMarkerData(view: LotComparisonView): IncomeMarkerDatum[] {
     const {mode, isDark, visibleLots, incomeMarkerEvents, aggregatedValuePoints} = view;
-    const incomeEventColor = (type: LotIncomeEvent['type']): string => sharedIncomeEventColor(type, isDark);
-    const data: Array<{value: [string, number]; incomeEvent: LotIncomeEvent; itemStyle: {color: string; opacity: number}}> = [];
+    const data: IncomeMarkerDatum[] = [];
     for (const event of incomeMarkerEvents) {
         const timestamp = parseTimeMs(event.date);
         if (timestamp == null) continue;
-        const color = incomeEventColor(event.type);
+        const color = sharedIncomeEventColor(event.type, isDark);
         if (mode === 'value') {
             const agg = findPointAtOrBefore(aggregatedValuePoints, timestamp);
             const y = agg ? comprehensiveValue(agg) : null;
-            if (y != null) data.push({value: [event.date, y], incomeEvent: event, itemStyle: {color, opacity: 0.95}});
+            if (y != null) data.push(incomeMarkerDatum(event, y, color));
         } else if (mode === 'return') {
             for (const lotId of event.lot_ids ?? []) {
                 if (!visibleLots.some((lot) => lot.lotId === lotId)) continue;
                 const y = returnValueForLotAt(lotId, timestamp, view);
                 if (y == null) continue;
-                data.push({value: [event.date, y], incomeEvent: event, itemStyle: {color, opacity: 0.95}});
+                data.push(incomeMarkerDatum(event, y, color));
             }
         }
     }
@@ -135,22 +133,7 @@ function buildIncomeMarkerSeries(view: LotComparisonView): echarts.SeriesOption 
     if (incomeMarkerEvents.length === 0) return undefined;
     const data = buildIncomeMarkerData(view);
     if (data.length === 0) return undefined;
-    return {
-        id: LOT_INCOME_MARKER_SERIES_ID,
-        name: LOT_INCOME_MARKER_SERIES_ID,
-        type: 'scatter',
-        symbol: 'rect',
-        symbolSize: [2, 16],
-        clip: true,
-        z: 8,
-        zlevel: 0,
-        data,
-        emphasis: {scale: 1.4},
-        tooltip: {
-            trigger: 'item',
-            formatter: (param: any) => incomeTooltip((param?.data?.incomeEvent ?? null) as LotIncomeEvent | null),
-        },
-    } as echarts.SeriesOption;
+    return buildIncomeMarkerScatter({name: LOT_INCOME_MARKER_SERIES_ID, data, incomeTooltip, z: 8, zlevel: 0});
 }
 
 function attachIncomeMarkers(series: echarts.SeriesOption[], view: LotComparisonView): echarts.SeriesOption[] {

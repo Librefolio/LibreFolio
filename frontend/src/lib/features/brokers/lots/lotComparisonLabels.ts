@@ -6,15 +6,13 @@
  * @module brokers/lots/lotComparisonLabels
  */
 
-import {uiLocale} from '$lib/stores/app/uiLocale';
-import {parseDisplayDate} from '$lib/utils/core/formatAxisDate';
 import {translateOr} from '$lib/utils/core/translateOr';
 import type {LotModel, LotSummarySchema} from './lotComparisonData';
 import {safeValueSource} from './lotComparisonChartHelpers';
+import {lotNameLabel, type LotTranslate} from './lotChartShared';
+import {buildIncomeMarkerLabels} from './lotIncomeMarkers';
 
-export type Translate = (key: string, options?: {values?: Record<string, string>}) => string;
-
-export function buildLotComparisonLabels(t: Translate, matchingMethod: string) {
+export function buildLotComparisonLabels(t: LotTranslate, matchingMethod: string) {
     return {
         value: translateOr(t, 'common.value', 'Value'),
         return: translateOr(t, 'brokers.lots.modeReturn', 'Return'),
@@ -40,40 +38,18 @@ export function buildLotComparisonLabels(t: Translate, matchingMethod: string) {
         noVisibleLots: translateOr(t, 'brokers.lots.noVisibleLots', 'No visible lots in chart'),
         noData: translateOr(t, 'common.noData', 'No data'),
         estimatedAtCostLegend: translateOr(t, 'brokers.lots.estimatedAtCostLegend', 'Dashed neutral lines use value estimated at cost.'),
-        incomeDividend: translateOr(t, 'brokers.lots.incomeMarkerDividend', 'Dividend'),
-        incomeInterest: translateOr(t, 'brokers.lots.incomeMarkerInterest', 'Interest'),
-        incomeReward: translateOr(t, 'brokers.lots.incomeMarkerReward', 'Reward'),
-        incomeType: translateOr(t, 'brokers.lots.incomeMarkerType', 'Type'),
-        incomeDate: translateOr(t, 'brokers.lots.incomeMarkerDate', 'Transaction date'),
-        incomeBroker: translateOr(t, 'brokers.lots.incomeMarkerBroker', 'Broker'),
-        incomeAmount: translateOr(t, 'brokers.lots.incomeMarkerAmount', 'Amount'),
-        incomeLotCount: translateOr(t, 'brokers.lots.incomeMarkerLotCount', 'Lots involved'),
+        income: buildIncomeMarkerLabels(t),
     };
 }
 
 export type LotComparisonLabels = ReturnType<typeof buildLotComparisonLabels>;
 
-// `parseDisplayDate` rather than `new Date`: the values here are bare
-// `YYYY-MM-DD` days from the API, and `new Date('2024-03-15')` is midnight
-// UTC — which renders as 14 March for every user west of Greenwich.
-function formatShortDate(value: string): string {
-    const date = parseDisplayDate(value);
-    if (!date) return value;
-    return date.toLocaleDateString(uiLocale(), {day: '2-digit', month: '2-digit', year: '2-digit'});
-}
-
-function lotLabel(openingDate: string, direction: 'LONG' | 'SHORT', t: Translate): string {
-    const dateLabel = formatShortDate(openingDate);
-    if (direction === 'SHORT') {
-        const translated = t('brokers.lots.shortLotLabel', {values: {date: dateLabel}});
-        return !translated || translated === 'brokers.lots.shortLotLabel' ? `Short ${dateLabel}` : translated;
-    }
-    const translated = t('brokers.lots.lotLabel', {values: {date: dateLabel}});
-    return !translated || translated === 'brokers.lots.lotLabel' ? `Lot ${dateLabel}` : translated;
+function lotLabel(openingDate: string, direction: 'LONG' | 'SHORT', t: LotTranslate): string {
+    return lotNameLabel(openingDate, t, {withYear: true, short: direction === 'SHORT'});
 }
 
 /** One model a selected lot; two lots with the same name are told apart by their id. */
-export function buildLotModels(selectedLots: ReadonlyArray<LotSummarySchema>, t: Translate): LotModel[] {
+export function buildLotModels(selectedLots: ReadonlyArray<LotSummarySchema>, t: LotTranslate): LotModel[] {
     const models = selectedLots.map((lot) => ({
         lotId: lot.lot_id,
         direction: lot.direction,

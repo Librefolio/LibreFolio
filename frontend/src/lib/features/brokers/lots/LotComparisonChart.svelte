@@ -36,10 +36,11 @@
         type AggregatedValuePoint,
         type LotValueSeriesPoint,
     } from './lotComparisonChartHelpers';
-    import {groupReturnPoints, groupValuePoints, type ChartMode, type LotComparisonView, type LotIncomeEvent as ComparisonIncomeEvent, type LotReturnHistoryPoint, type LotSummarySchema, type LotValueHistoryPoint, type ReturnUnit} from './lotComparisonData';
+    import {groupReturnPoints, groupValuePoints, type ChartMode, type LotComparisonView, type LotReturnHistoryPoint, type LotSummarySchema, type LotValueHistoryPoint, type ReturnUnit} from './lotComparisonData';
     import {buildLotComparisonLabels, buildLotModels} from './lotComparisonLabels';
-    import {AXIS_TRIGGER_ANCHOR_ID, buildPerLotHoverDotData, buildReturnSeries, buildValueSeries, emptyHoverDotsSeries, ensureAxisTriggerAnchor, lineDataPoint, LOT_INCOME_MARKER_SERIES_ID, PER_LOT_HOVER_DOTS_ID, seriesDataDateRange} from './lotComparisonSeries';
+    import {AXIS_TRIGGER_ANCHOR_ID, buildPerLotHoverDotData, buildReturnSeries, buildValueSeries, emptyHoverDotsSeries, ensureAxisTriggerAnchor, lineDataPoint, PER_LOT_HOVER_DOTS_ID, seriesDataDateRange} from './lotComparisonSeries';
     import {buildIncomeEventTooltip, buildReturnTooltip, buildValueTooltip} from './lotComparisonTooltips';
+    import {LOT_INCOME_MARKER_SERIES_ID, type LotIncomeEvent} from './lotIncomeMarkers';
     import {expandAtDays, lotWitnessDays, withBucketEnds} from './lotStepRows';
     import {paramsAtDay} from '$lib/components/charts/stepTooltip';
     import {dayOfAxisValue} from '$lib/utils/stepSeries';
@@ -50,8 +51,6 @@
     import {chartNeutrals, LOT_COMPARISON_COLORS} from '$lib/theme/chartTheme';
     import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
     import {applyLotLineShape, buildLotTimeAxisPolicy, createResolutionSyncTimer, lotDrawsSteps} from './lotChartResolution';
-
-    export type LotIncomeEvent = ComparisonIncomeEvent;
 
     interface Props {
         selectedLots: ReadonlyArray<LotSummarySchema>;

@@ -59,7 +59,7 @@
     import UnifiedLotsTable from './UnifiedLotsTable.svelte';
     import LotCustodyModal from './LotCustodyModal.svelte';
     import LotComparisonChart from './LotComparisonChart.svelte';
-    import type {LotIncomeEvent} from './LotComparisonChart.svelte';
+    import type {LotIncomeEvent} from './lotIncomeMarkers';
     import type {LotIncomeKind} from './lotComparisonChartHelpers';
     import {type DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBanner.svelte';
     import {type StaleFxPairLike, staleFxIssue} from '$lib/features/dashboard/staleFxIssue';

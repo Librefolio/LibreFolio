@@ -20,21 +20,11 @@ import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {maskableQuantity} from '$lib/utils/privacy/maskable';
 import {dayOfAxisValue} from '$lib/utils/stepSeries';
 import {eventLabelKind, normalizeZero, scopeBoundaryOf} from './lotChartShared';
-import type {LotIncomeKind} from './lotComparisonChartHelpers';
+import {buildIncomeEventTooltip as buildSharedIncomeEventTooltip, buildIncomeMarkerLabels, type LotIncomeEvent} from './lotIncomeMarkers';
 import {formatLotQuantity} from './unifiedLotsTableHelpers';
 import type {DisplayMode, EventMarkerDatum, EventStateSnapshot, LotTimelineEventSchema} from './lotWacChartData';
 import {eventOpeningValue, LOT_BUBBLE_ZERO_EPS} from './lotWacPriceChartHelpers';
 import type {LotWacLabels} from './lotWacLabels';
-
-/** Local mirror of LotComparisonChart's LotIncomeEvent — shape matches the LotIncomeEventSchema DTO. */
-export type LotIncomeEvent = {
-    type: LotIncomeKind;
-    date: string;
-    broker_id: number | null;
-    /** `null` when the income has no rate to the target currency. */
-    amount: string | null;
-    lot_ids: number[];
-};
 
 /** What a tooltip reads of the chart at the moment it is shown. */
 export interface LotWacTooltipView {
@@ -104,23 +94,17 @@ export function incomeMarkerColor(isDark: boolean): string {
     return themed(LOT_WAC_COLORS.incomeMarker, isDark);
 }
 
-function incomeEventTypeLabel(type: LotIncomeEvent['type'], t: Translate): string {
-    return type === 'DIVIDEND' ? t('brokers.lots.incomeMarkerDividend') : type === 'REWARD' ? t('brokers.lots.incomeMarkerReward') : t('brokers.lots.incomeMarkerInterest');
-}
-
 export function buildIncomeEventTooltip(event: LotIncomeEvent | null, view: LotWacTooltipView): string {
-    if (!event) return '';
     const {t, isDark, currency, brokerName} = view;
-    const theme = buildTooltipTheme(isDark);
-    const amount = safeDecimal(event.amount);
-    const rows = [
-        buildTooltipRow(escapeHtml(t('brokers.lots.incomeMarkerType')), escapeHtml(incomeEventTypeLabel(event.type, t)), incomeMarkerColor(isDark)),
-        buildTooltipRow(escapeHtml(t('brokers.lots.incomeMarkerDate')), escapeHtml(formatAxisDate(uiLocale(), event.date))),
-        buildTooltipRow(escapeHtml(t('brokers.lots.incomeMarkerBroker')), escapeHtml(brokerName(event.broker_id))),
-        buildTooltipRow(escapeHtml(t('brokers.lots.incomeMarkerAmount')), escapeHtml(amount == null ? '—' : formatCurrencyAmountPlain(amount, currency))),
-        buildTooltipRow(escapeHtml(t('brokers.lots.incomeMarkerLotCount')), escapeHtml(String(event.lot_ids?.length ?? 0))),
-    ];
-    return `<div style="font-size:11px;color:${theme.textColor}">${buildTooltipHeader(escapeHtml(incomeEventTypeLabel(event.type, t)), theme.textColor)}${buildTooltipDivider(theme.border)}${rows.join('')}</div>`;
+    return buildSharedIncomeEventTooltip(event, {
+        labels: buildIncomeMarkerLabels(t),
+        isDark,
+        currency,
+        brokerName,
+        colorOf: () => incomeMarkerColor(isDark),
+        dateWithYear: false,
+        signedAmount: false,
+    });
 }
 
 function markerTooltipRow(label: string, value: string, color?: string): string {

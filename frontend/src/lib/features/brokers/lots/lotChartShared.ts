@@ -34,6 +34,7 @@
 import type {BrokerLike} from '$lib/utils/broker/brokerColors';
 import {clamp} from '$lib/utils/layout/dropdownPosition';
 import {uiLocale} from '$lib/stores/app/uiLocale';
+import {parseDisplayDate} from '$lib/utils/core/formatAxisDate';
 
 /**
  * The fraction digits a lot quantity shows: the 10 decimals its column keeps (C-97a), so no lot view drops a digit
@@ -129,4 +130,27 @@ export function eventLabelKind<K extends string>(event: {kind: K; scope_boundary
     if (boundary === 'IN') return 'TRANSFER_IN';
     if (boundary === 'OUT') return 'TRANSFER_OUT';
     return event.kind;
+}
+
+/** The translator the lot charts take: a key and, for a message with a placeholder, its values. */
+export type LotTranslate = (key: string, options?: {values?: Record<string, string | number>}) => string;
+
+// `parseDisplayDate` rather than `new Date`: the values are bare `YYYY-MM-DD` days from the API, and
+// `new Date('2024-03-15')` is midnight UTC, which renders as 14 March for every user west of Greenwich.
+/** A lot's opening day as the lot's name writes it: day and month, and the two-digit year when `withYear`. */
+export function formatLotNameDate(value: string, withYear: boolean): string {
+    const date = parseDisplayDate(value);
+    if (!date) return value;
+    return date.toLocaleDateString(uiLocale(), withYear ? {day: '2-digit', month: '2-digit', year: '2-digit'} : {day: '2-digit', month: '2-digit'});
+}
+
+/**
+ * A lot's name: «Lot 15/03» (or «Short 15/03» for a short lot, `short`), from the translation of
+ * `brokers.lots.lotLabel` / `shortLotLabel`, or the English word when the key has no message.
+ */
+export function lotNameLabel(openingDate: string, t: LotTranslate, {withYear, short = false}: {withYear: boolean; short?: boolean}): string {
+    const dateLabel = formatLotNameDate(openingDate, withYear);
+    const key = short ? 'brokers.lots.shortLotLabel' : 'brokers.lots.lotLabel';
+    const translated = t(key, {values: {date: dateLabel}});
+    return !translated || translated === key ? `${short ? 'Short' : 'Lot'} ${dateLabel}` : translated;
 }
