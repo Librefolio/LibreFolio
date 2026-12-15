@@ -211,6 +211,9 @@
         "kind": {
           "maturity_suspected": "Possibly matured or redeemed security",
           "generic": "Import notice"
+        },
+        "reasons": {
+          "maturity_detected": "At least one maturity or redemption transaction was found in the file (for example «TITOLI SCADUTI» or «FONDI: RIMBORSO»)."
         }
       },
       "providerIncomplete": "You changed the provider but left the identifier empty. Please fill the identifier (or tick \"No provider\") before saving.",
