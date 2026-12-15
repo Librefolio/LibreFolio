@@ -9,7 +9,8 @@
 -->
 <script generics="T" lang="ts">
     import DataTableCellContent from './DataTableCellContent.svelte';
-    import type {ColumnDef} from './types';
+    import type {CellContext, ColumnDef} from './types';
+    import {alignedFractionDigits} from '$lib/utils/core/formatFixed';
 
     interface Props {
         rows: T[];
@@ -18,6 +19,13 @@
     }
 
     let {rows, columns, getRowId}: Props = $props();
+
+    /** DF-8h-4b: an aligned column counts its decimals on the rows drawn here, as the table counts them on its page —
+     *  rows of another page are read as that page would show them; their padding is zeros, never a digit lost. */
+    function cellContextOf(column: ColumnDef<T>): CellContext | undefined {
+        const read = column.alignDecimals;
+        return read ? {fractionDigits: alignedFractionDigits(rows.flatMap((row) => read(row) ?? []))} : undefined;
+    }
 </script>
 
 <div class="offscreen-rows" inert aria-hidden="true">
@@ -26,7 +34,7 @@
             {#each rows as row (getRowId(row))}
                 <tr data-copy-row-id={getRowId(row)}>
                     {#each columns as column (column.id)}
-                        <td class="td-data"><DataTableCellContent cellContent={column.cell(row)} /></td>
+                        <td class="td-data"><DataTableCellContent cellContent={column.cell(row, cellContextOf(column))} /></td>
                     {/each}
                 </tr>
             {/each}

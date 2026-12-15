@@ -64,6 +64,8 @@ const REVIEWED_SINKS: readonly ReviewedSink[] = [
     {file: 'src/lib/components/table/DataTableColumnHeader.svelte', expr: 'getColumnHeaderHtml(column)', why: COLUMN_DEFS},
     {file: 'src/lib/components/ui/display/CurrencyAmount.svelte', expr: 'formatCurrencyAmountHtml(…)', why: CURRENCY_HTML},
     {file: 'src/lib/components/ui/display/CurrencyAmount.svelte', expr: 'formatCurrencyCodeHtml(…)', why: CURRENCY_HTML},
+    {file: 'src/lib/components/ui/display/CurrencyAmount.svelte', expr: 'formatCompactCurrencyAmountHtml(…)', why: CURRENCY_HTML},
+    {file: 'src/lib/components/ui/display/CurrencyAmount.svelte', expr: 'formatExactCurrencyAmountHtml(…)', why: CURRENCY_HTML},
     {file: 'src/lib/features/transactions/wac/WacPreviewSection.svelte', expr: 'formatPairSlugHtml(…)', why: CURRENCY_HTML},
     {file: 'src/lib/features/transactions/wac/WacPreviewSection.svelte', expr: 'formatCurrencyPairHtml(…)', why: CURRENCY_HTML},
     {file: 'src/lib/features/transactions/bulk/TxBulkBanners.svelte', expr: 'formatCurrencyPairHtml(…)', why: CURRENCY_HTML},
