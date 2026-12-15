@@ -45,6 +45,11 @@ converter.
    investment's gain counts in the P&L, a deposit would be new capital. Describe it `Tax refund`, put it on the
    trade's asset when it refunds a trade's tax, and list the rows in one `info` notice. Only for what is imported
    from now on: never migrate rows already saved.
+   **A sign the type and the charges do not explain is never turned round** (the developer, 15/12/2026, question 8): a sale
+   or a dividend of money out, a buy or a fee of money in, a sale whose loss the fee on the row cannot explain. The row is
+   left out with `RowSkips.unknown(…, "<TYPE> with an unexpected sign")`; ask `cash_sign_fits(tx_type, file_cash, charge)`
+   in `_brim_io.py`, which reads the sign from `TX_TYPE_METADATA`. Forcing the sign by the type (`abs`) is only for a
+   broker whose figures carry no sign.
 7. **`cost_basis_override` is PER-UNIT.** If you freeze an inherited cost basis (WAC) on a
    `TRANSFER`/`ADJUSTMENT` seed (opening snapshot, TRANSFER_IN), store the cost **per single
    unit**, never the total — the engine multiplies it by `quantity`. If the source reports a
