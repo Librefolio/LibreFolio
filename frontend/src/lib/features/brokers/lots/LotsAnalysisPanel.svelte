@@ -666,6 +666,7 @@
                         events={lotEvents}
                         {brokers}
                         {currency}
+                        {quoteBaseQuantity}
                         {selectedLotIds}
                         onSelectionChange={handleSelectionChange}
                         {xAxisRange}

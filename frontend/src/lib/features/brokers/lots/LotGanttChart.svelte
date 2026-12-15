@@ -37,6 +37,7 @@
         type RenderedSegment,
         type SegmentDatum,
     } from './lotGanttData';
+    import {resolveQbqScale, scaleUnitPrice} from './lotWacPriceChartHelpers';
     import {buildExplicitEventMarkers, buildInferredEventMarkers} from './lotGanttMarkers';
     import {computeMarkerOverlayRects, computeOverlayRects, type MarkerOverlayRect, type OverlayRect} from './lotGanttOverlays';
     import {buildEventMarkerSeries, buildLaneHighlightSeries, buildSegmentSeries, type LotGanttRenderView} from './lotGanttSeries';
@@ -52,6 +53,9 @@
         events?: ReadonlyArray<LotTimelineEventSchema>;
         brokers: ReadonlyArray<BrokerLike>;
         currency: string;
+        /** Asset quote_base_quantity (e.g. 100 for bonds priced per 100 nominal): unit prices arrive per single
+         * unit and are written per this many, as the price chart's axis reads them. */
+        quoteBaseQuantity?: number;
         selectedLotIds?: number[];
         onSelectionChange?: (lotIds: number[]) => void;
         xAxisRange?: {min: string; max: string} | null;
@@ -84,6 +88,7 @@
         events = [],
         brokers = [],
         currency,
+        quoteBaseQuantity = 1,
         selectedLotIds = [],
         onSelectionChange,
         xAxisRange = null,
@@ -279,7 +284,8 @@
     const eventMarkerData = $derived.by((): EventMarkerDatum[] => (events.length > 0 ? buildExplicitEventMarkers(renderedLanes, events, translate) : buildInferredEventMarkers(renderedLanes, translate)));
 
     function tooltipView(): LotGanttTooltipView {
-        return {t: translate, currency, brokerName, renderedLanes, segmentModelsByLot};
+        const qbqScale = resolveQbqScale(quoteBaseQuantity);
+        return {t: translate, currency, scaleUnitPrice: (value) => scaleUnitPrice(value, qbqScale), brokerName, renderedLanes, segmentModelsByLot};
     }
 
     /** What the series' `renderItem` reads: getters, so a redraw after a selection or a zoom sees what is on screen. */
