@@ -54,6 +54,9 @@ const WORDINGS: readonly Wording[] = [
     ...shared('brimNotice'),
     // The list of days is not for the wording: no placeholder at all.
     {namespace: 'brimNotice', code: 'balance_chain_broken', contexts: [{}]},
+    // The core's rounding to 15 significant digits: a count in the notice (plural), a fixed text under the table.
+    {namespace: 'brimNotice', code: 'values_rounded', contexts: counted()},
+    {namespace: 'brimEvidence', code: 'values_rounded', contexts: [{}]},
     ...shared('brimEvidence'),
     {
         namespace: 'brimEvidence',
