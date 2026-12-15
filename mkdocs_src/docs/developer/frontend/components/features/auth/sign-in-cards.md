@@ -98,7 +98,7 @@ Registers a new user, with client-side validation and the integrated `PasswordSt
 With a token the form shows `register-invite-notice` (`auth.invite.notice`, info) above the fields and, when
 `grantsAdmin`, `register-invite-admin-notice` (`auth.invite.adminNotice`, warning).
 
-**Success.** Registration does not sign in: the card dispatches `gotoLogin` with the message the login view shows
+**Success.** Registration does not sign in: the card calls `ongotoLogin` with the message the login view shows
 above the form.
 
 - `auth.accountCreated` when the answer does not say `verification_required`.
@@ -186,7 +186,7 @@ Once the server has answered:
 - **`forgot-ask-admin`** says `auth.askAdminToResetPassword`, *Ask your administrator for a password-reset link: they
   can create one for your account.* A managed instance's users have no terminal; the administrator creates the link
   in the [Users tab](../settings/users.md#userstab).
-- **Back to Login** (`forgot-back-to-login`) dispatches `gotoLogin`.
+- **Back to Login** (`forgot-back-to-login`) calls `ongotoLogin`.
 
 Tests, with `./dev.py test front-utility component-unit`:
 

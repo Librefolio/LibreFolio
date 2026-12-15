@@ -12,12 +12,15 @@
 import type {TransactionCreateItem} from '$lib/types';
 import type {TXReadItem} from '$lib/features/transactions/types';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
+import {decimalDigitCounts} from '$lib/utils/core/parseDecimalInput';
+import {formatExactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
 
 /** The neutral shape both a parsed row and a DB row collapse to before cell-building. */
 export interface CmpSource {
     date: string;
     type: string;
-    cashAmount: number | null;
+    /** The amount as the decimal text it came as: nothing is lost to a float, the compare and its cell read every digit. */
+    cashAmount: string | null;
     cashCode: string | null;
     brokerId: number | null;
     assetId: number | null;
@@ -41,7 +44,7 @@ export function cmpSourceFromTx(tx: TransactionCreateItem, fallbackBrokerId: num
     return {
         date: tx.date ? String(tx.date) : '',
         type: tx.type ? String(tx.type) : '',
-        cashAmount: cash && cash.amount != null ? Number(cash.amount) : null,
+        cashAmount: cash && cash.amount != null ? String(cash.amount) : null,
         cashCode: cash ? cash.code : null,
         brokerId: typeof tx.broker_id === 'number' ? tx.broker_id : fallbackBrokerId,
         assetId: typeof assetIdRaw === 'number' ? assetIdRaw : null,
@@ -54,10 +57,21 @@ export function cmpSourceFromExisting(tx: TXReadItem): CmpSource {
     return {
         date: tx.date ? String(tx.date) : '',
         type: tx.type ? String(tx.type) : '',
-        cashAmount: tx.cash && tx.cash.amount != null ? Number(tx.cash.amount) : null,
+        cashAmount: tx.cash && tx.cash.amount != null ? String(tx.cash.amount) : null,
         cashCode: tx.cash ? tx.cash.code : null,
         brokerId: typeof tx.broker_id === 'number' ? tx.broker_id : null,
         assetId: typeof tx.asset_id === 'number' ? tx.asset_id : null,
         description: String(tx.description ?? ''),
     };
+}
+
+/**
+ * The compare grid's amount cell: the amount with every digit it has (the table shows it compact, this is the detail), and
+ * the token the columns are compared by: the canonical text (`100.5` and `100.500000` are one amount, `-0.026` and `-0.03`
+ * are two), with its currency. A row without cash is a dash that compares as nothing.
+ */
+export function compareAmountCell(src: Pick<CmpSource, 'cashAmount' | 'cashCode'>): {display: string; cmp: string; html?: boolean} {
+    if (src.cashAmount == null) return {display: '—', cmp: ''};
+    const canonical = decimalDigitCounts(src.cashAmount.trim())?.stripped ?? src.cashAmount;
+    return {display: formatExactCurrencyAmountHtml(src.cashAmount, src.cashCode ?? '', {showSign: true}), cmp: `${canonical}|${src.cashCode ?? ''}`, html: true};
 }

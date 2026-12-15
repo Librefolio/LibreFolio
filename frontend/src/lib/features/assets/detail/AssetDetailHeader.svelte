@@ -86,11 +86,11 @@
                     <span class="text-sm font-mono text-lf-muted" data-testid="asset-detail-currency">{assetInfo.currency}</span>
                 </div>
                 <div class="flex items-center gap-2 flex-nowrap max-w-full min-w-0" data-testid="asset-detail-badges-where">
-                    {#if (assetInfo.tx_count ?? 0) > 0}
+                    {#if (assetInfo.tx_count_visible ?? 0) > 0}
                         <LinkBadge href={transactionsHref} testId="asset-detail-transactions-link">
                             <ArrowRightLeft size={12} />
                             {$t('transactions.title')}
-                            <span class="font-bold" data-testid="asset-detail-transactions-count">{assetInfo.tx_count}</span>
+                            <span class="font-bold" data-testid="asset-detail-transactions-count">{assetInfo.tx_count_visible}</span>
                         </LinkBadge>
                     {/if}
 

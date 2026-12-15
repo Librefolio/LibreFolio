@@ -121,7 +121,7 @@ let countsComponent: Loaded<Component<Record<string, unknown>>> | undefined;
 beforeAll(async () => {
     noticesModule = await attempt(loadImportNotices);
     countsComponent = await attempt(loadNoticeCounts);
-}, 60_000);
+});
 
 beforeAll(async () => {
     // Only the agreement case renders (BrimNoticeList): the store must be up before it mounts.

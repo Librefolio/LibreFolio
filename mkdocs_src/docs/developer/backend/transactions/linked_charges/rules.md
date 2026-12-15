@@ -10,7 +10,7 @@ other four are about how a link behaves over time and inside a batch.
 
 | # | Rule | Why | Enforced by |
 |---|---|---|---|
-| 1 | A charge is a FEE or a TAX; a parent is one of the six parent types | On a trade or an income the link changes numbers; on a cash movement it keeps things in order (below). The two lists share no type, so there are no chains | `charge_link_issue`: `chargeNotACharge`, `chargeParentTypeNotAllowed` |
+| 1 | A charge is a FEE or a TAX; a parent is one of the seven parent types | On a trade or an income the link changes numbers; on a cash movement it keeps things in order (below). The two lists share no type, so there are no chains | `charge_link_issue`: `chargeNotACharge`, `chargeParentTypeNotAllowed` |
 | 2 | Same broker as the parent | The lots engine looks for a charge's parent among its own broker's rows. The rule lives in the service, not in the database (SQLite cannot compare two rows in a `CHECK`), so it can be relaxed without a migration | `chargeBrokerMismatch` |
 | 3 | Same asset as the parent; no asset when the parent has none | A linked charge lands on the parent's lots, which are lots of the parent's asset. A saved row's asset never changes, so a charge saved without an asset is not linked to a parent with one: the user [clones](clone.md#clone) it with the right asset | `chargeAssetMissing`, `chargeAssetMismatch` |
 | 4 | Date and currency are free | A commission can be booked the day after the trade, or in another currency. The service never judges them | nothing to check |

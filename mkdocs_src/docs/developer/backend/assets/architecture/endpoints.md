@@ -13,7 +13,7 @@ here. The sections below the tables give the rules of the busier ones.
 | `GET /api/v1/assets` | Bulk read by ids, with metadata |
 | `GET /api/v1/assets/query` | Filtered list (search, type, currency, active); `active=true` lists every active asset |
 | `DELETE /api/v1/assets` | Bulk delete, cascading to provider and prices |
-| `POST /api/v1/assets/merge` | Merge assets into one (`merge_assets()` in `crud.py`) |
+| `POST /api/v1/assets/merge` | Merge assets into one (`merge_assets()` in `crud_merge.py`) |
 | `GET /api/v1/assets/{asset_id}/market-data/summary` | Dry run of what a currency change deletes ([below](#market-data-summary)) |
 
 ## 🔌 Providers

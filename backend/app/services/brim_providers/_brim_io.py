@@ -43,6 +43,7 @@ from typing import Any, Callable, Dict, List, Literal, Mapping, Optional, Sequen
 from backend.app.db.models import Transaction, TransactionType
 from backend.app.db.precision import round_computed_value
 from backend.app.schemas.brim import BRIMEvidence, BRIMExtractedAssetInfo, BRIMFieldTodo, BRIMNotice
+from backend.app.schemas.transactions.type_metadata import TX_TYPE_METADATA
 from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMProvider
 from backend.app.services.financial_math.splits import exact_split_ratio
@@ -749,3 +750,23 @@ class RowSkips:
             )
             notices.append(BRIMNotice(severity="warning", code=code, message=_SKIP_MESSAGES[code].format(n=len(rows)), evidence=[evidence], context={"count": len(rows), "report_issue": True}))
         return notices
+
+
+def cash_sign_fits(tx_type: TransactionType, file_cash: Optional[Decimal], charge: Optional[Decimal] = None) -> bool:
+    """Whether the broker's figure ``file_cash``, with the sign the file gives it, has the sign the cash of ``tx_type`` must have.
+
+    The sign comes from ``TX_TYPE_METADATA[tx_type].cash_sign``: money out for a purchase, a withdrawal, a fee or a tax; in for
+    a sale, a dividend, interest or a deposit. ``charge`` is what the broker took on the row, read as a magnitude, when its
+    figure has the charge in it: money out on a row that brings money in, with a charge larger than it, is a charge above what
+    came in, and the sign is explained (``cash_without_charge`` splits it). No figure, zero, and a type whose cash may have
+    either sign always fit.
+
+    A figure that does not fit is never turned round: the row is left out with ``RowSkips.unknown`` (decision of 15/12/2026,
+    question 8), so money the file says went out never comes in.
+    """
+    meta = TX_TYPE_METADATA.get(tx_type)
+    if file_cash is None or file_cash == 0 or meta is None or meta.cash_sign not in ("positive", "negative"):
+        return True
+    if meta.cash_sign == "negative":
+        return file_cash < 0
+    return file_cash > 0 or (charge is not None and abs(charge) > abs(file_cash))

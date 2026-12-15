@@ -320,7 +320,12 @@ const TYPES_RESPONSE = schemas.TXTypesResponse.parse({
             cost_basis_mode: 'required_qty_pos',
         },
     ],
-    event_types: [],
+    // The event types as the server describes them: the grid's event cell takes its emoji from here (D0 FE-B6).
+    event_types: [
+        {code: 'DIVIDEND', name: 'Dividend', emoji: '💰', compatible_tx_types: ['DIVIDEND']},
+        {code: 'INTEREST', name: 'Interest', emoji: '📈', compatible_tx_types: ['INTEREST']},
+        {code: 'MATURITY_SETTLEMENT', name: 'Maturity Settlement', emoji: '🏁', compatible_tx_types: ['INTEREST']},
+    ],
 });
 
 /** A saved BUY: the row K-4 edits, and the row of the K-2 guard. */
@@ -1060,7 +1065,7 @@ describe('TransactionBulkModal — W-B87: the possible-split banner', () => {
     });
 
     it('a ratio the importer suggested is prefilled in the mini modal as given', async () => {
-        await importIntoNewEditor([importedSplit('W-B87 split', [splitTodo({held_before: '0.08215962', ratio: '3', suggested_ratio: '3', rounding_delta: '0'})])]);
+        await importIntoNewEditor([importedSplit('W-B87 split', [splitTodo({held_before: '0.08215962', ratio: '3', suggested_ratio: '3'})])]);
 
         await fireEvent.click(within(bannerRowOf('W-B87 split')).getByTestId('possible-split-create'));
 
@@ -9694,5 +9699,91 @@ describe('TransactionBulkModal — the row menu says why (77 SEL-M part 2)', () 
         expect(edit).toHaveAttribute('data-disabled-reason', 'partner-inaccessible');
         await fireEvent.click(edit);
         expect(screen.getByTestId('context-menu'), 'a click on an item that is off runs nothing: the menu stays open').toBeInTheDocument();
+    });
+});
+
+// ---------------------------------------------------------------------------
+// 1.5 K1 (D0 duplicates with a defect): the FX sync the grid asks for, and the dates it reads.
+// ---------------------------------------------------------------------------
+
+describe('TransactionBulkModal — the FX sync and the event cell of the grid (D0 FE-B1, FE-B3, FE-B5, FE-B6)', () => {
+    let previousZone: string | undefined;
+    beforeEach(() => {
+        previousZone = process.env.TZ;
+        vi.mocked(zodiosApi.post as unknown as ReturnType<typeof vi.fn>).mockClear();
+    });
+    afterEach(() => {
+        if (previousZone === undefined) delete process.env.TZ;
+        else process.env.TZ = previousZone;
+        vi.useRealTimers();
+    });
+
+    /** A new row from the import; the validation answers `issues`, so the banner offers the FX sync. */
+    async function editorWithFxIssue(issues: Array<Record<string, unknown>>, extra: Record<string, unknown> = {}): Promise<void> {
+        const {validateTransactions} = await import('$lib/features/transactions/txCommitApi');
+        vi.mocked(validateTransactions).mockImplementation((async () => ({committed: false, issues, rawResponse: {wac_results: []}})) as never);
+        mountEditor({action: 'import'});
+        await waitFor(() => expect(wizardProbe().open).toBe(true));
+        (wizardProbe().onImportBatch as (creates: unknown[]) => void)([{tx: {broker_id: 77, type: 'DEPOSIT', date: '2024-03-15', quantity: '0', cash: {code: 'EUR', amount: '100'}, tags: [], description: 'K1 row', ...extra}, todos: []}]);
+        await settle();
+    }
+
+    const syncedBody = (): {pairs: string[]; start: string; end: string} => {
+        const post = vi.mocked(zodiosApi.post as unknown as ReturnType<typeof vi.fn>);
+        expect(post, 'premise: the sync was asked').toHaveBeenCalledWith('/api/v1/fx/currencies/sync', expect.anything());
+        return post.mock.calls.find((call) => call[0] === '/api/v1/fx/currencies/sync')![1] as {pairs: string[]; start: string; end: string};
+    };
+
+    async function pressSync(): Promise<void> {
+        const button = screen.queryByTestId('tx-bulk-sync-fx-error') ?? screen.getByTestId('tx-bulk-sync-fx');
+        await fireEvent.click(button);
+        await settle();
+    }
+
+    it('FE-B5: asks the pair in alphabetical order, as the sync API and the sync guard keep it', async () => {
+        await editorWithFxIssue([{operation: 'create', index: 0, code: 'wacFxUnavailable', error: 'x', params: {pairs: ['USD/EUR']}}]);
+        await pressSync();
+        expect(syncedBody().pairs).toEqual(['EUR-USD']);
+    });
+
+    it('FE-B1: with no dated row behind the issue, «today» is the user’s calendar day, not the UTC one', async () => {
+        process.env.TZ = 'Europe/Rome';
+        await editorWithFxIssue([{operation: 'create', index: 99, code: 'wacFxUnavailable', error: 'x', params: {pairs: ['EUR/USD']}}]);
+        vi.useFakeTimers({toFake: ['Date']});
+        vi.setSystemTime(new Date(2027, 0, 1, 0, 30));
+        await pressSync();
+        expect({start: syncedBody().start, end: syncedBody().end}).toEqual({start: '2026-12-25', end: '2027-01-01'});
+    });
+
+    it('never asks past today: the server refuses a sync whose end is in the future', async () => {
+        await editorWithFxIssue([{operation: 'create', index: 0, code: 'wacFxUnavailable', error: 'x', params: {pairs: ['EUR/USD']}}]);
+        vi.useFakeTimers({toFake: ['Date']});
+        vi.setSystemTime(new Date(2024, 2, 18, 12, 0));
+        await pressSync();
+        expect({start: syncedBody().start, end: syncedBody().end}).toEqual({start: '2024-03-08', end: '2024-03-18'});
+    });
+
+    it('FE-B3: an event’s date is that calendar day west of Greenwich too', async () => {
+        process.env.TZ = 'America/New_York';
+        const get = vi.mocked(zodiosApi.get as unknown as ReturnType<typeof vi.fn>);
+        get.mockImplementation(async (path: string) => (path === '/api/v1/assets/events' ? {items: [{events: [{id: 7001, type: 'DIVIDEND', date: '2024-03-15', value: {code: 'EUR', amount: '0'}}]}]} : undefined));
+        await editorWithFxIssue([], {asset_event_id: 7001});
+        const cell = (gridRowDescribed('K1 row').querySelector('td[data-column-id="asset_event_id"]')?.textContent ?? '').trim();
+        get.mockImplementation(async () => undefined);
+        expect(cell, 'premise: the event was read into the cell').toContain('💰');
+        expect(cell).toContain('15');
+        expect(cell).not.toContain('14');
+    });
+
+    it.each([
+        ['INTEREST', '📈'],
+        ['MATURITY_SETTLEMENT', '🏁'],
+    ])('FE-B6: a %s event carries the emoji the server gives its type', async (type, emoji) => {
+        const get = vi.mocked(zodiosApi.get as unknown as ReturnType<typeof vi.fn>);
+        get.mockImplementation(async (path: string) => (path === '/api/v1/assets/events' ? {items: [{events: [{id: 7002, type, date: '2024-03-15', value: {code: 'EUR', amount: '0'}}]}]} : undefined));
+        await editorWithFxIssue([], {asset_event_id: 7002});
+        const cell = (gridRowDescribed('K1 row').querySelector('td[data-column-id="asset_event_id"]')?.textContent ?? '').trim();
+        get.mockImplementation(async () => undefined);
+        expect(cell).toContain(emoji);
     });
 });

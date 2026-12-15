@@ -11,7 +11,6 @@
     (an Enter on an item button used to open the OS file dialog over the edit, the rename or the removal)
 -->
 <script lang="ts">
-    import {createEventDispatcher} from 'svelte';
     import {t} from '$lib/i18n';
     import {AlertTriangle, File as FileIcon, ImageIcon, Pencil, RefreshCw, Upload, X} from 'lucide-svelte';
     import {isImageFile} from '$lib/utils/files/imageCrop';
@@ -20,30 +19,34 @@
     import '$lib/theme/components/media.css';
     import Button from '$lib/components/ui/button/Button.svelte';
 
-    export let maxSizeMB: number = 10;
-    export let multiple: boolean = true;
-    export let accept: string = ''; // e.g. ".csv,.xlsx,.xls" or "image/*"
-    /** Hide the built-in Clear/Upload action buttons (let parent handle those) */
-    export let hideActions: boolean = false;
+    interface Props {
+        maxSizeMB?: number;
+        multiple?: boolean;
+        /** e.g. ".csv,.xlsx,.xls" or "image/*" */
+        accept?: string;
+        /** Hide the built-in Clear/Upload action buttons (let parent handle those) */
+        hideActions?: boolean;
+        onupload?: (detail: {files: File[]}) => void;
+        onerror?: (detail: {message: string}) => void;
+        /** The selection changed: files were added, removed, replaced or restored. */
+        onchange?: (detail: {files: File[]}) => void;
+        /** The user wants to edit an image */
+        oneditImage?: (detail: {file: File; index: number}) => void;
+        /** The user wants to edit a non-image file */
+        oneditFile?: (detail: {file: File; index: number}) => void;
+    }
+
+    let {maxSizeMB = 10, multiple = true, accept = '', hideActions = false, onupload, onerror, onchange, oneditImage, oneditFile}: Props = $props();
 
     // Blocked extensions (same as backend)
     const BLOCKED_EXTENSIONS = new Set(['.exe', '.dll', '.so', '.dylib', '.bat', '.cmd', '.ps1', '.vbs', '.vbe', '.sh', '.bash', '.csh', '.zsh', '.py', '.pyc', '.pyo', '.pl', '.pm', '.rb', '.php', '.php3', '.php4', '.php5', '.phtml', '.js', '.mjs', '.cjs', '.jar', '.class', '.com', '.scr', '.pif']);
 
-    type _DispatchEvents = {
-        upload: {files: File[]};
-        error: {message: string};
-        change: {files: File[]}; // Emitted when files are selected/changed
-        editImage: {file: File; index: number}; // Emitted when user wants to edit an image
-        editFile: {file: File; index: number}; // Emitted when user wants to edit a non-image file
-    };
-    const dispatch = createEventDispatcher();
-
-    let isDragging = false;
-    let selectedFiles: File[] = [];
-    let originalFiles: Record<number, File> = {}; // Store original files for restore (object for reactivity)
-    let editedIndices: number[] = []; // Track which files have been edited (array for reactivity)
-    let fileInput: HTMLInputElement;
-    let errors: string[] = [];
+    let isDragging = $state(false);
+    let selectedFiles = $state.raw<File[]>([]);
+    let originalFiles = $state.raw<Record<number, File>>({}); // Original files, for restore
+    let editedIndices = $state.raw<number[]>([]); // Which files have been edited
+    let fileInput = $state<HTMLInputElement>();
+    let errors = $state<string[]>([]);
 
     function getFileExtension(filename: string): string {
         const idx = filename.lastIndexOf('.');
@@ -113,28 +116,28 @@
                 selectedFiles = [validFiles[0]];
             }
             // Notify that files have changed
-            dispatch('change', {files: selectedFiles});
+            onchange?.({files: selectedFiles});
         }
 
         if (errors.length > 0) {
-            dispatch('error', {message: errors.join('\n')});
+            onerror?.({message: errors.join('\n')});
         }
     }
 
     function removeFile(index: number) {
         selectedFiles = selectedFiles.filter((_, i) => i !== index);
-        dispatch('change', {files: selectedFiles});
+        onchange?.({files: selectedFiles});
     }
 
     function clearAll() {
         selectedFiles = [];
         errors = [];
-        dispatch('change', {files: selectedFiles});
+        onchange?.({files: selectedFiles});
     }
 
     function uploadFiles() {
         if (selectedFiles.length > 0) {
-            dispatch('upload', {files: selectedFiles});
+            onupload?.({files: selectedFiles});
             selectedFiles = [];
         }
     }
@@ -144,11 +147,11 @@
     }
 
     function editImage(file: File, index: number) {
-        dispatch('editImage', {file, index});
+        oneditImage?.({file, index});
     }
 
     function editFile(file: File, index: number) {
-        dispatch('editFile', {file, index});
+        oneditFile?.({file, index});
     }
 
     // Public method to clear all files (used by parent to externally reset)
@@ -170,7 +173,7 @@
 
             // Replace file in selectedFiles
             selectedFiles = [...selectedFiles.slice(0, index), newFile, ...selectedFiles.slice(index + 1)];
-            dispatch('change', {files: selectedFiles});
+            onchange?.({files: selectedFiles});
         }
     }
 
@@ -184,7 +187,7 @@
             originalFiles = rest;
             // Remove from editedIndices
             editedIndices = editedIndices.filter((i) => i !== index);
-            dispatch('change', {files: selectedFiles});
+            onchange?.({files: selectedFiles});
         }
     }
 
@@ -202,15 +205,15 @@
         class:dragging={isDragging}
         class:has-files={selectedFiles.length > 0}
         data-testid="file-drop-zone"
-        on:click={openFileBrowser}
-        on:dragleave={handleDragLeave}
-        on:dragover={handleDragOver}
-        on:drop={handleDrop}
-        on:keydown={(e) => e.target === e.currentTarget && e.key === 'Enter' && openFileBrowser()}
+        onclick={openFileBrowser}
+        ondragleave={handleDragLeave}
+        ondragover={handleDragOver}
+        ondrop={handleDrop}
+        onkeydown={(e) => e.target === e.currentTarget && e.key === 'Enter' && openFileBrowser()}
         role="button"
         tabindex="0"
     >
-        <input accept={accept || undefined} bind:this={fileInput} data-testid="file-input" hidden {multiple} on:change={handleFileSelect} type="file" />
+        <input accept={accept || undefined} bind:this={fileInput} data-testid="file-input" hidden {multiple} onchange={handleFileSelect} type="file" />
 
         {#if selectedFiles.length === 0}
             <Upload size={32} class="upload-icon" />

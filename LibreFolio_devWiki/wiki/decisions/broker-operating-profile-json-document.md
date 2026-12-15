@@ -82,7 +82,7 @@ separately. The result says so (`AutomaticConversionNote`, `9c5476ca9`): a few c
 | Role | Path |
 |------|------|
 | Document, tolerant read, canonical write | `backend/app/schemas/broker_profile.py` |
-| Column | `backend/app/db/models.py`, `backend/alembic/versions/006_release_1_4_0_schema.py` |
+| Column | `backend/app/db/models/`, `backend/alembic/versions/006_release_1_4_0_schema.py` |
 | Broker API fields | `backend/app/schemas/brokers.py`, `backend/app/services/brokers/broker_service.py` |
 | Planner source copy | `backend/app/schemas/portfolio/planner_source.py`, `backend/app/services/pac_allocator/source/entities.py` |
 | Shared panel | `frontend/src/lib/features/brokers/profile/BrokerOperatingProfileBox.svelte`, `frontend/src/lib/features/brokers/profile/brokerOperatingProfile.ts` |

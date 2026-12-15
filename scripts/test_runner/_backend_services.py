@@ -861,6 +861,18 @@ def services_generic_csv_cost_todo(verbose: bool = False, test_names: list = Non
     return run_command(cmd, "Generic CSV cost todo tests", verbose=verbose)
 
 
+def services_generic_csv_columns(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that the generic CSV reads FX_CONVERSION pairs, tags, the cost basis and the asset columns, and words its six new notices (PV-X0)."""
+    print_section("Services: Generic CSV Columns")
+    print_info("Testing: backend/app/services/brim_providers/broker_generic_csv/plugin.py (link, tags, cost_basis*, asset_isin/symbol/name) + the importWizard.brimNotice.generic_* texts")
+    print_info(
+        "Tests: type names; FX pairs by link (uuid, orphans, positions after removal, a charge on a leg); TRANSFER and CASH_TRANSFER refused with a notice; tags; cost basis, currency and mode; the direct asset columns and their identity; the new sample; the six notices in 4 languages and as the plugin's message"
+    )
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_generic_csv_columns.py", test_names)
+    return run_command(cmd, "Generic CSV columns tests", verbose=verbose)
+
+
 def services_transfer_pair_order(verbose: bool = False, test_names: list = None) -> bool:
     """Test that a linked TRANSFER / CASH_TRANSFER arriving before it departs is saved as sent and warned (pairArrivalBeforeDeparture)."""
     print_section("Services: Transfer Pair Order")
@@ -874,7 +886,7 @@ def services_transfer_pair_order(verbose: bool = False, test_names: list = None)
 def services_transaction_decimal_places(verbose: bool = False, test_names: list = None) -> bool:
     """Test how many decimal places a transaction keeps, where a batch refuses more, and the balances summed exactly (C-97a)."""
     print_section("Services: Transaction Decimal Places")
-    print_info("Testing: transaction_batch_stages.py (check_decimal_limits) + transactions/balances.py + assets/crud.py (held) + BRIMProvider._create_transaction")
+    print_info("Testing: transaction_batch_stages.py (check_decimal_limits) + transactions/balances.py + assets/crud_list.py (held) + BRIMProvider._create_transaction")
     print_info("Tests: quantities read back to 10 decimals; over the limit refused at /validate and /commit on its row, never rounded; exact balances; held set; BRIM parse does not refuse (D2)")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_transaction_decimal_places.py", test_names)
@@ -1569,6 +1581,26 @@ def services_lifo_lot_engine(verbose: bool = False, test_names: list = None) -> 
     return run_command(cmd, "Lot engine LIFO tests", verbose=verbose)
 
 
+def services_fifo_same_day_transfer(verbose: bool = False, test_names: list = None) -> bool:
+    """Test a transfer that leaves on the day its units are bought (LIFO-1, lane K8 of 1.5)."""
+    print_section("Services: Lot Engine, same-day buy and transfer (LIFO-1)")
+    print_info("Testing: backend/app/services/financial_math/fifo/engine.py (_waits_for_the_days_inflows, _run_postponed_departures)")
+    print_info("Tests: the departure waits whole for the day's inflows and follows the method; same-day and later arrival; what still misses; the days that keep today's replay (enough units, shorting, a split day)")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial/test_fifo_same_day_buy_and_transfer.py", test_names)
+    return run_command(cmd, "Lot engine same-day transfer tests", verbose=verbose)
+
+
+def services_lot_event_states(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the lot's state before and after each row of its event history (L4, lane K8 of 1.5)."""
+    print_section("Services: Lot Event States (L4)")
+    print_info("Testing: backend/app/services/financial_math/fifo/engine.py (_apply_recorded, _lot_state), backend/app/services/portfolio/lots_analysis_rows.py (_lot_state_fields)")
+    print_info("Tests: the opening row, a split and a sale on one day in replay order, a sale over two fragments, transfers, the opening rate, a missing rate, a short covered first, a merged reward")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial/test_lot_event_states.py", test_names)
+    return run_command(cmd, "Lot event state tests", verbose=verbose)
+
+
 def services_dust_threshold(verbose: bool = False, test_names: list = None) -> bool:
     """Test that the daily state holds a position only above QUANTITY_DUST_THRESHOLD (MF6-2, backlog MF-A6)."""
     print_section("Services: Daily State Dust Threshold (MF6-2)")
@@ -1614,6 +1646,26 @@ def services_transfer_cost_estimate(verbose: bool = False, test_names: list = No
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial/test_transfer_cost_estimate_grace.py", test_names)
     grace_ok = run_command(cmd, "Transfer cost estimate — data-quality grace", verbose=verbose)
     return engine_ok and grace_ok
+
+
+def services_fifo_reward_linked_charge(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a FEE or TAX linked to a REWARD, or a free TAX on its day, goes where the reward's income goes, in both views (IP-7b, IP-7c)."""
+    print_section("Services: FIFO Reward Linked Charge (IP-7b, IP-7c)")
+    print_info("Testing: backend/app/services/financial_math/fifo/economics.py (_linked_reward, _reward_charge_operations, _waiting_parent, _income_day_operations, _rewards_operations)")
+    print_info("Tests: OWN_LOT on the income's lots or the reward's own lot, MERGED on the lots that took its units; same-day trades and the charge's day play no part; orphan with its income; waits for a reward after the end; another broker keeps the ladder")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial/test_fifo_reward_linked_charge.py", test_names)
+    return run_command(cmd, "FIFO reward linked charge tests", verbose=verbose)
+
+
+def services_portfolio_price_anchor(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that the portfolio engine loads each asset's prices from its anchor, with the old whole-history load's results (L10)."""
+    print_section("Services: Portfolio Price Anchor (L10)")
+    print_info("Testing: backend/app/services/financial_math/portfolio/engine.py (_load_price_rows) through calculate and PortfolioService.get_report")
+    print_info("Tests: each asset's rows from its last close before the day before its first movement; daily states, marks and report equal to the old load's on three periods; a quote currency used only before it; the price API keeps the whole history")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_price_anchor_load.py", test_names)
+    return run_command(cmd, "Portfolio price anchor tests", verbose=verbose)
 
 
 def services_engine_shared_run(verbose: bool = False, test_names: list = None) -> bool:
@@ -1789,6 +1841,17 @@ def services_current_price_fetched_at(verbose: bool = False, test_names: list = 
     return run_command(cmd, "Current price fetched_at tests", verbose=verbose)
 
 
+def services_data_mark(verbose: bool = False, test_names: list = None) -> bool:
+    """CLD-14: the «data changed» mark a hosting provider compares with its last backup (private SQLite, no server, no network)."""
+    print_section("Services: Data Changed Mark (CLD-14)")
+    print_info("Testing: services/platform/data_mark.py (read_mark, mark_changed, mark_start, note_change, the Session listener, the table and column classification), db/session.py")
+    print_info("Tests: what moves the mark and what does not, commit, rollback and savepoints, only <dir>/sqlite/app.db, the file itself, every start that creates the app's async engine (backup create and pending create none), the weekly profile read and a price refresh")
+    print_info("Tests (outside the listener): manual prices and FX rates, uploads, broker reports, a restore, a refresh that writes a provider's event")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_data_mark.py", test_names)
+    cmd.insert(cmd.index("-v"), "backend/test_scripts/test_services/test_data_mark_outside.py")
+    return run_command(cmd, "Data changed mark tests", verbose=verbose)
+
+
 def services_fx_pairs_per_query(verbose: bool = False, test_names: list = None) -> bool:
     """R13-SEC9-2: rate queries read 1 000+ pairs in chunks SQLite can parse (private in-memory DB)."""
     print_section("Services: FX Pairs per Query (R13-SEC9-2)")
@@ -1877,6 +1940,15 @@ def services_asset_profile_store(verbose: bool = False, test_names: list = None)
     return run_command(cmd, "Asset profile store tests", verbose=verbose)
 
 
+def services_asset_coupon_calendar(verbose: bool = False, test_names: list = None) -> bool:
+    """Run the coupon calendar of a list of assets: the profile's rule read once, the calendar counted (PF-C2)."""
+    print_section("Services: Asset Coupon Calendar")
+    print_info("Testing: backend/app/services/assets/coupons.py")
+    print_info("Tests: three assets in one call in order (calendar, missing voice, Asset not found); profile read once for the list; rule changed by hand, nothing stored; floating from the history; reference and today; known_since; step-up; corrupt value absent")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_asset_coupon_calendar.py", test_names)
+    return run_command(cmd, "Asset coupon calendar tests", verbose=verbose)
+
+
 def services_asset_profile_freshness(verbose: bool = False, test_names: list = None) -> bool:
     """Run «now» not up to date for the volatile voices of the asset profile (project 68, lot D1d)."""
     print_section("Services: Asset Profile Freshness")
@@ -1934,7 +2006,7 @@ def services_test_only_providers(verbose: bool = False, test_names: list = None)
 def services_market_data_wipe_keeps_splits(verbose: bool = False, test_names: list = None) -> bool:
     """Run N68: the market-data wipe and the currency change keep the SPLIT events."""
     print_section("Services: Market Data Wipe Keeps Splits")
-    print_info("Testing: backend/app/services/assets/currency_change.py (wipe_market_data_for_currency_change), backend/app/services/assets/crud.py (patch_assets_bulk), backend/app/api/v1/assets/market_data.py")
+    print_info("Testing: backend/app/services/assets/currency_change.py (wipe_market_data_for_currency_change), backend/app/services/assets/crud_patch.py (patch_assets_bulk), backend/app/api/v1/assets/market_data.py")
     print_info("Tests: the wipe service and the currency PATCH delete the prices and the non-split events, unlink their transactions and keep every SPLIT with the transactions linked to it, never refusing; summary keys incl. splits_kept")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_market_data_wipe_keeps_splits.py", test_names)
     return run_command(cmd, "Market data wipe keeps splits tests", verbose=verbose)
@@ -2539,7 +2611,7 @@ def services_static_cache_policy(verbose: bool = False, test_names: list = None)
 
 
 def services_security_headers(verbose: bool = False, test_names: list = None) -> bool:
-    """Test the security headers every response carries: nosniff and Referrer-Policy, never overwritten (F15, D5)."""
+    """Test the security headers every response carries: nosniff, Referrer-Policy and Permissions-Policy, never overwritten (F15, D5)."""
     print_section("Services: Security Headers")
     print_info("Testing: backend/app/services/platform/security_headers.py (SecurityHeadersMiddleware), middleware.py (MIDDLEWARE_STACK), the app of backend/app/main.py")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_security_headers.py", test_names)
@@ -3575,6 +3647,15 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "generic-csv-columns",
+        services_generic_csv_columns,
+        name="Generic CSV Columns",
+        desc="PV-X0: the generic CSV reads FX_CONVERSION pairs by a link column (uuid5, orphans removed with a notice, positions kept), refuses TRANSFER and CASH_TRANSFER rows with a notice, reads tags, cost_basis / cost_basis_currency / cost_basis_mode and the direct asset_isin / asset_symbol / asset_name columns; the six generic_* notices exist in EN/IT/FR/ES and match the plugin's message",
+        # PURE: CSV files under tmp_path parsed in process, the catalogues read from the source files; no lane DB, server or network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "transfer-pair-order",
         services_transfer_pair_order,
         name="Transfer Pair Order",
@@ -4124,6 +4205,28 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "fifo-same-day-transfer",
+        services_fifo_same_day_transfer,
+        name="Lot Engine same-day transfer",
+        desc="LIFO-1 (K8 of 1.5): a departure its broker cannot serve at the start of its day waits whole for the day's inflows, then follows the method (FIFO, LIFO); its same-day arrival runs after it; units still missing are today's FIFO_SOURCE_QUANTITY_MISSING with the true quantity; no wait on a broker with shorting or on a split day",
+        # The file sits in test_financial/, which roi-fifo-utils runs whole: the derived "all" skips this action.
+        in_all=False,
+        # PURE: run_fifo_lot_engine and the lots analysis' event rows on hand-written rows; no DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "lot-event-states",
+        services_lot_event_states,
+        name="Lot event states",
+        desc="L4 (K8 of 1.5): each row of a lot's event history carries the lot's units and unit cost before and after it, in the replay's order (a split before a same-day sale), the whole transaction's state on each of its rows, before None on the opening row, before = after on a transfer, the cost at the lot's opening rate",
+        # The file sits in test_financial/, which roi-fifo-utils runs whole: the derived "all" skips this action.
+        in_all=False,
+        # PURE: run_fifo_lot_engine and the lots analysis' event rows on hand-written rows; no DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "orphan-transfer-numbers",
         services_orphan_transfer_numbers,
         name="Orphan Transfer Numbers",
@@ -4189,6 +4292,30 @@ Note: No backend server required.
         # skips this action so that the file runs once there.
         in_all=False,
         # PURE: DailyStateBuilder over mock transactions, and PortfolioService on a private SQLite file under tmp_path; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "portfolio-price-anchor",
+        services_portfolio_price_anchor,
+        name="Portfolio Price Anchor",
+        desc="L10: the portfolio engine loads each asset's prices from its anchor, the last close on or before the day before its first movement (in the scope or on the outside leg of a transfer), a row without a close skipped; daily states, end state, the marks from that day and the whole report equal, bit for bit, to the old whole-history load on a period, the full history and a period ending on a first buy; a quote currency used only before the first movement leaves the load and reaches nothing; the price API still answers from the first stored price; an asset not yet held makes no day of the P&L, its candle included (bought on a Wednesday or a Monday, the Sunday anchor too): a quiet Saturday carries Friday's candle; a price turns stale on the same day, and a turn before the asset is held makes no day dirty",
+        # The file sits in test_financial/, which roi-fifo-utils runs whole: the derived "all"
+        # skips this action so that the file runs once there.
+        in_all=False,
+        # PURE: PortfolioCalculationEngine and PortfolioService on private SQLite files under tmp_path; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "fifo-reward-linked-charge",
+        services_fifo_reward_linked_charge,
+        name="FIFO Reward Linked Charge",
+        desc="IP-7b: a FEE or TAX linked to a REWARD goes where the reward's income goes (LINKED_INCOME): in the OWN_LOT view on the lots held the day before by the income's weights, else on the lot the reward opened, also for a reward of unknown value; in the MERGED view on the lots that took its units, by the units each took, else on the reward's own lot; a trade of the same day or the charge's own day never take it; orphan with an orphan income; waits for a reward after the end; a reward of another broker keeps the ladder. IP-7c: a TAX linked to nothing on a reward's day (or the day after) is taxed income (SAME_DAY_INCOME, PREVIOUS_DAY_INCOME): the same lots, the same numbers in both views, several rewards by their units, orphan with an orphan income; a day with no income, a FEE, another broker's reward and a dividend's day keep the ladder",
+        # The file sits in test_financial/, which roi-fifo-utils runs whole: the derived "all"
+        # skips this action so that the file runs once there.
+        in_all=False,
+        # PURE: run_fifo_lot_engine on hand-written inputs; no DB, no server, no network.
         isolation="pure",
     )
     add_test(
@@ -4354,6 +4481,16 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "data-mark",
+        services_data_mark,
+        name="Data Changed Mark (CLD-14)",
+        desc="data_changed.json moves at the outermost commit of a counted change (ORM flush or session.execute statement) and at every start of a process that creates the app's async engine; not for a login, the startup steps of a later start of a managed instance, a backup create or pending command, the weekly profile read, a price refresh, a rollback or a statement that matches nothing; every table and column classified",
+        # PURE: every database is a SQLite file of the test under tmp_path (create_all), the configured data directory
+        # another folder of tmp_path, the providers the in-process mocks: no lane database, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "fx-pairs-per-query",
         services_fx_pairs_per_query,
         name="FX Pairs per Query (R13-SEC9-2)",
@@ -4434,6 +4571,16 @@ Note: No backend server required.
         desc="Project 68 A3: profile_today is the date in scheduler_timezone (UTC when not set or not a zone); current_rows is each voice's last row in (read_on, id) order; write_values writes only when the stored form differs from now whoever wrote either (spelling, map key order and rounding, a row with non-canonical JSON text: the same value), force_source writes the source's row unless now is that value from that source, None is a NULL row only over a value, writes of one call apply in order, one refused value or unknown voice raises ProfileValueError and writes nothing, read_on never before now's, user_id only on user rows, source_date stored, two connections writing the same new value make one row (write lock before the comparison); read_steps: one step per stretch, carry_back per voice, min per asset among the voices asked, nothing for no rows or a first row after end, one day without end, the last row of a day holds it, same value and source merge, keys None all voices, an unknown key refused, value_at and points_between on the steps; forget_updates: now and steps follow, all or nothing (ProfileUpdatesNotFound, ProfileUpdatesNewer), the count; recent_changes newest first 20 a page with total and the value before, the panel hides a volatile voice's source rows but those by hand and the first after one",
         # PURE: every database is a private SQLite file under tmp_path built with create_all (two engines on it for the
         # lock case); no session on the lane DB, no server; every day and moment passed in.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "asset-coupon-calendar",
+        services_asset_coupon_calendar,
+        name="Asset Coupon Calendar",
+        desc="PF-C2: coupon_calendars answers a list in the order asked (a calendar, the voices missing for a profile without maturity, Asset not found), reads the profile once for the whole list (the same number of statements for 1 bond and for 3), counts the rule the profile holds today (a rule changed by hand changes the next calendar, a read stores nothing, a fixed rate read after a past coupon still applies), a floating coupon takes its amount from the coupon_period_rate history inside its period (else a date only), reference decides the next payment and the days while today decides what is past, known_since per asset starts the coupons without an interest start date, a step-up schedule gives each coupon its step, a corrupt stored value is absent (amounts_missing, no exception)",
+        # PURE: every database is a private SQLite file under tmp_path built with create_all; no session on the lane DB,
+        # no server; every day passed in.
         isolation="pure",
     )
     add_test(
@@ -4787,7 +4934,7 @@ Note: No backend server required.
         "panel-metrics-service",
         services_panel_metrics,
         name="Hosting Panel Metrics Service",
-        desc="CL-M1 (security): collect_panel_metrics and PanelMetricsResponse (15 required keys, extra forbidden, config_warnings items = check_id + severity): the figures of an instance the test made (counts of brokers, transactions, assets; the sorted distinct providers; the database file with its wal, uploads recursive with no link followed, the disk of the data directory, in MiB to a tenth; the job log: last ok of current_price / history_sync by ts and never partial or error, the errors of the price jobs and the failed jobs of any kind over 24 h with the 23h59 / 24h01 edges, offsets of the ts, a damaged log, an empty one = None, 0, 0); the Security tab's checks that are not ok in its order, never their detail; each of the eight measures raising alone nulls its keys only and is logged once with its traceback; a failed flush or an OperationalError does not poison the session for the next measure; no name, email, path or secret in the JSON; a metrics call is not user activity",
+        desc="CL-M1 (security): collect_panel_metrics and PanelMetricsResponse (17 required keys, extra forbidden, config_warnings items = check_id + severity): the figures of an instance the test made (counts of brokers, transactions, assets; the sorted distinct providers; the database file with its wal, uploads recursive with no link followed, the disk of the data directory, in MiB to a tenth; backups_mb: the kept backups without backups/.jobs; data_bytes: the exact bytes the storage limit compares, null with no database; the job log: last ok of current_price / history_sync by ts and never partial or error, the errors of the price jobs and the failed jobs of any kind over 24 h with the 23h59 / 24h01 edges, offsets of the ts, a damaged log, an empty one = None, 0, 0); the Security tab's checks that are not ok in its order, never their detail; each of the nine measures raising alone nulls its keys only and is logged once with its traceback; a failed flush or an OperationalError does not poison the session for the next measure; no name, email, path or secret in the JSON; a metrics call is not user activity",
         # PURE: a data directory of its own under tmp_path (job log, database file, uploads), an in-memory database the test owns entirely, shutil.disk_usage stood in for. No lane DB, no server, no network.
         isolation="pure",
     )
@@ -5072,7 +5219,7 @@ Note: No backend server required.
         "security-headers",
         services_security_headers,
         name="Security Headers",
-        desc="F15 (D5, always): MIDDLEWARE_STACK holds one security_headers entry, SecurityHeadersMiddleware, outside gzip (relative order), and the app carries it outside GZip; every response has X-Content-Type-Options: nosniff and Referrer-Policy: strict-origin-when-cross-origin exactly once (JSON, HTML, streamed, the router's 404, a CORS preflight, a gzip-compressed body, a start without headers); a route's Referrer-Policy: no-referrer is kept and its nosniff not repeated; lifespan and websocket scopes pass untouched; on the app, the health route, the SPA catch-all and the 500 of an exception (still re-raised to the server) carry both",
+        desc="F15 (D5, always): MIDDLEWARE_STACK holds one security_headers entry, SecurityHeadersMiddleware, outside gzip (relative order), and the app carries it outside GZip; every response has X-Content-Type-Options: nosniff, Referrer-Policy: strict-origin-when-cross-origin and Permissions-Policy (camera, microphone, geolocation, payment, usb off) exactly once (JSON, HTML, streamed, the router's 404, a CORS preflight, a gzip-compressed body, a start without headers); a route's Referrer-Policy: no-referrer or own Permissions-Policy is kept and its nosniff not repeated; lifespan and websocket scopes pass untouched; on the app, the health route, the SPA catch-all and the 500 of an exception (still re-raised to the server) carry both",
         # Raw ASGI calls on fresh apps holding the stack's own entries and on the global app (its lifespan never runs);
         # the health route's session dependency, the catch-all's build and frontend_available swapped by monkeypatch.
         # No DB, no server, no network.
@@ -5083,7 +5230,7 @@ Note: No backend server required.
         "managed-headers",
         services_managed_headers,
         name="Managed Profile Headers",
-        desc="F15 (D5, managed): with frame protection on (managed, or LIBREFOLIO_FRAME_PROTECTION=true) every response carries X-Frame-Options: SAMEORIGIN and Content-Security-Policy: frame-ancestors 'self' once each, with it off (selfhosted, or false over managed) neither; with the report-only policy on (managed, or LIBREFOLIO_CSP_REPORT_ONLY=true) Content-Security-Policy-Report-Only is on the web app's HTML only (/, a client-side route, also gzipped, /200.html), never on /mkdocs, the API's JSON or HTML (Swagger UI, the HTML 404 of an unknown API path), /_app JavaScript, a text file, a CORS preflight or a 500; its default-src 'self', object-src 'none', base-uri 'self', frame-ancestors 'self', script-src exactly 'self' 'wasm-unsafe-eval' 'report-sample' and the hashes of the build's inline scripts (H-52: spa_inline_script_hashes() on index.html, 200.html and offline.html, every script without src, newlines normalized, deduplicated and sorted, read once when the middleware is built, the build never read with the policy off), each directive once, no report-uri nor report-to; a route's own X-Frame-Options, CSP or report-only CSP kept alone and the others added; the settings read when the middleware is built, never per request; nosniff and Referrer-Policy still on every response",
+        desc="F15 (D5, managed): with frame protection on (managed, or LIBREFOLIO_FRAME_PROTECTION=true) every response carries X-Frame-Options: SAMEORIGIN and Content-Security-Policy: frame-ancestors 'self' once each, with it off (selfhosted, or false over managed) neither; with the report-only policy on (managed, or LIBREFOLIO_CSP_REPORT_ONLY=true) Content-Security-Policy-Report-Only is on the web app's HTML only (/, a client-side route, also gzipped, /200.html), never on /mkdocs, the API's JSON or HTML (Swagger UI, the HTML 404 of an unknown API path), /_app JavaScript, a text file, a CORS preflight or a 500; its default-src 'self', object-src 'none', base-uri 'self', frame-ancestors 'self', script-src exactly 'self' 'wasm-unsafe-eval' 'report-sample' and the hashes of the build's inline scripts (H-52: spa_inline_script_hashes() on index.html, 200.html and offline.html, every script without src, newlines normalized, deduplicated and sorted, read once when the middleware is built, the build never read with the policy off), each directive once, no report-uri nor report-to; a route's own X-Frame-Options, CSP or report-only CSP kept alone and the others added; the settings read when the middleware is built, never per request; nosniff, Referrer-Policy and Permissions-Policy still on every response",
         # Fresh FastAPI() apps holding the stack's security_headers, gzip and cors, a few routes and the static site of a
         # fake build and documentation under tmp_path (FRONTEND_BUILD_DIR and SITE_DIR swapped by monkeypatch); test mode,
         # a data directory under tmp_path and the profile variables set by monkeypatch before an app is built; raw ASGI

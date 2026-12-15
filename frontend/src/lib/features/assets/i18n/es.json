@@ -86,7 +86,7 @@
       "lastPrice": "Último Precio",
       "quoteBaseQuantity": "Unidades/precio",
       "txCount": "Tx",
-      "txCountTooltip": "Transacciones que usan este activo. Verde: en brókers de los que eres propietario. Azul: solo en brókers de otros usuarios. Gris: ninguna — activo guardado pero sin usar.",
+      "txCountTooltip": "Transacciones de este activo en los brókers que puedes ver. Verde: lo tienes ahora. Azul: solo otros usuarios lo tienen ahora. Gris: nadie lo tiene ahora.",
       "risk": {
         "maxDrawdown": "Drawdown máx.",
         "volatility": "Volatilidad",
@@ -113,7 +113,6 @@
       "confirmTitle": "¿Sincronizar {name}?",
       "confirmMessage": "{stored, plural, one {# precio guardado} other {# precios guardados}} en este intervalo {stored, plural, one {se reemplazará} other {se reemplazarán}} con los valores del proveedor.",
       "confirmManual": "{manual, plural, one {# se introdujo a mano y se reemplazará} other {# se introdujeron a mano y se reemplazarán}} también.",
-      "confirmAction": "Sincronizar",
       "overwriteManual": "{manual, plural, one {# se introdujo a mano} other {# se introdujeron a mano}}.",
       "failedReason": "Error en la sincronización: {error}",
       "fxFailed": "Error en la sincronización FX: {error}"
@@ -238,7 +237,6 @@
       "providerImpact": {
         "pricesPart": "{n, plural, one {# punto de precio} other {# puntos de precio}}",
         "eventsPart": "{n, plural, one {# evento generado por el proveedor} other {# eventos generados por el proveedor}}",
-        "unlinkedSentence": "{n, plural, one {# transacción pierde el enlace con un evento eliminado} other {# transacciones pierden el enlace con un evento eliminado}} (las transacciones se conservan).",
         "regenerateTitle": "¿Regenerar los precios?",
         "regenerateMessage": "Cambiar estos parámetros elimina {what}. {unlinked} El proveedor reconstruirá el historial con los nuevos parámetros. Los eventos manuales se conservan. Esta acción no se puede deshacer. ¿Continuar?",
         "regenerateConfirm": "Regenerar",

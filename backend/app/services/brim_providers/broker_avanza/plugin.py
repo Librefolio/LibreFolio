@@ -7,6 +7,10 @@ Parses semicolon-delimited CSV exports from Avanza (Sweden).
 operation's cash is ``Belopp`` without the courtage. A row in another currency keeps its ``Belopp`` whole.
 
 A negative ``Ränta`` is interest charged: a ``FEE``.
+
+A fee the file declares given back (an ``Övrigt`` row whose description starts with «Återbetalning» and names an «avgift»,
+with a positive ``Belopp``) is an ``INTEREST`` «Fee refund», listed in an info notice (IP-8; the rule of a tax given back,
+brim-plugin rule 6). Any other ``Övrigt`` row, and a fee of money in without that sign, is left out for a report.
 """
 
 from __future__ import annotations
@@ -20,7 +24,7 @@ from typing import Dict, List, Optional
 import structlog
 
 from backend.app.db.models import TransactionType
-from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMParseOutput, BRIMValidationIssue
+from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMEvidence, BRIMExtractedAssetInfo, BRIMNotice, BRIMParseOutput, BRIMValidationIssue
 from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.schemas.transactions.type_metadata import charge_parent_types
@@ -53,6 +57,16 @@ TYPE_MAPPINGS: Dict[str, TransactionType] = {
     "courtage": TransactionType.FEE,
     "avgift": TransactionType.FEE,
 }
+
+FEE_REFUND_CODE = "fee_refunds_as_interest"
+FEE_REFUND_MESSAGE = "{n} fee refunds were imported as interest («Fee refund»): money given back from a fee, so it counts in the P&L."
+FEE_REFUND_COMMENT = "The file declares these fees given back («Återbetalning … avgift»): each is an interest «Fee refund»."
+
+
+def _is_fee_refund(type_raw: str, name: str, belopp: Optional[Decimal]) -> bool:
+    """An «Övrigt» row the file declares a fee given back: «Återbetalning …», naming an «avgift», money in (IP-8)."""
+    text = name.strip().lower()
+    return type_raw.strip().lower() == "övrigt" and text.startswith("återbetalning") and "avgift" in text and belopp is not None and belopp > 0
 
 
 def _parse_avanza_date(value: str) -> Optional[date_type]:
@@ -98,6 +112,8 @@ class AvanzaBrokerProvider(BRIMProvider):
     @property
     def plugin_version(self) -> str:
         # 1.4.0 — a row with an amount and no currency is left out with a notice, never read in a guessed currency.
+        #         A Belopp whose sign neither its type nor its courtage explains is left out too (``rows_not_recognized``), never turned round.
+        #         A fee the file declares given back («Övrigt», «Återbetalning … avgift») is an INTEREST «Fee refund», with an info notice.
         # 1.3.2 — the rows it leaves out are reported with the shared notices (``RowSkips``), grouped by reason, with the invitation to open an issue (beta).
         # 1.3.1 — the warnings carry a code and their values (``io.coded``), their text unchanged.
         # 1.3.0 — a sale whose courtage exceeds its proceeds keeps its own figure: the two rows sum to ``Belopp``.
@@ -127,6 +143,7 @@ class AvanzaBrokerProvider(BRIMProvider):
         transactions: List[TXCreateItem] = []
         warnings: List[str] = []
         skips = io.RowSkips()
+        fee_refunds: List[tuple[int, Dict[str, str]]] = []
         validation_issues: List[BRIMValidationIssue] = []
         extracted_assets_raw: Dict[int, Dict[str, Optional[str]]] = {}
         asset_to_fake_id: Dict[str, int] = {}
@@ -148,6 +165,9 @@ class AvanzaBrokerProvider(BRIMProvider):
                         continue
 
                     tx_type = _map_transaction_type(tx_type_raw)
+                    fee_refund = tx_type is None and _is_fee_refund(tx_type_raw, row.get(COL_NAME) or "", _parse_avanza_number(row.get(COL_AMOUNT) or ""))
+                    if fee_refund:
+                        tx_type = TransactionType.INTEREST
                     if tx_type is None:
                         skips.unknown(row_num, row, f"unknown type: '{tx_type_raw}'")
                         continue
@@ -179,6 +199,12 @@ class AvanzaBrokerProvider(BRIMProvider):
                     if not currency:
                         skips.unreadable(row_num, row, "missing currency")  # the file's own currency is never guessed
                         continue
+                    # «Belopp» has the courtage in it. The courtage is in SEK: only a SEK row can be split.
+                    courtage = _parse_avanza_number(row.get(COL_COURTAGE) or "") if currency == "SEK" and tx_type in charge_parent_types() and not fee_refund else None
+                    # A sign that neither the type nor the courtage explains is never turned round (question 8, 15/12/2026).
+                    if not io.cash_sign_fits(tx_type, belopp, courtage):
+                        skips.unknown(row_num, row, f"{tx_type.value} with an unexpected sign")
+                        continue
                     isin = (row.get(COL_ISIN) or "").strip()
                     name = (row.get(COL_NAME) or "").strip()
 
@@ -199,12 +225,10 @@ class AvanzaBrokerProvider(BRIMProvider):
                             }
                             next_fake_id -= 1
 
-                    # «Belopp» has the courtage in it. The courtage is in SEK: only a SEK row can be split.
-                    courtage = _parse_avanza_number(row.get(COL_COURTAGE) or "") if currency == "SEK" and tx_type in charge_parent_types() else None
                     if courtage:
                         amount = cash_without_charge(amount, courtage, file_cash=belopp) or amount
 
-                    description = f"{tx_type_raw}: {name}" if name else tx_type_raw
+                    description = f"Fee refund: {name}" if fee_refund else (f"{tx_type_raw}: {name}" if name else tx_type_raw)
                     operation = self._create_transaction(
                         row_num=row_num,
                         transactions=transactions,
@@ -219,6 +243,8 @@ class AvanzaBrokerProvider(BRIMProvider):
                         description=description,
                         tags=["import", "avanza"],
                     )
+                    if fee_refund and operation is not None:
+                        fee_refunds.append((row_num, row))
                     if courtage:
                         fee_description = f"Courtage: {name}" if name else "Courtage"
                         self._create_charge_of(
@@ -243,6 +269,10 @@ class AvanzaBrokerProvider(BRIMProvider):
 
         if not transactions:
             warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
+        if fee_refunds:
+            headers = list(reader.fieldnames or [])
+            evidence = BRIMEvidence(title="", headers=headers, rows=[[(row.get(header) or "") for header in headers] for _, row in fee_refunds], row_numbers=[number for number, _ in fee_refunds], comment=FEE_REFUND_COMMENT)
+            warnings.append(BRIMNotice(severity="info", code=FEE_REFUND_CODE, message=FEE_REFUND_MESSAGE.format(n=len(fee_refunds)), evidence=[evidence], context={"count": len(fee_refunds)}))
 
         extracted_assets = {
             fake_id: BRIMExtractedAssetInfo(

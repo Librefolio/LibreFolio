@@ -91,7 +91,7 @@ beforeAll(async () => {
     } catch (error) {
         loaded = {error};
     }
-}, 60_000);
+});
 
 function modal(): Component<Record<string, unknown>> {
     if (loaded === undefined) throw new Error('the component under test was never loaded: its beforeAll did not run');
@@ -718,5 +718,117 @@ describe('ParseDetailModal — the manual fields title explains (85 BTN-9)', () 
         const title = within(root).getByRole('button', {name: get(_)('importWizard.manualFieldsRequired')});
         expect(title).toHaveAccessibleDescription(get(_)('importWizard.manualFieldsTooltip'));
         expect(title.closest('h3'), 'the button is the title’s words, inside its heading').not.toBeNull();
+    });
+});
+
+// ===========================================================================
+// Coded suggestions and the todo's evidence comment
+// ===========================================================================
+//
+// A todo may carry `split_suggestion_codes` beside `split_suggestions`, same order: a suggestion is then
+// `importWizard.brimSuggestion.<code>` when that key exists, else the plugin's sentence. The codes are a hint to the
+// frontend, never shown as a technical value. The comment of its evidence tables is
+// `importWizard.brimEvidence.<reason_code>` when that key exists. The entries are registered here.
+
+const CODED_REASON = 'probe_coded_suggestions';
+const SENTENCE_A = 'Probe plugin sentence A';
+const SENTENCE_B = 'Probe plugin sentence B';
+const SENTENCE_C = 'Probe plugin sentence C, whose code has no key';
+const WORDING_A = 'Probe catalogue suggestion A';
+const WORDING_B = 'Probe catalogue suggestion B';
+const WORDED_COMMENT = 'Probe catalogue evidence comment';
+const PLUGIN_COMMENT = 'Probe plugin evidence comment of the coded todo';
+const EXTRA_KEY = 'probe_extra_key';
+
+function codedTodo(extra: Record<string, unknown> = {}) {
+    return {
+        tx_index: 554,
+        field: 'cash',
+        severity: 'warning',
+        reason_code: CODED_REASON,
+        message: 'Probe plugin message: coded suggestions',
+        context: {
+            row: 44,
+            split_suggestions: [SENTENCE_A, SENTENCE_B, SENTENCE_C],
+            split_suggestion_codes: ['probe_suggestion_a', 'probe_suggestion_b', 'probe_suggestion_unworded'],
+            ...extra,
+        },
+        evidence: [{title: 'Probe coded evidence', headers: ['Probe column'], rows: [['probe-cell']], row_numbers: [44], comment: PLUGIN_COMMENT}],
+    };
+}
+
+/** Mount one coded todo; returns its element. */
+async function mountCoded(extra: Record<string, unknown> = {}): Promise<HTMLElement> {
+    await mountSingle([codedTodo(extra)]);
+    return todoOf({reason_code: CODED_REASON, severity: 'warning'});
+}
+
+describe('ParseDetailModal — suggestions and evidence comment worded by code', () => {
+    beforeAll(() => {
+        addMessages('en', {
+            importWizard: {
+                brimSuggestion: {probe_suggestion_a: WORDING_A, probe_suggestion_b: WORDING_B},
+                brimEvidence: {[CODED_REASON]: WORDED_COMMENT},
+            },
+        });
+    });
+
+    it('shows the translated suggestions, and the plugin sentence only where the code has no key', async () => {
+        const todo = await mountCoded();
+
+        const items = elementsOutsideTechnical(todo)
+            .filter((el) => el.tagName === 'LI')
+            .map(text);
+        expect(items).toEqual([WORDING_A, WORDING_B, SENTENCE_C]);
+    });
+
+    it('split_suggestion_codes is not a technical value: the technical box lists the unknown key only', async () => {
+        const todo = await mountCoded({[EXTRA_KEY]: 'probe-extra-value'});
+
+        const technical = the('parse-detail-todo-technical', {}, todo);
+        expect(text(technical), 'the box is there and lists the unknown key').toContain(EXTRA_KEY);
+        expect(text(technical)).not.toContain('split_suggestion_codes');
+        expect(text(technical)).not.toContain('probe_suggestion_a');
+    });
+
+    it('a todo whose only extra hint is the codes has no technical box', async () => {
+        const todo = await mountCoded();
+
+        expect(all('parse-detail-todo-technical', todo)).toHaveLength(0);
+    });
+
+    it('the evidence comment is the translated one', async () => {
+        const todo = await mountCoded();
+        const evidence = the('brim-evidence', {}, todo);
+        await fireEvent.click(the('brim-evidence-toggle', {}, evidence));
+
+        const comment = the('brim-evidence-comment', {}, evidence);
+        expect(text(comment)).toBe(WORDED_COMMENT);
+    });
+});
+
+describe('ParseDetailModal — the beta issue link carries the plugin that read the file', () => {
+    const BETA_SKIP = {severity: 'warning', code: 'probe_beta_skip', message: 'Probe beta: a row was skipped', evidence: [], context: {count: 2, report_issue: true, beta: true}} as const;
+
+    function brokerOf(href: string | null): string | null {
+        return new URL(href ?? '').searchParams.get('broker');
+    }
+
+    it('names the plugin of the one file on show', async () => {
+        render(modal(), {open: true, parseResult: parsedFileWithNotices('probe-file-1', 'probe-beta.csv', [BETA_SKIP]), onClose: vi.fn()});
+        const root = await screen.findByTestId('parse-detail-modal');
+
+        expect(brokerOf(the('brim-notice-beta-issue', {}, root).getAttribute('href'))).toBe('broker_probe');
+    });
+
+    it('names, in the summary of several files, the plugin of the file each notice belongs to', async () => {
+        const second = {...parsedFileWithNotices('probe-file-2', 'probe-beta-2.csv', [{...BETA_SKIP, code: 'probe_beta_skip_2', message: 'Probe beta: another row was skipped'}]), pluginUsed: 'broker_other'};
+        render(modal(), {open: true, parseResult: null, allResults: [parsedFileWithNotices('probe-file-1', 'probe-beta-1.csv', [BETA_SKIP]), second], onClose: vi.fn()});
+        const root = await screen.findByTestId('parse-detail-modal');
+
+        const items = all('brim-notice', root);
+        const hrefOf = (needle: string) => the('brim-notice-beta-issue', {}, items.find((item) => text(item).includes(needle))!).getAttribute('href');
+        expect(brokerOf(hrefOf('a row was skipped'))).toBe('broker_probe');
+        expect(brokerOf(hrefOf('another row was skipped'))).toBe('broker_other');
     });
 });

@@ -15,6 +15,7 @@ Export your transaction history as **CSV** from BUX and upload it in LibreFolio.
 - Any other dividend is the net amount, with no Tax row.
 - A row with an amount and no currency is left out, with a warning: the currency is never guessed.
 - Built from sample exports — some edge cases may not be covered yet.
+- A row whose amount has the wrong sign for its type (a sale or a dividend that takes money out, a buy that brings money in) is left out, with a warning: the sign is never turned round. Enter it by hand.
 - Found an issue or want to document the export steps? [Open a report](../../../community/contribute.md) — contributions welcome!
 
 ??? info "Data from an earlier version"

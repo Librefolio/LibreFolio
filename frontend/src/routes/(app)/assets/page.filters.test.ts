@@ -1,0 +1,140 @@
+// @vitest-environment jsdom
+/**
+ * The asset list and its filters in the address (K-19).
+ *
+ * Opening an asset and coming back used to show the whole list again: the filters lived in the page only, and the page is
+ * mounted anew. They are now written into the address, which is what the app's ← returns to, and read from it when the
+ * page is mounted. The parameters themselves are tested in `features/assets/list/assetListFilters.test.ts`; here it is
+ * the page: what it restores, what it writes, and that a change of tab keeps both.
+ *
+ * The real page with a fake server: the asset card and the correlation lab are stand-ins, and `$app/*` is this file's.
+ */
+import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+
+const boundary = vi.hoisted(() => ({
+    assets: vi.fn(),
+    goto: vi.fn(),
+    cards: new Set<number>(),
+    navigated: [] as Array<() => void>,
+}));
+vi.mock('$lib/api', () => {
+    const programmed: Record<string, ReturnType<typeof vi.fn>> = {
+        list_assets_api_v1_assets_query_get: boundary.assets,
+        list_asset_signal_catalog_api_v1_assets_prices_signals_get: vi.fn(async () => ({items: []})),
+    };
+    const zodiosApi = new Proxy({} as Record<string, ReturnType<typeof vi.fn>>, {get: (_target, alias: string) => (programmed[alias] ??= vi.fn(async () => ({items: [], results: []})))});
+    return {zodiosApi, ApiError: class ApiError extends Error {}, axiosInstance: {post: vi.fn(async () => ({data: {results: []}})), get: vi.fn(async () => ({data: {}}))}};
+});
+vi.mock('$app/navigation', () => ({
+    goto: boundary.goto,
+    afterNavigate: (callback: () => void) => boundary.navigated.push(callback),
+    beforeNavigate: () => {},
+    invalidate: async () => {},
+    invalidateAll: async () => {},
+}));
+vi.mock('$app/stores', async () => {
+    const {readable} = await import('svelte/store');
+    // Read at subscription, as SvelteKit's `page` holds the address the page was opened with.
+    return {page: {subscribe: (run: (value: {url: URL}) => void) => readable({url: new URL(window.location.href)}).subscribe(run)}};
+});
+vi.mock('$lib/workers/priceProcessingPool', () => ({processPriceItemsInParallel: async () => ({results: []})}));
+vi.mock('$lib/stores/currencyGraphStore', async (importOriginal) => ({...(await importOriginal<object>()), getCurrencyGraph: vi.fn(async () => undefined)}));
+vi.mock('$lib/stores/app/notify.svelte', () => ({notify: vi.fn()}));
+vi.mock('$lib/features/assets/AssetCard.svelte', () => ({
+    default: (_anchor: unknown, props: {asset: {id: number}}) => {
+        boundary.cards.add(props.asset.id);
+    },
+}));
+vi.mock('$lib/features/risk/AssetSetRiskPanel.svelte', () => ({default: () => {}}));
+
+import {transitionClientSession} from '$lib/stores/app/clientSession';
+import {setDateRange} from '$lib/stores/dateRangeStore.svelte';
+import AssetListPage from './+page.svelte';
+
+const asset = (id: number, name: string, type: string, currency: string, active = true) => ({id, display_name: name, currency, asset_type: type, active, tx_count: 1});
+const ASSETS = [asset(1, 'Aurora Fund', 'ETF', 'USD'), asset(2, 'Borealis Shares', 'STOCK', 'EUR'), asset(3, 'Aurora Old', 'ETF', 'USD', false)];
+
+const address = () => new URL(window.location.href);
+const open = (path: string) => history.replaceState(null, '', path);
+/** The assets whose card the page drew since the last forget. */
+const drawn = () => [...boundary.cards].sort();
+const search = () => screen.getByTestId('assets-search-input') as HTMLInputElement;
+const pressed = (testId: string) => screen.getByTestId(testId).getAttribute('aria-pressed');
+
+async function mount() {
+    boundary.cards.clear();
+    render(AssetListPage);
+    await waitFor(() => expect(screen.getByTestId('assets-page')).toHaveAttribute('data-busy', 'false'));
+}
+
+let account = 0;
+
+beforeAll(async () => {
+    await setupI18n();
+});
+
+beforeEach(() => {
+    transitionClientSession(`asset-filters-${++account}`);
+    setDateRange('2026-03-01', '2026-03-05');
+    boundary.assets.mockReset().mockResolvedValue(ASSETS);
+    boundary.goto.mockReset().mockResolvedValue(undefined);
+    boundary.navigated.length = 0;
+});
+
+afterEach(() => {
+    open('/assets');
+});
+
+describe('asset list: the filters live in the address (K-19)', () => {
+    it('shows the list as the address says it was left', async () => {
+        open('/assets?q=aurora&type=ETF&currency=USD&status=all');
+
+        await mount();
+
+        expect(search().value).toBe('aurora');
+        expect([pressed('assets-active-toggle'), pressed('assets-inactive-toggle')]).toEqual(['true', 'true']);
+        await waitFor(() => expect(drawn()).toEqual([1, 3]));
+    });
+
+    it('writes what the user filters, keeping the rest of the address, and takes it out again', async () => {
+        open('/assets?start=2026-03-01&end=2026-03-05');
+        await mount();
+        expect(address().searchParams.has('q')).toBe(false);
+
+        await fireEvent.input(search(), {target: {value: 'aurora'}});
+        await fireEvent.click(screen.getByTestId('assets-inactive-toggle'));
+
+        await waitFor(() => expect([address().searchParams.get('q'), address().searchParams.get('status')]).toEqual(['aurora', 'all']));
+        expect([address().searchParams.get('start'), address().searchParams.get('end')]).toEqual(['2026-03-01', '2026-03-05']);
+
+        await fireEvent.input(search(), {target: {value: ''}});
+        await fireEvent.click(screen.getByTestId('assets-inactive-toggle'));
+
+        await waitFor(() => expect(address().search).toBe('?start=2026-03-01&end=2026-03-05'));
+    });
+
+    it('keeps the filters typed here across a change of tab', async () => {
+        await mount();
+        await fireEvent.input(search(), {target: {value: 'aurora'}});
+        // The search filters after a pause in typing: the address follows the filter, not the keys.
+        await waitFor(() => expect(address().searchParams.get('q')).toBe('aurora'));
+
+        await fireEvent.click(screen.getByTestId('assets-tab-correlation'));
+
+        expect(boundary.goto).toHaveBeenCalledTimes(1);
+        const target = new URL(boundary.goto.mock.calls[0][0] as string, window.location.href);
+        expect([target.searchParams.get('tab'), target.searchParams.get('q')]).toEqual(['correlation', 'aurora']);
+    });
+
+    it('writes them again after a navigation that stays on the page', async () => {
+        open('/assets?q=aurora');
+        await mount();
+
+        // A click on the sidebar while on the list: the address turns plain, the page and its filters stay.
+        open('/assets');
+        boundary.navigated.forEach((callback) => callback());
+
+        expect(address().searchParams.get('q')).toBe('aurora');
+    });
+});

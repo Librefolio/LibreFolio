@@ -101,6 +101,17 @@ date; quantities are the brokers' own, with no owner share.
   change day without a point is a gap.
 - A line moves only on the date of one of its steps, and every such date is a change day.
 
+**Percentage view.** After `history_steps()` has trimmed them to the range, the steps of the market price line and of
+each WAC line get their `change_ratio` (`with_change_ratios()`, `financial_math/lots/histories.py`): the value against
+the line's first non-zero value in the answer, `end / start − 1`, unrounded (`returns.returns_from_first_value`). Each
+broker's WAC line has its own base. A WAC point with `wac` or `pool_qty` at 0 is not drawn (`drawn_average_cost()`): it
+has no ratio and is never the base.
+
+!!! example "A WAC line in percent"
+
+    A broker's line reads 0 (an empty pool), then 10, 12 and 15. The empty point has no ratio; the others read 0,
+    +20 % and +50 % against 10.
+
 ### 🚩 Gaps and the banner {: #gaps-and-the-banner }
 
 `_report_gaps(data_quality, lines, conversion_gaps, target_currency, asset)` puts in the response what the lines could

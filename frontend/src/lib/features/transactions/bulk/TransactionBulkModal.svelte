@@ -6,7 +6,7 @@
   - op='edit' + markedDelete=false → DB row (skipped if unchanged, UPDATE if edited)
   - op='edit' + markedDelete=true → DB row marked for deletion, committed as DELETE
 
-  Status is DERIVED by `deriveStatus()` — never set manually:
+  Status is DERIVED by `deriveStatus()` (`bulkPayloads.ts`) — never set manually:
   - 'new' = op='create'
   - 'original' = op='edit', fields unchanged vs txStore
   - 'edited' = op='edit', fields differ from txStore
@@ -25,9 +25,11 @@
 -->
 <script lang="ts">
     import {todayIso} from '$lib/utils/dateOnly';
+    import {translateOr} from '$lib/utils/core/translateOr';
     import {onDestroy, tick, untrack} from 'svelte';
     import {_ as t} from '$lib/i18n';
     import {asFxSyncBusy, fxSyncBusyText, guardedFxSync} from '$lib/features/fx/fxSyncGuard.svelte';
+    import {padSyncRange, pairSlug} from '$lib/utils/sync/syncRange';
     import {currentLanguage} from '$lib/stores/app/language';
     import {X, Plus, Pencil, Copy, Trash2, Check, Undo2, Save, Unlink, Link2, Lightbulb, Upload, ChevronDown, ChevronRight, Zap} from 'lucide-svelte';
 
@@ -43,7 +45,6 @@
     import {resolveBrimTodoMessage} from '$lib/features/transactions/resolveBrimNotice';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import TransactionResultBanner from './TransactionResultBanner.svelte';
-    import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
 
@@ -52,17 +53,15 @@
     import {ensureAssetsLoaded, getAssetInfo, getAllAssets} from '$lib/stores/reference/assetStore';
     import {ensureBrokersLoaded, getAccessibleBrokers, getEditableBrokers, brokerStoreVersion, type BrokerInfo} from '$lib/stores/reference/brokerStore';
     import {getBrokerIconHtmlById} from '$lib/utils/broker/brokerHelpers';
-    import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+    import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
     import {type TransactionTypeCode, getTypeRule, isDraftReadyForValidation, ensureTypesLoaded, isTypesLoaded, getTransactionTypeIconUrl, getCostBasisRule} from '$lib/features/transactions/transactionTypeStore';
-    import {findPromoteMatch, type PromoteContext} from '$lib/features/transactions/transactionTypeStore';
+    import {findPromoteMatch} from '$lib/features/transactions/transactionTypeStore';
     import PromoteMergeModal from './PromoteMergeModal.svelte';
-    import PromoteAllModal, {type PromoteAllStrategy} from './PromoteAllModal.svelte';
+    import type {PromoteAllStrategy} from './PromoteAllModal.svelte';
     import {createValidateScheduler} from '$lib/features/transactions/useValidateScheduler.svelte';
     import {commitTransactions, validateTransactions} from '$lib/features/transactions/txCommitApi';
-    import {buildCreatePayload, buildUpdateDiff, buildBatchPayload, diffDualItem, applySign, applySignRules, exactDecimalSign, magnitudeForRule, upgradeAutoToDetail, type TxFields, type TxOriginal, type ImportTodo} from '$lib/features/transactions/txPayloadHelpers';
-    import {formatDecimalForDisplay} from '$lib/utils/core/formatDecimal';
+    import {buildCreatePayload, buildBatchPayload, diffDualItem, applySign, applySignRules, magnitudeForRule, upgradeAutoToDetail, type ImportTodo} from '$lib/features/transactions/txPayloadHelpers';
     import {
-        buildBulkOperationIndex,
         buildBulkRowLabels,
         createBulkDateComparator,
         firstAutoCostRefusalRowId,
@@ -74,22 +73,16 @@
         type BulkIssueRow,
         type BulkIssueSnapshotEntry,
         type BulkOperationIndex,
-        type IdentifiedBulkOp,
     } from '$lib/features/transactions/bulk/bulkDisplay';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
-    import {autoCostCellState} from '$lib/features/transactions/bulk/costCellState';
-    import {unitPriceCellHtml} from '$lib/features/transactions/unitPriceCell';
     import {cashAmountsCancel, promoteNotesDiverge, promotePairOrder, resolvePromoteAllFields, TX_DESCRIPTION_MAX_LENGTH} from '$lib/features/transactions/bulk/promoteHelpers';
-    import {assetQuantitiesCancel, importableSuggestions as importableFromResults, mixedPromotePairs, newRowSuggestId} from '$lib/features/transactions/bulk/promoteSuggest';
+    import {assetQuantitiesCancel, buildPromoteCtx, daysDiff, importableSuggestions as importableFromResults, mixedPromotePairs, newRowSuggestId} from '$lib/features/transactions/bulk/promoteSuggest';
     import {resolveIssueMessage, type ResolverContext} from '$lib/features/transactions/resolveValidationMessage';
     import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
     import {generateUUID} from '$lib/utils/core/uuid';
-    import {formatCompactCurrencyAmountHtml, formatCurrencyCodeHtml} from '$lib/utils/currency/currencyFormat';
-    import {getStringColor} from '$lib/utils/colors';
-    import {getUserStorage} from '$lib/utils/storage';
+    import {formatCurrencyCodeHtml} from '$lib/utils/currency/currencyFormat';
     import {lookupFxRate, type FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
     import {computeFxConversionInfo, buildFxTooltipData, buildFxTooltipHtml} from '$lib/features/fx/fxConversionHelper';
-    import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import TransactionFormModal from '../form/TransactionFormModal.svelte';
     import TransactionPickerModal from './TransactionPickerModal.svelte';
     import ImportWizardModal from '../import/ImportWizardModal.svelte';
@@ -98,7 +91,6 @@
         adoptCharges,
         applyChargeDrafts,
         chargeDraftsFor,
-        chargeParentFields,
         foldBulkCharges,
         isUnderParent,
         isPairLeg,
@@ -127,12 +119,10 @@
         lostCharges,
         savedGroupInBulk,
     } from './bulkCharges';
-    import {SPLIT_TYPE_MAP, splitHalfType, postSplitType, splitTypeToSend} from './splitTypes';
+    import {SPLIT_TYPE_MAP, splitHalfType, postSplitType} from './splitTypes';
     import {txRowRef} from '../chargeLinkRules';
     import {canEditBroker} from '$lib/stores/reference/brokerStore';
     import TxChargesActionModal from '../TxChargesActionModal.svelte';
-    import {calculateTradeValue} from '../form/txTradeAmount';
-    import {normalizeDecimalInput, roundToSignificantDigits} from '$lib/utils/core/parseDecimalInput';
     import {bulkRowOf, handedNewParent, type BulkSavedGroup, type ChargeDraft, type HandedGroupCharge, type HandedNewParent} from '../form/txCharges';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
@@ -142,12 +132,16 @@
     import {resolveFormItemsFromOps, type FormModalItems} from '../resolveFormItems';
     import type {TXReadItem, ValidationIssue} from '../types';
     import type {DraftFields, PendingOp, PromoteSelection, SuggestEntry, WacResultEntry} from './txBulkTypes';
+    import {applyFormPayload, collapseIntoPaired, costBasisModeAllowed, fieldsFromTx, opTxId} from './bulkRowModel';
+    import {linkImportedCharges, linkPairedImportOps, txCreateItemToPendingOp} from './bulkImportRows';
+    import {buildBulkColumns} from './bulkColumns';
+    import {createBulkPayloads} from './bulkPayloads';
+    import {resolveInitialRows} from './bulkInitialRows';
+    import BulkConfirmDialogs from './BulkConfirmDialogs.svelte';
     import TxBulkBanners from './TxBulkBanners.svelte';
     import TxBulkToolbar from './TxBulkToolbar.svelte';
     import TxBulkTypeCell from './TxBulkTypeCell.svelte';
     import type {TransactionCreateItem} from '$lib/types';
-    import {formatFixed} from '$lib/utils/core/formatFixed';
-    import {uiLocale} from '$lib/stores/app/uiLocale';
 
     // =========================================================================
     // Types
@@ -186,13 +180,6 @@
         sessionStorage.setItem('lf-suggest-delta-days', String(maxDeltaDays));
     });
 
-    /** Compute the absolute difference in days between two ISO date strings. */
-    function daysDiff(a: string, b: string): number {
-        const da = new Date(a);
-        const db = new Date(b);
-        return Math.round(Math.abs(da.getTime() - db.getTime()) / 86400000);
-    }
-
     /** Default DraftFields for a brand-new transaction. */
     function defaultFields(): DraftFields {
         const brokers = getEditableBrokers();
@@ -225,52 +212,6 @@
         return {op: 'create', tempId: generateUUID(), createdSeq: nextCreatedSeq(), fields: defaultFields(), link_uuid: null};
     }
 
-    /** A quantity's digits as the grid shows them, trailing zeros dropped, never in exponent notation (C-97b): through
-     *  Number a satoshi read `1e-8`, in the cell and in the payload. Never cut: a value past the budget stays whole, and
-     *  the Save says why. */
-    function quantityText(value: string): string {
-        return formatDecimalForDisplay(value, {maxFrac: value.length});
-    }
-
-    /** Extract display-ready DraftFields from a TXReadItem (auto-sign applied). */
-    function fieldsFromTx(tx: TXReadItem): DraftFields {
-        const rule = getTypeRule(tx.type);
-        // The editor's convention (W-B65): a value whose rule demands a negative is held as its magnitude, exactly; never
-        // through Number, which turned a satoshi into `1e-8` (C-97b) and an amount read back with noise into another one.
-        const qty = magnitudeForRule(tx.quantity, rule.quantityRule);
-        const cash = tx.cash ? {code: tx.cash.code, amount: magnitudeForRule(tx.cash.amount, rule.cashSign)} : null;
-        const cbo = tx.cost_basis_override
-            ? typeof tx.cost_basis_override === 'object' && tx.cost_basis_override !== null
-                ? {code: String((tx.cost_basis_override as any).code ?? ''), amount: String((tx.cost_basis_override as any).amount ?? '')}
-                : {amount: String(tx.cost_basis_override), code: tx.cash?.code ?? ''}
-            : null;
-        // Derive cost_basis_mode from backend rules
-        // For DB rows: if cost_basis is present → 'manual'; if absent but applicable → still 'manual'
-        // (existing rows without cost_basis were saved intentionally or before the feature existed).
-        // Only NEW creates get 'auto' (see applyFormPayload fallback).
-        const rawQty = Number(tx.quantity);
-        const side: 'from' | 'to' | 'self' = tx.related_transaction_id != null ? (rawQty < 0 ? 'from' : 'to') : 'self';
-        const cbRule = getCostBasisRule(tx.type, side);
-        let cbMode: 'auto' | 'manual' | null = null;
-        // A cost only where units come in: an ADJUSTMENT taking units out has no value (N78-1).
-        if (cbRule !== 'forbidden' && !(cbRule === 'required_qty_pos' && rawQty <= 0)) {
-            cbMode = 'manual';
-        }
-        return {
-            broker_id: tx.broker_id,
-            asset_id: tx.asset_id ?? null,
-            type: tx.type as TransactionTypeCode,
-            date: tx.date,
-            quantity: qty,
-            cash,
-            tags: [...(tx.tags ?? [])],
-            description: tx.description ?? '',
-            asset_event_id: tx.asset_event_id ?? null,
-            cost_basis_override: cbo,
-            cost_basis_mode: cbMode,
-        };
-    }
-
     /** Create 'edit' PendingOp from DB transaction (reads txStore, zero copies). */
     function editOpFromTx(txId: number, opts?: {markedDelete?: boolean; addedViaPicker?: boolean; loadedWithParent?: boolean}): PendingOp {
         const tx = txStoreGet(txId)!;
@@ -287,11 +228,6 @@
         const rule = getTypeRule(tx.type);
         if (rule.quantityRule === 'zero') fields.quantity = '0';
         return {op: 'create', tempId: generateUUID(), createdSeq: nextCreatedSeq(), fields, link_uuid: linkUuid ?? null};
-    }
-
-    /** Get DB id from PendingOp (undefined for creates). */
-    function opTxId(op: PendingOp): number | undefined {
-        return op.op === 'edit' ? op.txId : undefined;
     }
 
     // =========================================================================
@@ -514,6 +450,23 @@
     let splitTxIdsSet = $derived(new Set(pendingSplits.flatMap((s) => [s.id_a, s.id_b])));
     /** Accumulated promotes for saved TXs (sent in batch.promotes). */
     let pendingPromotes = $state<{id_a?: number; id_b?: number; link_uuid_a?: string; link_uuid_b?: string; resolved_fields?: Record<string, unknown>}[]>([]);
+
+    // What the rows mean against the ledger: status, payloads, the Form's view of a row (`bulkPayloads.ts`).
+    const {getBulkContextExcluding, resolveOps, opToTxFields, deriveStatus, followedFields, syncFollowers, opToTxLikeForForm, findSavedRow, parentChargesMissing, buildOpsIndexMap, captureIssueSnapshot} = createBulkPayloads({
+        get ops() {
+            return ops;
+        },
+        get pendingSplits() {
+            return pendingSplits;
+        },
+        get pendingPromotes() {
+            return pendingPromotes;
+        },
+        get hasChargeLinks() {
+            return hasChargeLinks;
+        },
+        getPartnerOp,
+    });
     /** Promote merge modal state. */
     let promoteMergeOpen = $state(false);
     let promoteMergeData = $state<{txA: any; txB: any; targetTypeLabel: string; opA: PendingOp; opB: PendingOp} | null>(null);
@@ -569,79 +522,6 @@
     // Initial rows resolution
     // =========================================================================
 
-    /** Resolve initialRows from intent (if provided) or use legacy initialRows prop. */
-    function resolveInitialRows(): {rows: TXReadItem[]; status?: 'delete'; autoForm: string | null; cloneSources?: TXReadItem[]} {
-        if (intent) {
-            if (intent.action === 'create') {
-                return {rows: [], autoForm: 'create'};
-            }
-            if (intent.action === 'import') {
-                return {rows: [], autoForm: null};
-            }
-            const txIds = intent.txIds;
-            const resolved: TXReadItem[] = [];
-            const seen = new Set<number>();
-            for (const id of txIds) {
-                const tx = txStoreGet(id);
-                if (!tx || seen.has(id)) continue;
-                seen.add(id);
-                resolved.push(tx);
-                // Auto-include partner for edit/delete
-                if (intent.action !== 'clone' && tx.related_transaction_id != null && !seen.has(tx.related_transaction_id)) {
-                    const partner = txStoreGet(tx.related_transaction_id);
-                    if (partner) {
-                        resolved.push(partner);
-                        seen.add(partner.id);
-                    }
-                }
-            }
-            if (intent.action === 'delete') {
-                return {rows: resolved, status: 'delete', autoForm: null};
-            }
-            if (intent.action === 'clone') {
-                // B2-fix: auto-include partner for paired clone
-                for (const id of txIds) {
-                    const tx = txStoreGet(id);
-                    if (tx?.related_transaction_id != null && !seen.has(tx.related_transaction_id)) {
-                        const partner = txStoreGet(tx.related_transaction_id);
-                        if (partner) {
-                            resolved.push(partner);
-                            seen.add(partner.id);
-                        }
-                    }
-                }
-                // T3 (02/09): the original date is PRESERVED on clone — duplication is
-                // how users fix a misclassified historical row, and resetting to
-                // today destroyed exactly the field they needed to keep.
-                // A pair of the ledger is cloned as a pair: one fresh link_uuid for each pair whose two halves are
-                // both selected. A single row gets none, whatever the type of the rows beside it.
-                const selectedIds = new Set(resolved.map((r) => r.id));
-                const cloneLinks = new Map<number, string>();
-                for (const r of resolved) {
-                    const partnerId = r.related_transaction_id;
-                    if (partnerId == null || !selectedIds.has(partnerId) || cloneLinks.has(r.id)) continue;
-                    const link = generateUUID();
-                    cloneLinks.set(r.id, link);
-                    cloneLinks.set(partnerId, link);
-                }
-                const cloned = resolved.map((r) => {
-                    const c = {...r, id: 0, related_transaction_id: null} as TXReadItem;
-                    // Bug6-fix: reset quantity when the type requires qty=0 (e.g. INTEREST)
-                    const rule = getTypeRule(r.type);
-                    if (rule.quantityRule === 'zero') c.quantity = '0';
-                    const link = cloneLinks.get(r.id);
-                    if (link) (c as any).link_uuid = link;
-                    return c;
-                });
-                // 66 TL-3: the originals, aligned with their clones, so the charges' structure is carried over.
-                return {rows: cloned, autoForm: cloned.length === 1 ? 'create' : null, cloneSources: resolved};
-            }
-            // edit — auto-open FormModal only for single-row intent (user selected 1 row)
-            return {rows: resolved, autoForm: txIds.length === 1 ? 'edit' : null};
-        }
-        throw new Error('BulkModal: intent prop is required');
-    }
-
     // Reset on open — compute `next` locally first, then assign once (avoids
     // [[problems/svelte5-effect-read-write-loop]]).
     $effect(() => {
@@ -650,7 +530,7 @@
         // is open (66 F7-c1: the charges the Bulk reads, `txStoreAddExtras`) re-ran this whole effect, which rebuilds the
         // rows from the intent: every unsaved edit was lost.
         void intent;
-        const {rows, status: initSt, autoForm, cloneSources} = untrack(() => resolveInitialRows());
+        const {rows, status: initSt, autoForm, cloneSources} = untrack(() => resolveInitialRows(intent));
         // 66 TL-3: «Clona» on a parent with linked charges reads them first (`GET ?parent_ids`), then builds the rows.
         const cloneParents = untrack(() => (cloneSources ?? []).filter((source) => (source.charges_count ?? 0) > 0).map((source) => source.id));
         const cloneGeneration = ++cloneChargesGeneration;
@@ -892,70 +772,6 @@
     }
     void addRow;
 
-    /** 66 C22d: the type a half of a queued split will have (`postSplitType`, the one computation). */
-    function postSplitTypeForForm(d: PendingOp): string {
-        return postSplitType(d, pendingSplits);
-    }
-
-    /** Convert a PendingOp to a TXReadItem-shaped object so it can be fed back to
-     *  TransactionFormModal as `initialRow`. We reuse the BulkModal's in-flight
-     *  draft state, NOT a server-persisted row, so id/timestamps are synthetic. */
-    function opToTxLike(d: PendingOp): TXReadItem {
-        const id = opTxId(d);
-        const orig = id != null ? txStoreGet(id) : undefined;
-        // For paired main, find partner's DB id (if it's an edit op)
-        const partnerOp = d.pairedWith ? undefined : getPartnerOp(d.tempId);
-        const partnerDbId = partnerOp?.op === 'edit' ? partnerOp.txId : null;
-        const fields = followedFields(d);
-        return {
-            id: id ?? 0,
-            broker_id: fields.broker_id,
-            asset_id: fields.asset_id,
-            type: d.fields.type,
-            date: fields.date,
-            quantity: d.fields.quantity,
-            cash: d.fields.cash,
-            related_transaction_id: partnerDbId ?? (partnerOp ? 0 : null),
-            // 66 F7-b: the charge's parent as the Bulk holds it now, and the parent's saved count (the Form's section).
-            parent_transaction_id: effectiveParentId(d, orig),
-            charges_count: orig?.charges_count,
-            tags: d.fields.tags,
-            description: d.fields.description,
-            cost_basis_override: (d.fields.cost_basis_override || null) as any,
-            cost_basis_mode: d.fields.cost_basis_mode,
-            asset_event_id: d.fields.asset_event_id,
-            created_at: orig?.created_at,
-            updated_at: orig?.updated_at,
-        };
-    }
-
-    /** 66 F7-b: the parent of a charge as the Bulk holds it — none once unlinked, the owner's saved id (a new owner has
-     *  none yet), the saved parent picked in the charge's form, else the saved link. */
-    function effectiveParentId(d: PendingOp, orig: TXReadItem | undefined): number | null {
-        if (d.parentUnlink) return null;
-        if (d.chargeOf !== undefined) {
-            const owner = ops.find((o) => o.tempId === d.chargeOf);
-            if (owner) return owner.op === 'edit' ? owner.txId : null;
-        }
-        if (d.parentLinkId !== undefined) return d.parentLinkId;
-        return orig?.parent_transaction_id ?? null;
-    }
-
-    /** 66 F7-b (§11.4): a create born in its parent's form takes the parent's broker, asset and date until it is opened
-     *  on its own. Read wherever the row is sent or shown to the Form, so the three payloads and the Form agree. */
-    function followedFields(d: PendingOp, opArr: readonly PendingOp[] = ops): DraftFields {
-        if (d.op !== 'create' || !d.followsParent || d.chargeOf === undefined) return d.fields;
-        const owner = opArr.find((o) => o.tempId === d.chargeOf);
-        if (!owner) return d.fields;
-        return {...d.fields, broker_id: owner.fields.broker_id, asset_id: owner.fields.asset_id, date: owner.fields.date};
-    }
-
-    function opToTxLikeForForm(d: PendingOp): TXReadItem {
-        const item = opToTxLike(d);
-        item.type = postSplitTypeForForm(d);
-        return item;
-    }
-
     /** Collapse paired drafts in an array: detect partners via
      *  related_transaction_id, keep the "from" half as visible, make the "to"
      *  half a hidden partner (pairedWith). For solo drafts with a partner in
@@ -1088,27 +904,6 @@
         return opArr;
     }
 
-    /** Collapse two standalone ops into one paired row (main + hidden partner).
-     *  Used post-promote (DD-BF2). The "to" op becomes hidden (pairedWith set).
-     *  "from" = negative cash or negative qty. */
-    function collapseIntoPaired(opA: PendingOp, opB: PendingOp): {main: PendingOp; removeTempId: string} {
-        const cashA = Number(opA.fields.cash?.amount ?? 0);
-        const cashB = Number(opB.fields.cash?.amount ?? 0);
-        const qtyA = Number(opA.fields.quantity ?? 0);
-        let from = opA,
-            to = opB;
-        if (cashA > 0 && cashB <= 0) {
-            from = opB;
-            to = opA;
-        } else if (cashA === 0 && cashB === 0 && qtyA > 0) {
-            from = opB;
-            to = opA;
-        }
-        // Mark "to" as hidden partner of "from"
-        to.pairedWith = from.tempId;
-        return {main: from, removeTempId: ''}; // no removal — to stays in ops but hidden
-    }
-
     /** Apply the form-collected payload to a brand-new draft row; returns its tempId. */
     function addRowFromForm(payload: Record<string, unknown>): string {
         const next = createOpEmpty();
@@ -1142,76 +937,6 @@
             return merged;
         });
         ops = syncFollowers(ops);
-    }
-
-    /** 66 F7-b: the creates that follow their parent (`followsParent`) show its broker, asset and date in the grid too
-     *  (the payload reads them through `followedFields` whatever this says). Unchanged rows keep their reference. */
-    function syncFollowers(opArr: PendingOp[]): PendingOp[] {
-        if (!opArr.some((o) => o.followsParent)) return opArr;
-        return opArr.map((d) => {
-            const fields = followedFields(d, opArr);
-            return fields === d.fields || (fields.broker_id === d.fields.broker_id && fields.asset_id === d.fields.asset_id && fields.date === d.fields.date) ? d : {...d, fields};
-        });
-    }
-
-    /** Whether a row of these fields takes a cost-basis mode: the guardrail of `applyFormPayload` below, on the exact sign
-     *  of the quantity as the payload reads it (`diffDualItem`). */
-    function costBasisModeAllowed(fields: DraftFields): boolean {
-        const sign = exactDecimalSign(fields.quantity ?? '0') ?? 0;
-        const side: 'from' | 'to' | 'self' = sign < 0 ? 'from' : sign > 0 ? 'to' : 'self';
-        const cbRule = getCostBasisRule(fields.type, side);
-        return cbRule !== 'forbidden' && !(cbRule === 'required_qty_pos' && sign <= 0);
-    }
-
-    function applyFormPayload(target: DraftFields, p: Record<string, unknown>) {
-        const prevType = target.type; // Capture before overwrite for type-change detection
-        if (typeof p.broker_id === 'number') target.broker_id = p.broker_id;
-        if (typeof p.type === 'string') target.type = p.type as TransactionTypeCode;
-        if (typeof p.date === 'string') target.date = p.date;
-        if (typeof p.quantity === 'string') target.quantity = p.quantity;
-        target.asset_id = (p.asset_id as number | null | undefined) ?? null;
-        target.cash = (p.cash as DraftFields['cash']) ?? null;
-        target.tags = Array.isArray(p.tags) ? (p.tags as string[]) : [];
-        target.description = typeof p.description === 'string' ? p.description : '';
-        target.asset_event_id = (p.asset_event_id as number | null | undefined) ?? null;
-        target.cost_basis_override = p.cost_basis_override && typeof p.cost_basis_override === 'object' && 'code' in (p.cost_basis_override as any) ? (p.cost_basis_override as {code: string; amount: string}) : null;
-
-        // Derive cost_basis_mode with backend-driven guardrail
-        const typeChanged = target.type !== prevType;
-        const qty = Number(target.quantity ?? 0);
-        const side: 'from' | 'to' | 'self' = qty < 0 ? 'from' : qty > 0 ? 'to' : 'self';
-        const cbRule = getCostBasisRule(target.type, side);
-
-        if (cbRule === 'forbidden' || (cbRule === 'required_qty_pos' && qty <= 0)) {
-            // Guardrail: forbidden OR required_qty_pos with non-positive qty → no cost_basis
-            target.cost_basis_mode = null;
-            target.cost_basis_override = null;
-        } else if (typeof p._cost_basis_mode === 'string') {
-            // Explicit mode from FormModal — only accept if backend rule allows it
-            // (cbRule is already != 'forbidden' here thanks to the guard above)
-            const cbAllowed = !(cbRule === 'required_qty_pos' && qty <= 0);
-            target.cost_basis_mode = cbAllowed ? (p._cost_basis_mode as 'auto' | 'manual') : null;
-        } else if (target.cost_basis_mode === null || typeChanged) {
-            // Re-derive: mode was null (fresh from defaultFields) or type actually changed
-            const cbAllowed = !(cbRule === 'required_qty_pos' && qty <= 0);
-            if (target.cost_basis_override) {
-                target.cost_basis_mode = 'manual';
-            } else if (cbAllowed) {
-                target.cost_basis_mode = 'auto';
-            } else {
-                target.cost_basis_mode = null;
-            }
-        }
-        // else: target already has 'auto' or 'manual' and no explicit override → preserve
-        // A type whose cost basis is a stated value (`costBasisAuto` false: a REWARD, project 79) never takes Auto
-        if (target.cost_basis_mode === 'auto' && !getTypeRule(target.type).costBasisAuto) target.cost_basis_mode = 'manual';
-
-        // Back to the editor's convention, last, so the derivation above reads the Form's payload as it always has
-        // (W-B65): the Form pushes signed values, the editor holds a negative-rule value as its magnitude (`fieldsFromTx`),
-        // and an untouched «Apply» must land where the row started — its cell, its status and the close guard's key.
-        const heldRule = getTypeRule(target.type);
-        target.quantity = magnitudeForRule(target.quantity, heldRule.quantityRule);
-        if (target.cash) target.cash = {code: target.cash.code, amount: magnitudeForRule(target.cash.amount, heldRule.cashSign)};
     }
 
     // =========================================================================
@@ -1692,237 +1417,8 @@
     }
 
     // =========================================================================
-    // Sanitizers
-    // =========================================================================
-
-    // -----------------------------------------------------------------
-    // Shared helpers for collectCreate / collectUpdate
-    // -----------------------------------------------------------------
-
-    function collectCreate(d: PendingOp): Record<string, unknown> {
-        // The rule must follow the type actually being sent, not the one on screen:
-        // for a mixed promote those differ, and a rule for the wrong type strips or
-        // keeps the wrong fields.
-        const fields = opToTxFields(d);
-        const payload = buildCreatePayload(fields, getTypeRule(fields.type as TransactionTypeCode));
-        // `buildCreatePayload` only forwards link_uuid for types whose rule requires a
-        // pair, which a pre-promote type by definition does not. Here the uuid is not
-        // a pairing marker at all: it is the handle the promote resolves as
-        // `link_uuid_b`, so it has to ride along independently of the type's own rule.
-        if (d.promoteFromType && d.link_uuid) payload.link_uuid = d.link_uuid;
-        // 66 F7-b: a new parent named by a charge carries its tempId as `ref` (36 characters, the schema's limit); a
-        // charge names its parent by `parent_ref` or by `parent_transaction_id` (`chargeParentFields`).
-        if (hasChargeLinks && parentNeedsRef(d, ops)) payload.ref = d.tempId;
-        const link = chargeParentFields(d, ops, txStoreGet);
-        if (link) Object.assign(payload, link);
-        return payload;
-    }
-
-    function collectUpdate(d: PendingOp): Record<string, unknown> | null {
-        if (d.op !== 'edit') return null;
-        const orig = txStoreGet(d.txId);
-        if (!orig) return null;
-        const rule = getTypeRule(d.fields.type);
-        const origRule = getTypeRule(orig.type as TransactionTypeCode);
-        const diff = buildUpdateDiff(opToTxFields(d), orig as unknown as TxOriginal, rule, origRule);
-        // 66 F7-b (§11.3): a change of parent is a change of the row: an unlink or a new link alone makes it `edited`.
-        const link = chargeParentFields(d, ops, txStoreGet);
-        return link ? {...diff, ...link} : diff;
-    }
-
-    /**
-     * Build the bulk payload excluding one specific draft (by tempId).
-     * Used by FormModal for context-aware validation: the form sends the
-     * entire bulk + its own row to /validate, so the balance walk sees
-     * all in-flight changes.
-     */
-    function getBulkContextExcluding(excludeTempId: string | null): {creates: Record<string, unknown>[]; updates: Record<string, unknown>[]; deletes: number[]} {
-        const resolved = resolveOps({excludeTempId});
-        const result = buildBatchPayload({ops: resolved});
-        return {
-            creates: (result.creates as Record<string, unknown>[]) ?? [],
-            updates: (result.updates as Record<string, unknown>[]) ?? [],
-            deletes: (result.deletes as number[]) ?? [],
-        };
-    }
-
-    /**
-     * Resolve all PendingOps into ResolvedOp[] for batch payload building.
-     * Handles split-queued type stripping and promote-queued row skipping.
-     */
-    function resolveOps(opts?: {excludeTempId?: string | null; splitTxIds?: Set<number>; promoteTxIds?: Set<number>}): IdentifiedBulkOp[] {
-        const excludeTempId = opts?.excludeTempId ?? null;
-        const splitTxIds = opts?.splitTxIds ?? new Set<number>();
-        const promoteTxIds = opts?.promoteTxIds ?? new Set<number>();
-        const resolved: IdentifiedBulkOp[] = [];
-
-        for (const d of ops) {
-            if (d.pairedWith) continue; // hidden partners are handled via their main op
-            if (d.tempId === excludeTempId) continue;
-            // 66 F7-b (§4): the parent open in the Form takes its charges out of the context with it, or they would
-            // count twice (and name a parent the context does not hold).
-            if (excludeTempId !== null && d.chargeOf === excludeTempId) continue;
-            const st = deriveStatus(d);
-
-            // Skip split-queued edit rows ONLY if unchanged
-            if (d.op === 'edit' && splitTxIds.has((d as any).txId) && st !== 'edited') continue;
-            // Skip promote-queued edit rows: the promote itself carries them.
-            //
-            // But not their hidden partner. In a *mixed* promote (one saved row +
-            // one new one) the promote sends `link_uuid_b`, and the backend resolves
-            // that uuid only against the creates it receives in the same batch. If
-            // the new row happens to be the hidden partner of this edit, the two
-            // `continue`s cancel each other out — this one skips the main, line 960
-            // skips the partner — and the create is never sent at all. The commit
-            // then fails with "Cannot resolve TX B reference", pointing at a row the
-            // user filled in and can see on screen.
-            if (d.op === 'edit' && promoteTxIds.has((d as any).txId)) {
-                const hidden = getPartnerOp(d.tempId);
-                if (hidden && hidden.op === 'create') {
-                    resolved.push({intent: 'create', tempId: hidden.tempId, payload: collectCreate(hidden), partnerPayload: null});
-                }
-                continue;
-            }
-
-            const pOp = getPartnerOp(d.tempId);
-
-            if (st === 'new') {
-                let partnerPayload: Record<string, unknown> | null = null;
-                // Only a *new* partner is created alongside. A saved partner (the
-                // other half of a mixed promote) already exists in the database:
-                // emitting a create payload for it would insert a duplicate of a
-                // row the user was merely linking.
-                if (pOp && pOp.op === 'create') {
-                    partnerPayload = collectCreate(pOp);
-                }
-                resolved.push({intent: 'create', tempId: d.tempId, partnerTempId: pOp?.tempId, payload: collectCreate(d), partnerPayload});
-            } else if (st === 'edited') {
-                const upd = collectUpdate(d);
-                // A split half: the split gives it its type, so the update names one only when the user swapped it
-                // (66 C22e, `splitTypeToSend`); otherwise the type stays out.
-                if (upd && splitTxIds.has((d as any).txId)) {
-                    const handType = splitTypeToSend(d, pendingSplits, txStoreGet((d as any).txId) ?? null);
-                    if (handType) upd.type = handType;
-                    else delete upd.type;
-                }
-                const payload = upd && Object.keys(upd).length > 1 ? upd : undefined;
-                let partnerPayload: Record<string, unknown> | null = null;
-                if (pOp && pOp.op === 'edit') {
-                    const partnerOrig = txStoreGet(pOp.txId);
-                    if (partnerOrig) {
-                        const partnerRule = getTypeRule(pOp.fields.type as TransactionTypeCode);
-                        const partnerOrigRule = getTypeRule(partnerOrig.type as TransactionTypeCode);
-                        const partnerUpd = buildUpdateDiff(opToTxFields(pOp), partnerOrig as unknown as TxOriginal, partnerRule, partnerOrigRule);
-                        if (Object.keys(partnerUpd).length > 1) partnerPayload = partnerUpd;
-                    }
-                }
-                if (payload || partnerPayload) {
-                    resolved.push({intent: 'update', tempId: d.tempId, partnerTempId: pOp?.tempId, payload: payload ?? undefined, partnerPayload});
-                }
-            } else if (st === 'delete' && d.op === 'edit') {
-                resolved.push({
-                    intent: 'delete',
-                    tempId: d.tempId,
-                    partnerTempId: pOp?.tempId,
-                    deleteId: d.txId,
-                    partnerDeleteId: pOp?.op === 'edit' ? pOp.txId : null,
-                });
-            }
-        }
-        return resolved;
-    }
-
-    /** Convert a PendingOp to the shared TxFields interface. */
-    function opToTxFields(d: PendingOp): TxFields {
-        // In auto mode with currency hint, override becomes the hint sentinel
-        const cbo = d.fields.cost_basis_mode === 'auto' && d.wacCurrencyHint ? {code: d.wacCurrencyHint, amount: '0'} : d.fields.cost_basis_override || null;
-        // A mixed promote is applied server-side from the two *source* types, so the
-        // wire keeps the pre-promote value while the grid shows the promoted one.
-        const type = d.promoteFromType ?? d.fields.type;
-        return {...followedFields(d), type, cost_basis_override: cbo, link_uuid: d.link_uuid ?? null};
-    }
-
-    /** Derive the effective display status of a draft row.
-     *  'new' and 'delete' are explicit. 'edited' is derived from diff vs original.
-     *  This eliminates "edited falso" bugs — status is always truthful. */
-    function deriveStatus(d: PendingOp): 'new' | 'edited' | 'original' | 'delete' {
-        if (d.op === 'create') return 'new';
-        if (d.op === 'edit' && d.markedDelete) return 'delete';
-        // For existing rows: check whether fields differ from txStore original
-        if (d.op !== 'edit') return 'original';
-        const diff = collectUpdate(d);
-        // For split-queued rows, type change is handled by split — ignore it in diff
-        if (diff && pendingSplits.some((s) => s.id_a === d.txId || s.id_b === d.txId)) {
-            delete diff.type;
-        }
-        if (diff && Object.keys(diff).length > 1) return 'edited';
-        // Also check partner changes
-        const pOp = getPartnerOp(d.tempId);
-        if (pOp && pOp.op === 'edit') {
-            const partnerOrig = txStoreGet(pOp.txId);
-            if (partnerOrig) {
-                const partnerRule = getTypeRule(pOp.fields.type as TransactionTypeCode);
-                const partnerOrigRule = getTypeRule(partnerOrig.type as TransactionTypeCode);
-                const partnerUpd = buildUpdateDiff(opToTxFields(pOp), partnerOrig as unknown as TxOriginal, partnerRule, partnerOrigRule);
-                if (Object.keys(partnerUpd).length > 1) return 'edited';
-            }
-        }
-        return 'original';
-    }
-
-    // =========================================================================
     // Validate scheduler
     // =========================================================================
-
-    function buildOpsIndexMap(resolved: IdentifiedBulkOp[]): BulkOperationIndex {
-        return buildBulkOperationIndex(resolved, {
-            splits: pendingSplits.map((split) => ops.filter((op) => op.op === 'edit' && (op.txId === split.id_a || op.txId === split.id_b)).map((op) => op.tempId)),
-            promotes: pendingPromotes.map((promote) => ops.filter((op) => (op.op === 'edit' && (op.txId === promote.id_a || op.txId === promote.id_b)) || (op.op === 'create' && !!op.link_uuid && (op.link_uuid === promote.link_uuid_a || op.link_uuid === promote.link_uuid_b))).map((op) => op.tempId)),
-        });
-    }
-
-    function toIssueRow(op: PendingOp, fields: Pick<TxFields, 'type' | 'broker_id' | 'date' | 'quantity' | 'asset_id' | 'cash'>): BulkIssueRow {
-        const {signedQty, signedCash} = applySignRules(fields.quantity, fields.cash, getTypeRule(fields.type));
-        return {
-            tempId: op.tempId,
-            pairedWith: op.pairedWith,
-            txId: opTxId(op),
-            inaccessible: op.inaccessible,
-            fields: {type: fields.type, broker_id: fields.broker_id, date: fields.date, asset_id: fields.asset_id ?? null, quantity: signedQty, cash: signedCash},
-        };
-    }
-
-    /** Capture the state actually sent. Failed operations fall back to their saved row;
-     *  successful deletes disappear from balance groups, but retain field-issue links. */
-    function captureIssueSnapshot(resolved: IdentifiedBulkOp[], indexMap: BulkOperationIndex): BulkIssueSnapshotEntry[] {
-        const payloads = new Map<string, Record<string, unknown>>();
-        const deleted = new Set<string>();
-        for (const op of resolved) {
-            if (op.payload) payloads.set(op.tempId, op.payload);
-            if (op.partnerPayload && op.partnerTempId) payloads.set(op.partnerTempId, op.partnerPayload);
-            if (op.deleteId != null) deleted.add(op.tempId);
-            if (op.partnerDeleteId != null && op.partnerTempId) deleted.add(op.partnerTempId);
-        }
-        const keysById = new Map<string, string[]>();
-        for (const [key, ids] of indexMap) {
-            for (const id of ids) keysById.set(id, [...(keysById.get(id) ?? []), key]);
-        }
-        return ops.map((op) => {
-            const original = op.op === 'edit' ? txStoreGet(op.txId) : undefined;
-            const draft = toIssueRow(op, opToTxFields(op));
-            const before = original ? toIssueRow(op, original) : null;
-            const operationKeys = keysById.get(op.tempId) ?? [];
-            const atomic = operationKeys.some((key) => key.startsWith('split:') || key.startsWith('promote:'));
-            const fields = {...(original ?? opToTxFields(op)), ...payloads.get(op.tempId)};
-            const ordinaryAfter = deleted.has(op.tempId) ? null : toIssueRow(op, fields);
-            let atomicFallback = before;
-            if (before && operationKeys.some((key) => key.startsWith('split:'))) {
-                const type = splitHalfType(before.fields.type, before.fields);
-                if (type) atomicFallback = toIssueRow(op, {...before.fields, type: type as TransactionTypeCode});
-            }
-            return {before, after: atomic ? toIssueRow(op, op.fields) : ordinaryAfter, ordinaryAfter, atomicFallback, draft, operationKeys};
-        });
-    }
 
     function applyIssueSnapshot(snapshot: BulkIssueSnapshotEntry[], indexMap: BulkOperationIndex, rawResponse: unknown, sentKey: string) {
         lastOpsIndexMap = indexMap;
@@ -2116,13 +1612,12 @@
             if (op?.fields.date) dates.push(op.fields.date);
         }
         const sortedDates = dates.sort();
-        const minDate = sortedDates[0] ?? new Date().toISOString().slice(0, 10);
+        const minDate = sortedDates[0] ?? todayIso();
         const maxDate = sortedDates[sortedDates.length - 1] ?? minDate;
-        // Expand range ±7 days
-        const start = new Date(new Date(minDate).getTime() - 7 * 86400000).toISOString().slice(0, 10);
-        const end = new Date(new Date(maxDate).getTime() + 7 * 86400000).toISOString().slice(0, 10);
-        // Convert pair format: "EUR/USD" → "EUR-USD"
-        const pairs = allPairs.map((p) => p.replace('/', '-'));
+        // A week either side, never past today: the server refuses a sync that ends in the future.
+        const {start, end} = padSyncRange({start: minDate, end: maxDate});
+        // The sync's own spelling of a pair: "USD/EUR" → "EUR-USD", alphabetical.
+        const pairs = [...new Set(allPairs.map(pairSlug).filter((pair): pair is string => pair !== null))];
         syncFxLoading = true;
         try {
             await guardedFxSync(pairs, () => zodiosApi.post('/api/v1/fx/currencies/sync', {pairs, start, end}));
@@ -2259,30 +1754,8 @@
     // TransactionTypeSearchSelect (PNG icons + i18n labels).
 
     // =========================================================================
-    // DRY helpers for cell rendering
+    // Grid columns and the chip of a parent's charges
     // =========================================================================
-
-    /** Render a Da:/A: dual-line cell for paired rows.
-     *  Uses ch-based min-width so the shorter label (e.g. "A:") is padded
-     *  to match the longer one (e.g. "From:"), keeping content aligned. */
-    function renderDualHtml(fromText: string, toText: string): string {
-        const fromLabel = $t('common.from');
-        const toLabel = $t('common.to');
-        // Pad to the longer label + colon + 1ch spacing
-        const maxCh = Math.max(fromLabel.length, toLabel.length) + 2;
-        const labelCls = `inline-block text-lf-muted font-medium`;
-        const labelStyle = `min-width:${maxCh}ch`;
-        return `<div class="flex flex-col gap-0.5 text-xs leading-tight min-h-[2.5rem] justify-center"><span><span class="${labelCls}" style="${labelStyle}">${fromLabel}:</span> ${fromText}</span><hr class="border-lf-subtle my-0.5"/><span><span class="${labelCls}" style="${labelStyle}">${toLabel}:</span> ${toText}</span></div>`;
-    }
-
-    /** Readonly type badge with icon. */
-    function renderTypeHtml(type: string): string {
-        const label = $t(`transactions.types.${type}`) || type;
-        const slug = type.toLowerCase().replace(/_/g, '-');
-        const isPair = getTypeRule(type).requiresPair;
-        const arrow = isPair ? '<span class="shrink-0">↔</span>' : '';
-        return `<span class="inline-flex items-center gap-1.5 text-xs leading-snug" style="white-space:normal"><img src="/icons/transactions/${slug}.png" alt="" style="width:1.75rem;height:1.75rem" class="object-contain shrink-0" data-hide-on-error="display"/>${arrow}<span>${label}</span></span>`;
-    }
 
     /**
      * 66 F7-c1 (§13.4, §14.8): the chip of a parent's linked charges in its Type cell, the transactions table's chip
@@ -2304,461 +1777,45 @@
         };
     }
 
-    /**
-     * 66 F7-c1 (§13.5, §15.2): the state of a linked charge, beside its own status: `linked`, `unlink` or `del`. On every
-     * row under its parent, and on a charge unlinked from a parent that stays (a top-level row); nothing on other rows.
-     */
-    /** 66 F7-c1: the state of a linked charge (`linked` / `unlink` / `del`), or null for a row that is not one. */
-    function chargeState(row: PendingOp): 'linked' | 'unlink' | 'del' | null {
-        // 66 C21: a charge «del» of a row merged here is top-level (no parent is a leg of a pair) and keeps its state.
-        // 66 TL-14: a saved charge unlinked from a saved parent absent from the Bulk shows «unlink» too (`wasUnderOf`).
-        if (!indentedIds.has(row.tempId) && !(row.chargeOf !== undefined && (row.parentUnlink || (row.op === 'edit' && row.markedDelete))) && !wasUnderOf.has(row.tempId)) return null;
-        return row.op === 'edit' && row.markedDelete ? 'del' : row.parentUnlink ? 'unlink' : 'linked';
-    }
-
-    /** Format a cash value as "±amount CODE", compact as the transactions table shows it (DF-8, Q2). */
-    function formatCashText(cash: {code: string; amount: string} | null | undefined): string {
-        if (!cash) return '—';
-        const amt = Number(cash.amount);
-        if (isNaN(amt)) return `${cash.amount} ${cash.code}`;
-        return formatCompactCurrencyAmountHtml(cash.amount, cash.code, {showSign: true});
-    }
-
-    /** H1-fix: Asset name with icon for readonly cells. */
-    function renderAssetHtml(assetId: number | null | undefined): string {
-        if (assetId == null) return '<span class="text-lf-muted italic">—</span>';
-        const info = getAssetInfo(assetId);
-        const name = info?.display_name ?? `#${assetId}`;
-        // Bug11-fix: use asset type icon as fallback when icon_url is null
-        const iconUrl = info?.icon_url ?? (info?.asset_type ? getAssetTypeIconUrl(info.asset_type) : null);
-        const iconHtml = iconUrl ? `<img src="${escapeHtml(iconUrl)}" alt="" class="w-4 h-4 rounded-full object-cover shrink-0" data-hide-on-error="display" />` : '';
-        return `<span class="inline-flex items-center gap-1.5 text-sm truncate">${iconHtml}${escapeHtml(name)}</span>`;
-    }
-
-    /** H1-fix: Broker name with favicon icon for readonly cells. */
-    function renderBrokerHtml(brokerId: number): string {
-        const name = brokers.find((br) => br.id === brokerId)?.name ?? '—';
-        const iconHtml = getBrokerIconHtmlById(brokerId, brokers as any[], {
-            width: 16,
-            height: 16,
-            className: 'w-4 h-4 rounded-full object-contain shrink-0',
-        });
-        return `<span class="inline-flex items-center gap-1.5 text-sm truncate">${iconHtml}${escapeHtml(name)}</span>`;
-    }
-
-    let columns = $derived.by<ColumnDef<PendingOp>[]>(() => {
-        return [
-            {
-                id: 'workspace_row',
-                header: () => $t('common.rowN', {values: {n: ''}}).trim(),
-                displayName: () => $t('common.rowN', {values: {n: ''}}).trim(),
-                headerTooltip: () => $t('transactions.bulk.workspaceRowHint'),
-                type: 'text',
-                width: 70,
-                sortable: false,
-                filterable: false,
-                cell: (row): CellContent => {
-                    const partner = getPartnerOp(row.tempId);
-                    const label = visualRowLabels.get(row.tempId) ?? '—';
-                    // 66 F7-c1: a charge under its parent draws `↳` (its label, `<parent>·k`, names it in the banners).
-                    if (row.chargeOf !== undefined && indentedIds.has(row.tempId)) {
-                        return {type: 'html', html: `<div data-testid="tx-bulk-row-label" data-row-id="${row.tempId}" data-charge-of="${escapeHtml(row.chargeOf)}" data-issue-highlighted="${highlightedIssueIds.has(row.tempId)}" class="pl-3 text-lf-muted" title="${escapeHtml(label)}">↳</div>`};
-                    }
-                    const content = partner ? renderDualHtml(label, visualRowLabels.get(partner.tempId) ?? '—') : label;
-                    return {type: 'html', html: `<div data-testid="tx-bulk-row-label" data-row-id="${row.tempId}" data-issue-highlighted="${highlightedIssueIds.has(row.tempId)}">${content}</div>`};
-                },
+    let columns = $derived.by<ColumnDef<PendingOp>[]>(() =>
+        buildBulkColumns({
+            get t() {
+                return $t;
             },
-            {
-                id: 'status',
-                header: () => $t('common.status'),
-                type: 'text',
-                // 66 F7-c1: 84, not 70 — the charge chip «Desenlazar» (ES, the longest) fits whole.
-                width: 84,
-                sortable: false,
-                filterable: false,
-                // Bugfix-3 §U14: hidden by default — operations are atomic and
-                // independent so the new/edit badge is rarely actionable.
-                hiddenByDefault: false,
-                cell: (row): CellContent => {
-                    // 66 TL-14: a context row is no operation: its own status, never derived.
-                    if (isContextRow(row)) {
-                        return {
-                            type: 'html',
-                            html: `<span data-testid="tx-bulk-row-status" data-status="context" class="whitespace-nowrap px-1.5 py-0.5 text-[10px] rounded border border-lf-subtle bg-lf-card text-lf-muted" title="${escapeHtml($t('transactions.bulk.context.tip'))}">${escapeHtml($t('transactions.bulk.context.status'))}</span>`,
-                        };
-                    }
-                    const st = shownStatus(row);
-                    // B5: split-queued badge takes priority
-                    if (row.op === 'edit' && splitTxIdsSet.has((row as any).txId)) {
-                        return {type: 'html', html: '<span data-testid="tx-bulk-row-status" data-status="split" class="px-1.5 py-0.5 text-[10px] rounded bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400">✂️ split</span>'};
-                    }
-                    // 66 F7-c1 (consultant, v5): one chip in the Status cell. A charge «del» shows the row's «🔴 del»; a charge
-                    // «unlink» shows «Unlink» in place of «edit», drawn as a chip on the tinted row; a linked charge keeps the
-                    // row's status, with 🔗 beside it. The charge's state rides on a wrapper that draws nothing.
-                    const charge = chargeState(row);
-                    const statusHtml =
-                        charge === 'unlink'
-                            ? `<span data-testid="tx-bulk-row-status" data-status="${st}" class="px-1.5 py-0.5 text-[10px] rounded border border-lf-info-line bg-lf-info-soft text-lf-info-on-soft">${escapeHtml($t('transactions.form.charges.unlink'))}</span>`
-                            : st === 'new'
-                              ? '<span data-testid="tx-bulk-row-status" data-status="new" class="px-1.5 py-0.5 text-[10px] rounded bg-lf-success-soft text-lf-success-on-soft">new</span>'
-                              : st === 'edited'
-                                ? '<span data-testid="tx-bulk-row-status" data-status="edited" class="px-1.5 py-0.5 text-[10px] rounded bg-lf-warning-soft text-lf-warning-on-soft">edit</span>'
-                                : st === 'delete'
-                                  ? '<span data-testid="tx-bulk-row-status" data-status="delete" class="px-1.5 py-0.5 text-[10px] rounded bg-lf-danger-soft text-lf-danger-on-soft">🔴 del</span>'
-                                  : '<span data-testid="tx-bulk-row-status" data-status="original" class="text-lf-muted">·</span>';
-                    if (!charge) return {type: 'html', html: statusHtml};
-                    const link = charge === 'linked' ? `<span class="text-lf-muted" title="${escapeHtml($t('transactions.form.charges.title'))}">🔗</span>` : '';
-                    return {type: 'html', html: `<span data-testid="tx-bulk-charge-state" data-state="${charge}" class="inline-flex items-center gap-1 whitespace-nowrap">${statusHtml}${link}</span>`};
-                },
+            get brokers() {
+                return brokers;
             },
-            {
-                id: 'id',
-                header: 'ID',
-                type: 'text',
-                width: 90,
-                sortable: false,
-                filterable: false,
-                hiddenByDefault: false,
-                cell: (row): CellContent => {
-                    if (opTxId(row) == null) return {type: 'html', html: '—'};
-                    const rule = getTypeRule(row.fields.type);
-                    const pOp = getPartnerOp(row.tempId);
-                    if (rule.requiresPair && pOp && pOp.op === 'edit') {
-                        return {type: 'html', html: renderDualHtml(`#${opTxId(row)}`, `#${pOp.txId}`)};
-                    }
-                    return {type: 'html', html: `#${opTxId(row)}`};
-                },
+            get indentedIds() {
+                return indentedIds;
             },
-            {
-                id: 'date',
-                header: () => $t('common.date'),
-                type: 'text',
-                width: 140,
-                sortable: true,
-                filterable: false,
-                getValue: (row) => row.fields.date,
-                // 66 F7-c1 (§14.5): one order, ours — `gridRows` is already sorted by date in the header's direction,
-                // each open parent followed by its charges. The table's sort is stable, so a constant keeps that order
-                // in both directions; the header only sets `dateSortDirection` (`onSortChange`).
-                sortFn: () => 0,
-                headerTooltip: () => bulkDisplayText('transactions.bulk.dateSortHint', 'Date is primary. Pairs stay together, ordered by earliest leg date, then latest leg date and stable row ID.'),
-                cell: (row): CellContent => {
-                    // Paired rows with different dates → Da:/A:
-                    const pOp = getPartnerOp(row.tempId);
-                    const content = pOp && pOp.fields.date !== row.fields.date ? renderDualHtml(row.fields.date, pOp.fields.date) : `<span class="font-mono text-sm text-lf-secondary">${escapeHtml(row.fields.date)}</span>`;
-                    return {type: 'html', html: `<div data-testid="tx-bulk-date" data-row-id="${row.tempId}" data-date="${escapeHtml(row.fields.date)}" data-partner-date="${escapeHtml(pOp?.fields.date ?? '')}">${content}</div>`};
-                },
+            get wasUnderOf() {
+                return wasUnderOf;
             },
-            {
-                id: 'type',
-                header: () => $t('common.type'),
-                type: 'text',
-                width: 155,
-                sortable: false,
-                filterable: false,
-                cell: (row): CellContent => {
-                    // B5: show type transition preview for split-queued rows
-                    if (row.op === 'edit' && splitTxIdsSet.has((row as any).txId)) {
-                        // BUG-C4: use originalType from pendingSplits (fields.type may have been edited)
-                        const splitEntry = pendingSplits.find((s) => s.id_a === (row as any).txId || s.id_b === (row as any).txId);
-                        const origType = splitEntry?.originalType ?? row.fields.type;
-                        if (SPLIT_TYPE_MAP[origType]) {
-                            // 66 C22d: the type the split gives this half (`postSplitType`, the one computation), or the
-                            // user's own; its charges chip under it, as on any parent.
-                            const targetType = postSplitType(row, pendingSplits);
-                            const origSlug = origType.toLowerCase().replace(/_/g, '-');
-                            const transition = `<span class="inline-flex items-center gap-1 text-[11px]"><img src="/icons/transactions/${origSlug}.png" alt="" style="width:1.5rem;height:1.5rem" class="object-contain shrink-0" data-hide-on-error="display"/> <span class="text-lf-muted">→</span> ${renderTypeHtml(targetType)}</span>`;
-                            return typeCell(transition, row);
-                        }
-                        return {type: 'html', html: `<span class="text-[11px]">${renderTypeHtml(row.fields.type)} → <span class="text-purple-600 dark:text-purple-400">✂️ ADJUSTMENT</span></span>`};
-                    }
-                    // 66 F7-c1: the chip goes under the type, inside the cell (side by side it overflows the column); 66 TL-14:
-                    // «was under» under them. Both are standard Buttons, so the cell is `TxBulkTypeCell` when it carries one.
-                    return typeCell(renderTypeHtml(row.fields.type), row);
-                },
+            get visualRowLabels() {
+                return visualRowLabels;
             },
-            {
-                id: 'asset',
-                header: () => $t('common.asset'),
-                type: 'text',
-                width: 180,
-                sortable: false,
-                filterable: false,
-                cell: (row): CellContent => {
-                    if (getTypeRule(row.fields.type).assetField === 'forbidden') {
-                        return {type: 'html', html: '<span class="text-lf-muted italic">—</span>'};
-                    }
-                    return {type: 'html', html: renderAssetHtml(row.fields.asset_id)};
-                },
+            get highlightedIssueIds() {
+                return highlightedIssueIds;
             },
-            {
-                id: 'quantity',
-                header: () => $t('transactions.table.quantity'),
-                type: 'text',
-                width: 110,
-                sortable: false,
-                filterable: false,
-                cell: (row): CellContent => {
-                    if (getTypeRule(row.fields.type).quantityMode === 'forbidden') {
-                        return {type: 'html', html: '<span class="text-lf-muted italic">n/a</span>'};
-                    }
-                    const qty = row.fields.quantity ?? '0';
-                    // H2-fix: paired rows with non-zero qty → show Da:/A: with signed values + emoji
-                    const rule = getTypeRule(row.fields.type);
-                    const pOp = getPartnerOp(row.tempId);
-                    if (rule.requiresPair && pOp && Number(qty) !== 0) {
-                        const absVal = escapeHtml(quantityText(applySign(String(qty), 'positive')));
-                        const fromQty = `-${absVal} 📉`;
-                        const toQty = `+${absVal} 📈`;
-                        return {type: 'html', html: renderDualHtml(fromQty, toQty)};
-                    }
-                    // Trailing zeros removed, the digits as written (C-97b)
-                    const fmtQty = quantityText(String(qty));
-                    return {type: 'html', html: `<span class="font-mono text-sm">${escapeHtml(fmtQty)}</span>`};
-                },
+            get splitTxIdsSet() {
+                return splitTxIdsSet;
             },
-            {
-                id: 'cash',
-                header: () => $t('transactions.table.cash'),
-                type: 'text',
-                width: 160,
-                sortable: false,
-                filterable: false,
-                cell: (row): CellContent => {
-                    const rule = getTypeRule(row.fields.type);
-                    if (rule.cashField === 'forbidden') {
-                        return {type: 'html', html: '<span class="text-lf-muted italic">—</span>'};
-                    }
-                    // Reconstruct display sign: form stores abs, column shows actual sign
-                    let displayCash = row.fields.cash;
-                    if (displayCash && rule.cashSign === 'negative') {
-                        displayCash = {code: displayCash.code, amount: String(-Math.abs(Number(displayCash.amount)))};
-                    }
-                    // Paired row → show Da:/A: dual cash lines
-                    const pOp = getPartnerOp(row.tempId);
-                    if (rule.requiresPair && pOp) {
-                        return {type: 'html', html: renderDualHtml(formatCashText(displayCash), formatCashText(pOp.fields.cash))};
-                    }
-                    return {type: 'html', html: `<span class="text-sm">${formatCashText(displayCash)}</span>`};
-                },
+            get pendingSplits() {
+                return pendingSplits;
             },
-            {
-                // W2-6: read-only, calculated from the row's own quantity and cash by the helper the transactions table uses.
-                id: 'unit_price',
-                header: () => $t('transactions.table.unitPrice'),
-                type: 'text',
-                width: 120,
-                sortable: false,
-                filterable: false,
-                cell: (row): CellContent => {
-                    // Cash is stored as a magnitude here: the helper reads magnitudes, so the display sign does not matter.
-                    return {type: 'html', html: unitPriceCellHtml(row.fields, {testId: 'tx-bulk-unit-price', isPairLeg: getPartnerOp(row.tempId) != null})};
-                },
+            get eventCache() {
+                return eventCache;
             },
-            {
-                id: 'broker',
-                header: () => $t('transactions.table.broker'),
-                type: 'text',
-                width: 190,
-                sortable: false,
-                filterable: false,
-                hiddenByDefault: false,
-                cell: (row): CellContent => {
-                    const rule = getTypeRule(row.fields.type);
-                    // Paired row with different brokers → Da:/A:
-                    const pOp = getPartnerOp(row.tempId);
-                    if (rule.requiresPair && pOp) {
-                        if (pOp.inaccessible) {
-                            // W4b: partner on inaccessible broker → show lock
-                            const lockHtml = `<span class="text-lf-danger" data-testid="tx-bulk-partner-lock" title="${$t('transactions.bulk.partnerInaccessible')}">🔒</span>`;
-                            return {type: 'html', html: renderDualHtml(renderBrokerHtml(row.fields.broker_id), lockHtml)};
-                        }
-                        if (pOp.fields.broker_id !== row.fields.broker_id) {
-                            return {type: 'html', html: renderDualHtml(renderBrokerHtml(row.fields.broker_id), renderBrokerHtml(pOp.fields.broker_id))};
-                        }
-                    }
-                    return {type: 'html', html: renderBrokerHtml(row.fields.broker_id)};
-                },
+            get scheduler() {
+                return scheduler;
             },
-            {
-                id: 'cost_basis_override',
-                header: () => $t('transactions.form.costBasis'),
-                type: 'text',
-                width: 160,
-                sortable: false,
-                filterable: false,
-                hiddenByDefault: false,
-                cell: (row): CellContent => {
-                    // For paired rows (sender visible), cost_basis lives on the receiver (hidden partner)
-                    const partner = getPartnerOp(row.tempId);
-                    const source = partner ?? row;
-                    const mode = source.fields.cost_basis_mode;
-                    const cbo = source.fields.cost_basis_override;
-
-                    // mode null → field not applicable for this type
-                    if (mode === null) {
-                        return {type: 'html', html: '<span class="text-lf-muted italic">—</span>'};
-                    }
-
-                    // Read-only mirror of WacPreviewSection's Total/Per-unit toggle (same
-                    // 'wacPreviewUnitMode' localStorage key) so this cell stays consistent with
-                    // whatever the row's own FormModal last showed. `cbo.amount` is always
-                    // per-unit at rest — only the display here gets multiplied.
-                    const unitModeStored = getUserStorage('wacPreviewUnitMode', 'unit');
-                    const qtyAbs = Math.abs(Number(source.fields.quantity ?? '0'));
-                    const showAsTotal = unitModeStored === 'total' && qtyAbs > 0;
-                    // DF-8 (Q2): the total is the exact product on the decimal text (the form's own, `txTradeAmount`),
-                    // and the cell shows it compact, the whole value in `data-copy-text`.
-                    const quantityText = String(source.fields.quantity ?? '0').replace(/^[-+]/, '');
-                    const displayAmount = (amount: string): string =>
-                        showAsTotal ? (calculateTradeValue({driver: 'unit_price', quoteBaseQuantity: 1, quantity: quantityText, amount: '', unitPrice: roundToSignificantDigits(normalizeDecimalInput(amount))?.value ?? amount})?.result ?? amount) : amount;
-                    const modeSuffix = `<span class="text-[9px] text-lf-muted ml-1">${showAsTotal ? ($t('transactions.wacPreview.unitModeTotal') ?? 'Total') : ($t('transactions.wacPreview.unitModePerUnit') ?? 'Per unit')}</span>`;
-
-                    // mode 'auto'
-                    if (mode === 'auto') {
-                        // `…` means the value is still being computed, `—` that it was computed and there is nothing to
-                        // propose (a BUY has no cost basis to match, a SELL may find no lot); the lightbulb stays in both
-                        // because the cell is still in automatic mode. `validateRuns === 0` belongs with «unknown»: before
-                        // the first run nobody has asked yet, so an em-dash would be a verdict the app has not reached.
-                        // A cost of 0 is read the same way (W6-2): while the validation is not settled it may be only the
-                        // currency hint Auto sends, not a computed value.
-                        const unknown = scheduler.state.isPending || scheduler.state.isValidating || scheduler.state.validateRuns === 0;
-                        const state = autoCostCellState(cbo?.amount, !unknown);
-                        if (cbo && state === 'ready') {
-                            return {
-                                type: 'html',
-                                html: `<span class="text-lf-muted italic" data-testid="tx-bulk-cost-basis-auto" data-state="ready">💡 ${formatCompactCurrencyAmountHtml(displayAmount(cbo.amount), cbo.code)}${modeSuffix}</span>`,
-                            };
-                        }
-                        return {
-                            type: 'html',
-                            html: `<span class="text-lf-muted italic" data-testid="tx-bulk-cost-basis-auto" data-state="${state}">💡 ${state === 'pending' ? '…' : '—'}</span>`,
-                        };
-                    }
-
-                    // mode 'manual'
-                    if (cbo && cbo.amount) {
-                        return {type: 'html', html: `<span class="font-mono text-xs" data-testid="tx-bulk-cost-basis-manual">${formatCompactCurrencyAmountHtml(displayAmount(cbo.amount), cbo.code)}${modeSuffix}</span>`};
-                    }
-                    // User explicitly cleared the value
-                    return {type: 'html', html: '<span class="text-lf-muted italic">—</span>'};
-                },
-            },
-            {
-                id: 'asset_event_id',
-                header: () => $t('transactions.form.assetEvent'),
-                type: 'text',
-                width: 160,
-                sortable: false,
-                filterable: false,
-                hiddenByDefault: false,
-                cell: (row): CellContent => {
-                    if (row.fields.asset_event_id == null) return {type: 'html', html: '<span class="text-lf-muted">—</span>'};
-                    const ev = eventCache.get(row.fields.asset_event_id);
-                    if (!ev) return {type: 'html', html: `<span class="font-mono text-xs">#${row.fields.asset_event_id}</span>`};
-                    const emojiMap: Record<string, string> = {DIVIDEND: '💰', INTEREST: '🏦', SPLIT: '✂️', PRICE_ADJUSTMENT: '📊', MATURITY_SETTLEMENT: '📅'};
-                    const emoji = emojiMap[ev.type] ?? '📋';
-                    const shortDate = new Date(ev.date).toLocaleDateString(uiLocale(), {day: 'numeric', month: 'short'});
-                    const fullDate = new Date(ev.date).toLocaleDateString(uiLocale(), {day: 'numeric', month: 'long', year: 'numeric'});
-                    const amt = parseFloat(ev.amount);
-                    let fmtAmt = '';
-                    if (amt !== 0) {
-                        const ci = getCurrencyInfo(ev.code);
-                        const sym = ci.symbol && ci.symbol !== ev.code ? `${ci.symbol} ` : '';
-                        const flag = ci.flag_emoji && ci.flag_emoji !== '🏳️' ? `<span class="emoji-flag">${ci.flag_emoji}</span> ` : '';
-                        fmtAmt = `${formatFixed(amt, Number.isInteger(amt) ? 0 : 2)} ${sym}${flag}${ev.code}`;
-                    }
-                    // Build rich HTML tooltip
-                    const typeLabel = $t(`assetDetail.eventType.${ev.type}`) || ev.type.replace(/_/g, ' ');
-                    let tooltipHtml = `<strong>${emoji} ${typeLabel}</strong><br>${fullDate}`;
-                    if (amt !== 0) tooltipHtml += `<br>${$t('transactions.bulk.eventTooltipAmount')}: <span style="font-family:monospace">${formatFixed(amt, 4)} ${ev.code}</span>`;
-                    if (ev.notes) tooltipHtml += `<br>📝 ${$t('common.notes')}: ${escapeHtml(ev.notes)}`;
-                    return {
-                        type: 'html',
-                        html: `<span class="inline-flex items-center gap-1 text-xs"><span class="text-sm">${emoji}</span><span class="text-lf-secondary">${shortDate}</span>${fmtAmt ? `<span class="font-mono text-lf-muted">${fmtAmt}</span>` : ''}</span>`,
-                        tooltip: {html: tooltipHtml, position: 'top'},
-                    };
-                },
-            },
-            {
-                id: 'description',
-                header: () => $t('common.description'),
-                type: 'text',
-                width: 200,
-                sortable: false,
-                filterable: false,
-                hiddenByDefault: false,
-                cell: (row): CellContent => {
-                    if (!row.fields.description) return {type: 'html', html: '<span class="text-lf-muted">—</span>'};
-                    const escaped = escapeHtml(row.fields.description);
-                    return {
-                        type: 'html',
-                        html: `<span class="text-xs text-lf-secondary truncate block leading-tight">${escaped}</span>`,
-                        tooltip: {text: row.fields.description, position: 'top', maxWidth: '400px'},
-                    };
-                },
-            },
-            {
-                id: 'tags',
-                header: () => $t('common.tags'),
-                type: 'text',
-                width: 180,
-                sortable: false,
-                filterable: false,
-                hiddenByDefault: false,
-                cell: (row): CellContent => {
-                    if (row.fields.tags.length === 0) return {type: 'html', html: '<span class="text-lf-muted">—</span>'};
-                    const html = row.fields.tags
-                        .map((tag) => {
-                            const escaped = tag.replace(/</g, '&lt;').replace(/>/g, '&gt;');
-                            const c = getStringColor(tag);
-                            return `<span class="inline-block px-1.5 py-0.5 text-[10px] rounded mr-0.5 mb-0.5" style="background:${c.bg};color:${c.text}">${escaped}</span>`;
-                        })
-                        .join('');
-                    return {type: 'html', html: `<span class="flex flex-wrap gap-0.5" data-testid="tx-bulk-tags">${html}</span>`};
-                },
-            },
-            {
-                id: 'link_uuid',
-                header: () => $t('transactions.form.linkUuid'),
-                type: 'text',
-                width: 140,
-                sortable: false,
-                filterable: false,
-                hiddenByDefault: false,
-                cell: (row): CellContent => {
-                    const pOp = getPartnerOp(row.tempId);
-                    if (pOp && pOp.op === 'edit') {
-                        const selfId = opTxId(row) ?? '?';
-                        return {type: 'html', html: `<code class="text-xs font-mono text-lf-muted">#${selfId} <span class="text-base">⇄</span> #${pOp.txId}</code>`};
-                    }
-                    if (pOp && pOp.op === 'create') return {type: 'html', html: '<code class="text-xs font-mono text-indigo-400">new <span class="text-base">⇄</span> new</code>'};
-                    if (row.op === 'create' && row.link_uuid) return {type: 'html', html: `<code class="text-xs font-mono text-lf-muted">${row.link_uuid.slice(0, 8)}…</code>`};
-                    return {type: 'html', html: '—'};
-                },
-            },
-            {
-                id: 'created_at',
-                header: () => $t('common.created'),
-                type: 'date',
-                width: 160,
-                sortable: false,
-                filterable: false,
-                hiddenByDefault: true,
-                cell: (row): CellContent => ({type: 'html', html: (row.op === 'edit' ? txStoreGet(row.txId)?.created_at : undefined) ?? '—'}),
-            },
-            {
-                id: 'updated_at',
-                header: () => $t('common.updated'),
-                type: 'date',
-                width: 160,
-                sortable: false,
-                filterable: false,
-                hiddenByDefault: true,
-                cell: (row): CellContent => ({type: 'html', html: (row.op === 'edit' ? txStoreGet(row.txId)?.updated_at : undefined) ?? '—'}),
-            },
-        ] satisfies ColumnDef<PendingOp>[];
-    });
+            getPartnerOp,
+            isContextRow,
+            shownStatus,
+            bulkDisplayText,
+            typeCell,
+        }),
+    );
 
     // =========================================================================
     // Row actions (remove / reset)
@@ -2896,8 +1953,7 @@
     // =========================================================================
 
     function bulkDisplayText(key: string, fallback: string, values?: Record<string, string | number>): string {
-        const translated = $t(key, {values});
-        return translated === key ? fallback : translated;
+        return translateOr((k) => $t(k, {values}), key, fallback);
     }
 
     function getIssueRows(issue: ValidationIssue): BulkIssueRow[] {
@@ -3115,119 +2171,9 @@
      *  re-imported row is not flagged as a duplicate of a transaction that is about to go. */
     let pendingDeleteTxIds = $derived.by<number[]>(() => ops.flatMap((op) => (op.op === 'edit' && op.markedDelete ? [op.txId] : [])));
 
-    /** Convert a TXCreateItem (from BRIM parse) to a PendingOp 'create' row.
-     *  Signs are converted to display values (BulkModal convention: positive display,
-     *  sign applied on commit/validate via getTypeRule().quantityRule + cashSign). */
-    function txCreateItemToPendingOp(tx: TransactionCreateItem): PendingOp {
-        const rule = getTypeRule(tx.type);
-
-        // Quantity: convert storage sign → display sign
-        let qty = String(tx.quantity ?? '0');
-        if (rule.quantityRule === 'negative' && exactDecimalSign(qty) === -1) qty = quantityText(applySign(String(qty), 'positive'));
-
-        // Cash: convert storage sign → display sign
-        let cash: {code: string; amount: string} | null = null;
-        const rawCash = tx.cash && !Array.isArray(tx.cash) ? tx.cash : null;
-        if (rawCash) {
-            // B-47: the editor's convention (W-B65), as in `fieldsFromTx`: exact, never through Number.
-            cash = {code: String(rawCash.code), amount: magnitudeForRule(String(rawCash.amount), rule.cashSign)};
-        }
-
-        // cost_basis_override
-        const rawCbo = tx.cost_basis_override && !Array.isArray(tx.cost_basis_override) ? tx.cost_basis_override : null;
-        const cbo = rawCbo ? {code: String((rawCbo as any).code ?? ''), amount: String((rawCbo as any).amount ?? '')} : null;
-
-        // cost_basis_mode
-        const rawCbm = tx.cost_basis_mode && !Array.isArray(tx.cost_basis_mode) ? tx.cost_basis_mode : null;
-        const cbMode = (rawCbm as 'auto' | 'auto-detail' | 'manual' | null | undefined) ?? null;
-        // BulkModal only uses 'auto' | 'manual' | null
-        const cbDisplay: 'auto' | 'manual' | null = cbMode === 'auto-detail' ? 'auto' : (cbMode ?? null);
-
-        // asset_id: only accept plain number (no arrays, no null for typed ops)
-        const assetId = typeof tx.asset_id === 'number' ? tx.asset_id : null;
-
-        // link_uuid
-        const linkUuid = tx.link_uuid && !Array.isArray(tx.link_uuid) ? String(tx.link_uuid) : null;
-
-        return {
-            op: 'create',
-            tempId: generateUUID(),
-            createdSeq: nextCreatedSeq(),
-            link_uuid: linkUuid,
-            fields: {
-                broker_id: tx.broker_id,
-                asset_id: assetId,
-                type: tx.type as TransactionTypeCode,
-                date: tx.date,
-                quantity: qty,
-                cash,
-                tags: Array.isArray(tx.tags) ? (tx.tags as string[]).filter((t): t is string => typeof t === 'string') : [],
-                description: String(tx.description ?? ''),
-                asset_event_id: typeof tx.asset_event_id === 'number' ? tx.asset_event_id : null,
-                cost_basis_override: cbo,
-                cost_basis_mode: cbDisplay,
-            },
-        };
-    }
-
-    /** Link paired ops by shared link_uuid: second op becomes hidden partner. */
-    function linkPairedImportOps(newOps: PendingOp[]): PendingOp[] {
-        const byUuid = new Map<string, PendingOp[]>();
-        for (const op of newOps) {
-            if (op.link_uuid) {
-                const list = byUuid.get(op.link_uuid) ?? [];
-                list.push(op);
-                byUuid.set(op.link_uuid, list);
-            }
-        }
-        for (const pair of byUuid.values()) {
-            if (pair.length === 2) {
-                pair[1].pairedWith = pair[0].tempId;
-            }
-        }
-        return newOps;
-    }
-
-    /**
-     * 66 P1b: the names of ONE hand-over become the Bulk's links. A row carrying `ref` is a parent, a row naming it in
-     * `parent_ref` its charge (`chargeOf`), when the Bulk's own rule accepts the group (`bulkLinkSelection` → `ok`, the
-     * same answer «Link» gets); otherwise the charges stay free. A name carried by two rows links nothing. No
-     * `followsParent`: an imported charge keeps its values. The groups start closed (an import brings its charges
-     * closed); the names are not kept, so two hand-overs never cross. `newOps[i]` is the op of `creates[i]`.
-     */
-    function linkImportedCharges(all: PendingOp[], creates: ReadonlyArray<{tx: TransactionCreateItem}>, newOps: readonly PendingOp[]): PendingOp[] {
-        const named = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null);
-        const parentByName = new Map<string, PendingOp | null>();
-        const chargesByName = new Map<string, PendingOp[]>();
-        creates.forEach((item, i) => {
-            const names = item.tx as {ref?: string | null; parent_ref?: string | null};
-            const ref = named(names.ref);
-            if (ref) parentByName.set(ref, parentByName.has(ref) ? null : newOps[i]);
-            const parentRef = named(names.parent_ref);
-            if (parentRef) chargesByName.set(parentRef, [...(chargesByName.get(parentRef) ?? []), newOps[i]]);
-        });
-        let result = all;
-        for (const [name, charges] of chargesByName) {
-            const parent = parentByName.get(name);
-            const own = charges.filter((c) => c !== parent);
-            if (!parent || own.length === 0) continue;
-            const current = (op: PendingOp) => result.find((d) => d.tempId === op.tempId) ?? op;
-            // Charge by charge, as the backend judges a link (66 P1b §6.1): one charge that breaks a rule (another
-            // asset) stays free and never takes the link away from its siblings.
-            const valid = own.filter((charge) => {
-                const state = bulkLinkSelection([current(parent), current(charge)], result, txStoreGet, {roleOf: (type) => getTypeRule(type).chargeRole, canEdit: (brokerId) => canEditBroker(brokerId)}, (op) => postSplitType(op, pendingSplits));
-                // The parent must be the row that carried the name: the rule picks the parent by type.
-                return state.kind === 'ok' && state.parent.tempId === parent.tempId;
-            });
-            if (valid.length === 0) continue;
-            result = linkInBulk(result, current(parent), valid.map(current));
-        }
-        return result;
-    }
-
     async function onImportBatch(creates: Array<{tx: TransactionCreateItem; todos: ImportTodo[]}>, guideProgress?: {current: number; total: number}) {
         const newOps = creates.map((item) => {
-            const op = txCreateItemToPendingOp(item.tx);
+            const op = txCreateItemToPendingOp(item.tx, nextCreatedSeq);
             if (item.todos.length > 0) op.todos = item.todos;
             // Q-J57-5 (a) and Q-J57-1 (c): a row the plugin left without a cost mode starts in Auto where its type takes a
             // cost, so the hand-over's validation costs it or refuses it and leads to it; a cost the plugin wrote, or a
@@ -3236,7 +2182,7 @@
             return op;
         });
         const linked = linkPairedImportOps(newOps);
-        ops = linkImportedCharges([...ops, ...linked], creates, newOps);
+        ops = linkImportedCharges([...ops, ...linked], creates, newOps, pendingSplits);
         importGuideBulkReady = true;
         importGuideBulkProgress = guideProgress;
         importWizardOpen = false;
@@ -3403,13 +2349,6 @@
         handleEditRowClick(target, fromTxId, from && fromTxId === null ? `op-${from.tempId}` : null);
     }
 
-    /** The row on screen of the saved transaction `txId`: its own, or the visible half of its pair. */
-    function findSavedRow(txId: number): PendingOp | undefined {
-        const op = ops.find((d) => d.op === 'edit' && d.txId === txId && !d.inaccessible);
-        if (!op?.pairedWith) return op;
-        return ops.find((d) => d.tempId === op.pairedWith);
-    }
-
     /** 66 F7-d (§22.4): rows added by navigation join the close guard's baseline, adopted as in the rows, so an editor
      *  nobody changed is still unchanged. */
     function joinBaseline(added: readonly PendingOp[]) {
@@ -3430,15 +2369,6 @@
     let chargesLoadGeneration = 0;
     /** The read in flight for each parent (by `txId`), so the Form of a parent waits for it instead of asking again. */
     const chargesReads = new Map<number, Promise<boolean>>();
-
-    /** Whether the Bulk lacks some saved charge of this saved parent: fewer owned rows saved under it than its count. */
-    function parentChargesMissing(row: PendingOp): boolean {
-        if (row.op !== 'edit' || row.pairedWith || row.inaccessible) return false;
-        const count = txStoreGet(row.txId)?.charges_count ?? 0;
-        if (count <= 0 || getTypeRule(row.fields.type).chargeRole !== 'parent') return false;
-        const held = ops.filter((d) => d.op === 'edit' && d.chargeOf === row.tempId && txStoreGet(d.txId)?.parent_transaction_id === row.txId).length;
-        return held < count;
-    }
 
     /** A new generation: every read in flight is dropped. Returns the parents (by `txId`) that were waiting, so the
      *  caller can ask for them again. */
@@ -4046,22 +2976,6 @@
 
     /** Rows currently selected in the bulk DataTable (for inline toolbar). */
     let bulkTableSelectedRows = $state<PendingOp[]>([]);
-
-    /** Build PromoteContext from two PendingOps for constraint checking (F4). */
-    function buildPromoteCtx(a: PendingOp, b: PendingOp): PromoteContext {
-        return {
-            brokerA: a.fields.broker_id,
-            brokerB: b.fields.broker_id,
-            currencyA: a.fields.cash?.code,
-            currencyB: b.fields.cash?.code,
-            assetA: a.fields.asset_id,
-            assetB: b.fields.asset_id,
-            qtyA: Number(a.fields.quantity ?? 0),
-            qtyB: Number(b.fields.quantity ?? 0),
-            eventA: a.fields.asset_event_id ?? null,
-            eventB: b.fields.asset_event_id ?? null,
-        };
-    }
 
     // cashAmountsCancel is imported from '$lib/features/transactions/bulk/promoteHelpers'
     // (extracted for unit-testability — see promoteHelpers.ts). It takes `getTypeRule`
@@ -4934,92 +3848,29 @@
     </div>
 </ModalBase>
 
-<!-- Save-gate: force the user to review auto-derived "fields to verify" (warning todos)
-     before committing. Non-destructive — "Save anyway" proceeds, "Review" returns to the grid. -->
-<ConfirmModal
-    open={confirmWarningsOpen}
-    title={$t('importWizard.todoWarningConfirmTitle')}
-    message={$t('importWizard.todoWarningConfirmMessage', {values: {n: todoWarningRowCountAll}})}
-    items={todoWarningItems}
-    itemsLabel={$t('importWizard.todoWarningConfirmItemsLabel', {values: {n: todoWarningItems.length}})}
-    confirmText={$t('importWizard.todoWarningConfirmProceed')}
-    cancelText={$t('importWizard.todoWarningConfirmReview')}
-    warning
-    onConfirm={() => {
-        confirmWarningsOpen = false;
-        requestCommitPastWarnings();
-    }}
-    onCancel={() => (confirmWarningsOpen = false)}
-    zIndex={70}
-/>
-
-<!-- Save gate: rows dated before 1900 (D-P4). One question for all of them; «Review» returns to the grid. -->
-<ConfirmModal
-    open={confirmPreFloorOpen}
-    title={$t('transactions.bulk.preFloorDate.confirmTitle')}
-    message={$t('transactions.bulk.preFloorDate.confirmMessage', {values: {n: preFloorEntries.length}})}
-    items={preFloorEntries.map((entry) => $t('transactions.bulk.preFloorDate.row', {values: {row: entry.rowNumber, date: entry.date}}))}
-    confirmText={$t('transactions.bulk.preFloorDate.confirmProceed')}
-    cancelText={$t('importWizard.todoWarningConfirmReview')}
-    warning
-    onConfirm={() => {
-        confirmPreFloorOpen = false;
-        void commit();
-    }}
-    onCancel={() => (confirmPreFloorOpen = false)}
-    zIndex={70}
-/>
-
-<!-- Save gate: merge suggestions nobody looked at (the lightbulb never opened, the banner never
-     touched). «Save anyway» goes on to the fields to verify; the other answer shows them. -->
-<ConfirmModal
-    open={confirmSuggestionsOpen}
-    title={$t('transactions.bulk.unseenSuggestionsTitle')}
-    message={$t('transactions.bulk.unseenSuggestionsMessage', {values: {n: unseenSuggestionCount}})}
-    confirmText={$t('importWizard.todoWarningConfirmProceed')}
-    cancelText={$t('transactions.bulk.unseenSuggestionsReview')}
-    warning
-    testId="tx-bulk-unseen-suggestions"
-    onConfirm={() => {
-        confirmSuggestionsOpen = false;
-        suggestPickerSeen = true;
-        promoteBannerSeen = true;
-        requestCommitPastSuggestions();
-    }}
-    onCancel={reviewSuggestions}
-    zIndex={70}
-/>
-
-<!-- «Merge all» of the banner: one answer for every suggested pair. -->
-<PromoteAllModal open={promoteAllOpen} count={mergeAllPairs.length} onConfirm={mergeAllSuggestions} onCancel={() => (promoteAllOpen = false)} />
-
-<!-- Bugfix-3 §C11: confirm dialog when closing with unsaved changes. -->
-<ConfirmModal
-    open={confirmCloseOpen}
-    title={$t('common.discardChanges') || 'Discard changes?'}
-    message={$t('common.discardChangesMessage')}
-    confirmText={$t('common.discard') || $t('common.confirm')}
-    cancelText={$t('common.cancel')}
-    warning
-    onConfirm={confirmDiscardAndClose}
-    onCancel={() => (confirmCloseOpen = false)}
-    zIndex={70}
-/>
-
-<!-- B23 Step 4: confirm restore-and-edit on a row marked for deletion. -->
-<ConfirmModal
-    open={confirmEditDeleteOpen}
-    title={$t('transactions.bulk.confirmEditDelete') || 'Transaction marked for deletion'}
-    message={$t('transactions.bulk.confirmEditDeleteMessage') || 'This transaction is marked for deletion. Do you want to restore it and edit it instead?'}
-    confirmText={$t('transactions.bulk.restoreAndEdit') || 'Restore & Edit'}
-    cancelText={$t('common.cancel')}
-    warning
-    onConfirm={confirmRestoreAndEdit}
-    onCancel={() => {
-        confirmEditDeleteOpen = false;
-        confirmEditDeleteRow = null;
-    }}
-    zIndex={70}
+<!-- The questions before saving, merging, closing or restoring a row (`BulkConfirmDialogs.svelte`). -->
+<BulkConfirmDialogs
+    bind:confirmWarningsOpen
+    bind:confirmPreFloorOpen
+    bind:confirmSuggestionsOpen
+    bind:suggestPickerSeen
+    bind:promoteBannerSeen
+    bind:promoteAllOpen
+    bind:confirmCloseOpen
+    bind:confirmEditDeleteOpen
+    bind:confirmEditDeleteRow
+    {todoWarningRowCountAll}
+    {todoWarningItems}
+    {requestCommitPastWarnings}
+    {preFloorEntries}
+    {commit}
+    {unseenSuggestionCount}
+    {requestCommitPastSuggestions}
+    {reviewSuggestions}
+    {mergeAllPairs}
+    {mergeAllSuggestions}
+    {confirmDiscardAndClose}
+    {confirmRestoreAndEdit}
 />
 
 <!-- Bugfix-5 §A4: nested single-row form. `commitOnSave={false}` makes the

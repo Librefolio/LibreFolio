@@ -45,6 +45,7 @@ from backend.app.services.pac_allocator.normalize import (
     normalize_planner_request,
     normalize_rebalancer_plan,
 )
+from backend.app.services.pac_allocator.normalize import fx as normalize_fx
 from backend.app.services.pac_allocator.numeric import ExactRatio
 from backend.test_scripts.test_services._pac_synthetic_requests import (
     FX_TRIANGLE,
@@ -2189,15 +2190,15 @@ def test_fx_rate_inconsistent_has_an_explicit_w1_definition() -> None:
 @pytest.mark.parametrize(("source", "destination"), [pytest.param("EUR", "USD", id="stored-direction"), pytest.param("USD", "EUR", id="inverse-direction")])
 def test_normalizer_fx_rate_is_the_oriented_rate(monkeypatch, source, destination):
     """``fx_rate`` and ``_stored_fx_rate`` give what ``financial_math.fx_rates.oriented_rate`` gives, in both directions:
-    no inversion of their own. ``oriented_rate`` is replaced in the module by a recorder that delegates; before A0 the
-    module has no such name, so ``monkeypatch.setattr`` is the red."""
+    no inversion of their own. ``oriented_rate`` is replaced by a recorder that delegates, in ``normalize.fx``, the module
+    that holds both methods and so the name they call: an inversion of their own would leave ``calls`` empty."""
     calls: list[tuple] = []
 
     def recorder(rate, from_currency, to_currency):
         calls.append((rate, from_currency, to_currency))
         return oriented_rate(rate, from_currency, to_currency)
 
-    monkeypatch.setattr(normalize, "oriented_rate", recorder)
+    monkeypatch.setattr(normalize_fx, "oriented_rate", recorder)
     normalizer_class = normalize._PlannerV2Normalizer
     stub = SimpleNamespace(request=SimpleNamespace(fx_rates={"EUR/USD": "1.25"}), _fx_pair_key=normalizer_class._fx_pair_key)
     stored = ExactRatio(5, 4)

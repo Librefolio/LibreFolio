@@ -41,7 +41,7 @@
  * restricts — the cash row's «Amount to use», a manual «Declared liquidity», a contribution, an order
  * step — it checked only «empty» and «not a number».
  *   - The sign table is the contract's. The generated codec takes any sign there (a fixed decimal; a
- *     whole-unit step is any integer), and the backend normalizer decides (`normalize.py`): it refuses
+ *     whole-unit step is any integer), and the backend normalizer decides (`normalize/`): it refuses
  *     `selected` or `available` below zero, a contribution below zero, a step at or below zero. Zero
  *     is a valid amount to use, declared liquidity or contribution, and never a valid step.
  *   - Each row types one value into one field of a sendable draft and reads every local problem as
@@ -434,7 +434,7 @@ interface SignRow {
 /**
  * The sign table, from the contract. The generated codec takes every sign in these fields
  * (`PlannerMoneyInput.amount` is any fixed decimal, `quantity_step` any integer), so the backend normalizer decides
- * (`backend/app/services/pac_allocator/normalize.py`):
+ * (`backend/app/services/pac_allocator/normalize/`, modules `funding.py` and `brokers.py`):
  *   - `validate_cash`: `available` or `selected` below zero → `allocation.negative_cash_unsupported`;
  *   - `validate_contribution`: an amount below zero → `allocation.negative_contribution`;
  *   - `validate_capability`: a whole-unit step at or below zero → `allocation.nonpositive_quantity_step`, an amount

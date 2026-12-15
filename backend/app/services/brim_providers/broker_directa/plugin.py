@@ -408,7 +408,7 @@ class DirectaBrokerProvider(BRIMProvider):
         self._link_charges(created_rows, transactions)
 
         if not transactions:
-            warnings.append("Nessuna transazione valida trovata nel file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         # Convert raw dict to BRIMExtractedAssetInfo
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
@@ -453,7 +453,8 @@ class DirectaBrokerProvider(BRIMProvider):
     def plugin_version(self) -> str:
         # 1.1.0 — the rows left out (unreadable, unknown type) are reported with the shared notices and the link to open an issue (W-B86).
         # 1.2.0 — «Rit.provento etf» is a TAX, no longer a positive DIVIDEND; each charge is linked to its one parent (project 66, P3).
-        return "1.2.0"
+        # 1.2.1 — «no valid transactions» carries a code (``io.coded``); its fallback text is the shared English one, no longer Italian.
+        return "1.2.1"
 
     @property
     def docs_url(self) -> Optional[str]:

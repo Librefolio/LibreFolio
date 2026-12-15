@@ -440,6 +440,55 @@ describe('EventCreateMiniModal — an ADJUSTMENT row creates a SPLIT whose amoun
         expect((amount.parentElement as HTMLElement).textContent ?? '').toContain('USD');
     });
 
+    // DF-8d dropped the six-decimal cap: an exact split ratio of 15 significant digits is typed, kept and sent whole.
+    it('a SPLIT ratio with more than six decimals stays as typed after the blur, shows no digits error, and the create is enabled', async () => {
+        const {amount} = await mountForAdjustment();
+
+        await fireEvent.input(amount, {target: {value: '2.99878345498783'}});
+        await fireEvent.blur(amount);
+
+        expect(amount).toHaveValue('2.99878345498783');
+        expect(screen.queryByTestId('event-create-amount-digits-error'), 'no digits message for 15 significant digits').toBeNull();
+        expect(screen.getByTestId('event-create-submit')).toBeEnabled();
+    });
+
+    // The ratio is NOT per holder: it holds for everyone who holds the asset, so the modal says so under the field (any caller).
+    describe('the sentence «the ratio holds for everyone who holds the asset» (event-create-ratio-shared)', () => {
+        it('is shown for SPLIT, without a suggested ratio', async () => {
+            await mountForAdjustment();
+
+            expect(screen.getByTestId('event-create-type-button'), 'premise: the row creates a SPLIT').toHaveTextContent(textOf('assetDetail.eventType.SPLIT'));
+            expect(screen.getByTestId('event-create-ratio-shared')).toBeVisible();
+            expect(screen.getByTestId('event-create-ratio-hint'), 'the existing hint stays').toBeVisible();
+        });
+
+        it('is shown for SPLIT, with a suggested ratio', async () => {
+            await mountForAdjustment({suggestedAmount: '2.99878345498783'});
+
+            expect(screen.getByTestId('event-create-type-button'), 'premise: the row creates a SPLIT').toHaveTextContent(textOf('assetDetail.eventType.SPLIT'));
+            expect(screen.getByTestId('event-create-ratio-shared')).toBeVisible();
+            expect(screen.getByTestId('event-create-ratio-hint'), 'the existing hint stays').toBeVisible();
+        });
+
+        it('goes away when the type is switched from SPLIT to PRICE_ADJUSTMENT, and comes back with SPLIT', async () => {
+            await mountForAdjustment();
+            expect(screen.getByTestId('event-create-ratio-shared')).toBeVisible();
+
+            const toPrice = (await typeOptions()).find((option) => (option.textContent ?? '').includes(textOf('assetDetail.eventType.PRICE_ADJUSTMENT')));
+            if (!toPrice) throw new Error('premise: the PRICE_ADJUSTMENT option is offered');
+            await fireEvent.click(toPrice);
+            await closeTypeSelect();
+            expect(screen.getByTestId('event-create-type-button'), 'premise: now a PRICE_ADJUSTMENT').toHaveTextContent(textOf('assetDetail.eventType.PRICE_ADJUSTMENT'));
+            await waitFor(() => expect(screen.queryByTestId('event-create-ratio-shared')).toBeNull());
+
+            const toSplit = (await typeOptions()).find((option) => (option.textContent ?? '').includes(textOf('assetDetail.eventType.SPLIT')));
+            if (!toSplit) throw new Error('premise: the SPLIT option is offered');
+            await fireEvent.click(toSplit);
+            await closeTypeSelect();
+            expect(await screen.findByTestId('event-create-ratio-shared')).toBeVisible();
+        });
+    });
+
     // Guards, green today: every type that is not an ADJUSTMENT row keeps its form.
     describe('guards: a row that is not an ADJUSTMENT keeps its dividend form', () => {
         it('offers the three TX-compatible events and starts on DIVIDEND', async () => {
@@ -473,6 +522,15 @@ describe('EventCreateMiniModal — an ADJUSTMENT row creates a SPLIT whose amoun
             await seededAmount();
 
             expect(screen.getByTestId('event-create-type-button')).toHaveTextContent(textOf('assetDetail.eventType.INTEREST'));
+        });
+
+        it.each(['DIVIDEND', 'INTEREST'])('%s never shows the shared-ratio sentence, with or without a suggested amount', async (type) => {
+            mount({defaultEventType: type, suggestedAmount: '5'});
+            await seededAmount();
+
+            expect(screen.getByTestId('event-create-type-button'), `premise: the row creates a ${type}`).toHaveTextContent(textOf(`assetDetail.eventType.${type}`));
+            expect(screen.queryByTestId('event-create-ratio-shared')).toBeNull();
+            expect(screen.queryByTestId('event-create-ratio-hint')).toBeNull();
         });
     });
 });

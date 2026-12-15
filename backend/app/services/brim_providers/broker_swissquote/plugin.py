@@ -182,6 +182,8 @@ class SwissquoteBrokerProvider(BRIMProvider):
     @property
     def plugin_version(self) -> str:
         # 1.5.0 — a sale or a deposit whose costs exceed it keeps its own figure: the two rows sum to ``Net Amount``.
+        #         A Net Amount whose sign neither its type nor its costs explain is left out (``rows_not_recognized``), never turned
+        #         round; the dividend's discarded quantity and the empty file are coded notices.
         # 1.4.0 — interest charged (a negative ``Interests``) is a FEE, not an INTEREST received.
         # 1.3.0 — the Costs of a trade or a cash movement are a FEE linked to it, and its cash is without them.
         # 1.2.0 — the two forex legs of an order are imported as one linked FX_CONVERSION pair (W-B87).
@@ -294,6 +296,13 @@ class SwissquoteBrokerProvider(BRIMProvider):
                         tx_type = TransactionType.FEE
 
                     net_amount = amount  # as the file signs it; the type sets the sign of ``amount`` below
+                    costs = _parse_swissquote_number(row.get(COL_COSTS, ""))
+                    # «Net Amount» has the costs in it: on a trade or a cash movement they get their own row below.
+                    fee = costs if tx_type in _TYPES_WITH_A_FEE_ROW else None
+                    # A sign that neither the type nor the costs explain is never turned round (question 8, 15/12/2026).
+                    if not io.cash_sign_fits(tx_type, net_amount, fee):
+                        skips.unknown(row_num, row, f"{tx_type.value} with an unexpected sign")
+                        continue
                     quantity = _parse_swissquote_number(row.get(COL_QUANTITY, ""))
                     if quantity is None:
                         quantity = Decimal("0")
@@ -335,7 +344,7 @@ class SwissquoteBrokerProvider(BRIMProvider):
                         amount = abs(amount)
                     elif tx_type == TransactionType.DIVIDEND:
                         if quantity != 0:
-                            warnings.append(f"Row {row_num}: DIVIDEND source quantity '{quantity}' discarded")
+                            warnings.append(io.coded("row_discarded_quantity", f"Row {row_num}: discarded quantity for {tx_type.value}", row=row_num, type=tx_type.value))
                         quantity = Decimal("0")
                         amount = abs(amount)
                     elif tx_type in (TransactionType.INTEREST, TransactionType.DEPOSIT):
@@ -348,9 +357,6 @@ class SwissquoteBrokerProvider(BRIMProvider):
                     description_parts = [raw_tx]
                     if name:
                         description_parts.append(name)
-                    costs = _parse_swissquote_number(row.get(COL_COSTS, ""))
-                    # «Net Amount» has the costs in it: on a trade or a cash movement they get their own row below.
-                    fee = costs if tx_type in _TYPES_WITH_A_FEE_ROW else None
                     if fee:
                         amount = io.cash_without_charge(amount, fee, file_cash=net_amount) or amount
                     elif costs:
@@ -402,7 +408,7 @@ class SwissquoteBrokerProvider(BRIMProvider):
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
             fake_id: BRIMExtractedAssetInfo(

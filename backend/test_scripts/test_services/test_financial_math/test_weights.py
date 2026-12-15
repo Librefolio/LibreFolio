@@ -49,6 +49,7 @@ from __future__ import annotations
 import importlib
 from collections.abc import Iterable, Mapping, Sequence
 from decimal import Decimal
+from pathlib import Path
 from types import ModuleType
 
 import pytest
@@ -536,3 +537,28 @@ class TestEffectiveNumberOfPositions:
         assert self._effective([]) is None
         with pytest.raises(ValueError):
             self._effective([0.5, -0.2])
+
+
+class TestSumOrNone:
+    """D0 §K8.2 (lane K8 of 1.5): the one sum of parts that may be unknown, ``sum_or_none``. It replaces two private
+    copies, ``asset_groups._sum_known`` (a group of holdings over its brokers) and ``ownership._sum_or_none`` (a lot's
+    realized gain over its closures), which the guard below pins out of the layer."""
+
+    def test_the_sum_of_known_parts_unrounded(self):
+        total = _weights().sum_or_none([_d("100"), _d("-30.5"), Decimal(1) / Decimal(3)])
+        assert total == _d("69.5") + Decimal(1) / Decimal(3)
+
+    def test_one_unknown_part_makes_the_sum_unknown(self):
+        """A broker without a price leaves its value None: the group's value is unknown, never the other brokers' alone."""
+        assert _weights().sum_or_none([_d("100"), None, _d("200")]) is None
+
+    def test_no_parts_sum_to_zero(self):
+        assert _weights().sum_or_none([]) == 0
+
+    def test_it_reads_a_generator_once(self):
+        assert _weights().sum_or_none(value for value in (_d("1"), _d("2"))) == _d("3")
+
+    def test_guard_no_private_copy_left_in_the_layer(self):
+        layer = Path(__file__).resolve().parents[3] / "app" / "services" / "financial_math"
+        copies = [path.name for path in layer.rglob("*.py") if "def _sum_known(" in path.read_text() or "def _sum_or_none(" in path.read_text()]
+        assert copies == []

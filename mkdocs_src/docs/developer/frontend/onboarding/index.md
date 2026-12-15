@@ -31,7 +31,7 @@ flow; the browser remembers where an unfinished guide stopped. The user's side:
 
 ## 🗺️ The sixteen flows {: #flows }
 
-The flows are the `OnboardingFlow` enum in `backend/app/db/models.py`, mirrored by `ONBOARDING_FLOWS` in
+The flows are the `OnboardingFlow` enum in `backend/app/db/models/enums.py`, mirrored by `ONBOARDING_FLOWS` in
 `frontend/src/lib/types/onboarding.ts`. `welcome` is a page of its own; the other fifteen are guided flows, declared
 in `ONBOARDING_GUIDE_CATALOG` (`frontend/src/lib/features/onboarding/onboardingGuideCatalog.ts`).
 

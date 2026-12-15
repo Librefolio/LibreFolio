@@ -323,7 +323,9 @@ class RevolutBrokerProvider(BRIMProvider):
         # 1.4.0 — project 66, P4: a fee or a tax is linked to the booking of its own row.
         # 1.5.0 — Revolut X (#90): its day-first 24-hour dates, «Staking reward» as a REWARD that asks for its value, «Stake» and
         #   «Unstake» left out with an info note, rows near midnight listed in an info note (the file's time zone is unknown).
-        return "1.5.0"
+        # 1.5.1 — every row it leaves out (Invest and Crypto) is in the shared notices (``RowSkips``) with the link to open an issue;
+        #   «no valid transactions» carries a code. Replaces D-W85-4's plain strings (D4, 15/12/2026).
+        return "1.5.1"
 
     def can_parse(self, file_path: Path) -> bool:
         """Detect Revolut invest or crypto format by checking distinctive headers."""
@@ -368,7 +370,7 @@ class RevolutBrokerProvider(BRIMProvider):
     def _parse_invest(self, reader: csv.DictReader, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row loop: validation guards and per-type field mapping, no nested logic
         """Parse Revolut Invest rows."""
         transactions: List[TXCreateItem] = []
-        warnings: List[str] = []
+        warnings: List[str | BRIMNotice] = []
         validation_issues: List[BRIMValidationIssue] = []
         extracted_assets: Dict[int, Dict[str, Optional[str]]] = {}
         asset_to_fake_id: Dict[str, int] = {}
@@ -406,12 +408,12 @@ class RevolutBrokerProvider(BRIMProvider):
                     break
 
             if tx_type is None:
-                warnings.append(f"Row {row_num}: unknown type '{tx_type_raw}', skipping")
+                skips.unknown(row_num, row, f"unknown type: '{tx_type_raw}'")
                 continue
 
             tx_date = _parse_revolut_datetime(row.get(COL_DATE, ""))
             if not tx_date:
-                warnings.append(f"Row {row_num}: invalid date, skipping")
+                skips.unreadable(row_num, row, "invalid date")
                 continue
 
             ticker = row.get(COL_TICKER, "").strip()
@@ -427,7 +429,7 @@ class RevolutBrokerProvider(BRIMProvider):
 
             if asset_required or (asset_optional and ticker):
                 if not ticker:
-                    warnings.append(f"Row {row_num}: {tx_type.value} requires asset, skipping")
+                    skips.unreadable(row_num, row, f"{tx_type.value} requires asset")
                     continue
 
                 if ticker in asset_to_fake_id:
@@ -482,7 +484,7 @@ class RevolutBrokerProvider(BRIMProvider):
                 field_todos.append(io.possible_split_todo(len(transactions) - 1, row_num, reader.fieldnames or [], row, ticker=ticker, added_quantity=quantity, held_before=held_before))
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         # Convert raw dict to BRIMExtractedAssetInfo
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
@@ -517,6 +519,7 @@ class RevolutBrokerProvider(BRIMProvider):
         warnings: List[str | BRIMNotice] = []
         field_todos: List[BRIMFieldTodo] = []
         header = list(reader.fieldnames or [])
+        skips = io.RowSkips(header)
         staking_moves: List[Tuple[int, List[str]]] = []
         near_midnight: List[Tuple[int, List[str]]] = []
         validation_issues: List[BRIMValidationIssue] = []
@@ -539,18 +542,18 @@ class RevolutBrokerProvider(BRIMProvider):
 
             tx_type = CRYPTO_TYPE_MAPPINGS.get(tx_type_key)
             if tx_type is None:
-                warnings.append(f"Row {row_num}: unsupported crypto type '{tx_type_raw}', skipping")
+                skips.unknown(row_num, row, f"unknown crypto type: '{tx_type_raw}'")
                 continue
 
             moment = _parse_revolut_crypto_moment(row.get(COL_DATE, ""))
             if not moment:
-                warnings.append(f"Row {row_num}: invalid date, skipping")
+                skips.unreadable(row_num, row, "invalid date")
                 continue
             tx_date = moment.date()
 
             symbol = row.get(COL_SYMBOL, "").strip().upper()
             if not symbol:
-                warnings.append(f"Row {row_num}: {tx_type.value} requires symbol, skipping")
+                skips.unreadable(row_num, row, f"{tx_type.value} requires symbol")
                 continue
 
             if tx_type == TransactionType.REWARD:
@@ -558,7 +561,7 @@ class RevolutBrokerProvider(BRIMProvider):
                 # («Fill from price history» proposes the day's close), never an invented one
                 quantity = _parse_revolut_quantity(row.get(COL_QUANTITY, ""))
                 if quantity is None or quantity <= 0:
-                    warnings.append(f"Row {row_num}: staking reward without a positive quantity, skipping")
+                    skips.unreadable(row_num, row, "staking reward without a positive quantity")
                     continue
                 asset_id, next_fake_id = _crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                 created = self._create_transaction(
@@ -586,7 +589,7 @@ class RevolutBrokerProvider(BRIMProvider):
             _price, price_currency = _parse_revolut_money_with_currency(row.get(COL_PRICE, ""))
             currency = value_currency or price_currency
             if amount is None or not currency:
-                warnings.append(f"Row {row_num}: invalid cash value, skipping")
+                skips.unreadable(row_num, row, "invalid cash value")
                 continue
 
             if tx_type == TransactionType.BUY:
@@ -634,7 +637,7 @@ class RevolutBrokerProvider(BRIMProvider):
                 )
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
         if staking_moves:
             logger.info("Revolut crypto rows left out", reason="staking_move", count=len(staking_moves))
             warnings.append(_info_note(STAKING_MOVES_CODE, STAKING_MOVES_MESSAGE, STAKING_MOVES_COMMENT, header, staking_moves))
@@ -659,7 +662,7 @@ class RevolutBrokerProvider(BRIMProvider):
 
         return BRIMParseOutput(
             transactions=transactions,
-            warnings=warnings,
+            warnings=[*warnings, *skips.notices()],
             validation_issues=validation_issues,
             extracted_assets=extracted_assets_typed,
             field_todos=field_todos,

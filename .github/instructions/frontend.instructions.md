@@ -50,7 +50,7 @@ The frontend computes no financial quantity — cost, P&L, capital, NAV, returns
 
 ## Design System
 
-- **The design system — read it before building or changing any UI**: the two themes («Stone and Sage» in light, «Slate and Sage» in dark), every colour role with its value in both themes and when to use it, the shared colour folder `lib/theme/` (components take colours from it, never define them) and all the colour rules: skill `design-system` (`.github/skills/design-tools/design-system/SKILL.md`)
+- **The design system — read it before building or changing any UI**: the two themes («Stone and Sage» in light, «Slate and Sage» in dark), every colour role with its value in both themes and when to use it, the shared colour folder `lib/theme/` (components take colours from it, never define them) and all the colour rules: skill `design-system` (`.claude/skills/design-system/SKILL.md`)
 - **Tailwind CSS 4**: config via `@theme {}` in `app.css` (no TS config file); the colour roles live in `lib/theme/tokens.css`, which `app.css` imports
 - **Colours are roles** (colour programme, workstream T): new and migrated code writes only the role utilities, never a palette class (`bg-white`, `text-gray-500`, `dark:bg-slate-800`) or a hand-written colour (`#1a4031`, `rgba(…)`, `white`)
   - surfaces `bg-lf-app` (behind the shell), `bg-lf-page` (standalone pages), `bg-lf-header` (the app header, D-T23), `bg-lf-card`, `bg-lf-panel`, `bg-lf-field`, `hover:bg-lf-hover`, `bg-lf-neutral`, `bg-lf-inverse`, `bg-lf-overlay`, `bg-lf-logo`; floating card, modal or dropdown `border-lf-raised shadow-lf-shadow`
@@ -60,9 +60,9 @@ The frontend computes no financial quantity — cost, P&L, capital, NAV, returns
   - states `success`, `warning`, `danger`, `info`: `text-lf-<state>`, `bg-lf-<state>-soft`, `border-lf-<state>-line`, `text-lf-<state>-on-soft`, `bg-lf-<state> text-lf-on-status`; solid red button `bg-lf-danger-solid text-lf-on-danger-solid`; `text-lf-gain`, `text-lf-loss`, `text-lf-donate`
   - special: switch `bg-lf-switch-*`, terminal `bg-lf-terminal`, `<mark>` `bg-lf-mark`, AI `text-lf-ai`; the full palette, with both themes' values and when to use each role, is in the skill `design-system`
 - **Dark theme**: a role changes value under `html.dark` — never write `dark:` on a role utility. A component not migrated yet keeps its look from the frozen legacy remap of `app.css` (P1); migrate an element whole, never mixing roles and palette classes on it
-- **Gates**: `src/themeRoles.gate.test.ts` (a ratchet: legacy classes and colour literals per file only go down; role grammar) and `src/themeTokens.gate.test.ts` (both themes, contrast pairs). A file split is declared in the same commit: `node frontend/scripts/theme/theme-roles.mjs --split OLD:NEW1,NEW2`. How to migrate, the class → role table and the merge rule of the baseline: skill `theme-roles` (`.github/skills/design-tools/theme-roles/SKILL.md`)
-- **Font**: `'LF Flags', Inter, system-ui, sans-serif` (`html`, `@theme --font-sans`; `--font-mono` also starts with `'LF Flags'`)
-- **Flags**: `'LF Flags'` (`static/lf-flags.css`, linked by `app.html` and `offline.html`) draws only the flags (`unicode-range: U+1F1E6-1F1FF`) — Apple flags on Apple devices, the self-hosted Noto flags subset elsewhere. Never name an emoji font in a `font-family`: emoji fonts also draw digits, `#` and `*`. A component with its own stack starts it with `'LF Flags'` or wraps the flag in `.emoji-flag`. Gate: `src/flagFont.gate.test.ts`; ECharts text is not covered yet
+- **Gates**: `src/themeRoles.gate.test.ts` (a ratchet: legacy classes and colour literals per file only go down; role grammar) and `src/themeTokens.gate.test.ts` (both themes, contrast pairs). A file split is declared in the same commit: `node frontend/scripts/theme/theme-roles.mjs --split OLD:NEW1,NEW2`. How to migrate, the class → role table and the merge rule of the baseline: skill `theme-roles` (`.claude/skills/theme-roles/SKILL.md`)
+- **Font**: `'LF Flags', 'LF Emoji', Inter, system-ui, sans-serif` (`html`, `@theme --font-sans`; `--font-mono` also starts with both)
+- **Flags and emoji**: `'LF Flags'` draws only the flags (`unicode-range: U+1F1E6-1F1FF`), `'LF Emoji'` the other emoji (its range holds no text sign: no digit, `#`, `*`, ©®™, arrow or geometric shape); both in `static/lf-flags.css`, linked by `app.html` and `offline.html`. Apple's flags and emoji on Apple devices; elsewhere the self-hosted Noto flags subset and one file with only the emoji the app and the guide write (`scripts/update_js_cache.py`). Never name an emoji font in a `font-family`: emoji fonts also draw digits, `#` and `*`. A component with its own stack starts it with `'LF Flags', 'LF Emoji'` or wraps the flag in `.emoji-flag`. Gate: `src/flagFont.gate.test.ts`; ECharts text gets `'LF Flags'` only
 - **Icons**: lucide-svelte
 
 ## Stores (`lib/stores/`)
@@ -201,10 +201,9 @@ explained version, with examples, is the developer page `components/core-ui/butt
   stays reachable for its name. `busy` (with `busyLabel`) → `aria-busy`, the spinner, clicks stopped, the focus kept
 - **Kinds**: `pressed` a toggle (`aria-pressed`); `menu` with `bind:open` a menu button; `expanded` a disclosure (never
   with `menu`); `href` an `<a>` with the same look; `help` an explanation under the name (`math` for `$…$`)
-- **Look**: `variant`, `size` (`xs`…`lg`), `tone` (`ai` on a segment only), `tint`, `outline` (a toggle drawn by its
-  edge, a chart's legend) and the shape options (`compact`, `dense`, `inline`, `pill`, `segment`, `dashed`, `truncate`
-  or `wrap`, never both, and `spread`: a button as wide as its row, the ▾ at the right edge): what each one is and which
-  roles it draws, skill `design-system`, «Buttons»
+- **Look**: `variant`, `size` (`xs`…`lg`), `tone`, `tint` and the shape options (`compact`, `dense`, `inline`, `pill`,
+  `segment`, `dashed`, `truncate` or `wrap`, never both, and `spread`: a button as wide as its row, the ▾ at the right
+  edge): what each one is and which roles it draws, skill `design-system`, «Buttons»
 - **Content**: `leading` (a logo, a flag, a status icon, a category's colour swatch), `children` (a rich word: `label`
   stays the accessible name), `badge`
 - **`class` takes size and position only** (`w-full`, `ml-auto`), never a colour: the gate refuses a colour role there.
@@ -221,7 +220,7 @@ explained version, with examples, is the developer page `components/core-ui/butt
 - **Rest props win**: an `aria-*` passed to a `Button` lands after its own, so it replaces it. Never pass one as
   `undefined` (`aria-expanded={cond ? x : undefined}` wipes the value `expanded` sets): pass a defined value
 - **A guide anchor on a `Button`**: `bind:element={el}` and `$effect(() => { if (el) return guideAnchors.register('id',
-  el); })` (a legacy component: the Sidebar pattern, `$:` and `onDestroy`), on the element that carries the step's test
+  el); })`, on the element that carries the step's test
   id. There is no `guide` prop: `ui/` never imports from `features/onboarding`
 - **Tests**: a button is found by its accessible name from the i18n key, never by a `title` (it has none);
   `aria-busy`, `aria-disabled` and `data-disabled-reason` say why it is off. The `toBeDisabled` of `$test/component`

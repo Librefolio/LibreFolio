@@ -2,7 +2,6 @@
     /**
      * DeleteBrokerDialog - Confirmation dialog for broker deletion
      */
-    import {createEventDispatcher} from 'svelte';
     import {_} from '$lib/i18n';
     import {AlertTriangle} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -10,35 +9,34 @@
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
 
-    type DispatchEvents = {
-        confirm: {force: boolean};
-        cancel: void;
-        viewTransactions: void;
-    };
-    const dispatch = createEventDispatcher<DispatchEvents>();
+    interface Props {
+        isOpen?: boolean;
+        brokerName?: string;
+        transactionCount?: number;
+        blocked?: boolean;
+        loading?: boolean;
+        onconfirm?: (data: {force: boolean}) => void;
+        oncancel?: () => void;
+        onviewTransactions?: () => void;
+    }
 
-    // Props
-    export let isOpen = false;
-    export let brokerName = '';
-    export let transactionCount = 0;
-    export let blocked = false;
-    export let loading = false;
+    let {isOpen = false, brokerName = '', transactionCount = 0, blocked = false, loading = false, onconfirm, oncancel, onviewTransactions}: Props = $props();
 
-    $: isBlocked = blocked && transactionCount > 0;
+    const isBlocked = $derived(blocked && transactionCount > 0);
 
     function handleConfirm(force: boolean) {
-        dispatch('confirm', {force});
+        onconfirm?.({force});
     }
 
     function handleCancel() {
         if (!loading) {
-            dispatch('cancel');
+            oncancel?.();
         }
     }
 
     function handleViewTransactions() {
         if (!loading) {
-            dispatch('viewTransactions');
+            onviewTransactions?.();
         }
     }
 </script>

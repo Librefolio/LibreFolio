@@ -60,8 +60,8 @@ A component takes no `use:` action, so `use:guideAnchor` cannot go on a `Button`
 `ui/` never imports from `features/onboarding`. Bind the element and register it yourself, on the element that
 carries the step's test id ([Anchors and stalls](../../../onboarding/contextual-guides.md#anchors)).
 
-In a runes component (`routes/(app)/fx/+page.svelte`), `register` returns the release, which the `$effect` returns as
-its cleanup:
+`register` returns the release, which the `$effect` returns as
+its cleanup (from `routes/(app)/fx/+page.svelte`):
 
 ```svelte
 let syncAllButton = $state<HTMLElement | undefined>(undefined);
@@ -70,22 +70,6 @@ $effect(() => {
 });
 
 <Button … bind:element={syncAllButton} data-testid="fx-sync-all-button" />
-```
-
-In a legacy component, the Sidebar pattern (`lib/components/layout/Sidebar.svelte`, also
-`routes/(app)/brokers/+page.svelte`):
-
-```svelte
-let collapseToggle: HTMLElement | undefined;
-let releaseToggleAnchor: (() => void) | null = null;
-
-function anchorCollapseToggle(element: HTMLElement | undefined) {
-    releaseToggleAnchor?.();
-    releaseToggleAnchor = element ? guideAnchors.register('nav.toggle.desktop', element) : null;
-}
-
-$: anchorCollapseToggle(collapseToggle);
-onDestroy(() => releaseToggleAnchor?.());
 ```
 
 ### 🛠️ Hand-written elements: `buttonClasses()` + `use:pressable` {: #hand-written }

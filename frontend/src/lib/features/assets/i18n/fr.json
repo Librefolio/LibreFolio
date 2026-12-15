@@ -86,7 +86,7 @@
       "lastPrice": "Dernier Prix",
       "quoteBaseQuantity": "Unités/cotation",
       "txCount": "Tx",
-      "txCountTooltip": "Transactions utilisant cet actif. Vert : dans des courtiers que vous possédez. Bleu : uniquement dans les courtiers d'autres utilisateurs. Gris : aucune — actif enregistré mais jamais utilisé.",
+      "txCountTooltip": "Transactions sur cet actif dans les courtiers que vous pouvez voir. Vert : vous le détenez actuellement. Bleu : seuls d'autres utilisateurs le détiennent actuellement. Gris : personne ne le détient actuellement.",
       "risk": {
         "maxDrawdown": "Drawdown max",
         "volatility": "Volatilité",
@@ -113,7 +113,6 @@
       "confirmTitle": "Synchroniser {name} ?",
       "confirmMessage": "{stored, plural, one {# prix enregistré} many {# prix enregistrés} other {# prix enregistrés}} sur cette période {stored, plural, one {sera remplacé} many {seront remplacés} other {seront remplacés}} par les valeurs du fournisseur.",
       "confirmManual": "{manual, plural, one {# a été saisi à la main et sera remplacé} many {# ont été saisis à la main et seront remplacés} other {# ont été saisis à la main et seront remplacés}} aussi.",
-      "confirmAction": "Synchroniser",
       "overwriteManual": "{manual, plural, one {# a été saisi à la main} many {# ont été saisis à la main} other {# ont été saisis à la main}}.",
       "failedReason": "Échec de la synchronisation : {error}",
       "fxFailed": "Échec de la synchronisation FX : {error}"
@@ -238,7 +237,6 @@
       "providerImpact": {
         "pricesPart": "{n, plural, one {# point de prix} many {# points de prix} other {# points de prix}}",
         "eventsPart": "{n, plural, one {# événement généré par le fournisseur} many {# événements générés par le fournisseur} other {# événements générés par le fournisseur}}",
-        "unlinkedSentence": "{n, plural, one {# transaction perd son lien avec un événement supprimé} many {# transactions perdent leur lien avec un événement supprimé} other {# transactions perdent leur lien avec un événement supprimé}} (les transactions elles-mêmes sont conservées).",
         "regenerateTitle": "Régénérer les prix ?",
         "regenerateMessage": "La modification de ces paramètres supprime {what}. {unlinked} Le fournisseur reconstruira l'historique avec les nouveaux paramètres. Les événements manuels sont conservés. Cette action est irréversible. Continuer ?",
         "regenerateConfirm": "Régénérer",

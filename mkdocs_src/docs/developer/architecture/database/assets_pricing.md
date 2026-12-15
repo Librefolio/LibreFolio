@@ -106,7 +106,7 @@ backend. Each asset belongs to an [Asset Type](../../../financial-theory/instrum
 
 ### 🏷️ Asset types and subtypes {: #asset-types }
 
-`assets.asset_type` stores exactly one `AssetType` value (`backend/app/db/models.py`):
+`assets.asset_type` stores exactly one `AssetType` value (`backend/app/db/models/enums.py`):
 
 | Level | Values |
 |-------|--------|
@@ -133,7 +133,7 @@ with no base-type counterpart. The plain `ETF` and `CROWDFUND` values stay valid
   (`batch_creates.py`). It does not imply `is_benchmark`.
 - ➕ **Adding a value** needs no migration: the column is a plain `VARCHAR(32)` with no `CHECK` constraint
   ([Enum column lengths](column_types.md#enum-column-length)). The frontend tables keyed on the enum must follow:
-  `frontend/src/lib/utils/__tests__/assetTypeTables.test.ts` reads the enum from `backend/app/db/models.py` and fails
+  `frontend/src/lib/utils/__tests__/assetTypeTables.test.ts` reads the enum from `backend/app/db/models/enums.py` and fails
   when one of them misses the new value.
 
 ## 📈 `PRICE_HISTORY`

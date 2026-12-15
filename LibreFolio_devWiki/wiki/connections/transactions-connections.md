@@ -79,7 +79,7 @@ Additional Phase 7 deliverables not in the original gap list:
 ## Transaction Types
 
 > 2026-11-07 lint: this table listed the V1 design (`TRANSFER_IN`/`TRANSFER_OUT`, `SPLIT`); it now follows
-> `TransactionType` in `backend/app/db/models.py`. Cash is the signed `amount` of the same unified row (no separate cash
+> `TransactionType` in `backend/app/db/models/`. Cash is the signed `amount` of the same unified row (no separate cash
 > movement table); see [[entities/native-cash]].
 
 | Type | Quantity effect | Cash effect (`amount`) |
@@ -108,6 +108,6 @@ Additional Phase 7 deliverables not in the original gap list:
 |------|------|
 | Transaction API | `backend/app/api/v1/transactions.py` |
 | Transaction service | `backend/app/services/transactions/transaction_service.py` |
-| DB model (Transaction) | `backend/app/db/models.py` |
+| DB model (Transaction) | `backend/app/db/models/` |
 | Transaction pages | `frontend/src/routes/(app)/transactions/` |
 | BRIM abstract base | `backend/app/services/brim/brim_provider.py` |

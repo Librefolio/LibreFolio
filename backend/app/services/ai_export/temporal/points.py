@@ -8,7 +8,7 @@ semantics — they are a typed seam for later engine integration, not an engine.
 from __future__ import annotations
 
 import math
-from collections.abc import Hashable, Iterable, Mapping
+from collections.abc import Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date as Date
 from decimal import Decimal
@@ -170,3 +170,13 @@ def sort_by_date[T: Dated](points: Iterable[T]) -> tuple[T, ...]:
     """Return points sorted by ``date`` ascending (stable, does not mutate input)."""
 
     return tuple(sorted(points, key=lambda point: point.date))
+
+
+def value_on_or_before[V](points: Sequence[tuple[Date, V]], target: Date) -> tuple[Date, V] | None:
+    """The last ``(date, value)`` pair dated on or before ``target``; None when every pair is later.
+
+    ``points`` must be in ascending date order.
+    """
+
+    candidates = [point for point in points if point[0] <= target]
+    return candidates[-1] if candidates else None

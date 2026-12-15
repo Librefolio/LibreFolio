@@ -2,12 +2,28 @@
  * Buy Me a Coffee integration for MkDocs.
  *
  * 1. Adds a "Buy Me a Coffee ☕" link in the MkDocs header bar.
- * 2. Adds a BMC image button before the footer.
+ * 2. Adds a BMC button before the footer.
+ * 3. Draws that button, and every `a.bmc-button` of the page, with the BMC image.
+ *
+ * The image is our own copy (javascripts/vendor/, cached by scripts/update_js_cache.py, never committed): a page asks
+ * nothing of Buy Me a Coffee until the reader follows the link. Without the copy the links stay plain text.
  */
 (function () {
     'use strict';
 
     var BMC_URL = 'https://www.buymeacoffee.com/librefolio';
+
+    // The site's root, from this script's own address (see lib-loader.js): pages sit at any depth, in a language
+    // folder, under any path the site is served at. Read now: document.currentScript is null once the script has run.
+    var SELF = document.currentScript ? new URL(document.currentScript.src, window.location.href) : null;
+    var SELF_PATH = '/javascripts/bmc-widget.js';
+    var IMAGE_PATH = 'javascripts/vendor/bmc-button/default-green.png';
+
+    function getImageUrl() {
+        if (!SELF) return null;
+        var at = SELF.pathname.lastIndexOf(SELF_PATH);
+        return at === -1 ? null : SELF.origin + SELF.pathname.slice(0, at + 1) + IMAGE_PATH;
+    }
 
     var labels = {
         en: 'Buy Me a Coffee',
@@ -53,7 +69,7 @@
         }
     }
 
-    /* ---------- 2. Footer BMC Image Button ---------- */
+    /* ---------- 2. Footer BMC Button ---------- */
     function addFooterBmc() {
         var contentInner = document.querySelector('.md-content__inner');
         if (!contentInner) return;
@@ -61,17 +77,36 @@
         var container = document.createElement('div');
         container.className = 'bmc-footer-container';
         container.innerHTML =
-            '<a href="' + BMC_URL + '" target="_blank" rel="noopener noreferrer">' +
-            '<img src="https://cdn.buymeacoffee.com/buttons/v2/default-green.png" alt="Buy Me a Coffee" style="height:60px !important;width:217px !important;" />' +
+            '<a class="bmc-button" href="' + BMC_URL + '" target="_blank" rel="noopener noreferrer">' +
+            getLabel() +
             '</a>';
 
         contentInner.appendChild(container);
+    }
+
+    /* ---------- 3. The image, in every BMC button ---------- */
+    // The image is loaded aside and enters a link only once it is there: a link never shows a broken picture.
+    function drawButtons() {
+        var src = getImageUrl();
+        if (!src) return;
+
+        document.querySelectorAll('a.bmc-button').forEach(function (link) {
+            var image = new Image();
+            image.onload = function () {
+                image.alt = link.textContent.trim();
+                image.setAttribute('style', 'height:60px !important;width:217px !important;');
+                link.textContent = '';
+                link.appendChild(image);
+            };
+            image.src = src;
+        });
     }
 
     // Run when DOM is ready
     function init() {
         addHeaderButton();
         addFooterBmc();
+        drawButtons();
     }
 
     if (document.readyState === 'loading') {

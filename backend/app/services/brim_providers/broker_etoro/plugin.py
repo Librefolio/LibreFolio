@@ -19,7 +19,9 @@ This plugin parses CSV exports from eToro (social trading platform).
 - Deposit → DEPOSIT
 - Non-zero Withdraw Fee / Withdrawal Conversion Fee → FEE
 
-**Linked charges:** a FEE or a TAX with the Position ID of one Open Position row is linked to that BUY.
+**Linked charges:** a FEE or a TAX with the Position ID of one Open Position row is linked to that BUY. A withdrawal fee
+(Withdraw Fee, Withdrawal Conversion Fee) is linked to the Withdraw Request row with exactly the same Date cell (it carries
+the second), when that is the only Withdraw Request of the file with it and the two have the same currency.
 
 **Columns:**
 - Date: Transaction date
@@ -180,6 +182,9 @@ class EtoroBrokerProvider(BRIMProvider):
         opening_rows: Counter[str] = Counter()  # every Open Position row, also one left out below
         buys: Dict[str, TXCreateItem] = {}
         charges: List[Tuple[str, TXCreateItem, int]] = []
+        withdrawal_requests: Counter[str] = Counter()  # every Withdraw Request row by its raw Date cell, also one left out
+        withdrawals: Dict[str, TXCreateItem] = {}
+        withdrawal_fees: List[Tuple[str, TXCreateItem, int]] = []
 
         detected_delim = self.detect_csv_delimiter(file_path)
 
@@ -209,17 +214,20 @@ class EtoroBrokerProvider(BRIMProvider):
                                 break
 
                     if tx_type is None:
-                        warnings.append(f"Row {row_num}: unknown type '{tx_type_raw}', skipping")
+                        skips.unknown(row_num, row, f"unknown type: '{tx_type_raw}'")
                         continue
 
                     position_id = _position_id(row)
+                    raw_date = (row.get(COL_DATE) or "").strip()
+                    if tx_type == TransactionType.WITHDRAWAL:
+                        withdrawal_requests[raw_date] += 1
                     if tx_type == TransactionType.BUY and position_id:
                         opening_rows[position_id] += 1
 
                     # Parse date
                     tx_date = _parse_etoro_date(row.get(COL_DATE, ""))
                     if not tx_date:
-                        warnings.append(f"Row {row_num}: invalid date, skipping")
+                        skips.unreadable(row_num, row, "invalid date")
                         continue
 
                     # Get ticker and currency from details
@@ -236,7 +244,7 @@ class EtoroBrokerProvider(BRIMProvider):
 
                     if asset_required or (tx_type == TransactionType.TAX and ticker):
                         if not ticker:
-                            warnings.append(f"Row {row_num}: {tx_type.value} requires asset, skipping")
+                            skips.unreadable(row_num, row, f"{tx_type.value} requires asset identifier")
                             continue
 
                         if ticker in asset_to_fake_id:
@@ -288,6 +296,11 @@ class EtoroBrokerProvider(BRIMProvider):
                             buys[position_id] = created
                         elif tx_type in (TransactionType.FEE, TransactionType.TAX):
                             charges.append((position_id, created, row_num))
+                    if created is not None:
+                        if tx_type == TransactionType.WITHDRAWAL:
+                            withdrawals[raw_date] = created
+                        elif tx_type == TransactionType.FEE and not position_id and "withdraw" in tx_type_raw:
+                            withdrawal_fees.append((raw_date, created, row_num))
 
         except FileNotFoundError:
             raise BRIMParseError(f"File not found: {file_path}", details={"code": "file_not_found", "context": {"file": file_path.name}}) from None
@@ -299,8 +312,14 @@ class EtoroBrokerProvider(BRIMProvider):
             if opening_rows[position_id] == 1 and position_id in buys:
                 self._link_existing_charge(charge, buys[position_id], transactions, row_num=charge_row)
 
+        # The fee of a withdrawal: the one Withdraw Request written at the same second, in the same currency.
+        for raw_date, fee, fee_row in withdrawal_fees:
+            request = withdrawals.get(raw_date)
+            if withdrawal_requests[raw_date] == 1 and request is not None and request.cash and fee.cash and request.cash.code == fee.cash.code:
+                self._link_existing_charge(fee, request, transactions, row_num=fee_row)
+
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         # Convert raw dict to BRIMExtractedAssetInfo
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
@@ -333,6 +352,8 @@ class EtoroBrokerProvider(BRIMProvider):
     @property
     def plugin_version(self) -> str:
         # 1.5.0 — a fee or a tax is linked to the opening of its Position ID; an overnight fee takes that asset.
+        #         A withdrawal fee is linked to the one Withdraw Request of the same second and currency.
+        #         The rows it leaves out (unknown type, invalid date, missing asset) are the two shared RowSkips notices, not free text.
         # 1.4.0 — overnight refunds become INTEREST (money given back, no asset): nothing is listed in the eToro notice any more (W-B87, D1).
         # 1.3.0 — overnight fees become FEE and SDRT becomes TAX; only the overnight refunds are still listed (W-B87).
         # 1.2.0 — overnight fees, their refunds and SDRT are listed in a notice with the link to open an issue (W-B87).

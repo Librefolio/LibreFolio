@@ -190,14 +190,13 @@ A provider without search (`supports_search` false) is left out of both, not rep
 
 ## ⚡ Cache & Performance
 
-`assets/core.py` owns the five caches. The other modules reach them through `core`, so each has one identity and one
+`assets/core.py` owns the four caches. The other modules reach them through `core`, so each has one identity and one
 monkeypatch point.
 
 | Cache | Size | Lifetime |
 |---|---|---|
 | `_asset_history_cache` | 500 | 15 min |
 | `_asset_current_cache` | 5,000 | 2 min, or the provider's `current_min_refresh_seconds` |
-| `_asset_metadata_cache` | 200 | 30 min |
 | `_search_result_cache` | 5,000 | 24 h (single items) |
 | `_search_query_cache` | 500 | 15 min (query → results) |
 

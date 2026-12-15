@@ -50,6 +50,7 @@
     import {brimPluginName} from '$lib/utils/brim/pluginText';
     import {brimNoticeValues} from '$lib/features/transactions/resolveBrimNotice';
     import {STATUS_TONES} from '$lib/theme/toneClasses';
+    import {translateOr} from '$lib/utils/core/translateOr';
 
     interface Props {
         set: ReportSetGroup;
@@ -129,13 +130,8 @@
 
     const formatDay = formatIsoDay;
 
-    function translateOr(key: string, fallback: string, values?: Record<string, unknown>): string {
-        const translated = $t(key, values ? {values: values as Record<string, string | number | boolean | Date | null | undefined>} : undefined);
-        return translated === key ? fallback : translated;
-    }
-
     function roleName(role: SetRoleInfo | undefined, code: string): string {
-        return translateOr(`importWizard.reportSet.roleName.${code}`, role?.description ?? code);
+        return translateOr($t, `importWizard.reportSet.roleName.${code}`, role?.description ?? code);
     }
 
     function extensionsLabel(role: SetRoleInfo | undefined): string {
@@ -282,7 +278,7 @@
 
     /** Notice context, its figures written by the shared notice rule (`brimNoticeValues`), role codes named and ISO dates
      *  shown in the user's format. */
-    function noticeValues(context: Record<string, unknown> | null | undefined): Record<string, unknown> {
+    function noticeValues(context: Record<string, unknown> | null | undefined): Record<string, string | number | boolean | Date | null | undefined> {
         const values: Record<string, unknown> = {};
         for (const [key, value] of Object.entries(brimNoticeValues(context))) {
             if ((key === 'role' || key === 'covered_role') && typeof value === 'string')
@@ -292,7 +288,7 @@
                 );
             else values[key] = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? formatDay(value) : value;
         }
-        return values;
+        return values as Record<string, string | number | boolean | Date | null | undefined>;
     }
 
     function pickFile(roleCode: string, event: Event) {
@@ -441,6 +437,19 @@
                             </div>
                         </div>
                     {/if}
+                    {#if !missing && !role.required && membersOf(role.code).length === 0}
+                        <!-- An optional role with no file (a securities-only set may still take its account export): nothing is missing, but the file can be added to this batch. -->
+                        <div class="ml-3 flex flex-wrap items-center gap-3 rounded-md border border-lf-subtle bg-lf-panel p-2 text-xs text-lf-secondary" data-testid="report-set-optional" data-role={role.code}>
+                            <span class="font-medium">{$t('importWizard.reportSet.optionalRole', {values: {role: roleName(role, role.code), ext: extensionsLabel(role)}})}</span>
+                            <Button label={$t('importWizard.reportSet.uploadOptional')} icon={Upload} variant="secondary" size="sm" compact busy={uploadingRole === role.code} disabled={uploadingRole !== null} onclick={() => inputs[role.code]?.click()} data-testid="report-set-upload-optional" />
+                            <input bind:this={inputs[role.code]} type="file" class="hidden" accept={role.extensions.join(',')} onchange={(event) => pickFile(role.code, event)} data-testid="report-set-upload-input" />
+                            {#if plugin?.docs_url}
+                                <a class="inline-flex items-center gap-1 text-lf-link hover:underline" href={plugin.docs_url} target="_blank" rel="noopener noreferrer">
+                                    <ExternalLink size={12} />{$t('importWizard.reportSet.howToExport')}
+                                </a>
+                            {/if}
+                        </div>
+                    {/if}
                 </div>
             {/each}
 
@@ -524,7 +533,7 @@
                             {:else}
                                 <AlertTriangle size={12} class="mt-0.5 shrink-0" />
                             {/if}
-                            <span>{translateOr(`importWizard.reportSet.warning.${notice.code}`, notice.message, noticeValues(notice.context as Record<string, unknown> | null | undefined))}</span>
+                            <span>{translateOr((key) => $t(key, {values: noticeValues(notice.context as Record<string, unknown> | null | undefined)}), `importWizard.reportSet.warning.${notice.code}`, notice.message)}</span>
                         </li>
                     {/each}
                 </ul>

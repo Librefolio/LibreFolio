@@ -38,6 +38,8 @@ Variantes de l’image :
        - noto-color-emoji: ...
     ```
 
+    L’image du bouton *Buy Me a Coffee* est facultative : sans elle, la construction continue et le bouton reste un lien de texte.
+
     La **première construction exige Internet** (ou un cache préchauffé). Une fois le réseau rétabli, relancez la construction ; `./dev.py cache js` actualise le cache à la main (`--force` retélécharge tout).
 
     **Le frontend est une construction de débogage.** L’image doit contenir la construction de production de l’application web.

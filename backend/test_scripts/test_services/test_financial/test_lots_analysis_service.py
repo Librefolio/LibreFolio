@@ -24,7 +24,7 @@ from backend.app.db.models import Asset, AssetEvent, AssetEventType, AssetType, 
 from backend.app.db.session import get_async_engine
 from backend.app.schemas.portfolio.data_quality import IssueCode
 from backend.app.schemas.portfolio.lots import EconomicAllocationGroupSchema, EconomicLotAllocationSchema, LotAnalysisType, LotTimelineEventSchema
-from backend.app.services.financial_math.fifo.models import LotMatchingMethod
+from backend.app.services.financial_math.fifo.models import LotMatchingMethod, RewardAllocation
 from backend.app.services.financial_math.returns import cumulative_to_annualized
 from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService, get_lots_analysis
 from backend.app.services.portfolio.portfolio_service import PortfolioService
@@ -2705,6 +2705,84 @@ async def test_a_fee_whose_parent_moved_to_another_broker_stays_on_the_ladder_an
         assert issue.code != _AFTER_RANGE, issue
         assert not {"parent_transaction_id", "parent_date"} & set(issue.message_params), issue
         assert parent_date.isoformat() not in issue.message_params.values(), issue
+
+
+# --------------------------------------------------------------------------- #
+# IP-7b — a charge linked to a REWARD goes where the reward's income goes
+# --------------------------------------------------------------------------- #
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("view", [pytest.param(RewardAllocation.OWN_LOT, id="own-lot"), pytest.param(RewardAllocation.MERGED, id="merged")])
+async def test_a_tax_linked_to_a_reward_goes_on_the_lot_the_reward_opens(session, test_user, asset, broker, view):
+    """On the database, in both views: a REWARD of 4 units (2.50 EUR each) on 4 Mar, nothing held the day before, and a
+    TAX of 2 EUR linked to it (written straight to the table: the link rules are another lane's). The reward opens a lot
+    of its own — at its value in the normal view, at no cost in the MERGED one — and the tax goes on it (LINKED_INCOME,
+    the operation naming the reward). Before, a REWARD was never a parent: the tax took the ladder and, with no lot held
+    the day before, stayed orphan (ASSET_COST_NO_ELIGIBLE_LOTS)."""
+    reward_day = date(2026, 3, 4)
+    reward = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.REWARD, date=reward_day, quantity=Decimal("4"), amount=Decimal("0"), currency=None, cost_basis_override=Decimal("2.5"), cost_basis_currency="EUR")
+    session.add(reward)
+    await session.flush()
+    tax = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.TAX, date=reward_day, quantity=Decimal("0"), amount=Decimal("-2"), currency="EUR", parent_transaction_id=reward.id)
+    session.add(tax)
+    await session.flush()
+
+    response = await LotsAnalysisService(session).get_lots_analysis_methods(
+        user_id=test_user.id,
+        asset_id=asset.id,
+        broker_ids=[broker.id],
+        date_from=None,
+        date_to=reward_day,
+        target_currency="EUR",
+        selected_lot_ids=None,
+        requested_analyses=_ECONOMIC_ANALYSES,
+        reward_allocation=view,
+    )
+    result = response.methods[LotMatchingMethod.FIFO]
+
+    group = _group_of(result, tax.id)
+    assert (group.rule, group.source_transaction_ids, group.target_orphan) == ("LINKED_INCOME", [tax.id], Decimal("0"))
+    assert [(operation.operation_transaction_id, [allocation.lot_id for allocation in operation.lot_allocations]) for operation in group.operation_allocations] == [(reward.id, [reward.id])]
+    assert result.lots is not None
+    assert next(row for row in result.lots if row.lot_id == reward.id).allocated_taxes == Decimal("2")
+    assert not result.asset_orphan_taxes
+    assert result.data_quality is not None
+    assert all(issue.code != "ASSET_COST_NO_ELIGIBLE_LOTS" for issue in result.data_quality.issues), result.data_quality.issues
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("view", [pytest.param(RewardAllocation.OWN_LOT, id="own-lot"), pytest.param(RewardAllocation.MERGED, id="merged")])
+async def test_a_free_tax_on_a_reward_s_day_goes_on_the_lot_the_reward_opens(session, test_user, asset, broker, view):
+    """IP-7c, on the database, in both views: the same REWARD (nothing held the day before) and a TAX of 2 EUR on its
+    day, linked to nothing. The reward is that day's income: the tax goes where it goes, the lot the reward opens
+    (SAME_DAY_INCOME). Before, the ladder did not see the reward, and the tax stayed orphan."""
+    reward_day = date(2026, 3, 4)
+    reward = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.REWARD, date=reward_day, quantity=Decimal("4"), amount=Decimal("0"), currency=None, cost_basis_override=Decimal("2.5"), cost_basis_currency="EUR")
+    tax = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.TAX, date=reward_day, quantity=Decimal("0"), amount=Decimal("-2"), currency="EUR")
+    session.add_all([reward, tax])
+    await session.flush()
+
+    response = await LotsAnalysisService(session).get_lots_analysis_methods(
+        user_id=test_user.id,
+        asset_id=asset.id,
+        broker_ids=[broker.id],
+        date_from=None,
+        date_to=reward_day,
+        target_currency="EUR",
+        selected_lot_ids=None,
+        requested_analyses=_ECONOMIC_ANALYSES,
+        reward_allocation=view,
+    )
+    result = response.methods[LotMatchingMethod.FIFO]
+
+    group = _group_of(result, tax.id)
+    assert (group.rule, group.target_orphan) == ("SAME_DAY_INCOME", Decimal("0"))
+    assert result.lots is not None
+    assert next(row for row in result.lots if row.lot_id == reward.id).allocated_taxes == Decimal("2")
+    assert not result.asset_orphan_taxes
+    assert result.data_quality is not None
+    assert all(issue.code != "ASSET_COST_NO_ELIGIBLE_LOTS" for issue in result.data_quality.issues), result.data_quality.issues
 
 
 # --------------------------------------------------------------------------- #

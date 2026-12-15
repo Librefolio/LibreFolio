@@ -84,7 +84,7 @@ beforeAll(async () => {
     // The waits below for the window to follow the shared state mean nothing where effects never run.
     assertEffectsRun();
     Sidebar = (await import('./Sidebar.svelte')).default;
-}, 180_000);
+});
 
 beforeEach(() => {
     vi.spyOn(instanceEndpoint, INSTANCE_ALIAS).mockRejectedValue(new Error('no network in this test'));

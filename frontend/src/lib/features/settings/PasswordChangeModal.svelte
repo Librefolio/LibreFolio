@@ -3,7 +3,6 @@
      * PasswordChangeModal.svelte
      * Modal for changing user password
      */
-    import {createEventDispatcher} from 'svelte';
     import {_} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
     import {trySave} from '$lib/utils/trySave';
@@ -16,26 +15,27 @@
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import {currentUser} from '$lib/stores/app/auth';
 
-    type _DispatchEvents = {
-        close: void;
-        success: void;
-    };
-    const dispatch = createEventDispatcher();
+    interface Props {
+        isOpen?: boolean;
+        /** The dialog asks to be closed (✕, Cancel, or after a success). */
+        onclose?: () => void;
+        /** The password was changed; fires just before `onclose`. */
+        onsuccess?: () => void;
+    }
 
-    // Props
-    export let isOpen: boolean = false;
+    let {isOpen = false, onclose, onsuccess}: Props = $props();
 
     // State
-    let currentPassword = '';
-    let newPassword = '';
-    let confirmPassword = '';
-    let error = '';
-    let success = '';
-    let isSubmitting = false;
+    let currentPassword = $state('');
+    let newPassword = $state('');
+    let confirmPassword = $state('');
+    let error = $state('');
+    let success = $state('');
+    let isSubmitting = $state(false);
 
     // The rules are the app's own, read from PasswordStrength (`bind:valid`, decision 37): this modal keeps no copy of them.
-    let passwordMeetsRules = false;
-    $: canSubmit = currentPassword && newPassword && confirmPassword && passwordMeetsRules && newPassword === confirmPassword;
+    let passwordMeetsRules = $state(false);
+    const canSubmit = $derived(currentPassword && newPassword && confirmPassword && passwordMeetsRules && newPassword === confirmPassword);
 
     function reset() {
         currentPassword = '';
@@ -47,7 +47,12 @@
 
     function handleClose() {
         reset();
-        dispatch('close');
+        onclose?.();
+    }
+
+    function handleFormSubmit(event: SubmitEvent) {
+        event.preventDefault();
+        void handleSubmit();
     }
 
     async function handleSubmit() {
@@ -114,7 +119,7 @@
             newPassword = '';
             confirmPassword = '';
             setTimeout(() => {
-                dispatch('success');
+                onsuccess?.();
                 handleClose();
             }, 1500);
         } else if (!error) {
@@ -135,7 +140,7 @@
         </div>
 
         <!-- Body -->
-        <form class="p-4 space-y-4" on:submit|preventDefault={handleSubmit}>
+        <form class="p-4 space-y-4" onsubmit={handleFormSubmit}>
             <!-- Tells the browser's password manager which saved account the new password belongs to. -->
             <input autocomplete="username" hidden name="username" readonly type="text" value={$currentUser?.username ?? ''} />
             <InfoBanner dismissible message={error} ondismiss={() => (error = '')} variant="error" />

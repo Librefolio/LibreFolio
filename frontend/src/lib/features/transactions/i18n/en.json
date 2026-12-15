@@ -204,7 +204,6 @@
       "stateDel": "del",
       "suggestLightbulb": "Show suggestion",
       "partnerInaccessible": "Partner on inaccessible broker",
-      "eventTooltipAmount": "Amount",
       "splitHint": "To delete only one side, first use Split to unlink the pair.",
       "workspaceRows": "Workspace rows: {rows}",
       "dateSortHint": "Date is primary. Pairs stay together, ordered by earliest leg date, then latest leg date and stable row ID.",
@@ -225,7 +224,7 @@
         "ratioLabel": "Split ratio (new shares per old share)",
         "ratioHint": "Type 3 for a 3-for-1 split, 0.25 for a 1-for-4 reverse split. The shares you hold are multiplied by this number.",
         "ratio": "Ratio {ratio} (from your holding of {held})",
-        "rounding": "The broker rounded the quantity: with ratio {ratio} this row differs by {delta} shares from your holding times the ratio. Lots and the Dashboard can show a small gap."
+        "ratioShared": "This ratio applies to everyone who holds this asset. If the company announced a round ratio (for example 3:1), type that one."
       },
       "preFloorDate": {
         "message": "{n} rows are dated before 1 January 1900. Check the year: it is often a typo.",
@@ -399,7 +398,7 @@
       "chargeNotACharge": "Only a Fee or a Tax can be linked to a transaction (this is a {type}).",
       "chargeRowIsPaired": "A side of a linked pair cannot have linked charges or be one: split the pair first.",
       "chargeParentNotFound": "The transaction this charge is linked to does not exist.",
-      "chargeParentTypeNotAllowed": "A charge can be linked only to a Buy, Sell, Dividend, Interest, Deposit or Withdrawal (not to a {type}).",
+      "chargeParentTypeNotAllowed": "A charge can be linked only to a Buy, Sell, Dividend, Interest, Deposit, Withdrawal or Reward (not to a {type}).",
       "chargeBrokerMismatch": "A linked charge must be on the same broker as its transaction.",
       "chargeAssetMissing": "This charge has no asset and its transaction has one: clone the charge with that asset, then link the copy.",
       "chargeAssetMismatch": "A linked charge must have the same asset as its transaction (or none, when the transaction has none).",

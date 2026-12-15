@@ -178,6 +178,41 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
             /** The zero line of the WAC chart's P&L axis. */
             wacZeroLine: input,
         },
+        /**
+         * The lane timeline (PF-T1): its axis and the names of its lanes, the line on the period's last day and the band of the
+         * period, the bands (a text band, a thin version span, the life of a bond, the stretch where it is yours) and the
+         * ticks (hollow, the maturity, paid, a day the bond was not yours, a coupon still to be fixed), the rings of its
+         * marks and the group that fuses several. The colours of who wrote a version and of a coupon:
+         * `PROFILE_TIMELINE_COLORS`, `COUPON_CALENDAR_COLORS`. Every mark stands at 3:1 on the card (PF-D42), «to review with
+         * the designer».
+         */
+        timeline: {
+            axisLine: subtle,
+            axisLabel: muted,
+            laneLabel: secondary,
+            laneLabelBackground: card,
+            todayLine: input,
+            todayLabel: secondary,
+            periodBand: translucent(muted, 0.12),
+            textSegment: roles.color('--lf-surface-panel'),
+            textSegmentBorder: subtle,
+            textSegmentOn: roles.color('--lf-selected'),
+            thinSegment: roles.color('--lf-surface-neutral'),
+            segmentText: primary,
+            lifeLine: input,
+            heldSegment: input,
+            tickRing: card,
+            hollowTick: card,
+            endTick: primary,
+            pastTick: muted,
+            preTick: input,
+            unknownTick: secondary,
+            markRing: card,
+            markSelectedRing: primary,
+            groupFill: roles.color('--lf-surface-panel'),
+            groupBorder: input,
+            groupText: secondary,
+        },
     };
 }
 
@@ -440,4 +475,28 @@ export const LOT_COMPARISON_COLORS = {
     income: rolePair('--lf-cat-stock'),
     originalCost: rolePair('--lf-text-secondary'),
     aggregateTotal: rolePair('--lf-text-primary'),
+} as const;
+
+/**
+ * The lane timeline's version marks (PF-T1, the classification card and the history of a datum): who wrote a version. A
+ * source and a hand are the colours the history chart already gives them; the value from before the profile is the muted
+ * text. The chosen tick is the band of the lots Gantt (the one «this is chosen» signal of a lane chart), the cursor line the
+ * focus green. «To review with the designer»: nothing here is new, every entry is a precedent (PF-D42).
+ */
+export const PROFILE_TIMELINE_COLORS = {
+    source: PRICE_SERIES.line,
+    hand: rolePair('--lf-info'),
+    before: rolePair('--lf-text-muted'),
+    selectedBand: LOT_GANTT_COLORS.highlightBand,
+    cursor: rolePair('--lf-focus'),
+} as const;
+
+/**
+ * The coupon calendar's ticks (PF-C4, PF-C6, drawn by the lane timeline). A coupon is an interest: the violet of the
+ * interest bars of the Growth chart (PF-D27). Full = collected, hollow with this colour as its edge = expected (PF-D37,
+ * PF-D42). «Not recorded» is the warning colour: a datum that may be missing. «To review with the designer».
+ */
+export const COUPON_CALENDAR_COLORS = {
+    coupon: INCOME_EVENT_COLORS.lotInterest,
+    notRecorded: rolePair('--lf-warning'),
 } as const;

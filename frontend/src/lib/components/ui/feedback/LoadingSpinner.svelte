@@ -7,12 +7,16 @@
 <script lang="ts">
     import {t} from '$lib/i18n';
 
-    /** Custom loading text (defaults to i18n 'common.loading') */
-    export let text: string = '';
-    /** Vertical padding size */
-    export let size: 'sm' | 'md' | 'lg' = 'md';
-    /** Additional CSS class */
-    export let className: string = '';
+    interface Props {
+        /** Custom loading text (defaults to i18n 'common.loading') */
+        text?: string;
+        /** Vertical padding size */
+        size?: 'sm' | 'md' | 'lg';
+        /** Additional CSS class */
+        className?: string;
+    }
+
+    let {text = '', size = 'md', className = ''}: Props = $props();
 </script>
 
 <div aria-live="polite" class="loading-spinner {size} {className}" role="status">

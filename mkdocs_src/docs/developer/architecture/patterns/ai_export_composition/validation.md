@@ -102,7 +102,8 @@ Composition applies the same discipline per request. `Composer` (`composer.py`) 
   (`BulkTooManyDaysError`) is the same 422 with `reason_code` `too_many_price_days`: a shorter period brings it back
   within reach, so the panel says so.
 - **Scope mismatch.** A `BuildContext` whose bucket plan does not match its scope raises `BuildContextScopeError`
-  (`dependencies.py`).
+  (`dependencies.py`). So does a component built without a scope, or with the scope of another domain: every component
+  checks it through `require_scope`.
 
 The guards add no identity of their own: component, dataset, and analysis IDs, their versions, and the canonical
 catalog ordering stay as declared. `./dev.py test services ai-export` runs `test_ai_export_structural_invariants.py`,

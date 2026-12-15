@@ -58,15 +58,14 @@
     import {riskFreeRate} from '$lib/features/risk/riskFreeRateStore.svelte';
     import DateRangePicker from '$lib/components/ui/date/DateRangePicker.svelte';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
+    import {buildCalendarChartData, buildCalendarComparisonSignals, buildChartEventMarkers, buildSignalSummaries, groupCalendarComparisonStates, groupCalendarPairStates, hasFactualPeerData, toLineData, type AssetDetailOverlaysInput} from '$lib/features/assets/detail/assetDetailOverlays';
     import {
         buildBackendSignalRequestPlan,
         readsRiskFreeRate,
         getSignalProblem,
-        getSignalInputFirstDate,
         getSignalProblemSeverity,
         getLocalSignalDefinitions,
         mapSignalInstanceResults,
-        renderedSignalPointCount,
         SignalResultState,
         type BackendSignalResult,
         type RenderedSignal,
@@ -98,7 +97,6 @@
     import type {LayoutMode} from '$lib/utils/layout/responsiveLayout.svelte';
     import PageToolbar from '$lib/components/ui/toolbar/PageToolbar.svelte';
     import {ensureFxRangeLoaded, getFxStore} from '$lib/features/fx/fxStoreRegistry';
-    import {asFxSyncBusy, fxSyncBusyFor, fxSyncBusyText, guardedFxSync} from '$lib/features/fx/fxSyncGuard.svelte';
     import {getAssetPriceStore, invalidateAssetPriceStore, apiPricesToAssetPricePoints} from '$lib/stores/assetPriceStoreRegistry';
     import {firstDateOf, forgetFirstDate, rememberFirstDate} from '$lib/stores/firstSeriesDates';
     import {hasStoredPointInRange} from '$lib/utils/sync/syncHelpers';
@@ -113,18 +111,7 @@
     import {ensureSignalFxPairs, fxPairSlugsOf} from '$lib/features/signals/comparisonSeries';
     import {buildFxPairComparisonQuery, fxPairComparisonViews} from '$lib/features/signals/crossTypeCalendar';
     import {askMissing, forgetCalendarConversions, splitHeldComparedPairs} from '$lib/features/signals/calendarReturnAnswers';
-    import {
-        applyComparisonAssetsData,
-        buildComparisonSyncRange,
-        clearComparisonAssetsData,
-        earliestComparisonDate,
-        type ComparisonAssetsLoadResult,
-        collectConfiguredComparisonFxSlugs,
-        comparisonAnswerGenerations,
-        comparisonAnswerIsCacheable,
-        comparisonAnswerKey,
-        loadComparisonAssetsData,
-    } from '$lib/features/signals/loadComparisonData';
+    import {applyComparisonAssetsData, clearComparisonAssetsData, earliestComparisonDate, type ComparisonAssetsLoadResult, comparisonAnswerGenerations, comparisonAnswerIsCacheable, comparisonAnswerKey, loadComparisonAssetsData} from '$lib/features/signals/loadComparisonData';
     import {
         buildChartRequestBody,
         calendarComparisonFingerprint as chartCalendarComparisonFingerprint,
@@ -140,7 +127,6 @@
     import {comparisonAssetIds as comparisonPeerAssetIds, detailPageSignalSources, parseBackendSignalResults, signalDataContextFingerprint} from '$lib/features/signals/chartPageSignals';
     import {renderBackendResults, renderCalendarPairComparisons, renderLocalSignals, type SignalDataSources} from '$lib/features/signals/chartSignalRendering';
     import {getStart, getEnd, setDateRange, resolveDateSentinel, isMaxSentinel} from '$lib/stores/dateRangeStore.svelte';
-    import {buildAssetSyncToast, buildFxSyncToast} from '$lib/utils/sync/syncToastHelpers';
     import {COLORS} from '$lib/components/charts/lineChartHelpers';
     import {collectConfigurableSecondaryAxes} from '$lib/components/charts/chartCoreHelpers';
     import {percentageAxisLabel, priceAxisLabel, secondaryAxisLabel} from '$lib/components/charts/axisLabelHelpers';
@@ -148,11 +134,12 @@
     import {CALENDAR_RETURN_INSTANCE_ID, CALENDAR_RETURN_SIGNAL_CODE, emptyCalendarReturnView, extractCalendarReturnView, extractCalendarReturnViewsByAsset, isCalendarReturnSignalResult, type CalendarReturnView, type CalendarReturnViewState} from '$lib/features/signals/calendarReturn';
     import {assetChartAnswerForCache, assetChartAnswerKey, calendarComparisonFxFailuresFromResponse, calendarComparisonProblemsFromResponse, parseAssetPriceQueryWithSignalIsolation, preserveFactualCalendarPeersForCurrentUnavailable} from '$lib/features/assets/detail/assetDetailPriceQuery';
     import {assetChartAnswers, clearAssetPageAnswers, comparisonSeriesAnswers} from '$lib/stores/signalResultCache';
-    import {mergeChartPointsIncremental} from '$lib/features/assets/detail/assetDetailChartPoints';
     import {AssetDetailLive} from '$lib/features/assets/detail/assetDetailLive.svelte';
+    import {createAssetDetailSync, type AssetDetailSyncInput} from '$lib/features/assets/detail/assetDetailSync.svelte';
     import {buildAssetDetailIssues, buildRequiredFxPairs, type AssetDetailIssuesInput, type RequiredFxPairInfo, type RequiredFxPairsInput} from '$lib/features/assets/detail/assetDetailFxRequirements';
     import {displayCurrencyAfterFxPairCreated, fxPairCreateDefaults} from '$lib/features/assets/detail/assetDetailFxPair';
-    import {CALENDAR_RETURN_PRESETS, DEFAULT_CALENDAR_RETURN_WINDOW, calendarReturnRangeDays, calendarReturnWindowDays, type CalendarReturnPresetKey, type CalendarReturnWindowSelection, type CalendarReturnWindowUnit} from '$lib/components/charts/calendarReturnWindow';
+    import {DEFAULT_CALENDAR_RETURN_WINDOW, calendarReturnRangeDays, calendarReturnWindowDays, type CalendarReturnPresetKey, type CalendarReturnWindowSelection, type CalendarReturnWindowUnit} from '$lib/components/charts/calendarReturnWindow';
+    import {backendRequestFingerprint, customWindowSelection, presetWindowSelection, problemTranslator} from '$lib/features/signals/pageSignalHelpers';
     import {prepareAiExport, type AiExportStep, type PreparedAiExport} from '$lib/features/ai-export/aiExportClipboard';
     import type {AiExportOptionsSelection} from '$lib/features/ai-export/aiExportOptions';
     import {aiExportCatalogLoader, emptyAiExportCompatibility, type AiExportCatalogCompatibilityResult} from '$lib/features/ai-export/catalog/compatibility';
@@ -223,12 +210,6 @@
     /** Stores either a raw message or an i18n key prefixed with `_i18n:` for reactive translation */
     let error: string | null = $state(null);
     let syncing = $state(false);
-    let fxSyncing = $state(false);
-    const fxSyncRequestGenerations = new Map<string, number>();
-    const activeFxSyncRequests = new Map<string, number>();
-    const assetSyncRequestGenerations = new Map<number, number>();
-    const activeAssetSyncRequests = new Map<number, number>();
-    let syncingComparisonAssetIds = $state<Set<number>>(new Set());
 
     /**
      * An error the banner words from the catalogue. The key is written whole at each call, so the
@@ -478,40 +459,63 @@
      *  like `dateEnd`: the UTC date is already tomorrow in the evening west of Greenwich (Z-3). */
     let isHeadToday = $derived(dateEnd >= todayIso());
 
-    let lineData: LineDataPoint[] = $derived(
-        chartData.map((p: any) => ({
-            date: p.date,
-            value: Number(p.close ?? 0),
-            staleDays: Math.max(p.backward_fill_info?.days_back ?? 0, p.backward_fill_info?.fx_days_back ?? 0),
-            fxStaleDays: p.backward_fill_info?.fx_days_back ?? 0,
-            originalCurrency: p.original_currency ?? undefined,
-            originalCurrencyFlag: p.original_currency ? getCurrencyInfo(p.original_currency).flag_emoji : undefined,
-            originalValue: p.original_close != null ? Number(p.original_close) : undefined,
-            open: p.open != null ? Number(p.open) : null,
-            high: p.high != null ? Number(p.high) : null,
-            low: p.low != null ? Number(p.low) : null,
-            close: Number(p.close ?? 0),
-            volume: p.volume != null ? Number(p.volume) : null,
-        })),
-    );
-    let calendarChartData = $derived.by(() => {
-        if (!calendarSnapshotIsCurrent) return [];
-        const primaryByDate = new Map(calendarReturnView.points.map((point) => [point.date, point]));
-        const dates = new Set(primaryByDate.keys());
-        for (const assetId of comparisonAssetIds(signals)) {
-            const view = calendarComparisonViews.get(assetId);
-            if (!view || !['ready', 'partial'].includes(view.state)) continue;
-            for (const point of view.points) dates.add(point.date);
-        }
-        return [...dates].sort((left, right) => left.localeCompare(right)).map((date) => primaryByDate.get(date) ?? {date, value: 0, missing: true});
-    });
-    let calendarHasFactualPeerData = $derived(
-        calendarSnapshotIsCurrent &&
-            comparisonAssetIds(signals).some((assetId) => {
-                const view = calendarComparisonViews.get(assetId);
-                return !!view && ['ready', 'partial'].includes(view.state) && view.points.some((point) => !point.missing);
-            }),
-    );
+    /** The page state the chart’s overlay builders read, through getters: the same reads as the former derived blocks. */
+    const overlaysState: AssetDetailOverlaysInput = {
+        get signals() {
+            return signals;
+        },
+        get assets() {
+            return allAssets;
+        },
+        get events() {
+            return events;
+        },
+        get comparisonEvents() {
+            return comparisonEvents;
+        },
+        get displayCurrency() {
+            return displayCurrency;
+        },
+        get assetCurrency() {
+            return assetInfo?.currency;
+        },
+        get primaryMode() {
+            return primaryMode;
+        },
+        get calendarSnapshotIsCurrent() {
+            return calendarSnapshotIsCurrent;
+        },
+        get calendarReturnView() {
+            return calendarReturnView;
+        },
+        get calendarComparisonViews() {
+            return calendarComparisonViews;
+        },
+        get calendarComparisonProblems() {
+            return calendarComparisonProblems;
+        },
+        get calendarPairViews() {
+            return calendarPairViews;
+        },
+        get signalDefinitionsByType() {
+            return signalDefinitionsByType;
+        },
+        get signalInstanceResults() {
+            return signalInstanceResults;
+        },
+        get backendOverlaySignals() {
+            return backendOverlaySignals;
+        },
+        get overlaySignals() {
+            return overlaySignals;
+        },
+        comparisonAssetIds: (configs) => comparisonAssetIds(configs),
+        assetFallbackLabel: (assetId) => fxRequirementsState.assetFallbackLabel(assetId),
+    };
+
+    let lineData: LineDataPoint[] = $derived(toLineData(chartData));
+    let calendarChartData = $derived.by(() => buildCalendarChartData(overlaysState));
+    let calendarHasFactualPeerData = $derived(hasFactualPeerData(overlaysState));
     let calendarChartState = $derived.by((): CalendarReturnViewState => {
         if (primaryMode === 'calendar-return' && !calendarSnapshotIsCurrent) return 'loading';
         if (calendarReturnView.state === 'loading') return 'loading';
@@ -526,11 +530,7 @@
         return lineData.length > 0 ? 'ready' : error ? 'error' : 'unavailable';
     });
 
-    function translateCalendarProblem(key: string, values?: Record<string, string | number>): string {
-        return values ? $t(key, {values}) : $t(key);
-    }
-
-    let calendarPrimaryProblemMessage = $derived(calendarReturnView.problem ? formatSignalProblem(calendarReturnView.problem, translateCalendarProblem, (field) => $t(`signals.dataFields.${field}`)) : null);
+    let calendarPrimaryProblemMessage = $derived(calendarReturnView.problem ? formatSignalProblem(calendarReturnView.problem, problemTranslator($t), (field) => $t(`signals.dataFields.${field}`)) : null);
     let calendarPrimaryProblemSeverity = $derived(calendarReturnView.problem ? getSignalProblemSeverity(calendarReturnView.problem) : null);
 
     function setPrimaryMode(mode: AssetChartPrimaryMode) {
@@ -576,30 +576,20 @@
     }
 
     function setCalendarPreset(preset: CalendarReturnPresetKey) {
-        if (!CALENDAR_RETURN_PRESETS.some((candidate) => candidate.key === preset)) return;
-        if (calendarWindowSelection.kind === 'preset' && calendarWindowSelection.preset === preset) return;
+        const selection = presetWindowSelection(calendarWindowSelection, preset);
+        if (!selection) return;
         calendarCustomEditing = false;
-        persistCalendarWindow({
-            ...calendarWindowSelection,
-            kind: 'preset',
-            preset,
-        });
+        persistCalendarWindow(selection);
         if (primaryMode === 'calendar-return') {
             void trackChartLoad('asset-calendar-window');
         }
     }
 
     function setCalendarCustom(customAmount: number, customUnit: CalendarReturnWindowUnit): void {
-        const selection: CalendarReturnWindowSelection = {
-            ...calendarWindowSelection,
-            kind: 'custom',
-            customAmount,
-            customUnit,
-        };
-        if (calendarReturnWindowDays(selection) === null) return;
-        const changed = calendarWindowSelection.kind !== 'custom' || calendarWindowSelection.customAmount !== customAmount || calendarWindowSelection.customUnit !== customUnit;
-        persistCalendarWindow(selection);
-        if (changed && primaryMode === 'calendar-return') {
+        const next = customWindowSelection(calendarWindowSelection, customAmount, customUnit);
+        if (!next) return;
+        persistCalendarWindow(next.selection);
+        if (next.changed && primaryMode === 'calendar-return') {
             void trackChartLoad('asset-calendar-window');
         }
     }
@@ -832,7 +822,7 @@
         } else if (action === 'navigate_fx' && target) {
             goto(`/fx/${target}?start=${urlDateStart}&end=${urlDateEnd}`);
         } else if (action === 'sync_fx' && target) {
-            handleSyncPair(target);
+            sync.handleSyncPair(target);
         }
     }
 
@@ -858,63 +848,12 @@
     });
 
     let allOverlaySignals: RenderedSignal[] = $derived([...overlaySignals, ...measureSignals, ...(pendingPreviewSignal ? [pendingPreviewSignal] : [])]);
-    let calendarComparisonSignals: RenderedSignal[] = $derived.by(() => {
-        const rendered: RenderedSignal[] = [];
-        if (!calendarSnapshotIsCurrent) return rendered;
-        for (const config of signals) {
-            if (config.signalType !== 'asset-comparison') continue;
-            const assetId = Number(config.params.assetId);
-            const view = calendarComparisonViews.get(assetId);
-            if (!assetId || !view || !['ready', 'partial'].includes(view.state)) continue;
-            const target = allAssets.find((asset) => asset.id === assetId);
-            rendered.push({
-                id: `${config.id}:calendar-return`,
-                label: target?.display_name ?? String(config.params._assetDisplayName ?? $t('chartSettings.signals.assetFallback', {values: {id: String(assetId)}})),
-                data: view.points,
-                color: config.style.color,
-                lineWidth: config.style.lineWidth,
-                lineType: config.style.lineType,
-                markerStart: config.style.markerStart,
-                markerEnd: config.style.markerEnd,
-                yAxisIndex: 0,
-                axisRole: 'price',
-                unit: 'percentage',
-                connectNulls: false,
-                aggregationProfile: 'last_with_range',
-                iconUrl: target?.icon_url ?? null,
-                assetType: target?.asset_type ?? null,
-            });
-        }
-        return rendered;
-    });
+    let calendarComparisonSignals: RenderedSignal[] = $derived(buildCalendarComparisonSignals(overlaysState));
     let calendarPairSignals: RenderedSignal[] = $derived(renderCalendarPairComparisons(signals, calendarPairViews));
     let calendarOverlaySignals = $derived([...calendarComparisonSignals, ...calendarPairSignals, ...calendarMeasureSignals]);
     /** The `fx-pair` signals compared in the rolling return by the state of their view (signal ids). */
-    let calendarPairComparisonState = $derived.by(() => {
-        const byState: Record<'ready' | 'partial' | 'unavailable' | 'error', string[]> = {ready: [], partial: [], unavailable: [], error: []};
-        for (const [configId, view] of calendarPairViews) {
-            if (view.state === 'ready' || view.state === 'partial' || view.state === 'unavailable' || view.state === 'error') byState[view.state].push(configId);
-        }
-        return byState;
-    });
-    let calendarComparisonState = $derived.by(() => {
-        const state: Record<CalendarReturnViewState, number[]> = {
-            idle: [],
-            loading: [],
-            ready: [],
-            partial: [],
-            unavailable: [],
-            error: [],
-        };
-        if (!calendarSnapshotIsCurrent) return state;
-        for (const [assetId, view] of calendarComparisonViews) {
-            state[view.state].push(assetId);
-        }
-        for (const ids of Object.values(state)) {
-            ids.sort((left, right) => left - right);
-        }
-        return state;
-    });
+    let calendarPairComparisonState = $derived(groupCalendarPairStates(overlaysState));
+    let calendarComparisonState = $derived(groupCalendarComparisonStates(overlaysState));
     let activePrimaryAxisKind = $derived<'absolute' | 'percentage'>(primaryMode === 'calendar-return' || viewMode === 'percentage' ? 'percentage' : 'absolute');
     let activePrimaryAxisScale = $derived(settings.axisScales[activePrimaryAxisKind]);
     let activeSecondaryAxes = $derived(primaryMode === 'price' ? collectConfigurableSecondaryAxes(allOverlaySignals) : collectConfigurableSecondaryAxes(calendarOverlaySignals));
@@ -954,131 +893,12 @@
     // E.8 — events whose FX conversion failed (conversion requested but original_value
     // stays undefined) are HIDDEN from the chart. The FX pair issue is surfaced by
     // the existing `requiredFxPairs` banner (extended below to include event currencies).
-    let chartEventMarkers: EventMarker[] = $derived.by(() => {
-        const markers: EventMarker[] = [];
-        const wantConversion = displayCurrency && assetInfo?.currency && displayCurrency !== assetInfo.currency;
-
-        // Own asset events
-        for (const ev of events) {
-            const evCurrency = ev.value?.code ?? assetInfo?.currency ?? '';
-            const originalValueRaw = ev.original_value?.amount;
-            const originalCurrency = ev.original_value?.code;
-            // Hide event if conversion was requested but did not apply.
-            // Heuristic: asset native currency ≠ displayCurrency AND event currency stays
-            // ≠ displayCurrency AND no original_* populated → FX missing.
-            if (wantConversion && evCurrency !== displayCurrency && !originalCurrency) {
-                continue;
-            }
-            markers.push({
-                date: ev.date,
-                type: ev.type ?? 'OTHER',
-                value: ev.value?.amount != null ? Number(ev.value.amount) : undefined,
-                currency: evCurrency,
-                currencyFlag: evCurrency ? getCurrencyInfo(evCurrency).flag_emoji : undefined,
-                notes: ev.notes ?? undefined,
-                originalValue: originalValueRaw != null ? Number(originalValueRaw) : undefined,
-                originalCurrency: originalCurrency ?? undefined,
-                originalCurrencyFlag: originalCurrency ? getCurrencyInfo(originalCurrency).flag_emoji : undefined,
-                fxRateDate: ev.fx_info?.fx_rate_date ?? undefined,
-                fxDaysBack: ev.fx_info?.fx_days_back ?? undefined,
-            });
-        }
-
-        // Comparison asset events
-        for (const [aid, evts] of comparisonEvents) {
-            const targetAsset = allAssets.find((a) => a.id === aid);
-            const label = targetAsset?.display_name ?? $t('chartSettings.signals.assetFallback', {values: {id: String(aid)}});
-            // Find signal color for this comparison asset
-            const sigColor = overlaySignals.find((s) => s.label === label)?.color;
-            for (const ev of evts) {
-                const evCurrency = ev.value?.code ?? '';
-                const originalValueRaw = ev.original_value?.amount;
-                const originalCurrency = ev.original_value?.code;
-                if (wantConversion && evCurrency && evCurrency !== displayCurrency && !originalCurrency) {
-                    continue;
-                }
-                markers.push({
-                    date: ev.date,
-                    type: ev.type ?? 'OTHER',
-                    value: ev.value?.amount != null ? Number(ev.value.amount) : undefined,
-                    currency: evCurrency,
-                    currencyFlag: evCurrency ? getCurrencyInfo(evCurrency).flag_emoji : undefined,
-                    notes: ev.notes ?? undefined,
-                    assetLabel: label,
-                    signalColor: sigColor,
-                    originalValue: originalValueRaw != null ? Number(originalValueRaw) : undefined,
-                    originalCurrency: originalCurrency ?? undefined,
-                    originalCurrencyFlag: originalCurrency ? getCurrencyInfo(originalCurrency).flag_emoji : undefined,
-                    fxRateDate: ev.fx_info?.fx_rate_date ?? undefined,
-                    fxDaysBack: ev.fx_info?.fx_days_back ?? undefined,
-                });
-            }
-        }
-
-        return markers;
-    });
+    let chartEventMarkers: EventMarker[] = $derived(buildChartEventMarkers(overlaysState));
 
     // Summary data per signal (point count, event counts, first date) — for ChartSignalsSection
     let signalSummaries: Map<string, SignalDataSummary> = $derived.by(() => {
         void overlayDataVersion; // recompute when overlay data changes (e.g. after sync)
-        const result = new Map<string, SignalDataSummary>();
-        const instanceById = new Map(signalInstanceResults.map((item) => [item.config.id, item]));
-        for (const cfg of signals) {
-            const definition = signalDefinitionsByType.get(cfg.signalType);
-            if (definition?.source === 'backend') {
-                const rendered = backendOverlaySignals.filter((signal) => signal.id === cfg.id || signal.id.startsWith(`${cfg.id}:`));
-                const dates = rendered.flatMap((signal) => signal.data.map((point) => point.date)).sort();
-                result.set(cfg.id, {
-                    pointCount: renderedSignalPointCount(rendered),
-                    eventCounts: {},
-                    firstDate: dates[0] ?? null,
-                    inputFirstDate: getSignalInputFirstDate(instanceById.get(cfg.id)),
-                    problem: getSignalProblem(instanceById.get(cfg.id)) ?? undefined,
-                });
-            } else if (cfg.signalType === 'asset-comparison') {
-                const targetId = Number(cfg.params.assetId);
-                if (!targetId) continue;
-                if (primaryMode === 'calendar-return') {
-                    const calendarView = calendarComparisonViews.get(targetId);
-                    const availablePoints = calendarView?.points.filter((point) => !point.missing) ?? [];
-                    result.set(cfg.id, {
-                        pointCount: availablePoints.length,
-                        eventCounts: {},
-                        firstDate: null,
-                        problem: calendarComparisonProblems.get(targetId) ?? undefined,
-                        comparisonStatusAuthoritative: true,
-                    });
-                    continue;
-                }
-                const resolvedData = cfg.params._resolvedData as Array<{date: string; value: number}> | undefined;
-                const evts = comparisonEvents.get(targetId) ?? [];
-                const eventCounts: Record<string, number> = {};
-                for (const ev of evts) {
-                    const t = ev.type ?? 'OTHER';
-                    eventCounts[t] = (eventCounts[t] ?? 0) + 1;
-                }
-                result.set(cfg.id, {
-                    pointCount: resolvedData?.length ?? 0,
-                    eventCounts,
-                    firstDate: resolvedData && resolvedData.length > 0 ? resolvedData[0].date : null,
-                });
-            } else if (cfg.signalType === 'fx-pair') {
-                const pairSlug = String(cfg.params.pairSlug || '');
-                if (!pairSlug) continue;
-                try {
-                    const store = getFxStore(pairSlug);
-                    const storeData = store.getAllSorted();
-                    result.set(cfg.id, {
-                        pointCount: storeData.length,
-                        eventCounts: {},
-                        firstDate: storeData.length > 0 ? storeData[0].date : null,
-                    });
-                } catch {
-                    result.set(cfg.id, {pointCount: 0, eventCounts: {}, firstDate: null});
-                }
-            }
-        }
-        return result;
+        return buildSignalSummaries(overlaysState);
     });
 
     // =========================================================================
@@ -1138,14 +958,6 @@
                 }
             }
         }
-    }
-
-    function backendRequestFingerprint(configs: SignalConfig[]): string {
-        return JSON.stringify(
-            buildBackendSignalRequestPlan(configs, signalDefinitions)
-                .requests.map((request) => `${request.signal_code}:${JSON.stringify(request.params ?? {})}`)
-                .sort(),
-        );
     }
 
     /** The comparison peers of `configs`, without the asset this page shows. */
@@ -1234,6 +1046,18 @@
         await loadSignalFxPairs();
     }
 
+    /** Leave the data editor without saving: its preview goes, the panels it folded come back. */
+    function closeDataEditor() {
+        showDataEditor = false;
+        pendingPreviewSignal = null;
+        if (savedPanelStates) {
+            showAesthetics = savedPanelStates.aesthetics;
+            showMeasures = savedPanelStates.measures;
+            showSignals = savedPanelStates.signals;
+            savedPanelStates = null;
+        }
+    }
+
     // Track previous asset id for same-route navigation detection (plain var — not $state)
     let _prevAssetId: number | undefined;
 
@@ -1260,6 +1084,10 @@
         const newId = data.assetId;
         if (_prevAssetId !== undefined && newId !== _prevAssetId) {
             _prevAssetId = newId;
+            // The editor holds the pending rows of the asset before, and saves under the asset on screen.
+            untrack(() => {
+                if (showDataEditor) closeDataEditor();
+            });
             void pageBusy
                 .track('asset-change', () => reloadPage())
                 .then(() => {
@@ -2157,7 +1985,7 @@
     }
 
     function handleSignalsChange(newSignals: SignalConfig[]) {
-        const shouldReloadBackend = backendRequestFingerprint(signals) !== backendRequestFingerprint(newSignals);
+        const shouldReloadBackend = backendRequestFingerprint(signals, signalDefinitions) !== backendRequestFingerprint(newSignals, signalDefinitions);
         const shouldReloadCalendarComparisons = calendarComparisonFingerprint(signals) !== calendarComparisonFingerprint(newSignals);
         const shouldReloadPriceComparisons = priceComparisonLoadFingerprint(signals) !== priceComparisonLoadFingerprint(newSignals);
         const shouldLoadFxPairs = fxPairSlugsOf(signals).join() !== fxPairSlugsOf(newSignals).join();
@@ -2178,294 +2006,91 @@
         }
     }
 
-    async function handleSyncAsset(assetId: number, opts: {silent?: boolean} = {}) {
-        if (activeAssetSyncRequests.has(assetId)) return;
-        const requestGeneration = (assetSyncRequestGenerations.get(assetId) ?? 0) + 1;
-        assetSyncRequestGenerations.set(assetId, requestGeneration);
-        activeAssetSyncRequests.set(assetId, requestGeneration);
-        syncingComparisonAssetIds = new Set(activeAssetSyncRequests.keys());
-        try {
-            await runSyncAsset(assetId, opts, requestGeneration);
-        } finally {
-            if (activeAssetSyncRequests.get(assetId) === requestGeneration) {
-                activeAssetSyncRequests.delete(assetId);
-            }
-            syncingComparisonAssetIds = new Set(activeAssetSyncRequests.keys());
-        }
-    }
-
-    async function runSyncAsset(assetId: number, opts: {silent?: boolean}, requestGeneration: number) {
-        const silent = opts.silent === true;
-        const pageAssetId = data.assetId;
-        const sessionGeneration = getClientSessionGeneration();
-        const requestedStart = syncDateStart;
-        const requestedCacheStart = dateStart;
-        const requestedEnd = dateEnd;
-        const requestedDisplayCurrency = displayCurrency;
-        const requestedPrimaryMode = primaryMode;
-        const requestedCalendarWindow = calendarWindowDays;
-        const calendarLookbackDays = requestedPrimaryMode === 'calendar-return' ? requestedCalendarWindow : 0;
-        const requestedSyncRange = buildComparisonSyncRange({start: requestedStart, end: requestedEnd}, {calendarLookbackDays});
-        const requestedCacheRange = buildComparisonSyncRange({start: requestedCacheStart, end: requestedEnd}, {calendarLookbackDays});
-        const requestedSignals = signals;
-        const requestedSignalDataFingerprint = signalDataContextFingerprint(requestedSignals);
-        const comparisonAsset = allAssets.find((asset) => asset.id === assetId);
-        const requiredFxSlugs = collectConfiguredComparisonFxSlugs(comparisonAsset?.currency, requestedDisplayCurrency, comparisonEvents.get(assetId) ?? [], allConfiguredFxSlugs);
-        const requestedMainAssetCurrency = assetInfo?.currency;
-        const mainConversionFxSlug = requestedMainAssetCurrency && requestedDisplayCurrency && requestedMainAssetCurrency !== requestedDisplayCurrency ? [requestedMainAssetCurrency, requestedDisplayCurrency].sort((left, right) => left.localeCompare(right)).join('-') : null;
-        const current = () =>
-            pageAlive &&
-            data.assetId === pageAssetId &&
-            isClientSessionCurrent(sessionGeneration) &&
-            activeAssetSyncRequests.get(assetId) === requestGeneration &&
-            syncDateStart === requestedStart &&
-            dateStart === requestedCacheStart &&
-            dateEnd === requestedEnd &&
-            displayCurrency === requestedDisplayCurrency &&
-            primaryMode === requestedPrimaryMode &&
-            (requestedPrimaryMode !== 'calendar-return' || calendarWindowDays === requestedCalendarWindow) &&
-            signalDataContextFingerprint(signals) === requestedSignalDataFingerprint;
-
-        const assetRequest = zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post([
-            {
-                asset_id: assetId,
-                date_range: requestedSyncRange,
-            },
-        ]);
-        const fxRequest =
-            requiredFxSlugs.length > 0
-                ? guardedFxSync(requiredFxSlugs, () =>
-                      zodiosApi.sync_rates_api_v1_fx_currencies_sync_post({
-                          pairs: requiredFxSlugs,
-                          start: requestedSyncRange.start,
-                          end: requestedSyncRange.end,
-                      }),
-                  )
-                : Promise.resolve(null);
-        const [assetOutcome, fxOutcome] = await Promise.allSettled([assetRequest, fxRequest]);
-        // N64: a sync may have changed what a kept signal answer was computed from — this asset, a comparison peer, a
-        // pair — even when its answer finds the page moved on: every answer is asked again, as before the cache.
-        clearAssetPageAnswers();
-        if (!current()) return;
-
-        const tr = get(t);
-        let acceptedSyncInvalidated = false;
-        const invalidateAcceptedSyncRequests = () => {
-            if (acceptedSyncInvalidated) return;
-            acceptedSyncInvalidated = true;
-            chartRequestGeneration += 1;
-            comparisonRequestGeneration += 1;
-            comparisonInFlight = null;
-        };
-        let assetSyncAccepted = false;
-        if (assetOutcome.status === 'fulfilled') {
-            const response = assetOutcome.value;
-            const r = (response as any)?.results?.[0];
-            if (!silent) {
-                if (r) {
-                    const toast = buildAssetSyncToast(r, tr('common.sync'), tr);
-                    toasts[toast.variant](toast.message);
-                } else {
-                    toasts.error(`${tr('common.sync')} — ${tr('prices.sync.noResponse')}`);
-                }
-            }
-            assetSyncAccepted = r?.status === 'ok' || r?.status === 'partial';
-            if (assetSyncAccepted) invalidateAcceptedSyncRequests();
-
-            // I-bis #24 (2026-04-24) — targeted post-sync refresh.
-            //
-            // Design rationale (post-§2a-1 retest feedback): prefer a
-            // point-targeted merge over a full chart reload whenever the
-            // backend returned a reliable ``changed_points`` delta. This is
-            // the intended UX — when a current-price tick updates today's
-            // OHLC, only that point changes and all derived signals
-            // (EMA/MACD/RSI/Bollinger) recompute automatically via $derived
-            // since they depend on ``chartData``.
-            //
-            // Full ``loadChartData()`` reload is used ONLY as a fallback
-            // when the delta is either:
-            //   (a) missing / above the backend cap (CHANGED_POINTS_PAYLOAD_CAP)
-            //   (b) too large for an in-place merge (more than DELTA_MERGE_LIMIT)
-            //   (c) tainted by side channels needing a full query:
-            //       - display currency ≠ asset currency (delta is raw DB
-            //         values, unsuitable for the FX-converted chart — would
-            //         flash wrong numbers in the middle of the series)
-            //       - events changed (events are reloaded by the query
-            //         endpoint, not present in ``changed_points``)
-            if (assetId === pageAssetId && r?.asset_id === assetId) {
-                const changedPoints = Array.isArray(r.changed_points) ? r.changed_points : null;
-                const isConvertedChart = !!(requestedDisplayCurrency && assetInfo?.currency && requestedDisplayCurrency !== assetInfo.currency);
-                const eventsChanged = Number(r.events_changed ?? 0) > 0;
-                const DELTA_MERGE_LIMIT = 50;
-
-                const canMergeOnly = changedPoints && changedPoints.length > 0 && changedPoints.length <= DELTA_MERGE_LIMIT && !isConvertedChart && !eventsChanged;
-
-                if (canMergeOnly) {
-                    // In-place targeted refresh — no full reload, no flicker.
-                    chartData = mergeChartPointsIncremental(chartData, changedPoints);
-                } else if (changedPoints && changedPoints.length > 0) {
-                    // Partial info available: merge for instant feedback,
-                    // then still run a full reload to pick up FX/events.
-                    if (!isConvertedChart) {
-                        chartData = mergeChartPointsIncremental(chartData, changedPoints);
-                    }
-                    invalidateAssetPriceStore(pageAssetId);
-                    rearmMaxPendingBeforeReload();
-                    await loadChartData(true);
-                    if (!current()) return;
-                } else {
-                    // No delta from backend (no changes, or above cap,
-                    // or reload is needed anyway): full reload.
-                    invalidateAssetPriceStore(pageAssetId);
-                    rearmMaxPendingBeforeReload();
-                    await loadChartData(true);
-                    if (!current()) return;
-                }
-            }
-        } else if (!silent) {
-            const reason = assetOutcome.reason;
-            toasts.error($t('assets.sync.failedReason', {values: {error: reason instanceof Error ? reason.message : String(reason ?? $t('common.unknownError'))}}));
-        }
-
-        let fxSyncAccepted = false;
-        const acceptedRequiredFxSlugs = new Set<string>();
-        let mainConversionFxAccepted = false;
-        if (fxOutcome.status === 'fulfilled' && fxOutcome.value) {
-            const fxResults = Array.isArray((fxOutcome.value as any)?.results) ? (fxOutcome.value as any).results : [];
-            for (const slug of requiredFxSlugs) {
-                const result = fxResults.find((candidate: any) => candidate?.pair === slug);
-                const toast = buildFxSyncToast(result, slug, tr);
-                if (!silent) toasts[toast.variant](toast.message);
-                if (result?.status === 'ok' || result?.status === 'partial') {
-                    fxSyncAccepted = true;
-                    acceptedRequiredFxSlugs.add(slug);
-                    if (slug === mainConversionFxSlug) mainConversionFxAccepted = true;
-                    invalidateAcceptedSyncRequests();
-                    getFxStore(slug).invalidateAll();
-                    try {
-                        await ensureFxRangeLoaded(slug, requestedCacheRange.start, requestedCacheRange.end);
-                    } catch (error: any) {
-                        if (current() && !silent) toasts.error($t('assets.sync.fxFailed', {values: {error: error?.message || $t('common.unknownError')}}));
-                    }
-                    if (!current()) return;
-                }
-            }
-        } else if (fxOutcome.status === 'rejected' && !silent) {
-            const reason = fxOutcome.reason;
-            // One sync per pair at a time (81 U35): a pair already syncing is said as that, not as a failure.
-            const busy = asFxSyncBusy(reason);
-            if (busy) toasts.warning(fxSyncBusyText(tr, busy));
-            else toasts.error($t('assets.sync.fxFailed', {values: {error: reason instanceof Error ? reason.message : String(reason ?? $t('common.unknownError'))}}));
-        }
-
-        if (!current() || (!assetSyncAccepted && !fxSyncAccepted)) return;
-        const allRequiredFxAccepted = requiredFxSlugs.length > 0 && requiredFxSlugs.every((slug) => acceptedRequiredFxSlugs.has(slug));
-        if (allRequiredFxAccepted) comparisonAppliedFingerprint = null;
-        if (mainConversionFxAccepted) invalidateAssetPriceStore(pageAssetId);
-        // Reload comparison data for the synced asset, then trigger UI update.
-        if (requestedPrimaryMode === 'calendar-return') {
-            await loadChartData(mainConversionFxAccepted, requestedSignals);
-            if (!current()) return;
-            comparisonAppliedFingerprint = null;
-            clearComparisonAssetsData(signals.filter((signal) => signal.signalType === 'asset-comparison'));
-        } else {
-            await loadChartData(mainConversionFxAccepted, requestedSignals);
-            if (!current()) return;
-            await maybeLoadComparison(false, requestedSignals, true);
-            if (!current()) return;
-        }
-        overlayDataVersion++;
-    }
+    /** The page state the sync actions read and write, through getters and setters. */
+    const syncState: AssetDetailSyncInput = {
+        get pageAssetId() {
+            return data.assetId;
+        },
+        get pageAlive() {
+            return pageAlive;
+        },
+        get syncDateStart() {
+            return syncDateStart;
+        },
+        get dateStart() {
+            return dateStart;
+        },
+        get dateEnd() {
+            return dateEnd;
+        },
+        get displayCurrency() {
+            return displayCurrency;
+        },
+        get primaryMode() {
+            return primaryMode;
+        },
+        get calendarWindowDays() {
+            return calendarWindowDays;
+        },
+        get signals() {
+            return signals;
+        },
+        get allAssets() {
+            return allAssets;
+        },
+        get comparisonEvents() {
+            return comparisonEvents;
+        },
+        get allConfiguredFxSlugs() {
+            return allConfiguredFxSlugs;
+        },
+        get assetInfo() {
+            return assetInfo;
+        },
+        get chartData() {
+            return chartData;
+        },
+        set chartData(value) {
+            chartData = value;
+        },
+        get chartRequestGeneration() {
+            return chartRequestGeneration;
+        },
+        set chartRequestGeneration(value) {
+            chartRequestGeneration = value;
+        },
+        get comparisonRequestGeneration() {
+            return comparisonRequestGeneration;
+        },
+        set comparisonRequestGeneration(value) {
+            comparisonRequestGeneration = value;
+        },
+        get comparisonInFlight() {
+            return comparisonInFlight;
+        },
+        set comparisonInFlight(value) {
+            comparisonInFlight = value;
+        },
+        get comparisonAppliedFingerprint() {
+            return comparisonAppliedFingerprint;
+        },
+        set comparisonAppliedFingerprint(value) {
+            comparisonAppliedFingerprint = value;
+        },
+        get overlayDataVersion() {
+            return overlayDataVersion;
+        },
+        set overlayDataVersion(value) {
+            overlayDataVersion = value;
+        },
+        loadChartData: (force, requestedSignalConfigs) => loadChartData(force, requestedSignalConfigs),
+        maybeLoadComparison: (propagateError, requestedSignalConfigs, force) => maybeLoadComparison(propagateError, requestedSignalConfigs, force),
+        rearmMaxPendingBeforeReload: () => rearmMaxPendingBeforeReload(),
+    };
+    const sync = createAssetDetailSync(syncState);
 
     function handleDetailAsset(assetId: number) {
         goto(`/assets/${assetId}?start=${urlDateStart}&end=${urlDateEnd}`);
-    }
-
-    async function handleSyncPair(slug: string) {
-        // One sync per pair at a time (81 U35): asked before the generation below is bumped, so a refused press never takes the
-        // ownership of the sync that is running; the reader is told, nothing is sent.
-        const busyNow = fxSyncBusyFor([slug]);
-        if (busyNow) {
-            toasts.warning(fxSyncBusyText(get(t), busyNow));
-            return;
-        }
-        const pageAssetId = data.assetId;
-        const sessionGeneration = getClientSessionGeneration();
-        const requestGeneration = (fxSyncRequestGenerations.get(slug) ?? 0) + 1;
-        fxSyncRequestGenerations.set(slug, requestGeneration);
-        activeFxSyncRequests.set(slug, requestGeneration);
-        const requestedStart = syncDateStart;
-        const requestedCacheStart = dateStart;
-        const requestedEnd = dateEnd;
-        const requestedDisplayCurrency = displayCurrency;
-        const requestedPrimaryMode = primaryMode;
-        const requestedSignals = signals;
-        const requestedSignalDataFingerprint = signalDataContextFingerprint(requestedSignals);
-        const current = () =>
-            pageAlive &&
-            data.assetId === pageAssetId &&
-            isClientSessionCurrent(sessionGeneration) &&
-            requestGeneration === activeFxSyncRequests.get(slug) &&
-            syncDateStart === requestedStart &&
-            dateStart === requestedCacheStart &&
-            dateEnd === requestedEnd &&
-            displayCurrency === requestedDisplayCurrency &&
-            primaryMode === requestedPrimaryMode &&
-            signalDataContextFingerprint(signals) === requestedSignalDataFingerprint;
-        fxSyncing = true;
-        try {
-            const syncResponse = await guardedFxSync([slug], () =>
-                zodiosApi.sync_rates_api_v1_fx_currencies_sync_post({
-                    pairs: [slug],
-                    start: requestedStart,
-                    end: requestedEnd,
-                }),
-            );
-            // N64: the rates may have changed under a converted answer, even when this one finds the page moved on.
-            clearAssetPageAnswers();
-            if (!current()) return;
-            const tr = get(t);
-            const r = (syncResponse as any)?.results?.[0];
-            const toast = buildFxSyncToast(r, slug, tr);
-            toasts[toast.variant](toast.message);
-            if (r?.status !== 'ok' && r?.status !== 'partial') return;
-            chartRequestGeneration += 1;
-            comparisonRequestGeneration += 1;
-            comparisonInFlight = null;
-            // Refetch FX data into store after sync (invalidate + reload)
-            getFxStore(slug).invalidateAll();
-            try {
-                await ensureFxRangeLoaded(slug, requestedCacheStart, requestedEnd);
-            } catch (error: any) {
-                if (current()) toasts.error($t('assets.sync.fxFailed', {values: {error: error?.message || $t('common.unknownError')}}));
-            }
-            if (!current()) return;
-            overlayDataVersion++;
-            // Reload asset chart data to apply updated FX conversion
-            invalidateAssetPriceStore(pageAssetId);
-            await loadChartData(true, requestedSignals);
-            if (!current()) return;
-            if (requestedPrimaryMode === 'price') {
-                await maybeLoadComparison(false, requestedSignals, true);
-                if (!current()) return;
-            } else {
-                comparisonAppliedFingerprint = null;
-                clearComparisonAssetsData(signals.filter((signal) => signal.signalType === 'asset-comparison'));
-                overlayDataVersion++;
-            }
-        } catch (e: any) {
-            const busy = asFxSyncBusy(e);
-            // One sync per pair at a time (81 U35): a pair already syncing is said as that, not as a failure.
-            if (current()) {
-                if (busy) toasts.warning(fxSyncBusyText(get(t), busy));
-                else toasts.error($t('assets.sync.fxFailed', {values: {error: e?.message || $t('common.unknownError')}}));
-            }
-        } finally {
-            if (requestGeneration === activeFxSyncRequests.get(slug)) {
-                activeFxSyncRequests.delete(slug);
-            }
-            if (pageAlive) fxSyncing = activeFxSyncRequests.size > 0;
-        }
     }
 
     function handleDetailPair(slug: string) {
@@ -2658,10 +2283,10 @@
                 availableAssets={allAssets.filter((a) => a.id !== data.assetId)}
                 mainPairSlug={`asset-${data.assetId}`}
                 onchange={handleSignalsChange}
-                onsyncpair={handleSyncPair}
+                onsyncpair={sync.handleSyncPair}
                 ondetailpair={handleDetailPair}
-                onsyncasset={handleSyncAsset}
-                syncingAssetIds={syncingComparisonAssetIds}
+                onsyncasset={sync.handleSyncAsset}
+                syncingAssetIds={sync.syncingComparisonAssetIds}
                 ondetailasset={handleDetailAsset}
                 {signalSummaries}
                 {dateStart}
@@ -2671,7 +2296,7 @@
                     fxPairCreateSlug = slug;
                     showFxPairAddModal = true;
                 }}
-                onsyncfxpair={handleSyncPair}
+                onsyncfxpair={sync.handleSyncPair}
             />
         </AssetDetailSignalsPanel>
 
@@ -2787,14 +2412,7 @@
                                     bind:element={editDataButton}
                                     onclick={() => {
                                         if (showDataEditor) {
-                                            showDataEditor = false;
-                                            pendingPreviewSignal = null;
-                                            if (savedPanelStates) {
-                                                showAesthetics = savedPanelStates.aesthetics;
-                                                showMeasures = savedPanelStates.measures;
-                                                showSignals = savedPanelStates.signals;
-                                                savedPanelStates = null;
-                                            }
+                                            closeDataEditor();
                                         } else {
                                             savedPanelStates = {aesthetics: showAesthetics, measures: showMeasures, signals: showSignals};
                                             showAesthetics = false;
@@ -2937,22 +2555,7 @@
                         <Pencil size={15} />
                         {$t('assetDetail.editData')}
                     </span>
-                    <CloseButton
-                        label={$t('common.closeEditor')}
-                        size="sm"
-                        tint="warning"
-                        onclick={() => {
-                            showDataEditor = false;
-                            pendingPreviewSignal = null;
-                            if (savedPanelStates) {
-                                showAesthetics = savedPanelStates.aesthetics;
-                                showMeasures = savedPanelStates.measures;
-                                showSignals = savedPanelStates.signals;
-                                savedPanelStates = null;
-                            }
-                        }}
-                        data-testid="asset-detail-editor-close"
-                    />
+                    <CloseButton label={$t('common.closeEditor')} size="sm" tint="warning" onclick={closeDataEditor} data-testid="asset-detail-editor-close" />
                 </div>
                 <p class="px-4 pt-2 text-xs text-lf-warning-on-soft/70">
                     💡 {pageLayoutMode === 'oneColumn' ? $t('dataEditor.editorTipMobile') : $t('dataEditor.editorTipDesktop')}
@@ -2968,14 +2571,7 @@
                         bind:saving={savingEdit}
                         bind:dirtyCount={editorDirtyCount}
                         onsave={async (expandedRange) => {
-                            showDataEditor = false;
-                            pendingPreviewSignal = null;
-                            if (savedPanelStates) {
-                                showAesthetics = savedPanelStates.aesthetics;
-                                showMeasures = savedPanelStates.measures;
-                                showSignals = savedPanelStates.signals;
-                                savedPanelStates = null;
-                            }
+                            closeDataEditor();
                             if (expandedRange) {
                                 dateStart = expandedRange.start;
                                 dateEnd = expandedRange.end;
@@ -2983,16 +2579,7 @@
                             }
                             await pageBusy.track('asset-reload', () => handleRefresh());
                         }}
-                        oncancel={() => {
-                            showDataEditor = false;
-                            pendingPreviewSignal = null;
-                            if (savedPanelStates) {
-                                showAesthetics = savedPanelStates.aesthetics;
-                                showMeasures = savedPanelStates.measures;
-                                showSignals = savedPanelStates.signals;
-                                savedPanelStates = null;
-                            }
-                        }}
+                        oncancel={closeDataEditor}
                         onpendingchange={(sig) => (pendingPreviewSignal = sig)}
                     />
                 </div>

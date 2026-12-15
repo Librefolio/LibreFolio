@@ -70,7 +70,9 @@ from backend.app.services.financial_math.lots.histories import (
 from backend.app.services.financial_math.lots.prices import opening_reference_price
 from backend.app.services.financial_math.lots.scope_boundary import BoundaryLeg
 from backend.app.services.financial_math.price_marks import AssetPriceSeries, ObservationKind, PriceObservation, build_asset_price_series
-from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService, _lot_opening_kinds, _parse_transfer_pair_id, _rewards_at_no_cost
+from backend.app.services.portfolio.lots_analysis_inputs import _rewards_at_no_cost
+from backend.app.services.portfolio.lots_analysis_rows import _lot_opening_kinds, _parse_transfer_pair_id
+from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService
 
 # --------------------------------------------------------------------------- #
 # Builders
@@ -575,6 +577,20 @@ class TestCollectFxNeeds:
             transactions=[_tx(1, currency="USD")],
         )
         assert resolver._needs == [("USD", date(2024, 3, 2))]
+
+    def test_event_history_asks_the_opening_rate_of_a_lot_with_only_moves(self):
+        """L4 (lane K8 of 1.5): each event row carries the lot's unit cost at the rate of its opening date. A selected lot
+        whose rows are only a transfer or a split (no opening event, no closure in view) still asks that rate, or every
+        row of it would report a rate the analysis never asked for as missing. An unselected lot asks nothing."""
+        resolver = _resolver("EUR")
+        self._call(
+            resolver,
+            analyses=[LotAnalysisType.EVENT_HISTORY],
+            lots_by_id={1: _lot(1, currency="USD", opening_date=date(2024, 1, 10)), 2: _lot(2, currency="GBP")},
+            selected_ids=[1],
+            fragments=[_fragment(1, fragment_id="lot:1/transfer:5/transit", custody_type="IN_TRANSIT", broker_id=None), _fragment(2, fragment_id="frag-2")],
+        )
+        assert resolver._needs == [("USD", date(2024, 1, 10))]
 
     def test_custody_history_ignores_a_closure_of_an_unselected_lot(self):
         resolver = _resolver("EUR")
@@ -3734,16 +3750,16 @@ class TestTheMarketPriceLineBuilder:
 
     def test_market_price_history_point_is_the_lot_point_without_lot_id(self):
         """MarketPriceHistoryPoint is LotPriceHistoryPoint without ``lot_id``: ``date``, ``market_price``, ``currency``,
-        ``estimated`` — False unless said —, a strict model (an extra field, ``lot_id`` included, is refused) whose
+        ``estimated`` — False unless said —, plus its ``change_ratio`` (the line's percentage view, None unless set), a strict model (an extra field, ``lot_id`` included, is refused) whose
         ``currency`` must be an ISO code.
 
         Today: AttributeError — schemas/portfolio.py has no MarketPriceHistoryPoint.
         """
         point_type = portfolio_module.MarketPriceHistoryPoint
 
-        assert set(point_type.model_fields) == {"date", "through", "market_price", "currency", "estimated"}
+        assert set(point_type.model_fields) == {"date", "through", "market_price", "currency", "estimated", "change_ratio"}
         point = point_type(date=date(2024, 1, 10), through=date(2024, 1, 10), market_price=D("10"), currency="USD")
-        assert (point.date, point.market_price, point.currency, point.estimated) == (date(2024, 1, 10), D("10"), "USD", False)
+        assert (point.date, point.market_price, point.currency, point.estimated, point.change_ratio) == (date(2024, 1, 10), D("10"), "USD", False, None)
         with pytest.raises(ValueError):
             point_type(date=date(2024, 1, 10), through=date(2024, 1, 10), market_price=D("10"), currency="USD", lot_id=1)
         with pytest.raises(ValueError):
@@ -5360,3 +5376,36 @@ class TestLotOpeningKinds:
 
     def test_no_events_no_kinds(self):
         assert _lot_opening_kinds(_engine_result()) == {}
+
+
+class TestTheLinesChangeRatios:
+    """DEC-8.1 (lane K8 of 1.5): ``histories.with_change_ratios`` gives each step of a chart line its ``change_ratio``, one
+    base per line (a broker's WAC line has its own), and ``drawn_average_cost`` leaves an empty pool out of a WAC line,
+    as the chart's ``nullifyZeroWac`` did. Red by absence before DEC-8.1."""
+
+    @staticmethod
+    def _wac(broker_id: int, day: int, wac: str, pool_qty: str) -> BrokerWACHistoryPoint:
+        return BrokerWACHistoryPoint(date=date(2025, 3, day), through=date(2025, 3, day), broker_id=broker_id, wac=D(wac), pool_qty=D(pool_qty))
+
+    def test_each_broker_line_has_its_own_base_and_an_empty_pool_has_no_ratio(self):
+        points = [self._wac(1, 1, "0", "0"), self._wac(2, 1, "50", "2"), self._wac(1, 2, "10", "1"), self._wac(2, 2, "60", "3"), self._wac(1, 3, "12", "0"), self._wac(1, 4, "15", "2")]
+        rated = histories_module.with_change_ratios(points, value=lambda point: histories_module.drawn_average_cost(point.wac, point.pool_qty), key=lambda point: point.broker_id)
+        assert [(point.broker_id, point.date.day, point.change_ratio) for point in rated] == [(1, 1, None), (2, 1, D("0")), (1, 2, D("0")), (2, 2, D("0.2")), (1, 3, None), (1, 4, D("0.5"))]
+
+    def test_the_points_are_otherwise_untouched(self):
+        points = [self._wac(1, 1, "10.00", "1")]
+        rated = histories_module.with_change_ratios(points, value=lambda point: point.wac, key=lambda point: None)
+        assert rated[0].model_dump(exclude={"change_ratio"}) == points[0].model_dump(exclude={"change_ratio"})
+        assert str(rated[0].wac) == "10.00"
+
+    def test_the_ratio_crosses_the_json_unrounded(self):
+        """``model_copy`` skips the validators: the ratio must still reach the client as written, every digit, in fixed
+        point (``SafeDecimal``), and read back the same."""
+        rated = histories_module.with_change_ratios([self._wac(1, 1, "3", "1"), self._wac(1, 2, "4", "1")], value=lambda point: point.wac, key=lambda point: None)
+        wire = rated[1].model_dump(mode="json")
+        assert wire["change_ratio"] == format(D("4") / D("3") - 1, "f")
+        assert BrokerWACHistoryPoint.model_validate(wire).change_ratio == D("4") / D("3") - 1
+
+    @pytest.mark.parametrize(("wac", "pool_qty", "drawn"), [("10", "2", D("10")), ("0", "2", None), ("10", "0", None)])
+    def test_drawn_average_cost(self, wac, pool_qty, drawn):
+        assert histories_module.drawn_average_cost(D(wac), D(pool_qty)) == drawn

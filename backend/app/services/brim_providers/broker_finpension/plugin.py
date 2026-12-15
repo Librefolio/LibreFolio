@@ -120,7 +120,8 @@ class FinpensionBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
-        return "1.1.0"
+        # 1.1.1 — the rows it leaves out are reported with the shared notices (``RowSkips``), grouped by reason, with the invitation to open an issue (beta); «no valid transactions» carries a code (``io.coded``).
+        return "1.1.1"
 
     @property
     def is_beta(self) -> bool:
@@ -136,6 +137,7 @@ class FinpensionBrokerProvider(BRIMProvider):
         """Parse Finpension CSV export file."""
         transactions: List[TXCreateItem] = []
         warnings: List[str] = []
+        skips = io.RowSkips()
         validation_issues: List[BRIMValidationIssue] = []
         extracted_assets: Dict[int, Dict[str, Optional[str]]] = {}
         asset_to_fake_id: Dict[str, int] = {}
@@ -146,6 +148,7 @@ class FinpensionBrokerProvider(BRIMProvider):
         try:
             with self._open_text(file_path) as f:
                 reader = csv.DictReader(f, delimiter=detected_delim)
+                skips.set_headers(reader.fieldnames)
                 row_num = 1
 
                 for row in reader:
@@ -159,13 +162,13 @@ class FinpensionBrokerProvider(BRIMProvider):
                     tx_type = TYPE_MAPPINGS.get(category)
 
                     if tx_type is None:
-                        warnings.append(f"Row {row_num}: unknown category '{category}', skipping")
+                        skips.unknown(row_num, row, f"unknown category: '{category}'")
                         continue
 
                     # Parse date
                     tx_date = _parse_finpension_date(row.get(COL_DATE, ""))
                     if not tx_date:
-                        warnings.append(f"Row {row_num}: invalid date, skipping")
+                        skips.unreadable(row_num, row, "invalid date")
                         continue
 
                     # Get asset info
@@ -186,7 +189,7 @@ class FinpensionBrokerProvider(BRIMProvider):
 
                     if asset_required or (asset_optional and (isin or asset_name)):
                         if not isin and not asset_name:
-                            warnings.append(f"Row {row_num}: {tx_type.value} requires asset, skipping")
+                            skips.unreadable(row_num, row, f"{tx_type.value} requires asset")
                             continue
 
                         asset_key = isin if isin else asset_name
@@ -237,7 +240,7 @@ class FinpensionBrokerProvider(BRIMProvider):
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         # Convert raw dict to BRIMExtractedAssetInfo
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
@@ -258,7 +261,7 @@ class FinpensionBrokerProvider(BRIMProvider):
 
         return BRIMParseOutput(
             transactions=transactions,
-            warnings=warnings,
+            warnings=[*warnings, *skips.notices()],
             validation_issues=validation_issues,
             extracted_assets=extracted_assets_typed,
         )
