@@ -34,35 +34,30 @@
  * a neighbour. Nothing here reads translated text: headers are counted, never read.
  *
  * Expectations. The clear text of every cell comes from the formatter the template calls, with
- * the template's own options, computed with privacy off — `toLocaleString(undefined, …)`
- * follows the host locale, so a frozen literal would turn a de-DE runner red — and each one is
- * checked once against the digits put in. Masked strings are literals: a placeholder has no
- * locale.
+ * the template's own options, computed with privacy off — the formatters follow the interface
+ * locale, so a frozen literal would turn another locale red — and each one is checked once
+ * against the digits put in. Masked strings are literals: a placeholder has no locale.
+ * DF-8e (15/12/2026): every cell is compact — the quantity through `formatCompactDecimal`
+ * (`minFraction` 0), the unit costs and the running WAC through `formatCompactCurrencyAmountPlain`.
  *
  * Storage. The shared `$app/environment` mock reports `browser: false`, so the privacy store
  * keeps the flag in memory and never touches `localStorage`; the component's own storage read
  * (the Total/Per-unit toggle) is try/catch-guarded and does not reach the table.
  *
- * The interface language (M-18 CP3a, last block). The quantity of each qualifying transaction is
- * the backend's exact decimal string, shown through `formatDecimalForDisplay` — exact digits, cut at
- * the eighth, trailing zeros dropped — but with a dot and no grouping in every language. The cure
- * writes the same digits in the interface locale (`formatExactDecimal`): `1.234.567,12345678` in an
- * Italian UI, and in an English one `1,234,567.12345678`, grouped from a thousand on — the new
- * contract of English. The expected text is Intl's output for the interface locale, handed
- * `formatDecimalForDisplay`'s digits as a string; no localized literal is typed. jsdom's browser is
- * en-US: an English UI is written en-US, an Italian one bare `it`. The unit cost of the same rows
- * already follows the interface language (the shared currency formatter, CP2): when the language is
- * switched in place it is the in-component control that the switch reached the table, so a red
- * after it is the quantity's own. The quantities below 1000 of the privacy cases read the same
- * before and after the cure.
+ * The interface language (M-18 CP3a). The quantity of each qualifying transaction is the backend's
+ * exact decimal string, written in the interface locale: `1.234.567,12` in an Italian UI, and in an
+ * English one `1,234,567.12`, grouped from a thousand on — the contract of English. The expected
+ * text is Intl's output for the interface locale, handed the compact digits (`compactDecimalText`,
+ * DF-8e) as a string; no localized literal is typed. jsdom's browser is en-US: an English UI is
+ * written en-US, an Italian one bare `it`. The unit cost of the same rows follows the interface
+ * language too (the shared currency formatter): when the language is switched in place it is the
+ * in-component control that the switch reached the table, so a red after it is the quantity's own.
  *
- * C-97c-1 (decision D-C97c-1 of the coordinator, 17/10; last block): no digit lost. A quantity
- * keeps the ten decimals of its column, where the table cuts it at the eighth; a price — the unit
- * cost, the running WAC, the FX tooltip's rate — the decimals its first four significant digits
- * need (`formatPrice`), where the table writes a fixed two or four and a tiny price reads `0.00`.
- * The M-18 block's quantities stay within eight decimals, so they reach no cut before or after
- * the cure and that block reads the notation alone; the privacy cases' prices need no more than
- * the decimals they show today, so they read the same before and after it too.
+ * DF-8e (the developer and the coordinator, 15/12/2026; supersedes C-97c-1 for the table's cells):
+ * every number of the table is compact, display only — 2 decimals when the integer part is not
+ * zero, else the first 2 significant digits, rounded half-up on the text, trailing zeros dropped
+ * down to 2 for a price and 0 for a quantity. A tiny price never reads `0.00`. The FX tooltip's
+ * rate is not a table cell: it keeps C-97c-1's four significant digits (`formatPrice`).
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {flushSync, tick} from 'svelte';
@@ -97,8 +92,8 @@ import {currentLanguage} from '$lib/stores/app/language';
 import {isPrivacyEnabled, setPrivacyEnabled, togglePrivacy} from '$lib/stores/app/privacyStore.svelte';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
-import {formatDecimalForDisplay} from '$lib/utils/core/formatDecimal';
-import {formatCurrencyAmountPlain, type CurrencyAmountFormatOptions} from '$lib/utils/currency/currencyFormat';
+import {compactDecimalText, formatCompactDecimal} from '$lib/utils/core/formatFixed';
+import {formatCompactCurrencyAmountPlain, formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import WacPreviewSection from './WacPreviewSection.svelte';
 
@@ -158,9 +153,14 @@ function norm(text: string | null | undefined): string {
     return (text ?? '').replace(/\s+/g, ' ').trim();
 }
 
-/** The formatter the template calls, with its options, in the clear. */
-function plain(amount: string, code: string, opts: CurrencyAmountFormatOptions): string {
-    return norm(formatCurrencyAmountPlain(parseFloat(amount), code, {...opts, sensitivity: 'public'}));
+/** The formatter the template calls for a unit cost or a running WAC, with its options, in the clear (DF-8e: compact). */
+function plain(amount: string, code: string): string {
+    return norm(formatCompactCurrencyAmountPlain(amount, code, {sensitivity: 'public'}));
+}
+
+/** The formatter the template calls for a quantity (DF-8e: compact, no decimal kept for its own sake). */
+function quantityText(quantity: string): string {
+    return norm(formatCompactDecimal(quantity, {minFraction: 0}));
 }
 
 /** A fresh `externalResult`, as TransactionFormModal passes it after a validate. */
@@ -246,20 +246,21 @@ beforeAll(async () => {
     personalClear = norm(formatCurrencyAmountPlain(PERSONAL_AMOUNT, 'EUR'));
     clearCells = {
         [SAME_CURRENCY.tx_id]: {
-            quantity: norm(formatDecimalForDisplay(SAME_CURRENCY.quantity)),
-            unitCost: plain(SAME_CURRENCY.unit_cost, 'EUR', {maxFraction: 2}),
-            wac: plain(SAME_CURRENCY.running_wac, 'EUR', {maxFraction: 4}),
+            quantity: quantityText(SAME_CURRENCY.quantity),
+            unitCost: plain(SAME_CURRENCY.unit_cost, 'EUR'),
+            wac: plain(SAME_CURRENCY.running_wac, 'EUR'),
         },
         [CROSS_CURRENCY.tx_id]: {
-            quantity: norm(formatDecimalForDisplay(CROSS_CURRENCY.quantity)),
-            unitCost: `${plain(CROSS_CURRENCY.original_unit_cost, 'USD', {maxFraction: 2})} → ${plain(CROSS_CURRENCY.unit_cost, 'EUR', {maxFraction: 2})}`,
-            wac: plain(CROSS_CURRENCY.running_wac, 'EUR', {maxFraction: 4}),
+            quantity: quantityText(CROSS_CURRENCY.quantity),
+            unitCost: `${plain(CROSS_CURRENCY.original_unit_cost, 'USD')} → ${plain(CROSS_CURRENCY.unit_cost, 'EUR')}`,
+            wac: plain(CROSS_CURRENCY.running_wac, 'EUR'),
         },
     };
 
     // The clear expectations are the formatters' own output, so check once that they carry the
     // digits and currencies put in: a formatter masking unconditionally would otherwise make
-    // "reads as with privacy off" compare the placeholder with itself.
+    // "reads as with privacy off" compare the placeholder with itself. DF-8e: the running WAC
+    // 103.7451 is compact, two decimals rounded half-up — 103.75.
     const digits = (text: string): string => text.replace(/\D/g, '');
     expect(digits(personalClear)).toBe('432150');
     expect(digits(clearCells[SAME_CURRENCY.tx_id].quantity)).toBe('125');
@@ -267,7 +268,7 @@ beforeAll(async () => {
     expect(digits(clearCells[SAME_CURRENCY.tx_id].wac)).toBe('9876');
     expect(digits(clearCells[CROSS_CURRENCY.tx_id].quantity)).toBe('725');
     expect(digits(clearCells[CROSS_CURRENCY.tx_id].unitCost)).toBe('1234511234');
-    expect(digits(clearCells[CROSS_CURRENCY.tx_id].wac)).toBe('1037451');
+    expect(digits(clearCells[CROSS_CURRENCY.tx_id].wac)).toBe('10375');
     expect(clearCells[CROSS_CURRENCY.tx_id].unitCost).toMatch(/USD → .*EUR$/);
     for (const cells of Object.values(clearCells)) expect(Object.values(cells).join(' ')).not.toContain(P);
 });
@@ -322,9 +323,9 @@ describe('WacPreviewSection — qualifying table: the quantity column in the int
     const LOCALE_OF: Readonly<Record<UiLanguage, string>> = {en: 'en-US', it: 'it'};
 
     /**
-     * Quantities as the backend sends them: thousands with eight fraction digits, a small fraction, trailing zeros. None
-     * reaches a cut — the eighth decimal before C-97c-1, the tenth after — so this block reads the notation alone: how
-     * many decimals a quantity keeps is the C-97c-1 block's subject.
+     * Quantities as the backend sends them: thousands with eight fraction digits, a small fraction, trailing zeros. This
+     * block reads the notation; how many decimals a quantity keeps is the DF-8e block's subject (here 1234567.12,
+     * 0.00012 and 6).
      */
     const DECIMAL_ROWS = [
         {...SAME_CURRENCY, tx_id: 7201, quantity: '1234567.12345678'},
@@ -336,9 +337,9 @@ describe('WacPreviewSection — qualifying table: the quantity column in the int
         return {wac: {code: 'EUR', amount: SAME_CURRENCY.running_wac}, qualifying_txs: DECIMAL_ROWS.map((row) => structuredClone(row)), missing_pairs: []};
     }
 
-    /** The quantity column as `locale` writes it: formatDecimalForDisplay's digits, up to the column's ten (C-97c-1), handed to Intl as a string. */
+    /** The quantity column as `locale` writes it: the compact digits (DF-8e, `minFraction` 0), handed to Intl as a string. */
     function quantitiesIn(locale: string): Record<number, string> {
-        return Object.fromEntries(DECIMAL_ROWS.map((row) => [row.tx_id, norm(intlExact(locale, formatDecimalForDisplay(row.quantity, {maxFrac: 10})))]));
+        return Object.fromEntries(DECIMAL_ROWS.map((row) => [row.tx_id, norm(intlExact(locale, compactDecimalText(row.quantity, 0) ?? `not a decimal: ${row.quantity}`))]));
     }
 
     function observedQuantities(): Record<number, string> {
@@ -359,12 +360,13 @@ describe('WacPreviewSection — qualifying table: the quantity column in the int
         await uiLanguage('en');
     });
 
-    it('Italian UI: every quantity in Italian notation — formatDecimalForDisplay’s digits', async () => {
+    it('Italian UI: every quantity in Italian notation — the compact digits (DF-8e)', async () => {
+        // DF-8e: the table shows the quantity compact (two decimals, trailing zeros dropped); the notation is this test's subject.
         await uiLanguage('it');
-        expect(formatDecimalForDisplay(DECIMAL_ROWS[0].quantity, {maxFrac: 8}), 'control: no cut is reached, at the eighth decimal (before C-97c-1) nor at the tenth (after)').toBe(DECIMAL_ROWS[0].quantity);
+        expect(compactDecimalText(DECIMAL_ROWS[0].quantity, 0), 'control: the compact digits of the thousands row (DF-8e)').toBe('1234567.12');
         const italian = quantitiesIn('it');
         expect(italian[7201], 'control: Italian writes the quantity otherwise than English').not.toBe(quantitiesIn('en-US')[7201]);
-        expect(italian[7201].replace(/\D/g, ''), 'control: and keeps its digits').toBe('123456712345678');
+        expect(italian[7201].replace(/\D/g, ''), 'control: and keeps the compact digits').toBe('123456712');
 
         mount(decimalResult());
         await openQualifyingTable(DECIMAL_ROWS);
@@ -373,17 +375,18 @@ describe('WacPreviewSection — qualifying table: the quantity column in the int
     });
 
     it('follows a language switch in place: English (en-US, grouped from 1,000 on — the new contract) → Italian → English', async () => {
+        // DF-8e: quantities and the unit cost control are compact; the notation is this test's subject.
         await uiLanguage('en');
         mount(decimalResult());
         await openQualifyingTable(DECIMAL_ROWS);
         const unitCost = () => cellText(DECIMAL_ROWS[0].tx_id, 'unitCost');
-        const unitCostEnglish = plain(SAME_CURRENCY.unit_cost, 'EUR', {maxFraction: 2});
+        const unitCostEnglish = plain(SAME_CURRENCY.unit_cost, 'EUR');
         expect(unitCost(), 'control: the unit cost, written by the shared formatter in the English UI').toBe(unitCostEnglish);
 
         expect(observedQuantities(), 'English UI: en-US notation').toEqual(quantitiesIn('en-US'));
 
         await uiLanguage('it');
-        const unitCostItalian = plain(SAME_CURRENCY.unit_cost, 'EUR', {maxFraction: 2});
+        const unitCostItalian = plain(SAME_CURRENCY.unit_cost, 'EUR');
         expect(unitCostItalian, 'control: Italian writes the unit cost otherwise').not.toBe(unitCostEnglish);
         expect(unitCost(), 'control: the unit cost followed the switch, so the table was redrawn').toBe(unitCostItalian);
 
@@ -397,19 +400,19 @@ describe('WacPreviewSection — qualifying table: the quantity column in the int
 });
 
 // ---------------------------------------------------------------------------
-// C-97c-1 — the qualifying table loses no digit
+// DF-8e — the qualifying table is compact; C-97c-1 — the FX tooltip loses no digit
 // ---------------------------------------------------------------------------
 
 /**
- * D-C97c-1 (the coordinator, 17/10). A quantity keeps the ten decimals of its column; a price keeps the decimals its
- * first four significant digits need (`formatPrice`, formatFixed.ts): a unit cost at least two, a running WAC at least
- * two and four whenever it has them (`{minDecimals: 2, floorDecimals: 4}`), an FX rate four (`{minDecimals: 4}`).
- * Today the quantity is cut at the eighth decimal (`formatExactDecimal`'s default), a unit cost written at two, a
- * running WAC at two to four, the FX tooltip's rate at four: a tiny price reads `0.00`.
+ * DF-8e (the developer and the coordinator, 15/12/2026). Every number of the table is compact, display only: 2 decimals
+ * when the integer part is not zero, else the first 2 significant digits, rounded half-up on the text, trailing zeros
+ * dropped down to 2 for a price (unit cost, running WAC) and 0 for a quantity. So the quantity 0.1234567891 reads
+ * 0.12; a unit cost or running WAC of 0.000003457312 reads 0.0000035 — never 0.00 — on both branches of the WAC cell,
+ * with a currency (`formatCompactCurrencyAmountPlain`) and without one (`formatCompactDecimal`); 123.4567 reads 123.46.
  *
- * Reds: the quantity 0.1234567891; a unit cost of 0.000003457312 EUR; the running WAC 0.000003457312, on both branches
- * of its cell — with a currency (the shared currency formatter) and without one (`formatFixed`); the FX tooltip's rate
- * 0.000123456. Guards, green today and after: a running WAC of 123.4567 on both branches, an FX rate of 1.08345678.
+ * C-97c-1 (D-C97c-1, the coordinator, 17/10) still holds for the FX tooltip, which is not a table cell: a rate keeps the
+ * decimals its first four significant digits need (`formatPrice`, `{minDecimals: 4}`) — 0.000123456 → 0.0001235,
+ * 1.08345678 → 1.0835.
  *
  * Reading. A cell by `rowOf`/`cellText` above: the transaction id this spec owns, the template's column order, checked.
  * A price is matched as a whole number token in its cell's text — no digit, decimal mark or separator glued to either
@@ -417,14 +420,14 @@ describe('WacPreviewSection — qualifying table: the quantity column in the int
  * of a cross-currency unit cost, opened by a click on its trigger (the one `button` in that cell) and read from
  * `tooltip-content`. English UI, set through the store: jsdom's browser is en-US, so the expected digits are typed.
  */
-describe('WacPreviewSection — qualifying table: no digit lost (C-97c-1, D-C97c-1)', () => {
+describe('WacPreviewSection — qualifying table: compact in the table (DF-8e): the first 2 significant digits, never 0.00; the FX tooltip on four (C-97c-1)', () => {
     /** Ten decimals, as `Transaction.quantity` keeps them. */
     const TEN_DECIMALS = {...SAME_CURRENCY, tx_id: 7301, quantity: '0.1234567891'};
-    /** A tiny unit cost, and the running WAC it leaves: their first four significant digits are 0.000003457. */
+    /** A tiny unit cost, and the running WAC it leaves: their first 2 significant digits, rounded half-up, are 0.0000035. */
     const TINY_PRICE = {...SAME_CURRENCY, tx_id: 7302, quantity: '1', unit_cost: '0.000003457312', running_wac: '0.000003457312'};
     /** The same running WAC on a row that names no currency: the other branch of the WAC cell. */
     const TINY_PRICE_NO_CURRENCY = {...TINY_PRICE, tx_id: 7303, currency: null};
-    /** A running WAC with four decimals keeps them, on both branches. */
+    /** A running WAC with four decimals reads two, rounded half-up, on both branches. */
     const FOUR_DECIMAL_WAC = {...SAME_CURRENCY, tx_id: 7304, running_wac: '123.4567'};
     const FOUR_DECIMAL_WAC_NO_CURRENCY = {...FOUR_DECIMAL_WAC, tx_id: 7305, currency: null};
     /** Cross-currency rows, whose unit cost carries the FX tooltip with the rate used. Display only: nothing re-applies the rate. */
@@ -468,22 +471,33 @@ describe('WacPreviewSection — qualifying table: no digit lost (C-97c-1, D-C97c
         await openQualifyingTable(C97_ROWS);
     });
 
-    it('the quantity 0.1234567891 reads whole — the ten decimals of its column, not eight', () => {
-        expect(cellText(TEN_DECIMALS.tx_id, 'quantity')).toBe('0.1234567891');
+    it('the quantity 0.1234567891 reads 0.12 — compact, its first 2 significant digits', () => {
+        // DF-8e: the table shows the quantity compact; the form and the copies keep the ten decimals.
+        expect(cellText(TEN_DECIMALS.tx_id, 'quantity')).toBe('0.12');
     });
 
-    it('a unit cost of 0.000003457312 EUR shows 0.000003457 — four significant digits, not 0.00', () => {
-        expect(cellText(TINY_PRICE.tx_id, 'unitCost')).toMatch(numberToken('0.000003457'));
+    it('a unit cost of 0.000003457312 EUR shows 0.0000035 with its currency — 2 significant digits, not 0.00', () => {
+        // DF-8e: compact, the first 2 significant digits rounded half-up; a tiny cost never reads 0.00.
+        const cell = cellText(TINY_PRICE.tx_id, 'unitCost');
+        expect.soft(cell, 'the compact digits').toMatch(numberToken('0.0000035'));
+        expect.soft(cell, 'not rounded to nothing').not.toMatch(numberToken('0.00'));
+        expect.soft(cell, 'with its currency').toContain('EUR');
     });
 
-    it('a running WAC of 0.000003457312 shows 0.000003457 — with its currency (not 0.00) and without one (not 0.0000)', () => {
-        expect.soft(cellText(TINY_PRICE.tx_id, 'wac'), 'with its currency').toMatch(numberToken('0.000003457'));
-        expect.soft(cellText(TINY_PRICE_NO_CURRENCY.tx_id, 'wac'), 'without a currency').toMatch(numberToken('0.000003457'));
+    it('a running WAC of 0.000003457312 shows 0.0000035 — with its currency and without one, never 0.00', () => {
+        // DF-8e: compact on both branches of the WAC cell; a tiny WAC never reads 0.00.
+        const withCurrency = cellText(TINY_PRICE.tx_id, 'wac');
+        const withoutCurrency = cellText(TINY_PRICE_NO_CURRENCY.tx_id, 'wac');
+        expect.soft(withCurrency, 'with its currency').toMatch(numberToken('0.0000035'));
+        expect.soft(withCurrency, 'with its currency: not rounded to nothing').not.toMatch(numberToken('0.00'));
+        expect.soft(withCurrency, 'with its currency: the code is there').toContain('EUR');
+        expect.soft(withoutCurrency, 'without a currency').toBe('0.0000035');
     });
 
-    it('guard: a running WAC of 123.4567 still shows 123.4567, with and without a currency', () => {
-        expect.soft(cellText(FOUR_DECIMAL_WAC.tx_id, 'wac'), 'with its currency').toMatch(numberToken('123.4567'));
-        expect.soft(cellText(FOUR_DECIMAL_WAC_NO_CURRENCY.tx_id, 'wac'), 'without a currency').toMatch(numberToken('123.4567'));
+    it('a running WAC of 123.4567 shows 123.46, with and without a currency', () => {
+        // DF-8e: an integer part not zero → 2 decimals, rounded half-up.
+        expect.soft(cellText(FOUR_DECIMAL_WAC.tx_id, 'wac'), 'with its currency').toMatch(numberToken('123.46'));
+        expect.soft(cellText(FOUR_DECIMAL_WAC_NO_CURRENCY.tx_id, 'wac'), 'without a currency').toBe('123.46');
     });
 
     it('the FX tooltip writes a rate of 0.000123456 as 0.0001235 — four significant digits, not 0.0001', async () => {
