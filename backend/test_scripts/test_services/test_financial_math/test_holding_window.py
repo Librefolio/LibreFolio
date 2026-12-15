@@ -74,7 +74,7 @@ from __future__ import annotations
 import importlib
 from collections import deque
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from types import ModuleType
 
@@ -741,3 +741,148 @@ class TestQuantityMovesAtTheOwnersShare:
         counts = [module.exits_in(_at_share(txns, Decimal(share), split_ids), date_from, end) for txns, date_from, end, split_ids in cases]
 
         assert counts == [_exits(txns, date_from, end, split_ids) for txns, date_from, end, split_ids in cases] == [2, 4, 3, 2]
+
+
+# =============================================================================
+# PF-C5: the quantity at the start of a day, and the stretches a position is held
+# =============================================================================
+#
+# ``quantity_at_start_of(moves, day)`` (PF-D50): every move of the days before ``day``, none of ``day`` itself — bought
+# on the day is not held at its start, sold on the day still is; moves of several brokers, already at share, add up.
+#
+# ``holding_spans(moves, dust)`` (PF-D56): the stretches held above dust, never overlapping. One opened from zero
+# starts on the day of the move with the quantity at its end; a change while held leaves its day with the stretch
+# before and starts the next one the day after; the day the quantity falls to dust or below is the last day of its
+# stretch; several moves on one day are one change; ``through`` None while still held. Red before PF-C5: both raise
+# ``NotImplementedError``.
+
+ONE_DAY = timedelta(days=1)
+
+
+def _move(day: date, order: int, quantity: str, split: bool = False):
+    return _holding_window().QuantityMove(date=day, order=order, quantity=Decimal(quantity), split=split)
+
+
+def _span(start: date, through: date | None, quantity: str):
+    return _holding_window().HoldingSpan(start=start, through=through, quantity=Decimal(quantity))
+
+
+class TestQuantityAtStartOf:
+    """The quantity before the moves of the day itself (PF-D50)."""
+
+    def test_bought_on_the_day_is_not_held_at_its_start(self):
+        moves = [_move(D1, 1, "10")]
+
+        assert _holding_window().quantity_at_start_of(moves, D1) == Decimal("0")
+        assert _holding_window().quantity_at_start_of(moves, D1 + ONE_DAY) == Decimal("10")
+
+    def test_sold_on_the_day_is_still_held_at_its_start(self):
+        moves = [_move(D1, 1, "10"), _move(D3, 2, "-10")]
+
+        assert _holding_window().quantity_at_start_of(moves, D3) == Decimal("10")
+        assert _holding_window().quantity_at_start_of(moves, D3 + ONE_DAY) == Decimal("0")
+
+    def test_every_move_of_the_days_before_counts_and_none_of_the_day(self):
+        moves = [_move(D1, 1, "10"), _move(D2, 2, "4"), _move(D3, 3, "-3"), _move(D3, 4, "5"), _move(D4, 5, "-6")]
+
+        module = _holding_window()
+        assert module.quantity_at_start_of(moves, D2) == Decimal("10")
+        assert module.quantity_at_start_of(moves, D3) == Decimal("14")
+        assert module.quantity_at_start_of(moves, D4) == Decimal("16")
+        assert module.quantity_at_start_of(moves, D5) == Decimal("10")
+
+    def test_no_moves_and_a_day_before_the_first_are_zero(self):
+        module = _holding_window()
+
+        assert module.quantity_at_start_of([], D3) == Decimal("0")
+        assert module.quantity_at_start_of([_move(D2, 1, "10")], D1) == Decimal("0")
+
+    def test_moves_of_several_brokers_already_at_share_add_up(self):
+        broker_a = [_move(D1, 1, "10"), _move(D3, 2, "-4")]
+        broker_b = [_move(D2, 1, "2.5"), _move(D4, 2, "-2.5")]
+
+        module = _holding_window()
+        assert module.quantity_at_start_of(broker_a + broker_b, D3) == Decimal("12.5")
+        assert module.quantity_at_start_of(broker_b + broker_a, D5) == Decimal("6")
+
+    def test_a_split_adjustment_is_a_quantity_change_like_the_others(self):
+        moves = [_move(D1, 1, "10"), _move(D2, 2, "10", split=True)]
+
+        assert _holding_window().quantity_at_start_of(moves, D3) == Decimal("20")
+
+
+class TestHoldingSpans:
+    """The stretches held above dust (PF-D56)."""
+
+    def test_no_moves_no_stretch(self):
+        assert _holding_window().holding_spans([]) == []
+
+    def test_bought_and_still_held_is_one_open_stretch_from_the_day_of_the_purchase(self):
+        assert _holding_window().holding_spans([_move(D1, 1, "10")]) == [_span(D1, None, "10")]
+
+    def test_bought_and_sold_is_one_closed_stretch_ending_on_the_sale_day(self):
+        moves = [_move(D1, 1, "10"), _move(D3, 2, "-10")]
+
+        assert _holding_window().holding_spans(moves) == [_span(D1, D3, "10")]
+
+    def test_half_sold_then_the_rest_the_change_day_stays_with_the_old_stretch(self):
+        """The pinned case: bought D1, half sold D3, the rest D5 → D1–D3 whole, the day after D3–D5 half."""
+        moves = [_move(D1, 1, "10"), _move(D3, 2, "-5"), _move(D5, 3, "-5")]
+
+        assert _holding_window().holding_spans(moves) == [_span(D1, D3, "10"), _span(D3 + ONE_DAY, D5, "5")]
+
+    def test_a_change_while_held_without_a_close_leaves_the_last_stretch_open(self):
+        moves = [_move(D1, 1, "10"), _move(D3, 2, "-5")]
+
+        assert _holding_window().holding_spans(moves) == [_span(D1, D3, "10"), _span(D3 + ONE_DAY, None, "5")]
+
+    def test_a_purchase_while_held_is_a_change_too(self):
+        moves = [_move(D1, 1, "10"), _move(D3, 2, "6")]
+
+        assert _holding_window().holding_spans(moves) == [_span(D1, D3, "10"), _span(D3 + ONE_DAY, None, "16")]
+
+    def test_closed_then_reopened_later_is_two_stretches(self):
+        moves = [_move(D1, 1, "10"), _move(D2, 2, "-10"), _move(D4, 3, "3")]
+
+        assert _holding_window().holding_spans(moves) == [_span(D1, D2, "10"), _span(D4, None, "3")]
+
+    def test_reopened_the_day_after_the_close_is_still_two_stretches(self):
+        moves = [_move(D1, 1, "10"), _move(D2, 2, "-10"), _move(D2 + ONE_DAY, 3, "4")]
+
+        assert _holding_window().holding_spans(moves) == [_span(D1, D2, "10"), _span(D2 + ONE_DAY, None, "4")]
+
+    def test_several_moves_on_one_day_are_one_change(self):
+        moves = [_move(D1, 1, "10"), _move(D1, 2, "5"), _move(D3, 3, "-2"), _move(D3, 4, "-1"), _move(D3, 5, "4")]
+
+        assert _holding_window().holding_spans(moves) == [_span(D1, D3, "15"), _span(D3 + ONE_DAY, None, "16")]
+
+    def test_a_residual_at_dust_or_below_is_closed(self):
+        residual = [_move(D1, 1, "10"), _move(D3, 2, "-9.999995")]
+
+        assert _holding_window().holding_spans(residual) == [_span(D1, D3, "10")]
+        assert _holding_window().holding_spans([_move(D1, 1, "10"), _move(D3, 2, "-9.99999")]) == [_span(D1, D3, "10")], "exactly at the threshold"
+
+    def test_a_residual_above_dust_is_still_held(self):
+        moves = [_move(D1, 1, "10"), _move(D3, 2, "-9.99998")]
+
+        assert _holding_window().holding_spans(moves) == [_span(D1, D3, "10"), _span(D3 + ONE_DAY, None, "0.00002")]
+
+    def test_the_dust_is_a_parameter(self):
+        moves = [_move(D1, 1, "10"), _move(D3, 2, "-9.5")]
+
+        assert _holding_window().holding_spans(moves, dust=Decimal("1")) == [_span(D1, D3, "10")]
+        assert _holding_window().holding_spans(moves) == [_span(D1, D3, "10"), _span(D3 + ONE_DAY, None, "0.5")]
+
+    def test_a_split_adjustment_is_a_quantity_change_like_the_others(self):
+        moves = [_move(D1, 1, "10"), _move(D3, 2, "10", split=True)]
+
+        assert _holding_window().holding_spans(moves) == [_span(D1, D3, "10"), _span(D3 + ONE_DAY, None, "20")]
+
+    def test_stretches_never_overlap_and_come_in_date_order(self):
+        moves = [_move(D1, 1, "10"), _move(D2, 2, "-4"), _move(D3, 3, "-6"), _move(D4, 4, "7"), _move(D5, 5, "-7")]
+
+        spans = _holding_window().holding_spans(moves)
+
+        assert spans == [_span(D1, D2, "10"), _span(D2 + ONE_DAY, D3, "6"), _span(D4, D5, "7")]
+        for before, after in zip(spans, spans[1:], strict=False):
+            assert before.through is not None and before.through < after.start
