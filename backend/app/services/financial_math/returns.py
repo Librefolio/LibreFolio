@@ -315,6 +315,15 @@ def index_base_100(base: Decimal | None, value: Decimal | None) -> Decimal | Non
     return value / base * 100
 
 
+def base_100_of_return(fraction: Decimal | None) -> Decimal | None:
+    """A return (a fraction, 0.12 = 12 %) on an index where the start is 100: ``100 × (1 + fraction)``, unrounded.
+
+    The chart's «base 100» view of a TWRR or of a position's ``pnl_percent`` — the same figure, said as an index. None
+    when the return is None: no return, no point, never 100.
+    """
+    return None if fraction is None else 100 * (1 + fraction)
+
+
 def float_price_return(start: Decimal, end: Decimal) -> float:
     """``price_return`` as a float, for the return series that the risk and signal statistics read.
 

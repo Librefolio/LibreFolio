@@ -478,6 +478,9 @@ class TestPortfolioHistoryEndpoint:
             assert "cash_value" in point
             assert "market_value" in point
             assert "nav_value" in point
+            # K7a L7 (DEC-8.1): the two figures the Dashboard positions chart draws, said by the backend; the first point is the origin
+            assert point["pnl_from_start"]["code"] == "EUR" and Decimal(point["pnl_from_start"]["amount"]) == 0
+            assert Decimal(point["twrr_base100"]) == 100
         print_success("History structure OK")
 
     async def test_history_date_range_filter(self, test_server):
