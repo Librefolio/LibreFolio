@@ -502,6 +502,15 @@ class BRIMEvidence(StrictModel):
     rows: List[List[str]] = Field(default_factory=list, description="Row values as strings, aligned with headers")
     row_numbers: List[int] = Field(default_factory=list, description="Optional 1-based source-file line number per row (same length as rows, or empty)")
     comment: Optional[str] = Field(default=None, description="Human-readable comment explaining what does not add up")
+    title_code: Optional[str] = Field(default=None, description="Stable code of a title the plugin wrote (the wizard translates it; ``title`` is the fallback). None for a title that is not a code")
+    comment_code: Optional[str] = Field(default=None, description="Stable code of the comment when the note's own code does not pick its text (one note with several tables, or several variants of one comment)")
+    header_codes: List[str] = Field(default_factory=list, description="Stable code per column the plugin wrote, '' for a column of the file (never translated); empty, or as long as ``headers``")
+
+    @model_validator(mode="after")
+    def _header_codes_match_headers(self) -> BRIMEvidence:
+        if self.header_codes and len(self.header_codes) != len(self.headers):
+            raise ValueError(f"header_codes has {len(self.header_codes)} entries for {len(self.headers)} headers: empty, or one per header")
+        return self
 
 
 class BRIMNotice(StrictModel):
@@ -854,6 +863,8 @@ class BRIMParseResponse(StrictModel):
     checkpoints: List[BRIMCheckpoint] = Field(default_factory=list, description="Report sets: truth points to compare with LibreFolio (gap-fix)")
     verifications: List[BRIMVerification] = Field(default_factory=list, description="Report sets: truth points that are only compared")
     history_start: Optional[date] = Field(default=None, description="Report sets: first day of the broker history already in LibreFolio; earlier rows are already represented")
+    represented_indexes: List[int] = Field(default_factory=list, description="Report sets: indexes of the transactions made without the account export that fall on days an earlier import already holds with it (visible, never selected)")
+    neutral_leg_of: Dict[int, int] = Field(default_factory=dict, description="Report sets: index of a neutral cash leg -> index of the transaction it belongs to, so the wizard selects and unselects the two together")
 
     @field_validator("warnings", mode="before")
     @classmethod
@@ -886,6 +897,7 @@ class BRIMParseOutput(BaseModel):
     extracted_assets: Dict[int, BRIMExtractedAssetInfo] = Field(default_factory=dict)
     checkpoints: List[BRIMCheckpoint] = Field(default_factory=list)
     verifications: List[BRIMVerification] = Field(default_factory=list)
+    neutral_leg_of: Dict[int, int] = Field(default_factory=dict, description="Index of a neutral cash leg in ``transactions`` -> index of the transaction it belongs to")
 
     @field_validator("warnings", mode="before")
     @classmethod

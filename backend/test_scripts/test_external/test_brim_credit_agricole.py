@@ -63,8 +63,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlmodel import SQLModel
 
 import backend.app.db.models  # noqa: F401 — registers the app tables on SQLModel.metadata (the end-to-end proofs of step 6)
-from backend.app.db.models import Broker, Transaction, TransactionType
-from backend.app.schemas.brim import BRIMCheckpoint, BRIMCombinedTable, BRIMCoverage, BRIMFileInfo, BRIMFileStatus, BRIMGapFixRequest, BRIMParseOutput, BRIMTruthCash, is_fake_asset_id
+from backend.app.db.models import Asset, AssetType, Broker, Transaction, TransactionType
+from backend.app.schemas.brim import BRIMAssetMapping, BRIMCheckpoint, BRIMCombinedTable, BRIMCoverage, BRIMEvidence, BRIMFileInfo, BRIMFileStatus, BRIMGapFixRequest, BRIMParseOutput, BRIMTruthCash, is_fake_asset_id
 from backend.app.schemas.common import Currency, DateRangeModel
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim import brim_report_set_core as core
@@ -72,6 +72,7 @@ from backend.app.services.brim import brim_report_sets, storage
 from backend.app.services.brim.brim_gap_fix import compute_gap_fix
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider, BRIMSetRequiredError
 from backend.app.services.brim.combined_files import write_combined_csv
+from backend.app.services.brim.duplicates import detect_tx_duplicates
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.app.services.brim_providers.broker_credit_agricole import _classify as classify_module
 from backend.app.services.brim_providers.broker_credit_agricole._booking import SECURITIES_EVIDENCE_HEADERS
@@ -5771,3 +5772,552 @@ class TestTheVerificationThatReplacesTheOpeningSaysSo:
         assert set(comments) == {"2026-02-28", "2026-03-31"}
         assert all(comment and comment.strip() for found in comments.values() for comment in found), "premise: both carry a comment"
         assert comments["2026-02-28"] != comments["2026-03-31"]
+
+
+# =============================================================================
+# IP-10 — STABLE CODES FOR THE TABLES A PLUGIN BUILDS (``title_code``, ``header_codes``)
+# =============================================================================
+#
+# The wizard translates the title and the columns of a table by code. A column copied from the broker's file has no code (an empty entry,
+# or ``header_codes`` empty for a table made only of file columns) and is never translated. ``title`` and ``headers`` stay as written.
+
+STATEMENT_COLUMNS = ["source", "date", "balance"]
+#: The Italian title of every table the plugin builds, and the codes the wizard receives for it.
+TITLE_CODES: Dict[str, Tuple[str, List[str]]] = {
+    "Saldo della banca": ("bank_balance", STATEMENT_COLUMNS),
+    "Titoli": ("securities", []),
+    "Conto": ("account", []),
+    "Riga del file": ("file_row", []),
+    "Riga di acquisto": ("buy_row", []),
+    "Riga di vendita": ("sell_row", []),
+    "Cedola che ha fornito il nominale": ("nominal_coupon", []),
+    "Righe di trasferimento": ("transfer_rows", []),
+    "Righe con causale non prevista": ("unknown_causale_rows", []),
+}
+
+#: The comment code of the tables of ``ca_account_trade_bundled_amount``, by title; every other table has none.
+BUNDLED_COMMENT_CODES: Dict[str, set] = {
+    "Riga di vendita": {"bundled_sell_net"},
+    "Riga di acquisto": {"bundled_buy_difference", "bundled_buy_par"},
+    "Cedola che ha fornito il nominale": {"bundled_coupon"},
+}
+
+ACCOUNT_TRADE_HEAD = "COMPRAVENDITA TITOLI/FONDI/OPZIONI"
+COUPON_CAUSALE = "CEDOLE, DIVIDENDI, PREMI ESTRATTI"
+
+
+def account_only(work: Work, rows: Sequence[Acc]) -> Dict[str, List[Path]]:
+    """A set that holds one account export (its rows as given): the arm that books an account row on its own."""
+    return set_of([], [work.acc(rows)])
+
+
+def named_coupon(day: str, isin: str, name: str, nominal: str, amount: str) -> Acc:
+    return Acc(day, COUPON_CAUSALE, f"CEDOLA:{name} {isin} DOS:00000/00000000 NOMINALE: {nominal}", amount)
+
+
+def evidences_of(output: BRIMParseOutput) -> List[Tuple[str, BRIMEvidence]]:
+    """Every table of a parse: notices, field todos, checkpoints and verifications, each with where it was found."""
+    found: List[Tuple[str, BRIMEvidence]] = []
+    found += [(f"notice {notice.code}", item) for notice in output.warnings for item in notice.evidence]
+    found += [(f"todo {todo.reason_code}", item) for todo in output.field_todos for item in todo.evidence]
+    found += [(f"checkpoint {checkpoint.as_of}", item) for checkpoint in output.checkpoints for item in checkpoint.evidence]
+    found += [(f"verification {verification.as_of}", item) for verification in output.verifications for item in verification.evidence]
+    return found
+
+
+@builder("acct_unknown_causale")
+def _acct_unknown_causale(work: Work) -> Dict[str, List[Path]]:
+    return account_only(work, [Acc("2026-05-21", "OPERAZIONE MAI VISTA", "DESCRIZIONE SAMPLE", "10.00")])
+
+
+@builder("acct_ambiguous_name")
+def _acct_ambiguous_name(work: Work) -> Dict[str, List[Path]]:
+    """Two bonds whose names both start with the trade's (truncated) name BTP SAMPLE."""
+    rows = [
+        named_coupon("2026-06-01", "IT0000000001", "BTP SAMPLE 1/12/2026", "40.000,00", "218.75"),
+        named_coupon("2026-06-01", "IT0000000009", "BTP SAMPLE 1/9/2030", "10.000,00", "100.00"),
+        Acc("2026-05-21", ACCOUNT_TRADE_HEAD, "NOTA INF. ACQ. TIT:BTP SAMPLE DOSS:00000/00000000", "-15000.00"),
+    ]
+    return account_only(work, rows)
+
+
+@builder("acct_ambiguous_nominal")
+def _acct_ambiguous_nominal(work: Work) -> Dict[str, List[Path]]:
+    """The same bond with two nominals (40.000 then 25.000): the quantity of the trade cannot be told."""
+    rows = [
+        named_coupon("2026-06-01", "IT0000000001", "BTP SAMPLE 1/12/2026", "40.000,00", "218.75"),
+        named_coupon("2026-12-01", "IT0000000001", "BTP SAMPLE 1/12/2026", "25.000,00", "136.72"),
+        Acc("2026-05-21", ACCOUNT_TRADE_HEAD, "NOTA INF. ACQ. TIT:BTP SAMPLE DOSS:00000/00000000", "-15000.00"),
+    ]
+    return account_only(work, rows)
+
+
+@builder("acct_no_name")
+def _acct_no_name(work: Work) -> Dict[str, List[Path]]:
+    """A purchase whose description names nothing after ``TIT:``."""
+    return account_only(work, [Acc("2026-05-21", ACCOUNT_TRADE_HEAD, "NOTA INF. ACQ. TIT: :", "-15000.00")])
+
+
+@builder("acct_no_quantity")
+def _acct_no_quantity(work: Work) -> Dict[str, List[Path]]:
+    """A purchase of a fund: it is named, and no coupon can give its quantity."""
+    return account_only(work, [Acc("2026-05-21", ACCOUNT_TRADE_HEAD, "NOTA INF. ACQ. TIT:SAMPLE GLOB EQ FUND DOSS:00000/00000000", "-5000.00")])
+
+
+@builder("acct_maturity_named")
+def _acct_maturity_named(work: Work) -> Dict[str, List[Path]]:
+    """A maturity in the shape ``RIMB.TIT. <name> (<code>)``, with no coupon the same day to give its nominal."""
+    return account_only(work, [Acc("2026-06-10", MATURITY_CAUSALE, "RIMB.TIT. BTP SAMPLE 1/12/2026 (IT0000000001) DOS:00000", "40000.00")])
+
+
+@builder("acct_maturity_plain")
+def _acct_maturity_plain(work: Work) -> Dict[str, List[Path]]:
+    """A maturity whose description has no name and no code: the whole description is the name."""
+    return account_only(work, [Acc("2026-06-10", MATURITY_CAUSALE, "SCADENZA SAMPLE SENZA CODICE", "40000.00")])
+
+
+@builder("acct_invalid_amount")
+def _acct_invalid_amount(work: Work) -> Dict[str, List[Path]]:
+    return set_of([work.sec([coupon_sec("2026-05-01", "10.00")])], [work.acc([pos_acc("2026-05-20", "abc"), pos_acc("2026-05-21", "-1.00", "b")])])
+
+
+@builder("sec_unknown_causale")
+def _sec_unknown_causale(work: Work) -> Dict[str, List[Path]]:
+    return set_of([work.sec([Sec("2026-05-10", "NAME X", "CAUSALE SCONOSCIUTA", "1", "10.00", SAME)])], [])
+
+
+@builder("name_mismatch")
+def _name_mismatch(work: Work) -> Dict[str, List[Path]]:
+    """A coupon paired by day, amount and type whose name differs between the two files."""
+    return set_of([work.sec([coupon_sec("2026-05-10", "100.00")])], [work.acc([coupon_acc("2026-05-10", "100.00", name="BTP ALTRO NOME 1/1/2030")])])
+
+
+for _sample in sorted(SAMPLE_DIR.glob("credit_agricole-*")):
+    _role = detect_role(_sample)
+    if _role is not None:
+        builder(f"alone_{_sample.stem}")(lambda work, _role=_role, _sample=_sample: {_role: [_sample]})
+
+
+class TestEveryTableOfAScenarioCarriesCodes:
+    """The sweep: every table the suite's scenarios produce (the registered builders, the old and new sample sets, every shipped sample
+    as a set of one export, and the scenarios of the notices and todos below) carries a title code and header codes of the right length,
+    and the codes are the ones of its title."""
+
+    def test_every_table_has_a_title_code_and_header_codes_of_the_right_length(self, tmp_path_factory):
+        seen: Dict[str, int] = {}
+        for name in sorted(BUILDERS):
+            for where, evidence in evidences_of(run_of(name, tmp_path_factory).output):
+                label = f"{name} / {where} / {evidence.title!r}"
+                assert evidence.title_code, f"{label}: no title_code"
+                assert evidence.header_codes == [] or len(evidence.header_codes) == len(evidence.headers), f"{label}: {len(evidence.header_codes)} codes for {len(evidence.headers)} headers"
+                assert evidence.title in TITLE_CODES, f"{label}: a title the sweep does not know (add it to TITLE_CODES, with its code)"
+                assert (evidence.title_code, evidence.header_codes) == TITLE_CODES[evidence.title], label
+                allowed = BUNDLED_COMMENT_CODES.get(evidence.title)
+                if allowed is None:
+                    assert evidence.comment_code is None, f"{label}: only the tables of the bundled-amount todo carry a comment_code"
+                else:
+                    assert where == "todo ca_account_trade_bundled_amount" and evidence.comment_code in allowed, f"{label}: comment_code {evidence.comment_code!r}, expected one of {sorted(allowed)}"
+                seen[evidence.title] = seen.get(evidence.title, 0) + 1
+        assert set(seen) == set(TITLE_CODES), f"presence barrier: the scenarios never produced {sorted(set(TITLE_CODES) - set(seen))}"
+
+
+class TestTheCodesOfEachKindOfTable:
+    def test_the_statement_table_of_a_checkpoint_a_verification_and_the_computed_opening(self, tmp_path_factory):
+        output = run_of("early", tmp_path_factory).output
+        (notice,) = computed_notices(output)
+        tables = [*[item for checkpoint in output.checkpoints for item in checkpoint.evidence], *[item for verification in output.verifications for item in verification.evidence], *notice.evidence]
+        assert len(tables) >= 4, "premise: a checkpoint, two verifications and the notice carry one"
+        assert all(item.title == "Saldo della banca" for item in tables)
+        assert [(item.title_code, item.header_codes) for item in tables] == [("bank_balance", ["source", "date", "balance"])] * len(tables)
+
+    def test_the_securities_table_of_the_no_account_notice(self, tmp_path_factory):
+        (notice,) = notices_of(run_of("securities_alone", tmp_path_factory).output, NO_ACCOUNT_NEUTRAL)
+        assert [(item.title, item.title_code, item.header_codes) for item in notice.evidence] == [("Titoli", "securities", [])]
+
+    def test_the_securities_and_the_account_tables_of_the_notices_that_list_rows(self, tmp_path_factory):
+        """``_row_evidence`` builds a securities table for the securities entries and an account table for the account ones."""
+        (mismatch,) = notices_of(run_of("name_mismatch", tmp_path_factory).output, "name_mismatch")
+        assert [(item.title, item.title_code, item.header_codes) for item in mismatch.evidence] == [("Titoli", "securities", []), ("Conto", "account", [])]
+        (unknown,) = notices_of(run_of("sec_unknown_causale", tmp_path_factory).output, "ca_securities_unknown_causale")
+        assert [(item.title_code, item.header_codes) for item in unknown.evidence] == [("securities", [])]
+        (invalid,) = notices_of(run_of("acct_invalid_amount", tmp_path_factory).output, "ca_account_invalid_amount")
+        assert [(item.title, item.title_code, item.header_codes) for item in invalid.evidence] == [("Conto", "account", [])]
+
+    def test_the_default_row_table_is_the_file_row(self, tmp_path_factory):
+        output = run_of("alone_credit_agricole-conti", tmp_path_factory).output
+        unresolved = [todo for todo in output.field_todos if todo.reason_code == "ca_account_trade_unresolved"]
+        assert unresolved, "premise"
+        assert all([(item.title, item.title_code, item.header_codes) for item in todo.evidence] == [("Riga del file", "file_row", [])] for todo in unresolved)
+        (unlinked,) = notices_of(run_of("acct_maturity_plain", tmp_path_factory).output, "ca_account_maturity_unlinked")
+        assert [(item.title_code, item.header_codes) for item in unlinked.evidence] == [("file_row", [])]
+
+    def test_the_buy_row_the_sell_row_and_the_coupon_that_gave_the_nominal(self, tmp_path_factory):
+        bundled = [todo for todo in run_of("alone_credit_agricole-conti", tmp_path_factory).output.field_todos if todo.reason_code == "ca_account_trade_bundled_amount"]
+        found = {(todo.evidence[0].title, todo.evidence[0].title_code) for todo in bundled}
+        assert found == {("Riga di acquisto", "buy_row"), ("Riga di vendita", "sell_row")}
+        for todo in bundled:
+            assert todo.evidence[0].header_codes == []
+            assert (todo.evidence[1].title, todo.evidence[1].title_code, todo.evidence[1].header_codes) == ("Cedola che ha fornito il nominale", "nominal_coupon", [])
+
+    def test_the_succession_rows_and_the_unknown_causali(self, tmp_path_factory):
+        (succession,) = notices_of(run_of("securities_alone", tmp_path_factory).output, "ca_succession_transfer_in")
+        assert [(item.title, item.title_code, item.header_codes) for item in succession.evidence] == [("Righe di trasferimento", "transfer_rows", [])]
+        (unknown,) = notices_of(run_of("acct_unknown_causale", tmp_path_factory).output, "ca_unknown_causale")
+        assert [(item.title, item.title_code, item.header_codes) for item in unknown.evidence] == [("Righe con causale non prevista", "unknown_causale_rows", [])]
+
+
+def todos_of(output: BRIMParseOutput, code: str) -> List[Any]:
+    return [todo for todo in output.field_todos if todo.reason_code == code]
+
+
+class TestTheCodeOfTheSecurityIsInTheContext:
+    """The wizard writes the message from the code and the context, so the security's name travels in the context."""
+
+    def test_the_presumed_sale_names_the_security(self, tmp_path_factory):
+        (todo,) = todos_of(run_of("alone_credit_agricole-conti", tmp_path_factory).output, "ca_account_trade_sell_quantity_presumed")
+        assert {"causale", "row", "isin", "nominale"} <= set(todo.context)
+        assert todo.context["name"] == "BTP OTHER 1/9/2030"
+
+    def test_the_bundled_amount_names_the_security_of_each_trade(self, tmp_path_factory):
+        todos = todos_of(run_of("alone_credit_agricole-conti", tmp_path_factory).output, "ca_account_trade_bundled_amount")
+        assert {"causale", "row", "isin", "cash", "nominale", "delta", "currency", "nominale_row", "compare_nominal", "split_hint", "split_suggestions"} <= set(todos[0].context)
+        assert {(todo.context["isin"], todo.context["name"]) for todo in todos} == {("IT0000000001", "BTP SAMPLE 1/12/2026"), ("IT0000000003", "BTP OTHER 1/9/2030")}
+
+    def test_an_unresolved_trade_with_two_candidates_names_the_trade_and_the_candidates_without_isin(self, tmp_path_factory):
+        (todo,) = todos_of(run_of("acct_ambiguous_name", tmp_path_factory).output, "ca_account_trade_unresolved")
+        assert todo.context["reason"] == "ambiguous_name"
+        assert todo.context["name"] == "BTP SAMPLE"
+        assert sorted(todo.context["candidates"].split(", ")) == ["BTP SAMPLE 1/12/2026", "BTP SAMPLE 1/9/2030"]
+        assert "IT0000" not in todo.context["candidates"]
+
+    def test_an_unresolved_trade_with_two_nominals_names_the_trade_and_its_one_candidate(self, tmp_path_factory):
+        (todo,) = todos_of(run_of("acct_ambiguous_nominal", tmp_path_factory).output, "ca_account_trade_unresolved")
+        assert todo.context["reason"] == "ambiguous_nominal"
+        assert (todo.context["name"], todo.context["candidates"]) == ("BTP SAMPLE", "BTP SAMPLE 1/12/2026")
+
+    def test_an_unresolved_trade_with_no_quantity_has_a_name_and_no_candidates(self, tmp_path_factory):
+        (todo,) = todos_of(run_of("acct_no_quantity", tmp_path_factory).output, "ca_account_trade_unresolved")
+        assert todo.context["reason"] == "no_quantity"
+        assert (todo.context["name"], todo.context["candidates"]) == ("SAMPLE GLOB EQ FUND", "")
+
+    def test_an_unresolved_trade_with_no_name_has_empty_name_and_candidates(self, tmp_path_factory):
+        (todo,) = todos_of(run_of("acct_no_name", tmp_path_factory).output, "ca_account_trade_unresolved")
+        assert todo.context["reason"] == "no_name"
+        assert (todo.context["name"], todo.context["candidates"]) == ("", "")
+
+    def test_every_unresolved_trade_of_the_sample_has_both_keys_as_text(self, tmp_path_factory):
+        todos = todos_of(run_of("alone_credit_agricole-conti", tmp_path_factory).output, "ca_account_trade_unresolved")
+        assert todos, "premise"
+        assert all(isinstance(todo.context.get("name"), str) and isinstance(todo.context.get("candidates"), str) for todo in todos)
+
+    def test_a_derived_quantity_names_the_expired_bond(self, tmp_path_factory):
+        (todo,) = todos_of(run_of("no_account_derived", tmp_path_factory).output, "derived_quantity")
+        assert {"causale", "ctv", "price"} <= set(todo.context)
+        assert todo.context["name"] == BOND_A
+
+    def test_an_unlinked_maturity_names_its_security(self, tmp_path_factory):
+        """``RIMB.TIT. <name> (<code>)``: the name is the part between the two (the message prints the whole description)."""
+        (named,) = notices_of(run_of("acct_maturity_named", tmp_path_factory).output, "ca_account_maturity_unlinked")
+        assert {"causale", "row"} <= set(named.context)
+        assert named.context["name"] == "BTP SAMPLE 1/12/2026"
+
+    def test_an_unlinked_maturity_without_a_name_in_its_description_gives_the_description(self, tmp_path_factory):
+        (plain,) = notices_of(run_of("acct_maturity_plain", tmp_path_factory).output, "ca_account_maturity_unlinked")
+        assert plain.context["name"] == "SCADENZA SAMPLE SENZA CODICE"
+
+
+class TestTheCommentOfTheBundledAmountTablesHasACode:
+    """``comment_code``: the three comments of the row table of ``ca_account_trade_bundled_amount`` (a net sale, a purchase that differs
+    from the nominal of its coupon, a purchase exactly at it) and the one of the coupon table, each with its own code. The variant is
+    read from the todo's own context (``compare_nominal`` False for a sale, ``delta`` for a purchase), and the conti sample holds all three."""
+
+    @staticmethod
+    def _variant(todo: Any) -> str:
+        if not todo.context["compare_nominal"]:
+            return "sale"
+        return "buy_par" if Decimal(todo.context["delta"]) == 0 else "buy_difference"
+
+    def _todos(self, tmp_path_factory) -> List[Any]:
+        todos = todos_of(run_of("alone_credit_agricole-conti", tmp_path_factory).output, "ca_account_trade_bundled_amount")
+        assert {self._variant(todo) for todo in todos} == {"sale", "buy_par", "buy_difference"}, "premise: the sample holds the three variants"
+        return todos
+
+    def test_the_row_table_has_one_code_per_variant(self, tmp_path_factory):
+        expected_codes = {"sale": ("sell_row", "bundled_sell_net"), "buy_difference": ("buy_row", "bundled_buy_difference"), "buy_par": ("buy_row", "bundled_buy_par")}
+        for todo in self._todos(tmp_path_factory):
+            row = todo.evidence[0]
+            assert (row.title_code, row.comment_code) == expected_codes[self._variant(todo)], f"row {todo.context['row']}"
+
+    def test_the_coupon_table_has_its_code_in_every_variant(self, tmp_path_factory):
+        for todo in self._todos(tmp_path_factory):
+            coupon = todo.evidence[1]
+            assert (coupon.title_code, coupon.comment_code) == ("nominal_coupon", "bundled_coupon"), f"row {todo.context['row']}"
+
+    def test_a_table_of_another_todo_has_no_comment_code(self, tmp_path_factory):
+        output = run_of("alone_credit_agricole-conti", tmp_path_factory).output
+        others = [item for todo in output.field_todos if todo.reason_code != "ca_account_trade_bundled_amount" for item in todo.evidence]
+        assert others, "premise"
+        assert all(item.comment_code is None for item in others)
+
+
+# =============================================================================
+# IP-4 (15/12/2026) — THE WIZARD PAIRS A NEUTRAL LEG WITH ITS ROW; A SECOND IMPORT DOES NOT DUPLICATE THE ROWS WITH NO ACCOUNT EXPORT
+# =============================================================================
+#
+# ``BRIMParseOutput.neutral_leg_of`` maps the index (in ``transactions``) of each neutral leg to the index of the row it was written for:
+# a purchase's DEPOSIT (just before its BUY), a redemption's or maturity's WITHDRAWAL (after its SELL; a maturity's premium may stand
+# between the two). It is built by identity, never by looking an equal transaction up: two purchases of one day, for one amount, have
+# DEPOSITs and BUYs equal field by field. A row the parse refused leaves no leg and no entry; a coupon has no leg. A set in which every
+# row has its account row has no leg at all: ``{}``.
+#
+# The oracle is the shape of the rule and the hand figures of the samples, never the output of the code.
+
+NEUTRAL_LEG_TYPES = {"DEPOSIT", "WITHDRAWAL"}
+NEUTRAL_ROW_TYPES = {"BUY", "SELL"}
+# The builders that hold rows with no account export, and so legs (the others are swept for the empty case, below).
+BUILDERS_WITH_LEGS = ("securities_alone", "history", "no_account_kinds", "no_account_derived", "no_account_refused_buy", "neutral_identical_buys", "neutral_refused_redeem")
+
+
+@builder("neutral_identical_buys")
+def _neutral_identical_buys(work: Work) -> Dict[str, List[Path]]:
+    """Two purchases of one day, one title, one quantity, one amount: their DEPOSITs and their BUYs are equal field by field. No account export."""
+    rows = [buy_sec("2026-01-05", "250.00", name=BOND_B, qty="5000"), buy_sec("2026-01-05", "250.00", name=BOND_B, qty="5000")]
+    return set_of([work.sec(rows)], [])
+
+
+@builder("neutral_refused_redeem")
+def _neutral_refused_redeem(work: Work) -> Dict[str, List[Path]]:
+    """Two redemptions of one day for 150.00: the first complete, the second with an empty ``Quantità`` (a SELL needs a quantity: refused)."""
+    rows = [redeem_sec("2026-01-06", "150.00", name=FUND_R_SEC), Sec("2026-01-06", FUND_R_SEC, "FONDI: RIMBORSO", "", "150.00")]
+    return set_of([work.sec(rows)], [])
+
+
+def leg_row_pairs(output: BRIMParseOutput) -> List[Tuple[Any, Any]]:
+    """``(leg, row)`` of every entry of ``neutral_leg_of``, read from the output's own list."""
+    return [(output.transactions[leg], output.transactions[row]) for leg, row in output.neutral_leg_of.items()]
+
+
+def leg_positions(output: BRIMParseOutput) -> List[int]:
+    """The index of every neutral leg of the output (a description that starts ``Cassa neutra``), by identity."""
+    return [position_of(output, leg) for leg in legs_of(output)]
+
+
+class TestNeutralLegOfOfTheHistorySet:
+    """The securities export of the history sample set alone: three rows with money and a neutral leg (two purchases, one redemption)."""
+
+    def test_there_is_one_entry_per_leg_and_the_legs_are_the_keys(self, tmp_path_factory):
+        output = run_of("securities_alone", tmp_path_factory).output
+        assert sorted(output.neutral_leg_of) == sorted(leg_positions(output))
+        assert len(output.neutral_leg_of) == 3
+
+    def test_each_leg_is_paired_with_its_row_by_hand(self, tmp_path_factory):
+        """The two purchases: a DEPOSIT of the amount, the BUY of the same day for the amount the other way. The redemption: a SELL and its WITHDRAWAL."""
+        output = run_of("securities_alone", tmp_path_factory).output
+        found = {(leg.type.value, leg.date.isoformat(), leg.cash.amount, row.type.value, row.date.isoformat(), row.cash.amount) for leg, row in leg_row_pairs(output)}
+        assert found == {
+            ("DEPOSIT", "2025-03-10", Decimal("5000.00"), "BUY", "2025-03-10", Decimal("-5000.00")),
+            ("DEPOSIT", "2025-06-20", Decimal("4000.00"), "BUY", "2025-06-20", Decimal("-4000.00")),
+            ("WITHDRAWAL", "2026-02-02", Decimal("-4400.00"), "SELL", "2026-02-02", Decimal("4400.00")),
+        }
+
+    def test_a_deposit_stands_just_before_its_buy_a_withdrawal_after_its_sell(self, tmp_path_factory):
+        output = run_of("securities_alone", tmp_path_factory).output
+        for leg_index, row_index in output.neutral_leg_of.items():
+            leg = output.transactions[leg_index]
+            if leg.type.value == "DEPOSIT":
+                assert row_index == leg_index + 1, f"leg {leg_index} must be adjacent to the BUY it funds"
+            else:
+                assert row_index < leg_index, f"leg {leg_index} must come after the SELL it takes the cash of"
+
+    def test_the_coupons_the_transfer_and_the_rows_themselves_are_in_no_entry(self, tmp_path_factory):
+        output = run_of("securities_alone", tmp_path_factory).output
+        in_an_entry = set(output.neutral_leg_of) | set(output.neutral_leg_of.values())
+        free = [tx for position, tx in enumerate(output.transactions) if position not in in_an_entry]
+        assert {tx.type.value for tx in free} == {"ADJUSTMENT", "INTEREST"}
+        assert len(free) == 4, "the transfer in and the three coupons"
+
+    def test_the_full_history_set_pairs_the_same_three_legs(self, tmp_path_factory):
+        """With the account export of April the rows after it are pairs (no leg): the three legs and their rows are the same."""
+        output = run_of("history", tmp_path_factory).output
+        assert len(output.neutral_leg_of) == 3
+        assert sorted(output.neutral_leg_of) == sorted(leg_positions(output))
+        assert sorted((leg.date.isoformat(), row.type.value) for leg, row in leg_row_pairs(output)) == [("2025-03-10", "BUY"), ("2025-06-20", "BUY"), ("2026-02-02", "SELL")]
+
+
+class TestNeutralLegOfInGeneral:
+    @pytest.mark.parametrize("name", BUILDERS_WITH_LEGS)
+    def test_every_entry_is_a_tagged_leg_of_a_row_the_other_way(self, tmp_path_factory, name):
+        output = run_of(name, tmp_path_factory).output
+        assert output.neutral_leg_of, f"premise: {name} holds rows with no account export"
+        for leg_index, row_index in output.neutral_leg_of.items():
+            leg, row = output.transactions[leg_index], output.transactions[row_index]
+            assert NO_ACCOUNT_TAG in (leg.tags or []) and NO_ACCOUNT_TAG in (row.tags or []), (leg_index, row_index)
+            assert leg.type.value in NEUTRAL_LEG_TYPES and (leg.description or "").startswith("Cassa neutra"), leg_index
+            assert row.type.value in NEUTRAL_ROW_TYPES and not (row.description or "").startswith("Cassa neutra"), row_index
+            assert leg.date == row.date and leg.cash.code == row.cash.code
+            assert leg.cash.amount == -row.cash.amount, "the leg is the cash of its row the other way (a maturity's premium is another transaction)"
+            assert (leg.type.value, row.type.value) in {("DEPOSIT", "BUY"), ("WITHDRAWAL", "SELL")}
+
+    @pytest.mark.parametrize("name", BUILDERS_WITH_LEGS)
+    def test_every_leg_has_one_entry_and_no_two_legs_share_a_row(self, tmp_path_factory, name):
+        output = run_of(name, tmp_path_factory).output
+        assert sorted(output.neutral_leg_of) == sorted(leg_positions(output))
+        assert len(set(output.neutral_leg_of.values())) == len(output.neutral_leg_of)
+
+    def test_a_maturity_premium_may_stand_between_the_sell_and_its_withdrawal_and_nothing_else(self, tmp_path_factory):
+        """``no_account_kinds``: the maturity of 01-08 books the SELL, the premium INTEREST, then the WITHDRAWAL."""
+        output = run_of("no_account_kinds", tmp_path_factory).output
+        withdrawals = [(leg_index, row_index) for leg_index, row_index in output.neutral_leg_of.items() if output.transactions[leg_index].type.value == "WITHDRAWAL"]
+        assert len(withdrawals) == 3, "premise: the redemption and the two maturities"
+        for leg_index, row_index in withdrawals:
+            between = output.transactions[row_index + 1 : leg_index]
+            assert all(tx.type.value == "INTEREST" and "maturity_premium" in (tx.tags or []) for tx in between), (row_index, leg_index)
+        on_the_maturity = [(leg_index, row_index) for leg_index, row_index in withdrawals if output.transactions[row_index].date == d("2026-01-08")]
+        [(leg_index, row_index)] = on_the_maturity
+        assert leg_index - row_index == 2, "the premium is between"
+
+    def test_the_coupon_and_the_transfer_of_the_kinds_set_are_in_no_entry(self, tmp_path_factory):
+        output = run_of("no_account_kinds", tmp_path_factory).output
+        in_an_entry = set(output.neutral_leg_of) | set(output.neutral_leg_of.values())
+        for kind, day in (("INTEREST", "2026-01-07"), ("ADJUSTMENT", "2026-01-02")):
+            assert position_of(output, one_tx(output, type=kind, date=day)) not in in_an_entry
+
+    @pytest.mark.parametrize("position", [0, 1])
+    def test_the_old_sample_sets_with_an_account_row_for_every_row_have_no_leg(self, tmp_path_factory, position):
+        output = run_of(f"sample_set_{position}", tmp_path_factory).output
+        assert [tx for tx in output.transactions if NO_ACCOUNT_TAG in (tx.tags or [])] == [], "premise: no row of this set is without its account row"
+        assert output.neutral_leg_of == {}
+
+    def test_the_early_set_has_no_leg(self, tmp_path_factory):
+        output = run_of("early", tmp_path_factory).output
+        assert [tx for tx in output.transactions if NO_ACCOUNT_TAG in (tx.tags or [])] == [], "premise"
+        assert output.neutral_leg_of == {}
+
+    def test_an_account_export_alone_has_no_leg(self, tmp_path_factory):
+        output = run_of("alone_credit_agricole-conti", tmp_path_factory).output
+        assert output.transactions, "premise"
+        assert output.neutral_leg_of == {}
+
+
+class TestIdenticalPurchasesArePairedByIdentity:
+    def test_two_equal_purchases_have_two_entries_each_with_its_own_buy(self, tmp_path_factory):
+        output = run_of("neutral_identical_buys", tmp_path_factory).output
+        buys = [position for position, tx in enumerate(output.transactions) if tx.type.value == "BUY"]
+        deposits = [position for position, tx in enumerate(output.transactions) if tx.type.value == "DEPOSIT"]
+        assert (len(buys), len(deposits)) == (2, 2), "premise: two purchases, two legs"
+        assert output.transactions[buys[0]] == output.transactions[buys[1]] and output.transactions[deposits[0]] == output.transactions[deposits[1]], "premise: they are equal field by field"
+        assert output.neutral_leg_of == {deposits[0]: deposits[0] + 1, deposits[1]: deposits[1] + 1}
+        assert sorted(output.neutral_leg_of.values()) == buys, "each BUY is the row of exactly one leg"
+
+
+class TestARefusedRowLeavesNoEntry:
+    def test_a_refused_purchase_has_no_leg_and_no_entry(self, tmp_path_factory):
+        """``no_account_refused_buy``: two purchases of one day, the second refused. One DEPOSIT, one BUY, one entry, the adjacent pair."""
+        output = run_of("no_account_refused_buy", tmp_path_factory).output
+        assert [issue.code for issue in output.validation_issues] == ["qtyPositive"], "premise: one row is refused"
+        deposit, buy = (position_of(output, one_tx(output, type=kind, date="2026-01-05")) for kind in ("DEPOSIT", "BUY"))
+        assert output.neutral_leg_of == {deposit: buy}
+        assert buy == deposit + 1
+
+    def test_a_refused_redemption_has_no_leg_and_no_entry(self, tmp_path_factory):
+        output = run_of("neutral_refused_redeem", tmp_path_factory).output
+        assert len(output.validation_issues) == 1, "premise: one row is refused"
+        sell, leg = (position_of(output, one_tx(output, type=kind, date="2026-01-06")) for kind in ("SELL", "WITHDRAWAL"))
+        assert output.neutral_leg_of == {leg: sell}
+        assert leg > sell
+
+
+# --- item 7: the duplicate detection on a second import of the same rows ------------------------------------------------------
+
+LATE_AMOUNT = Decimal("300.00")
+
+
+@builder("dup_first")
+def _dup_first(work: Work) -> Dict[str, List[Path]]:
+    """The first import: a purchase of a bond, a purchase of a fund and a redemption, with no account export."""
+    return set_of([work.sec(_dup_rows())], [])
+
+
+@builder("dup_second")
+def _dup_second(work: Work) -> Dict[str, List[Path]]:
+    """The second import: the same rows, and one the bank lists late, on a day inside the history (01-05, where the first purchase is)."""
+    return set_of([work.sec([*_dup_rows(), buy_sec("2026-01-05", "300.00", name=BOND_B, qty="6000")])], [])
+
+
+def _dup_rows() -> List[Sec]:
+    return [buy_sec("2026-01-05", "250.00", name=BOND_B, qty="5000"), fund_buy_sec("2026-01-07", "4000.00"), redeem_sec("2026-01-20", "150.00", name=FUND_R_SEC)]
+
+
+async def duplicates_after(first: BRIMParseOutput, second: BRIMParseOutput, *, resolved: bool) -> Any:
+    """Save ``first`` the way the batch commit does (``TransactionService.execute_batch``: the amount, the currency, the tags and the
+    description of each item), then run the duplicate detection on ``second``. ``resolved``: the wizard's mapping has found the real asset
+    of each name (the assets the first import created); otherwise the assets stay fake."""
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    try:
+        async with engine.begin() as connection:
+            await connection.run_sync(SQLModel.metadata.create_all)
+        async with AsyncSession(engine, expire_on_commit=False) as session:
+            session.add(Broker(id=BROKER_ID, name="Saved broker"))
+            real_by_name: Dict[Optional[str], int] = {}
+            for _fake, info in sorted(first.extracted_assets.items()):
+                asset = Asset(display_name=str(info.extracted_name), currency="EUR", asset_type=AssetType.OTHER)
+                session.add(asset)
+                await session.flush()
+                assert asset.id is not None
+                real_by_name[info.extracted_name] = asset.id
+            for tx in first.transactions:
+                name = first.extracted_assets[tx.asset_id].extracted_name if tx.asset_id is not None else None
+                session.add(
+                    Transaction(
+                        broker_id=tx.broker_id,
+                        asset_id=real_by_name.get(name),
+                        type=tx.type,
+                        date=tx.date,
+                        quantity=tx.quantity,
+                        amount=tx.get_amount(),
+                        currency=tx.get_currency(),
+                        tags=tx.get_tags_csv(),
+                        description=tx.description,
+                    )
+                )
+            await session.commit()
+            mappings = None
+            if resolved:
+                mappings = [BRIMAssetMapping(fake_asset_id=fake, extracted_name=info.extracted_name, selected_asset_id=real_by_name.get(info.extracted_name)) for fake, info in second.extracted_assets.items()]
+            return await detect_tx_duplicates(transactions=second.transactions, broker_id=BROKER_ID, session=session, asset_mappings=mappings)
+    finally:
+        await engine.dispose()
+
+
+class TestASecondImportOfTheSameRowsIsRecognised:
+    """Guard (may be green already): what the duplicate detection does today with the rows a plugin wrote with no account export.
+
+    Each transaction of the second parse that the first import saved comes back as a LIKELY duplicate, the BUY and its neutral leg both;
+    the row the bank lists late, on a day inside the history, is new (its DEPOSIT and its BUY, 300.00, are not what was saved)."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("resolved", [False, True], ids=["assets-not-resolved", "assets-resolved"])
+    async def test_the_rows_already_saved_are_likely_duplicates_and_the_late_row_is_not(self, tmp_path_factory, resolved):
+        first, second = run_of("dup_first", tmp_path_factory).output, run_of("dup_second", tmp_path_factory).output
+        assert len(second.transactions) == len(first.transactions) + 2, "premise: the late purchase adds its DEPOSIT and its BUY"
+
+        report = await duplicates_after(first, second, resolved=resolved)
+
+        late = {position for position, tx in enumerate(second.transactions) if tx.cash is not None and abs(tx.cash.amount) == LATE_AMOUNT}
+        assert len(late) == 2, "premise: the late purchase's DEPOSIT and BUY"
+        likely = {candidate.tx_row_index for candidate in report.tx_likely_duplicates}
+        assert likely == set(range(len(second.transactions))) - late, "every saved row, legs included, is a likely duplicate"
+        assert set(report.tx_unique_indices) == late, "the late row, DEPOSIT and BUY, is new"
+        assert report.tx_possible_duplicates == []
+
+    @pytest.mark.asyncio
+    async def test_both_halves_of_a_pair_are_found_whatever_the_order_of_the_second_parse(self, tmp_path_factory):
+        """Every entry of ``neutral_leg_of`` of the second parse names two rows that are both likely duplicates, or both new."""
+        first, second = run_of("dup_first", tmp_path_factory).output, run_of("dup_second", tmp_path_factory).output
+
+        report = await duplicates_after(first, second, resolved=False)
+
+        likely, unique = {candidate.tx_row_index for candidate in report.tx_likely_duplicates}, set(report.tx_unique_indices)
+        assert second.neutral_leg_of, "premise: the second parse has legs"
+        for leg_index, row_index in second.neutral_leg_of.items():
+            assert ({leg_index, row_index} <= likely) or ({leg_index, row_index} <= unique), (leg_index, row_index)
