@@ -42,7 +42,8 @@
     import {paramsAtDay} from '$lib/components/charts/stepTooltip';
     import {dayOfAxisValue} from '$lib/utils/stepSeries';
     import {attachDaySnap} from '$lib/components/charts/dayPointerSnap';
-    import {applyLotLineShape, buildLotTimeAxisPolicy, createResolutionSyncTimer, lotDrawsSteps} from './lotChartResolution';
+    import {createResolutionSyncTimer} from '$lib/components/charts/resolutionSyncTimer';
+    import {applyLotLineShape, buildLotTimeAxisPolicy, lotDrawsSteps} from './lotChartResolution';
     import {buildLotWacChartData} from './lotWacChartData';
     import type {BrokerWACHistoryPoint, CumulativeWACHistoryPoint, DisplayMode, EventMarkerDatum, EventStateSnapshot, LotSummarySchema, LotTimelineEventSchema, MarketPriceHistoryPoint, MarketPriceLookupPoint, ValueKey} from './lotWacChartData';
     import {buildLotWacLabels} from './lotWacLabels';

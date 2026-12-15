@@ -1,54 +1,13 @@
 // @vitest-environment jsdom
 /**
- * lotChartResolution: what the three lot charts share: the zoom debounce, the user's line shape, the time axis' plan.
+ * lotChartResolution: what the three lot charts share: the user's line shape and the time axis' plan.
  */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type * as echarts from 'echarts';
 import {buildResponsiveXAxisPolicy} from '$lib/components/charts/responsiveXAxis';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {chooseLineShape} from '$test/lineShape';
-import {applyLotLineShape, buildLotTimeAxisPolicy, createResolutionSyncTimer, LOT_AXIS_LABEL_PADDING_PX, LOT_RESOLUTION_SYNC_DELAY_MS, lotDrawsSteps} from './lotChartResolution';
-
-describe('createResolutionSyncTimer', () => {
-    beforeEach(() => vi.useFakeTimers());
-    afterEach(() => vi.useRealTimers());
-
-    it('runs the sync once, after the delay of the last call', () => {
-        const sync = vi.fn();
-        const timer = createResolutionSyncTimer(sync);
-        timer.schedule();
-        vi.advanceTimersByTime(LOT_RESOLUTION_SYNC_DELAY_MS - 1);
-        timer.schedule();
-        vi.advanceTimersByTime(LOT_RESOLUTION_SYNC_DELAY_MS - 1);
-        expect(sync).not.toHaveBeenCalled();
-        vi.advanceTimersByTime(1);
-        expect(sync).toHaveBeenCalledTimes(1);
-    });
-
-    it('waits again after it has run', () => {
-        const sync = vi.fn();
-        const timer = createResolutionSyncTimer(sync, 50);
-        timer.schedule();
-        vi.advanceTimersByTime(50);
-        timer.schedule();
-        vi.advanceTimersByTime(50);
-        expect(sync).toHaveBeenCalledTimes(2);
-    });
-
-    it('drops a wait that has not run when cancelled, and a cancel with nothing waiting is harmless', () => {
-        const sync = vi.fn();
-        const timer = createResolutionSyncTimer(sync);
-        timer.cancel();
-        timer.schedule();
-        timer.cancel();
-        vi.advanceTimersByTime(LOT_RESOLUTION_SYNC_DELAY_MS * 2);
-        expect(sync).not.toHaveBeenCalled();
-    });
-
-    it('keeps the 200 ms the charts have always waited', () => {
-        expect(LOT_RESOLUTION_SYNC_DELAY_MS).toBe(200);
-    });
-});
+import {applyLotLineShape, buildLotTimeAxisPolicy, LOT_AXIS_LABEL_PADDING_PX, lotDrawsSteps} from './lotChartResolution';
 
 describe('the line shape the user chose', () => {
     const line = {type: 'line', name: 'a', data: [] as unknown[]} as echarts.SeriesOption;
