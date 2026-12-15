@@ -248,8 +248,8 @@ class TestPortfolioSummaryEndpoint:
         assert "net_worth" in data
         assert "cash_total" in data
         assert "simple_roi_percent" in data
-        assert "missing_fx_pairs" in data
-        assert "missing_price_assets" in data
+        # The raw lists are off the wire (CF-5a): the summary's problems are in data_quality.issues
+        assert not {"missing_fx_pairs", "missing_price_assets"} & set(data), sorted(data)
         print_success("Summary structure OK")
 
     async def test_summary_cash_uses_full_signed_ledger(self, test_server):
