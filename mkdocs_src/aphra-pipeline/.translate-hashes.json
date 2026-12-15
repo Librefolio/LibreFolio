@@ -4895,7 +4895,7 @@
     }
   },
   "user/transactions/import/revolut.en.md": {
-    "md5": "559879b8e2ded4935ac6a8e02cca406a",
+    "md5": "64ba5becab694679a38e5f5a66ec51f7",
     "langs_done": [
       "es",
       "fr",
@@ -4915,7 +4915,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 604.6,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T12:16:08.692266+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -4928,7 +4928,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 591.8,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T12:16:08.692266+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -4941,7 +4941,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 387.5,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T12:16:08.692266+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -5051,10 +5051,10 @@
     }
   },
   "user/transactions/import/schwab.en.md": {
-    "md5": "b7efb4ab3ab4a29aff42b7ac118a4fc2",
+    "md5": "0a6d75c142bf052102f1e6a2e089c4a7",
     "langs_done": [
-      "fr",
       "es",
+      "fr",
       "it"
     ],
     "last_translated": "2026-12-11T14:58:47.403291+00:00",
@@ -5070,7 +5070,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **“Le azioni societarie”**: in a financial context this means “company shares”, not “corporate actions”. The source refers to corporate-action events, so the correct Italian is **“Le operazioni societarie”**. Keep the parenthetical Schwab labels unchanged if they are literal CSV values: “Le operazioni societarie (Stock Split, ...)”.\n\n- **Developer-reference link text**: the human-readable link text is still in English: `[Charles Schwab Provider — Implementation Details](...)`. It should be translated while keeping the URL unchanged: `[Provider Charles Schwab — Dettagli di implementazione](../../../developer/backend/brim/providers_list.md)`.\n\n- **Warning paragraph**: `salta una riga con **Action** vuoto senza un messaggio, e salta una riga con un **Action** sconosciuto o una data non valida con un avviso` is ambiguous because “con un avviso” can be read as applying only to “data non valida”; it also reads awkwardly. Rewrite as: `Il parser BRIM salta senza messaggio una riga con il campo **Action** vuoto e salta con un avviso una riga con un **Action** sconosciuto o una data non valida.`\n\n- **Limits sentence**: `la tua liquidità risulta inferiore a quella di Schwab della somma di tali commissioni` is not correct Italian. Use: `la tua liquidità risulta inferiore a quella di Schwab per un importo pari alla somma di tali commissioni.`\n\n- **“Non modificare manualmente l'esportazione”**: “esportazione” can mean the export process rather than the exported file. Since the source refers to the exported file, use: `Non modificare manualmente il file esportato.`\n\n- **Literal/awkward phrasing**: `strutture di date MM/DD/YYYY` and `le righe della liquidità e delle azioni` are too literal. Prefer: `formati data MM/DD/YYYY` and `le righe relative alla liquidità e alle azioni`. Also, `i pagamenti di dividendi` is more natural as `i pagamenti dei dividendi`.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 169.7
+        "elapsed_s": 169.7,
+        "stamped_at": "2026-12-15T12:07:51.406961+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:08:23.114886+00:00",
@@ -5081,7 +5083,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Glossary violation — “tax” must be “impôt”, not “taxe”.**\n   In the Notes section, the source reads “**Foreign Tax Paid** becomes a tax.” The translation renders this as “**Foreign Tax Paid** devient une taxe.” The mandatory glossary mapping is `tax → impôt`. Correct to: “**Foreign Tax Paid** devient un impôt.”\n\n2. **Grammar/naturalness in the Limits section.**\n   The sentence “votre liquidité finit inférieure à celle de Schwab du montant de ces commissions” is not idiomatic French; “finir” cannot be followed directly by an adjective here. Correct to: “votre liquidité se retrouve inférieure à celle de Schwab du montant de ces commissions” (or “votre liquidité finit par être inférieure à celle de Schwab…”).\n\n3. **Minor precision — “USD currency listings”.**\n   “paramètres CSV au format américain (dates au format MM/DD/YYYY et montants en USD)” slightly loses the “listings” nuance. A more precise rendering would be “(dates au format MM/DD/YYYY et libellés en USD)”; “montants en USD” is acceptable but less exact.\n\n4. **Consistency consideration — “Corporate actions”.**\n   “Les opérations sur titres (Stock Split, …)” is a correct French rendering of “corporate actions”, but note that the glossary reserves “opérations sur titres” for `securities transactions`. Since “corporate actions” is not itself in the glossary there is no hard violation, but be aware of the potential ambiguity if “securities transactions” appears elsewhere in the project. No change required unless project-wide consistency dictates otherwise.\n\n5. **Positive verification (no action needed):**\n   All headings, the `{: #limits }` anchor, admonition types/titles, emoji, links (`../form.md#linked-charges`, `../../../developer/backend/brim/providers_list.md`), the `<div class=\"screenshot-container\" style=\"...\">` block, `alt=\"\"`, and backtick code spans (`corporate-action`) are preserved correctly. UI labels (**Accounts**, **History**, **Amount**, **Fees & Comm**, **Fee**, **Action**, etc.) and the corporate-action identifiers are appropriately left in English. Other glossary terms (`transaction`, `dépôt`, `retrait`, `frais`, `intérêt`, `ajustement`, `fournisseur`, `onglet`) are used correctly.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 297.9
+        "elapsed_s": 297.9,
+        "stamped_at": "2026-12-15T12:07:51.406961+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:08:23.114923+00:00",
@@ -5092,7 +5096,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Comentario HTML de la captura de pantalla:** se dejan sin traducir las etiquetas de interfaz `History` y `Export`, mientras que en los pasos 2 y 5 se traducen como **Historial** y **Exportar**. Corregir a: `<!-- [Marcador de posición de captura de pantalla: Portal de Charles Schwab - pestaña Historial y enlace Exportar] -->`.\n\n- **“No edites manualmente la exportación.”** En inglés, “the export” se refiere al archivo exportado, no al proceso de exportación. En español actual suena a que no se debe editar la acción de exportar. Cambiar por: **“No edites manualmente el archivo exportado.”** o **“No modifiques manualmente el archivo exportado.”**\n\n- **“Las acciones corporativas (...)”** “Corporate actions” en este contexto financiero son operaciones o eventos corporativos, no “acciones” en el sentido de participaciones. Mantén la lista entre paréntesis en inglés porque son valores literales del CSV, pero corrige la categoría: **“Las operaciones corporativas (Stock Split, ...)”** o **“Los eventos corporativos (...)”**.\n\n- **“según el signo de **Amount**” / “El **Amount** de una compra...”** Al tratarse de nombres de columnas CSV, conviene presentarlos como campos para que la frase sea natural y clara. Cambiar por: **“según el signo del campo **Amount**”** y **“El campo **Amount** de una compra o de una venta...”**. En la advertencia, igual: **“una fila con el campo **Action** vacío”** y **“una fila con un valor **Action** desconocido”**.\n\n- **“Portal de cliente de Charles Schwab”** Suena más natural **“Portal del cliente de Charles Schwab”**. Es un ajuste menor de gramática, no de terminología.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 453.9
+        "elapsed_s": 453.9,
+        "stamped_at": "2026-12-15T12:07:51.406961+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
@@ -5361,7 +5367,7 @@
     }
   },
   "user/transactions/import/finpension.en.md": {
-    "md5": "257eb277e2b8a639ccd5d58d1b1bdde8",
+    "md5": "6c5e3f948f90f6348a78f52d6fa4b711",
     "langs_done": [
       "es",
       "fr",
@@ -5381,7 +5387,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. ADMONITION_EMPTY_LINE: 1 admonition(s) missing empty line after directive (lines [4]). Add a blank line between the !!! directive and the indented body — without it Prettier will strip the indentation and break the box.\n\nSOURCE_OUTLINE (for reference):\n  # 🏦 Finpension\n    ## How to Export\n    ## Notes\n    ## 🔗 Developer Reference",
         "structural_issues": 1,
         "elapsed_s": 20.9,
-        "stamped_at": "2026-12-09T23:25:57.450035+00:00",
+        "stamped_at": "2026-12-15T12:00:34.463826+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -5394,7 +5400,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 101.3,
-        "stamped_at": "2026-12-09T23:25:57.450035+00:00",
+        "stamped_at": "2026-12-15T12:00:34.463826+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -5407,7 +5413,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. ADMONITION_EMPTY_LINE: 1 admonition(s) missing empty line after directive (lines [4]). Add a blank line between the !!! directive and the indented body — without it Prettier will strip the indentation and break the box.\n\nSOURCE_OUTLINE (for reference):\n  # 🏦 Finpension\n    ## How to Export\n    ## Notes\n    ## 🔗 Developer Reference",
         "structural_issues": 1,
         "elapsed_s": 28.7,
-        "stamped_at": "2026-12-09T23:25:57.450035+00:00",
+        "stamped_at": "2026-12-15T12:00:34.463826+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -7707,7 +7713,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
   },
   "user/transactions/import/cryptocom.en.md": {
-    "md5": "3476da5d7703fe9b547d0721b863bec1",
+    "md5": "1ac0d8024908aaa58771e82788e5e2d6",
     "langs_done": [
       "es",
       "fr",
@@ -7716,25 +7722,25 @@
     "last_translated": "2026-07-22T10:06:25.975277+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T12:34:05.365000+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T12:34:05.365000+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T12:34:05.365000+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "user/transactions/import/delta.en.md": {
-    "md5": "54e867d14004965163c972213d9dd715",
+    "md5": "25d4aee2ffd945cc38e38b3a420854bc",
     "langs_done": [
-      "it",
       "es",
-      "fr"
+      "fr",
+      "it"
     ],
     "last_translated": "2026-12-11T14:58:47.309424+00:00",
     "langs": {
@@ -7747,7 +7753,9 @@
         "critique": "<translation_critique>\n<improvements>\nNessuna violazione obbligatoria del glossario e nessun problema strutturale rilevato: titoli, admonition, link, immagine HTML, grassetti, emoji e blocchi Markdown sono preservati correttamente.\n\nRifiniture puntuali:\n\n- «caricala in LibreFolio» → «caricala su LibreFolio»: per una piattaforma web l’italiano usa più naturalmente «su». Il resto della frase resta invariato.\n- «o in un trasferimento di monete» → «o in un trasferimento di una moneta»: il sorgente ha «a coin transfer» al singolare; la forma plurale allarga leggermente il senso. In alternativa, «un trasferimento di moneta» mantiene il valore generico con maggiore precisione.\n- «e un avviso te lo segnala» → «e un avviso lo segnala»: formula più neutra e adatta alla documentazione. Se il registro informale con «tu» è intenzionale in tutta la pagina, la forma attuale è comunque accettabile.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 239.4
+        "elapsed_s": 239.4,
+        "stamped_at": "2026-12-15T12:34:10.076129+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:58:47.309424+00:00",
@@ -7758,7 +7766,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Inconsistent translation of “report”**: “any report” is rendered as `tout signalement`, but “Open a report” becomes `Ouvrez un rapport`. Both refer to an issue/bug report in this context, so use one term consistently. Suggested: `[Ouvrez un signalement](../../../community/contribute.md)` or `[Ouvrez un ticket](../../../community/contribute.md)` instead of `[Ouvrez un rapport](...)`.\n- **“of its row” is ambiguous as “de leur ligne”**: `... au dividende de leur ligne` uses a plural possessive and can be read as the fees’ own line. To match `of its row`, use `... au dividende de la ligne correspondante`. A clearer full version would be: `... liés à l'achat, à la vente, au dépôt, au retrait ou au dividende de la ligne correspondante.`\n- **“way” translated as “mode”**: `dont le mode est **TRANSFER**` / `dont le mode est inconnu` is understandable, but `type` is more precise for Delta’s transaction “way” and avoids the idea of an operating mode. Suggested: `Les lignes de type **TRANSFER** sont ignorées. ... ou dont le type est inconnu ...`\n- **Agreement/clarity in the invalid-fields sentence**: `dont la date, le montant ou l'actif est invalide` is acceptable with “ou”, but `sont invalides` is clearer when any of the three may be invalid. Suggested: `Les lignes dont la date, le montant ou l'actif sont invalides, ou dont le type est inconnu, sont également ignorées.`\n- **“stays a Fee of its own”**: `ils restent des **Frais** à part, non liés` is slightly awkward. `ils restent des **Frais** distincts, non liés` or `ils constituent des **Frais** autonomes, non liés` better conveys “of its own”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 218.8
+        "elapsed_s": 218.8,
+        "stamped_at": "2026-12-15T12:34:10.076129+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:04:48.442722+00:00",
@@ -7769,7 +7779,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Obligatorio — término del glosario `fee`:** se ha dejado `**Fee**` en inglés en dos ocasiones: «es una **Fee** [vinculada]...» y «sigue siendo una **Fee** propia». Según el glosario, debe ser `**Comisión**`: «es una **Comisión** [vinculada]...» y «sigue siendo una **Comisión** propia».\n- **Obligatorio — término del glosario `adjustment`:** se ha dejado `**Adjustment**` en inglés: «se importa como un **Adjustment** que resta esa moneda» y «se importa como un único **Adjustment**». Debe ser `**Ajuste**`: «se importa como un **Ajuste** que resta esa moneda» y «se importa como un único **Ajuste**».\n- **Obligatorio — término del glosario `withdrawal`:** «la retirada» debe ser «el retiro»: «a la compra, la venta, el depósito, el retiro o el dividendo de su fila».\n- **Término sin traducir y sintaxis híbrida:** «Las filas con un way **TRANSFER** se omiten» y «con un way desconocido» dejan `way` en inglés. Debe traducirse como «modo», manteniendo `TRANSFER` intacto: «Las filas con un modo **TRANSFER** se omiten» y «o con un modo desconocido».\n- **Gramática:** «Cada omisión se informa en los avisos de importación» suena poco natural. Mejor: «Cada omisión se notifica en los avisos de importación» o «Se informa de cada omisión en los avisos de importación».\n- **Precisión semántica/estilo:** «Beta — se agradece la opinión de la comunidad» no refleja del todo «community feedback welcome». Mejor: «Beta — los comentarios de la comunidad son bienvenidos».\n- **Precisión semántica:** «que resta esa moneda» es una traducción muy literal de «takes that coin away». En contexto de importación es más claro «que descuenta esa moneda» o «que retira esa moneda».\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 301.3
+        "elapsed_s": 301.3,
+        "stamped_at": "2026-12-15T12:34:10.076129+00:00",
+        "stamped_by": "translate-stamp"
       }
     },
     "analysis": "[{\"name\": \"Delta\", \"keywords\": [\"Delta app crypto exchange CSV export brand name\"]}, {\"name\": \"LibreFolio\", \"keywords\": [\"LibreFolio financial portfolio tracker brand name self-hosted\"]}, {\"name\": \"plugin\", \"keywords\": [\"LibreFolio plugin extension software translation\"]}, {\"name\": \"Beta\", \"keywords\": [\"software beta release status translation\"]}, {\"name\": \"sample export files\", \"keywords\": [\"Delta sample export files example CSV plugin beta\"]}, {\"name\": \"community feedback welcome\", \"keywords\": [\"open source documentation beta community feedback welcome phrase\"]}, {\"name\": \"transaction history\", \"keywords\": [\"Delta export transaction history crypto portfolio CSV\"]}, {\"name\": \"CSV\", \"keywords\": [\"CSV comma-separated values file format acronym\"]}, {\"name\": \"import flow\", \"keywords\": [\"LibreFolio import flow step-by-step CSV upload UX\"]}, {\"name\": \"Import Guide\", \"keywords\": [\"LibreFolio Import Guide documentation page title\"]}, {\"name\": \"edge cases\", \"keywords\": [\"edge cases software testing translation QA\"]}, {\"name\": \"Fee\", \"keywords\": [\"LibreFolio fee transaction type linked charges buy sell\"]}, {\"name\": \"linked / not linked\", \"keywords\": [\"LibreFolio linked charges fee transaction relationship\"]}, {\"name\": \"buy, sell, deposit, withdrawal, dividend\", \"keywords\": [\"financial transaction types buy sell deposit withdrawal dividend\"]}, {\"name\": \"money / coin (fee paid in money / fee paid in a coin)\", \"keywords\": [\"fiat money coin crypto fee Delta CSV translation\"]}, {\"name\": \"trade of one coin for another\", \"keywords\": [\"crypto trade coin swap exchange CSV import\"]}, {\"name\": \"coin transfer\", \"keywords\": [\"crypto coin transfer blockchain transaction import\"]}, {\"name\": \"Adjustment\", \"keywords\": [\"LibreFolio Adjustment transaction type crypto import fee paid in coin\"]}, {\"name\": \"leg\", \"keywords\": [\"trade leg finance one side of transaction translation\"]}, {\"name\": \"row\", \"keywords\": [\"CSV row record line data table translation\"]}, {\"name\": \"way (TRANSFER way / unknown way)\", \"keywords\": [\"Delta CSV export way transaction type column TRANSFER unknown way\"]}, {\"name\": \"asset\", \"keywords\": [\"financial asset crypto instrument import validation LibreFolio\"]}, {\"name\": \"invalid date, amount or asset\", \"keywords\": [\"CSV import validation invalid date amount asset warning\"]}, {\"name\": \"skipped\", \"keywords\": [\"import skipped rows warning CSV translation\"]}, {\"name\": \"warnings\", \"keywords\": [\"LibreFolio import warnings UI messages translation\"]}, {\"name\": \"Open a report\", \"keywords\": [\"open source report issue GitHub contribute translation\"]}, {\"name\": \"contributions welcome\", \"keywords\": [\"open source contributions welcome phrase translation\"]}]",
@@ -7822,7 +7834,7 @@
     }
   },
   "user/transactions/import/investimental.en.md": {
-    "md5": "7d9a3cf9d47eba766ef884c45e43c8fe",
+    "md5": "f583c80c6515f7a1d555d2424e3f51eb",
     "langs_done": [
       "es",
       "fr",
@@ -7831,15 +7843,15 @@
     "last_translated": "2026-07-22T10:06:25.975277+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T12:55:12.239672+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T12:55:12.239672+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T12:55:12.239672+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -7914,7 +7926,7 @@
     }
   },
   "user/transactions/import/saxo.en.md": {
-    "md5": "90d9b41f63bf6cdf2091c341393e1249",
+    "md5": "95cbf14dfc6fd1fe823f106d48ed8539",
     "langs_done": [
       "es",
       "fr",
@@ -7923,15 +7935,15 @@
     "last_translated": "2026-07-22T10:06:25.975277+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-15T12:16:08.692266+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-15T12:16:08.692266+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-15T12:16:08.692266+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -9349,7 +9361,7 @@
     }
   },
   "user/transactions/import/intesa.en.md": {
-    "md5": "922382f3da5776579faa6116a31c1be7",
+    "md5": "591d39ea6e28dd767b8c686f1eebbbe8",
     "langs_done": [
       "es",
       "fr",
@@ -9369,7 +9381,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 171.9,
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-15T12:55:07.118900+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -9382,7 +9394,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 130.6,
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-15T12:55:07.118900+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -9395,7 +9407,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 167.1,
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-15T12:55:07.118900+00:00",
         "stamped_by": "translate-stamp"
       }
     }

@@ -71,7 +71,7 @@ Les libellés peuvent différer légèrement selon la langue de votre Revolut X.
 | `Buy`, `Sell` | Un **Achat** ou une **Vente** de la cryptomonnaie, pour les liquidités de la colonne `Value`. Des frais non nuls deviennent des **Frais** liés à leur opération. |
 | `Staking reward` | Une **Récompense** : les cryptomonnaies que vous avez reçues, sans liquidités. |
 | `Stake`, `Unstake` | Non importés, listés dans une note d’information. |
-| Tout autre type (`Send`, `Receive`…) | Pas encore importé, listé dans les avertissements d’importation comme type non pris en charge. |
+| Tout autre type (`Send`, `Receive`…) | Pas encore importé, listé dans un avertissement avec un lien pour ouvrir une issue sur GitHub. |
 
 **Récompenses de staking.** Le fichier n’en donne pas la valeur, et LibreFolio n’en invente jamais : chaque récompense demande sa valeur à la réception, la valeur d’une seule unité le jour où elle a été reçue (et non le total), avant de pouvoir être importée. Dans l’espace de travail groupé, **Remplir depuis l’historique des prix** inscrit la clôture de l’actif ce jour-là, par unité, dans la devise du prix. Un jour sans prix enregistré est laissé à remplir ; les valeurs peuvent toujours être modifiées.
 
@@ -87,7 +87,7 @@ Une ligne datée à moins de deux heures de minuit pourrait tomber la veille ou 
 
 - **Les regroupements d’actions ne sont pas importés.** Une ligne **STOCK SPLIT** avec une **Quantity** négative, nulle ou absente (ou sans ticker) est listée dans un avertissement ambré, avec un lien pour ouvrir une issue sur GitHub : ajoutez-la manuellement.
 - **Fichiers Invest uniquement.** Les divisions d’actions sont lues dans les relevés Invest, et non dans les relevés Crypto.
-- **Les transferts crypto ne sont pas encore importés.** Dans un fichier crypto (celui de l’application Revolut ou de Revolut X), `Send`, `Receive` et tout autre type non listé dans [Ce qui est importé](#revolut-x-imported) sont listés dans les avertissements d’importation comme non pris en charge : ajoutez-les manuellement.
+- **Les transferts crypto ne sont pas encore importés.** Dans un fichier crypto (celui de l’application Revolut ou de Revolut X), `Send`, `Receive` et tout autre type non listé dans [Ce qui est importé](#revolut-x-imported) sont listés dans un avertissement avec un lien pour ouvrir une issue sur GitHub : ajoutez-les manuellement.
 - **Quelque chose ne va pas ?** Veuillez [ouvrir une issue](https://github.com/Librefolio/LibreFolio/issues) avec un fichier d’exemple anonymisé.
 
 ## 🔗 Référence développeur
