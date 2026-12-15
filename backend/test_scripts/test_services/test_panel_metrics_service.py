@@ -5,15 +5,21 @@ route, ``backend/app/services/platform/hosting_panel/metrics.py``, and its answe
 
 The contract these cases pin (SECURITY lot: the panel sees figures, never who):
 
-- ``collect_panel_metrics(session)`` answers a ``PanelMetricsResponse`` with all of its 15 keys, always present. A measure
+- ``collect_panel_metrics(session)`` answers a ``PanelMetricsResponse`` with all of its 17 keys, always present. A measure
   that fails is ``null`` and never a 500, and each measure fails alone: ``process_started_at`` -> ``started_at``;
   ``storage_usage_mb`` -> ``storage_used_mb`` and ``storage_limit_mb``; ``database_size_mb`` -> ``database_mb``;
   ``uploads_size_mb`` -> ``uploads_mb``; ``config_warnings`` -> ``config_warnings``; ``job_figures`` ->
   ``price_refresh_last_ok_at``, ``price_refresh_errors_24h``, ``jobs_failed_24h``; ``table_counts`` -> the three counts;
-  ``providers_in_use`` -> ``plugins_enabled``. A failing measure is logged once, with its traceback and the name of its
+  ``providers_in_use`` -> ``plugins_enabled``; ``stored_data_figures`` -> ``backups_mb`` and ``data_bytes``. A failing
+  measure is logged once, with its traceback and the name of its
   key; one that left the shared session in need of a rollback (a failed flush) does not poison the next.
 - Sizes are in MiB (1024 * 1024) rounded to 0.1: the filesystem holding the data directory (``shutil.disk_usage``), the
   SQLite file with its ``-wal``, the ``custom-uploads`` folder (recursive, symbolic links never followed).
+- ``backups_mb``: the ``backups`` folder without ``backups/.jobs`` (the backups the owner keeps, not the temporary archives
+  of the jobs), in MiB to a tenth, recursive, no link followed, no folder = 0.0.
+- ``data_bytes``: the exception to the MiB rule: whole, exact bytes, the number the storage limit (HTTP 507) compares,
+  ``storage_usage.measure_storage(data_dir).data_bytes`` (``backups/.jobs`` included there). With no database to measure,
+  ``stored_data_figures`` raises: never a number that leaves the database out.
 - ``config_warnings``: every check of the Security tab that is not ``ok`` (``run_config_checks()``, then
   ``check_plugin_secrets(session)``, then ``check_instance_key(session)``), as ``{check_id, severity}`` and nothing else:
   never the detail, the i18n key or a value.
@@ -30,7 +36,7 @@ in-memory SQLite the test fills itself and owns entirely (so a count is legitima
 replaced by a recording stand-in. No server, no lane database, no network. ``metrics`` is imported by the fixture that
 needs it, so the file collects and each test reports the missing module as its red.
 
-Red today: ``hosting_panel/metrics.py`` and ``PanelMetricsResponse`` do not exist.
+Red today: the keys ``backups_mb`` and ``data_bytes`` and ``metrics.stored_data_figures()`` do not exist.
 """
 
 from __future__ import annotations
@@ -59,6 +65,7 @@ from backend.app.config import API_V1_PREFIX, get_data_dir, is_test_mode
 from backend.app.db.base import SQLModel  # imports every model: the in-memory database gets the whole ORM schema
 from backend.app.db.models import Asset, AssetProviderAssignment, Broker, PluginSystemSetting, ProviderInputType, Transaction, TransactionType, User
 from backend.app.services.platform.sleep_wake.activity import request_kind
+from backend.app.services.platform.storage_usage import measure_storage
 from backend.test_scripts.test_utils import print_section, print_success
 
 METRICS_MODULE = "backend.app.services.platform.hosting_panel.metrics"
@@ -66,7 +73,7 @@ SCHEMAS_MODULE = "backend.app.schemas.hosting_panel"
 
 MIB = 1024 * 1024
 
-#: The 15 keys of the answer, exactly, and the keys each measure owns (a measure that fails nulls its keys alone).
+#: The 17 keys of the answer, exactly, and the keys each measure owns (a measure that fails nulls its keys alone).
 ANSWER_KEYS = frozenset(
     {
         "started_at",
@@ -74,6 +81,8 @@ ANSWER_KEYS = frozenset(
         "storage_limit_mb",
         "database_mb",
         "uploads_mb",
+        "backups_mb",
+        "data_bytes",
         "config_warnings",
         "price_refresh_last_ok_at",
         "price_refresh_errors_24h",
@@ -91,6 +100,7 @@ SEAMS: dict[str, tuple[str, ...]] = {
     "storage_usage_mb": ("storage_used_mb", "storage_limit_mb"),
     "database_size_mb": ("database_mb",),
     "uploads_size_mb": ("uploads_mb",),
+    "stored_data_figures": ("backups_mb", "data_bytes"),
     "config_warnings": ("config_warnings",),
     "job_figures": ("price_refresh_last_ok_at", "price_refresh_errors_24h", "jobs_failed_24h"),
     "table_counts": ("brokers_count", "transactions_count", "assets_count"),
@@ -119,6 +129,13 @@ DATABASE_MB, DATABASE_WITHOUT_WAL_MB = 2.6, 2.1
 UPLOAD_BYTES = (MIB, 600 * 1024)
 UPLOADS_MB = 1.6
 OUTSIDE_BYTES = 3 * MIB  # behind the symbolic links: counting any of it is following a link
+
+#: The backups of the world. Kept: a loose file, a backup's folder and a folder below it (2 400 009 bytes, 2.3 MiB). The
+#: job folder's archive is large on purpose. Each wrong reading gives another tenth: with ``.jobs`` 7.3, the files of
+#: ``backups`` alone 0.3, one level down 1.7, a link to the 3 MiB file followed 5.3.
+LOOSE_BACKUP_BYTES, KEPT_BACKUP_BYTES, DEEP_BACKUP_BYTES = 300_001, 1_500_001, 600_007
+JOB_ARCHIVE_BYTES = 5 * MIB + 3
+BACKUPS_MB = 2.3
 
 #: The filesystem the stand-in ``shutil.disk_usage`` reports.
 DISK_TOTAL = int(20000.04 * MIB)
@@ -223,6 +240,27 @@ def write_data_files(root: Path) -> Path:
     return outside
 
 
+def write_file(path: Path, size: int) -> Path:
+    """A file of ``size`` bytes at ``path``, its folders made."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"\0" * size)
+    return path
+
+
+def write_backups(root: Path, outside: Path) -> None:
+    """``backups``: the kept files at three depths, the archive of a job under ``.jobs``, and links that lead to the folder
+    ``outside`` (made by ``write_data_files``) or back to ``backups``."""
+    backups = root / "backups"
+    kept = backups / "2026-11-30_0300"
+    write_file(backups / "loose.zip", LOOSE_BACKUP_BYTES)
+    write_file(kept / "backup.zip", KEPT_BACKUP_BYTES)
+    write_file(kept / "deeper" / "part.bin", DEEP_BACKUP_BYTES)
+    write_file(backups / ".jobs" / "job-1" / "work.zip", JOB_ARCHIVE_BYTES)
+    os.symlink(outside / "big.bin", backups / "link-to-file.zip")
+    os.symlink(outside, kept / "link-to-folder")
+    os.symlink(backups, kept / "deeper" / "loop")
+
+
 async def seed_world(session: AsyncSession) -> None:
     """2 brokers, 4 assets (3 with a provider: yfinance, justetf, yfinance), 3 transactions and one user, all named with
     canaries."""
@@ -304,6 +342,7 @@ async def world(metrics: Any, empty_db: AsyncSession, monkeypatch: pytest.Monkey
     """The data directory, its files, its job log (``happy_entries``), the database seeded and the disk stood in for."""
     root = use_data_dir(monkeypatch, tmp_path)
     outside = write_data_files(root)
+    write_backups(root, outside)
     now = datetime.now(UTC)
     write_job_log(root, happy_entries(now))
     await seed_world(empty_db)
@@ -326,10 +365,10 @@ def warnings_of(response: Any) -> list[dict[str, Any]]:
 # =============================================================================
 
 
-def test_the_answer_has_exactly_the_15_keys_all_required_and_refuses_any_other():
-    """CM-001: ``PanelMetricsResponse`` has exactly the 15 keys, every one required (a measure that fails is ``null``, it
-    is never absent), ``extra="forbid"`` so a key added later is a decision, and a response of 15 nulls is valid."""
-    print_section("CM-001: PanelMetricsResponse, its 15 required keys")
+def test_the_answer_has_exactly_the_17_keys_all_required_and_refuses_any_other():
+    """CM-001: ``PanelMetricsResponse`` has exactly the 17 keys, every one required (a measure that fails is ``null``, it
+    is never absent), ``extra="forbid"`` so a key added later is a decision, and a response of 17 nulls is valid."""
+    print_section("CM-001: PanelMetricsResponse, its 17 required keys")
     model = response_class()
 
     assert set(model.model_fields) == ANSWER_KEYS, f"the keys: only here {sorted(set(model.model_fields) - ANSWER_KEYS)}, missing {sorted(ANSWER_KEYS - set(model.model_fields))}"
@@ -337,12 +376,12 @@ def test_the_answer_has_exactly_the_15_keys_all_required_and_refuses_any_other()
     assert optional == [], f"every key is required (always present, null when its measure fails): {optional}"
     assert model.model_config.get("extra") == "forbid", f"extra must be forbid: {model.model_config}"
     all_null = dict.fromkeys(ANSWER_KEYS)
-    assert model(**all_null), "a response whose 15 measures all failed is valid"
+    assert model(**all_null), "a response whose 17 figures all failed is valid"
     with pytest.raises(ValidationError):
         model(**all_null, email="someone@example.com")
     with pytest.raises(ValidationError):
         model(**dict.fromkeys(ANSWER_KEYS - {"brokers_count"}))
-    print_success("15 required keys, extra forbidden")
+    print_success("17 required keys, extra forbidden")
 
 
 def test_a_config_warning_has_exactly_check_id_and_severity_and_never_ok():
@@ -373,8 +412,23 @@ def test_the_limit_of_the_job_log_is_declared_where_the_panel_reads_it():
     assert joblog.MAX_ENTRIES == 500, "Barrier: the declared limit is the log's"
     description = response_class().model_fields["jobs_failed_24h"].description or ""
     assert "500" in description, f"jobs_failed_24h must declare that the job log keeps the last 500 entries: {description!r}"
-    for name in ("price_refresh_errors_24h", "price_refresh_last_ok_at", "config_warnings", "storage_used_mb", "uploads_mb", "plugins_enabled"):
-        assert (response_class().model_fields[name].description or "").strip(), f"{name} has a description (the OpenAPI document is the contract the panel reads)"
+    fields = response_class().model_fields
+    for name in ("price_refresh_errors_24h", "price_refresh_last_ok_at", "config_warnings", "storage_used_mb", "uploads_mb", "plugins_enabled", "backups_mb", "data_bytes"):
+        assert name in fields and (fields[name].description or "").strip(), f"{name} is a key with a description (the OpenAPI document is the contract the panel reads)"
+
+
+def test_the_kept_backups_are_a_number_of_mib_and_the_data_bytes_a_whole_number():
+    """CM-005: in the OpenAPI document ``backups_mb`` is a number or null, like every size, and ``data_bytes`` an integer or
+    null: it is in bytes, and a byte has no tenths."""
+    properties = response_class().model_json_schema()["properties"]
+
+    def types(name: str) -> set[str]:
+        prop = properties.get(name)
+        assert prop is not None, f"{name} is a key of the answer: {sorted(properties)}"
+        return {variant.get("type") for variant in prop.get("anyOf", [prop])}
+
+    assert types("backups_mb") == {"number", "null"}, f"backups_mb is a number or null: {properties['backups_mb']}"
+    assert types("data_bytes") == {"integer", "null"}, f"data_bytes is an integer or null: {properties['data_bytes']}"
 
 
 def test_a_metrics_call_is_never_user_activity():
@@ -392,9 +446,15 @@ def test_a_metrics_call_is_never_user_activity():
 @pytest.mark.asyncio
 async def test_the_figures_of_a_known_instance(metrics, world):
     """CM-010: with a world the test made (2 brokers, 3 transactions, 4 assets, 3 assignments of 2 providers, a database
-    file with its wal, uploads, a job log, a disk), ``collect_panel_metrics`` answers every figure."""
+    file with its wal, uploads, backups, a job log, a disk), ``collect_panel_metrics`` answers every figure."""
     print_section("CM-010: the figures of a known instance")
+    data_bytes = measure_storage(world.root).data_bytes
+    world.disk.asked.clear()
+
     response = await seam(metrics, "collect_panel_metrics")(world.session)
+    asked = list(world.disk.asked)
+
+    assert measure_storage(world.root).data_bytes == data_bytes, "Barrier: measuring the figures writes nothing in the data directory"
 
     assert isinstance(response, response_class()), f"a PanelMetricsResponse: {type(response)}"
     assert response.started_at == seam(metrics, "process_started_at")(), "started_at is the start of this process"
@@ -403,6 +463,8 @@ async def test_the_figures_of_a_known_instance(metrics, world):
         "storage_used_mb": DISK_USED_MB,
         "database_mb": DATABASE_MB,
         "uploads_mb": UPLOADS_MB,
+        "backups_mb": BACKUPS_MB,
+        "data_bytes": data_bytes,
         "price_refresh_errors_24h": HAPPY_ERRORS,
         "jobs_failed_24h": HAPPY_FAILED,
         "brokers_count": BROKERS,
@@ -412,10 +474,10 @@ async def test_the_figures_of_a_known_instance(metrics, world):
         "market_data_credits_used": None,
         "market_data_credits_limit": None,
     }
-    got = {name: getattr(response, name) for name in figures}
+    got = {name: getattr(response, name, "no such key") for name in figures}
     assert got == figures, f"the figures of the known instance:\n  expected {figures}\n  got      {got}"
     assert response.price_refresh_last_ok_at == world.now - timedelta(hours=HAPPY_LAST_OK_HOURS), f"the last ok price refresh is the 5 h old entry, not the newer partial or error, nor another job's ok: {response.price_refresh_last_ok_at}"
-    assert world.root in world.disk.asked, f"the disk is the one holding the data directory {world.root}: asked {world.disk.asked}"
+    assert set(asked) == {world.root}, f"every question to the disk is about the data directory {world.root}: asked {asked}"
     print_success("every figure of the known instance")
 
 
@@ -896,15 +958,15 @@ async def test_a_measure_that_raises_nulls_its_keys_alone_and_is_logged_once(met
     ``null``, every other key equals what it was without the failure, and the failure is logged once, a warning or an
     error with its traceback (``exc_info``) and the name of a key it owns."""
     collect = seam(metrics, "collect_panel_metrics")
+    seam(metrics, name)
     baseline = keys_of(await collect(world.session))
     assert [key for key in SEAMS[name] if baseline[key] is None] == [], f"Barrier: without the failure the keys of {name} hold a figure: {baseline}"
-    seam(metrics, name)
     monkeypatch.setattr(metrics, name, raising(name))
 
     with capture_logs() as events:
         failed = keys_of(await collect(world.session))
 
-    assert set(failed) == ANSWER_KEYS, f"all 15 keys are still there: {sorted(set(failed) ^ ANSWER_KEYS)}"
+    assert set(failed) == ANSWER_KEYS, f"all 17 keys are still there: {sorted(set(failed) ^ ANSWER_KEYS)}"
     assert [key for key in SEAMS[name] if failed[key] is not None] == [], f"the keys of {name} are null: {failed}"
     others = {key: value for key, value in failed.items() if key not in SEAMS[name]}
     assert others == {key: baseline[key] for key in others}, f"only the keys of {name} change:\n  expected {baseline}\n  got      {failed}"
@@ -914,8 +976,8 @@ async def test_a_measure_that_raises_nulls_its_keys_alone_and_is_logged_once(met
 
 
 @pytest.mark.asyncio
-async def test_every_measure_failing_together_is_an_answer_of_15_keys_with_the_constant_nulls(metrics, world, monkeypatch):
-    """CM-051: all eight measures raise: 200-shaped, 15 keys, every one null."""
+async def test_every_measure_failing_together_is_an_answer_of_17_keys_with_the_constant_nulls(metrics, world, monkeypatch):
+    """CM-051: all nine measures raise: 200-shaped, 17 keys, every one null."""
     for name in SEAMS:
         seam(metrics, name)
         monkeypatch.setattr(metrics, name, raising(name))
@@ -965,3 +1027,103 @@ async def test_a_database_measure_that_fails_does_not_poison_the_session_for_the
     others = {key: value for key, value in failed.items() if key not in SEAMS[name]}
     assert others == {key: baseline[key] for key in others}, f"the failure of {name} must not null or change another key (a poisoned session):\n  expected {baseline}\n  got      {failed}"
     assert (await world.session.execute(text("SELECT count(*) FROM brokers"))).scalar_one() == BROKERS, "the session is usable after the answer, and the failed flush wrote nothing"
+
+
+# =============================================================================
+# CM-060..064: the kept backups and the bytes the storage limit compares
+# =============================================================================
+
+
+def test_the_backups_are_the_kept_ones_recursively_without_the_job_folder(metrics, monkeypatch, tmp_path):
+    """CM-060: ``stored_data_figures()`` gives first the MiB of ``backups`` without ``backups/.jobs``: every depth counted
+    (2.3), the 5 MiB archive of a job left out, and no link followed (to a 3 MiB file, to a folder, back to ``backups``)."""
+    root = use_data_dir(monkeypatch, tmp_path)
+    outside = write_data_files(root)
+    write_backups(root, outside)
+    backups = root / "backups"
+    assert (backups / ".jobs" / "job-1" / "work.zip").stat().st_size == JOB_ARCHIVE_BYTES, "Barrier: the job's archive is there"
+    assert (backups / "link-to-file.zip").is_symlink() and (backups / "2026-11-30_0300" / "deeper" / "loop").is_symlink(), "Barrier: the links are links"
+
+    backups_mb, _ = seam(metrics, "stored_data_figures")()
+
+    assert backups_mb == BACKUPS_MB, f"the kept backups alone, at every depth, no link followed: {backups_mb}"
+
+
+@pytest.mark.parametrize("case", ["no-folder", "job-folder-only"])
+def test_no_kept_backup_is_zero(metrics, monkeypatch, tmp_path, case):
+    """CM-061: no ``backups`` folder, or one that holds only ``.jobs`` with an archive: 0.0, a figure and not a failed
+    measure (the data bytes are still given)."""
+    root = use_data_dir(monkeypatch, tmp_path)
+    write_data_files(root)
+    if case == "job-folder-only":
+        write_file(root / "backups" / ".jobs" / "job-1" / "work.zip", JOB_ARCHIVE_BYTES)
+    assert (root / "backups").exists() == (case == "job-folder-only"), f"Barrier: {case}"
+
+    backups_mb, data_bytes = seam(metrics, "stored_data_figures")()
+
+    assert backups_mb == 0.0, f"{case}: nothing is kept: {backups_mb}"
+    assert data_bytes == measure_storage(root).data_bytes, f"{case}: the data bytes are still measured: {data_bytes}"
+
+
+def test_a_backups_folder_that_is_itself_a_link_is_zero_and_never_followed(metrics, monkeypatch, tmp_path):
+    """CM-062: when ``backups`` ITSELF is a symbolic link to a folder with 3 MiB in it, ``backups_mb`` is 0.0: the rule of
+    the uploads folder (CM-022), no link is followed."""
+    root = use_data_dir(monkeypatch, tmp_path)
+    write_data_files(root)
+    elsewhere = root.parent / "backups-somewhere-else"
+    write_file(elsewhere / "big.zip", OUTSIDE_BYTES)
+    os.symlink(elsewhere, root / "backups")
+    monkeypatch.setattr(metrics, "get_data_dir", lambda: root)
+    assert (root / "backups").is_symlink() and (root / "backups" / "big.zip").stat().st_size == OUTSIDE_BYTES, "Barrier: the link leads to the 3 MiB file"
+
+    backups_mb, _ = seam(metrics, "stored_data_figures")()
+
+    assert backups_mb == 0.0, f"a link as the backups folder is nothing kept: 0.0, never what lies behind it: {backups_mb}"
+
+
+@pytest.mark.asyncio
+async def test_the_data_bytes_are_the_exact_bytes_the_storage_limit_compares(metrics, empty_db, monkeypatch, tmp_path):
+    """CM-063: ``data_bytes`` is ``measure_storage(data_dir).data_bytes``, the number of the 507, as whole bytes: on a data
+    directory of three files of odd sizes it is their exact sum, not rounded to any unit, the archive under
+    ``backups/.jobs`` included (the limit counts it), and it reaches the JSON as an integer."""
+    root = use_data_dir(monkeypatch, tmp_path)
+    sizes = {root / "sqlite" / "app.db": 40_961, root / "backups" / "2026-11-30_0300" / "backup.zip": 12_347, root / "backups" / ".jobs" / "job-1" / "work.zip": 777_773}
+    for path, size in sizes.items():
+        write_file(path, size)
+    total = sum(sizes.values())
+    monkeypatch.setattr(shutil, "disk_usage", FakeDisk())
+    assert measure_storage(root).data_bytes == total, "Barrier: the storage limit counts these three files, the job's one too"
+
+    _, measured = seam(metrics, "stored_data_figures")()
+    answered = keys_of(await seam(metrics, "collect_panel_metrics")(empty_db)).get("data_bytes", "no such key")
+    assert measure_storage(root).data_bytes == total, "Barrier: measuring the figures writes nothing in the data directory"
+
+    assert (measured, type(measured)) == (total, int), f"the exact bytes, whole: {measured!r}, expected {total}"
+    assert (answered, type(answered)) == (total, int), f"and the same integer in the answer: {answered!r}, expected {total}"
+
+
+@pytest.mark.asyncio
+async def test_a_missing_database_leaves_the_two_stored_data_figures_null_and_the_rest_standing(metrics, world, monkeypatch):
+    """CM-064: with no database to measure (no ``sqlite`` folder), ``measure_storage`` still answers a total, without the
+    database: a misleading number. ``stored_data_figures()`` raises instead, so ``backups_mb`` and ``data_bytes`` are both
+    null, logged once; ``database_mb`` is null by its own measure, and every other figure stands."""
+    stored = seam(metrics, "stored_data_figures")
+    collect = seam(metrics, "collect_panel_metrics")
+    baseline = keys_of(await collect(world.session))
+    assert baseline["backups_mb"] == BACKUPS_MB and baseline["data_bytes"] is not None, f"Barrier: with the database both are figures: {baseline}"
+    shutil.rmtree(world.root / "sqlite")
+    usage = measure_storage(world.root)
+    assert usage.database_bytes == 0 and usage.data_bytes > 0, f"Barrier: the total is still a number, without the database: {usage}"
+
+    with pytest.raises(Exception):  # noqa: B017, PT011 — the contract says it raises, not what
+        stored()
+    with capture_logs() as events:
+        failed = keys_of(await collect(world.session))
+
+    assert (failed["backups_mb"], failed["data_bytes"], failed["database_mb"]) == (None, None, None), f"no database, no figure that would leave it out: {failed}"
+    standing = ANSWER_KEYS - {"backups_mb", "data_bytes", "database_mb", "config_warnings"}
+    assert {key: failed[key] for key in standing} == {key: baseline[key] for key in standing}, f"the other figures stand:\n  expected {baseline}\n  got      {failed}"
+    assert failed["config_warnings"] is not None, f"and the checks still answer: {failed}"
+    traced = [event for event in events if event.get("exc_info") and event.get("log_level") in ("warning", "error")]
+    ours = [event for event in traced if "data_bytes" in repr(event)]
+    assert len(ours) == 1 and "backups_mb" in repr(ours[0]), f"the two keys are lost by one measure, logged once: {traced}"

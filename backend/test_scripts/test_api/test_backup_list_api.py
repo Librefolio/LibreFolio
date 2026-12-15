@@ -59,16 +59,23 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from uuid import uuid4
 
 import httpx
 import pytest
 from fastapi import FastAPI
 from pyrage import x25519
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.api.v1.auth import get_current_user
 from backend.app.api.v1.backup import backup_router
+from backend.app.api.v1.panel import panel_router
+from backend.app.db import session as db_session
+from backend.app.db.models import Broker
+from backend.app.services.platform.hosting_panel import access as panel_access_module
 from backend.app.services.platform.instance_backup import jobs, paths
 from backend.app.services.platform.instance_backup.jobs import _RunLock
+from backend.app.utils.runtime.rate_window import SlidingWindowLimiter
 from backend.app.utils.runtime.version import get_git_version
 from backend.test_scripts.test_services import test_backup_staging as cases
 from backend.test_scripts.test_utils import print_section, print_success
@@ -564,3 +571,54 @@ def test_the_list_answers_entries_that_are_a_job_plus_its_origin():
     values = set(origin.get("enum") or [c.get("const") for c in origin.get("anyOf", []) + origin.get("oneOf", [])])
     assert values == ORIGINS, f"origin is one of {sorted(ORIGINS)}: {origin}"
     assert operation.get("security") is None or "BackupPanelToken" not in repr(operation["security"]), "the list asks for a session, not the panel's token"
+
+
+# =============================================================================
+# LIST-008: the rule the hosting provider applies to its backup (CLD-14)
+# =============================================================================
+
+
+@pytest.mark.asyncio
+async def test_a_panel_backup_stays_fresh_until_the_data_changes(instance, monkeypatch):
+    """LIST-008: end to end, the provider's copy is fresh while ``data_changed_at`` of ``GET /panel/status`` is not later
+    than the ``created_at`` of its backup job. The run itself leaves the mark where it was; the first counted change
+    after it makes the copy stale."""
+    print_section("LIST-008: data_changed_at against the panel job's created_at")
+    status_token = secrets.token_hex(32)
+    monkeypatch.setenv("LIBREFOLIO_PANEL_STATUS_TOKEN", status_token)
+    for name in ("LIBREFOLIO_PANEL_STATUS_TOKEN_FILE", "LIBREFOLIO_AWAIT_RESTORE", "LIBREFOLIO_BLOCKED"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(panel_access_module, "PANEL_ATTEMPTS", SlidingWindowLimiter(20, 600, clock=lambda: 1_000_000.0))
+    app = backup_app()
+    app.include_router(panel_router, prefix="/api/v1/panel")
+    # A server that is already up when the provider calls: its engine is open, so what its start wrote is behind
+    monkeypatch.setattr(db_session, "async_engine", None)
+    engine = db_session.get_async_engine()
+
+    async def data_changed_at() -> datetime:
+        response = await call("GET", "/api/v1/panel/status", app=app, headers={"Authorization": f"Bearer {status_token}"})
+        assert response.status_code == 200 and response.json().get("data_changed_at"), f"the status answers when the data last changed: {shown(response)}"
+        return datetime.fromisoformat(response.json()["data_changed_at"])
+
+    try:
+        assert engine.url.database == str(instance.data.resolve() / "sqlite" / "app.db"), f"precondition: the engine is on the test's own database: {engine.url.database}"
+        before = await data_changed_at()
+
+        job_id = await start(instance, "panel")
+        job = await call("GET", f"{PANEL}/{job_id}", headers=instance.bearer)
+        created_at = datetime.fromisoformat(job.json()["created_at"])
+        after = await data_changed_at()
+
+        assert created_at.utcoffset() is not None and after.utcoffset() is not None, f"both are aware datetimes: {created_at!r}, {after!r}"
+        assert after == before, f"the backup run leaves the mark where it was: {before.isoformat()} then {after.isoformat()}"
+        assert after <= created_at, f"nothing changed since the job began, so the copy is fresh: {after.isoformat()} <= {created_at.isoformat()}"
+
+        async with AsyncSession(engine) as session:
+            session.add(Broker(name=f"after_the_backup_{uuid4().hex[:10]}"))
+            await session.commit()
+        changed = await data_changed_at()
+
+        assert changed > created_at, f"a change after the backup makes the copy stale: {changed.isoformat()} > {created_at.isoformat()}"
+    finally:
+        await engine.dispose()
+    print_success("fresh after the run; stale after one new broker")

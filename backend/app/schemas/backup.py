@@ -53,7 +53,9 @@ class InstanceBackupJob(BaseModel):
     phase: Literal["preparing", "database", "files", "finalizing", "encrypting", "sealing"] | None = None
     done_bytes: int = Field(ge=0)
     total_bytes: int = Field(ge=0)
-    created_at: datetime
+    created_at: datetime = Field(
+        description="When the job was created, in UTC, before the database is copied. A hosting panel's copy is fresh only if data_changed_at (GET /panel/status) is not later than this time",
+    )
     finished_at: datetime | None = None
     file_name: str | None = None
     file_size: int | None = Field(default=None, ge=0)

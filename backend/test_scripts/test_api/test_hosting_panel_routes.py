@@ -501,7 +501,7 @@ def test_the_metrics_route_asks_for_one_bearer_scheme_of_its_own_and_no_other_op
 def test_the_metrics_route_documents_its_own_codes_and_the_limit_of_the_job_log(document):
     """HPR-011 (CL-M1): beside 200, the route documents 401 (naming ``panel_metrics_unauthorized`` and the ``panel_ticket_*``
     codes a signed refusal keeps, ``panel_ticket_wrong_scope`` and ``panel_ticket_replayed`` among them), 404, 429 and 503
-    (``panel_metrics_unavailable``); the 200 is ``PanelMetricsResponse``, with the 15 keys required and no other
+    (``panel_metrics_unavailable``); the 200 is ``PanelMetricsResponse``, with the 17 keys required and no other
     (``additionalProperties`` false); and ``jobs_failed_24h`` declares in its description that the job log keeps the last
     500 entries only."""
     operation = _operations(document).get(METRICS_ROUTE.operation)
@@ -524,6 +524,8 @@ def test_the_metrics_route_documents_its_own_codes_and_the_limit_of_the_job_log(
         "storage_limit_mb",
         "database_mb",
         "uploads_mb",
+        "backups_mb",
+        "data_bytes",
         "config_warnings",
         "price_refresh_last_ok_at",
         "price_refresh_errors_24h",
@@ -535,7 +537,7 @@ def test_the_metrics_route_documents_its_own_codes_and_the_limit_of_the_job_log(
         "market_data_credits_used",
         "market_data_credits_limit",
     }
-    assert set(schema.get("properties", {})) == expected_keys and schema.get("additionalProperties") is False, f"the 15 keys and no other: {sorted(schema.get('properties', {}))}"
+    assert set(schema.get("properties", {})) == expected_keys and schema.get("additionalProperties") is False, f"the 17 keys and no other: {sorted(schema.get('properties', {}))}"
     assert set(schema.get("required", [])) == expected_keys, f"every key is required (null when a measure fails, never absent): {sorted(expected_keys - set(schema.get('required', [])))}"
     description = (schema.get("properties", {}).get("jobs_failed_24h") or {}).get("description", "")
     assert "500" in description, f"jobs_failed_24h declares the limit of the job log (500 entries): {description!r}"
