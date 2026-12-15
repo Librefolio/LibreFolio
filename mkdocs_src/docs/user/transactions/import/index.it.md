@@ -145,7 +145,7 @@ Gli importatori senza etichetta sono costruiti su export veri di utenti e ne cop
     <img src="https://danskebank.fi/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon di Danske Bank">
     <span class="card-title" style="margin: 0;">Danske Bank</span>
     </div>
-    <span class="card-desc">Conto di risparmio azionario finlandese: il file XLSX dei titoli e il CSV della liquidità, caricati insieme come un unico set di report</span>
+    <span class="card-desc">🔬 Alpha · Conto di risparmio azionario finlandese: il file XLSX dei titoli e il CSV della liquidità, caricati insieme come un unico set di report</span>
     </a>
     <a href="scalable/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
