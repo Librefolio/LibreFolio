@@ -127,6 +127,7 @@ class CoinbaseBrokerProvider(BRIMProvider):
     def plugin_version(self) -> str:
         # 1.3.0 — a row with an amount, a fee or a reward value and no currency is left out with a notice, never read in a guessed currency. The rows it leaves out are reported with the shared notices (``RowSkips``).
         #         A Convert row (one coin swapped for another, no cash) is left out too, no longer imported as a buy that takes cash.
+        #         The fee of a staking or rewards row is linked to its REWARD, as to a trade (IP-7a).
         # 1.1.0 — staking, rewards and learning income are REWARD rows at the Subtotal's value (project 79, STK-4a).
         # 1.2.0 — a trade's cash is the total without its fee, and the fee is linked to the trade.
         return "1.3.0"

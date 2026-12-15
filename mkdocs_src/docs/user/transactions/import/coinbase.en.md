@@ -32,8 +32,8 @@ To export your transaction statement from Coinbase:
 
 - Imports buys, sells and rewards. **Send** and **Receive** rows are skipped: they are transfers between wallets, not trades.
   **Convert** rows (one coin swapped for another) are left out, with a warning: enter them by hand.
-- A fee in the `Fees and/or Spread` column is a **Fee** row [linked to its buy or sell](../form.md#linked-charges). The
-  amount of the trade is without it: with the fee it gives the `Total (inclusive of fees and/or spread)` of the file.
+- A fee in the `Fees and/or Spread` column is a **Fee** row [linked to the buy, sell or reward of its row](../form.md#linked-charges).
+  The amount of a trade is without it: with the fee it gives the `Total (inclusive of fees and/or spread)` of the file.
 - **Staking income, rewards income and learning rewards** are imported as **Reward** transactions: the units you received,
   with no cash, at the value Coinbase gives them in the `Subtotal` column (the value of one unit is `Subtotal` ÷ quantity).
   That value is both their purchase cost and your income.
