@@ -104,6 +104,27 @@ request between fills, a fill that executes nothing between fills, a closing fil
 1.3.0. Green before and after (guards): the trades, an order with Fee 0 everywhere, the sample's orders without fee, no
 fee entry for an order without its start.
 
+**Lane K3c G6, the orders left out and the notes, as codes** (plugin 1.3.1; skill ``brim-plugin`` rule 10, «known rows quietly,
+unknown rows loudly»). It replaces the plain strings above, and everything this docstring says of «Summary» lines and of warnings
+found by their text:
+
+- an order the plugin knows it may drop is left out IN SILENCE (no notice, a log line only): every row deleted or rejected; a final
+  ``Request Status`` deleted/rejected or a final ``Update Type`` «OOT»/«Exp»/«Can» with no execution; no execution marker at all. The
+  sample's two expiring orders (9058, 12779) are such orders: the sample gives the fee notice and nothing else;
+- a row with no ``Order ID`` is a ``rows_unreadable`` row on its own line, reason «missing Order ID»; an order the plugin cannot read is
+  a ``rows_unreadable`` row on the line of its FINAL row (the latest ``Update Time``, not the last line of the file), reason «execution
+  marker but no fill», «missing date/side/symbol/currency» or «zero Value and no valid price» (the shared notice: ``context``
+  ``{"count", "report_issue": True}``, the file's header plus a reason column; ``parse_file`` adds ``beta``);
+- an executed order without its start keeps its own notice ``investimental_order_start_missing`` (never a shared one), and the fee
+  notice ``investimental_fee_from_order_log`` is unchanged;
+- the notes on an order that IS imported are coded, without a link: ``investimental_fill_mismatch`` ``{order}``,
+  ``investimental_several_days`` ``{order, days, date}`` (``days`` the fill days in ISO joined by ", ", ``date`` the last one) and
+  ``investimental_fee_unreadable`` ``{order}`` (pinned here with their exact context and English text); ``investimental_cash_estimated``
+  ``{order}`` and the file level ``no_valid_transactions`` are pinned in ``test_brim_row_notices.py``;
+- no «Summary» line any more.
+
+Red before G6: the sample's notices, every orders-left-out test, the three coded notes, the summaries, the version 1.3.1.
+
 The reimport opens a private in-memory SQLite per test and disposes it: no server, no shared database.
 """
 
@@ -290,8 +311,10 @@ class TestInvestimentalLinkedCharges:
 
 # ─── INV-1: the executed quantity of an order ─────────────────────────────────────────────────────────────────────────
 
-#: The version INV-2 bumps to: the output for the same file changes (six FEE on the sample). INV-1 went to 1.2.0.
-NEW_VERSION = "1.3.0"
+#: The version lane K3c G6 bumps to (a PATCH: the same transactions, the notices change: silent orders, RowSkips, coded notes). INV-2 went to
+#: 1.3.0 (six FEE on the sample), INV-1 to 1.2.0.
+NEW_VERSION = "1.3.1"
+INV2_VERSION = "1.3.0"
 INV1_VERSION = "1.2.0"
 SAMPLE = "investimental-export.csv"
 
@@ -321,8 +344,11 @@ SAMPLE_TRADES: Dict[str, Trade] = {
 }
 #: The orders INV-1 changes on the sample; every other executed order keeps the previous version's row.
 CHANGED_ORDERS = ("13268", "21368")
-#: The orders of the sample that expire unexecuted: the only ones its warnings may name after INV-1.
+#: The orders of the sample that expire unexecuted: before G6 the only ones its warnings named; since G6 left out in silence.
 UNEXECUTED_ORDERS = ("9058", "12779")
+#: The two shared notices of ``_brim_io.RowSkips`` (lane K3c G6: an unreadable row or order of Investimental is one of them).
+ROWS_UNREADABLE = "rows_unreadable"
+SHARED_CODES = ("rows_not_recognized", ROWS_UNREADABLE)
 
 
 def _identifier(assets: Dict[int, BRIMExtractedAssetInfo], asset_id: Optional[int]) -> Optional[str]:
@@ -377,6 +403,25 @@ def _is_check_warning(warning: str) -> bool:
     return "check" in warning.lower()
 
 
+def _assert_one_coded_note(output: BRIMParseOutput, code: str, context: Dict[str, str], message: str) -> None:
+    """Lane K3c G6: exactly one notice of ``code``, a ``warning`` with exactly ``context`` (no ``count``, no ``report_issue``: the order IS
+    imported, there is nothing to report, so ``parse_file`` adds no ``beta``), no evidence, and the English fallback ``message``."""
+    notes = [notice for notice in output.warnings if notice.code == code]
+    assert len(notes) == 1, f"one notice {code!r} expected: {[(notice.code, notice.message) for notice in output.warnings]}"
+    [note] = notes
+    assert (note.severity, note.context, note.evidence, note.message) == ("warning", context, [], message), (note.severity, note.context, note.evidence, note.message)
+
+
+def _unreadable_rows(output: BRIMParseOutput) -> List[Tuple[int, str]]:
+    """Every (file line, reason) the ``rows_unreadable`` notices list, in their order."""
+    return [(number, cells[-1]) for notice in output.warnings if notice.code == ROWS_UNREADABLE for evidence in notice.evidence for number, cells in zip(evidence.row_numbers, evidence.rows, strict=True)]
+
+
+def _assert_no_summary_line(output: BRIMParseOutput) -> None:
+    """Lane K3c G6: the «Summary: skipped …» lines are gone (the orders left out are silent, or listed in a shared notice)."""
+    assert [notice.message for notice in output.warnings if notice.message.startswith("Summary:")] == [], [(notice.code, notice.message) for notice in output.warnings]
+
+
 class TestInvestimentalExecutedQuantity:
     """INV-1: an order is the sum of its fills, each the change of what is still open (module docstring)."""
 
@@ -409,19 +454,18 @@ class TestInvestimentalExecutedQuantity:
         got = (tx.quantity, tx.cash.amount if tx.cash else None, tx.cash.code if tx.cash else None)
         assert got == (Decimal(expected.quantity), Decimal(expected.amount), "RON"), f"order {order_id} {expected.tx_type} {expected.symbol} {expected.day}: quantity, amount, currency {got}; expected {expected.quantity}, {expected.amount} RON"
 
-    def test_the_sample_warns_only_about_its_unexecuted_orders(self):
-        """RED before INV-1: today every executed order of the sample is warned about («zero Value on final fill;
-        estimated cash as Price * Volume»). After it the amount comes from the row before the closing fill: no estimate,
-        no mismatch, every order filled on one day (21368's «New» row on 07-26 is no fill: no multi-day warning). The
-        INV-2 fee notice (one per file, its own code) is pinned apart and left out here: no other notice names an
-        executed order — in particular no «fee cannot be read» warning."""
+    def test_the_sample_gives_its_fee_notice_and_nothing_else(self):
+        """RED before G6 (today: «Order 9058: final state oot, skipping», the same for 12779, and «Summary: skipped 2
+        cancelled/rejected/expired orders»). The sample's two orders that expire unexecuted (9058, 12779) are orders the plugin
+        knows it may drop: left out in silence. No executed order is warned about (INV-1: no estimate, no mismatch, one fill
+        day each; INV-2: no «fee cannot be read»), no row or order is unreadable: the INV-2 fee notice is the only notice,
+        and the fourteen rows stay (eight trades, six FEE)."""
         out = _plugin().parse(SAMPLE_DIR / SAMPLE, BROKER_ID)
 
-        named = {order_id: _warnings_of(out, order_id, besides_fee_notice=True) for order_id in SAMPLE_TRADES}
-        assert {order_id: found for order_id, found in named.items() if found} == {}, "an executed order of the sample is warned about"
-        assert not [text for text in _notice_texts(out) if "estimated cash" in text], _notice_texts(out)
+        assert len(out.transactions) == len(SAMPLE_TRADES) + len(SAMPLE_FEES) == 14, f"{len(out.transactions)} rows: the eight trades and the six FEE"
+        assert [notice.code for notice in out.warnings] == [_FEE_CODE], [(notice.code, notice.message) for notice in out.warnings]
         for order_id in UNEXECUTED_ORDERS:
-            assert _warnings_of(out, order_id), f"presence barrier: the unexecuted order {order_id} is still reported ({_notice_texts(out)})"
+            assert _warnings_of(out, order_id) == [], f"the unexecuted order {order_id} is left out in silence: {_warnings_of(out, order_id)}"
 
     def test_the_trades_differ_from_the_previous_version_only_on_the_two_changed_orders_and_six_fees_are_new(self):
         """RED before INV-2 (the six FEE rows; the trades' part was RED before INV-1). The snapshot of 1.0.0 stays as it
@@ -463,11 +507,12 @@ class TestInvestimentalExecutedQuantity:
         assert sorted(report.unique) == sorted(changed | fees), "the reimport adds exactly the two changed orders and the six FEE"
         assert report.duplicates == frozenset(range(len(output.transactions))) - changed - fees, "every other row is recognised"
 
-    def test_the_version_is_1_3_0(self):
-        """RED before INV-2 (today 1.2.0, INV-1's): the output for the same file changes (six FEE), the plugin goes up to
-        1.3.0 — above INV-1's 1.2.0 (the snapshot's 1.0.0 is below either, so the generic version test cannot tell)."""
+    def test_the_version_is_1_3_1(self):
+        """RED before G6 (today 1.3.0, INV-2's): the notices for the same file change (silent orders, shared notices, coded notes),
+        the transactions do not — a PATCH, 1.3.1, above INV-2's 1.3.0 and INV-1's 1.2.0 (the snapshot's 1.0.0 is below all of
+        them, so the generic version test cannot tell)."""
         version = _plugin().plugin_version
-        assert version_tuple(version) > version_tuple(INV1_VERSION), f"{PLUGIN_CODE}: plugin_version {version!r} is not above INV-1's {INV1_VERSION}"
+        assert version_tuple(version) > version_tuple(INV2_VERSION) > version_tuple(INV1_VERSION), f"{PLUGIN_CODE}: plugin_version {version!r} is not above INV-2's {INV2_VERSION}"
         assert version == NEW_VERSION, f"{PLUGIN_CODE}: plugin_version is {version!r}, expected {NEW_VERSION}"
 
     # -- INVENTED orders (``tmp_path``, never real data) ---------------------------------------------------------------
@@ -507,6 +552,14 @@ class TestInvestimentalExecutedQuantity:
 
         _assert_one_trade(out, Trade("SELL", "2024-09-20", "INVB", "-50", "990.00"))
         assert [warning for warning in _warnings_of(out, 91002) if _is_check_warning(warning)], f"a warning «Order 91002 … check»: {_notice_texts(out)}"
+        # Lane K3c G6 (RED before it: a plain string, code «legacy»): the note is coded, the order named in its context
+        _assert_one_coded_note(
+            out,
+            "investimental_fill_mismatch",
+            {"order": "91002"},
+            "Order 91002: executed quantity times price does not give the executed amount; check this trade against your statement",
+        )
+        assert [notice.code for notice in out.warnings] == ["investimental_fill_mismatch"], [(notice.code, notice.message) for notice in out.warnings]
 
     def test_fills_on_two_days_are_one_trade_on_the_last_fill_with_a_warning(self, tmp_path: Path):
         """RED before INV-1 (today: the 5 still open, dated on the expiry 09-18). 10 filled on 09-16, 15 on 09-17, the rest
@@ -524,6 +577,14 @@ class TestInvestimentalExecutedQuantity:
 
         _assert_one_trade(out, Trade("BUY", "2024-09-17", "INVC", "25", "-375.00"))
         assert [warning for warning in _warnings_of(out, 91003) if "2024-09-16" in warning and "2024-09-17" in warning], f"a warning «Order 91003 … 2024-09-16 … 2024-09-17»: {_notice_texts(out)}"
+        # Lane K3c G6 (RED before it: a plain string): ``days`` the fill days joined by ", ", ``date`` the last one (the trade's date)
+        _assert_one_coded_note(
+            out,
+            "investimental_several_days",
+            {"order": "91003", "days": "2024-09-16, 2024-09-17", "date": "2024-09-17"},
+            "Order 91003: filled on several days (2024-09-16, 2024-09-17); imported as one trade on 2024-09-17",
+        )
+        assert [notice.code for notice in out.warnings] == ["investimental_several_days"], [(notice.code, notice.message) for notice in out.warnings]
 
     def test_a_rejected_request_between_fills_is_skipped(self, tmp_path: Path):
         """RED before INV-1 (today: the closing 50, estimated). Fills of 30, 20, 50; between the first two a rejected
@@ -545,19 +606,21 @@ class TestInvestimentalExecutedQuantity:
 
     def test_an_order_with_no_executed_quantity_is_skipped(self, tmp_path: Path):
         """RED before INV-1 (today: a BUY of the 10 still open). A «Fil» marker that leaves the open volume unchanged
-        executes nothing: the order is skipped as «no executed fill», as today for an order without fills."""
-        out = _parse_order(
-            tmp_path,
-            "nothing-executed",
-            [
-                _order_row(91005, "Buy", "INVE", "10.000000", 10, "100.000000", "0", 0, "Active", "New", "2024-09-24 10:00:00"),
-                _order_row(91005, "Buy", "INVE", "10.000000", 10, "100.000000", "0", 841, "Active", "Fil", "2024-09-24 10:05:00"),
-                _order_row(91005, "Buy", "INVE", "10.000000", 10, "100.000000", "0", 0, "Inactive", "OOT", "2024-09-25 00:00:12"),
-            ],
-        )
+        executes nothing: the order is skipped. RED again before G6 (a plain string «no executed fill»): the order carries an
+        execution marker and the plugin cannot read what it executed — one ``rows_unreadable`` row on the line of the row that
+        claims the execution (the «Fil», line 3), reason «execution marker but no fill», with the link to report it."""
+        rows = [
+            _order_row(91005, "Buy", "INVE", "10.000000", 10, "100.000000", "0", 0, "Active", "New", "2024-09-24 10:00:00"),
+            _order_row(91005, "Buy", "INVE", "10.000000", 10, "100.000000", "0", 841, "Active", "Fil", "2024-09-24 10:05:00"),
+            _order_row(91005, "Buy", "INVE", "10.000000", 10, "100.000000", "0", 0, "Inactive", "OOT", "2024-09-25 00:00:12"),
+        ]
+        out = _parse_order(tmp_path, "nothing-executed", rows)
 
         assert out.transactions == [], [(tx.type.value, str(tx.date), str(tx.quantity)) for tx in out.transactions]
-        assert [warning for warning in _warnings_of(out, 91005) if "no executed fill" in warning], f"a warning «Order 91005 … no executed fill»: {_notice_texts(out)}"
+        assert _unreadable_rows(out) == [(_line_of([_HEADER, *rows], "91005", "2024-09-24 10:05:00"), "execution marker but no fill")], [(notice.code, notice.message) for notice in out.warnings]
+        assert [(notice.code, notice.context) for notice in out.warnings if notice.code in SHARED_CODES] == [(ROWS_UNREADABLE, {"count": 1, "report_issue": True})]
+        assert _warnings_of(out, 91005) == [], f"no plain string names the order any more: {_warnings_of(out, 91005)}"
+        _assert_no_summary_line(out)
 
     def test_a_first_row_that_is_already_a_fill_is_an_order_without_its_start(self, tmp_path: Path):
         """RED before INV-1c (today: BUY 12 for 600.00 with the blocker). The order's only row is its closing fill, with
@@ -630,19 +693,13 @@ def _shown_rows(written: Sequence[str], order_id: str) -> List[Tuple[int, str]]:
     return [(number, next(csv.reader([line]))[time_column]) for number, line in enumerate(written, start=1) if number > 1 and line.startswith(f"{order_id},")]
 
 
-def _summaries(output: BRIMParseOutput) -> List[str]:
-    """The output's summary lines (the plugin's «Summary: …» strings, as notice messages)."""
-    return [notice.message for notice in output.warnings if notice.message.startswith("Summary:")]
-
-
-def _assert_start_missing_summary(output: BRIMParseOutput, count: int) -> None:
-    """INV-1d: the orders skipped for their missing start have a summary of their own naming ``count``, and they are
-    not counted as invalid — on these files no «invalid» summary at all."""
-    summaries = _summaries(output)
-    own = [line for line in summaries if "without their start" in line]
-    assert len(own) == 1, f"one summary «… without their start» expected: {summaries}"
-    assert re.search(rf"\b{count}\b", own[0]), f"the summary names {count} order(s): {own[0]!r}"
-    assert [line for line in summaries if "invalid" in line] == [], f"an order without its start is not «invalid»: {summaries}"
+def _assert_start_missing_only(output: BRIMParseOutput, *others: str) -> None:
+    """Lane K3c G6 (it replaces INV-1d's summary «… without their start»): the order without its start is told by its own notice and
+    by nothing else — no shared notice (it is no unreadable order), no «Summary» line; the notices of the file are exactly that one
+    and ``others``, in any order."""
+    _assert_no_summary_line(output)
+    assert [notice.code for notice in output.warnings if notice.code in SHARED_CODES] == [], f"an order without its start is not a shared notice: {[(notice.code, _unreadable_rows(output)) for notice in output.warnings]}"
+    assert sorted(notice.code for notice in output.warnings) == sorted([_NOTICE_CODE, *others]), [(notice.code, notice.message) for notice in output.warnings]
 
 
 def _start_missing_notices(output: BRIMParseOutput) -> List[str]:
@@ -716,7 +773,7 @@ class TestInvestimentalOrderStartMissing:
 
         _assert_skipped_from_the_sample(out)
         _assert_start_missing_notice(out, _STARTLESS, _shown_rows(written, _STARTLESS_ORDER))
-        _assert_start_missing_summary(out, 1)
+        _assert_start_missing_only(out, _FEE_CODE)
 
     def test_the_sample_with_only_the_closing_row_of_21368_skips_it_with_a_notice(self, tmp_path: Path):
         """RED before INV-1c (today: BUY 189 estimated with the blocker). The whole sample with only the closing row of
@@ -728,6 +785,7 @@ class TestInvestimentalOrderStartMissing:
 
         _assert_skipped_from_the_sample(out)
         _assert_start_missing_notice(out, _CLOSING_ONLY, _shown_rows(written, _STARTLESS_ORDER))
+        _assert_start_missing_only(out, _FEE_CODE)
 
     def test_an_order_whose_only_execution_is_an_active_first_row_gives_nothing(self, tmp_path: Path):
         """RED before INV-1d (INV-1b/1c: «no executed fill»). INVENTED: no «New» row, the first visible row is an
@@ -743,8 +801,7 @@ class TestInvestimentalOrderStartMissing:
         assert out.transactions == [], [(tx.type.value, str(tx.date), str(tx.quantity)) for tx in out.transactions]
         _assert_start_missing_notice(out, StartMissing("91008", "2024-09-27", "buy", "INVH", "10", "0", "0", visible="no"), _shown_rows([_HEADER, *rows], "91008"))
         assert [warning for warning in _warnings_of(out, 91008) if "no executed fill" in warning] == [], f"no «no executed fill» for 91008: {_notice_texts(out)}"
-        _assert_start_missing_summary(out, 1)
-        assert [line for line in _summaries(out) if "without executed fills" in line] == [], f"91008 is counted once, without its start: {_summaries(out)}"
+        _assert_start_missing_only(out, "no_valid_transactions")
 
     def test_an_order_without_its_start_gives_neither_trade_nor_fee(self, tmp_path: Path):
         """RED before INV-1c (today: BUY, BUY, FEE with the blocker on the second BUY). INVENTED: a complete order (91009,
@@ -877,11 +934,18 @@ def _fee_rows(output: BRIMParseOutput) -> List[Tuple[str, str, Optional[Decimal]
     return [(tx.date.isoformat(), str(_identifier(output.extracted_assets, tx.asset_id)), tx.cash.amount if tx.cash else None) for tx in output.transactions if tx.type.value == "FEE"]
 
 
+#: Lane K3c G6: the note on an order whose fee cannot be read from the order log (it was a plain string until 1.3.0).
+_FEE_UNREADABLE_CODE = "investimental_fee_unreadable"
+
+
 def _fee_read_warnings(output: BRIMParseOutput, order_id: str) -> List[str]:
-    """The plain-string warnings (code «legacy», what a plain string in ``warnings`` becomes; «generic» if built as a
-    notice without a code — no notice code of their own, no new i18n key) that name ``Order <id>`` and speak of its fee."""
+    """The notes about the fee of order ``order_id``: the coded ``investimental_fee_unreadable`` naming it in its context (lane K3c G6),
+    and any plain string (code «legacy», «generic») naming ``Order <id>`` and its fee — both channels, so a guard ``== []`` keeps its
+    teeth whichever one the plugin uses."""
     pattern = re.compile(rf"\bOrder {order_id}\b")
-    return [notice.message for notice in output.warnings if notice.code in {"legacy", "generic"} and pattern.search(notice.message) and "fee" in notice.message.lower()]
+    coded = [notice.message for notice in output.warnings if notice.code == _FEE_UNREADABLE_CODE and (notice.context or {}).get("order") == str(order_id)]
+    plain = [notice.message for notice in output.warnings if notice.code in {"legacy", "generic"} and pattern.search(notice.message) and "fee" in notice.message.lower()]
+    return coded + plain
 
 
 class TestInvestimentalFeeFromOrderLog:
@@ -1015,7 +1079,14 @@ class TestInvestimentalFeeFromOrderLog:
         trade = _the_trade(out, Trade("BUY", "2024-10-11", "INVP", "100", "-1000.00"))
         assert (trade.quantity, trade.cash.amount if trade.cash else None) == (Decimal("100"), Decimal("-1000.00")), f"the trade is still emitted: {trade.quantity}, {trade.cash}"
         assert [row for row in _fee_rows(out) if row[1] == "INVP"] == [], f"no FEE for order 92005: {_fee_rows(out)}"
-        assert _fee_read_warnings(out, "92005"), f"a plain-string warning «Order 92005 … fee …»: {[(notice.code, notice.message) for notice in out.warnings]}"
+        assert _fee_read_warnings(out, "92005"), f"a warning «Order 92005 … fee …»: {[(notice.code, notice.message) for notice in out.warnings]}"
+        # Lane K3c G6 (RED before it: a plain string, code «legacy»): the note is coded, the order named in its context; the trade is imported
+        _assert_one_coded_note(
+            out,
+            _FEE_UNREADABLE_CODE,
+            {"order": "92005"},
+            "Order 92005: the fee cannot be read from the order log (it rises on a fill); no fee imported, check it against your statement",
+        )
         assert_expected_charge_links(out, "a rising fee beside a normal order", linked=[(_row("FEE", "2024-10-11", "-1.20", "INVQ"), _row("BUY", "2024-10-11", "-300.00", "INVQ"))], free=[])
         _assert_fee_notice(out, [FeeEntry("92006", "INVQ", "2024-10-11", Decimal("1.20"), _line_of([_HEADER, *rows], "92006", "2024-10-11 11:05:00"))])
         assert _fee_read_warnings(out, "92006") == [], f"the normal order is not warned about: {_fee_read_warnings(out, '92006')}"
@@ -1037,6 +1108,172 @@ class TestInvestimentalFeeFromOrderLog:
         assert_expected_charge_links(out, "a complete order beside one without its start", linked=[(_row("FEE", "2024-10-14", "-0.80", "INVR"), _row("BUY", "2024-10-14", "-200.00", "INVR"))], free=[])
         _assert_fee_notice(out, [FeeEntry("92007", "INVR", "2024-10-14", Decimal("0.80"), _line_of([_HEADER, *rows], "92007", "2024-10-14 10:05:00"))])
         assert _start_missing_notices(out) == ["92008"], f"order 92008 keeps its own notice: {_start_missing_notices(out)}"
+
+
+# ─── Lane K3c G6: the orders left out, quietly or loudly ──────────────────────────────────────────────────────────────
+
+
+def _complete_order(order_id: int, symbol: str, day: str) -> List[str]:
+    """An INVENTED complete order beside the case's own, so a file never ends without a transaction (no ``no_valid_transactions``):
+    «New» 5 at 20.00, then its closing fill, Fee 0 everywhere — BUY 5 for 100, no FEE, no note."""
+    return [
+        _order_row(order_id, "Buy", symbol, "20.000000", 5, "100.000000", "0", 0, "Active", "New", f"{day} 09:00:00"),
+        _order_row(order_id, "Buy", symbol, "20.000000", 5, "0.000000", "0", 9 * order_id, "Inactive", "Fil", f"{day} 09:05:00"),
+    ]
+
+
+def _without_currency(row: str) -> str:
+    """The row with an account name that names no currency (no «[RON]»)."""
+    assert "TEST ACCOUNT [RON]" in row
+    return row.replace("TEST ACCOUNT [RON]", "TEST ACCOUNT")
+
+
+#: Orders the plugin knows it may drop (rule 10, «a cancelled order is safe to drop»): name -> their rows. Before G6 each gave «Order <id>:
+#: final state …, skipping» or «no executed fill marker» and a «Summary» line.
+SILENT_ORDERS: Dict[str, List[str]] = {
+    # every row a deleted (or rejected) request: nothing is left of the order
+    "every-row-deleted": [_order_row(93001, "Buy", "INVU", "10.000000", 10, "100.000000", "0", 0, "Active", "New", "2024-11-04 10:00:00", request_status="Deleted")],
+    "every-row-rejected": [_order_row(93002, "Buy", "INVU", "10.000000", 10, "100.000000", "0", 0, "Active", "New", "2024-11-04 10:00:00", request_status="Rejected")],
+    # the order's final row a deleted (rejected) change request, never executed
+    "final-request-deleted": [
+        _order_row(93003, "Buy", "INVU", "10.000000", 10, "100.000000", "0", 0, "Active", "New", "2024-11-04 10:00:00"),
+        _order_row(93003, "Buy", "INVU", "10.500000", 10, "105.000000", "0", 0, "Active", "Chg", "2024-11-04 10:05:00", request_status="Deleted"),
+    ],
+    "final-request-rejected": [
+        _order_row(93004, "Buy", "INVU", "10.000000", 10, "100.000000", "0", 0, "Active", "New", "2024-11-04 10:00:00"),
+        _order_row(93004, "Buy", "INVU", "10.500000", 10, "105.000000", "0", 0, "Active", "Chg", "2024-11-04 10:05:00", request_status="Rejected"),
+    ],
+    # the order expired («OOT», «Exp») or was cancelled («Can»), never executed — the sample's 9058 and 12779 are «OOT» ones
+    **{
+        f"final-{update.lower()}": [
+            _order_row(order_id, "Buy", "INVU", "10.000000", 10, "100.000000", "0", 0, "Active", "New", "2024-11-04 10:00:00"),
+            _order_row(order_id, "Buy", "INVU", "10.000000", 10, "100.000000", "0", 0, "Inactive", update, "2024-11-05 00:00:12"),
+        ]
+        for order_id, update in ((93005, "OOT"), (93006, "Exp"), (93007, "Can"))
+    },
+    # no execution marker at all, still open at the end of the file: never executed
+    "never-executed": [_order_row(93008, "Buy", "INVU", "10.000000", 10, "100.000000", "0", 0, "Active", "New", "2024-11-04 10:00:00")],
+}
+
+
+@dataclass(frozen=True)
+class UnreadableOrder:
+    """An INVENTED order (or row) the plugin cannot read: its rows, the ``Update Time`` of the row whose line the notice gives, and the reason."""
+
+    rows: Tuple[str, ...]
+    listed_time: str
+    reason: str
+
+
+#: Lane K3c G6: before it each gave a plain string «Order <id>: …, skipping» (or «Row N: missing Order ID, skipping») and a «Summary» line.
+UNREADABLE_ORDERS: Dict[str, UnreadableOrder] = {
+    # a row with no Order ID: listed on its own line
+    "missing-order-id": UnreadableOrder(
+        (_order_row("", "Buy", "INVV", "10.000000", 10, "100.000000", "0", 0, "Active", "New", "2024-11-11 13:00:00"),),  # type: ignore[arg-type] — no id on purpose
+        "2024-11-11 13:00:00",
+        "missing Order ID",
+    ),
+    # an execution marker («Fil») that executes nothing, then the expiry: listed on the row that claims the execution (the «Fil»), the
+    # last line of the file — not on the order's final row by Update Time (the «OOT»), which the file writes before it
+    "execution-marker-but-no-fill": UnreadableOrder(
+        (
+            _order_row(93101, "Buy", "INVW", "10.000000", 10, "100.000000", "0", 0, "Active", "New", "2024-11-11 10:00:00"),
+            _order_row(93101, "Buy", "INVW", "10.000000", 10, "100.000000", "0", 0, "Inactive", "OOT", "2024-11-12 00:00:12"),
+            _order_row(93101, "Buy", "INVW", "10.000000", 10, "100.000000", "0", 9101, "Active", "Fil", "2024-11-11 10:05:00"),
+        ),
+        "2024-11-11 10:05:00",
+        "execution marker but no fill",
+    ),
+    # every row deleted or rejected, yet one shows an execution (a trade id): something may have traded, so never silent — listed on the
+    # order's final row by Update Time
+    "deleted-order-with-execution-marker": UnreadableOrder(
+        (
+            _order_row(93108, "Buy", "INVZ", "10.000000", 10, "100.000000", "0", 0, "Active", "New", "2024-11-13 09:00:00", "Deleted"),
+            _order_row(93108, "Buy", "INVZ", "10.000000", 0, "0.000000", "0", 9108, "Inactive", "Fil", "2024-11-13 09:05:00", "Rejected"),
+        ),
+        "2024-11-13 09:05:00",
+        "execution marker on a deleted/rejected order",
+    ),
+    # an executed order whose account names no currency
+    "missing-currency": UnreadableOrder(
+        (
+            _without_currency(_order_row(93102, "Buy", "INVX", "10.000000", 10, "100.000000", "0", 0, "Active", "New", "2024-11-11 11:00:00")),
+            _without_currency(_order_row(93102, "Buy", "INVX", "10.000000", 10, "0.000000", "0", 9102, "Inactive", "Fil", "2024-11-11 11:05:00")),
+        ),
+        "2024-11-11 11:05:00",
+        "missing date/side/symbol/currency",
+    ),
+    # an executed order with no Value and no price: its amount cannot be read
+    "zero-value-and-no-price": UnreadableOrder(
+        (
+            _order_row(93103, "Buy", "INVY", "0.000000", 10, "0.000000", "0", 0, "Active", "New", "2024-11-11 12:00:00"),
+            _order_row(93103, "Buy", "INVY", "0.000000", 10, "0.000000", "0", 9103, "Inactive", "Fil", "2024-11-11 12:05:00"),
+        ),
+        "2024-11-11 12:05:00",
+        "zero Value and no valid price",
+    ),
+}
+
+
+def _line_of_time(written: Sequence[str], update_time: str) -> int:
+    """The 1-based file line of the one row with that ``Update Time`` (header = 1): found, never counted."""
+    header = next(csv.reader([written[0]]))
+    time_column = header.index("Update Time")
+    found = [number for number, line in enumerate(written, start=1) if number > 1 and next(csv.reader([line]))[time_column] == update_time]
+    assert len(found) == 1, f"exactly one row at {update_time}: lines {found}"
+    return found[0]
+
+
+class TestInvestimentalOrdersLeftOut:
+    """Lane K3c G6: an order the plugin knows it may drop says nothing; a row or an order it cannot read is one ``rows_unreadable`` row."""
+
+    @pytest.mark.parametrize("name", list(SILENT_ORDERS), ids=list(SILENT_ORDERS))
+    def test_an_order_it_knows_it_may_drop_is_left_out_in_silence(self, tmp_path: Path, name: str):
+        """RED before G6 (a plain string «Order <id>: final state …» or «no executed fill marker» and a «Summary» line). Beside a complete
+        order (presence barrier: its BUY), the order gives no row and the file no notice at all."""
+        rows = [*_complete_order(93000, "INVT", "2024-11-04"), *SILENT_ORDERS[name]]
+
+        out = _parse_order(tmp_path, f"silent-{name}", rows)
+
+        _assert_one_trade(out, Trade("BUY", "2024-11-04", "INVT", "5", "-100"))
+        assert [tx.type.value for tx in out.transactions] == ["BUY"], [(tx.type.value, str(tx.quantity)) for tx in out.transactions]
+        assert [(notice.code, notice.message) for notice in out.warnings] == [], f"{name}: left out in silence"
+
+    @pytest.mark.parametrize("name", list(UNREADABLE_ORDERS), ids=list(UNREADABLE_ORDERS))
+    def test_an_order_it_cannot_read_is_one_unreadable_row_on_its_final_line(self, tmp_path: Path, name: str):
+        """RED before G6 (a plain string and a «Summary» line). Beside a complete order (presence barrier), the order gives no row and the file
+        one ``rows_unreadable`` notice: count 1 and the link (``report_issue``), the row on the line of the order's final row (the latest
+        ``Update Time``) with its cells under the file's header and the reason in the last column; no other notice."""
+        case = UNREADABLE_ORDERS[name]
+        rows = [*_complete_order(93100, "INVT", "2024-11-11"), *case.rows]
+        written = [_HEADER, *rows]
+
+        out = _parse_order(tmp_path, f"unreadable-{name}", rows)
+
+        _assert_one_trade(out, Trade("BUY", "2024-11-11", "INVT", "5", "-100"))
+        assert [tx.type.value for tx in out.transactions] == ["BUY"], [(tx.type.value, str(tx.quantity)) for tx in out.transactions]
+        assert [(notice.code, notice.severity, notice.context) for notice in out.warnings] == [(ROWS_UNREADABLE, "warning", {"count": 1, "report_issue": True})], [(notice.code, notice.message) for notice in out.warnings]
+        line = _line_of_time(written, case.listed_time)
+        assert _unreadable_rows(out) == [(line, case.reason)]
+        [evidence] = out.warnings[0].evidence
+        assert evidence.headers[:-1] == next(csv.reader([_HEADER])), f"the file's header, then the reason column: {evidence.headers}"
+        assert evidence.rows[0][:-1] == next(csv.reader([written[line - 1]])), f"the cells of line {line}: {evidence.rows[0]}"
+
+    def test_the_orders_it_cannot_read_are_one_notice_and_the_ones_it_drops_say_nothing(self, tmp_path: Path):
+        """RED before G6. Every unreadable order and every silent one in one file, beside a complete order: one ``rows_unreadable`` notice of
+        count one per unreadable order, its rows in line order with their reasons; no other notice — no «Summary», no ``no_valid_transactions``."""
+        rows = [*_complete_order(93200, "INVT", "2024-11-18")]
+        for case in UNREADABLE_ORDERS.values():
+            rows.extend(case.rows)
+        for silent in SILENT_ORDERS.values():
+            rows.extend(silent)
+        written = [_HEADER, *rows]
+
+        out = _parse_order(tmp_path, "grouped", rows)
+
+        assert [tx.type.value for tx in out.transactions] == ["BUY"], [(tx.type.value, str(tx.quantity)) for tx in out.transactions]
+        assert [(notice.code, notice.context) for notice in out.warnings] == [(ROWS_UNREADABLE, {"count": len(UNREADABLE_ORDERS), "report_issue": True})], [(notice.code, notice.message) for notice in out.warnings]
+        assert sorted(_unreadable_rows(out)) == sorted((_line_of_time(written, case.listed_time), case.reason) for case in UNREADABLE_ORDERS.values())
 
 
 def _plain_text(number: Decimal) -> str:

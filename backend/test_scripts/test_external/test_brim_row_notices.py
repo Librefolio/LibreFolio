@@ -12,6 +12,15 @@ for the two warnings of Avanza, Bux and Disnat that are not a row left out (lot 
 - ``no_valid_transactions``: a file level notice, no row, no link;
 - ``row_discarded_quantity``: the row IS imported, only a quantity it had is dropped, no link.
 
+Lane K3c G1 (developer decision 15/12/2026): the file level «No valid transactions found in file» of IBKR, Deblock, Fineco, Directa and Trade
+Republic (both of its formats) is ``io.coded("no_valid_transactions", ...)`` too (Directa's used to be Italian text, Trade Republic's Transaction
+export built a ``legacy`` notice by hand); Trading 212 has no ``io.coded`` call, its three rows left out go through ``RowSkips`` (``ROW_SKIPS_ONLY``).
+
+Lane K3c G6: Investimental (beta) codes the four notes it writes on an order it IMPORTS (an estimated amount, fills whose numbers disagree, fills
+on several days, a fee it cannot read) and its file level notice; Intesa (stable, decision D6) codes its five Italian notes with an English
+fallback: the movements list with no securities movement, and four notes of the holdings snapshot (patrimonio). A code whose situation the
+one-good-row ``Layout`` cannot build (a multi-row order, the sectioned snapshot) names its dedicated test in ``BEHAVIOUR_ELSEWHERE``.
+
 Two parts:
 
 - A. BEHAVIOUR. Each converted plugin parses a tiny invented file with one row for each of these two situations; the warning has the
@@ -50,7 +59,43 @@ ISIN = "SE0000000001"
 
 #: The plugins whose warnings all carry a code. A later lot adds its plugin here: the gate then holds for it, and nothing else changes.
 #: Lot L11 adds Freetrade and Coinbase (their skipped rows are RowSkips notices, their file-level notice is coded).
-CONVERTED = ("avanza", "bux", "disnat", "freetrade", "coinbase")
+#: Lane K3c G1 adds IBKR, Deblock, Fineco, Directa and Trade Republic (their file-level notice is coded).
+#: Lane K3c G2 adds Finpension, InvestEngine and Rabobank (their file-level notice is coded, their rows left out are RowSkips notices).
+#: Lane K3c G3 adds Relai, Parqet and Schwab (the same; Schwab also codes the dividend it reads as interest).
+#: Lane K3c G4 adds Saxo (beta) and Revolut (stable, decision D4: no plain string left, the Invest and the Crypto layout both): their file-level notice is coded, their rows left out are RowSkips notices.
+#: Lane K3c G5 adds Crypto.com, CoinTracking and Delta (beta): their file-level notice is coded, their rows left out are RowSkips notices; Crypto.com codes
+#: the reward it cannot credit (D5), CoinTracking and Delta the crypto fee they import as an ADJUSTMENT.
+#: Lane K3c G6 adds Investimental (beta: its rows and orders left out are RowSkips notices, the notes on an imported order are coded, the «Summary»
+#: lines are gone) and Intesa (stable, D6: its five Italian notes become coded with an English fallback).
+CONVERTED = (
+    "avanza",
+    "bux",
+    "disnat",
+    "freetrade",
+    "coinbase",
+    "ibkr",
+    "deblock",
+    "fineco",
+    "directa",
+    "traderepublic",
+    "finpension",
+    "investengine",
+    "rabobank",
+    "relai",
+    "parqet",
+    "schwab",
+    "saxo",
+    "revolut",
+    "cryptocom",
+    "cointracking",
+    "delta",
+    "investimental",
+    "intesa",
+)
+
+#: Plugins with no ``io.coded`` call (so not in ``CONVERTED``, whose scan test needs coded sites) that must still have no bare-string warning: every
+#: row they leave out is a ``RowSkips`` notice (lane K3c G1: Trading 212).
+ROW_SKIPS_ONLY = ("trading212",)
 
 #: The bare-string warnings a converted plugin may still raise: a text of its message. Coinbase's «Row N: <type> had quantity=… recorded as cash-only
 #: INTEREST …» describes a row that IS imported (like Swissquote's dividend quantity note), so there is nothing to translate into a code or to report.
@@ -59,8 +104,79 @@ BARE_ALLOWED: Dict[str, Tuple[str, ...]] = {"coinbase": ("had quantity=",)}
 #: The catalogue: code -> (context keys, the English text with ``{key}`` for each context value, plugins that use it today).
 #: The text is the fallback the wizard shows when a translation is missing. Written out, never read from the plugins.
 EXPECTED: Dict[str, Tuple[frozenset, str, Tuple[str, ...]]] = {
-    "no_valid_transactions": (frozenset(), "No valid transactions found in file", ("avanza", "bux", "disnat", "freetrade", "coinbase")),
+    "no_valid_transactions": (
+        frozenset(),
+        "No valid transactions found in file",
+        (
+            "avanza",
+            "bux",
+            "disnat",
+            "freetrade",
+            "coinbase",
+            "ibkr",
+            "deblock",
+            "fineco",
+            "directa",
+            "traderepublic",
+            "finpension",
+            "investengine",
+            "rabobank",
+            "relai",
+            "parqet",
+            "schwab",
+            "saxo",
+            "revolut",
+            "cryptocom",
+            "cointracking",
+            "delta",
+            "investimental",
+        ),
+    ),
     "row_discarded_quantity": (frozenset({"row", "type"}), "Row {row}: discarded quantity for {type}", ("avanza", "bux", "disnat")),
+    # Lane K3c G3: Schwab imports the row, as INTEREST: only the way it was read is told (no link, no beta)
+    "dividend_without_ticker_as_interest": (frozenset({"row", "name"}), "Row {row}: DIVIDEND '{name}' has no ticker — reclassified as INTEREST", ("schwab",)),
+    # Lane K3c G5: the row IS imported (the fee as an ADJUSTMENT of the fee coin); ``amount`` with its ``currency``, so the wizard formats and masks it as money
+    "crypto_fee_as_adjustment": (frozenset({"row", "amount", "currency"}), "Row {row}: crypto-denominated fee {amount} {currency} modeled as ADJUSTMENT", ("cointracking", "delta")),
+    # Lane K3c G5, decision D5: a Crypto.com reward with a value and no crypto units is NOT imported, and that is not a row to report (the export is read
+    # right, there is nothing to credit): the user adds it by hand if real. No link, no beta.
+    "reward_without_units": (
+        frozenset({"row", "name", "date", "amount", "currency"}),
+        "Row {row}: reward '{name}' of {date} worth {amount} {currency} has no crypto amount to credit, not imported. Add it by hand as a Reward if you received it.",
+        ("cryptocom",),
+    ),
+    # Lane K3c G6: Investimental's notes on an order it IMPORTS (the trade is there, the user checks it): no link, no beta. ``order`` is the Order ID;
+    # ``days`` the fill days (ISO, joined by ", ") and ``date`` the last one, the trade's date.
+    "investimental_cash_estimated": (frozenset({"order"}), "Order {order}: zero Value on final fill; estimated cash as Price * Volume", ("investimental",)),
+    "investimental_fill_mismatch": (
+        frozenset({"order"}),
+        "Order {order}: executed quantity times price does not give the executed amount; check this trade against your statement",
+        ("investimental",),
+    ),
+    "investimental_several_days": (frozenset({"order", "days", "date"}), "Order {order}: filled on several days ({days}); imported as one trade on {date}", ("investimental",)),
+    "investimental_fee_unreadable": (
+        frozenset({"order"}),
+        "Order {order}: the fee cannot be read from the order log (it rises on a fill); no fee imported, check it against your statement",
+        ("investimental",),
+    ),
+    # Lane K3c G6, decision D6: Intesa's five notes, Italian until 1.1.0, carry a code and an English fallback; the wizard words them in the user's language.
+    "intesa_no_securities_movements": (frozenset(), "No importable securities movement found (only current-account rows?)", ("intesa",)),
+    "intesa_snapshot_no_date": (frozenset(), "No quote date found in the snapshot; today's date is used as the seed date", ("intesa",)),
+    "intesa_snapshot_no_cash": (frozenset(), "No cash found in the snapshot; no seed deposit created", ("intesa",)),
+    "intesa_snapshot_no_cost": (frozenset({"name"}), "Security '{name}': no tax cost in the snapshot; adjustment created without a cost override", ("intesa",)),
+    "intesa_snapshot_empty": (frozenset(), "No position or cash found in the holdings snapshot", ("intesa",)),
+}
+
+#: The codes whose situation the one-good-row ``Layout`` below cannot build: (plugin, code) -> the test file that gives it its exact code, context and
+#: message, or ``file::Class`` for a class of a file (this module names the catalogue itself, so a code is looked for in its class only). An Investimental order filled in several rows (the row before a fill is what the fill is read against), and the Intesa holdings snapshot
+#: (a sectioned layout whose good file is a DEPOSIT and an ADJUSTMENT, never one row): both have their dedicated tests.
+BEHAVIOUR_ELSEWHERE: Dict[Tuple[str, str], str] = {
+    ("investimental", "investimental_fill_mismatch"): "test_brim_investimental.py",
+    ("investimental", "investimental_several_days"): "test_brim_investimental.py",
+    ("investimental", "investimental_fee_unreadable"): "test_brim_investimental.py",
+    ("intesa", "intesa_snapshot_no_date"): "test_brim_row_notices.py::TestIntesaSnapshotNotes",
+    ("intesa", "intesa_snapshot_no_cash"): "test_brim_row_notices.py::TestIntesaSnapshotNotes",
+    ("intesa", "intesa_snapshot_no_cost"): "test_brim_row_notices.py::TestIntesaSnapshotNotes",
+    ("intesa", "intesa_snapshot_empty"): "test_brim_row_notices.py::TestIntesaSnapshotNotes",
 }
 
 #: The wizard formats a context key with one of these names as money, so it must come with a ``currency`` key.
@@ -80,6 +196,11 @@ class Layout:
     header: Tuple[str, ...]
     delimiter: str
     good: Dict[str, str]
+    #: Raw lines written before the header (a broker that puts its account and period above the table).
+    preamble: Tuple[str, ...] = ()
+    #: The names a row dict uses, one per header column, when the header repeats a name (CoinTracking's three «Cur.»): the row is written by
+    #: position under ``header``. Empty: the row dict is keyed by the header itself.
+    keys: Tuple[str, ...] = ()
 
 
 AVANZA = Layout(
@@ -177,10 +298,334 @@ COINBASE = Layout(
     },
 )
 
+# Lane K3c G1: five plugins whose file is accepted but may hold no importable row. The values are invented, the header is the broker's.
+IBKR = Layout(
+    "broker_ibkr",
+    ("Buy/Sell", "TradeDate", "ISIN", "Quantity", "TradePrice", "TradeMoney", "CurrencyPrimary", "IBCommission", "IBCommissionCurrency"),
+    ",",
+    {"Buy/Sell": "BUY", "TradeDate": "20240130", "ISIN": ISIN, "Quantity": "5", "TradePrice": "190", "TradeMoney": "950", "CurrencyPrimary": "USD", "IBCommission": "0", "IBCommissionCurrency": "USD"},
+)
+DEBLOCK = Layout(
+    "broker_deblock",
+    (
+        "External ID",
+        "Transaction Timestamp",
+        "Timezone",
+        "Transaction Type",
+        "Transaction Description",
+        "Amount Sent",
+        "Currency Sent",
+        "Amount Received",
+        "Currency Received",
+        "Gas Fee Amount",
+        "Gas Fee Currency",
+        "Processing Fee Amount",
+        "Processing Fee Currency",
+        "Source Address",
+        "Transaction Hash",
+    ),
+    ",",
+    {
+        "External ID": "synthetic",
+        "Transaction Timestamp": "2026-10-20T09:00:00Z",
+        "Timezone": "UTC",
+        "Transaction Type": "Trade",
+        "Transaction Description": "onramp",
+        "Amount Sent": "10.00",
+        "Currency Sent": "EUR",
+        "Amount Received": "0.0001",
+        "Currency Received": "BTC",
+    },
+)
+FINECO = Layout(
+    "broker_fineco",
+    (
+        "Operazione",
+        "Data valuta",
+        "Descrizione",
+        "Titolo",
+        "Isin",
+        "Segno",
+        "Quantita",
+        "Divisa",
+        "Prezzo",
+        "Cambio",
+        "Controvalore",
+        "Commissioni Fondi Sw/Ingr/Uscita",
+        "Commissioni Fondi Banca Corrispondente",
+        "Spese Fondi Sgr",
+        "Commissioni amministrato",
+    ),
+    ",",
+    {
+        "Operazione": "15/01/2024",
+        "Data valuta": "17/01/2024",
+        "Descrizione": "Compravendita titoli",
+        "Titolo": "SYNTHETIC FUND",
+        "Isin": ISIN,
+        "Segno": "A",
+        "Quantita": "5",
+        "Divisa": "EUR",
+        "Prezzo": "106.30000",
+        "Controvalore": "531.50",
+    },
+    preamble=("Dossier: 123456789,,,,,,,,,,,,,,,", "Intestatario: SYNTHETIC OWNER,,,,,,,,,,,,,,,", ",,,,,,,,,,,,,,,", "Titoli e operazioni,,,,,,,,,,,,,,,", ",,,,,,,,,,,,,,,"),
+)
+DIRECTA = Layout(
+    "broker_directa",
+    ("Data operazione", "Data valuta", "Tipo operazione", "Ticker", "Isin", "Protocollo", "Descrizione", "Quantità", "Importo euro", "Importo Divisa", "Divisa", "Riferimento ordine"),
+    ",",
+    {
+        "Data operazione": "27-12-2024",
+        "Data valuta": "27-12-2024",
+        "Tipo operazione": "Provento etf",
+        "Ticker": "SYN",
+        "Isin": ISIN,
+        "Protocollo": "YYYYYYY",
+        "Descrizione": "SYNTHETIC FUND",
+        "Quantità": "0",
+        "Importo euro": "20.95",
+        "Importo Divisa": "0",
+        "Divisa": "EUR",
+    },
+    preamble=(
+        "Conto : SYNTHETIC ACCOUNT ,,,,,,,,,,,",
+        "Data estrazione : 2-1-2025 11:58:30,,,,,,,,,,,",
+        ",,,,,,,,,,,",
+        "Tutti i movimenti ordinati per Data Operazione,,,,,,,,,,,",
+        "Dal : 01-01-2022,,,,,,,,,,,",
+        "al : 01-01-2025,,,,,,,,,,,",
+        ",,,,,,,,,,,",
+        "Il file include i primi 3000 movimenti,,,,,,,,,,,",
+        ",,,,,,,,,,,",
+    ),
+)
+# The older Trade Republic export (``;``). Its Transaction export (``traderepublic-transactions.csv``) is covered apart, below.
+TRADEREPUBLIC = Layout(
+    "broker_traderepublic",
+    ("Datum", "Transactietype", "Waarde (netto)", "Opmerking", "ISIN", "Aantal", "Kosten", "Belasting"),
+    ";",
+    {"Datum": "2025-02-03", "Transactietype": "Aankoop", "Waarde (netto)": "-10", "Opmerking": "Synthetic fund", "ISIN": "IE00BKX55T58", "Aantal": "1"},
+)
+# Lane K3c G2: three beta plugins (``;`` Finpension, ``,`` InvestEngine, ``;`` Rabobank), laid out by column name
+FINPENSION = Layout(
+    "broker_finpension",
+    ("Date", "Category", "Asset Name", "ISIN", "Number of Shares", "Asset Currency", "Currency Rate", "Asset Price in CHF", "Cash Flow", "Balance"),
+    ";",
+    {"Date": "2025-02-03", "Category": "Buy", "Asset Name": "Synthetic fund", "ISIN": ISIN, "Number of Shares": "1.000000", "Asset Currency": "CHF", "Cash Flow": "-10.00"},
+)
+INVESTENGINE = Layout(
+    "broker_investengine",
+    ("Security / ISIN", "Transaction Type", "Quantity", "Share Price", "Total Trade Value", "Trade Date/Time", "Settlement Date", "Broker"),
+    ",",
+    {"Security / ISIN": f"Synthetic fund / ISIN {ISIN}", "Transaction Type": "Buy", "Quantity": "1.5", "Share Price": "£10.00", "Total Trade Value": "£15.00", "Trade Date/Time": "03/02/25 10:00:00", "Settlement Date": "05/02/25", "Broker": "None"},
+)
+RABOBANK = Layout(
+    "broker_rabobank",
+    ("Portefeuille", "Naam", "Datum", "Type mutatie", "Valuta mutatie", "Volume", "Koers", "Valuta koers", "Valuta kosten €", "Waarde", "Bedrag", "Isin code", "Tijd", "Beurs"),
+    ";",
+    {"Portefeuille": "12345678", "Naam": "Synthetic fund", "Datum": "03-02-2025", "Type mutatie": "Koop Fondsen", "Valuta mutatie": "EUR", "Volume": "1,5", "Koers": "10,00", "Valuta koers": "EUR", "Waarde": "15,00", "Bedrag": "-15,00", "Isin code": ISIN},
+)
+# Lane K3c G3: three beta plugins (``,`` Relai, ``;`` Parqet, ``,`` Schwab), laid out by column name
+RELAI = Layout(
+    "broker_relai",
+    ("Date", "Transaction Type", "BTC Amount", "BTC Price", "Currency Pair", "Fiat Amount (excl. fees)", "Fiat Currency", "Fee", "Fee Currency", "Destination", "Operation ID", "Counterparty"),
+    ",",
+    {
+        "Date": "2025-04-01T10:00:00Z",
+        "Transaction Type": "Buy",
+        "BTC Amount": "0.001",
+        "BTC Price": "50000",
+        "Currency Pair": "BTC/EUR",
+        "Fiat Amount (excl. fees)": "50.00",
+        "Fiat Currency": "EUR",
+        "Fee": "0.00",
+        "Fee Currency": "EUR",
+        "Operation ID": "synthetic1",
+    },
+)
+PARQET = Layout(
+    "broker_parqet",
+    (
+        "datetime",
+        "date",
+        "time",
+        "price",
+        "shares",
+        "amount",
+        "tax",
+        "fee",
+        "realizedgains",
+        "type",
+        "broker",
+        "assettype",
+        "identifier",
+        "wkn",
+        "originalcurrency",
+        "currency",
+        "fxrate",
+        "holding",
+        "holdingname",
+        "holdingnickname",
+        "exchange",
+        "avgholdingperiod",
+    ),
+    ";",
+    {
+        "datetime": "2025-04-01T07:00:00.000Z",
+        "date": "01.04.2025",
+        "time": "09:00:00",
+        "price": "10,00",
+        "shares": "1",
+        "amount": "10",
+        "tax": "0",
+        "fee": "0",
+        "type": "Buy",
+        "broker": "synthetic",
+        "assettype": "Security",
+        "identifier": ISIN,
+        "currency": "EUR",
+        "holdingname": "Synthetic fund",
+    },
+)
+SCHWAB = Layout(
+    "broker_schwab",
+    ("Date", "Action", "Symbol", "Description", "Quantity", "Price", "Fees & Comm", "Amount"),
+    ",",
+    {"Date": "04/01/2025", "Action": "Buy", "Symbol": "SYN", "Description": "Synthetic fund", "Quantity": "1", "Price": "$10.00", "Amount": "-$10.00"},
+)
+# Lane K3c G4: Saxo (``,``, beta) and Revolut (``,``, stable; its Invest layout, the Crypto layout is covered by test_brim_row_skips.py), laid out by column name
+SAXO = Layout(
+    "broker_saxo",
+    ("Client ID", "Trade Date", "Value Date", "Type", "Instrument", "Instrument ISIN", "Instrument currency", "Exchange Description", "Instrument Symbol", "Event", "Amount", "Order ID", "Conversion Rate"),
+    ",",
+    {
+        "Trade Date": "02-Apr-2025",
+        "Value Date": "04-Apr-2025",
+        "Type": "Trade",
+        "Instrument": "Synthetic ETF",
+        "Instrument ISIN": ISIN,
+        "Instrument currency": "EUR",
+        "Exchange Description": "Euronext Amsterdam",
+        "Instrument Symbol": "SYNT:xams",
+        "Event": "Buy 2 @ 10.00 EUR",
+        "Amount": "-20.00",
+        "Conversion Rate": "1",
+    },
+)
+REVOLUT = Layout(
+    "broker_revolut",
+    ("Date", "Ticker", "Type", "Quantity", "Price per share", "Total Amount", "Currency", "FX Rate"),
+    ",",
+    {"Date": "2024-01-15T10:00:00.000Z", "Ticker": "AAPL", "Type": "BUY - MARKET", "Quantity": "1", "Price per share": "$100.00", "Total Amount": "$100.00", "Currency": "USD", "FX Rate": "1.0"},
+)
+# Lane K3c G5: three beta crypto plugins (``,`` each). CoinTracking's header repeats «Cur.» (buy, sell and fee currency), so its rows name them apart in ``keys``.
+CRYPTOCOM = Layout(
+    "broker_cryptocom",
+    ("Timestamp (UTC)", "Transaction Description", "Currency", "Amount", "To Currency", "To Amount", "Native Currency", "Native Amount", "Native Amount (in USD)", "Transaction Kind", "Transaction Hash"),
+    ",",
+    {"Timestamp (UTC)": f"{DAY} 10:00:00", "Transaction Description": "Synthetic buy", "Currency": "BTC", "Amount": "0.001", "Native Currency": "EUR", "Native Amount": "50.00", "Transaction Kind": "crypto_purchase"},
+)
+COINTRACKING = Layout(
+    "broker_cointracking",
+    ("Type", "Buy", "Cur.", "Sell", "Cur.", "Fee", "Cur.", "Exchange", "Group", "Comment", "Date", "Tx-ID"),
+    ",",
+    {"Type": "Trade", "Buy": "0.001", "Buy Cur.": "BTC", "Sell": "50.00", "Sell Cur.": "EUR", "Exchange": "Kraken", "Date": f"{DAY} 10:00:00"},
+    keys=("Type", "Buy", "Buy Cur.", "Sell", "Sell Cur.", "Fee", "Fee Cur.", "Exchange", "Group", "Comment", "Date", "Tx-ID"),
+)
+DELTA = Layout(
+    "broker_delta",
+    ("Date", "Way", "Base amount", "Base currency (name)", "Base type", "Quote amount", "Quote currency", "Exchange", "Sent/Received from", "Sent to", "Fee amount", "Fee currency (name)", "Broker", "Notes"),
+    ",",
+    {"Date": f"{DAY} 15:00:00-04:00", "Way": "BUY", "Base amount": "1", "Base currency (name)": "AAPL", "Base type": "STOCK", "Quote amount": "100", "Quote currency": "USD", "Exchange": "Nasdaq", "Notes": "Synthetic buy"},
+)
+
+# Lane K3c G6: Investimental (``,``, beta), its whole header (``can_parse`` needs every required column). Its ``good`` row is a whole order of one row:
+# the «New» row already closes it (``Inactive``) with a trade id, so it is executed, its start is in the file, and it is read on its own: BUY 10 for 100.
+INVESTIMENTAL = Layout(
+    "broker_investimental",
+    (
+        "Order ID",
+        "Order Number",
+        "Side",
+        "Exchange",
+        "Symbol",
+        "Market",
+        "Price",
+        "Volume",
+        "Disclosed",
+        "Value",
+        "Fee",
+        "Term",
+        "Validity",
+        "Trigger Type",
+        "Trigger Price",
+        "Settlement Term",
+        "Settlement Date",
+        "Settlement Type",
+        "Short Sell",
+        "Account ID",
+        "Account Name",
+        "Last Trade ID",
+        "Last Trade Ticket",
+        "Status",
+        "Initiated By",
+        "Updated By",
+        "Update Type",
+        "Update Time",
+        "Request ID",
+        "Request Type",
+        "Request Status",
+    ),
+    ",",
+    {
+        "Order ID": "99000",
+        "Order Number": "599000",
+        "Side": "Buy",
+        "Exchange": "BVB",
+        "Symbol": "INVZ",
+        "Market": "REGS",
+        "Price": "10.000000",
+        "Volume": "10",
+        "Value": "100.000000",
+        "Fee": "0",
+        "Account Name": "TEST ACCOUNT [RON]",
+        "Last Trade ID": "999",
+        "Status": "Inactive",
+        "Update Type": "New",
+        "Update Time": f"{DAY} 10:00:00",
+    },
+)
+# Lane K3c G6: Intesa Sanpaolo's movements list («Lista Operazione», ``;``, stable), a short invented preamble above the header; a coupon imports as an INTEREST.
+INTESA = Layout(
+    "broker_intesa",
+    ("Data", "Operazione", "Dettagli", "Conto o carta", "Contabilizzazione", "Categoria ", "Valuta", "Importo"),
+    ";",
+    {
+        "Data": "15/07/2026",
+        "Operazione": "Cedole",
+        "Dettagli": "Cedole Su EUR 35.00000 BTPIT 28GN30 160",
+        "Conto o carta": "Conto 0000/00000000",
+        "Contabilizzazione": "CONTABILIZZATO",
+        "Categoria ": "Interessi e cedole",
+        "Valuta": "EUR",
+        "Importo": "122,5",
+    },
+    preamble=("Conti e Carte:;Conto 0000/00000000;;;;;;;", "Data inizio periodo:;25/07/2025;;;;;;;", "Data fine periodo:;25/07/2026;;;;;;;"),
+)
+
 
 def _write(folder: Path, layout: Layout, *rows: Dict[str, str]) -> Path:
     path = folder / f"{layout.code}.csv"
     with path.open("w", encoding="utf-8", newline="") as handle:
+        for line in layout.preamble:
+            handle.write(line + "\n")
+        if layout.keys:
+            assert len(layout.keys) == len(layout.header), f"{layout.code}: one key per header column"
+            positional = csv.writer(handle, delimiter=layout.delimiter)
+            positional.writerow(layout.header)
+            positional.writerows([row.get(key, "") for key in layout.keys] for row in rows)
+            return path
         writer = csv.DictWriter(handle, fieldnames=list(layout.header), delimiter=layout.delimiter)
         writer.writeheader()
         writer.writerows({column: row.get(column, "") for column in layout.header} for row in rows)
@@ -244,6 +689,84 @@ SITUATIONS: Dict[str, Tuple[Layout, Dict[str, Tuple[Optional[Dict[str, str]], Op
     # Lot L11: their rows left out are RowSkips notices (test_brim_beta_importers.py), and nothing they import drops a quantity, so the file-level notice is their only coded one
     "freetrade": (FREETRADE, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
     "coinbase": (COINBASE, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    # Lane K3c G1: a file the plugin accepts with no importable row says so with the shared code (Directa's text used to be Italian)
+    "ibkr": (IBKR, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    "deblock": (DEBLOCK, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    "fineco": (FINECO, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    "directa": (DIRECTA, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    "traderepublic": (TRADEREPUBLIC, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    # Lane K3c G2: the three beta plugins; their rows left out are RowSkips notices (test_brim_row_skips.py)
+    "finpension": (FINPENSION, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    "investengine": (INVESTENGINE, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    "rabobank": (RABOBANK, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    # Lane K3c G3: Relai and Parqet leave rows out through RowSkips (test_brim_row_skips.py); Schwab also tells a dividend it reads as interest (a row it imports)
+    "relai": (RELAI, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    "parqet": (PARQET, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    # Lane K3c G4: Saxo and Revolut leave rows out through RowSkips (test_brim_row_skips.py, test_brim_beta_importers.py, test_brim_revolut.py); only the file-level notice is coded
+    "saxo": (SAXO, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    "revolut": (REVOLUT, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    "schwab": (
+        SCHWAB,
+        {
+            "no_valid_transactions": (None, None, "No valid transactions found in file"),
+            "dividend_without_ticker_as_interest": (
+                {"Action": "Cash Dividend", "Symbol": "", "Quantity": "", "Price": "", "Amount": "$10.00"},
+                {"row": BAD_ROW, "name": "Synthetic fund"},
+                "Row 3: DIVIDEND 'Synthetic fund' has no ticker — reclassified as INTEREST",
+            ),
+        },
+    ),
+    # Lane K3c G5: their rows left out are RowSkips notices (test_brim_row_skips.py, test_brim_delta.py). The coded warnings below are not a row to report:
+    # the crypto fee IS imported (an ADJUSTMENT); the reward with a value and no crypto units has nothing to credit (D5), the user adds it by hand
+    "cryptocom": (
+        CRYPTOCOM,
+        {
+            "no_valid_transactions": (None, None, "No valid transactions found in file"),
+            "reward_without_units": (
+                {"Transaction Description": "Synthetic cashback", "Currency": "", "Amount": "", "Native Amount": "1.50", "Transaction Kind": "referral_card_cashback"},
+                {"row": BAD_ROW, "name": "Synthetic cashback", "date": DAY, "amount": "1.50", "currency": "EUR"},
+                f"Row 3: reward 'Synthetic cashback' of {DAY} worth 1.50 EUR has no crypto amount to credit, not imported. Add it by hand as a Reward if you received it.",
+            ),
+        },
+    ),
+    "cointracking": (
+        COINTRACKING,
+        {
+            "no_valid_transactions": (None, None, "No valid transactions found in file"),
+            "crypto_fee_as_adjustment": (
+                {"Fee": "0.0001", "Fee Cur.": "BTC"},
+                {"row": BAD_ROW, "amount": "0.0001", "currency": "BTC"},
+                "Row 3: crypto-denominated fee 0.0001 BTC modeled as ADJUSTMENT",
+            ),
+        },
+    ),
+    "delta": (
+        DELTA,
+        {
+            "no_valid_transactions": (None, None, "No valid transactions found in file"),
+            "crypto_fee_as_adjustment": (
+                {"Fee amount": "0.001", "Fee currency (name)": "DOT (Polkadot)"},
+                {"row": BAD_ROW, "amount": "0.001", "currency": "DOT"},
+                "Row 3: crypto-denominated fee 0.001 DOT modeled as ADJUSTMENT",
+            ),
+        },
+    ),
+    # Lane K3c G6: the changed row is an order of its own (another Order ID): the «New» row closes it with a trade id and Value 0, so its amount is
+    # estimated as Price * Volume (10 × 10). The order IS imported: a note to check, no link. Its three other notes need an order of several rows:
+    # BEHAVIOUR_ELSEWHERE.
+    "investimental": (
+        INVESTIMENTAL,
+        {
+            "no_valid_transactions": (None, None, "No valid transactions found in file"),
+            "investimental_cash_estimated": (
+                {"Order ID": "99001", "Order Number": "599001", "Value": "0.000000"},
+                {"order": "99001"},
+                "Order 99001: zero Value on final fill; estimated cash as Price * Volume",
+            ),
+        },
+    ),
+    # Lane K3c G6, D6: a movements list whose rows are none of them a securities movement (here: no row at all) says so in English, with its code
+    "intesa": (INTESA, {"intesa_no_securities_movements": (None, None, "No importable securities movement found (only current-account rows?)")}),
 }
 
 CASES = [pytest.param(plugin, code, id=f"{plugin}-{code}") for plugin, (_, situations) in SITUATIONS.items() for code in situations]
@@ -275,14 +798,142 @@ def test_the_good_row_alone_gives_no_notice(tmp_path: Path):
         assert len(out.transactions) == 1, layout.code
 
 
+def test_the_trade_republic_transaction_export_gives_the_same_coded_notice(tmp_path: Path):
+    """Trade Republic's second format (``_transactions_export.py``, a header with no row) used to build a ``legacy`` notice by hand."""
+    header = (PROVIDERS_DIR / "broker_traderepublic" / "sample_reports" / "traderepublic-transactions.csv").read_text(encoding="utf-8").splitlines()[0]
+    path = tmp_path / "traderepublic-transactions.csv"
+    path.write_text(header + "\n", encoding="utf-8")
+
+    out = _parse(TRADEREPUBLIC, path)
+
+    assert [(w.code, w.severity, w.context, w.message) for w in out.warnings] == [("no_valid_transactions", "warning", None, "No valid transactions found in file")]
+    assert out.transactions == []
+
+
+def _elsewhere_source(where: str) -> str:
+    """The source a ``BEHAVIOUR_ELSEWHERE`` entry names: a test file of this folder, or one class of it (``file::Class``)."""
+    filename, _, class_name = where.partition("::")
+    source = (Path(__file__).parent / filename).read_text(encoding="utf-8")
+    if not class_name:
+        return source
+    found = [node for node in ast.walk(ast.parse(source)) if isinstance(node, ast.ClassDef) and node.name == class_name]
+    assert len(found) == 1, f"{where}: {len(found)} classes {class_name} in {filename}"
+    return ast.get_source_segment(source, found[0]) or ""
+
+
 def test_every_catalogue_code_of_a_converted_plugin_has_a_behaviour_case():
-    """The table above and ``EXPECTED`` say the same: nothing in the catalogue is untested for a plugin that uses it."""
+    """The table above and ``EXPECTED`` say the same: nothing in the catalogue is untested for a plugin that uses it. A code the table cannot build
+    is in ``BEHAVIOUR_ELSEWHERE``, and the file it names uses the code."""
     for code, (_, _, plugins) in EXPECTED.items():
         for plugin in plugins:
+            elsewhere = BEHAVIOUR_ELSEWHERE.get((plugin, code))
+            if elsewhere is not None:
+                assert code not in SITUATIONS.get(plugin, (None, {}))[1], f"{plugin} {code}: a behaviour case here and in BEHAVIOUR_ELSEWHERE, keep one"
+                assert f'"{code}"' in _elsewhere_source(elsewhere), f"{plugin} {code}: {elsewhere} does not name the code"
+                continue
             assert code in SITUATIONS[plugin][1], f"{plugin} uses {code} and has no behaviour case"
     for plugin, (_, situations) in SITUATIONS.items():
         for code in situations:
             assert plugin in EXPECTED[code][2], f"{plugin} has a case for {code}, the catalogue does not list it"
+    for plugin, code in BEHAVIOUR_ELSEWHERE:
+        assert plugin in EXPECTED[code][2], f"BEHAVIOUR_ELSEWHERE names {plugin} {code}, the catalogue does not list it"
+
+
+# --- Lane K3c G6: the Intesa holdings snapshot (patrimonio) ---------------------------------------------------------------------------------
+
+INTESA_SNAPSHOT_SAMPLE = PROVIDERS_DIR / "broker_intesa" / "sample_reports" / "intesa-patrimonio.csv"
+#: The fund of the sample whose fiscal cost the no-cost case blanks.
+INTESA_SNAPSHOT_FUND = "LU2178929613"
+
+
+def _snapshot_lines() -> List[str]:
+    return INTESA_SNAPSHOT_SAMPLE.read_bytes().decode("utf-8-sig").splitlines()
+
+
+def _snapshot_cells(line: str) -> List[str]:
+    return next(csv.reader([line], delimiter=";"))
+
+
+def _snapshot_file(folder: Path, lines: List[str]) -> Path:
+    path = folder / "intesa-patrimonio.csv"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def _snapshot_with_cells(lines: List[str], column_names: Tuple[str, ...], value: str, only_isin: Optional[str] = None) -> List[str]:
+    """The snapshot with ``value`` in the column named one of ``column_names`` of every holding row under each section header (only the row of
+    ``only_isin`` when given). A section header is a line with «Descrizione» and «ISIN»; a holding row has an ISIN in that column."""
+    edited: List[str] = []
+    column: Optional[int] = None
+    for line in lines:
+        cells = _snapshot_cells(line)
+        if "Descrizione" in cells and "ISIN" in cells:
+            column = next(index for index, cell in enumerate(cells) if cell.strip() in column_names)
+            isin_column = cells.index("ISIN")
+        elif column is not None and len(cells) > column and re.fullmatch(r"[A-Z]{2}[A-Z0-9]{10}", cells[isin_column].strip()) and (only_isin is None or cells[isin_column].strip() == only_isin):
+            cells[column] = value
+            line = ";".join(cells)
+        edited.append(line)
+    return edited
+
+
+def _parse_snapshot(lines: List[str], folder: Path) -> BRIMParseOutput:
+    BRIMProviderRegistry.auto_discover()
+    plugin = BRIMProviderRegistry.get_provider_instance("broker_intesa")
+    assert plugin is not None
+    return plugin.parse(_snapshot_file(folder, lines), BROKER_ID)
+
+
+class TestIntesaSnapshotNotes:
+    """Lane K3c G6, decision D6: the four notes of the holdings snapshot, Italian until 1.1.0, carry a code and the English fallback; none of them is
+    a row to report (no ``report_issue``, and Intesa is stable: no ``beta``), and none has evidence. The sample itself gives none (guard)."""
+
+    def test_the_sample_gives_no_note(self):
+        BRIMProviderRegistry.auto_discover()
+        out = BRIMProviderRegistry.get_provider_instance("broker_intesa").parse(INTESA_SNAPSHOT_SAMPLE, BROKER_ID)
+        assert len(out.transactions) == 8, "presence barrier: the sample seeds one DEPOSIT and seven ADJUSTMENTS"
+        assert out.warnings == []
+
+    def test_a_holding_without_its_fiscal_cost_is_seeded_with_a_coded_note_naming_it(self, tmp_path: Path):
+        lines = _snapshot_with_cells(_snapshot_lines(), ("Controvalore di carico fiscale €",), "", only_isin=INTESA_SNAPSHOT_FUND)
+        assert lines != _snapshot_lines(), f"presence barrier: the sample has no holding {INTESA_SNAPSHOT_FUND} to edit"
+
+        out = _parse_snapshot(lines, tmp_path)
+
+        assert len(out.transactions) == 8, "the holding is still seeded (an ADJUSTMENT without a cost override)"
+        name = next(info.extracted_name for info in out.extracted_assets.values() if info.extracted_isin == INTESA_SNAPSHOT_FUND)
+        assert [(w.code, w.severity, w.context, w.message, w.evidence) for w in out.warnings] == [("intesa_snapshot_no_cost", "warning", {"name": name}, f"Security '{name}': no tax cost in the snapshot; adjustment created without a cost override", [])]
+
+    def test_a_snapshot_without_a_quote_date_is_seeded_today_with_a_coded_note(self, tmp_path: Path):
+        lines = _snapshot_with_cells(_snapshot_lines(), ("Data Ultima Quota", "Data-Ora"), "")
+        assert lines != _snapshot_lines(), "presence barrier: the sample's holdings have a quote date to blank"
+
+        out = _parse_snapshot(lines, tmp_path)
+
+        assert len(out.transactions) == 8, "the snapshot is still seeded (on today's date, not pinned: no clock in this test)"
+        assert [(w.code, w.severity, w.context, w.message, w.evidence) for w in out.warnings] == [("intesa_snapshot_no_date", "warning", None, "No quote date found in the snapshot; today's date is used as the seed date", [])]
+
+    def test_a_snapshot_without_cash_seeds_no_deposit_and_says_so(self, tmp_path: Path):
+        lines = [line for line in _snapshot_lines() if not re.search(r"saldo (totale|disponibilit)", line, re.IGNORECASE)]
+        assert len(lines) == len(_snapshot_lines()) - 2, "presence barrier: the sample has its «Saldo totale» and «Saldo disponibilità» lines"
+
+        out = _parse_snapshot(lines, tmp_path)
+
+        assert [tx.type.value for tx in out.transactions] == ["ADJUSTMENT"] * 7, "the seven holdings, no DEPOSIT"
+        assert [(w.code, w.severity, w.context, w.message, w.evidence) for w in out.warnings] == [("intesa_snapshot_no_cash", "warning", None, "No cash found in the snapshot; no seed deposit created", [])]
+
+    def test_an_empty_snapshot_gives_its_three_coded_notes(self, tmp_path: Path):
+        """Only a section header (it holds the marker the plugin reads a snapshot by): no date, no cash, nothing seeded — three notes, in that order."""
+        header = next(line for line in _snapshot_lines() if "Numero Quote" in line)
+
+        out = _parse_snapshot([header], tmp_path)
+
+        assert out.transactions == []
+        assert [(w.code, w.severity, w.context, w.message) for w in out.warnings] == [
+            ("intesa_snapshot_no_date", "warning", None, "No quote date found in the snapshot; today's date is used as the seed date"),
+            ("intesa_snapshot_no_cash", "warning", None, "No cash found in the snapshot; no seed deposit created"),
+            ("intesa_snapshot_empty", "warning", None, "No position or cash found in the holdings snapshot"),
+        ]
 
 
 # =============================================================================
@@ -453,7 +1104,7 @@ def unexpected_bare_warnings(source: str, filename: str, allowed: Tuple[str, ...
     return [f"{location}: {text!r}" for location, text in bare_warning_texts(source, filename) if not any(piece in text for piece in allowed)]
 
 
-@pytest.mark.parametrize("plugin", CONVERTED)
+@pytest.mark.parametrize("plugin", CONVERTED + ROW_SKIPS_ONLY)
 def test_a_converted_plugin_has_no_bare_warning_left(plugin: str):
     """(v) Every warning of a converted plugin is ``io.coded(...)`` (or a notice built elsewhere): a plain string would be ``legacy``. The only plain
     strings are the ones ``BARE_ALLOWED`` names (a note about a row that IS imported)."""
