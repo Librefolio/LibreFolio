@@ -513,6 +513,16 @@ def external_brim_beta_importers(verbose: bool = False, test_names: list = None)
     return run_command(cmd, "BRIM beta importers tests", verbose=verbose)
 
 
+def external_brim_values_rounded(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that an import rounds a value with more than 15 significant digits to the 15th and says so (lot DF-8c)."""
+    print_section("External: BRIM Values Rounded Tests")
+    print_info("Testing: parsing._round_significant_values, run by parse_file after the plugin: quantity, cash and cost basis rounded half to even, one notice values_rounded")
+    print_info("Tests: prepared outputs through a stub plugin; every sample report of every plugin gets no notice (Bitvavo's two long withdrawals named); one Avanza file end to end")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_values_rounded.py", test_names or None)
+    return run_command(cmd, "BRIM values rounded tests", verbose=verbose)
+
+
 def external_brim_operation_date(verbose: bool = False, test_names: list = None) -> bool:
     """Test that BRIM plugins record the operation date, never the value / settlement date (W-B88)."""
     print_section("External: BRIM Operation Date Tests")
@@ -917,6 +927,17 @@ These tests verify external API integrations:
         prereq="None",
         tests="is_beta against the cards of the import page, the beta flag on report_issue notices only, grouped skipped rows with their reasons, io.coded kept for two codes, the beta_importer_problem issue form",
         # PURE: files of tmp_path, the plugins and one YAML file; no server, no database, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-values-rounded",
+        external_brim_values_rounded,
+        name="BRIM Values Rounded",
+        desc="Test that an import rounds a value read from the file with more than 15 significant digits to the 15th (half to even) and adds one notice that says so (values_rounded)",
+        prereq="None",
+        tests="Quantity, cash and cost basis rounded and replaced, the count of values, a charge, the asset cell, the notice last and without report_issue or beta, values left as they were, a huge integer part, a value not finite, the sample reports of every plugin, one Avanza file through parse_file",
+        # PURE: prepared outputs, the sample files and a file of tmp_path; no server, no database, no network.
         isolation="pure",
     )
     add_test(

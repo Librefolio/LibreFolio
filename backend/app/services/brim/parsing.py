@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 import structlog
 
+from backend.app.db.precision import round_to_significant
 from backend.app.schemas.brim import (
+    BRIMEvidence,
+    BRIMNotice,
     BRIMParseOutput,
     BRIMPluginCheck,
 )
@@ -144,6 +147,45 @@ def _mark_beta(plugin: BRIMProvider, output: BRIMParseOutput) -> None:
             notice.context["beta"] = True
 
 
+_ROUNDED_HEADERS = ["Position", "Date", "Type", "Asset", "Field", "File value", "Stored value"]
+_ROUNDED_COMMENT = "The file value has more than 15 significant digits: the stored value is rounded to the 15th, half to even."
+
+
+def _round_significant_values(output: BRIMParseOutput) -> None:
+    """Round to the 15th significant digit what a file gives beyond it, and say so with one notice (the developer, 15/12/2026).
+
+    A real number keeps 15 significant digits (``REAL_SIGNIFICANT_DIGITS``); a value read with more used to reach Save All and be
+    refused there. The step runs on every parse, for every plugin, so a plugin never rounds on its own: it looks at ``quantity``,
+    ``cash.amount`` and ``cost_basis_override.amount`` of each transaction (a linked charge is a transaction of its own), replaces
+    the value that changes and appends ``values_rounded``: ``context {count}`` of values, one table (position, date, type, asset,
+    field, file value, stored value). The notice is no skipped row: no ``report_issue`` and no ``beta``, the row is imported.
+    """
+    rows: List[List[str]] = []
+    for position, tx in enumerate(output.transactions, start=1):
+        asset = output.extracted_assets.get(tx.asset_id) if tx.asset_id is not None else None
+        label = (asset.extracted_symbol or asset.extracted_isin or asset.extracted_name or "") if asset is not None else ""
+        for field, holder, attribute in (("quantity", tx, "quantity"), ("cash", tx.cash, "amount"), ("cost_basis_override", tx.cost_basis_override, "amount")):
+            if holder is None:
+                continue
+            value = getattr(holder, attribute)
+            rounded, changed = round_to_significant(value)
+            if changed:
+                setattr(holder, attribute, rounded)
+                rows.append([str(position), tx.date.isoformat(), tx.type.value, label, field, format(value, "f"), format(rounded, "f")])
+    if not rows:
+        return
+    count = len(rows)
+    output.warnings.append(
+        BRIMNotice(
+            severity="warning",
+            code="values_rounded",
+            message=f"{count} values had more than 15 significant digits and were rounded to the 15th digit",
+            context={"count": count},
+            evidence=[BRIMEvidence(title="Rounded values", headers=list(_ROUNDED_HEADERS), rows=rows, comment=_ROUNDED_COMMENT)],
+        )
+    )
+
+
 def _parse_file(file_id: str, plugin_code: str, broker_id: int, settings: Optional[BoundSettings]) -> BRIMParseOutput:
     """
     The parse of ``parse_file``, with the plugin's settings bound.
@@ -226,5 +268,6 @@ def _parse_file(file_id: str, plugin_code: str, broker_id: int, settings: Option
         extracted_asset_count=len(output.extracted_assets),
     )
 
+    _round_significant_values(output)
     _mark_beta(plugin, output)
     return output
