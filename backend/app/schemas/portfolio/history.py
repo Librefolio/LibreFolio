@@ -33,6 +33,8 @@ class PortfolioHistoryPoint(StepSpan):
     unrealized_gain_loss: Optional[Currency] = Field(None, description="nav_value - book_value")
     twrr: Optional[SafeDecimal] = Field(None, description="Time-Weighted Return series point")
     roi: Optional[SafeDecimal] = Field(None, description="Simple ROI series point")
+    twrr_base100: Optional[SafeDecimal] = Field(None, description="The TWRR as an index of 100: 100 × (1 + twrr), unrounded; None where twrr is None. What the Dashboard positions chart draws in its percentage view")
+    pnl_from_start: Optional[Currency] = Field(None, description="total_pnl less the total_pnl of the history's first point: the P&L since the start of the window asked for, never since a zoom of the browser. What the Dashboard positions chart draws in its absolute view")
 
 
 class MwrrLinePoint(StrictModel):
