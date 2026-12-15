@@ -44,8 +44,22 @@ same day and in the same currency, with the description `Cassa neutra: <causale>
 The cash ends each day at the sum of the coupons and premiums, never below zero (the balance check walks the end of each day, so
 the order inside a day is for the reader). The opening balance of the account export then corrects the rest, as for any set.
 The tag `no_account_cover` marks every transaction of such a row: the history logic of a later import reads it.
-The leg is not linked to its row: in the review table the user can deselect one without the other, and a `DEPOSIT` left out
-with its `BUY` kept makes the cash negative, which Save All refuses.
+The leg is not linked to its row in the database: it stays a free transaction. The parse says which leg belongs to which row in
+`BRIMParseOutput.neutral_leg_of` (leg index → row index, paired by identity, so two equal purchases never mix), and the wizard
+selects and deselects the two together; changing the amount of the row does not touch the leg.
+
+On a later import the rows tagged `no_account_cover` and dated up to the last day an earlier import held **with** the account are
+listed in `represented_indexes`: they are already represented, so the wizard shows them and does not select them. Rows after that
+day, and every row of a history of securities only, go to the usual duplicate search: a purchase and its leg that come back
+identical are `likely` duplicates, both. A later account export that covers days of saved `no_account` rows gets the preview
+warning `covers_no_account_rows`.
+
+!!! info "Known limits"
+
+    The cut is a date, not a match: a `no_account` row dated up to that day is listed even if no saved row matches it. A hole in the
+    saved history (an earlier year loaded last, on a history that has the account only for later years) hides that year's rows too.
+    Deleting the saved `no_account` rows to load an older account export moves the start of the history (H0) forward, so the older
+    period is read as before the history: import it with the older account in one go, or from a clean broker.
 
 ### 🕰️ History and checkpoints
 
