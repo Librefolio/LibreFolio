@@ -30,8 +30,8 @@ Para exportar tu historial de transacciones desde Coinbase:
 
 ## 📝 Notas
 
-- Importa compras, ventas, conversiones (como una compra del activo de destino) y recompensas. Las filas **Send** y **Receive** se omiten:
-  son transferencias entre carteras, no operaciones. Una comisión en la columna `Fees and/or Spread` se convierte en una transacción **Comisión**
+- Importa compras, ventas y recompensas. Las filas **Send** y **Receive** se omiten: son transferencias entre carteras, no operaciones.
+  Las filas **Convert** (una moneda cambiada por otra) se excluyen, con un aviso: introdúcelas a mano. Una comisión en la columna `Fees and/or Spread` se convierte en una transacción **Comisión**
   independiente junto a su fila.
 - Los **ingresos por staking, ingresos por recompensas y recompensas por aprendizaje** se importan como transacciones **Recompensa**: las unidades que recibiste,
   sin efectivo, al valor que Coinbase da en la columna `Subtotal` (el valor de una unidad es `Subtotal` ÷ cantidad).

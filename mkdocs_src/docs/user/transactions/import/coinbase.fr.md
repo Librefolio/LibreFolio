@@ -30,8 +30,8 @@ Pour exporter votre relevé de transactions depuis Coinbase :
 
 ## 📝 Notes
 
-- Importe les achats, les ventes, les conversions (comme un achat de l'actif cible) et les récompenses. Les lignes **Send** et **Receive** sont ignorées :
-  ce sont des transferts entre portefeuilles, pas des transactions. Des frais dans la colonne `Fees and/or Spread` deviennent une transaction **Frais**
+- Importe les achats, les ventes et les récompenses. Les lignes **Send** et **Receive** sont ignorées : ce sont des transferts entre portefeuilles, pas des transactions.
+  Les lignes **Convert** (une crypto échangée contre une autre) sont exclues, avec un avertissement : saisissez-les à la main. Des frais dans la colonne `Fees and/or Spread` deviennent une transaction **Frais**
   distincte à côté de leur ligne.
 - Les **revenus de staking, revenus de récompenses et récompenses d'apprentissage** sont importés comme des transactions **Récompense** : les unités que vous avez reçues,
   sans liquidités, à la valeur que Coinbase donne dans la colonne `Subtotal` (la valeur d'une unité est `Subtotal` ÷ quantité).

@@ -555,7 +555,7 @@ CURRENCY_CASES: Dict[str, Tuple[Layout, Dict[str, Case]]] = {
             "buy": ({"Price Currency": ""}, MISSING),
             "buy-blank": ({"Price Currency": "   "}, MISSING),
             "sell": ({"Transaction Type": "Sell", "Total (inclusive of fees and/or spread)": "€995.00", "Price Currency": ""}, MISSING),
-            "convert": ({"Transaction Type": "Convert", "Price Currency": ""}, MISSING),
+            # (A Convert is no longer here: since lane K3b it is a row not recognised whatever its currency, test_brim_coinbase.py.)
             # No total, but a fee above zero is money too
             "fee-only": ({"Total (inclusive of fees and/or spread)": "", "Fees and/or Spread": "€0.10", "Price Currency": ""}, MISSING),
             "reward-with-a-subtotal": ({"Transaction Type": "Staking Income", "Asset": "ETH", "Subtotal": "€10.00", "Total (inclusive of fees and/or spread)": "€10.00", "Price Currency": ""}, MISSING),
