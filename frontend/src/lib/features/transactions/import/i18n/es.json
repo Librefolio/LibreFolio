@@ -271,7 +271,11 @@
       "generic_fx_link_not_a_pair": "Filas {rows}: el link “{link}” no indica exactamente dos filas FX_CONVERSION, así que no se importa ninguna. Da el mismo link a las dos filas de un mismo cambio.",
       "generic_link_ignored": "Fila {row}: la columna link solo se lee en una fila FX_CONVERSION, no en una fila {type}; se ignora.",
       "generic_cost_basis_mode_unknown": "Fila {row}: el cost_basis_mode “{value}” no es auto, auto-detail ni manual, así que la fila no se importa.",
-      "generic_cost_basis_unreadable": "Fila {row}: el cost_basis “{value}” no es un número, así que la fila no se importa."
+      "generic_cost_basis_unreadable": "Fila {row}: el cost_basis “{value}” no es un número, así que la fila no se importa.",
+      "generic_date_empty": "Fila {row}: la fecha está vacía, así que la fila no se importa.",
+      "generic_type_empty": "Fila {row}: el tipo está vacío, así que la fila no se importa.",
+      "generic_type_unknown": "Fila {row}: el tipo “{value}” no es uno de los que conoce el CSV genérico, así que la fila no se importa.",
+      "generic_row_refused": "Fila {row}: la fila no se puede leer ({value}), así que no se importa."
     },
     "evidenceRowsTitle": "Filas del archivo",
     "evidenceRowCount": "{n} filas",
