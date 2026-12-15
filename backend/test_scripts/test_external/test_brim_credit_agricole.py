@@ -64,7 +64,7 @@ from sqlmodel import SQLModel
 
 import backend.app.db.models  # noqa: F401 — registers the app tables on SQLModel.metadata (the end-to-end proofs of step 6)
 from backend.app.db.models import Broker, Transaction, TransactionType
-from backend.app.schemas.brim import BRIMCheckpoint, BRIMCombinedTable, BRIMCoverage, BRIMFileInfo, BRIMFileStatus, BRIMGapFixRequest, BRIMParseOutput, BRIMTruthCash, is_fake_asset_id
+from backend.app.schemas.brim import BRIMCheckpoint, BRIMCombinedTable, BRIMCoverage, BRIMEvidence, BRIMFileInfo, BRIMFileStatus, BRIMGapFixRequest, BRIMParseOutput, BRIMTruthCash, is_fake_asset_id
 from backend.app.schemas.common import Currency, DateRangeModel
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim import brim_report_set_core as core
@@ -5771,3 +5771,289 @@ class TestTheVerificationThatReplacesTheOpeningSaysSo:
         assert set(comments) == {"2026-02-28", "2026-03-31"}
         assert all(comment and comment.strip() for found in comments.values() for comment in found), "premise: both carry a comment"
         assert comments["2026-02-28"] != comments["2026-03-31"]
+
+
+# =============================================================================
+# IP-10 — STABLE CODES FOR THE TABLES A PLUGIN BUILDS (``title_code``, ``header_codes``)
+# =============================================================================
+#
+# The wizard translates the title and the columns of a table by code. A column copied from the broker's file has no code (an empty entry,
+# or ``header_codes`` empty for a table made only of file columns) and is never translated. ``title`` and ``headers`` stay as written.
+
+STATEMENT_COLUMNS = ["source", "date", "balance"]
+#: The Italian title of every table the plugin builds, and the codes the wizard receives for it.
+TITLE_CODES: Dict[str, Tuple[str, List[str]]] = {
+    "Saldo della banca": ("bank_balance", STATEMENT_COLUMNS),
+    "Titoli": ("securities", []),
+    "Conto": ("account", []),
+    "Riga del file": ("file_row", []),
+    "Riga di acquisto": ("buy_row", []),
+    "Riga di vendita": ("sell_row", []),
+    "Cedola che ha fornito il nominale": ("nominal_coupon", []),
+    "Righe di trasferimento": ("transfer_rows", []),
+    "Righe con causale non prevista": ("unknown_causale_rows", []),
+}
+
+#: The comment code of the tables of ``ca_account_trade_bundled_amount``, by title; every other table has none.
+BUNDLED_COMMENT_CODES: Dict[str, set] = {
+    "Riga di vendita": {"bundled_sell_net"},
+    "Riga di acquisto": {"bundled_buy_difference", "bundled_buy_par"},
+    "Cedola che ha fornito il nominale": {"bundled_coupon"},
+}
+
+ACCOUNT_TRADE_HEAD = "COMPRAVENDITA TITOLI/FONDI/OPZIONI"
+COUPON_CAUSALE = "CEDOLE, DIVIDENDI, PREMI ESTRATTI"
+
+
+def account_only(work: Work, rows: Sequence[Acc]) -> Dict[str, List[Path]]:
+    """A set that holds one account export (its rows as given): the arm that books an account row on its own."""
+    return set_of([], [work.acc(rows)])
+
+
+def named_coupon(day: str, isin: str, name: str, nominal: str, amount: str) -> Acc:
+    return Acc(day, COUPON_CAUSALE, f"CEDOLA:{name} {isin} DOS:00000/00000000 NOMINALE: {nominal}", amount)
+
+
+def evidences_of(output: BRIMParseOutput) -> List[Tuple[str, BRIMEvidence]]:
+    """Every table of a parse: notices, field todos, checkpoints and verifications, each with where it was found."""
+    found: List[Tuple[str, BRIMEvidence]] = []
+    found += [(f"notice {notice.code}", item) for notice in output.warnings for item in notice.evidence]
+    found += [(f"todo {todo.reason_code}", item) for todo in output.field_todos for item in todo.evidence]
+    found += [(f"checkpoint {checkpoint.as_of}", item) for checkpoint in output.checkpoints for item in checkpoint.evidence]
+    found += [(f"verification {verification.as_of}", item) for verification in output.verifications for item in verification.evidence]
+    return found
+
+
+@builder("acct_unknown_causale")
+def _acct_unknown_causale(work: Work) -> Dict[str, List[Path]]:
+    return account_only(work, [Acc("2026-05-21", "OPERAZIONE MAI VISTA", "DESCRIZIONE SAMPLE", "10.00")])
+
+
+@builder("acct_ambiguous_name")
+def _acct_ambiguous_name(work: Work) -> Dict[str, List[Path]]:
+    """Two bonds whose names both start with the trade's (truncated) name BTP SAMPLE."""
+    rows = [
+        named_coupon("2026-06-01", "IT0000000001", "BTP SAMPLE 1/12/2026", "40.000,00", "218.75"),
+        named_coupon("2026-06-01", "IT0000000009", "BTP SAMPLE 1/9/2030", "10.000,00", "100.00"),
+        Acc("2026-05-21", ACCOUNT_TRADE_HEAD, "NOTA INF. ACQ. TIT:BTP SAMPLE DOSS:00000/00000000", "-15000.00"),
+    ]
+    return account_only(work, rows)
+
+
+@builder("acct_ambiguous_nominal")
+def _acct_ambiguous_nominal(work: Work) -> Dict[str, List[Path]]:
+    """The same bond with two nominals (40.000 then 25.000): the quantity of the trade cannot be told."""
+    rows = [
+        named_coupon("2026-06-01", "IT0000000001", "BTP SAMPLE 1/12/2026", "40.000,00", "218.75"),
+        named_coupon("2026-12-01", "IT0000000001", "BTP SAMPLE 1/12/2026", "25.000,00", "136.72"),
+        Acc("2026-05-21", ACCOUNT_TRADE_HEAD, "NOTA INF. ACQ. TIT:BTP SAMPLE DOSS:00000/00000000", "-15000.00"),
+    ]
+    return account_only(work, rows)
+
+
+@builder("acct_no_name")
+def _acct_no_name(work: Work) -> Dict[str, List[Path]]:
+    """A purchase whose description names nothing after ``TIT:``."""
+    return account_only(work, [Acc("2026-05-21", ACCOUNT_TRADE_HEAD, "NOTA INF. ACQ. TIT: :", "-15000.00")])
+
+
+@builder("acct_no_quantity")
+def _acct_no_quantity(work: Work) -> Dict[str, List[Path]]:
+    """A purchase of a fund: it is named, and no coupon can give its quantity."""
+    return account_only(work, [Acc("2026-05-21", ACCOUNT_TRADE_HEAD, "NOTA INF. ACQ. TIT:SAMPLE GLOB EQ FUND DOSS:00000/00000000", "-5000.00")])
+
+
+@builder("acct_maturity_named")
+def _acct_maturity_named(work: Work) -> Dict[str, List[Path]]:
+    """A maturity in the shape ``RIMB.TIT. <name> (<code>)``, with no coupon the same day to give its nominal."""
+    return account_only(work, [Acc("2026-06-10", MATURITY_CAUSALE, "RIMB.TIT. BTP SAMPLE 1/12/2026 (IT0000000001) DOS:00000", "40000.00")])
+
+
+@builder("acct_maturity_plain")
+def _acct_maturity_plain(work: Work) -> Dict[str, List[Path]]:
+    """A maturity whose description has no name and no code: the whole description is the name."""
+    return account_only(work, [Acc("2026-06-10", MATURITY_CAUSALE, "SCADENZA SAMPLE SENZA CODICE", "40000.00")])
+
+
+@builder("acct_invalid_amount")
+def _acct_invalid_amount(work: Work) -> Dict[str, List[Path]]:
+    return set_of([work.sec([coupon_sec("2026-05-01", "10.00")])], [work.acc([pos_acc("2026-05-20", "abc"), pos_acc("2026-05-21", "-1.00", "b")])])
+
+
+@builder("sec_unknown_causale")
+def _sec_unknown_causale(work: Work) -> Dict[str, List[Path]]:
+    return set_of([work.sec([Sec("2026-05-10", "NAME X", "CAUSALE SCONOSCIUTA", "1", "10.00", SAME)])], [])
+
+
+@builder("name_mismatch")
+def _name_mismatch(work: Work) -> Dict[str, List[Path]]:
+    """A coupon paired by day, amount and type whose name differs between the two files."""
+    return set_of([work.sec([coupon_sec("2026-05-10", "100.00")])], [work.acc([coupon_acc("2026-05-10", "100.00", name="BTP ALTRO NOME 1/1/2030")])])
+
+
+for _sample in sorted(SAMPLE_DIR.glob("credit_agricole-*")):
+    _role = detect_role(_sample)
+    if _role is not None:
+        builder(f"alone_{_sample.stem}")(lambda work, _role=_role, _sample=_sample: {_role: [_sample]})
+
+
+class TestEveryTableOfAScenarioCarriesCodes:
+    """The sweep: every table the suite's scenarios produce (the registered builders, the old and new sample sets, every shipped sample
+    as a set of one export, and the scenarios of the notices and todos below) carries a title code and header codes of the right length,
+    and the codes are the ones of its title."""
+
+    def test_every_table_has_a_title_code_and_header_codes_of_the_right_length(self, tmp_path_factory):
+        seen: Dict[str, int] = {}
+        for name in sorted(BUILDERS):
+            for where, evidence in evidences_of(run_of(name, tmp_path_factory).output):
+                label = f"{name} / {where} / {evidence.title!r}"
+                assert evidence.title_code, f"{label}: no title_code"
+                assert evidence.header_codes == [] or len(evidence.header_codes) == len(evidence.headers), f"{label}: {len(evidence.header_codes)} codes for {len(evidence.headers)} headers"
+                assert evidence.title in TITLE_CODES, f"{label}: a title the sweep does not know (add it to TITLE_CODES, with its code)"
+                assert (evidence.title_code, evidence.header_codes) == TITLE_CODES[evidence.title], label
+                allowed = BUNDLED_COMMENT_CODES.get(evidence.title)
+                if allowed is None:
+                    assert evidence.comment_code is None, f"{label}: only the tables of the bundled-amount todo carry a comment_code"
+                else:
+                    assert where == "todo ca_account_trade_bundled_amount" and evidence.comment_code in allowed, f"{label}: comment_code {evidence.comment_code!r}, expected one of {sorted(allowed)}"
+                seen[evidence.title] = seen.get(evidence.title, 0) + 1
+        assert set(seen) == set(TITLE_CODES), f"presence barrier: the scenarios never produced {sorted(set(TITLE_CODES) - set(seen))}"
+
+
+class TestTheCodesOfEachKindOfTable:
+    def test_the_statement_table_of_a_checkpoint_a_verification_and_the_computed_opening(self, tmp_path_factory):
+        output = run_of("early", tmp_path_factory).output
+        (notice,) = computed_notices(output)
+        tables = [*[item for checkpoint in output.checkpoints for item in checkpoint.evidence], *[item for verification in output.verifications for item in verification.evidence], *notice.evidence]
+        assert len(tables) >= 4, "premise: a checkpoint, two verifications and the notice carry one"
+        assert all(item.title == "Saldo della banca" for item in tables)
+        assert [(item.title_code, item.header_codes) for item in tables] == [("bank_balance", ["source", "date", "balance"])] * len(tables)
+
+    def test_the_securities_table_of_the_no_account_notice(self, tmp_path_factory):
+        (notice,) = notices_of(run_of("securities_alone", tmp_path_factory).output, NO_ACCOUNT_NEUTRAL)
+        assert [(item.title, item.title_code, item.header_codes) for item in notice.evidence] == [("Titoli", "securities", [])]
+
+    def test_the_securities_and_the_account_tables_of_the_notices_that_list_rows(self, tmp_path_factory):
+        """``_row_evidence`` builds a securities table for the securities entries and an account table for the account ones."""
+        (mismatch,) = notices_of(run_of("name_mismatch", tmp_path_factory).output, "name_mismatch")
+        assert [(item.title, item.title_code, item.header_codes) for item in mismatch.evidence] == [("Titoli", "securities", []), ("Conto", "account", [])]
+        (unknown,) = notices_of(run_of("sec_unknown_causale", tmp_path_factory).output, "ca_securities_unknown_causale")
+        assert [(item.title_code, item.header_codes) for item in unknown.evidence] == [("securities", [])]
+        (invalid,) = notices_of(run_of("acct_invalid_amount", tmp_path_factory).output, "ca_account_invalid_amount")
+        assert [(item.title, item.title_code, item.header_codes) for item in invalid.evidence] == [("Conto", "account", [])]
+
+    def test_the_default_row_table_is_the_file_row(self, tmp_path_factory):
+        output = run_of("alone_credit_agricole-conti", tmp_path_factory).output
+        unresolved = [todo for todo in output.field_todos if todo.reason_code == "ca_account_trade_unresolved"]
+        assert unresolved, "premise"
+        assert all([(item.title, item.title_code, item.header_codes) for item in todo.evidence] == [("Riga del file", "file_row", [])] for todo in unresolved)
+        (unlinked,) = notices_of(run_of("acct_maturity_plain", tmp_path_factory).output, "ca_account_maturity_unlinked")
+        assert [(item.title_code, item.header_codes) for item in unlinked.evidence] == [("file_row", [])]
+
+    def test_the_buy_row_the_sell_row_and_the_coupon_that_gave_the_nominal(self, tmp_path_factory):
+        bundled = [todo for todo in run_of("alone_credit_agricole-conti", tmp_path_factory).output.field_todos if todo.reason_code == "ca_account_trade_bundled_amount"]
+        found = {(todo.evidence[0].title, todo.evidence[0].title_code) for todo in bundled}
+        assert found == {("Riga di acquisto", "buy_row"), ("Riga di vendita", "sell_row")}
+        for todo in bundled:
+            assert todo.evidence[0].header_codes == []
+            assert (todo.evidence[1].title, todo.evidence[1].title_code, todo.evidence[1].header_codes) == ("Cedola che ha fornito il nominale", "nominal_coupon", [])
+
+    def test_the_succession_rows_and_the_unknown_causali(self, tmp_path_factory):
+        (succession,) = notices_of(run_of("securities_alone", tmp_path_factory).output, "ca_succession_transfer_in")
+        assert [(item.title, item.title_code, item.header_codes) for item in succession.evidence] == [("Righe di trasferimento", "transfer_rows", [])]
+        (unknown,) = notices_of(run_of("acct_unknown_causale", tmp_path_factory).output, "ca_unknown_causale")
+        assert [(item.title, item.title_code, item.header_codes) for item in unknown.evidence] == [("Righe con causale non prevista", "unknown_causale_rows", [])]
+
+
+def todos_of(output: BRIMParseOutput, code: str) -> List[Any]:
+    return [todo for todo in output.field_todos if todo.reason_code == code]
+
+
+class TestTheCodeOfTheSecurityIsInTheContext:
+    """The wizard writes the message from the code and the context, so the security's name travels in the context."""
+
+    def test_the_presumed_sale_names_the_security(self, tmp_path_factory):
+        (todo,) = todos_of(run_of("alone_credit_agricole-conti", tmp_path_factory).output, "ca_account_trade_sell_quantity_presumed")
+        assert {"causale", "row", "isin", "nominale"} <= set(todo.context)
+        assert todo.context["name"] == "BTP OTHER 1/9/2030"
+
+    def test_the_bundled_amount_names_the_security_of_each_trade(self, tmp_path_factory):
+        todos = todos_of(run_of("alone_credit_agricole-conti", tmp_path_factory).output, "ca_account_trade_bundled_amount")
+        assert {"causale", "row", "isin", "cash", "nominale", "delta", "currency", "nominale_row", "compare_nominal", "split_hint", "split_suggestions"} <= set(todos[0].context)
+        assert {(todo.context["isin"], todo.context["name"]) for todo in todos} == {("IT0000000001", "BTP SAMPLE 1/12/2026"), ("IT0000000003", "BTP OTHER 1/9/2030")}
+
+    def test_an_unresolved_trade_with_two_candidates_names_the_trade_and_the_candidates_without_isin(self, tmp_path_factory):
+        (todo,) = todos_of(run_of("acct_ambiguous_name", tmp_path_factory).output, "ca_account_trade_unresolved")
+        assert todo.context["reason"] == "ambiguous_name"
+        assert todo.context["name"] == "BTP SAMPLE"
+        assert sorted(todo.context["candidates"].split(", ")) == ["BTP SAMPLE 1/12/2026", "BTP SAMPLE 1/9/2030"]
+        assert "IT0000" not in todo.context["candidates"]
+
+    def test_an_unresolved_trade_with_two_nominals_names_the_trade_and_its_one_candidate(self, tmp_path_factory):
+        (todo,) = todos_of(run_of("acct_ambiguous_nominal", tmp_path_factory).output, "ca_account_trade_unresolved")
+        assert todo.context["reason"] == "ambiguous_nominal"
+        assert (todo.context["name"], todo.context["candidates"]) == ("BTP SAMPLE", "BTP SAMPLE 1/12/2026")
+
+    def test_an_unresolved_trade_with_no_quantity_has_a_name_and_no_candidates(self, tmp_path_factory):
+        (todo,) = todos_of(run_of("acct_no_quantity", tmp_path_factory).output, "ca_account_trade_unresolved")
+        assert todo.context["reason"] == "no_quantity"
+        assert (todo.context["name"], todo.context["candidates"]) == ("SAMPLE GLOB EQ FUND", "")
+
+    def test_an_unresolved_trade_with_no_name_has_empty_name_and_candidates(self, tmp_path_factory):
+        (todo,) = todos_of(run_of("acct_no_name", tmp_path_factory).output, "ca_account_trade_unresolved")
+        assert todo.context["reason"] == "no_name"
+        assert (todo.context["name"], todo.context["candidates"]) == ("", "")
+
+    def test_every_unresolved_trade_of_the_sample_has_both_keys_as_text(self, tmp_path_factory):
+        todos = todos_of(run_of("alone_credit_agricole-conti", tmp_path_factory).output, "ca_account_trade_unresolved")
+        assert todos, "premise"
+        assert all(isinstance(todo.context.get("name"), str) and isinstance(todo.context.get("candidates"), str) for todo in todos)
+
+    def test_a_derived_quantity_names_the_expired_bond(self, tmp_path_factory):
+        (todo,) = todos_of(run_of("no_account_derived", tmp_path_factory).output, "derived_quantity")
+        assert {"causale", "ctv", "price"} <= set(todo.context)
+        assert todo.context["name"] == BOND_A
+
+    def test_an_unlinked_maturity_names_its_security(self, tmp_path_factory):
+        """``RIMB.TIT. <name> (<code>)``: the name is the part between the two (the message prints the whole description)."""
+        (named,) = notices_of(run_of("acct_maturity_named", tmp_path_factory).output, "ca_account_maturity_unlinked")
+        assert {"causale", "row"} <= set(named.context)
+        assert named.context["name"] == "BTP SAMPLE 1/12/2026"
+
+    def test_an_unlinked_maturity_without_a_name_in_its_description_gives_the_description(self, tmp_path_factory):
+        (plain,) = notices_of(run_of("acct_maturity_plain", tmp_path_factory).output, "ca_account_maturity_unlinked")
+        assert plain.context["name"] == "SCADENZA SAMPLE SENZA CODICE"
+
+
+class TestTheCommentOfTheBundledAmountTablesHasACode:
+    """``comment_code``: the three comments of the row table of ``ca_account_trade_bundled_amount`` (a net sale, a purchase that differs
+    from the nominal of its coupon, a purchase exactly at it) and the one of the coupon table, each with its own code. The variant is
+    read from the todo's own context (``compare_nominal`` False for a sale, ``delta`` for a purchase), and the conti sample holds all three."""
+
+    @staticmethod
+    def _variant(todo: Any) -> str:
+        if not todo.context["compare_nominal"]:
+            return "sale"
+        return "buy_par" if Decimal(todo.context["delta"]) == 0 else "buy_difference"
+
+    def _todos(self, tmp_path_factory) -> List[Any]:
+        todos = todos_of(run_of("alone_credit_agricole-conti", tmp_path_factory).output, "ca_account_trade_bundled_amount")
+        assert {self._variant(todo) for todo in todos} == {"sale", "buy_par", "buy_difference"}, "premise: the sample holds the three variants"
+        return todos
+
+    def test_the_row_table_has_one_code_per_variant(self, tmp_path_factory):
+        expected_codes = {"sale": ("sell_row", "bundled_sell_net"), "buy_difference": ("buy_row", "bundled_buy_difference"), "buy_par": ("buy_row", "bundled_buy_par")}
+        for todo in self._todos(tmp_path_factory):
+            row = todo.evidence[0]
+            assert (row.title_code, row.comment_code) == expected_codes[self._variant(todo)], f"row {todo.context['row']}"
+
+    def test_the_coupon_table_has_its_code_in_every_variant(self, tmp_path_factory):
+        for todo in self._todos(tmp_path_factory):
+            coupon = todo.evidence[1]
+            assert (coupon.title_code, coupon.comment_code) == ("nominal_coupon", "bundled_coupon"), f"row {todo.context['row']}"
+
+    def test_a_table_of_another_todo_has_no_comment_code(self, tmp_path_factory):
+        output = run_of("alone_credit_agricole-conti", tmp_path_factory).output
+        others = [item for todo in output.field_todos if todo.reason_code != "ca_account_trade_bundled_amount" for item in todo.evidence]
+        assert others, "premise"
+        assert all(item.comment_code is None for item in others)
