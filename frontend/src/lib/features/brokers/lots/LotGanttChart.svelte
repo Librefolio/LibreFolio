@@ -834,7 +834,7 @@
                     <BrokerBadge {broker} {brokers} size={14} showName={true} nameClass="text-xs" />
                 </span>
             {/each}
-            <span class="inline-flex items-center gap-2 rounded-full border border-dashed border-violet-400/70 px-2 py-1 text-xs text-violet-700 dark:border-violet-300/60 dark:text-violet-200" data-testid="lot-gantt-legend-transit">
+            <span class="inline-flex items-center gap-2 rounded-full border border-dashed border-lf-cat-stock/70 px-2 py-1 text-xs text-lf-cat-stock-on-soft" data-testid="lot-gantt-legend-transit">
                 {$t('brokers.lots.inTransit') || 'In transit'}
             </span>
         </div>
