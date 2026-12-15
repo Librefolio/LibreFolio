@@ -239,7 +239,22 @@
       "demerger_old_leg": "Ligne {row} : {name} sort lors d’une scission — le capital investi ne baisse pas tout seul.",
       "values_rounded": "{count, plural, one {# valeur a} other {# valeurs ont}} plus de 15 chiffres significatifs et {count, plural, one {a été arrondie} other {ont été arrondies}} au 15e chiffre.",
       "no_valid_transactions": "Aucune transaction valide trouvée dans le fichier",
-      "row_discarded_quantity": "Ligne {row} : quantité ignorée pour {type}"
+      "row_discarded_quantity": "Ligne {row} : quantité ignorée pour {type}",
+      "dividend_without_ticker_as_interest": "Ligne {row} : le dividende « {name} » n’a pas de ticker ; il est donc enregistré comme des Intérêts.",
+      "reward_without_units": "Ligne {row} : la récompense « {name} » du {date}, d’une valeur de {amount}, n’a aucun montant en crypto à créditer ; elle n’est donc pas importée. Si vous l’avez reçue, ajoutez-la à la main comme Récompense.",
+      "investimental_cash_estimated": "Ordre {order} : la dernière exécution a une valeur nulle ; le montant en espèces est estimé comme prix × volume.",
+      "investimental_fill_mismatch": "Ordre {order} : la quantité exécutée multipliée par le prix ne donne pas le montant exécuté. Vérifiez cette opération sur votre relevé.",
+      "investimental_several_days": "Ordre {order} : exécuté sur plusieurs jours ({days}). Il est importé comme une seule opération au {date}.",
+      "investimental_fee_unreadable": "Ordre {order} : les frais ne peuvent pas être lus dans le journal des ordres, car ils augmentent à une exécution. Aucun frais n’est importé : vérifiez-les sur votre relevé.",
+      "intesa_no_securities_movements": "Aucun mouvement de titres à importer n’a été trouvé. S’agit-il d’un fichier de compte courant ?",
+      "intesa_snapshot_no_date": "L’instantané n’a pas de date de cotation ; la date du jour est donc utilisée pour les lignes d’ouverture.",
+      "intesa_snapshot_no_cash": "L’instantané n’indique aucune liquidité ; aucun dépôt d’ouverture n’est donc créé.",
+      "intesa_snapshot_no_cost": "« {name} » : l’instantané n’indique pas de coût fiscal ; l’Ajustement est donc créé sans coût.",
+      "intesa_snapshot_empty": "L’instantané du patrimoine n’indique ni position ni liquidité.",
+      "ca_no_account_neutral": "{count, plural, one {# opération est antérieure} other {# opérations sont antérieures}} au relevé de compte : {count, plural, one {elle est importée} other {elles sont importées}} avec des espèces neutres (un dépôt pour chaque achat, un retrait pour chaque remboursement).",
+      "crypto_fee_as_adjustment": "Ligne {row} : des frais payés en {currency} sont enregistrés comme un Ajustement.",
+      "fee_refunds_as_interest": "{count, plural, one {# remboursement de frais a été importé} other {# remboursements de frais ont été importés}} comme intérêts (« Fee refund ») : c’est de l’argent rendu sur des frais, il compte donc dans les profits et pertes.",
+      "ca_no_account_export": "Aucun export du compte : les espèces sont celles du seul dossier (coupons et remboursements), non comparées à la banque."
     },
     "evidenceRowsTitle": "Lignes du fichier",
     "evidenceRowCount": "{n} lignes",
@@ -416,7 +431,9 @@
         "not_yet_settled": "pas encore réglées",
         "outside_cash_coverage": "réglées avant le début du relevé",
         "superseded": "remplacées par un autre fichier qui couvre les mêmes jours",
-        "reservation": "réservées, non comptabilisées"
+        "reservation": "réservées, non comptabilisées",
+        "no_account": "antérieure au début du relevé de compte",
+        "in_gap": "dans une période manquante du relevé de compte"
       },
       "downloadCombined": "Télécharger le fichier combiné",
       "warning": {
@@ -518,7 +535,9 @@
       "defaultPluginNote": "Lu comme lot {plugin}, et non avec le plugin par défaut du courtier ({defaultPlugin}). Pour le changer, utilisez « Lu comme » ou le menu ⋮ d'un fichier.",
       "alsoRecognisedBy": "{file} est aussi reconnu par : {plugins}",
       "partlySelectedBlocks": "Analyser est désactivé tant qu'un lot n'est sélectionné qu'en partie : sélectionnez tout le lot ou désélectionnez-le.",
-      "ungroupedBlocks": "Analyser est désactivé tant qu'un fichier sélectionné ne se lit qu'avec son lot mais n'appartient à aucun lot : {files}. Téléversez de nouveau ensemble, en une seule fois, tous les exports du lot, puis sélectionnez le lot ; ou désélectionnez le fichier."
+      "ungroupedBlocks": "Analyser est désactivé tant qu'un fichier sélectionné ne se lit qu'avec son lot mais n'appartient à aucun lot : {files}. Téléversez de nouveau ensemble, en une seule fois, tous les exports du lot, puis sélectionnez le lot ; ou désélectionnez le fichier.",
+      "optionalRole": "Facultatif : {role} ({ext})",
+      "uploadOptional": "Ajouter cet export"
     },
     "parseDetail": {
       "sourceRow": "Ligne du fichier",
@@ -620,7 +639,10 @@
       "demerger": "Une scission est fiscalement neutre : le coût de l’ancienne action est réparti entre les nouvelles selon le rapport annoncé par l’administration fiscale. Le fichier n’indique pas le coût.",
       "demerger_old_leg": "L’ancienne ligne retire toute la position. LibreFolio ne reporte pas son coût sur les nouvelles lignes : saisissez le coût des nouvelles lignes.",
       "danske_trade_charges_included": "La banque n’indique que le total : la colonne des frais est toujours à 0, la commission est donc comprise dans le montant. La trésorerie est juste ; pour suivre les frais à part, scindez la ligne.",
-      "values_rounded": "La valeur du fichier a plus de 15 chiffres significatifs : la valeur enregistrée est arrondie au 15e chiffre, à la valeur paire en cas d’égalité."
+      "values_rounded": "La valeur du fichier a plus de 15 chiffres significatifs : la valeur enregistrée est arrondie au 15e chiffre, à la valeur paire en cas d’égalité.",
+      "ca_no_account_neutral": "Aucun fichier du compte ne couvre ces jours, donc l’argent de chaque ligne n’est pas visible. Chaque achat a un dépôt égal et chaque remboursement un retrait égal, le même jour : les espèces ne passent jamais sous zéro et le solde initial du compte corrige le reste. Les coupons sont importés nets.",
+      "fee_refunds_as_interest": "Le fichier déclare ces frais comme rendus (« Återbetalning … avgift ») : chacun est un intérêt de type « Fee refund ».",
+      "ca_no_account_export": "Seul l’export des titres est chargé. Ajoutez l’export du compte pour comparer les espèces avec la banque."
     },
     "notesCount": "{n, plural, one {# note} many {# notes} other {# notes}}",
     "noNotices": "Ni avertissement ni note",

@@ -26,7 +26,7 @@ import {brimNoticeValues} from '$lib/features/transactions/resolveBrimNotice';
 
 const LANGUAGES = ['en', 'it', 'fr', 'es'] as const;
 type Lang = (typeof LANGUAGES)[number];
-type Namespace = 'brimNotice' | 'brimEvidence' | 'brimSuggestion';
+type Namespace = 'brimNotice' | 'brimEvidence' | 'brimSuggestion' | 'reportSet.reason';
 
 /** A code and the contexts its plugin may send: the placeholder names allowed are the keys of those contexts. */
 interface Wording {
@@ -54,6 +54,24 @@ const WORDINGS: readonly Wording[] = [
     ...shared('brimNotice'),
     // The list of days is not for the wording: no placeholder at all.
     {namespace: 'brimNotice', code: 'balance_chain_broken', contexts: [{}]},
+    // The notes K3c gave a code (L10b). Money rides as `amount` + `currency`, so the wizard masks it under privacy; Intesa's are the
+    // ones written in free text before; Investimental's name an order; the Crédit Agricole notes count rows or take no value.
+    // `crypto_fee_as_adjustment` names no amount: its fee is in a crypto ticker, which the money figure writes with two decimals.
+    {namespace: 'brimNotice', code: 'crypto_fee_as_adjustment', contexts: [{row: 3, amount: '0.0001', currency: 'BTC'}]},
+    {namespace: 'brimNotice', code: 'dividend_without_ticker_as_interest', contexts: [{row: 4, name: 'Probe Corp'}]},
+    {namespace: 'brimNotice', code: 'reward_without_units', contexts: [{row: 5, name: 'Probe reward', date: '2026-01-02', amount: '1.50', currency: 'EUR'}]},
+    ...['investimental_cash_estimated', 'investimental_fill_mismatch', 'investimental_fee_unreadable'].map((code) => ({namespace: 'brimNotice' as const, code, contexts: [{order: 'A1'}]})),
+    {namespace: 'brimNotice', code: 'investimental_several_days', contexts: [{order: 'A1', days: '2026-01-02, 2026-01-03', date: '2026-01-03'}]},
+    ...['intesa_no_securities_movements', 'intesa_snapshot_no_date', 'intesa_snapshot_no_cash', 'intesa_snapshot_empty'].map((code) => ({namespace: 'brimNotice' as const, code, contexts: [{}]})),
+    {namespace: 'brimNotice', code: 'intesa_snapshot_no_cost', contexts: [{name: 'Probe Fund'}]},
+    {namespace: 'brimNotice', code: 'ca_no_account_neutral', contexts: counted()},
+    {namespace: 'brimEvidence', code: 'ca_no_account_neutral', contexts: counted()},
+    {namespace: 'brimNotice', code: 'ca_no_account_export', contexts: [{}]},
+    {namespace: 'brimEvidence', code: 'ca_no_account_export', contexts: [{}]},
+    {namespace: 'brimNotice', code: 'fee_refunds_as_interest', contexts: counted()},
+    {namespace: 'brimEvidence', code: 'fee_refunds_as_interest', contexts: counted()},
+    // Why a Crédit Agricole securities row is standalone (a label in the parse detail, no values).
+    ...['no_account', 'in_gap'].map((code) => ({namespace: 'reportSet.reason' as const, code, contexts: [{}]})),
     // The warnings the plugins wrap with `io.coded` (K3 L8, L10, L11): the file holds no valid transaction, a cash-only row's quantity dropped.
     {namespace: 'brimNotice', code: 'no_valid_transactions', contexts: [{}]},
     {namespace: 'brimNotice', code: 'row_discarded_quantity', contexts: [{row: 7, type: 'DIVIDEND'}]},
@@ -75,7 +93,7 @@ const WORDINGS: readonly Wording[] = [
 /** `lib/features/transactions/import/i18n/<lang>.json`, read from disk. */
 function sourceText(lang: Lang, namespace: Namespace | string, code: string): string | undefined {
     let current: unknown = JSON.parse(readFileSync(new URL(`../features/transactions/import/i18n/${lang}.json`, import.meta.url), 'utf8'));
-    for (const step of ['importWizard', namespace, code]) {
+    for (const step of ['importWizard', ...namespace.split('.'), code]) {
         if (typeof current !== 'object' || current === null || !Object.hasOwn(current, step)) return undefined;
         current = (current as Record<string, unknown>)[step];
     }

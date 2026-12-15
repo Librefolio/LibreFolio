@@ -239,7 +239,22 @@
       "demerger_old_leg": "Fila {row}: {name} sale en una escisión — el capital invertido no baja por sí solo.",
       "values_rounded": "{count, plural, one {# valor tiene} other {# valores tienen}} más de 15 cifras significativas y {count, plural, one {se redondeó} other {se redondearon}} a la 15.ª cifra.",
       "no_valid_transactions": "No se encontró ninguna transacción válida en el archivo",
-      "row_discarded_quantity": "Fila {row}: cantidad descartada para {type}"
+      "row_discarded_quantity": "Fila {row}: cantidad descartada para {type}",
+      "dividend_without_ticker_as_interest": "Fila {row}: el dividendo «{name}» no tiene ticker, así que se registra como Interés.",
+      "reward_without_units": "Fila {row}: la recompensa «{name}» del {date}, por un valor de {amount}, no tiene cantidad de cripto que abonar, así que no se importa. Si la recibiste, añádela a mano como Recompensa.",
+      "investimental_cash_estimated": "Orden {order}: la última ejecución tiene valor cero, así que el efectivo se estima como precio por volumen.",
+      "investimental_fill_mismatch": "Orden {order}: la cantidad ejecutada por el precio no da el importe ejecutado. Comprueba esta operación en tu extracto.",
+      "investimental_several_days": "Orden {order}: ejecutada en varios días ({days}). Se importa como una sola operación del {date}.",
+      "investimental_fee_unreadable": "Orden {order}: la comisión no se puede leer del registro de órdenes, porque sube en una ejecución. No se importa ninguna comisión: compruébala en tu extracto.",
+      "intesa_no_securities_movements": "No se ha encontrado ningún movimiento de valores que importar. ¿Es un archivo de la cuenta corriente?",
+      "intesa_snapshot_no_date": "La instantánea no tiene fecha de cotización, así que para las filas de apertura se usa la fecha de hoy.",
+      "intesa_snapshot_no_cash": "La instantánea no muestra efectivo, así que no se crea ningún depósito de apertura.",
+      "intesa_snapshot_no_cost": "«{name}»: la instantánea no da el coste fiscal, así que el Ajuste se crea sin coste.",
+      "intesa_snapshot_empty": "La instantánea de la cartera no muestra posiciones ni efectivo.",
+      "ca_no_account_neutral": "{count, plural, one {# operación es anterior} other {# operaciones son anteriores}} al extracto de cuenta: {count, plural, one {se importa} other {se importan}} con efectivo neutro (un depósito por cada compra, un retiro por cada reembolso).",
+      "crypto_fee_as_adjustment": "Fila {row}: una comisión pagada en {currency} se registra como un Ajuste.",
+      "fee_refunds_as_interest": "{count, plural, one {# reembolso de comisiones se importó} other {# reembolsos de comisiones se importaron}} como interés («Fee refund»): es dinero devuelto de una comisión, así que cuenta en las pérdidas y ganancias.",
+      "ca_no_account_export": "Sin export de la cuenta: el efectivo es solo el del dossier (cupones y reembolsos), no comparado con el banco."
     },
     "evidenceRowsTitle": "Filas del archivo",
     "evidenceRowCount": "{n} filas",
@@ -416,7 +431,9 @@
         "not_yet_settled": "aún no liquidadas",
         "outside_cash_coverage": "liquidadas antes del inicio del extracto",
         "superseded": "sustituidas por otro archivo que cubre los mismos días",
-        "reservation": "reservadas, no contabilizadas"
+        "reservation": "reservadas, no contabilizadas",
+        "no_account": "anterior al comienzo del extracto de cuenta",
+        "in_gap": "en un hueco del extracto de cuenta"
       },
       "downloadCombined": "Descargar el archivo combinado",
       "warning": {
@@ -518,7 +535,9 @@
       "defaultPluginNote": "Leído como conjunto {plugin}, no con el plugin predeterminado del bróker ({defaultPlugin}). Para cambiarlo, usa «Leído como» o el menú ⋮ de un archivo.",
       "alsoRecognisedBy": "{file} también es reconocido por: {plugins}",
       "partlySelectedBlocks": "Analizar está desactivado mientras un conjunto esté seleccionado solo en parte: selecciona todo el conjunto o deselecciónalo.",
-      "ungroupedBlocks": "Analizar está desactivado mientras haya seleccionado un archivo que solo se lee con su conjunto pero no está en ninguno: {files}. Vuelve a subir juntas, de una sola vez, todas las exportaciones del conjunto y selecciona el conjunto, o deselecciona el archivo."
+      "ungroupedBlocks": "Analizar está desactivado mientras haya seleccionado un archivo que solo se lee con su conjunto pero no está en ninguno: {files}. Vuelve a subir juntas, de una sola vez, todas las exportaciones del conjunto y selecciona el conjunto, o deselecciona el archivo.",
+      "optionalRole": "Opcional: {role} ({ext})",
+      "uploadOptional": "Añadir este export"
     },
     "parseDetail": {
       "sourceRow": "Línea del archivo",
@@ -620,7 +639,10 @@
       "demerger": "Una escisión es fiscalmente neutra: el coste de la acción antigua se reparte entre las nuevas en la proporción que anuncia la administración tributaria. El archivo no indica el coste.",
       "demerger_old_leg": "La fila antigua retira toda la posición. LibreFolio no traslada su coste a las filas nuevas: introduce el coste de las filas nuevas.",
       "danske_trade_charges_included": "El banco indica solo el total: la columna de comisiones es siempre 0, así que la comisión está dentro del importe. El efectivo es correcto; para registrar las comisiones aparte, divide la fila.",
-      "values_rounded": "El valor del archivo tiene más de 15 cifras significativas: el valor guardado se redondea a la 15.ª cifra, al par más cercano en caso de empate."
+      "values_rounded": "El valor del archivo tiene más de 15 cifras significativas: el valor guardado se redondea a la 15.ª cifra, al par más cercano en caso de empate.",
+      "ca_no_account_neutral": "Ningún archivo de la cuenta cubre estos días, así que el dinero de cada fila no se ve. Cada compra tiene un depósito igual y cada reembolso un retiro igual, el mismo día: el efectivo nunca baja de cero y el saldo inicial de la cuenta corrige el resto. Los cupones se importan netos.",
+      "fee_refunds_as_interest": "El archivo declara estas comisiones como devueltas («Återbetalning … avgift»): cada una es un interés de tipo «Fee refund».",
+      "ca_no_account_export": "Solo está cargado el export de los valores. Añade el export de la cuenta para comparar el efectivo con el banco."
     },
     "notesCount": "{n, plural, one {# nota} other {# notas}}",
     "noNotices": "Sin advertencias ni notas",
