@@ -15,32 +15,22 @@ function entry(scenario: Record<string, unknown>) {
 }
 
 // Shaped on the real built-in YAML (`scenario_catalog/built_in/…`), including the
-// fields a hand-written fixture forgets — `schema_version`, `description`,
-// `editable`, `limits`. The generated Zod is strict, so a fixture that omits them
+// fields a hand-written fixture forgets — `description`. The generated Zod is strict, so a fixture that omits it
 // parses to nothing and the helper looks broken when only the fixture was.
 const REPLAY = entry({
-    schema_version: 1,
     id: 'global_financial_crisis',
     kind: 'historical_replay',
-    tags: ['crisis', 'equity', 'global'],
     name: {en: 'Global Financial Crisis', it: 'Crisi finanziaria globale'},
     description: {en: 'Peak-to-trough phase of the 2007-2009 crisis.', it: 'Fase dal massimo al minimo della crisi 2007-2009.'},
-    defaults: {start: '2007-10-09', end: '2009-03-09', missing_history_policy: 'manual_proxy_or_exclude', composition_policy: 'current_buy_and_hold'},
-    editable: {dates: true, missing_history_policy: true, proxies: true, exclusions: true},
-    limits: {minimum_calendar_days: 1},
+    defaults: {start: '2007-10-09', end: '2009-03-09', composition_policy: 'current_buy_and_hold'},
 });
 
 const SHOCK = entry({
-    schema_version: 1,
     id: 'equity_crash',
     kind: 'hypothetical_shock',
-    tags: ['equity', 'global'],
     name: {en: 'Equity crash', it: 'Crollo azionario'},
     description: {en: 'Editable asset-class shocks.', it: 'Shock modificabili per classe.'},
-    allowed_dimensions: ['asset_class'],
     defaults: {dimension: 'asset_class', bucket_shocks: {STOCK: -0.35, ETF: -0.25}},
-    editable: {dimension: false, bucket_shocks: true, manual_overrides: true},
-    limits: {minimum_shock: -1, maximum_shock: 1, maximum_buckets: 100},
 });
 
 describe('replayOptions and shockOptions', () => {
@@ -92,9 +82,9 @@ describe('tornadoRows', () => {
         const rows = tornadoRows({
             dimension: 'asset_class',
             configured_buckets: [
-                {bucket_id: 'BOND', shock: -0.05, applied_asset_count: 1, asset_exposure_total: 1, contribution_return: -0.015},
-                {bucket_id: 'STOCK', shock: -0.2, applied_asset_count: 2, asset_exposure_total: 2, contribution_return: -0.12},
-                {bucket_id: 'CRYPTO', shock: 0.1, applied_asset_count: 1, asset_exposure_total: 1, contribution_return: 0.01},
+                {bucket_id: 'BOND', shock: -0.05, contribution_return: -0.015},
+                {bucket_id: 'STOCK', shock: -0.2, contribution_return: -0.12},
+                {bucket_id: 'CRYPTO', shock: 0.1, contribution_return: 0.01},
             ],
         });
         expect(rows.map((row) => row.bucketId)).toEqual(['STOCK', 'BOND', 'CRYPTO']);
@@ -107,8 +97,8 @@ describe('tornadoRows', () => {
         const rows = tornadoRows({
             dimension: 'asset_class',
             configured_buckets: [
-                {bucket_id: 'UP', shock: 0.5, applied_asset_count: 2, asset_exposure_total: 2, contribution_return: 0.25},
-                {bucket_id: 'DOWN', shock: -0.02, applied_asset_count: 1, asset_exposure_total: 1, contribution_return: -0.01},
+                {bucket_id: 'UP', shock: 0.5, contribution_return: 0.25},
+                {bucket_id: 'DOWN', shock: -0.02, contribution_return: -0.01},
             ],
         });
         expect(rows.map((row) => row.bucketId)).toEqual(['DOWN', 'UP']);
@@ -118,7 +108,7 @@ describe('tornadoRows', () => {
         // The shock is what the reader typed; the contribution is what it did to
         // this portfolio. Showing the first would make a 1%-weight bucket look
         // exactly as damaging as a 60% one.
-        const rows = tornadoRows({dimension: 'sector', configured_buckets: [{bucket_id: 'TECH', shock: -0.9, applied_asset_count: 2, asset_exposure_total: 2, contribution_return: -0.009}]});
+        const rows = tornadoRows({dimension: 'sector', configured_buckets: [{bucket_id: 'TECH', shock: -0.9, contribution_return: -0.009}]});
         expect(rows[0].value).toBeCloseTo(-0.009, 10);
     });
 
@@ -138,7 +128,7 @@ describe('tornadoRows', () => {
         // not. Inventing the first from the second is the whole failure mode.
         // As an asset set sends it: two stocks in the bucket, and no contribution,
         // because the scope has no weights (`StressAnalytic._hypothetical`).
-        const rows = tornadoRows({dimension: 'asset_class', configured_buckets: [{bucket_id: 'STOCK', shock: -0.2, applied_asset_count: 2, asset_exposure_total: 2, contribution_return: null}]});
+        const rows = tornadoRows({dimension: 'asset_class', configured_buckets: [{bucket_id: 'STOCK', shock: -0.2, contribution_return: null}]});
         expect(rows).toEqual([]);
     });
 
@@ -203,18 +193,27 @@ function figures(row: TableRow) {
 
 type ShockImpact = NonNullable<RiskStressOutput['impacts']>[number];
 type ShockSlice = NonNullable<ShockImpact['bucket_audit']>[number];
+/** A slice with the shock the test applied to it: the answer does not carry it, the arithmetic of the output needs it. */
+type AppliedSlice = ShockSlice & {bucket_shock: number};
 type ShockDimension = z.infer<typeof schemas.RiskScenarioDimension>;
 
 const SCOPE_VALUE = 50_000;
 
-/** One line of a holding's `bucket_audit`, fields in the wire's order; its contribution is the product `RiskStressBucketAudit.validate_resolution` (`schemas/risk/outputs.py`) validates. */
-function slice(exposure_bucket_id: string, exposure: number, candidate_bucket_ids: string[], applied_bucket_id: string | null, bucket_shock: number, rule: ShockSlice['rule']): ShockSlice {
-    return {exposure_bucket_id, exposure, candidate_bucket_ids, applied_bucket_id, bucket_shock, shock_contribution: exposure * bucket_shock, rule};
+/** One line of a holding's `bucket_audit`, with the shock applied to it (kept out of the answer by `holding`). */
+function slice(exposure_bucket_id: string, exposure: number, applied_bucket_id: string | null, bucket_shock: number, rule: ShockSlice['rule']): AppliedSlice {
+    return {exposure_bucket_id, exposure, applied_bucket_id, bucket_shock, rule};
+}
+
+/** What a bucket took from the holdings of an answer, read off their audits (the answer no longer carries it): the number of assets, and the unweighted sum of their exposures. */
+function appliedTo(output: RiskStressOutput, bucket_id: string): {count: number; exposure: number} {
+    const lines = (output.impacts ?? []).flatMap((impact) => (impact.bucket_audit ?? []).filter((line) => line.applied_bucket_id === bucket_id).map((line) => ({asset_id: impact.asset_id, line})));
+    return {count: new Set(lines.map(({asset_id}) => asset_id)).size, exposure: lines.reduce((sum, {line}) => sum + line.exposure, 0)};
 }
 
 /** A holding as `StressAnalytic._hypothetical` reports it: its shock the sum of its slices', its contribution its weight times that. An `undefined` weight is not sent at all. */
-function holding(asset_id: number, weight: number | null | undefined, dimension: ShockDimension, bucket_audit: ShockSlice[]): ShockImpact {
-    const shock_return = bucket_audit.reduce((sum, line) => sum + line.shock_contribution, 0);
+function holding(asset_id: number, weight: number | null | undefined, dimension: ShockDimension, slices: AppliedSlice[]): ShockImpact {
+    const shock_return = slices.reduce((sum, line) => sum + line.exposure * line.bucket_shock, 0);
+    const bucket_audit: ShockSlice[] = slices.map(({bucket_shock: _bucket_shock, ...line}) => line);
     const weighted = typeof weight === 'number';
     return {
         asset_id,
@@ -223,14 +222,13 @@ function holding(asset_id: number, weight: number | null | undefined, dimension:
         contribution_return: weighted ? weight * shock_return : null,
         impact_amount: weighted ? (weight * SCOPE_VALUE * shock_return).toFixed(2) : null,
         dimension,
-        metadata_fallback: false,
         bucket_audit,
     };
 }
 
 /** A holding wholly in one asset class (`_classification_exposures`, `stress/plugin.py`): applied directly when the class is a configured bucket, else shocked by zero and applied to none (`unconfigured_zero`, `_resolve_bucket`). */
 function classHolding(asset_id: number, weight: number | null | undefined, assetClass: string, shocks: Record<string, number>): ShockImpact {
-    const line = assetClass in shocks ? slice(assetClass, 1, [assetClass], assetClass, shocks[assetClass], 'direct') : slice(assetClass, 1, [], null, 0, 'unconfigured_zero');
+    const line = assetClass in shocks ? slice(assetClass, 1, assetClass, shocks[assetClass], 'direct') : slice(assetClass, 1, null, 0, 'unconfigured_zero');
     return holding(asset_id, weight, 'asset_class', [line]);
 }
 
@@ -248,9 +246,7 @@ function shockOutput(dimension: ShockDimension, shocks: Record<string, number>, 
             return {
                 bucket_id,
                 shock: shocks[bucket_id],
-                applied_asset_count: new Set(applied.map(({impact}) => impact.asset_id)).size,
-                asset_exposure_total: applied.reduce((sum, {line}) => sum + line.exposure, 0),
-                contribution_return: weighted ? applied.reduce((sum, {impact, line}) => sum + Number(impact.weight) * line.shock_contribution, 0) : null,
+                contribution_return: weighted ? applied.reduce((sum, {impact, line}) => sum + Number(impact.weight) * line.exposure * shocks[bucket_id], 0) : null,
             };
         });
     const portfolio_return = weighted ? impacts.reduce((sum, impact) => sum + Number(impact.contribution_return), 0) : null;
@@ -319,9 +315,9 @@ describe('tornadoRows — the figures the table states (k5b, D376)', () => {
         const shocks = {BOND: -0.05, CRYPTO: 0.1, STOCK: -0.2};
         const impacts = [classHolding(21, 0.3, 'BOND', shocks), classHolding(22, 0.35, 'STOCK', shocks), classHolding(23, 0.25, 'STOCK', shocks), classHolding(24, 0.1, 'CRYPTO', shocks)];
         const configured_buckets = [
-            {bucket_id: 'BOND', shock: -0.05, applied_asset_count: 1, asset_exposure_total: 1, contribution_return: -0.015},
-            {bucket_id: 'CRYPTO', shock: 0.1, applied_asset_count: 1, asset_exposure_total: 1, contribution_return: 0.01},
-            {bucket_id: 'STOCK', shock: -0.2, applied_asset_count: 2, asset_exposure_total: 2, contribution_return: -0.12},
+            {bucket_id: 'BOND', shock: -0.05, contribution_return: -0.015},
+            {bucket_id: 'CRYPTO', shock: 0.1, contribution_return: 0.01},
+            {bucket_id: 'STOCK', shock: -0.2, contribution_return: -0.12},
         ];
         const derived = (shockOutput('asset_class', shocks, impacts).configured_buckets ?? []).map((bucket) => ({...bucket, contribution_return: expect.closeTo(Number(bucket.contribution_return), 12)}));
         expect(configured_buckets, 'premise: the buckets are not what the backend derives from these holdings').toEqual(derived);
@@ -404,7 +400,7 @@ describe('tornadoRows — a configured bucket’s weight is its share of the sco
         // The premise, without which the case proves nothing: unweighted totals above 1, the
         // field the column used to print — here the very totals measured on the lane.
         const sent = RISK_OFF_LANE.configured_buckets ?? [];
-        expect(Object.fromEntries(sent.filter((bucket) => bucket.applied_asset_count > 0).map((bucket) => [bucket.bucket_id, bucket.asset_exposure_total])), 'premise: the lane’s unweighted totals, above 1').toEqual({CROWDFUND: 2, CRYPTO: 2, STOCK: 4});
+        expect(Object.fromEntries(sent.filter((bucket) => appliedTo(RISK_OFF_LANE, bucket.bucket_id).count > 0).map((bucket) => [bucket.bucket_id, appliedTo(RISK_OFF_LANE, bucket.bucket_id).exposure])), 'premise: the lane’s unweighted totals, above 1').toEqual({CROWDFUND: 2, CRYPTO: 2, STOCK: 4});
         const rows = shockRows(RISK_OFF_LANE);
         // Since T-SHK (D5) a bucket nobody holds is not a row (see the case below): the bounds are read
         // on the rows that are drawn, and the three held buckets must be among them.
@@ -434,7 +430,7 @@ describe('tornadoRows — a configured bucket’s weight is its share of the sco
         const rules = new Set((RISK_OFF_LANE.impacts ?? []).flatMap((impact) => (impact.bucket_audit ?? []).map((line) => line.rule)));
         expect([...rules], 'premise: every exposure is applied directly').toEqual(['direct']);
         const sent = new Map((RISK_OFF_LANE.configured_buckets ?? []).map((bucket) => [bucket.bucket_id, bucket]));
-        const held = [...sent.values()].filter((bucket) => bucket.applied_asset_count > 0).map((bucket) => bucket.bucket_id);
+        const held = [...sent.values()].filter((bucket) => appliedTo(RISK_OFF_LANE, bucket.bucket_id).count > 0).map((bucket) => bucket.bucket_id);
         const rows = shockRows(RISK_OFF_LANE);
         // Since T-SHK (D5) only the held buckets are rows: the identity is checked on each of them.
         expect(held, 'premise: the lane holds three of the configured buckets').toHaveLength(3);
@@ -458,7 +454,7 @@ describe('tornadoRows — a configured bucket’s weight is its share of the sco
         // its row», which pinned the 0.0% rows D5 removes.)
         const sent = RISK_OFF_LANE.configured_buckets ?? [];
         expect(sent, 'premise: the backend sends the eighteen buckets of «Global risk-off»').toHaveLength(18);
-        const nobody = sent.filter((bucket) => bucket.applied_asset_count === 0).map((bucket) => bucket.bucket_id);
+        const nobody = sent.filter((bucket) => appliedTo(RISK_OFF_LANE, bucket.bucket_id).count === 0).map((bucket) => bucket.bucket_id);
         expect(nobody, 'premise: the preset names fifteen classes this portfolio does not hold').toHaveLength(15);
         const rows = shockRows(RISK_OFF_LANE);
         expect(
@@ -480,11 +476,11 @@ describe('tornadoRows — a configured bucket’s weight is its share of the sco
         // in order (`StressAnalytic._hypothetical`).
         const shocks = {'Health Care': -0.1, Other: -0.05, Technology: -0.3};
         const output = shockOutput('sector', shocks, [
-            holding(31, 0.5, 'sector', [slice('Health Care', 0.4, ['Health Care', 'Other'], 'Health Care', -0.1, 'direct'), slice('Technology', 0.6, ['Technology', 'Other'], 'Technology', -0.3, 'direct')]),
-            holding(32, 0.3, 'sector', [slice('Technology', 1, ['Technology', 'Other'], 'Technology', -0.3, 'direct')]),
-            holding(33, 0.1, 'sector', [slice('Energy', 1, ['Other'], 'Other', -0.05, 'other')]),
+            holding(31, 0.5, 'sector', [slice('Health Care', 0.4, 'Health Care', -0.1, 'direct'), slice('Technology', 0.6, 'Technology', -0.3, 'direct')]),
+            holding(32, 0.3, 'sector', [slice('Technology', 1, 'Technology', -0.3, 'direct')]),
+            holding(33, 0.1, 'sector', [slice('Energy', 1, 'Other', -0.05, 'other')]),
         ]);
-        expect(Object.fromEntries((output.configured_buckets ?? []).map((bucket) => [bucket.bucket_id, bucket.asset_exposure_total])), 'premise: the unweighted totals the column used to print').toEqual({
+        expect(Object.fromEntries((output.configured_buckets ?? []).map((bucket) => [bucket.bucket_id, appliedTo(output, bucket.bucket_id).exposure])), 'premise: the unweighted totals the column used to print').toEqual({
             'Health Care': expect.closeTo(0.4, 12),
             Other: 1,
             Technology: expect.closeTo(1.6, 12),
@@ -519,11 +515,11 @@ describe('tornadoRows — a configured bucket’s weight is its share of the sco
         // fall to Other, whose zero shock contributes nothing: a 20% share beside a 0 contribution.
         const shocks = {Other: 0, european_union: -0.2};
         const output = shockOutput('geography', shocks, [
-            holding(51, 0.4, 'geography', [slice('DEU', 0.3, ['european_union', 'Other'], 'european_union', -0.2, 'geography_group'), slice('ITA', 0.2, ['european_union', 'Other'], 'european_union', -0.2, 'geography_group'), slice('USA', 0.5, ['Other'], 'Other', 0, 'other')]),
-            holding(52, 0.25, 'geography', [slice('ITA', 1, ['european_union', 'Other'], 'european_union', -0.2, 'geography_group')]),
+            holding(51, 0.4, 'geography', [slice('DEU', 0.3, 'european_union', -0.2, 'geography_group'), slice('ITA', 0.2, 'european_union', -0.2, 'geography_group'), slice('USA', 0.5, 'Other', 0, 'other')]),
+            holding(52, 0.25, 'geography', [slice('ITA', 1, 'european_union', -0.2, 'geography_group')]),
         ]);
         expect(
-            (output.configured_buckets ?? []).map((bucket) => [bucket.bucket_id, bucket.applied_asset_count, bucket.asset_exposure_total]),
+            (output.configured_buckets ?? []).map((bucket) => [bucket.bucket_id, appliedTo(output, bucket.bucket_id).count, appliedTo(output, bucket.bucket_id).exposure]),
             'premise: two assets in the group, through three lines, for an unweighted total of 1.5',
         ).toEqual([
             ['Other', 1, 0.5],
@@ -578,7 +574,7 @@ describe('tornadoRows — a configured bucket nobody holds is not a row (T-SHK, 
         const shocks = {ETF: -0.25, STOCK: -0.35};
         const output = shockOutput('asset_class', shocks, [classHolding(71, 0.6, 'BOND', shocks), classHolding(72, 0.3, 'BOND', shocks)]);
         expect(
-            (output.configured_buckets ?? []).map((bucket) => [bucket.bucket_id, bucket.applied_asset_count, bucket.contribution_return]),
+            (output.configured_buckets ?? []).map((bucket) => [bucket.bucket_id, appliedTo(output, bucket.bucket_id).count, bucket.contribution_return]),
             'premise: two configured buckets, nobody in them, each sent with a 0 contribution',
         ).toEqual([
             ['ETF', 0, 0],
@@ -595,7 +591,7 @@ describe('tornadoRows — a configured bucket nobody holds is not a row (T-SHK, 
         // bucket with a 0 contribution, and its row says so: held, and untouched by this scenario.
         const output = shockOutput('asset_class', GLOBAL_RISK_OFF, [classHolding(81, 0.5, 'STOCK', GLOBAL_RISK_OFF), classHolding(82, 0.2, 'ETF_MONETARY', GLOBAL_RISK_OFF)]);
         const sent = (output.configured_buckets ?? []).find((bucket) => bucket.bucket_id === 'ETF_MONETARY');
-        expect(sent && [sent.applied_asset_count, sent.contribution_return], 'premise: ETF_MONETARY is held, and sent with a 0 contribution').toEqual([1, 0]);
+        expect(sent && [appliedTo(output, sent.bucket_id).count, sent.contribution_return], 'premise: ETF_MONETARY is held, and sent with a 0 contribution').toEqual([1, 0]);
         const monetary = shockRows(output).find((row) => row.bucketId === 'ETF_MONETARY');
         expect(monetary && {contribution: monetary.contribution, weight: monetary.weight}, 'a held bucket shocked by 0 lost its row: the rule must read the share, not the contribution').toEqual({contribution: 0, weight: expect.closeTo(0.2, 12)});
     });
@@ -636,7 +632,7 @@ describe('tornadoRows — a configured bucket nobody holds is not a row (T-SHK, 
         const shocks = {BOND: -0.05, CRYPTO: -0.3, STOCK: -0.2};
         const sent = shockOutput('asset_class', shocks, [classHolding(61, null, 'STOCK', shocks), classHolding(63, null, 'CRYPTO', shocks)]);
         const drawn: RiskStressOutput = {...sent, configured_buckets: (sent.configured_buckets ?? []).map((bucket) => ({...bucket, contribution_return: bucket.shock}))};
-        expect((drawn.configured_buckets ?? []).find((bucket) => bucket.bucket_id === 'BOND')?.applied_asset_count, 'premise: nobody holds BOND').toBe(0);
+        expect(appliedTo(drawn, 'BOND').count, 'premise: nobody holds BOND').toBe(0);
         expect(
             shockRows(drawn).map((row) => [row.key, row.weight]),
             'a scope without weights lost a configured bucket: the zero-share rule applied where no share is known',
@@ -739,14 +735,10 @@ function omitted(assetId: number, reason: ExclusionReason): AuditExcludedAsset {
 function audit(excluded: AuditExcludedAsset[], extra: Partial<ReplayAudit> = {}): ReplayAudit {
     const weights = excluded.map((item) => item.weight).filter((weight): weight is number => typeof weight === 'number');
     return {
-        proxy_count: 0,
         proxy_assets: [],
-        excluded_count: excluded.length,
         excluded_assets: excluded,
         excluded_weight_total: weights.reduce((total, weight) => total + weight, 0),
-        missing_history_policy: 'manual_proxy_or_exclude',
         composition_policy: 'current_buy_and_hold',
-        proxy_series_usage: 'returns_only',
         ...extra,
     };
 }
@@ -756,7 +748,6 @@ function exclusionWarning(reason: ExclusionReason, assetIds: number[], treatment
         code: 'historical_replay_assets_excluded',
         message: EXCLUSION_WARNING[reason].message,
         details: {asset_ids: assetIds, treatment, reason},
-        degrades_result: true,
         message_i18n_key: EXCLUSION_WARNING[reason].key,
         message_params: {treatment, names: assetIds.map((assetId) => `#${assetId}`).join(', '), count: assetIds.length},
     };
@@ -769,7 +760,6 @@ function coverageWarning(excludedWeightTotal: number): RiskResultWarning {
         code: 'historical_replay_mostly_excluded',
         message: `Historical replay describes only ${Math.round(covered * 100)}% of the portfolio: the rest is excluded.`,
         details: {excluded_weight_total: excludedWeightTotal, threshold: 0.5},
-        degrades_result: true,
         message_i18n_key: 'risk.warnings.historical_replay_mostly_excluded',
         message_params: {covered},
     };
@@ -780,7 +770,6 @@ const STALE_PRICES: RiskResultWarning = {
     code: 'data_quality_degraded',
     message: 'Risk result uses incomplete or carried-forward source data.',
     details: {status: 'carried_forward', cause: 'stale_prices', asset_ids: [7]},
-    degrades_result: true,
     message_i18n_key: 'risk.warnings.data_quality_stale_prices',
     message_params: {days: 7, names: '#7', count: 1},
 };
@@ -808,8 +797,7 @@ function replayOutput(scope: 'portfolio' | 'asset_set'): RiskStressOutput {
         method: 'historical_replay',
         portfolio_return: weighted ? -0.02 : null,
         impact_amount: weighted ? '-200.00' : null,
-        replay_range: WINDOW,
-        impacts: [{asset_id: 7, shock_return: -0.1, contribution_return: weighted ? -0.02 : null, impact_amount: weighted ? '-200.00' : null, weight: weighted ? 0.2 : null, metadata_fallback: false}],
+        impacts: [{asset_id: 7, shock_return: -0.1, contribution_return: weighted ? -0.02 : null, impact_amount: weighted ? '-200.00' : null, weight: weighted ? 0.2 : null}],
     };
 }
 

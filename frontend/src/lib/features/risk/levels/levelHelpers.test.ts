@@ -735,7 +735,7 @@ describe('resultReasons', () => {
     // meaning of the shock is not. Dropping it would withhold the sentence that
     // explains the shape the reader is looking at.
     it('keeps a warning that declares it did not degrade the number', () => {
-        const reasons = resultReasons([warned('a', [{code: 'hypothetical_metadata_other_fallback', message: 'Treated as Other at 100%.', degrades_result: false}], 'ok')]);
+        const reasons = resultReasons([warned('a', [{code: 'hypothetical_metadata_other_fallback', message: 'Treated as Other at 100%.'}], 'ok')]);
         expect(reasons.map((reason) => reason.message)).toEqual(['Treated as Other at 100%.']);
     });
 
@@ -953,7 +953,7 @@ describe('resultReasons', () => {
         it('decides the cause and the badges apart: verbatim, one fallback sentence per asset keeps its cause and loses its badges', () => {
             // `hypothetical_metadata_other_fallback` is emitted once per asset under one English
             // sentence: the cause is the same for all of them, the assets are not.
-            const fallback = (assetId: number) => ({code: 'hypothetical_metadata_other_fallback', message: FALLBACK_SENTENCE, degrades_result: false, details: {asset_id: assetId, dimension: 'sector', reason: 'missing_classification_metadata'}});
+            const fallback = (assetId: number) => ({code: 'hypothetical_metadata_other_fallback', message: FALLBACK_SENTENCE, details: {asset_id: assetId, dimension: 'sector', reason: 'missing_classification_metadata'}});
             const reasons = resultReasons([warned('a', [fallback(31), fallback(32)], 'ok')]);
             expect(reasons).toStrictEqual([{key: `hypothetical_metadata_other_fallback:${FALLBACK_SENTENCE}`, message: FALLBACK_SENTENCE, occurrences: 2, reason: 'missing_classification_metadata'}]);
         });
@@ -1307,7 +1307,7 @@ describe('resultReasons — keyed warnings', () => {
     it('carries the one asset and the cause of each hypothetical fallback, which names its asset under asset_id', () => {
         const first = resolve(FALLBACK_CASE.key, {...FALLBACK_CASE.params, names: HOLDING_A});
         const second = resolve(FALLBACK_CASE.key, {...FALLBACK_CASE.params, names: HOLDING_B});
-        const fallback = (names: string, assetId: number): Warning => ({...keyedWarning(FALLBACK_CASE, {names}, {asset_id: assetId, dimension: 'sector', reason: 'missing_classification_metadata'}), degrades_result: false});
+        const fallback = (names: string, assetId: number): Warning => ({...keyedWarning(FALLBACK_CASE, {names}, {asset_id: assetId, dimension: 'sector', reason: 'missing_classification_metadata'})});
 
         expect(resultReasons([stressResult('a', [fallback(HOLDING_A, 31), fallback(HOLDING_B, 32)])], get(_))).toStrictEqual([
             {key: `${FALLBACK_CASE.code}:${first}`, message: first, occurrences: 1, reason: 'missing_classification_metadata', assetIds: [31]},

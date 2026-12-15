@@ -155,7 +155,6 @@ const EXCLUDED_WARNING: Warning = {
     code: 'historical_replay_assets_excluded',
     message: EXCLUDED_MESSAGE,
     details: {asset_ids: [UNPRICED], treatment: 'omitted_from_replay', reason: 'no_prices_in_window'},
-    degrades_result: true,
     message_i18n_key: EXCLUDED_KEY,
     message_params: EXCLUDED_PARAMS,
 };
@@ -169,7 +168,6 @@ const COVERAGE_WARNING: Warning = {
     code: 'historical_replay_mostly_excluded',
     message: 'Historical replay describes only 40% of the portfolio: the rest is excluded.',
     details: {excluded_weight_total: 0.6, threshold: 0.5},
-    degrades_result: true,
     message_i18n_key: 'risk.warnings.historical_replay_mostly_excluded',
     message_params: {covered: 0.4},
 };
@@ -186,7 +184,6 @@ const STALE_WARNING: Warning = {
     code: 'data_quality_degraded',
     message: STALE_MESSAGE,
     details: {status: 'carried_forward', cause: 'stale_prices', asset_ids: [HOLDING_A]},
-    degrades_result: true,
     message_i18n_key: STALE_KEY,
     message_params: STALE_PARAMS,
 };
@@ -207,10 +204,9 @@ function replayAnswer({excluded = true, warnings}: {excluded?: boolean; warnings
         method: 'historical_replay',
         portfolio_return: null,
         impact_amount: null,
-        replay_range: {start: DATE_START, end: DATE_END},
         impacts: [
-            {asset_id: HOLDING_B, weight: null, shock_return: 0.05, contribution_return: null, impact_amount: null, metadata_fallback: false},
-            {asset_id: HOLDING_A, weight: null, shock_return: -0.2, contribution_return: null, impact_amount: null, metadata_fallback: false},
+            {asset_id: HOLDING_B, weight: null, shock_return: 0.05, contribution_return: null, impact_amount: null},
+            {asset_id: HOLDING_A, weight: null, shock_return: -0.2, contribution_return: null, impact_amount: null},
         ],
     };
     const metadata: RiskResultMetadata = {
@@ -225,17 +221,13 @@ function replayAnswer({excluded = true, warnings}: {excluded?: boolean; warnings
         algorithm_version: 'test-asset-set-replay',
         computed_at: '2026-01-05T10:00:00+00:00',
         historical_replay_audit: {
-            proxy_count: 0,
             proxy_assets: [],
-            excluded_count: excluded ? 1 : 0,
             excluded_assets: excluded ? [{asset_id: UNPRICED, reason: 'no_prices_in_window', weight: null, treatment: 'omitted_from_replay'}] : [],
             excluded_weight_total: 0,
-            missing_history_policy: 'manual_proxy_or_exclude',
             composition_policy: 'current_buy_and_hold',
-            proxy_series_usage: 'returns_only',
         },
     };
-    const degraded = excluded || answerWarnings.some((warning) => warning?.degrades_result);
+    const degraded = excluded || answerWarnings.length > 0;
     return {instance_id: 'single-stress', analytic_code: 'stress', status: degraded ? 'partial' : 'ok', output, metadata, warnings: answerWarnings};
 }
 

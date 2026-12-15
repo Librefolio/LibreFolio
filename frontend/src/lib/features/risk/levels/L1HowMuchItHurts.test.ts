@@ -36,8 +36,8 @@ function ok(analyticCode: string, output: Record<string, unknown>, instanceId = 
 const VAR_BASE = {kind: 'var_cvar', confidence_level: 0.95, horizon_observations: 1, observations: 60, value_at_risk: 0.021, conditional_value_at_risk: 0.031};
 
 const RESULTS: RiskAnalyticResult[] = [
-    ok('historical_var', {...VAR_BASE, horizon_days: 1}, DAILY_VAR_INSTANCE),
-    ok('historical_var', {...VAR_BASE, horizon_days: 30, conditional_value_at_risk: 0.094, worst_horizon: {compounded_return: -0.121, start_date: '2023-11-14', end_date: '2023-12-14'}}, MONTHLY_VAR_INSTANCE),
+    ok('historical_var', {...VAR_BASE}, DAILY_VAR_INSTANCE),
+    ok('historical_var', {...VAR_BASE, conditional_value_at_risk: 0.094, worst_horizon: {compounded_return: -0.121, start_date: '2023-11-14', end_date: '2023-12-14'}}, MONTHLY_VAR_INSTANCE),
     ok('historical_kpi', {worst_realization: -0.038, worst_realization_date: '2023-11-21', drawdown_confidence_level: 0.95, drawdown_at_risk: -0.04, conditional_drawdown_at_risk: -0.06, ulcer_index: 0.0179}),
     ok('drawdown_summary', {
         maximum_drawdown: -0.087,
@@ -119,7 +119,7 @@ describe('L1HowMuchItHurts — one shape for every loss card', () => {
     });
 
     it('has no row for what the payload does not carry, and no row for the day’s period (the day has its date)', () => {
-        mount([RESULTS[0], ok('historical_var', {...VAR_BASE, horizon_days: 30}, MONTHLY_VAR_INSTANCE), RESULTS[3]]);
+        mount([RESULTS[0], ok('historical_var', {...VAR_BASE}, MONTHLY_VAR_INSTANCE), RESULTS[3]]);
 
         expect(screen.queryByTestId('risk-l1-worst-month')).toBeNull();
         expect(screen.queryByTestId('risk-l1-period-month')).toBeNull();
