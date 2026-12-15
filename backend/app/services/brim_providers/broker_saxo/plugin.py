@@ -146,6 +146,11 @@ class SaxoBrokerProvider(BRIMProvider):
     def plugin_version(self) -> str:
         return "1.1.0"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Saxo format by checking the exact distinctive header."""
         if file_path.suffix.lower() != ".csv":

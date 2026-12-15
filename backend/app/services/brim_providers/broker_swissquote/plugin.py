@@ -188,6 +188,11 @@ class SwissquoteBrokerProvider(BRIMProvider):
         # 1.1.0 — the rows left out (forex legs, unknown or unreadable rows) are listed in shared notices with the link to open an issue (W-B87).
         return "1.5.0"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Swissquote format by checking the exact distinctive header."""
         if file_path.suffix.lower() != ".csv":

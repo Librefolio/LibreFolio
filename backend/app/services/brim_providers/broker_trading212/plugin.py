@@ -166,6 +166,11 @@ class Trading212BrokerProvider(BRIMProvider):
         """Trading212 logo (the bare favicon.ico is behind Cloudflare and 403s for non-browsers)."""
         return "https://www.trading212.com/favicon-32x32.png"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Trading212 format by checking for distinctive headers."""
         return io.first_line_has(file_path, ("action", "time", "isin", "ticker", "no. of shares"))

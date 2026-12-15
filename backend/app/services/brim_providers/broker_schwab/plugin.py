@@ -186,6 +186,11 @@ class SchwabBrokerProvider(BRIMProvider):
     def icon_url(self) -> str:
         return "https://www.schwab.com/favicon.ico"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Schwab format by checking for distinctive headers."""
         return io.first_line_has(file_path, ("date", "action", "symbol", "description", "quantity", "fees & comm", "amount"))

@@ -107,6 +107,11 @@ class IBKRBrokerProvider(BRIMProvider):
         """Interactive Brokers logo."""
         return "https://www.interactivebrokers.com/favicon.ico"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect IBKR format by checking for distinctive quoted headers."""
         # IBKR quotes its headers: the quotes are part of what is looked for.

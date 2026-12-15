@@ -112,6 +112,11 @@ class CoinTrackingBrokerProvider(BRIMProvider):
     def test_file_pattern(self) -> Optional[str]:
         return "cointracking"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect CoinTracking format by its exact duplicate-column header."""
         if file_path.suffix.lower() != ".csv":

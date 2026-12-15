@@ -333,6 +333,11 @@ class InvestimentalBrokerProvider(BRIMProvider):
             notes.append(f"Order {order_id}: filled on several days ({', '.join(days)}); imported as one trade on {days[-1]}")
         return notes
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Investimental format by distinctive order-log headers."""
         return io.header_has(file_path, REQUIRED_COLUMNS)

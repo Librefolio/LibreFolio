@@ -142,6 +142,11 @@ class FreetradeBrokerProvider(BRIMProvider):
     def icon_url(self) -> str:
         return "https://cdn.prod.website-files.com/66289cd2c30bc8d40bd60733/66f526a076ad61485c78771c_favicon.png"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Freetrade format by checking for distinctive headers."""
         return io.first_line_has(file_path, ("title", "type", "timestamp", "account currency", "buy / sell", "isin", "stamp duty"))

@@ -114,6 +114,11 @@ class ParqetBrokerProvider(BRIMProvider):
     def test_file_pattern(self) -> Optional[str]:
         return "parqet"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         if file_path.suffix.lower() != ".csv":
             return False
