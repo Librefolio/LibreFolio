@@ -58,7 +58,31 @@ ISIN = "SE0000000001"
 #: Lane K3c G2 adds Finpension, InvestEngine and Rabobank (their file-level notice is coded, their rows left out are RowSkips notices).
 #: Lane K3c G3 adds Relai, Parqet and Schwab (the same; Schwab also codes the dividend it reads as interest).
 #: Lane K3c G4 adds Saxo (beta) and Revolut (stable, decision D4: no plain string left, the Invest and the Crypto layout both): their file-level notice is coded, their rows left out are RowSkips notices.
-CONVERTED = ("avanza", "bux", "disnat", "freetrade", "coinbase", "ibkr", "deblock", "fineco", "directa", "traderepublic", "finpension", "investengine", "rabobank", "relai", "parqet", "schwab", "saxo", "revolut")
+#: Lane K3c G5 adds Crypto.com, CoinTracking and Delta (beta): their file-level notice is coded, their rows left out are RowSkips notices; Crypto.com codes
+#: the reward it cannot credit (D5), CoinTracking and Delta the crypto fee they import as an ADJUSTMENT.
+CONVERTED = (
+    "avanza",
+    "bux",
+    "disnat",
+    "freetrade",
+    "coinbase",
+    "ibkr",
+    "deblock",
+    "fineco",
+    "directa",
+    "traderepublic",
+    "finpension",
+    "investengine",
+    "rabobank",
+    "relai",
+    "parqet",
+    "schwab",
+    "saxo",
+    "revolut",
+    "cryptocom",
+    "cointracking",
+    "delta",
+)
 
 #: Plugins with no ``io.coded`` call (so not in ``CONVERTED``, whose scan test needs coded sites) that must still have no bare-string warning: every
 #: row they leave out is a ``RowSkips`` notice (lane K3c G1: Trading 212).
@@ -71,10 +95,23 @@ BARE_ALLOWED: Dict[str, Tuple[str, ...]] = {"coinbase": ("had quantity=",)}
 #: The catalogue: code -> (context keys, the English text with ``{key}`` for each context value, plugins that use it today).
 #: The text is the fallback the wizard shows when a translation is missing. Written out, never read from the plugins.
 EXPECTED: Dict[str, Tuple[frozenset, str, Tuple[str, ...]]] = {
-    "no_valid_transactions": (frozenset(), "No valid transactions found in file", ("avanza", "bux", "disnat", "freetrade", "coinbase", "ibkr", "deblock", "fineco", "directa", "traderepublic", "finpension", "investengine", "rabobank", "relai", "parqet", "schwab", "saxo", "revolut")),
+    "no_valid_transactions": (
+        frozenset(),
+        "No valid transactions found in file",
+        ("avanza", "bux", "disnat", "freetrade", "coinbase", "ibkr", "deblock", "fineco", "directa", "traderepublic", "finpension", "investengine", "rabobank", "relai", "parqet", "schwab", "saxo", "revolut", "cryptocom", "cointracking", "delta"),
+    ),
     "row_discarded_quantity": (frozenset({"row", "type"}), "Row {row}: discarded quantity for {type}", ("avanza", "bux", "disnat")),
     # Lane K3c G3: Schwab imports the row, as INTEREST: only the way it was read is told (no link, no beta)
     "dividend_without_ticker_as_interest": (frozenset({"row", "name"}), "Row {row}: DIVIDEND '{name}' has no ticker — reclassified as INTEREST", ("schwab",)),
+    # Lane K3c G5: the row IS imported (the fee as an ADJUSTMENT of the fee coin); ``amount`` with its ``currency``, so the wizard formats and masks it as money
+    "crypto_fee_as_adjustment": (frozenset({"row", "amount", "currency"}), "Row {row}: crypto-denominated fee {amount} {currency} modeled as ADJUSTMENT", ("cointracking", "delta")),
+    # Lane K3c G5, decision D5: a Crypto.com reward with a value and no crypto units is NOT imported, and that is not a row to report (the export is read
+    # right, there is nothing to credit): the user adds it by hand if real. No link, no beta.
+    "reward_without_units": (
+        frozenset({"row", "name", "date", "amount", "currency"}),
+        "Row {row}: reward '{name}' of {date} worth {amount} {currency} has no crypto amount to credit, not imported. Add it by hand as a Reward if you received it.",
+        ("cryptocom",),
+    ),
 }
 
 #: The wizard formats a context key with one of these names as money, so it must come with a ``currency`` key.
@@ -96,6 +133,9 @@ class Layout:
     good: Dict[str, str]
     #: Raw lines written before the header (a broker that puts its account and period above the table).
     preamble: Tuple[str, ...] = ()
+    #: The names a row dict uses, one per header column, when the header repeats a name (CoinTracking's three «Cur.»): the row is written by
+    #: position under ``header``. Empty: the row dict is keyed by the header itself.
+    keys: Tuple[str, ...] = ()
 
 
 AVANZA = Layout(
@@ -414,6 +454,26 @@ REVOLUT = Layout(
     ",",
     {"Date": "2024-01-15T10:00:00.000Z", "Ticker": "AAPL", "Type": "BUY - MARKET", "Quantity": "1", "Price per share": "$100.00", "Total Amount": "$100.00", "Currency": "USD", "FX Rate": "1.0"},
 )
+# Lane K3c G5: three beta crypto plugins (``,`` each). CoinTracking's header repeats «Cur.» (buy, sell and fee currency), so its rows name them apart in ``keys``.
+CRYPTOCOM = Layout(
+    "broker_cryptocom",
+    ("Timestamp (UTC)", "Transaction Description", "Currency", "Amount", "To Currency", "To Amount", "Native Currency", "Native Amount", "Native Amount (in USD)", "Transaction Kind", "Transaction Hash"),
+    ",",
+    {"Timestamp (UTC)": f"{DAY} 10:00:00", "Transaction Description": "Synthetic buy", "Currency": "BTC", "Amount": "0.001", "Native Currency": "EUR", "Native Amount": "50.00", "Transaction Kind": "crypto_purchase"},
+)
+COINTRACKING = Layout(
+    "broker_cointracking",
+    ("Type", "Buy", "Cur.", "Sell", "Cur.", "Fee", "Cur.", "Exchange", "Group", "Comment", "Date", "Tx-ID"),
+    ",",
+    {"Type": "Trade", "Buy": "0.001", "Buy Cur.": "BTC", "Sell": "50.00", "Sell Cur.": "EUR", "Exchange": "Kraken", "Date": f"{DAY} 10:00:00"},
+    keys=("Type", "Buy", "Buy Cur.", "Sell", "Sell Cur.", "Fee", "Fee Cur.", "Exchange", "Group", "Comment", "Date", "Tx-ID"),
+)
+DELTA = Layout(
+    "broker_delta",
+    ("Date", "Way", "Base amount", "Base currency (name)", "Base type", "Quote amount", "Quote currency", "Exchange", "Sent/Received from", "Sent to", "Fee amount", "Fee currency (name)", "Broker", "Notes"),
+    ",",
+    {"Date": f"{DAY} 15:00:00-04:00", "Way": "BUY", "Base amount": "1", "Base currency (name)": "AAPL", "Base type": "STOCK", "Quote amount": "100", "Quote currency": "USD", "Exchange": "Nasdaq", "Notes": "Synthetic buy"},
+)
 
 
 def _write(folder: Path, layout: Layout, *rows: Dict[str, str]) -> Path:
@@ -421,6 +481,12 @@ def _write(folder: Path, layout: Layout, *rows: Dict[str, str]) -> Path:
     with path.open("w", encoding="utf-8", newline="") as handle:
         for line in layout.preamble:
             handle.write(line + "\n")
+        if layout.keys:
+            assert len(layout.keys) == len(layout.header), f"{layout.code}: one key per header column"
+            positional = csv.writer(handle, delimiter=layout.delimiter)
+            positional.writerow(layout.header)
+            positional.writerows([row.get(key, "") for key in layout.keys] for row in rows)
+            return path
         writer = csv.DictWriter(handle, fieldnames=list(layout.header), delimiter=layout.delimiter)
         writer.writeheader()
         writer.writerows({column: row.get(column, "") for column in layout.header} for row in rows)
@@ -508,6 +574,41 @@ SITUATIONS: Dict[str, Tuple[Layout, Dict[str, Tuple[Optional[Dict[str, str]], Op
                 {"Action": "Cash Dividend", "Symbol": "", "Quantity": "", "Price": "", "Amount": "$10.00"},
                 {"row": BAD_ROW, "name": "Synthetic fund"},
                 "Row 3: DIVIDEND 'Synthetic fund' has no ticker — reclassified as INTEREST",
+            ),
+        },
+    ),
+    # Lane K3c G5: their rows left out are RowSkips notices (test_brim_row_skips.py, test_brim_delta.py). The coded warnings below are not a row to report:
+    # the crypto fee IS imported (an ADJUSTMENT); the reward with a value and no crypto units has nothing to credit (D5), the user adds it by hand
+    "cryptocom": (
+        CRYPTOCOM,
+        {
+            "no_valid_transactions": (None, None, "No valid transactions found in file"),
+            "reward_without_units": (
+                {"Transaction Description": "Synthetic cashback", "Currency": "", "Amount": "", "Native Amount": "1.50", "Transaction Kind": "referral_card_cashback"},
+                {"row": BAD_ROW, "name": "Synthetic cashback", "date": DAY, "amount": "1.50", "currency": "EUR"},
+                f"Row 3: reward 'Synthetic cashback' of {DAY} worth 1.50 EUR has no crypto amount to credit, not imported. Add it by hand as a Reward if you received it.",
+            ),
+        },
+    ),
+    "cointracking": (
+        COINTRACKING,
+        {
+            "no_valid_transactions": (None, None, "No valid transactions found in file"),
+            "crypto_fee_as_adjustment": (
+                {"Fee": "0.0001", "Fee Cur.": "BTC"},
+                {"row": BAD_ROW, "amount": "0.0001", "currency": "BTC"},
+                "Row 3: crypto-denominated fee 0.0001 BTC modeled as ADJUSTMENT",
+            ),
+        },
+    ),
+    "delta": (
+        DELTA,
+        {
+            "no_valid_transactions": (None, None, "No valid transactions found in file"),
+            "crypto_fee_as_adjustment": (
+                {"Fee amount": "0.001", "Fee currency (name)": "DOT (Polkadot)"},
+                {"row": BAD_ROW, "amount": "0.001", "currency": "DOT"},
+                "Row 3: crypto-denominated fee 0.001 DOT modeled as ADJUSTMENT",
             ),
         },
     ),

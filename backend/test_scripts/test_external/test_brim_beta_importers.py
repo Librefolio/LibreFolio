@@ -46,7 +46,26 @@ from backend.app.services.brim.brim_provider import BRIMProvider
 from backend.app.services.brim.parsing import parse_file
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.test_scripts.brim_samples import SampleDir
-from backend.test_scripts.test_external.test_brim_row_notices import AVANZA, BUX, COINBASE, DISNAT, FINPENSION, FREETRADE, INVESTENGINE, PARQET, RABOBANK, RELAI, REVOLUT, SAXO, SCHWAB, SITUATIONS, Layout
+from backend.test_scripts.test_external.test_brim_row_notices import (
+    AVANZA,
+    BUX,
+    COINBASE,
+    COINTRACKING,
+    CRYPTOCOM,
+    DELTA,
+    DISNAT,
+    FINPENSION,
+    FREETRADE,
+    INVESTENGINE,
+    PARQET,
+    RABOBANK,
+    RELAI,
+    REVOLUT,
+    SAXO,
+    SCHWAB,
+    SITUATIONS,
+    Layout,
+)
 from backend.test_scripts.test_external.test_brim_row_notices import _write as write_layout
 from backend.test_scripts.test_external.test_brim_row_skips import _SWISSQUOTE_ROW, _with, _write_with_row
 
@@ -256,8 +275,11 @@ class TestTheMarking:
             ("broker_parqet", PARQET, {"type": "Zorglub"}),
             ("broker_schwab", SCHWAB, {"Action": "Zorglub"}),
             ("broker_saxo", SAXO, {"Event": "Zorglub 2 @ 10.00 EUR"}),  # lane K3c G4
+            ("broker_cryptocom", CRYPTOCOM, {"Transaction Kind": "zorglub"}),  # lane K3c G5
+            ("broker_cointracking", COINTRACKING, {"Type": "Zorglub"}),  # lane K3c G5
+            ("broker_delta", DELTA, {"Way": "ZORGLUB"}),  # lane K3c G5
         ],
-        ids=["finpension", "investengine", "rabobank", "relai", "parqet", "schwab", "saxo"],
+        ids=["finpension", "investengine", "rabobank", "relai", "parqet", "schwab", "saxo", "cryptocom", "cointracking", "delta"],
     )
     def test_lane_k3c_g2_the_skip_notice_of_a_beta_plugin_is_marked_beta_by_parse_file(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, code: str, layout: Layout, unknown: Dict[str, str]):
         path = write_layout(tmp_path, layout, layout.good, {**layout.good, **unknown})
@@ -290,6 +312,29 @@ class TestTheMarking:
 
         assert [(w.code, w.severity, w.context, w.message) for w in out.warnings] == [("dividend_without_ticker_as_interest", "warning", context, message)]
         assert "beta" not in (out.warnings[0].context or {}) and "report_issue" not in (out.warnings[0].context or {})
+
+    @pytest.mark.parametrize(
+        ("code", "layout", "situation"),
+        [
+            ("broker_cryptocom", CRYPTOCOM, "reward_without_units"),
+            ("broker_cointracking", COINTRACKING, "crypto_fee_as_adjustment"),
+            ("broker_delta", DELTA, "crypto_fee_as_adjustment"),
+        ],
+        ids=["cryptocom-reward_without_units", "cointracking-crypto_fee_as_adjustment", "delta-crypto_fee_as_adjustment"],
+    )
+    def test_lane_k3c_g5_a_coded_note_of_a_beta_plugin_is_not_marked_beta_by_parse_file(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, code: str, layout: Layout, situation: str):
+        """Neither note is a row to report: the crypto fee IS imported (an ADJUSTMENT), the reward without units has nothing to credit (D5). So the
+        plugin gives no link (``report_issue``) and ``parse_file`` adds no ``beta``, although the three plugins are beta."""
+        _, situations = SITUATIONS[code.removeprefix("broker_")]
+        changes, context, message = situations[situation]
+        assert changes is not None
+        path = write_layout(tmp_path, layout, layout.good, {**layout.good, **changes})
+
+        out = _through_parse_file(monkeypatch, path, code)
+
+        assert [(w.code, w.severity, w.context, w.message) for w in out.warnings] == [(situation, "warning", context, message)]
+        assert "beta" not in (out.warnings[0].context or {}) and "report_issue" not in (out.warnings[0].context or {})
+        assert _plugin(code).is_beta is True, "presence barrier: the plugin is beta, so the absence of ``beta`` is parse_file's choice"
 
 
 class _StubPlugin:
