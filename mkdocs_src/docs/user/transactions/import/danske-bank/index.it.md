@@ -108,7 +108,7 @@ Le sovrapposizioni non sono un problema: ciò che LibreFolio già possiede è na
 
 ### 🧾 Righe escluse e avvisi
 
-**Ogni riga è rendicontata.** Una riga esclusa, come un'operazione pagata dopo la fine dell'estratto, è conteggiata nel dettaglio del set con il suo motivo. Gli avvisi dell'importatore la elencano, in **finlandese** come i file.
+**Ogni riga è rendicontata.** Una riga esclusa, come un'operazione pagata dopo la fine dell'estratto, è conteggiata nel dettaglio del set con il suo motivo. Gli avvisi dell'importatore la elencano.
 
 Una riga con uno stato che LibreFolio non conosce arriva con un **avviso** e un link per aprire una issue su GitHub: aprine una. Se la riga è un movimento reale, aggiungila a mano nel frattempo. Il [riferimento per sviluppatori](../../../../developer/backend/brim/danske_bank/index.md) elenca ogni motivo e avviso.
 
