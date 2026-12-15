@@ -63,9 +63,9 @@ TARGET_CURRENCY = "USD"
 PERIOD_ORDER = ("3M", "6M", "1Y")
 DETAIL_ORDER = ("compact", "standard", "full")
 SELECTION_ORDER = (
-    "asset.market_technical",
-    "broker.technical",
-    "portfolio.technical",
+    "asset.market_history",
+    "broker.asset_history",
+    "portfolio.asset_history",
 )
 PRIMARY_INDICATOR_INSTANCES = frozenset(
     {
@@ -1186,14 +1186,14 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--output", required=True, help="Output JSON path.")
     parser.add_argument("--snapshot-as-of", type=_parse_date, default=date(2026, 7, 30), help="Inclusive period end (default: 2026-07-30).")
     parser.add_argument("--username", default="e2e_test_user", help="Test DB username (default: e2e_test_user).")
-    parser.add_argument("--asset-id", type=int, default=1, help="Asset target for asset.market_technical (default: 1).")
+    parser.add_argument("--asset-id", type=int, default=1, help="Asset target for asset.market_history (default: 1).")
     parser.add_argument("--broker-id", type=int, default=5, help="Broker target/scope for Broker and Portfolio probes (default: 5).")
     parser.add_argument(
         "--only",
         action="append",
         default=[],
         metavar="SELECTION[:DETAIL[:PERIOD]]",
-        help="Run matching probe subset; repeatable. Example: --only asset.market_technical:compact:3M.",
+        help="Run matching probe subset; repeatable. Example: --only asset.market_history:compact:3M.",
     )
     return parser
 
