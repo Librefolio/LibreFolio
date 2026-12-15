@@ -41,6 +41,7 @@ from backend.app.services.ai_export.temporal import (
     select_band_envelope,
     select_scalar_representative,
     slice_to_requested_period,
+    value_on_or_before,
     warmup_window_start,
 )
 from backend.app.services.ai_export.temporal.uniform import (
@@ -984,3 +985,12 @@ def test_assert_within_requested_period_raises_for_post_end_leakage():
 def test_assert_within_requested_period_rejects_invalid_range():
     with pytest.raises(ValueError):
         assert_within_requested_period((), date(2026, 3, 2), date(2026, 3, 1))
+
+
+def test_value_on_or_before_takes_the_last_point_not_after_the_target():
+    points = ((date(2026, 3, 2), 10), (date(2026, 3, 4), 11), (date(2026, 3, 9), 12))
+
+    assert value_on_or_before(points, date(2026, 3, 1)) is None
+    assert value_on_or_before(points, date(2026, 3, 4)) == (date(2026, 3, 4), 11)
+    assert value_on_or_before(points, date(2026, 3, 8)) == (date(2026, 3, 4), 11)
+    assert value_on_or_before((), date(2026, 3, 8)) is None

@@ -93,7 +93,7 @@ beforeAll(async () => {
     } catch (error) {
         loaded = {error};
     }
-}, 60_000);
+});
 
 function overlayComponent(): Component<Record<string, unknown>> {
     if (loaded === undefined) throw new Error('RestartOverlay was never loaded: its beforeAll did not run');

@@ -74,7 +74,7 @@ export function impactValues(impact: ProviderImpact, t: Translate, locale: strin
     if (impact.eventsDeleted > 0) parts.push(t('assets.modal.providerImpact.eventsPart', {values: {n: impact.eventsDeleted}}));
     return {
         what: new Intl.ListFormat(locale, {style: 'long', type: 'conjunction'}).format(parts),
-        unlinked: impact.transactionsUnlinked > 0 ? t('assets.modal.providerImpact.unlinkedSentence', {values: {n: impact.transactionsUnlinked}}) : '',
+        unlinked: impact.transactionsUnlinked > 0 ? t('assetDetail.currencyChange.summaryLinkedTx', {values: {n: impact.transactionsUnlinked}}) : '',
     };
 }
 

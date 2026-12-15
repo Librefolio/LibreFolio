@@ -7,6 +7,7 @@
  * sentence in the interface language that names the event at fault.
  */
 import {formatExactDecimal} from '$lib/utils/core/formatFixed';
+import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
 
 /** An event already on the date and type a create item wanted, as `EVENT_EXISTS` lists it. */
 export interface ExistingEvent {
@@ -112,15 +113,14 @@ export function eventSaveErrorMessage(err: unknown, t: Translate, sent: SentEven
             case 'EVENT_ASSET_NOT_FOUND':
                 return t('events.saveError.assetNotFound');
             case 'EVENT_TOO_MANY_DIGITS': {
-                // C-97a and W-B58: the value of an event keeps 6 decimal places, 15 significant digits and 12 digits before
-                // the decimal point; past any of them the server refuses it and rounds nothing.
+                // C-97a and W-B58: the value of an event keeps 15 significant digits and 12 digits before the decimal
+                // point, every decimal place within them (DF-8); past either the server refuses it and rounds nothing.
                 const events = Array.isArray(p.events) ? (p.events as Array<Record<string, unknown>>) : [];
                 const first = events[0] ?? {};
                 return t('events.saveError.tooManyDigits', {
                     values: {
                         date: dateLabel(text(first.date)),
                         type: typeLabel(text(first.type)),
-                        max: text(p.max_decimal_places),
                         significant: text(p.max_significant_digits),
                         integer: text(p.max_integer_digits),
                         more: Math.max(events.length - 1, 0),
@@ -133,7 +133,7 @@ export function eventSaveErrorMessage(err: unknown, t: Translate, sent: SentEven
                 const events = Array.isArray(p.events) ? (p.events as Array<Record<string, unknown>>) : [];
                 const first = events[0] ?? {};
                 return t('events.saveError.invalidSplitRatio', {
-                    values: {date: dateLabel(text(first.date)), type: typeLabel(text(first.type)), ratio: formatExactDecimal(text(first.ratio)), more: Math.max(events.length - 1, 0)},
+                    values: {date: dateLabel(text(first.date)), type: typeLabel(text(first.type)), ratio: formatExactDecimal(text(first.ratio), {maxFrac: NO_DECIMAL_CAP}), more: Math.max(events.length - 1, 0)},
                 });
             }
             case 'EVENT_SPLIT_ADJUSTMENTS_WITHOUT_COST': {

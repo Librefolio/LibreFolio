@@ -9,12 +9,8 @@
  * shared zoom window — is lifted here so it can be unit tested without an
  * ECharts canvas (custom-series `renderItem` closures never run in jsdom).
  *
- * What is deliberately NOT here: `formatDate` / `formatDateShort` /
- * `formatDateLong`. They build `new Date(value)` (UTC midnight for a date-only
- * string) and render it with `toLocaleDateString`, so a date-only value shows a
- * day early west of UTC — a product defect reported separately. Extracting them
- * would enshrine the bug behind a green test. Note that {@link parseDateToUtcMs}
- * below is the *correct* counterpart used for axis math: it reads the Y-M-D via a
+ * The dates the Gantt writes come from `$lib/utils/core/formatAxisDate`;
+ * {@link parseDateToUtcMs} below is for axis math only: it reads the Y-M-D with a
  * regex and rebuilds the instant with `Date.UTC`, so it is zone-independent.
  *
  * @module brokers/lots/lotGanttChartHelpers

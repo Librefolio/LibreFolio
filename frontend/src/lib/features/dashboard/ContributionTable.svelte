@@ -8,6 +8,7 @@
   - Table stays period-based only (no holdings snapshot semantics mixed in).
 -->
 <script lang="ts">
+    import {sameIdSet} from '$lib/features/brokers/lots/unifiedLotsTableHelpers';
     import {onMount, untrack} from 'svelte';
     import {assetRowActions} from './assetActions';
     import {_} from '$lib/i18n';
@@ -238,10 +239,6 @@
     const seedRowIds: string[] = untrack(() => displayRows.filter((row) => (selectedKeys ?? []).includes(positionKeyOf(row))).map((row) => row.key));
     let appliedKeys: string[] = untrack(() => displayRows.filter((row) => seedRowIds.includes(row.key)).map(positionKeyOf));
 
-    function sameKeySet(a: string[], b: string[]): boolean {
-        return a.length === b.length && a.every((key) => b.includes(key));
-    }
-
     function handleTableSelectionChange(selectedIds: string[]): void {
         const selected = new Set(selectedIds);
         const rowById = new Map(displayRows.map((row) => [row.key, row]));
@@ -256,7 +253,7 @@
         if (!tableRef || selectedKeys === undefined) return;
         const wanted = displayRows.filter((row) => selectedKeys.includes(positionKeyOf(row)));
         const validKeys = wanted.map(positionKeyOf);
-        if (sameKeySet(validKeys, appliedKeys)) return;
+        if (sameIdSet(validKeys, appliedKeys)) return;
         syncingSelection = true;
         try {
             tableRef.clearSelection();

@@ -23,7 +23,7 @@ the Users tab of the interface comes in lot A6. Inactive users are blocked at th
 before any business logic runs. Role-based access (`admin` vs `user`) gates administrative features such as global
 settings, scheduler configuration, and user management.
 
-> 2026-11-07 lint: the system role is the `users.is_superuser` flag (`backend/app/db/models.py`); `UserRole` is the
+> 2026-11-07 lint: the system role is the `users.is_superuser` flag (`backend/app/db/models/`); `UserRole` is the
 > broker-sharing enum (OWNER/EDITOR/VIEWER). The admin gate is the dependency `require_admin`
 > (`backend/app/api/v1/settings.py`), reused by `users.py`; there is no `get_admin_user`. The Users tab of lot A6 has
 > shipped (Settings › Administration › Users, 1.3 CHANGELOG «Accounts, sign-up and administrators»).
@@ -110,7 +110,7 @@ Release 1.3, workstream A:
 | Auth service | `backend/app/services/accounts/auth_service.py` |
 | User service | `backend/app/services/accounts/user_service.py` |
 | Auth store (frontend) | `frontend/src/lib/stores/app/auth.ts` |
-| DB model (User, UserRole, AccountToken) | `backend/app/db/models.py` |
+| DB model (User, UserRole, AccountToken) | `backend/app/db/models/` |
 | Account token service | `backend/app/services/accounts/token_service.py` |
 | Migration of the 1.3 schema (account tokens, user columns, registration mode) | `backend/alembic/versions/005_release_1_3_0_schema.py` |
 | Registration rule, invitations, limit | `backend/app/services/accounts/registration_service.py` |

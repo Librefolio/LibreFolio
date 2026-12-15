@@ -5,8 +5,8 @@
  * R20, product owner review of 2026-09-22: on the Brokers list page, which renders one
  * BrokerCard per broker, the amounts hid under the global privacy toggle but did not come back
  * when it was switched off. The mechanism, measured on 2026-09-24 by this spec and by the
- * compiled component: BrokerCard is a legacy-mode component (`export let`,
- * `createEventDispatcher`, no runes), and a legacy template compiles a function call inside an
+ * compiled component: BrokerCard was then a legacy-mode component (no runes;
+ * runes since 1.5), and a legacy template compiles a function call inside an
  * expression to `$.untrack(() => …)`, tracking only the values the expression names
  * (`summary`, `targetCurrency`, `balance`). Its three `{@html formatCurrencyAmountHtml(...)}`
  * sites therefore never saw `isPrivacyEnabled()`, the `$state` rune the formatter reads through
@@ -15,8 +15,8 @@
  * tests below were red on that code, each at its first toggle.
  *
  * The fix routes the three sites — NAV, gain/loss, one per cash balance — through
- * `CurrencyAmount`, a runes child whose `{@html}` is tracked through the call. The card itself
- * stays legacy, and the assertions below are the ones that measured the defect.
+ * `CurrencyAmount`, a runes child whose `{@html}` is tracked through the call. The assertions below
+ * are the ones that measured the defect.
  *
  * How the steps tell a regression apart:
  *   - a template that does not re-render on the toggle fails the first test at its first step
@@ -301,7 +301,7 @@ describe('BrokerCard — amounts follow the global privacy toggle (R20)', () => 
  *
  * Language. Switched as the app does (LanguageSelector): `currentLanguage.set`, which also drives
  * svelte-i18n's `locale`. Both dictionaries are loaded before the first test, so a switch is a pure
- * state change. One test switches in place, because BrokerCard is a legacy component: a template
+ * state change. One test switches in place: in a legacy component (the card was one) a template
  * call whose expression does not name `$currentLanguage` compiles to `$.untrack` and keeps the
  * notation it had at mount — the R20 mechanism above, which only an in-place step can see.
  *

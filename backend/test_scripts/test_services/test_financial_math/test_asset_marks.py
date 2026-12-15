@@ -23,8 +23,8 @@ Isolation: PURE — no database, no server, no network, no clock: the builder is
 transaction. Runs in ``./dev.py test services financial-math``; alone:
 ``./dev.py test services financial-math test_asset_marks``.
 
-Reference: backend/app/services/financial_math/portfolio/daily_state.py (marked_price, AssetMarks,
-DailyStateBuilder._market_value_for), backend/app/services/financial_math/price_marks.py (build_asset_price_series,
+Reference: backend/app/services/financial_math/portfolio/marks.py (marked_price, AssetMarks),
+portfolio/daily_state_valuation.py (DailyStateBuilder._market_value_for), backend/app/services/financial_math/price_marks.py (build_asset_price_series,
 AssetPriceSeries.last_market_date).
 """
 
@@ -37,7 +37,8 @@ from types import SimpleNamespace
 import pytest
 
 from backend.app.db.models import TransactionType
-from backend.app.services.financial_math.portfolio.daily_state import AssetMarks, DailyStateBuilder, MarkedPrice, marked_price
+from backend.app.services.financial_math.portfolio.daily_state import DailyStateBuilder
+from backend.app.services.financial_math.portfolio.marks import AssetMarks, MarkedPrice, marked_price
 from backend.app.services.financial_math.portfolio.models import SplitRecord, ValuationSource
 from backend.app.services.financial_math.price_marks import AssetPriceSeries, build_asset_price_series
 from backend.test_scripts.test_services._engine_native_cash import engine_native_cash

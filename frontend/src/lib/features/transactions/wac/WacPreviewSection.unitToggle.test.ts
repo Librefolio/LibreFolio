@@ -38,7 +38,7 @@ const lastAmount = (onChange: ReturnType<typeof vi.fn>): string | undefined => (
 
 describe('WacPreviewSection — a cost typed as a total is saved per unit inside the backend limits', () => {
     it.each([
-        ['3', '100', '33.333333333333'],
+        ['3', '100', '33.3333333333333'],
         ['3', '10000', '3333.33333333333'],
         ['7', '123456789.123456', '17636684.1604937'],
         ['-4', '100', '25'],
@@ -51,7 +51,7 @@ describe('WacPreviewSection — a cost typed as a total is saved per unit inside
     it('keeps the sign of a negative total, so the field and the backend can still refuse it', async () => {
         const {amount, onChange} = await mountInTotalMode({quantity: '3'});
         await fireEvent.input(amount, {target: {value: '-100'}});
-        expect(lastAmount(onChange)).toBe('-33.333333333333');
+        expect(lastAmount(onChange)).toBe('-33.3333333333333');
     });
 });
 
@@ -63,14 +63,14 @@ describe('WacPreviewSection — the total shown', () => {
         await fireEvent.click(screen.getByTestId('wac-unit-toggle-total'));
         const amount = screen.getByTestId('wac-input-amount') as HTMLInputElement;
         await fireEvent.input(amount, {target: {value: '100'}});
-        expect(lastAmount(onChange)).toBe('0.000033333333');
+        expect(lastAmount(onChange)).toBe('0.0000333333333333333');
         await rerender({...props, value: onChange.mock.lastCall![0]});
         expect(amount.value).toBe('100');
     });
 
-    it('is the total the saved per-unit cost stands for, not one a cent of a millionth short', async () => {
+    it('is the exact product of the saved per-unit cost, at its 15 significant digits (DF-8)', async () => {
         const {amount} = await mountInTotalMode({quantity: '3', value: {code: 'EUR', amount: '3333.33333333333'}});
-        expect(amount.value).toBe('10000');
+        expect(amount.value).toBe('9999.99999999999');
     });
 
     it('leaving the field untouched reports nothing', async () => {

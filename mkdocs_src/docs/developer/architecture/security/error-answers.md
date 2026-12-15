@@ -153,7 +153,7 @@ adds `request_id` and `error_type`, and writes no line of its own.
   `502` «Failed to sync rates: …» for an `FXServiceError`.
 - **A failed merge.** `merge_assets` answers an `AssetSourceError` with its text, `404` or `400`; its messages are
   authored. `MERGE_FAILED` wraps an unexpected error: `AssetCRUDService.merge_assets()`
-  (`backend/app/services/assets/crud.py`) raises it for any error that stops the merge, a database error included, and
+  (`backend/app/services/assets/crud_merge.py`) raises it for any error that stops the merge, a database error included, and
   logs that error with its exception. It is a `400` with its code and the fixed text «Merge failed: internal error».
 
 **Tests:** `./dev.py test services routes-generic-500` (`backend/test_scripts/test_services/test_routes_generic_500.py`),

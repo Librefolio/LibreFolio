@@ -25,7 +25,7 @@
     import {computeFxConversionInfo, buildFxTooltipData, buildFxTooltipHtml} from '$lib/features/fx/fxConversionHelper';
     import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
     import {formatFixed} from '$lib/utils/core/formatFixed';
-    import {exceedsSignificantDigits, REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
+    import {exceedsSignificantDigits, NO_DECIMAL_CAP, REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
     import type {FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
     import type {TXReadItem} from '../types';
     import type {DualDraftTo, FormDraft, TxFormWacResult} from './txFormTypes';
@@ -205,7 +205,7 @@
                     onvaliditychange={onQuantityValidityChange}
                     step="1"
                     maxIntegerDigits={15}
-                    maxFractionDigits={10}
+                    maxFractionDigits={NO_DECIMAL_CAP}
                     maxSignificantDigits={REAL_SIGNIFICANT_DIGITS}
                     allowNegative
                     signRule={quantityInputSignRule}

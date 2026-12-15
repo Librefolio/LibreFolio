@@ -55,12 +55,14 @@ FLOOR_ANALYTICS = [
 # Who reads which threshold, and must read it from the shared module.
 CONSUMERS = {
     # The daily state holds a position only above the dust threshold (MF6-2), as the holdings do.
-    "backend/app/services/financial_math/portfolio/daily_state.py": {"STALE_PRICE_THRESHOLD_DAYS", "QUANTITY_DUST_THRESHOLD"},
+    "backend/app/services/financial_math/portfolio/daily_state.py": {"QUANTITY_DUST_THRESHOLD"},
+    # ...and values a price no older than the stale threshold (its valuation half, cut out of daily_state.py by K8 of 1.5).
+    "backend/app/services/financial_math/portfolio/daily_state_valuation.py": {"STALE_PRICE_THRESHOLD_DAYS"},
     # The holdings read positions through the dust threshold...
     "backend/app/services/portfolio/engine_facts.py": {"QUANTITY_DUST_THRESHOLD"},
     "backend/app/services/portfolio/summary.py": {"TRANSACTION_IMPLIED_GRACE_DAYS"},
     # ...and so do the asset list's held-now flags.
-    "backend/app/services/assets/crud.py": {"QUANTITY_DUST_THRESHOLD"},
+    "backend/app/services/assets/crud_list.py": {"QUANTITY_DUST_THRESHOLD"},
     "backend/app/services/market_series.py": {"is_stale"},
     "backend/app/services/risk/eligibility.py": {"RISK_MIN_OBSERVATIONS", "STALE_PRICE_THRESHOLD_DAYS"},
     "backend/app/services/risk/service.py": {"RISK_MIN_OBSERVATIONS", "STALE_PRICE_THRESHOLD_DAYS"},

@@ -9,7 +9,7 @@ import {formatCellDate} from '$lib/components/table/dataTableLogic';
 import {getBrokerInfo, getBrokerRole} from '$lib/stores/reference/brokerStore';
 import type {BrokerLike} from '$lib/utils/broker/brokerColors';
 import {getRoleShortLabel} from '$lib/utils/broker/brokerRoleHelpers';
-import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+import {formatCompactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {getEventTypeEmoji} from '../transactionTypeStore';
 import type {DisplayRow} from '../txTableRows';
 import type {AssetEvent, TXReadItem} from '../types';
@@ -31,8 +31,9 @@ export function eventTooltipText(eventId: number, {t, eventTooltipMap}: RowToolt
     const emoji = getEventTypeEmoji(ev.type);
     const typeName = t(`assetDetail.eventType.${ev.type}`) || ev.type;
     const amount = Number(ev.value);
-    // An asset event describes the asset, not this portfolio: its value is public (D5′-c).
-    const currText = Number.isFinite(amount) ? formatCurrencyAmountPlain(amount, ev.currency, {sensitivity: 'public'}) : `${ev.value} ${ev.currency}`;
+    // An asset event describes the asset, not this portfolio: its value is public (D5′-c). Compact, as every number
+    // of the table (DF-8, Q2).
+    const currText = Number.isFinite(amount) ? formatCompactCurrencyAmountPlain(String(ev.value), ev.currency, {sensitivity: 'public'}) : `${ev.value} ${ev.currency}`;
     // Line 1: emoji + translated type name + date
     const line1 = `${emoji} ${typeName} · ${ev.date}`;
     // Line 2: formatted amount
@@ -65,10 +66,11 @@ export function linkedPairTooltip(d: DisplayRow, context: RowTooltipContext): st
     const currency = d.tx.cash?.code ?? '?';
 
     /** Format a cash amount as plain text for tooltips. */
+    // DF-8 (Q2): compact, as the cash cell shows it.
     const fmtCash = (code: string, amount: string | undefined): string => {
         const n = Number(amount ?? 0);
         if (!Number.isFinite(n)) return `${amount} ${code}`;
-        return formatCurrencyAmountPlain(Math.abs(n), code);
+        return formatCompactCurrencyAmountPlain(String(amount ?? '0').replace(/^[-+]/, ''), code);
     };
 
     if (type === 'TRANSFER') {

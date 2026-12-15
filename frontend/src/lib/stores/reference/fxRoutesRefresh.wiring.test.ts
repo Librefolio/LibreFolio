@@ -214,7 +214,9 @@ describe('PERF-1 wiring · asset list, «Ricarica»', () => {
     });
 
     it('loadFxPairSlugs reads the routes', () => {
-        handler(code, 'loadFxPairSlugs', 'fetchFxRoutes');
+        // The reader of the pairs lives in the list's signals module (the page calls it, destructured)
+        const signalsModule = withoutComments(readFileSync(new URL('../../features/assets/list/assetListSignals.ts', import.meta.url), 'utf8'));
+        handler(signalsModule, 'loadFxPairSlugs', 'fetchFxRoutes');
     });
 
     it('keeps rereading the catalogue rows before the prices', () => {

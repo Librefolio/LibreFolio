@@ -256,11 +256,11 @@ flowchart TD
 ??? info "The quote as the price columns keep it"
 
     A quote is answered as `storable_current_value()` keeps it: in its own form when the history's truncation
-    (12 decimal places, then 15 significant digits, rounded down) leaves it unchanged (`101.5` stays `101.5`),
-    truncated otherwise (`65432.1234567890999` → `65432.123456789`).
+    (15 significant digits, rounded down, every decimal place within them) leaves it unchanged (`101.5` stays
+    `101.5`), truncated otherwise (`65432.1234567890999` → `65432.1234567890`).
 
     A quote no column can keep is never answered, cached or written: not finite, more than 12 digits before the
-    decimal point, non-zero but 0 once truncated (such as `1E-13`), or not above 0.
+    decimal point, closer to zero than `1E-100`, or not above 0.
 
 ??? info "Cache and what \"current\" means for a provider"
 

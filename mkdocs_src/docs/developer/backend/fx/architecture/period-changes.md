@@ -74,6 +74,8 @@ range's.
 
 - **The FX list** sends one request for every configured pair, with `as_of` the end of the selected range, and one
   for a single pair when that pair reloads on its own (its **Reload**, or after its **Sync**: `fetchPairData()`).
+  The list's code is in `lib/features/fx/list/fxListPeriodChanges.svelte.ts` (the Δ) and `fxListRates.svelte.ts` (the rates,
+  with `fetchPairData()`).
 - **The pair page** asks for its one pair on load, on a range change and after a refresh (a sync ends with one).
 - **`range_start`** is the first day of the range on screen, as it is (`rangeStartFor()`,
   `frontend/src/lib/utils/rangeChange.ts`), none for a day the backend would refuse (after `as_of`, or not a calendar

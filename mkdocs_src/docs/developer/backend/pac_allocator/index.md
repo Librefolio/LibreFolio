@@ -42,10 +42,11 @@ that computes a plan, a proposal to evaluate, from the scenario it is handed. Wh
 |---|---|
 | `backend/app/schemas/pac_allocator/` | The wire contracts of both Tools: `request.py` (input), `preview.py` (the preview's answers and the Tools' output unions), `results.py`, `solutions.py`, `rows.py`, `evidence.py`, `issues.py`, `exact.py`, `base.py` (shared types and the issue codes) |
 | `backend/app/services/tool_plugins/pac_allocator/plugin.py` | `PacAllocatorTool`: registers the two services `pac_allocator` and `portfolio_rebalancer`, owns the time envelope and dispatches `compute` on `tool_code` and `operation` |
-| `backend/app/services/pac_allocator/planner.py` | `plan_pac_allocation` and `plan_rebalancing`: one body (`_plan`, `plan_exact_scenario`), the product chosen by a `_Product` |
+| `backend/app/services/pac_allocator/planner.py` | `plan_pac_allocation` and `plan_rebalancing`: one body (`_plan`, `plan_exact_scenario`), the product chosen by a `_Product`; the search, its seeded runs and the verdict on what to publish |
+| `backend/app/services/pac_allocator/planner_composition.py` | What a result says on the wire: the `_Product` of each Tool, the ready, no-incumbent and failure results, the solution's rows and steps, the proof |
 | `backend/app/services/pac_allocator/preview.py` | `preview_pac_allocation` and `preview_rebalancing`: the numbers shown before the calculation, without the optimizer |
-| `backend/app/services/pac_allocator/normalize.py`, `issues.py`, `limits.py` | Wire request → exact scenario; the closed issue taxonomy; the three limit checks before the calculation |
-| `backend/app/services/pac_allocator/models.py` | Exact domain records (scenario, policy view, candidate, evaluation), `FIDELITY_LEVEL_WEIGHTS` |
+| `backend/app/services/pac_allocator/normalize/`, `issues.py`, `limits.py` | Wire request → exact scenario, one module per group of rules; the closed issue taxonomy; the three limit checks before the calculation |
+| `backend/app/services/pac_allocator/models/` | Exact domain records (scenario, policy view, candidate, evaluation), one module per theme; `FIDELITY_LEVEL_WEIGHTS` is in `targets.py` |
 | `backend/app/services/pac_allocator/evaluation/` | The exact evaluator: policy view, bounds, reachability, economics, constraint facts, objective values, limits |
 | `backend/app/services/pac_allocator/compiler.py`, `constraints/`, `objectives.py`, `posting_reserve.py` | Policy view → SCIP model: variables, hard constraints (a package, one module per family), objective stages, the rounding reserves |
 | `backend/app/services/pac_allocator/solver.py` | The lexicographic SCIP search of one run |

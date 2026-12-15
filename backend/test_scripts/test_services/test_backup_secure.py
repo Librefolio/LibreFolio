@@ -1272,7 +1272,7 @@ def restore_tree(root: Path) -> dict[str, tuple] | None:
     """What ``.restore`` holds, every path with its mode and, for a file, its size and SHA-256; ``None`` where there is
     none."""
     folder = restore_dir(root)
-    return cases.fingerprint(folder) if os.path.lexists(folder) else None
+    return cases.fingerprint(folder, mark_files=True) if os.path.lexists(folder) else None
 
 
 def an_earlier_check(root: Path) -> None:

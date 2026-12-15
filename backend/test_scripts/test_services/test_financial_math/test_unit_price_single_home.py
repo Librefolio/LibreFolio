@@ -5,7 +5,8 @@ The same formula, the unit price on the market quote axis behind a trade, was wr
 
 * ``price_marks.build_asset_price_series``: a BUY/SELL observation's price is ``|amount| / |quantity| × scale``
   (scale = ``quote_base_quantity`` when > 0, else 1), in the caller's decimal context;
-* ``trade_amount.unit_price_from_amount`` (#47): ``amount × base / quantity`` at 80 digits, rounded half-even.
+* ``trade_amount.unit_price_from_amount`` (#47): ``amount × base / quantity`` at 80 digits, rounded half-even at its 15th
+  significant digit (DF-8; to a column scale before).
 
 Contract under test (module ``backend/app/services/financial_math/trade_amount.py``):
 
@@ -34,6 +35,7 @@ from types import SimpleNamespace
 import pytest
 
 from backend.app.db.models import TransactionType
+from backend.app.db.precision import round_to_significant
 from backend.app.services.financial_math import price_marks, trade_amount
 from backend.app.services.financial_math.price_marks import ObservationKind
 from backend.app.services.financial_math.valuation import normalize_quote_base_quantity
@@ -268,10 +270,10 @@ class TestPriceMarksUsesTheSingleHome:
 
 
 class TestUnitPriceFromAmountUsesTheSingleHome:
-    @pytest.mark.parametrize(("quantity", "amount", "base", "scale"), [("3", "100", 100, 12), ("0.37", "45.678", None, 12), ("-7", "1000.01", 3, 6)])
-    def test_it_rounds_the_helpers_result_in_its_80_digit_context(self, monkeypatch, quantity, amount, base, scale):
+    @pytest.mark.parametrize(("quantity", "amount", "base"), [("3", "100", 100), ("0.37", "45.678", None), ("-7", "1000.01", 3), ("4", "0.02600996", None)])
+    def test_it_rounds_the_helpers_result_in_its_80_digit_context(self, monkeypatch, quantity, amount, base):
         calls = _spy_on(monkeypatch, trade_amount)
-        result = trade_amount.unit_price_from_amount(D(quantity), D(amount), base, scale=scale)
+        result = trade_amount.unit_price_from_amount(D(quantity), D(amount), base)
 
         assert len(calls) == 1
         (call,) = calls
@@ -279,4 +281,24 @@ class TestUnitPriceFromAmountUsesTheSingleHome:
         assert (got_quantity, got_amount) == (D(quantity), D(amount))
         assert normalize_quote_base_quantity(got_base) == normalize_quote_base_quantity(base)
         assert (call["prec"], call["rounding"]) == (80, ROUND_HALF_EVEN), "the helper runs inside the 80-digit half-even context"
-        _same(result, call["result"].quantize(D(1).scaleb(-scale), rounding=ROUND_HALF_EVEN))
+        _same(result, round_to_significant(call["result"])[0])
+
+
+class TestTradeAmountKeepsTheExactProduct:
+    """DF-8 (15/12/2026, Q3): the amount a unit price gives is the exact product when it has at most 15 significant digits,
+    and is rounded half-even at its 15th digit only when it has more. Before, it was rounded to the 6 decimals of an
+    amount: 3 × 0.333333333333 gave 1.000000."""
+
+    @pytest.mark.parametrize(
+        ("quantity", "unit_price", "base", "expected"),
+        [
+            pytest.param("3", "0.333333333333", None, "0.999999999999", id="exact-product-not-1"),
+            pytest.param("1", "0.02600996", None, "0.02600996", id="a-fee-of-8-decimals"),
+            pytest.param("1000", "98.765", 100, "987.65", id="bond-on-base-100"),
+            pytest.param("1.23456789", "9.87654321", None, "12.1932631112635", id="17-significant-digits-rounded-at-the-15th"),
+        ],
+    )
+    def test_amount_from_unit_price(self, quantity, unit_price, base, expected):
+        found = trade_amount.amount_from_unit_price(D(quantity), D(unit_price), base)
+
+        assert found == D(expected), f"{quantity} × {unit_price} (base {base}) = {found}: expected {expected}"

@@ -21,7 +21,7 @@ const NATURAL_FONT_SIZE_ATTR = 'lfNaturalFontSizePx';
 /** How far the scale is allowed to shrink before giving up (1 = full size, this = the floor). */
 export const DEFAULT_LABEL_SHRINK_FLOOR = 0.75;
 /** Small bounded-retry safety net (see applyLinearShrink) for measurement-margin edge cases —
- *  mirrors the same bounded-retry philosophy already used by DateRangePicker's verifyNoWrap,
+ *  mirrors the same bounded-retry philosophy already used by DateRangePresets' verifyNoWrap,
  *  but synchronous here (plain DOM style mutation, not a Svelte re-render to wait for). */
 const MAX_VERIFY_ATTEMPTS = 3;
 const VERIFY_STEP = 0.05;

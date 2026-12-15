@@ -1508,6 +1508,79 @@ async def test_list_tx_count_own_scopes_to_positively_owned_brokers(test_server)
 
 
 # ============================================================================
+# Seg.2 — tx_count_visible: the transactions of the brokers the caller can see
+# ============================================================================
+
+
+@pytest.mark.asyncio
+async def test_list_tx_count_visible_follows_broker_access(test_server):
+    """tx_count_visible counts the transactions of the brokers the caller has access to (any role: the rule of the
+    transaction list); tx_count stays the total of every broker, whoever owns it.
+
+    Scenario (the developer's example, 15/12): on one asset A has 2 transactions in a broker of A, B has 1 in a broker of B.
+      1. A sees tx_count 3, tx_count_visible 2; B sees tx_count 3, tx_count_visible 1; a third user C sees tx_count 3, visible 0.
+      2. A shares A's broker with B as VIEWER → B sees tx_count_visible 3, A still 2, C still 0.
+    """
+    print_section("Seg.2: GET /assets/query - tx_count vs tx_count_visible")
+
+    marker = unique_id("SEG2VIS")
+    asset_id = None
+    brokers: list[tuple[httpx.AsyncClient, int]] = []
+
+    async with httpx.AsyncClient() as client_a, httpx.AsyncClient() as client_b, httpx.AsyncClient() as client_c:
+        try:
+            await create_user_and_login(client_a)
+            await create_user_and_login(client_b)
+            await create_user_and_login(client_c)
+
+            item = FAAssetCreateItem(display_name=f"Seg2 Visible {marker}", currency="EUR")
+            create_resp = await client_a.post(f"{API_BASE}/assets", json=[item.model_dump(mode="json")], timeout=TIMEOUT)
+            assert create_resp.status_code == 201, create_resp.text
+            asset_id = FABulkAssetCreateResponse(**create_resp.json()).results[0].asset_id
+            assert asset_id is not None
+
+            today = date.today().isoformat()
+            broker_a = await _create_broker(client_a, f"Seg2 A {marker}")
+            brokers.append((client_a, broker_a))
+            broker_b = await _create_broker(client_b, f"Seg2 B {marker}")
+            brokers.append((client_b, broker_b))
+            await _commit_trade(client_a, broker_a, asset_id, "BUY", today, "1", "-100")
+            await _commit_trade(client_a, broker_a, asset_id, "BUY", today, "1", "-100")
+            await _commit_trade(client_b, broker_b, asset_id, "BUY", today, "1", "-100")
+
+            async def counts(client: httpx.AsyncClient) -> tuple[int, int]:
+                resp = await client.get(f"{API_BASE}/assets/query", params={"search": marker}, timeout=TIMEOUT)
+                assert resp.status_code == 200, resp.text
+                matches = [row for row in resp.json() if row["id"] == asset_id]
+                assert len(matches) == 1, f"asset {asset_id} not found by marker {marker}: {len(matches)} matches"
+                return matches[0]["tx_count"], matches[0]["tx_count_visible"]
+
+            assert await counts(client_a) == (3, 2), "A: the total is 3, A sees the 2 of A's broker"
+            assert await counts(client_b) == (3, 1), "B: the total is 3, B sees the 1 of B's broker"
+            assert await counts(client_c) == (3, 0), "C: no broker of C holds it, C sees none"
+
+            me_b = await client_b.get(f"{API_BASE}/auth/me", timeout=TIMEOUT)
+            me_a = await client_a.get(f"{API_BASE}/auth/me", timeout=TIMEOUT)
+            user_b_id, user_a_id = me_b.json()["user"]["id"], me_a.json()["user"]["id"]
+            access = await client_a.put(
+                f"{API_BASE}/brokers/{broker_a}/access",
+                json=[{"user_id": user_a_id, "role": "OWNER", "share_percentage": 1.0}, {"user_id": user_b_id, "role": "VIEWER", "share_percentage": 0}],
+                timeout=TIMEOUT,
+            )
+            assert access.status_code == 200, access.text
+
+            assert await counts(client_b) == (3, 3), "B sees A's broker once A shares it (a viewer sees its transactions)"
+            assert await counts(client_a) == (3, 2), "A is unchanged"
+            assert await counts(client_c) == (3, 0), "C is unchanged"
+            print_success("✓ tx_count_visible follows the access to the brokers; tx_count stays the total")
+        finally:
+            for client, broker_id in brokers:
+                await client.delete(f"{API_BASE}/brokers", params={"ids": [broker_id], "force": True}, timeout=TIMEOUT)
+            if asset_id is not None:
+                await client_a.delete(f"{API_BASE}/assets", params={"asset_ids": [asset_id]}, timeout=TIMEOUT)
+
+
+# ============================================================================
 # Held now: held_by_me / held_by_others follow the open quantity, not the
 # transaction count (developer's decision of 24/09/2026: "my assets" means held
 # now, not traded once). Same ownership rule as tx_count_own.

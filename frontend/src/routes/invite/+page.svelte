@@ -58,11 +58,11 @@
         return () => window.removeEventListener('hashchange', onHashChange);
     });
 
-    function handleGotoLogin(event: CustomEvent<{message?: string; tone?: 'warning'}>): void {
-        if (event.detail?.message) {
+    function handleGotoLogin(data: {message?: string; tone?: 'warning'}): void {
+        if (data.message) {
             // the tone only when it is not the default, so a plain success is left exactly as before
-            if (event.detail.tone) setAuthFlash(event.detail.message, event.detail.tone);
-            else setAuthFlash(event.detail.message);
+            if (data.tone) setAuthFlash(data.message, data.tone);
+            else setAuthFlash(data.message);
         }
         void goto('/');
     }
@@ -76,7 +76,7 @@
 
 <AuthPageFrame testId="invite-page">
     {#if status === 'form' && invitation}
-        <RegisterCard grantsAdmin={invitation.grants_admin ?? false} initialEmail={invitation.email ?? ''} inviteToken={token} on:gotoLogin={handleGotoLogin} />
+        <RegisterCard grantsAdmin={invitation.grants_admin ?? false} initialEmail={invitation.email ?? ''} inviteToken={token} ongotoLogin={handleGotoLogin} />
     {:else}
         <LinkStatusCard onretry={check} status={status === 'form' ? 'checking' : status} />
     {/if}

@@ -39,7 +39,7 @@ oppure distribuita sui lotti di quell'asset che possiedi presso quel broker.
 | | |
 |---|---|
 | **Spese** | **Commissione** e **Imposta** |
-| **Transazioni che possono avere spese** | **Acquisto**, **Vendita**, **Dividendo**, **Interesse**, **Deposito**, **Prelievo** |
+| **Transazioni che possono avere spese** | **Acquisto**, **Vendita**, **Dividendo**, **Interesse**, **Deposito**, **Prelievo**, **Premio** |
 | **Devono corrispondere** | Il broker e l'asset (o nessun asset, quando la transazione non ne ha) |
 | **Liberi** | La data, la valuta, l'importo e la nota |
 

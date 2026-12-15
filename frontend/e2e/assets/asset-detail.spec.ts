@@ -88,9 +88,11 @@ async function mockDetailAssetWithGlobalTransactions(page: Page, assetId: number
         asset_type: 'STOCK',
         active: true,
         provider_code: null,
-        tx_count: txCount,
-        // Deliberately zero: the displayed total is global and is not a promise
-        // that this user can see any of the transactions behind it.
+        // The total of everyone is larger than what the user sees: the badge reads the visible one (Seg.2).
+        tx_count: txCount + 5,
+        tx_count_visible: txCount,
+        // Deliberately zero: the user owns no broker; the visible count comes from the brokers
+        // the user has access to, which the owned count does not tell.
         tx_count_own: 0,
     };
     await page.route('**/api/v1/assets/query*', async (route) => {
@@ -196,17 +198,17 @@ test.describe('Asset Detail Page', () => {
         await expectAssetDetailChartCanvas(page);
     });
 
-    test('global transaction count renders a clean filtered link without claiming row visibility', async ({page}) => {
+    test('the transaction badge shows the transactions the user can see, not the total of everyone, as a clean filtered link', async ({page}) => {
         const assetId = 920_051;
-        const globalCount = 29;
-        await mockDetailAssetWithGlobalTransactions(page, assetId, globalCount);
+        const visibleCount = 29;
+        await mockDetailAssetWithGlobalTransactions(page, assetId, visibleCount);
 
         await goToAssetDetailPage(page, String(assetId));
 
         const link = page.getByTestId('asset-detail-transactions-link');
         await expect(link).toBeVisible();
         await expect(link).toHaveAttribute('href', `/transactions?asset_id=${assetId}`);
-        await expect(link.getByTestId('asset-detail-transactions-count')).toHaveText(String(globalCount));
+        await expect(link.getByTestId('asset-detail-transactions-count')).toHaveText(String(visibleCount));
         // The label itself must come from the real transactions.title catalogue
         // entry, not a hardcoded English guess and not a missing key like the old
         // `nav.transactions` (svelte-i18n renders a missing key as the literal key
@@ -214,8 +216,8 @@ test.describe('Asset Detail Page', () => {
         await expect(link).toContainText(t('en', 'transactions.title'));
         await expect(link).not.toContainText('nav.transactions');
         await expect(link).not.toContainText('transactions.title');
-        // Do not follow the link or assert transaction rows: tx_count is global,
-        // while the transactions endpoint keeps enforcing the user's broker access.
+        // Do not follow the link or assert transaction rows: the count is the brokers the user can see,
+        // and the transactions endpoint keeps enforcing that same access.
     });
 
     // ========================================================================

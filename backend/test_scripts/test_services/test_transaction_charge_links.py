@@ -267,6 +267,41 @@ class TestAChargeIsLinked:
         assert rows[fee_id][2] == parent_id and rows[parent_id][2] is None, f"the FEE must point at the saved BUY, the BUY at none: {rows[fee_id]} / {rows[parent_id]}"
 
 
+def _reward(world: World, *, ref: str) -> dict:
+    """A REWARD create: units received in kind, no cash, the value of one unit on receipt (IP-7a)."""
+    return {"broker_id": world.a_id, "asset_id": world.asset_id, "type": "REWARD", "date": DAY.isoformat(), "quantity": "0.5", "cost_basis_override": {"code": EUR, "amount": "20"}, "description": f"{world.marker} reward", "ref": ref}
+
+
+class TestAChargeOnAReward:
+    """IP-7a (the developer, 15/12/2026): a REWARD is a parent; its tax and its fee are linked like a dividend's."""
+
+    @pytest.mark.asyncio
+    @COMMIT
+    async def test_a_tax_and_a_fee_name_their_reward_by_ref(self, world, commit):
+        before = await _rows(world)
+        creates = [_reward(world, ref="r1"), _charge(world, tx_type="TAX", parent_ref="r1"), _charge(world, parent_ref="r1")]
+
+        response = await _batch(world, commit=commit, creates=creates)
+
+        assert response.issues == [], f"a TAX and a FEE linked to their REWARD were refused ({'/commit' if commit else '/validate'}): {_render(response.issues)}"
+        rows = await _rows(world)
+        if not commit:
+            assert rows == before, "/validate wrote rows"
+            return
+        reward_id, tax_id, fee_id = _created_ids(response)
+        assert (rows[reward_id][2], rows[tax_id][2], rows[fee_id][2]) == (None, reward_id, reward_id)
+
+    @pytest.mark.asyncio
+    @COMMIT
+    async def test_a_tax_of_another_asset_than_its_reward_is_refused(self, world, commit):
+        before = await _rows(world)
+        creates = [_reward(world, ref="r1"), _charge(world, tx_type="TAX", asset_id=world.other_asset_id, parent_ref="r1")]
+
+        response = await _batch(world, commit=commit, creates=creates)
+
+        await _assert_refused(world, response, before, commit, [("create", 1, None, "chargeAssetMismatch", {"assetId": world.other_asset_id, "parentAssetId": world.asset_id, "parentRef": "r1"})], ["parent_ref"])
+
+
 # ============================================================================
 # THE LINK IS REFUSED
 # ============================================================================

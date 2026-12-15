@@ -39,7 +39,7 @@ the lots of that asset you hold on that broker.
 | | |
 |---|---|
 | **Charges** | **Fee** and **Tax** |
-| **Transactions that can have charges** | **Buy**, **Sell**, **Dividend**, **Interest**, **Deposit**, **Withdrawal** |
+| **Transactions that can have charges** | **Buy**, **Sell**, **Dividend**, **Interest**, **Deposit**, **Withdrawal**, **Reward** |
 | **Must match** | The broker, and the asset (or no asset, when the transaction has none) |
 | **Free** | The date, the currency, the amount and the note |
 

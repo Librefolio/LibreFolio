@@ -30,7 +30,8 @@ graph TD
 |---|---|
 | `lib/utils/layout/responsiveLayout.svelte.ts` | thresholds + `layoutMode` |
 | `lib/components/ui/toolbar/PageToolbar.svelte` | the shell |
-| `lib/components/ui/date/DateRangePicker.svelte` | the date picker + preset "jolly" badges |
+| `lib/components/ui/date/DateRangePicker.svelte` | the date picker |
+| `lib/components/ui/date/DateRangePresets.svelte` | its preset buttons and the measured "jolly" badges |
 | `lib/utils/layout/labelShrink.ts` | shared linear label auto-shrink |
 | `lib/utils/layout/dropdownPosition.ts` | shared fixed-position dropdown helper |
 

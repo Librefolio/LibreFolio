@@ -13,7 +13,7 @@
 -->
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
-    import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+    import {formatCompactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {getTransactionTypeIconUrl} from '../transactionTypeStore';
     import {transactionTypeName} from '../transactionTypeName';
     import type {TXReadItem} from '../types';
@@ -34,7 +34,7 @@
     /** A row whose type is not known yet (a saved parent still being read) draws no name and no logo. */
     const typeLabel = (type: string): string => transactionTypeName($t, type);
     /** One format in every row of every tree: the sign, the currency, masked as a personal figure. */
-    const amountOf = (tx: TXReadItem): string => (tx.cash ? formatCurrencyAmountPlain(Number(tx.cash.amount), tx.cash.code, {showSign: true, sensitivity: 'personal'}) : '—');
+    const amountOf = (tx: TXReadItem): string => (tx.cash ? formatCompactCurrencyAmountPlain(tx.cash.amount, tx.cash.code, {showSign: true, sensitivity: 'personal'}) : '—');
 </script>
 
 <ul class={boxed ? 'flex flex-col gap-2' : 'rounded-lg border border-lf-subtle divide-y divide-lf-subtle text-lf-primary'} data-testid="tx-group-tree" data-part={part}>

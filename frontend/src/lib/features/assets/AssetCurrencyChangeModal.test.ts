@@ -229,6 +229,24 @@ describe('AssetCurrencyChangeModal — the confirm sequence', () => {
         expect(sync).toHaveBeenCalledWith([{asset_id: 42, date_range: {start: '2020-01-01', end: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)}}]);
     });
 
+    // FE-B1: at 00:30 of New Year's Day in Rome UTC still says 31 December.
+    it('syncs up to the user’s today, not to UTC’s', async () => {
+        vi.stubEnv('TZ', 'Europe/Rome');
+        vi.useFakeTimers({toFake: ['Date']});
+        vi.setSystemTime(new Date('2026-12-31T23:30:00Z'));
+        try {
+            expect([new Date().getDate(), new Date().toISOString().slice(0, 10)]).toEqual([1, '2026-12-31']);
+            const {onconfirmed} = mount({providerAssigned: true});
+            await fireEvent.click(screen.getByTestId('currency-change-confirm'));
+            await waitFor(() => expect(onconfirmed).toHaveBeenCalled());
+
+            expect(sync).toHaveBeenCalledWith([{asset_id: 42, date_range: {start: '2020-01-01', end: '2027-01-01'}}]);
+        } finally {
+            vi.useRealTimers();
+            vi.unstubAllEnvs();
+        }
+    });
+
     it('skips sync when no provider is assigned', async () => {
         const {onconfirmed} = mount({providerAssigned: false});
         await fireEvent.click(screen.getByTestId('currency-change-confirm'));

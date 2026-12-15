@@ -52,7 +52,7 @@ from pathlib import Path
 
 import pytest
 
-from backend.app.services.pac_allocator import constraints
+from backend.app.services.pac_allocator import constraints, models, normalize
 from backend.test_scripts.test_utils import print_section, print_success
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -72,8 +72,9 @@ FORBIDDEN_MODULES = (
 KNOWN_ENGINE_MODULES = (
     "backend/app/services/pac_allocator/__init__.py",
     "backend/app/services/pac_allocator/planner.py",
+    "backend/app/services/pac_allocator/planner_composition.py",
     "backend/app/services/pac_allocator/solver.py",
-    "backend/app/services/pac_allocator/normalize.py",
+    "backend/app/services/pac_allocator/normalize/__init__.py",
     "backend/app/services/pac_allocator/evaluation/__init__.py",
     "backend/app/services/pac_allocator/evaluation/evaluator.py",
     "backend/app/services/pac_allocator/evaluation/economics.py",
@@ -296,6 +297,161 @@ def test_constraints_package_keeps_its_import_surface():
     public = [name for name in CONSTRAINTS_IMPORT_SURFACE if not name.startswith("_") and name != "as_float"]
     assert sorted(constraints.__all__) == sorted(public)
     print_success(f"{len(CONSTRAINTS_IMPORT_SURFACE)} names importable from the package")
+
+
+# The public names of ``pac_allocator.models`` before it became a package: every class, function, type alias and constant the
+# one file defined without a leading underscore (not what it imported). Whoever imports one from the old path still can.
+MODELS_IMPORT_SURFACE = (
+    "BALANCED_FIDELITY",
+    "CandidateActionVector",
+    "CandidateDecision",
+    "CapabilityKind",
+    "Checkpoint",
+    "ConstraintEnforcement",
+    "ConstraintPhase",
+    "ConstraintRef",
+    "ConversionMode",
+    "DecisionAccess",
+    "DecisionFamily",
+    "DecisionMode",
+    "EntityRef",
+    "ExactAccountingEvaluation",
+    "ExactAsset",
+    "ExactAssetEvaluation",
+    "ExactAssetQuote",
+    "ExactAssetTax",
+    "ExactBroker",
+    "ExactBrokerLedgerEvaluation",
+    "ExactCashEntry",
+    "ExactCashLimitOvershoot",
+    "ExactCashTargetEvaluation",
+    "ExactConflict",
+    "ExactConstraintCode",
+    "ExactConstraintEvaluation",
+    "ExactContribution",
+    "ExactCostBasis",
+    "ExactCostEvaluation",
+    "ExactCurrencySpec",
+    "ExactEvaluation",
+    "ExactExistingCash",
+    "ExactExposure",
+    "ExactFeeSchedule",
+    "ExactFundingRoute",
+    "ExactFundingSourceEvaluation",
+    "ExactFundingTransferEvaluation",
+    "ExactFxEvaluation",
+    "ExactFxRate",
+    "ExactHolding",
+    "ExactHoldingEvaluation",
+    "ExactLedgerPosting",
+    "ExactLimit",
+    "ExactMoney",
+    "ExactObjectiveCode",
+    "ExactObjectiveEvaluation",
+    "ExactOrderCap",
+    "ExactOrderCapability",
+    "ExactOrderEvaluation",
+    "ExactOrderMinimum",
+    "ExactOrderRoute",
+    "ExactPlannerScenario",
+    "ExactPolicyPurpose",
+    "ExactPolicyView",
+    "ExactProvenance",
+    "ExactRoundingTopUp",
+    "ExactSellContext",
+    "ExactSnapshot",
+    "ExactTargetFidelity",
+    "ExactTargetWeight",
+    "ExactTransferLane",
+    "ExactUnit",
+    "ExactUnitKind",
+    "ExactWithholding",
+    "FIDELITY_LEVEL_WEIGHTS",
+    "IdentityKind",
+    "LedgerPostingDirection",
+    "LedgerPostingFamily",
+    "ObjectiveRef",
+    "ObjectiveSense",
+    "OrderCapKind",
+    "OrderMinimumKind",
+    "OrderSide",
+    "PlannerPolicy",
+    "PlannerProduct",
+    "ProvenanceKind",
+    "TieBreakRef",
+    "check_budget",
+)
+
+
+def test_models_package_keeps_its_import_surface():
+    assert (PAC_ROOT / "models" / "__init__.py").is_file(), "models is a package"
+    assert not (PAC_ROOT / "models.py").exists(), "the single file and the package cannot both stand"
+    missing = [name for name in MODELS_IMPORT_SURFACE if not hasattr(models, name)]
+    assert not missing, f"names no longer importable from pac_allocator.models: {missing}"
+    print_success(f"{len(MODELS_IMPORT_SURFACE)} names importable from the package")
+
+
+# The names other modules and tests use from ``pac_allocator.normalize``, taken before it became a package. Whoever imports
+# one from the old path still can.
+NORMALIZE_IMPORT_SURFACE = (
+    "COUNTED_ANYWAY",
+    "PlannerV2NormalizationResult",
+    "_PlannerV2Normalizer",
+    "_deposit_id",
+    "currency_minor_unit",
+    "exact_fidelity",
+    "exact_number_to_ratio",
+    "normalize_pac_plan",
+    "normalize_planner_request",
+    "normalize_rebalancer_plan",
+)
+
+
+def test_normalize_package_keeps_its_import_surface():
+    assert (PAC_ROOT / "normalize" / "__init__.py").is_file(), "normalize is a package"
+    assert not (PAC_ROOT / "normalize.py").exists(), "the single file and the package cannot both stand"
+    missing = [name for name in NORMALIZE_IMPORT_SURFACE if not hasattr(normalize, name)]
+    assert not missing, f"names no longer importable from pac_allocator.normalize: {missing}"
+    print_success(f"{len(NORMALIZE_IMPORT_SURFACE)} names importable from the package")
+
+
+# The names other modules, tests and the seed probe read from ``pac_allocator.planner`` (some of them monkeypatch them there),
+# taken before the composition of the wire result moved to ``planner_composition``. They stay readable from ``planner``.
+PLANNER_IMPORT_SURFACE = (
+    "plan_pac_allocation",
+    "plan_rebalancing",
+    "plan_exact_scenario",
+    "PlanReport",
+    "SeededRunsFailedError",
+    "SolverInfeasibilityContradictedError",
+    "REFUSED_PLAN_EVENT",
+    "_Search",
+    "_search",
+    "_single_run",
+    "_seeds_for",
+    "_margin_money",
+    "_executable_steps",
+    "_pac_product",
+    "_rebalancer_product",
+    "_pac_solution_parts",
+    "_rebalancer_solution_parts",
+    "_failure_result",
+    "run_seeds",
+    "compile_policy_program",
+    "solve_policy_program",
+    "cash_limit_overshoots",
+)
+
+
+def test_planner_keeps_its_import_surface_beside_its_composition():
+    # Imported here, not at module level: ``planner`` pulls SCIP, and the rest of this file parses sources without loading it.
+    from backend.app.services.pac_allocator import planner  # noqa: PLC0415
+
+    assert (PAC_ROOT / "planner_composition.py").is_file(), "the composition of the wire result has its own module"
+    assert planner.__all__ == ["plan_pac_allocation", "plan_rebalancing"]
+    missing = [name for name in PLANNER_IMPORT_SURFACE if not hasattr(planner, name)]
+    assert not missing, f"names no longer readable from pac_allocator.planner: {missing}"
+    print_success(f"{len(PLANNER_IMPORT_SURFACE)} names readable from planner")
 
 
 def test_engine_defines_no_fee_formula():

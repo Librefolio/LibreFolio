@@ -9,27 +9,30 @@
     import PreferenceSourceBadge from '$lib/components/ui/PreferenceSourceBadge.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
 
-    // Props
-    export let value: 'light' | 'dark' | 'auto' = 'auto';
-    export let label: string;
-    export let hint: string = '';
-    export let icon: ComponentType | null = null;
-    export let isModified: boolean = false;
-    export let isNonDefault: boolean = false;
-    export let isLocked: boolean = false;
-    export let isSaving: boolean = false;
-    /** Render without the standalone row padding/border — for embedding inside a padded card container. */
-    export let embedded: boolean = false;
-    export let onsave: (() => void) | undefined = undefined;
-    export let onundo: (() => void) | undefined = undefined;
-    export let onreset: (() => void) | undefined = undefined;
-    export let onchange: ((value: 'light' | 'dark' | 'auto') => void) | undefined = undefined;
-    /** The value follows the administrator's default (lot UIP): a «Global» badge beside the label. */
-    export let followsGlobal: boolean = false;
-    /** The saved value is «Auto», the browser decides (lot UIP): an «Auto» badge beside the label. */
-    export let showAutoBadge: boolean = false;
-    /** Prefix of the badges' test ids: `<prefix>-badge-global`, `<prefix>-badge-auto`. */
-    export let badgeTestIdPrefix: string = 'setting-theme';
+    interface Props {
+        value?: 'light' | 'dark' | 'auto';
+        label: string;
+        hint?: string;
+        icon?: ComponentType | null;
+        isModified?: boolean;
+        isNonDefault?: boolean;
+        isLocked?: boolean;
+        isSaving?: boolean;
+        /** Render without the standalone row padding/border — for embedding inside a padded card container. */
+        embedded?: boolean;
+        onsave?: () => void;
+        onundo?: () => void;
+        onreset?: () => void;
+        onchange?: (value: 'light' | 'dark' | 'auto') => void;
+        /** The value follows the administrator's default (lot UIP): a «Global» badge beside the label. */
+        followsGlobal?: boolean;
+        /** The saved value is «Auto», the browser decides (lot UIP): an «Auto» badge beside the label. */
+        showAutoBadge?: boolean;
+        /** Prefix of the badges' test ids: `<prefix>-badge-global`, `<prefix>-badge-auto`. */
+        badgeTestIdPrefix?: string;
+    }
+
+    let {value = $bindable('auto'), label, hint = '', icon = null, isModified = false, isNonDefault = false, isLocked = false, isSaving = false, embedded = false, onsave, onundo, onreset, onchange, followsGlobal = false, showAutoBadge = false, badgeTestIdPrefix = 'setting-theme'}: Props = $props();
 
     const themeOptions: Array<{value: 'light' | 'dark' | 'auto'; labelKey: string}> = [
         {value: 'light', labelKey: 'settings.themeLight'},
@@ -50,7 +53,8 @@
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-lf-secondary">
             <span class="flex items-center">
                 {#if icon}
-                    <svelte:component this={icon} size={16} class="mr-2 text-lf-muted" />
+                    {@const Icon = icon}
+                    <Icon size={16} class="mr-2 text-lf-muted" />
                 {/if}
                 {label}
             </span>

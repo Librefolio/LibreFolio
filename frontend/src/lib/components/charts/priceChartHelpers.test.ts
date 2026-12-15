@@ -36,7 +36,29 @@ import type {LineDataPoint} from './LineChart.svelte';
 import type {EventMarker} from './PriceChartFull.svelte';
 import {CALENDAR_RETURN_PRESETS, DEFAULT_CALENDAR_RETURN_WINDOW, calendarReturnRangeDays, calendarReturnWindowDays, sanitizeCalendarReturnWindow, type CalendarReturnWindowSelection, type CalendarReturnWindowUnit} from './calendarReturnWindow';
 import * as calendarReturnWindowModule from './calendarReturnWindow';
-import {buildDeltaHtml, buildEventScatterGroups, buildStaleTooltipHtml, computeGhostSeries, computeZoomWindow, countBuckets, formatMonthLabel, formatTruncatedGhostLabel, getBucketInfo, bucketSpanUpTo, getVisibleDailyPoints, resolveActivePointIndex, resolveZoomBounds, resolveZoomIndex, splitGhostLabel, synthesizeDailyOHLC, toAbsoluteValue, toDisplaySeries, extendToOverlayDays, type BucketInfo, type EventScatterContext} from './priceChartHelpers';
+import {
+    buildDeltaHtml,
+    buildEventScatterGroups,
+    buildStaleTooltipHtml,
+    computeGhostSeries,
+    computeZoomWindow,
+    countBuckets,
+    formatMonthLabel,
+    formatTruncatedGhostLabel,
+    getBucketInfo,
+    bucketSpanUpTo,
+    getVisibleDailyPoints,
+    resolveActivePointIndex,
+    resolveZoomBounds,
+    resolveZoomIndex,
+    splitGhostLabel,
+    synthesizeDailyOHLC,
+    toAbsoluteValue,
+    toDisplaySeries,
+    extendToOverlayDays,
+    type BucketInfo,
+    type EventScatterContext,
+} from './priceChartHelpers';
 import {emptyCalendarReturnView, extractCalendarReturnView, extractCalendarReturnViewsByAsset} from '$lib/features/signals/calendarReturn';
 import {aggregateLineSeries, downsampleRenderedSignal, type ChartResolution} from './timeSeriesAggregation';
 
@@ -1065,10 +1087,25 @@ describe('toDisplaySeries', () => {
         expect(toDisplaySeries(empty, 'percentage')).toBe(empty);
     });
 
-    it('leaves the series untouched when the first value is exactly 0 (no defined % change)', () => {
-        const data = [pt('2024-01-01', 0), pt('2024-01-02', 5)];
-        // Rebasing would divide by 0; the guard returns the series as-is.
-        expect(toDisplaySeries(data, 'percentage')).toBe(data);
+    // K7a L5, the N65 rule of `changePct`: a first value of 0 has no defined % change, so the move is unknown («—»), not the
+    // absolute values drawn on a % axis. The series keeps its days and draws no point.
+    it('draws no point in percentage view when the first value is exactly 0: the change is unknown, not the absolute values (N65)', () => {
+        const data = [pt('2024-01-01', 0), pt('2024-01-02', 5), pt('2024-01-03', 7)];
+        const out = toDisplaySeries(data, 'percentage');
+        expect(
+            out.map((d) => d.date),
+            'the days stay',
+        ).toEqual(['2024-01-01', '2024-01-02', '2024-01-03']);
+        expect(
+            out.every((d) => d.missing === true),
+            'every day is empty',
+        ).toBe(true);
+        expect(toDisplaySeries(data, 'absolute'), 'barrier: the absolute view still draws the values').toBe(data);
+    });
+
+    it('rebases from the first priced day, not from a zero on a later one', () => {
+        const data = [pt('2024-01-01', 100), pt('2024-01-02', 0), pt('2024-01-03', 50)];
+        expect(toDisplaySeries(data, 'percentage').map((d) => d.value)).toEqual([0, -100, -50]);
     });
 
     it('rebases every point to its percentage change from the first in percentage view', () => {
@@ -1112,7 +1149,7 @@ describe('extendToOverlayDays: the axis of a chart whose comparison is older tha
     });
     const main = [pt('2024-01-03', 10), pt('2024-01-04', 11), pt('2024-01-05', 12)];
 
-    it('adds the comparison\'s days before the main series as days with no price, oldest first', () => {
+    it("adds the comparison's days before the main series as days with no price, oldest first", () => {
         const out = extendToOverlayDays(main, [comparison(['2023-12-28', '2023-12-29', '2024-01-03', '2024-01-04'])]);
         expect(out.map((d) => d.date)).toEqual(['2023-12-28', '2023-12-29', '2024-01-03', '2024-01-04', '2024-01-05']);
         expect(out.map((d) => d.missing === true)).toEqual([true, true, false, false, false]);
@@ -1268,12 +1305,14 @@ describe('computeGhostSeries', () => {
         expect(ghost!.lookup.get('2024-01-02')).toBeCloseTo(30, 10);
     });
 
-    it('keeps the ghost flat when its first original value is 0 (no divide-by-zero)', () => {
+    it('draws no point of the ghost in percentage view when its first original value is 0: the change is unknown, not a flat 0 % (N65)', () => {
         const data = [pt('2024-01-01', 5, {originalValue: 0, originalCurrency: 'USD'}), pt('2024-01-02', 6, {originalValue: 50, originalCurrency: 'USD'})];
         const ghost = computeGhostSeries(data, true, 'daily', 'X');
-        // firstOriginalValue === 0 → every normalized value is 0.
-        expect(ghost!.lookup.get('2024-01-01')).toBe(0);
-        expect(ghost!.lookup.get('2024-01-02')).toBe(0);
+        expect(ghost!.lookup.size).toBe(0);
+        // The label stays: the main row's currency badge reads from it that the data was converted.
+        expect(ghost!.label).toBe('💱 X ( USD)');
+        // Barrier: in absolute view the same data keeps its ghost, zero included.
+        expect(computeGhostSeries(data, false, 'daily', 'X')!.lookup.get('2024-01-02')).toBe(50);
     });
 
     it('only maps points that actually carry an original value', () => {
@@ -1582,7 +1621,13 @@ describe('buildStaleTooltipHtml', () => {
     });
 
     it('takes a function of the days as the label, so the language can inflect the plural (T-ST)', () => {
-        const html = buildStaleTooltipHtml(1, 2, WARNING, (days) => `price ${days === 1 ? 'one day' : `${days} days`}`, (days) => `fx ${days === 1 ? 'one day' : `${days} days`}`);
+        const html = buildStaleTooltipHtml(
+            1,
+            2,
+            WARNING,
+            (days) => `price ${days === 1 ? 'one day' : `${days} days`}`,
+            (days) => `fx ${days === 1 ? 'one day' : `${days} days`}`,
+        );
         expect(html).toContain('price one day');
         expect(html).toContain('fx 2 days');
         expect(html.match(/⚠/g)).toHaveLength(2);

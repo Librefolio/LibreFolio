@@ -395,6 +395,7 @@ def _build_tx_type_metadata() -> dict[TransactionType, TXTypeMetadata]:
             "event_compatible": False,
             "cost_basis_mode": "required_qty_pos",
             "cost_basis_auto": False,
+            "charge_role": "parent",
         },
         TransactionType.CASH_TRANSFER: {
             "code": "CASH_TRANSFER",

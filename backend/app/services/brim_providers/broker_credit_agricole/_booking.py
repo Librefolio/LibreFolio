@@ -72,11 +72,16 @@ from backend.app.services.brim_providers.broker_credit_agricole._classify import
 )
 from backend.app.services.brim_providers.broker_credit_agricole._report_set import account_withholding
 from backend.app.services.brim_providers.broker_credit_agricole._rows import AccountRow, SecuritiesRow
+from backend.app.services.financial_math.trade_amount import unit_price_on_quote_axis
 
 logger = structlog.get_logger(__name__)
 
 ZERO = Decimal("0")
 TAGS = ["import", "credit_agricole"]
+#: On every transaction made from a row with no account export (the row, its premium, its neutral leg): the history logic of a later
+#: import tells them from the rows the account export states.
+NO_ACCOUNT_TAG = "no_account_cover"
+NO_ACCOUNT_MARKER = "[senza estratto conto]"
 
 MATURITY_NOTICE_REASON = "Rilevata almeno una transazione di scadenza/rimborso (es. «TITOLI SCADUTI» o «FONDI: RIMBORSO»)."
 
@@ -823,9 +828,9 @@ class Booking:
         cost_override: Optional[Currency] = None
         cost_basis_mode: Optional[str] = None
         if row.price is not None and quantity > 0:
-            # A bond's price is a percentage of its nominal: the per-unit cost is computed, so it is rounded explicitly to what
+            # A bond's price is what 100 of nominal cost: the per-unit cost is computed, so it is rounded explicitly to what
             # the column keeps (C-97, decision D6); another price is the file's, as read.
-            unit_cost = round_computed_value(row.price / Decimal(100), Transaction, "cost_basis_override") if is_bond(name) else row.price
+            unit_cost = round_computed_value(unit_price_on_quote_axis(Decimal(100), row.price, None), Transaction, "cost_basis_override") if is_bond(name) else row.price
             cost_override = Currency(code=row.currency, amount=unit_cost)
             cost_basis_mode = "manual"
         description = f"[{row.causale} — successione / transfer-in] {name} (price {row.price}, qty {quantity})"
@@ -847,7 +852,7 @@ class Booking:
             tags=list(TAGS),
         )
 
-    def book_movement(self, row: SecuritiesRow, offset: int, cash: Decimal, account: Optional[AccountRow] = None) -> None:  # noqa: C901 — one arm per securities class
+    def book_movement(self, row: SecuritiesRow, offset: int, cash: Decimal, account: Optional[AccountRow] = None, *, no_account: bool = False) -> None:  # noqa: C901 — one arm per securities class
         """Book a coupon, a purchase, a fund redemption or a maturity; ``cash`` is the amount the bank moved (``account``: its row).
 
         The cash is the account's, so nothing balances it. A coupon is booked gross when the account row spells out its
@@ -862,6 +867,9 @@ class Booking:
         withholding: Optional[Decimal] = None
         surplus: Optional[Decimal] = None
         derived_quantity = False
+        tags = [*TAGS, NO_ACCOUNT_TAG] if no_account else list(TAGS)
+        marker = f" {NO_ACCOUNT_MARKER}" if no_account else ""
+        leg_type: Optional[TransactionType] = None
         if row.klass == "coupon":
             tx_type = TransactionType.INTEREST
             withholding = account_withholding(account) if account is not None else None
@@ -870,12 +878,15 @@ class Booking:
             tx_type = TransactionType.BUY
             quantity = abs(row.qty) if row.qty is not None else ZERO
             booked = Currency(code=currency, amount=-amount)
+            leg_type = TransactionType.DEPOSIT
         elif row.klass == "redeem":
             tx_type = TransactionType.SELL
             quantity = -abs(row.qty) if row.qty is not None else ZERO
             booked = Currency(code=currency, amount=amount)
+            leg_type = TransactionType.WITHDRAWAL
         else:  # matured: a bond redeemed at par, whatever the bank credited above par is a premium
             tx_type = TransactionType.SELL
+            leg_type = TransactionType.WITHDRAWAL
             held = self.held.get(name.lower(), ZERO) if name else ZERO
             model = io.model_bond_maturity(ctv=amount, price=row.price, held_qty=held if held > 0 else None)
             if model.nominal > 0:
@@ -888,6 +899,9 @@ class Booking:
                 booked = Currency(code=currency, amount=amount)
                 quantity = -abs(row.qty) if row.qty is not None else ZERO
         asset_id = self.name_asset_id(name) if name else None
+        # A row with no account export (point B of Seg.1): the other half of its cash is written here, a purchase's DEPOSIT before the
+        # BUY and a sale's WITHDRAWAL after the SELL, so that the cash never goes below zero before the account's opening balance.
+        leg = self._book_neutral_leg(row, offset, leg_type, booked) if no_account and leg_type is TransactionType.DEPOSIT else None
         created = self.provider._create_transaction(
             row_num=offset,
             transactions=self.transactions,
@@ -899,10 +913,12 @@ class Booking:
             date=row.op,
             quantity=quantity,
             cash=booked,
-            description=description[:500],
-            tags=list(TAGS),
+            description=f"{description}{marker}"[:500],
+            tags=list(tags),
         )
         if created is None:
+            if leg is not None and self.transactions and self.transactions[-1] is leg:
+                self.transactions.pop()  # the row was refused: its leg would be cash from nowhere (by identity: two legs may be equal)
             return
         if derived_quantity:
             self.field_todos.append(
@@ -928,8 +944,8 @@ class Booking:
                 date=row.op,
                 quantity=ZERO,
                 cash=Currency(code=currency, amount=abs(surplus)),
-                description=f"[TITOLI SCADUTI — premio/rivalutazione a scadenza] {name} (surplus over par {surplus})"[:500],
-                tags=[*TAGS, "maturity_premium"],
+                description=f"[TITOLI SCADUTI — premio/rivalutazione a scadenza] {name} (surplus over par {surplus}){marker}"[:500],
+                tags=[*tags, "maturity_premium"],
             )
         if withholding is not None and account is not None:
             # The withholding the account row of the pair spells out: linked to the coupon (project 66, P2b).
@@ -948,6 +964,31 @@ class Booking:
                 description=f"[{account.causale} — ritenuta] {account.description}"[:500],
                 tags=[*TAGS, slug_causale(account.causale), "withholding_tax"],
             )
+        if no_account and leg_type is TransactionType.WITHDRAWAL:
+            self._book_neutral_leg(row, offset, leg_type, booked)
+
+    def _book_neutral_leg(self, row: SecuritiesRow, offset: int, leg_type: TransactionType, booked: Currency) -> Optional[TXCreateItem]:
+        """The cash the bank would have moved for a row with no account export: the same amount, the other way, on the same day.
+
+        The amount is the cash of the row itself (the principal at par for a maturity: its premium is real money). No asset, no
+        parent: it is the money that came in or went out of the dossier for this one movement.
+        """
+        name = f": {row.name}" if row.name else ""
+        description = f"Cassa neutra: {row.causale}{name} {NO_ACCOUNT_MARKER}"
+        return self.provider._create_transaction(
+            row_num=offset,
+            transactions=self.transactions,
+            validation_issues=self.validation_issues,
+            context=description,
+            broker_id=self.broker_id,
+            asset_id=None,
+            type=leg_type,
+            date=row.op,
+            quantity=ZERO,
+            cash=Currency(code=booked.code, amount=-booked.amount),
+            description=description[:500],
+            tags=[*TAGS, NO_ACCOUNT_TAG],
+        )
 
     # ------------------------------------------------------------------ linked charges (project 66, P2b)
 
@@ -955,7 +996,7 @@ class Booking:
         """Link the charges a description ties to another row, once every row is booked; the output order never changes.
 
         A charge names its parent only through a date in its description, and the combined file may book it before that
-        parent (``_data_key`` sorts by day, then keeps the account's order), so the matching runs on the whole output.
+        parent (``core.data_key`` sorts by day, then keeps the account's order), so the matching runs on the whole output.
         A charge is linked only to exactly one candidate; with none or several it stays free, as before.
 
         - «SPESE STACCO CEDOLA DEL <date> … TIT: <ISIN>» → the one coupon (INTEREST or DIVIDEND) of that security dated

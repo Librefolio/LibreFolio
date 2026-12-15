@@ -55,7 +55,7 @@ None — all major concepts already in wiki. This source consolidates references
 | Role | Path |
 |------|------|
 | Source KB file | `LibreFolio_developer_journal/librefolio/knowledge_base/01_backend.md` |
-| Models | `backend/app/db/models.py` |
+| Models | `backend/app/db/models/` |
 | Services | `backend/app/services/` |
 | API endpoints | `backend/app/api/v1/` |
 | FX providers | `backend/app/services/fx_providers/` |

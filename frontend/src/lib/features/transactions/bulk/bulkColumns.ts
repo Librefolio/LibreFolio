@@ -21,9 +21,9 @@ import {getStringColor} from '$lib/utils/colors';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {parseDisplayDate} from '$lib/utils/core/formatAxisDate';
 import {formatFixed} from '$lib/utils/core/formatFixed';
-import {currencyParts, formatCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
-import {getUserStorage} from '$lib/utils/storage';
+import {currencyParts, formatCompactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
 import {normalizeDecimalInput} from '$lib/utils/core/parseDecimalInput';
+import {getUserStorage} from '$lib/utils/storage';
 import {opTxId, quantityText} from './bulkRowModel';
 import {SPLIT_TYPE_MAP, postSplitType} from './splitTypes';
 import type {PendingOp} from './txBulkTypes';
@@ -86,12 +86,12 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
         return row.op === 'edit' && row.markedDelete ? 'del' : row.parentUnlink ? 'unlink' : 'linked';
     }
 
-    /** Format a cash value as "±amount CODE". */
+    /** Format a cash value as "±amount CODE", compact as the transactions table shows it (DF-8, Q2). */
     function formatCashText(cash: {code: string; amount: string} | null | undefined): string {
         if (!cash) return '—';
         const amt = Number(cash.amount);
         if (isNaN(amt)) return `${cash.amount} ${cash.code}`;
-        return formatCurrencyAmountHtml(amt, cash.code, {showSign: true});
+        return formatCompactCurrencyAmountHtml(cash.amount, cash.code, {showSign: true});
     }
 
     /** H1-fix: Asset name with icon for readonly cells. */
@@ -379,6 +379,7 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
                 const quantityDecimal = normalizeDecimalInput(source.fields.quantity ?? '');
                 const showAsTotal = unitModeStored === 'total' && totalFromPerUnit(quantityDecimal, '1') !== null;
                 const displayAmount = (amount: string) => (showAsTotal ? (totalFromPerUnit(quantityDecimal, normalizeDecimalInput(amount)) ?? amount) : amount);
+                // DF-8 (Q2): the cell shows the total compact, the whole value in `data-copy-text`.
                 const modeSuffix = `<span class="text-[9px] text-lf-muted ml-1">${showAsTotal ? ($t('transactions.wacPreview.unitModeTotal') ?? 'Total') : ($t('transactions.wacPreview.unitModePerUnit') ?? 'Per unit')}</span>`;
 
                 // mode 'auto'
@@ -394,7 +395,7 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
                     if (cbo && state === 'ready') {
                         return {
                             type: 'html',
-                            html: `<span class="text-lf-muted italic" data-testid="tx-bulk-cost-basis-auto" data-state="ready">💡 ${formatCurrencyAmountHtml(Number(displayAmount(cbo.amount)), cbo.code)}${modeSuffix}</span>`,
+                            html: `<span class="text-lf-muted italic" data-testid="tx-bulk-cost-basis-auto" data-state="ready">💡 ${formatCompactCurrencyAmountHtml(displayAmount(cbo.amount), cbo.code)}${modeSuffix}</span>`,
                         };
                     }
                     return {
@@ -405,7 +406,7 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
 
                 // mode 'manual'
                 if (cbo && cbo.amount) {
-                    return {type: 'html', html: `<span class="font-mono text-xs" data-testid="tx-bulk-cost-basis-manual">${formatCurrencyAmountHtml(Number(displayAmount(cbo.amount)), cbo.code)}${modeSuffix}</span>`};
+                    return {type: 'html', html: `<span class="font-mono text-xs" data-testid="tx-bulk-cost-basis-manual">${formatCompactCurrencyAmountHtml(displayAmount(cbo.amount), cbo.code)}${modeSuffix}</span>`};
                 }
                 // User explicitly cleared the value
                 return {type: 'html', html: '<span class="text-lf-muted italic">—</span>'};
@@ -478,7 +479,7 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
                 if (row.fields.tags.length === 0) return {type: 'html', html: '<span class="text-lf-muted">—</span>'};
                 const html = row.fields.tags
                     .map((tag) => {
-                        const escaped = tag.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                        const escaped = escapeHtml(tag);
                         const c = getStringColor(tag);
                         return `<span class="inline-block px-1.5 py-0.5 text-[10px] rounded mr-0.5 mb-0.5" style="background:${c.bg};color:${c.text}">${escaped}</span>`;
                     })

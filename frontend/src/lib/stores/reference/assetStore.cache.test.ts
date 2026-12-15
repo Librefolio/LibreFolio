@@ -558,6 +558,7 @@ describe('the catalogue row — every field the list endpoint sends', () => {
         provider_code: 'synthprov',
         tx_count: 7,
         tx_count_own: 4,
+        tx_count_visible: 5,
         held_by_me: true,
         held_by_others: true,
         identifier_isin: 'XS0000000501',

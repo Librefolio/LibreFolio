@@ -848,7 +848,7 @@ export class PlannerDraft {
     // -- FX ------------------------------------------------------------------
 
     /**
-     * Pairs the backend will ask for, mirroring its closure (normalize.py
+     * Pairs the backend will ask for, mirroring its closure (normalize/fx.py
      * `validate_fx_pair_closure`): every referenced currency against the
      * valuation currency (`valuationPairs`), plus every cash pool of a Broker
      * against the price currency of each Asset it can buy (`conversionPairs`).
