@@ -184,13 +184,17 @@ class TestLinkedFees:
         assert [tx.type.value for tx in out.transactions] == ["BUY", "FEE", "FEE"]
         assert_expected_charge_links(out, PLUGIN_CODE, linked=[], free=[("FEE", DAY, "-0.11", "EUR", "BTC")], exhaustive=False)
 
-    def test_a_reward_keeps_its_value_and_leaves_its_fee_free(self, tmp_path: Path):
-        """Guard: a REWARD moves no cash, so nothing comes out of it, and it is no parent."""
+    def test_a_reward_keeps_its_value_and_its_fee_is_linked_to_it(self, tmp_path: Path):
+        """IP-7a (RED before): a REWARD moves no cash, so nothing comes out of it; it is a parent, so the fee of its row
+        names it and carries its asset."""
         out = _parse(_file(tmp_path, _row("Staking Income", "0.5", "10.25", "€0.25", asset="ETH", subtotal="10.00")))
 
         _assert_rows(out, [("REWARD", "0.5", None, None), ("FEE", "0", "-0.25", "EUR")])
-        assert out.transactions[0].cost_basis_override.amount == Decimal("20"), "Subtotal ÷ quantity, untouched by the fee"
-        assert_expected_charge_links(out, PLUGIN_CODE, linked=[], free=[("FEE", DAY, "-0.25", "EUR", "ETH")])
+        reward, fee = out.transactions
+        assert reward.cost_basis_override.amount == Decimal("20"), "Subtotal ÷ quantity, untouched by the fee"
+        assert reward.ref is not None and fee.parent_ref == reward.ref, (fee.parent_ref, reward.ref)
+        assert fee.asset_id == reward.asset_id
+        assert_charge_link_structure(out, PLUGIN_CODE)
 
 
 class TestSamples:
