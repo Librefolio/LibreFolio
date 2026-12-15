@@ -86,7 +86,7 @@
       "lastPrice": "Ultimo Prezzo",
       "quoteBaseQuantity": "Unità/prezzo",
       "txCount": "Mov.",
-      "txCountTooltip": "Transazioni che usano questo asset. Verde: in broker di cui sei owner. Blu: solo in broker di altri utenti. Grigio: nessuna — asset salvato ma mai usato.",
+      "txCountTooltip": "Transazioni su questo asset nei broker che puoi vedere. Verde: lo detieni ora. Blu: lo detengono ora solo altri utenti. Grigio: nessuno lo detiene ora.",
       "risk": {
         "maxDrawdown": "Max drawdown",
         "volatility": "Volatilità",

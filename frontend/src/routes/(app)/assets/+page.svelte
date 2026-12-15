@@ -427,7 +427,7 @@
             quote_base_quantity: a.quote_base_quantity,
             lastPrice: a.lastPrice,
             deltas: periodDeltas.get(a.id) ?? {},
-            txCount: a.tx_count ?? 0,
+            txCount: a.tx_count_visible ?? 0,
             txScope: assetScope(a),
         })),
     );
@@ -634,6 +634,7 @@
             provider_code: item.provider_code ?? null,
             active: item.active ?? true,
             tx_count: item.tx_count ?? 0,
+            tx_count_visible: item.tx_count_visible ?? 0,
             held_by_me: item.held_by_me ?? false,
             held_by_others: item.held_by_others ?? false,
         };
@@ -2111,7 +2112,7 @@
                                         provider_code: asset.provider_code,
                                         active: asset.active,
                                     }}
-                                    txCount={asset.tx_count ?? 0}
+                                    txCount={asset.tx_count_visible ?? 0}
                                     livePrice={livePriceMap.get(asset.id)?.value ?? asset.lastPrice ?? null}
                                     livePriceDirection={livePriceMap.get(asset.id)?.direction ?? 'neutral'}
                                     deltaPercent={rangeDeltas.get(asset.id)?.pct ?? null}

@@ -834,8 +834,8 @@ async function boxOf(page: Page, testId: string): Promise<{left: number; top: nu
 async function giveMiddleTransactions(page: Page, middle: OwnedAsset): Promise<void> {
     await page.route('**/api/v1/assets/query*', async (route) => {
         const response = await route.fetch();
-        const body = (await response.json()) as Array<{id: number; tx_count?: number}>;
-        for (const item of body) if (item.id === middle.id) item.tx_count = 3;
+        const body = (await response.json()) as Array<{id: number; tx_count?: number; tx_count_visible?: number}>;
+        for (const item of body) if (item.id === middle.id) item.tx_count = item.tx_count_visible = 3;
         await route.fulfill({response, json: body});
     });
 }

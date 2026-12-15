@@ -86,7 +86,7 @@
       "lastPrice": "Último Precio",
       "quoteBaseQuantity": "Unidades/precio",
       "txCount": "Tx",
-      "txCountTooltip": "Transacciones que usan este activo. Verde: en brókers de los que eres propietario. Azul: solo en brókers de otros usuarios. Gris: ninguna — activo guardado pero sin usar.",
+      "txCountTooltip": "Transacciones de este activo en los brókers que puedes ver. Verde: lo tienes ahora. Azul: solo otros usuarios lo tienen ahora. Gris: nadie lo tiene ahora.",
       "risk": {
         "maxDrawdown": "Drawdown máx.",
         "volatility": "Volatilidad",
