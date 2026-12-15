@@ -25,6 +25,7 @@ Ogni risposta di LibreFolio porta header che dicono al browser come proteggere l
 | --- | --- | --- |
 | `X-Content-Type-Options: nosniff` | No, sempre presente | Il browser usa il tipo che LibreFolio invia: un file caricato non viene mai eseguito come script né mostrato come pagina. |
 | `Referrer-Policy: strict-origin-when-cross-origin` | No, sempre presente | Un altro sito apprende al massimo l'indirizzo di LibreFolio (`https://librefolio.example.com`), mai la pagina di partenza. |
+| `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()` | No, sempre presente | Le pagine di LibreFolio non possono usare fotocamera, microfono, posizione, pagamenti o USB. Caricare una foto dal telefono funziona ancora, come lo schermo intero e i pulsanti di copia. |
 | `Content-Security-Policy` | No, su ogni pagina in ogni profilo, senza interruttore | [La Content-Security-Policy](csp.md#csp). |
 | `X-Frame-Options` + `frame-ancestors` | `LIBREFOLIO_FRAME_PROTECTION` in `.env`, spento su un'installazione tua | [Protezione dei frame](frame_protection.md#frame-protection). |
 | `Content-Security-Policy-Report-Only` | `LIBREFOLIO_CSP_REPORT_ONLY` in `.env`, spento su un'installazione tua | [La policy di sola segnalazione](report_only.md#csp-report-only). |
