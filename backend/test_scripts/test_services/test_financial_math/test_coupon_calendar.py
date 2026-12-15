@@ -46,8 +46,8 @@ def cc():
     return module
 
 
-def _build(cc, rule, today, reference=None):
-    calendar = cc.coupon_calendar(rule, today=today, reference=reference)
+def _build(cc, rule, today, reference=None, known_since=None):
+    calendar = cc.coupon_calendar(rule, today=today, reference=reference, known_since=known_since)
     assert isinstance(calendar, cc.CouponCalendar), f"a calendar: {calendar!r}"
     return calendar
 
@@ -209,6 +209,8 @@ def _step_up(cc, steps, **extra):
 
 
 def test_step_up_rate_of_the_step_holding_the_payment_day(cc):
+    """Boundary, first writing: the first step ends ON the coupon day (2028-03-10), the next starts the day after. The
+    coupon paid on 2028-03-10 accrued up to the day before, which the first step holds."""
     steps = (
         cc.RateStep(date(2027, 3, 10), date(2028, 3, 10), D("0.03")),
         cc.RateStep(date(2028, 3, 11), date(2030, 3, 10), D("0.04")),
@@ -236,8 +238,9 @@ def test_step_up_gap_is_date_only_even_with_annual_rate(cc):
 
 
 def test_step_up_rows_written_as_calendar_years(cc):
-    """Rows written «1 January → 31 December» (the catalogue's own example): a coupon paid on 1 January accrued on
-    the year before, so it takes that year's rate — the step holding its last accrual day, the day before payment."""
+    """Boundary, second writing: the first step ends the day BEFORE the coupon day (rows written «1 January → 31
+    December», the catalogue's own example). A coupon paid on 1 January accrued on the year before, so it takes that
+    year's rate — the step holding its last accrual day, the day before payment."""
     rule = cc.CouponRule(
         maturity=date(2029, 1, 1),
         frequency="semiannual",
@@ -347,6 +350,21 @@ def _amounts(cc, calendar):
     return {c.pay_date: c for c in _coupons(cc, calendar)}
 
 
+def test_zero_coupon_remaining_counts_its_one_payment_day(cc):
+    rule = cc.CouponRule(maturity=date(2029, 1, 15), coupon_type="zero_coupon")
+    calendar = _build(cc, rule, date(2027, 1, 10))
+    assert calendar.next_payment == date(2029, 1, 15)
+    assert calendar.remaining == 1
+
+
+def test_loyalty_remaining_counts_payment_days_not_rows(cc):
+    """At maturity the coupon, the bonus and the redemption are three rows on one day: that day counts once."""
+    calendar = _build(cc, _loyalty(cc, period_rate=D("0.0175")), date(2027, 1, 10))
+    days = {o.pay_date for o in calendar.occurrences if o.pay_date >= date(2027, 1, 10)}
+    assert len([o for o in calendar.occurrences if o.pay_date == date(2028, 5, 20)]) == 3
+    assert calendar.remaining == len(days) == 3
+
+
 def test_floating_only_next_note(cc):
     calendar = _floating(cc, [cc.RatePoint(date(2027, 4, 18), date(2027, 6, 1), D("0.014"))])
     by_day = _amounts(cc, calendar)
@@ -412,6 +430,37 @@ def test_no_interest_start_begins_at_today(cc):
     assert all(o.pay_date >= date(2027, 8, 1) for o in calendar.occurrences)
 
 
+def test_known_since_starts_the_coupons(cc):
+    calendar = _build(cc, _no_start(cc), date(2027, 8, 1), known_since=date(2026, 7, 1))
+    first = _coupons(cc, calendar)[0]
+    assert first.pay_date == date(2026, 12, 15)
+    assert first.period_start == date(2026, 6, 15)
+    assert first.is_past is True
+    assert calendar.past_known is False
+
+
+def test_known_since_on_a_payment_day_includes_it(cc):
+    calendar = _build(cc, _no_start(cc), date(2027, 8, 1), known_since=date(2026, 12, 15))
+    assert _coupons(cc, calendar)[0].pay_date == date(2026, 12, 15)
+
+
+def test_default_known_since_is_the_earlier_of_reference_and_today(cc):
+    calendar = _build(cc, _no_start(cc), date(2027, 8, 1), reference=date(2027, 1, 10))
+    assert _coupons(cc, calendar)[0].pay_date == date(2027, 6, 15)
+
+
+def test_known_since_is_ignored_with_an_interest_start(cc):
+    rule = cc.CouponRule(
+        maturity=date(2029, 6, 15),
+        frequency="semiannual",
+        coupon_type="fixed",
+        period_rate=D("0.02"),
+        interest_start=date(2026, 6, 15),
+    )
+    calendar = _build(cc, rule, date(2027, 8, 1), known_since=date(2027, 7, 1))
+    assert _coupons(cc, calendar)[0].pay_date == date(2026, 12, 15)
+
+
 def test_coupon_paid_today_is_included(cc):
     calendar = _build(cc, _no_start(cc), date(2027, 12, 15))
     first = _coupons(cc, calendar)[0]
@@ -469,16 +518,53 @@ def test_fixed_without_a_rate_is_date_only(cc):
         assert coupon.certainty == cc.CouponCertainty.DATE_ONLY
 
 
-def test_no_type_with_a_period_rate_is_fixed(cc):
-    rule = cc.CouponRule(
-        maturity=date(2028, 6, 15),
+def _no_type(cc, **extra):
+    return cc.CouponRule(
+        maturity=date(2029, 6, 15),
         frequency="semiannual",
         period_rate=D("0.02"),
-        interest_start=date(2027, 6, 15),
+        interest_start=date(2026, 6, 15),
+        **extra,
     )
-    for coupon in _coupons(cc, _build(cc, rule, date(2027, 7, 1))):
-        assert coupon.amount_per_100 == D("2.00")
-        assert coupon.certainty == cc.CouponCertainty.CERTAIN
+
+
+def test_no_type_with_a_period_rate_is_date_only(cc):
+    """No type is not «fixed» (PF-D45): the amounts are empty and the calendar names the missing voice."""
+    calendar = _build(cc, _no_type(cc), date(2027, 8, 1))
+    coupons = _coupons(cc, calendar)
+    assert coupons
+    for coupon in coupons:
+        assert coupon.amount_per_100 is None
+        assert coupon.certainty == cc.CouponCertainty.DATE_ONLY
+    assert calendar.amounts_missing == ("coupon_type",)
+
+
+def test_no_type_with_a_history_value_follows_the_floating_rule(cc):
+    """PF-D46: a value written inside the period gives the amount; the period before it stays empty."""
+    history = (cc.RatePoint(date(2027, 6, 20), date(2027, 8, 1), D("0.021")),)
+    calendar = _build(cc, _no_type(cc, period_rate_history=history), date(2027, 8, 1))
+    known = _of(calendar, date(2027, 12, 15), cc.PaymentKind.COUPON)
+    assert known.amount_per_100 == D("2.1")
+    assert known.certainty == cc.CouponCertainty.CERTAIN
+    assert _of(calendar, date(2027, 6, 15), cc.PaymentKind.COUPON).amount_per_100 is None
+
+
+def test_amounts_missing_fixed_with_a_rate_is_empty(cc):
+    assert _build(cc, _quarterly(cc), date(2027, 1, 10)).amounts_missing == ()
+
+
+def test_amounts_missing_fixed_without_a_rate_names_the_rate(cc):
+    rule = cc.CouponRule(maturity=date(2028, 6, 15), frequency="semiannual", coupon_type="fixed", interest_start=date(2027, 6, 15))
+    assert _build(cc, rule, date(2027, 7, 1)).amounts_missing == ("coupon_rate",)
+
+
+def test_amounts_missing_step_up_without_a_schedule_names_the_schedule(cc):
+    assert _build(cc, _step_up(cc, ()), date(2027, 3, 11)).amounts_missing == ("coupon_schedule",)
+
+
+def test_amounts_missing_floating_with_no_history_is_empty(cc):
+    """A missing history is not a missing voice: the profile says all it can."""
+    assert _floating(cc, []).amounts_missing == ()
 
 
 # =============================================================================
@@ -621,33 +707,56 @@ def test_monthly_totals_calendar_order_across_year_end(cc):
 # =============================================================================
 
 
-def test_collected_between_is_inclusive(cc):
+def test_collected_between_is_inclusive_and_by_payment_day(cc):
+    """Lines by payment day, never the credit day; both bounds are in."""
     lines = [
-        cc.PaymentLine(date(2027, 1, 1), None, D(1)),
-        cc.PaymentLine(date(2027, 1, 31), None, D(2)),
-        cc.PaymentLine(date(2027, 2, 1), None, D(4)),
-        cc.PaymentLine(date(2026, 12, 31), None, D(8)),
-        cc.PaymentLine(date(2027, 1, 15), D(100), None),
+        cc.PaymentLine(date(2027, 6, 29), None, D(70)),
+        cc.PaymentLine(date(2027, 7, 1), None, D(4)),
+        cc.PaymentLine(date(2027, 6, 1), None, D(2)),
+        cc.PaymentLine(date(2027, 5, 31), None, D(8)),
     ]
-    assert cc.collected_between(lines, date(2027, 1, 1), date(2027, 1, 31)) == D(3)
+    result = cc.collected_between(lines, date(2027, 6, 1), date(2027, 6, 30))
+    assert isinstance(result, cc.CollectedTotal)
+    assert (result.gross, result.net) == (D(72), D(72))
 
 
-def test_expected_next_12_months_bounds(cc):
+def test_collected_between_net_is_collected_net_else_the_gross(cc):
+    lines = [
+        cc.PaymentLine(date(2027, 6, 10), D(70), D(70), D("61.25")),
+        cc.PaymentLine(date(2027, 6, 20), D(5), D(5)),
+    ]
+    result = cc.collected_between(lines, date(2027, 6, 1), date(2027, 6, 30))
+    assert (result.gross, result.net) == (D(75), D("66.25"))
+
+
+def test_collected_between_ignores_lines_not_collected(cc):
+    lines = [cc.PaymentLine(date(2027, 6, 10), D(70), None), cc.PaymentLine(date(2027, 6, 20), None, None)]
+    result = cc.collected_between(lines, date(2027, 6, 1), date(2027, 6, 30))
+    assert (result.gross, result.net) == (D(0), D(0))
+
+
+def test_expected_next_12_months_window_excludes_reference(cc):
+    """The window is (reference, reference + 12 months]: a payment on the reference day is out, one 12 months on is in."""
     lines = [
         cc.PaymentLine(date(2027, 1, 10), D(1), None),
         cc.PaymentLine(date(2028, 1, 10), D(2), None),
         cc.PaymentLine(date(2028, 1, 11), D(4), None),
     ]
-    total, unknown = cc.expected_next_12_months(lines, date(2027, 1, 10))
-    # [reference, reference + 12 months): a payment on «a» is the next one, so it counts; one 12 months on does not.
-    assert (total, unknown) == (D(1), 0)
+    result = cc.expected_next_12_months(lines, date(2027, 1, 10))
+    assert isinstance(result, cc.NextTwelveMonths)
+    assert (result.expected, result.collected, result.unknown) == (D(2), D(0), 0)
 
 
-def test_expected_next_12_months_counts_collected_and_unknown(cc):
-    lines = [
-        cc.PaymentLine(date(2027, 3, 20), D(70), D(68)),
-        cc.PaymentLine(date(2027, 6, 20), None, None),
-        cc.PaymentLine(date(2027, 9, 20), D(30), None),
-    ]
-    total, unknown = cc.expected_next_12_months(lines, date(2027, 1, 10))
-    assert (total, unknown) == (D(100), 1)
+def test_expected_next_12_months_a_collected_line_counts_at_its_expected(cc):
+    result = cc.expected_next_12_months([cc.PaymentLine(date(2027, 3, 20), D(70), D(68))], date(2027, 1, 10))
+    assert (result.expected, result.collected, result.unknown) == (D(70), D(68), 0)
+
+
+def test_expected_next_12_months_income_without_an_expected_amount(cc):
+    result = cc.expected_next_12_months([cc.PaymentLine(date(2027, 3, 20), None, D(3))], date(2027, 1, 10))
+    assert (result.expected, result.collected, result.unknown) == (D(3), D(3), 0)
+
+
+def test_expected_next_12_months_nothing_known_is_unknown(cc):
+    result = cc.expected_next_12_months([cc.PaymentLine(date(2027, 6, 20), None, None)], date(2027, 1, 10))
+    assert (result.expected, result.collected, result.unknown) == (D(0), D(0), 1)
