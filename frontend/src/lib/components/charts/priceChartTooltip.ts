@@ -11,13 +11,15 @@
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {dayOfAxisValue} from '$lib/utils/stepSeries';
 import {truncateName} from '$lib/utils/text';
-import {formatFixed, formatPrice} from '$lib/utils/core/formatFixed';
+import {formatExactDecimal, formatFixed, formatPrice} from '$lib/utils/core/formatFixed';
+import {formatPercent} from '$lib/utils/core/formatPercent';
+import {CHART_TOOLTIP_COLORS} from '$lib/theme/chartTheme';
 import {formatDay, formatDayWithWeekday} from '$lib/utils/core/formatAxisDate';
 import {signalLabelToHtml, type SignalLabelInfo} from '$lib/components/charts/signalLabel';
 import type {CalendarReturnPointContext, RenderedSignal} from '$lib/components/charts/chartSignalContract';
 import type {EventMarker} from './PriceChartFull.svelte';
 import type {LineDataPoint} from './LineChart.svelte';
-import {buildFittedTooltipRow, fitTooltipToWidth} from './echartsTooltipHelpers';
+import {buildFittedTooltipBlockRow, buildFittedTooltipRow, fitTooltipToWidth} from './echartsTooltipHelpers';
 import {buildDeltaHtml, buildStaleTooltipHtml, bucketSpanUpTo, formatMonthLabel, formatTruncatedGhostLabel, splitGhostLabel, type BucketInfo, type StaleLabel} from './priceChartHelpers';
 import type {ChartResolution} from './timeSeriesAggregation';
 
@@ -60,10 +62,19 @@ export interface PriceAxisTooltipView {
     chartWidth: () => number;
 }
 
+/** The line the markers sit on, named under the events with the unit of its value. */
+export interface EventTooltipLine {
+    name: string;
+    currency?: string;
+    currencyFlag?: string;
+    /** The line is drawn as a change from the start, so its value is a percentage. */
+    isPercentage: boolean;
+}
+
 /** What the item tooltip of an event marker reads. */
 export interface EventMarkerTooltipView {
     activeResolution: ChartResolution;
-    eventColor: string;
+    line: EventTooltipLine;
     t: PriceTooltipTranslate;
 }
 
@@ -86,61 +97,110 @@ export function buildTooltipHeader(date: string, currentResolution: ChartResolut
     return `<strong ${span}>${t('chart.tooltip.monthLabel', {values: {month: formatMonthLabel(info.bucketEnd)}})}</strong><br/><span style="font-size:11px;opacity:0.8">${t('chart.tooltip.valueAt', {values: {date: formatDay(info.bucketEnd)}})}</span>`;
 }
 
-function formatEventEntry(marker: EventMarker, eventColor: string, includeDate: boolean, t: PriceTooltipTranslate): string {
-    const dot = `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${eventColor};margin-right:4px;"></span>`;
-    let html = includeDate ? `<span style="font-size:11px;opacity:0.8">${formatDay(marker.date)}</span><br/>${dot}${escapeHtml(marker.type)}` : `${dot}${escapeHtml(marker.type)}`;
+const ASIDE_STYLE = 'font-size:10px;opacity:0.7';
 
-    if (marker.value !== undefined) {
-        const isConverted = marker.originalValue !== undefined && marker.originalCurrency !== undefined;
-        const currBadge = marker.currency ? ` <span style="font-size:10px;opacity:0.7">(${escapeHtml(marker.currencyFlag ?? '')} ${escapeHtml(marker.currency)})${isConverted ? ' 💱' : ''}</span>` : '';
-        html += `<br/>💰 ${formatPrice(marker.value, {minDecimals: 4})}${currBadge}`;
-        if (isConverted) {
-            const origBadge = ` <span style="font-size:10px;opacity:0.7">(${escapeHtml(marker.originalCurrencyFlag ?? '')} ${escapeHtml(marker.originalCurrency ?? '')})</span>`;
-            html += `<br/><span style="font-size:10px;opacity:0.7">${t('chart.tooltip.originalValue', {values: {value: formatPrice(marker.originalValue!, {minDecimals: 4})}})}${origBadge}</span>`;
-            if (marker.fxRateDate) {
-                const backfillHint = marker.fxDaysBack && marker.fxDaysBack > 0 ? ` ${t('chart.tooltip.fxDaysBack', {values: {days: formatFixed(marker.fxDaysBack, 0)}})}` : '';
-                html += `<br/><span style="font-size:10px;opacity:0.6">${t('chart.tooltip.fxRateDate', {values: {date: formatDay(marker.fxRateDate)}})}${backfillHint}</span>`;
-            }
+/** The type's badge: the backend's emoji and the translated type (the raw type when the catalogue has no word for it), in the type's role colours. */
+function eventBadge(marker: EventMarker, t: PriceTooltipTranslate): string {
+    const key = `assetDetail.eventType.${marker.type}`;
+    const translated = t(key);
+    const label = translated && translated !== key ? translated : marker.type;
+    const {text, background} = CHART_TOOLTIP_COLORS.eventBadge(marker.type);
+    const emoji = marker.emoji ? `${escapeHtml(marker.emoji)} ` : '';
+    return `<span style="display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;color:${text};background:${background}">${emoji}${escapeHtml(label)}</span>`;
+}
+
+/** What an event is worth, in bold: a split is its ratio (one number, no currency), any other event its amount with its currency. */
+function eventAmount(marker: EventMarker): string {
+    if (marker.value === undefined) return '';
+    if (marker.type === 'SPLIT') return `<strong>${formatExactDecimal(marker.value)}</strong>`;
+    const isConverted = marker.originalValue !== undefined && marker.originalCurrency !== undefined;
+    // Not bold when it stands in a compact row, whose value cell is bold as a whole.
+    const currencyBadge = marker.currency ? ` <span style="${ASIDE_STYLE};font-weight:400">(${escapeHtml(marker.currencyFlag ?? '')} ${escapeHtml(marker.currency)})${isConverted ? ' 💱' : ''}</span>` : '';
+    return `<strong>${formatPrice(marker.value, {minDecimals: 4})}</strong>${currencyBadge}`;
+}
+
+/** What follows an event's amount: «per N units» for a quote with a known base, «ratio» for a split. */
+function eventAmountNote(marker: EventMarker, t: PriceTooltipTranslate): string {
+    if (marker.value === undefined) return '';
+    if (marker.type === 'SPLIT') return t('chart.tooltip.splitRatio');
+    return marker.quoteBase !== undefined ? t('chart.tooltip.perUnits', {values: {base: marker.quoteBase}}) : '';
+}
+
+/** The lines an event may add under its amount: the original value and the exchange date of a converted one, the notes, the compared asset. */
+function eventExtraLines(marker: EventMarker, t: PriceTooltipTranslate): string {
+    let html = '';
+    if (marker.value !== undefined && marker.originalValue !== undefined && marker.originalCurrency !== undefined) {
+        const origBadge = ` <span style="${ASIDE_STYLE}">(${escapeHtml(marker.originalCurrencyFlag ?? '')} ${escapeHtml(marker.originalCurrency)})</span>`;
+        html += `<br/><span style="${ASIDE_STYLE}">${t('chart.tooltip.originalValue', {values: {value: formatPrice(marker.originalValue, {minDecimals: 4})}})}${origBadge}</span>`;
+        if (marker.fxRateDate) {
+            const backfillHint = marker.fxDaysBack && marker.fxDaysBack > 0 ? ` ${t('chart.tooltip.fxDaysBack', {values: {days: formatFixed(marker.fxDaysBack, 0)}})}` : '';
+            html += `<br/><span style="font-size:10px;opacity:0.6">${t('chart.tooltip.fxRateDate', {values: {date: formatDay(marker.fxRateDate)}})}${backfillHint}</span>`;
         }
     }
-
     if (marker.notes) {
         html += `<br/>📝 ${escapeHtml(marker.notes)}`;
     }
-
     if (marker.assetLabel) {
         const sigDot = marker.signalColor ? `<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${marker.signalColor};margin-right:3px;"></span>` : '';
         html += `<br/>🔗 ${sigDot}${escapeHtml(truncateName(marker.assetLabel))}`;
     }
-
     return html;
 }
 
-/** The item tooltip of an event marker (its point at the daily resolution, its bucket on a coarser one); empty when the point carries none. */
-export function buildEventMarkerTooltip(params: any, view: EventMarkerTooltipView): string {
-    const {activeResolution, eventColor, t} = view;
-    const marker = params.data?.marker as EventMarker | undefined;
-    const bucketMarkers = (params.data?.markers as EventMarker[] | undefined) ?? (marker ? [marker] : []);
-    if (bucketMarkers.length === 0) return '';
+/** One event on its own: the badge, then the amount in bold with its base, then the extra lines. */
+function formatEventBlock(marker: EventMarker, includeDate: boolean, t: PriceTooltipTranslate): string {
+    const day = includeDate ? `<span style="font-size:11px;opacity:0.8">${formatDay(marker.date)}</span><br/>` : '';
+    const noteHtml = eventAmountNote(marker, t);
+    const amount = eventAmount(marker);
+    const amountLine = amount ? `<br/>${amount}${noteHtml ? ` <span style="${ASIDE_STYLE}">${noteHtml}</span>` : ''}` : '';
+    return `${day}${eventBadge(marker, t)}${amountLine}${eventExtraLines(marker, t)}`;
+}
 
-    const bucketDate = params.data?.value?.[0] ?? bucketMarkers[bucketMarkers.length - 1]?.date;
+/** Several events of one day, one row each: the badge on the left, the amount on the right; the base is said once under the list. */
+function formatEventRows(markers: EventMarker[], t: PriceTooltipTranslate): string {
+    const rows = markers.map((marker) => `${buildFittedTooltipBlockRow(eventBadge(marker, t), eventAmount(marker))}${eventExtraLines(marker, t).replace(/^<br\/>/, '')}`);
+    // The events of one day are of one line, so one base serves all their amounts.
+    const quoted = markers.find((marker) => marker.type !== 'SPLIT' && marker.value !== undefined && marker.quoteBase !== undefined);
+    const footerParts = [quoted ? t('chart.tooltip.amountsPerUnits', {values: {base: quoted.quoteBase!}}) : '', markers.some((marker) => marker.type === 'SPLIT') ? t('chart.tooltip.splitRatio') : ''].filter(Boolean);
+    const footer = footerParts.length ? `<div style="${ASIDE_STYLE};text-align:right">${footerParts.join(' · ')}</div>` : '';
+    return `<div style="margin-top:3px">${rows.join('')}</div>${footer}`;
+}
+
+/** The line under the events: its name with its unit, and its value there (a percentage when the chart shows the change from the start). */
+function formatEventLine(markers: EventMarker[], bucketValue: number | undefined, line: EventTooltipLine): string {
+    if (bucketValue === undefined) return '';
+    const compared = markers[0]?.assetLabel;
+    const currencyBadge = !compared && line.currency ? ` <span style="${ASIDE_STYLE}">(${escapeHtml(line.currencyFlag ?? '')} ${escapeHtml(line.currency)})</span>` : '';
+    const value = line.isPercentage ? formatPercent(bucketValue, {digits: 4, signed: false}) : formatPrice(bucketValue, {minDecimals: 4});
+    return `<div style="margin:4px 0 2px;border-top:1px solid;opacity:0.2"></div>${buildFittedTooltipBlockRow(`${escapeHtml(truncateName(compared ?? line.name))}${currencyBadge}`, value)}`;
+}
+
+/**
+ * The item tooltip of an event marker: the day (or period) in the header, then the events of that spot, then the line they sit on.
+ * One event is written whole; two or more of one day are one compact row each; a period lists each event with its own day.
+ * Every type of the spot is listed, not only the series under the pointer (`buildEventScatterGroups` puts them all on the point).
+ * Empty when the point carries no marker.
+ */
+export function buildEventMarkerTooltip(params: any, view: EventMarkerTooltipView): string {
+    const {activeResolution, line, t} = view;
+    const marker = params.data?.marker as EventMarker | undefined;
+    const markers = (params.data?.markers as EventMarker[] | undefined) ?? (marker ? [marker] : []);
+    if (markers.length === 0) return '';
+
+    const bucketDate = params.data?.value?.[0] ?? markers[markers.length - 1]?.date;
     const bucketInfo = params.data?.bucketInfo as BucketInfo | undefined;
     let html = buildTooltipHeader(bucketDate, activeResolution, t, bucketInfo);
 
-    if (params.data?.bucketValue !== undefined) {
-        html += `<br/>💰 ${formatPrice(Number(params.data.bucketValue), {minDecimals: 4})}`;
+    if (activeResolution === 'daily') {
+        html += markers.length === 1 ? `<br/>${formatEventBlock(markers[0], false, t)}` : formatEventRows(markers, t);
+    } else {
+        html += `<br/><span style="font-size:11px;opacity:0.8">${t('chart.tooltip.eventsInPeriod')}</span>`;
+        for (const bucketMarker of markers) {
+            html += `<br/>${formatEventBlock(bucketMarker, true, t)}`;
+        }
     }
-
-    if (activeResolution === 'daily' && marker) {
-        html += `<br/>${formatEventEntry(marker, eventColor, false, t)}`;
-        return html;
-    }
-
-    html += `<br/><span style="font-size:11px;opacity:0.8">${t('chart.tooltip.eventsInPeriod')}</span>`;
-    for (const bucketMarker of bucketMarkers) {
-        html += `<br/>${formatEventEntry(bucketMarker, eventColor, true, t)}`;
-    }
-    return html;
+    const bucketValue = params.data?.bucketValue;
+    return html + formatEventLine(markers, bucketValue === undefined ? undefined : Number(bucketValue), line);
 }
 
 /** The axis tooltip: the header of the day or period under the pointer, one row per series, the delta from the first point and the stale warning, fitted to the chart's width. */
@@ -288,8 +348,9 @@ export function buildAxisTooltip(params: any, view: PriceAxisTooltipView): strin
         }
         html += `<br/>${rowHtml}`;
         // Show delta from first visible point for the main axis (yAxisIndex 0)
-        if (showMainDelta && axisIdx === 0 && firstValue !== null && !isGhost) {
-            html += buildDeltaHtml(Number(value), firstValue, isPercentage);
+        // In percentage view the row already is the change from the start: a delta would only repeat it.
+        if (showMainDelta && !isPercentage && axisIdx === 0 && firstValue !== null && !isGhost) {
+            html += buildDeltaHtml(Number(value), firstValue);
         }
     }
     html += buildStaleTooltipHtml(staleLookup.get(date), fxStaleLookup.get(date), tooltipColors.staleWarning, staleLabel, fxStaleLabel);

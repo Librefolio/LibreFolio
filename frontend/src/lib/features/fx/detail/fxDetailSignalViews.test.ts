@@ -40,6 +40,30 @@ describe('fxDetailEventMarkers', () => {
     });
 });
 
+describe('fxDetailEventMarkers — what the event tooltip reads (L10)', () => {
+    it('gives each marker the emoji of its type, and the quote base of its asset when the page knows it', () => {
+        const events = new Map([
+            [7, [{date: '2030-01-02', type: 'DIVIDEND', value: {amount: '1.5', code: 'EUR'}}]],
+            [8, [{date: '2030-01-02', type: 'SPLIT', value: {amount: '2', code: 'EUR'}}]],
+        ]);
+        const assets = [
+            {id: 7, display_name: 'Alpha Bond', quote_base_quantity: 100},
+            {id: 8, display_name: 'Beta Fund'},
+        ];
+        const markers = fxDetailEventMarkers(
+            events,
+            assets,
+            [],
+            () => 'unused',
+            (type) => `<${type}>`,
+        );
+        expect(markers.map((marker) => [marker.type, marker.emoji, marker.quoteBase])).toEqual([
+            ['DIVIDEND', '<DIVIDEND>', 100],
+            ['SPLIT', '<SPLIT>', undefined],
+        ]);
+    });
+});
+
 describe('fxDetailSignalSummaries', () => {
     const definitions = new Map([['ema', {type: 'ema', source: 'backend'} as unknown as SignalDefinition]]);
     const base = {definitionsByType: definitions, instanceResults: [], backendSignals: [], comparisonEvents: new Map<number, any[]>(), pairPoints: () => []};

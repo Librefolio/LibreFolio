@@ -12,6 +12,9 @@ import type {PriceAxisTooltipView, PriceTooltipTranslate} from './priceChartTool
 import type {LineDataPoint} from './LineChart.svelte';
 import {formatDay} from '$lib/utils/core/formatAxisDate';
 import {formatMonthLabel} from './priceChartHelpers';
+import {formatPrice, formatExactDecimal} from '$lib/utils/core/formatFixed';
+import {formatPercent} from '$lib/utils/core/formatPercent';
+import {CHART_TOOLTIP_COLORS} from '$lib/theme/chartTheme';
 
 type Module = typeof import('./priceChartTooltip');
 let mod: Module;
@@ -132,6 +135,13 @@ describe('buildAxisTooltip', () => {
         expect(html).not.toContain('<0-100>');
     });
 
+    it('writes no delta after a main-axis value in percentage view: the row already is the change from the start (L10)', () => {
+        const out = text(mod.buildAxisTooltip([row(MAIN, 10)], axisView({isPercentage: true})));
+        expect(out).toContain('10.0000%');
+        expect(out).not.toContain('Δ');
+        expect(text(mod.buildAxisTooltip([row(MAIN, 110)], axisView())), 'the absolute view keeps its delta').toContain('Δ');
+    });
+
     it('draws the ghost row with the dashed look and without a delta', () => {
         const view = axisView({hasOriginalValues: true, ghostLabel: '💱 Main (🇺🇸 USD)'});
         const html = mod.buildAxisTooltip([row('💱 Main (🇺🇸 USD)', 120)], view);
@@ -177,41 +187,113 @@ describe('buildAxisTooltip', () => {
 });
 
 describe('buildEventMarkerTooltip', () => {
-    const view = {activeResolution: 'daily' as const, eventColor: '#ff0000', t};
+    const line = {name: MAIN, currency: 'EUR', currencyFlag: '🇪🇺', isPercentage: false};
+    const view = {activeResolution: 'daily' as const, line, t};
+    const point = (markers: Array<Record<string, unknown>>, extra: Record<string, unknown> = {}) => ({
+        data: {marker: markers[0], markers, value: [DAY, 110], bucketValue: 110, ...extra},
+    });
+    const div = (marker: Record<string, unknown> = {}) => ({date: DAY, type: 'DIVIDEND', emoji: '💰', value: 0.4, currency: 'EUR', currencyFlag: '🇪🇺', quoteBase: 1, ...marker});
+    const interest = (marker: Record<string, unknown> = {}) => ({date: DAY, type: 'INTEREST', emoji: '📈', value: 1.25, currency: 'EUR', currencyFlag: '🇪🇺', quoteBase: 1, ...marker});
+    const split = (marker: Record<string, unknown> = {}) => ({date: DAY, type: 'SPLIT', emoji: '✂️', value: 2, currency: 'EUR', quoteBase: 1, ...marker});
 
     it('is empty when the point carries no marker', () => {
         expect(mod.buildEventMarkerTooltip({data: {}}, view)).toBe('');
         expect(mod.buildEventMarkerTooltip({}, view)).toBe('');
     });
 
-    it('writes one marker at the daily resolution: its day in the header, its type and its amount, escaped', () => {
-        const marker = {date: DAY, type: '<i>BUY</i>', value: 9.5, currency: 'EUR', currencyFlag: '🇪🇺', notes: 'n<b>'};
-        const html = mod.buildEventMarkerTooltip({data: {marker, value: [DAY, 110], bucketValue: 110}}, view);
+    it('opens on the day, then the event: its emoji from the backend, its translated type, its amount in bold and its base (V3)', () => {
+        const html = mod.buildEventMarkerTooltip(point([div({value: 1234.5})]), view);
+        const out = text(html);
         expect(html).toContain('data-tooltip-from="2024-03-04"');
-        expect(html).toContain('&lt;i&gt;BUY');
-        expect(html).toContain('9.5000');
-        expect(html).toContain('(🇪🇺 EUR)');
-        expect(html).toContain('n&lt;b&gt;');
-        expect(html).not.toContain('eventsInPeriod');
+        expect(out).toContain('💰 [assetDetail.eventType.DIVIDEND]');
+        expect(html, 'the amount is bold').toContain(`<strong>${formatPrice(1234.5, {minDecimals: 4})}</strong>`);
+        expect(out).toContain('(🇪🇺 EUR)');
+        expect(out, 'a quote on a base of 1 says «per unit»').toContain('[chart.tooltip.perUnits {"base":1}]');
+        expect(out.indexOf('assetDetail.eventType.DIVIDEND'), 'the day is above the event').toBeGreaterThan(out.indexOf(formatDay(DAY)));
     });
 
-    it('lists every marker of a bucket on a coarser resolution, each with its own day', () => {
-        const markers = [
-            {date: '2024-03-04', type: 'BUY', value: 1},
-            {date: '2024-03-06', type: 'SELL', value: 2},
-        ];
+    it('says «per N units» for a quote on a base of N, and nothing when the base is not known', () => {
+        expect(text(mod.buildEventMarkerTooltip(point([div({quoteBase: 100})]), view))).toContain('[chart.tooltip.perUnits {"base":100}]');
+        expect(text(mod.buildEventMarkerTooltip(point([div({quoteBase: undefined})]), view))).not.toContain('perUnits');
+    });
+
+    it("writes the line below the event, in the line's own unit: its name, its currency and its value (no delta)", () => {
+        const out = text(mod.buildEventMarkerTooltip(point([div()]), view));
+        const lineRow = out.slice(out.indexOf(MAIN));
+        expect(out.indexOf(MAIN), 'the line is under the event').toBeGreaterThan(out.indexOf('assetDetail.eventType.DIVIDEND'));
+        expect(lineRow).toContain('(🇪🇺 EUR)');
+        expect(lineRow).toContain(formatPrice(110, {minDecimals: 4}));
+        expect(out).not.toContain('Δ');
+        const percent = text(mod.buildEventMarkerTooltip(point([div()], {bucketValue: 10}), {...view, line: {...line, isPercentage: true}}));
+        expect(percent, 'in percentage view the line value is a percentage').toContain(formatPercent(10, {digits: 4, signed: false}));
+        expect(percent).not.toContain('Δ');
+    });
+
+    it('colours the type badge from the theme tables, not from a literal', () => {
+        const html = mod.buildEventMarkerTooltip(point([div(), interest()]), view);
+        expect(html).toContain(CHART_TOOLTIP_COLORS.eventBadge('DIVIDEND').text);
+        expect(html).toContain(CHART_TOOLTIP_COLORS.eventBadge('INTEREST').text);
+        expect(CHART_TOOLTIP_COLORS.eventBadge('DIVIDEND').text, 'a dividend and an interest do not share a badge').not.toBe(CHART_TOOLTIP_COLORS.eventBadge('INTEREST').text);
+    });
+
+    it('writes a split as its ratio, with no currency and no «per unit», and names the number', () => {
+        const out = text(mod.buildEventMarkerTooltip(point([split({value: 0.1})]), view));
+        expect(out).toContain('✂️ [assetDetail.eventType.SPLIT]');
+        expect(out).toContain(`${formatExactDecimal(0.1)} [chart.tooltip.splitRatio]`);
+        expect(out.slice(0, out.indexOf(MAIN)), 'the split row has no currency').not.toContain('EUR');
+        expect(out).not.toContain('perUnits');
+    });
+
+    it('lists the events of one day as one row each, the base said once under the list (V3 compact)', () => {
+        const html = mod.buildEventMarkerTooltip(point([div(), interest(), split()]), view);
+        const out = text(html);
+        expect(out.match(/\[assetDetail\.eventType\.\w+\]/g), 'one row per event, in the order they arrive').toEqual(['[assetDetail.eventType.DIVIDEND]', '[assetDetail.eventType.INTEREST]', '[assetDetail.eventType.SPLIT]']);
+        expect(out).toContain(formatPrice(0.4, {minDecimals: 4}));
+        expect(out).toContain(formatPrice(1.25, {minDecimals: 4}));
+        expect(out.match(/chart\.tooltip\.perUnits/g), 'the base is said once, not per row').toBeNull();
+        expect(out.match(/chart\.tooltip\.amountsPerUnits/g)).toHaveLength(1);
+        expect(out, 'with a split in the list the footer names the ratio too').toContain('chart.tooltip.splitRatio');
+        expect(out.indexOf(MAIN), 'the line stays last').toBeGreaterThan(out.lastIndexOf('assetDetail.eventType.SPLIT'));
+    });
+
+    it("leaves the footer's base out when the base is not known, and its ratio out when no split is listed", () => {
+        const noBase = text(mod.buildEventMarkerTooltip(point([div({quoteBase: undefined}), interest({quoteBase: undefined})]), view));
+        expect(noBase).not.toContain('amountsPerUnits');
+        const noSplit = text(mod.buildEventMarkerTooltip(point([div(), interest()]), view));
+        expect(noSplit).toContain('[chart.tooltip.amountsPerUnits {"base":1}]');
+        expect(noSplit).not.toContain('splitRatio');
+    });
+
+    it('keeps the notes, the original value, the exchange date and the compared asset of an event, escaped, in both forms', () => {
+        const rich = div({notes: 'n<b>', originalValue: 1.25, originalCurrency: 'USD', originalCurrencyFlag: '🇺🇸', fxRateDate: '2024-03-01', fxDaysBack: 3, assetLabel: 'Beta <i>'});
+        for (const markers of [[rich], [rich, interest()]]) {
+            const html = mod.buildEventMarkerTooltip(point(markers), view);
+            const out = text(html);
+            expect(html).toContain('n&lt;b&gt;');
+            expect(html).not.toContain('<i>');
+            expect(out).toContain('💱');
+            expect(out).toContain('[chart.tooltip.originalValue {"value":"1.2500"}]');
+            expect(out).toContain(`[chart.tooltip.fxRateDate ${JSON.stringify({date: formatDay('2024-03-01')})}]`);
+            expect(out).toContain('[chart.tooltip.fxDaysBack {"days":"3"}]');
+            expect(out).toContain('🔗');
+        }
+    });
+
+    it("names an unknown type as it came, escaped, and keeps the marker's own emoji", () => {
+        const echo: PriceTooltipTranslate = (key) => key;
+        const html = mod.buildEventMarkerTooltip(point([div({type: '<i>ODD</i>', emoji: '📌'})]), {...view, t: echo});
+        expect(html).toContain('📌 &lt;i&gt;ODD&lt;/i&gt;');
+        expect(html).not.toContain('<i>');
+    });
+
+    it('lists every marker of a period, all types, each with its own day, on a coarser resolution', () => {
+        const markers = [div({date: '2024-03-04'}), interest({date: '2024-03-06'})];
         const html = mod.buildEventMarkerTooltip({data: {markers, value: ['2024-03-08', 110], bucketInfo: {bucketStart: '2024-03-04', bucketEnd: '2024-03-10'}}}, {...view, activeResolution: 'weekly'});
-        expect(html).toContain('chart.tooltip.eventsInPeriod');
-        expect(html).toContain('BUY');
-        expect(html).toContain('SELL');
-    });
-
-    it('marks a converted amount and names its original value, currency and FX date', () => {
-        const marker = {date: DAY, type: 'DIVIDEND', value: 1.1, currency: 'EUR', originalValue: 1.25, originalCurrency: 'USD', fxRateDate: '2024-03-01', fxDaysBack: 3};
-        const out = text(mod.buildEventMarkerTooltip({data: {marker, value: [DAY, 110]}}, view));
-        expect(out).toContain('💱');
-        expect(out).toContain('[chart.tooltip.originalValue {"value":"1.2500"}]');
-        expect(out).toContain(`[chart.tooltip.fxRateDate ${JSON.stringify({date: formatDay('2024-03-01')})}]`);
-        expect(out, 'a rate older than the day says how many days back').toContain('[chart.tooltip.fxDaysBack {"days":"3"}]');
+        const out = text(html);
+        expect(out).toContain('chart.tooltip.eventsInPeriod');
+        expect(out).toContain(formatDay('2024-03-04'));
+        expect(out).toContain(formatDay('2024-03-06'));
+        expect(out).toContain('assetDetail.eventType.DIVIDEND');
+        expect(out).toContain('assetDetail.eventType.INTEREST');
     });
 });
