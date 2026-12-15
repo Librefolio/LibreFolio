@@ -53,6 +53,8 @@ export interface AssetInfo {
     /** The user's own link for the asset (notes, a dashboard): read by the bulk edit. */
     user_url?: string | null;
     tx_count?: number;
+    /** The transactions in the brokers the user can see (Seg.2): the Tx column and the card's «N tx». */
+    tx_count_visible?: number;
     /** A positive quantity is held **now** in a broker the user owns (Risk, `FAinfoResponse`). */
     held_by_me?: boolean;
     /** A positive quantity is held **now** in a broker the user does not own. */
