@@ -22,7 +22,6 @@ lib/features/transactions/import/pairCellHtml.ts	2
 lib/stores/app/themeStore.ts	0	#1b4334×2
 lib/utils/providerHelpers.ts	12
 routes/(app)/assets/[id]/+page.svelte	6
-routes/(app)/fx/+page.svelte	4
 routes/(app)/fx/[pair]/+page.svelte	5
 ~accept	lib/features/support/supportLinks.ts	Official colours of external brands (X, Reddit, Facebook, Instagram, TikTok) kept as they are (developer, 21/10/2026): no theme role applies
 ~accept	lib/stores/app/themeStore.ts	D-T17 (developer, 15/10): theme-color #1b4334 in both themes, the green bars' --lf-surface-bar (N2); pair checked by themeColorMeta
