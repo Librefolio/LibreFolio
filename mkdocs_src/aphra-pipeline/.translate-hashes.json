@@ -7834,7 +7834,7 @@
     }
   },
   "user/transactions/import/investimental.en.md": {
-    "md5": "7d9a3cf9d47eba766ef884c45e43c8fe",
+    "md5": "f583c80c6515f7a1d555d2424e3f51eb",
     "langs_done": [
       "es",
       "fr",
@@ -7843,15 +7843,15 @@
     "last_translated": "2026-07-22T10:06:25.975277+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T12:55:12.239672+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T12:55:12.239672+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T12:55:12.239672+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -9361,7 +9361,7 @@
     }
   },
   "user/transactions/import/intesa.en.md": {
-    "md5": "922382f3da5776579faa6116a31c1be7",
+    "md5": "591d39ea6e28dd767b8c686f1eebbbe8",
     "langs_done": [
       "es",
       "fr",
@@ -9381,7 +9381,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 171.9,
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-15T12:55:07.118900+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -9394,7 +9394,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 130.6,
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-15T12:55:07.118900+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -9407,7 +9407,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 167.1,
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-15T12:55:07.118900+00:00",
         "stamped_by": "translate-stamp"
       }
     }
