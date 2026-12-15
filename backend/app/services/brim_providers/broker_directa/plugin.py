@@ -44,7 +44,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date as date_type
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -133,15 +133,7 @@ def _parse_directa_number(value: Any) -> Optional[Decimal]:
         return value
     if isinstance(value, (int, float)):
         return Decimal(str(value))
-    s = str(value).strip()
-    if not s:
-        return None
-    # Directa never uses thousands separators — a bare comma->dot swap is safe.
-    s = s.replace(",", ".")
-    try:
-        return Decimal(s)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(str(value), comma="decimal")
 
 
 @dataclass(frozen=True)

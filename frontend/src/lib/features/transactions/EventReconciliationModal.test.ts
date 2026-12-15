@@ -571,7 +571,7 @@ describe('EventReconciliationModal — the event and the creation of the missing
     it('a refused creation keeps the dialog open with the reason and creates nothing', async () => {
         serve([item(12, 'none')]);
         createEventsCall.mockReset();
-        createEventsCall.mockRejectedValue({response: {status: 400, data: {detail: {error_code: 'EVENT_TOO_MANY_DIGITS', message: 'too many', params: {events: [{date: '2025-03-04', type: 'DIVIDEND'}], max_decimal_places: 6, max_significant_digits: 15, max_integer_digits: 12}}}}});
+        createEventsCall.mockRejectedValue({response: {status: 400, data: {detail: {error_code: 'EVENT_TOO_MANY_DIGITS', message: 'too many', params: {events: [{date: '2025-03-04', type: 'DIVIDEND'}], max_significant_digits: 15, max_integer_digits: 12}}}}});
         mount();
         await listed();
         await fireEvent.click(screen.getByTestId('event-reconciliation-create-12'));

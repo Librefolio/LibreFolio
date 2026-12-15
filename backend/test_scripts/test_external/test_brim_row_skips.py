@@ -29,6 +29,7 @@ from __future__ import annotations
 import atexit
 import csv
 import functools
+import hashlib
 import io
 import re
 import shutil
@@ -60,19 +61,16 @@ UI_LANGUAGES = ("en", "it", "fr", "es")
 # The plugins W-B86 and D-W85-4 cover, and the plugin that has its own cure and test.
 OWN_CODE_DANSKE = "broker_danske_bank"
 
-# The plugins the beta decision of 19/10/2026 leaves out («only the stable plugins»): their rows left out are not classified yet.
+# The plugins the beta decision of 19/10/2026 left out («only the stable plugins»): their rows left out are not classified yet.
+# Lot L10 (developer decision 15/12/2026) reverses it plugin by plugin: a beta plugin leaves its rows out through RowSkips as the stable ones do
+# (and ``parse_file`` marks its notices ``beta``, see test_brim_beta_importers.py). Avanza, Bux and Disnat have moved to ROW_SKIPS_BY_PLUGIN; lot L11 moves Freetrade and Coinbase.
 ROW_SKIPS_PENDING = frozenset(
     {
-        "broker_avanza",
         "broker_bitvavo",
-        "broker_bux",
-        "broker_coinbase",
         "broker_cointracking",
         "broker_cryptocom",
         "broker_delta",
-        "broker_disnat",
         "broker_finpension",
-        "broker_freetrade",
         "broker_generic_csv",
         "broker_investengine",
         "broker_investimental",
@@ -85,19 +83,24 @@ ROW_SKIPS_PENDING = frozenset(
 )
 
 # The version each plugin bumps to (the output for the same file changes: its notices). DEGIRO and Scalable pin theirs in their own files.
-# W-B87 block 1 (rows with an economic effect imported): Revolut 1.3.0, Trading 212 1.2.0, eToro 1.3.0, Swissquote 1.2.0 (their output now holds the new transactions); eToro 1.4.0 (lot W5-2c: the overnight refund is an INTEREST).
+# W-B87 block 1 (rows with an economic effect imported): Revolut 1.3.0, Trading 212 1.2.0, eToro 1.3.0, Swissquote 1.2.0 (their output now holds the new transactions); eToro 1.4.0 (lot W5-2c: the overnight refund is an INTEREST), 1.5.0 (the charges of a position are linked to it).
 NEW_VERSIONS = {
     "broker_credit_agricole": "2.1.0",  # W5-7: a report-set plugin (the securities and the account exports imported together); 2.1.0 project 66 P2b: its charges are linked
     "broker_directa": "1.2.0",  # project 66 P3: «Rit.provento etf» is a TAX, the charges are linked
     "broker_revolut": "1.5.0",  # project 66 P4 (1.4.0): the fee is linked to its trade; #90 (1.5.0): Revolut X's dates, staking rewards imported, Stake/Unstake and near-midnight info notes
     "broker_trading212": "1.3.0",  # project 66 P4: the withholding is linked to its dividend
-    "broker_etoro": "1.4.0",
-    "broker_traderepublic": "1.3.0",  # lane 73: the Transaction export; 1.3.0 project 66 P2a: its charges are linked
-    "broker_swissquote": "1.2.0",
+    "broker_etoro": "1.5.0",  # the fees and taxes of a position are linked to its Open Position (Position ID)
+    "broker_traderepublic": "1.4.0",  # lane 73: the Transaction export; 1.3.0 project 66 P2a: its charges are linked; 1.4.0 lane K3 L9 (#90): a crypto FREE_RECEIPT delivery is a REWARD
+    "broker_swissquote": "1.5.0",  # 1.3.0 P5b: the costs of a trade, a deposit or a withdrawal are a linked FEE; 1.4.0: debit interest is a FEE; 1.5.0: costs above the proceeds keep the sign
     "broker_ibkr": "1.2.0",  # project 66 P4: the commission is linked to its trade
     "broker_fineco": "1.6.0",  # project 66 P2a: the commission is linked to its trade
     "broker_intesa": "1.1.0",  # lane 82 LABELS: leaves the beta, RowSkips for the rows left out
     "broker_xtb": "2.1.0",  # lane 83: the History report workbook only, RowSkips for the rows left out; 2.1.0 lot 83-B: the cash keeps the sign of Amount
+    "broker_avanza": "1.4.0",  # lane K3 L10 (1.3.2): the rows it leaves out are RowSkips notices; L11 (1.4.0): a row with an amount and no currency is left out, not guessed SEK
+    "broker_bux": "1.3.0",  # lane K3 L10 (1.2.2): the same; L11 (1.3.0): a row with an amount and no (or no readable) currency is left out, not guessed EUR
+    "broker_freetrade": "1.4.0",  # lane K3 L11: RowSkips for the rows it leaves out, a row with an amount and no currency is left out (not GBP), the file-level notice is coded
+    "broker_coinbase": "1.3.0",  # lane K3 L11: the same (EUR was the guess); it was 1.2.0 before the lot
+    "broker_disnat": "1.0.2",  # lane K3 L10: the same
 }
 
 
@@ -402,6 +405,31 @@ _DEBLOCK = "deblock-crypto-transactions.csv"
 _INTESA_ROW = ["15/07/2026", "Cedole", "Cedole Su EUR 35.00000 BTPIT 28GN30 160", "Conto 0000/00000000", "CONTABILIZZATO", "Interessi e cedole", "EUR", "122,5", "", ""]
 _INTESA = "intesa-lista.csv"
 
+# Avanza, Bux and Disnat (lane K3 L10), laid out by column name under the header of the sample: a deposit each, which imports as it is.
+# Each case changes one field, so the reason of the notice names that field.
+_AVANZA_ROW = {"Datum": "2025-04-01", "Konto": "Synthetic", "Typ av transaktion": "Insättning", "Värdepapper/beskrivning": "Synthetic movement", "Belopp": "100", "Transaktionsvaluta": "SEK"}
+_AVANZA = "avanza-export.csv"
+_BUX_ROW = {"Transaction Time (CET)": "2025-04-01 10:00:00.000000", "Transaction Category": "transfers", "Transaction Type": "SEPA Deposit", "Transaction Amount": "100", "Transaction Currency": "EUR"}
+_BUX = "bux-export.csv"
+_DISNAT_ROW = {"Date de transaction": "2025-04-01", "Date de règlement": "2025-04-01", "Type de transaction": "DEPOT", "Description": "Synthetic movement", "Quantité": "0", "Montant de l'opération": "100", "Devise du compte": "CAN"}
+_DISNAT = "disnat-export.csv"
+
+# Freetrade and Coinbase (lane K3 L11), laid out by column name under the header of the sample: a deposit (Freetrade) and a buy (Coinbase), which import as they are.
+_FREETRADE_ROW = {"Title": "Synthetic movement", "Type": "TOP_UP", "Timestamp": "2025-04-01T10:00:00.000Z", "Account Currency": "GBP", "Total Amount": "100"}
+_FREETRADE = "freetrade-export.csv"
+_COINBASE_ROW = {
+    "ID": "synthetic",
+    "Timestamp": "2025-04-01 10:00:00 UTC",
+    "Transaction Type": "Buy",
+    "Asset": "BTC",
+    "Quantity Transacted": "0.5",
+    "Price Currency": "EUR",
+    "Price at Transaction": "€1.00",
+    "Total (inclusive of fees and/or spread)": "€70.00",
+    "Fees and/or Spread": "€0.00",
+}
+_COINBASE = "coinbase-export.csv"
+
 _SCALABLE_ROW = {"date": "2026-05-04", "time": "10:00:00", "reference": "SCALROWSKIP1", "description": "Synthetic movement", "assetType": "Cash", "type": "Deposit", "amount": "100", "currency": "EUR", "lf_id": "synthSKIP000000001", "lf_account_index": "1"}
 
 SKIP_CASES: Tuple[SkipCase, ...] = (
@@ -468,7 +496,7 @@ SKIP_CASES: Tuple[SkipCase, ...] = (
     SkipCase("swissquote-invalid-date", "broker_swissquote", "swissquote-export.csv", _with(_SWISSQUOTE_ROW, c0="99-99-2022 15:30:02"), ROWS_UNREADABLE, kind="unreadable"),
     SkipCase("swissquote-missing-net-amount", "broker_swissquote", "swissquote-export.csv", _with(_SWISSQUOTE_ROW, c10=""), ROWS_UNREADABLE, kind="unreadable"),
     SkipCase("swissquote-zero-net-amount", "broker_swissquote", "swissquote-export.csv", _with(_SWISSQUOTE_ROW, c10="0.00"), ROWS_UNREADABLE, kind="unreadable"),
-    SkipCase("swissquote-missing-currency", "broker_swissquote", "swissquote-export.csv", _with(_SWISSQUOTE_ROW, c12=""), ROWS_UNREADABLE, kind="unreadable"),
+    SkipCase("swissquote-missing-currency", "broker_swissquote", "swissquote-export.csv", _with(_SWISSQUOTE_ROW, c12=""), ROWS_UNREADABLE, kind="unreadable", reason_has="missing currency"),
     SkipCase("swissquote-missing-isin-and-symbol", "broker_swissquote", "swissquote-export.csv", _with(_SWISSQUOTE_ROW, c3="", c5=""), ROWS_UNREADABLE, kind="unreadable"),
     SkipCase("swissquote-non-positive-quantity", "broker_swissquote", "swissquote-export.csv", _with(_SWISSQUOTE_ROW, c6="0"), ROWS_UNREADABLE, kind="unreadable"),
     # --- Fineco (left the beta in W-B92): an operation nobody maps is unknown; a row that cannot be read (date, description, too few cells) is unreadable
@@ -483,6 +511,26 @@ SKIP_CASES: Tuple[SkipCase, ...] = (
     # --- Deblock (1.0.0): a type nobody has seen in its export (staking through Kamino) is unknown; an amount with a comma is unreadable (no clock: the date is not the reason)
     SkipCase("deblock-unknown-type", "broker_deblock", _DEBLOCK, {**_DEBLOCK_ROW, "Transaction Type": "Reward", "Transaction Description": "kamino staking"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="kamino staking"),
     SkipCase("deblock-unreadable-amount", "broker_deblock", _DEBLOCK, {**_DEBLOCK_ROW, "Amount Sent": "10,00"}, ROWS_UNREADABLE, kind="unreadable", delimiter=","),
+    # --- Avanza, Bux and Disnat (beta, lane K3 L10): a type nobody maps is unknown; a date that cannot be read is unreadable (the reason names the field)
+    SkipCase("avanza-unknown-type", "broker_avanza", _AVANZA, {**_AVANZA_ROW, "Typ av transaktion": "Mystery"}, ROWS_NOT_RECOGNIZED, reason_has="mystery"),
+    SkipCase("avanza-invalid-date", "broker_avanza", _AVANZA, {**_AVANZA_ROW, "Datum": "not-a-date"}, ROWS_UNREADABLE, kind="unreadable", reason_has="invalid date"),
+    SkipCase("bux-unknown-type", "broker_bux", _BUX, {**_BUX_ROW, "Transaction Type": "Mystery", "Transaction Category": "other"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="mystery"),
+    SkipCase("bux-invalid-date", "broker_bux", _BUX, {**_BUX_ROW, "Transaction Time (CET)": "not-a-date"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid date"),
+    SkipCase("disnat-unknown-type", "broker_disnat", _DISNAT, {**_DISNAT_ROW, "Type de transaction": "MYSTERY"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="mystery"),
+    SkipCase("disnat-invalid-date", "broker_disnat", _DISNAT, {**_DISNAT_ROW, "Date de transaction": "-", "Date de règlement": "-"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid date"),
+    # --- Lot L11: a row with an amount and an EMPTY currency is left out (it was a guess: SEK, EUR, GBP, EUR), as Swissquote already did
+    SkipCase("avanza-missing-currency", "broker_avanza", _AVANZA, {**_AVANZA_ROW, "Transaktionsvaluta": ""}, ROWS_UNREADABLE, kind="unreadable", reason_has="missing currency"),
+    SkipCase("bux-missing-currency", "broker_bux", _BUX, {**_BUX_ROW, "Transaction Currency": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="missing currency"),
+    SkipCase("bux-unreadable-currency", "broker_bux", _BUX, {**_BUX_ROW, "Transaction Currency": "EURO"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="unreadable currency"),
+    # --- Freetrade and Coinbase (beta, lane K3 L11): a type or a direction nobody maps is unknown; a date, a missing asset or a missing currency is unreadable
+    SkipCase("freetrade-unknown-type", "broker_freetrade", _FREETRADE, {**_FREETRADE_ROW, "Type": "MYSTERY_TYPE"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="mystery_type"),
+    SkipCase("freetrade-unknown-direction", "broker_freetrade", _FREETRADE, {**_FREETRADE_ROW, "Type": "ORDER", "Buy / Sell": "HOLD", "ISIN": "GB0000000001", "Quantity": "1", "Total Amount": "-100"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="hold"),
+    SkipCase("freetrade-invalid-date", "broker_freetrade", _FREETRADE, {**_FREETRADE_ROW, "Timestamp": "not-a-date"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid date"),
+    SkipCase("freetrade-requires-asset", "broker_freetrade", _FREETRADE, {**_FREETRADE_ROW, "Type": "ORDER", "Buy / Sell": "BUY", "Quantity": "1", "Total Amount": "-100"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="requires asset"),
+    SkipCase("freetrade-missing-currency", "broker_freetrade", _FREETRADE, {**_FREETRADE_ROW, "Account Currency": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="missing currency"),
+    SkipCase("coinbase-unknown-type", "broker_coinbase", _COINBASE, {**_COINBASE_ROW, "Transaction Type": "Zorglub"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="zorglub"),
+    SkipCase("coinbase-invalid-date", "broker_coinbase", _COINBASE, {**_COINBASE_ROW, "Timestamp": "not-a-date"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid date"),
+    SkipCase("coinbase-missing-currency", "broker_coinbase", _COINBASE, {**_COINBASE_ROW, "Price Currency": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="missing currency"),
     # --- Intesa Sanpaolo (lane 82 LABELS, leaves the beta): an Operazione it does not map is unknown (the reason names it); an Operazione without a
     # readable Data, or a mapped one without a readable Importo, is unreadable (the reason names the field). One defect per row: the date is read first.
     SkipCase("intesa-unknown-operation", "broker_intesa", _INTESA, _with(_INTESA_ROW, c1="Zorglub", c2="Zorglub prova"), ROWS_NOT_RECOGNIZED, reason_has="zorglub"),
@@ -496,6 +544,11 @@ CASES_BY_ID: Dict[str, SkipCase] = {case.id: case for case in SKIP_CASES}
 SILENT_CASES: Tuple[SilentCase, ...] = (
     SilentCase("revolut-transfer", "broker_revolut", "revolut-invest-export.csv", ["2024-01-15T10:00:00.000Z", "AAPL", "TRANSFER FROM REVOLUT TRADING LTD TO REVOLUT SECURITIES EUROPE UAB", "1", "", "$0", "USD", "1.0"]),
     SilentCase("trading212-transfer", "broker_trading212", "trading212-export.csv", {"Action": "Transfer out", "Time": "2025-02-28 08:25:01.076", "ISIN": "DE000A3GK2N1", "Ticker": "XBTI", "Name": "DDA Funds Physical Bitcoin", "No. of shares": "595"}),
+    # Lot L11: the types Freetrade and Coinbase know they may drop stay silent when they move to RowSkips
+    SilentCase("freetrade-monthly-statement", "broker_freetrade", _FREETRADE, {**_FREETRADE_ROW, "Type": "MONTHLY_STATEMENT"}),
+    SilentCase("freetrade-property", "broker_freetrade", _FREETRADE, {**_FREETRADE_ROW, "Type": "PROPERTY"}),
+    SilentCase("coinbase-send", "broker_coinbase", _COINBASE, {**_COINBASE_ROW, "Transaction Type": "Send"}),
+    SilentCase("coinbase-receive", "broker_coinbase", _COINBASE, {**_COINBASE_ROW, "Transaction Type": "Receive"}),
     # Intesa: a row with no Operazione (a footer, a balance line) and a blank row are not movements: dropped without a word, as before
     SilentCase("intesa-footer-without-operazione", "broker_intesa", _INTESA, ["Saldo contabile al 25/07/2026", "", "", "", "", "", "EUR", "1.234,56", "", ""], delimiter=";"),
     SilentCase("intesa-dated-row-without-operazione", "broker_intesa", _INTESA, _with(_INTESA_ROW, c1="", c2=""), delimiter=";"),
@@ -733,6 +786,11 @@ SAMPLE_LISTINGS: Tuple[SampleListing, ...] = (
     SampleListing("broker_fineco", "fineco_variant_a.csv"),
     # The withdrawal (line 6) has not been seen in a Deblock export yet
     SampleListing("broker_deblock", _DEBLOCK, not_recognized={6: "Withdrawal"}),
+    # Freetrade and Coinbase (lot L11): the samples hold only rows they know, can read and import; the rows they drop on purpose are silent
+    SampleListing("broker_freetrade", _FREETRADE),
+    SampleListing("broker_freetrade", "freetrade-export-sell.csv"),
+    SampleListing("broker_coinbase", _COINBASE),
+    SampleListing("broker_coinbase", "coinbase-export-sell.csv"),
     # Intesa's movements sample holds only coupons and custody fees, every one imported; the snapshot is not a list of movements
     # (the .xlsx twin cannot be read line by line here: TestSamples.test_intesa_the_xlsx_samples_list_no_row_left_out covers it)
     SampleListing("broker_intesa", _INTESA),
@@ -757,7 +815,7 @@ SAMPLE_TRANSACTIONS = {
     ("broker_traderepublic", "traderepublic-export.csv"): 9,
     ("broker_traderepublic", "traderepublic-transactions.csv"): 15,  # 9 rows: each amount, fee and tax column is a transaction
     ("broker_traderepublic", "traderepublic-transactions-excel.csv"): 15,
-    ("broker_swissquote", "swissquote-export.csv"): 21,  # 17 + two forex pairs, two legs each (W-B87 block 1)
+    ("broker_swissquote", "swissquote-export.csv"): 33,  # 17 + two forex pairs, two legs each (W-B87 block 1) + the FEE of 12 rows with costs (P5b)
     ("broker_ibkr", "ibkr-trades-export.csv"): 16,
     ("broker_ibkr", "ibkr-default-currency-export.csv"): 2,
     ("broker_fineco", "fineco-export.csv"): 20,
@@ -769,6 +827,23 @@ SAMPLE_TRANSACTIONS = {
     ("broker_intesa", "intesa-lista.xlsx"): 11,
     ("broker_intesa", "intesa-patrimonio.csv"): 8,  # the snapshot seed: one DEPOSIT for the cash and one ADJUSTMENT per holding
     ("broker_intesa", "intesa-patrimonio.xlsx"): 8,
+    # Lot L11 (guards, green before and after): the samples of the four plugins that stop guessing a currency import exactly what they imported before
+    ("broker_avanza", _AVANZA): 16,
+    ("broker_bux", _BUX): 18,
+    ("broker_freetrade", _FREETRADE): 10,
+    ("broker_freetrade", "freetrade-export-sell.csv"): 1,
+    ("broker_coinbase", _COINBASE): 6,
+    ("broker_coinbase", "coinbase-export-sell.csv"): 2,
+}
+# The first 16 hex digits of the SHA-256 of the sample's transactions as ``(type, date, quantity, cash amount, cash currency)`` in order, taken BEFORE lot L11:
+# a guessed currency cannot hide in a sample that keeps the same count.
+SAMPLE_DIGESTS = {
+    ("broker_avanza", _AVANZA): "7c4d8f8a6b860cb8",
+    ("broker_bux", _BUX): "ba02614e134a13a8",
+    ("broker_freetrade", _FREETRADE): "e99bc2eba01a36a8",
+    ("broker_freetrade", "freetrade-export-sell.csv"): "a8ac177dc8b02989",
+    ("broker_coinbase", _COINBASE): "76da909a448b174a",
+    ("broker_coinbase", "coinbase-export-sell.csv"): "abbcc141bb21e27e",
 }
 CA_CODES = ("ca_securities_unknown_causale", "ca_unknown_causale", "ca_account_invalid_amount")
 
@@ -810,6 +885,14 @@ class TestSamples:
     def test_a_normal_row_of_the_sample_still_imports(self, plugin: str, sample: str):
         """Guard (green today and after): the sample gives the transactions it gave before the cure."""
         assert len(_parse_sample(plugin, sample).transactions) == SAMPLE_TRANSACTIONS[(plugin, sample)]
+
+    @pytest.mark.parametrize(("plugin", "sample"), sorted(SAMPLE_DIGESTS), ids=[f"{plugin}-{sample}" for plugin, sample in sorted(SAMPLE_DIGESTS)])
+    def test_the_sample_gives_exactly_the_transactions_it_gave_before_the_currency_is_no_longer_guessed(self, plugin: str, sample: str):
+        """Guard (green today and after, lot L11): type, date, quantity, cash amount and cash currency of every transaction, in order."""
+        out = _parse_sample(plugin, sample)
+        shape = [(tx.type.value, tx.date.isoformat(), str(tx.quantity), str(tx.cash.amount) if tx.cash else None, tx.cash.code if tx.cash else None) for tx in out.transactions]
+
+        assert hashlib.sha256(repr(shape).encode()).hexdigest()[:16] == SAMPLE_DIGESTS[(plugin, sample)], f"{plugin} {sample}: {len(shape)} transactions, not the ones of before the lot"
 
     def test_the_directa_sample_has_no_plain_string_warning_left(self):
         """The two string warnings of the sample (an unknown type, a missing type) are the two shared codes now."""
@@ -888,6 +971,11 @@ ROW_SKIPS_BY_PLUGIN: Dict[str, PluginSkips] = {
         "still beta, but uses the shared notices since lane 83; 2.0.0 reads only the History report workbook (.xlsx), which this file cannot build from a text sample: its unknown, unreadable and unpaired-transfer rows are tested in test_brim_xtb.py",
         own_test="test_brim_xtb.py",
     ),
+    "broker_avanza": PluginSkips("avanza-unknown-type", "avanza-invalid-date", "beta since lane K3 L10: the other rows it cannot import are tested in test_brim_beta_importers.py"),
+    "broker_bux": PluginSkips("bux-unknown-type", "bux-invalid-date", "beta since lane K3 L10: the other rows it cannot import are tested in test_brim_beta_importers.py"),
+    "broker_disnat": PluginSkips("disnat-unknown-type", "disnat-invalid-date", "beta since lane K3 L10: the other rows it cannot import are tested in test_brim_beta_importers.py"),
+    "broker_freetrade": PluginSkips("freetrade-unknown-type", "freetrade-invalid-date", "beta, RowSkips since lane K3 L11: the other rows it cannot import are tested in test_brim_beta_importers.py"),
+    "broker_coinbase": PluginSkips("coinbase-unknown-type", "coinbase-invalid-date", "beta, RowSkips since lane K3 L11: the other rows it cannot import are tested in test_brim_beta_importers.py"),
     "broker_intesa": PluginSkips("intesa-unknown-operation", "intesa-unreadable-date", "left the beta in lane 82 LABELS: an unreadable Importo is rows_unreadable too; the patrimonio snapshot keeps its plain strings"),
     "broker_deblock": PluginSkips(
         "deblock-unknown-type",

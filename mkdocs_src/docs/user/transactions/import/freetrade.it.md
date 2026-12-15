@@ -33,4 +33,5 @@ Per esportare l'estratto conto delle transazioni da Freetrade:
   `Price per Share in Account Currency` del file. Quel valore è sia il suo costo di acquisto sia il tuo reddito. Se quel
   prezzo è vuoto, il valore resta a te: la riga riceve un todo bloccante che chiede il valore di una singola unità nel giorno in cui
   è stata ricevuta, e non viene importata finché non lo inserisci.
+- Una riga con un importo e senza valuta viene lasciata fuori, con un avviso: la valuta non viene mai indovinata.
 - Pieno supporto multi-valuta per asset in GBP, EUR e USD.

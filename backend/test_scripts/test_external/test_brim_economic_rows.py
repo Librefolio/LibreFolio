@@ -5,7 +5,8 @@ Until now ``broker_etoro``, ``broker_swissquote``, ``broker_revolut`` and ``brok
 ``rows_not_recognized`` (with ``report_issue``) and imported nothing from them. The developer decided (no data cleaning, the plugins stay
 in beta, a plugin never creates an asset event) that these rows become real transactions:
 
-- A. eToro: an ``Overnight fee`` is one FEE (cash negative, no asset, quantity 0); an ``SDRT`` row is one TAX on the asset of the ticker in
+- A. eToro: an ``Overnight fee`` is one FEE (cash negative, quantity 0, no asset of its own: since plugin 1.5.0 it takes the one of its
+  ``Open Position``, ``test_brim_etoro.py``); an ``SDRT`` row is one TAX on the asset of the ticker in
   ``Details`` (the same fake asset id a dividend of that ticker has); an ``Overnight refund`` is one INTEREST (money given back: cash is the
   absolute amount, positive, no asset, quantity 0; developer decision D1, 24/10/2026, lot W5-2c), so the sample has no notice at all;
 - B. Swissquote: a ``Forex credit`` + ``Forex debit`` pair (same ``Order #`` and timestamp, nothing in ``Costs``) is two FX_CONVERSION legs
@@ -202,7 +203,7 @@ def _split_context(out: BRIMParseOutput, tx_index: int) -> Mapping[str, str]:
 
 def _assert_ratio_context(out: BRIMParseOutput, tx_index: int, *, held_before: str, ratio: str, suggested_ratio: str, rounding_delta: str) -> None:
     """The four decimal strings of the split's ``context`` (W5-2b): the shares held before, the exact ratio (8 decimals), the round ratio
-    (6 decimals) and what the round ratio leaves over in the shares added. The expected strings are written by hand in each test."""
+    (15 significant digits, DF-8) and what the round ratio leaves over in the shares added. The expected strings are written by hand in each test."""
     context = _split_context(out, tx_index)
     got = {key: context.get(key) for key in RATIO_KEYS}
     assert got == {"held_before": held_before, "ratio": ratio, "suggested_ratio": suggested_ratio, "rounding_delta": rounding_delta}, f"context {dict(context)}"
@@ -239,14 +240,16 @@ class TestEtoroOvernightFee:
         assert len(fees) == 1, "presence barrier: the withdrawal conversion fee of the sample is one FEE in USD"
 
     @pytest.mark.parametrize(("day", "amount"), [(date(2020, 4, 15), "-0.10"), (date(2020, 5, 19), "-0.31")], ids=["15-04-2020 (0,10)", "19-05-2020 (0,31)"])
-    def test_an_overnight_fee_row_is_one_fee_without_an_asset(self, day: date, amount: str):
+    def test_an_overnight_fee_row_is_one_fee_on_the_asset_of_its_position(self, day: date, amount: str):
         out = _sample(ETORO, ETORO_SAMPLE)
 
         fees = _find(out, TransactionType.FEE, code=ETORO_FILE_CURRENCY, amount=Decimal(amount), day=day)
 
         assert len(fees) == 1, f"the overnight fee of {day} ({amount} {ETORO_FILE_CURRENCY}) gives {len(fees)} FEE transaction(s)"
         fee = fees[0]
-        assert (fee.quantity, fee.asset_id, fee.broker_id) == (Decimal("0"), None, BROKER_ID)
+        assert (fee.quantity, fee.broker_id) == (Decimal("0"), BROKER_ID)
+        assert fee.asset_id is not None, "the file has the Open Position of this fee: the fee takes its asset"
+        assert out.extracted_assets[fee.asset_id].extracted_symbol == "NKE"
         assert fee.cash == Currency(code=ETORO_FILE_CURRENCY, amount=Decimal(amount))
 
     def test_a_positive_overnight_fee_amount_is_still_a_cost(self, tmp_path: Path):
@@ -652,14 +655,15 @@ class TestRevolutSplitRatio:
         index, _ = _revolut_the_split(out, "10")
         _assert_ratio_context(out, index, held_before="10", ratio="2", suggested_ratio="2", rounding_delta="0")
 
-    def test_a_ratio_without_a_round_fraction_stays_as_it_is_at_six_decimals(self, tmp_path: Path):
-        """7 held, 10.3 added: ratio 2.47142857; no p/q with q <= 5 is within 0.5 % of it (5/2 is 1.2 % off), so the suggestion is the ratio to 6
-        decimals, 2.471429, and the delta is 7 x 1.471429 - 10.3 = 0.000003."""
+    def test_a_ratio_without_a_round_fraction_keeps_15_significant_digits(self, tmp_path: Path):
+        """7 held, 10.3 added: ratio 2.47142857; no p/q with q <= 5 is within 0.5 % of it (5/2 is 1.2 % off), so the suggestion is the ratio to 15
+        significant digits, 2.47142857142857 (DF-8: no longer cut to 6 decimals), and the delta is 7 x 1.47142857142857 - 10.3 = -1E-14, which at the 8
+        decimals the delta shows is 0."""
         out, _ = _revolut_parse(tmp_path, [_revolut_trade("BUY", "7"), _revolut_split_row("10.3")])
 
         index, _ = _revolut_the_split(out, "10.3")
 
-        _assert_ratio_context(out, index, held_before="7", ratio="2.47142857", suggested_ratio="2.471429", rounding_delta="0.000003")
+        _assert_ratio_context(out, index, held_before="7", ratio="2.47142857", suggested_ratio="2.47142857142857", rounding_delta="0")
 
     def test_a_split_without_history_has_none_of_the_four_keys(self, tmp_path: Path):
         """The split is the first row of its ticker (a buy of another ticker above it does not help): the todo stays, with the old context only."""
@@ -884,24 +888,24 @@ class TestTrading212SplitRatio:
         _assert_ratio_context(out, index, held_before="10", ratio="3", suggested_ratio="3", rounding_delta="0")
         _assert_possible_split(out, index, {"ticker": T212_TICKER, "added_quantity": "20", "isin": T212_ISIN}, "Stock split open")
 
-    def test_a_ratio_with_no_round_fraction_within_the_threshold_keeps_six_decimals(self, tmp_path: Path):
+    def test_a_ratio_with_no_round_fraction_within_the_threshold_keeps_15_significant_digits(self, tmp_path: Path):
         """3 close, 7.1 open: 4.1 added, ratio 2.36666667. The round fractions with q <= 5 nearest to it, 7/3 and 12/5, are 1.4 % away, outside the
-        0.5 % threshold (19/8 would be inside, but q = 8 is not a round ratio: the developer set the limit at 5), so the suggestion is 2.366667
-        and the delta is 3 x 1.366667 - 4.1 = 0.000001."""
+        0.5 % threshold (19/8 would be inside, but q = 8 is not a round ratio: the developer set the limit at 5), so the suggestion is 2.36666666666667
+        (15 significant digits, DF-8) and the delta is 3 x 1.36666666666667 - 4.1 = 1E-14, which at the 8 decimals the delta shows is 0."""
         out, _ = _t212_parse(tmp_path, [_t212_split("close", "3"), _t212_split("open", "7.1")])
 
         index, adjustment = _t212_split_adjustment(out)
 
         assert adjustment.quantity == Decimal("4.1")
-        _assert_ratio_context(out, index, held_before="3", ratio="2.36666667", suggested_ratio="2.366667", rounding_delta="0.000001")
+        _assert_ratio_context(out, index, held_before="3", ratio="2.36666667", suggested_ratio="2.36666666666667", rounding_delta="0")
 
-    def test_a_ratio_without_a_round_fraction_stays_as_it_is_at_six_decimals(self, tmp_path: Path):
-        """7 close, 17.3 open: 10.3 added, ratio 2.47142857, no fraction with q <= 5 within 0.5 %: suggestion 2.471429, delta 0.000003."""
+    def test_a_ratio_without_a_round_fraction_keeps_15_significant_digits(self, tmp_path: Path):
+        """7 close, 17.3 open: 10.3 added, ratio 2.47142857, no fraction with q <= 5 within 0.5 %: suggestion 2.47142857142857 (15 significant digits, DF-8), delta 0."""
         out, _ = _t212_parse(tmp_path, [_t212_split("close", "7"), _t212_split("open", "17.3")])
 
         index, _ = _t212_split_adjustment(out)
 
-        _assert_ratio_context(out, index, held_before="7", ratio="2.47142857", suggested_ratio="2.471429", rounding_delta="0.000003")
+        _assert_ratio_context(out, index, held_before="7", ratio="2.47142857", suggested_ratio="2.47142857142857", rounding_delta="0")
 
     def test_two_pairs_of_two_isins_each_have_their_own_ratio(self, tmp_path: Path):
         other = {"isin": "US0000000002", "ticker": "OTHR", "name": "Other Corp"}

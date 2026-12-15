@@ -1586,7 +1586,7 @@ class TestBrokerParserCoverageHelpers:
         assert sell_tx.broker_id == 42
         assert sell_tx.date == date(2025, 2, 1)
         assert sell_tx.quantity == Decimal("-0.01000000")
-        assert sell_tx.cash is not None and sell_tx.cash.amount == Decimal("995.00")
+        assert sell_tx.cash is not None and sell_tx.cash.amount == Decimal("1000.00")  # 995 received + the 5 of the FEE row
         assert fee_tx.cash is not None and fee_tx.cash.amount == Decimal("-5.00")
         assert sell_tx.asset_id in out.extracted_assets
         assert out.extracted_assets[sell_tx.asset_id].extracted_symbol == "BTC"
@@ -6153,21 +6153,36 @@ class TestComputedValuesAreRounded:
         issue = _decimal_limit_issue()(amount, Transaction, "cost_basis_override")
         assert issue is None, f"the per-unit cost basis {amount} the Intesa plugin computed is refused by decimal_limit_issue: {issue}"
 
-    def test_credit_agricole_bond_succession_price_over_100_is_rounded_by_the_plugin(self, tmp_path):
-        """Red. A bond carried in (GIRO ALTRO DOSSIER) at 95,123456789087 per 100 of nominal.
+    def test_intesa_snapshot_per_unit_cost_that_divides_exactly_keeps_its_short_form(self):
+        """A fiscal cost of 1000.00 EUR for 100 units seeds 10.00: a value that fits is not padded to 12 decimals."""
+        rows = read_rows(INTESA_PATRIMONIO_SAMPLE)
+        header = next(row for row in rows if any(str(cell).strip() == "Numero Quote" for cell in row))
+        cost_column = next(str(cell).strip() for cell in header if str(cell).strip().startswith("Controvalore di carico fiscale"))
+        assert _set_cells(rows, header, {"ISIN": self.INTESA_FUND_ISIN}, {"Numero Quote": "100", cost_column: "1.000,00"}) == 1, f"the sample has no fund {self.INTESA_FUND_ISIN} to edit"
 
-        Before: per-unit cost 0.95123456789087 (price / 100, 14 decimals), which the batch now refuses. Contract:
-        0.951234567891 (12 decimals, ROUND_HALF_EVEN: the digit after the 12th is 8, so not ROUND_DOWN's
-        0.951234567890), which decimal_limit_issue accepts.
+        out = IntesaSanpaoloBrokerProvider()._parse_patrimonio(rows, broker_id=9)
+
+        seed = next(tx for tx in out.transactions if tx.type == TransactionType.ADJUSTMENT and tx.asset_id in out.extracted_assets and out.extracted_assets[tx.asset_id].extracted_isin == self.INTESA_FUND_ISIN)
+        assert seed.cost_basis_override is not None
+        amount = seed.cost_basis_override.amount
+        assert str(amount) == "10.00", f"1000.00 EUR for 100 units seeds {amount}, expected 10.00"
+
+    def test_credit_agricole_bond_succession_price_over_100_is_rounded_by_the_plugin(self, tmp_path):
+        """Red. A bond carried in (GIRO ALTRO DOSSIER) at 95,12345678908767 per 100 of nominal.
+
+        Before: per-unit cost 0.9512345678908767 (price / 100, 16 significant digits), which the batch refuses. Contract
+        (DF-8, 15/12/2026): 0.951234567890877 (15 significant digits, ROUND_HALF_EVEN: the 16th digit is 7, so not
+        ROUND_DOWN's 0.951234567890876), which decimal_limit_issue accepts. Before DF-8 the case was 95,123456789087, cut
+        to 12 decimal places; its 0.95123456789087 now fits as it is.
         """
         rows = read_rows(CA_SAMPLE)
         header = rows[0]
-        assert _set_cells(rows, header, {"Nome": self.CA_BOND, "Causale": "GIRO ALTRO DOSSIER"}, {"Prezzo": "95,123456789087"}) == 1, f"the sample has no succession of {self.CA_BOND} to edit"
+        assert _set_cells(rows, header, {"Nome": self.CA_BOND, "Causale": "GIRO ALTRO DOSSIER"}, {"Prezzo": "95,12345678908767"}) == 1, f"the sample has no succession of {self.CA_BOND} to edit"
 
         out = _ca_parse_rows(rows, _CA_ROLE_SECURITIES, tmp_path)
 
         costs = _succession_costs(out, self.CA_BOND)
-        assert Decimal("0.951234567891") in costs, f"a {self.CA_BOND} carried in at 95,123456789087 per 100 seeds per-unit cost bases {sorted(costs)}: the batch refuses 14 decimals; expected 0.951234567891 (round_computed_value)"
+        assert Decimal("0.951234567890877") in costs, f"a {self.CA_BOND} carried in at 95,12345678908767 per 100 seeds per-unit cost bases {sorted(costs)}: the batch refuses 16 significant digits; expected 0.951234567890877 (round_computed_value)"
         refused = {cost: _decimal_limit_issue()(cost, Transaction, "cost_basis_override") for cost in costs}
         assert not {cost: issue for cost, issue in refused.items() if issue is not None}, f"decimal_limit_issue still refuses the bond cost bases the plugin computed: {refused}"
 

@@ -28,7 +28,7 @@ Toute valeur non vide, `0` compris, désactive les synchronisations planifiées 
 
 ## `LIBREFOLIO_TEST_MODE` {: #librefolio-test-mode }
 
-`1`, `true` ou `yes`, quelle que soit la casse, bascule vers le dossier de données de test. Uniquement pour les exécutions de test de LibreFolio : `./dev.py server --test` et les lanceurs de test la définissent, `./dev.py server` la désactive.
+`1`, `true`, `on` ou `yes`, quelle que soit la casse et sans compter les espaces autour, bascule vers le dossier de données de test. Uniquement pour les exécutions de test de LibreFolio : `./dev.py server --test` et les lanceurs de test la définissent, `./dev.py server` la désactive.
 
 **Valeur par défaut**: non définie : le dossier des données de production.
 

@@ -343,6 +343,26 @@ def external_brim_parqet(verbose: bool = False, test_names: list = None) -> bool
     return run_command(cmd, "BRIM Parqet tests", verbose=verbose)
 
 
+def external_brim_generic_csv(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the generic CSV plugin's linked charges (1.2.0: fee, tax, ref, parent_ref); the rest of it is in brim-providers."""
+    print_section("External: BRIM Generic CSV Tests")
+    print_info("Testing: broker_generic_csv — fee and tax columns, and fee or tax rows naming their operation by ref")
+    print_info("Tests: the guide examples, free charges by rule and their notices, todos, snapshot of the previous version, reimport, version")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_generic_csv.py", test_names or None)
+    return run_command(cmd, "BRIM generic CSV tests", verbose=verbose)
+
+
+def external_brim_etoro(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the eToro plugin's linked charges (1.5.0, the Position ID column); the rest of eToro is in brim-providers."""
+    print_section("External: BRIM eToro Tests")
+    print_info("Testing: broker_etoro — a fee or a tax linked to the Open Position of its Position ID")
+    print_info("Tests: the sample and invented rows, free charges by rule, snapshot of the previous version, reimport")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_etoro.py", test_names or None)
+    return run_command(cmd, "BRIM eToro tests", verbose=verbose)
+
+
 def external_brim_trading212(verbose: bool = False, test_names: list = None) -> bool:
     """Test the Trading 212 plugin's linked charges (project 66, lot P4a); the rest of Trading 212 is in brim-providers."""
     print_section("External: BRIM Trading 212 Tests")
@@ -361,6 +381,76 @@ def external_brim_revolut(verbose: bool = False, test_names: list = None) -> boo
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_revolut.py", test_names or None)
     return run_command(cmd, "BRIM Revolut tests", verbose=verbose)
+
+
+def external_brim_bitvavo(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the Bitvavo plugin's fees: counted once, linked to their operation; the rest of Bitvavo is elsewhere."""
+    print_section("External: BRIM Bitvavo Tests")
+    print_info("Testing: broker_bitvavo — the operation's cash without the fee, the FEE linked to the operation of its row")
+    print_info("Tests: the sample and invented rows, sign and rounding guards, free charges, version")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_bitvavo.py", test_names or None)
+    return run_command(cmd, "BRIM Bitvavo tests", verbose=verbose)
+
+
+def external_brim_coinbase(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the Coinbase plugin's fees: counted once, linked to their operation; the rest of Coinbase is elsewhere."""
+    print_section("External: BRIM Coinbase Tests")
+    print_info("Testing: broker_coinbase — the operation's cash without the fee, the FEE linked to the operation of its row")
+    print_info("Tests: the sample and invented rows, sign and rounding guards, free charges, version")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_coinbase.py", test_names or None)
+    return run_command(cmd, "BRIM Coinbase tests", verbose=verbose)
+
+
+def external_brim_schwab(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the Schwab plugin's fees: counted once, linked to their operation; the rest of Schwab is elsewhere."""
+    print_section("External: BRIM Schwab Tests")
+    print_info("Testing: broker_schwab — the operation's cash without the fee, the FEE linked to the operation of its row")
+    print_info("Tests: the sample and invented rows, sign and rounding guards, free charges, version")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_schwab.py", test_names or None)
+    return run_command(cmd, "BRIM Schwab tests", verbose=verbose)
+
+
+def external_brim_avanza(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the Avanza plugin's charges: the courtage is a FEE linked to its operation; the rest of Avanza is elsewhere."""
+    print_section("External: BRIM Avanza Tests")
+    print_info("Testing: broker_avanza — the operation's cash without the courtage, the linked FEE")
+    print_info("Tests: the sample and invented rows, guards, links, version")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_avanza.py", test_names or None)
+    return run_command(cmd, "BRIM Avanza tests", verbose=verbose)
+
+
+def external_brim_swissquote(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the Swissquote plugin's charges: the costs are a FEE linked to their operation; the rest of Swissquote is elsewhere."""
+    print_section("External: BRIM Swissquote Tests")
+    print_info("Testing: broker_swissquote — the operation's cash without the costs, the linked FEE")
+    print_info("Tests: the sample and invented rows, guards, links, version")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_swissquote.py", test_names or None)
+    return run_command(cmd, "BRIM Swissquote tests", verbose=verbose)
+
+
+def external_brim_bux(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the BUX plugin's charges: a dividend's tax is a TAX linked to it; the rest of BUX is elsewhere."""
+    print_section("External: BRIM BUX Tests")
+    print_info("Testing: broker_bux — the gross dividend and its linked TAX")
+    print_info("Tests: the sample and invented rows, guards, links, version")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_bux.py", test_names or None)
+    return run_command(cmd, "BRIM BUX tests", verbose=verbose)
+
+
+def external_brim_freetrade(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the Freetrade plugin's charges: a dividend's withheld tax is a TAX linked to it; the rest of Freetrade is elsewhere."""
+    print_section("External: BRIM Freetrade Tests")
+    print_info("Testing: broker_freetrade — the gross dividend and its linked TAX")
+    print_info("Tests: the sample and invented rows, guards, links, version")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_freetrade.py", test_names or None)
+    return run_command(cmd, "BRIM Freetrade tests", verbose=verbose)
 
 
 def external_brim_deblock(verbose: bool = False, test_names: list = None) -> bool:
@@ -403,6 +493,36 @@ def external_brim_row_skips(verbose: bool = False, test_names: list = None) -> b
     return run_command(cmd, "BRIM row skips tests", verbose=verbose)
 
 
+def external_brim_row_notices(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that the warnings of a converted BRIM plugin carry a stable code and their values (io.coded)."""
+    print_section("External: BRIM Row Notices Tests")
+    print_info("Testing: the coded warnings of the converted plugins (avanza, bux, disnat): code, context and the English fallback text")
+    print_info("Tests: one file per skip situation parsed by the real plugin; an AST gate over every broker plugin (one code, one context, one wording)")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_row_notices.py", test_names or None)
+    return run_command(cmd, "BRIM row notices tests", verbose=verbose)
+
+
+def external_brim_beta_importers(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a beta BRIM plugin leaves out the rows it cannot import safely with a notice that invites an issue (lot L10)."""
+    print_section("External: BRIM Beta Importers Tests")
+    print_info("Testing: BRIMProvider.is_beta, the beta mark set by parse_file, Avanza / Bux / Disnat rows grouped through RowSkips, the beta issue form")
+    print_info("Tests: the 21 beta plugins against the cards of the import page; real and stub plugins through parse_file; the YAML issue form")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_beta_importers.py", test_names or None)
+    return run_command(cmd, "BRIM beta importers tests", verbose=verbose)
+
+
+def external_brim_values_rounded(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that an import rounds a value with more than 15 significant digits to the 15th and says so (lot DF-8c)."""
+    print_section("External: BRIM Values Rounded Tests")
+    print_info("Testing: parsing._round_significant_values, run by parse_file after the plugin: quantity, cash and cost basis rounded half to even, one notice values_rounded")
+    print_info("Tests: prepared outputs through a stub plugin; every sample report of every plugin gets no notice (Bitvavo's two long withdrawals named); one Avanza file end to end")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_values_rounded.py", test_names or None)
+    return run_command(cmd, "BRIM values rounded tests", verbose=verbose)
+
+
 def external_brim_operation_date(verbose: bool = False, test_names: list = None) -> bool:
     """Test that BRIM plugins record the operation date, never the value / settlement date (W-B88)."""
     print_section("External: BRIM Operation Date Tests")
@@ -441,6 +561,36 @@ def external_brim_rewards(verbose: bool = False, test_names: list = None) -> boo
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_rewards.py", test_names or None)
     return run_command(cmd, "BRIM rewards tests", verbose=verbose)
+
+
+def external_brim_number_parsing(verbose: bool = False, test_names: list = None) -> bool:
+    """Test what each BRIM plugin's text-to-Decimal parser reads."""
+    print_section("External: BRIM Number Parsing Tests")
+    print_info("Testing: the number parser of each BRIM plugin and the shared ones: lone separator per broker, symbols, spaces, signs, empty and non-finite")
+    print_info("Tests: today's reading of each parser; with both ',' and '.', the last one is the decimal mark")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_number_parsing.py", test_names or None)
+    return run_command(cmd, "BRIM number parsing tests", verbose=verbose)
+
+
+def external_brim_date_parsing(verbose: bool = False, test_names: list = None) -> bool:
+    """Test what each BRIM plugin's text-to-date parser reads."""
+    print_section("External: BRIM Date Parsing Tests")
+    print_info("Testing: the date parser of each BRIM plugin and the shared ones: accepted formats, pre-processing, spaces, empty, refused formats, impossible dates")
+    print_info("Tests: today's reading of each parser, result type included")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_date_parsing.py", test_names or None)
+    return run_command(cmd, "BRIM date parsing tests", verbose=verbose)
+
+
+def external_brim_shared_helpers(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the helpers several BRIM plugins share: file recognition, row type rules, coin IDs, combined files."""
+    print_section("External: BRIM Shared Helpers Tests")
+    print_info("Testing: first_line_has, header_has, the cash sign and asset rules of a row type, crypto_asset_id, the order and reading of a combined file")
+    print_info("Tests: the shared behaviour, and the labels the can_parse of each of 15 plugins asks for")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_shared_helpers.py", test_names or None)
+    return run_command(cmd, "BRIM shared helpers tests", verbose=verbose)
 
 
 def external_all(verbose: bool = False, providers: list = None, exclude_providers: list = None) -> bool:
@@ -598,6 +748,28 @@ These tests verify external API integrations:
     )
     add_test(
         cat,
+        "brim-generic-csv",
+        external_brim_generic_csv,
+        name="BRIM Generic CSV",
+        desc="Test the generic CSV plugin's linked charges (fee, tax, ref, parent_ref; plugin 1.2.0)",
+        prereq="Sample files in test fixtures",
+        tests="Column charges and referenced charges, free charges and cost notices, todos, snapshot, reimport, version",
+        # PURE: the samples and tmp_path files; the reimport test opens a private in-memory SQLite and disposes it.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-etoro",
+        external_brim_etoro,
+        name="BRIM eToro",
+        desc="Test the eToro plugin's linked charges (Position ID, plugin 1.5.0)",
+        prereq="Sample files in test fixtures",
+        tests="Fees and SDRT linked to their open position, free charges by rule, snapshot, reimport",
+        # PURE: the sample and tmp_path files; the reimport test opens a private in-memory SQLite and disposes it.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "brim-trading212",
         external_brim_trading212,
         name="BRIM Trading 212",
@@ -616,6 +788,83 @@ These tests verify external API integrations:
         prereq="Sample files in test fixtures",
         tests="Same-row fee and tax linked to their booking, free charges by rule, snapshot (plus the 3 added rewards), reimport, version; Revolut X: both date styles, REWARD + reward_value todo, Stake/Unstake info note, near-midnight info note and its boundaries, four-language wording",
         # PURE: the sample and tmp_path files; the reimport test opens a private in-memory SQLite and disposes it.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-bitvavo",
+        external_brim_bitvavo,
+        name="BRIM Bitvavo",
+        desc="Test the Bitvavo plugin's fees: counted once and linked to their operation",
+        prereq="Sample files in test fixtures",
+        tests="Operation cash = broker cash + fee, rounding and sign guards, FEE linked to the operation of its row, free charges, a sell below its fee, sample, version",
+        # PURE: the sample and tmp_path files; no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-coinbase",
+        external_brim_coinbase,
+        name="BRIM Coinbase",
+        desc="Test the Coinbase plugin's fees: counted once and linked to their operation",
+        prereq="Sample files in test fixtures",
+        tests="Operation cash = broker cash + fee, rounding and sign guards, FEE linked to the operation of its row, free charges, sample, version",
+        # PURE: the sample and tmp_path files; no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-schwab",
+        external_brim_schwab,
+        name="BRIM Schwab",
+        desc="Test the Schwab plugin's fees: counted once and linked to their operation",
+        prereq="Sample files in test fixtures",
+        tests="Operation cash = broker cash + fee, rounding and sign guards, FEE linked to the operation of its row, free charges, a dividend with no ticker has no asset, sample, version",
+        # PURE: the sample and tmp_path files; no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-avanza",
+        external_brim_avanza,
+        name="BRIM Avanza",
+        desc="Test the Avanza plugin's charges: the courtage is a FEE linked to its operation",
+        prereq="Sample files in test fixtures",
+        tests="Operation cash = Belopp + courtage, rounding and sign guards, another currency, FEE linked to the operation of its row, interest charged as a FEE, a sale below its courtage, sample, version",
+        # PURE: the sample and tmp_path files; no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-swissquote",
+        external_brim_swissquote,
+        name="BRIM Swissquote",
+        desc="Test the Swissquote plugin's charges: the costs are a FEE linked to their operation",
+        prereq="Sample files in test fixtures",
+        tests="Operation cash = Net Amount without costs, rounding and sign guards, description, FEE linked to the operation of its row, unchanged rows, interest charged as a FEE, a sale or deposit below its costs, sample, version",
+        # PURE: the sample and tmp_path files; no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-bux",
+        external_brim_bux,
+        name="BRIM BUX",
+        desc="Test the BUX plugin's charges: a dividend's tax is a TAX linked to it",
+        prereq="Sample files in test fixtures",
+        tests="Gross less tax exactly the net, Dividend Currency, unchanged rows, TAX linked to the dividend of its row, a dividend withheld in full, sample, version",
+        # PURE: the sample and tmp_path files; no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-freetrade",
+        external_brim_freetrade,
+        name="BRIM Freetrade",
+        desc="Test the Freetrade plugin's charges: a dividend's withheld tax is a TAX linked to it",
+        prereq="Sample files in test fixtures",
+        tests="Same-currency dividend with a withheld tax, per-share figure, unchanged rows, TAX linked to the dividend of its row, a dividend withheld in full, a negative one not split, sample, version",
+        # PURE: the sample and tmp_path files; no server, no database.
         isolation="pure",
     )
     add_test(
@@ -660,6 +909,39 @@ These tests verify external API integrations:
     )
     add_test(
         cat,
+        "brim-row-notices",
+        external_brim_row_notices,
+        name="BRIM Row Notices",
+        desc="Test that the warnings of the converted BRIM plugins carry a stable code and context, the text unchanged (io.coded)",
+        prereq="None",
+        tests="Per plugin and skip situation: code, context, message; gate over the source: literal codes, one code one context and one wording, the catalogue, no money names without a currency, no bare-string warning left",
+        # PURE: files of tmp_path and the plugins' source; no server, no database, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-beta-importers",
+        external_brim_beta_importers,
+        name="BRIM Beta Importers",
+        desc="Test that a beta BRIM plugin leaves out a row it cannot import safely and asks the user to open an issue (is_beta, the beta mark of parse_file, RowSkips in Avanza / Bux / Disnat, the issue form)",
+        prereq="None",
+        tests="is_beta against the cards of the import page, the beta flag on report_issue notices only, grouped skipped rows with their reasons, io.coded kept for two codes, the beta_importer_problem issue form",
+        # PURE: files of tmp_path, the plugins and one YAML file; no server, no database, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-values-rounded",
+        external_brim_values_rounded,
+        name="BRIM Values Rounded",
+        desc="Test that an import rounds a value read from the file with more than 15 significant digits to the 15th (half to even) and adds one notice that says so (values_rounded)",
+        prereq="None",
+        tests="Quantity, cash and cost basis rounded and replaced, the count of values, a charge, the asset cell, the notice last and without report_issue or beta, values left as they were, a huge integer part, a value not finite, the sample reports of every plugin, one Avanza file through parse_file",
+        # PURE: prepared outputs, the sample files and a file of tmp_path; no server, no database, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "brim-operation-date",
         external_brim_operation_date,
         name="BRIM Operation Date",
@@ -693,8 +975,41 @@ These tests verify external API integrations:
         name="BRIM Rewards",
         desc="Test rewards in kind imported as REWARD (project 79, STK-4a): Coinbase, Crypto.com, Freetrade, generic CSV; STK-4b: Bitvavo and CoinTracking staking rewards",
         prereq="Sample files in test fixtures",
-        tests="reward_unit_value, reward_value_todo, REWARD type/units/no cash/value per plugin, the todo, rows not imported, samples, version 1.1.0; Bitvavo 1.1.0 (staking → REWARD + todo, Distributed settled for staking only, negative → ADJUSTMENT, the sample's 9 rewards), CoinTracking 1.2.0 (crypto staking → REWARD + todo, its fee a free FEE, fiat staking still a linked INTEREST)",
+        tests="reward_unit_value, reward_value_todo, REWARD type/units/no cash/value per plugin, the todo, rows not imported, samples, version 1.1.0 (generic CSV 1.2.0); Bitvavo 1.1.0 (staking → REWARD + todo, Distributed settled for staking only, negative → ADJUSTMENT, the sample's 9 rewards), CoinTracking 1.2.0 (crypto staking → REWARD + todo, its fee a free FEE, fiat staking still a linked INTEREST)",
         # PURE: untouched samples and files of tmp_path; no server, no database, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-number-parsing",
+        external_brim_number_parsing,
+        name="BRIM Number Parsing",
+        desc="Test what each BRIM plugin's text-to-Decimal parser reads",
+        prereq="None",
+        tests="Lone separator per broker, symbols, spaces, quotes, parentheses, minus signs, empty, non-finite, two separators (last one is the decimal mark)",
+        # PURE: pure functions on literals; no file, no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-date-parsing",
+        external_brim_date_parsing,
+        name="BRIM Date Parsing",
+        desc="Test what each BRIM plugin's text-to-date parser reads",
+        prereq="None",
+        tests="Accepted formats per broker, pre-processing (suffixes, quotes, cuts), spaces, empty, another broker's format, impossible dates, generic CSV date order, workbook cells",
+        # PURE: pure functions on literals; no file, no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-shared-helpers",
+        external_brim_shared_helpers,
+        name="BRIM Shared Helpers",
+        desc="Test the helpers several BRIM plugins share and the labels each can_parse asks for",
+        prereq="None",
+        tests="first_line_has, header_has, per-plugin header labels, cash sign and asset rules per transaction type, coin fake IDs, combined file order and reading",
+        # PURE: literals and files of tmp_path; no server, no database, no network.
         isolation="pure",
     )
     add_test(cat, "all", external_all, test_names=False, name="All External Tests", desc="Run all external tests")
