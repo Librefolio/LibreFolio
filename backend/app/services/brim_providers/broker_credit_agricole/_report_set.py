@@ -422,7 +422,11 @@ class Analysis:
             outcome.kind = "standalone"
         elif row.klass in PAIRED_SECURITIES:
             reason = self._unpaired_securities_reason(row)
-            if reason != "ambiguous" and row.ctv is not None and self._inside_one_hole(row.op, row.value or row.op):
+            if reason == "no_account":
+                # No account export covers these days and the row is in no hole: the securities export is the only record of the
+                # movement, so it is imported with its own cash and the parse adds the neutral leg (``Booking.book_movement``).
+                outcome.kind, outcome.reason = "standalone", "no_account"
+            elif reason != "ambiguous" and row.ctv is not None and self._inside_one_hole(row.op, row.value or row.op):
                 # No account export covers these days, so the securities export is the only record of the movement: it is
                 # recorded with its own cash, and the gap-fix proposes only what is left of the hole. Both dates must be
                 # inside: a bank that books a day before the securities date (a fund) has the cash in the balance at the end
@@ -442,13 +446,36 @@ class Analysis:
         if id(row) in self.ambiguous:
             return "ambiguous"
         if not self.cash_spans:
-            return "outside_cash_coverage"
+            # Balances without a single covered day (an export with a period and no rows): what comes after its last balance waits.
+            if self.statements and (row.value or row.op) > self.statements[-1].as_of:
+                return "not_yet_settled"
+            return "no_account" if self._without_account(row) else "outside_cash_coverage"
         day = row.value or row.op
         if day > self.cash_spans[-1][1]:
             return "not_yet_settled"
         if not self._covered(day):
-            return "outside_cash_coverage"
+            return "no_account" if self._without_account(row) else "outside_cash_coverage"
         return "no_counterpart"
+
+    def _without_account(self, row: SecuritiesRow) -> bool:
+        """A row whose money no account export shows: it has a ``Controvalore``, and no account export bounds its days.
+
+        Neither its operation day nor its value day may be covered by an account export, lie in the period a file declares (a file
+        whose balances do not add up covers only its rows, but its period is still its own), or lie between two stated balances
+        (a closed stretch, a hole, a broken one: there the account has the last word, and a row without its account row stays out).
+        And neither may come after the last covered day. What is left is the tract before the first export, or between exports that
+        state no balance: the securities export is the only record of the movement.
+        """
+        days = (row.op, row.value or row.op)
+        if row.ctv is None or any(self._covered(day) or self._declared(day) or self._between_statements(day) for day in days):
+            return False
+        return not self.cash_spans or max(days) <= self.cash_spans[-1][1]
+
+    def _declared(self, day: date) -> bool:
+        return any(file.testata.declared is not None and file.testata.declared[0] <= day <= file.testata.declared[1] for file in self.account_files)
+
+    def _between_statements(self, day: date) -> bool:
+        return any(interval.start.as_of < day <= interval.end.as_of for interval in self.intervals)
 
     def _settle_account(self, row: AccountRow) -> None:
         outcome = row.outcome
@@ -499,11 +526,12 @@ class Analysis:
         return found
 
     def _paired_movements(self, day: date) -> Tuple[Dict[str, Decimal], set]:
-        """The quantity the paired rows recorded by ``day`` add to each title (a purchase adds, a redemption takes away),
+        """The quantity the paired rows (and the rows with no account export) recorded by ``day`` add to each title (a purchase adds, a redemption takes away),
         and the titles with a maturity among them: its quantity is not in the file (it says 0), so the title has no proof."""
         moved: Dict[str, Decimal] = defaultdict(lambda: ZERO)
         unknown = set()
-        for sec, _acc in self.pairs:
+        rows = [sec for sec, _acc in self.pairs] + [row for row in self.securities if row.outcome.reason == "no_account"]
+        for sec in rows:
             if sec.op > day:
                 continue
             key = core.norm(sec.name)

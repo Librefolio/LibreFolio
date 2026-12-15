@@ -244,6 +244,7 @@ class BRIMReportRole(StrictModel):
     description: str = Field(..., description="English description of the export (UI fallback)")
     max_history: Optional[str] = Field(default=None, description="How far back the bank exports this role, as an ISO 8601 duration (e.g. 'P1Y')")
     must_cover: Optional[str] = Field(default=None, description="Role whose period this role must cover (e.g. the cash statement must cover the custody period)")
+    may_start_late: bool = Field(default=False, description="This role may start after the period it must cover without a warning (the account export of Crédit Agricole: the rows before it are imported with a neutral cash leg)")
 
 
 class BRIMCoverage(StrictModel):

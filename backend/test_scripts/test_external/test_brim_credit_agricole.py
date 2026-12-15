@@ -68,12 +68,13 @@ from backend.app.schemas.brim import BRIMCheckpoint, BRIMCombinedTable, BRIMCove
 from backend.app.schemas.common import Currency, DateRangeModel
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim import brim_report_set_core as core
-from backend.app.services.brim import brim_report_sets
+from backend.app.services.brim import brim_report_sets, storage
 from backend.app.services.brim.brim_gap_fix import compute_gap_fix
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider, BRIMSetRequiredError
 from backend.app.services.brim.combined_files import write_combined_csv
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.app.services.brim_providers.broker_credit_agricole import _classify as classify_module
+from backend.app.services.brim_providers.broker_credit_agricole._booking import SECURITIES_EVIDENCE_HEADERS
 from backend.app.services.brim_providers.broker_credit_agricole._report_set import (
     ZONE_BEFORE,
     ZONE_GAP,
@@ -103,6 +104,7 @@ from backend.app.services.brim_providers.broker_credit_agricole._rows import (
 from backend.app.services.brim_providers.broker_credit_agricole._rows import (
     Testata as Header,
 )
+from backend.app.services.financial_math.native_cash import cash_movement_from_transaction, first_negative_cash, native_balances
 from backend.test_scripts.brim_charge_links import (
     RowKey,
     assert_charge_link_structure,
@@ -111,6 +113,7 @@ from backend.test_scripts.brim_charge_links import (
     changes_besides_links,
     load_previous_snapshot,
     sample_input,
+    sample_reimport_report,
     version_tuple,
 )
 from backend.test_scripts.brim_samples import SampleDir
@@ -1261,10 +1264,12 @@ class TestOutcomes:
         analysis = work.analysis(sec=[work.sec([Sec("2025-08-10", "ODD", "FOO BAR", "1", "6.00")])], acc=[work.acc([pos_acc("2025-08-01", "-1.00")])])
         assert outcome_of(analysis.securities[0]) == ("excluded", "unknown_type")
 
-    def test_without_an_account_export_an_unpaired_row_is_outside_the_cash_coverage(self, work):
+    def test_without_an_account_export_an_unpaired_row_with_a_controvalore_has_no_account(self, work):
+        """IP-1 (15/12/2026, «B, neutral cash before the account»): until then every such row was ``outside_cash_coverage``; now it is
+        imported on its own (``standalone``, ``no_account``). The rows without a ``Controvalore`` are in ``TestRowsWithoutAnAccountExport``."""
         rows = [coupon_sec("2025-08-10", "1.00", name="C"), buy_sec("2025-08-10", "2.00", name="B"), redeem_sec("2025-08-10", "3.00", name="R"), matured_sec("2025-08-10", "4.00", name="M")]
         analysis = work.analysis(sec=[work.sec(rows)])
-        assert {outcome_of(row) for row in analysis.securities} == {("excluded", "outside_cash_coverage")}
+        assert {outcome_of(row) for row in analysis.securities} == {("standalone", "no_account")}
 
     def test_the_reason_follows_the_days_the_account_covers(self, work):
         # The account covers 2025-08-01 .. 2025-08-31 (its first and last row) and 2025-10-01 .. 2025-10-31.
@@ -1278,15 +1283,17 @@ class TestOutcomes:
             "LAST DAY": coupon_sec("2025-10-31", "15.00", name="LAST DAY"),
         }
         analysis = work.analysis(sec=[work.sec(list(rows.values()))], acc=account)
+        # IP-1: BEFORE and IN THE HOLE are uncovered on both days, in no hole (the account files state no balance, so there is no hole at all
+        # between them): no account export covers them, they are imported on their own. The other four keep their reason.
         expected = {
-            "BEFORE": "outside_cash_coverage",
-            "INSIDE": "no_counterpart",
-            "IN THE HOLE": "outside_cash_coverage",
-            "SECOND": "no_counterpart",
-            "AFTER": "not_yet_settled",
-            "LAST DAY": "no_counterpart",
+            "BEFORE": ("standalone", "no_account"),
+            "INSIDE": ("excluded", "no_counterpart"),
+            "IN THE HOLE": ("standalone", "no_account"),
+            "SECOND": ("excluded", "no_counterpart"),
+            "AFTER": ("excluded", "not_yet_settled"),
+            "LAST DAY": ("excluded", "no_counterpart"),
         }
-        assert {name: outcome_of(pick(analysis.securities, name=name)) for name in rows} == {name: ("excluded", reason) for name, reason in expected.items()}
+        assert {name: outcome_of(pick(analysis.securities, name=name)) for name in rows} == expected
 
     def test_the_reason_reads_the_value_date_not_the_operation_date(self, work):
         account = work.acc([pos_acc("2025-08-01", "-1.00"), pos_acc("2025-08-31", "-2.00", "b")])
@@ -2044,7 +2051,8 @@ class TestRowsInsideAHoleAreImported:
             Sec("2025-07-30", "OP INSIDE VALUE OUTSIDE", "CEDOLA", "1", "30.00", "2025-08-02"),  # the value date decides
         ]
         analysis = self._july_hole(work, rows)
-        assert outcome_of(pick(analysis.securities, name="OPENING DAY")) == ("excluded", "outside_cash_coverage")
+        # IP-1: 06-30 is no account file's day (file A covers October to December only) and is not in the hole: no_account, not left out.
+        assert outcome_of(pick(analysis.securities, name="OPENING DAY")) == ("standalone", "no_account")
         assert outcome_of(pick(analysis.securities, name="NEXT DAY")) == ("excluded", "no_counterpart")
         assert outcome_of(pick(analysis.securities, name="OP INSIDE VALUE OUTSIDE")) == ("excluded", "no_counterpart")
 
@@ -2058,7 +2066,7 @@ class TestRowsInsideAHoleAreImported:
         analysis = self._july_hole(work, rows)
         assert outcome_of(pick(analysis.securities, name="BOTH INSIDE")) == ("standalone", "in_gap")
         assert outcome_of(pick(analysis.securities, name="NO VALUE DATE")) == ("standalone", "in_gap")
-        assert outcome_of(pick(analysis.securities, name="NO VALUE DATE OUTSIDE")) == ("excluded", "outside_cash_coverage")
+        assert outcome_of(pick(analysis.securities, name="NO VALUE DATE OUTSIDE")) == ("standalone", "no_account")  # IP-1: 06-20 is no file's day and no hole's
         # The operation date is outside the hole: the cash may already be in the balance the hole is corrected to (single count).
         assert outcome_of(pick(analysis.securities, name="OP OUTSIDE VALUE INSIDE")) == ("excluded", "outside_cash_coverage")
 
@@ -2132,7 +2140,7 @@ class TestRowsInsideAHoleAreImported:
 
 
 def unpaired_set(work: Work) -> Tuple[List[Path], List[Path]]:
-    """Three rows ambiguous, four with no counterpart (and one outside the cash coverage, which is counted in neither)."""
+    """Three rows ambiguous, four with no counterpart (and one with no account export, ``no_account``, which is counted in neither)."""
     accs = [
         coupon_acc("2025-08-10", "100.00", isin=ISIN_A),
         coupon_acc("2025-08-10", "100.00", isin=ISIN_B),
@@ -2418,7 +2426,8 @@ def _coupons(work: Work) -> Dict[str, List[Path]]:
 def _excluded(work: Work) -> Dict[str, List[Path]]:
     """One row of every reason a row is left out, around two valid account payments (02-10, 02-20)."""
     secs = [
-        coupon_sec("2026-01-05", "8.00", name="EARLY BOND 1/1/2030"),  # before the account export: outside_cash_coverage
+        coupon_sec("2026-01-05", "8.00", name="EARLY BOND 1/1/2030"),  # before the account export, with a Controvalore: no_account (IP-1: imported on its own)
+        Sec("2026-01-06", "NO CTV BOND 1/1/2030", "CEDOLA", "100", ""),  # before the account export, no Controvalore: still outside_cash_coverage
         coupon_sec("2026-03-05", "9.00", name="LATE BOND 1/1/2030"),  # after it: not_yet_settled
         coupon_sec("2026-02-12", "7.00", name="MIDDLE BOND 1/1/2030"),  # inside it, no row in the account: no_counterpart
         Sec("2026-02-12", "ODD ROW SAMPLE", "OPERAZIONE STRANA", "0", "0"),  # a causale nobody knows: unknown_type
@@ -2448,7 +2457,9 @@ PARITY_ACCOUNT_ROWS: List[Acc] = [
 @builder("parity")
 def _parity(work: Work) -> Dict[str, List[Path]]:
     """Account rows with no securities counterpart at all: each is a standalone row. One unrelated securities row completes the set."""
-    return set_of([work.sec([coupon_sec("2026-03-01", "8.00", name="UNRELATED SAMPLE BOND")])], [work.acc(PARITY_ACCOUNT_ROWS)])
+    # Dated inside the days the account covers (03-02 .. 03-16), so it stays a row with no counterpart: before IP-1 it was dated 03-01, a day
+    # no account file covers, which now makes it a no_account row imported on its own (an INTEREST the parity literals do not have).
+    return set_of([work.sec([coupon_sec("2026-03-05", "8.00", name="UNRELATED SAMPLE BOND")])], [work.acc(PARITY_ACCOUNT_ROWS)])
 
 
 @builder("maturity_derived")
@@ -2770,13 +2781,15 @@ class TestCombinedTable:
         account = {row.description: row for row in read_account(run.members[ROLE_ACCOUNT][0]).rows}
         got = {
             "EARLY BOND 1/1/2030": record_of(run.records, ROLE_SECURITIES, securities["EARLY BOND 1/1/2030"].row),
+            "NO CTV BOND 1/1/2030": record_of(run.records, ROLE_SECURITIES, securities["NO CTV BOND 1/1/2030"].row),
             "LATE BOND 1/1/2030": record_of(run.records, ROLE_SECURITIES, securities["LATE BOND 1/1/2030"].row),
             "MIDDLE BOND 1/1/2030": record_of(run.records, ROLE_SECURITIES, securities["MIDDLE BOND 1/1/2030"].row),
             "ODD ROW SAMPLE": record_of(run.records, ROLE_SECURITIES, securities["ODD ROW SAMPLE"].row),
             "POS CARTA 00000000 b": record_of(run.records, ROLE_ACCOUNT, account["POS CARTA 00000000 b"].row),
         }
         assert {name: (record["lf_row_kind"], record["lf_reason"]) for name, record in got.items()} == {
-            "EARLY BOND 1/1/2030": ("excluded", "outside_cash_coverage"),
+            "EARLY BOND 1/1/2030": ("standalone", "no_account"),
+            "NO CTV BOND 1/1/2030": ("excluded", "outside_cash_coverage"),
             "LATE BOND 1/1/2030": ("excluded", "not_yet_settled"),
             "MIDDLE BOND 1/1/2030": ("excluded", "no_counterpart"),
             "ODD ROW SAMPLE": ("excluded", "unknown_type"),
@@ -2956,7 +2969,8 @@ class TestParseOfTheCombinedFile:
 
     def test_every_reason_a_row_is_left_out_has_a_notice_and_no_transaction(self, tmp_path_factory):
         output = run_of("excluded", tmp_path_factory).output
-        assert tx_tuples(output) == expected(("WITHDRAWAL", "2026-02-10", "0", "-1.00", None), ("WITHDRAWAL", "2026-02-20", "0", "-2.00", None))
+        # IP-1: the early coupon (no_account) is the one row left out of the list that is imported: its own cash, no neutral leg (a coupon has none).
+        assert tx_tuples(output) == expected(("INTEREST", "2026-01-05", "0", "8.00", "EARLY BOND 1/1/2030"), ("WITHDRAWAL", "2026-02-10", "0", "-1.00", None), ("WITHDRAWAL", "2026-02-20", "0", "-2.00", None))
         codes = " ".join(notice_codes(output))
         # a notice per reason; its code is the plugin's choice (``excluded_<reason>``, or its own name for an unknown causale and an unreadable amount)
         for reason in ("outside_cash_coverage", "not_yet_settled", "no_counterpart", "unknown", "invalid"):
@@ -2999,7 +3013,13 @@ class TestParseOfTheCombinedFile:
 
 
 class TestNoAutoCash:
-    """Point d: the cash of a fact is the account's, so the securities side never adds a counter leg."""
+    """Point d: the cash of a fact is the account's, so the securities side never adds a counter leg.
+
+    That holds for a pair and for a row inside a hole of the account (``in_gap``): their cash is real, the account or the securities row
+    states it, and nothing balances it. The one exception, since IP-1 (15/12/2026), is a ``no_account`` row, a row with no account export
+    at all: it is imported with its own cash and the parse adds the neutral leg (``Cassa neutra``, tag ``no_account_cover``) so that the
+    cash never goes below zero. ``test_a_no_account_row_is_the_one_exception`` pins it; the sets below hold none.
+    """
 
     def test_a_coupon_is_one_interest_whatever_the_number_of_its_rows(self, tmp_path_factory):
         output = run_of("coupons", tmp_path_factory).output
@@ -3012,6 +3032,17 @@ class TestNoAutoCash:
             output = run_of(name, tmp_path_factory).output
             assert not [tx for tx in output.transactions if "auto_cash" in (tx.tags or [])], name
             assert not [tx for tx in output.transactions if (tx.description or "").startswith("Auto cash")], name
+
+    def test_a_no_account_row_is_the_one_exception(self, tmp_path_factory):
+        """IP-1. Every set above has pairs and rows in a hole only, and no neutral leg; the set whose rows have no account export has them,
+        and each leg belongs to a ``no_account`` row (a purchase, a redemption or a maturity: five legs for the six rows of the kinds set)."""
+        for name in ("coupons", "full", "hole_securities"):
+            output = run_of(name, tmp_path_factory).output
+            assert not [tx for tx in output.transactions if (tx.description or "").startswith("Cassa neutra")], name
+            assert not [tx for tx in output.transactions if NO_ACCOUNT_TAG in (tx.tags or [])], name
+        legs = [tx for tx in run_of("no_account_kinds", tmp_path_factory).output.transactions if (tx.description or "").startswith("Cassa neutra")]
+        assert len(legs) == 5
+        assert all(NO_ACCOUNT_TAG in (tx.tags or []) for tx in legs)
 
     def test_the_coupons_cash_and_titles(self, tmp_path_factory):
         output = run_of("coupons", tmp_path_factory).output
@@ -3449,6 +3480,11 @@ CA_LINK_EXPECTATIONS: Dict[str, Tuple[List[Tuple[RowKey, RowKey]], List[RowKey]]
     "credit_agricole-export.xlsx": ([], []),
 }
 CA_LINK_SAMPLES = sorted(CA_LINK_EXPECTATIONS)
+#: The samples whose rows have no account export at all: IP-1 (15/12/2026) imports them on their own (``no_account``), so their output
+#: GROWS by the rows of that one rule, every transaction of which carries ``NO_ACCOUNT_TAG``. The two guards below read these two samples
+#: as «the previous version's rows are all still there, unchanged, and every other row is a no_account one».
+CA_GROWN_BY_NO_ACCOUNT = frozenset({"credit_agricole-export.csv", "credit_agricole-export.xlsx"})
+NO_ACCOUNT_TAG = "no_account_cover"
 #: The ids name the set: pytest replaces a long one by ``sample<n>``.
 CA_LINK_PARAMS = [pytest.param(sample, id=sample) for sample in CA_LINK_SAMPLES]
 
@@ -3474,6 +3510,13 @@ def todos_on(out: BRIMParseOutput, tx: TXCreateItem, reason_code: str) -> List[A
 def todo_keys(out: BRIMParseOutput) -> List[Tuple[int, str]]:
     """Every field todo as (row index, reason), sorted: what two parses of the same rows can be compared on."""
     return sorted((todo.tx_index, todo.reason_code) for todo in out.field_todos)
+
+
+def _assets_by_name(rows: Sequence[TXCreateItem], assets: Dict[int, Any]) -> List[TXCreateItem]:
+    """``rows`` with each fake asset id replaced by the rank of its name among ``assets``' names, so two parses that numbered the same
+    securities differently (the fake ids count down in booking order) can be compared row by row."""
+    rank = {name: index for index, name in enumerate(sorted({assets[row.asset_id].extracted_name or "" for row in rows if row.asset_id is not None}), start=1)}
+    return [row.model_copy(update={"asset_id": rank[assets[row.asset_id].extracted_name or ""]}) if row.asset_id is not None else row for row in rows]
 
 
 class TestLinkedCharges:
@@ -3502,13 +3545,30 @@ class TestLinkedCharges:
         previous = load_previous_snapshot(PLUGIN_CODE, sample, BROKER_ID)
         out = parse_sample_set(sample, tmp_path)
 
-        problems = changes_besides_links(previous.transactions, out.transactions)
+        before, after = previous.transactions, out.transactions
+        if sample in CA_GROWN_BY_NO_ACCOUNT:
+            # IP-1: the rows with no account export are new; the previous version's rows must all be there, in order, unchanged. The fake
+            # asset ids are numbered in booking order and the new rows are booked between the old ones, so the assets are compared by name.
+            after = [tx for tx in after if NO_ACCOUNT_TAG not in (tx.tags or [])]
+            assert len(after) < len(out.transactions), f"presence barrier: {sample} has no row imported with no account export"
+            before, after = _assets_by_name(before, previous.extracted_assets), _assets_by_name(after, out.extracted_assets)
+        problems = changes_besides_links(before, after)
         assert not problems, f"{sample}: the output changed besides its links (snapshot HEAD {previous.source_head}):\n  " + "\n  ".join(problems)
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("sample", CA_LINK_PARAMS)
     async def test_reimport_over_the_previous_version_adds_nothing(self, sample: str):
         """Guard (P2 contract §2.1): the set, reimported over the rows the previous version saved (without links), adds no row."""
+        if sample in CA_GROWN_BY_NO_ACCOUNT:
+            # IP-1: a securities export alone now imports its rows with no account export, which the previous version did not: the reimport
+            # adds exactly those (the transactions tagged NO_ACCOUNT_TAG) and none of the rows the previous version saved.
+            report = await sample_reimport_report(ca_plugin(), sample)
+            tagged = {index for index, tx in enumerate(report.output.transactions) if NO_ACCOUNT_TAG in (tx.tags or [])}
+            assert tagged, f"presence barrier: {sample} has no row imported with no account export"
+            untagged = set(range(len(report.output.transactions))) - tagged
+            assert untagged <= report.duplicates, f"{sample}: rows of the previous version the reimport would add again: {sorted(untagged - report.duplicates)}"
+            assert set(report.unique) == tagged, f"{sample}: the reimport adds {sorted(set(report.unique) ^ tagged)} besides (or instead of) the no_account rows"
+            return
         out = await assert_sample_reimport_adds_nothing(ca_plugin(), sample)
 
         assert out.transactions, f"{sample}: the criterion ran on an empty output"
@@ -3730,3 +3790,935 @@ class TestLinkedCharges:
         else:
             assert (gain.parent_ref, gain.asset_id) == (None, None), f"an unresolved trade sale competes: the gain names {gain.parent_ref!r}, asset {gain.asset_id}"
             assert len(todos_on(out, gain, UNALLOCATED)) == 1, f"a free gain keeps its unallocated todo: {todo_keys(out)}"
+
+
+# =============================================================================
+# IP-1 (15/12/2026) — ROWS WITH NO ACCOUNT EXPORT: ``standalone`` / ``no_account``, neutral cash before the account
+# =============================================================================
+#
+# Developer decision of 15/12/2026, «B, neutral cash before the account». A securities row that carries money (a coupon, a purchase, a
+# fund redemption, a maturity) and has a ``Controvalore`` used to be left out (``outside_cash_coverage``) when no account export
+# covered its settlement day, it was not in a hole between two balances and not after the last covered day. Now it is imported on
+# its own (``standalone``, reason ``no_account``) with the cash it states, and the parse adds a «neutral leg» so that cash never goes
+# below zero before the account starts.
+#
+# The rule (``Analysis._unpaired_securities_reason`` / ``_settle_securities``), all of these together:
+#   - the class carries money (``PAIRED_SECURITIES``) and the row has a ``Controvalore``;
+#   - it is not ``ambiguous`` (precedence unchanged), and a row with both days inside ONE hole stays ``in_gap``;
+#   - NEITHER its operation day NOR its value day (``value or op``) is covered by the account files, and NEITHER lies inside a hole;
+#   - its value day is not after the last covered day (that stays ``not_yet_settled``);
+#   - with no account file at all every such row with a ``Controvalore`` is ``no_account``.
+# Everything else keeps its reason, ``outside_cash_coverage`` included (no ``Controvalore``; one day covered and the other not; one day
+# inside a hole and the other not in the same one).
+#
+# What the parse writes for it (tests below, by area):
+#   B  the classification, one test per condition;                 C  the opening positions count its quantities;
+#   D  the combined table;                                         E  the transactions, the tag, the marker, the legs, the notice;
+#   F  the cash on the real path (``first_negative_cash``), against the hand figures of the history sample set;
+#   P  the plugin contract and the set preview (``may_start_late``).
+#
+# The oracle is the hand figures of the history sample set, never the output of the code.
+
+NO_ACCOUNT_MARK = " [senza estratto conto]"
+NO_ACCOUNT_CAUSALI = {"coupon": "CEDOLA", "buy": "ACQ.CONT.SU MERC.", "redeem": "FONDI: RIMBORSO", "matured": "TITOLI SCADUTI"}
+MONEY_CLASSES = list(NO_ACCOUNT_CAUSALI)
+HISTORY_SECURITIES = SAMPLE_DIR / "credit_agricole-history-securities.xlsx"
+HISTORY_ACCOUNT = SAMPLE_DIR / "credit_agricole-history-account.xlsx"
+# The history sample set, row by row (dates ISO, amounts as written): five rows with no account export, a transfer and a pair.
+HISTORY_NO_ACCOUNT_DAYS = ["2025-03-10", "2025-06-20", "2025-09-15", "2026-02-02", "2026-03-15"]
+
+
+def secs_of_class(klass: str, op: str, amount: str = "10.00", **options: Any) -> Sec:
+    """A securities row of ``klass`` named after it (``BUY ROW``…), with the amount ``amount``."""
+    return FACTORIES[klass][0](op, amount, name=f"{klass.upper()} ROW", **options)
+
+
+def sec_without_ctv(klass: str, op: str, *, value: str = SAME) -> Sec:
+    """The same row with an empty ``Controvalore`` cell (``ctv`` is ``None``)."""
+    return Sec(op, f"{klass.upper()} ROW", NO_ACCOUNT_CAUSALI[klass], "100", "", value)
+
+
+def august(work: Work) -> Path:
+    """An account CSV that covers 2025-08-01 .. 2025-08-31 (its first and last row; a CSV states no balance)."""
+    return work.acc([pos_acc("2025-08-01", "-1.00"), pos_acc("2025-08-31", "-2.00", "b")])
+
+
+def october(work: Work) -> Path:
+    return work.acc([pos_acc("2025-10-01", "-1.00", "c"), pos_acc("2025-10-31", "-2.00", "d")])
+
+
+def position_of(output: BRIMParseOutput, tx: Any) -> int:
+    """The index of ``tx`` in the output, found by identity (two transactions can be equal)."""
+    return next(index for index, item in enumerate(output.transactions) if item is tx)
+
+
+def legs_of(output: BRIMParseOutput) -> List[Any]:
+    return [tx for tx in output.transactions if (tx.description or "").startswith("Cassa neutra")]
+
+
+@builder("history")
+def _history(work: Work) -> Dict[str, List[Path]]:
+    """The history sample set as shipped (a year of securities rows, an account export of one month): its five rows before April have
+    no account export. The sample files are read where they are; nothing is copied."""
+    return set_of([HISTORY_SECURITIES], [HISTORY_ACCOUNT])
+
+
+@builder("no_account_kinds")
+def _no_account_kinds(work: Work) -> Dict[str, List[Path]]:
+    """One row of every kind of ``no_account`` row, in January 2026, before an account CSV that covers 02-10 .. 02-20.
+
+    - a transfer of 40000 BOND_A (seeds the nominal a maturity closes);
+    - 01-05 a purchase, 01-06 a fund redemption, 01-07 a coupon;
+    - 01-08 a maturity of BOND_A with 40500.00 credited for the 40000 held (500.00 above par);
+    - 01-09 a purchase in USD, valued 01-13 (the leg and the BUY are dated on the operation day, not on the value day);
+    - 01-10 a maturity of a bond the file holds no position of: its nominal is unknown, the SELL carries the whole 1000.00.
+    """
+    secs = [
+        transfer_sec("2026-01-02", BOND_A, "40000"),
+        buy_sec("2026-01-05", "250.00", name=BOND_B, qty="5000"),
+        redeem_sec("2026-01-06", "150.00", name=FUND_R_SEC),
+        coupon_sec("2026-01-07", "93.75", name=BOND_A),
+        matured_sec("2026-01-08", "40500.00", name=BOND_A),
+        Sec("2026-01-09", "USD BOND 1/1/2030", "ACQ.CONT.SU MERC.", "100", "300.00", "2026-01-13", "USD"),  # ordered 01-09, valued 01-13 (still before the account)
+        matured_sec("2026-01-10", "1000.00", name="BTP LONE 1/1/2031"),
+    ]
+    accs = [pos_acc("2026-02-10", "-1.00"), pos_acc("2026-02-20", "-2.00", "c")]
+    return set_of([work.sec(secs)], [work.acc(accs)])
+
+
+def priced_securities_csv(work: Work, rows: Sequence[Sec], prices: Dict[str, str]) -> Path:
+    """A securities CSV in which the rows named in ``prices`` carry a price (the writer leaves every price at 0,00)."""
+    lines = []
+    for row in rows:
+        cells = _sec_cells(row)
+        cells[4] = prices.get(row.name, cells[4])
+        lines.append(";".join(cells))
+    return _write_text(work.folder / "securities-priced.csv", [SECURITIES_CSV_HEADER, *lines])
+
+
+@builder("no_account_derived")
+def _no_account_derived(work: Work) -> Dict[str, List[Path]]:
+    """A purchase, then a maturity with no position held and a price (100.40 for 40160.00 credited: the nominal is derived, 40000), both
+    before an account CSV that covers 02-10 .. 02-20."""
+    rows = [buy_sec("2026-01-05", "250.00", name=BOND_B, qty="5000"), Sec("2026-01-08", BOND_A, "TITOLI SCADUTI", "0", "40160.00")]
+    accs = [pos_acc("2026-02-10", "-1.00"), pos_acc("2026-02-20", "-2.00", "c")]
+    return set_of([priced_securities_csv(work, rows, {BOND_A: "100,40"})], [work.acc(accs)])
+
+
+@builder("no_account_zero_quantity")
+def _no_account_zero_quantity(work: Work) -> Dict[str, List[Path]]:
+    """A maturity as the bank writes it (quantity 0), with no price and no position: the nominal cannot be known."""
+    rows = [Sec("2026-01-10", "BTP LONE 1/1/2031", "TITOLI SCADUTI", "0", "1000.00")]
+    accs = [pos_acc("2026-02-10", "-1.00"), pos_acc("2026-02-20", "-2.00", "c")]
+    return set_of([work.sec(rows)], [work.acc(accs)])
+
+
+# =============================================================================
+# B. THE CLASSIFICATION — one test per condition of the rule
+# =============================================================================
+
+
+class TestRowsWithoutAnAccountExport:
+    """``Analysis``: a row is ``no_account`` only when every condition holds; each test breaks one."""
+
+    @pytest.mark.parametrize("klass", MONEY_CLASSES)
+    def test_with_no_account_file_at_all_a_row_with_a_controvalore_has_no_account(self, work, klass):
+        analysis = work.analysis(sec=[work.sec([secs_of_class(klass, "2025-08-10")])])
+        assert analysis.cash_spans == []
+        assert outcome_of(analysis.securities[0]) == ("standalone", "no_account")
+
+    @pytest.mark.parametrize("klass", MONEY_CLASSES)
+    def test_before_the_first_day_the_account_covers_a_row_has_no_account(self, work, klass):
+        analysis = work.analysis(sec=[work.sec([secs_of_class(klass, "2025-07-10")])], acc=[august(work)])
+        assert outcome_of(analysis.securities[0]) == ("standalone", "no_account")
+
+    @pytest.mark.parametrize("klass", MONEY_CLASSES)
+    def test_between_two_account_exports_that_state_no_balance_a_row_has_no_account(self, work, klass):
+        """Two CSV exports, September between them: no statement bridges them, so there is no hole, and no file covers the day."""
+        analysis = work.analysis(sec=[work.sec([secs_of_class(klass, "2025-09-15")])], acc=[august(work), october(work)])
+        assert analysis.holes == []
+        assert outcome_of(analysis.securities[0]) == ("standalone", "no_account")
+
+    @pytest.mark.parametrize("klass", MONEY_CLASSES)
+    @pytest.mark.parametrize("account", ["none", "later"])
+    def test_a_row_without_a_controvalore_stays_outside_the_cash_coverage(self, work, klass, account):
+        """The money of the row is not in the file: nothing to import on its own."""
+        accounts = [] if account == "none" else [august(work)]
+        row = sec_without_ctv(klass, "2025-07-10")
+        analysis = work.analysis(sec=[work.sec([row])], acc=accounts)
+        assert analysis.securities[0].ctv is None
+        assert outcome_of(analysis.securities[0]) == ("excluded", "outside_cash_coverage")
+
+    def test_an_ambiguous_row_stays_ambiguous_even_when_no_file_covers_its_days(self, work):
+        """Precedence is unchanged: ambiguous first. The two account coupons that could be its pair are booked on 09-05 and valued 08-10,
+        the securities row's own day, which no file covers (the account's only day is 09-05)."""
+        accs = [coupon_acc("2025-09-05", "100.00", isin=ISIN_A, value="2025-08-10"), coupon_acc("2025-09-05", "100.00", isin=ISIN_B, value="2025-08-10")]
+        analysis = work.analysis(sec=[work.sec([coupon_sec("2025-08-10", "100.00")])], acc=[work.acc(accs)])
+        assert not analysis.pairs
+        assert analysis.cash_spans == [(d("2025-09-05"), d("2025-09-05"))]
+        assert outcome_of(analysis.securities[0]) == ("excluded", "ambiguous")
+
+    def test_a_pair_stays_a_pair(self, work):
+        analysis = work.analysis(sec=[work.sec([coupon_sec("2025-08-10", "100.00")])], acc=[work.acc([coupon_acc("2025-08-10", "100.00")])])
+        assert outcome_of(analysis.securities[0]) == ("pair", "")
+        assert outcome_of(analysis.account[0]) == ("pair", "")
+
+    def test_a_row_whose_operation_day_is_not_covered_but_whose_value_day_is_is_not_no_account(self, work):
+        """Ordered on 07-30, valued 08-02, a day the August export covers: the account's day covers the cash, there is just no row for it.
+
+        NOT ``outside_cash_coverage`` (the brief's list of 15/12 says it is, the code reads the value day and has always said
+        ``no_counterpart``; the existing «OP INSIDE VALUE OUTSIDE» test of the hole pins the same): pinned as unchanged."""
+        row = Sec("2025-07-30", "OP UNCOVERED VALUE COVERED", "CEDOLA", "1", "10.00", "2025-08-02")
+        analysis = work.analysis(sec=[work.sec([row])], acc=[august(work)])
+        assert outcome_of(analysis.securities[0]) == ("excluded", "no_counterpart")
+
+    def test_a_row_whose_operation_day_is_covered_but_whose_value_day_is_not_stays_outside_the_cash_coverage(self, work):
+        """Ordered on 08-20 (August covers it), valued 09-10 (September is between the two exports): one day covered, the other not."""
+        row = Sec("2025-08-20", "OP COVERED VALUE UNCOVERED", "CEDOLA", "1", "10.00", "2025-09-10")
+        analysis = work.analysis(sec=[work.sec([row])], acc=[august(work), october(work)])
+        assert outcome_of(analysis.securities[0]) == ("excluded", "outside_cash_coverage")
+
+    def test_a_row_after_the_last_covered_day_stays_not_yet_settled(self, work):
+        rows = [
+            coupon_sec("2025-09-15", "10.00", name="AFTER BOTH"),
+            Sec("2025-07-20", "OP BEFORE VALUE AFTER", "CEDOLA", "1", "20.00", "2025-09-05"),  # the operation day is no file's day, the value day is past the last one
+        ]
+        analysis = work.analysis(sec=[work.sec(rows)], acc=[august(work)])
+        assert outcome_of(pick(analysis.securities, name="AFTER BOTH")) == ("excluded", "not_yet_settled")
+        assert outcome_of(pick(analysis.securities, name="OP BEFORE VALUE AFTER")) == ("excluded", "not_yet_settled")
+
+    def test_a_transfer_in_and_an_unknown_causale_are_not_changed(self, work):
+        rows = [transfer_sec("2025-08-10", "T1", "100"), Sec("2025-08-10", "ODD", "FOO BAR", "1", "6.00")]
+        for accounts in ([], [august(work)]):
+            analysis = work.analysis(sec=[work.sec(rows)], acc=accounts)
+            assert outcome_of(pick(analysis.securities, name="T1")) == ("standalone", "")
+            assert outcome_of(pick(analysis.securities, name="ODD")) == ("excluded", "unknown_type")
+
+    # -- the holes (file A states 06-30, file B 07-31: July is the hole; they cover 08-01 on) --------------------------------
+
+    def _july_hole(self, work: Work, rows: Sequence[Sec]) -> Analysis:
+        return work.analysis(sec=[work.sec(rows)], acc=[file_a(work), file_b(work)])
+
+    def test_a_row_with_one_day_inside_a_hole_and_the_other_outside_it_stays_outside_the_cash_coverage(self, work):
+        rows = [
+            Sec("2025-06-20", "OP OUTSIDE VALUE INSIDE", "CEDOLA", "1", "10.00", "2025-07-05"),
+            Sec("2025-07-10", "OP INSIDE VALUE OUTSIDE", "CEDOLA", "1", "20.00", "2025-06-25"),
+        ]
+        analysis = self._july_hole(work, rows)
+        assert len(analysis.holes) == 1
+        assert outcome_of(pick(analysis.securities, name="OP OUTSIDE VALUE INSIDE")) == ("excluded", "outside_cash_coverage")
+        assert outcome_of(pick(analysis.securities, name="OP INSIDE VALUE OUTSIDE")) == ("excluded", "outside_cash_coverage")
+
+    def test_a_row_with_both_days_inside_one_hole_stays_in_gap(self, work):
+        analysis = self._july_hole(work, [Sec("2025-07-10", "BOTH INSIDE", "CEDOLA", "1", "10.00", "2025-07-12")])
+        assert outcome_of(analysis.securities[0]) == ("standalone", "in_gap")
+
+    def test_a_row_before_the_hole_with_both_days_outside_it_has_no_account(self, work):
+        """06-30 is the eve of the hole (file A's balance day), 06-20 an earlier day: neither is in the hole, no file covers either."""
+        rows = [coupon_sec("2025-06-30", "10.00", name="EVE OF THE HOLE"), coupon_sec("2025-06-20", "11.00", name="WELL BEFORE")]
+        analysis = self._july_hole(work, rows)
+        assert {outcome_of(row) for row in analysis.securities} == {("standalone", "no_account")}
+
+    def test_a_row_with_one_day_in_each_of_two_holes_stays_outside_the_cash_coverage(self, work):
+        f1 = work.acc([salary_acc("2025-07-05", "1000.00"), pos_acc("2025-07-20", "-600.00")], "xlsx", opening="5000.00", closing="5400.00", date_from="2025-07-01", date_to="2025-07-31")
+        f2 = work.acc([salary_acc("2025-09-10", "500.00")], "xlsx", opening="5200.00", closing="5700.00", date_from="2025-09-01", date_to="2025-09-30")
+        f3 = work.acc([salary_acc("2025-11-10", "100.00")], "xlsx", opening="5500.00", closing="5600.00", date_from="2025-11-01", date_to="2025-11-30")
+        row = Sec("2025-08-20", "ONE DAY IN EACH HOLE", "CEDOLA", "1", "20.00", "2025-10-05")
+        analysis = work.analysis(sec=[work.sec([row])], acc=[f1, f2, f3])
+        assert len(analysis.holes) == 2
+        assert outcome_of(analysis.securities[0]) == ("excluded", "outside_cash_coverage")
+
+    # -- what counts and what is said -------------------------------------------------------------------------------------
+
+    def test_the_counts_and_the_two_left_over_notices_follow_the_outcomes(self, work):
+        """``unpaired_set``'s OUTSIDE BOND (07-01, no file covers it) is ``no_account``: counted by outcome, in neither warning notice."""
+        sec, acc = unpaired_set(work)
+        analysis = work.analysis(sec=sec, acc=acc)
+        assert analysis.counts()[("standalone", "no_account")] == 1
+        assert notice_of(analysis, "ambiguous").context == {"rows": 3}
+        assert notice_of(analysis, "no_counterpart").context == {"rows": 4}
+
+
+# =============================================================================
+# C. THE OPENING POSITIONS COUNT THE no_account ROWS
+# =============================================================================
+
+
+class TestOpeningPositionsCountNoAccountRows:
+    """The quantity truth of the opening: the transfers up to the day, plus the purchases and redemptions recorded by the day, the
+    ``no_account`` ones now among them. The statement is the eve of the August export: 2025-07-31 (``PERIOD``)."""
+
+    def _analysis(self, work: Work, rows: Sequence[Sec], *extra_accounts: Path) -> Analysis:
+        return work.analysis(sec=[work.sec(rows)], acc=[balanced_xlsx(work, [], **PERIOD), *extra_accounts])
+
+    def test_a_no_account_purchase_adds_its_quantity(self, work):
+        rows = [transfer_sec("2025-07-15", BOND_B, "1000"), buy_sec("2025-07-20", "3000.00", qty="500", value="2025-07-21")]
+        analysis = self._analysis(work, rows)
+        assert outcome_of(pick(analysis.securities, klass="buy")) == ("standalone", "no_account")
+        assert opening_positions(analysis) == {core.norm(BOND_B): Decimal("1500")}
+
+    def test_a_no_account_redemption_takes_its_quantity_away(self, work):
+        rows = [transfer_sec("2025-07-15", FUND_R_SEC, "300"), redeem_sec("2025-07-20", "900.00")]  # 100 units
+        analysis = self._analysis(work, rows)
+        assert outcome_of(pick(analysis.securities, klass="redeem")) == ("standalone", "no_account")
+        assert opening_positions(analysis) == {core.norm(FUND_R_SEC): Decimal("200")}
+
+    def test_a_no_account_maturity_leaves_the_title_without_a_position(self, work):
+        """Its quantity is 0 in the file (the number is unknown), like a paired maturity: the title has no proof, the other keeps its."""
+        matured = Sec("2025-07-20", BOND_A, "TITOLI SCADUTI", "0", "40000.00")
+        rows = [transfer_sec("2025-07-15", BOND_A, "40000"), transfer_sec("2025-07-16", BOND_B, "10"), matured]
+        analysis = self._analysis(work, rows)
+        assert outcome_of(pick(analysis.securities, klass="matured")) == ("standalone", "no_account")
+        assert opening_positions(analysis) == {core.norm(BOND_B): Decimal("10")}
+
+    def test_a_no_account_row_recorded_on_the_opening_day_counts(self, work):
+        rows = [transfer_sec("2025-07-15", BOND_B, "1000"), buy_sec("2025-07-31", "3000.00", qty="500")]
+        analysis = self._analysis(work, rows)
+        assert outcome_of(pick(analysis.securities, klass="buy")) == ("standalone", "no_account")
+        assert opening_positions(analysis) == {core.norm(BOND_B): Decimal("1500")}
+
+    def test_a_no_account_row_recorded_after_the_opening_day_changes_nothing(self, work):
+        """September lies between the August export (the opening) and an October CSV: no file covers it, no balance bridges it."""
+        rows = [transfer_sec("2025-07-15", BOND_B, "1000"), buy_sec("2025-09-15", "3000.00", qty="500")]
+        analysis = self._analysis(work, rows, october(work))
+        assert outcome_of(pick(analysis.securities, klass="buy")) == ("standalone", "no_account")
+        assert opening_positions(analysis) == {core.norm(BOND_B): Decimal("1000")}
+
+    def test_a_title_without_a_transfer_gets_no_position_from_a_no_account_purchase(self, work):
+        """As for a pair in flight: a purchase alone does not prove what was held, only a transfer does."""
+        analysis = self._analysis(work, [buy_sec("2025-07-20", "3000.00", qty="500")])
+        assert outcome_of(analysis.securities[0]) == ("standalone", "no_account")
+        assert opening_positions(analysis) == {}
+
+    def test_the_history_set_proves_six_thousand(self):
+        """The transfer of 1000 and the purchase of 5000 (both before 2026-03-31): the sample's hand figure."""
+        analysis = Analysis({ROLE_SECURITIES: [HISTORY_SECURITIES], ROLE_ACCOUNT: [HISTORY_ACCOUNT]})
+        assert opening_positions(analysis) == {core.norm(BOND_B): Decimal("6000")}
+
+
+# =============================================================================
+# D. THE COMBINED TABLE
+# =============================================================================
+
+
+def line_numbers_where(path: Path, column: str, value: str) -> List[int]:
+    """The line numbers (1 = the header) of a combined file whose ``column`` holds ``value``, read with the csv module."""
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        reader = csv.reader(handle, delimiter=";")
+        header = next(reader)
+        position = header.index(column)
+        return [reader.line_num for cells in reader if cells and cells[position] == value]
+
+
+class TestNoAccountCombinedTable:
+    def test_each_row_is_a_standalone_line_with_the_reason_no_account(self, tmp_path_factory):
+        run = run_of("history", tmp_path_factory)
+        rows = {row.op: row for row in read_securities(HISTORY_SECURITIES).rows}
+        for day in HISTORY_NO_ACCOUNT_DAYS:
+            record = record_of(run.records, ROLE_SECURITIES, rows[d(day)].row)
+            assert (record["lf_row_kind"], record["lf_reason"], record["lf_zone"]) == ("standalone", "no_account", "before"), day
+
+    def test_the_transfer_the_pair_and_the_account_rows_have_no_reason(self, tmp_path_factory):
+        run = run_of("history", tmp_path_factory)
+        rows = {row.op: row for row in read_securities(HISTORY_SECURITIES).rows}
+        transfer = record_of(run.records, ROLE_SECURITIES, rows[d("2025-02-03")].row)
+        assert (transfer["lf_row_kind"], transfer["lf_reason"]) == ("standalone", "")
+        pair = record_of(run.records, ROLE_SECURITIES, rows[d("2026-04-15")].row)
+        assert (pair["lf_row_kind"], pair["lf_reason"]) == ("pair", "")
+        assert pair["account:Descrizione"], "the pair has both halves"
+        account_only = [record for record in by_kind(run.records, *DATA_KINDS) if not record["securities:Causale"]]
+        assert len(account_only) == 2  # the salary and the payment
+        assert {(record["lf_row_kind"], record["lf_reason"]) for record in account_only} == {("standalone", "")}
+
+    def test_the_kinds_of_the_set_by_hand(self, tmp_path_factory):
+        """Seven securities rows (a transfer, five no_account, a coupon that pairs) and three account rows (the salary, a payment, the coupon's):
+        one pair, eight standalone (1 + 5 + 2), the opening balance, the opening position and the closing balance."""
+        records = run_of("history", tmp_path_factory).records
+        assert Counter(record["lf_row_kind"] for record in records) == {"pair": 1, "standalone": 8, "truth_cash": 1, "truth_position": 1, "verification": 1}
+
+    def test_the_summary_counts_the_reason(self, tmp_path_factory):
+        summary = run_of("history", tmp_path_factory).table.summary
+        assert summary["reasons"] == {"no_account": 5}
+        assert summary["outcomes"] == {"pair": 1, "standalone": 8}
+        assert summary["rows"] == {"securities": 7, "account": 3}
+
+    def test_the_summary_of_a_set_with_a_row_of_each_reason(self, tmp_path_factory):
+        """The ``excluded`` set: the early coupon is ``no_account``, the one without a Controvalore still ``outside_cash_coverage``."""
+        reasons = run_of("excluded", tmp_path_factory).table.summary["reasons"]
+        assert (reasons["no_account"], reasons["outside_cash_coverage"]) == (1, 1)
+
+    def test_the_cash_truths_of_the_history_set(self, tmp_path_factory):
+        records = run_of("history", tmp_path_factory).records
+        (opening,) = truths(records, "truth_cash")
+        assert (opening["lf_checkpoint"], opening["lf_zone"], Decimal(opening["lf_value"])) == ("2026-03-31", "before", Decimal("3000.00"))
+        (position,) = truths(records, "truth_position")
+        assert (position["lf_checkpoint"], position["securities:Nome"], Decimal(position["lf_value"])) == ("2026-03-31", BOND_B, Decimal("6000"))
+        assert {record["lf_checkpoint"]: Decimal(record["lf_value"]) for record in truths(records, "verification")} == {"2026-04-30": Decimal("4387.50")}
+
+
+# =============================================================================
+# E. THE PARSE: the transactions, the tag, the marker, the neutral legs, the notice
+# =============================================================================
+
+
+class TestNoAccountParse:
+    def test_the_history_set_becomes_these_transactions(self, tmp_path_factory):
+        """By hand. Each purchase has its DEPOSIT, the redemption its WITHDRAWAL, the coupons only their (net) interest: 100.00 is what the
+        file shows, one INTEREST and no TAX. The coupon of April pairs with the account's, which spells out its withholding (87.50 + 12.50)."""
+        assert tx_tuples(run_of("history", tmp_path_factory).output) == expected(
+            ("ADJUSTMENT", "2025-02-03", "1000", None, BOND_B),
+            ("DEPOSIT", "2025-03-10", "0", "5000.00", None),
+            ("BUY", "2025-03-10", "5000", "-5000.00", BOND_B),
+            ("DEPOSIT", "2025-06-20", "0", "4000.00", None),
+            ("BUY", "2025-06-20", "1867.178", "-4000.00", FUND_X),
+            ("INTEREST", "2025-09-15", "0", "100.00", BOND_B),
+            ("SELL", "2026-02-02", "-100", "4400.00", FUND_X),
+            ("WITHDRAWAL", "2026-02-02", "0", "-4400.00", None),
+            ("INTEREST", "2026-03-15", "0", "100.00", BOND_B),
+            ("DEPOSIT", "2026-04-05", "0", "1500.00", None),
+            ("WITHDRAWAL", "2026-04-10", "0", "-200.00", None),
+            ("INTEREST", "2026-04-15", "0", "100.00", BOND_B),
+            ("TAX", "2026-04-15", "0", "-12.50", BOND_B),
+        )
+
+    def test_the_kinds_set_becomes_these_transactions(self, tmp_path_factory):
+        """The maturity of 40500.00 closes 40000 held: the SELL is the principal at par (40000.00), the 500.00 above par is its own INTEREST,
+        and the leg is the principal only. The maturity of a bond with no known nominal is one SELL of the whole 1000.00 and a leg of 1000.00."""
+        assert tx_tuples(run_of("no_account_kinds", tmp_path_factory).output) == expected(
+            ("ADJUSTMENT", "2026-01-02", "40000", None, BOND_A),
+            ("DEPOSIT", "2026-01-05", "0", "250.00", None),
+            ("BUY", "2026-01-05", "5000", "-250.00", BOND_B),
+            ("SELL", "2026-01-06", "-100", "150.00", FUND_R_SEC),
+            ("WITHDRAWAL", "2026-01-06", "0", "-150.00", None),
+            ("INTEREST", "2026-01-07", "0", "93.75", BOND_A),
+            ("SELL", "2026-01-08", "-40000", "40000.00", BOND_A),
+            ("INTEREST", "2026-01-08", "0", "500.00", BOND_A),
+            ("WITHDRAWAL", "2026-01-08", "0", "-40000.00", None),
+            ("DEPOSIT", "2026-01-09", "0", "300.00", None),
+            ("BUY", "2026-01-09", "100", "-300.00", "USD BOND 1/1/2030"),
+            ("SELL", "2026-01-10", "-40000", "1000.00", "BTP LONE 1/1/2031"),
+            ("WITHDRAWAL", "2026-01-10", "0", "-1000.00", None),
+            ("WITHDRAWAL", "2026-02-10", "0", "-1.00", None),
+            ("WITHDRAWAL", "2026-02-20", "0", "-2.00", None),
+        )
+
+    def test_nothing_is_rejected_and_nothing_asks_the_user(self, tmp_path_factory):
+        for name in ("history", "no_account_kinds"):
+            output = run_of(name, tmp_path_factory).output
+            assert output.validation_issues == [], name
+            assert all(tx.broker_id == BROKER_ID for tx in output.transactions), name
+        assert run_of("history", tmp_path_factory).output.field_todos == []
+
+    def test_every_transaction_of_a_no_account_row_has_the_tag_and_no_other_has_it(self, tmp_path_factory):
+        output = run_of("no_account_kinds", tmp_path_factory).output
+        tagged = [tx for tx in output.transactions if NO_ACCOUNT_TAG in (tx.tags or [])]
+        assert {tx.date for tx in tagged} == {d(day) for day in ("2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-01-09", "2026-01-10")}
+        untagged = [tx for tx in output.transactions if NO_ACCOUNT_TAG not in (tx.tags or [])]
+        assert sorted((tx.type.value, tx.date.isoformat()) for tx in untagged) == [("ADJUSTMENT", "2026-01-02"), ("WITHDRAWAL", "2026-02-10"), ("WITHDRAWAL", "2026-02-20")]
+        assert len(tagged) == 12  # buy 2, redeem 2, coupon 1, maturity 3 (SELL, premium, leg), USD buy 2, lone maturity 2
+
+    def test_the_main_row_keeps_its_description_and_ends_with_the_marker(self, tmp_path_factory):
+        output = run_of("no_account_kinds", tmp_path_factory).output
+        buy, coupon, redeem = one_tx(output, type="BUY", date="2026-01-05"), one_tx(output, type="INTEREST", date="2026-01-07"), one_tx(output, type="SELL", date="2026-01-06")
+        assert buy.description == f"ACQ.CONT.SU MERC.: {BOND_B}{NO_ACCOUNT_MARK}"
+        assert coupon.description == f"CEDOLA: {BOND_A}{NO_ACCOUNT_MARK}"
+        assert redeem.description == f"FONDI: RIMBORSO: {FUND_R_SEC}{NO_ACCOUNT_MARK}"
+        for tx in (buy, coupon, redeem):
+            assert tx.tags == ["import", "credit_agricole", NO_ACCOUNT_TAG]
+            assert (tx.ref, tx.parent_ref, tx.link_uuid) == (None, None, None)
+
+    def test_the_maturity_and_its_premium_end_with_the_marker(self, tmp_path_factory):
+        """The maturity's long description (the nominal and the premium) and the premium's own end with the marker; the tag follows
+        ``import`` and ``credit_agricole`` (the premium also keeps ``maturity_premium``: where the two extra tags sit is not pinned)."""
+        output = run_of("no_account_kinds", tmp_path_factory).output
+        sale, premium = one_tx(output, type="SELL", date="2026-01-08"), one_tx(output, type="INTEREST", date="2026-01-08")
+        assert sale.description.startswith(f"TITOLI SCADUTI: {BOND_A} (redeemed at par")
+        assert sale.description.endswith(NO_ACCOUNT_MARK)
+        assert sale.tags == ["import", "credit_agricole", NO_ACCOUNT_TAG]
+        assert premium.description.startswith("[TITOLI SCADUTI — premio/rivalutazione a scadenza]")
+        assert premium.description.endswith(NO_ACCOUNT_MARK)
+        assert premium.tags[:2] == ["import", "credit_agricole"]
+        assert {NO_ACCOUNT_TAG, "maturity_premium"} <= set(premium.tags)
+        assert (premium.cash.amount, sale.cash.amount) == (Decimal("500.00"), Decimal("40000.00"))
+
+    def test_a_purchase_has_a_deposit_before_it_a_redemption_a_withdrawal_after_it(self, tmp_path_factory):
+        output = run_of("no_account_kinds", tmp_path_factory).output
+        buy, deposit = one_tx(output, type="BUY", date="2026-01-05"), one_tx(output, type="DEPOSIT", date="2026-01-05")
+        assert position_of(output, deposit) < position_of(output, buy)
+        assert (deposit.date, deposit.cash.amount, deposit.cash.code, deposit.asset_id, deposit.quantity) == (buy.date, -buy.cash.amount, buy.cash.code, None, 0)
+        assert deposit.description == f"Cassa neutra: ACQ.CONT.SU MERC.: {BOND_B}{NO_ACCOUNT_MARK}"
+        assert deposit.tags == ["import", "credit_agricole", NO_ACCOUNT_TAG]
+        assert (deposit.ref, deposit.parent_ref, deposit.link_uuid) == (None, None, None)
+
+        sale, withdrawal = one_tx(output, type="SELL", date="2026-01-06"), one_tx(output, type="WITHDRAWAL", date="2026-01-06")
+        assert position_of(output, withdrawal) > position_of(output, sale)
+        assert (withdrawal.date, withdrawal.cash.amount, withdrawal.cash.code, withdrawal.asset_id, withdrawal.quantity) == (sale.date, -sale.cash.amount, sale.cash.code, None, 0)
+        assert withdrawal.description == f"Cassa neutra: FONDI: RIMBORSO: {FUND_R_SEC}{NO_ACCOUNT_MARK}"
+        assert withdrawal.tags == ["import", "credit_agricole", NO_ACCOUNT_TAG]
+        assert (withdrawal.ref, withdrawal.parent_ref, withdrawal.link_uuid) == (None, None, None)
+
+    def test_the_leg_of_a_maturity_is_the_principal_only_the_premium_has_none(self, tmp_path_factory):
+        output = run_of("no_account_kinds", tmp_path_factory).output
+        sale = one_tx(output, type="SELL", date="2026-01-08")
+        legs = [tx for tx in legs_of(output) if tx.date == d("2026-01-08")]
+        assert len(legs) == 1, "one leg for the maturity: the premium is real money and has none"
+        assert (legs[0].type, legs[0].cash.amount) == (TransactionType.WITHDRAWAL, Decimal("-40000.00"))
+        assert position_of(output, legs[0]) > position_of(output, sale)
+        assert legs[0].description == f"Cassa neutra: TITOLI SCADUTI: {BOND_A}{NO_ACCOUNT_MARK}"
+        assert sale.cash.amount + legs[0].cash.amount == 0
+
+    def test_a_maturity_of_an_unknown_nominal_has_a_leg_of_the_whole_amount(self, tmp_path_factory):
+        output = run_of("no_account_kinds", tmp_path_factory).output
+        sale, leg = one_tx(output, type="SELL", date="2026-01-10"), one_tx(output, type="WITHDRAWAL", date="2026-01-10")
+        assert (sale.cash.amount, leg.cash.amount) == (Decimal("1000.00"), Decimal("-1000.00"))
+        assert [tx.type.value for tx in output.transactions if tx.date == d("2026-01-10")] == ["SELL", "WITHDRAWAL"], "no premium: the whole amount is the SELL"
+        assert position_of(output, leg) > position_of(output, sale)
+
+    def test_a_coupon_is_the_net_amount_one_interest_and_no_leg(self, tmp_path_factory):
+        output = run_of("no_account_kinds", tmp_path_factory).output
+        on_the_day = [tx for tx in output.transactions if tx.date == d("2026-01-07")]
+        assert [(tx.type.value, tx.cash.amount) for tx in on_the_day] == [("INTEREST", Decimal("93.75"))]
+
+    def test_the_leg_is_in_the_currency_of_its_row(self, tmp_path_factory):
+        output = run_of("no_account_kinds", tmp_path_factory).output
+        buy, deposit = one_tx(output, type="BUY", date="2026-01-09"), one_tx(output, type="DEPOSIT", date="2026-01-09")
+        assert (buy.cash.code, deposit.cash.code, deposit.cash.amount) == ("USD", "USD", Decimal("300.00"))
+
+    def test_the_leg_is_dated_on_the_operation_day_not_on_the_value_day(self, tmp_path_factory):
+        """The USD purchase is ordered on 01-09 and valued 01-13 (premise read back from the file): the BUY and its DEPOSIT are on 01-09."""
+        run = run_of("no_account_kinds", tmp_path_factory)
+        row = pick(read_securities(run.members[ROLE_SECURITIES][0]).rows, name="USD BOND 1/1/2030")
+        assert (row.op, row.value) == (d("2026-01-09"), d("2026-01-13"))
+        assert [(tx.type.value, tx.date) for tx in run.output.transactions if tx.date in (d("2026-01-09"), d("2026-01-13"))] == [("DEPOSIT", d("2026-01-09")), ("BUY", d("2026-01-09"))]
+
+    def test_a_maturity_whose_nominal_is_derived_from_the_price_keeps_its_todo_on_the_sell(self, tmp_path_factory):
+        """The realistic unknown nominal: no transfer in the file, a price of 100.40 and a quantity of 0 (as the bank writes it). The SELL is
+        the derived par (40000.00), the 160.00 above it is the premium (real money, no leg), the leg is the SELL's cash. The purchase
+        before it adds a DEPOSIT to the output, so the todo's ``tx_index`` must still be the SELL's, not the one the insertion moved."""
+        output = run_of("no_account_derived", tmp_path_factory).output
+        assert tx_tuples(output) == expected(
+            ("DEPOSIT", "2026-01-05", "0", "250.00", None),
+            ("BUY", "2026-01-05", "5000", "-250.00", BOND_B),
+            ("SELL", "2026-01-08", "-40000", "40000.00", BOND_A),
+            ("INTEREST", "2026-01-08", "0", "160.00", BOND_A),
+            ("WITHDRAWAL", "2026-01-08", "0", "-40000.00", None),
+            ("WITHDRAWAL", "2026-02-10", "0", "-1.00", None),
+            ("WITHDRAWAL", "2026-02-20", "0", "-2.00", None),
+        )
+        sale = one_tx(output, type="SELL")
+        assert [(todo.reason_code, todo.field) for todo in output.field_todos if output.transactions[todo.tx_index] is sale] == [("derived_quantity", "quantity")]
+        assert len(output.field_todos) == 1, "one todo, and it is the SELL's"
+
+    def test_a_maturity_the_sell_of_which_is_rejected_leaves_no_leg_behind(self, tmp_path_factory):
+        """A maturity with a quantity of 0, no price and no position cannot make a SELL (a SELL needs a quantity below zero: the validation
+        issue ``qtyNegative``, today's behaviour for any row). The leg balances that SELL: with no SELL there must be no leg, or the cash
+        would be wrong by the whole amount. DESIGN POINT for the caller: the row is still a ``no_account`` row and is still counted."""
+        output = run_of("no_account_zero_quantity", tmp_path_factory).output
+        assert [issue.code for issue in output.validation_issues] == ["qtyNegative"]
+        assert [(tx.type.value, tx.date.isoformat()) for tx in output.transactions if tx.date == d("2026-01-10")] == []
+        assert not [tx for tx in legs_of(output) if tx.date == d("2026-01-10")]
+
+    def test_a_no_account_row_and_its_leg_share_the_title_only_on_the_row(self, tmp_path_factory):
+        output = run_of("history", tmp_path_factory).output
+        names = names_of(output)
+        titles = {tx.asset_id for tx in output.transactions if names.get(tx.asset_id) == BOND_B}
+        assert len(titles) == 1 and None not in titles, "the transfer, the purchase, the coupons and the pair are one asset"
+        assert {tx.asset_id for tx in output.transactions if tx.description.startswith("Cassa neutra")} == {None}
+
+    @pytest.mark.parametrize("name", ["full", "coupons", "hole_securities", "parity", "typed"])
+    def test_pairs_rows_in_a_hole_and_account_rows_never_get_the_tag_the_marker_or_a_leg(self, tmp_path_factory, name):
+        """A pair, an ``in_gap`` row and an account row keep their transactions exactly: no tag, no marker, no neutral leg."""
+        output = run_of(name, tmp_path_factory).output
+        assert output.transactions, name
+        assert not [tx for tx in output.transactions if NO_ACCOUNT_TAG in (tx.tags or [])], name
+        assert not [tx for tx in output.transactions if NO_ACCOUNT_MARK in (tx.description or "")], name
+        assert not legs_of(output), name
+
+    def test_an_in_gap_row_is_imported_without_a_leg(self, tmp_path_factory):
+        """The coupon (+62.50) and the purchase (-100.00) inside February's hole: the correction at the end of the hole takes what is left."""
+        output = run_of("hole_securities", tmp_path_factory).output
+        assert [tx.description for tx in output.transactions if tx.date in (d("2026-02-10"), d("2026-02-12"))] == [f"CEDOLA: {BOND_A}", f"ACQ.CONT.SU MERC.: {BOND_B}"]
+
+    # -- the notice ---------------------------------------------------------------------------------------------------------
+
+    def test_one_info_notice_counts_the_rows_not_the_legs(self, tmp_path_factory):
+        output = run_of("history", tmp_path_factory).output
+        (notice,) = [item for item in output.warnings if item.code == "ca_no_account_neutral"]
+        assert notice.severity == "info"
+        assert notice.context == {"count": 5}  # the five rows: not the transfer, not the pair, not the three legs
+        kinds = run_of("no_account_kinds", tmp_path_factory).output
+        (other,) = [item for item in kinds.warnings if item.code == "ca_no_account_neutral"]
+        assert other.context == {"count": 6}  # six rows, five legs: the coupon has none, the maturity with a premium has one
+
+    def test_the_evidence_is_one_securities_table_with_a_line_number_per_row(self, tmp_path_factory):
+        run = run_of("history", tmp_path_factory)
+        (notice,) = [item for item in run.output.warnings if item.code == "ca_no_account_neutral"]
+        (table,) = notice.evidence
+        assert table.title == "Titoli"
+        assert table.headers == list(SECURITIES_EVIDENCE_HEADERS)
+        assert table.comment and table.comment.strip()
+        by_day = {row.op: row for row in read_securities(HISTORY_SECURITIES).rows}
+        assert table.rows == [[by_day[d(day)].cells.get(label, "") for label in SECURITIES_EVIDENCE_HEADERS] for day in HISTORY_NO_ACCOUNT_DAYS]
+        assert [row[1] for row in table.rows] == [BOND_B, FUND_X, BOND_B, FUND_X, BOND_B]
+        assert table.row_numbers == line_numbers_where(run.path, "lf_reason", "no_account")
+        assert len(table.row_numbers) == len(table.rows) == 5
+
+    def test_the_row_left_out_by_lack_of_a_controvalore_is_not_in_the_notice(self, tmp_path_factory):
+        output = run_of("excluded", tmp_path_factory).output
+        (notice,) = [item for item in output.warnings if item.code == "ca_no_account_neutral"]
+        assert notice.context == {"count": 1}
+        assert [row[1] for row in notice.evidence[0].rows] == ["EARLY BOND 1/1/2030"]
+        left_out = [item for item in output.warnings if item.code == "excluded_outside_cash_coverage"]
+        assert [(item.context, [row[1] for row in item.evidence[0].rows]) for item in left_out] == [({"count": 1, "reason": "outside_cash_coverage"}, ["NO CTV BOND 1/1/2030"])]
+
+    @pytest.mark.parametrize("name", ["full", "coupons", "hole_securities", "parity", "typed", "straddle"])
+    def test_without_a_no_account_row_there_is_no_notice(self, tmp_path_factory, name):
+        assert "ca_no_account_neutral" not in notice_codes(run_of(name, tmp_path_factory).output), name
+
+    def test_the_rows_are_no_longer_reported_as_left_out(self, tmp_path_factory):
+        """Before IP-1 the five rows of the history set were five ``outside_cash_coverage`` lines in one warning."""
+        codes = notice_codes(run_of("history", tmp_path_factory).output)
+        assert "excluded_outside_cash_coverage" not in codes
+        assert not [code for code in codes if code.startswith("excluded_")], codes
+
+    def test_the_checkpoints_and_the_verification_of_the_history_set(self, tmp_path_factory):
+        output = run_of("history", tmp_path_factory).output
+        opening = checkpoint_at(output, "2026-03-31")
+        assert [checkpoint.as_of for checkpoint in output.checkpoints] == [d("2026-03-31")]
+        assert (opening.kind, cash_of(opening.cash)) == ("opening", {"EUR": Decimal("3000.00")})
+        names = names_of(output)
+        assert {names[position.asset_id]: (position.quantity, position.exactness) for position in opening.positions} == {BOND_B: (Decimal("6000"), "exact")}
+        assert [(item.as_of, cash_of(item.cash)) for item in output.verifications] == [(d("2026-04-30"), {"EUR": Decimal("4387.50")})]
+        bond_assets = {tx.asset_id for tx in output.transactions if names.get(tx.asset_id) == BOND_B}
+        assert {position.asset_id for position in opening.positions} == bond_assets
+
+
+# =============================================================================
+# F. THE CASH ON THE REAL PATH: the rule the balance validator applies
+# =============================================================================
+
+
+def as_cash_rows(items: Sequence[Any]) -> List[SimpleNamespace]:
+    """The shape ``cash_movement_from_transaction`` reads (a stored transaction's ``id``, ``type``, ``date``, ``broker_id``,
+    ``asset_id``, ``currency`` and ``amount``), from the ``TXCreateItem`` of a parse or of a gap-fix proposal."""
+    return [SimpleNamespace(id=index, type=tx.type, date=tx.date, broker_id=tx.broker_id, asset_id=tx.asset_id, currency=tx.cash.code if tx.cash else None, amount=tx.cash.amount if tx.cash else None, description=tx.description) for index, tx in enumerate(items, start=1)]
+
+
+class TestNoAccountCashNeverGoesNegative:
+    """``balances.py`` judges the END of each day through ``native_cash.first_negative_cash`` over the cash movements of the broker. The
+    parse of the history set, with the gap-fix's correction added, passes it, and the balances are the hand figures; without the neutral
+    legs the same checker reports the first purchase. The legs are what make it pass."""
+
+    @staticmethod
+    def _movements(items: Sequence[Any]) -> List[Any]:
+        return [movement for movement in (cash_movement_from_transaction(row) for row in as_cash_rows(items)) if movement is not None]
+
+    @pytest.mark.asyncio
+    async def test_the_history_set_never_goes_below_zero_and_the_balances_are_the_hand_figures(self, tmp_path_factory):
+        run = run_of("history", tmp_path_factory)
+        flow = await first_import(run.output)
+        opening = gf_checkpoint(flow.response, "2026-03-31")
+        ledger = [*flow.selection, *opening.proposals]
+        movements = self._movements(ledger)
+
+        assert first_negative_cash(movements) is None
+        by_day = {day: native_balances(movements, as_of=d(day))[BROKER_ID]["EUR"] for day in ("2025-03-10", "2025-06-20", "2025-09-15", "2026-02-02", "2026-03-15", "2026-03-31", "2026-04-05", "2026-04-10", "2026-04-15")}
+        assert by_day == {
+            "2025-03-10": Decimal("0"),
+            "2025-06-20": Decimal("0"),
+            "2025-09-15": Decimal("100.00"),
+            "2026-02-02": Decimal("100.00"),
+            "2026-03-15": Decimal("200.00"),
+            "2026-03-31": Decimal("3000.00"),
+            "2026-04-05": Decimal("4500.00"),
+            "2026-04-10": Decimal("4300.00"),
+            "2026-04-15": Decimal("4387.50"),
+        }
+
+    @pytest.mark.asyncio
+    async def test_without_the_neutral_legs_the_same_checker_reports_the_first_purchase(self, tmp_path_factory):
+        """NEGATIVE CONTROL. The legs removed, the cash of the 2025-03-10 purchase (-5000.00) has nothing before it."""
+        flow = await first_import(run_of("history", tmp_path_factory).output)
+        ledger = [*flow.selection, *gf_checkpoint(flow.response, "2026-03-31").proposals]
+        legless = [tx for tx in ledger if not (tx.description or "").startswith("Cassa neutra")]
+        assert len(legless) == len(ledger) - 3, "premise: the set has three legs (two purchases, one redemption)"
+
+        hit = first_negative_cash(self._movements(legless))
+
+        assert hit is not None
+        assert (hit.day, hit.currency, hit.balance) == (d("2025-03-10"), "EUR", Decimal("-5000.00"))
+        assert native_balances(self._movements(legless), as_of=d("2026-03-15"))[BROKER_ID]["EUR"] == Decimal("-4400.00")
+
+    @pytest.mark.asyncio
+    async def test_the_gap_fix_proposes_exactly_the_cash_the_history_does_not_explain(self, tmp_path_factory):
+        """The ledger holds 200.00 at the end of 2026-03-31 (the two coupons), the opening balance of the account export states 3000.00:
+        one DEPOSIT of 2800.00 dated on that day. The opening position of the bond, 6000, is what the transfer and the purchase make:
+        no difference. Every verification agrees."""
+        run = run_of("history", tmp_path_factory)
+        flow = await first_import(run.output)
+
+        assert flow.history_start == d("2025-02-03")
+        assert [checkpoint.as_of for checkpoint in flow.kept] == [d("2026-03-31")]
+        opening = gf_checkpoint(flow.response, "2026-03-31")
+        assert opening.kind == "opening"
+        assert gf_cash(opening) == {"EUR": (Decimal("3000.00"), Decimal("200.00"), Decimal("2800.00"))}
+        assert gf_proposals(opening) == [("DEPOSIT", Decimal("2800.00"), d("2026-03-31"))]
+        assert gf_positions(opening, flow.titles) == {BOND_B: ("exact", Decimal("6000"), Decimal("6000"), Decimal(0))}
+        assert [result.as_of for result in flow.response.checkpoints] == [d("2026-03-31")]
+        verified = gf_verification(flow.response, "2026-04-30")
+        assert (verified.ok, gf_cash(verified)) == (True, {"EUR": money("4387.50")})
+
+    @pytest.mark.asyncio
+    async def test_the_kinds_set_never_goes_below_zero_either(self, tmp_path_factory):
+        """Every purchase, redemption and maturity of the kinds set ends its day at zero or above; the coupon and the premium stay."""
+        output = run_of("no_account_kinds", tmp_path_factory).output
+        movements = self._movements(output.transactions)
+        assert first_negative_cash(movements) is None
+        eur = {day: native_balances(movements, as_of=d(day))[BROKER_ID]["EUR"] for day in ("2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-01-10", "2026-02-20")}
+        assert eur == {"2026-01-05": Decimal("0"), "2026-01-06": Decimal("0"), "2026-01-07": Decimal("93.75"), "2026-01-08": Decimal("593.75"), "2026-01-10": Decimal("593.75"), "2026-02-20": Decimal("590.75")}
+        assert native_balances(movements)[BROKER_ID]["USD"] == Decimal("0")
+
+
+# =============================================================================
+# P. THE PLUGIN CONTRACT AND THE PREVIEW OF THE SET (``may_start_late``)
+# =============================================================================
+
+
+class TestAccountMayStartLate:
+    """The account export is not needed from the first trade of the securities export: the bank exports a month of it, and what precedes
+    is imported from the securities rows (``no_account``). ``coverage_starts_late`` is never raised for it; ``coverage_ends_early`` is."""
+
+    def test_only_the_account_role_may_start_late(self):
+        roles = {role.code: role for role in ca_plugin().report_roles}
+        assert (roles[ROLE_SECURITIES].may_start_late, roles[ROLE_ACCOUNT].may_start_late) == (False, True)
+
+    def test_the_history_sample_set_is_declared_third(self):
+        sets = ca_plugin().test_sample_sets
+        assert sets[2] == {ROLE_SECURITIES: [HISTORY_SECURITIES.name], ROLE_ACCOUNT: [HISTORY_ACCOUNT.name]}
+
+    @staticmethod
+    def _preview(work: Work, monkeypatch: pytest.MonkeyPatch, files: Sequence[Path]) -> Any:
+        """``build_preview`` of the files uploaded together, through the real storage redirected to a temporary folder."""
+        monkeypatch.setattr(storage, "get_broker_reports_dir", lambda: work.folder / "reports")
+        (work.folder / "reports").mkdir()
+        members = [storage.save_uploaded_file(path.read_bytes(), path.name, user_id=1, broker_id=BROKER_ID) for path in files]
+        return brim_report_sets.build_preview(ca_plugin(), members, broker_id=BROKER_ID, plugin_code=PLUGIN_CODE, batch_id="ip1", history_start=None, gap_fix_dates=[])
+
+    def test_the_history_set_raises_neither_coverage_warning(self, work, monkeypatch):
+        """The account starts on 2026-04-01 for securities rows from 2025-02-03 and ends on 04-30 after the last of them (04-15)."""
+        preview = self._preview(work, monkeypatch, [HISTORY_SECURITIES, HISTORY_ACCOUNT])
+        assert not [notice.code for notice in preview.warnings if notice.code.startswith("coverage_")]
+        assert preview.complete is True
+
+    def test_an_account_that_ends_before_the_last_trade_still_warns(self, work, monkeypatch):
+        securities = work.sec([coupon_sec("2026-04-01", "10.00", name="FIRST"), coupon_sec("2026-04-20", "20.00", name="LAST")], "xlsx")
+        account = work.acc([pos_acc("2026-04-02", "-1.00")], "xlsx", opening="100.00", closing="99.00", date_from="2026-04-01", date_to="2026-04-10")
+        preview = self._preview(work, monkeypatch, [securities, account])
+        found = [notice for notice in preview.warnings if notice.code.startswith("coverage_")]
+        assert [notice.code for notice in found] == ["coverage_ends_early"]
+        assert (found[0].context["role"], found[0].context["covered_role"]) == (ROLE_ACCOUNT, ROLE_SECURITIES)
+
+
+# =============================================================================
+# IP-1 FOLLOW-UP (15/12/2026) — no_account ONLY WHERE NO ACCOUNT EXPORT BOUNDS THE STRETCH
+# =============================================================================
+#
+# An independent review of the first cut found holes: a row is ``no_account`` only when nothing bounds its days. It stays
+# ``outside_cash_coverage`` when:
+#   (a) its operation day or value day lies inside the period an account file DECLARES (Data dal .. Data al), even if that file's
+#       balances do not add up and the days it covers are only its first row .. its last row;
+#   (b) one of its days lies inside ANY interval between two consecutive statements (``start.as_of < day <= end.as_of``), whatever
+#       its kind: closed with no rows, hole, broken. The day equal to the START of an interval is not inside it;
+#   (c) its later day is after the last covered day: ``not_yet_settled`` when the VALUE day is after it (as today); when only the
+#       operation day is after it and the value day is an earlier, uncovered day, ``outside_cash_coverage``;
+#   (d) no day is covered although statements exist (every account file states balances, holds no row and does not close): the rows
+#       after the last ``Data al`` are ``not_yet_settled``, the rows inside the period follow the hole rule, the rows before the first
+#       statement stay ``no_account``.
+# What stays ``no_account`` is guarded below: a day before the first statement, and the eve the first statement states.
+
+
+def january_march_closed(work: Work) -> List[Path]:
+    """Two XLSX whose balances add up (January closes at 1000.00, March opens at 1000.00), with nothing in February: that stretch is
+    ``closed`` with no rows (statements 2026-01-31 and 2026-02-28)."""
+    jan = account_xlsx(work, [pos_acc("2026-01-10", "-500.00")], opening="1500.00", date_from="2026-01-01", date_to="2026-01-31")
+    mar = account_xlsx(work, [pos_acc("2026-03-10", "-100.00")], opening="1000.00", date_from="2026-03-01", date_to="2026-03-31")
+    return [jan, mar]
+
+
+def january_february_broken_march(work: Work) -> List[Path]:
+    """January closes (1000.00 at 01-31). February states 1000.00 -> 900.00 but its two rows sum to -70.00 (a stretch that does not
+    add up: ``broken``), it covers only its rows, 02-05 .. 02-10. March opens at 900.00 and closes. So 02-15 is no file's day, inside the
+    broken stretch, and not after the last covered day."""
+    jan = account_xlsx(work, [pos_acc("2026-01-10", "-500.00")], opening="1500.00", date_from="2026-01-01", date_to="2026-01-31")
+    feb = work.acc([pos_acc("2026-02-05", "-50.00"), pos_acc("2026-02-10", "-20.00", "b")], "xlsx", opening="1000.00", closing="900.00", date_from="2026-02-01", date_to="2026-02-28")
+    mar = account_xlsx(work, [pos_acc("2026-03-10", "-100.00")], opening="900.00", date_from="2026-03-01", date_to="2026-03-31")
+    return [jan, feb, mar]
+
+
+def broken_quarter(work: Work) -> Path:
+    """One XLSX for 2026-01-01 .. 2026-03-31, opening 3000.00, closing 2500.00, three payments summing to -400.00: 3000 - 400 is 2600,
+    so the balances do not add up (one ``broken`` stretch) and the file covers only 01-05 .. 03-20, its first and last row."""
+    rows = [pos_acc("2026-01-05", "-100.00"), pos_acc("2026-02-10", "-200.00", "b"), pos_acc("2026-03-20", "-100.00", "c")]
+    return work.acc(rows, "xlsx", opening="3000.00", closing="2500.00", date_from="2026-01-01", date_to="2026-03-31")
+
+
+def only_balances(work: Work) -> Path:
+    """An XLSX that states 1000.00 on the eve of 2026-01-01 and 900.00 on 2026-01-31 and holds no row: it does not close, so it covers
+    no day at all, and the stretch is a ``hole``."""
+    return work.acc([], "xlsx", opening="1000.00", closing="900.00", date_from="2026-01-01", date_to="2026-01-31")
+
+
+@builder("no_account_declared")
+def _no_account_declared(work: Work) -> Dict[str, List[Path]]:
+    """A purchase of 5000.00 on 01-02, a day inside the declared period of ``broken_quarter`` that no row covers."""
+    return set_of([work.sec([buy_sec("2026-01-02", "5000.00")])], [broken_quarter(work)])
+
+
+class TestNoAccountStaysExcludedWhereTheBalancesDecide:
+    """``no_account`` is for rows nothing bounds; where a statement or a declared period bounds the stretch the old rule stays."""
+
+    # -- (a) the declared period ------------------------------------------------------------------------------------------------
+
+    @pytest.mark.parametrize(
+        ("op", "value"),
+        [("2026-01-02", SAME), ("2025-12-20", "2026-01-02")],
+        ids=["the-operation-day-is-inside", "the-value-day-is-inside"],
+    )
+    def test_a_day_inside_the_declared_period_of_a_file_that_does_not_add_up_is_not_no_account(self, work, op, value):
+        """01-02 is before the first row (01-05), so no day of it is covered, but the file declares 01-01 .. 03-31 and states 3000.00 on
+        the eve and 2500.00 at the end: the bank has a say about these days, the securities export is not the only record."""
+        row = Sec(op, "BOUNDED BOND", "ACQ.CONT.SU MERC.", "100", "5000.00", value)
+        analysis = work.analysis(sec=[work.sec([row])], acc=[broken_quarter(work)])
+        assert analysis.cash_spans == [(d("2026-01-05"), d("2026-03-20"))], "premise: the file covers only its rows"
+        assert [(interval.start.as_of, interval.end.as_of, interval.kind) for interval in analysis.intervals] == [(d("2025-12-31"), d("2026-03-31"), "broken")]
+        assert outcome_of(analysis.securities[0]) == ("excluded", "outside_cash_coverage")
+
+    def test_a_day_inside_the_declared_period_of_a_file_that_states_no_balance_is_not_no_account(self, work):
+        """The period is declared (``Data dal`` .. ``Data al``) but no balance is: no statement, so (b) cannot decide: (a) does."""
+        account = work.acc([pos_acc("2026-01-05", "-100.00"), pos_acc("2026-03-20", "-100.00", "c")], "xlsx", date_from="2026-01-01", date_to="2026-03-31")
+        analysis = work.analysis(sec=[work.sec([buy_sec("2026-01-02", "5000.00")])], acc=[account])
+        assert analysis.statements == [] and analysis.account_files[0].testata.declared == (d("2026-01-01"), d("2026-03-31")), "premise"
+        assert analysis.cash_spans == [(d("2026-01-05"), d("2026-03-20"))], "premise: the file covers only its rows"
+        assert outcome_of(analysis.securities[0]) == ("excluded", "outside_cash_coverage")
+
+    def test_the_parse_of_such_a_row_imports_no_purchase_and_no_deposit(self, tmp_path_factory):
+        """Before: a BUY of 5000.00 and a DEPOSIT of 5000.00 invented before an account that states 3000.00 on the eve."""
+        output = run_of("no_account_declared", tmp_path_factory).output
+        assert txs_of(output, type="WITHDRAWAL")  # presence barrier: the account's payments are imported
+        assert not txs_of(output, type="DEPOSIT") and not txs_of(output, type="BUY")
+        assert "ca_no_account_neutral" not in notice_codes(output)
+        assert "excluded_outside_cash_coverage" in notice_codes(output)
+
+    # -- (b) any interval between two statements --------------------------------------------------------------------------------
+
+    @pytest.mark.parametrize(
+        ("op", "value"),
+        [("2026-02-15", SAME), ("2025-12-15", "2026-02-15")],
+        ids=["the-operation-day-is-inside", "the-value-day-is-inside"],
+    )
+    def test_a_day_inside_a_closed_stretch_with_no_rows_is_not_no_account(self, work, op, value):
+        """January closes at 1000.00, March opens at 1000.00: February is a stretch the bank states to be empty of net change. A coupon
+        in it is a row the bank would have shown; it is not an unknown to be covered by a neutral leg."""
+        row = Sec(op, BOND_A, "CEDOLA", "40000", "100.00", value)
+        analysis = work.analysis(sec=[work.sec([row])], acc=january_march_closed(work))
+        assert [(interval.start.as_of, interval.end.as_of, interval.kind) for interval in analysis.intervals if interval.start.as_of == d("2026-01-31")] == [(d("2026-01-31"), d("2026-02-28"), "closed")]
+        assert not analysis.holes, "premise: a closed stretch is not a hole"
+        assert not analysis._covered(d("2026-02-15")), "premise: no file covers the day"
+        assert outcome_of(analysis.securities[0]) == ("excluded", "outside_cash_coverage")
+
+    def test_a_day_inside_a_broken_stretch_after_the_opening_is_not_no_account(self, work):
+        analysis = work.analysis(sec=[work.sec([coupon_sec("2026-02-15", "100.00")])], acc=january_february_broken_march(work))
+        assert [interval.kind for interval in analysis.broken] == ["broken"] and analysis.broken[0].start.as_of == d("2026-01-31"), "premise: February does not add up"
+        assert not analysis._covered(d("2026-02-15")), "premise: 02-15 is no file's day"
+        assert analysis.cash_spans[-1][1] > d("2026-02-15"), "premise: it is not after the last covered day"
+        assert outcome_of(analysis.securities[0]) == ("excluded", "outside_cash_coverage")
+
+    @pytest.mark.parametrize("day", ["2025-11-10", "2025-12-31"], ids=["before-the-first-statement", "the-eve-the-first-statement-states"])
+    def test_a_day_no_statement_bounds_stays_no_account(self, work, day):
+        """Guard (green today and after). The first statement states the eve of 2026-01-01, 2025-12-31: that day is the START of the first
+        interval, which is not inside it (``start < day <= end``); and everything before it has no balance at all."""
+        analysis = work.analysis(sec=[work.sec([coupon_sec(day, "100.00")])], acc=january_march_closed(work))
+        assert analysis.statements, "premise: the set states balances"
+        assert outcome_of(analysis.securities[0]) == ("standalone", "no_account")
+
+    # -- (c) the later day is after the last covered day ------------------------------------------------------------------------
+
+    def test_an_operation_day_after_the_last_covered_day_with_an_uncovered_value_day_before_is_not_no_account(self, work):
+        """Ordered on 04-20 and valued 01-05 (before the one February export): the later day is past everything the files cover, so the
+        row is not known to lie outside the files: it is left out, as before the rule (it is not ``not_yet_settled``: the value day is
+        not after the last covered day)."""
+        february = account_xlsx(work, [pos_acc("2026-02-10", "-100.00")], opening="1000.00", date_from="2026-02-01", date_to="2026-02-28")
+        row = Sec("2026-04-20", "OP AFTER VALUE BEFORE", "CEDOLA", "1", "10.00", "2026-01-05")
+        analysis = work.analysis(sec=[work.sec([row])], acc=[february])
+        assert analysis.cash_spans == [(d("2026-02-01"), d("2026-02-28"))]
+        assert outcome_of(analysis.securities[0]) == ("excluded", "outside_cash_coverage")
+
+    def test_both_days_after_the_last_covered_day_stay_not_yet_settled(self, work):
+        """Guard (green today and after)."""
+        february = account_xlsx(work, [pos_acc("2026-02-10", "-100.00")], opening="1000.00", date_from="2026-02-01", date_to="2026-02-28")
+        analysis = work.analysis(sec=[work.sec([coupon_sec("2026-04-20", "10.00")])], acc=[february])
+        assert outcome_of(analysis.securities[0]) == ("excluded", "not_yet_settled")
+
+    def test_a_covered_value_day_with_an_operation_day_after_the_last_covered_day_has_no_counterpart(self, work):
+        """Guard (green today and after): the value day is a day the file covers, and the file has no row for it."""
+        february = account_xlsx(work, [pos_acc("2026-02-10", "-100.00")], opening="1000.00", date_from="2026-02-01", date_to="2026-02-28")
+        row = Sec("2026-04-20", "OP AFTER VALUE COVERED", "CEDOLA", "1", "10.00", "2026-02-20")
+        analysis = work.analysis(sec=[work.sec([row])], acc=[february])
+        assert outcome_of(analysis.securities[0]) == ("excluded", "no_counterpart")
+
+    # -- (d) statements, but no covered day -------------------------------------------------------------------------------------
+
+    def test_balances_without_a_covered_day_leave_no_account_only_to_what_precedes_them(self, work):
+        """Every file states balances, holds no row and does not close: no day is covered. Before the first statement, no_account; inside
+        the stated period the hole rule (``in_gap``); after ``Data al`` (2026-01-31) the row is not settled yet."""
+        rows = [
+            coupon_sec("2025-11-10", "11.00", name="BEFORE"),
+            coupon_sec("2025-12-31", "10.00", name="EVE"),
+            coupon_sec("2026-01-15", "12.00", name="INSIDE"),
+            coupon_sec("2026-01-31", "14.00", name="LAST DAY"),
+            coupon_sec("2026-02-10", "13.00", name="AFTER"),
+        ]
+        analysis = work.analysis(sec=[work.sec(rows)], acc=[only_balances(work)])
+        assert analysis.cash_spans == [] and [interval.kind for interval in analysis.intervals] == ["hole"], "premise: statements, no covered day"
+        found = {row.name: outcome_of(row) for row in analysis.securities}
+        assert found == {
+            "BEFORE": ("standalone", "no_account"),
+            "EVE": ("standalone", "no_account"),
+            "INSIDE": ("standalone", "in_gap"),
+            "LAST DAY": ("standalone", "in_gap"),
+            "AFTER": ("excluded", "not_yet_settled"),
+        }
+
+    def test_balances_without_a_covered_day_and_a_row_without_a_controvalore(self, work):
+        """Guard (green today and after): a row that states no money is never ``no_account``, whatever the days."""
+        row = Sec("2025-11-10", "NO CTV", "CEDOLA", "100", "")
+        analysis = work.analysis(sec=[work.sec([row])], acc=[only_balances(work)])
+        assert outcome_of(analysis.securities[0]) == ("excluded", "outside_cash_coverage")
+
+
+# =============================================================================
+# THE BOOKING OF A REFUSED no_account PURCHASE
+# =============================================================================
+
+
+@builder("no_account_refused_buy")
+def _no_account_refused_buy(work: Work) -> Dict[str, List[Path]]:
+    """Two purchases on 01-05 of one title for the same 250.00: the first complete, the second with an empty ``Quantità`` (a BUY needs a
+    quantity above zero: the row is refused). Both are no_account rows; their DEPOSITs are the same transaction down to the last field."""
+    rows = [buy_sec("2026-01-05", "250.00", name=BOND_B, qty="5000"), Sec("2026-01-05", BOND_B, "ACQ.CONT.SU MERC.", "", "250.00")]
+    accs = [pos_acc("2026-02-10", "-1.00"), pos_acc("2026-02-20", "-2.00", "c")]
+    return set_of([work.sec(rows)], [work.acc(accs)])
+
+
+class TestARefusedNoAccountPurchaseTakesItsOwnLegAway:
+    def test_the_output_keeps_the_deposit_of_the_accepted_purchase_before_its_buy(self, tmp_path_factory):
+        """The refused row's leg is written first and removed when the BUY is refused. Two DEPOSITs equal field by field must not be
+        confused: what stays is the pair of the accepted row, in the order DEPOSIT then BUY, and no other DEPOSIT."""
+        output = run_of("no_account_refused_buy", tmp_path_factory).output
+        assert [issue.code for issue in output.validation_issues] == ["qtyPositive"], "premise: exactly one row is refused"
+        on_the_day = [(position, tx) for position, tx in enumerate(output.transactions) if tx.date == d("2026-01-05")]
+        assert [tx.type.value for _position, tx in on_the_day] == ["DEPOSIT", "BUY"], "the DEPOSIT of the accepted purchase, then its BUY, and nothing else"
+        deposit, buy = on_the_day[0][1], on_the_day[1][1]
+        assert (deposit.cash.amount, buy.cash.amount, buy.quantity) == (Decimal("250.00"), Decimal("-250.00"), Decimal("5000"))
+        assert len(txs_of(output, type="DEPOSIT")) == 1
+        assert not [tx for tx in output.transactions if tx.type.value == "DEPOSIT" and tx.date != d("2026-01-05")]
