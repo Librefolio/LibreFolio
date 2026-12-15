@@ -254,7 +254,18 @@
       "ca_no_account_neutral": "{count, plural, one {# operación es anterior} other {# operaciones son anteriores}} al extracto de cuenta: {count, plural, one {se importa} other {se importan}} con efectivo neutro (un depósito por cada compra, un retiro por cada reembolso).",
       "crypto_fee_as_adjustment": "Fila {row}: una comisión pagada en {currency} se registra como un Ajuste.",
       "fee_refunds_as_interest": "{count, plural, one {# reembolso de comisiones se importó} other {# reembolsos de comisiones se importaron}} como interés («Fee refund»): es dinero devuelto de una comisión, así que cuenta en las pérdidas y ganancias.",
-      "ca_no_account_export": "Sin export de la cuenta: el efectivo es solo el del dossier (cupones y reembolsos), no comparado con el banco."
+      "ca_no_account_export": "Sin export de la cuenta: el efectivo es solo el del dossier (cupones y reembolsos), no comparado con el banco.",
+      "ca_securities_empty": "No se ha encontrado ninguna transacción válida en el archivo.",
+      "ca_securities_unknown_causale": "Fila {row}: la causal «{causale}» no se reconoce, así que se ha omitido la fila.",
+      "ca_account_invalid_amount": "Fila {row}: importe no válido para «{causale}», fila omitida.",
+      "ca_account_maturity_unlinked": "Fila {row}: el vencimiento o reembolso «{causale}» no se puede vincular a un valor (no se encontraron ISIN ni nominal en la misma fecha). Se ha importado por completo como una venta a la par (100, sin parte de intereses): comprueba el nominal.",
+      "ca_unknown_causale": "{row_count, plural, one {# fila tiene una causal} other {# filas tienen causales}} que el importador aún no conoce: {row_count, plural, one {se ha registrado} other {se han registrado}} como depósito o retiro, según el signo del importe. Si alguna es en realidad una operación con valores, corrígela antes de importar.",
+      "opening_balance_computed": "El saldo del {date} ({amount}) se calcula a partir de los movimientos de la cuenta, no lo escribe el banco: si un export estaba incompleto puede ser incorrecto. Compáralo con el extracto de cuenta de ese día.{uncovered_days, plural, =0 {} one { Ningún archivo de la cuenta cubre # día, el {uncovered_from}: cuenta como un día sin movimientos. Si el banco movió dinero ese día, el saldo es incorrecto: exporta la cuenta de ese día.} other { Ningún archivo de la cuenta cubre # días entre el {uncovered_from} y el {uncovered_to}: cuentan como días sin movimientos. Si el banco movió dinero esos días, el saldo es incorrecto: exporta la cuenta de ese período.}}",
+      "ca_account_charge_unallocated": "Fila {row}: un gasto de una operación con valores no está vinculado a ningún valor. Asígnalo al valor correcto, o déjalo así si corresponde a la cuenta.",
+      "ca_account_trade_sell_quantity_presumed": "Fila {row}: venta del valor {isin}. Como cantidad se ha usado {nominale}, el valor nominal que resulta de los cupones. Si has vendido solo una parte, corrígelo.",
+      "ca_account_trade_bundled_amount": "Fila {row}: el importe de esta fila puede agrupar varios conceptos.",
+      "ca_account_trade_unresolved": "Fila {row}: {reason, select, sign_mismatch {la descripción y el signo del importe se contradicen. Comprueba la operación y complétala.} ambiguous_name {el nombre coincide con más de un valor. Elige el correcto y la cantidad.} ambiguous_nominal {los cupones de este valor indican nominales distintos. Introduce la cantidad correcta.} no_quantity {operación con valores sin cantidad deducible. Elige el valor e introduce la cantidad.} fund_redemption {parece el reembolso de un fondo, llegado como transferencia. Elige el fondo e introduce las participaciones vendidas.} other {operación con valores registrada como movimiento de efectivo, porque con este archivo no se pueden deducir la cantidad y el instrumento. Compruébala y complétala.}}",
+      "derived_quantity": "Bono vencido: el archivo no contiene la posición de partida (por ejemplo porque el extracto es parcial), así que el nominal se deduce del valor y del precio. Comprueba que coincide con la posición que estás cerrando."
     },
     "evidenceRowsTitle": "Filas del archivo",
     "evidenceRowCount": "{n} filas",
@@ -642,7 +653,14 @@
       "values_rounded": "El valor del archivo tiene más de 15 cifras significativas: el valor guardado se redondea a la 15.ª cifra, al par más cercano en caso de empate.",
       "ca_no_account_neutral": "Ningún archivo de la cuenta cubre estos días, así que el dinero de cada fila no se ve. Cada compra tiene un depósito igual y cada reembolso un retiro igual, el mismo día: el efectivo nunca baja de cero y el saldo inicial de la cuenta corrige el resto. Los cupones se importan netos.",
       "fee_refunds_as_interest": "El archivo declara estas comisiones como devueltas («Återbetalning … avgift»): cada una es un interés de tipo «Fee refund».",
-      "ca_no_account_export": "Solo está cargado el export de los valores. Añade el export de la cuenta para comparar el efectivo con el banco."
+      "ca_no_account_export": "Solo está cargado el export de los valores. Añade el export de la cuenta para comparar el efectivo con el banco.",
+      "ca_securities_unknown_causale": "Esta causal no se conoce, así que la fila no se ha importado. Si contiene un movimiento real, introdúcelo a mano.",
+      "ca_account_invalid_amount": "El importe de esta fila no se puede leer como número, así que la fila se ha descartado.",
+      "ca_account_maturity_unlinked": "Para separar el capital de la prima hace falta el nominal, que normalmente se obtiene del cupón pagado el mismo día. Aquí no hay ese cupón, así que todo el importe se ha tratado como reembolso a la par.",
+      "opening_balance_computed": "El saldo del primer día se calcula: es el saldo escrito por el banco para el segundo día, menos los movimientos de la cuenta entre los dos días.",
+      "ca_account_charge_unallocated": "Es un gasto o un impuesto de una operación con valores, pero la descripción no dice de cuál. Queda a cargo de la cuenta y no del valor, y el coste de adquisición de ese valor sale más bajo que el real. Elige el valor al que pertenece, o déjalo tal cual si es un gasto de cuenta.",
+      "ca_account_trade_sell_quantity_presumed": "El archivo dice cuánto dinero ha entrado, no cuántas participaciones han salido. Los cupones de {isin} indican un nominal de {nominale}: es la posición, así que solo es correcto si lo has vendido todo.",
+      "ca_account_trade_unresolved": "{reason, select, sign_mismatch {La descripción habla de una compra pero el dinero entra (o al revés). No se tipifica sobre un dato que se contradice: la fila se ha registrado como movimiento de efectivo. Abre la transacción y elige el tipo y el valor correctos.} ambiguous_name {El nombre de la fila coincide con más de un valor del archivo. Elegir por ti arriesgaría una posición equivocada, así que la fila se ha registrado como movimiento de efectivo.} ambiguous_nominal {Los cupones de este valor no coinciden en un único nominal (la posición cambió con el tiempo), así que no se puede deducir la cantidad de la operación. La fila se ha registrado como movimiento de efectivo.} no_quantity {Esta fila es una operación con valores y el valor se lee, pero la cantidad no: el archivo no contiene cupones de este instrumento de los que deducirla (los fondos no los pagan). El importe es correcto y la fila se ha registrado como movimiento de efectivo.} fund_redemption {El dinero llega de un fondo y la causal habla de un reembolso sobre ese mismo fondo: es una desinversión pagada por transferencia, no un abono cualquiera. Las participaciones vendidas no están en el archivo, porque un fondo informa del valor y no del número de participaciones. La fila se ha registrado como movimiento de efectivo. Cámbiala a venta, elige el fondo e introduce las participaciones: si no, la posición queda abierta para siempre.} other {Esta fila es una operación con valores, pero su descripción no da cantidad ni código del valor. Se ha registrado como movimiento de efectivo: el importe es correcto, falta el valor. Abre la transacción, cambia el tipo a compra o venta y elige el valor.}}"
     },
     "notesCount": "{n, plural, one {# nota} other {# notas}}",
     "noNotices": "Sin advertencias ni notas",
@@ -666,6 +684,29 @@
     },
     "previewFailedFallback": "Error en la vista previa",
     "importDisabledBeforeOpening": "Nada que importar: {n, plural, one {# fila tiene} other {# filas tienen}} fecha anterior a la apertura del bróker",
-    "importDisabledBeforeHistory": "Nada que importar: {n, plural, one {# fila es anterior} other {# filas son anteriores}} al inicio del historial de este bróker, que ya las contiene"
+    "importDisabledBeforeHistory": "Nada que importar: {n, plural, one {# fila es anterior} other {# filas son anteriores}} al inicio del historial de este bróker, que ya las contiene",
+    "evidenceTitles": {
+      "bank_balance": "Saldo del banco",
+      "securities": "Valores",
+      "account": "Cuenta",
+      "file_row": "Fila del archivo",
+      "buy_row": "Fila de compra",
+      "sell_row": "Fila de venta",
+      "nominal_coupon": "Cupón que dio el nominal",
+      "transfer_rows": "Filas de traspaso",
+      "unknown_causale_rows": "Filas con una causal desconocida",
+      "rounded_values": "Valores redondeados"
+    },
+    "evidenceColumns": {
+      "source": "Fuente",
+      "date": "Fecha",
+      "balance": "Saldo",
+      "position": "Posición",
+      "type": "Tipo",
+      "asset": "Activo",
+      "field": "Campo",
+      "file_value": "Valor del archivo",
+      "stored_value": "Valor guardado"
+    }
   }
 }

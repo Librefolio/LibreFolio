@@ -87,6 +87,34 @@ export function resolveBrimEvidenceComment<C>(notice: BrimNotice, comment: C, t:
     return translateOr((key) => t(key, {values: brimNoticeValues(notice.context)}), `importWizard.brimEvidence.${notice.code}`, comment);
 }
 
+/**
+ * The title of an evidence table. A title the plugin built carries a stable `title_code` (IP-10): the key
+ * `importWizard.evidenceTitles.<title_code>` words it when it exists, the plugin's own text otherwise. A table with no code
+ * keeps its title as written. The generated client may not type the code yet, so it is read beside the typed fields.
+ */
+export function resolveBrimEvidenceTitle(evidence: {title?: string | null}, t: TranslateFn): string {
+    const title = evidence.title ?? '';
+    const code = (evidence as {title_code?: unknown}).title_code;
+    if (typeof code !== 'string' || !code) return title;
+    return translateOr((key) => t(key), `importWizard.evidenceTitles.${code}`, title);
+}
+
+/**
+ * The columns of an evidence table. The columns of the user's file are never translated: they are the names in his own
+ * export. A column the plugin built has a code in `header_codes` (the list is empty, or as long as `headers` with `""` for a
+ * column of the file): `importWizard.evidenceColumns.<code>` words it when it exists, its text otherwise. A list of another
+ * length is not trusted: every column stays as written.
+ */
+export function resolveBrimEvidenceHeaders(evidence: {headers?: string[] | null}, t: TranslateFn): string[] {
+    const headers = evidence.headers ?? [];
+    const codes = (evidence as {header_codes?: unknown}).header_codes;
+    if (!Array.isArray(codes) || codes.length !== headers.length) return [...headers];
+    return headers.map((header, index) => {
+        const code = codes[index];
+        return typeof code === 'string' && code ? translateOr((key) => t(key), `importWizard.evidenceColumns.${code}`, header) : header;
+    });
+}
+
 /** What the wording of a BRIM field todo depends on: `ImportTodo` fits, and so does the raw schema once mapped. */
 export interface BrimTodoText {
     reasonCode: string;

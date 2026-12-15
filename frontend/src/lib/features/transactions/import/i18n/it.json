@@ -254,7 +254,18 @@
       "ca_no_account_neutral": "{count, plural, one {# operazione è precedente} other {# operazioni sono precedenti}} all’estratto conto: {count, plural, one {è importata} other {sono importate}} con cassa neutra (un deposito per ogni acquisto, un prelievo per ogni rimborso).",
       "crypto_fee_as_adjustment": "Riga {row}: una commissione pagata in {currency} è registrata come Rettifica.",
       "fee_refunds_as_interest": "{count, plural, one {# rimborso di commissioni è stato importato} other {# rimborsi di commissioni sono stati importati}} come interesse («Fee refund»): sono soldi restituiti da una commissione, quindi contano nel profitto e perdita.",
-      "ca_no_account_export": "Nessun export del conto: la cassa è quella del solo dossier (cedole e rimborsi), non confrontata con la banca."
+      "ca_no_account_export": "Nessun export del conto: la cassa è quella del solo dossier (cedole e rimborsi), non confrontata con la banca.",
+      "ca_securities_empty": "Nel file non è stata trovata nessuna transazione valida.",
+      "ca_securities_unknown_causale": "Riga {row}: la causale «{causale}» non è riconosciuta, quindi la riga è stata saltata.",
+      "ca_account_invalid_amount": "Riga {row}: importo non valido per «{causale}», riga saltata.",
+      "ca_account_maturity_unlinked": "Riga {row}: la scadenza o il rimborso «{causale}» non si collega a un titolo (ISIN e nominale non trovati nella stessa data). È stato importato interamente come vendita alla pari (100, nessuna quota di interesse): controlla il nominale.",
+      "ca_unknown_causale": "{row_count, plural, one {# riga ha una causale} other {# righe hanno causali}} non ancora previste: {row_count, plural, one {è stata registrata} other {sono state registrate}} come versamento o prelievo, in base al segno dell’importo. Se una è in realtà un’operazione su titoli, correggila prima di importare.",
+      "opening_balance_computed": "Il saldo del {date} ({amount}) è calcolato dai movimenti del conto, non scritto dalla banca: se un export era incompleto può essere sbagliato. Confrontalo con l’estratto conto di quel giorno.{uncovered_days, plural, =0 {} one { Nessun file del conto copre # giorno, il {uncovered_from}: vale come giorno senza movimenti. Se la banca ha mosso denaro in quel giorno, il saldo è sbagliato: esporta il conto per quel giorno.} other { Nessun file del conto copre # giorni tra il {uncovered_from} e il {uncovered_to}: valgono come giorni senza movimenti. Se la banca ha mosso denaro in quei giorni, il saldo è sbagliato: esporta il conto per quel periodo.}}",
+      "ca_account_charge_unallocated": "Riga {row}: una spesa su un’operazione titoli non è collegata a nessun titolo. Assegnala al titolo giusto, oppure tienila così se riguarda il conto.",
+      "ca_account_trade_sell_quantity_presumed": "Riga {row}: vendita del titolo {isin}. Come quantità è stato usato {nominale}, il valore nominale che risulta dalle cedole. Se hai venduto solo una parte, correggila.",
+      "ca_account_trade_bundled_amount": "Riga {row}: l’importo di questa riga potrebbe raggruppare più voci insieme.",
+      "ca_account_trade_unresolved": "Riga {row}: {reason, select, sign_mismatch {la descrizione e il segno dell’importo si contraddicono. Verifica l’operazione e completala.} ambiguous_name {il nome corrisponde a più titoli. Scegli quello giusto e la quantità.} ambiguous_nominal {le cedole di questo titolo riportano nominali diversi. Inserisci la quantità giusta.} no_quantity {operazione su titoli senza quantità ricavabile. Scegli il titolo e inserisci la quantità.} fund_redemption {sembra il disinvestimento di un fondo, arrivato come bonifico. Scegli il fondo e inserisci le quote vendute.} other {operazione su titoli registrata come movimento di cassa perché da questo file non si ricavano quantità e strumento. Verificala e completala.}}",
+      "derived_quantity": "Obbligazione scaduta: nel file non c’è la posizione di partenza (per esempio perché l’estratto è parziale), quindi il nominale è ricavato da controvalore e prezzo. Verifica che corrisponda alla posizione che stai chiudendo."
     },
     "evidenceRowsTitle": "Righe del file",
     "evidenceRowCount": "{n} righe",
@@ -642,7 +653,14 @@
       "values_rounded": "Il valore del file ha più di 15 cifre significative: il valore salvato è arrotondato alla 15ª cifra, al pari più vicino in caso di parità.",
       "ca_no_account_neutral": "Nessun file del conto copre questi giorni, quindi i soldi di ogni riga non si vedono. Ogni acquisto ha un deposito uguale e ogni rimborso un prelievo uguale, nello stesso giorno: la cassa non scende sotto zero e il saldo iniziale del conto corregge il resto. Le cedole sono importate nette.",
       "fee_refunds_as_interest": "Il file dichiara queste commissioni come restituite («Återbetalning … avgift»): ognuna è un interesse di tipo «Fee refund».",
-      "ca_no_account_export": "È caricato solo l’export dei titoli. Aggiungi l’export del conto per confrontare la cassa con la banca."
+      "ca_no_account_export": "È caricato solo l’export dei titoli. Aggiungi l’export del conto per confrontare la cassa con la banca.",
+      "ca_securities_unknown_causale": "Questa causale non è conosciuta, quindi la riga non è stata importata: se contiene un movimento vero, va inserito a mano.",
+      "ca_account_invalid_amount": "L’importo di questa riga non è leggibile come numero, quindi la riga è stata scartata.",
+      "ca_account_maturity_unlinked": "Per scorporare il capitale dal premio serve il nominale, che di solito si ricava dalla cedola pagata lo stesso giorno. Qui quella cedola non c’è, quindi tutto l’importo è stato trattato come rimborso alla pari.",
+      "opening_balance_computed": "Il saldo del primo giorno è calcolato: è il saldo scritto dalla banca per il secondo giorno, meno i movimenti del conto tra i due giorni.",
+      "ca_account_charge_unallocated": "Questa è una spesa o un’imposta su un’operazione in titoli, ma la descrizione non dice su quale. Resta a carico del conto invece che del titolo, e il costo di carico di quel titolo risulta più basso del reale. Scegli il titolo a cui appartiene, oppure tienila com’è se è una spesa di conto.",
+      "ca_account_trade_sell_quantity_presumed": "Il file dice quanto denaro è entrato, non quante quote sono uscite. Le cedole di {isin} riportano un nominale di {nominale}: è la posizione, quindi è giusto solo se hai venduto tutto.",
+      "ca_account_trade_unresolved": "{reason, select, sign_mismatch {La descrizione parla di acquisto ma il denaro entra (o viceversa). Non si tipizza su un dato che si contraddice: la riga è stata registrata come movimento di cassa. Apri la transazione, scegli il tipo giusto e il titolo.} ambiguous_name {Il nome nella riga combacia con più titoli presenti nel file. Scegliere al posto tuo significherebbe rischiare una posizione sbagliata, quindi la riga è stata registrata come movimento di cassa.} ambiguous_nominal {Le cedole di questo titolo non concordano su un unico nominale (la posizione è cambiata nel tempo), quindi non si può ricavare la quantità dell’operazione. La riga è stata registrata come movimento di cassa.} no_quantity {Questa riga è un’operazione su titoli e il titolo si legge, ma la quantità no: nel file non ci sono cedole di questo strumento da cui ricavarla (i fondi non ne staccano). L’importo è giusto, la riga è stata registrata come movimento di cassa.} fund_redemption {Il denaro arriva da un fondo e la causale parla di rimborso sullo stesso fondo: è un disinvestimento pagato per bonifico, non un accredito qualsiasi. Le quote vendute il file non le dice, perché un fondo riporta il controvalore e non il numero di quote. La riga è stata registrata come movimento di cassa. Cambiala in vendita, scegli il fondo e inserisci le quote: altrimenti la posizione resta aperta per sempre.} other {Questa riga è un’operazione su titoli, ma la descrizione non riporta quantità né codice del titolo. È stata registrata come movimento di cassa: l’importo è giusto, il titolo manca. Apri la transazione, cambia il tipo in acquisto o vendita e scegli il titolo.}}"
     },
     "notesCount": "{n, plural, one {# nota} other {# note}}",
     "noNotices": "Nessun avviso né nota",
@@ -666,6 +684,29 @@
     },
     "previewFailedFallback": "Anteprima non riuscita",
     "importDisabledBeforeOpening": "Niente da importare: {n, plural, one {# riga è datata} other {# righe sono datate}} prima dell'apertura del broker",
-    "importDisabledBeforeHistory": "Niente da importare: {n, plural, one {# riga è anteriore} other {# righe sono anteriori}} all'inizio della storia di questo broker, che le contiene già"
+    "importDisabledBeforeHistory": "Niente da importare: {n, plural, one {# riga è anteriore} other {# righe sono anteriori}} all'inizio della storia di questo broker, che le contiene già",
+    "evidenceTitles": {
+      "bank_balance": "Saldo della banca",
+      "securities": "Titoli",
+      "account": "Conto",
+      "file_row": "Riga del file",
+      "buy_row": "Riga di acquisto",
+      "sell_row": "Riga di vendita",
+      "nominal_coupon": "Cedola che ha fornito il nominale",
+      "transfer_rows": "Righe di trasferimento",
+      "unknown_causale_rows": "Righe con causale non prevista",
+      "rounded_values": "Valori arrotondati"
+    },
+    "evidenceColumns": {
+      "source": "Fonte",
+      "date": "Data",
+      "balance": "Saldo",
+      "position": "Posizione",
+      "type": "Tipo",
+      "asset": "Titolo",
+      "field": "Campo",
+      "file_value": "Valore nel file",
+      "stored_value": "Valore salvato"
+    }
   }
 }
