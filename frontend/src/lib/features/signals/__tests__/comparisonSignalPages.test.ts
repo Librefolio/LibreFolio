@@ -69,7 +69,14 @@ type Page = 'asset' | 'fx';
 const ASSET_SOURCE = [readFileSync(new URL('../../../../routes/(app)/assets/[id]/+page.svelte', import.meta.url), 'utf8')].join('\n');
 
 /** The FX pair page and its modules. */
-const FX_SOURCE = [readFileSync(new URL('../../../../routes/(app)/fx/[pair]/+page.svelte', import.meta.url), 'utf8')].join('\n');
+const FX_SOURCE = [
+    readFileSync(new URL('../../../../routes/(app)/fx/[pair]/+page.svelte', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../fx/detail/FxDetailChartSection.svelte', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../fx/detail/fxDetailSignalViews.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../fx/detail/fxDetailCalendarStates.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../fx/detail/fxDetailRollingReturn.svelte.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../fx/detail/fxDetailComparisons.svelte.ts', import.meta.url), 'utf8'),
+].join('\n');
 
 const SOURCES: Record<Page, string> = {asset: ASSET_SOURCE, fx: FX_SOURCE};
 
