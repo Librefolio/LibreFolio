@@ -22,6 +22,7 @@ def attach_maturity_notices(
                 BRIMAssetNotice(
                     kind=io.MATURITY_NOTICE_KIND,
                     reason=reason,
+                    reason_code=io.MATURITY_REASON_CODE,
                     transaction_indexes=indexes,
                 )
             )

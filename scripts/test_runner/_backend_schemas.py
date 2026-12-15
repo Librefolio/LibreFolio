@@ -82,6 +82,14 @@ def schemas_price_write_point(verbose: bool = False, test_names: list = None) ->
     return run_command(cmd, "Price write point tests", verbose=verbose)
 
 
+def schemas_brim_asset_notice(verbose: bool = False, test_names: list = None) -> bool:
+    """The optional ``reason_code`` of a BRIM per-asset notice."""
+    print_section("Schemas: BRIM Asset Notice")
+    print_info("Testing: backend/app/schemas/brim.py (BRIMAssetNotice.reason_code)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_schemas/test_brim_asset_notice.py", test_names)
+    return run_command(cmd, "BRIM asset notice tests", verbose=verbose)
+
+
 def schemas_currency_write_strict(verbose: bool = False, test_names: list = None) -> bool:
     """MF-SEC9b (E-18): strict ISO 4217 codes on the write paths, tolerant reads."""
     print_section("Schemas: Currency Write Strict (MF-SEC9b, E-18)")
@@ -288,6 +296,15 @@ Tests for Pydantic/SQLModel schema validation:
         name="Price Write Point",
         desc="N92 (i): a manual price's open, high, low and volume take a number of 0 or more, 'clear' (empty the stored value) or null (leave it); -1, any other text, a value not finite and a boolean refused on their field (422); close above 0; FAUpsert reads write points; FAPricePoint, the provider's and the answer's model, checks no sign",
         # PURE: imports schemas.prices only and validates items; no row, no server, no network, no file.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-asset-notice",
+        schemas_brim_asset_notice,
+        name="BRIM Asset Notice",
+        desc="BRIMAssetNotice.reason_code: optional text, last field, default None, round-trip and JSON schema; the two older fields unchanged",
+        # PURE: imports schemas.brim only and validates models; no row, no server, no network, no file.
         isolation="pure",
     )
     add_test(

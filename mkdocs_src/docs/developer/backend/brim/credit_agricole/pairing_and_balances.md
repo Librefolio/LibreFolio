@@ -175,7 +175,10 @@ point **moves to the eve `E` of the first covered day** and its cash is worked o
     and the computed one, therefore moves back to the **oldest securities date of those pairs** (`_opening_day`): same balance,
     in flight counted on the new day, positions up to and including it. The pairs recorded after the new day are ordinary rows
     after the opening. Nothing moves when an account row falls between the two days (the stated balance is not the one of the
-    earlier day). The hole checkpoints are not moved.
+    earlier day).
+
+    The correction of a **hole** moves the same way (a pair purchased in the hole, paid after it), with one more condition: the
+    new day must be after the last day the previous account file covers (its closing balance is a verification), else nothing moves.
 
 ---
 
