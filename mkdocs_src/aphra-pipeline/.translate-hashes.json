@@ -16765,7 +16765,7 @@
     }
   },
   "user/assets/correlation/paid.en.md": {
-    "md5": "bf25d7a1f78e38f0b3c789d25a3f3e57",
+    "md5": "f0df5932677b55f75153a431eecd6c9e",
     "langs_done": [
       "es",
       "fr",
@@ -16774,15 +16774,15 @@
     "last_translated": "2026-12-11T11:57:56.851029+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:57:56.851029+00:00",
+        "stamped_at": "2026-12-15T18:59:42.821931+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:57:56.851029+00:00",
+        "stamped_at": "2026-12-15T18:59:42.821931+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:57:56.851029+00:00",
+        "stamped_at": "2026-12-15T18:59:42.821931+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17340,7 +17340,7 @@
     }
   },
   "user/dashboard/risk/paid.en.md": {
-    "md5": "7a10e59196fd6b49e009b23de73fbbeb",
+    "md5": "5f21449abf0f9411514e92c9e02c06ab",
     "langs_done": [
       "es",
       "fr",
@@ -17349,15 +17349,15 @@
     "last_translated": "2026-12-11T11:59:49.079181+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-15T18:59:38.564033+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-15T18:59:38.564033+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-15T18:59:38.564033+00:00",
         "stamped_by": "translate-stamp"
       }
     }
