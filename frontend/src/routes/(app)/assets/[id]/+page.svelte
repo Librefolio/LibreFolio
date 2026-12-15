@@ -23,6 +23,7 @@
     import {ChartLine, IdCard, Pencil, RefreshCw, Ruler, Settings, Shield} from 'lucide-svelte';
     import {Button, CloseButton} from '$lib/components/ui/button';
     import AssetDataEditorSection from '$lib/features/assets/AssetDataEditorSection.svelte';
+    import {ensureTypesLoaded, getEventTypeEmoji, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import PriceChartFull from '$lib/components/charts/PriceChartFull.svelte';
     import type {EventMarker} from '$lib/components/charts/PriceChartFull.svelte';
@@ -431,7 +432,7 @@
 
     // Cross-domain data for signals
     let allConfiguredFxSlugs: string[] = $state([]);
-    let allAssets: Array<{id: number; display_name: string; icon_url?: string | null; asset_type?: string | null; currency?: string; is_benchmark?: boolean}> = $state([]);
+    let allAssets: Array<{id: number; display_name: string; icon_url?: string | null; asset_type?: string | null; currency?: string; is_benchmark?: boolean; quote_base_quantity?: number | null}> = $state([]);
 
     // The asset's enrichers, read once: the «Profilo» dot and the asset window's list. The description, the sectors and
     // the countries are the profile's (plan 68, E9): the asset window reads them from there
@@ -478,6 +479,13 @@
         },
         get assetCurrency() {
             return assetInfo?.currency;
+        },
+        get assetQuoteBase() {
+            return assetInfo?.quote_base_quantity;
+        },
+        get eventTypeEmoji() {
+            void $typesVersion; // the emoji of a type is the backend's table: redraw the markers when it arrives
+            return getEventTypeEmoji;
         },
         get primaryMode() {
             return primaryMode;
@@ -1063,6 +1071,8 @@
 
     onMount(async () => {
         _prevAssetId = data.assetId;
+        // The emoji of an event's type is the backend's: fetched here, so a direct visit does not show the 📌 fallback.
+        void ensureTypesLoaded().catch(() => undefined);
         // The first load holds the page's Refresh button (Y11).
         await pageBusy.track('asset-first-load', () => reloadPage());
         void loadAssetAiExportCompatibility();
@@ -1529,6 +1539,7 @@
                 asset_type: a.asset_type ?? null,
                 currency: a.currency ?? undefined,
                 is_benchmark: a.is_benchmark === true,
+                quote_base_quantity: a.quote_base_quantity ?? null,
             }));
         } catch (e) {
             console.error('Failed to load asset list:', e);
