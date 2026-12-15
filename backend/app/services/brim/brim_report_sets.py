@@ -347,7 +347,7 @@ def build_preview(  # noqa: C901 — one pass per concern (members, roles, cover
             warnings.append(
                 _notice(
                     "covers_no_account_rows",
-                    f"{count} rows imported without an account export fall in the period {period_start} – {period_end}. Delete this broker's transactions and import all its files again together.",
+                    f"{count} {'row imported' if count == 1 else 'rows imported'} without an account export {'falls' if count == 1 else 'fall'} in the period {period_start} – {period_end}. Delete this broker's transactions and import all its files again together.",
                     count=count,
                     start=period_start,
                     end=period_end,
