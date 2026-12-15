@@ -20,7 +20,8 @@
     import {displayFxRate, type FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
     import type {RangeDelta} from '$lib/utils/rangeChange';
     import {fxProvidersVersion} from '$lib/stores/currencyGraphStore';
-    import {formatPrice} from '$lib/utils/core/formatFixed';
+    import {floatDecimalText} from '$lib/utils/core/formatFixed';
+    import {formatCompactNumberHtml} from '$lib/utils/core/quantityHtml';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {marketDeltaClass} from '$lib/theme/toneClasses';
 
@@ -121,9 +122,14 @@
         return isCardInverted(row.slug) ? deltas.inverse : deltas.direct;
     }
 
-    function formatDelta(val: number | null, suffix: string = ''): string {
-        if (val === null) return '—';
-        return `${formatPrice(val, {minDecimals: 4, signed: true})}${suffix}`;
+    /** DF-8h-3: a table's number, compact (2 decimals, or 2 significant digits under 1), its whole value to copy. */
+    function compactNumberHtml(value: number, showSign = false): string {
+        const text = floatDecimalText(value);
+        return text === null ? '—' : formatCompactNumberHtml(text, {showSign});
+    }
+
+    function formatDelta(val: number | null): string {
+        return val === null ? '—' : compactNumberHtml(val, true);
     }
 
     function formatDeltaPct(val: number | null): string {
@@ -189,7 +195,7 @@
                 header: $t('fx.rate'),
                 cell: (row) => {
                     const r = getRate(row);
-                    return r !== null ? {type: 'html', html: `<span class="font-mono font-bold">${formatPrice(r, {minDecimals: 4})}</span>`} : {type: 'html', html: `<span data-fx-rate-state="missing" class="text-lf-muted">${$t('fx.rateNotAvailable')}</span>`};
+                    return r !== null ? {type: 'html', html: `<span class="font-mono font-bold">${compactNumberHtml(r)}</span>`} : {type: 'html', html: `<span data-fx-rate-state="missing" class="text-lf-muted">${$t('fx.rateNotAvailable')}</span>`};
                 },
                 type: 'number',
                 getValue: (row) => getRate(row),
