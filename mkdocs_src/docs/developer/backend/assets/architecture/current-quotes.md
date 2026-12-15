@@ -35,12 +35,12 @@ the asset page poll this endpoint for their live prices.
 applies it too, to the value it adds for today. `storable_price()` decides, as for the history
 ([Values no column keeps](price-writes.md#values-no-column-keeps)):
 
-- **Served as is**: a quote the truncation (12 decimal places, then 15 significant digits, rounded down) leaves unchanged
-  (`101.5` stays `101.5`).
+- **Served as is**: a quote the truncation (15 significant digits, rounded down) leaves unchanged (`101.5` stays
+  `101.5`, `0.0000000000001` stays itself).
 - **Served truncated**: a quote the truncation changes, as the history keeps it (`65432.1234567890999` →
-  `65432.123456789`), from the provider and from the cache alike.
-- **Refused**: a quote no price column can keep (not finite, more than 12 digits before the decimal point, non-zero but
-  0 once truncated, such as `1E-13`), a quote of 0 or less, and a value that is no number at all. It is never served,
+  `65432.1234567890`), from the provider and from the cache alike.
+- **Refused**: a quote no price column can keep (not finite, more than 12 digits before the decimal point, closer to
+  zero than `1E-100`), a quote of 0 or less, and a value that is no number at all. It is never served,
   cached or written; the asset falls back as after a provider failure, and the next poll asks again.
 
 Only a quote that passed is cached, once its item is built; a cached one is checked again on a hit, at no cost. The

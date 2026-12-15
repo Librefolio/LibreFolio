@@ -17,6 +17,7 @@
 import type {LineDataPoint} from './LineChart.svelte';
 import {formatFixed, formatPrice} from '$lib/utils/core/formatFixed';
 import {formatPercent} from '$lib/utils/core/formatPercent';
+import {changePct} from '$lib/utils/core/changePct';
 
 /**
  * Baseline for percentage mode: the first point's open (falling back to its
@@ -28,12 +29,19 @@ export function computePercentageBase(data: LineDataPoint[], isPercentage: boole
 }
 
 /**
- * Transform a raw value into a percentage delta versus `baseValue`. Passes the
- * value through unchanged when percentage mode is off or the base is zero (which
- * would otherwise divide by zero).
+ * ECharts' empty-value sentinel. MUST be used instead of `null` for a gap in a candlestick series on a category
+ * axis — a `null` item crashes `whiskerBoxCommon.getInitialData` during SeriesModel.init (see `toCandlestickPoint`
+ * in the Growth chart's series module).
  */
-export function toPercent(v: number, isPercentage: boolean, baseValue: number): number {
-    return isPercentage && baseValue !== 0 ? ((v - baseValue) / baseValue) * 100 : v;
+export const ECHARTS_EMPTY_VALUE = '-';
+
+/**
+ * Transform a raw value into a percentage delta versus `baseValue` (`changePct`). Passes the value through
+ * unchanged when percentage mode is off. `null` in percentage mode when the base is zero: the move from 0 is
+ * unknown (N65), never the raw value on a % axis.
+ */
+export function toPercent(v: number, isPercentage: boolean, baseValue: number): number | null {
+    return isPercentage ? changePct(baseValue, v) : v;
 }
 
 /**
@@ -42,10 +50,13 @@ export function toPercent(v: number, isPercentage: boolean, baseValue: number): 
  * each leg. Generalized out of `buildCandleSeriesData` so any already-complete
  * OHLC source (no synthesis needed) can reuse the exact, tested quad-ordering
  * convention instead of re-deriving it — see GrowthChart.svelte's P&L candles
- * (G1b), which always has a full quad or nothing (never a lone close).
+ * (G1b), which always has a full quad or nothing (never a lone close). `null`
+ * when the percentage base is zero: the four legs share it, so none has a defined
+ * change and no candle is drawn.
  */
-export function buildOhlcQuad(open: number, close: number, low: number, high: number, isPercentage: boolean, baseValue: number): number[] {
-    return [toPercent(open, isPercentage, baseValue), toPercent(close, isPercentage, baseValue), toPercent(low, isPercentage, baseValue), toPercent(high, isPercentage, baseValue)];
+export function buildOhlcQuad(open: number, close: number, low: number, high: number, isPercentage: boolean, baseValue: number): number[] | null {
+    const quad = [toPercent(open, isPercentage, baseValue), toPercent(close, isPercentage, baseValue), toPercent(low, isPercentage, baseValue), toPercent(high, isPercentage, baseValue)];
+    return quad.every((leg): leg is number => leg !== null) ? quad : null;
 }
 
 /**
@@ -53,17 +64,18 @@ export function buildOhlcQuad(open: number, close: number, low: number, high: nu
  * the percentage transform applied. DB values win; missing fields are
  * synthesized (open borrows the previous close — the first point opens at its own
  * close; high/low default to the open/close envelope). A point whose close and
- * value are both null yields a `null` slot, which ECharts renders as a gap.
+ * value are both null, or whose percentage base is zero (N65), yields the empty-value
+ * sentinel, which ECharts renders as a gap.
  */
-export function buildCandleSeriesData(data: LineDataPoint[], isPercentage: boolean, baseValue: number): (number[] | null)[] {
+export function buildCandleSeriesData(data: LineDataPoint[], isPercentage: boolean, baseValue: number): (number[] | typeof ECHARTS_EMPTY_VALUE)[] {
     return data.map((d, i) => {
         const c = d.close ?? d.value;
-        if (c == null) return null;
+        if (c == null) return ECHARTS_EMPTY_VALUE;
         const prevClose = i > 0 ? (data[i - 1].close ?? data[i - 1].value) : c;
         const o = d.open ?? prevClose;
         const h = d.high ?? Math.max(o, c);
         const l = d.low ?? Math.min(o, c);
-        return buildOhlcQuad(o, c, l, h, isPercentage, baseValue);
+        return buildOhlcQuad(o, c, l, h, isPercentage, baseValue) ?? ECHARTS_EMPTY_VALUE;
     });
 }
 

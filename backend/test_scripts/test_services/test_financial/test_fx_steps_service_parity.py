@@ -28,7 +28,7 @@ arithmetic (``amount / rate`` is not ``amount × (1 / rate)`` to the last digit)
 
 The book of the direct calls (``_preload_fx_rates`` and ``compute_native_cash`` on a private SQLite file), report EUR:
 - EUR/USD, stored inverted for USD→EUR: an anchor five weeks before the range (2024-01-26), a legacy 0 on the would-be
-  anchor (2024-03-01), the same rate on 03-05 and 03-06, then a gap 03-07..03-24 holding three legacy rows (1E-19 on
+  anchor (2024-03-01), the same rate on 03-05 and 03-06, then a gap 03-07..03-24 holding three legacy rows (1E-119 on
   03-10, 1E+19 on 03-15, inf on 03-20: outside ``usable_fx_rate_bounds()``), rows again from 03-25, one after the range;
 - CHF/EUR, stored direct: rows on 02-01, 03-15, 04-10, a legacy inf on 04-01;
 - EUR/GBP, stored inverted: first row 03-20, after GBP's first need (03-08, 03-10); JPY has no row at all;
@@ -188,7 +188,7 @@ MAIN_ROWS: tuple[tuple[str, str, date, str], ...] = (
 #: Legacy rows an older release could leave, outside ``usable_fx_rate_bounds()``: planted with raw SQL.
 MAIN_LEGACY: tuple[tuple[str, str, date, float], ...] = (
     (EUR, USD, date(2024, 3, 1), 0.0),  # on the would-be anchor of the range
-    (EUR, USD, date(2024, 3, 10), 1e-19),
+    (EUR, USD, date(2024, 3, 10), 1e-119),
     (EUR, USD, date(2024, 3, 15), 1e19),
     (EUR, USD, date(2024, 3, 20), float("inf")),
     (CHF, EUR, date(2024, 4, 1), float("inf")),

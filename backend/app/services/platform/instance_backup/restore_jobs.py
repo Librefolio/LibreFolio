@@ -44,6 +44,7 @@ from backend.app.services.platform.instance_backup.paths import (
     check_state_path,
     checks_dir,
     ensure_private_dir,
+    fsync_dir,
     is_job_id,
     is_plain_dir,
     read_regular_file,
@@ -619,7 +620,8 @@ def _remove_upload(data_dir: Path, upload_id: str) -> None:
 
 
 def _write_state(data_dir: Path, check: RestoreCheck) -> None:
-    """Write the state of a check atomically: a reader sees the old state or the new one, never half of one.
+    """Write the state of a check atomically and durably: a reader, or the next start after a power cut, sees the old
+    state or the new one, never half of one (H-5: the file synced before its rename, the folder after).
 
     ``BackupPathError`` while ``.restore`` or ``checks/`` is not a plain folder: nothing is written through a link."""
     if not _plain_folders(data_dir, checks_dir(data_dir)):
@@ -630,7 +632,10 @@ def _write_state(data_dir: Path, check: RestoreCheck) -> None:
     fd = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as handle:
         json.dump(record, handle)
+        handle.flush()
+        os.fsync(handle.fileno())
     os.replace(partial, target)
+    fsync_dir(target.parent)
 
 
 def _read_state(data_dir: Path, stage_id: str) -> RestoreCheck | None:

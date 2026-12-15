@@ -25,6 +25,7 @@ Every answer of LibreFolio carries headers that tell the browser how to protect 
 | --- | --- | --- |
 | `X-Content-Type-Options: nosniff` | No, always there | The browser uses the type LibreFolio sends: an uploaded file is never run as a script or shown as a page. |
 | `Referrer-Policy: strict-origin-when-cross-origin` | No, always there | Another site learns at most LibreFolio's address (`https://librefolio.example.com`), never the page a request came from. |
+| `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()` | No, always there | LibreFolio's pages cannot use the camera, microphone, location, payment or USB. Uploading a photo from a phone still works, as do fullscreen and the copy buttons. |
 | `Content-Security-Policy` | No, on every page in every profile, with no switch | [The Content-Security-Policy](csp.md#csp). |
 | `X-Frame-Options` + `frame-ancestors` | `LIBREFOLIO_FRAME_PROTECTION` in `.env`, off on an install of your own | [Frame Protection](frame_protection.md#frame-protection). |
 | `Content-Security-Policy-Report-Only` | `LIBREFOLIO_CSP_REPORT_ONLY` in `.env`, off on an install of your own | [The Report-Only Policy](report_only.md#csp-report-only). |

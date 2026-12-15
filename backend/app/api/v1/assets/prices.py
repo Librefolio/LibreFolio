@@ -1,5 +1,6 @@
 """Asset price endpoints (``/assets/prices``): manual upsert and delete, bulk and current queries, provider sync."""
 
+import asyncio
 from datetime import date as date_type
 from typing import Annotated, List, Optional
 
@@ -33,6 +34,7 @@ from backend.app.services.assets.period_changes import get_period_changes_bulk, 
 from backend.app.services.assets.price_sampling import SampleReferenceError, sample_reference_detail
 from backend.app.services.assets.price_store import PriceCurrencyMismatchError, price_currency_mismatch_detail
 from backend.app.services.assets.reward_values import reward_values_on_receipt
+from backend.app.services.platform import data_mark
 from backend.app.services.signals.planning import SignalRequestValidationError
 from backend.app.utils.date_range_limits import MAX_BULK_ITEMS, MAX_BULK_WRITE_ITEMS, BulkTooManyDaysError, DateOutOfRangeError, bulk_too_many_days_detail, bulk_too_many_items_detail, date_out_of_range_detail
 from backend.app.utils.datetime_utils import latest_range_end
@@ -81,6 +83,10 @@ async def upsert_prices_bulk(
         results_list = [FAUpsertResult(**r) for r in result["results"]]
         success_count = sum(1 for r in results_list if r.count > 0)
 
+        if result["inserted_count"] or result["updated_count"]:
+            # After the last commit: the service commits in slices, and a backup taken between two of them must read as old
+            await asyncio.to_thread(data_mark.mark_changed)
+
         return FABulkUpsertResponse(
             inserted_count=result["inserted_count"],
             updated_count=result["updated_count"],
@@ -95,10 +101,12 @@ async def upsert_prices_bulk(
         # A domain refusal of the service (C-97: a price over its column's limits) surfaces as 400 Bad Request, with
         # the structured message the service produced.
         logger.warning("Upsert prices validation error: %s", e)
+        await asyncio.to_thread(data_mark.mark_changed)  # earlier slices may be committed already
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
         # MF-SEC9a: the log keeps the error; the answer never echoes it
         logger.exception(f"Error in bulk upsert prices: {e}")
+        await asyncio.to_thread(data_mark.mark_changed)  # earlier slices may be committed already
         raise HTTPException(status_code=500, detail="Internal error while saving prices") from e
 
 
@@ -117,7 +125,10 @@ async def delete_prices_bulk(
     if ranges > MAX_BULK_WRITE_ITEMS:
         raise HTTPException(status_code=422, detail=bulk_too_many_items_detail(ranges, MAX_BULK_WRITE_ITEMS))
     try:
-        return await AssetSourceManager.bulk_delete_prices(assets, session)
+        response = await AssetSourceManager.bulk_delete_prices(assets, session)
+        if response.total_deleted:
+            await asyncio.to_thread(data_mark.mark_changed)
+        return response
     except Exception as e:
         # MF-SEC9a: the log keeps the error; the answer never echoes it
         logger.exception(f"Error in bulk delete prices: {e}")

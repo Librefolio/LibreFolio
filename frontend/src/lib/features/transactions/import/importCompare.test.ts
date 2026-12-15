@@ -2,7 +2,8 @@
 import {describe, it, expect} from 'vitest';
 import type {TransactionCreateItem} from '$lib/types';
 import type {TXReadItem} from '$lib/features/transactions/types';
-import {compareTypeCellHtml, cmpSourceFromTx, cmpSourceFromExisting} from './importCompare';
+import {compareTypeCellHtml, cmpSourceFromTx, cmpSourceFromExisting, compareAmountCell} from './importCompare';
+import {formatExactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
 
 const tx = (t: Record<string, unknown>): TransactionCreateItem => t as unknown as TransactionCreateItem;
 const existing = (t: Record<string, unknown>): TXReadItem => t as unknown as TXReadItem;
@@ -23,12 +24,12 @@ describe('compareTypeCellHtml', () => {
 describe('cmpSourceFromTx', () => {
     it('unwraps an array-wrapped cash leg and asset id', () => {
         const s = cmpSourceFromTx(tx({date: '2024-05-01', type: 'BUY', cash: [{code: 'EUR', amount: '12.5'}], asset_id: [7], description: 'x'}));
-        expect(s).toEqual({date: '2024-05-01', type: 'BUY', cashAmount: 12.5, cashCode: 'EUR', brokerId: null, assetId: 7, description: 'x'});
+        expect(s).toEqual({date: '2024-05-01', type: 'BUY', cashAmount: '12.5', cashCode: 'EUR', brokerId: null, assetId: 7, description: 'x'});
     });
 
     it('reads a plain object cash leg', () => {
         const s = cmpSourceFromTx(tx({type: 'SELL', cash: {code: 'USD', amount: -3}}));
-        expect(s.cashAmount).toBe(-3);
+        expect(s.cashAmount).toBe('-3');
         expect(s.cashCode).toBe('USD');
     });
 
@@ -51,7 +52,7 @@ describe('cmpSourceFromTx', () => {
 describe('cmpSourceFromExisting', () => {
     it('collapses a stored transaction into the same neutral shape', () => {
         const s = cmpSourceFromExisting(existing({date: '2024-04-04', type: 'DIVIDEND', cash: {code: 'EUR', amount: '4.2'}, broker_id: 2, asset_id: 55, description: 'coupon'}));
-        expect(s).toEqual({date: '2024-04-04', type: 'DIVIDEND', cashAmount: 4.2, cashCode: 'EUR', brokerId: 2, assetId: 55, description: 'coupon'});
+        expect(s).toEqual({date: '2024-04-04', type: 'DIVIDEND', cashAmount: '4.2', cashCode: 'EUR', brokerId: 2, assetId: 55, description: 'coupon'});
     });
 
     it('nulls the amount when the stored row carries no cash', () => {
@@ -68,5 +69,23 @@ describe('cmpSourceFromExisting', () => {
         expect(s.date).toBe('');
         expect(s.type).toBe('');
         expect(s.assetId).toBeNull();
+    });
+});
+
+describe('compareAmountCell — a detail surface: every digit, compared as the text', () => {
+    it('shows the amount whole (the table shows it compact, this is where the rest is read)', () => {
+        const cell = compareAmountCell({cashAmount: '-0.026009961', cashCode: 'USD'});
+        expect(cell.display).toBe(formatExactCurrencyAmountHtml('-0.026009961', 'USD', {showSign: true}));
+        expect(cell.html).toBe(true);
+    });
+
+    it('two spellings of one amount compare equal, two amounts that differ past the second decimal do not', () => {
+        const cmp = (amount: string) => compareAmountCell({cashAmount: amount, cashCode: 'EUR'}).cmp;
+        expect(cmp('100.5')).toBe(cmp('100.500000'));
+        expect(cmp('-0.026')).not.toBe(cmp('-0.03'));
+    });
+
+    it('a row with no cash is a dash that compares as nothing', () => {
+        expect(compareAmountCell({cashAmount: null, cashCode: null})).toEqual({display: '—', cmp: ''});
     });
 });

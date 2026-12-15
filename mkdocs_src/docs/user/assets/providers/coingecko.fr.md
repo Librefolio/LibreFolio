@@ -109,7 +109,7 @@ Les prix et le profil de CoinGecko sont destinés aux instances auto-hébergées
 
 - **Un an d'historique** avec le forfait gratuit ([ci-dessus](#one-year)).
 - **Pas de volume** : le volume de CoinGecko cumule celui de toutes les plateformes d'échange, c'est pourquoi LibreFolio ne l'utilise pas.
-- **Les prix très faibles** conservent 12 décimales : une pièce valant moins de 0,000000000001 (1e-12) ne peut pas être enregistrée.
+- **Les prix très faibles** conservent leurs 15 premiers chiffres significatifs, quel que soit le nombre de zéros après la virgule : une pièce valant 0,0000000000001234 est enregistrée telle quelle.
 - **Le profil est réservé aux cryptomonnaies** : CoinGecko n'est proposé comme enrichisseur pour aucun autre type d'actif.
 - **La clé est celle de l'instance** : les actifs CoinGecko, les prix et le profil de chaque utilisateur consomment les crédits du même compte.
 

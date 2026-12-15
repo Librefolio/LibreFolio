@@ -9,10 +9,10 @@
  *
  * Text: `$lib/i18n` is a key echo, so a line is proved by its key and values. Controls by `data-testid`.
  */
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {ComponentProps} from 'svelte';
 import {readable, writable} from 'svelte/store';
-import {fireEvent, render, screen, within} from '$test/component';
+import {fireEvent, render, screen, setupI18n, within} from '$test/component';
 
 vi.mock('$lib/i18n', async (importOriginal) => {
     const actual = await importOriginal<typeof import('$lib/i18n')>();
@@ -173,5 +173,31 @@ describe('TxBulkBanners — the date-before-1900 banner', () => {
         mountBanners({preFloorEntries: [entryOf()], todoWarningRowCount: 0});
         expect(screen.getByTestId('tx-bulk-pre-floor')).toBeInTheDocument();
         expect(screen.queryByTestId('tx-bulk-todo-warnings')).toBeNull();
+    });
+});
+
+/**
+ * The blockers list draws each todo's evidence; its comment is `importWizard.brimEvidence.<reasonCode>` (the key echo
+ * above shows the key and its values). `BrimEvidenceTable` reads svelte-i18n directly, hence `setupI18n`.
+ */
+describe('TxBulkBanners — the evidence comment of a todo is worded by its reason code', () => {
+    beforeAll(async () => {
+        await setupI18n();
+    });
+
+    it('looks the comment up with the todo context, not the plugin comment', async () => {
+        const todo = {
+            field: 'quantity',
+            severity: 'blocker' as const,
+            reasonCode: 'probe_bulk_evidence',
+            message: 'plugin wording',
+            context: {row: 58},
+            evidence: [{title: 'Probe table', headers: ['A'], rows: [['a1']], row_numbers: [58], comment: 'PROBE-PLUGIN-COMMENT'}],
+        };
+        mountBanners({todoBlockersExpanded: true, todoBlockerEntries: [{rowId: 'tmp-a', rowNumber: '3', date: '2026-01-10', todo}]});
+
+        await fireEvent.click(screen.getByTestId('brim-evidence-toggle'));
+
+        expect(screen.getByTestId('brim-evidence-comment').textContent?.trim()).toBe('importWizard.brimEvidence.probe_bulk_evidence(row=58)');
     });
 });

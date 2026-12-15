@@ -104,14 +104,14 @@ The single source of truth for every financial operation. Each transaction belon
 | `asset_id` | FK to asset; nullable for cash-only operations (DEPOSIT, WITHDRAWAL) |
 | `type` | `TransactionType` value: BUY, SELL, DIVIDEND, INTEREST, REWARD, DEPOSIT, WITHDRAWAL, FEE, TAX, ADJUSTMENT, TRANSFER, FX_CONVERSION, CASH_TRANSFER. A plain `VARCHAR(32)` with no `CHECK` constraint ([Enum column lengths](column_types.md#enum-column-length)) |
 | `date` | Trade date: the day the operation was made, not the day its cash settles |
-| `quantity` | Signed asset delta (+in, −out). Default 0, `NOT NULL`. `RealDecimal(22, 10)`: up to 15 digits before the point and 10 decimal places ([Decimal Columns](column_types.md#decimal-columns)) |
-| `amount` | Signed cash delta (+in, −out). Default 0, `NOT NULL`. `RealDecimal(18, 6)`: up to 15 digits before the point and 6 decimal places |
+| `quantity` | Signed asset delta (+in, −out). Default 0, `NOT NULL`. `RealDecimal(22, 10)`: up to 15 digits before the point and 15 significant digits, every decimal place within them ([Decimal Columns](column_types.md#decimal-columns)) |
+| `amount` | Signed cash delta (+in, −out). Default 0, `NOT NULL`. `RealDecimal(18, 6)`: up to 15 digits before the point and 15 significant digits, every decimal place within them |
 | `currency` | ISO 4217 code, required when amount ≠ 0 |
 | `related_transaction_id` | Bidirectional self-FK of the paired operations (TRANSFER, FX_CONVERSION, CASH_TRANSFER) |
-| `parent_transaction_id` | One-way self-FK of a charge (FEE, TAX) to the transaction it belongs to (BUY, SELL, DIVIDEND, INTEREST, DEPOSIT, WITHDRAWAL); the parent does not point back. `DEFERRABLE INITIALLY DEFERRED`, no `ON DELETE` action; partial index `idx_transactions_parent` (only the linked rows) |
+| `parent_transaction_id` | One-way self-FK of a charge (FEE, TAX) to the transaction it belongs to (BUY, SELL, DIVIDEND, INTEREST, DEPOSIT, WITHDRAWAL, REWARD); the parent does not point back. `DEFERRABLE INITIALLY DEFERRED`, no `ON DELETE` action; partial index `idx_transactions_parent` (only the linked rows) |
 | `tags` | Comma-separated user tags |
 | `description` | Free text |
-| `cost_basis_override` | Frozen per-unit cost of an incoming lot ([below](#cost-basis-override)). A per-unit price, so `RealDecimal(24, 12)` like the prices: up to 12 digits before the point and 12 decimal places |
+| `cost_basis_override` | Frozen per-unit cost of an incoming lot ([below](#cost-basis-override)). A per-unit price, so `RealDecimal(24, 12)` like the prices: up to 12 digits before the point and 15 significant digits, every decimal place within them |
 | `cost_basis_currency` | ISO 4217 code of `cost_basis_override`; set and cleared with it |
 | `asset_event_id` | FK to `asset_events`, `ON DELETE RESTRICT`: the global asset event this transaction realizes |
 

@@ -10,8 +10,9 @@ Algorithm:
    (C-97a: RealDecimal, whose precision and scale are those of the Numeric it decorates, its impl_instance)
 2. For each Numeric(P, S) column:
    - Generate test values with more precision than allowed
-   - Verify truncate_to_db_precision() works correctly: the scale, ROUND_DOWN, then, on a TypeDecorator
-     column only, at most 15 significant digits, ROUND_DOWN
+   - Verify truncate_to_db_precision() works correctly: on a plain Numeric column the scale, ROUND_DOWN; on a
+     TypeDecorator column (RealDecimal) at most 15 significant digits, ROUND_DOWN, and no cut to the scale (DF-8,
+     15/12/2026: the scale of a RealDecimal is its declaration only)
    - Insert value into database
    - Read back and verify database truncated it correctly
    - Verify no false updates occur when syncing identical truncated values
@@ -50,7 +51,7 @@ from backend.app.db.precision import get_model_column_precision, truncate_fx_rat
 from backend.app.db.session import get_async_engine
 
 # A TypeDecorator over Numeric (C-97a: RealDecimal) stores a double and reads back at most this many significant
-# digits, what a double keeps: its truncation cuts to the scale, then to these digits.
+# digits, what a double keeps: its truncation cuts to these digits alone, every decimal place within them (DF-8).
 SIGNIFICANT_DIGITS = 15
 
 
@@ -157,14 +158,15 @@ def generate_full_width_value(precision: int, scale: int) -> Decimal:
 
 
 def expected_truncation(value: Decimal, scale: int, decorated: bool) -> Decimal:
-    """What truncate_to_db_precision must answer: the scale, ROUND_DOWN; then, on a TypeDecorator column
-    (C-97a: RealDecimal), at most 15 significant digits, ROUND_DOWN.
+    """What truncate_to_db_precision must answer: on a plain Numeric column the scale, ROUND_DOWN; on a TypeDecorator
+    column (C-97a: RealDecimal) at most 15 significant digits, ROUND_DOWN, and no cut to the scale (DF-8).
     """
-    truncated = value.quantize(Decimal(10) ** -scale, rounding=ROUND_DOWN)
-    if decorated and len(truncated.as_tuple().digits) > SIGNIFICANT_DIGITS:
-        # scaleb, not ** : Decimal(10) ** 9 has exponent 0, so quantize would cut nothing from a value with more than 15 integer digits
-        truncated = truncated.quantize(Decimal(1).scaleb(truncated.adjusted() - SIGNIFICANT_DIGITS + 1), rounding=ROUND_DOWN)
-    return truncated
+    if not decorated:
+        return value.quantize(Decimal(10) ** -scale, rounding=ROUND_DOWN)
+    if len(value.as_tuple().digits) <= SIGNIFICANT_DIGITS:
+        return value
+    # scaleb, not ** : Decimal(10) ** 9 has exponent 0, so quantize would cut nothing from a value with more than 15 integer digits
+    return value.quantize(Decimal(1).scaleb(value.adjusted() - SIGNIFICANT_DIGITS + 1), rounding=ROUND_DOWN)
 
 
 def test_truncation_helpers():
@@ -192,25 +194,27 @@ def test_truncation_helpers():
         assert precision == expected_precision, f"{model.__name__}.{column_name}: Expected precision {expected_precision}, got {precision}"
         assert scale == expected_scale, f"{model.__name__}.{column_name}: Expected scale {expected_scale}, got {scale}"
 
-        # Test truncate_to_db_precision: one integer digit, so never more than 15 significant digits once cut to the
-        # scale (13 at scale 12), and the 15-digit cut leaves it as it is
+        # Test truncate_to_db_precision: one integer digit and 5 decimals past the scale
         test_value = generate_test_value(scale)
         truncated = truncate_to_db_precision(test_value, model, column_name)
         expected = expected_truncation(test_value, scale, decorated)
-        assert truncated == expected, f"{model.__name__}.{column_name}: truncate_to_db_precision({test_value}) = {truncated}, expected {expected} (the scale, ROUND_DOWN)"
+        assert truncated == expected, f"{model.__name__}.{column_name}: truncate_to_db_precision({test_value}) = {truncated}, expected {expected}"
 
-        # Verify truncation
-        truncated_str = str(truncated)
-        if "." in truncated_str:
-            actual_scale = len(truncated_str.split(".")[1])
-            assert actual_scale == scale, f"{model.__name__}.{column_name}: Truncated to {actual_scale} decimals, expected {scale}\n" f"Input: {test_value}\nOutput: {truncated}"
+        # Verify truncation: a plain Numeric keeps its scale; a RealDecimal its 15 significant digits (DF-8)
+        if not decorated:
+            truncated_str = str(truncated)
+            if "." in truncated_str:
+                actual_scale = len(truncated_str.split(".")[1])
+                assert actual_scale == scale, f"{model.__name__}.{column_name}: Truncated to {actual_scale} decimals, expected {scale}\n" f"Input: {test_value}\nOutput: {truncated}"
+        else:
+            assert len(truncated.as_tuple().digits) <= SIGNIFICANT_DIGITS, f"{model.__name__}.{column_name}: {truncated} has more than {SIGNIFICANT_DIGITS} significant digits"
 
         # Every digit the column declares: cut to 15 significant digits on a TypeDecorator column, not on a plain one
         wide_value = generate_full_width_value(precision, scale)
         wide_truncated = truncate_to_db_precision(wide_value, model, column_name)
         wide_expected = expected_truncation(wide_value, scale, decorated)
-        rule = "then 15 significant digits, ROUND_DOWN: a TypeDecorator over Numeric" if decorated else "and no significant-digit cut: a plain Numeric"
-        assert wide_truncated == wide_expected, f"{model.__name__}.{column_name}: truncate_to_db_precision({wide_value}) = {wide_truncated}, expected {wide_expected} (the scale, ROUND_DOWN, {rule})"
+        rule = "15 significant digits, ROUND_DOWN, no cut to the scale: a TypeDecorator over Numeric" if decorated else "the scale, ROUND_DOWN, and no significant-digit cut: a plain Numeric"
+        assert wide_truncated == wide_expected, f"{model.__name__}.{column_name}: truncate_to_db_precision({wide_value}) = {wide_truncated}, expected {wide_expected} ({rule})"
 
         print(f"✓ {model.__name__}.{column_name}: {col_info['type_name']}({precision}, {scale}) - Helper OK")
 

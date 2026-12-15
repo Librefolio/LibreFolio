@@ -45,12 +45,16 @@ clock that never moves) of the test's own, as the contract lets a test replace t
 wake is never touched, and the refusals other files count in this process never turn an answer of this one into a 429.
 Each request runs inside a log capture, so no line reaches a log file.
 
-Isolation: pure. No server, no lane database, no network, no file: the in-memory database goes with its engine,
-disposed at teardown, and every change to the process (variables, the route's function, the limiter, the activity
+Isolation: pure. No server, no lane database, no network, no file outside ``tmp_path``: the in-memory database goes with
+its engine, disposed at teardown, and every change to the process (variables, the route's function, the limiter, the activity
 record, the dependency override, structlog's processors) is undone after each test.
 
-H5-8 (last section, R1-18 to R1-26): ``users_over_limit``, the ninth key, a boolean, ``over_limit_state(session) is not
+H5-8 (R1-18 to R1-26): ``users_over_limit``, the ninth key, a boolean, ``over_limit_state(session) is not
 None``; red until H5-8.
+
+CLD-14 (last section, DC-1 to DC-5): ``data_changed_at``, the eleventh key: the instant of the «data changed» mark of the
+data directory, aware and in UTC, or null when there is none to read; red until the route answers it. That the route
+never moves the mark, on a real database: ``test_services/test_data_mark_outside.py`` (p7).
 
 Red today: ``backend/app/api/v1/panel.py`` does not exist. R1-01 to R1-05 fail on their first step, installing the
 stand-in in the route's module; R1-06 and R1-07 on the OpenAPI document, which has no ``GET /api/v1/panel/status``.
@@ -59,11 +63,14 @@ stand-in in the route's module; R1-06 and R1-07 on the OpenAPI document, which h
 from __future__ import annotations
 
 import importlib
+import json
+import re
 import secrets
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
+from pathlib import Path
 from types import ModuleType
 from typing import Any
 from uuid import uuid4
@@ -78,7 +85,7 @@ from structlog.contextvars import merge_contextvars
 from structlog.testing import capture_logs
 
 from backend.app.api.v1.auth import SESSION_COOKIE_NAME
-from backend.app.config import API_V1_PREFIX, is_test_mode
+from backend.app.config import API_V1_PREFIX, get_data_dir, is_test_mode
 from backend.app.config.platform import instance_blocked
 from backend.app.db.base import SQLModel  # imports every model: the in-memory database gets the whole ORM schema
 from backend.app.db.models import AccountTokenPurpose, User, UserSettings
@@ -87,6 +94,7 @@ from backend.app.logging_config import get_logger
 from backend.app.services.accounts import instance_owner, registration_service, token_service, user_limit_service
 from backend.app.services.accounts.auth_service import create_jwt_token
 from backend.app.services.accounts.token_service import DEFAULT_TTL
+from backend.app.services.platform import data_mark
 from backend.app.services.platform.instance_backup import apply as restore_apply
 from backend.app.services.platform.sleep_wake import activity as activity_module
 from backend.app.utils.datetime_utils import utcnow
@@ -94,6 +102,8 @@ from backend.app.utils.runtime.rate_window import SlidingWindowLimiter
 from backend.test_scripts.test_utils import print_section, print_success
 
 STATUS_PATH = f"{API_V1_PREFIX}/panel/status"
+#: The «data changed» mark, the file of the data directory the route reads (``services/platform/data_mark.py``).
+MARK_FILE = "data_changed.json"
 #: A route outside ALLOWED_WHEN_BLOCKED: on a blocked instance a signed-in caller gets the 423 of the block there.
 REFUSED_PATH = f"{API_V1_PREFIX}/brokers"
 
@@ -128,8 +138,10 @@ BLOCKED_ANSWER = {"detail": {"code": "instance_blocked", "message": "This instan
 #: H5-8 adds ``users_over_limit`` (a boolean, required, declared right after ``instance_key``: whether the active accounts
 #: outnumber ``LIBREFOLIO_MAX_USERS``, never who): the ninth key, red until H5-8. Its cases are the last section.
 #: CL-9 (checkpoint 1 of workstream H) adds ``owner_language`` (``en``, ``it``, ``fr``, ``es`` or null: the owner's language, never anything else of the
-#: account): the tenth key, additive, red until CL-9. Its own cases are the last section.
-ANSWER_KEYS = {"admin_setup", "setup_expires_at", "mode", "restore", "users_used", "users_limit", "owner_email_change", "instance_key", "users_over_limit", "owner_language"}
+#: account): the tenth key, additive, red until CL-9. Its own cases are their section.
+#: CLD-14 adds ``data_changed_at`` (an aware UTC datetime or null, always in the answer: when the data last changed): the
+#: eleventh key, red until CLD-14. Its own cases are the last section.
+ANSWER_KEYS = {"admin_setup", "setup_expires_at", "mode", "restore", "users_used", "users_limit", "owner_email_change", "instance_key", "users_over_limit", "owner_language", "data_changed_at"}
 SETUP_STATES = ("none", "pending", "done", "expired")
 
 #: The OpenAPI document: the route's responses, exactly; its one tag; the scheme of its token.
@@ -158,7 +170,8 @@ STRAY_DATE = datetime(2026, 10, 17, 6, 5, 0, tzinfo=UTC)
 #: H5-4: and no change of the owner's address waiting (``owner_email_change`` null).
 #: H5-7: and no instance key to compare (no key, no check file, in this test's data directory): ``instance_key`` ``ok``.
 #: H5-8: and no limit, so the accounts cannot outnumber it: ``users_over_limit`` false.
-PENDING_ANSWER = {"admin_setup": "pending", "setup_expires_at": SETUP_EXPIRES_AT, "mode": "normal", "restore": None, "users_used": 0, "users_limit": None, "owner_email_change": None, "instance_key": "ok", "users_over_limit": False, "owner_language": None}
+#: CLD-14: and no mark in this test's data directory (``in_process`` checks it): ``data_changed_at`` null.
+PENDING_ANSWER = {"admin_setup": "pending", "setup_expires_at": SETUP_EXPIRES_AT, "mode": "normal", "restore": None, "users_used": 0, "users_limit": None, "owner_email_change": None, "instance_key": "ok", "users_over_limit": False, "owner_language": None, "data_changed_at": None}
 
 #: Logged through a logger of this file inside the capture first: a capture that sees nothing proves nothing.
 LOG_CANARY = "R1-04 canary: a line written inside the capture reaches it"
@@ -415,6 +428,8 @@ async def in_process(app: FastAPI, monkeypatch: pytest.MonkeyPatch, tmp_path) ->
     _no_panel_variables(monkeypatch)
     # H-62: the route reads the restore of the data directory; an empty one of the test's own, so ``restore`` is null
     monkeypatch.setenv("LIBREFOLIO_TEST_DATA_DIR", str(tmp_path / "data"))
+    # CLD-14: and no mark of the data either, so ``data_changed_at`` is null until a test writes one
+    assert get_data_dir() == (tmp_path / "data").resolve() and not (tmp_path / "data" / MARK_FILE).exists(), f"Precondition: an own data directory without a mark, not {get_data_dir()}"
     assert not instance_blocked(), "Precondition: the instance is not blocked until a test blocks it"
     monkeypatch.setattr(activity_module, "ACTIVITY", activity_module.Activity())
     engine = create_async_engine("sqlite+aiosqlite:///:memory:")
@@ -558,6 +573,7 @@ async def test_the_status_answers_the_setup_state_and_the_expiry_of_a_pending_se
         "instance_key": "ok",
         "users_over_limit": False,
         "owner_language": None,
+        "data_changed_at": None,
     }, f"the setup {state}, its status holding {held.isoformat()}: expected admin_setup {state!r} and setup_expires_at {answered.isoformat() if answered else None} (ISO 8601 with the UTC offset, for pending only), got {response.text}"
     assert len(reader.calls) == 1, f"admin_setup_status is called once per request: {reader.calls}"
     call = reader.calls[0]
@@ -1002,19 +1018,19 @@ async def test_the_status_gives_the_state_of_the_owners_email_change(in_process,
 
 # red today: the answer has no owner_email_change
 @pytest.mark.asyncio
-async def test_the_owner_key_is_present_in_every_mode_and_the_answer_keeps_its_ten_keys(in_process, monkeypatch):
+async def test_the_owner_key_is_present_in_every_mode_and_the_answer_keeps_its_eleven_keys(in_process, monkeypatch):
     """R1-14 (H5-4): the key is in the answer whatever the instance does: the default (nothing waits, real function on an empty
-    database: null), the awaiting-restore mode, and an unreadable restore; the answer holds exactly ``ANSWER_KEYS``, ten keys (H5-8, CL-9)."""
-    print_section("R1-14: owner_email_change always present, ten keys")
-    assert len(ANSWER_KEYS) == 10, "Barrier: ANSWER_KEYS is the ten keys of the contract (H5-8, CL-9)"
+    database: null), the awaiting-restore mode, and an unreadable restore; the answer holds exactly ``ANSWER_KEYS``, eleven keys (H5-8, CL-9, CLD-14)."""
+    print_section("R1-14: owner_email_change always present, eleven keys")
+    assert len(ANSWER_KEYS) == 11, "Barrier: ANSWER_KEYS is the eleven keys of the contract (H5-8, CL-9, CLD-14)"
 
     response, body = await _status_body(in_process, monkeypatch)
-    assert set(body) == ANSWER_KEYS and body[OWNER_KEY] is None, f"default: exactly the ten keys, {OWNER_KEY} null (an empty database, no managed profile): {response.text}"
+    assert set(body) == ANSWER_KEYS and body[OWNER_KEY] is None, f"default: exactly the eleven keys, {OWNER_KEY} null (an empty database, no managed profile): {response.text}"
 
     monkeypatch.setenv("LIBREFOLIO_AWAIT_RESTORE", "1")
     response, body = await _status_body(in_process, monkeypatch)
     assert body.get("mode") == "awaiting_restore", f"Barrier: the mode is awaiting_restore: {response.text}"
-    assert set(body) == ANSWER_KEYS and body[OWNER_KEY] is None, f"awaiting restore: exactly the ten keys: {response.text}"
+    assert set(body) == ANSWER_KEYS and body[OWNER_KEY] is None, f"awaiting restore: exactly the eleven keys: {response.text}"
 
     def unreadable(_root: Any) -> Any:
         raise restore_apply.RestoreStateUnreadableError("invalid")
@@ -1023,8 +1039,8 @@ async def test_the_owner_key_is_present_in_every_mode_and_the_answer_keeps_its_t
     monkeypatch.setattr(restore_apply, "read_restore", unreadable)
     response, body = await _status_body(in_process, monkeypatch)
     assert (body.get("restore") or {}).get("state") == "unreadable", f"Barrier: the restore is unreadable: {response.text}"
-    assert set(body) == ANSWER_KEYS and body[OWNER_KEY] is None, f"unreadable restore: exactly the ten keys: {response.text}"
-    print_success("ten keys in every mode")
+    assert set(body) == ANSWER_KEYS and body[OWNER_KEY] is None, f"unreadable restore: exactly the eleven keys: {response.text}"
+    print_success("eleven keys in every mode")
 
 
 # red today: the answer has no owner_email_change, so the barrier on it fails
@@ -1087,7 +1103,8 @@ async def test_the_owner_change_does_not_change_the_other_answers_or_the_refusal
         "instance_key": "ok",
         "users_over_limit": False,
         "owner_language": None,
-    }, f"the whole answer, blocked change (ten keys): {response.text}"
+        "data_changed_at": None,
+    }, f"the whole answer, blocked change (eleven keys): {response.text}"
 
     calls = len(stand_in.sessions)
     refused = await _send(in_process.app, "GET", STATUS_PATH, None)
@@ -1304,7 +1321,7 @@ async def test_users_over_limit_answers_on_a_blocked_awaiting_or_unreadable_rest
 # red today: PanelStatusResponse has no such property
 def test_openapi_documents_users_over_limit_as_a_required_boolean_after_instance_key(app):
     """R1-25 (H5-8): in the document, ``PanelStatusResponse.users_over_limit`` is a boolean, required (no default, so the
-    generated client reads it as always there), declared right after ``instance_key`` (CL-9: ``owner_language`` follows it, the tenth property);
+    generated client reads it as always there), declared right after ``instance_key`` (CL-9: ``owner_language`` follows it, the tenth property; where CLD-14 declares ``data_changed_at`` is not pinned);
     ``additionalProperties`` stays false and the properties are exactly ``ANSWER_KEYS``."""
     print_section("R1-25: users_over_limit in the OpenAPI document")
     document = app.openapi()
@@ -1319,7 +1336,7 @@ def test_openapi_documents_users_over_limit_as_a_required_boolean_after_instance
     assert schema.get("description"), f"{OVER_KEY} is described: {schema}"
     order = list(properties)
     assert order[order.index("instance_key") + 1] == OVER_KEY, f"{OVER_KEY} is declared right after instance_key: {order}"
-    assert set(order[order.index("instance_key") + 1 :]) == {OVER_KEY, OWNER_LANGUAGE_KEY}, f"CL-9: nothing but {OVER_KEY} and {OWNER_LANGUAGE_KEY} follows instance_key: {order}"
+    assert set(order[order.index("instance_key") + 1 :]) - {DATA_CHANGED_KEY} == {OVER_KEY, OWNER_LANGUAGE_KEY}, f"CL-9: after instance_key only {OVER_KEY}, {OWNER_LANGUAGE_KEY} and, wherever it is, {DATA_CHANGED_KEY}: {order}"
     print_success("users_over_limit: boolean, required, right after instance_key")
 
 
@@ -1611,3 +1628,178 @@ def test_openapi_documents_owner_language_as_a_nullable_enum_of_the_four_languag
     assert OWNER_LANGUAGE_KEY not in component.get("required", []), f"{OWNER_LANGUAGE_KEY} defaults to null, so it is not required: {component.get('required')}"
     assert schema.get("default") is None and schema.get("description"), f"{OWNER_LANGUAGE_KEY} defaults to null and is described: {schema}"
     print_success("owner_language: en | it | fr | es | null")
+
+
+# =============================================================================
+# CLD-14 — data_changed_at: when the instance's data last changed
+# =============================================================================
+
+#: The key CLD-14 adds (``datetime | None``, always in the answer): the instant of the mark of the data directory, aware and
+#: in UTC, or null when there is no mark to read. The provider's copy is fresh if and only if ``data_changed_at`` is not
+#: later than the ``created_at`` of its backup job; null means «take a new one».
+DATA_CHANGED_KEY = "data_changed_at"
+#: An instant no request could take for its own, with microseconds.
+MARKED = datetime(2026, 10, 20, 8, 15, 30, 123456, tzinfo=UTC)
+LATER = MARKED + timedelta(days=3, microseconds=1)
+
+
+def _mark_file() -> Path:
+    """The mark of the data directory the route reads: this test's own (``in_process``)."""
+    return get_data_dir() / MARK_FILE
+
+
+def _mark_bytes() -> bytes | None:
+    return _mark_file().read_bytes() if _mark_file().is_file() else None
+
+
+def _write_mark(text: str) -> None:
+    _mark_file().parent.mkdir(parents=True, exist_ok=True)
+    _mark_file().write_text(text, encoding="utf-8")
+
+
+def _mark_of(moment: str) -> str:
+    return json.dumps({DATA_CHANGED_KEY: moment})
+
+
+async def _data_changed_at(instance: InProcess, monkeypatch: pytest.MonkeyPatch) -> Any:
+    """``data_changed_at`` of an answer to the status token; the test fails when the answer has no such key."""
+    response, body = await _status_body(instance, monkeypatch)
+    assert DATA_CHANGED_KEY in body, f"the answer always holds {DATA_CHANGED_KEY}: {response.text}"
+    return body[DATA_CHANGED_KEY]
+
+
+def _nothing(_path: Path) -> None:
+    """No data directory at all, as ``in_process`` leaves it."""
+
+
+#: What leaves the route no mark to read, each arranged at the path of the mark.
+NO_MARK: dict[str, Callable[[Path], object]] = {
+    "no-data-directory": _nothing,
+    "no-mark-file": lambda path: path.parent.mkdir(parents=True),
+    "empty-file": lambda path: _write_mark(""),
+    "not-json": lambda path: _write_mark("yesterday"),
+    "not-an-object": lambda path: _write_mark("[]"),
+    "another-key": lambda path: _write_mark(json.dumps({"changed_at": MARKED.isoformat()})),
+    "not-a-date": lambda path: _write_mark(_mark_of("yesterday")),
+    "a-folder": lambda path: path.mkdir(parents=True),
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("case", list(NO_MARK))
+async def test_data_changed_at_is_null_when_there_is_no_mark_to_read(in_process, monkeypatch, case):
+    """DC-1 (CLD-14): no data directory, no mark, a mark that is garbled or no file: 200 with ``data_changed_at`` null, never
+    a missing key and never an error; and the request leaves what is there as it was. Barrier: ``read_mark`` itself reads
+    nothing there."""
+    print_section(f"DC-1: data_changed_at, {case}")
+    NO_MARK[case](_mark_file())
+    assert data_mark.read_mark() is None, f"Barrier: there is no mark to read ({case})"
+    before = (_mark_bytes(), _mark_file().exists())
+
+    value = await _data_changed_at(in_process, monkeypatch)
+
+    assert value is None, f"{case}: no readable mark, so {DATA_CHANGED_KEY} is null, not {value!r}"
+    assert (_mark_bytes(), _mark_file().exists()) == before, f"{case}: a request of the status writes no mark"
+    print_success(f"{case}: null")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "written",
+    [
+        pytest.param("2026-10-20T08:15:30.123456+00:00", id="utc"),
+        pytest.param("2026-10-20T10:15:30.123456+02:00", id="another-offset"),
+        pytest.param(None, id="by-mark-changed"),
+    ],
+)
+async def test_data_changed_at_is_the_instant_of_the_mark_in_utc(in_process, monkeypatch, written):
+    """DC-2 (CLD-14): the answer is the very instant the mark holds, to the microsecond, in ISO 8601 with a UTC offset,
+    whatever offset the file writes; also the mark ``mark_changed`` itself writes. Barrier: ``read_mark`` reads that instant."""
+    print_section(f"DC-2: data_changed_at, {written or 'written by mark_changed'}")
+    if written is None:
+        _mark_file().parent.mkdir(parents=True)
+        data_mark.mark_changed()
+        expected = data_mark.read_mark()
+    else:
+        _write_mark(_mark_of(written))
+        expected = MARKED
+    assert expected is not None and data_mark.read_mark() == expected, f"Barrier: the mark reads {expected}: {data_mark.read_mark()}"
+
+    value = await _data_changed_at(in_process, monkeypatch)
+
+    assert _utc_instant(value) == expected, f"{DATA_CHANGED_KEY} is the mark's instant {expected.isoformat()} with a UTC offset, not {value!r}"
+    print_success(f"{value}")
+
+
+@pytest.mark.asyncio
+async def test_data_changed_at_follows_the_mark_at_the_next_request(in_process, monkeypatch):
+    """DC-3 (CLD-14): read at every request, nothing remembered: a mark that moves, then goes, shows in the next answer."""
+    print_section("DC-3: data_changed_at at the next request")
+    answers = []
+    for moment in (MARKED, LATER):
+        _write_mark(_mark_of(moment.isoformat()))
+        answers.append(_utc_instant(await _data_changed_at(in_process, monkeypatch)))
+    _mark_file().unlink()
+    answers.append(await _data_changed_at(in_process, monkeypatch))
+
+    assert answers == [MARKED, LATER, None], f"each answer is the mark of that moment: {answers}"
+    print_success("first mark, second mark, null")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("case", ["normal", "blocked", "awaiting-restore", "restore-unreadable"])
+async def test_data_changed_at_is_answered_in_every_mode(in_process, monkeypatch, case):
+    """DC-4 (CLD-14): blocked, awaiting its restore, or with a restore state that cannot be read, the status answers the mark
+    as ever, and null without one. Barrier: the block, the mode or the restore says what the case claims."""
+    print_section(f"DC-4: data_changed_at while {case}")
+    if case == "blocked":
+        monkeypatch.setenv(BLOCKED_VARIABLE, "1")
+        assert instance_blocked(), f"Precondition: {BLOCKED_VARIABLE}=1 blocks the instance"
+    elif case == "awaiting-restore":
+        monkeypatch.setenv("LIBREFOLIO_AWAIT_RESTORE", "1")
+    elif case == "restore-unreadable":
+
+        def unreadable(_root: Any) -> Any:
+            raise restore_apply.RestoreStateUnreadableError("invalid")
+
+        monkeypatch.setattr(restore_apply, "read_restore", unreadable)
+    _write_mark(_mark_of(MARKED.isoformat()))
+
+    response, body = await _status_body(in_process, monkeypatch)
+
+    if case == "awaiting-restore":
+        assert body.get("mode") == "awaiting_restore", f"Barrier: the mode is awaiting_restore: {response.text}"
+    elif case == "restore-unreadable":
+        assert (body.get("restore") or {}).get("state") == "unreadable", f"Barrier: the restore is unreadable: {response.text}"
+    assert DATA_CHANGED_KEY in body, f"{case}: the answer always holds {DATA_CHANGED_KEY}: {response.text}"
+    assert _utc_instant(body[DATA_CHANGED_KEY]) == MARKED, f"{case}: {DATA_CHANGED_KEY} is the mark's instant {MARKED.isoformat()}: {response.text}"
+    _mark_file().unlink()
+    value = await _data_changed_at(in_process, monkeypatch)
+    assert value is None, f"{case}: without a mark {DATA_CHANGED_KEY} is null, not {value!r}"
+    print_success(f"{case}: the mark, then null")
+
+
+#: What the description of the key must say, for a provider that reads only the document.
+FRESHNESS_RULE = {
+    "the backup job's created_at": r"created_at",
+    "that the copy is fresh while the mark is not later than it": r"<=|≤|not later than|no later than|not after|at or before",
+    "what null means": r"\bnull\b",
+}
+
+
+def test_openapi_documents_data_changed_at_as_a_nullable_date_time_with_its_freshness_rule(app):
+    """DC-5 (CLD-14): in the document, ``PanelStatusResponse.data_changed_at`` is a date-time or null, described with the
+    rule of freshness against the backup job's ``created_at`` and what null means; ``additionalProperties`` stays false."""
+    print_section("DC-5: data_changed_at in the OpenAPI document")
+    component = app.openapi().get("components", {}).get("schemas", {}).get("PanelStatusResponse", {})
+    properties = component.get("properties", {})
+
+    assert DATA_CHANGED_KEY in properties, f"PanelStatusResponse has no {DATA_CHANGED_KEY}: {sorted(properties)}"
+    assert component.get("additionalProperties") is False, f"PanelStatusResponse forbids any other property: {component}"
+    schema = properties[DATA_CHANGED_KEY]
+    variants = schema.get("anyOf", [])
+    assert len(variants) == 2 and {"type": "string", "format": "date-time"} in variants and {"type": "null"} in variants, f"{DATA_CHANGED_KEY} is a date-time or null: {schema}"
+    description = schema.get("description") or ""
+    missing = [said for said, pattern in FRESHNESS_RULE.items() if not re.search(pattern, description)]
+    assert missing == [], f"the description of {DATA_CHANGED_KEY} does not say {missing}: {description!r}"
+    print_success("data_changed_at: date-time | null, with the rule of freshness")

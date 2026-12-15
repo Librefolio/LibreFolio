@@ -51,6 +51,7 @@ import type {DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBann
 import type {BrokerLike} from '$lib/utils/broker/brokerColors';
 import {formatDay} from '$lib/utils/core/formatAxisDate';
 import {formatExactDecimal} from '$lib/utils/core/formatFixed';
+import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
 import {maskableQuantity, PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import {isPrivacyEnabled, setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import LotAnalysisFailedNotice from './LotAnalysisFailedNotice.svelte';
@@ -337,5 +338,29 @@ describe('LotAnalysisFailedNotice — a missing quantity keeps every decimal of 
         const message = shown(messageOf(notice, rowId('FIFO_SOURCE_QUANTITY_MISSING', 4270)));
 
         expect(message, 'the ten decimals (today cut at the eighth: 0.12345678)').toMatch(numberToken(expected));
+    });
+});
+
+// ---------------------------------------------------------------------------
+// DF-8: a message writes a decimal with every digit it has
+// ---------------------------------------------------------------------------
+
+/**
+ * DF-8 (the developer, 15/12): the detail, a message included, writes every digit. The notice cut `missing_quantity` at the
+ * tenth decimal; a quantity the database keeps with twelve reads whole. The expected text is `formatExactDecimal`'s with no
+ * cap, masked under privacy as every quantity (D5′).
+ */
+describe('LotAnalysisFailedNotice — a missing quantity keeps every digit it has (DF-8)', () => {
+    const TWELVE_DECIMALS = '0.123456789012';
+    const TWELVE_DECIMAL_SHORTFALL = blocking('FIFO_SOURCE_QUANTITY_MISSING', {transaction_id: 4271, broker_id: ALFA.id, transaction_date: '2026-03-13', missing_quantity: TWELVE_DECIMALS});
+
+    it('writes 0.123456789012 whole: twelve decimals, not ten', () => {
+        const expected = maskableQuantity(formatExactDecimal(TWELVE_DECIMALS, {minFrac: 0, maxFrac: NO_DECIMAL_CAP}));
+        expect(expected.replace(/\D/g, ''), 'control: the expected text keeps the twelve decimals put in').toBe('0123456789012');
+
+        const {notice} = mountNotice([TWELVE_DECIMAL_SHORTFALL]);
+        const message = shown(messageOf(notice, rowId('FIFO_SOURCE_QUANTITY_MISSING', 4271)));
+
+        expect(message).toContain(expected);
     });
 });

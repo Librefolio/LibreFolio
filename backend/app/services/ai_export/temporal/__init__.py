@@ -37,6 +37,7 @@ from backend.app.services.ai_export.temporal.points import (
     MonetaryFlowEvent,
     ObservedPoint,
     sort_by_date,
+    value_on_or_before,
 )
 from backend.app.services.ai_export.temporal.policy import (
     BucketDetailLevel,
@@ -84,5 +85,6 @@ __all__ = [
     "slice_to_requested_period",
     "sort_by_date",
     "uniform_observed_buckets",
+    "value_on_or_before",
     "warmup_window_start",
 ]

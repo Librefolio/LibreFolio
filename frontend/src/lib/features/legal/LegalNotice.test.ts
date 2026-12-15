@@ -152,7 +152,7 @@ beforeAll(async () => {
     } catch (error) {
         loadFailure = String(error);
     }
-}, 180_000);
+});
 
 beforeEach(() => {
     vi.spyOn(instanceEndpoint, INSTANCE_ALIAS).mockRejectedValue(new Error('no network in this test'));

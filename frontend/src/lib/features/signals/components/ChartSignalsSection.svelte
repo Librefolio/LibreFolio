@@ -29,6 +29,7 @@
     import SignalTreeSelect, {type SignalTreeGroup} from './SignalTreeSelect.svelte';
     import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
     import {createSignalConfig, getRegisteredSignalTypes, getSignalProblemSeverity, type SignalConfig, type SignalDefinition, type SignalIndicatorGroup, type SignalInputField, type SignalParamDescriptor, type SignalProblem, type SignalProblemSeverity, type SignalStyle} from '$lib/features/signals';
+    import {problemTranslator} from '$lib/features/signals/pageSignalHelpers';
     import {clearComparisonAssetRuntimeParams} from '$lib/features/signals/loadComparisonData';
     import {fxIssueSentence, isFxIssue} from '$lib/features/signals/fxIssue';
     import {humanizeKey} from '$lib/utils/text';
@@ -197,7 +198,7 @@
     }
 
     function translateProblem(key: string, values?: Record<string, string | number>): string {
-        return values ? $t(key, {values}) : $t(key);
+        return problemTranslator($t)(key, values);
     }
 
     interface SignalIssue {

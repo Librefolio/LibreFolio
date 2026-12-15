@@ -127,8 +127,7 @@ beforeAll(async () => {
     expect(existsSync(GENERATED_TS), 'src/lib/api/generated.ts is absent, so assetTypes.ts — and the chart that imports it — cannot be loaded. Run `./dev.py api sync`.').toBe(true);
     await setupI18n('en');
     CandlestickChart = (await import('./CandlestickChart.svelte')).default;
-    // The dynamic import compiles the component tree inside this hook: a budget of its own under a loaded machine.
-}, 60_000);
+});
 
 beforeEach(() => {
     chartInstances.length = 0;

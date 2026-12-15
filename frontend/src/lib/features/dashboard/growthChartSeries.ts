@@ -5,7 +5,7 @@
  * as a context object built at call time, so a series reads exactly what the component read when it built it.
  */
 import type * as echarts from 'echarts';
-import {buildOhlcQuad} from '$lib/components/charts/candlestickChartHelpers';
+import {buildOhlcQuad, ECHARTS_EMPTY_VALUE} from '$lib/components/charts/candlestickChartHelpers';
 import {applyLineShape, type LineShape} from '$lib/components/charts/lineShape';
 import {withHexAlpha} from '$lib/theme/colorAlpha';
 import {themed} from '$lib/theme/themePair';
@@ -76,11 +76,8 @@ export interface GrowthSeriesData {
     data: SeriesPoint[];
 }
 
-/** ECharts' empty-value sentinel. MUST be used instead of `null` for a gap in a
- *  candlestick series on a category axis — a `null` item crashes
- *  `whiskerBoxCommon.getInitialData` during SeriesModel.init (see
- *  `toCandlestickPoint`). */
-export const ECHARTS_EMPTY_VALUE = '-';
+/** ECharts' empty-value sentinel, defined with the candle helpers it serves (`candlestickChartHelpers`). */
+export {ECHARTS_EMPTY_VALUE};
 /** Name of the non-data decoration series behind the P&L Line submode's dashed
  *  reference line. Declared once and referenced everywhere (series construction
  *  AND the legend exclusion in applyFullOption) so the sentinel never becomes a
@@ -148,7 +145,7 @@ export function brokerColor(index: number, isDark: boolean): string {
  *  occupy its slot — which is exactly why it can't just be omitted. */
 export function toCandlestickPoint(point: CandleSeriesPoint): number[] | string {
     if (point.open == null || point.close == null || point.low == null || point.high == null) return ECHARTS_EMPTY_VALUE;
-    return buildOhlcQuad(point.open, point.close, point.low, point.high, false, 1);
+    return buildOhlcQuad(point.open, point.close, point.low, point.high, false, 1) ?? ECHARTS_EMPTY_VALUE;
 }
 
 /** Clip a point's value to null when it doesn't match `keepPositive` — used to

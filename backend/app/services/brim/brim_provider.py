@@ -386,6 +386,16 @@ class BRIMProvider(PluginSettingsMixin, ABC):
         return None
 
     @property
+    def is_beta(self) -> bool:
+        """Whether the plugin is labelled 🧪 Beta in the user guide: built from sample files, with no user behind it.
+
+        A beta plugin leaves out a row it cannot import safely and invites the user to open an issue. It does so with the
+        shared notices (``RowSkips``, ``context.report_issue``); the parse adds ``beta`` to the context of each of them
+        (``services/brim/parsing.py``), so the wizard words the invitation. Default ``False``: stable and 🔬 Alpha plugins.
+        """
+        return False
+
+    @property
     def plugin_version(self) -> str:
         """Semver of the parsing logic. Default: "1.0.0".
 

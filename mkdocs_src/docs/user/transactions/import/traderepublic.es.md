@@ -48,6 +48,7 @@ ellos en su propia transacción, con el valor escrito en el archivo:
 | Un dividendo o una distribución | **Dividendo** (bruto), más un **Impuesto** por la retención fiscal |
 | Impuesto de timbre (*TAX_OPTIMIZATION*) | **Impuesto** |
 | Un impuesto devuelto (un impuesto positivo) | **Interés** con el nombre «Tax refund»: forma parte del rendimiento de tu inversión |
+| Criptomonedas recibidas gratis (una recompensa de staking) | **Recompensa**: las criptomonedas que recibiste, sin efectivo, valoradas al precio escrito en el archivo. Su impuesto (la fila *Staking Reward for*) está [vinculado a ella](../form.md#linked-charges), cuando es la única recompensa de ese día |
 | Una transferencia entrante, una transferencia saliente, un pago con tarjeta | **Depósito**, **Retiro** |
 
 - **La comisión y el impuesto de una fila** están [vinculados](../form.md#linked-charges) a la transacción de esa fila: una compra, una

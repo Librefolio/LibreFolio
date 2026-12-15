@@ -25,13 +25,16 @@ This plugin parses CSV exports from Charles Schwab.
 - Stock Split / Reverse Split / Stock Merger / Name Change / Spin-Off
 - Journaled Shares / Conversion / Internal Transfer / Stock Div Dist
 
+**Fees:** a non-zero ``Fees & Comm`` is a ``FEE`` row linked to its operation. ``Amount`` is net of it, so the
+operation's cash is ``Amount`` without the fee.
+
 **Columns:**
 - Date: MM/DD/YYYY
 - Action: Transaction type
 - Symbol: Asset ticker
 - Description: Asset name
 - Quantity: Number of shares
-- Amount: Total value (with $)
+- Amount: Cash that moved, net of fees (with $)
 - Fees & Comm: Commission
 """
 
@@ -39,8 +42,7 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -55,8 +57,11 @@ from backend.app.schemas.brim import (
 )
 from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
+from backend.app.schemas.transactions.type_metadata import charge_parent_types
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers import _brim_io as io
+from backend.app.services.brim_providers._brim_io import cash_without_charge
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -131,35 +136,15 @@ def _parse_schwab_date(value: str) -> Optional[date_type]:
     date (first date) is used.
     """
     value = value.strip()
-    if not value:
-        return None
-
     # Strip " as of MM/DD/YYYY" suffix if present (corporate action settlement date)
     if " as of " in value:
         value = value.split(" as of ")[0].strip()
-
-    try:
-        return datetime.strptime(value, "%m/%d/%Y").date()
-    except ValueError:
-        return None
+    return io.read_date(value, ("%m/%d/%Y",))
 
 
 def _parse_schwab_amount(value: str) -> Optional[Decimal]:
     """Parse Schwab amount ($1,234.56 format)."""
-    value = value.strip()
-    if not value:
-        return None
-
-    # Remove $ and quotes
-    value = value.replace("$", "").replace('"', "")
-
-    # Remove thousands separator (but keep decimal point)
-    value = value.replace(",", "")
-
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="groups", drop='$"')
 
 
 # =============================================================================
@@ -192,37 +177,30 @@ class SchwabBrokerProvider(BRIMProvider):
         return 100
 
     @property
+    def plugin_version(self) -> str:
+        # (lane K3c G3: the rows it leaves out go to the shared notices (``RowSkips``), the dividend note and «no valid transactions» carry a code; not bumped again, one bump per release.)
+        # 1.2.0 — a dividend with no ticker, read as interest, has no asset (it got one with an empty symbol).
+        # 1.1.0 — an operation's cash is «Amount» without «Fees & Comm», and the fee is linked to the operation.
+        return "1.2.0"
+
+    @property
     def icon_url(self) -> str:
         return "https://www.schwab.com/favicon.ico"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Schwab format by checking for distinctive headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-
-        try:
-            content = self._read_file_head(file_path, num_lines=3)
-            first_line = content.split("\n")[0].lower() if content else ""
-
-            # Schwab specific columns
-            required = [
-                "date",
-                "action",
-                "symbol",
-                "description",
-                "quantity",
-                "fees & comm",
-                "amount",
-            ]
-            return all(col in first_line for col in required)
-
-        except Exception:
-            return False
+        return io.first_line_has(file_path, ("date", "action", "symbol", "description", "quantity", "fees & comm", "amount"))
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row loop: validation guards and per-type field mapping, no nested logic
         """Parse Charles Schwab CSV export file."""
         transactions: List[TXCreateItem] = []
         warnings: List[str] = []
+        skips = io.RowSkips()
         validation_issues: List[BRIMValidationIssue] = []
         extracted_assets: Dict[int, Dict[str, Optional[str]]] = {}
         asset_to_fake_id: Dict[str, int] = {}
@@ -233,6 +211,7 @@ class SchwabBrokerProvider(BRIMProvider):
         try:
             with self._open_text(file_path) as f:
                 reader = csv.DictReader(f, delimiter=detected_delim)
+                skips.set_headers(reader.fieldnames)
                 row_num = 1
 
                 for row in reader:
@@ -256,13 +235,13 @@ class SchwabBrokerProvider(BRIMProvider):
                         if is_corporate:
                             tx_type = TransactionType.ADJUSTMENT
                         else:
-                            warnings.append(f"Row {row_num}: unknown action '{action}', skipping")
+                            skips.unknown(row_num, row, f"unknown action: '{action}'")
                             continue
 
                     # Parse date
                     tx_date = _parse_schwab_date(row.get(COL_DATE, ""))
                     if not tx_date:
-                        warnings.append(f"Row {row_num}: invalid date, skipping")
+                        skips.unreadable(row_num, row, "invalid date")
                         continue
 
                     # Get symbol and description
@@ -288,12 +267,13 @@ class SchwabBrokerProvider(BRIMProvider):
                             if tx_type == TransactionType.DIVIDEND:
                                 # Dividend from a cash fund (e.g. money-market) with no ticker
                                 # → treat as INTEREST (cash yield, no asset needed)
-                                warnings.append(f"Row {row_num}: DIVIDEND '{description}' has no ticker — reclassified as INTEREST")
+                                warnings.append(io.coded("dividend_without_ticker_as_interest", f"Row {row_num}: DIVIDEND '{description}' has no ticker — reclassified as INTEREST", row=row_num, name=description))
                                 tx_type = TransactionType.INTEREST
                             else:
-                                warnings.append(f"Row {row_num}: {tx_type.value} requires asset, skipping")
+                                skips.unreadable(row_num, row, f"{tx_type.value} requires asset")
                                 continue
 
+                    if symbol and (asset_required or asset_optional):
                         if symbol in asset_to_fake_id:
                             asset_id = asset_to_fake_id[symbol]
                         else:
@@ -318,7 +298,7 @@ class SchwabBrokerProvider(BRIMProvider):
 
                     # If it's a corporate action ADJUSTMENT, it must have a non-zero quantity
                     if tx_type == TransactionType.ADJUSTMENT and quantity == Decimal("0"):
-                        warnings.append(f"Row {row_num}: corporate action '{action}' has quantity = 0, skipping")
+                        skips.unreadable(row_num, row, f"corporate action '{action}' has no quantity")
                         continue
 
                     # Adjust signs (Schwab already has correct signs in Amount)
@@ -338,7 +318,12 @@ class SchwabBrokerProvider(BRIMProvider):
                     if is_corporate:
                         tx_tags.append("corporate-action")
 
-                    self._create_transaction(
+                    # «Amount» is net of «Fees & Comm», which has its own row below.
+                    fees = _parse_schwab_amount(row.get(COL_FEES, ""))
+                    if fees and amount and tx_type in charge_parent_types():
+                        amount = cash_without_charge(amount, fees) or amount
+
+                    operation = self._create_transaction(
                         row_num=row_num,
                         transactions=transactions,
                         validation_issues=validation_issues,
@@ -354,9 +339,9 @@ class SchwabBrokerProvider(BRIMProvider):
                     )
 
                     # Handle fees as separate transaction
-                    fees = _parse_schwab_amount(row.get(COL_FEES, ""))
                     if fees and fees != 0:
-                        self._create_transaction(
+                        self._create_charge_of(
+                            operation,
                             row_num=row_num,
                             transactions=transactions,
                             validation_issues=validation_issues,
@@ -377,7 +362,7 @@ class SchwabBrokerProvider(BRIMProvider):
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         # Convert raw dict to BRIMExtractedAssetInfo
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
@@ -398,7 +383,7 @@ class SchwabBrokerProvider(BRIMProvider):
 
         return BRIMParseOutput(
             transactions=transactions,
-            warnings=warnings,
+            warnings=[*warnings, *skips.notices()],
             validation_issues=validation_issues,
             extracted_assets=extracted_assets_typed,
         )

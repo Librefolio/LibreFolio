@@ -83,7 +83,7 @@ A row shows:
 - the broker, named from the panel's `brokers` through `resolveBrokerName`, whose `#<id>` default only covers a broker
   outside that list;
 - the message. `missing_quantity` is written as a lot quantity (`formatExactDecimal` on the backend's decimal string,
-  up to the 10 decimals of its column) and masked under privacy (`maskableQuantity`), following the toggle in place.
+  cut after 10 decimals) and masked under privacy (`maskableQuantity`), following the toggle in place.
   `dataQuality.shortTransferNotSupported`, `shortAdjustmentNotSupported` and `fifoSourceQuantityMissing` print no
   broker id;
 - a **Go to transaction** button to `/transactions?highlight=<id>` (`handleGotoTransaction`) when the issue names a

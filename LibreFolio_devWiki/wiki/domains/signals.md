@@ -22,7 +22,7 @@ The frontend consumes backend catalog JSON Schema to build controls and uses one
 > 2026-11-07 lint: the catalog has grown to 22 plugin folders in `backend/app/services/signal_plugins/` (drawdown,
 > rolling beta/Sharpe/volatility and calendar rolling return added to the 17 above), and the TypeScript fallback is gone:
 > `EmaSignal.ts`, `RsiSignal.ts`, `MacdSignal.ts` and `BollingerSignal.ts` were deleted in `a332884f0` (2026-07-27).
-> AI Export reads the backend signals (`backend/app/services/ai_export/components/technical_shared.py`,
+> AI Export reads the backend signals (`backend/app/services/ai_export/components/technical_shared/`,
 > [[entities/ai-export-snapshot-service]]).
 >
 > 2026-11-17 (project 70, RN-22): 24 plugins. Rolling semi-deviation (`rolling_downside_deviation`, on the rolling

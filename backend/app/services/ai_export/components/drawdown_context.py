@@ -69,7 +69,7 @@ from backend.app.services.ai_export.components.technical_shared import (
     load_technical_universe_bundle,
 )
 from backend.app.services.ai_export.components.types import BuildScope, Domain, PeriodBehavior, ResourceKey
-from backend.app.services.ai_export.dependencies import BuildContext, ResourceLoadError
+from backend.app.services.ai_export.dependencies import BuildContext, ResourceLoadError, require_scope
 from backend.app.services.financial_math.returns import float_price_return
 from backend.app.services.platform.date_sentinel import resolve_date_sentinels
 from backend.app.services.risk.metrics import drawdown_episodes
@@ -249,12 +249,7 @@ class DrawdownContextPayload(StrictModel):
 
 
 def _require_scope(context: BuildContext, expected: Domain) -> BuildScope:
-    scope = context.scope
-    if scope is None:
-        raise DrawdownContextScopeError("drawdown context components require BuildContext.scope")
-    if scope.domain is not expected:
-        raise DrawdownContextScopeError(f"expected Domain.{expected.name} scope, got {scope.domain!r}")
-    return scope
+    return require_scope(context, expected, owner="drawdown context components")
 
 
 def _warnings_from_result(result: RiskAnalyticResult) -> tuple[str, ...]:

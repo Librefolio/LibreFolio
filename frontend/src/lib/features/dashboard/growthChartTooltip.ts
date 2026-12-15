@@ -6,7 +6,6 @@
  * currency — is read at that moment, as when the formatter's body lived in the component; the theme is the one the
  * option was built with.
  */
-import {utcMs} from '$lib/utils/dateOnly';
 import {indexHoldingDay} from '$lib/utils/stepSeries';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatDay, formatDayWithWeekday} from '$lib/utils/core/formatAxisDate';
@@ -16,7 +15,7 @@ import {uiLocale} from '$lib/stores/app/uiLocale';
 import {themed} from '$lib/theme/themePair';
 import {CHART_GAIN_LOSS, GROWTH_SERIES} from '$lib/theme/chartTheme';
 import {buildTooltipDivider, buildTooltipHeader, buildTooltipRow, type TooltipTheme} from '$lib/components/charts/echartsTooltipHelpers';
-import {bucketSpanUpTo} from '$lib/components/charts/priceChartHelpers';
+import {bucketSpanUpTo, formatMonthLabel} from '$lib/components/charts/priceChartHelpers';
 import type {AggregatedResolutionData, BucketInfo, PctSeriesKey} from './growthChartData';
 import {brokerColor, type EurLabels, type GrowthMode, type PnlLabels, type PnlSubmode} from './growthChartSeries';
 
@@ -54,16 +53,6 @@ export interface GrowthTooltipView {
 
 // Color palettes
 const COLORS = GROWTH_SERIES;
-
-export function formatTooltipMonth(date: string): string {
-    const activeLocale = uiLocale();
-    const [year, month, day] = date.split('-').map(Number);
-    return new Intl.DateTimeFormat(activeLocale, {
-        month: 'long',
-        year: 'numeric',
-        timeZone: 'UTC',
-    }).format(new Date(utcMs(year, month - 1, day)));
-}
 
 /**
  * The line under a ladder bucket's header that says how much of its period it holds:
@@ -116,7 +105,7 @@ export function buildTooltipBucketHeader(bucket: BucketInfo, theme: TooltipTheme
         return `${buildTooltipHeader(t('chart.tooltip.yearLabel', {values: {year: String(Number(upTo.bucketEnd.slice(0, 4)))}}), theme.textColor, {from: upTo.bucketStart, to: upTo.bucketEnd})}${contextLine}`;
     }
 
-    return `${buildTooltipHeader(t('chart.tooltip.monthLabel', {values: {month: formatTooltipMonth(upTo.bucketEnd)}}), theme.textColor, {from: upTo.bucketStart, to: upTo.bucketEnd})}${contextLine}`;
+    return `${buildTooltipHeader(t('chart.tooltip.monthLabel', {values: {month: formatMonthLabel(upTo.bucketEnd)}}), theme.textColor, {from: upTo.bucketStart, to: upTo.bucketEnd})}${contextLine}`;
 }
 
 /**
