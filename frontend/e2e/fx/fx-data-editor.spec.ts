@@ -327,12 +327,12 @@ test.describe('FX Data Editor', () => {
             // Red on HEAD: the answer's refusals are ignored, both rates are counted as saved and
             // the toast is a success.
             // Two days of the page's three-month range, so the save widens nothing. The second rate
-            // cannot be stored — 1E-11 is 0 at the column's ten decimal places (X-R38) — and the
-            // server keeps the first alone.
+            // cannot be stored — 1E-101 is below the smallest rate the column keeps, 1E-100 (X-R38, DF-8)
+            // — and the server keeps the first alone.
             const [kept, refused] = [daysAgoIso(12), daysAgoIso(11)];
             const panel = await editorWithImported(page, [
                 [kept, '1.2345'],
-                [refused, '0.00000000001'],
+                [refused, '1e-101'],
             ]);
             // `errors` stays empty: the refusal is told in `rejected` alone.
             const saves = await answerSaves(page, (sent) => ({
@@ -362,7 +362,7 @@ test.describe('FX Data Editor', () => {
             // Red on HEAD: the toast and the banner read «… Request failed with status code 400»,
             // and the banner publishes no `fx-editor-error`.
             const refused = daysAgoIso(13);
-            const panel = await editorWithImported(page, [[refused, '0.00000000001']]);
+            const panel = await editorWithImported(page, [[refused, '1e-101']]);
             // The server's message names the day too (`fx_rate_refusal`); this one stops short of
             // it, or a banner echoing the message would pass for one built from `rejected`.
             const saves = await answerSaves(page, (sent) => ({

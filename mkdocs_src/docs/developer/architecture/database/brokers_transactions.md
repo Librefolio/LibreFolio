@@ -108,7 +108,7 @@ The single source of truth for every financial operation. Each transaction belon
 | `amount` | Signed cash delta (+in, −out). Default 0, `NOT NULL`. `RealDecimal(18, 6)`: up to 15 digits before the point and 6 decimal places |
 | `currency` | ISO 4217 code, required when amount ≠ 0 |
 | `related_transaction_id` | Bidirectional self-FK of the paired operations (TRANSFER, FX_CONVERSION, CASH_TRANSFER) |
-| `parent_transaction_id` | One-way self-FK of a charge (FEE, TAX) to the transaction it belongs to (BUY, SELL, DIVIDEND, INTEREST, DEPOSIT, WITHDRAWAL); the parent does not point back. `DEFERRABLE INITIALLY DEFERRED`, no `ON DELETE` action; partial index `idx_transactions_parent` (only the linked rows) |
+| `parent_transaction_id` | One-way self-FK of a charge (FEE, TAX) to the transaction it belongs to (BUY, SELL, DIVIDEND, INTEREST, DEPOSIT, WITHDRAWAL, REWARD); the parent does not point back. `DEFERRABLE INITIALLY DEFERRED`, no `ON DELETE` action; partial index `idx_transactions_parent` (only the linked rows) |
 | `tags` | Comma-separated user tags |
 | `description` | Free text |
 | `cost_basis_override` | Frozen per-unit cost of an incoming lot ([below](#cost-basis-override)). A per-unit price, so `RealDecimal(24, 12)` like the prices: up to 12 digits before the point and 12 decimal places |

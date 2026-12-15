@@ -84,8 +84,12 @@ const SRC = resolve(process.cwd(), 'src');
  * `formatCurrencyAmountPlain` and `…Html`, which are listed here on their own merits.
  * The redundancy would be worse than noise — deleting one of those entries to expose
  * it to the gate again would then have no effect at all.
+ *
+ * The compact and exact formatters of DF-8 (Q2) are pinned in `utils/currency/currencyFormat.test.ts`, «compact amounts»:
+ * each of the four is asserted masked with privacy on.
  */
-const SAFE_CALL = /formatCurrencyAmountPlain|formatCurrencyAmountHtml|formatCurrencyAmountNumber|formatCurrencyCodeHtml|formatCurrencyCode\b|formatCurrencyAmount\b|maskable\(|maskFormattedNumber\(/;
+const SAFE_CALL =
+    /formatCurrencyAmountPlain|formatCurrencyAmountHtml|formatCurrencyAmountNumber|formatCompactCurrencyAmountPlain|formatCompactCurrencyAmountHtml|formatExactCurrencyAmountPlain|formatExactCurrencyAmountHtml|formatCurrencyCodeHtml|formatCurrencyCode\b|formatCurrencyAmount\b|maskable\(|maskFormattedNumber\(/;
 const FORM_A = /style\s*:\s*['"]currency['"]/;
 const TEMPLATE_LITERAL = /`[^`]*`/g;
 const INTERPOLATION = /\$\{([^}]*)\}/g;

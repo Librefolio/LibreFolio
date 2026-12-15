@@ -35,7 +35,7 @@
     import {formatDay} from '$lib/utils/core/formatAxisDate';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {formatExactDecimal} from '$lib/utils/core/formatFixed';
-    import {formatCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
+    import {formatCompactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
     import {ensureTypesLoaded, getEventTypeEmoji, getTransactionTypeIconUrl, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import EventReconciliationCreateModal from './EventReconciliationCreateModal.svelte';
     import EventReconciliationChooseModal from './EventReconciliationChooseModal.svelte';
@@ -209,7 +209,7 @@
         const icon = `<img src="${escapeHtml(getTransactionTypeIconUrl(row.type))}" alt="" class="w-5 h-5 object-contain shrink-0" />`;
         const cash = Number(row.amount);
         let value: string;
-        if (row.currency && cash !== 0) value = formatCurrencyAmountHtml(cash, row.currency, {showSign: true});
+        if (row.currency && cash !== 0) value = formatCompactCurrencyAmountHtml(row.amount, row.currency, {showSign: true});
         else if (Number(row.quantity) !== 0) {
             const quantity = formatExactDecimal(row.quantity);
             const signed = Number(row.quantity) > 0 ? `+${quantity}` : quantity;

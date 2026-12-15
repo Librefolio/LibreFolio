@@ -8,8 +8,9 @@ Four BRIM plugins learn the REWARD type (units received with no cash, valued on 
   still a separate FEE.
 - Crypto.com: a reward kind in a crypto asset with Amount > 0 → REWARD at Native Amount ÷ Amount in the Native Currency (the
   todo when either is blank); a crypto Amount < 0 → ADJUSTMENT as before; a fiat reward → cash INTEREST as before; a reward
-  with no crypto units but a value (no symbol, or a crypto Amount of 0) → NOT imported, a warning naming row, date and value;
-  nothing at all → the old «no importable amount» warning.
+  with no crypto units but a value (no symbol, or a crypto Amount of 0) → NOT imported, the coded warning ``reward_without_units``
+  naming row, name, date and value (1.1.1, lane K3c G5, decision D5; no link to open an issue); nothing at all → a
+  ``rows_unreadable`` row of the shared notice, reason «reward without an amount» (1.1.1; it was the «no importable amount» string).
 - Freetrade: ``FREESHARE_ORDER`` → REWARD, no cash, its value the «Price per Share in Account Currency» read verbatim; an empty
   price → the todo.
 - Generic CSV: the aliases reward, rewards, staking, staking reward, staking_reward, airdrop, premio → REWARD, an asset always
@@ -23,10 +24,10 @@ one carries the ``reward_value`` todo (decision S4-Q4; the wizard's bulk workspa
 
 - Bitvavo 1.1.0: ``staking`` with Amount > 0 → REWARD (no cash, no value) + the todo; a negative Amount → an outgoing
   ADJUSTMENT, no todo. The status ``Distributed`` is settled for a staking row ONLY (every staking row of the sample has
-  it, and 1.0.0 skipped them all); a ``Distributed`` buy or withdrawal is still skipped with its warning, and a staking
-  row with another status (``Pending``) too.
-- CoinTracking 1.2.0: ``Staking`` in a crypto → REWARD + the todo, and its fiat fee a FREE FEE (``parent_ref`` None: a REWARD
-  is no parent, decision S4-Q3 (a)); ``Staking`` in a fiat currency stays a cash INTEREST whose fee names it.
+  it, and 1.0.0 skipped them all); a ``Distributed`` buy or withdrawal is still left out, and a staking row with another
+  status (``Pending``) too: since K3b (15/12/2026) in the shared notice ``rows_not_recognized``, with its status as reason.
+- CoinTracking 1.2.0 (1.2.1 since lane K3c G5): ``Staking`` in a crypto → REWARD + the todo, and its fiat fee a FREE FEE (``parent_ref`` None: the plugin
+  passes no parent, decision S4-Q3 (a)); ``Staking`` in a fiat currency stays a cash INTEREST whose fee names it.
 
 Every synthetic file is written in ``tmp_path`` and owned by its test, so its whole output is asserted exactly; a row is
 found by its file line, never by position in an unowned list. The real samples are only read, never edited.
@@ -50,12 +51,14 @@ from backend.app.schemas.brim import BRIMParseOutput
 from backend.app.schemas.common import is_fiat_currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim_providers import _brim_io as brim_io
+from backend.app.services.brim_providers._brim_io import ROWS_UNREADABLE
 from backend.app.services.brim_providers.broker_bitvavo.plugin import BitvavoBrokerProvider
 from backend.app.services.brim_providers.broker_coinbase.plugin import CoinbaseBrokerProvider
 from backend.app.services.brim_providers.broker_cointracking.plugin import CoinTrackingBrokerProvider
 from backend.app.services.brim_providers.broker_cryptocom.plugin import CryptoComBrokerProvider
 from backend.app.services.brim_providers.broker_freetrade.plugin import FreetradeBrokerProvider
 from backend.app.services.brim_providers.broker_generic_csv.plugin import GenericCSVBrokerProvider
+from backend.test_scripts.brim_left_out import assert_left_out
 from backend.test_scripts.brim_samples import plugin_samples_dir
 
 # =============================================================================
@@ -63,7 +66,11 @@ from backend.test_scripts.brim_samples import plugin_samples_dir
 # =============================================================================
 
 BROKER_ID = 1
-NEW_VERSION = "1.1.0"
+# Crypto.com moved on: 1.1.1 (lane K3c G5) reports the rows it leaves out through RowSkips and codes the reward without units (D5).
+CRYPTOCOM_VERSION = "1.1.1"
+REWARD_WITHOUT_UNITS = "reward_without_units"
+# The generic CSV moved on: 1.2.0 links the charges of its fee, tax, ref and parent_ref columns (test_brim_generic_csv.py).
+GENERIC_NEW_VERSION = "1.2.0"
 REWARD_VALUE = "reward_value"
 COST_FIELD = "cost_basis_override"
 # The amount column keeps 6 decimals (RealDecimal(18, 6)): a reward's value × its quantity must give back the file's
@@ -146,6 +153,11 @@ def _warning_of_line(output: BRIMParseOutput, line: int) -> List[str]:
     return [notice.message for notice in output.warnings if notice.message.startswith(f"Row {line}:")]
 
 
+def _evidence_of_line(output: BRIMParseOutput, line: int) -> List[tuple]:
+    """``(code, reason)`` of every shared notice (``RowSkips``) whose evidence lists file line ``line``."""
+    return [(notice.code, cells[-1]) for notice in output.warnings for evidence in notice.evidence for number, cells in zip(evidence.row_numbers, evidence.rows, strict=True) if number == line]
+
+
 def _assert_reward(tx: TXCreateItem, quantity: str, value: Optional[str], currency: Optional[str], where: str) -> None:
     """A REWARD of ``quantity`` units, no cash, valued ``value`` ``currency`` per unit (``value`` None: no value yet)."""
     assert tx.type == TransactionType.REWARD, f"{where}: type {tx.type}, expected REWARD"
@@ -175,17 +187,19 @@ def _sample_rows(path: Path) -> List[tuple]:
 
 
 class TestRewardUnitValue:
-    """``reward_unit_value(total, quantity)``: the per-unit value on receipt, rounded to what the column keeps."""
+    """``reward_unit_value(total, quantity)``: the per-unit value on receipt, rounded to what the column keeps: 15
+    significant digits, half-even, every decimal place within them (DF-8, 15/12/2026; 12 decimal places before)."""
 
     @pytest.mark.parametrize(
         ("total", "quantity", "expected"),
         [
             pytest.param("10.00", "0.5", "20", id="exact-quotient"),
             pytest.param("-10", "4", "2.5", id="a-negative-total-is-taken-as-its-size"),
-            pytest.param("1", "3", "0.333333333333", id="rounded-to-12-decimals"),
-            pytest.param("2", "3", "0.666666666667", id="rounded-to-12-decimals-up"),
-            pytest.param("0.0000000000025", "1", "0.000000000002", id="half-even-tie-at-12-decimals"),
-            pytest.param("0.0000000000035", "1", "0.000000000004", id="half-even-tie-to-the-even-digit"),
+            pytest.param("1", "3", "0.333333333333333", id="rounded-to-15-significant-digits"),
+            pytest.param("2", "3", "0.666666666666667", id="rounded-to-15-significant-digits-up"),
+            pytest.param("0.0000000000025", "1", "0.0000000000025", id="13-decimals-kept"),
+            pytest.param("1.000000000000025", "1", "1.00000000000002", id="half-even-tie-at-15-significant-digits"),
+            pytest.param("1.000000000000035", "1", "1.00000000000004", id="half-even-tie-to-the-even-digit"),
             pytest.param("100000", "3", "33333.3333333333", id="capped-at-15-significant-digits"),
             pytest.param("0", "3", "0", id="a-total-of-0-is-a-value"),
         ],
@@ -198,6 +212,7 @@ class TestRewardUnitValue:
     def test_the_form_of_a_value_that_fits_is_kept(self):
         """``round_computed_value`` leaves a value that fits as it is: 100.00 ÷ 100 stays 1.00, not 1.000000000000."""
         assert str(brim_io.reward_unit_value(Decimal("100.00"), Decimal("100"))) == "1.00"
+        assert str(brim_io.reward_unit_value(Decimal("100"), Decimal("10"))) == "10"
 
     @pytest.mark.parametrize(
         ("total", "quantity"),
@@ -250,7 +265,7 @@ class TestCoinbaseRewards:
     """Coinbase 1.1.0: rewards income in kind is a REWARD at the Subtotal's value."""
 
     def test_version(self):
-        assert CoinbaseBrokerProvider().plugin_version == NEW_VERSION
+        assert CoinbaseBrokerProvider().plugin_version == "1.3.0"
 
     def test_each_reward_type_with_and_without_a_value(self, tmp_path: Path):
         """A buy with a fee (two transactions) comes first, so a todo's tx_index is not its row's position; the reward with no
@@ -259,7 +274,7 @@ class TestCoinbaseRewards:
             _coinbase_row("Buy", "BTC", "0.01", "€500.00", "€505.00", fees="€5.00"),  # line 2 → BUY, FEE
             _coinbase_row("Staking Income", "ETH", "0.5", "€10.00", "€10.25", fees="€0.25"),  # line 3 → REWARD 20 EUR (Subtotal, not Total), FEE
             _coinbase_row("Rewards Income", "SOL", "2", "", "€5.00", fees="€0.10", currency="USD"),  # line 4 → REWARD (todo: no Subtotal, the Total is not a value), FEE
-            _coinbase_row("Learning Reward", "GRT", "3", "€1.00", "€1.00", currency="GBP"),  # line 5 → REWARD 0.333333333333 GBP
+            _coinbase_row("Learning Reward", "GRT", "3", "€1.00", "€1.00", currency="GBP"),  # line 5 → REWARD 0.333333333333333 GBP
         ]
         output = CoinbaseBrokerProvider().parse(_write_csv(tmp_path / "coinbase-rewards.csv", COINBASE_HEADER, rows), broker_id=BROKER_ID)
 
@@ -275,7 +290,7 @@ class TestCoinbaseRewards:
         ], f"the file's rows, in order: {_shape(output)}"
         _assert_reward(output.transactions[2], "0.5", "20", "EUR", "staking income (line 3): Subtotal 10.00 ÷ 0.5, never the Total 10.25")
         _assert_reward(output.transactions[4], "2", None, None, "rewards income without Subtotal (line 4)")
-        _assert_reward(output.transactions[6], "3", "0.333333333333", "GBP", "learning reward (line 5)")
+        _assert_reward(output.transactions[6], "3", "0.333333333333333", "GBP", "learning reward (line 5)")
         for index, line, fee_amount, currency in ((3, 3, "-0.25", "EUR"), (5, 4, "-0.10", "USD")):
             fee = output.transactions[index]
             assert fee.cash is not None and (fee.cash.amount, fee.cash.code) == (Decimal(fee_amount), currency), f"line {line}: the reward's fee stays a FEE: {fee.cash}"
@@ -336,7 +351,7 @@ def _cryptocom_row(when: str, description: str, currency: str, amount: str, nati
 
 
 class TestCryptoComRewards:
-    """Crypto.com 1.1.0: a crypto reward is a REWARD at its Native Amount; a reward with no crypto units is not imported."""
+    """Crypto.com 1.1.0: a crypto reward is a REWARD at its Native Amount; a reward with no crypto units is not imported (1.1.1: a coded warning, D5)."""
 
     # file lines of the synthetic file below
     LINE_NO_SYMBOL = 8
@@ -360,7 +375,7 @@ class TestCryptoComRewards:
         return CryptoComBrokerProvider().parse(_write_csv(tmp_path / "cryptocom-rewards.csv", CRYPTOCOM_HEADER, rows), broker_id=BROKER_ID)
 
     def test_version(self):
-        assert CryptoComBrokerProvider().plugin_version == NEW_VERSION
+        assert CryptoComBrokerProvider().plugin_version == CRYPTOCOM_VERSION
 
     def test_the_rows_imported(self, output: BRIMParseOutput):
         assert output.validation_issues == [], f"no row may be refused: {output.validation_issues}"
@@ -396,22 +411,31 @@ class TestCryptoComRewards:
         assert (interest.type, interest.quantity, interest.asset_id) == (TransactionType.INTEREST, Decimal("0"), None)
         assert interest.cash is not None and (interest.cash.amount, interest.cash.code) == (Decimal("1.5"), "EUR")
 
-    @pytest.mark.parametrize(("line", "day", "value"), [(LINE_NO_SYMBOL, "2025-02-07", "0.75"), (LINE_CRYPTO_ZERO, "2025-02-08", "0.40")], ids=["no-symbol", "crypto-amount-0"])
-    def test_a_reward_without_crypto_units_is_not_imported_but_named(self, output: BRIMParseOutput, line: int, day: str, value: str):
-        """Never cash INTEREST (money that never arrived), never a guessed asset: a warning names the row, its date and value."""
-        messages = _warning_of_line(output, line)
-        assert len(messages) == 1, f"line {line}: one warning, got {messages}"
-        for token in (day, value, "EUR"):
-            assert token in messages[0], f"line {line}: the warning names {token}: {messages[0]!r}"
+    @pytest.mark.parametrize(("line", "name", "day", "value"), [(LINE_NO_SYMBOL, "Mystery Reward", "2025-02-07", "0.75"), (LINE_CRYPTO_ZERO, "Zero Reward", "2025-02-08", "0.40")], ids=["no-symbol", "crypto-amount-0"])
+    def test_a_reward_without_crypto_units_is_not_imported_but_named(self, output: BRIMParseOutput, line: int, name: str, day: str, value: str):
+        """Never cash INTEREST (money that never arrived), never a guessed asset: the coded warning ``reward_without_units`` (1.1.1, D5) names the
+        row, the reward, its date and its value with the currency; no link to open an issue and no ``beta`` (nothing is misread: there is nothing to
+        credit, the user adds it by hand), and the row is in no shared notice."""
+        coded = [notice for notice in output.warnings if notice.code == REWARD_WITHOUT_UNITS and (notice.context or {}).get("row") == line]
+        assert len(coded) == 1, f"line {line}: one {REWARD_WITHOUT_UNITS} warning, got {[(n.code, n.context) for n in output.warnings]}"
+        assert (coded[0].severity, coded[0].context) == ("warning", {"row": line, "name": name, "date": day, "amount": value, "currency": "EUR"})
+        assert _evidence_of_line(output, line) == [], f"line {line}: not a row to report"
         assert not any(tx.date == date.fromisoformat(day) for tx in output.transactions), f"line {line}: nothing imported on {day}"
 
-    def test_a_reward_with_nothing_keeps_the_old_warning(self, output: BRIMParseOutput):
-        messages = _warning_of_line(output, self.LINE_NOTHING)
-        assert len(messages) == 1 and "no importable amount" in messages[0], f"line {self.LINE_NOTHING}: {messages}"
+    def test_a_reward_with_nothing_is_an_unreadable_row(self, output: BRIMParseOutput):
+        """1.1.1 (lane K3c G5): a reward with no crypto units and no value is a ``rows_unreadable`` row (the shared notice, with the link), reason
+        «reward without an amount»; it used to be the «no importable amount» string."""
+        assert _evidence_of_line(output, self.LINE_NOTHING) == [(ROWS_UNREADABLE, "reward without an amount")]
+        assert [notice.code for notice in output.warnings if (notice.context or {}).get("row") == self.LINE_NOTHING] == []
+
+    def test_the_warnings_of_the_file_are_two_coded_rewards_and_one_unreadable_row(self, output: BRIMParseOutput):
+        """No plain string is left (1.1.1): the whole output's notices, by code."""
+        assert sorted(notice.code for notice in output.warnings) == [REWARD_WITHOUT_UNITS, REWARD_WITHOUT_UNITS, ROWS_UNREADABLE], [(n.code, n.message) for n in output.warnings]
 
     def test_imported_rows_have_no_warning(self, output: BRIMParseOutput):
         for line in (2, 3, 4, 5, 6, 7, 11):
             assert _warning_of_line(output, line) == [], f"line {line} is imported: no warning"
+            assert _evidence_of_line(output, line) == [], f"line {line} is imported: in no shared notice"
 
     def test_sample_rewards_are_valued_rewards(self):
         """Every reward kind of the real sample in a crypto asset with Amount > 0 is a REWARD at Native Amount ÷ Amount."""
@@ -467,7 +491,7 @@ class TestFreetradeRewards:
     """Freetrade 1.1.0: a free share is a REWARD at its price per share, read verbatim, with no cash."""
 
     def test_version(self):
-        assert FreetradeBrokerProvider().plugin_version == NEW_VERSION
+        assert FreetradeBrokerProvider().plugin_version == "1.4.0"
 
     def test_free_shares(self, tmp_path: Path):
         """The price is the file's, verbatim and in the account currency: 2.5 shares, a Total of 9.99, a price of 3.21000000 GBP
@@ -511,10 +535,10 @@ class TestFreetradeRewards:
 
 
 class TestGenericCsvRewards:
-    """Generic CSV 1.1.0: the REWARD aliases, each REWARD with the ``reward_value`` todo."""
+    """Generic CSV (REWARD since 1.1.0): the REWARD aliases, each REWARD with the ``reward_value`` todo."""
 
     def test_version(self):
-        assert GenericCSVBrokerProvider().plugin_version == NEW_VERSION
+        assert GenericCSVBrokerProvider().plugin_version == GENERIC_NEW_VERSION
 
     @pytest.mark.parametrize("alias", [*GENERIC_REWARD_ALIASES, "Airdrop", "STAKING REWARD"])
     def test_each_alias_is_a_reward_that_asks_for_its_value(self, tmp_path: Path, alias: str):
@@ -613,7 +637,7 @@ class TestBitvavoRewards:
         return BitvavoBrokerProvider().parse(_write_csv(tmp_path / "bitvavo-rewards.csv", BITVAVO_HEADER, rows), broker_id=BROKER_ID)
 
     def test_version(self):
-        assert BitvavoBrokerProvider().plugin_version == "1.1.0"
+        assert BitvavoBrokerProvider().plugin_version == "1.3.0"
 
     def test_the_rows_imported(self, output: BRIMParseOutput):
         """A buy with its fee comes first, so a todo's tx_index is not its row's position in the file."""
@@ -643,15 +667,19 @@ class TestBitvavoRewards:
         assert (taken_back.type, taken_back.quantity, taken_back.cash, taken_back.cost_basis_override) == (TransactionType.ADJUSTMENT, Decimal(quantity), None, None), f"line {line}: {taken_back}"
         assert index not in {todo.tx_index for todo in output.field_todos}, f"line {line}: an outgoing ADJUSTMENT asks for no value"
 
-    @pytest.mark.parametrize("line", [LINE_BUY_DISTRIBUTED, LINE_WITHDRAWAL_DISTRIBUTED, LINE_STAKING_PENDING], ids=["buy-distributed", "withdrawal-distributed", "staking-pending"])
-    def test_distributed_is_settled_for_staking_only(self, output: BRIMParseOutput, line: int):
-        """A Distributed buy or withdrawal is still not a settled row, nor is a Pending staking reward: skipped with a warning."""
-        messages = _warning_of_line(output, line)
-        assert len(messages) == 1 and "is not Completed" in messages[0], f"line {line}: one «not settled» warning, got {messages}"
+    def test_distributed_is_settled_for_staking_only(self, output: BRIMParseOutput):
+        """A Distributed buy or withdrawal is still not a settled row, nor is a Pending staking reward: left out, listed as not recognised."""
+        assert_left_out(
+            output,
+            {
+                self.LINE_BUY_DISTRIBUTED: "status not settled: 'Distributed'",
+                self.LINE_STAKING_PENDING: "status not settled: 'Pending'",
+                self.LINE_WITHDRAWAL_DISTRIBUTED: "status not settled: 'Distributed'",
+            },
+        )
 
     def test_a_zero_staking_is_skipped(self, output: BRIMParseOutput):
-        messages = _warning_of_line(output, self.LINE_STAKING_ZERO)
-        assert len(messages) == 1 and "zero staking" in messages[0], f"line {self.LINE_STAKING_ZERO}: {messages}"
+        assert_left_out(output, {self.LINE_STAKING_ZERO: "staking of zero"}, ROWS_UNREADABLE)
 
     def test_imported_rows_have_no_warning(self, output: BRIMParseOutput):
         for line in (2, self.LINE_STAKING_DISTRIBUTED, self.LINE_STAKING_NEGATIVE, self.LINE_STAKING_COMPLETED, self.LINE_STAKING_NEGATIVE_DISTRIBUTED):
@@ -683,7 +711,7 @@ class TestBitvavoRewards:
             assert todo is not None, f"sample line {line}: the REWARD at index {index} has no reward_value todo"
             assert (todo.field, todo.severity) == (COST_FIELD, "blocker"), todo
             assert todo.message.startswith(f"Line {line}:") and row["Currency"] in todo.message, f"sample line {line}: {todo.message!r}"
-        assert not [notice.message for notice in output.warnings if "is not Completed" in notice.message], "no sample row is skipped for its status any more"
+        assert not [notice for notice in output.warnings if any("status not settled" in cells[-1] for evidence in notice.evidence for cells in evidence.rows)], "no sample row is skipped for its status any more"
 
 
 # =============================================================================
@@ -712,7 +740,8 @@ class TestCoinTrackingRewards:
         return CoinTrackingBrokerProvider().parse(_cointracking_file(tmp_path, rows), broker_id=BROKER_ID)
 
     def test_version(self):
-        assert CoinTrackingBrokerProvider().plugin_version == "1.2.0"
+        # 1.2.1 (lane K3c G5): RowSkips for the rows it leaves out, the crypto fee note coded
+        assert CoinTrackingBrokerProvider().plugin_version == "1.2.1"
 
     def test_the_rows_imported(self, output: BRIMParseOutput):
         assert output.validation_issues == [], f"no row may be refused: {output.validation_issues}"
@@ -735,7 +764,7 @@ class TestCoinTrackingRewards:
         assert output.extracted_assets[output.transactions[2].asset_id].extracted_symbol == "ETH"
 
     def test_the_fee_of_a_reward_is_a_free_fee(self, output: BRIMParseOutput):
-        """A REWARD is no parent (S4-Q3 (a)): its fiat fee is imported as a FEE that names nothing."""
+        """The plugin passes no parent for a REWARD (S4-Q3 (a)): its fiat fee is imported as a FEE that names nothing."""
         reward, fee = output.transactions[2], output.transactions[3]
         assert fee.type == TransactionType.FEE and fee.date == reward.date, f"the fee of line 3 follows its reward: {fee}"
         assert fee.cash is not None and (fee.cash.amount, fee.cash.code) == (Decimal("-0.10"), "EUR"), fee.cash

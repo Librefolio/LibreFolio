@@ -132,6 +132,13 @@ describe('chargesTotal', () => {
         expect(chargesTotal('out', null, [fee5])).toBeNull();
         expect(chargesTotal('out', eur100, [])).toBeNull();
     });
+
+    it('shows no total for a REWARD with its linked tax: it moves no cash (IP-7a)', () => {
+        // A REWARD's cash_sign is 'zero' and its form has no cash: no direction, so no «total» beside its charges.
+        const direction = chargeCashDirection('zero');
+        expect(direction).toBeNull();
+        expect(chargesTotal(direction, null, [tax2])).toBeNull();
+    });
 });
 
 describe('chargeRowsMissingAmount', () => {
@@ -505,7 +512,7 @@ function roleBreak(input: RoleBreakInput): RoleBreakAnswer {
     return helper!(input);
 }
 
-/** The roles as the backend declares them (TX_TYPE_METADATA.charge_role): six parents, two charges, the rest none. */
+/** The roles as the backend declares them (TX_TYPE_METADATA.charge_role): seven parents (REWARD since IP-7a), two charges, the rest none. */
 const ROLE: Record<string, ChargeRoleT> = {
     BUY: 'parent',
     SELL: 'parent',
@@ -513,10 +520,10 @@ const ROLE: Record<string, ChargeRoleT> = {
     INTEREST: 'parent',
     DEPOSIT: 'parent',
     WITHDRAWAL: 'parent',
+    REWARD: 'parent',
     FEE: 'charge',
     TAX: 'charge',
     ADJUSTMENT: null,
-    REWARD: null,
     TRANSFER: null,
     CASH_TRANSFER: null,
     FX_CONVERSION: null,
@@ -578,7 +585,7 @@ describe('roleBreak — a parent that can no longer have charges (TL-15, cases M
     it('M7, at least one saved charge (really saved here, or linked here with linkNew): the window, no «Delete»', () => {
         const savedHere = saved(21);
         const linkedHere = saved(22, {linkNew: true});
-        expect(parentTo('REWARD', [opCharge('a'), savedHere])).toEqual({case: 'parent', charges: [opCharge('a'), savedHere], canDelete: false});
+        expect(parentTo('ADJUSTMENT', [opCharge('a'), savedHere])).toEqual({case: 'parent', charges: [opCharge('a'), savedHere], canDelete: false});
         expect(parentTo('ADJUSTMENT', [linkedHere, added(1)])).toEqual({case: 'parent', charges: [linkedHere, added(1)], canDelete: false});
     });
 

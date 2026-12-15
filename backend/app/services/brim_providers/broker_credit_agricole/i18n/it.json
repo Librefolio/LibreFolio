@@ -1,7 +1,7 @@
 {
   "brimPlugins": {
     "broker_credit_agricole": {
-      "description": "Importazione dagli export di Crédit Agricole (CSV o XLSX), caricati insieme come un unico set: i movimenti titoli «Lista Movimenti Deposito Titoli» e i movimenti del conto «Lista Movimenti Conto». Ogni cedola, acquisto, rimborso e scadenza è importato una sola volta, con la cassa che dice il conto; il saldo iniziale dell’export Excel avvia la cassa e un periodo senza export del conto diventa una correzione di cassa proposta.",
+      "description": "Importazione dagli export di Crédit Agricole (CSV o XLSX), caricati insieme come un unico set: i movimenti titoli «Lista Movimenti Deposito Titoli» e, facoltativamente, i movimenti del conto «Lista Movimenti Conto». Ogni cedola, acquisto, rimborso e scadenza è importato una sola volta, con la cassa che dice il conto; il saldo iniziale dell’export Excel avvia la cassa e un periodo senza export del conto diventa una correzione di cassa proposta. Senza l’export del conto i titoli si importano da soli, con cassa neutra.",
       "name": "Crédit Agricole"
     }
   }

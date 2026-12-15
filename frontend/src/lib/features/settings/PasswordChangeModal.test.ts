@@ -5,7 +5,7 @@
  * The change-password dialog. Three fields, a reactive `canSubmit`, and a
  * `trySave` call whose `onError` hook turns the backend's sentence into one of
  * three messages. It is mounted by `ProfileTab` with a single `isOpen` prop and
- * reports back through the `close` / `success` events, so everything that
+ * reports back through the `onclose` / `onsuccess` callbacks, so everything that
  * decides its behaviour is either typed into it or comes back from
  * `POST /api/v1/auth/change-password`.
  *
@@ -14,7 +14,7 @@
  * which is easy; reaching "must be different" means knowing the right one,
  * which in a shared-database suite means changing a real user's credentials and
  * putting them back — the exact thing rule 8 asks a test not to gamble on. And
- * the interesting half of the success path is a 1500 ms timer plus two events
+ * the interesting half of the success path is a 1500 ms timer plus two callbacks
  * that never appear on screen.
  *
  * On not asserting translated text. Every message here comes from `$_()` and the
@@ -23,9 +23,6 @@
  * key. Every assertion below names a key, which is stable in all four languages,
  * never a sentence — except where the component deliberately echoes the server's
  * own words, which is marked where it happens.
- *
- * `createEventDispatcher` is Svelte 4 API kept alive by Svelte 5's legacy layer:
- * `$on()` is gone, and the listener arrives through the `$$events` prop instead.
  *
  * One behaviour recorded here is a characterisation, not an endorsement: the
  * submit *event* bypasses `canSubmit` entirely.
@@ -133,8 +130,9 @@ function mount(): Mounted {
     const success = vi.fn();
     const {container} = render(PasswordChangeModal, {
         isOpen: true,
-        $$events: {close, success},
-    } as never);
+        onclose: close,
+        onsuccess: success,
+    });
     return {close, success, container};
 }
 
@@ -543,7 +541,7 @@ describe('PasswordChangeModal — leaving without changing anything', () => {
 });
 
 describe('PasswordChangeModal — the submit event bypasses the button that guards it', () => {
-    /** The `<form>` carries `on:submit|preventDefault`, but has no test id. */
+    /** The `<form>` carries an `onsubmit` that prevents the default, but has no test id. */
     function form(container: HTMLElement): HTMLFormElement {
         const el = container.querySelector('form');
         if (!el) throw new Error('the modal rendered no form');

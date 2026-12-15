@@ -491,6 +491,9 @@ describe('EventReconciliationModal — the event and the creation of the missing
         expect(screen.queryByTestId('toolbar-action-create')).toBeNull();
     });
 
+    // DF-8 (15/12/2026, «decimals to the maximum»): an event value has no cap on its decimal places any more, only
+    // 15 significant digits and 12 integer digits. A seventh decimal, refused before, is a valid value now; the
+    // sixteenth significant digit and the thirteenth integer digit are what is refused, never cut.
     it('the value can be typed over; one that is no plain amount keeps Create disabled', async () => {
         serve([item(12, 'none', [])]);
         mount();
@@ -500,7 +503,11 @@ describe('EventReconciliationModal — the event and the creation of the missing
         const confirm = screen.getByTestId('event-reconciliation-create-confirm') as HTMLButtonElement;
 
         await fireEvent.input(amount, {target: {value: '0.1234567'}});
-        expect(confirm.disabled, 'a seventh decimal is refused, never cut').toBe(true);
+        expect(confirm.disabled, 'DF-8: a seventh decimal is a valid event value now').toBe(false);
+        await fireEvent.input(amount, {target: {value: '0.1234567890123456'}});
+        expect(confirm.disabled, 'a sixteenth significant digit is refused, never cut').toBe(true);
+        await fireEvent.input(amount, {target: {value: '1234567890123'}});
+        expect(confirm.disabled, 'a thirteenth integer digit is refused').toBe(true);
         await fireEvent.input(amount, {target: {value: ''}});
         expect(confirm.disabled).toBe(true);
         await fireEvent.input(amount, {target: {value: '2,5'}});
@@ -571,7 +578,7 @@ describe('EventReconciliationModal — the event and the creation of the missing
     it('a refused creation keeps the dialog open with the reason and creates nothing', async () => {
         serve([item(12, 'none')]);
         createEventsCall.mockReset();
-        createEventsCall.mockRejectedValue({response: {status: 400, data: {detail: {error_code: 'EVENT_TOO_MANY_DIGITS', message: 'too many', params: {events: [{date: '2025-03-04', type: 'DIVIDEND'}], max_decimal_places: 6, max_significant_digits: 15, max_integer_digits: 12}}}}});
+        createEventsCall.mockRejectedValue({response: {status: 400, data: {detail: {error_code: 'EVENT_TOO_MANY_DIGITS', message: 'too many', params: {events: [{date: '2025-03-04', type: 'DIVIDEND'}], max_significant_digits: 15, max_integer_digits: 12}}}}});
         mount();
         await listed();
         await fireEvent.click(screen.getByTestId('event-reconciliation-create-12'));

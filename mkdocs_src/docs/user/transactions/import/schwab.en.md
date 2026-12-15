@@ -23,7 +23,7 @@ To export your transaction history from Charles Schwab:
 
 !!! warning "Do Not Modify Headers"
 
-    The BRIM parser skips a row with an empty **Action** without a message, and skips a row with an unknown **Action** or an invalid date with a warning. Do not manually edit the export.
+    The BRIM parser skips a row with an empty **Action** without a message, and leaves out a row with an unknown **Action** or an invalid date, listing it in a warning with a link to open an issue on GitHub. Do not manually edit the export.
 
 ## 📝 Notes
 
@@ -32,12 +32,14 @@ To export your transaction history from Charles Schwab:
 - **Wire Funds**, **MoneyLink Transfer** and **Internal Transfer** become a deposit or a withdrawal depending on the sign of the **Amount**; **Wire Sent** is a withdrawal.
 - **Advisor Fee** and **ADR Mgmt Fee** become fees; **Foreign Tax Paid** becomes a tax.
 - A dividend row with no ticker (for example from a money-market fund) is imported as interest, with a warning.
-- Corporate actions (Stock Split, Reverse Split, Stock Merger, Name Change, Spin-Off, Journaled Shares, Conversion, Stock Div Dist) are imported as adjustments tagged `corporate-action`; a row with quantity 0 is skipped with a warning.
-- A non-zero **Fees & Comm** value is imported as a separate fee row.
+- Corporate actions (Stock Split, Reverse Split, Stock Merger, Name Change, Spin-Off, Journaled Shares, Conversion, Stock Div Dist) are imported as adjustments tagged `corporate-action`; a row with quantity 0 is left out and listed in the same kind of warning.
+- A non-zero **Fees & Comm** value is a **Fee** row [linked to its operation](../form.md#linked-charges). The amount
+  of the operation is without it: with the fee it gives the **Amount** of the file.
 
-## ⚠️ Limits {: #limits }
+??? info "Data from an earlier version"
 
-- **The commission counts twice.** The **Amount** of a buy or a sell already includes the **Fees & Comm** value, and that value is also imported as a separate **Fee** row. Until LibreFolio links the two, your cash ends up lower than Schwab's by the sum of those commissions. After the import, either delete the **Fee** rows, or take the commission out of each trade's amount and keep the fee, [linked to the trade](../form.md#linked-charges).
+    A buy or a sell may include its commission in the amount and also have a **Fee** row for it, so the commission
+    counts twice. Delete those transactions and import the file again.
 
 ## 🔗 Developer Reference
 

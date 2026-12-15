@@ -13,7 +13,7 @@
     import ExactQuantityInput from '$lib/components/ui/input/ExactQuantityInput.svelte';
     import TxEntryModeToggle from '$lib/features/transactions/form/TxEntryModeToggle.svelte';
     import TxCashDerived from '$lib/features/transactions/form/TxCashDerived.svelte';
-    import {UNIT_PRICE_DECIMALS, type TradeAmountDriver} from '$lib/features/transactions/form/txTradeAmount';
+    import {type TradeAmountDriver} from '$lib/features/transactions/form/txTradeAmount';
     import TxCellMark from '$lib/features/transactions/form/TxCellMark.svelte';
     import type {TxFormCell, TxFormCheckKind} from '$lib/features/transactions/form/txFormChecks';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -23,7 +23,7 @@
     import {getAssetInfo} from '$lib/stores/reference/assetStore';
     import {getTransactionTypeIconUrl, type PairFormLayout, type TransactionTypeCode, getTypeRule} from '$lib/features/transactions/transactionTypeStore';
     import {exactDecimalSign} from '$lib/features/transactions/txPayloadHelpers';
-    import {exceedsSignificantDigits, REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
+    import {exceedsSignificantDigits, NO_DECIMAL_CAP, REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
     import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
     import type {BrokerInfo} from '$lib/stores/reference/brokerStore';
     import type {FormDraft, TxFormWacResult} from './txFormTypes';
@@ -231,7 +231,7 @@
                         onvaliditychange={onQuantityValidityChange}
                         step="1"
                         maxIntegerDigits={15}
-                        maxFractionDigits={10}
+                        maxFractionDigits={NO_DECIMAL_CAP}
                         maxSignificantDigits={REAL_SIGNIFICANT_DIGITS}
                         allowNegative
                         signRule={quantityInputSignRule}
@@ -268,7 +268,6 @@
                     ><CompactCashCell
                         value={showTradePrice ? cashCellValue : draft.cash}
                         onChange={showTradePrice ? onCashInput : setCash}
-                        maxFractionDigits={showTradePrice && entryMode === 'unit_price' ? UNIT_PRICE_DECIMALS : undefined}
                         signHint={rule.cashSign}
                         disabled={isReadonly}
                         testid="tx-form-cash"
@@ -300,7 +299,7 @@
                         onvaliditychange={onQuantityValidityChange}
                         step="1"
                         maxIntegerDigits={15}
-                        maxFractionDigits={10}
+                        maxFractionDigits={NO_DECIMAL_CAP}
                         maxSignificantDigits={REAL_SIGNIFICANT_DIGITS}
                         allowNegative
                         signRule={quantityInputSignRule}

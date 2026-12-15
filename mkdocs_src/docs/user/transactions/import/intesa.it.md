@@ -77,9 +77,8 @@ e un **Deposito** per il saldo di cassa quando non è zero, tutto alla data dell
   [Revisione](how-to/review.md).
 - **Importi come scritti.** I movimenti mantengono la valuta della loro colonna **Valuta**, e l'istantanea
   è in euro: nulla viene convertito.
-- **Messaggi.** I due avvisi per le righe lasciate fuori sono nella tua lingua. Gli altri messaggi sono in
-  italiano, come il report: quello che dice che un elenco movimenti non contiene movimenti titoli da importare,
-  e quelli sull'istantanea del portafoglio.
+- **Messaggi.** Ogni messaggio è nella tua lingua: i due avvisi per le righe lasciate fuori, quello che dice
+  che un elenco movimenti non contiene movimenti titoli da importare, e quelli sull'istantanea del portafoglio.
 
 ## 🔗 Riferimenti per sviluppatori
 
