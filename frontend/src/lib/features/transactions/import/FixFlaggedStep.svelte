@@ -33,7 +33,7 @@
     import {splitRowCharges, type ChargeDraft, type ChargeKind} from '$lib/features/transactions/import/splitRowCharges';
     import type {BrimEvidence} from '$lib/types';
     import {uiLocale} from '$lib/stores/app/uiLocale';
-    import {resolveBrimTodoMessage} from '$lib/features/transactions/resolveBrimNotice';
+    import {resolveBrimSplitSuggestions, resolveBrimTodoEvidence, resolveBrimTodoMessage} from '$lib/features/transactions/resolveBrimNotice';
 
     interface FlaggedTodo {
         field: string;
@@ -446,8 +446,7 @@
 
     /** What the plugin could learn about this row from the rest of the file. */
     function splitHints(row: FlaggedRow): string[] {
-        const hints = splitTodo(row)?.context?.split_suggestions;
-        return Array.isArray(hints) ? hints.filter((h): h is string => typeof h === 'string') : [];
+        return resolveBrimSplitSuggestions(splitTodo(row)?.context, $t);
     }
 
     function plausibleTypes(row: FlaggedRow): ReadonlyArray<TransactionTypeCode> | undefined {
@@ -622,7 +621,7 @@
                                 {#if isOpen}
                                     <div class="space-y-3 border-t px-3 py-3 {row.decision ? 'border-lf-subtle' : 'border-lf-danger-line'}">
                                         {#each row.todos as todo}
-                                            {#each todo.evidence ?? [] as ev}
+                                            {#each resolveBrimTodoEvidence(todo, $t) as ev}
                                                 <BrimEvidenceTable evidence={ev} tone={row.decision ? 'warning' : rowIsBlocking(row) ? 'blocker' : 'warning'} onGotoRow={ongotosource ? (lines) => ongotosource(row.index, lines) : undefined} />
                                             {/each}
                                         {/each}

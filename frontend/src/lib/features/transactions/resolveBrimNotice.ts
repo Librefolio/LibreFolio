@@ -13,11 +13,14 @@
  *     `brimNoticeValues` (money, prices and quantities, below)
  *   - miss   → fall back to the plugin's own `message`, never to the raw code.
  *   - the comment under an evidence table follows the same contract with
- *     `importWizard.brimEvidence.<code>` (`resolveBrimEvidenceComment`).
+ *     `importWizard.brimEvidence.<code>` (`resolveBrimEvidenceComment`); under a field todo's tables the
+ *     code is its reason code (`resolveBrimTodoEvidence`).
+ *   - the split suggestions of a todo are worded by `importWizard.brimSuggestion.<code>`
+ *     (`resolveBrimSplitSuggestions`).
  *
  * Only notices worth polishing need a key; everything else keeps working.
  */
-import type {BrimNotice} from '$lib/types';
+import type {BrimEvidence, BrimNotice} from '$lib/types';
 import {formatMessageFigures, formatMoneyFigureAnyCurrency, type MessageFigures} from '$lib/utils/currency/messageFigures';
 import {translateOr} from '$lib/utils/core/translateOr';
 
@@ -101,4 +104,42 @@ export interface BrimTodoText {
 export function resolveBrimTodoMessage(todo: BrimTodoText, t: TranslateFn): string {
     if (!todo.reasonCode) return todo.message;
     return translateOr((key) => t(key, {values: brimNoticeValues(todo.context)}), `importWizard.brimNotice.${todo.reasonCode}`, todo.message);
+}
+
+/**
+ * The evidence tables of a field todo, each comment worded by the todo's reason code: the key
+ * `importWizard.brimEvidence.<reasonCode>` (with `context` as values) replaces the plugin's comment when it exists.
+ * Without a key, without a reason code, or for a table without a comment, the table is handed back as written. Nothing
+ * else in a table changes and the input is never written to.
+ */
+export function resolveBrimTodoEvidence(todo: {reasonCode: string; context?: unknown; evidence?: BrimEvidence[] | null}, t: TranslateFn): BrimEvidence[] {
+    const tables = todo.evidence ?? [];
+    if (!todo.reasonCode) return [...tables];
+    const key = `importWizard.brimEvidence.${todo.reasonCode}`;
+    const values = brimNoticeValues(todo.context);
+    return tables.map((table) => {
+        const comment: unknown = table.comment;
+        if (typeof comment !== 'string' || !comment) return table;
+        return {...table, comment: translateOr((k) => t(k, {values}), key, comment)};
+    });
+}
+
+/**
+ * The split suggestions of a todo (`context.split_suggestions`, sentences), each worded by the code at the same index of
+ * `context.split_suggestion_codes`: `importWizard.brimSuggestion.<code>` when the code and the key exist, else the
+ * plugin's sentence. Codes of another length than the sentences, or none, leave every sentence as written. Non-string
+ * and empty sentences are dropped, the pairing being by the original index.
+ */
+export function resolveBrimSplitSuggestions(context: unknown, t: TranslateFn): string[] {
+    const ctx = typeof context === 'object' && context !== null ? (context as Record<string, unknown>) : {};
+    const sentences = ctx.split_suggestions;
+    if (!Array.isArray(sentences)) return [];
+    const codes = Array.isArray(ctx.split_suggestion_codes) && ctx.split_suggestion_codes.length === sentences.length ? ctx.split_suggestion_codes : null;
+    const shown: string[] = [];
+    sentences.forEach((sentence, index) => {
+        if (typeof sentence !== 'string' || sentence === '') return;
+        const code = codes?.[index];
+        shown.push(typeof code === 'string' && code ? translateOr(t, `importWizard.brimSuggestion.${code}`, sentence) : sentence);
+    });
+    return shown;
 }
