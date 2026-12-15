@@ -190,9 +190,16 @@ class Booking:
         *,
         comment: Optional[str] = None,
         title: str = "Riga del file",
+        title_code: Optional[str] = None,
+        comment_code: Optional[str] = None,
     ) -> BRIMEvidence:
+        # The default caption has its code; a caption of another text must name its own, or the wizard would show none.
+        if title_code is None and title == "Riga del file":
+            title_code = "file_row"
         return BRIMEvidence(
             title=title,
+            title_code=title_code,
+            comment_code=comment_code,
             headers=self.evidence_headers,
             rows=[[io.cell_str(row[column]) if column < len(row) else "" for _, column in self.evidence_cols]],
             row_numbers=[row_num],
@@ -389,6 +396,7 @@ class Booking:
                     context={
                         "causale": causale,
                         "row": offset,
+                        "name": best_name,
                         "isin": identity["isin"],
                         "nominale": str(nominal),
                     },
@@ -402,8 +410,10 @@ class Booking:
                 )
             )
         if not is_buy:
+            comment_code = "bundled_sell_net"
             trade_comment = f"Sul conto sono entrati {fmt_money(abs(amount))} {currency}, ed è un " "importo netto: le spese sulla vendita sono già state trattenute e il file " "non le espone. Il ricavo lordo e le singole spese non sono quindi " "ricavabili da questa riga."
         elif delta != 0:
+            comment_code = "bundled_buy_difference"
             trade_comment = (
                 f"Dal conto sono usciti {fmt_money(abs(amount))} {currency}. Guardando "
                 "il resto del file ho trovato una cedola dello stesso titolo "
@@ -415,6 +425,7 @@ class Booking:
                 "La cassa è comunque giusta; è il costo di carico a essere approssimato."
             )
         else:
+            comment_code = "bundled_buy_par"
             trade_comment = (
                 f"Dal conto sono usciti {fmt_money(abs(amount))} {currency}, esattamente "
                 "quanto il valore nominale dichiarato dalla cedola alla riga "
@@ -433,6 +444,7 @@ class Booking:
                 context={
                     "causale": causale,
                     "row": offset,
+                    "name": best_name,
                     "isin": identity["isin"],
                     "cash": str(abs(amount)),
                     "nominale": str(nominal),
@@ -455,12 +467,16 @@ class Booking:
                         row,
                         offset,
                         title=f"Riga di {verb}",
+                        title_code="buy_row" if is_buy else "sell_row",
+                        comment_code=comment_code,
                         comment=trade_comment,
                     ),
                     self.source_row_evidence(
                         identity["row"],
                         identity["row_num"],
                         title="Cedola che ha fornito il nominale",
+                        title_code="nominal_coupon",
+                        comment_code="bundled_coupon",
                         comment=(f"L'ISIN {identity['isin']} e il valore nominale " f"{fmt_money(nominal)} vengono da qui: è il capitale del " "titolo, cioè quanto la banca rimborsa a scadenza, non quanto " "hai pagato."),
                     ),
                 ],
@@ -600,7 +616,7 @@ class Booking:
                         severity="warning",
                         code="ca_account_maturity_unlinked",
                         message=f"Riga {offset}: scadenza/rimborso '{description}' non collegabile a un titolo (ISIN e nominale non trovati nella stessa data); importata interamente come vendita a valore nominale (par 100, nessuna quota di interesse) — verifica il nominale.",
-                        context={"causale": causale, "row": offset},
+                        context={"causale": causale, "row": offset, "name": maturity_name},
                         evidence=[self.source_row_evidence(row, offset, comment="Per scorporare il capitale dal premio mi serve il nominale, che di solito ricavo dalla cedola pagata lo stesso giorno. Qui quella cedola non c'è, quindi ho trattato tutto l'importo come rimborso alla pari.")],
                     )
                 )
@@ -767,6 +783,8 @@ class Booking:
                         "causale": causale,
                         "row": offset,
                         "reason": (trade_fallback or {}).get("reason", "no_keyword"),
+                        "name": (trade_fallback or {}).get("name") or "",
+                        "candidates": ", ".join(candidate["name"] for candidate in (trade_fallback or {}).get("candidates", [])),
                         # Same affordance as a resolved trade: this row is a trade too,
                         # only a less complete one, and the total it carries is bundled
                         # for exactly the same reason. The correction step shows the
@@ -928,7 +946,7 @@ class Booking:
                     severity="warning",
                     reason_code="derived_quantity",
                     message=f"Obbligazione scaduta '{name}': nel file non c'è la posizione di partenza (per esempio perché l'estratto è parziale), quindi il nominale è ricavato da controvalore e prezzo. Verifica che corrisponda alla posizione che stai chiudendo.",
-                    context={"causale": causale, "ctv": str(amount), "price": str(row.price)},
+                    context={"causale": causale, "ctv": str(amount), "price": str(row.price), "name": name},
                 )
             )
         if surplus is not None and surplus > 0:
@@ -1063,6 +1081,7 @@ class Booking:
                     evidence=[
                         BRIMEvidence(
                             title="Righe di trasferimento",
+                            title_code="transfer_rows",
                             headers=list(SECURITIES_EVIDENCE_HEADERS),
                             rows=[[row.cells.get(label, "") for label in SECURITIES_EVIDENCE_HEADERS] for _, row in self.succession_rows],
                             row_numbers=[number for number, _ in self.succession_rows],
@@ -1084,6 +1103,7 @@ class Booking:
                     evidence=[
                         BRIMEvidence(
                             title="Righe con causale non prevista",
+                            title_code="unknown_causale_rows",
                             headers=self.evidence_headers,
                             rows=[[io.cell_str(r[cidx]) if cidx < len(r) else "" for _, cidx in self.evidence_cols] for items in self.unknown_causali.values() for _, r in items],
                             row_numbers=[num for items in self.unknown_causali.values() for num, _ in items],
