@@ -762,6 +762,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/dashboard/GrowthChart.candlesLoading.test.ts",
             "src/lib/features/dashboard/GrowthChart.daySnap.test.ts",
             "src/lib/features/dashboard/growthChartOption.test.ts",
+            "src/lib/features/dashboard/growthChartOption.legend.test.ts",
             "src/lib/features/dashboard/growthCandleLadder.test.ts",
             "src/lib/features/dashboard/ContributionTable.test.ts",
             "src/lib/features/dashboard/PerformanceChart.test.ts",
