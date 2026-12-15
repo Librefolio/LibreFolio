@@ -68,8 +68,10 @@ export interface AssetSetHurtRow {
      * The `badMonth` figure is the average of the worst 5 % of the windows; this is the one window a reader can look up.
      */
     worstMonth: {loss: number; from: string; to: string} | null;
-    /** Whether the deepest fall has been recovered, and when. */
+    /** Whether the deepest fall has been recovered. */
     recovery: string | null;
+    /** The day a recovered deepest fall got back to its peak (CF-6b), ISO; null while it is open. */
+    recoveryDate: string | null;
     /** How far below its own peak the asset sits today, as a negative fraction. */
     currentFall: number | null;
     /** The rise still needed to return to that peak, as a positive fraction. */
@@ -90,6 +92,14 @@ export interface AssetSetPaidRow {
     beta: number | null;
     /** Correlation with that benchmark, over the same joint calendar. */
     correlation: number | null;
+    /**
+     * CF-6b, against the same benchmark: the asset's compounded return over the period minus the benchmark's (not
+     * annualized, read in points); the tracking error and the information ratio, both annualized. Null without a
+     * benchmark, and on the benchmark's own row: measured against itself they say nothing.
+     */
+    activeReturn: number | null;
+    trackingError: number | null;
+    informationRatio: number | null;
     /**
      * This asset is the benchmark itself (D371: a selected asset may be the reference).
      * Its beta and correlation are then not blanks but inapplicable — measured against
@@ -228,6 +238,7 @@ export function buildAssetSetHurtRows(assetIds: readonly number[], names: Readon
             // Named only beside a loss: a window with no loss in it is not a «worst month».
             worstMonth: monthLoss !== null && monthLoss < 0 && monthFrom && monthTo ? {loss: Math.abs(monthLoss), ...(datePeriod(monthFrom, monthTo) ?? {from: monthFrom, to: monthTo})} : null,
             recovery: fall?.maximum_drawdown_recovery_status ?? null,
+            recoveryDate: fall?.maximum_drawdown_recovery_status === 'recovered' ? (singleValue(fall.maximum_drawdown_recovery_date) ?? null) : null,
             currentFall: num(fall?.current_drawdown),
             toPeak: num(fall?.remaining_to_peak_ratio),
         };
@@ -265,6 +276,9 @@ export function buildAssetSetPaidRows(assetIds: readonly number[], names: Readon
             sortino: num(stats?.sortino),
             beta: num(against?.beta),
             correlation: num(against?.correlation),
+            activeReturn: num(against?.active_return),
+            trackingError: num(against?.tracking_error),
+            informationRatio: num(against?.information_ratio),
             isReference: assetId === referenceId,
         };
     });
@@ -347,6 +361,9 @@ export function withBenchmarkRow(rows: readonly AssetSetPaidRow[], benchmark: As
             sortino: benchmark.sortino,
             beta: null,
             correlation: null,
+            activeReturn: null,
+            trackingError: null,
+            informationRatio: null,
             isReference: true,
             role: 'benchmark',
             added: true,
