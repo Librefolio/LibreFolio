@@ -8,8 +8,9 @@
  *   visibility override.
  * - Privacy (decision D5′): the quantity beside a price is masked, while the
  *   price and the PMC it used to protect become public.
- * - C-97c-3 (the last describe): a quantity keeps the ten decimals of its
- *   column, the price and the PMC their significant digits.
+ * - DF-8h (superseding C-97c-3): every number of the table is compact — 2
+ *   decimals, or the first 2 significant digits of a smaller value — and «Copy»
+ *   keeps the whole value; the quantities line up their decimals on the page.
  *
  * Rows are addressed by `data-row-id` (`makePositionKey(assetId, brokerId)`),
  * never by position: the table sorts by value descending.
@@ -768,8 +769,8 @@ describe('ExposureTable — the quantity in the interface language (M-18)', () =
     function expectedIn(localeTag: string): {weight: string; quantity: string} {
         return {
             weight: formatPercent(WEIGHT, {signed: false, digits: 1, locale: localeTag}),
-            // Why (C-97c-3): up to the ten decimals of its column, not six; QUANTITY's four read the same either way.
-            quantity: `${QUANTITY.toLocaleString(localeTag, {minimumFractionDigits: 0, maximumFractionDigits: 10})} 📈`,
+            // Why (DF-8h-4): compact, 2 decimals of the four; the whole value goes to the copy, pinned in the DF-8h describe.
+            quantity: `${QUANTITY.toLocaleString(localeTag, {minimumFractionDigits: 2, maximumFractionDigits: 2})} 📈`,
         };
     }
 
@@ -793,7 +794,7 @@ describe('ExposureTable — the quantity in the interface language (M-18)', () =
         // quantity carries the digits put in.
         expect(ITALIAN.quantity, 'the Italian quantity differs from English').not.toBe(ENGLISH.quantity);
         expect(ITALIAN.weight, 'the Italian weight differs from English').not.toBe(ENGLISH.weight);
-        expect(ENGLISH.quantity.replace(/\D/g, '')).toBe('123456789');
+        expect(ENGLISH.quantity.replace(/\D/g, '')).toBe('1234568');
     });
 
     afterEach(async () => {
@@ -883,8 +884,9 @@ describe('ExposureTable — the NAV weight is the backend’s (W7 / U8)', () => 
 });
 
 /**
- * C-97c-3 (decision D-C97c-1 of the coordinator, 17/10), on the dashboard's positions: a quantity on screen keeps the
- * decimals of its column, a price its significant digits.
+ * C-97c-3 (decision D-C97c-1 of the coordinator, 17/10), re-pinned by DF-8h (15/12/2026): a table is compact — 2
+ * decimals, or the first 2 significant digits of a smaller value — never 0 or 0.00 for a value that is not zero, never an
+ * exponent; the whole value rides in the copy. The history below is C-97c-3's.
  *
  * Today the quantity cell writes up to six decimals (`toLocaleString(uiLocale(), {maximumFractionDigits: 6})`): a
  * position of 0.1234567891 reads `0.123457`, one of 10 satoshis (0.0000001) reads `0`, beside its 📈. The price and the
@@ -903,7 +905,7 @@ describe('ExposureTable — the NAV weight is the backend’s (W7 / U8)', () => 
  * token, since the cell also holds the 📈 or the currency. English UI on jsdom's en-US browser, checked before each
  * case: the digits are typed.
  */
-describe('ExposureTable — a quantity keeps its column’s decimals, a price its significant digits (C-97c-3, D-C97c-1)', () => {
+describe('ExposureTable — small and long figures in the table (C-97c-3, re-pinned by DF-8h)', () => {
     /** A number written in exponent notation: `1e-7`. */
     const EXPONENT = /\d[eE][-+]?\d/;
 
@@ -935,11 +937,12 @@ describe('ExposureTable — a quantity keeps its column’s decimals, a price it
         setPrivacyEnabled(false);
     });
 
-    it('a quantity of 0.1234567891 reads whole: the ten decimals of its column, not six', async () => {
+    it('DF-8h-4: a quantity of 0.1234567891 reads 0.12 in the table; the copy keeps it whole', async () => {
         mountPosition({quantity: '0.1234567891', price: '123.45', wac: '98.76'});
         await mounted();
 
-        expect(cellText('quantity'), 'the quantity (today cut at the sixth decimal: 0.123457)').toMatch(numberToken('0.1234567891'));
+        expect(cellText('quantity')).toMatch(numberToken('0.12'));
+        expect(rowEl(11, 1).querySelector('.quantity[data-copy-text]')?.getAttribute('data-copy-text')).toBe('0.1234567891');
     });
 
     it('a quantity of 0.0000001, a position of 10 satoshis, reads 0.0000001 — not 0, never in exponent notation', async () => {
@@ -951,19 +954,20 @@ describe('ExposureTable — a quantity keeps its column’s decimals, a price it
         expect.soft(quantity, 'no exponent notation').not.toMatch(EXPONENT);
     });
 
-    it('a price of 0.0000034573 EUR and a PMC of 0.0000041234 EUR keep four significant digits: 0.000003457 and 0.000004123, not 0.00', async () => {
+    it('DF-8h-3: a price of 0.0000034573 EUR and a PMC of 0.0000041234 EUR read their first 2 significant digits, never 0.00', async () => {
         mountPosition({quantity: '7.25', price: '0.0000034573', wac: '0.0000041234'});
         await mounted();
 
-        expect.soft(cellText('price'), 'the price (today 0.00)').toMatch(numberToken('0.000003457'));
-        expect.soft(cellText('pmc'), 'the PMC (today 0.00)').toMatch(numberToken('0.000004123'));
+        expect.soft(cellText('price')).toMatch(numberToken('0.0000035'));
+        expect.soft(cellText('pmc')).toMatch(numberToken('0.0000041'));
     });
 
-    it('a price of 1.234 EUR reads 1.234 — four significant digits — not 1.23', async () => {
+    it('DF-8h-3: a price of 1.234 EUR reads 1.23 in the table; the copy keeps 1.234', async () => {
         mountPosition({quantity: '7.25', price: '1.234', wac: '98.76'});
         await mounted();
 
-        expect(cellText('price'), 'the price (today 1.23)').toMatch(numberToken('1.234'));
+        expect(cellText('price')).toMatch(numberToken('1.23'));
+        expect(cellText('price')).not.toMatch(numberToken('1.234'));
     });
 
     it('guard: a quantity of 7.25, a price of 123.45 and a PMC of 98.76 read as today', async () => {
@@ -1245,5 +1249,73 @@ describe('ExposureTable — after a new answer the figures move (86 ANIM step 2)
         const moving = read(IDS);
         for (const id of IDS) expect(moving[id], `${id} jumped to its new value`).not.toBe(after[id]);
         await waitFor(() => expect(read(IDS)).toEqual(after), {timeout: 3000});
+    });
+});
+
+/**
+ * DF-8h-3/4b/5: a table shows every number compact — 2 decimals, or the first 2 significant digits of a smaller value —
+ * and «Copy» keeps the whole value; the quantities of 1 or more on the page line up their decimals, masked ones apart.
+ */
+describe('ExposureTable — compact numbers, whole copies (DF-8h)', () => {
+    /** The cell of `columnId` in the row of asset 11, as an element. */
+    function cell(columnId: string): HTMLElement {
+        const headers = [...document.querySelectorAll<HTMLElement>('thead th[data-testid^="dt-header-"]')];
+        const index = headers.findIndex((header) => header.dataset.testid === `dt-header-${columnId}`);
+        return [...rowEl(11, 1).querySelectorAll<HTMLElement>('td.td-data')][index];
+    }
+    const text = (el: HTMLElement) => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+    const copy = (el: HTMLElement) => el.querySelector('[data-copy-text]')?.getAttribute('data-copy-text') ?? null;
+
+    beforeAll(async () => {
+        await ensureCurrenciesLoaded('en');
+    });
+    beforeEach(() => {
+        storage.set(getUserStorageKey('dataTable_dashboard-holdings-v5_columnVisibilityOverrides'), JSON.stringify({price: true, pmc: true}));
+    });
+    afterEach(() => setPrivacyEnabled(false));
+
+    async function mount(fields: Record<string, string>, others: Array<Record<string, unknown>> = []) {
+        render(ExposureTable, {holdings: [{...holding(11, 1, {yieldOnCost: noIncomeYieldOnCost()}), ...fields}, ...others], displayCurrency: 'EUR'});
+        await waitFor(() => expect(screen.getByTestId('dt-header-pmc')).toBeInTheDocument());
+    }
+
+    it('a price under a cent reads its first 2 significant digits, a price of 1 or more 2 decimals; both copy the whole value', async () => {
+        await mount({current_price: '0.000003457312', wac_per_unit: '123.4567'});
+        expect(text(cell('price'))).toBe('0.0000035 € 🇪🇺 EUR');
+        expect(copy(cell('price'))).toBe('0.000003457312');
+        expect(text(cell('pmc'))).toBe('123.46 € 🇪🇺 EUR');
+        expect(copy(cell('pmc'))).toBe('123.4567');
+    });
+
+    it('a value with no digit dropped carries no copy text', async () => {
+        await mount({current_price: '12.5', wac_per_unit: '10', current_value: '1100.25'});
+        expect(text(cell('price'))).toBe('12.50 € 🇪🇺 EUR');
+        expect(copy(cell('price'))).toBeNull();
+        expect(text(cell('value'))).toBe('1,100.25 € 🇪🇺 EUR');
+        expect(copy(cell('value'))).toBeNull();
+    });
+
+    it('the value is compact too, its whole value to copy', async () => {
+        await mount({current_value: '1100.256'});
+        expect(text(cell('value'))).toBe('1,100.26 € 🇪🇺 EUR');
+        expect(copy(cell('value'))).toBe('1,100.256');
+    });
+
+    it('the quantity is compact, its whole value to copy, its decimals lined up with the page', async () => {
+        await mount({quantity: '12345.6789'}, [{...holding(12, 1, {yieldOnCost: noIncomeYieldOnCost()}), quantity: '3'}]);
+        expect(text(cell('quantity'))).toBe('12,345.68 📈');
+        expect(copy(cell('quantity'))).toBe('12,345.6789');
+        const other = [...rowEl(12, 1).querySelectorAll<HTMLElement>('td.td-data')];
+        expect(other.some((td) => text(td) === '3.00 📈')).toBe(true);
+    });
+
+    it('under privacy the quantity is masked and copies nothing, the price stays public with its copy', async () => {
+        await mount({quantity: '12345.6789', current_price: '0.000003457312'});
+        setPrivacyEnabled(true);
+        flushSync();
+        await tick();
+        expect(text(cell('quantity'))).toBe('••• 📈');
+        expect(copy(cell('quantity'))).toBeNull();
+        expect(copy(cell('price'))).toBe('0.000003457312');
     });
 });

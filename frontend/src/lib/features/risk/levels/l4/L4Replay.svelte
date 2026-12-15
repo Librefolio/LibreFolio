@@ -11,7 +11,7 @@
     import {buildHistoricalReplayParameters} from '$lib/features/risk/riskRequest';
     import type {RiskPanelController} from '$lib/features/risk/riskPanelController.svelte';
 
-    import {amountOnValue, formatCurrencyAmount} from '../../riskAnalysisHelpers';
+    import {amountOnValue, compactCurrencyAmountCopy, formatCompactCurrencyAmount, formatCurrencyAmount} from '../../riskAnalysisHelpers';
     import AssetChip from '../../AssetChip.svelte';
     import {assetStoreVersion, getAssetInfo} from '$lib/stores/reference/assetStore';
     import {warningSentence} from '../warningSentence';
@@ -227,7 +227,12 @@
     }
 
     function rowAmount(row: TornadoRow): string {
-        return !showMoney || row.amount === null ? '' : formatCurrencyAmount(String(row.amount), currency);
+        // DF-8h-5: a table, compact; the whole value goes to the copy (`rowAmountCopy`).
+        return !showMoney || row.amount === null ? '' : formatCompactCurrencyAmount(String(row.amount), currency);
+    }
+
+    function rowAmountCopy(row: TornadoRow): string | null {
+        return !showMoney || row.amount === null ? null : compactCurrencyAmountCopy(String(row.amount), currency);
     }
 </script>
 
@@ -291,7 +296,7 @@
             </p>
         {/if}
         {#if !oneAsset}
-            <TornadoChart {rows} label={rowLabel} amount={rowAmount} testId="risk-replay-tornado" />
+            <TornadoChart {rows} label={rowLabel} amount={rowAmount} amountCopy={rowAmountCopy} testId="risk-replay-tornado" />
         {/if}
     {:else if nothingLeft}
         <div class="space-y-2 rounded-lg bg-lf-warning-soft p-3 text-xs text-lf-warning-on-soft" data-testid="risk-replay-nothing">
