@@ -132,9 +132,10 @@ class BUXBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # 1.2.1 — the warnings carry a code and their values (``io.coded``), their text unchanged.
         # 1.2.0 — a dividend withheld in full (net 0) is imported, gross and tax.
         # 1.1.0 — a dividend whose tax the file proves is gross, with a TAX linked to it.
-        return "1.2.0"
+        return "1.2.1"
 
     @property
     def icon_url(self) -> Optional[str]:
@@ -169,17 +170,17 @@ class BUXBrokerProvider(BRIMProvider):
                     tx_type_raw = (row.get(COL_TYPE) or "").strip()
                     category = (row.get(COL_CATEGORY) or "").strip()
                     if not tx_type_raw:
-                        warnings.append(f"Row {row_num}: empty transaction type, skipping")
+                        warnings.append(io.coded("row_empty_type", f"Row {row_num}: empty transaction type, skipping", row=row_num))
                         continue
 
                     tx_type = _map_transaction_type(tx_type_raw, category)
                     if tx_type is None:
-                        warnings.append(f"Row {row_num}: unknown type '{tx_type_raw}', skipping")
+                        warnings.append(io.coded("row_unknown_type", f"Row {row_num}: unknown type '{tx_type_raw}', skipping", row=row_num, type=tx_type_raw))
                         continue
 
                     tx_date = _parse_bux_datetime(row.get(COL_TIME) or "")
                     if not tx_date:
-                        warnings.append(f"Row {row_num}: invalid date '{row.get(COL_TIME, '')}', skipping")
+                        warnings.append(io.coded("row_invalid_date_value", f"Row {row_num}: invalid date '{row.get(COL_TIME, '')}', skipping", row=row_num, value=row.get(COL_TIME, "")))
                         continue
 
                     amount, currency = _row_amount_currency(row, tx_type)
@@ -189,7 +190,7 @@ class BUXBrokerProvider(BRIMProvider):
                     if split:
                         amount = split[0]
                     if amount is None or amount == 0:
-                        warnings.append(f"Row {row_num}: missing cash amount for '{tx_type_raw}', skipping")
+                        warnings.append(io.coded("row_missing_cash_amount", f"Row {row_num}: missing cash amount for '{tx_type_raw}', skipping", row=row_num, type=tx_type_raw))
                         continue
 
                     quantity = _parse_bux_number(row.get(COL_QUANTITY) or "") or Decimal("0")
@@ -197,7 +198,7 @@ class BUXBrokerProvider(BRIMProvider):
                         quantity = -quantity
                     if tx_type not in (TransactionType.BUY, TransactionType.SELL):
                         if tx_type == TransactionType.DIVIDEND and quantity != 0:
-                            warnings.append(f"Row {row_num}: discarded quantity for {tx_type.value}")
+                            warnings.append(io.coded("row_discarded_quantity", f"Row {row_num}: discarded quantity for {tx_type.value}", row=row_num, type=tx_type.value))
                         quantity = Decimal("0")
 
                     isin = (row.get(COL_ASSET_ID) or "").strip()
@@ -206,7 +207,7 @@ class BUXBrokerProvider(BRIMProvider):
                     asset_id = None
                     if io.requires_asset(tx_type) or (io.may_link_asset(tx_type) and isin):
                         if not isin:
-                            warnings.append(f"Row {row_num}: {tx_type.value} requires asset identifier, skipping")
+                            warnings.append(io.coded("row_requires_asset_identifier", f"Row {row_num}: {tx_type.value} requires asset identifier, skipping", row=row_num, type=tx_type.value))
                             continue
                         if isin in asset_to_fake_id:
                             asset_id = asset_to_fake_id[isin]
@@ -265,7 +266,7 @@ class BUXBrokerProvider(BRIMProvider):
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         extracted_assets = {
             fake_id: BRIMExtractedAssetInfo(

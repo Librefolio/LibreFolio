@@ -493,6 +493,16 @@ def external_brim_row_skips(verbose: bool = False, test_names: list = None) -> b
     return run_command(cmd, "BRIM row skips tests", verbose=verbose)
 
 
+def external_brim_row_notices(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that the warnings of a converted BRIM plugin carry a stable code and their values (io.coded)."""
+    print_section("External: BRIM Row Notices Tests")
+    print_info("Testing: the coded warnings of the converted plugins (avanza, bux, disnat): code, context and the English fallback text")
+    print_info("Tests: one file per skip situation parsed by the real plugin; an AST gate over every broker plugin (one code, one context, one wording)")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_row_notices.py", test_names or None)
+    return run_command(cmd, "BRIM row notices tests", verbose=verbose)
+
+
 def external_brim_operation_date(verbose: bool = False, test_names: list = None) -> bool:
     """Test that BRIM plugins record the operation date, never the value / settlement date (W-B88)."""
     print_section("External: BRIM Operation Date Tests")
@@ -876,6 +886,17 @@ These tests verify external API integrations:
         desc="Test the rows BRIM plugins leave out (known quietly, unknown loudly)",
         prereq="Sample files in test fixtures",
         tests="RowSkips helper, report_issue per plugin, silent rows, versions, plugin classification, catalogue keys",
+    )
+    add_test(
+        cat,
+        "brim-row-notices",
+        external_brim_row_notices,
+        name="BRIM Row Notices",
+        desc="Test that the warnings of the converted BRIM plugins carry a stable code and context, the text unchanged (io.coded)",
+        prereq="None",
+        tests="Per plugin and skip situation: code, context, message; gate over the source: literal codes, one code one context and one wording, the catalogue, no money names without a currency, no bare-string warning left",
+        # PURE: files of tmp_path and the plugins' source; no server, no database, no network.
+        isolation="pure",
     )
     add_test(
         cat,

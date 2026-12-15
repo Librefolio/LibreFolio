@@ -114,6 +114,11 @@ class DisnatBrokerProvider(BRIMProvider):
     def docs_url(self) -> Optional[str]:
         return "/mkdocs/user/transactions/import/disnat/"
 
+    @property
+    def plugin_version(self) -> str:
+        # 1.0.1 — the warnings carry a code and their values (``io.coded``), their text unchanged.
+        return "1.0.1"
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Disnat format by checking distinctive French/Canadian CSV headers."""
         return io.first_line_has(file_path, ("date de transaction", "date de règlement", "type de transaction", "classe d'actif", "montant de l'opération", "devise du compte"))
@@ -138,22 +143,22 @@ class DisnatBrokerProvider(BRIMProvider):
 
                     tx_type_raw = _clean_cell(row.get(COL_TYPE))
                     if not tx_type_raw:
-                        warnings.append(f"Row {row_num}: empty transaction type, skipping")
+                        warnings.append(io.coded("row_empty_type", f"Row {row_num}: empty transaction type, skipping", row=row_num))
                         continue
 
                     tx_type = _map_transaction_type(tx_type_raw)
                     if tx_type is None:
-                        warnings.append(f"Row {row_num}: unknown type '{tx_type_raw}', skipping")
+                        warnings.append(io.coded("row_unknown_type", f"Row {row_num}: unknown type '{tx_type_raw}', skipping", row=row_num, type=tx_type_raw))
                         continue
 
                     tx_date = _parse_disnat_date(row.get(COL_TRADE_DATE) or "") or _parse_disnat_date(row.get(COL_SETTLEMENT_DATE) or "")
                     if not tx_date:
-                        warnings.append(f"Row {row_num}: invalid date, skipping")
+                        warnings.append(io.coded("row_invalid_date", f"Row {row_num}: invalid date, skipping", row=row_num))
                         continue
 
                     amount = io.normalize_cash_sign(tx_type, _parse_disnat_number(row.get(COL_AMOUNT) or ""))
                     if amount is None or amount == 0:
-                        warnings.append(f"Row {row_num}: missing cash amount for '{tx_type_raw}', skipping")
+                        warnings.append(io.coded("row_missing_cash_amount", f"Row {row_num}: missing cash amount for '{tx_type_raw}', skipping", row=row_num, type=tx_type_raw))
                         continue
 
                     quantity = _parse_disnat_number(row.get(COL_QUANTITY) or "") or Decimal("0")
@@ -161,7 +166,7 @@ class DisnatBrokerProvider(BRIMProvider):
                         quantity = -quantity
                     if tx_type not in (TransactionType.BUY, TransactionType.SELL):
                         if tx_type in (TransactionType.DIVIDEND, TransactionType.INTEREST) and quantity != 0:
-                            warnings.append(f"Row {row_num}: discarded quantity for {tx_type.value}")
+                            warnings.append(io.coded("row_discarded_quantity", f"Row {row_num}: discarded quantity for {tx_type.value}", row=row_num, type=tx_type.value))
                         quantity = Decimal("0")
 
                     currency = _normalize_currency(row.get(COL_CURRENCY) or "")
@@ -171,7 +176,7 @@ class DisnatBrokerProvider(BRIMProvider):
                     asset_id = None
                     if io.requires_asset(tx_type) or (io.may_link_asset(tx_type) and symbol):
                         if not symbol:
-                            warnings.append(f"Row {row_num}: {tx_type.value} requires asset symbol, skipping")
+                            warnings.append(io.coded("row_requires_asset_symbol", f"Row {row_num}: {tx_type.value} requires asset symbol, skipping", row=row_num, type=tx_type.value))
                             continue
                         if symbol in asset_to_fake_id:
                             asset_id = asset_to_fake_id[symbol]
@@ -206,7 +211,7 @@ class DisnatBrokerProvider(BRIMProvider):
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         extracted_assets = {
             fake_id: BRIMExtractedAssetInfo(

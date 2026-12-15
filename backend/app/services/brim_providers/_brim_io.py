@@ -708,6 +708,20 @@ def reward_value_todo(tx_index: int, row_number: int, symbol: Optional[str] = No
     )
 
 
+def coded(code: str, message: str, **context: Any) -> BRIMNotice:
+    """A ``warning`` that carries a stable ``code`` and the values its wording interpolates; ``message`` stays the English fallback.
+
+    The wizard looks the wording up as ``importWizard.brimNotice.<code>`` and fills it with ``context``: one code, one set of keys,
+    so a translation can name them. A plugin wraps the text it always wrote (``warnings.append(io.coded("row_invalid_date", f"Row
+    {row_num}: invalid date, skipping", row=row_num))``): without a key the user reads the same text as before. Use ``row`` for a
+    1-based line number, ``value`` for a cell as read, ``type`` for a transaction or row type; never the names the wizard formats as
+    figures (``amount``, ``cash``, ``charges``, ``price``, ``quantity``, ``delta``), which would be read as money. Values are plain
+    ``int`` or ``str`` (a ``None`` is an empty string), so the context is JSON as it is.
+    """
+    plain = {key: value if isinstance(value, int) and not isinstance(value, bool) else ("" if value is None else str(value)) for key, value in context.items()}
+    return BRIMNotice(severity="warning", code=code, message=message, context=plain or None)
+
+
 class RowSkips:
     """The rows a plugin leaves out for a reason it cannot call safe, grouped into the two shared notices (W-B86).
 
