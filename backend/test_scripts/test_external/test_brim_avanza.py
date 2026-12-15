@@ -16,10 +16,11 @@ What is pinned:
 - interest the file charges (a «Ränta» with a negative Belopp) is a FEE of that amount, not an INTEREST; interest received
   stays an INTEREST;
 - a sale whose courtage exceeds its proceeds has a negative Belopp: the sale is still the Belopp plus the courtage, so the
-  two rows sum to the file's figure. A buy written without its sign is read as money out all the same;
-- left unchanged, pending a developer decision: a sale whose negative Belopp is as large as its courtage, or larger, is
-  a figure the courtage cannot explain. Its sign is still forced and the courtage still added, so the two rows do not
-  sum to the file's figure.
+  two rows sum to the file's figure;
+- a Belopp whose sign is not its type's, and that the courtage cannot explain, is never turned round (question 8, the
+  developer, 15/12/2026): a sale or a dividend of money out, a buy or a fee of money in (a refund too), a sale whose loss
+  is as large as its courtage or larger. The row is left out under ``rows_not_recognized`` («<TYPE> with an unexpected
+  sign»), with no asset of its own; the other rows are imported.
 
 RED before the code change: the version, the ``split-*`` and ``keep-*-cash`` amounts and links (no FEE row exists yet),
 the sample's two buys. Guards, green before and after: the rows that stay as they were.
@@ -41,6 +42,7 @@ from backend.app.schemas.brim import BRIMParseOutput
 from backend.app.services.brim.brim_provider import BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.test_scripts.brim_charge_links import RowKey, assert_charge_link_structure, assert_expected_charge_links
+from backend.test_scripts.brim_left_out import assert_left_out
 from backend.test_scripts.brim_samples import SampleDir
 
 PLUGIN_CODE = "broker_avanza"
@@ -124,8 +126,6 @@ SPLIT_CASES = [
     _case("split-sale-below-its-courtage", "Sälj", "-5,00", "15", "SELL", "-2", "10", "-15"),
     # DF-8: -1 + 0.9999999 = -0.0000001 is no longer rounded to zero at 6 decimals, so the tiny own cash is kept and split.
     _case("split-tiny-own-cash-is-kept", "Köp", "-1", "0,9999999", "BUY", "1", "-0.0000001", "-0.9999999"),
-    # Guard: a buy written without its sign is money out, as before.
-    _case("split-unsigned-buy", "Köp", "1800", "19", "BUY", "2", "-1781", "-19"),
 ]
 #: Taking the courtage out would give zero or change sign: the operation keeps the Belopp, the FEE names it all the same.
 SIGN_GUARD_CASES = [
@@ -134,11 +134,18 @@ SIGN_GUARD_CASES = [
     _case("keep-withdrawal-of-the-courtage-alone", "Uttag", "-25", "25", "WITHDRAWAL", "0", "-25", "-25", isin=""),
 ]
 
-#: LEFT UNCHANGED, pending a developer decision: a negative sale whose courtage is not larger than the loss. The courtage
-#: cannot explain the figure, so it is handled as before: the sign is forced (20, 15), then the courtage is added to it.
-UNEXPLAINED_CASES = [
-    _case("unchanged-loss-larger-than-courtage", "Sälj", "-20", "15", "SELL", "-2", "35", "-15"),
-    _case("unchanged-loss-equal-to-courtage", "Sälj", "-15", "15", "SELL", "-2", "30", "-15"),
+#: A Belopp whose sign is not its type's, and that the courtage cannot explain: left out, never turned round (question 8,
+#: 15/12/2026). RED before the change: each was imported with its sign forced. The row and its type.
+WRONG_SIGN_CASES = [
+    pytest.param(_row("Sälj", "-20", "15", quantity="-2"), "SELL", id="sale-loss-larger-than-courtage"),
+    pytest.param(_row("Sälj", "-15", "15", quantity="-2"), "SELL", id="sale-loss-equal-to-courtage"),
+    pytest.param(_row("Sälj", "-5", "", quantity="-2"), "SELL", id="sale-of-money-out"),
+    pytest.param(_row("Köp", "1800", "19", quantity="2"), "BUY", id="buy-of-money-in"),
+    pytest.param(_row("Utdelning", "-8", ""), "DIVIDEND", id="dividend-of-money-out"),
+    pytest.param(_row("Insättning", "-100", "", isin=""), "DEPOSIT", id="deposit-of-money-out"),
+    pytest.param(_row("Uttag", "100", "", isin=""), "WITHDRAWAL", id="withdrawal-of-money-in"),
+    pytest.param(_row("Avgift", "1,24", "", isin=""), "FEE", id="fee-given-back"),
+    pytest.param(_row("Utländsk källskatt", "2", ""), "TAX", id="tax-given-back"),
 ]
 
 #: Rows that stay as they were, with no FEE: the row and its one output row.
@@ -160,7 +167,7 @@ class TestIdentity:
 
 
 class TestOwnCash:
-    @pytest.mark.parametrize(("row", "operation", "isin", "fee"), [*SPLIT_CASES, *SIGN_GUARD_CASES, *UNEXPLAINED_CASES])
+    @pytest.mark.parametrize(("row", "operation", "isin", "fee"), [*SPLIT_CASES, *SIGN_GUARD_CASES])
     def test_the_operation_and_its_courtage(self, tmp_path: Path, row: Dict[str, str], operation: Tuple[str, str, str, str], isin: Optional[str], fee: str):
         """RED before the change."""
         out = _parse(_file(tmp_path, row))
@@ -176,7 +183,7 @@ class TestOwnCash:
 
 
 class TestLinkedFees:
-    @pytest.mark.parametrize(("row", "operation", "isin", "fee"), [*SPLIT_CASES, *SIGN_GUARD_CASES, *UNEXPLAINED_CASES])
+    @pytest.mark.parametrize(("row", "operation", "isin", "fee"), [*SPLIT_CASES, *SIGN_GUARD_CASES])
     def test_the_fee_names_the_operation_of_its_row(self, tmp_path: Path, row: Dict[str, str], operation: Tuple[str, str, str, str], isin: Optional[str], fee: str):
         """RED before the change."""
         kind, _, own, currency = operation
@@ -204,6 +211,25 @@ class TestLinkedFees:
         assert [(issue.row, issue.code) for issue in out.validation_issues] == [(3, "qtyPositive")], out.validation_issues
         assert_expected_charge_links(out, PLUGIN_CODE, linked=[(("FEE", DAY, "-1", "SEK", ISIN), ("BUY", DAY, "-100", "SEK", ISIN))], free=[], exhaustive=False)
         assert [tx.parent_ref for tx in out.transactions if tx.type.value == "FEE" and tx.cash.amount == Decimal("-2")] in ([], [None])
+
+
+class TestWrongSign:
+    @pytest.mark.parametrize(("row", "tx_type"), WRONG_SIGN_CASES)
+    def test_a_sign_nothing_explains_leaves_the_row_out(self, tmp_path: Path, row: Dict[str, str], tx_type: str):
+        """RED before the change: the row was imported with its sign forced."""
+        out = _parse(_file(tmp_path, row))
+
+        assert out.transactions == [], _shape(out)
+        assert out.extracted_assets == {}
+        assert_left_out(out, {2: f"{tx_type} with an unexpected sign"})
+
+    def test_the_other_rows_are_imported(self, tmp_path: Path):
+        """RED before the change. The good buy is imported; the wrong sale has no asset of its own."""
+        out = _parse(_file(tmp_path, _row("Köp", "-100", "", quantity="1"), _row("Sälj", "-5", "", isin="SE0000000002", quantity="-1")))
+
+        _assert_rows(out, [("BUY", "1", "-100", "SEK")])
+        assert [info.extracted_isin for info in out.extracted_assets.values()] == [ISIN]
+        assert_left_out(out, {3: "SELL with an unexpected sign"})
 
 
 class TestInterestCharged:

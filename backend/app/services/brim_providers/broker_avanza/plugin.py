@@ -98,6 +98,7 @@ class AvanzaBrokerProvider(BRIMProvider):
     @property
     def plugin_version(self) -> str:
         # 1.4.0 — a row with an amount and no currency is left out with a notice, never read in a guessed currency.
+        #         A Belopp whose sign neither its type nor its courtage explains is left out too (``rows_not_recognized``), never turned round.
         # 1.3.2 — the rows it leaves out are reported with the shared notices (``RowSkips``), grouped by reason, with the invitation to open an issue (beta).
         # 1.3.1 — the warnings carry a code and their values (``io.coded``), their text unchanged.
         # 1.3.0 — a sale whose courtage exceeds its proceeds keeps its own figure: the two rows sum to ``Belopp``.
@@ -179,6 +180,12 @@ class AvanzaBrokerProvider(BRIMProvider):
                     if not currency:
                         skips.unreadable(row_num, row, "missing currency")  # the file's own currency is never guessed
                         continue
+                    # «Belopp» has the courtage in it. The courtage is in SEK: only a SEK row can be split.
+                    courtage = _parse_avanza_number(row.get(COL_COURTAGE) or "") if currency == "SEK" and tx_type in charge_parent_types() else None
+                    # A sign that neither the type nor the courtage explains is never turned round (question 8, 15/12/2026).
+                    if not io.cash_sign_fits(tx_type, belopp, courtage):
+                        skips.unknown(row_num, row, f"{tx_type.value} with an unexpected sign")
+                        continue
                     isin = (row.get(COL_ISIN) or "").strip()
                     name = (row.get(COL_NAME) or "").strip()
 
@@ -199,8 +206,6 @@ class AvanzaBrokerProvider(BRIMProvider):
                             }
                             next_fake_id -= 1
 
-                    # «Belopp» has the courtage in it. The courtage is in SEK: only a SEK row can be split.
-                    courtage = _parse_avanza_number(row.get(COL_COURTAGE) or "") if currency == "SEK" and tx_type in charge_parent_types() else None
                     if courtage:
                         amount = cash_without_charge(amount, courtage, file_cash=belopp) or amount
 
