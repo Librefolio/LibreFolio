@@ -1,0 +1,60 @@
+{
+  "couponCalendar": {
+    "next": "Next coupon",
+    "per100": "Per 100 of nominal",
+    "toBeFixed": "to be fixed",
+    "nextPill": "next",
+    "days": {
+      "future": "{count, plural, one {in # day} other {in # days}}",
+      "past": "{count, plural, one {# day ago} other {# days ago}}",
+      "today": "today",
+      "thatDay": "that day"
+    },
+    "meta": {
+      "interestStart": "Interest from",
+      "maturity": "Maturity",
+      "frequency": "Frequency",
+      "type": "Type",
+      "dayCount": "Day count"
+    },
+    "lanes": {
+      "plan": "Rate",
+      "coupons": "Coupons"
+    },
+    "rate": "{rate} a year",
+    "from": "From",
+    "to": "To",
+    "columns": {
+      "date": "Date",
+      "days": "Days",
+      "period": "Period",
+      "per100": "Per 100",
+      "state": "State"
+    },
+    "parts": {
+      "coupon": "coupon",
+      "loyalty_bonus": "loyalty bonus"
+    },
+    "state": {
+      "paid": "paid",
+      "expected": "expected",
+      "dateOnly": "date only"
+    },
+    "tick": {
+      "coupon": "Coupon of {date}",
+      "maturity": "Maturity, {date}",
+      "redemption": "Redemption per 100",
+      "notKnown": "not known"
+    },
+    "legend": {
+      "paid": "paid",
+      "expected": "expected",
+      "unknown": "to be fixed",
+      "maturity": "maturity",
+      "period": "the page's period",
+      "click": "click a tick: highlights its row"
+    },
+    "zeroCoupon": "No coupons: only the redemption at maturity, on {date}.",
+    "empty": "No coupon from {date} on."
+  }
+}
