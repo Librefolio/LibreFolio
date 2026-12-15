@@ -194,7 +194,7 @@ A broker that reports a **multiplicative** split as a row (Revolut `STOCK SPLIT`
 1. imports the **shares added** as an incoming `ADJUSTMENT` with `cost_basis_override` of `0` (new split shares cost
    nothing; a positive adjustment requires a cost);
 2. sends `_brim_io.possible_split_todo(...)`: a `BRIMFieldTodo` on `asset_event_id`, `severity="warning"`,
-   `reason_code="possible_split"`, `context` `{ticker, added_quantity, isin?}`, the source row as evidence.
+   `reason_code="possible_split"`, `context` `{ticker, added_quantity, isin?}` (with the shares held before the row, also `held_before`, `ratio` and `suggested_ratio`: the ratio the file implies, exact to 15 significant digits, the two the same), the source row as evidence.
 
 The user answers the todo with a SPLIT event in the Bulk editor; **a plugin never creates the event**. Linked to it,
 `financial_math/splits.py` makes the cost follow the old shares; without it, the added shares dilute the average cost
