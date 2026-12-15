@@ -132,8 +132,8 @@ class TestGroupByPortfolio:
         assert by_broker.status_code == 200, by_broker.text
         assert by_asset.status_code == 200, by_asset.text
         broker_summary, asset_summary = by_broker.json()["summary"], by_asset.json()["summary"]
-        assert by_broker.json()["metadata"]["group_by"] == "broker"
-        assert by_asset.json()["metadata"]["group_by"] == "asset"
+        # The grouping is read from the rows below; the metadata no longer echoes it (CF-5a).
+        assert not {"group_by"} & (set(by_broker.json()["metadata"]) | set(by_asset.json()["metadata"]))
 
         # broker (default): today's rows, each naming its broker
         rows = _rows(broker_summary["holdings"], shared)

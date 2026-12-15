@@ -489,7 +489,10 @@ def attach_annotations(
                 )
             annotations = []
 
-        data = result.model_dump(mode="python")
+        # The data quality rides along as the object it is: its dump leaves out what is off the wire (CF-5a) and adds
+        # the computed status, which the report refuses as an input.
+        data = result.model_dump(mode="python", exclude={"data_quality"})
+        data["data_quality"] = result.data_quality
         merged_annotations = [
             *[item.model_dump(mode="python") for item in result.annotations],
             *[item.model_dump(mode="python") for item in annotations],

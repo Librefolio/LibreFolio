@@ -238,7 +238,8 @@ date.
 Each leg counts at its own broker's share, so what leaves one broker and what reaches the other differ. The gap is
 booked as a gain or loss, never as capital: the note explains it.
 
-- One issue counts the pairs; `share_mismatch_warnings` names each pair, its two brokers and shares.
+- One issue counts the pairs; `share_mismatch_warnings`, on the report object and left out of the answer, names each pair,
+  its two brokers and shares.
 - The classifier records them (`ScopeAwareTransactionClassifier`, `ShareMismatch`), the engine result carries them
   (`PortfolioCalculationResult.share_mismatches`), and both `get_summary()` and `get_report()` pass them on.
 
@@ -248,7 +249,8 @@ booked as a gain or loss, never as capital: the note explains it.
 
 `get_summary()` merges every conversion it could not make into `summary.missing_fx_pairs` (pair `FROM/TO` with its
 dates, `_merge_missing_pairs()`), and `build_data_quality_report()` turns them into `MISSING_FX_MARKET` /
-`MISSING_FX_RATES` issues.
+`MISSING_FX_RATES` issues. The raw lists stay on the objects, for the backend and the AI Export: the answer carries
+only the issues, which is what the banner reads.
 
 | Source | Conversions | Dates kept |
 |--------|-------------|------------|
