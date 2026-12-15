@@ -20,7 +20,7 @@ Los códigos entre paréntesis son los que espera una [importación CSV](data-ed
 
 ## 📈 Eventos en el gráfico
 
-En el modo **Precios**, los eventos aparecen como marcadores en el [gráfico de precios](chart.md), cada tipo con su propia forma: un triángulo para un dividendo, un rombo para el interés, un cuadrado para un ajuste de precio, un cuadrado redondeado para el vencimiento, una flecha para un desdoblamiento. Pasa el cursor sobre un marcador para ver su fecha, tipo, importe y notas.
+En el modo **Precios**, los eventos aparecen como marcadores en el [gráfico de precios](chart.md), cada tipo con su propia forma: un triángulo para un dividendo, un rombo para el interés, un cuadrado para un ajuste de precio, un cuadrado redondeado para el vencimiento, una flecha para un desdoblamiento. Pasa el cursor sobre un marcador para ver su fecha, tipo, importe y notas. El importe indica para cuántas unidades se cotiza el precio y, si varios eventos caen el mismo día, un solo globo los lista todos.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="assets" data-name="detail-events" alt="Gráfico del activo con el cursor sobre un marcador de evento">
