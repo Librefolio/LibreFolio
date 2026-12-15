@@ -21,6 +21,9 @@ on several days, a fee it cannot read) and its file level notice; Intesa (stable
 fallback: the movements list with no securities movement, and four notes of the holdings snapshot (patrimonio). A code whose situation the
 one-good-row ``Layout`` cannot build (a multi-row order, the sectioned snapshot) names its dedicated test in ``BEHAVIOUR_ELSEWHERE``.
 
+Lane K3b-L: the last two plugins with plain strings, both stable, are converted: the Generic CSV (its row errors are coded refusals, tested in
+``test_generic_csv_columns.py``, and its file level notice) and XTB (its file level notice). Their file level case is in ``BEHAVIOUR_ELSEWHERE``.
+
 Two parts:
 
 - A. BEHAVIOUR. Each converted plugin parses a tiny invented file with one row for each of these two situations; the warning has the
@@ -95,6 +98,9 @@ CONVERTED = (
     "delta",
     "investimental",
     "intesa",
+    # Lane K3b-L: the last two plugins with a plain string, both stable (the Generic CSV's row errors and its file level notice, XTB's file level notice)
+    "generic_csv",
+    "xtb",
 )
 
 #: Plugins with no ``io.coded`` call (so not in ``CONVERTED``, whose scan test needs coded sites) that must still have no bare-string warning: every
@@ -137,6 +143,8 @@ EXPECTED: Dict[str, Tuple[frozenset, str, Tuple[str, ...]]] = {
             "cointracking",
             "delta",
             "investimental",
+            "generic_csv",
+            "xtb",
         ),
     ),
     "row_discarded_quantity": (frozenset({"row", "type"}), "Row {row}: discarded quantity for {type}", ("avanza", "bux", "disnat", "swissquote")),
@@ -184,6 +192,9 @@ BEHAVIOUR_ELSEWHERE: Dict[Tuple[str, str], str] = {
     ("intesa", "intesa_snapshot_no_cash"): "test_brim_row_notices.py::TestIntesaSnapshotNotes",
     ("intesa", "intesa_snapshot_no_cost"): "test_brim_row_notices.py::TestIntesaSnapshotNotes",
     ("intesa", "intesa_snapshot_empty"): "test_brim_row_notices.py::TestIntesaSnapshotNotes",
+    # Lane K3b-L: a Generic CSV is not a broker's layout, an XTB file is a workbook: their own suites build the file with no valid row
+    ("generic_csv", "no_valid_transactions"): "test_brim_generic_csv.py::TestNoValidTransactions",
+    ("xtb", "no_valid_transactions"): "test_brim_xtb.py",
 }
 
 #: The wizard formats a context key with one of these names as money, so it must come with a ``currency`` key.
