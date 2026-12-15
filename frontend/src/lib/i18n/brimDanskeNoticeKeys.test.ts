@@ -26,7 +26,7 @@ import {brimNoticeValues} from '$lib/features/transactions/resolveBrimNotice';
 
 const LANGUAGES = ['en', 'it', 'fr', 'es'] as const;
 type Lang = (typeof LANGUAGES)[number];
-type Namespace = 'brimNotice' | 'brimEvidence' | 'brimSuggestion' | 'reportSet.reason';
+type Namespace = 'brimNotice' | 'brimEvidence' | 'brimSuggestion' | 'reportSet.reason' | 'reportSet.warning';
 
 /** A code and the contexts its plugin may send: the placeholder names allowed are the keys of those contexts. */
 interface Wording {
@@ -108,6 +108,8 @@ const WORDINGS: readonly Wording[] = [
     {namespace: 'brimEvidence', code: 'fee_refunds_as_interest', contexts: counted()},
     // Why a Crédit Agricole securities row is standalone (a label in the parse detail, no values).
     ...['no_account', 'in_gap'].map((code) => ({namespace: 'reportSet.reason' as const, code, contexts: [{}]})),
+    // IP-4: the preview warning when rows imported without an account export fall inside the period of an account file.
+    {namespace: 'reportSet.warning', code: 'covers_no_account_rows', contexts: [{count: 3, start: '2026-01-02', end: '2026-01-30'}]},
     // The warnings the plugins wrap with `io.coded` (K3 L8, L10, L11): the file holds no valid transaction, a cash-only row's quantity dropped.
     {namespace: 'brimNotice', code: 'no_valid_transactions', contexts: [{}]},
     {namespace: 'brimNotice', code: 'row_discarded_quantity', contexts: [{row: 7, type: 'DIVIDEND'}]},
