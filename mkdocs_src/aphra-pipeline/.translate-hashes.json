@@ -5661,7 +5661,7 @@
     }
   },
   "user/transactions/form.en.md": {
-    "md5": "2f668fba2e0229be4913573ffedcf8b7",
+    "md5": "2af8b9d161ea2b3cbd5f0c278177de19",
     "langs_done": [
       "es",
       "fr",
@@ -5681,7 +5681,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1257.7,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T13:33:20.830367+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -5694,7 +5694,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1339.2,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T13:33:20.830367+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -5709,7 +5709,7 @@
         "elapsed_s": 1285.4,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=76, translated=75 (Δ-1)\n  L44: src=9 trn=8\n    EN: In **Auto**, the average is taken at the sending broker of a transfer, or at the adjustment's own broker. If that broker\n    TR: En **Automático**, el PMC se calcula en el bróker de origen de una transferencia, o en el bróker del propio ajuste. Si e\n\nSOURCE_OUTLINE (for reference):\n  # 📝 Transaction Form\n    ## ✍️ Fill in the form\n    ## 🧮 Total or unit price {: #unit-price }\n    ## ⚡ Validate now {: #validate-now }\n    ## 🏷️ Transaction types\n      ### 🧾 Single transactions\n      ### 🔗 Paired transactions {: #composite-transactions }\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T13:33:20.830367+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -7995,7 +7995,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
   },
   "user/transactions/import/traderepublic.en.md": {
-    "md5": "db857c6cf9df8f48e20ded22ca27e898",
+    "md5": "837e5b520b5d30accc2765279975e8d4",
     "langs_done": [
       "es",
       "fr",
@@ -8015,7 +8015,7 @@
         "elapsed_s": 396.1,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=48, translated=50 (Δ+2)\n  L82: src=1 trn=3\n    EN: In the Dutch CSV, LibreFolio imports each Buy or Sell with the column **`Waarde (netto)`** (\"net value\") as its\n    TR: Nel CSV olandese, LibreFolio importa ogni acquisto o vendita con la colonna **`Waarde (netto)`** (\"valore netto\") come l\n  L83: src=2 trn=1\n    EN: cash. We **do not know** whether that value already contains the fee (**`Kosten`**) and the tax\n    TR: (**`Belasting`**) della riga.\n  L84: src=1 trn=0\n    EN: (**`Belasting`**) of the row.\n    TR: \n  L87: src=0 trn=1\n    EN: \n    TR: - **Se il valore netto include già la commissione** (per esempio 101,00 EUR, di cui 1,00 è la commissione),\n  L88: src=1 trn=0\n    EN: - **If the net value already includes the fee** (for example 101.00 EUR, of which 1.00 is the fee),\n    TR: l'acquisto è già corretto. Aggiungere a mano la commissione di 1,00, come suggerisce l'avviso ambra,\n  L89: src=0 trn=1\n    EN: the Buy is already right. Adding the 1.00 fee by hand, as the amber warning suggests, would\n    TR: significherebbe contarla **due volte**.\n  L91: src=1 trn=0\n    EN: - **If the net value does not include the fee** (it shows 100.00 EUR), the cash of the Buy is too\n    TR: \n  L94: src=0 trn=1\n    EN: The same reasoning applies to a Sell and to the tax.\n    TR: **Cosa verificare, prima di aggiungere qualsiasi cosa:**\n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # <img src=\"https://traderepublic.com/favicon.ico\" alt=\"\"> Trade Republic\n    ## 📥 How to Export\n      ### Step 1 — Open your profile\n      ### Step 2 — Open the account statements\n      ### Step 3 — Choose the transaction export\n      ### Step 4 — Pick the period and create the file\n    ## 📝 What LibreFolio imports\n    ## 🗂️ The older Dutch CSV\n      ### 🔍 Check the net amount {: #check-the-net-amount }",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-15T09:22:48.016340+00:00",
+        "stamped_at": "2026-12-15T13:33:17.586897+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -8028,7 +8028,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=48, translated=50 (Δ+2)\n  L3: src=1 trn=0\n    EN: LibreFolio imports Trade Republic's **Transaction export** (*Esportazione transazioni*), the CSV file Trade Republic\n    TR: \n  L4: src=0 trn=1\n    EN: offers since April 2026 for portfolio trackers. This guide comes from a real export shared by [valeriomicacchi-cpu](http\n    TR: LibreFolio importe l'**Export des transactions** (*Esportazione transazioni*) de Trade Republic, le fichier CSV que Trad\n  L30: src=3 trn=4\n    EN: Set **Inizio periodo** (*start*) and **Fine periodo** (*end*), then click **Crea** (*Create*). Trade Republic downloads\n    TR: Définissez **Inizio periodo** (*début*) et **Fine periodo** (*fin*), puis cliquez sur **Crea** (*Créer*). Trade Republic\n  L31: src=1 trn=0\n    EN: the CSV file: import it into LibreFolio as it is, following the **[Import Guide](how-to/index.md)**.\n    TR: \n  L41: src=0 trn=3\n    EN: \n    TR: Chaque ligne du fichier indique son **montant**, ses **frais** et sa **taxe** dans des colonnes distinctes. LibreFolio t\n  L42: src=3 trn=0\n    EN: Each row of the file states its **amount**, its **fee** and its **tax** in separate columns. LibreFolio turns each of\n    TR: \n  L45: src=0 trn=4\n    EN: | In the file | In LibreFolio |\n    TR: | Un achat ou une vente (fonds, actions, crypto) | **Achat** ou **Vente**, plus des **Frais** et une **Taxe** sur le mêm\n  L46: src=0 trn=2\n    EN: |---|---|\n    TR: | Un paiement d'intérêts | **Intérêts** (bruts), plus une **Taxe** pour la retenue à la source |\n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # <img src=\"https://traderepublic.com/favicon.ico\" alt=\"\"> Trade Republic\n    ## 📥 How to Export\n      ### Step 1 — Open your profile\n      ### Step 2 — Open the account statements\n      ### Step 3 — Choose the transaction export\n      ### Step 4 — Pick the period and create the file\n    ## 📝 What LibreFolio imports\n    ## 🗂️ The older Dutch CSV\n      ### 🔍 Check the net amount {: #check-the-net-amount }",
         "structural_issues": 1,
         "elapsed_s": 492.0,
-        "stamped_at": "2026-12-15T09:22:48.016340+00:00",
+        "stamped_at": "2026-12-15T13:33:17.586897+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -8041,7 +8041,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 508.7,
-        "stamped_at": "2026-12-15T09:22:48.016340+00:00",
+        "stamped_at": "2026-12-15T13:33:17.586897+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -20818,10 +20818,10 @@
     }
   },
   "user/transactions/linked-charges/index.en.md": {
-    "md5": "21a274da85c4c84833ab676d5d5176e1",
+    "md5": "8e7354573870f9dfd30a6252e3007c20",
     "langs_done": [
-      "fr",
       "es",
+      "fr",
       "it"
     ],
     "last_translated": "2026-12-11T14:59:04.772614+00:00",
@@ -20839,7 +20839,9 @@
         "structural_issues": 0,
         "elapsed_s": 186.9,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=34, translated=35 (Δ+1)\n  L31: src=1 trn=2\n    EN: - **Linked** to the Buy: the 2.00 EUR goes on the lot of 3 March. Its net P&L is the gain minus 2.00 EUR.\n    TR: - **Collegato** all'**acquisto**: i 2,00 EUR vanno sul lotto del 3 marzo. Il suo P&L netto è il guadagno meno 2,00 EUR.\n  L73: src=1 trn=0\n    EN: - 📝 **[In the form](form.md)** — add, link and unlink the charges of one transaction, and read its total.\n    TR: \n  L76: src=0 trn=1\n    EN: without its transaction.\n    TR: - ⚠️ **[Quando una modifica rompe un collegamento](changes.md)** — le finestre che chiedono conferma prima che una modif\n\nSOURCE_OUTLINE (for reference):\n  # 📎 Linked Charges\n    ## 🎯 Why link a charge {: #why }\n    ## 🧩 What can be linked to what {: #what-fits }\n    ## 📥 Charges from an import {: #import }\n    ## 📚 In this section",
-        "final_structural_issues": 1
+        "final_structural_issues": 1,
+        "stamped_at": "2026-12-15T13:33:23.911592+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:09:22.750094+00:00",
@@ -20850,7 +20852,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Terminologie obligatoire — tax/taxes → impôt/impôts.** La traduction emploie « Taxe »/« Taxes », alors que le glossaire impose « impôt »/« impôts ». À corriger partout :\n  - « une **Taxe** ou des **Frais** » → « des **Frais** ou un **Impôt** » ;\n  - alt de l’image : « les Frais et la Taxe » → « les Frais et l’**Impôt** » ;\n  - « **Frais**, **Taxes** et **P&L net** » → « **Frais**, **Impôts** et **P&L net** » ;\n  - tableau : « **Frais** et **Taxe** » → « **Frais** et **Impôt** » ;\n  - « chaque frais et chaque taxe » → « chaque frais et chaque **impôt** » ou, plus naturel, « tous les frais et impôts ».\n- **Grammaire/accord — dépôt et retrait.** « Sur un **Dépôt** ou un **Retrait**, qui ne portent aucun actif » est peu naturel et l’accord est douteux. Préférer : « Sur un **Dépôt** ou un **Retrait**, qui n’ont aucun actif » ou « qui ne comportent aucun actif ».\n- **Précision — fenêtres de confirmation.** « les fenêtres qui demandent confirmation lorsqu’une modification laisserait une charge sans sa transaction » rend imparfaitement le « before a change would leave ». Corriger en : « les fenêtres qui demandent confirmation avant qu’une modification ne laisse une charge sans sa transaction. »\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 239.8
+        "elapsed_s": 239.8,
+        "stamped_at": "2026-12-15T13:33:23.911592+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:09:22.750115+00:00",
@@ -20861,7 +20865,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Corrección obligatoria de glosario — “Withdrawal” → “Retiro”:** La traducción usa **Retirada** en dos lugares: “En un **Depósito** o una **Retirada**...” y la fila de tabla “**Depósito**, **Retirada**”. El glosario exige `withdrawal → retiro`. Debe corregirse a “En un **Depósito** o un **Retiro**...” y “**Depósito**, **Retiro**”.\n- **Precisión semántica — “que lo generaron”:** “en los lotes que lo generaron” convierte “the lots that earned it” en “los lotes que lo generaron”. Para dividendos/intereses, es más exacto “en los lotes que lo devengaron” (o “que lo percibieron” si se quiere enfatizar la recepción).\n- **Consistencia — “Lee el total”:** Más adelante se traduce “read its total” como “consulta su total”, así que el enlace no debería cambiar a “Lee el total”. Es preferible “([Consulta el total](form.md#total))”.\n- **Redacción/oración — frase de reimportación:** “Si vuelves a importar un archivo, sus filas guardadas se encuentran como ya importadas y no se les añade ningún vínculo...” resulta pasivo/reflexivo y cambia el sujeto de la frase original. Mejor: “Al volver a importar un archivo, el importador reconoce sus filas guardadas como ya importadas y no les añade ningún vínculo: vincula esos cargos desde la lista de la misma forma.”\n- **Etiqueta de interfaz — “el **Vincular** atenuado”:** Usar un infinitivo con artículo como sustantivo suena forzado. Conviene aclarar el elemento de interfaz: “el botón **Vincular** atenuado indica por qué” (o “la opción **Vincular**, atenuada, indica por qué”).\n- **Precisión — “se ubica por su fecha”:** “se ubica” es menos preciso para la asignación de un cargo. Mejor: “Un cargo sin vínculo se asigna según su fecha: en las operaciones de ese día o del día anterior; si no, se reparte entre los lotes de ese activo que tengas en ese bróker.” Esto también mejora la puntuación de “o ... o, si no”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 576.5
+        "elapsed_s": 576.5,
+        "stamped_at": "2026-12-15T13:33:23.911592+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
