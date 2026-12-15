@@ -55,7 +55,8 @@ ISIN = "SE0000000001"
 #: The plugins whose warnings all carry a code. A later lot adds its plugin here: the gate then holds for it, and nothing else changes.
 #: Lot L11 adds Freetrade and Coinbase (their skipped rows are RowSkips notices, their file-level notice is coded).
 #: Lane K3c G1 adds IBKR, Deblock, Fineco, Directa and Trade Republic (their file-level notice is coded).
-CONVERTED = ("avanza", "bux", "disnat", "freetrade", "coinbase", "ibkr", "deblock", "fineco", "directa", "traderepublic")
+#: Lane K3c G2 adds Finpension, InvestEngine and Rabobank (their file-level notice is coded, their rows left out are RowSkips notices).
+CONVERTED = ("avanza", "bux", "disnat", "freetrade", "coinbase", "ibkr", "deblock", "fineco", "directa", "traderepublic", "finpension", "investengine", "rabobank")
 
 #: Plugins with no ``io.coded`` call (so not in ``CONVERTED``, whose scan test needs coded sites) that must still have no bare-string warning: every
 #: row they leave out is a ``RowSkips`` notice (lane K3c G1: Trading 212).
@@ -68,7 +69,7 @@ BARE_ALLOWED: Dict[str, Tuple[str, ...]] = {"coinbase": ("had quantity=",)}
 #: The catalogue: code -> (context keys, the English text with ``{key}`` for each context value, plugins that use it today).
 #: The text is the fallback the wizard shows when a translation is missing. Written out, never read from the plugins.
 EXPECTED: Dict[str, Tuple[frozenset, str, Tuple[str, ...]]] = {
-    "no_valid_transactions": (frozenset(), "No valid transactions found in file", ("avanza", "bux", "disnat", "freetrade", "coinbase", "ibkr", "deblock", "fineco", "directa", "traderepublic")),
+    "no_valid_transactions": (frozenset(), "No valid transactions found in file", ("avanza", "bux", "disnat", "freetrade", "coinbase", "ibkr", "deblock", "fineco", "directa", "traderepublic", "finpension", "investengine", "rabobank")),
     "row_discarded_quantity": (frozenset({"row", "type"}), "Row {row}: discarded quantity for {type}", ("avanza", "bux", "disnat")),
 }
 
@@ -297,6 +298,25 @@ TRADEREPUBLIC = Layout(
     ";",
     {"Datum": "2025-02-03", "Transactietype": "Aankoop", "Waarde (netto)": "-10", "Opmerking": "Synthetic fund", "ISIN": "IE00BKX55T58", "Aantal": "1"},
 )
+# Lane K3c G2: three beta plugins (``;`` Finpension, ``,`` InvestEngine, ``;`` Rabobank), laid out by column name
+FINPENSION = Layout(
+    "broker_finpension",
+    ("Date", "Category", "Asset Name", "ISIN", "Number of Shares", "Asset Currency", "Currency Rate", "Asset Price in CHF", "Cash Flow", "Balance"),
+    ";",
+    {"Date": "2025-02-03", "Category": "Buy", "Asset Name": "Synthetic fund", "ISIN": ISIN, "Number of Shares": "1.000000", "Asset Currency": "CHF", "Cash Flow": "-10.00"},
+)
+INVESTENGINE = Layout(
+    "broker_investengine",
+    ("Security / ISIN", "Transaction Type", "Quantity", "Share Price", "Total Trade Value", "Trade Date/Time", "Settlement Date", "Broker"),
+    ",",
+    {"Security / ISIN": f"Synthetic fund / ISIN {ISIN}", "Transaction Type": "Buy", "Quantity": "1.5", "Share Price": "£10.00", "Total Trade Value": "£15.00", "Trade Date/Time": "03/02/25 10:00:00", "Settlement Date": "05/02/25", "Broker": "None"},
+)
+RABOBANK = Layout(
+    "broker_rabobank",
+    ("Portefeuille", "Naam", "Datum", "Type mutatie", "Valuta mutatie", "Volume", "Koers", "Valuta koers", "Valuta kosten €", "Waarde", "Bedrag", "Isin code", "Tijd", "Beurs"),
+    ";",
+    {"Portefeuille": "12345678", "Naam": "Synthetic fund", "Datum": "03-02-2025", "Type mutatie": "Koop Fondsen", "Valuta mutatie": "EUR", "Volume": "1,5", "Koers": "10,00", "Valuta koers": "EUR", "Waarde": "15,00", "Bedrag": "-15,00", "Isin code": ISIN},
+)
 
 
 def _write(folder: Path, layout: Layout, *rows: Dict[str, str]) -> Path:
@@ -373,6 +393,10 @@ SITUATIONS: Dict[str, Tuple[Layout, Dict[str, Tuple[Optional[Dict[str, str]], Op
     "fineco": (FINECO, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
     "directa": (DIRECTA, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
     "traderepublic": (TRADEREPUBLIC, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    # Lane K3c G2: the three beta plugins; their rows left out are RowSkips notices (test_brim_row_skips.py)
+    "finpension": (FINPENSION, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    "investengine": (INVESTENGINE, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    "rabobank": (RABOBANK, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
 }
 
 CASES = [pytest.param(plugin, code, id=f"{plugin}-{code}") for plugin, (_, situations) in SITUATIONS.items() for code in situations]

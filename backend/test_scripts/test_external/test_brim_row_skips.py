@@ -70,12 +70,9 @@ ROW_SKIPS_PENDING = frozenset(
         "broker_cointracking",
         "broker_cryptocom",
         "broker_delta",
-        "broker_finpension",
         "broker_generic_csv",
-        "broker_investengine",
         "broker_investimental",
         "broker_parqet",
-        "broker_rabobank",
         "broker_relai",
         "broker_saxo",
         "broker_schwab",
@@ -101,6 +98,9 @@ NEW_VERSIONS = {
     "broker_freetrade": "1.4.0",  # lane K3 L11: RowSkips for the rows it leaves out, a row with an amount and no currency is left out (not GBP), the file-level notice is coded
     "broker_coinbase": "1.3.0",  # lane K3 L11: the same (EUR was the guess); it was 1.2.0 before the lot
     "broker_disnat": "1.0.2",  # lane K3 L10: the same
+    "broker_finpension": "1.1.1",  # lane K3c G2: the rows it leaves out are RowSkips notices, the whole-file warning is the coded no_valid_transactions
+    "broker_investengine": "1.0.1",  # lane K3c G2: the same
+    "broker_rabobank": "1.0.1",  # lane K3c G2: the same
 }
 
 
@@ -432,6 +432,35 @@ _COINBASE_ROW = {
 }
 _COINBASE = "coinbase-export.csv"
 
+# Finpension, InvestEngine and Rabobank (lane K3c G2), laid out by column name under the header of the sample: a buy each, which imports as it is.
+_FINPENSION_ROW = {"Date": "2025-02-03", "Category": "Buy", "Asset Name": "Synthetic fund", "ISIN": "CH0000000001", "Number of Shares": "1.000000", "Asset Currency": "CHF", "Cash Flow": "-10.00"}
+_FINPENSION = "finpension-export.csv"
+_INVESTENGINE_ROW = {
+    "Security / ISIN": "Synthetic fund / ISIN IE0000000001",
+    "Transaction Type": "Buy",
+    "Quantity": "1.5",
+    "Share Price": "£10.00",
+    "Total Trade Value": "£15.00",
+    "Trade Date/Time": "03/02/25 10:00:00",
+    "Settlement Date": "05/02/25",
+    "Broker": "None",
+}
+_INVESTENGINE = "investengine-export.csv"
+_RABOBANK_ROW = {
+    "Portefeuille": "12345678",
+    "Naam": "Synthetic fund",
+    "Datum": "03-02-2025",
+    "Type mutatie": "Koop Fondsen",
+    "Valuta mutatie": "EUR",
+    "Volume": "1,5",
+    "Koers": "10,00",
+    "Valuta koers": "EUR",
+    "Waarde": "15,00",
+    "Bedrag": "-15,00",
+    "Isin code": "NL0000000001",
+}
+_RABOBANK = "rabobank-export.csv"
+
 _SCALABLE_ROW = {"date": "2026-05-04", "time": "10:00:00", "reference": "SCALROWSKIP1", "description": "Synthetic movement", "assetType": "Cash", "type": "Deposit", "amount": "100", "currency": "EUR", "lf_id": "synthSKIP000000001", "lf_account_index": "1"}
 
 SKIP_CASES: Tuple[SkipCase, ...] = (
@@ -570,6 +599,18 @@ SKIP_CASES: Tuple[SkipCase, ...] = (
     SkipCase("intesa-missing-date", "broker_intesa", _INTESA, _with(_INTESA_ROW, c0=""), ROWS_UNREADABLE, kind="unreadable", reason_has="date"),
     SkipCase("intesa-unreadable-amount", "broker_intesa", _INTESA, _with(_INTESA_ROW, c7="abc"), ROWS_UNREADABLE, kind="unreadable", reason_has="amount"),
     SkipCase("intesa-missing-amount", "broker_intesa", _INTESA, _with(_INTESA_ROW, c7=""), ROWS_UNREADABLE, kind="unreadable", reason_has="amount"),
+    # --- Finpension, InvestEngine and Rabobank (beta, lane K3c G2): a category or type nobody maps is unknown; a date, an amount, an asset or an ISIN that is missing is unreadable
+    SkipCase("finpension-unknown-category", "broker_finpension", _FINPENSION, {**_FINPENSION_ROW, "Category": "Zorglub"}, ROWS_NOT_RECOGNIZED, reason_has="unknown category: 'zorglub'"),
+    SkipCase("finpension-invalid-date", "broker_finpension", _FINPENSION, {**_FINPENSION_ROW, "Date": "not-a-date"}, ROWS_UNREADABLE, kind="unreadable", reason_has="invalid date"),
+    SkipCase("finpension-requires-asset", "broker_finpension", _FINPENSION, {**_FINPENSION_ROW, "Asset Name": "", "ISIN": ""}, ROWS_UNREADABLE, kind="unreadable", reason_has="buy requires asset"),
+    SkipCase("investengine-unknown-type", "broker_investengine", _INVESTENGINE, {**_INVESTENGINE_ROW, "Transaction Type": "Zorglub"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="unknown type: 'zorglub'"),
+    SkipCase("investengine-invalid-date", "broker_investengine", _INVESTENGINE, {**_INVESTENGINE_ROW, "Trade Date/Time": "not-a-date"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid date"),
+    SkipCase("investengine-missing-isin", "broker_investengine", _INVESTENGINE, {**_INVESTENGINE_ROW, "Security / ISIN": "Synthetic fund"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="missing isin"),
+    SkipCase("investengine-invalid-amount", "broker_investengine", _INVESTENGINE, {**_INVESTENGINE_ROW, "Total Trade Value": "abc"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid amount"),
+    SkipCase("rabobank-invalid-amount", "broker_rabobank", _RABOBANK, {**_RABOBANK_ROW, "Bedrag": "abc"}, ROWS_UNREADABLE, kind="unreadable", reason_has="invalid amount"),
+    SkipCase("rabobank-unknown-type", "broker_rabobank", _RABOBANK, {**_RABOBANK_ROW, "Type mutatie": "Zorglub"}, ROWS_NOT_RECOGNIZED, reason_has="unknown type: 'zorglub'"),
+    SkipCase("rabobank-invalid-date", "broker_rabobank", _RABOBANK, {**_RABOBANK_ROW, "Datum": "not-a-date"}, ROWS_UNREADABLE, kind="unreadable", reason_has="invalid date"),
+    SkipCase("rabobank-requires-isin", "broker_rabobank", _RABOBANK, {**_RABOBANK_ROW, "Isin code": ""}, ROWS_UNREADABLE, kind="unreadable", reason_has="buy requires isin"),
 )
 CASES_BY_ID: Dict[str, SkipCase] = {case.id: case for case in SKIP_CASES}
 
@@ -594,6 +635,10 @@ ONLY_ROW_CASES: Tuple[OnlyRowCase, ...] = (
     OnlyRowCase("swissquote-no-valid-transactions", "broker_swissquote", "swissquote-export.csv", _with(_SWISSQUOTE_ROW, c2="Zorglub"), 1, ";", "No valid transactions found"),
     OnlyRowCase("fineco-no-valid-transactions", "broker_fineco", "fineco-export.csv", _with(_FINECO_ROW, c2="Zorglub"), 6, ",", "No valid transactions found", "no_valid_transactions"),
     OnlyRowCase("ibkr-no-valid-transactions", "broker_ibkr", "ibkr-trades-export.csv", _with(_IBKR_ROW, c2=""), 1, ",", "No valid transactions found", "no_valid_transactions"),
+    # Lane K3c G2: header only + one unknown row (the one-row file has no transaction): the whole-file warning is coded
+    OnlyRowCase("finpension-no-valid-transactions", "broker_finpension", _FINPENSION, {**_FINPENSION_ROW, "Category": "Zorglub"}, 1, ";", "No valid transactions found", "no_valid_transactions"),
+    OnlyRowCase("investengine-no-valid-transactions", "broker_investengine", _INVESTENGINE, {**_INVESTENGINE_ROW, "Transaction Type": "Zorglub"}, 1, ",", "No valid transactions found", "no_valid_transactions"),
+    OnlyRowCase("rabobank-no-valid-transactions", "broker_rabobank", _RABOBANK, {**_RABOBANK_ROW, "Type mutatie": "Zorglub"}, 1, ";", "No valid transactions found", "no_valid_transactions"),
     # Intesa: the preamble and the header (9 lines) and one unknown operation: «no securities movement» stays a plain string, not a row skip
     OnlyRowCase("intesa-no-valid-transactions", "broker_intesa", _INTESA, _with(_INTESA_ROW, c1="Zorglub"), 9, ";", "Nessun movimento titoli importabile"),
 )
@@ -1008,6 +1053,9 @@ ROW_SKIPS_BY_PLUGIN: Dict[str, PluginSkips] = {
     "broker_disnat": PluginSkips("disnat-unknown-type", "disnat-invalid-date", "beta since lane K3 L10: the other rows it cannot import are tested in test_brim_beta_importers.py"),
     "broker_freetrade": PluginSkips("freetrade-unknown-type", "freetrade-invalid-date", "beta, RowSkips since lane K3 L11: the other rows it cannot import are tested in test_brim_beta_importers.py"),
     "broker_coinbase": PluginSkips("coinbase-unknown-type", "coinbase-invalid-date", "beta, RowSkips since lane K3 L11: the other rows it cannot import are tested in test_brim_beta_importers.py"),
+    "broker_finpension": PluginSkips("finpension-unknown-category", "finpension-invalid-date", "beta, RowSkips since lane K3c G2"),
+    "broker_investengine": PluginSkips("investengine-unknown-type", "investengine-invalid-date", "beta, RowSkips since lane K3c G2"),
+    "broker_rabobank": PluginSkips("rabobank-unknown-type", "rabobank-invalid-date", "beta, RowSkips since lane K3c G2"),
     "broker_intesa": PluginSkips("intesa-unknown-operation", "intesa-unreadable-date", "left the beta in lane 82 LABELS: an unreadable Importo is rows_unreadable too; the patrimonio snapshot keeps its plain strings"),
     "broker_deblock": PluginSkips(
         "deblock-unknown-type",
