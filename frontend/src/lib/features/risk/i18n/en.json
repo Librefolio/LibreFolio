@@ -481,7 +481,6 @@
         "volatility": "Volatility",
         "beta": "Beta",
         "activeReturn": "Difference",
-        "activeReturnOverPeriod": "Difference over the period",
         "trackingError": "Tracking error",
         "informationRatio": "Information ratio",
         "activeDocs": "What the difference, the tracking error and the information ratio measure",
@@ -525,6 +524,21 @@
           "notHeld": "Not in the portfolio: the benchmark is shown for comparison.",
           "expectedReturnShort": "Ann. return",
           "namedHelp": "{name}\n{help}"
+        },
+        "active": {
+          "differenceHint": "portfolio {portfolio}, benchmark {benchmark} over the period",
+          "trackingHint": "the yearly gap from the benchmark usually swings by about {spread}",
+          "paid": "straying from the benchmark has paid off",
+          "notPaid": "straying from the benchmark has not paid off",
+          "caption": "From {start} to {end}, on the current composition"
+        },
+        "bars": {
+          "title": "Return by year: the portfolio and the benchmarks",
+          "legend": "Series of the chart",
+          "portfolio": "Portfolio",
+          "note": "Each group is a calendar year; a year marked * is not whole (it starts later, or runs to today). The portfolio's bars use the current composition, like the rest of this section, and compounded they give the difference above. Benchmarks are the assets marked «benchmark»; the one chosen above comes first.",
+          "partial": "from {start} to {end}",
+          "unavailable": "Cannot be measured over this period"
         }
       },
       "l4": {

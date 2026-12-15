@@ -705,11 +705,33 @@ export interface ActiveMeasures {
     activeReturn: number | null;
     trackingError: number | null;
     informationRatio: number | null;
+    /** CF-6c: each side's return over the window of the pairs, as the engine sent them; their gap is `activeReturn`. */
+    primaryReturn: number | null;
+    comparisonReturn: number | null;
+    /** CF-6c: that window, ISO days, for the caption under the three boxes. */
+    periodStart: string | null;
+    periodEnd: string | null;
+}
+
+/** An ISO day (`YYYY-MM-DD`) as the engine sends it, or null for anything else. */
+export function isoDay(value: unknown): string | null {
+    return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
 }
 
 export function buildActiveMeasures(comparisonResult: RiskAnalyticResult | null): ActiveMeasures | null {
     const comparison = okOutput(comparisonResult);
     if (!comparison) return null;
-    const measures = {activeReturn: finite(comparison.active_return), trackingError: finite(comparison.tracking_error), informationRatio: finite(comparison.information_ratio)};
-    return measures.activeReturn === null && measures.trackingError === null && measures.informationRatio === null ? null : measures;
+    const activeReturn = finite(comparison.active_return);
+    const trackingError = finite(comparison.tracking_error);
+    const informationRatio = finite(comparison.information_ratio);
+    if (activeReturn === null && trackingError === null && informationRatio === null) return null;
+    return {
+        activeReturn,
+        trackingError,
+        informationRatio,
+        primaryReturn: finite(comparison.primary_cumulative_return),
+        comparisonReturn: finite(comparison.comparison_cumulative_return),
+        periodStart: isoDay(comparison.period_start),
+        periodEnd: isoDay(comparison.period_end),
+    };
 }

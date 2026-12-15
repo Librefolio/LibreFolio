@@ -326,6 +326,24 @@ class RiskComparisonHoldingItem(StrictModel):
     correlation: Optional[FiniteFloat] = Field(None, ge=-1, le=1)
 
 
+class RiskComparisonYear(StrictModel):
+    """One calendar year of the comparison, both sides compounded on the pairs of that year (CF-6c)."""
+
+    year: int = Field(..., ge=1)
+    start_date: date
+    end_date: date
+    primary_return: FiniteFloat = Field(..., ge=-1)
+    comparison_return: FiniteFloat = Field(..., ge=-1)
+    # Measured from 1 January to 31 December: false for a year entered late or not yet over.
+    complete: bool
+
+    @model_validator(mode="after")
+    def validate_span(self) -> RiskComparisonYear:
+        if not self.start_date < self.end_date or self.end_date.year != self.year:
+            raise ValueError("a calendar year ends in its own year, after the date it runs from")
+        return self
+
+
 class RiskComparisonOutput(StrictModel):
     kind: Literal[RiskOutputKind.COMPARISON] = Field(default=RiskOutputKind.COMPARISON, json_schema_extra={"enum": ["comparison"]})
     comparison_asset_id: PositiveInt
@@ -350,6 +368,14 @@ class RiskComparisonOutput(StrictModel):
     # risk-free rate and target return, as the portfolio's KPI is.
     comparison_sharpe: Optional[FiniteFloat] = None
     comparison_sortino: Optional[FiniteFloat] = None
+    # CF-6c: the window of the pairs every figure above is read on, from the first pair's span start to the last
+    # pair, and each side's return over it: their gap is `active_return`. Then the same pairs year by year:
+    # compounded, a side's bars give its return over the window.
+    period_start: Optional[date] = None
+    period_end: Optional[date] = None
+    primary_cumulative_return: Optional[FiniteFloat] = Field(None, ge=-1)
+    comparison_cumulative_return: Optional[FiniteFloat] = Field(None, ge=-1)
+    calendar_years: List[RiskComparisonYear] = Field(default_factory=list)
     # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
     series: List[RiskComparisonPoint] = Field(default_factory=list, exclude=True)
     # On a portfolio scope, each holding against the same reference, measured in this request on
