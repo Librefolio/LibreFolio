@@ -2924,25 +2924,6 @@ class TestTechnicalContextComponents:
         assert len(payload["events"]) <= 8
 
     @pytest.mark.asyncio
-    async def test_event_digest_rows_carry_plugin_owned_category(self, monkeypatch):
-        """portfolio.event_digest rows carry a plugin-owned signal_category and reconcile underlying counts."""
-        positions = [_contribution(1), _contribution(2)]
-        scope = _scope(period_start=date(2025, 1, 1), period_end=date(2026, 6, 30), detail_level=DetailLevel.FULL)
-        report = _report(scope, positions)
-        _patch_get_prices_bulk(monkeypatch)
-        _patch_get_report(monkeypatch, report)
-        context = _context_make_context(scope)
-
-        payload = _envelope_payload(await context.resolve("portfolio.event_digest", required=True))
-        rows = payload["rows"]
-        for row in rows:
-            plugin = SignalPluginRegistry.get_plugin(row["signal_code"])
-            assert plugin is not None
-            assert row["signal_category"] == plugin.category.value
-        # Underlying event count reconciles the digest's own included_event_count.
-        assert sum(row["event_count"] for row in rows) == payload["included_event_count"]
-
-    @pytest.mark.asyncio
     async def test_full_technical_events_component_shape_is_unchanged(self, monkeypatch):
         """The full technical events (states_events) payload keeps its detected/exported/bucket shape
         and never gains latest_events or per-event signal_category from the category taxonomy work."""

@@ -3,7 +3,7 @@
 `ALL_FOUNDATION_COMPONENTS` retains the frozen fail-closed placeholder tuple as
 the metadata validation baseline used by domain-fragment tests. Production
 `build_component_registry()` returns `ALL_COMPONENTS`: the same canonical order
-with all 72 IDs replaced by the reviewed Portfolio/Broker/Asset/FX builders.
+with all 69 IDs replaced by the reviewed Portfolio/Broker/Asset/FX builders.
 
 Both replacement fragments validate exact version/domain/dependency/period/
 aggregator parity against the placeholders before the central tuple is created.
@@ -116,8 +116,6 @@ _PORTFOLIO_COMPONENTS: tuple[ComponentSpec, ...] = (
     _component(Domain.PORTFOLIO, "technical_coverage", "Technical universe and Signal coverage", version=2, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "asset_market_context", "Focused per-asset market context", version=2, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "asset_drawdown_snapshot", "Focused per-asset drawdown comparison", version=2, dependencies=("portfolio.asset_market_context",), period_behavior=PeriodBehavior.WINDOWED),
-    _component(Domain.PORTFOLIO, "context_events", "Focused per-asset structural events", period_behavior=PeriodBehavior.WINDOWED),
-    _component(Domain.PORTFOLIO, "event_digest", "Aggregate recent technical event digest", period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "fifo_summary", "FIFO summary", version=4, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "fifo_lots", "FIFO open/partial/closed lots", version=4, dependencies=("portfolio.fifo_summary",), period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "drawdown_summary", "Portfolio drawdown context", version=3, period_behavior=PeriodBehavior.WINDOWED),
@@ -146,7 +144,6 @@ _BROKER_COMPONENTS: tuple[ComponentSpec, ...] = (
     _component(Domain.BROKER, "technical_events", "Technical state-change events (broker-scoped)", version=2, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.BROKER, "technical_coverage", "Broker-scoped technical coverage", version=2, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.BROKER, "asset_market_context", "Broker-scoped per-asset market context", version=2, period_behavior=PeriodBehavior.WINDOWED),
-    _component(Domain.BROKER, "context_events", "Broker-scoped structural events", period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.BROKER, "fifo_summary", "Broker-scoped FIFO summary", version=3, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.BROKER, "fifo_lots", "All applicable FIFO lots (broker-scoped)", version=3, dependencies=("broker.fifo_summary",), period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.BROKER, "drawdown_summary", "Broker drawdown context", version=2, period_behavior=PeriodBehavior.WINDOWED),
@@ -223,15 +220,15 @@ def _build_integrated_components() -> tuple[ComponentSpec, ...]:
 
 ALL_COMPONENTS: tuple[ComponentSpec, ...] = _build_integrated_components()
 
-if len(ALL_FOUNDATION_COMPONENTS) != 72:
-    raise ComponentRegistryError(f"ALL_FOUNDATION_COMPONENTS must contain exactly 72 components, got {len(ALL_FOUNDATION_COMPONENTS)}")
-if len(ALL_REAL_COMPONENTS) != 72:
-    raise ComponentRegistryError(f"ALL_REAL_COMPONENTS must contain exactly 72 components, got {len(ALL_REAL_COMPONENTS)}")
-if len(ALL_COMPONENTS) != 72:
-    raise ComponentRegistryError(f"ALL_COMPONENTS must contain exactly 72 components, got {len(ALL_COMPONENTS)}")
+if len(ALL_FOUNDATION_COMPONENTS) != 69:
+    raise ComponentRegistryError(f"ALL_FOUNDATION_COMPONENTS must contain exactly 69 components, got {len(ALL_FOUNDATION_COMPONENTS)}")
+if len(ALL_REAL_COMPONENTS) != 69:
+    raise ComponentRegistryError(f"ALL_REAL_COMPONENTS must contain exactly 69 components, got {len(ALL_REAL_COMPONENTS)}")
+if len(ALL_COMPONENTS) != 69:
+    raise ComponentRegistryError(f"ALL_COMPONENTS must contain exactly 69 components, got {len(ALL_COMPONENTS)}")
 
 
 def build_component_registry() -> ComponentRegistry:
-    """Build the production registry containing all 72 real component specs."""
+    """Build the production registry containing all 69 real component specs."""
 
     return ComponentRegistry(ALL_COMPONENTS)

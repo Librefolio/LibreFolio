@@ -15,7 +15,6 @@ from backend.app.services.ai_export.datasets.spec import (
     DuplicateDatasetIdError,
     UnknownDatasetComponentError,
     UnknownDatasetError,
-    build_all_data_dataset,
 )
 
 __all__ = [
@@ -28,6 +27,5 @@ __all__ = [
     "DuplicateDatasetIdError",
     "UnknownDatasetComponentError",
     "UnknownDatasetError",
-    "build_all_data_dataset",
     "build_dataset_registry",
 ]

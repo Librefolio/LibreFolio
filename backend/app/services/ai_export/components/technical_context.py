@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
@@ -359,30 +359,6 @@ class FxMarketContextPayload(StrictModel):
     history: tuple[TechnicalContextHistoryRow, ...] = ()
     events: tuple[TechnicalContextEvent, ...] = ()
     latest_events: tuple[TechnicalContextEvent, ...] = ()
-
-
-class TechnicalContextEventsPayload(StrictModel):
-    policy_code: str
-    detected_event_count: int = Field(..., ge=0)
-    exported_event_count: int = Field(..., ge=0)
-    events: tuple[TechnicalContextEvent, ...]
-
-
-class TechnicalEventDigestRow(StrictModel):
-    signal_code: str
-    signal_category: str
-    key: str
-    event_count: int = Field(..., ge=1)
-    latest_date: date
-    upward_count: int = Field(..., ge=0)
-    downward_count: int = Field(..., ge=0)
-
-
-class TechnicalEventDigestPayload(StrictModel):
-    policy_code: str
-    detected_event_count: int = Field(..., ge=0)
-    included_event_count: int = Field(..., ge=0)
-    rows: tuple[TechnicalEventDigestRow, ...]
 
 
 def _observed_asset_closes(result: FAPriceQueryResult | None, *, start: date, end: date) -> tuple[tuple[date, Decimal], ...]:
@@ -817,59 +793,6 @@ async def _build_universe_market_context(context: BuildContext, *, universe_kwar
     )
 
 
-async def _build_universe_context_events(context: BuildContext, *, universe_kwargs: Mapping[str, object], policy_code: str) -> TechnicalContextEventsPayload:
-    scope = context.scope
-    assert scope is not None
-    universe = await load_technical_universe_bundle(context, **universe_kwargs)
-    detected = []
-    for asset_id in universe.asset_ids:
-        result = universe.price_results.by_asset_id.get(asset_id)
-        signals = tuple(result.signals) if result is not None else ()
-        detected.extend(signal_results_to_discrete_events(signals, entity_id=f"asset:{asset_id}", asset_id=asset_id))
-    events = _event_rows(detected, allowed_keys=_ASSET_CONTEXT_EVENT_KEYS, max_per_entity=4)
-    return TechnicalContextEventsPayload(policy_code=policy_code, detected_event_count=len(detected), exported_event_count=len(events), events=events)
-
-
-async def _build_portfolio_event_digest(context: BuildContext, dependencies: Mapping[str, SectionEnvelope]) -> TechnicalEventDigestPayload:
-    scope = context.scope
-    assert scope is not None
-    universe = await load_technical_universe_bundle(context, **PORTFOLIO_TECHNICAL_UNIVERSE_KWARGS)
-    detected = []
-    for asset_id in universe.asset_ids:
-        result = universe.price_results.by_asset_id.get(asset_id)
-        signals = tuple(result.signals) if result is not None else ()
-        detected.extend(signal_results_to_discrete_events(signals, entity_id=f"asset:{asset_id}", asset_id=asset_id))
-    grouped: dict[tuple[str, str], list[object]] = {}
-    for event in detected:
-        if isinstance(event.payload, Mapping) and event.payload.get("key") in _ASSET_CONTEXT_EVENT_KEYS:
-            grouped.setdefault((str(event.payload.get("signal_code")), str(event.payload.get("key"))), []).append(event)
-    rows = []
-    included_total = 0
-    recent_boundary = scope.period_end - timedelta(days=30)
-    for signal_code, key in sorted(grouped):
-        events = grouped[(signal_code, key)]
-        recent = [event for event in events if event.date >= recent_boundary]
-        included = recent or [max(events, key=lambda event: (event.date, repr(event.dedup_key)))]
-        included_total += len(included)
-        rows.append(
-            TechnicalEventDigestRow(
-                signal_code=signal_code,
-                signal_category=_signal_category_for(signal_code),
-                key=key,
-                event_count=len(included),
-                latest_date=max(event.date for event in included),
-                upward_count=sum(event.payload.get("direction") == "up" for event in included),
-                downward_count=sum(event.payload.get("direction") == "down" for event in included),
-            )
-        )
-    return TechnicalEventDigestPayload(
-        policy_code="all_last_30d_else_latest_per_annotation_v1",
-        detected_event_count=len(detected),
-        included_event_count=included_total,
-        rows=tuple(rows),
-    )
-
-
 async def _build_asset_coverage(context: BuildContext, dependencies: Mapping[str, SectionEnvelope]) -> TechnicalSingleEntityCoveragePayload:
     scope = context.scope
     assert scope is not None and scope.asset_id is not None
@@ -996,25 +919,14 @@ async def _build_broker_market_context(context: BuildContext, dependencies: Mapp
     return await _build_universe_market_context(context, universe_kwargs=BROKER_TECHNICAL_UNIVERSE_KWARGS, policy_code="broker_asset_comparison_v2")
 
 
-async def _build_portfolio_context_events(context: BuildContext, dependencies: Mapping[str, SectionEnvelope]) -> TechnicalContextEventsPayload:
-    return await _build_universe_context_events(context, universe_kwargs=PORTFOLIO_TECHNICAL_UNIVERSE_KWARGS, policy_code="latest_structural_per_asset_v1")
-
-
-async def _build_broker_context_events(context: BuildContext, dependencies: Mapping[str, SectionEnvelope]) -> TechnicalContextEventsPayload:
-    return await _build_universe_context_events(context, universe_kwargs=BROKER_TECHNICAL_UNIVERSE_KWARGS, policy_code="latest_structural_per_asset_v1")
-
-
 PORTFOLIO_TECHNICAL_CONTEXT_COMPONENTS: tuple[ComponentSpec, ...] = (
     ComponentSpec("portfolio.technical_coverage", 2, frozenset({Domain.PORTFOLIO}), TechnicalUniverseCoveragePayload, _build_portfolio_coverage, period_behavior=PeriodBehavior.WINDOWED),
     ComponentSpec("portfolio.asset_market_context", 2, frozenset({Domain.PORTFOLIO}), TechnicalMarketContextPayload, _build_portfolio_market_context, period_behavior=PeriodBehavior.WINDOWED),
-    ComponentSpec("portfolio.context_events", 1, frozenset({Domain.PORTFOLIO}), TechnicalContextEventsPayload, _build_portfolio_context_events, period_behavior=PeriodBehavior.WINDOWED),
-    ComponentSpec("portfolio.event_digest", 1, frozenset({Domain.PORTFOLIO}), TechnicalEventDigestPayload, _build_portfolio_event_digest, period_behavior=PeriodBehavior.WINDOWED),
 )
 
 BROKER_TECHNICAL_CONTEXT_COMPONENTS: tuple[ComponentSpec, ...] = (
     ComponentSpec("broker.technical_coverage", 2, frozenset({Domain.BROKER}), TechnicalUniverseCoveragePayload, _build_broker_coverage, period_behavior=PeriodBehavior.WINDOWED),
     ComponentSpec("broker.asset_market_context", 2, frozenset({Domain.BROKER}), TechnicalMarketContextPayload, _build_broker_market_context, period_behavior=PeriodBehavior.WINDOWED),
-    ComponentSpec("broker.context_events", 1, frozenset({Domain.BROKER}), TechnicalContextEventsPayload, _build_broker_context_events, period_behavior=PeriodBehavior.WINDOWED),
 )
 
 ASSET_TECHNICAL_CONTEXT_COMPONENTS: tuple[ComponentSpec, ...] = (
@@ -1048,11 +960,8 @@ __all__ = [
     "MarketContextRowBase",
     "SignalCoverageAggregate",
     "TechnicalContextEvent",
-    "TechnicalContextEventsPayload",
     "TechnicalContextHistoryRow",
     "TechnicalEntityCoverage",
-    "TechnicalEventDigestPayload",
-    "TechnicalEventDigestRow",
     "TechnicalMarketContextPayload",
     "TechnicalMarketContextRow",
     "TechnicalSingleEntityCoveragePayload",
