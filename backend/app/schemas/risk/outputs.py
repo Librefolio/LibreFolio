@@ -129,8 +129,9 @@ class RiskCorrelationOutput(StrictModel):
 class RiskContributionItem(StrictModel):
     asset_id: PositiveInt
     weight: FiniteFloat
-    marginal_contribution: FiniteFloat
-    component_contribution: FiniteFloat
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    marginal_contribution: FiniteFloat = Field(exclude=True)
+    component_contribution: FiniteFloat = Field(exclude=True)
     percentage_contribution: Optional[FiniteFloat] = None
 
 
@@ -197,10 +198,11 @@ class RiskStressBucketAudit(StrictModel):
 
     exposure_bucket_id: str = Field(..., min_length=1, max_length=80)
     exposure: FiniteFloat = Field(..., ge=0, le=1)
-    candidate_bucket_ids: List[str] = Field(default_factory=list, max_length=100)
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    candidate_bucket_ids: List[str] = Field(default_factory=list, max_length=100, exclude=True)
     applied_bucket_id: Optional[str] = Field(None, min_length=1, max_length=80)
-    bucket_shock: FiniteFloat
-    shock_contribution: FiniteFloat
+    bucket_shock: FiniteFloat = Field(exclude=True)
+    shock_contribution: FiniteFloat = Field(exclude=True)
     rule: RiskStressApplicationRule
 
     @model_validator(mode="after")
@@ -230,24 +232,27 @@ class RiskStressConfiguredBucketImpact(StrictModel):
 
     bucket_id: str = Field(..., min_length=1, max_length=80)
     shock: FiniteFloat
-    applied_asset_count: int = Field(..., ge=0)
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    applied_asset_count: int = Field(..., ge=0, exclude=True)
     asset_exposure_total: FiniteFloat = Field(
         ...,
         ge=0,
         description="Unweighted sum of this bucket's applied exposures across scope assets; may exceed 1 for multi-asset scopes.",
+        exclude=True,
     )
     contribution_return: Optional[FiniteFloat] = None
 
 
 class RiskStressImpact(StrictModel):
     asset_id: PositiveInt
-    return_source_asset_id: Optional[PositiveInt] = None
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    return_source_asset_id: Optional[PositiveInt] = Field(None, exclude=True)
     weight: Optional[FiniteFloat] = None
     shock_return: FiniteFloat
     contribution_return: Optional[FiniteFloat] = None
     impact_amount: Optional[SafeDecimal] = None
     dimension: Optional[RiskScenarioDimension] = None
-    metadata_fallback: bool = False
+    metadata_fallback: bool = Field(False, exclude=True)
     bucket_audit: List[RiskStressBucketAudit] = Field(default_factory=list)
 
     @model_validator(mode="after")
@@ -280,7 +285,8 @@ class RiskStressOutput(StrictModel):
     dimension: Optional[RiskScenarioDimension] = None
     portfolio_return: Optional[FiniteFloat] = None
     impact_amount: Optional[SafeDecimal] = None
-    replay_range: Optional[DateRangeModel] = None
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    replay_range: Optional[DateRangeModel] = Field(None, exclude=True)
     classification_coverage: Optional[FiniteFloat] = Field(None, ge=0, le=1)
     impacts: List[RiskStressImpact] = Field(default_factory=list)
     configured_buckets: List[RiskStressConfiguredBucketImpact] = Field(default_factory=list)
@@ -344,7 +350,8 @@ class RiskComparisonOutput(StrictModel):
     # risk-free rate and target return, as the portfolio's KPI is.
     comparison_sharpe: Optional[FiniteFloat] = None
     comparison_sortino: Optional[FiniteFloat] = None
-    series: List[RiskComparisonPoint] = Field(default_factory=list)
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    series: List[RiskComparisonPoint] = Field(default_factory=list, exclude=True)
     # On a portfolio scope, each holding against the same reference, measured in this request on
     # its joint calendar — in current composition the calendar the portfolio's own beta is read on.
     # The reference is never one of them, even when it is held (D371): it is the yardstick. Empty on
@@ -425,7 +432,8 @@ class RiskVarCvarOutput(StrictModel):
 
     kind: Literal[RiskOutputKind.VAR_CVAR] = Field(default=RiskOutputKind.VAR_CVAR, json_schema_extra={"enum": ["var_cvar"]})
     confidence_level: FiniteFloat = Field(..., gt=0, lt=1)
-    horizon_days: PositiveInt
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    horizon_days: PositiveInt = Field(exclude=True)
     horizon_observations: PositiveInt
     observations: PositiveInt
     value_at_risk: FiniteFloat = Field(..., ge=0)
@@ -490,7 +498,8 @@ class RiskSimulationOutput(StrictModel):
     process: RiskSimulationProcess
     regime: RiskSimulationRegime = RiskSimulationRegime.NONE
     sampling_method: RiskSamplingStrategy
-    horizon_days: PositiveInt
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    horizon_days: PositiveInt = Field(exclude=True)
     path_count: PositiveInt
     block_length_days: PositiveInt | None = None
     regime_declared_days: PositiveInt | None = None
@@ -504,7 +513,7 @@ class RiskSimulationOutput(StrictModel):
     rebalanced: bool = False
     percentile_bands: List[RiskSimulationBandPoint] = Field(..., min_length=2)
     terminal_mean_return: FiniteFloat = Field(..., gt=-1)
-    terminal_volatility: FiniteFloat = Field(..., ge=0)
+    terminal_volatility: FiniteFloat = Field(..., ge=0, exclude=True)
     probability_of_loss: FiniteFloat = Field(..., ge=0, le=1)
     drift_uncertainty_factor: Optional[FiniteFloat] = Field(
         None,
@@ -896,8 +905,9 @@ class RiskAssetSetVarCvarOutput(StrictModel):
 
     kind: Literal[RiskOutputKind.VAR_CVAR_SET] = Field(default=RiskOutputKind.VAR_CVAR_SET, json_schema_extra={"enum": ["var_cvar_set"]})
     confidence_level: FiniteFloat = Field(..., gt=0, lt=1)
-    horizon_days: PositiveInt
-    horizon_observations: PositiveInt
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    horizon_days: PositiveInt = Field(exclude=True)
+    horizon_observations: PositiveInt = Field(exclude=True)
     observations: PositiveInt
     items: List[RiskAssetSetVarCvarItem]
 
@@ -982,9 +992,10 @@ class RiskAssetSetDrawdownOutput(StrictModel):
     """
 
     kind: Literal[RiskOutputKind.DRAWDOWN_SET] = Field(default=RiskOutputKind.DRAWDOWN_SET, json_schema_extra={"enum": ["drawdown_set"]})
-    available_start: date
-    available_end: date
-    calculation_basis: str = Field(..., min_length=1)
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    available_start: date = Field(exclude=True)
+    available_end: date = Field(exclude=True)
+    calculation_basis: str = Field(..., min_length=1, exclude=True)
     return_basis: RiskReturnBasis
     items: List[RiskAssetSetDrawdownItem]
 

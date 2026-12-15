@@ -123,6 +123,7 @@ from backend.app.services.risk_plugins.simulation.plugin import (
     SimulationParams,
 )
 from backend.app.services.risk_plugins.stress.plugin import StressAnalytic, StressParams
+from backend.test_scripts.fixtures.risk.held import held
 
 
 def make_prepared_set(
@@ -2143,7 +2144,7 @@ def test_historical_replay_audits_manual_and_automatic_exclusions_with_one_warni
     assert audit.excluded_count == len(audit.excluded_assets)
     assert audit.excluded_weight_total == pytest.approx(0.6)
     # The audit re-validates as it is: sorted, counted and weighed consistently.
-    assert RiskHistoricalReplayAudit.model_validate(audit.model_dump()) == audit
+    assert RiskHistoricalReplayAudit.model_validate(held(audit)) == audit
     # Only asset 1 moves: 0.3 × 10%, everything excluded sits at zero next to the cash.
     assert computation.output.portfolio_return == pytest.approx(0.03)
     # …and only asset 1 is a row (D376): seven exclusions, one per reason the engine has, manual
@@ -2433,7 +2434,7 @@ def test_historical_replay_audit_carries_the_verified_proposal_of_the_context():
 
     audit = computation.historical_replay_audit
     assert (audit.suggested_range, audit.suggested_range_recovers) == (PROPOSED, [2, 3])
-    assert RiskHistoricalReplayAudit.model_validate(audit.model_dump()) == audit
+    assert RiskHistoricalReplayAudit.model_validate(held(audit)) == audit
 
 
 def test_historical_replay_audit_has_no_proposal_when_the_context_has_none():
