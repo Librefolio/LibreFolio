@@ -5,11 +5,16 @@ says (maturity, coupon frequency and type, rates, interest start date, day count
 history of the period coupon); the caller reads it and passes it as a ``CouponRule``.
 
 **The dates** are counted backwards from the maturity, one regular period at a time, each anchored to the maturity
-(``interest.anchored_coupon_date``: the end-of-month rule included). They stop at the interest start date; without it,
+(``interest.anchored_coupon_date``: the end-of-month rule included, PF-D51). They stop at the interest start date; without it,
 at a day the caller vouches the bond existed on (``known_since``, PF-D44: the first day it was held in the dashboard),
 by default the earlier of ``reference`` and ``today`` (PF-D21): the future coupons need no start date, the past ones
 do. A start date after the regular date before it gives a short first coupon, prorated on the day count (ACT/ACT ICMA
 when the profile names it or names none).
+
+A known approximation (PF-D51): a maturity on the last day of its month gives every coupon on a month's last day
+(30 April → 31 October), as the market's end-of-month rule does. A few bonds pay on the same day number instead
+(30 October); the profile cannot say so. The date is then off by up to 3 days, the amount is unchanged, and the income
+still falls inside the matching window (PF-D34).
 
 **The amounts** are per 100 of nominal. A fixed coupon is the period coupon (or the annual rate ÷ the coupons a year);
 a step-up coupon the rate of the step that holds its last accrual day (the day before payment, PF-D47), ÷ the coupons
@@ -151,7 +156,7 @@ class CalendarUnavailable:
 #: The coupon types whose amount depends on the market of each period: known only from the period coupon's history.
 _MARKET_TYPES = frozenset({"floating", "inflation_linked", "structured"})
 #: The coupon types whose redemption is not 100 for certain: an inflation-linked bond returns its revalued capital, a
-#: structured one what its formula gives.
+#: structured one what its formula gives. A bond whose type is not said is not known either (PF-D52).
 _INDEXED_CAPITAL_TYPES = frozenset({"inflation_linked", "structured"})
 #: The profile's day count codes other than ACT/ACT ICMA, as the conventions of ``interest``.
 _DAY_COUNTS = {
@@ -174,7 +179,8 @@ def coupon_calendar(rule: CouponRule, *, today: date, reference: date | None = N
 
     Missing maturity, or missing frequency for a bond that pays coupons, gives ``CalendarUnavailable`` with the voices.
     A zero-coupon bond, or one paying at maturity, gives its redemption only (and its loyalty bonus, if any).
-    The redemption is 100 per 100, except for an inflation-linked or structured bond: there it is a date only.
+    The redemption is 100 per 100, except for an inflation-linked or structured bond, or one whose type is not said
+    (PF-D52): there it is a date only.
     """
     zero_coupon = rule.coupon_type == "zero_coupon"
     missing = tuple(voice for voice, absent in (("maturity_date", rule.maturity is None), ("coupon_frequency", rule.frequency is None and not zero_coupon)) if absent)
@@ -192,7 +198,7 @@ def coupon_calendar(rule: CouponRule, *, today: date, reference: date | None = N
         amounts_missing = _amounts_missing(rule)
     if rule.loyalty_bonus is not None:
         payments.append((maturity, None, None, rule.loyalty_bonus * _HUNDRED, None, PaymentKind.LOYALTY_BONUS))
-    redemption = None if rule.coupon_type in _INDEXED_CAPITAL_TYPES else _HUNDRED
+    redemption = None if rule.coupon_type is None or rule.coupon_type in _INDEXED_CAPITAL_TYPES else _HUNDRED
     payments.append((maturity, None, None, redemption, None, PaymentKind.REDEMPTION))
     payments.sort(key=lambda payment: (payment[0], _KIND_ORDER[payment[5]]))
 
