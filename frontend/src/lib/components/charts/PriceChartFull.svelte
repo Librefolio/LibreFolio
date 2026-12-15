@@ -67,6 +67,10 @@
         value?: number;
         currency?: string;
         notes?: string;
+        /** The type's emoji, from the backend's type table (the charts never import a feature: the page writes it). */
+        emoji?: string;
+        /** How many units the event's amount is quoted for (the asset's `quote_base_quantity`); unknown → the tooltip omits «per N units». */
+        quoteBase?: number;
         assetLabel?: string; // only for comparison events
         signalColor?: string; // color of the overlay signal for comparison events
         // E.8 — FX conversion metadata (mirror of price conversion).
@@ -839,6 +843,8 @@
                 baseColor,
             });
 
+            // The line the markers sit on, named under the events: the main line with its unit, as the axis tooltip names it.
+            const markerLine = {name: mainSeriesName, currency: hasOriginalValues ? displayCurrencyProp : mainCurrencyProp, currencyFlag: hasOriginalValues ? displayCurrencyFlag : mainCurrencyFlagProp, isPercentage};
             for (const group of scatterGroups) {
                 const {label: seriesLabel, color: eventColor, eventType, points} = group;
                 series.push({
@@ -857,7 +863,7 @@
                     },
                     tooltip: {
                         trigger: 'item' as const,
-                        formatter: (params: any) => buildEventMarkerTooltip(params, {activeResolution, eventColor, t: translateTooltip}),
+                        formatter: (params: any) => buildEventMarkerTooltip(params, {activeResolution, line: markerLine, t: translateTooltip}),
                         backgroundColor: neutrals.tooltip.box.background,
                         borderColor: neutrals.tooltip.box.border,
                         textStyle: {color: neutrals.tooltip.box.text, fontSize: 12},

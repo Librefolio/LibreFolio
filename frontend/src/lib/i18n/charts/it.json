@@ -16,7 +16,10 @@
       "fxRateDate": "cambio al {date}",
       "fxDaysBack": "({days}g prima)",
       "yearLabel": "{year}",
-      "staleBadge": "{days}g"
+      "staleBadge": "{days}g",
+      "perUnits": "{base, plural, =1 {per unità} other {per # unità}}",
+      "amountsPerUnits": "Importi {base, plural, =1 {per unità} other {per # unità}}",
+      "splitRatio": "rapporto"
     },
     "resolution": {
       "weekly": "Settimanale",
