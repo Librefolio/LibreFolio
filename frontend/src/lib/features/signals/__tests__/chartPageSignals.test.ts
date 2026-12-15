@@ -657,8 +657,8 @@ const DETAIL_PAGES = [
     ['FX detail', new URL('../../../../routes/(app)/fx/[pair]/+page.svelte', import.meta.url)],
 ] as const;
 
-/** The modules the FX detail page's comparison loads live in: read with the page, as one text. */
-const FX_COMPARISON_MODULES = [new URL('../../fx/detail/fxDetailComparisons.svelte.ts', import.meta.url)];
+/** The modules the FX detail page's comparison loads and syncs live in: read with the page, as one text. */
+const FX_COMPARISON_MODULES = [new URL('../../fx/detail/fxDetailComparisons.svelte.ts', import.meta.url), new URL('../../fx/detail/fxDetailSync.svelte.ts', import.meta.url)];
 
 /** A detail page's text for the comparison loads: the FX page is read with the module that holds them. */
 const comparisonLoadSource = (path: URL): string => [readFileSync(path, 'utf8'), ...(path === DETAIL_PAGES[1][1] ? FX_COMPARISON_MODULES.map((module) => readFileSync(module, 'utf8')) : [])].join('\n');
@@ -1105,7 +1105,7 @@ describe('N64b wiring, the comparison series cache read from the two detail page
     });
 
     it('the FX detail page empties the comparison cache when it syncs an asset', () => {
-        const problems = fxSyncClearProblems(readFileSync(DETAIL_PAGES[1][1], 'utf8'));
+        const problems = fxSyncClearProblems(comparisonLoadSource(DETAIL_PAGES[1][1]));
 
         expect(problems, listedN64b('FX detail', 'keeps a cached comparison series after a sync: runSyncAsset must call comparisonSeriesAnswers.clear(', problems)).toEqual([]);
     });

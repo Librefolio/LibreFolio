@@ -49,19 +49,19 @@
     import {currentLanguage} from '$lib/stores/app/language';
     import {defaultDisplayCurrency} from '$lib/stores/app/settings';
     import type {ViewMode} from '$lib/components/charts/ChartToolbar.svelte';
-    import {asFxSyncBusy, fxSyncBusyFor, fxSyncBusyText, guardedFxSync, isFxPairSyncing} from '$lib/features/fx/fxSyncGuard.svelte';
+    import {isFxPairSyncing} from '$lib/features/fx/fxSyncGuard.svelte';
     import {apiResultsToCanonicalFxDataPoints, displayFxRate, ensureFxRangeLoaded, type FxDataPoint, getFxStore} from '$lib/features/fx/fxStoreRegistry';
     import {fetchFxPeriodChanges} from '$lib/utils/periodChanges';
     import type {RangeDelta} from '$lib/utils/rangeChange';
     import {hasStoredPointInRange} from '$lib/utils/sync/syncHelpers';
     import {setCardInverted} from '$lib/features/fx/fxCardInversionStore';
-    import {formatProviderText, formatSyncDetail} from '$lib/utils/providerHelpers';
     import type {LayoutMode} from '$lib/utils/layout/responsiveLayout.svelte';
     import PageToolbar from '$lib/components/ui/toolbar/PageToolbar.svelte';
     import {replaceHistoryDateRange} from '$lib/utils/url/dateRangeUrl';
     import type {SignalLabelInfo} from '$lib/components/charts/signalLabel';
     import {buildOverlaySignalInfoMap} from '$lib/components/charts/signalLabel';
     import {createFxDetailComparisons} from '$lib/features/fx/detail/fxDetailComparisons.svelte';
+    import {createFxDetailSync} from '$lib/features/fx/detail/fxDetailSync.svelte';
     import {fxDetailEventMarkers, fxDetailSignalSummaries, fxDetailSyncAssets, fxDetailSyncPairs} from '$lib/features/fx/detail/fxDetailSignalViews';
     import {fxPairSlugsOf} from '$lib/features/signals/comparisonSeries';
     import {earliestComparisonDate, type ComparisonAssetsLoadResult} from '$lib/features/signals/loadComparisonData';
@@ -73,7 +73,6 @@
     import {firstDateOf, forgetFirstDate, rememberFirstDate} from '$lib/stores/firstSeriesDates';
     import {backendRequestFingerprint} from '$lib/features/signals/pageSignalHelpers';
     import {getStart, getEnd, setDateRange, resolveDateSentinel, isMaxSentinel} from '$lib/stores/dateRangeStore.svelte';
-    import {buildAssetSyncToast, buildFxSyncToast} from '$lib/utils/sync/syncToastHelpers';
     import {COLORS} from '$lib/components/charts/lineChartHelpers';
     import {collectConfigurableSecondaryAxes} from '$lib/components/charts/chartCoreHelpers';
     import {exchangeRateAxisLabel, percentageAxisLabel, secondaryAxisLabel} from '$lib/components/charts/axisLabelHelpers';
@@ -133,7 +132,6 @@
     let loading = $state(true);
     /** Stores either a raw message or an i18n key prefixed with `_i18n:` for reactive translation */
     let error: string | null = $state(null);
-    let syncing = $state(false);
     /** A sync of this page's pair is running (81 U35): the toolbar's Sync is off, with the reason. */
     let pairSyncing = $derived(isFxPairSyncing(data.canonicalSlug));
 
@@ -258,6 +256,21 @@
     });
     const {comparisonLoadFingerprint, invalidateComparisonState, maybeLoadComparison, loadSignalFxPairs} = comparisons;
 
+    // The syncs the page starts from its own controls: one pair's rates, one compared asset's prices.
+    const sync = createFxDetailSync({
+        pair: () => ({canonicalSlug: data.canonicalSlug, urlBase: data.urlBase, urlQuote: data.urlQuote}),
+        signals: () => signals,
+        period: () => ({start: dateStart, end: dateEnd, syncStart: syncDateStart}),
+        mounted: () => pageMounted,
+        comparisonLoadFingerprint,
+        maybeLoadComparison,
+        refresh: () => handleRefresh(),
+        refreshOverlays: () => {
+            overlayDataVersion++;
+        },
+    });
+    const {handleSyncPair, handleSyncAsset} = sync;
+
     let refreshRequestGeneration = 0;
     /**
      * N64 (Q1): whether the last call of `loadChartData` / `maybeLoadComparison` asked the server. Set before their first
@@ -266,9 +279,6 @@
      * `trackChartAndComparison`).
      */
     let lastChartLoadAskedServer = false;
-    const assetSyncRequestGenerations = new Map<number, number>();
-    const activeAssetSyncRequests = new Map<number, number>();
-    let syncingComparisonAssetIds = $state<Set<number>>(new Set());
 
     // AI export (page toolbar) — dropdown open/position handled internally by AiExportMenu
     let fxAiExportCompatibility = $state<AiExportCatalogCompatibilityResult>(DISABLED_AI_EXPORT_COMPATIBILITY);
@@ -1138,110 +1148,8 @@
         }
     }
 
-    async function handleSyncPair(slug: string) {
-        // One sync per pair at a time (81 U35): asked before `syncing` is set, so a refused press leaves the running sync's alone.
-        const busyNow = fxSyncBusyFor([slug]);
-        if (busyNow) {
-            toasts.warning(fxSyncBusyText(get(t), busyNow));
-            return;
-        }
-        try {
-            syncing = true;
-            const response = await guardedFxSync([slug], () =>
-                zodiosApi.sync_rates_api_v1_fx_currencies_sync_post({
-                    pairs: [slug],
-                    start: syncDateStart,
-                    end: dateEnd,
-                }),
-            );
-            const r = (response as any)?.results?.[0];
-            if (r) {
-                const tr = get(t);
-                const toast = buildFxSyncToast(r, slug, tr, formatProviderText, formatSyncDetail);
-                toasts[toast.variant](toast.message);
-            }
-            // Invalidate store + refresh if it's our pair, also reload overlay data
-            getFxStore(slug).invalidateRange(dateStart, dateEnd);
-            if (slug === data.canonicalSlug) {
-                await handleRefresh();
-            } else {
-                // Overlay pair: re-fetch data from DB so the chart updates
-                await ensureFxRangeLoaded(slug, dateStart, dateEnd);
-                overlayDataVersion++;
-            }
-        } catch (e: any) {
-            const busy = asFxSyncBusy(e);
-            // One sync per pair at a time (81 U35): say it and make the reader wait; nothing failed.
-            if (busy) toasts.warning(fxSyncBusyText(get(t), busy));
-            else toasts.error($t('fxDetail.syncFailed', {values: {error: e?.message || $t('common.unknownError')}}));
-        } finally {
-            syncing = false;
-        }
-    }
-
     function handleDetailPair(slug: string) {
         goto(`/fx/${slug}?start=${urlDateStart}&end=${urlDateEnd}`);
-    }
-
-    async function handleSyncAsset(assetId: number) {
-        if (activeAssetSyncRequests.has(assetId)) return;
-        const requestGeneration = (assetSyncRequestGenerations.get(assetId) ?? 0) + 1;
-        assetSyncRequestGenerations.set(assetId, requestGeneration);
-        activeAssetSyncRequests.set(assetId, requestGeneration);
-        syncingComparisonAssetIds = new Set(activeAssetSyncRequests.keys());
-        try {
-            await runSyncAsset(assetId, requestGeneration);
-        } finally {
-            if (activeAssetSyncRequests.get(assetId) === requestGeneration) {
-                activeAssetSyncRequests.delete(assetId);
-            }
-            syncingComparisonAssetIds = new Set(activeAssetSyncRequests.keys());
-        }
-    }
-
-    async function runSyncAsset(assetId: number, requestGeneration: number) {
-        const slug = data.canonicalSlug;
-        const base = data.urlBase;
-        const quote = data.urlQuote;
-        const sessionGeneration = getClientSessionGeneration();
-        const requestedStart = syncDateStart;
-        const requestedEnd = dateEnd;
-        const requestedSignals = signals;
-        const requestedFingerprint = comparisonLoadFingerprint(requestedSignals);
-        const current = () =>
-            pageMounted &&
-            isClientSessionCurrent(sessionGeneration) &&
-            data.canonicalSlug === slug &&
-            data.urlBase === base &&
-            data.urlQuote === quote &&
-            activeAssetSyncRequests.get(assetId) === requestGeneration &&
-            syncDateStart === requestedStart &&
-            dateEnd === requestedEnd &&
-            comparisonLoadFingerprint(signals) === requestedFingerprint;
-        try {
-            const response = await zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post([
-                {
-                    asset_id: assetId,
-                    date_range: {start: requestedStart, end: requestedEnd},
-                },
-            ]);
-            // N64b: the synced asset's prices may have changed under every kept comparison series, even when this answer finds
-            // the page moved on: each is asked again.
-            comparisonSeriesAnswers.clear();
-            if (!current()) return;
-            const r = (response as any)?.results?.[0];
-            const tr = get(t);
-            if (r) {
-                const toast = buildAssetSyncToast(r, tr('common.sync'), tr);
-                toasts[toast.variant](toast.message);
-            } else {
-                toasts.error(`${tr('common.sync')} — ${tr('prices.sync.noResponse')}`);
-            }
-            if (r?.status !== 'ok' && r?.status !== 'partial') return;
-            await maybeLoadComparison(requestedSignals, true);
-        } catch (e: any) {
-            if (current()) toasts.error($t('fxDetail.syncFailed', {values: {error: e?.message || $t('common.unknownError')}}));
-        }
     }
 
     function handleDetailAsset(assetId: number) {
@@ -1408,7 +1316,7 @@
                     onsyncpair={handleSyncPair}
                     ondetailpair={handleDetailPair}
                     onsyncasset={handleSyncAsset}
-                    syncingAssetIds={syncingComparisonAssetIds}
+                    syncingAssetIds={sync.syncingAssetIds}
                     ondetailasset={handleDetailAsset}
                     {signalSummaries}
                     {dateStart}

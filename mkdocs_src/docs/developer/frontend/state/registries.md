@@ -194,7 +194,7 @@ use) and `handleSyncPair()` (the rates may have changed under a converted answer
 response finds the page moved on.
 
 The FX page relies on the generation for its signals, and empties `comparisonSeriesAnswers` in `handleRefresh()` and
-`runSyncAsset()`.
+`runSyncAsset()` (the latter in `lib/features/fx/detail/fxDetailSync.svelte.ts`).
 
 The comparison series come from the backend already converted, not from a store, so a peer's generation shows only the
 invalidations that go through the store (an editor save of the peer, a price catch-up, a currency change); a sync of
