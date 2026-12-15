@@ -21,6 +21,7 @@ and todos. Part of the [Crédit Agricole Importer](index.md).
 | `pair`, maturity (`TITOLI SCADUTI`) | The shared `model_bond_maturity` with the securities price and the position held by the other securities rows: a `SELL` at par and, when the amount exceeds par, an `INTEREST` tagged `maturity_premium`; the cash is the account's; a `derived_quantity` todo when the nominal is derived |
 | `standalone`, securities `transfer_in` | `ADJUSTMENT`, cashless, with `cost_basis_override` (a bond's `Prezzo` / 100, otherwise `Prezzo`), description `[CAUSALE — successione / transfer-in] …`; one `ca_succession_transfer_in` info notice for all |
 | `standalone`, securities `in_gap` | the same arm as a pair, with the cash of the `Controvalore` (coupon `+`, purchase `−`, redemption `+`) and no counter-leg |
+| `standalone`, securities `no_account` | the same arm as a pair, with the cash of the `Controvalore`, the tag `no_account_cover` and the marker `[senza estratto conto]` on every transaction it makes, and a [neutral leg](#neutral-legs) for a purchase, a redemption or a maturity |
 | `standalone`, account | the [account arm](account_rows.md#account-arm) |
 | `excluded` | no transaction; a [notice](#ca-notices-and-todos) |
 | `truth_cash`, `truth_position`, `verification` | `checkpoints` and `verifications` of the output (`kind` is `opening` when `lf_zone` is `before`, else `gap`) |
@@ -28,6 +29,23 @@ and todos. Part of the [Crédit Agricole Importer](index.md).
 An asset is a **fake id** keyed by the lower-cased security name (the securities export has no ISIN). The ISIN that
 the account row of a pair names links to the same asset, so a coupon seen only on the account, with that ISIN,
 uses the same id. A set has as many `INTEREST` as coupons, never double.
+
+### 🧮 Neutral legs {: #neutral-legs }
+
+No account export says where the money of a `no_account` row came from or went. So the parse writes the other half itself, on the
+same day and in the same currency, with the description `Cassa neutra: <causale>: <name> [senza estratto conto]`, the tags
+`import`, `credit_agricole`, `no_account_cover` and no parent:
+
+- a **purchase** gets a `DEPOSIT` of its amount, placed **before** the `BUY`;
+- a **redemption** gets a `WITHDRAWAL` of its amount, placed **after** the `SELL`;
+- a **maturity** gets a `WITHDRAWAL` of the principal at par only; the premium above par stays an `INTEREST`, real money, with no leg;
+- a **coupon** is the net amount the file shows, one `INTEREST` with no `TAX`: the withholding is written only by the account export.
+
+The cash ends each day at the sum of the coupons and premiums, never below zero (the balance check walks the end of each day, so
+the order inside a day is for the reader). The opening balance of the account export then corrects the rest, as for any set.
+The tag `no_account_cover` marks every transaction of such a row: the history logic of a later import reads it.
+The leg is not linked to its row: in the review table the user can deselect one without the other, and a `DEPOSIT` left out
+with its `BUY` kept makes the cash negative, which Save All refuses.
 
 ### 🕰️ History and checkpoints
 
@@ -54,6 +72,7 @@ are in English and localised by the wizard.
 | `ca_securities_unknown_causale` | notice | warning | a securities causale is not in the table (reason `unknown_type`) |
 | `ca_account_invalid_amount` | notice | warning | an account amount cannot be read (row skipped) |
 | `ca_succession_transfer_in` | notice | info | transfers from another dossier (one notice for all) |
+| `ca_no_account_neutral` | notice | info | rows imported with no account export, each with its [neutral leg](#neutral-legs) (`context.count`, one notice for all, the securities rows as evidence) |
 | `ca_account_maturity_unlinked` | notice | warning | an account maturity has no same-day coupon nominal |
 | `ca_unknown_causale` | notice | info | tier-4 rows (one notice for all) |
 | `ca_securities_empty` | notice | warning | the parse produced no transaction and no other notice |

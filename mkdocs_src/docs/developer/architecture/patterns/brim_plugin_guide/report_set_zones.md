@@ -183,7 +183,7 @@ The second plugin shows which parts of the pattern are the plugin's own. Details
 | `pre_checkpoint_policy` | `summarize` | `import` |
 | Cash in flight | trades with a trade date up to the day and a value date after it | pairs recorded (securities date) and not booked (account date), **and the opposite** |
 | Combined `lf_row_kind` | `pair`, `standalone`, `excluded`, `summarized`, `deferred`, `truth_cash`, `truth_position`, `verification` | `pair`, `standalone`, `excluded`, `truth_cash`, `truth_position`, `verification` |
-| Automatic cash legs in the parse | none | none |
+| Automatic cash legs in the parse | none | none, except a neutral `DEPOSIT` / `WITHDRAWAL` for a row with no account export (`no_account`) |
 
 The shape of the analysis is the same in both: read the members, apply rule M, classify, pair, decide the outcome of
 **every** row, derive the truth points, write the combined file, parse only that file.
