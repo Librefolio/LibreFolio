@@ -23,7 +23,7 @@ To export your transaction history from Charles Schwab:
 
 !!! warning "Do Not Modify Headers"
 
-    The BRIM parser skips a row with an empty **Action** without a message, and skips a row with an unknown **Action** or an invalid date with a warning. Do not manually edit the export.
+    The BRIM parser skips a row with an empty **Action** without a message, and leaves out a row with an unknown **Action** or an invalid date, listing it in a warning with a link to open an issue on GitHub. Do not manually edit the export.
 
 ## 📝 Notes
 
@@ -32,7 +32,7 @@ To export your transaction history from Charles Schwab:
 - **Wire Funds**, **MoneyLink Transfer** and **Internal Transfer** become a deposit or a withdrawal depending on the sign of the **Amount**; **Wire Sent** is a withdrawal.
 - **Advisor Fee** and **ADR Mgmt Fee** become fees; **Foreign Tax Paid** becomes a tax.
 - A dividend row with no ticker (for example from a money-market fund) is imported as interest, with a warning.
-- Corporate actions (Stock Split, Reverse Split, Stock Merger, Name Change, Spin-Off, Journaled Shares, Conversion, Stock Div Dist) are imported as adjustments tagged `corporate-action`; a row with quantity 0 is skipped with a warning.
+- Corporate actions (Stock Split, Reverse Split, Stock Merger, Name Change, Spin-Off, Journaled Shares, Conversion, Stock Div Dist) are imported as adjustments tagged `corporate-action`; a row with quantity 0 is left out and listed in the same kind of warning.
 - A non-zero **Fees & Comm** value is a **Fee** row [linked to its operation](../form.md#linked-charges). The amount
   of the operation is without it: with the fee it gives the **Amount** of the file.
 

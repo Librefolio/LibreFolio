@@ -23,7 +23,7 @@ Per esportare la cronologia delle transazioni da Charles Schwab:
 
 !!! warning "Non modificare le intestazioni"
 
-    Il parser BRIM salta senza messaggio una riga con il campo **Action** vuoto e salta con un avviso una riga con un **Action** sconosciuto o una data non valida. Non modificare manualmente il file esportato.
+    Il parser BRIM salta senza messaggio una riga con il campo **Action** vuoto e lascia fuori una riga con un **Action** sconosciuto o una data non valida, elencandola in un avviso con un link per aprire una issue su GitHub. Non modificare manualmente il file esportato.
 
 ## 📝 Note
 
@@ -32,7 +32,7 @@ Per esportare la cronologia delle transazioni da Charles Schwab:
 - **Wire Funds**, **MoneyLink Transfer** e **Internal Transfer** diventano un deposito o un prelievo a seconda del segno dell'**Amount**; **Wire Sent** è un prelievo.
 - **Advisor Fee** e **ADR Mgmt Fee** diventano commissioni; **Foreign Tax Paid** diventa un'imposta.
 - Una riga di dividendo senza ticker (ad esempio da un fondo monetario) viene importata come interesse, con un avviso.
-- Le operazioni societarie (Stock Split, Reverse Split, Stock Merger, Name Change, Spin-Off, Journaled Shares, Conversion, Stock Div Dist) vengono importate come rettifiche contrassegnate con `corporate-action`; una riga con quantità 0 viene saltata con un avviso.
+- Le operazioni societarie (Stock Split, Reverse Split, Stock Merger, Name Change, Spin-Off, Journaled Shares, Conversion, Stock Div Dist) vengono importate come rettifiche contrassegnate con `corporate-action`; una riga con quantità 0 viene lasciata fuori ed elencata nello stesso tipo di avviso.
 - Un valore **Fees & Comm** diverso da zero viene importato come riga di commissione separata.
 
 ## ⚠️ Limiti {: #limits }

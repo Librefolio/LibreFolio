@@ -23,7 +23,7 @@ Pour exporter votre historique de transactions depuis Charles Schwab :
 
 !!! warning "Ne pas modifier les en-têtes"
 
-    Le parseur BRIM ignore sans message une ligne dont le champ **Action** est vide, et ignore avec un avertissement une ligne dont le champ **Action** est inconnu ou dont la date est invalide. Ne modifiez pas manuellement l'export.
+    Le parseur BRIM ignore sans message une ligne dont le champ **Action** est vide, et laisse de côté une ligne dont le champ **Action** est inconnu ou dont la date est invalide, en la listant dans un avertissement avec un lien pour ouvrir une issue sur GitHub. Ne modifiez pas manuellement l'export.
 
 ## 📝 Notes
 
@@ -32,7 +32,7 @@ Pour exporter votre historique de transactions depuis Charles Schwab :
 - **Wire Funds**, **MoneyLink Transfer** et **Internal Transfer** deviennent un dépôt ou un retrait selon le signe du champ **Amount** ; **Wire Sent** est un retrait.
 - **Advisor Fee** et **ADR Mgmt Fee** deviennent des frais ; **Foreign Tax Paid** devient un impôt.
 - Une ligne de dividende sans ticker (par exemple provenant d'un fonds monétaire) est importée comme un intérêt, avec un avertissement.
-- Les opérations sur titres (Stock Split, Reverse Split, Stock Merger, Name Change, Spin-Off, Journaled Shares, Conversion, Stock Div Dist) sont importées comme des ajustements étiquetés `corporate-action` ; une ligne dont la quantité est 0 est ignorée avec un avertissement.
+- Les opérations sur titres (Stock Split, Reverse Split, Stock Merger, Name Change, Spin-Off, Journaled Shares, Conversion, Stock Div Dist) sont importées comme des ajustements étiquetés `corporate-action` ; une ligne dont la quantité est 0 est laissée de côté et listée dans le même type d'avertissement.
 - Une valeur **Fees & Comm** non nulle est importée comme une ligne de frais distincte.
 
 ## ⚠️ Limites {: #limits }
