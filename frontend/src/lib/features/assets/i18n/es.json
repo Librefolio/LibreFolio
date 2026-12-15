@@ -327,7 +327,8 @@
       "late": "Mora",
       "graceSummary": "(+{days} d de gracia → ∞)",
       "gracePeriodTitle": "Interés de mora — Periodo de gracia",
-      "graceTotalDays": "Días totales:"
+      "graceTotalDays": "Días totales:",
+      "eventValueSignificantDigits": "Como máximo {max} cifras significativas"
     },
     "probe": {
       "history": "Historial",
