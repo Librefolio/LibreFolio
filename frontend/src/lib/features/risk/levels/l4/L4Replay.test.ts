@@ -937,6 +937,23 @@ describe('L4Replay — the crisis menu', () => {
     // «No preset», and a period that is no longer the crisis's own clears the crisis as well:
     // the question on screen would otherwise wear the name of a crisis it no longer asks about.
 
+    // CF-6b (CF's decision «c», 15/12/2026): under the controls, a small line with what the chosen crisis is about; none
+    // without a choice. The menu entries stay names alone.
+    it('says what the chosen crisis is about under the controls, and nothing without a choice', async () => {
+        const controller = mount('portfolio');
+        await controller.loadScenarioCatalog();
+        flushSync();
+        // Presence first: the menu is drawn, so the absence below is about the description alone.
+        expect(screen.getByTestId('risk-replay-preset-button')).toBeInTheDocument();
+        expect(screen.queryByTestId('risk-replay-preset-description'), 'no crisis is chosen yet: no description').toBeNull();
+
+        await choosePreset(CRISIS.label);
+        expect(screen.getByTestId('risk-replay-preset-description').textContent?.trim()).toBe(`${CRISIS.label}: a description.`);
+
+        await chooseNoPreset();
+        expect(screen.queryByTestId('risk-replay-preset-description'), '«No preset» names no crisis, so it describes none').toBeNull();
+    });
+
     it('offers «No preset», which clears the crisis and keeps its dates', async () => {
         const controller = mount('portfolio');
         await controller.loadScenarioCatalog();
