@@ -18,6 +18,7 @@
     import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
     import {filterStates, findBroker, formatLotQuantityCell, formatLotQuantityMasked, primaryState, ratioOrNull, sameIdSet, secondaryStates, sumCompleteOrNull, sumNumeric, weightedAverageCompleteOrNull} from './unifiedLotsTableHelpers';
     import {isUnknownOrNonZero} from './lotChartShared';
+    import {resolveQbqScale, scaleUnitPrice} from './lotWacPriceChartHelpers';
     import {compareRowsByColumn, formatCellDate} from '$lib/components/table/dataTableLogic';
     import type {SortState} from '$lib/components/table/types';
     import {arrangeRows, groupRewardLots, groupSelection, lotRowsOf, lotsAfterTableSelection, rewardEntriesByLot, rewardEntryRowId, tableRowIdsFor, withRewardEntries, type RewardEntry, type RewardEventRow} from './rewardLotGroups';
@@ -31,6 +32,9 @@
     interface Props {
         lots: ReadonlyArray<LotSummarySchema>;
         currency: string;
+        /** Asset quote_base_quantity (e.g. 100 for bonds priced per 100 nominal): unit prices arrive per single
+         * unit and are written per this many, as the price chart's axis reads them. */
+        quoteBaseQuantity?: number;
         brokers: ReadonlyArray<BrokerLike>;
         selectedLotIds?: number[];
         onSelectionChange?: (lotIds: number[]) => void;
@@ -85,7 +89,7 @@
     const STATUS_FILTER_VALUES: LotState[] = ['OPEN', 'PARTIALLY_CLOSED', 'CLOSED', 'DISTRIBUTED', 'IN_TRANSIT', 'DEGRADED'];
     const IN_TRANSIT_FILTER_VALUE = '__IN_TRANSIT__';
 
-    let {lots = [], currency, brokers = [], selectedLotIds = undefined, onSelectionChange, onCustodyCellClick, onViewGanttLot, onGotoOpeningTransaction, onRowDoubleClick, matchingMethod = 'FIFO', lotEvents = []}: Props = $props();
+    let {lots = [], currency, quoteBaseQuantity = 1, brokers = [], selectedLotIds = undefined, onSelectionChange, onCustodyCellClick, onViewGanttLot, onGotoOpeningTransaction, onRowDoubleClick, matchingMethod = 'FIFO', lotEvents = []}: Props = $props();
 
     let tableRef: DataTable<DisplayRow> | undefined = $state(undefined);
     let internalSelectedLotIds = $state<number[]>(untrack(() => selectedLotIds ?? []));
@@ -262,7 +266,9 @@
      * while the open quantity beside it was visible, since quantity × price rebuilds the value;
      * the quantity is masked now (D5′), so the price has nothing left to reveal.
      */
-    function unitPriceCell(value: number | null): HtmlCell | string {
+    function unitPriceCell(perUnit: number | null): HtmlCell | string {
+        // Per single unit as the API sends it, written on the asset's quote scale (a bond quoted per 100: 98.70, not 0.987).
+        const value = scaleUnitPrice(perUnit, resolveQbqScale(quoteBaseQuantity));
         if (value == null) return '—';
         return {
             type: 'html',
