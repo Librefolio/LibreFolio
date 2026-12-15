@@ -14,6 +14,7 @@ Export your transaction history as **CSV** from Avanza and upload it in LibreFol
   of the operation does not include it: with the fee it gives the `Belopp` of the file.
 - A row in another currency keeps the amount of the file, with no Fee row.
 - **Ränta** is **Interest**; interest charged to you (a negative amount) becomes a **Fee**.
+- A fee Avanza gives back (an **Övrigt** row «Återbetalning … avgift» with a positive amount) is **Interest**, described *Fee refund*, and a note lists them. Any other **Övrigt** row is left out, with a warning.
 - A row with an amount and no currency is left out, with a warning: the currency is never guessed.
 - Built from sample exports — some edge cases may not be covered yet.
 - A row whose amount has the wrong sign for its type (a sale or a dividend that takes money out, a buy that brings money in) is left out, with a warning: the sign is never turned round. Enter it by hand.
