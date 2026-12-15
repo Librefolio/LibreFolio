@@ -7,10 +7,8 @@ Parses semicolon-separated Dutch CSV exports from Rabobank.
 from __future__ import annotations
 
 import csv
-import re
 from datetime import date as date_type
-from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -22,6 +20,7 @@ from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -61,25 +60,12 @@ EXPECTED_HEADER = [
 
 def _parse_rabobank_date(value: str) -> Optional[date_type]:
     """Parse Rabobank date (DD-MM-YYYY)."""
-    value = value.strip()
-    if not value:
-        return None
-    try:
-        return datetime.strptime(value, "%d-%m-%Y").date()
-    except ValueError:
-        return None
+    return io.read_date(value.strip(), ("%d-%m-%Y",))
 
 
 def _parse_rabobank_number(value: str) -> Optional[Decimal]:
     """Parse Rabobank Dutch decimal format."""
-    value = re.sub(r"[€\s]", "", value.strip())
-    if not value:
-        return None
-    value = value.replace(".", "").replace(",", ".")
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="decimal", drop=r"€\s", dot_groups=True)
 
 
 def _map_rabobank_type(value: str, amount: Decimal) -> Optional[TransactionType]:
@@ -135,6 +121,11 @@ class RabobankBrokerProvider(BRIMProvider):
     @property
     def docs_url(self) -> Optional[str]:
         return "/mkdocs/user/transactions/import/rabobank/"
+
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
 
     def can_parse(self, file_path: Path) -> bool:
         """Detect Rabobank export via exact semicolon header."""

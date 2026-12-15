@@ -35,7 +35,7 @@ from typing import Any, Callable, Dict, Hashable, Iterable, List, Optional, Sequ
 
 import openpyxl
 
-from backend.app.services.brim.brim_provider import BRIMProvider
+from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 
 CENT = Decimal("0.01")
 
@@ -94,6 +94,44 @@ def match_key_text(day: Optional[date], amount: Optional[Decimal], currency: str
     if day is None or amount is None:
         return ""
     return f"{day.isoformat()}|{money(amount)}|{currency}"
+
+
+# =============================================================================
+# COMBINED FILES
+# =============================================================================
+
+
+def data_key(day: Optional[date], role_rank: int, file_index: int, row: int) -> Tuple[Any, ...]:
+    """Where a data line stands in a combined file: by day (a line without one first), before the truths of that day."""
+    return (day or date.min, 0, role_rank, file_index, row, "")
+
+
+def truth_key(day: date, rank: int, detail: str) -> Tuple[Any, ...]:
+    """Where a truth line stands in a combined file: after the data lines of its day, by rank and detail."""
+    return (day, 1, rank, 0, 0, detail)
+
+
+def read_combined_lines(path: Path, headers: Sequence[str], *, message: str, code: str) -> List[Tuple[int, Dict[str, str]]]:
+    """The lines of a combined file: ``(line number, {column: text})``, blank lines skipped.
+
+    A file that lacks one of ``headers`` is refused with ``message`` and ``code``.
+    """
+    with BRIMProvider._open_text(path, newline="") as handle:
+        reader = csv.reader(handle, delimiter=";")
+        header = [cell.strip().lstrip("\ufeff") for cell in next(reader, [])]
+        missing = [name for name in headers if name not in header]
+        if missing:
+            raise BRIMParseError(
+                message,
+                details={"missing": missing, "code": code, "context": {"missing": ", ".join(str(c) for c in missing)}},
+            )
+        positions = {name: header.index(name) for name in headers}
+        lines: List[Tuple[int, Dict[str, str]]] = []
+        for cells in reader:
+            if not any(cell.strip() for cell in cells):
+                continue
+            lines.append((reader.line_num, {name: cells[position] if position < len(cells) else "" for name, position in positions.items()}))
+        return lines
 
 
 # =============================================================================

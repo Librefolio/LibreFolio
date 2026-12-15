@@ -4114,7 +4114,7 @@
     "last_translated": "2026-06-03T09:37:05.598952+00:00"
   },
   "community/contribute.en.md": {
-    "md5": "34e4e223a6cc025beb839ee9e8396608",
+    "md5": "67881c9ad42306742aca9911ccf0289f",
     "langs_done": [
       "es",
       "fr",
@@ -4133,7 +4133,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 189.2,
-        "stamped_at": "2026-12-11T01:42:33.935152+00:00",
+        "stamped_at": "2026-12-15T09:48:32.479694+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -4146,7 +4146,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 197.2,
-        "stamped_at": "2026-12-11T01:42:33.935152+00:00",
+        "stamped_at": "2026-12-15T09:48:32.479694+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -4159,7 +4159,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 262.1,
-        "stamped_at": "2026-12-11T01:42:33.935152+00:00",
+        "stamped_at": "2026-12-15T09:48:32.479694+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -4843,7 +4843,7 @@
     }
   },
   "user/transactions/import/coinbase.en.md": {
-    "md5": "9240e5b91e3f997db65d008773821e35",
+    "md5": "7cd017ec1a4a621de487dea7bde488b1",
     "langs_done": [
       "es",
       "fr",
@@ -4863,7 +4863,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 210.6,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T10:16:34.917307+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -4876,7 +4876,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 209.2,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T10:16:34.917307+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -4889,7 +4889,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 140.4,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T10:16:34.917307+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -5615,7 +5615,7 @@
     }
   },
   "user/transactions/import/index.en.md": {
-    "md5": "635d39d40cd0e8decd7960685e00e72c",
+    "md5": "741d3552e18a1f5e621c2d6741d7bee3",
     "langs_done": [
       "es",
       "fr",
@@ -5635,7 +5635,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 184.8,
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-15T09:43:43.196961+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -5648,7 +5648,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 142.0,
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-15T09:43:43.196961+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -5661,7 +5661,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 126.6,
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-15T09:43:43.196961+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -5721,7 +5721,7 @@
     }
   },
   "user/transactions/import/freetrade.en.md": {
-    "md5": "3d0ae604789c2eadbfe2f77448d7b3e8",
+    "md5": "b61029edc31237e0331c25ce468d6f75",
     "langs_done": [
       "es",
       "fr",
@@ -5741,7 +5741,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. ADMONITION_EMPTY_LINE: 1 admonition(s) missing empty line after directive (lines [4]). Add a blank line between the !!! directive and the indented body — without it Prettier will strip the indentation and break the box.\n\nSOURCE_OUTLINE (for reference):\n  # 🏦 Freetrade\n    ## How to Export\n    ## Notes\n    ## 🔗 Developer Reference",
         "structural_issues": 1,
         "elapsed_s": 36.6,
-        "stamped_at": "2026-12-09T23:25:59.855163+00:00",
+        "stamped_at": "2026-12-15T10:16:30.142310+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -5754,7 +5754,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. ADMONITION_EMPTY_LINE: 1 admonition(s) missing empty line after directive (lines [4]). Add a blank line between the !!! directive and the indented body — without it Prettier will strip the indentation and break the box.\n\nSOURCE_OUTLINE (for reference):\n  # 🏦 Freetrade\n    ## How to Export\n    ## Notes\n    ## 🔗 Developer Reference",
         "structural_issues": 1,
         "elapsed_s": 32.7,
-        "stamped_at": "2026-12-09T23:25:59.855163+00:00",
+        "stamped_at": "2026-12-15T10:16:30.142310+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -5767,7 +5767,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. ADMONITION_EMPTY_LINE: 1 admonition(s) missing empty line after directive (lines [4]). Add a blank line between the !!! directive and the indented body — without it Prettier will strip the indentation and break the box.\n\nSOURCE_OUTLINE (for reference):\n  # 🏦 Freetrade\n    ## How to Export\n    ## Notes\n    ## 🔗 Developer Reference",
         "structural_issues": 1,
         "elapsed_s": 32.5,
-        "stamped_at": "2026-12-09T23:25:59.855163+00:00",
+        "stamped_at": "2026-12-15T10:16:30.142310+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -6903,7 +6903,7 @@
     }
   },
   "user/brokers/import.en.md": {
-    "md5": "5c07b8b690298379dce7d41074e70f0a",
+    "md5": "8f174d2c00730ea9ff55faf9c9596ee1",
     "langs_done": [
       "es",
       "fr",
@@ -6923,7 +6923,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 147.5,
-        "stamped_at": "2026-12-11T11:57:56.851029+00:00",
+        "stamped_at": "2026-12-15T09:48:37.347706+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -6936,7 +6936,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 203.4,
-        "stamped_at": "2026-12-11T11:57:56.851029+00:00",
+        "stamped_at": "2026-12-15T09:48:37.347706+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -6949,7 +6949,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 140.1,
-        "stamped_at": "2026-12-11T11:57:56.851029+00:00",
+        "stamped_at": "2026-12-15T09:48:37.347706+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -7575,7 +7575,7 @@
     }
   },
   "user/transactions/import/avanza.en.md": {
-    "md5": "dd791b5708e4332ef758df1a8f050d29",
+    "md5": "120ab438a1ce4926405063048474aa66",
     "langs_done": [
       "es",
       "fr",
@@ -7584,15 +7584,15 @@
     "last_translated": "2026-07-22T10:06:25.975277+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T10:16:20.143705+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T10:16:20.143705+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T10:16:20.143705+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -7644,7 +7644,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
   },
   "user/transactions/import/bux.en.md": {
-    "md5": "1aad8077964e32b154ae1bf76e6f3da2",
+    "md5": "9e5f5a1bf8099d947e55986196031c42",
     "langs_done": [
       "es",
       "fr",
@@ -7653,15 +7653,15 @@
     "last_translated": "2026-07-22T10:06:25.975277+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T10:16:25.738786+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T10:16:25.738786+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T10:16:25.738786+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -7995,11 +7995,11 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
   },
   "user/transactions/import/traderepublic.en.md": {
-    "md5": "3c509b6bfc6338f7d3f39096b298704e",
+    "md5": "db857c6cf9df8f48e20ded22ca27e898",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:07:39.795064+00:00",
     "langs": {
@@ -8014,7 +8014,9 @@
         "structural_issues": 0,
         "elapsed_s": 396.1,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=48, translated=50 (Δ+2)\n  L82: src=1 trn=3\n    EN: In the Dutch CSV, LibreFolio imports each Buy or Sell with the column **`Waarde (netto)`** (\"net value\") as its\n    TR: Nel CSV olandese, LibreFolio importa ogni acquisto o vendita con la colonna **`Waarde (netto)`** (\"valore netto\") come l\n  L83: src=2 trn=1\n    EN: cash. We **do not know** whether that value already contains the fee (**`Kosten`**) and the tax\n    TR: (**`Belasting`**) della riga.\n  L84: src=1 trn=0\n    EN: (**`Belasting`**) of the row.\n    TR: \n  L87: src=0 trn=1\n    EN: \n    TR: - **Se il valore netto include già la commissione** (per esempio 101,00 EUR, di cui 1,00 è la commissione),\n  L88: src=1 trn=0\n    EN: - **If the net value already includes the fee** (for example 101.00 EUR, of which 1.00 is the fee),\n    TR: l'acquisto è già corretto. Aggiungere a mano la commissione di 1,00, come suggerisce l'avviso ambra,\n  L89: src=0 trn=1\n    EN: the Buy is already right. Adding the 1.00 fee by hand, as the amber warning suggests, would\n    TR: significherebbe contarla **due volte**.\n  L91: src=1 trn=0\n    EN: - **If the net value does not include the fee** (it shows 100.00 EUR), the cash of the Buy is too\n    TR: \n  L94: src=0 trn=1\n    EN: The same reasoning applies to a Sell and to the tax.\n    TR: **Cosa verificare, prima di aggiungere qualsiasi cosa:**\n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # <img src=\"https://traderepublic.com/favicon.ico\" alt=\"\"> Trade Republic\n    ## 📥 How to Export\n      ### Step 1 — Open your profile\n      ### Step 2 — Open the account statements\n      ### Step 3 — Choose the transaction export\n      ### Step 4 — Pick the period and create the file\n    ## 📝 What LibreFolio imports\n    ## 🗂️ The older Dutch CSV\n      ### 🔍 Check the net amount {: #check-the-net-amount }",
-        "final_structural_issues": 1
+        "final_structural_issues": 1,
+        "stamped_at": "2026-12-15T09:22:48.016340+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:07:39.795047+00:00",
@@ -8025,7 +8027,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Structural fix required — BOLD_MARKERS (+2).** The translation adds bold around “Frais” and “Taxe” in the final numbered step, while the source has plain “Fee and Tax”:\n  - Current: `ajoutez manuellement les **Kosten** et **Belasting** en tant que transactions de **Frais** et de **Taxe** distinctes.`\n  - Correct: `ajoutez manuellement les **Kosten** et **Belasting** en tant que transactions de Frais et d'Impôt distinctes.`\n  This removes the two extra bold markers signalled by the structural diff report.\n\n- **Mandatory glossary deviation — tax → impôt.** The translation consistently uses “taxe”/“Taxe” where the glossary requires “impôt”/“Impôt”. This must be corrected throughout, including table rows, bullets, the warning block, and step 3. Examples:\n  - `sa **taxe**` → `son **impôt**`\n  - `une **Taxe**` → `un **Impôt**`\n  - `la taxe` → `l'impôt`\n  - `de taxe` → `d'impôt`\n  - `Une taxe restituée (une taxe positive)` → `Un impôt restitué (un impôt positif)`\n  - `« Remboursement de taxe »` → `« Remboursement d'impôt »`\n  - `la taxe (**Belasting**)` → `l'impôt (**Belasting**)`\n  “Retenue à la source” can remain for “tax withheld”, but the transaction label must be **Impôt**, not **Taxe**.\n\n- **Glossary deviation — interest → intérêt.** In transaction-type labels, the translation uses the plural where the glossary specifies the singular:\n  - `**Intérêts** (bruts)` → `**Intérêt** (brut)`\n  - `**Intérêts** nommés « Remboursement de taxe »` → `**Intérêt** nommé « Remboursement d'impôt »`\n  “Un paiement d'intérêts” can remain plural, but the standalone transaction-type label should follow the glossary.\n\n- **Semantic/agreement issue — “jamais vérifiée”.** In the source, “a sample found online, never checked against a real export” means the *sample* was never checked. The French `jamais vérifiée` agrees with `prise en charge` (feminine), changing the meaning. Correct to:\n  - `... à partir d'un échantillon trouvé en ligne, jamais vérifié sur un export réel.`\n  or restructure with `... qui n'a jamais été vérifié sur un export réel.`\n\n- **Glossary deviation — split → division.** `divisions d'actions` adds a word not present in the source and does not match the mandatory mapping exactly. Change:\n  - `opérations sur titres (divisions d'actions, fusions)` → `opérations sur titres (divisions, fusions)`\n</improvements>\n</translation_critique>",
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=48, translated=50 (Δ+2)\n  L3: src=1 trn=0\n    EN: LibreFolio imports Trade Republic's **Transaction export** (*Esportazione transazioni*), the CSV file Trade Republic\n    TR: \n  L4: src=0 trn=1\n    EN: offers since April 2026 for portfolio trackers. This guide comes from a real export shared by [valeriomicacchi-cpu](http\n    TR: LibreFolio importe l'**Export des transactions** (*Esportazione transazioni*) de Trade Republic, le fichier CSV que Trad\n  L30: src=3 trn=4\n    EN: Set **Inizio periodo** (*start*) and **Fine periodo** (*end*), then click **Crea** (*Create*). Trade Republic downloads\n    TR: Définissez **Inizio periodo** (*début*) et **Fine periodo** (*fin*), puis cliquez sur **Crea** (*Créer*). Trade Republic\n  L31: src=1 trn=0\n    EN: the CSV file: import it into LibreFolio as it is, following the **[Import Guide](how-to/index.md)**.\n    TR: \n  L41: src=0 trn=3\n    EN: \n    TR: Chaque ligne du fichier indique son **montant**, ses **frais** et sa **taxe** dans des colonnes distinctes. LibreFolio t\n  L42: src=3 trn=0\n    EN: Each row of the file states its **amount**, its **fee** and its **tax** in separate columns. LibreFolio turns each of\n    TR: \n  L45: src=0 trn=4\n    EN: | In the file | In LibreFolio |\n    TR: | Un achat ou une vente (fonds, actions, crypto) | **Achat** ou **Vente**, plus des **Frais** et une **Taxe** sur le mêm\n  L46: src=0 trn=2\n    EN: |---|---|\n    TR: | Un paiement d'intérêts | **Intérêts** (bruts), plus une **Taxe** pour la retenue à la source |\n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # <img src=\"https://traderepublic.com/favicon.ico\" alt=\"\"> Trade Republic\n    ## 📥 How to Export\n      ### Step 1 — Open your profile\n      ### Step 2 — Open the account statements\n      ### Step 3 — Choose the transaction export\n      ### Step 4 — Pick the period and create the file\n    ## 📝 What LibreFolio imports\n    ## 🗂️ The older Dutch CSV\n      ### 🔍 Check the net amount {: #check-the-net-amount }",
         "structural_issues": 1,
-        "elapsed_s": 492.0
+        "elapsed_s": 492.0,
+        "stamped_at": "2026-12-15T09:22:48.016340+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:07:39.795064+00:00",
@@ -8036,7 +8040,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Mandatory glossary terms left in English for transaction types.** The translation keeps `Buy`, `Sell`, `Fee`, `Tax`, `Interest`, `Dividend`, `Deposit`, and `Withdrawal` in English in the table, warnings, and checklist. These must follow the glossary: `Compra`, `Venta`, `Comisión`, `Impuesto`, `Interés`, `Dividendo`, `Depósito`, `Retiro`. For example: `**Buy** o **Sell**, más una **Fee** y una **Tax**...` → `**Compra** o **Venta**, más una **Comisión** y un **Impuesto**... cuando la fila los incluya`; `**Interest** (bruto)` → `**Interés** (bruto)`; `**Deposit**, **Withdrawal**` → `**Depósito**, **Retiro**`. Also revise affected pronouns: `Elige un Buy o un Sell... (el aviso ámbar los lista). Compáralo...` → `Elige una **Compra** o una **Venta**... (el aviso ámbar enumera esas filas). Compárala...`.\n\n- **Mandatory glossary term “split” is not translated.** `acciones corporativas (splits, fusiones)` must become `operaciones societarias (desdoblamientos, fusiones)`; at minimum, `splits` → `desdoblamientos`. “Operaciones societarias” also avoids ambiguity with `acciones` meaning “shares”.\n\n- **“Tax refund” is left in English.** Since `tax` must be `impuesto`, translate the label: `**Interest** con el nombre «Tax refund»` → `**Interés** con el nombre «Reembolso de impuestos»` (or `«Devolución de impuestos»`).\n\n- **Semantic error: “portfolio trackers” translated as “gestores de carteras”.** `gestores de carteras` means “portfolio managers”; the source refers to tracking tools. Use `herramientas de seguimiento de carteras` or `rastreadores de carteras`.\n\n- **Agreement cleanup after translating transaction labels.** In the warning, `una **Comisión** o un **Impuesto**` should not use feminine plural modifiers. Prefer a neutral rephrasing such as `siguen siendo una **Comisión** o un **Impuesto** por separado`. Also consider `Si los dos coinciden` → `Si ambos coinciden` for clarity.\n\n- **Minor consistency:** `el aviso ámbar los lista` is better as `el aviso ámbar enumera esas filas`, especially after translating `Buy/Sell` to feminine nouns.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 508.7
+        "elapsed_s": 508.7,
+        "stamped_at": "2026-12-15T09:22:48.016340+00:00",
+        "stamped_by": "translate-stamp"
       }
     },
     "analysis": "[{\"name\": \"Trade Republic\", \"keywords\": [\"Trade Republic broker brand name proper noun\"]}, {\"name\": \"Transaction export\", \"keywords\": [\"Trade Republic transaction export CSV portfolio tracker feature name\"]}, {\"name\": \"Esportazione transazioni\", \"keywords\": [\"Trade Republic Italian UI label Esportazione transazioni transaction export\"]}, {\"name\": \"portfolio trackers\", \"keywords\": [\"portfolio tracker financial software import CSV\"]}, {\"name\": \"account statements\", \"keywords\": [\"account statement broker document Estratti conto financial statement\"]}, {\"name\": \"Estratti conto\", \"keywords\": [\"Trade Republic Italian UI Estratti conto account statements\"]}, {\"name\": \"Servizi\", \"keywords\": [\"Trade Republic Italian profile panel Servizi services menu label\"]}, {\"name\": \"Inizio periodo / Fine periodo\", \"keywords\": [\"Trade Republic Italian UI start period end period date range export\"]}, {\"name\": \"Crea\", \"keywords\": [\"Trade Republic Italian UI Crea create button export CSV\"]}, {\"name\": \"Import Guide\", \"keywords\": [\"LibreFolio documentation Import Guide how-to import broker CSV\"]}, {\"name\": \"amount\", \"keywords\": [\"financial transaction amount importo CSV column\"]}, {\"name\": \"fee\", \"keywords\": [\"brokerage fee commission Kosten transaction charge financial term\"]}, {\"name\": \"tax\", \"keywords\": [\"tax withheld imposta ritenuta Belasting transaction tax financial term\"]}, {\"name\": \"Buy / Sell\", \"keywords\": [\"LibreFolio transaction types Buy Sell purchase sale financial UI labels\"]}, {\"name\": \"Interest\", \"keywords\": [\"interest payment financial transaction type LibreFolio gross interest\"]}, {\"name\": \"Dividend\", \"keywords\": [\"dividend distribution financial transaction type LibreFolio\"]}, {\"name\": \"distribution\", \"keywords\": [\"fund distribution dividend distribution financial term investment fund payout\"]}, {\"name\": \"gross\", \"keywords\": [\"gross amount gross interest gross dividend net vs gross financial term\"]}, {\"name\": \"tax withheld\", \"keywords\": [\"withholding tax tax withheld ritenuta fiscale dividend interest tax\"]}, {\"name\": \"Stamp duty\", \"keywords\": [\"stamp duty imposta di bollo financial transaction tax Trade Republic TAX_OPTIMIZATION\"]}, {\"name\": \"TAX_OPTIMIZATION\", \"keywords\": [\"TAX_OPTIMIZATION code identifier Trade Republic stamp duty CSV transaction type\"]}, {\"name\": \"Tax refund\", \"keywords\": [\"tax refund positive tax tax given back transaction label LibreFolio\"]}, {\"name\": \"Deposit / Withdrawal\", \"keywords\": [\"deposit withdrawal cash transfer transaction types LibreFolio broker import\"]}, {\"name\": \"transfer in / transfer out\", \"keywords\": [\"transfer in transfer out cash movement broker account transaction\"]}, {\"name\": \"card payment\", \"keywords\": [\"card payment broker account cash transaction payment card\"]}, {\"name\": \"linked charges\", \"keywords\": [\"LibreFolio linked charges fee tax linked to transaction feature term\"]}, {\"name\": \"Charges from an import\", \"keywords\": [\"LibreFolio charges from an import linked charges import documentation\"]}, {\"name\": \"date column\", \"keywords\": [\"CSV date column transaction date operation date import file\"]}, {\"name\": \"currency\", \"keywords\": [\"currency valuta transaction currency import amounts no conversion\"]}, {\"name\": \"ticker\", \"keywords\": [\"ticker symbol crypto ETH financial instrument identifier\"]}, {\"name\": \"ISIN\", \"keywords\": [\"ISIN securities identifier financial instrument acronym keep untranslated\"]}, {\"name\": \"settled\", \"keywords\": [\"settled transaction financial settlement not settled yet future dated rows\"]}, {\"name\": \"corporate actions\", \"keywords\": [\"corporate actions splits mergers financial operations broker import\"]}, {\"name\": \"splits, mergers\", \"keywords\": [\"stock split merger corporate action financial term translation\"]}, {\"name\": \"bond maturities\", \"keywords\": [\"bond maturity redemption fixed income financial transaction import\"]}, {\"name\": \"Saveback\", \"keywords\": [\"Trade Republic Saveback feature product name keep untranslated\"]}, {\"name\": \"gifts\", \"keywords\": [\"gift shares gift financial transaction broker import corporate action\"]}, {\"name\": \"reversed dividend\", \"keywords\": [\"reversed dividend dividend reversal storno dividend financial transaction\"]}, {\"name\": \"positive fee\", \"keywords\": [\"positive fee fee reversal commission sign convention transaction import\"]}, {\"name\": \"amber warning\", \"keywords\": [\"amber warning UI alert severity LibreFolio import warning color\"]}, {\"name\": \"blue note\", \"keywords\": [\"blue note UI informational note LibreFolio import skipped rows\"]}, {\"name\": \"issue on GitHub\", \"keywords\": [\"GitHub issue bug report open an issue community contribution\"]}, {\"name\": \"JUNIOR account\", \"keywords\": [\"Trade Republic JUNIOR account child account product name\"]}, {\"name\": \"broker of its own\", \"keywords\": [\"separate broker account import broker configuration LibreFolio\"]}, {\"name\": \"Dutch CSV\", \"keywords\": [\"Dutch CSV Trade Republic legacy pytr semicolon-separated file format\"]}, {\"name\": \"semicolon-separated CSV\", \"keywords\": [\"semicolon-separated CSV delimiter file format import parsing\"]}, {\"name\": \"Datum\", \"keywords\": [\"Dutch CSV column Datum date pytr Trade Republic legacy format\"]}, {\"name\": \"Transactietype\", \"keywords\": [\"Dutch CSV column Transactietype transaction type pytr legacy format\"]}, {\"name\": \"Waarde (netto)\", \"keywords\": [\"Dutch CSV column Waarde netto net value pytr Trade Republic legacy format\"]}, {\"name\": \"Kosten\", \"keywords\": [\"Dutch CSV column Kosten fee costs pytr Trade Republic legacy format\"]}, {\"name\": \"Belasting\", \"keywords\": [\"Dutch CSV column Belasting tax pytr Trade Republic legacy format\"]}, {\"name\": \"net value\", \"keywords\": [\"net value Waarde netto net amount cash fee tax included financial term\"]}, {\"name\": \"pytr\", \"keywords\": [\"pytr community tool Trade Republic CSV export Python\"]}, {\"name\": \"cash\", \"keywords\": [\"cash balance liquidity account cash financial transaction amount LibreFolio\"]}, {\"name\": \"cash movement\", \"keywords\": [\"cash movement account cash flow deposit withdrawal buy sell financial term\"]}, {\"name\": \"net amount\", \"keywords\": [\"net amount check net value fee tax included LibreFolio import warning\"]}, {\"name\": \"account statement\", \"keywords\": [\"account statement broker statement compare cash movement Trade Republic app\"]}, {\"name\": \"monitoring tools\", \"keywords\": [\"monitoring tools portfolio tracking tools CSV export Trade Republic\"]}, {\"name\": \"asset\", \"keywords\": [\"asset financial instrument security same asset transaction import\"]}]",
@@ -24146,7 +24152,7 @@
     }
   },
   "user/transactions/import/danske-bank/index.en.md": {
-    "md5": "81cbe0577f3e3527672bd9aad52d872a",
+    "md5": "5da24ea2bc5a1e1e3534b62e0ae5ea19",
     "langs_done": [
       "es",
       "fr",
@@ -24155,15 +24161,15 @@
     "last_translated": "2026-12-11T15:03:50.035848+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T15:03:50.035848+00:00",
+        "stamped_at": "2026-12-15T08:30:42.993971+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T15:03:50.035848+00:00",
+        "stamped_at": "2026-12-15T08:30:42.993971+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T15:03:50.035848+00:00",
+        "stamped_at": "2026-12-15T08:30:42.993971+00:00",
         "stamped_by": "translate-stamp"
       }
     }

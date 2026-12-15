@@ -64,7 +64,7 @@ backend/app/services/financial_math/
 ├── splits.py                stock splits in the ledger: the ADJUSTMENT rows linked to a SPLIT asset
 │                            event (one query), the ids an average-cost replay rescales, the usable-ratio
 │                            rule, the incoming adjustments without a cost that a SPLIT retype must not
-│                            orphan, the split a share change implies (implied_split_ratio)
+│                            orphan, the split a share change implies (exact_split_ratio)
 ├── holding_window.py        how long a position has been held at its broker: oldest open lot, a closed
 │                            position's window, its exits, the move that closed it (closing_move)
 ├── fifo/                    the lots, matched in FIFO or LIFO (the package keeps the name fifo/)

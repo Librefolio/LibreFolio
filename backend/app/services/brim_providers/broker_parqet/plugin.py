@@ -8,8 +8,7 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -21,6 +20,7 @@ from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -52,24 +52,12 @@ TYPE_MAPPINGS: Dict[str, TransactionType] = {
 
 def _parse_parqet_date(value: str) -> Optional[date_type]:
     """Parse Parqet ISO datetime."""
-    value = value.strip()
-    if not value:
-        return None
-    try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00")).date()
-    except ValueError:
-        return None
+    return io.read_iso_date(value.strip().replace("Z", "+00:00"))
 
 
 def _parse_parqet_number(value: str) -> Optional[Decimal]:
     """Parse Parqet comma-decimal number."""
-    value = value.strip().replace(".", "").replace(",", ".")
-    if not value:
-        return None
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="decimal", dot_groups=True)
 
 
 def _normalize_parqet_header(value: Optional[str]) -> str:
@@ -125,6 +113,11 @@ class ParqetBrokerProvider(BRIMProvider):
     @property
     def test_file_pattern(self) -> Optional[str]:
         return "parqet"
+
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
 
     def can_parse(self, file_path: Path) -> bool:
         if file_path.suffix.lower() != ".csv":
