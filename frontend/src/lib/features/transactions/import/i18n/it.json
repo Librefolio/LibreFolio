@@ -218,7 +218,13 @@
       "revolut_staking_moves": "{count, plural, one {# riga Stake o Unstake non è stata importata} other {# righe Stake o Unstake non sono state importate}}: le monete messe in staking o tolte dallo staking restano tue, quindi le tue posizioni non cambiano. Le ricompense dello staking sono importate nelle loro righe.",
       "revolut_local_time": "{count, plural, one {# riga ha} other {# righe hanno}} un orario entro due ore dalla mezzanotte. Revolut scrive l'ora nel tuo fuso orario senza dire quale, e LibreFolio usa il giorno scritto nel file: se il tuo conto Revolut usa un altro fuso orario, {count, plural, one {controllala} other {controllale}}.",
       "danske_trade_charges_split": "{count, plural, one {# operazione: la commissione compresa nell'importo è diventata una Commissione a sé, collegata all'operazione.} other {# operazioni: la commissione compresa nell'importo è diventata una Commissione a sé, collegata alla sua operazione.}} La liquidità non cambia.",
-      "danske_trade_charges_included": "Riga {row}: {type, select, SELL {vendita} other {acquisto}} di {name} — l'importo comprende la commissione."
+      "danske_trade_charges_included": "Riga {row}: {type, select, SELL {vendita} other {acquisto}} di {name} — l'importo comprende la commissione.",
+      "generic_pair_between_brokers": "Riga {row}: un {type} è una coppia fra due broker, che il CSV generico non legge. Importalo come due righe singole (ADJUSTMENT, oppure WITHDRAWAL e DEPOSIT), una in ciascun broker, e collegale dopo con i suggerimenti delle transazioni in blocco.",
+      "generic_fx_link_missing": "Riga {row}: una riga FX_CONVERSION ha bisogno di un link. Scrivi lo stesso link sulle sue due righe.",
+      "generic_fx_link_not_a_pair": "Righe {rows}: il link “{link}” non indica esattamente due righe FX_CONVERSION, quindi nessuna viene importata. Dai lo stesso link alle due righe di uno stesso cambio.",
+      "generic_link_ignored": "Riga {row}: la colonna link si legge solo su una riga FX_CONVERSION, non su una riga {type}: viene ignorata.",
+      "generic_cost_basis_mode_unknown": "Riga {row}: il cost_basis_mode “{value}” non è auto, auto-detail o manual, quindi la riga non viene importata.",
+      "generic_cost_basis_unreadable": "Riga {row}: il cost_basis “{value}” non è un numero, quindi la riga non viene importata."
     },
     "evidenceRowsTitle": "Righe del file",
     "evidenceRowCount": "{n} righe",

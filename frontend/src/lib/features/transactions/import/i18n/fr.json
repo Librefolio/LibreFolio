@@ -218,7 +218,13 @@
       "revolut_staking_moves": "{count, plural, one {# ligne Stake ou Unstake n'a pas été importée} other {# lignes Stake ou Unstake n'ont pas été importées}} : les cryptos placées en staking ou retirées du staking restent à vous, vos positions ne changent donc pas. Les récompenses de staking sont importées sur leurs propres lignes.",
       "revolut_local_time": "{count, plural, one {# ligne a} other {# lignes ont}} une heure à moins de deux heures de minuit. Revolut écrit l'heure dans votre fuseau horaire sans le nommer, et LibreFolio utilise le jour écrit dans le fichier : si votre compte Revolut utilise un autre fuseau horaire, {count, plural, one {vérifiez-la} other {vérifiez-les}}.",
       "danske_trade_charges_split": "{count, plural, one {# opération : la commission comprise dans son montant est devenue des Frais à part, liés à l'opération.} other {# opérations : la commission comprise dans leur montant est devenue des Frais à part, liés à chaque opération.}} Vos liquidités ne changent pas.",
-      "danske_trade_charges_included": "Ligne {row} : {type, select, SELL {vente} other {achat}} de {name} — le montant comprend la commission."
+      "danske_trade_charges_included": "Ligne {row} : {type, select, SELL {vente} other {achat}} de {name} — le montant comprend la commission.",
+      "generic_pair_between_brokers": "Ligne {row} : un {type} est une paire entre deux courtiers, que le CSV générique ne lit pas. Importez-le comme deux lignes simples (ADJUSTMENT, ou WITHDRAWAL et DEPOSIT), une dans chaque courtier, puis reliez-les ensuite avec les suggestions des transactions en bloc.",
+      "generic_fx_link_missing": "Ligne {row} : une ligne FX_CONVERSION a besoin d’un link. Écrivez le même link sur ses deux lignes.",
+      "generic_fx_link_not_a_pair": "Lignes {rows} : le link « {link} » ne désigne pas exactement deux lignes FX_CONVERSION, donc aucune n’est importée. Donnez le même link aux deux lignes d’un même change.",
+      "generic_link_ignored": "Ligne {row} : la colonne link ne se lit que sur une ligne FX_CONVERSION, pas sur une ligne {type} ; elle est ignorée.",
+      "generic_cost_basis_mode_unknown": "Ligne {row} : le cost_basis_mode « {value} » n’est ni auto, ni auto-detail, ni manual, donc la ligne n’est pas importée.",
+      "generic_cost_basis_unreadable": "Ligne {row} : le cost_basis « {value} » n’est pas un nombre, donc la ligne n’est pas importée."
     },
     "evidenceRowsTitle": "Lignes du fichier",
     "evidenceRowCount": "{n} lignes",
