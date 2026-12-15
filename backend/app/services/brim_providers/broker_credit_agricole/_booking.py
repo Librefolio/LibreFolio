@@ -115,6 +115,8 @@ class Booking:
     col: Dict[str, int] = field(default_factory=lambda: dict(_SHEET_COLUMNS))
     evidence_cols: List[tuple[str, int]] = field(default_factory=lambda: list(_SHEET_EVIDENCE))
     transactions: List[TXCreateItem] = field(default_factory=list)
+    #: (neutral leg, the transaction it belongs to), by identity: ``neutral_leg_of`` reads their indexes once every row is booked.
+    neutral_pairs: List[tuple[TXCreateItem, TXCreateItem]] = field(default_factory=list)
     warnings: List[BRIMNotice] = field(default_factory=list)
     validation_issues: List[BRIMValidationIssue] = field(default_factory=list)
     field_todos: List[BRIMFieldTodo] = field(default_factory=list)
@@ -938,6 +940,8 @@ class Booking:
             if leg is not None and self.transactions and self.transactions[-1] is leg:
                 self.transactions.pop()  # the row was refused: its leg would be cash from nowhere (by identity: two legs may be equal)
             return
+        if leg is not None:
+            self.neutral_pairs.append((leg, created))
         if derived_quantity:
             self.field_todos.append(
                 BRIMFieldTodo(
@@ -983,7 +987,14 @@ class Booking:
                 tags=[*TAGS, slug_causale(account.causale), "withholding_tax"],
             )
         if no_account and leg_type is TransactionType.WITHDRAWAL:
-            self._book_neutral_leg(row, offset, leg_type, booked)
+            after = self._book_neutral_leg(row, offset, leg_type, booked)
+            if after is not None:
+                self.neutral_pairs.append((after, created))
+
+    def neutral_leg_of(self) -> Dict[int, int]:
+        """Index of each neutral leg in ``transactions`` -> index of its row; pairs by identity, so two equal rows never mix."""
+        position = {id(tx): index for index, tx in enumerate(self.transactions)}
+        return {position[id(leg)]: position[id(row)] for leg, row in self.neutral_pairs if id(leg) in position and id(row) in position}
 
     def _book_neutral_leg(self, row: SecuritiesRow, offset: int, leg_type: TransactionType, booked: Currency) -> Optional[TXCreateItem]:
         """The cash the bank would have moved for a row with no account export: the same amount, the other way, on the same day.

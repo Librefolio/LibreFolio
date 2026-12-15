@@ -373,6 +373,7 @@ class CombinedParser:
             extracted_assets=booking.extracted_assets,
             checkpoints=self._checkpoints(booking),
             verifications=self._verifications(),
+            neutral_leg_of=booking.neutral_leg_of(),
         )
 
     def _book_pair(self, booking: Booking, entry: Entry, mismatched: List[Entry]) -> None:

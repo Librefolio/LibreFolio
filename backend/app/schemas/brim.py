@@ -863,6 +863,8 @@ class BRIMParseResponse(StrictModel):
     checkpoints: List[BRIMCheckpoint] = Field(default_factory=list, description="Report sets: truth points to compare with LibreFolio (gap-fix)")
     verifications: List[BRIMVerification] = Field(default_factory=list, description="Report sets: truth points that are only compared")
     history_start: Optional[date] = Field(default=None, description="Report sets: first day of the broker history already in LibreFolio; earlier rows are already represented")
+    represented_indexes: List[int] = Field(default_factory=list, description="Report sets: indexes of the transactions made without the account export that fall on days an earlier import already holds with it (visible, never selected)")
+    neutral_leg_of: Dict[int, int] = Field(default_factory=dict, description="Report sets: index of a neutral cash leg -> index of the transaction it belongs to, so the wizard selects and unselects the two together")
 
     @field_validator("warnings", mode="before")
     @classmethod
@@ -895,6 +897,7 @@ class BRIMParseOutput(BaseModel):
     extracted_assets: Dict[int, BRIMExtractedAssetInfo] = Field(default_factory=dict)
     checkpoints: List[BRIMCheckpoint] = Field(default_factory=list)
     verifications: List[BRIMVerification] = Field(default_factory=list)
+    neutral_leg_of: Dict[int, int] = Field(default_factory=dict, description="Index of a neutral cash leg in ``transactions`` -> index of the transaction it belongs to")
 
     @field_validator("warnings", mode="before")
     @classmethod
