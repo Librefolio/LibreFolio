@@ -1,5 +1,6 @@
 """Portfolio API tests for active /api/v1/portfolio endpoints."""
 
+import json
 import uuid
 from collections import defaultdict
 from datetime import UTC, date, datetime, timedelta
@@ -17,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.api.v1 import portfolio_api
 from backend.app.api.v1.auth import get_current_user
 from backend.app.config import get_settings
-from backend.app.db.models import Asset, Transaction, TransactionType, UserSettings
+from backend.app.db.models import Asset, AssetProfileUpdate, Transaction, TransactionType, UserSettings
 from backend.app.db.session import get_async_engine, get_session_generator
 from backend.app.schemas.portfolio.planner_source import PortfolioPlannerSourceProvenance, PortfolioPlannerSourceResponse, PortfolioPlannerSourceSnapshot
 from backend.app.services.accounts import user_service
@@ -577,15 +578,15 @@ class TestPortfolioHistoryEndpoint:
 
 @pytest.mark.asyncio
 class TestPortfolioReportEndpoint:
-    async def test_report_response_has_exactly_fourteen_sections(self, test_server):
-        """The report wire shape is exactly these fourteen sections: the twelve of before, plus ``range`` and
-        ``mwrr_line`` of the series in steps (D-P4, cure B).
+    async def test_report_response_has_exactly_fifteen_sections(self, test_server):
+        """The report wire shape is exactly these fifteen sections: the twelve of before, plus ``range`` and
+        ``mwrr_line`` of the series in steps (D-P4, cure B), and ``coupon_calendar`` (PF-C5).
 
         A section removed from the report must leave the wire, not linger as a null
         key. The API serializes every unrequested section as null, so the default
         request is enough to see the complete set of top-level keys.
         """
-        print_section("Portfolio Report: exactly fourteen sections")
+        print_section("Portfolio Report: exactly fifteen sections")
         expected_sections = {
             "metadata",
             "range",
@@ -601,6 +602,7 @@ class TestPortfolioReportEndpoint:
             "cost_history",
             "deposit_history",
             "acquisition_funding",
+            "coupon_calendar",  # PF-C5: null unless include_coupon_calendar
         }
 
         async with httpx.AsyncClient() as client:
@@ -614,7 +616,7 @@ class TestPortfolioReportEndpoint:
             finally:
                 await delete_current_test_user(client, user_id)
 
-        print_success("Report carries exactly the twelve sections")
+        print_success("Report carries exactly the fifteen sections")
 
     async def test_report_rejects_allocation_source_field(self, test_server):
         """The report request has no allocation_source field.
@@ -1045,6 +1047,58 @@ class TestPortfolioReportEndpoint:
                 await delete_current_test_user(client, user_id)
 
         print_success(f"{section} returned alone")
+
+    async def test_report_coupon_calendar_flag_gates_the_section_and_serialises_decimals_as_strings(self, test_server):
+        """PF-C5 through the real endpoint: include_coupon_calendar=true answers the bond of a fresh user with its payment days, the
+        amounts as JSON strings; without the flag the section is null. It owns and deletes its user, broker and bond."""
+        print_section("Portfolio Report: coupon calendar flag")
+        today = date.today()
+        maturity = date(today.year + 3, today.month, 15)
+        bought = (today - timedelta(days=200)).isoformat()
+        broker_id: int | None = None
+        asset_id: int | None = None
+        async with httpx.AsyncClient() as client:
+            await create_test_user(client)
+            user_id = await get_current_user_id(client)
+            try:
+                broker_id = await create_broker(client, f"Coupon Calendar Broker {uuid.uuid4().hex}")
+                asset_id = await create_asset(client, quote_base_quantity=100, asset_type="BOND")
+                async with AsyncSession(get_async_engine()) as session:
+                    for key, value in (("maturity_date", maturity.isoformat()), ("coupon_frequency", "semiannual"), ("coupon_type", "fixed"), ("coupon_rate", "0.04")):
+                        session.add(AssetProfileUpdate(asset_id=asset_id, key=key, value=json.dumps(value), source="test", user_id=None, read_on=date(2024, 1, 1), source_date=None))
+                    await session.commit()
+                await commit_batch(
+                    client,
+                    creates=[
+                        {"broker_id": broker_id, "type": "DEPOSIT", "date": bought, "quantity": "0", "cash": {"code": "EUR", "amount": "30000"}},
+                        {"broker_id": broker_id, "asset_id": asset_id, "type": "BUY", "date": bought, "quantity": "20000", "cash": {"code": "EUR", "amount": "-20000"}},
+                    ],
+                )
+                body = {"include_summary": False, "include_history": False, "include_allocation_history": False}
+                on_resp = await post_portfolio_report(client, {**body, "include_coupon_calendar": True})
+                off_resp = await post_portfolio_report(client, body)
+            finally:
+                if broker_id is not None:
+                    cleanup_broker = await client.delete(f"{API_BASE}/brokers", params={"ids": [broker_id], "force": True}, timeout=TIMEOUT)
+                    assert cleanup_broker.status_code == 200, cleanup_broker.text
+                if asset_id is not None:
+                    cleanup_asset = await client.delete(f"{API_BASE}/assets", params={"asset_ids": [asset_id]}, timeout=TIMEOUT)
+                    assert cleanup_asset.status_code == 200, cleanup_asset.text
+                await delete_current_test_user(client, user_id)
+
+        assert on_resp.status_code == 200, on_resp.text
+        report = on_resp.json()
+        assert "coupon_calendar" in report["metadata"]["included_features"]
+        bonds = [bond for bond in report["coupon_calendar"]["bonds"] if bond["asset_id"] == asset_id]
+        assert len(bonds) == 1, f"the user's bond must be in the section: {report['coupon_calendar']['bonds']}"
+        days = bonds[0]["payment_days"]
+        assert days, "a bond with a coupon profile has payment days"
+        coming = next(day for day in days if day["is_next"])
+        assert isinstance(coming["expected"], str) and Decimal(coming["expected"]) == Decimal("400"), "20 000 of nominal at 4 %, semiannual: 400, as a string"
+        assert isinstance(coming["nominal"], str) and Decimal(coming["nominal"]) == Decimal("20000")
+        assert off_resp.status_code == 200, off_resp.text
+        assert off_resp.json()["coupon_calendar"] is None
+        print_success("coupon_calendar flag gates the section, decimals are strings")
 
 
 @pytest.mark.asyncio
