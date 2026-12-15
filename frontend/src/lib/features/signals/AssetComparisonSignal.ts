@@ -17,6 +17,7 @@
 import {ChartSignal, type RenderedSignal, type SignalParamDescriptor} from './ChartSignal';
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+import {rebasePoint} from '$lib/utils/core/changePct';
 
 /** A percentage base: a finite number other than 0. */
 function isUsableBase(value: unknown): value is number {
@@ -109,12 +110,7 @@ export class AssetComparisonSignal extends ChartSignal {
         let data = absData;
         if (viewMode === 'percentage' && absData.length > 0) {
             const p0 = this.basePoint()?.value ?? absData[0].value; // the base point, else the OWN first value
-            if (p0 !== 0) {
-                data = absData.map((d) => ({
-                    ...d,
-                    value: ((d.value - p0) / p0) * 100,
-                }));
-            }
+            data = absData.map((d) => rebasePoint(d, p0));
         }
 
         // Determine effective currency: if conversion happened → target currency,
@@ -183,7 +179,7 @@ export class AssetComparisonSignal extends ChartSignal {
                         // Normalize to the base point's original when it has a usable one, else to own p0
                         const baseOriginal = this.basePoint()?.originalValue;
                         const origP0 = isUsableBase(baseOriginal) ? baseOriginal : origPoints[0].value;
-                        ghostData = origP0 !== 0 ? origPoints.map((d) => ({...d, value: ((d.value - origP0) / origP0) * 100})) : origPoints;
+                        ghostData = origPoints.map((d) => rebasePoint(d, origP0));
                     } else {
                         // Abs mode: raw original values
                         ghostData = origPoints;

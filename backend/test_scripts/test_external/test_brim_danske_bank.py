@@ -492,7 +492,7 @@ def _owed_rows(records: List[Dict[str, str]]) -> List[Tuple[Tuple[Any, ...], Lis
     date). A cash-only row keeps its ``Pvm``, the only date it has.
 
     Project 66, P2c (``_owed_split``): a trade whose sum quantity × Kurssi explains is owed at the gross, followed by its
-    FEE (the difference, negative, same date and title, ``Palkkio: `` + the trade's description) when the difference is
+    FEE (the difference, negative, same date and title, ``Fee: `` + the trade's description) when the difference is
     not zero; it has no todo. A trade whose sum is not explained keeps the cash of its pair and its charges todo."""
     owed: List[Tuple[Tuple[Any, ...], List[Tuple[str, str, str]]]] = []
     for record in records:
@@ -507,7 +507,7 @@ def _owed_rows(records: List[Dict[str, str]]) -> List[Tuple[Tuple[Any, ...], Lis
             todos = [(CHARGES, "cash", "warning")] if tx_type != "DIVIDEND" and split is None else []
             owed.append(((tx_type, day, Decimal(0) if tx_type == "DIVIDEND" else quantity, cash, title, description, TAGS), todos))
             if split is not None and split[1] > 0:
-                owed.append((("FEE", day, Decimal(0), -split[1], title, f"Palkkio: {description}", TAGS), []))
+                owed.append((("FEE", day, Decimal(0), -split[1], title, f"Fee: {description}", TAGS), []))
         elif kind == "standalone" and record["cash:Pvm"]:
             label = record["cash:Saaja/Maksaja"]
             owed.append(((_cash_type(label), _from_fi_date(record["cash:Pvm"]), Decimal(0), _number(record["cash:Määrä"]), None, label, TAGS), []))
@@ -1153,6 +1153,14 @@ class TestIdentity:
         assert all(isinstance(role, BRIMReportRole) for role in roles)
         assert [(role.code, role.required, role.multiple, role.extensions, role.max_history, role.must_cover) for role in roles] == [("custody", True, True, [".xlsx"], "P1Y", None), ("cash", True, True, [".csv"], "P5Y", "custody")]
         assert all(role.description.strip() for role in roles)
+
+    def test_no_role_may_start_late(self) -> None:
+        """IP-1 (15/12/2026): ``may_start_late`` is the Crédit Agricole account's alone. Danske's cash export must cover the custody period
+        from its first day: a late start keeps raising ``coverage_starts_late``."""
+        roles = _danske().report_roles
+
+        assert [role.code for role in roles] == ["custody", "cash"]
+        assert [role.may_start_late for role in roles] == [False, False]
 
     def test_plugin_catalogue_shows_the_roles(self) -> None:
         """The catalogue entry: identity, version 1.2.1 and the two roles."""
@@ -1946,6 +1954,9 @@ class TestPairing:
         assert (trade_cash, charges) == (Decimal("-200"), Decimal("8")), "premise: 10 × 20 explains the 208 paid"
         [buy] = [tx for tx in output.transactions if tx.type.value == "BUY" and tx.cash is not None and tx.cash.amount == trade_cash]
         assert [(tx.type.value, tx.cash.amount) for tx in output.transactions if buy.ref and tx.parent_ref == buy.ref] == [("FEE", -charges)], "its commission is a FEE linked to it"
+        # Danske 1.5 (developer, 15/12): the split FEE's description is English from now on, «Fee: …» as its context.
+        [fee] = [tx for tx in output.transactions if buy.ref and tx.parent_ref == buy.ref]
+        assert fee.description is not None and fee.description.startswith("Fee: ") and "Palkkio" not in fee.description, fee.description
         assert (_names(output)[buy.asset_id], buy.description) == ("Aurora Metsä Oyj", "Osto Revontuli Oyj (Rajakurssi)")
 
     def test_names_sort_out_two_titles_with_the_same_key(self, tmp_path_factory: pytest.TempPathFactory) -> None:
@@ -3226,9 +3237,9 @@ class TestParseContract:
 
 def _with_fee(trade: Tuple[Optional[str], ...], fee: str) -> List[Tuple[Optional[str], ...]]:
     """A split trade (project 66, P2c) and the FEE right after it: same date and title, no shares, ``fee`` as cash, and
-    ``Palkkio: `` + the trade's description."""
+    ``Fee: `` + the trade's description."""
     _tx_type, day, _quantity, _cash, title, description = trade
-    return [trade, ("FEE", day, "0", fee, title, f"Palkkio: {description}")]
+    return [trade, ("FEE", day, "0", fee, title, f"Fee: {description}")]
 
 
 # (type, date, quantity, cash, title, description), in the order of the combined file (by value date). Lot B-52: a paired
@@ -3316,7 +3327,7 @@ def _expected_todos(transactions: Sequence[Tuple[Optional[str], ...]]) -> List[T
     todos = []
     for index, (tx_type, _day, quantity, cash, _title, description) in enumerate(transactions):
         follower = transactions[index + 1] if index + 1 < len(transactions) else None
-        split = follower is not None and follower[0] == "FEE" and follower[5] == f"Palkkio: {description}"
+        split = follower is not None and follower[0] == "FEE" and follower[5] == f"Fee: {description}"
         if tx_type in ("BUY", "SELL") and not split:
             todos.append((index, CHARGES, "cash", "warning", f"{abs(Decimal(cash)):.2f}", None))
         elif tx_type == "ADJUSTMENT":

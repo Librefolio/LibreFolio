@@ -648,3 +648,34 @@ describe('DF-8 — 15 significant digits, half-even, on the decimal text', () =>
         expect(stepDecimalValue('0.0000001', 1, 0.0000001)).toBe('0.0000002');
     });
 });
+
+describe('roundToDecimalPlaces — on the text, the tie as asked (DF-8, Q2)', () => {
+    it.each([
+        ['12.345', 2, '12.34', '12.35'],
+        ['12.355', 2, '12.36', '12.36'],
+        ['12.3449', 2, '12.34', '12.34'],
+        ['0.995', 2, '1.00', '1.00'],
+        ['-0.0996', 3, '-0.100', '-0.100'],
+        ['-12.345', 2, '-12.34', '-12.35'],
+        ['1.5', 4, '1.5000', '1.5000'],
+        ['-0.4', 0, '0', '0'],
+        ['2.5', 0, '2', '3'],
+        ['3.5', 0, '4', '4'],
+    ])('roundToDecimalPlaces(%s, %i): half-even %s, half-expand %s', (value, places, halfEven, halfExpand) => {
+        expect(decimalInput.roundToDecimalPlaces(value, places, 'halfEven')).toBe(halfEven);
+        expect(decimalInput.roundToDecimalPlaces(value, places, 'halfExpand')).toBe(halfExpand);
+    });
+
+    it('half-expand is what Intl shows for an amount the double holds exactly', () => {
+        for (const value of ['0.125', '2.5', '1234.5', '0.375']) {
+            const places = value.split('.')[1].length - 1;
+            const intl = new Intl.NumberFormat('en-US', {minimumFractionDigits: places, maximumFractionDigits: places, useGrouping: false}).format(Number(value));
+            expect(decimalInput.roundToDecimalPlaces(value, places, 'halfExpand'), value).toBe(intl);
+        }
+    });
+
+    it('null for a text that is no canonical decimal or a bad count of places', () => {
+        expect(decimalInput.roundToDecimalPlaces('1e5', 2, 'halfEven')).toBeNull();
+        expect(decimalInput.roundToDecimalPlaces('1.5', -1, 'halfExpand')).toBeNull();
+    });
+});

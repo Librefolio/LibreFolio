@@ -398,7 +398,7 @@
       "chargeNotACharge": "Solo una Commissione o un'Imposta si può collegare a una transazione (questa è {type}).",
       "chargeRowIsPaired": "Un lato di una coppia collegata non può avere spese collegate né esserlo: prima dividi la coppia.",
       "chargeParentNotFound": "La transazione a cui è collegata questa spesa non esiste.",
-      "chargeParentTypeNotAllowed": "Una spesa si collega solo a un Acquisto, Vendita, Dividendo, Interesse, Deposito o Prelievo (non a {type}).",
+      "chargeParentTypeNotAllowed": "Una spesa si collega solo a un Acquisto, Vendita, Dividendo, Interesse, Deposito, Prelievo o Premio (non a {type}).",
       "chargeBrokerMismatch": "Una spesa collegata deve stare sullo stesso broker della sua transazione.",
       "chargeAssetMissing": "Questa spesa non ha asset e la sua transazione sì: clona la spesa con quell'asset e collega la copia.",
       "chargeAssetMismatch": "Una spesa collegata deve avere lo stesso asset della sua transazione (o nessuno, se la transazione non ne ha).",

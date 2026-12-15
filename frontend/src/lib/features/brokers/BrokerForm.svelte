@@ -2,7 +2,7 @@
     /**
      * BrokerForm - Form for creating or editing a broker
      */
-    import {createEventDispatcher, onDestroy, onMount} from 'svelte';
+    import {onMount, untrack} from 'svelte';
     import {_} from '$lib/i18n';
     import {userSettings} from '$lib/stores/app/settings';
     import {todayIso} from '$lib/utils/dateOnly';
@@ -16,63 +16,61 @@
     import {numericArrows} from '$lib/actions/numericArrows';
     import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
+    import Switch from '$lib/components/ui/input/Switch.svelte';
     import BrokerOperatingProfileBox from './profile/BrokerOperatingProfileBox.svelte';
     import {draftsEqual, fromDraft, profileProblems, type OperatingProfileDocument, type ProfileDraft} from './profile/brokerOperatingProfile';
-    type _DispatchEvents = {
-        submit: {
-            name: string;
-            description?: string;
-            portal_url?: string;
-            icon_url?: string;
-            default_import_plugin?: string;
-            allow_cash_overdraft: boolean;
-            allow_asset_shorting: boolean;
-            is_active: boolean;
-            opened_at?: string;
-            initial_balances?: Array<{code: string; amount: number}>;
-            operating_profile?: OperatingProfileDocument | null;
-        };
-        cancel: void;
-        profilechange: void;
-    };
-    const dispatch = createEventDispatcher();
-
-    // Props
-    export let mode: 'create' | 'edit' = 'create';
-    export let initialData: {
-        name?: string;
-        description?: string | null;
-        portal_url?: string | null;
-        icon_url?: string | null;
-        default_import_plugin?: string | null;
-        allow_cash_overdraft?: boolean;
-        allow_asset_shorting?: boolean;
-        is_active?: boolean;
-        opened_at?: string | null;
-    } = {};
-    export let loading = false;
-    export let tourPreview = false;
-    /**
-     * The broker's operating profile as read by the modal (P2 of project 67, D8 b), in a prop of its own: `initialData` and its
-     * reset stay as they are. Edit mode only; `operatingProfileState` says whether the reading is in, failed or on its way.
-     */
-    export let operatingProfile: ProfileDraft | null = null;
-    export let operatingProfileState: 'idle' | 'loading' | 'ready' | 'failed' = 'idle';
-
-    // The panel's latest draft; a new reading starts it again.
-    let profileDraft: ProfileDraft | null = null;
-    let profileRead: ProfileDraft | null = null;
-    $: if (operatingProfile !== profileRead) {
-        profileRead = operatingProfile;
-        profileDraft = operatingProfile;
+    interface SubmitData {
+        name: string;
+        description?: string;
+        portal_url?: string;
+        icon_url?: string;
+        default_import_plugin?: string;
+        allow_cash_overdraft: boolean;
+        allow_asset_shorting: boolean;
+        is_active: boolean;
+        opened_at?: string;
+        initial_balances?: Array<{code: string; amount: number}>;
+        operating_profile?: OperatingProfileDocument | null;
     }
 
+    interface Props {
+        mode?: 'create' | 'edit';
+        initialData?: {
+            name?: string;
+            description?: string | null;
+            portal_url?: string | null;
+            icon_url?: string | null;
+            default_import_plugin?: string | null;
+            allow_cash_overdraft?: boolean;
+            allow_asset_shorting?: boolean;
+            is_active?: boolean;
+            opened_at?: string | null;
+        };
+        loading?: boolean;
+        tourPreview?: boolean;
+        /**
+         * The broker's operating profile as read by the modal (P2 of project 67, D8 b), in a prop of its own: `initialData` and its
+         * reset stay as they are. Edit mode only; `operatingProfileState` says whether the reading is in, failed or on its way.
+         */
+        operatingProfile?: ProfileDraft | null;
+        operatingProfileState?: 'idle' | 'loading' | 'ready' | 'failed';
+        onsubmit?: (data: SubmitData) => void;
+        oncancel?: () => void;
+        /** The operating-profile panel changed. */
+        onprofilechange?: () => void;
+    }
+
+    let {mode = 'create', initialData = {}, loading = false, tourPreview = false, operatingProfile = null, operatingProfileState = 'idle', onsubmit, oncancel, onprofilechange}: Props = $props();
+
+    // The panel's latest draft; a new reading starts it again (a writable derived).
+    let profileDraft = $derived(operatingProfile);
+
     // A profile field the backend would refuse (D4): the save is off and the panel says why.
-    $: profileBlocked = mode === 'edit' && operatingProfileState === 'ready' && profileDraft !== null && profileProblems(profileDraft).length > 0;
+    const profileBlocked = $derived(mode === 'edit' && operatingProfileState === 'ready' && profileDraft !== null && profileProblems(profileDraft).length > 0);
 
     function profileChanged(next: ProfileDraft) {
         profileDraft = next;
-        dispatch('profilechange');
+        onprofilechange?.();
     }
 
     /** The key `operating_profile`, only when the panel is ready and changed (D5): an untouched panel never overwrites the stored profile. */
@@ -102,27 +100,42 @@
         }
     }
 
-    // Form state - use reactive statements to sync with initialData
-    let name = '';
-    let description = '';
-    let portalUrl = '';
-    let iconUrl = '';
-    let defaultImportPlugin = '';
-    let allowOverdraft = false;
-    let allowShorting = false;
-    let isActive = true;
-    let openedAt = '';
+    // Form state, filled from initialData
+    let name = $state('');
+    let description = $state('');
+    let portalUrl = $state('');
+    let iconUrl = $state('');
+    let defaultImportPlugin = $state('');
+    let allowOverdraft = $state(false);
+    let allowShorting = $state(false);
+    let isActive = $state(true);
+    let openedAt = $state('');
 
-    // Track initialData key to detect when it changes
-    $: initialDataKey = JSON.stringify(initialData);
-    let prevInitialDataKey = '';
+    // Initial balances (only for create mode)
+    let initialBalances = $state<Array<{code: string; amount: number}>>([]);
+    let previousTourPreview = false;
 
-    // Reset form when initialData changes
-    $: if (initialDataKey !== prevInitialDataKey) {
-        log('initialDataKey changed:', prevInitialDataKey.slice(0, 50), '->', initialDataKey.slice(0, 50));
-        prevInitialDataKey = initialDataKey;
-        resetForm();
-    }
+    // Validation
+    const isValid = $derived(name.trim().length >= 1 && name.trim().length <= 100);
+
+    // Check for duplicate currencies in initial balances
+    const hasDuplicateCurrencies = $derived(new Set(initialBalances.map((b) => b.code)).size !== initialBalances.length);
+
+    // Get user's default currency
+    const defaultCurrency = $derived($userSettings?.base_currency ?? 'EUR');
+
+    // A new initialData starts the form again; nothing else does.
+    const initialDataKey = $derived(JSON.stringify(initialData));
+    $effect.pre(() => {
+        void initialDataKey;
+        untrack(resetForm);
+    });
+
+    $effect.pre(() => {
+        if (tourPreview === previousTourPreview) return;
+        previousTourPreview = tourPreview;
+        initialBalances = untrack(() => (tourPreview && mode === 'create' ? [{code: defaultCurrency, amount: 0}] : []));
+    });
 
     function resetForm() {
         log('resetForm called with initialData:', initialData);
@@ -138,10 +151,6 @@
         log('Form fields set to:', {name, description, portalUrl, iconUrl, defaultImportPlugin, allowOverdraft, allowShorting, isActive, openedAt});
     }
 
-    // Initial balances (only for create mode)
-    let initialBalances: Array<{code: string; amount: number}> = [];
-    let previousTourPreview = false;
-
     // Load user settings on mount
     onMount(async () => {
         // Bug 2 fix: Load user settings if not already available
@@ -151,35 +160,16 @@
         }
     });
 
-    // Validation
-    $: isValid = name.trim().length >= 1 && name.trim().length <= 100;
-
-    // Check for duplicate currencies in initial balances
-    $: hasDuplicateCurrencies = new Set(initialBalances.map((b) => b.code)).size !== initialBalances.length;
-
-    // Get user's default currency
-    $: defaultCurrency = $userSettings?.base_currency ?? 'EUR';
-
-    $: if (tourPreview !== previousTourPreview) {
-        previousTourPreview = tourPreview;
-        initialBalances = tourPreview && mode === 'create' ? [{code: defaultCurrency, amount: 0}] : [];
-    }
-
     // Image picker state (uses ImagePickerWrapper)
-    let showImagePicker = false;
+    let showImagePicker = $state(false);
 
     // The icon picker is a Button, and a component takes no action: it registers its own element as the guide's anchor
     // of the icon step (the target is the button itself, `broker-icon-trigger`).
-    let iconTrigger: HTMLElement | undefined;
-    let releaseIconAnchor: (() => void) | null = null;
+    let iconTrigger = $state<HTMLElement>();
 
-    function anchorIconTrigger(element: HTMLElement | undefined) {
-        releaseIconAnchor?.();
-        releaseIconAnchor = element ? guideAnchors.register('broker.icon', element) : null;
-    }
-
-    $: anchorIconTrigger(iconTrigger);
-    onDestroy(() => releaseIconAnchor?.());
+    $effect(() => {
+        if (iconTrigger) return guideAnchors.register('broker.icon', iconTrigger);
+    });
 
     function handleImagePickerChange(url: string) {
         iconUrl = url;
@@ -211,11 +201,16 @@
         initialBalances = initialBalances.filter((_, i) => i !== index);
     }
 
+    function handleFormSubmit(event: SubmitEvent) {
+        event.preventDefault();
+        handleSubmit();
+    }
+
     function handleSubmit() {
         if (!isValid || loading) return;
 
         // Filter out zero/negative amounts
-        const validBalances = initialBalances.filter((b) => b.amount > 0);
+        const validBalances = $state.snapshot(initialBalances).filter((b) => b.amount > 0);
 
         // For edit mode: send empty string "" to clear fields, undefined to skip update
         // For create mode: undefined means "don't include field"
@@ -225,7 +220,7 @@
         const trimmedPlugin = defaultImportPlugin?.trim() || '';
         if (profileBlocked) return;
 
-        dispatch('submit', {
+        onsubmit?.({
             name: name.trim(),
             // In edit mode, empty string means "clear field"
             // In create mode, undefined means "don't include"
@@ -243,11 +238,11 @@
     }
 
     function handleCancel() {
-        dispatch('cancel');
+        oncancel?.();
     }
 </script>
 
-<form class="space-y-5 text-lf-primary" class:pointer-events-none={tourPreview} inert={tourPreview} on:submit|preventDefault={handleSubmit}>
+<form class="space-y-5 text-lf-primary" class:pointer-events-none={tourPreview} inert={tourPreview} onsubmit={handleFormSubmit}>
     <!-- Name -->
     <div>
         <label class="block text-sm font-medium text-lf-secondary mb-1" for="broker-name">
@@ -345,18 +340,7 @@
         <!-- Is Active Toggle -->
         <div class="flex items-center gap-3 pb-2">
             <span class="text-sm text-lf-secondary">{$_('brokers.isActive')}</span>
-            <button
-                aria-checked={isActive}
-                aria-label={$_('brokers.isActive')}
-                class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-lf-focus focus:ring-offset-2"
-                class:bg-lf-switch-off={!isActive}
-                class:bg-lf-checked={isActive}
-                on:click={() => (isActive = !isActive)}
-                role="switch"
-                type="button"
-            >
-                <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full {isActive ? 'bg-lf-switch-knob-on' : 'bg-lf-switch-knob-off border border-lf-input'} shadow ring-0 transition duration-200 ease-in-out" class:translate-x-0={!isActive} class:translate-x-5={isActive}></span>
-            </button>
+            <Switch checked={isActive} label={$_('brokers.isActive')} onchange={(next) => (isActive = next)} />
         </div>
     </div>
 

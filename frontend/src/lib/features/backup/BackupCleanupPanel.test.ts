@@ -171,7 +171,7 @@ async function mountIdle(held = {maxMb: 250, maxDays: 30}) {
 // The first import of the panel is slower than a case's own 5 s on a loaded machine. It is done once, here.
 beforeAll(async () => {
     await loadPanel();
-}, 120_000);
+});
 
 beforeEach(() => {
     api.read.mockReset();

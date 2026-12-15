@@ -422,7 +422,6 @@ export const LOT_WAC_COLORS = {
         /** A lot opened by a reward in kind (project 79): the income magenta. */
         reward: INCOME_EVENT_COLORS.reward,
     },
-    incomeMarker: rolePair('--lf-cat-stock'),
     /** The bubble of a lot with no broker, and of a lot whose P&L is zero. */
     noBrokerBubble: rolePair('--lf-text-secondary'),
     bubbleZero: rolePair('--lf-cat-other'),

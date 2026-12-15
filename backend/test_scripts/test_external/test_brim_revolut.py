@@ -34,13 +34,13 @@ The second half of the module (``TestRevolutCryptoDates`` onwards) pins what 1.5
 
 - dates: the US 12-hour style of Revolut's app («May 5, 2020, 10:10:57 PM») and the day-first 24-hour style of Revolut X
   («22 Nov 2026, 01:12:50», full month names, the British «Sept»); the day written is used, never converted; an unreadable
-  date is a plain warning;
+  date is a ``rows_unreadable`` row (lane K3c G4, plugin 1.5.1, decision D4: no plain string is left);
 - «Staking reward» → REWARD: quantity verbatim, no cash, nothing invented, the coin's placeholder, a ``reward_value``
-  todo on its own index; one without a positive quantity is a plain warning;
+  todo on its own index; one without a positive quantity is a ``rows_unreadable`` row;
 - «Stake»/«Unstake» (any case) → left out, one info note ``revolut_staking_moves`` with the rows as evidence;
 - the info note ``revolut_local_time``: every imported trade or reward within two hours of midnight (01:59:59 and
   22:00:00 in, 02:00:00 and 21:59:59 out), none when no such row;
-- Send, Receive and other types stay a plain «unsupported crypto type» warning; a coin met only on rows left out gets no
+- Send, Receive and other types are a ``rows_not_recognized`` row («unknown crypto type»); a coin met only on rows left out gets no
   placeholder;
 - the wording of the two info notes in the four UI languages.
 
@@ -98,7 +98,7 @@ SAMPLE_DIR = SampleDir()
 CRYPTO_SAMPLE = "revolut-crypto-export.csv"
 INVEST_SAMPLE = "revolut-invest-export.csv"
 X_SAMPLE = "revolut-x-account-statement.csv"
-PLUGIN_VERSION = "1.5.0"  # #90: Revolut X's dates, staking rewards, Stake/Unstake and near-midnight info notes
+PLUGIN_VERSION = "1.5.1"  # #90 (1.5.0): Revolut X's dates, staking rewards, Stake/Unstake and near-midnight info notes; lane K3c G4 (1.5.1): the rows it leaves out are RowSkips notices
 # Not 1: every row must carry the broker parse was given, and the snapshot is rebuilt on the same one.
 BROKER_ID = 7
 
@@ -350,7 +350,7 @@ class TestRevolutLinkedCharges:
             previous = load_previous_snapshot(PLUGIN_CODE, sample, BROKER_ID)
             assert version_tuple(plugin.plugin_version) > version_tuple(previous.plugin_version), f"{PLUGIN_CODE} {plugin.plugin_version}: not above the snapshot's {previous.plugin_version} ({sample})"
 
-    def test_the_version_is_1_5_0(self):
+    def test_the_version_is_1_5_1(self):
         """RED before #90: Revolut X's dates, the staking rewards and the two info notes change the output for the same
         file (the crypto sample gains three rows), so the version goes up and the files already parsed offer a new parse."""
         assert _plugin().plugin_version == PLUGIN_VERSION
@@ -379,6 +379,11 @@ def _the_notice(out: BRIMParseOutput, code: str) -> BRIMNotice:
 
 def _legacy(out: BRIMParseOutput) -> List[str]:
     return [notice.message for notice in out.warnings if notice.code == "legacy"]
+
+
+def _skipped(out: BRIMParseOutput, code: str) -> List[Tuple[int, str]]:
+    """(file line, reason) of every row listed by the shared notice ``code`` (the reason is the last cell of its evidence row), in order."""
+    return [(number, cells[-1]) for notice in out.warnings if notice.code == code for evidence in notice.evidence for number, cells in zip(evidence.row_numbers, evidence.rows, strict=True)]
 
 
 def _crypto_row(symbol: str, kind: str, quantity: str, stamp: str, *, price: str = "€10.00", value: str = "€5.00", fees: str = "€0.00") -> str:
@@ -462,8 +467,8 @@ class TestRevolutCryptoDates:
         assert _parse_revolut_crypto_moment(text) is None
         assert _parse_revolut_crypto_datetime(text) is None
 
-    def test_a_row_with_an_unreadable_date_is_a_plain_warning_and_gives_nothing(self, tmp_path: Path):
-        """A trade or a reward whose date cannot be read is left out with a plain warning; the readable row still imports."""
+    def test_a_row_with_an_unreadable_date_is_a_rows_unreadable_row_and_gives_nothing(self, tmp_path: Path):
+        """A trade or a reward whose date cannot be read is left out and listed by ``rows_unreadable`` (lane K3c G4); the readable row still imports."""
         path = _write(
             tmp_path,
             CRYPTO_HEADER,
@@ -477,7 +482,8 @@ class TestRevolutCryptoDates:
         out = _parse(path)
 
         assert [(tx.type.value, tx.date) for tx in out.transactions] == [("BUY", date(2026, 11, 22))]
-        assert _legacy(out) == ["Row 3: invalid date, skipping", "Row 4: invalid date, skipping"]
+        assert _skipped(out, "rows_unreadable") == [(3, "invalid date"), (4, "invalid date")]
+        assert _legacy(out) == []
         assert out.field_todos == []
         assert {info.extracted_symbol for info in out.extracted_assets.values()} == {"BTC"}, "no placeholder for a coin met only on rows left out"
 
@@ -623,27 +629,29 @@ class TestRevolutStakingRows:
         assert [todo.tx_index for todo in out.field_todos] == [0, 1]
 
     @pytest.mark.parametrize("quantity", ["0", "-0.5", "", "abc"])
-    def test_a_reward_without_a_positive_quantity_is_a_plain_warning(self, tmp_path: Path, quantity: str):
-        """Nothing imported, no todo, no placeholder, not listed near midnight (00:30): a plain warning only."""
+    def test_a_reward_without_a_positive_quantity_is_a_rows_unreadable_row(self, tmp_path: Path, quantity: str):
+        """Nothing imported, no todo, no placeholder, not listed near midnight (00:30): one ``rows_unreadable`` row only."""
         path = _write(tmp_path, CRYPTO_HEADER, [_crypto_row("BTC", "Buy", "0.001", "22 Nov 2026, 10:00:00"), _crypto_row("AVAX", "Staking reward", quantity, "23 Nov 2026, 00:30:00")])
 
         out = _parse(path)
 
         assert [tx.type.value for tx in out.transactions] == ["BUY"]
-        assert _legacy(out) == ["Row 3: staking reward without a positive quantity, skipping"]
+        assert _skipped(out, "rows_unreadable") == [(3, "staking reward without a positive quantity")]
+        assert _legacy(out) == []
         assert out.field_todos == []
         assert {info.extracted_symbol for info in out.extracted_assets.values()} == {"BTC"}
         assert _notices(out, LOCAL_TIME_CODE) == []
 
     @pytest.mark.parametrize("kind", ["Send", "Receive", "Exchange", "Airdrop"])
-    def test_other_types_stay_a_plain_unsupported_warning_without_a_placeholder(self, tmp_path: Path, kind: str):
+    def test_other_types_are_a_rows_not_recognized_row_without_a_placeholder(self, tmp_path: Path, kind: str):
         path = _write(tmp_path, CRYPTO_HEADER, [_crypto_row("BTC", "Buy", "0.001", "22 Nov 2026, 10:00:00"), _crypto_row("XRP", kind, "10", "23 Nov 2026, 23:30:00")])
 
         out = _parse(path)
 
         assert [tx.type.value for tx in out.transactions] == ["BUY"]
-        assert _legacy(out) == [f"Row 3: unsupported crypto type '{kind}', skipping"]
-        assert [notice.code for notice in out.warnings] == ["legacy"], "neither info note: no staking move, the row near midnight is not imported"
+        assert _skipped(out, "rows_not_recognized") == [(3, f"unknown crypto type: '{kind}'")], "the original casing"
+        assert [notice.code for notice in out.warnings] == ["rows_not_recognized"], "neither info note: no staking move, the row near midnight is not imported"
+        assert out.warnings[0].severity == "warning" and (out.warnings[0].context or {}).get("report_issue") is True and "beta" not in (out.warnings[0].context or {}), "stable plugin: asks for a report, no beta key"
         assert {info.extracted_symbol for info in out.extracted_assets.values()} == {"BTC"}
 
 

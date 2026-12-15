@@ -117,21 +117,19 @@
         formTouched = true;
     }
 
-    async function handleSubmit(
-        event: CustomEvent<{
-            name: string;
-            description?: string;
-            portal_url?: string;
-            icon_url?: string;
-            default_import_plugin?: string;
-            allow_cash_overdraft: boolean;
-            allow_asset_shorting: boolean;
-            is_active: boolean;
-            opened_at?: string;
-            initial_balances?: Array<{code: string; amount: number}>;
-            operating_profile?: OperatingProfileDocument | null;
-        }>,
-    ) {
+    async function handleSubmit(data: {
+        name: string;
+        description?: string;
+        portal_url?: string;
+        icon_url?: string;
+        default_import_plugin?: string;
+        allow_cash_overdraft: boolean;
+        allow_asset_shorting: boolean;
+        is_active: boolean;
+        opened_at?: string;
+        initial_balances?: Array<{code: string; amount: number}>;
+        operating_profile?: OperatingProfileDocument | null;
+    }) {
         if (tourPreview) return;
         const sessionGeneration = getClientSessionGeneration();
         const epoch = openingEpoch;
@@ -145,12 +143,12 @@
         // closing silently with only a console.error.
         try {
             if (mode === 'create') {
-                const result = await trySave(() => zodiosApi.create_brokers_api_v1_brokers_post([event.detail]), {
+                const result = await trySave(() => zodiosApi.create_brokers_api_v1_brokers_post([data]), {
                     fallback: $_('brokers.createFailed'),
                     onError: (failure) => {
                         if (!isCurrent()) return true;
                         const message = extractErrorMessage(failure, $_('brokers.createFailed'));
-                        const localized = localizeDuplicateName(message, event.detail.name);
+                        const localized = localizeDuplicateName(message, data.name);
                         if (!localized) return false;
                         error = localized;
                         toasts.error(escapeHtml(error));
@@ -170,34 +168,34 @@
                     // pages (transactions, files, selectors) see it without
                     // a manual reload. The BE response only carries the id;
                     // we merge the fields the FE just submitted.
-                    mergeBrokers([{id: createdId, ...event.detail}]);
+                    mergeBrokers([{id: createdId, ...data}]);
                     formTouched = false;
                     notify({
                         name: 'broker.created',
                         detail: {brokerId: createdId},
-                        toast: {variant: 'success', message: escapeHtml($_('brokers.created', {values: {name: event.detail.name}}))},
+                        toast: {variant: 'success', message: escapeHtml($_('brokers.created', {values: {name: data.name}}))},
                     });
                     oncreated?.({id: createdId});
                     onclose?.();
                 } else {
-                    error = errorMsg ? (localizeDuplicateName(errorMsg, event.detail.name) ?? errorMsg) : $_('brokers.createFailed');
+                    error = errorMsg ? (localizeDuplicateName(errorMsg, data.name) ?? errorMsg) : $_('brokers.createFailed');
                 }
             } else if (brokerId) {
                 const result = await trySave(
                     () =>
                         zodiosApi.update_broker_api_v1_brokers__broker_id__patch(
                             {
-                                name: event.detail.name,
-                                description: event.detail.description,
-                                portal_url: event.detail.portal_url,
-                                icon_url: event.detail.icon_url,
-                                default_import_plugin: event.detail.default_import_plugin,
-                                allow_cash_overdraft: event.detail.allow_cash_overdraft,
-                                allow_asset_shorting: event.detail.allow_asset_shorting,
-                                is_active: event.detail.is_active,
-                                opened_at: event.detail.opened_at || null,
+                                name: data.name,
+                                description: data.description,
+                                portal_url: data.portal_url,
+                                icon_url: data.icon_url,
+                                default_import_plugin: data.default_import_plugin,
+                                allow_cash_overdraft: data.allow_cash_overdraft,
+                                allow_asset_shorting: data.allow_asset_shorting,
+                                is_active: data.is_active,
+                                opened_at: data.opened_at || null,
                                 // Only when the panel changed it (D5): the key absent keeps the stored profile.
-                                ...('operating_profile' in event.detail ? {operating_profile: event.detail.operating_profile as never} : {}),
+                                ...('operating_profile' in data ? {operating_profile: data.operating_profile as never} : {}),
                             },
                             {params: {broker_id: brokerId}},
                         ),
@@ -214,7 +212,7 @@
                 const updateResult = result.data.results[0];
                 if (!updateResult?.success) {
                     const updateError = Array.isArray(updateResult?.error) ? updateResult.error[0] : updateResult?.error;
-                    error = updateError ? (localizeDuplicateName(updateError, event.detail.name) ?? updateError) : $_('brokers.updateFailed');
+                    error = updateError ? (localizeDuplicateName(updateError, data.name) ?? updateError) : $_('brokers.updateFailed');
                     return;
                 }
                 // Sync the patched fields into the cache so other pages
@@ -222,15 +220,15 @@
                 mergeBrokers([
                     {
                         id: brokerId,
-                        name: event.detail.name,
-                        description: event.detail.description,
-                        portal_url: event.detail.portal_url,
-                        icon_url: event.detail.icon_url,
-                        default_import_plugin: event.detail.default_import_plugin,
-                        allow_cash_overdraft: event.detail.allow_cash_overdraft,
-                        allow_asset_shorting: event.detail.allow_asset_shorting,
-                        is_active: event.detail.is_active,
-                        opened_at: event.detail.opened_at || null,
+                        name: data.name,
+                        description: data.description,
+                        portal_url: data.portal_url,
+                        icon_url: data.icon_url,
+                        default_import_plugin: data.default_import_plugin,
+                        allow_cash_overdraft: data.allow_cash_overdraft,
+                        allow_asset_shorting: data.allow_asset_shorting,
+                        is_active: data.is_active,
+                        opened_at: data.opened_at || null,
                     },
                 ]);
                 formTouched = false;
@@ -285,7 +283,7 @@
         <!-- Form (scrollable area with sticky footer inside) -->
         <div class="overflow-y-auto flex-1 min-h-0 scrollbar-hidden">
             <div class="p-4 pb-0">
-                <BrokerForm {initialData} {loading} {mode} {tourPreview} operatingProfile={profileDraft} operatingProfileState={profileState} on:cancel={handleClose} on:submit={handleSubmit} on:profilechange={handleFormChange} />
+                <BrokerForm {initialData} {loading} {mode} {tourPreview} operatingProfile={profileDraft} operatingProfileState={profileState} oncancel={handleClose} onsubmit={handleSubmit} onprofilechange={handleFormChange} />
             </div>
         </div>
     </div>

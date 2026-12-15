@@ -22,9 +22,9 @@
     import {getTransactionTypeIconUrl} from '$lib/features/transactions/transactionTypeStore';
     import {decimalDigitCounts, normalizeDecimalInput, roundToSignificantDigits} from '$lib/utils/core/parseDecimalInput';
     import {calculateTradeValue} from '../form/txTradeAmount';
-    import {formatCurrencyAmountPlain, formatCurrencyCodeHtml, formatCurrencyPairHtml, formatPairSlugHtml} from '$lib/utils/currency/currencyFormat';
+    import {formatCompactCurrencyAmountPlain, formatCurrencyCodeHtml, formatCurrencyPairHtml, formatPairSlugHtml} from '$lib/utils/currency/currencyFormat';
     import {getUserStorage, setUserStorage} from '$lib/utils/storage';
-    import {formatExactDecimal, formatPrice, priceFractionDigits} from '$lib/utils/core/formatFixed';
+    import {formatCompactDecimal, formatPrice} from '$lib/utils/core/formatFixed';
 
     // =========================================================================
     // Types
@@ -350,12 +350,6 @@
         return EFFECT_BADGES[effect] ?? EFFECT_BADGES.add_zero_cost;
     }
 
-    /** The fraction digits of a per-unit cost (C-97c): one under a cent keeps 4 significant digits instead of `0.00`. */
-    function priceFractions(value: string, floorDecimals = 2): {minFraction: number; maxFraction: number} {
-        const {min, max} = priceFractionDigits(value, {minDecimals: 2, floorDecimals});
-        return {minFraction: min, maxFraction: max};
-    }
-
     function buildFxTooltipHtml(qtx: QtxRow): string {
         if (!qtx.fx_info || !qtx.original_currency || !qtx.currency) return '';
         const rate = qtx.fx_rate_used ? formatPrice(qtx.fx_rate_used, {minDecimals: 4}) || '?' : '?';
@@ -576,29 +570,25 @@
                                 </span>
                             </td>
                             <td class="px-2 py-0.5">{qtx.date}</td>
-                            <td class="px-2 py-0.5 text-right font-mono">{formatExactDecimal(qtx.quantity, {maxFrac: 10})}</td>
+                            <td class="px-2 py-0.5 text-right font-mono">{formatCompactDecimal(qtx.quantity, {minFraction: 0})}</td>
                             <td class="px-2 py-0.5 text-right font-mono">
                                 {#if qtx.original_unit_cost && qtx.original_currency && qtx.currency && qtx.original_currency !== qtx.currency}
                                     <Tooltip html={buildFxTooltipHtml(qtx)} position="bottom">
                                         <span class="cursor-help">
-                                            {formatCurrencyAmountPlain(parseFloat(qtx.original_unit_cost), qtx.original_currency, {...priceFractions(qtx.original_unit_cost), sensitivity: 'public'})} → {qtx.unit_cost && qtx.currency
-                                                ? formatCurrencyAmountPlain(parseFloat(qtx.unit_cost), qtx.currency, {...priceFractions(qtx.unit_cost), sensitivity: 'public'})
-                                                : '?'}
+                                            {formatCompactCurrencyAmountPlain(qtx.original_unit_cost, qtx.original_currency, {sensitivity: 'public'})} → {qtx.unit_cost && qtx.currency ? formatCompactCurrencyAmountPlain(qtx.unit_cost, qtx.currency, {sensitivity: 'public'}) : '?'}
                                             {#if qtx.fx_info && (qtx.fx_info.fx_days_back ?? 0) > 5}
                                                 <span class="text-lf-warning ml-0.5">⚠️</span>
                                             {/if}
                                         </span>
                                     </Tooltip>
                                 {:else}
-                                    {qtx.unit_cost && qtx.currency ? formatCurrencyAmountPlain(parseFloat(qtx.unit_cost), qtx.currency, {...priceFractions(qtx.unit_cost), sensitivity: 'public'}) : qtx.unit_cost ? formatPrice(qtx.unit_cost) || '—' : '—'}
+                                    {qtx.unit_cost && qtx.currency ? formatCompactCurrencyAmountPlain(qtx.unit_cost, qtx.currency, {sensitivity: 'public'}) : qtx.unit_cost ? formatCompactDecimal(qtx.unit_cost) : '—'}
                                 {/if}
                             </td>
                             <td class="px-2 py-0.5 text-right">
                                 <span class="inline-block px-1 rounded text-[9px] {badge.classes}">{$t(badge.labelKey)}</span>
                             </td>
-                            <td class="px-2 py-0.5 text-left font-mono"
-                                >{qtx.running_wac && qtx.currency ? formatCurrencyAmountPlain(parseFloat(qtx.running_wac), qtx.currency, {...priceFractions(qtx.running_wac, 4), sensitivity: 'public'}) : qtx.running_wac ? formatPrice(qtx.running_wac, {floorDecimals: 4}) || '—' : '—'}</td
-                            >
+                            <td class="px-2 py-0.5 text-left font-mono">{qtx.running_wac && qtx.currency ? formatCompactCurrencyAmountPlain(qtx.running_wac, qtx.currency, {sensitivity: 'public'}) : qtx.running_wac ? formatCompactDecimal(qtx.running_wac) : '—'}</td>
                         </tr>
                     {/each}
                 </tbody>

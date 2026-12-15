@@ -10,8 +10,7 @@
  * `transactions.table.unitPrice`.
  */
 import {getAssetInfo} from '$lib/stores/reference/assetStore';
-import {formatCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
-import {priceFractionDigits} from '$lib/utils/core/formatFixed';
+import {formatCompactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
 import {rowUnitPrice, tradeHasUnitPrice} from './form/txTradeAmount';
 import {getTypeRule} from './transactionTypeStore';
 
@@ -34,7 +33,7 @@ export function unitPriceCellHtml(row: UnitPriceRow, options: {testId: string; i
     if (!info) return NO_PRICE;
     const price = rowUnitPrice({quantity: row.quantity, amount: row.cash.amount, quoteBaseQuantity: info.quote_base_quantity ?? 1});
     if (price === null) return NO_PRICE;
-    const {min, max} = priceFractionDigits(price, {minDecimals: 2});
-    const html = formatCurrencyAmountHtml(Number(price), row.cash.code, {minFraction: min, maxFraction: max, sensitivity: 'public'});
+    // DF-8 (Q2): compact, as every number of the table; the whole price in `data-copy-text` for the copies.
+    const html = formatCompactCurrencyAmountHtml(price, row.cash.code, {sensitivity: 'public'});
     return `<span data-testid="${options.testId}">${html}</span>`;
 }

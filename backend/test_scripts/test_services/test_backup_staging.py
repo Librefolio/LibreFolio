@@ -499,13 +499,20 @@ def stamp_head(database: Path) -> None:
     execute(database, f"UPDATE alembic_version SET version_num = '{HEAD}'")
 
 
-def fingerprint(root: Path) -> dict[str, tuple]:
+#: The two files of the «data changed» mark, at the root of a data directory.
+MARK_FILES = frozenset({"data_changed.json", ".data_changed.lock"})
+
+
+def fingerprint(root: Path, *, mark_files: bool = False) -> dict[str, tuple]:
     """Every path below ``root`` but the restore's own folder: a folder with its mode, a link with its target, a file
-    with its mode, size and SHA-256."""
+    with its mode, size and SHA-256. ``mark_files``: ``root`` is not a data directory, so those names count too."""
     found: dict[str, tuple] = {}
     for path in sorted(root.rglob("*")):
         relative = path.relative_to(root)
         if relative.parts[0] == RESTORE_FOLDER:
+            continue
+        # Left out at the root only: every start and every restore step rewrites the two files of the mark, they are no data.
+        if not mark_files and relative.as_posix() in MARK_FILES:
             continue
         info = path.lstat()
         if stat.S_ISLNK(info.st_mode):
@@ -1051,7 +1058,7 @@ def test_a_stage_that_is_not_a_folder_is_unlinked_never_followed(instance, tmp_p
     ensure_private_dir(stages_dir(instance.root), instance.root)
     elsewhere = tmp_path / "elsewhere"
     write_files(elsewhere, {"report.json": b"{}", "data/sqlite/app.db": b"not the stage's"})
-    before = fingerprint(elsewhere)
+    before = fingerprint(elsewhere, mark_files=True)
     stage = stages_dir(instance.root) / VALID_ID
     if what == "link-to-a-folder":
         stage.symlink_to(elsewhere, target_is_directory=True)
@@ -1061,7 +1068,7 @@ def test_a_stage_that_is_not_a_folder_is_unlinked_never_followed(instance, tmp_p
         stage.write_bytes(b"a file where a stage belongs")
     remove_stage(instance.root, VALID_ID)
     assert not stage.exists() and not stage.is_symlink(), f"{what}: the stage is gone"
-    assert fingerprint(elsewhere) == before, f"{what}: nothing it pointed to was removed or changed"
+    assert fingerprint(elsewhere, mark_files=True) == before, f"{what}: nothing it pointed to was removed or changed"
     assert not (tmp_path / "nowhere").exists(), "a dangling link is not made to point to a new folder"
     print_success(f"{what}: unlinked, never followed")
 
@@ -1073,7 +1080,7 @@ def test_remove_stage_removes_nothing_while_a_restore_folder_is_not_a_plain_fold
     is removed, nothing is raised, the link's target is left as it was."""
     elsewhere = tmp_path / "elsewhere"
     write_files(elsewhere, {f"stage/{VALID_ID}/report.json": b"{}", f"stage/{VALID_ID}/data/sqlite/app.db": b"a copy that is not this instance's", f"{VALID_ID}/report.json": b"{}"})
-    before = fingerprint(elsewhere)
+    before = fingerprint(elsewhere, mark_files=True)
     restore = restore_dir(instance.root)
     if case.startswith("restore"):
         culprit, target = restore, elsewhere
@@ -1085,7 +1092,7 @@ def test_remove_stage_removes_nothing_while_a_restore_folder_is_not_a_plain_fold
     else:
         culprit.write_bytes(b"a file where a folder of the restore belongs")
     remove_stage(instance.root, VALID_ID)
-    assert fingerprint(elsewhere) == before, f"{case}: removed or changed through it: {changed(before, fingerprint(elsewhere))}"
+    assert fingerprint(elsewhere, mark_files=True) == before, f"{case}: removed or changed through it: {changed(before, fingerprint(elsewhere, mark_files=True))}"
     assert culprit.is_symlink() if case.endswith("link") else culprit.is_file(), f"{case}: left in place"
     print_success(f"{case}: nothing removed")
 
@@ -1974,10 +1981,10 @@ def test_an_existing_stage_is_never_written_over(instance, head_archive, tmp_pat
         write_files(taken, {STAGE_REPORT_FILE: b"the report of an earlier check"})
     else:
         taken.symlink_to(elsewhere, target_is_directory=True)
-    before = (fingerprint(taken) if taken_by == "a-stage" else os.readlink(taken), fingerprint(elsewhere))
+    before = (fingerprint(taken, mark_files=True) if taken_by == "a-stage" else os.readlink(taken), fingerprint(elsewhere, mark_files=True))
     with pytest.raises(FileExistsError):
         stage_archive(head_archive.path, instance.root, stage_id=VALID_ID)
-    after = (fingerprint(taken) if taken_by == "a-stage" else os.readlink(taken), fingerprint(elsewhere))
+    after = (fingerprint(taken, mark_files=True) if taken_by == "a-stage" else os.readlink(taken), fingerprint(elsewhere, mark_files=True))
     assert after == before and lock_is_free(instance.root), f"{taken_by}: nothing written over, the lock free"
     print_success(f"{taken_by}: FileExistsError, nothing written")
 
@@ -3898,7 +3905,7 @@ def test_a_report_that_is_no_file_to_read_is_no_readable_report(tmp_path, finish
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
     spoil(report, elsewhere)
-    pointed = fingerprint(elsewhere)
+    pointed = fingerprint(elsewhere, mark_files=True)
     try:
         answer = answered_within(lambda: read_report(root, finished_check.report.stage_id), report)
     finally:
@@ -3907,7 +3914,7 @@ def test_a_report_that_is_no_file_to_read_is_no_readable_report(tmp_path, finish
     case = spoil.__name__
     assert not answer.blocked, f"{case}: read_report was still waiting after {answer.deadline}s: it opened the FIFO without O_NONBLOCK, and waited for a writer that never comes"
     assert isinstance(answer.raised, FileNotFoundError), f"{case}: no readable report (FileNotFoundError), which the check's view answers without its report; not {answer}"
-    assert fingerprint(elsewhere) == pointed, f"{case}: nothing changed where a link points"
+    assert fingerprint(elsewhere, mark_files=True) == pointed, f"{case}: nothing changed where a link points"
     print_success(f"{case}: FileNotFoundError")
 
 

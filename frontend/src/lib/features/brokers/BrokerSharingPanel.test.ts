@@ -77,6 +77,9 @@ vi.mock('$lib/api', () => {
     );
     return {zodiosApi, ApiError: class ApiError extends Error {}, axiosInstance: {}};
 });
+// The contact row copies an address: the clipboard is mocked, the subject is what is handed to it.
+const clipboard = vi.hoisted(() => ({writeTextToClipboard: vi.fn<(text: string) => Promise<void>>()}));
+vi.mock('$lib/utils/clipboard', async (importOriginal) => ({...(await importOriginal<object>()), writeTextToClipboard: clipboard.writeTextToClipboard}));
 vi.mock('$lib/stores/app/toastStore.svelte', () => ({
     toasts: {success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn()},
 }));
@@ -131,9 +134,14 @@ type Role = 'OWNER' | 'EDITOR' | 'VIEWER';
 // Fixtures
 // =========================================================================
 
-/** One row of the access list, as the API returns it (share is a string there). */
-function access(user_id: number, username: string, role: Role, share = 0, avatar_url: string | null = null) {
-    return {user_id, username, avatar_url, role, share_percentage: String(share)};
+/**
+ * One row of the access list, as the API returns it (share is a string there).
+ *
+ * `email` is optional and left OUT of the row when omitted (a list from before the address was read); pass `null` or
+ * a non-string to build the malformed rows the panel must survive.
+ */
+function access(user_id: number, username: string, role: Role, share = 0, avatar_url: string | null = null, email?: unknown) {
+    return {user_id, username, avatar_url, role, share_percentage: String(share), ...(email === undefined ? {} : {email})};
 }
 
 /** A promise the test decides when — and whether — to settle. */
@@ -330,6 +338,8 @@ beforeEach(() => {
     vi.mocked(toasts.success).mockClear();
     vi.mocked(toasts.error).mockClear();
     gotoMock.mockClear();
+    clipboard.writeTextToClipboard.mockReset();
+    clipboard.writeTextToClipboard.mockResolvedValue(undefined);
     authStore.set({user: null});
 });
 
@@ -1702,5 +1712,222 @@ describe('BrokerSharingPanel — percentages in the UI language', () => {
 
         const expected = `(max ${french(MAX_NEW_SHARE)})`;
         expect(await maxHintRow(), `the max hint in French notation, ${spelled(expected)}`).toContain(expected);
+    });
+});
+
+// =========================================================================
+// Contact row (lot PV-A1)
+//
+// Under every chip, OUTSIDE it (a link inside a button is invalid), the user's e-mail as a `mailto:` link with a copy
+// button — in the three columns and also read-only, which is the whole point: a person who cannot change the list can
+// still see whom to write to. The API already sends `email`; the panel used to drop it while loading.
+//
+// Addressed by `access-contact-{id}` (never `access-entry-`: the specs select that prefix for chips), its link
+// `access-contact-{id}-mailto`, its button `access-contact-{id}-copy`. Words are read by key and proved to be words.
+// A freshly added, not yet saved user is NOT covered here: that case waits for a design answer.
+// =========================================================================
+
+describe('BrokerSharingPanel — contact row (PV-A1)', () => {
+    const MAIL = {1: 'alice.zq@example.test', 2: 'bob.zq+tag@sub.example.test', 3: 'carol.zq@example.test'} as const;
+
+    /** Users with an address in each column, plus three who must have no row: null, absent, not a string. */
+    function list() {
+        return [access(1, 'alice', 'OWNER', 1, null, MAIL[1]), access(2, 'bob', 'EDITOR', 0, null, MAIL[2]), access(3, 'carol', 'VIEWER', 0, null, MAIL[3]), access(4, 'dave', 'VIEWER', 0, null, null), access(5, 'erin', 'EDITOR'), access(6, 'frank', 'VIEWER', 0, null, 42)];
+    }
+
+    const COLUMN = {OWNER: 'sharing-owners-column', EDITOR: 'sharing-editors-column', VIEWER: 'sharing-viewers-column'} as const;
+    const WITH_MAIL: [number, Role][] = [
+        [1, 'OWNER'],
+        [2, 'EDITOR'],
+        [3, 'VIEWER'],
+    ];
+    const WITHOUT_MAIL = [4, 5, 6];
+
+    function contact(userId: number): HTMLElement {
+        return screen.getByTestId(`access-contact-${userId}`);
+    }
+
+    /** A word read by key — and proved to be a real word, not the key echoed back for a missing one. */
+    function resolved(key: string): string {
+        const text = get(translate)(key);
+        expect(text, `the catalogue must hold ${key}`).not.toBe(key);
+        return text;
+    }
+
+    describe.each([false, true])('readOnly=%s', (readOnly) => {
+        it("draws a contact row for every user with an address, in that user's column, with a mailto link and a copy button", async () => {
+            await setupI18n();
+            await mountPanel({accesses: list(), props: {readOnly}});
+
+            for (const [id, role] of WITH_MAIL) {
+                expect(columnOf(id), `premise: the chip of ${id}`).toBe(role);
+                const row = within(screen.getByTestId(COLUMN[role])).getByTestId(`access-contact-${id}`);
+                expect(screen.getAllByTestId(`access-contact-${id}`), 'one row per user').toHaveLength(1);
+                const link = within(row).getByTestId(`access-contact-${id}-mailto`);
+                expect(link.tagName).toBe('A');
+                expect(link).toHaveAttribute('href', `mailto:${MAIL[id as 1 | 2 | 3]}`);
+                expect(link).toHaveTextContent(MAIL[id as 1 | 2 | 3]);
+                const copy = within(row).getByTestId(`access-contact-${id}-copy`);
+                expect(copy.tagName).toBe('BUTTON');
+                expect(copy).toHaveAccessibleName(resolved('common.copyEmail'));
+            }
+        });
+
+        it("keeps the row outside the chip, after it, and leaves the chip's name and state as they were", async () => {
+            await setupI18n();
+            await mountPanel({accesses: list(), props: {readOnly}});
+            const edit = resolved('common.edit');
+
+            for (const [id] of WITH_MAIL) {
+                const chip = entry(id);
+                const row = contact(id);
+                expect(chip.contains(row), 'a link inside a button is invalid').toBe(false);
+                expect(row.contains(chip)).toBe(false);
+                expect(row.closest('[data-testid^="access-entry-"]')).toBeNull();
+                expect(chip.querySelector('a, button'), 'nothing interactive inside the chip').toBeNull();
+                expect(chip.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING, 'under the chip').toBeTruthy();
+                expect(chip.textContent).not.toContain(MAIL[id as 1 | 2 | 3]);
+            }
+            for (const user of list()) {
+                const chip = entry(user.user_id);
+                expect(chip.tagName).toBe('BUTTON');
+                expect(chip).toHaveAccessibleName(`${edit}: ${user.username}`);
+                if (readOnly) expect(chip).toBeDisabled();
+                else expect(chip).toBeEnabled();
+            }
+        });
+
+        it('draws no row at all for an address that is null, missing or not a string', async () => {
+            await setupI18n();
+            await mountPanel({accesses: list(), props: {readOnly}});
+
+            for (const id of WITHOUT_MAIL) {
+                expect(entry(id), `presence barrier: the chip of ${id} is drawn`).toBeInTheDocument();
+                expect(screen.queryByTestId(`access-contact-${id}`)).toBeNull();
+                expect(screen.queryByTestId(`access-contact-${id}-mailto`)).toBeNull();
+                expect(screen.queryByTestId(`access-contact-${id}-copy`)).toBeNull();
+            }
+            // Only the three real addresses became links: nothing like `mailto:null`, `mailto:42` or `mailto:undefined`.
+            const links = [...panel().querySelectorAll('a[href^="mailto:"]')].map((a) => a.getAttribute('href'));
+            expect(links.sort()).toEqual(WITH_MAIL.map(([id]) => `mailto:${MAIL[id as 1 | 2 | 3]}`).sort());
+        });
+
+        it('lists only chips under access-entry-: the contact rows do not match that prefix', async () => {
+            await setupI18n();
+            await mountPanel({accesses: list(), props: {readOnly}});
+
+            expect(idsIn('sharing-owners-column')).toEqual([1]);
+            expect(idsIn('sharing-editors-column').sort()).toEqual([2, 5]);
+            expect(idsIn('sharing-viewers-column').sort()).toEqual([3, 4, 6]);
+            expect(panel().querySelectorAll('[data-testid^="access-entry-"]')).toHaveLength(list().length);
+            expect([...panel().querySelectorAll('[data-testid^="access-contact-"]')].every((el) => !el.getAttribute('data-testid')!.startsWith('access-entry-'))).toBe(true);
+        });
+
+        it('a click on the link or on the copy button opens no edit dialog and copies the whole address', async () => {
+            await setupI18n();
+            await mountPanel({accesses: list(), props: {readOnly}});
+
+            const link = screen.getByTestId('access-contact-2-mailto');
+            link.addEventListener('click', (event) => event.preventDefault()); // jsdom cannot navigate to mailto:
+            await fireEvent.click(link);
+            expect(screen.queryByTestId('sharing-edit-user-modal')).not.toBeInTheDocument();
+
+            await fireEvent.click(screen.getByTestId('access-contact-2-copy'));
+            await waitFor(() => expect(clipboard.writeTextToClipboard).toHaveBeenCalledExactlyOnceWith(MAIL[2]));
+            await waitFor(() => expect(toasts.success).toHaveBeenCalledExactlyOnceWith(resolved('common.emailCopied')));
+            expect(screen.queryByTestId('sharing-edit-user-modal')).not.toBeInTheDocument();
+            if (!readOnly) expect(saveBtn()).toBeDisabled();
+            expect(api[PUT]).not.toHaveBeenCalled();
+        });
+    });
+
+    it('a click on the link or the copy button does not mark the panel as changed (the bound hasChanges stays false)', async () => {
+        await setupI18n();
+        api[LIST].mockResolvedValue({items: list()});
+        api[SEARCH].mockResolvedValue({items: []});
+        render(BrokerSharingPanelHarness, {brokerId: 7});
+        await settled();
+        const flag = () => screen.getByTestId('harness-has-changes').getAttribute('data-value');
+        expect(flag()).toBe('false');
+
+        const link = screen.getByTestId('access-contact-1-mailto');
+        link.addEventListener('click', (event) => event.preventDefault());
+        await fireEvent.click(link);
+        await fireEvent.click(screen.getByTestId('access-contact-1-copy'));
+        await waitFor(() => expect(clipboard.writeTextToClipboard).toHaveBeenCalledExactlyOnceWith(MAIL[1]));
+        await tick();
+        expect(flag()).toBe('false');
+        expect(saveBtn()).toBeDisabled();
+        expect(screen.queryByTestId('sharing-reset-btn')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('sharing-edit-user-modal')).not.toBeInTheDocument();
+    });
+
+    it('a refused copy toasts an error and still opens nothing', async () => {
+        await setupI18n();
+        clipboard.writeTextToClipboard.mockRejectedValue(new Error('denied'));
+        await mountPanel({accesses: list()});
+
+        await fireEvent.click(screen.getByTestId('access-contact-3-copy'));
+        await waitFor(() => expect(toasts.error).toHaveBeenCalledExactlyOnceWith(resolved('common.error')));
+        expect(toasts.success).not.toHaveBeenCalled();
+        expect(screen.queryByTestId('sharing-edit-user-modal')).not.toBeInTheDocument();
+        expect(saveBtn()).toBeDisabled();
+    });
+
+    it('an edit moves the row with its chip and keeps the address; Reset brings it back', async () => {
+        await setupI18n();
+        await mountPanel({accesses: list()});
+
+        const dialog = await openEdit(2);
+        await pickRole(dialog, 'VIEWER', {triggerIndex: 1});
+        await fireEvent.click(screen.getByTestId('sharing-confirm-edit'));
+        await waitFor(() => expect(columnOf(2)).toBe('VIEWER'));
+
+        const row = within(screen.getByTestId('sharing-viewers-column')).getByTestId('access-contact-2');
+        expect(within(row).getByTestId('access-contact-2-mailto')).toHaveAttribute('href', `mailto:${MAIL[2]}`);
+        expect(within(screen.getByTestId('sharing-editors-column')).queryByTestId('access-contact-2')).toBeNull();
+
+        await fireEvent.click(screen.getByTestId('sharing-reset-btn'));
+        await waitFor(() => expect(columnOf(2)).toBe('EDITOR'));
+        const back = within(screen.getByTestId('sharing-editors-column')).getByTestId('access-contact-2');
+        expect(within(back).getByTestId('access-contact-2-mailto')).toHaveAttribute('href', `mailto:${MAIL[2]}`);
+        expect(saveBtn()).toBeDisabled();
+    });
+
+    it('removing a user removes the chip and its row together', async () => {
+        await setupI18n();
+        await mountPanel({accesses: list()});
+
+        await fireEvent.click(editRemoveButton(await openEdit(3)));
+        await waitFor(() => expect(screen.getByTestId('confirm-modal-confirm')).toBeInTheDocument());
+        await fireEvent.click(screen.getByTestId('confirm-modal-confirm'));
+
+        await waitFor(() => expect(screen.queryByTestId('access-entry-3')).not.toBeInTheDocument());
+        expect(screen.queryByTestId('access-contact-3')).toBeNull();
+        expect(screen.queryByTestId('access-contact-3-mailto')).toBeNull();
+        expect(contact(1), 'the others stay').toBeInTheDocument();
+    });
+
+    it('the bulk PUT after an edit still holds exactly user_id, role and share_percentage, e-mails or not', async () => {
+        await setupI18n();
+        await mountPanel({accesses: list()});
+
+        const dialog = await openEdit(3);
+        await pickRole(dialog, 'EDITOR', {triggerIndex: 1});
+        await fireEvent.click(screen.getByTestId('sharing-confirm-edit'));
+        await waitFor(() => expect(columnOf(3)).toBe('EDITOR'));
+        expect(saveBtn()).toBeEnabled();
+        await fireEvent.click(saveBtn());
+
+        await waitFor(() => expect(api[PUT]).toHaveBeenCalledTimes(1));
+        expect(lastPutBody()).toEqual([
+            {user_id: 1, role: 'OWNER', share_percentage: 1},
+            {user_id: 2, role: 'EDITOR', share_percentage: 0},
+            {user_id: 3, role: 'EDITOR', share_percentage: 0},
+            {user_id: 4, role: 'VIEWER', share_percentage: 0},
+            {user_id: 5, role: 'EDITOR', share_percentage: 0},
+            {user_id: 6, role: 'VIEWER', share_percentage: 0},
+        ]);
+        for (const row of lastPutBody()!) expect(Object.keys(row).sort()).toEqual(['role', 'share_percentage', 'user_id']);
     });
 });

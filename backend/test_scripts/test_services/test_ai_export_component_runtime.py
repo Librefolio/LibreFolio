@@ -14,8 +14,10 @@ the typed raw resource cache (`resource`/`db_resource`).
 from __future__ import annotations
 
 import asyncio
+import re
 from datetime import date, datetime
 from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 from pydantic import BaseModel, ConfigDict, ValidationError
@@ -59,6 +61,7 @@ from backend.app.services.ai_export.dependencies import (
     ResourceRecursionError,
     build_bucket_plan_for_scope,
     map_detail_level_to_bucket_detail_level,
+    require_scope,
 )
 from backend.app.services.ai_export.temporal.plan import BucketPlan
 from backend.app.services.ai_export.temporal.policy import BucketDetailLevel, BucketingPolicy
@@ -1260,3 +1263,18 @@ class TestDomainResourceContracts:
         assert resource.observations[0].rate == Decimal("1.123456")
         with pytest.raises(ValueError, match="strictly increasing"):
             FxRateSeriesResource.from_observations((second, first))
+
+
+@pytest.mark.parametrize(
+    ("scope", "message"),
+    [(None, "component X requires a BuildContext constructed with a BuildScope"), (SimpleNamespace(domain=Domain.ASSET), "component X requires BuildScope.domain == FX")],
+)
+def test_require_scope_refuses_a_missing_or_foreign_scope_with_one_error(scope, message):
+    with pytest.raises(BuildContextScopeError, match=re.escape(message)):
+        require_scope(SimpleNamespace(scope=scope), Domain.FX, owner="component X")
+
+
+def test_require_scope_returns_the_scope_of_its_domain():
+    scope = SimpleNamespace(domain=Domain.FX)
+
+    assert require_scope(SimpleNamespace(scope=scope), Domain.FX, owner="component X") is scope

@@ -860,7 +860,7 @@ describe('ProfileTab — the read-only corners', () => {
     });
 
     it('follows the session when the user is renamed elsewhere', async () => {
-        // `$: {const user = $currentUser; ...}` re-reads the stored values whenever
+        // An effect on `$currentUser` re-reads the stored values whenever
         // the auth store moves, which is what makes the row stop looking modified
         // after a successful rename.
         await mountUnlocked();
@@ -960,9 +960,8 @@ describe('ProfileTab — the creation date, in the app language', () => {
 
         appLanguage.set('fr');
 
-        // On the node captured before the change: rewritten in place, no remount. In this
-        // legacy component only a store the template expression reads is tracked; read
-        // inside `formatDate`'s body, it would freeze at mount.
+        // On the node captured before the change: rewritten in place, no remount. The template
+        // passes the locale store to `formatDate` (written for legacy mode, runes since 1.5).
         await waitFor(() => expectDateIn(row, 'fr'));
         expect(row).not.toHaveTextContent(squash(longDate('it')));
     });
@@ -986,9 +985,9 @@ describe('ProfileTab — the creation date, in the app language', () => {
  * `uiLocaleStore` (derived from this file's `appLanguage`), so a red below is about ProfileTab, not the
  * stub.
  *
- * ProfileTab is a legacy component: only a store read in the template expression is tracked, so the
- * in-place switch tells `$uiLocaleStore` from a read inside `formatDate`'s body, which a mount passes
- * either way. Expectations are Intl's output for the locale, never typed, collapsed like jest-dom
+ * ProfileTab was a legacy component when this was written (runes since 1.5): only a store read in the
+ * template expression was tracked, so the in-place switch told `$uiLocaleStore` from a read inside
+ * `formatDate`'s body, which a mount passes either way. Expectations are Intl's output for the locale, never typed, collapsed like jest-dom
  * collapses the text it reads.
  */
 describe('ProfileTab — the creation date in the interface locale, the browser’s region included (M-18 CP2)', () => {

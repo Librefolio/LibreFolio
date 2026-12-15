@@ -787,3 +787,32 @@ describe('BrokerForm — create mode proposes the local day as «opened at»', (
         expect(within(screen.getByTestId('single-date-picker-root')).getByRole('textbox')).toHaveValue(expected);
     });
 });
+
+/**
+ * FE-B1: the opening date a new broker is pre-filled with is the user's today, not the UTC one. At 00:30 of 1 January in Rome
+ * the UTC calendar still says 31 December. The zone is set on the process (Node re-reads `TZ` when it is assigned), and only
+ * `Date` is faked, so the timers `waitFor` relies on stay real.
+ */
+describe('BrokerForm — the pre-filled opening date (FE-B1)', () => {
+    it('a new broker opens on the user’s calendar day, not on the UTC one', async () => {
+        const zone = process.env.TZ;
+        process.env.TZ = 'Europe/Rome';
+        vi.useFakeTimers({toFake: ['Date']});
+        try {
+            vi.setSystemTime(new Date('2026-12-31T23:30:00Z'));
+            expect([new Date().getDate(), new Date().toISOString().slice(0, 10)], 'control: the two calendars differ at this instant').toEqual([1, '2026-12-31']);
+            mocks.create.mockResolvedValue({results: [{success: true, broker_id: 7}]});
+
+            const {callbacks} = mountModal({initialData: {}});
+            await fireEvent.input(screen.getByTestId('broker-name-input'), {target: {value: 'Opened tonight'}});
+            await fireEvent.click(screen.getByTestId('broker-form-submit'));
+            await waitFor(() => expect(callbacks.oncreated).toHaveBeenCalledTimes(1));
+
+            expect(mocks.create.mock.calls[0]?.[0]?.[0]?.opened_at).toBe('2027-01-01');
+        } finally {
+            vi.useRealTimers();
+            if (zone === undefined) delete process.env.TZ;
+            else process.env.TZ = zone;
+        }
+    });
+});

@@ -17,6 +17,7 @@ Export your transaction history as **CSV** from Bitvavo and upload it in LibreFo
   The file gives no value for them: in the bulk workspace, **Fill from price history** writes the close of the asset on
   that very day, per unit, in the price's currency. A day with no stored price is left for you to fill in; the values
   can always be changed.
+- A row whose amount has the wrong sign for its type (a sale or a dividend that takes money out, a buy that brings money in) is left out, with a warning: the sign is never turned round. Enter it by hand.
 - Found an issue or want to document the export steps? [Open a report](../../../community/contribute.md) — contributions welcome!
 
 ??? info "Data from an earlier version"

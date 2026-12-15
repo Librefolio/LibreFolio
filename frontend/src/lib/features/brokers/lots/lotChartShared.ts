@@ -21,8 +21,7 @@
  *   for a broker that is present by id but has no name — a caller's choice, so
  *   it became a parameter rather than a reason for three functions.
  *
- * A fourth copy of `clamp` lives in `$lib/utils/layout/dropdownPosition.ts`; it
- * is outside this campaign's area and is left untouched (reported, not moved).
+ * `clamp` itself lives in `$lib/utils/layout/dropdownPosition.ts`.
  *
  * `LOT_QUANTITY_FRACTION_DIGITS` is not a chart helper: it is the one number of
  * decimals every lot view writes a quantity with (C-97c), the table's
@@ -33,13 +32,29 @@
  */
 
 import type {BrokerLike} from '$lib/utils/broker/brokerColors';
+import {clamp} from '$lib/utils/layout/dropdownPosition';
 import {uiLocale} from '$lib/stores/app/uiLocale';
+import {parseDisplayDate} from '$lib/utils/core/formatAxisDate';
+import {expandScientificNotation, roundToSignificantDigits} from '$lib/utils/core/parseDecimalInput';
 
 /**
  * The fraction digits a lot quantity shows: the 10 decimals its column keeps (C-97a), so no lot view drops a digit
  * the database holds (C-97c). The Gantt's plural count reads the same digits, so a tooltip's noun follows its figure.
  */
 export const LOT_QUANTITY_FRACTION_DIGITS = 10;
+
+/**
+ * A double as the plain decimal text it stands for: no exponent (`1e-7` → `0.0000001`) and none of the noise a double
+ * carries past its 15th significant digit (`0.1 + 0.2` → `0.3`, `0.987 * 100` → `98.7`). The lot charts hold prices and
+ * quantities as doubles (`safeDecimal`); this is the text the decimal helpers of `formatFixed` read them from. Null for a
+ * value that is not finite.
+ */
+export function floatDecimalText(value: number): string | null {
+    if (!Number.isFinite(value)) return null;
+    if (value === 0) return '0';
+    const text = String(value);
+    return roundToSignificantDigits(expandScientificNotation(text) ?? text)?.value ?? null;
+}
 
 /**
  * `-0` survives arithmetic and prints as "-0.00" / "-0%", which reads as a loss
@@ -50,10 +65,8 @@ export function normalizeZero(value: number): number {
     return Object.is(value, -0) ? 0 : value;
 }
 
-/** Constrain `value` to the inclusive `[min, max]` range. */
-export function clamp(value: number, min: number, max: number): number {
-    return Math.min(max, Math.max(min, value));
-}
+/** The app's one `clamp`, re-exported for the lot charts. */
+export {clamp};
 
 /**
  * Whether a lot amount row must be shown: an unknown amount (`null`, an FX rate is
@@ -131,4 +144,28 @@ export function eventLabelKind<K extends string>(event: {kind: K; scope_boundary
     if (boundary === 'IN') return 'TRANSFER_IN';
     if (boundary === 'OUT') return 'TRANSFER_OUT';
     return event.kind;
+}
+
+/** The translator the lot charts take: a key and, for a message with a placeholder, its values. */
+export type LotTranslate = (key: string, options?: {values?: Record<string, string | number>}) => string;
+
+// `parseDisplayDate` rather than `new Date`: the values are bare `YYYY-MM-DD` days from the API, and
+// `new Date('2024-03-15')` is midnight UTC, which renders as 14 March for every user west of Greenwich.
+/** A lot's opening day as the lot's name writes it: day, month and the two-digit year. */
+export function formatLotNameDate(value: string): string {
+    const date = parseDisplayDate(value);
+    if (!date) return value;
+    return date.toLocaleDateString(uiLocale(), {day: '2-digit', month: '2-digit', year: '2-digit'});
+}
+
+/**
+ * A lot's name in every lot chart: «Lot 15/03/24», or «Short 15/03/24» for a short lot, from the translation of
+ * `brokers.lots.lotLabel` / `shortLotLabel`, or the English word when the key has no message.
+ */
+export function lotNameLabel(openingDate: string, direction: 'LONG' | 'SHORT', t: LotTranslate): string {
+    const short = direction === 'SHORT';
+    const dateLabel = formatLotNameDate(openingDate);
+    const key = short ? 'brokers.lots.shortLotLabel' : 'brokers.lots.lotLabel';
+    const translated = t(key, {values: {date: dateLabel}});
+    return !translated || translated === key ? `${short ? 'Short' : 'Lot'} ${dateLabel}` : translated;
 }

@@ -11,4 +11,5 @@ Export your transaction history as **CSV** from Saxo and upload it in LibreFolio
 ## 📝 Notes
 
 - Built from sample exports — some edge cases may not be covered yet.
+- A trade whose price is in a currency other than the instrument's is left out, with a warning: the currency is never guessed.
 - Found an issue or want to document the export steps? [Open a report](../../../community/contribute.md) — contributions welcome!

@@ -149,6 +149,10 @@ At parse time `apply_history()`:
 
 - keeps only the checkpoints dated on or after the eve of H0, so a first import keeps its opening checkpoint and a
   segment entirely before the history is dropped;
+- when a checkpoint is dropped for that reason, turns each verification with `corrects_if_opening_dropped` (dated from the
+  eve of H0 on) into a `gap` checkpoint of cash only: a plugin that worked its opening back from a later stated balance
+  (Crédit Agricole's [computed opening](../../../backend/brim/credit_agricole/pairing_and_balances.md#computed-opening))
+  keeps the correction that balance made before;
 - on a later import, removes from the kept checkpoints their `opening_cash` and the absorbed rows dated before H0,
   which are already represented, and turns each kept checkpoint dated from H0 on into a `gap` checkpoint (the plugin
   cannot know H0);
@@ -183,7 +187,7 @@ The second plugin shows which parts of the pattern are the plugin's own. Details
 | `pre_checkpoint_policy` | `summarize` | `import` |
 | Cash in flight | trades with a trade date up to the day and a value date after it | pairs recorded (securities date) and not booked (account date), **and the opposite** |
 | Combined `lf_row_kind` | `pair`, `standalone`, `excluded`, `summarized`, `deferred`, `truth_cash`, `truth_position`, `verification` | `pair`, `standalone`, `excluded`, `truth_cash`, `truth_position`, `verification` |
-| Automatic cash legs in the parse | none | none |
+| Automatic cash legs in the parse | none | none, except a neutral `DEPOSIT` / `WITHDRAWAL` for a row with no account export (`no_account`) |
 
 The shape of the analysis is the same in both: read the members, apply rule M, classify, pair, decide the outcome of
 **every** row, derive the truth points, write the combined file, parse only that file.

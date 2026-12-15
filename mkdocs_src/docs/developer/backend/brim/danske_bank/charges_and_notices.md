@@ -9,7 +9,8 @@ Commissions, linked taxes, demergers, and the notices the parse writes. Part of 
 
 The exports give one total per trade: the fee column (`Palkkio sis. Alv`) is always 0, and the
 commission is inside `Summa`. The plugin splits it by itself when the file explains it
-(`_trade_split`); dividends have none.
+(`_trade_split`); dividends have none. The FEE row takes the description `Fee: <title> (<order type>)`; imports
+before 1.2.1 wrote `Palkkio: …` and are not migrated.
 
 - **Estimate** — gross = absolute quantity × `Kurssi`, rounded to the cent; charges = absolute
   amount − gross for a purchase, gross − absolute amount for a sale. The file explains the sum when

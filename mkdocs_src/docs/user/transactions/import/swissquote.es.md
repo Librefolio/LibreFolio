@@ -31,6 +31,7 @@ moneda y el dinero que entra en la otra. Cada pata conserva su propia fecha y su
 - Creado a partir de exportaciones de muestra — es posible que algunos casos límite aún no estén cubiertos.
 - Los costes y los intereses devengados de una operación se escriben en su descripción; no se importan como transacciones separadas.
 - Las filas que LibreFolio no reconoce se enumeran en un aviso ámbar, con un enlace para abrir una incidencia en GitHub; un segundo aviso enumera las filas que no puede leer.
+- Una fila cuyo importe tiene el signo equivocado para su tipo (una venta o un dividendo que retiran dinero, una compra que lo aporta) se deja fuera, con un aviso: el signo nunca se invierte. Introdúcela a mano.
 - ¿Has encontrado algún problema o quieres documentar los pasos de exportación? [Abre un informe](../../../community/contribute.md) — ¡se agradecen las contribuciones!
 
 ## 🚧 Limitaciones conocidas

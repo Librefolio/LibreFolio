@@ -42,6 +42,13 @@ wrong body still hard, as for a pinned js library. The source is a tiny TrueType
 hash pinned in a copy of the real entry; the pipeline runs with ``PROJECT_ROOT`` and ``VENDOR_DIRS`` under ``tmp_path``.
 ``--only NAME`` (``TestOnly``) narrows the refresh to the named resources.
 
+The guide's "Buy Me a Coffee" button (``TestImageResource`` onwards) is an ``image`` resource, ``bmc-button``, fetched at
+build time into the git-ignored vendor folder and served by the site itself: unpinned, so that it follows its source;
+a ``.png`` counts only if it starts with the PNG signature; and ``optional``, so that without a download and without a
+cached copy it is a warning, not a hard failure (the pages keep their text link). No page or script of the guide names
+the CDN it comes from, and the four contribute pages hold a text link, no ``<img>``. The mechanism is tested on a
+synthetic resource at an example address: no test here can ask the real one for anything.
+
 The module under test is import-time inert (all work happens inside
 functions), so these tests monkeypatch the network boundary
 (``download_file`` / ``get_remote_headers``) and point the filesystem side at
@@ -53,6 +60,7 @@ import hashlib
 import io
 import json
 import re
+import subprocess
 import tarfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -1844,3 +1852,133 @@ class TestOnly:
         assert parser.parse_args([]).only is None
         with pytest.raises(SystemExit):
             parser.parse_args(["--only", "no-such-resource"])
+
+
+# ---------------------------------------------------------------------------
+# The guide's "Buy Me a Coffee" button: an image the build fetches, served by the site itself
+# ---------------------------------------------------------------------------
+
+BMC_NAME = "bmc-button"
+BMC_PAGE = "https://www.buymeacoffee.com/librefolio"
+BMC_CDN_HOST = "cdn.buymeacoffee.com"
+#: Where the pages ask for the button, from the site's root.
+BMC_SITE_PATH = "javascripts/vendor/bmc-button/default-green.png"
+DOCS_DIR = Path(__file__).resolve().parents[3] / "mkdocs_src" / "docs"
+#: A synthetic image resource at an example address.
+IMAGE_NAME = "button"
+IMAGE_CONFIG = {"type": "image", "url": "https://cdn.example/button.png", "target": "button.png", "vendor_dir_key": "mkdocs", "optional": True}
+PNG_V1 = b"\x89PNG\r\n\x1a\n" + b"first-button"
+PNG_V2 = b"\x89PNG\r\n\x1a\n" + b"a-new-button"
+#: A failed download of an image: no answer at all, or a 200 whose body is not a PNG.
+BAD_PNG = [pytest.param(None, id="no-answer"), pytest.param(b"<html>a CDN error page served with a 200</html>", id="error-page")]
+
+
+class TestImageResource:
+    @pytest.fixture(autouse=True)
+    def _registered(self, monkeypatch):
+        """Registered by name, so that the script can look the entry up and attribute a failure to the docs build."""
+        monkeypatch.setitem(js_cache.LIBRARIES, IMAGE_NAME, IMAGE_CONFIG)
+
+    def test_a_png_is_written_and_a_changed_source_replaces_it(self, tmp_path, monkeypatch):
+        # The positive control of the signature rule, and why the entry carries no pinned hash.
+        target = tmp_path / IMAGE_NAME / IMAGE_CONFIG["target"]
+        manifest: dict = {}
+        for body in (PNG_V1, PNG_V2):
+            _fake_download(monkeypatch, body)
+            assert js_cache.update_library(tmp_path, manifest, IMAGE_NAME, IMAGE_CONFIG) is True
+            assert target.read_bytes() == body
+        assert js_cache._HARD_FAILURES == []
+
+    @pytest.mark.parametrize("body", BAD_PNG)
+    def test_an_optional_image_that_cannot_be_had_writes_nothing_and_is_no_failure(self, tmp_path, monkeypatch, body):
+        calls = _fake_download(monkeypatch, body)
+        manifest: dict = {}
+
+        assert js_cache.update_library(tmp_path, manifest, IMAGE_NAME, IMAGE_CONFIG) is False
+
+        assert calls == [IMAGE_CONFIG["url"]], "positive control: the download was tried"
+        assert not (tmp_path / IMAGE_NAME / IMAGE_CONFIG["target"]).exists()
+        assert IMAGE_NAME not in manifest.get("libraries", {}), "nothing to record for a file that was not written"
+        assert js_cache._HARD_FAILURES == []
+
+    @pytest.mark.parametrize("body", BAD_PNG)
+    def test_a_failed_download_keeps_the_cached_image(self, tmp_path, monkeypatch, body):
+        _fake_download(monkeypatch, PNG_V1)
+        manifest: dict = {}
+        assert js_cache.update_library(tmp_path, manifest, IMAGE_NAME, IMAGE_CONFIG) is True
+        before = {"files": _snapshot(tmp_path / IMAGE_NAME), "manifest": json_roundtrip(manifest)}
+
+        _fake_download(monkeypatch, body)
+        assert js_cache.update_library(tmp_path, manifest, IMAGE_NAME, IMAGE_CONFIG) is False
+
+        assert _snapshot(tmp_path / IMAGE_NAME) == before["files"]
+        assert json_roundtrip(manifest) == before["manifest"]
+        assert js_cache._HARD_FAILURES == []
+
+    @pytest.mark.parametrize("body", BAD_PNG)
+    def test_without_optional_the_same_failure_stays_hard(self, tmp_path, monkeypatch, body):
+        config = {key: value for key, value in IMAGE_CONFIG.items() if key != "optional"}
+        monkeypatch.setitem(js_cache.LIBRARIES, IMAGE_NAME, config)
+        _fake_download(monkeypatch, body)
+
+        assert js_cache.update_library(tmp_path, {}, IMAGE_NAME, config) is False
+
+        assert [failure.consumer for failure in js_cache._HARD_FAILURES] == ["mkdocs"]
+        assert not (tmp_path / IMAGE_NAME / config["target"]).exists()
+
+    @pytest.mark.parametrize("required_for", [["mkdocs"], None], ids=["docs-build", "every-build"])
+    @pytest.mark.parametrize("body", BAD_PNG)
+    def test_the_refresh_warns_and_the_build_goes_on(self, tmp_path, monkeypatch, capsys, body, required_for):
+        monkeypatch.setattr(js_cache, "VENDOR_DIRS", {key: tmp_path / key for key in js_cache.VENDOR_DIRS})
+        monkeypatch.setattr(js_cache, "LIBRARIES", {IMAGE_NAME: IMAGE_CONFIG})
+        _fake_download(monkeypatch, body)
+
+        assert js_cache.run_from_args(SimpleNamespace(force=False, required_for=required_for)) == 0
+
+        out = capsys.readouterr().out
+        assert "\u26a0" in out, "a missing optional resource is never silent"
+        assert "Resource cache incomplete" not in out
+        assert not (tmp_path / "mkdocs" / IMAGE_NAME / IMAGE_CONFIG["target"]).exists()
+
+
+class TestBmcButtonEntry:
+    def test_the_entry_is_an_optional_unpinned_image_of_the_docs(self):
+        # Exact: in particular no sha256, the image follows its source.
+        assert js_cache.LIBRARIES.get(BMC_NAME) == {
+            "type": "image",
+            "url": f"https://{BMC_CDN_HOST}/buttons/v2/default-green.png",
+            "target": "default-green.png",
+            "vendor_dir_key": "mkdocs",
+            "optional": True,
+        }
+
+    def test_it_lands_where_the_pages_ask_for_it_and_is_never_committed(self):
+        config = js_cache.LIBRARIES.get(BMC_NAME)
+        assert config is not None, f"no {BMC_NAME!r} resource"
+        target = js_cache.VENDOR_DIRS[config["vendor_dir_key"]] / BMC_NAME / config["target"]
+        assert target.resolve() == (DOCS_DIR / BMC_SITE_PATH).resolve()
+        result = subprocess.run(["git", "check-ignore", "-q", str(target.resolve())], cwd=DOCS_DIR, capture_output=True, text=True)
+        assert result.returncode == 0, f"{target} must be git-ignored (exit {result.returncode}: {result.stderr.strip()})"
+
+    def test_the_cli_accepts_it_in_only(self):
+        import argparse  # noqa: PLC0415
+
+        parser = argparse.ArgumentParser()
+        js_cache.add_arguments(parser)
+        assert parser.parse_args(["--only", BMC_NAME]).only == [BMC_NAME]
+
+
+class TestGuideButtonServedLocally:
+    """Source scan of the guide. ``javascripts/vendor`` is not read: its manifest records where each file came from."""
+
+    def test_no_page_or_script_of_the_guide_names_the_coffee_cdn(self):
+        scanned = [path for path in DOCS_DIR.rglob("*") if path.suffix in {".md", ".js", ".html", ".css"} and not {"vendor", "gallery"} & set(path.relative_to(DOCS_DIR).parts)]
+        assert DOCS_DIR / "javascripts" / "bmc-widget.js" in scanned, "positive control: the scan reads the guide's scripts"
+        naming = sorted(path.relative_to(DOCS_DIR).as_posix() for path in scanned if BMC_CDN_HOST in path.read_text(encoding="utf-8"))
+        assert naming == []
+
+    @pytest.mark.parametrize("lang, text", [("en", "Buy Me a Coffee"), ("it", "Buy Me a Coffee"), ("fr", "Offrez-moi un caf\u00e9"), ("es", "Buy Me a Coffee")])
+    def test_the_contribute_page_holds_a_text_link_and_no_image(self, lang, text):
+        page = (DOCS_DIR / "community" / f"contribute.{lang}.md").read_text(encoding="utf-8")
+        assert f'<a class="bmc-button" href="{BMC_PAGE}" target="_blank" rel="noopener">{text}</a>' in page
+        assert "<img" not in page, "a raw <img> of a file that may be absent fails the built-site asset check"

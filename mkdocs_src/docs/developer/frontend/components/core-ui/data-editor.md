@@ -203,7 +203,7 @@ points at one: its date and type, plus
 |---|---|
 | `EVENT_CURRENCY_MISMATCH` | the currency |
 | `EVENT_IN_USE` | the number of linked transactions |
-| `EVENT_TOO_MANY_DIGITS` | the three maxima of `params` (decimal places, significant digits, digits before the decimal point); `events.saveError.tooManyDigits`: the first event at fault, and how many more |
+| `EVENT_TOO_MANY_DIGITS` | the two maxima of `params` (significant digits, digits before the decimal point); `events.saveError.tooManyDigits`: the first event at fault, and how many more |
 | `EVENT_INVALID_SPLIT_RATIO` | the split's ratio; `events.saveError.invalidSplitRatio`: the first split at fault, and how many more |
 | a 422 on a type | the value typed |
 | `EVENT_NOT_EDITABLE`, `EVENT_NOT_DELETABLE`, `EVENT_ASSET_NOT_FOUND` | nothing: the sentence asks for a reload |
@@ -256,6 +256,9 @@ A **CSV preview and editor** with column detection and per-row validation.
 - Numbers (`parseNumber`): `_` is dropped as a thousands separator; with both `.` and `,`, the
   last one is the decimal separator and the other is dropped; a lone `,` is the decimal separator
   (a second one makes the value invalid)
+- A number past 15 significant digits is rounded half-even at its 15th (`roundToSignificantDigits`), and that rounded
+  value is the one imported. The status bar counts those values (`csv-rounded`, `data-count`,
+  `csvImport.statusRounded`: *2 values rounded to 15 significant digits*)
 - What remains must be a plain number (sign, digits, optional decimals and exponent), so an inner
   space or a letter is invalid. A column may also pass its own `parse` and `validate`
 - Highlights rows with errors (red) or warnings (yellow), such as a duplicate: two lines with the
