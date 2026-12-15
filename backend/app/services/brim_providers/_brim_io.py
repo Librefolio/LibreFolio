@@ -544,6 +544,9 @@ def model_bond_maturity(
 # ---------------------------------------------------------------------------
 
 MATURITY_NOTICE_KIND = "maturity_suspected"
+
+MATURITY_REASON_CODE = "maturity_detected"
+"""``BRIMAssetNotice.reason_code`` of the maturity notice: the wizard translates it, ``reason`` stays the plugin-language fallback."""
 """``BRIMAssetNotice.kind`` used when a maturity/redemption movement is detected.
 
 Kept here (shared) so every Italian-broker plugin emits the *same* category key and the

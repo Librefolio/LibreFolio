@@ -207,11 +207,14 @@ class BRIMAssetNotice(BaseModel):
         reason: Human-readable, plugin-localized motivation shown as a bullet under the banner.
         transaction_indexes: Positions (in the parse output's transactions list) of the transactions
             that triggered this notice. Currently unused by the UI; reserved for a future preview.
+        reason_code: Stable code of the motivation (e.g. "maturity_detected"); the wizard shows its own translation
+            and falls back to ``reason`` when it has none. ``None`` for a notice without a code.
     """
 
     kind: str = Field(..., description="Notice category key driving banner grouping (e.g. 'maturity_suspected')")
     reason: str = Field(..., description="Plugin-localized motivation shown as a bullet under the banner")
     transaction_indexes: List[int] = Field(default_factory=list, description="Indexes of triggering transactions in the parse output (reserved for future preview)")
+    reason_code: Optional[str] = Field(default=None, description="Stable code of the motivation (the wizard translates it); ``reason`` stays the plugin-language fallback")
 
 
 class BRIMExtractedAssetInfo(StrictModel):
