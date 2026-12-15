@@ -474,7 +474,7 @@
         "no_balance": "No account export states a balance (only the Excel export does): the cash is not compared with the bank.",
         "ambiguous": "{rows, plural, one {# row} other {# rows}} could not be matched with certainty between the securities and the account export: check them.",
         "no_counterpart": "{rows, plural, one {# row has} other {# rows have}} no matching row in the other export: check {rows, plural, one {it} other {them}}.",
-        "covers_no_account_rows": "{count} rows imported without an account export fall in the period {start} – {end}. Delete this broker's transactions and import all its files again together."
+        "covers_no_account_rows": "{count, plural, one {# row imported without an account export falls in the period {start} – {end}.} other {# rows imported without an account export fall in the period {start} – {end}.}} Delete this broker's transactions and import all its files again together."
       },
       "gapFix": {
         "stepTitle": "Align with the bank",
