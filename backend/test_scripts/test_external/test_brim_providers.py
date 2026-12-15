@@ -5597,6 +5597,8 @@ class TestCreditAgricoleCanonicalCharacterization:
             },
             "checkpoints": [],
             "verifications": [],
+            # IP-4: no row of the conti export lacks its account row, so no neutral leg is written and none is paired
+            "neutral_leg_of": {},
         },
     }
 
@@ -5686,6 +5688,30 @@ class TestCreditAgricoleCanonicalCharacterization:
         assert all(tx["description"].endswith(" [senza estratto conto]") for tx in new), "every transaction of a no_account row ends with the marker, the premium too"
         assert set(names.values()) == figures["names"]
         assert got["validation_issues"] == [] and got["field_todos"] == [] and got["checkpoints"] == [] and got["verifications"] == []
+        self._check_neutral_legs(got, figures["counts"])
+
+    @staticmethod
+    def _check_neutral_legs(got: dict[str, Any], counts: dict[str, int]) -> None:
+        """IP-4, by hand: one entry per neutral leg (a DEPOSIT before each BUY, a WITHDRAWAL after each SELL), leg index -> row index.
+
+        The number of legs comes from the hand figures (``counts``), the legs are found by their description, and each row is the one the rule
+        gives (the BUY right after its DEPOSIT, the SELL before its WITHDRAWAL with only a maturity's premium between), never read from the
+        parser's own mapping.
+        """
+        transactions = got["transactions"]
+        legs = [index for index, tx in enumerate(transactions) if tx["description"].startswith("Cassa neutra: ")]
+        assert len(legs) == counts["DEPOSIT"] + counts["WITHDRAWAL"], "premise: one leg per purchase, redemption and maturity"
+        mapping = got["neutral_leg_of"]
+        assert sorted(mapping) == legs, "one entry per leg, keyed by its index in the transactions"
+        assert len(set(mapping.values())) == len(legs), "no two legs share a row"
+        for leg_index, row_index in mapping.items():
+            leg, row = transactions[leg_index], transactions[row_index]
+            assert row["date"] == leg["date"] and Decimal(row["cash"]["amount"]) == -Decimal(leg["cash"]["amount"]), (leg_index, row_index)
+            if leg["type"] == "DEPOSIT":
+                assert (row["type"], row_index) == ("BUY", leg_index + 1), "a purchase's leg stands just before its BUY"
+            else:
+                assert (leg["type"], row["type"]) == ("WITHDRAWAL", "SELL") and row_index < leg_index, "a sale's leg comes after its SELL"
+                assert all(tx["type"] == "INTEREST" for tx in transactions[row_index + 1 : leg_index]), "only a maturity's premium may stand between"
 
     @pytest.mark.parametrize(
         ("layout", "csv_path"),
@@ -5706,6 +5732,8 @@ class TestCreditAgricoleCanonicalCharacterization:
             # BRIM report sets (phase A1): truth points (empty here: a set of one sample member states none)
             "checkpoints",
             "verifications",
+            # IP-4: the index of each neutral leg -> the index of its row (the securities layout is checked by hand in ``_check_neutral_legs``)
+            "neutral_leg_of",
         }
         assert set(TXCreateItem.model_fields) == {
             "broker_id",
