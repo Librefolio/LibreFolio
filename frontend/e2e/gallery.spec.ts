@@ -137,6 +137,8 @@ import {closeProviderCompare, fitScreenToCompareDialog, mockProviderCompare, ope
 import {GALLERY_ENRICHER_QUERY, GALLERY_RECOGNIZED_ASSET, serveGalleryEnricherAnswers, serveGalleryEnrichers} from './fixtures/galleryEnrichers';
 import {serveGalleryCountryHistory} from './fixtures/galleryProfileMap';
 import {serveProfileVersions, versionDays} from './fixtures/profileVersions';
+import {serveGalleryCoupons} from './fixtures/galleryCoupons';
+import {inventedCouponSection} from './fixtures/portfolioCoupons';
 import {expectGalleryEmailStatus, serveGalleryEmailStatus} from './fixtures/galleryEmail';
 import {GALLERY_PENDING_EMAIL, GALLERY_WAITING_SIGN_IN, galleryDeletionPreview, serveGalleryDeletionPreview, serveGalleryPendingEmailChange, serveGalleryWaitingSignIn} from './fixtures/galleryAccount';
 import {expectGalleryBackupReady, serveGalleryBackupJob} from './fixtures/galleryBackup';
@@ -1488,6 +1490,40 @@ test.describe('Gallery Screenshots', () => {
 
                 await switchGrowthMode(page, 'pct');
                 await screenshot(page, viewport, lang, theme, 'dashboard', 'main-pct');
+            });
+        });
+
+        test('dashboard coupons card: by month and by bond (PF-C6)', async ({page}, testInfo) => {
+            // The snapshot's answer with an invented coupon section in its date-shifted copy (portfolioCoupons.ts): the file
+            // stays as captured, and every other dashboard shot keeps no card. Read only; the form is set back to «Per mese».
+            test.setTimeout(300_000);
+            const viewport = getViewport(testInfo);
+            await setupDashboardMockReport(page, (report) => {
+                (report as unknown as {coupon_calendar: unknown}).coupon_calendar = inventedCouponSection();
+            });
+
+            await forEachLanguageAndTheme(page, async (lang, theme) => {
+                await page.goto('/dashboard');
+                await page.waitForLoadState('networkidle', {timeout: 20_000});
+                await selectOneYearPreset(page);
+                await freezeAnimations(page);
+                await expectDashboardReportLoaded(page);
+
+                const card = page.getByTestId('portfolio-coupons');
+                await expect(card, 'the coupon card from the served section').toBeVisible({timeout: 15_000});
+                await expect(card.locator('[data-testid^="portfolio-coupons-next-pill-"]'), 'the table opened on the next coupon').toBeVisible({timeout: 10_000});
+                for (const [form, shot] of [
+                    ['months', 'coupons-months'],
+                    ['bonds', 'coupons-bonds'],
+                ] as const) {
+                    await page.getByTestId(`portfolio-coupons-form-${form}`).click();
+                    await expect(card).toHaveAttribute('data-form', form);
+                    await chartsDrawn(card, `the coupon calendar (${form})`);
+                    await frameTarget(page, card, `${viewport}/${lang}/${theme}/dashboard/${shot}`);
+                    await screenshot(page, viewport, lang, theme, 'dashboard', shot);
+                }
+                await page.getByTestId('portfolio-coupons-form-months').click();
+                await expect(card).toHaveAttribute('data-form', 'months');
             });
         });
 
@@ -6674,6 +6710,8 @@ test.describe('Gallery Screenshots', () => {
         const GALLERY_ASSET = 'Apple Inc.';
         // The seeded fund whose profile has a history (populate_mock_data.py, PROFILE_HISTORY_FUND; plan 68, E12)
         const GALLERY_PROFILE_FUND = 'Amundi Core MSCI World UCITS ETF Acc';
+        // A seeded bond (populate_mock_data.py): its «Cedole» card, with a served calendar (PF-C4)
+        const GALLERY_COUPON_BOND = 'BTP Più Sc Fb33 EUR';
 
         test('Asset list page', async ({page}, testInfo) => {
             const viewport = getViewport(testInfo);
@@ -7502,6 +7540,37 @@ test.describe('Gallery Screenshots', () => {
                 }
             }
         });
+
+        for (const [kind, shot] of [
+            ['fixed', 'detail-profile-coupons'],
+            ['floating', 'detail-profile-coupons-floating'],
+        ] as const) {
+            test(`Asset detail profile coupons: ${kind} (PF-C4)`, async ({page}, testInfo) => {
+                // A seeded bond with an invented coupon calendar served over its read (galleryCoupons.ts): the «Cedole»
+                // card with its summary, its lanes and its table opened on the page of the next coupon. Read only.
+                const viewport = getViewport(testInfo);
+                await serveGalleryCoupons(page, kind);
+
+                for (const lang of SUPPORTED_LANGUAGES) {
+                    await setBrowserLocale(page, lang);
+                    for (const theme of THEMES) {
+                        await goToAssetsPage(page);
+                        await setLanguage(page, lang);
+                        await setTheme(page, theme);
+                        await freezeAnimations(page);
+
+                        await openGalleryAsset(page, GALLERY_COUPON_BOND);
+                        await page.getByTestId('asset-detail-tab-profile').click();
+                        const card = page.getByTestId('asset-profile-coupons');
+                        await expect(card).toHaveAttribute('data-status', 'ready', {timeout: 15_000});
+                        await expect(card.locator('[data-testid^="coupon-calendar-next-pill-"]'), 'the table opened on the next coupon').toBeVisible({timeout: 10_000});
+                        await chartsDrawn(card, `the coupon calendar (${kind})`);
+                        await frameTarget(page, card, `${viewport}/${lang}/${theme}/assets/${shot}`);
+                        await screenshot(page, viewport, lang, theme, 'assets', shot);
+                    }
+                }
+            });
+        }
 
         test('Asset detail profile: latest changes, the history of the data (plan 68, E12)', async ({page}, testInfo) => {
             // The seeded fund with a profile history (populate_mock_data.py, PROFILE_HISTORY_FUND): its TER read by justETF,
