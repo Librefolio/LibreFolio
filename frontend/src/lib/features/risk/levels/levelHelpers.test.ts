@@ -352,7 +352,20 @@ describe('buildActiveMeasures', () => {
     // Invented figures. The difference is over the period and not annualized; tracking error and information ratio are
     // annualized, so the ratio of the first two is in general not the third, and nothing here derives one from the others.
     it('reads the three measures of the comparison as the engine sent them', () => {
-        expect(buildActiveMeasures(ok('comparison', {beta: 0.9, active_return: -0.02, tracking_error: 0.04, information_ratio: -0.5}))).toEqual({activeReturn: -0.02, trackingError: 0.04, informationRatio: -0.5});
+        expect(buildActiveMeasures(ok('comparison', {beta: 0.9, active_return: -0.02, tracking_error: 0.04, information_ratio: -0.5}))).toEqual({
+            activeReturn: -0.02,
+            trackingError: 0.04,
+            informationRatio: -0.5,
+            primaryReturn: null,
+            comparisonReturn: null,
+            periodStart: null,
+            periodEnd: null,
+        });
+    });
+
+    it('CF-6c: carries both returns over the window and the window itself, as the engine sent them', () => {
+        const measures = buildActiveMeasures(ok('comparison', {active_return: -0.125, tracking_error: 0.068, information_ratio: -0.37, primary_cumulative_return: 0.292, comparison_cumulative_return: 0.417, period_start: '2023-01-02', period_end: '2026-12-14'}));
+        expect(measures).toEqual({activeReturn: -0.125, trackingError: 0.068, informationRatio: -0.37, primaryReturn: 0.292, comparisonReturn: 0.417, periodStart: '2023-01-02', periodEnd: '2026-12-14'});
     });
 
     it('keeps an information ratio the engine could not measure as null, and never derives one', () => {
