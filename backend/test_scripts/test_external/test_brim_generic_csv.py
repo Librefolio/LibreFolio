@@ -238,7 +238,8 @@ class TestFeeAndTaxColumns:
             (NOT_READ, {"row": 3, "column": "fee"}),
         ]
 
-    @pytest.mark.parametrize(("kind", "quantity", "reason"), [("reward", "2", "reward_value"), ("adjustment", "3", "corporate_action")])
+    # A REWARD is a parent since IP-7a: its charges are linked (test_several_todos_with_charges_between_them).
+    @pytest.mark.parametrize(("kind", "quantity", "reason"), [("adjustment", "3", "corporate_action")])
     def test_on_a_row_that_is_no_parent_the_charges_are_free_and_the_todo_stays_on_the_operation(self, tmp_path: Path, kind: str, quantity: str, reason: str):
         out = _parse(tmp_path, _csv("date,type,quantity,asset,fee,tax", f"2025-03-01,{kind},{quantity},ACME,0.40,0.10"))
 
@@ -269,12 +270,12 @@ class TestFeeAndTaxColumns:
             _row("BUY", "2025-03-02", "-10.00", "ACME"),
             _row("TAX", "2025-03-02", "-0.20", "ACME", parent=2),
             _row("REWARD", "2025-03-03", None, "ETH"),
-            _row("FEE", "2025-03-03", "-0.40", "ETH"),
-            _row("TAX", "2025-03-03", "-0.10", "ETH"),
+            _row("FEE", "2025-03-03", "-0.40", "ETH", parent=4),
+            _row("TAX", "2025-03-03", "-0.10", "ETH", parent=4),
             _row("ADJUSTMENT", "2025-03-04", None, "ACME"),
             _row("FEE", "2025-03-04", "-0.30", "ACME"),
             _row("REWARD", "2025-03-05", None, "SOL"),
-            _row("TAX", "2025-03-05", "-0.05", "SOL"),
+            _row("TAX", "2025-03-05", "-0.05", "SOL", parent=9),
         ]
         assert [(todo.tx_index, todo.reason_code) for todo in out.field_todos] == [(0, "corporate_action"), (4, "reward_value"), (9, "reward_value")]
         assert [todo.message.split(":")[0] for todo in out.field_todos[1:]] == ["Line 4", "Line 6"]
@@ -418,7 +419,6 @@ UNLINKED_CASES = {
     "a row with a bad date has it too": ([_BUY, "2025-02-31,BUY,2,-20.00,EUR,AAPL,k-1,", _FEE], [_BUY, "2025-02-31,BUY,2,-20.00,EUR,AAPL,k-2,", _FEE], 0),
     "the named operation was refused": (["2025-01-02,BUY,1,,EUR,AAPL,k-1,", _FEE], [_BUY, _FEE], 0),
     "the named row is a fee": (["2025-01-02,FEE,,-10.00,EUR,AAPL,k-1,", _FEE], [_BUY, _FEE], 0),
-    "the named row is a reward": (["2025-01-02,reward,1,,,AAPL,k-1,", _FEE], ["2025-01-02,DIVIDEND,,10.00,EUR,AAPL,k-1,", _FEE], 0),
     "the named row is an adjustment": (["2025-01-02,adjustment,1,,,AAPL,k-1,", _FEE], [_BUY, _FEE], 0),
     "the charge names another asset": ([_BUY, "2025-01-09,FEE,,-1.00,EUR,MSFT,,k-1"], [_BUY, "2025-01-09,FEE,,-1.00,EUR,AAPL,,k-1"], 0),
 }
