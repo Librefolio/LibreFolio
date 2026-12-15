@@ -643,6 +643,7 @@
       "totals": "I totali del broker potrebbero non tornare finché quella riga manca."
     },
     "previewFailedFallback": "Anteprima non riuscita",
-    "importDisabledBeforeOpening": "Niente da importare: {n, plural, one {# riga è datata} other {# righe sono datate}} prima dell'apertura del broker"
+    "importDisabledBeforeOpening": "Niente da importare: {n, plural, one {# riga è datata} other {# righe sono datate}} prima dell'apertura del broker",
+    "importDisabledBeforeHistory": "Niente da importare: {n, plural, one {# riga è anteriore} other {# righe sono anteriori}} all'inizio della storia di questo broker, che le contiene già"
   }
 }

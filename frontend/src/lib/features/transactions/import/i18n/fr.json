@@ -643,6 +643,7 @@
       "totals": "Les totaux du courtier peuvent ne pas concorder tant que cette ligne manque."
     },
     "previewFailedFallback": "Échec de l’aperçu",
-    "importDisabledBeforeOpening": "Rien à importer : {n, plural, one {# ligne est datée} other {# lignes sont datées}} avant l’ouverture du courtier"
+    "importDisabledBeforeOpening": "Rien à importer : {n, plural, one {# ligne est datée} other {# lignes sont datées}} avant l’ouverture du courtier",
+    "importDisabledBeforeHistory": "Rien à importer : {n, plural, one {# ligne est antérieure} other {# lignes sont antérieures}} au début de l’historique de ce courtier, qui les contient déjà"
   }
 }

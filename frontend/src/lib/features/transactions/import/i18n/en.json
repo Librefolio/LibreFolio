@@ -643,6 +643,7 @@
       "totals": "The broker's totals may not add up while that row is missing."
     },
     "previewFailedFallback": "Preview failed",
-    "importDisabledBeforeOpening": "Nothing to import: {n, plural, one {# row is} other {# rows are}} dated before the broker's opening"
+    "importDisabledBeforeOpening": "Nothing to import: {n, plural, one {# row is} other {# rows are}} dated before the broker's opening",
+    "importDisabledBeforeHistory": "Nothing to import: {n, plural, one {# row is} other {# rows are}} before the start of this broker's history, which already holds them"
   }
 }
