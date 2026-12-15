@@ -223,7 +223,7 @@ class _CombinedParser:
                 date=day,
                 quantity=ZERO,
                 cash=Currency(code=CURRENCY, amount=-split.charges),
-                description=f"Palkkio: {label} ({order_type})"[:500],
+                description=f"Fee: {label} ({order_type})"[:500],
                 tags=["import", HISTORY_TAG],
             )
             self.split_trades.append((line, row))

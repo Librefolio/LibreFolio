@@ -28,8 +28,9 @@ from __future__ import annotations
 from datetime import date, timedelta
 from decimal import Decimal
 
-from backend.app.services.financial_math.portfolio import daily_state as daily_state_module
-from backend.app.services.financial_math.portfolio.daily_state import ClassificationStep, DailyStateBuilder
+from backend.app.services.financial_math.portfolio import allocation_parts as allocation_parts_module
+from backend.app.services.financial_math.portfolio.allocation_parts import ClassificationStep
+from backend.app.services.financial_math.portfolio.daily_state import DailyStateBuilder
 from backend.app.services.financial_math.portfolio.models import DailyStates, PortfolioCalculationResult
 from backend.test_scripts.test_services.test_financial_math.test_asset_allocation import (
     BOOK_FROM,
@@ -54,7 +55,7 @@ MID = date(2025, 4, 10)
 
 
 def _parts(*args):
-    return daily_state_module.allocation_parts(*args)
+    return allocation_parts_module.allocation_parts(*args)
 
 
 def _pairs_same(got, expected) -> bool:
@@ -165,13 +166,13 @@ class TestOneVoice:
     def test_each_voice_is_allocation_parts_voice(self):
         classifications = (
             None,
-            {daily_state_module.GEOGRAPHY_VOICE: _whole(GEO_2), daily_state_module.SECTOR_VOICE: _whole(SECTOR_1)},
-            {daily_state_module.GEOGRAPHY_VOICE: _whole(None)},
-            {daily_state_module.SECTOR_VOICE: _steps((BOOK_FROM, BOOK_FROM, SECTOR_1), (BOOK_FROM + timedelta(days=1), BOOK_TO, W_GEO))},
+            {allocation_parts_module.GEOGRAPHY_VOICE: _whole(GEO_2), allocation_parts_module.SECTOR_VOICE: _whole(SECTOR_1)},
+            {allocation_parts_module.GEOGRAPHY_VOICE: _whole(None)},
+            {allocation_parts_module.SECTOR_VOICE: _steps((BOOK_FROM, BOOK_FROM, SECTOR_1), (BOOK_FROM + timedelta(days=1), BOOK_TO, W_GEO))},
         )
         value = Decimal("1234.56")
         for classification in classifications:
             for day in (BOOK_FROM, BOOK_FROM + timedelta(days=3), BOOK_TO):
-                parts = daily_state_module.allocation_parts("ETF_STOCK", classification, day, value)
-                assert daily_state_module.allocation_voice_parts(classification, daily_state_module.SECTOR_VOICE, day, value) == parts.sector
-                assert daily_state_module.allocation_voice_parts(classification, daily_state_module.GEOGRAPHY_VOICE, day, value) == parts.geography
+                parts = allocation_parts_module.allocation_parts("ETF_STOCK", classification, day, value)
+                assert allocation_parts_module.allocation_voice_parts(classification, allocation_parts_module.SECTOR_VOICE, day, value) == parts.sector
+                assert allocation_parts_module.allocation_voice_parts(classification, allocation_parts_module.GEOGRAPHY_VOICE, day, value) == parts.geography

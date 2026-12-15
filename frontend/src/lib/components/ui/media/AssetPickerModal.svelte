@@ -15,13 +15,14 @@
   toggles are `pressed` buttons; the confirm is `busy` while a personal file is made common.
 -->
 <script lang="ts">
-    import {createEventDispatcher} from 'svelte';
+    import {untrack} from 'svelte';
     import {get} from 'svelte/store';
     import {_} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
     import {currentUser} from '$lib/stores/app/auth';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {setUploadScope} from '$lib/utils/files/upload';
+    import {imagePreviewUrl, isImageMime} from '$lib/utils/files/filePreview';
     import {File as FileIcon, FolderOpen, Image as ImageIcon, LayoutGrid, Link, List, Search, Upload, X} from 'lucide-svelte';
     import LazyImage from './LazyImage.svelte';
     import FileGrid from '$lib/features/files/FileGrid.svelte';
@@ -33,87 +34,83 @@
     import {DataTable} from '$lib/components/table';
     import type {UploadedFile} from '$lib/types';
 
-    // Props
-    export let open: boolean = false;
-    export let zIndex: number = 50;
-    export let title: string = '';
-    /** Filter to only show images in the existing tab */
-    export let filterImages: boolean = true;
-    /** Pre-populate URL input with existing value */
-    export let initialUrl: string = '';
-    /** Show circular preview overlay (for avatars/icons) */
-    export let circularPreview: boolean = false;
+    interface Props {
+        open?: boolean;
+        zIndex?: number;
+        title?: string;
+        /** Filter to only show images in the existing tab */
+        filterImages?: boolean;
+        /** Pre-populate URL input with existing value */
+        initialUrl?: string;
+        /** Show circular preview overlay (for avatars/icons) */
+        circularPreview?: boolean;
+        /** A URL was chosen; an empty string removes the image. */
+        onselect?: (detail: {url: string}) => void;
+        oncancel?: () => void;
+        /** A new file was picked; the parent opens the editor. */
+        onupload?: (detail: {file: File}) => void;
+    }
 
-    type _DispatchEvents = {
-        select: {url: string};
-        cancel: void;
-    };
-    const dispatch = createEventDispatcher();
+    let {open = false, zIndex = 50, title = '', filterImages = true, initialUrl = '', circularPreview = false, onselect, oncancel, onupload}: Props = $props();
 
     type TabType = 'url' | 'existing' | 'upload';
 
     // State
-    let activeTab: TabType = 'existing';
-    let urlInput: string = '';
-    let urlValid: boolean = false;
+    let activeTab = $state<TabType>('existing');
+    let urlInput = $state('');
 
     // Existing files state
-    let existingFiles: UploadedFile[] = [];
-    let loadingFiles: boolean = false;
-    let selectedFile: UploadedFile | null = null;
-    let existingViewMode: 'grid' | 'list' = 'grid';
-    let searchQuery: string = '';
+    let existingFiles = $state.raw<UploadedFile[]>([]);
+    let loadingFiles = $state(false);
+    let selectedFile = $state.raw<UploadedFile | null>(null);
+    let existingViewMode = $state<'grid' | 'list'>('grid');
+    let searchQuery = $state('');
 
     // Upload state
-    let uploadInput: HTMLInputElement;
+    let uploadInput = $state<HTMLInputElement>();
     let lastTabBeforeUpload: TabType = 'existing';
 
     // Computed
-    $: filteredFiles = searchQuery ? existingFiles.filter((f) => f.original_name.toLowerCase().includes(searchQuery.toLowerCase())) : existingFiles;
+    const filteredFiles = $derived(searchQuery ? existingFiles.filter((f) => f.original_name.toLowerCase().includes(searchQuery.toLowerCase())) : existingFiles);
 
-    $: modalTitle = title || $_('uploads.selectAsset');
+    const modalTitle = $derived(title || $_('uploads.selectAsset'));
 
     // Validate URL - accept absolute URLs, relative paths, and any non-empty trimmed input
-    $: {
+    const urlValid = $derived.by(() => {
         const trimmed = urlInput.trim();
-        if (trimmed.length === 0) {
-            urlValid = false;
-        } else if (trimmed.startsWith('/') || trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-            urlValid = true;
-        } else {
-            try {
-                new URL(trimmed);
-                urlValid = true;
-            } catch {
-                // Accept any non-empty string as a potential path/URL
-                urlValid = trimmed.length > 0;
-            }
+        if (trimmed.length === 0) return false;
+        if (trimmed.startsWith('/') || trimmed.startsWith('http://') || trimmed.startsWith('https://')) return true;
+        try {
+            new URL(trimmed);
+            return true;
+        } catch {
+            // Accept any non-empty string as a potential path/URL
+            return trimmed.length > 0;
         }
-    }
+    });
 
     // Load files when tab is 'existing' and modal is open: once per opening. An empty list must not load again
-    // and again (each assignment of existingFiles re-ran this statement).
-    let existingLoaded = false;
-    $: if (open && activeTab === 'existing' && !existingLoaded) {
-        existingLoaded = true;
-        loadExistingFiles();
-    }
+    // and again.
+    let existingLoaded = $state(false);
 
-    // Reset on open
-    $: if (open) {
-        selectedFile = null;
-        searchQuery = '';
-        existingLoaded = false;
-        // Set URL input and tab based on initialUrl
-        urlInput = initialUrl || '';
-        if (initialUrl) {
-            // Has existing URL → go to URL tab
-            activeTab = 'url';
-        } else {
-            // No existing URL → go to existing files tab
-            activeTab = 'existing';
+    // Reset on open. Declared before the load below, which reads what this sets.
+    $effect.pre(() => {
+        if (open) {
+            selectedFile = null;
+            searchQuery = '';
+            existingLoaded = false;
+            // Set URL input and tab based on initialUrl: an existing URL goes to the URL tab, else to the existing files
+            urlInput = initialUrl || '';
+            activeTab = initialUrl ? 'url' : 'existing';
         }
-    }
+    });
+
+    $effect.pre(() => {
+        if (open && activeTab === 'existing' && !existingLoaded) {
+            existingLoaded = true;
+            untrack(loadExistingFiles);
+        }
+    });
 
     async function loadExistingFiles() {
         loadingFiles = true;
@@ -125,7 +122,7 @@
             files = files.filter((f) => f.scope === 'common' || f.uploaded_by_user_id === userId);
             // Filter to images if required
             if (filterImages) {
-                files = files.filter((f) => f.mime_type?.startsWith('image/'));
+                files = files.filter((f) => isImageMime(f.mime_type));
             }
             existingFiles = files;
         } catch (e) {
@@ -140,16 +137,16 @@
     }
 
     /** True while a personal file picked here is being made common */
-    let confirming = false;
+    let confirming = $state(false);
 
     async function confirmSelection() {
         if (activeTab === 'url') {
             if (urlValid) {
-                dispatch('select', {url: urlInput});
+                onselect?.({url: urlInput});
                 close();
             } else if (!urlInput && initialUrl) {
                 // User cleared the URL → dispatch empty to remove image
-                dispatch('select', {url: ''});
+                onselect?.({url: ''});
                 close();
             }
         } else if (activeTab === 'existing' && selectedFile) {
@@ -168,7 +165,7 @@
                 }
                 notify({name: 'file.scope.shared-on-pick', detail: {fileId: picked.id}, toast: {variant: 'info', message: $_('uploads.scope.sharedOnPick', {values: {name: picked.original_name}})}});
             }
-            dispatch('select', {url: picked.url});
+            onselect?.({url: picked.url});
             close();
         }
     }
@@ -187,24 +184,15 @@
         // Remember which tab was active before upload
         lastTabBeforeUpload = activeTab;
 
-        // Dispatch upload event with the file - parent handles ImageEditModal
-        // Do NOT dispatch 'select' with '__upload__' - that contaminates the URL
+        // Hand the file to the parent, which opens ImageEditModal
+        // Do NOT report it through onselect with '__upload__' - that contaminates the URL
         // Do NOT close the picker - parent will hide it temporarily
-        (dispatch as any)('upload', {file});
+        onupload?.({file});
     }
 
     function close() {
         open = false;
-        dispatch('cancel');
-    }
-
-    function isImage(mime: string): boolean {
-        return mime?.startsWith('image/') ?? false;
-    }
-
-    /** Get thumbnail URL for an image file using backend preview endpoint */
-    function getPreviewUrl(file: UploadedFile, size: string = '80x80'): string {
-        return `${file.url}?img_preview=${size}`;
+        oncancel?.();
     }
 
     // DataTable columns for list view
@@ -213,10 +201,10 @@
             id: 'filename',
             header: () => $_('uploads.fileName'),
             cell: (row) => {
-                if (isImage(row.mime_type)) {
+                if (isImageMime(row.mime_type)) {
                     return {
                         type: 'image' as const,
-                        src: `${row.url}?img_preview=48x48`,
+                        src: imagePreviewUrl(row, '48x48'),
                         alt: row.original_name,
                         text: row.original_name,
                         fallbackIcon: ImageIcon,
@@ -279,13 +267,13 @@
                     aria-selected={activeTab === 'existing'}
                     data-testid="asset-picker-existing-tab"
                     use:pressable={{label: $_('uploads.existingFiles'), wordVisible: () => true}}
-                    on:click={() => (activeTab = 'existing')}
+                    onclick={() => (activeTab = 'existing')}
                     type="button"
                 >
                     <FolderOpen size={14} />
                     {$_('uploads.existingFiles')}
                 </button>
-                <button class="tab-btn" class:active={activeTab === 'url'} role="tab" aria-selected={activeTab === 'url'} data-testid="asset-picker-url-tab" use:pressable={{label: $_('uploads.fromUrl'), wordVisible: () => true}} on:click={() => (activeTab = 'url')} type="button">
+                <button class="tab-btn" class:active={activeTab === 'url'} role="tab" aria-selected={activeTab === 'url'} data-testid="asset-picker-url-tab" use:pressable={{label: $_('uploads.fromUrl'), wordVisible: () => true}} onclick={() => (activeTab = 'url')} type="button">
                     <Link size={14} />
                     {$_('uploads.fromUrl')}
                 </button>
@@ -293,7 +281,7 @@
             <div class="picker-tabs-action">
                 <Button label={$_('uploads.upload')} icon={Upload} variant="ghost" size="sm" onclick={handleUploadClick} data-testid="asset-picker-upload-tab" />
             </div>
-            <input accept="image/*" bind:this={uploadInput} class="hidden-input" on:change={handleFileSelected} type="file" />
+            <input accept="image/*" bind:this={uploadInput} class="hidden-input" onchange={handleFileSelected} type="file" />
         </div>
 
         <!-- Body -->

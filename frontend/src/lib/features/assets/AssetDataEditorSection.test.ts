@@ -289,3 +289,30 @@ describe('AssetDataEditorSection — a save that stops after a write says so, an
         expect(error.textContent).not.toContain('2024-06-21');
     });
 });
+
+describe('AssetDataEditorSection — a save in flight keeps the asset it started on', () => {
+    it('the page moves to another asset between the prices request and the events request: both go under the first asset', async () => {
+        const OTHER_ASSET_ID = ASSET_ID + 1;
+        const onsave = vi.fn();
+        const view = render(AssetDataEditorSection, {props: {assetId: ASSET_ID, chartData: [], events: [], onsave}});
+        await importCsv(['date;currency;close', '2024-06-12;USD;10'].join('\n'), 1);
+        await fireEvent.click(await screen.findByTestId('asset-editor-events-tab'));
+        await importCsv(['date;currency;type;amount', '2024-06-21;USD;DIVIDEND;2.5'].join('\n'), 1);
+        let release!: (answer: unknown) => void;
+        api.upsertPrices.mockImplementationOnce(() => new Promise((done) => (release = done)));
+        api.upsertEvents.mockResolvedValue({results: [{asset_id: ASSET_ID, deleted_ids: []}]});
+
+        await fireEvent.click(screen.getByTestId('asset-editor-save-btn'));
+        await waitFor(() => expect(api.upsertPrices).toHaveBeenCalledTimes(1));
+        // The page shows another asset while the first request is still out
+        await view.rerender({assetId: OTHER_ASSET_ID, chartData: [], events: [], onsave});
+        release({results: [{asset_id: ASSET_ID, count: 1, message: '', rejected: []}], success_count: 1, errors: [], inserted_count: 1, updated_count: 0});
+
+        await waitFor(() => expect(api.upsertEvents).toHaveBeenCalledTimes(1));
+        const [body] = api.upsertEvents.mock.calls[0] as [Array<{asset_id: number}>];
+        expect(
+            body.map((item) => item.asset_id),
+            'the events of the save go to the asset the save started on',
+        ).toEqual([ASSET_ID]);
+    });
+});

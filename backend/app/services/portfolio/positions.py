@@ -316,7 +316,8 @@ class PortfolioPositionsMixin:
                 # still surface here, never silently dropped (plan §4.4).
                 if income == 0 and fees == 0:
                     continue
-                pnl = income - fees
+                # The house's period P&L of a row with no boundary and no realized result: income less fees
+                pnl = position_period_pnl(held_at_start=False, held_at_end=False, unrealized_start=None, unrealized_end=None, transfer_adjustment=None, realized=None, income=income, fees=fees).period_pnl
                 contributions.append(
                     AssetPeriodContribution(
                         asset_id=aid,

@@ -294,6 +294,10 @@ def collect_fx_needs(  # noqa: C901 — independent per-analysis fx-need collect
         for closure in closures:
             if closure.lot_id in selected_ids:
                 need_closure_rates(fx_resolver, closure, lots_by_id[closure.lot_id])
+        # L4: a row's lot state, before and after, reads the lot's cost at the rate of its opening date: every selected
+        # lot the replay holds pieces of
+        for lot_id in {fragment.lot_id for fragment in fragments} & set(selected_ids):
+            fx_resolver.need(lots_by_id[lot_id].currency, lots_by_id[lot_id].opening_date)
 
     # The market price line (Y-30) reads the same marks every day, though it values no lot: it needs their rates too.
     if needs_market_series(analyses) or LotAnalysisType.MARKET_PRICE_HISTORY in analyses:

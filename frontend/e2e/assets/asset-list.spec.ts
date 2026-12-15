@@ -356,6 +356,35 @@ test.describe('Asset List Page', () => {
     });
 
     // ========================================================================
+    // Test 8b: the filters are still set after the ← of the detail page (K-19).
+    //
+    // They live in the address, which is what the app's ← returns to; a reload
+    // of that address brings them back too.
+    // ========================================================================
+    test('keeps the filters when the detail page’s ← returns to the list, and on reload', async ({page}) => {
+        await goToAssetsPage(page);
+        const searchInput = page.getByTestId('assets-search-input');
+        const inactiveToggle = page.getByTestId('assets-inactive-toggle');
+        await searchInput.fill('Apple');
+        await inactiveToggle.click();
+        await expect(inactiveToggle).toHaveAttribute('aria-pressed', 'true');
+
+        const appleCard = page.locator('[data-testid^="asset-card-"]').filter({hasText: /Apple/i}).first();
+        await expect(appleCard).toBeVisible({timeout: 10_000});
+        await appleCard.click();
+        await expect(page.getByTestId('asset-detail-page')).toBeVisible({timeout: 10_000});
+        await page.getByTestId('asset-detail-back-btn').click();
+
+        await expect(page.getByTestId('assets-page')).toBeVisible({timeout: 10_000});
+        await expect(searchInput).toHaveValue('Apple');
+        await expect(inactiveToggle).toHaveAttribute('aria-pressed', 'true');
+
+        await page.reload();
+        await expect(searchInput).toHaveValue('Apple', {timeout: 10_000});
+        await expect(inactiveToggle).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    // ========================================================================
     // Test 9: Date range picker visible
     // ========================================================================
     test('date range picker is visible', async ({page}) => {

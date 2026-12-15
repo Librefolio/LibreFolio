@@ -93,6 +93,7 @@ from backend.app.services.ai_export.components.types import BrokerScopeSource, D
 from backend.app.services.ai_export.dependencies import BuildContext
 from backend.app.services.assets.profile.catalogue import CATALOGUE
 from backend.app.services.assets.profile.store import ProfileStep
+from backend.app.services.financial_math.portfolio.contributions import period_return_on_start
 from backend.app.services.financial_math.valuation import compute_holding_value
 from backend.app.services.portfolio.lots_analysis_service import analysis_failure_codes
 
@@ -549,7 +550,8 @@ async def _build_performance(context: BuildContext, dependencies: Mapping[str, S
     has_valued_rows = bool(valued_start)
     total_start_value = sum(valued_start, start=Decimal("0")) if has_valued_rows else None
     total_period_pnl = sum(valued_pnl, start=Decimal("0")) if has_valued_rows else None
-    total_period_pnl_percent = (total_period_pnl / abs(total_start_value)) if (total_start_value is not None and total_start_value != 0) else None
+    # A percentage of a part would read as the asset's: none while a broker's figures are missing.
+    total_period_pnl_percent = period_return_on_start(total_period_pnl, total_start_value) if coverage.is_complete else None
 
     return AssetPerformancePayload(
         asset_id=scope.asset_id,  # type: ignore[arg-type]
@@ -741,7 +743,7 @@ ASSET_COST_VALUE_PL_SPEC = ComponentSpec(
 
 ASSET_PERFORMANCE_SPEC = ComponentSpec(
     component_id="asset.performance",
-    version=1,
+    version=2,
     domains=frozenset({Domain.ASSET}),
     output_model=AssetPerformancePayload,
     builder=_build_performance,

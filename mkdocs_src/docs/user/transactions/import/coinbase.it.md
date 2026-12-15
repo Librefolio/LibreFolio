@@ -30,9 +30,10 @@ Per esportare l'estratto conto delle tue transazioni da Coinbase:
 
 ## 📝 Note
 
-- Importa acquisti, vendite, conversioni (come un acquisto dell'asset di destinazione) e premi. Le righe **Send** e **Receive** vengono saltate:
-  sono trasferimenti tra wallet, non operazioni. Una commissione nella colonna `Fees and/or Spread` diventa una **Commissione**
-  separata accanto alla sua riga.
+- Importa acquisti, vendite e premi. Le righe **Send** e **Receive** vengono saltate: sono trasferimenti tra wallet, non operazioni.
+  Le righe **Convert** (una moneta scambiata con un'altra) vengono escluse, con un avviso: inseriscile a mano.
+- Una commissione nella colonna `Fees and/or Spread` è una riga **Commissione** [collegata all'acquisto, alla vendita o al premio della sua riga](../form.md#linked-charges).
+  L'importo di un'operazione è senza la commissione: insieme alla commissione dà il `Total (inclusive of fees and/or spread)` del file.
 - Il **reddito da staking, il reddito da ricompense e le ricompense per l'apprendimento** vengono importati come transazioni **Premio**: le unità che hai ricevuto,
   senza denaro, al valore che Coinbase indica nella colonna `Subtotal` (il valore di una unità è `Subtotal` ÷ quantità).
   Quel valore è sia il loro costo di acquisto sia il tuo reddito.
@@ -44,9 +45,8 @@ Per esportare l'estratto conto delle tue transazioni da Coinbase:
     I premi importati con una versione precedente sono transazioni **Rettifica**. Reimportando il loro file, ogni
     premio viene segnato come probabile duplicato di quella riga e lasciato non selezionato: nulla viene conteggiato due volte.
 
-## ⚠️ Limiti {: #limits }
-
-- **La commissione conta due volte.** L'importo di un acquisto o di una vendita è la colonna `Total (inclusive of fees and/or spread)`, che include già la commissione, e la colonna `Fees and/or Spread` viene importata anche come riga **Commissione** separata. L'importatore non collega le due, quindi la tua liquidità risulta più bassa di quella di Coinbase della somma di queste commissioni. Dopo l'importazione, elimina le righe **Commissione**, oppure imposta l'importo di ogni operazione al suo `Subtotal` e tieni la commissione, [collegata all'operazione](../form.md#linked-charges).
+    Un acquisto o una vendita può includere la commissione nell'importo e avere anche una riga **Commissione** per la
+    stessa commissione, che così viene contata due volte. Elimina quelle transazioni e importa di nuovo il file.
 
 ## 🔗 Riferimento per Sviluppatori
 

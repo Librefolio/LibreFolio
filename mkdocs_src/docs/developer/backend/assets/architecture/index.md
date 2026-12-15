@@ -52,7 +52,11 @@ Asset pricing services live in `backend/app/services/assets/`. Each module owns 
 | `bulk_current.py` | The current values of providers that read in bulk ([Current Values Read in Bulk](current-quotes.md#bulk-current-reads)) |
 | `period_changes.py` | The fixed-period changes and the whole-range change ([Fixed-Period Changes](period-changes.md)) |
 | `refresh.py` | The provider-driven price refresh, PREPARE / FETCH / PERSIST ([Sync Pipeline](sync.md)) |
-| `crud.py` | Asset create, list, delete and merge; the all-or-nothing `patch_assets_bulk()` ([Asset Patch](asset-patch.md)) |
+| `crud.py` | `AssetCRUDService`: the asset create and delete; the list, the patch and the merge are its mixins below |
+| `crud_list.py` | `list_assets()`, the asset list and its filters |
+| `crud_patch.py` | The all-or-nothing `patch_assets_bulk()` and its checks ([Asset Patch](asset-patch.md)) |
+| `crud_merge.py` | `merge_assets()`, one asset folded into another |
+| `crud_profile.py` | The profile voices and enricher bindings a create or a patch writes |
 | `type_rules.py` | Pure rules of the asset type: `asset_type_family()` (`ETF_*` → `ETF`, `CROWDFUND_*` → `CROWDFUND`), `family_changed()`, `type_allows_transactions()` (only `INDEX` forbids them), `classify_type_change()` |
 | `search.py` | Cross-provider batch and SSE search, query caching, link-finder fallback, URL resolution ([Interactive Search Stack](provider-calls.md#interactive-search)) |
 | `web_link_finder.py` | The last-resort web lookup of `search.py` ([Asset Search & Link-Finder](../search_link_finder.md)) |

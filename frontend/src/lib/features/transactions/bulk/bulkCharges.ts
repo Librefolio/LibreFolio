@@ -14,7 +14,7 @@
  */
 import type {TXReadItem} from '../types';
 import type {DraftFields, PendingOp} from './txBulkTypes';
-import {chargesFromRows, type ChargeDraft, type ChargeType} from '../form/txCharges';
+import {chargesFromRows, isChargeType, type ChargeDraft, type ChargeType} from '../form/txCharges';
 import {exactDecimalEqual} from '../txPayloadHelpers';
 import {remainingTodos} from './bulkTodos';
 import {linkSelection, type LinkOptions, type LinkReason} from '../chargeLinkRules';
@@ -40,10 +40,6 @@ export interface ChargeDraftDeps {
      * those (what it showed while it followed), not the ones the same «Apply» gives the parent. Absent: the parent's own.
      */
     parentBefore?: {broker_id: number; asset_id: number | null; date: string};
-}
-
-function isChargeType(type: string): type is ChargeType {
-    return type === 'FEE' || type === 'TAX';
 }
 
 /** The saved parent of a saved row (`parent_transaction_id`), `null` for none or for a create. */

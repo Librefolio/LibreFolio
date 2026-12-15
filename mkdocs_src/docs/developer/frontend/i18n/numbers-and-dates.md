@@ -158,9 +158,10 @@ callers pass no locale, so it sorts by the browser's rules.
   locale itself, `void uiLocale();` beside its other `void` dependencies, so a switch redraws the chart
   (`lib/components/charts/ScatterChart.svelte`), as for the [privacy flag](../state/app-state/privacy-masking.md#privacy-echarts).
 
-Legacy call sites: `formatSharePercentage(broker.user_share_percentage, $uiLocaleStore)` in
-`routes/(app)/brokers/[id]/+page.svelte`, `formatDate($currentUser?.created_at, $uiLocaleStore)` in
-`lib/features/settings/tabs/ProfileTab.svelte`. The same trap is behind the
+Call sites written for legacy mode still pass the locale, harmless in runes:
+`formatSharePercentage(broker.user_share_percentage, $uiLocaleStore)` in `routes/(app)/brokers/[id]/+page.svelte`,
+`formatDate($currentUser?.created_at, $uiLocaleStore)` in `lib/features/settings/tabs/ProfileTab.svelte`. The same
+trap is behind the
 [privacy freeze](../state/app-state/privacy-masking.md#privacy-legacy-freeze) (devWiki: `problems/legacy-component-language-untracked`).
 
 ## 🧩 Known Exceptions {: #known-exceptions }
@@ -181,7 +182,7 @@ Legacy call sites: `formatSharePercentage(broker.user_share_percentage, $uiLocal
   Export Data's reply sentence (`aiExport.replyInstructions.dataReceived`).
 - **The AI Export panel's** token count, byte size and copied message are ordinary figures.
 - **Currency minor digits**: `new Intl.NumberFormat('en', {style: 'currency', currency})` only reads
-  `maximumFractionDigits` (`lib/features/ai-export/templates/snapshotDataRenderer.ts`,
+  `maximumFractionDigits` (`lib/features/ai-export/templates/snapshot/numbers.ts`,
   `lib/features/tools/pac-allocator/planner/format.ts`); it writes nothing.
 - **The time zone**: `Intl.DateTimeFormat().resolvedOptions().timeZone`
   (`lib/features/settings/tabs/GlobalSettingsTab.svelte`) reads the browser's zone, not a notation.

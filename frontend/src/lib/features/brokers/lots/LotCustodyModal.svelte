@@ -18,7 +18,7 @@
     import type {z} from 'zod';
     import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
     import {closureValueLabelKey, compareHistoryEvents, eventMarkerKind, getBroker as sharedGetBroker, groupCustodySlices, historyKey, unwrapScalar, type EventMarkerKind} from './lotCustodyModalHelpers';
-    import {eventLabelKind, isUnknownOrNonZero} from './lotChartShared';
+    import {eventLabelKind, isUnknownOrNonZero, resolveBrokerName} from './lotChartShared';
     import {formatLotQuantity} from './unifiedLotsTableHelpers';
     import {resolveQbqScale, scaleUnitPrice} from './lotWacPriceChartHelpers';
     import {uiLocale} from '$lib/stores/app/uiLocale';
@@ -60,9 +60,7 @@
     const getBroker = (brokerId: number | (number | null)[] | null | undefined): BrokerLike | null => sharedGetBroker(brokerId, brokers);
 
     function getBrokerName(brokerId: number | (number | null)[] | null | undefined): string {
-        const scalarBrokerId = unwrapScalar<number | null>(brokerId) ?? null;
-        if (scalarBrokerId == null) return $_('brokers.lots.inTransit');
-        return getBroker(scalarBrokerId)?.name ?? `#${scalarBrokerId}`;
+        return resolveBrokerName(unwrapScalar<number | null>(brokerId) ?? null, brokers, {missing: $_('brokers.lots.inTransit')});
     }
 
     /** Local name for this chart's numeric unwrap. Delegates to the shared

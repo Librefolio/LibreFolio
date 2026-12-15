@@ -9,14 +9,14 @@ related: [decisions/scheduled-investment-redesign, concepts/daily-point-policy, 
 # Database Models
 
 ## Role
-All SQLModel ORM models for LibreFolio live in `backend/app/db/models.py`. They define the database schema (SQLite via SQLAlchemy 2.x async), validation constraints, and relationships. Session management is in `backend/app/db/session.py`.
+All SQLModel ORM models for LibreFolio live in `backend/app/db/models/`. They define the database schema (SQLite via SQLAlchemy 2.x async), validation constraints, and relationships. Session management is in `backend/app/db/session.py`.
 
 ## Location
-`backend/app/db/models.py`
+`backend/app/db/models/`
 
 ## Models
 
-> 2026-11-07 lint: tables, columns and enums realigned with the mapped models of `backend/app/db/models.py` (17
+> 2026-11-07 lint: tables, columns and enums realigned with the mapped models of `backend/app/db/models/` (17
 > tables). The earlier table carried a V1 field list (`role` on `User`, `TRANSFER_IN`/`TRANSFER_OUT`/`SPLIT`, a
 > `provider_code` on FX rows, singular table names) that the code no longer has.
 
@@ -81,6 +81,6 @@ All SQLModel ORM models for LibreFolio live in `backend/app/db/models.py`. They 
 
 | Role | Path |
 |------|------|
-| All ORM models | `backend/app/db/models.py` |
+| All ORM models | `backend/app/db/models/` |
 | Session management | `backend/app/db/session.py` |
 | Alembic migrations | `backend/alembic/versions/001_initial.py` … `backend/alembic/versions/006_release_1_4_0_schema.py` (one per release, [[concepts/single-migration-strategy]]) |

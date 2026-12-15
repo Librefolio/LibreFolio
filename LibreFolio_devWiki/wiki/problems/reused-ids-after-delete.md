@@ -64,7 +64,7 @@ No field case was known when it was fixed.
 
 | Role | Path |
 |------|------|
-| Models (`sqlite_autoincrement` on six tables) | `backend/app/db/models.py` |
+| Models (`sqlite_autoincrement` on six tables) | `backend/app/db/models/` |
 | Post-migration runner (integrity, backup, verify) | `backend/app/db/post_migration/__init__.py` |
 | Fix contract | `backend/app/db/post_migration/base.py` |
 | The AUTOINCREMENT fix, orphan-folder quarantine | `backend/app/db/post_migration/autoincrement.py` |

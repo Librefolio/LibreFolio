@@ -10,7 +10,9 @@
  */
 
 import {applySign, exactDecimalEqual, exactDecimalSign} from '../txPayloadHelpers';
+import type {PromoteContext} from '$lib/features/transactions/transactionTypeStore';
 import type {TypeRuleResolver} from './promoteHelpers';
+import type {PendingOp} from './txBulkTypes';
 
 /**
  * The id a new row is asked under: negative, so it never collides with a transaction id. The backend
@@ -107,4 +109,27 @@ export function assetQuantitiesCancel(a: QuantityCancelable, b: QuantityCancelab
     const signB = exactDecimalSign(qB);
     if (signA === null || signB === null || signA === 0 || signA !== -signB) return false;
     return exactDecimalEqual(applySign(qA, 'positive'), applySign(qB, 'positive'));
+}
+
+/** Build PromoteContext from two PendingOps for constraint checking (F4). */
+export function buildPromoteCtx(a: PendingOp, b: PendingOp): PromoteContext {
+    return {
+        brokerA: a.fields.broker_id,
+        brokerB: b.fields.broker_id,
+        currencyA: a.fields.cash?.code,
+        currencyB: b.fields.cash?.code,
+        assetA: a.fields.asset_id,
+        assetB: b.fields.asset_id,
+        qtyA: Number(a.fields.quantity ?? 0),
+        qtyB: Number(b.fields.quantity ?? 0),
+        eventA: a.fields.asset_event_id ?? null,
+        eventB: b.fields.asset_event_id ?? null,
+    };
+}
+
+/** Compute the absolute difference in days between two ISO date strings. */
+export function daysDiff(a: string, b: string): number {
+    const da = new Date(a);
+    const db = new Date(b);
+    return Math.round(Math.abs(da.getTime() - db.getTime()) / 86400000);
 }

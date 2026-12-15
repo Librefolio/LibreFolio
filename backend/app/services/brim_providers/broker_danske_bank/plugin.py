@@ -95,6 +95,7 @@ class DanskeBankBrokerProvider(BRIMProvider):
         # 1.2.0 — a trade whose sum quantity × price explains is booked at quantity × price with its commission as a linked FEE;
         #         the tax of a withdrawal is linked to it (project 66, P2c).
         # 1.2.1 — the notes of the plugin are in English, worded by their codes; the demerger todos name their security.
+        #         The split FEE's description is English too («Fee: …»; imports before 1.2.1 wrote «Palkkio: …»).
         return "1.2.1"
 
     @property

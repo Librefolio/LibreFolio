@@ -103,7 +103,7 @@ FREE_CASES = {
 class TestEtoroLinkedCharges:
     def test_each_overnight_fee_of_the_sample_names_its_open_position(self):
         """RED before 1.5.0. The two overnight fees take the NKE asset of their position; the withdrawal conversion fee
-        (no id) and the SDRT (an id with no ``Open Position``) stay free."""
+        names its withdrawal (same second); the SDRT (an id with no ``Open Position``) stays free."""
         out = _plugin().parse(SAMPLE_DIR / SAMPLE, BROKER_ID)
 
         assert out.validation_issues == [], out.validation_issues
@@ -113,8 +113,9 @@ class TestEtoroLinkedCharges:
             linked=[
                 (_key("FEE", "2020-04-15", "-0.10", "NKE"), _key("BUY", "2020-04-14", "-100.00", "NKE")),
                 (_key("FEE", "2020-05-19", "-0.31", "NKE"), _key("BUY", "2020-05-18", "-200.00", "NKE")),
+                (_key("FEE", "2024-01-03", "-1.36"), _key("WITHDRAWAL", "2024-01-03", "-100.11")),
             ],
-            free=[_key("FEE", "2024-01-03", "-1.36"), _key("TAX", "2025-07-10", "-6.97", "HNKE")],
+            free=[_key("TAX", "2025-07-10", "-6.97", "HNKE")],
         )
 
     def test_a_charge_names_its_open_position_wherever_the_file_lists_them(self, tmp_path: Path):
@@ -180,8 +181,102 @@ class TestEtoroLinkedCharges:
         assert_expected_charge_links(out, f"{PLUGIN_CODE}: no position column", linked=[], free=[_FEE_KEY])
 
 
+def _stamped(stamp: str, kind: str, details: str, amount: str, position: str = "-") -> dict[str, str]:
+    """One row with the exact date cell the file writes, ``DD/MM/YYYY HH:MM:SS`` (the withdrawal link matches the whole cell)."""
+    return {"Date": stamp, "Type": kind, "Details": details, "Amount": amount, "Units": "-", POSITION_COLUMN: position, "Asset type": ""}
+
+
+_WD_FEE = _stamped("03/01/2024 13:09:09", "Withdrawal Conversion Fee", "-", "-1.36")
+_WD_REQUEST = _stamped("03/01/2024 13:09:09", "Withdraw Request", "-", "-100.11")
+
+
+class TestEtoroWithdrawalFee:
+    """The fee of a withdrawal is linked to the ``Withdraw Request`` written at the very same second, when it is the only one."""
+
+    @staticmethod
+    def _links(out: BRIMParseOutput) -> list[Optional[str]]:
+        """``parent_ref`` of each FEE of the output, in order."""
+        return [tx.parent_ref for tx in out.transactions if tx.type == TransactionType.FEE]
+
+    def test_unique_withdrawal_of_the_same_instant_is_the_parent(self, tmp_path: Path):
+        out = _parse(tmp_path, [_WD_FEE, _WD_REQUEST])
+
+        assert_expected_charge_links(out, f"{PLUGIN_CODE}: withdrawal fee", linked=[(_key("FEE", "2024-01-03", "-1.36"), _key("WITHDRAWAL", "2024-01-03", "-100.11"))], free=[])
+        assert_charge_link_structure(out, f"{PLUGIN_CODE}: withdrawal fee")
+
+    def test_fee_below_its_request_is_linked_too(self, tmp_path: Path):
+        out = _parse(tmp_path, [_WD_REQUEST, {**_WD_FEE, "Type": "Withdraw Fee", "Amount": "2.50"}])
+
+        assert_expected_charge_links(out, f"{PLUGIN_CODE}: fee after request", linked=[(_key("FEE", "2024-01-03", "-2.50"), _key("WITHDRAWAL", "2024-01-03", "-100.11"))], free=[])
+
+    def test_two_requests_at_the_same_instant_leave_the_fee_free(self, tmp_path: Path):
+        out = _parse(tmp_path, [_WD_FEE, _WD_REQUEST, {**_WD_REQUEST, "Amount": "-50.00"}])
+
+        assert self._links(out) == [None]
+
+    def test_a_request_one_second_later_leaves_the_fee_free(self, tmp_path: Path):
+        out = _parse(tmp_path, [_WD_FEE, {**_WD_REQUEST, "Date": "03/01/2024 13:09:10"}])
+
+        assert self._links(out) == [None]
+
+    def test_no_request_leaves_the_fee_free(self, tmp_path: Path):
+        out = _parse(tmp_path, [_WD_FEE])
+
+        assert self._links(out) == [None]
+
+    def test_a_zero_fee_makes_no_row(self, tmp_path: Path):
+        path = tmp_path / "etoro-zero.csv"
+        with path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=COLUMNS, extrasaction="ignore")
+            writer.writeheader()
+            writer.writerows([{**_WD_FEE, "Amount": "0.00"}, _WD_REQUEST])
+        out = _plugin().parse(path, BROKER_ID)
+
+        assert [tx.type for tx in out.transactions] == [TransactionType.WITHDRAWAL]
+
+
+class TestEtoroRowSkips:
+    """The rows the plugin leaves out are the two shared notices (RowSkips), not free text."""
+
+    def test_unknown_type_bad_date_and_buy_without_ticker_are_notices(self, tmp_path: Path):
+        path = tmp_path / "etoro-skips.csv"
+        rows = [
+            _line("15/03/2021", "Open Position", "ACME/USD", "100.00", "900001", units="2"),  # line 2: imported
+            _line("16/03/2021", "Mystery Move", "-", "5.00", "-"),  # line 3: unknown type
+            {**_line("17/03/2021", "Deposit", "-", "50.00", "-"), "Date": "not-a-date"},  # line 4: bad date
+            _line("18/03/2021", "Open Position", "-", "10.00", "900009", units="1"),  # line 5: BUY, no ticker
+        ]
+        with path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=COLUMNS, extrasaction="ignore")
+            writer.writeheader()
+            writer.writerows(rows)
+
+        out = _plugin().parse(path, BROKER_ID)
+
+        assert len(out.transactions) == 1
+        assert not [w for w in out.warnings if isinstance(w, str)], out.warnings
+        by_code = {n.code: n for n in out.warnings if not isinstance(n, str)}
+        assert set(by_code) == {"rows_not_recognized", "rows_unreadable"}
+        unknown, unreadable = by_code["rows_not_recognized"], by_code["rows_unreadable"]
+        assert unknown.evidence[0].row_numbers == [3]
+        assert "mystery move" in unknown.evidence[0].rows[0][-1]
+        assert unreadable.evidence[0].row_numbers == [4, 5]
+        assert [row[-1] for row in unreadable.evidence[0].rows] == ["invalid date", "BUY requires asset identifier"]
+        assert unknown.context["report_issue"] is True and unreadable.context["report_issue"] is True
+
+    def test_an_empty_file_says_no_valid_transactions_with_a_code(self, tmp_path: Path):
+        path = tmp_path / "etoro-empty.csv"
+        path.write_text(",".join(COLUMNS) + "\n", encoding="utf-8")
+
+        out = _plugin().parse(path, BROKER_ID)
+
+        assert [getattr(w, "code", None) for w in out.warnings] == ["no_valid_transactions"]
+
+
 class TestEtoroAgainstThePreviousVersion:
     def test_only_the_names_and_the_asset_of_the_overnight_fees_change(self):
+        # The withdrawal conversion fee of the sample is now linked to its withdrawal: a ``parent_ref``, which the
+        # comparison ignores (the amounts, dates and order stay the snapshot's).
         """RED before 1.5.0. Every row equals the 1.4.0 snapshot's, in order, but for ``ref``/``parent_ref`` and for the
         NKE asset the two overnight fees take from their position."""
         previous = load_previous_snapshot(PLUGIN_CODE, SAMPLE, BROKER_ID)

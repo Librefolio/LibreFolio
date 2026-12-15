@@ -2,7 +2,7 @@
 User endpoints.
 
 Provides user search functionality for features like broker sharing.
-Does NOT expose email for privacy (GDPR compliance).
+A normal search gives no email; only the administrators' search (admins=true) does, for the ask-admin window.
 """
 
 import asyncio
@@ -59,7 +59,7 @@ async def search_users_endpoint(
     session: AsyncSession = Depends(get_session_generator),
 ):
     """
-    Search for users by username (ILIKE match). Does NOT expose email for privacy. An empty query returns every active user so pickers can show the full list up-front. Optionally excludes users already having access to a specific broker. With admins=true, returns only superusers (used by the update-check hint that points non-admins to an administrator).
+    Search for users by username (ILIKE match). Email only with admins=true, for the ask-admin window; a normal search has none. An empty query returns every active user so pickers can show the full list up-front. Optionally excludes users already having access to a specific broker. With admins=true, returns only superusers (used by the update-check hint that points non-admins to an administrator).
     """
     results = await search_users(
         session=session,

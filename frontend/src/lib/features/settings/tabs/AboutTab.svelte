@@ -25,7 +25,7 @@
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
 
-    let toolPanelOpen = false;
+    let toolPanelOpen = $state(false);
 
     const githubUrl = 'https://github.com/Librefolio/LibreFolio';
     const websiteUrl = 'https://librefolio.github.io/LibreFolio/';
@@ -89,20 +89,20 @@
         {system: 'tools', labelKey: 'settings.pluginSystemTools'},
     ];
 
-    let systemInfo: SystemInfo | null = null;
-    let isLoading = true;
-    let copied = false;
+    let systemInfo = $state.raw<SystemInfo | null>(null);
+    let isLoading = $state(true);
+    let copied = $state(false);
 
-    let assetProviders: ProviderInfo[] = [];
-    let fxProviders: ProviderInfo[] = [];
-    let importPlugins: ProviderInfo[] = [];
-    let installedEnrichers: EnricherInfo[] = [];
-    let pluginDiscoveryFailures: PluginDiscoveryFailureInfo[] = [];
-    let installedSignals: SignalDefinition[] = [];
-    let sharePlatform: SocialPlatform | null = null;
+    let assetProviders = $state.raw<ProviderInfo[]>([]);
+    let fxProviders = $state.raw<ProviderInfo[]>([]);
+    let importPlugins = $state.raw<ProviderInfo[]>([]);
+    let installedEnrichers = $state.raw<EnricherInfo[]>([]);
+    let pluginDiscoveryFailures = $state.raw<PluginDiscoveryFailureInfo[]>([]);
+    let installedSignals = $state.raw<SignalDefinition[]>([]);
+    let sharePlatform = $state<SocialPlatform | null>(null);
 
     /** Provider icons that failed to load (CDN blocks, dead URLs) — fall back to the letter tile. */
-    let failedIconUrls: Set<string> = new Set();
+    let failedIconUrls = $state.raw<Set<string>>(new Set());
 
     function markIconFailed(url: string) {
         failedIconUrls = new Set(failedIconUrls).add(url);
@@ -120,13 +120,13 @@
     }
 
     // Client-side diagnostic fields (no backend round-trip needed) — useful for UI bug reports.
-    let viewportWidth = 0;
-    let viewportHeight = 0;
-    let devicePixelRatio = 1;
-    let userAgent = '';
-    let themePreference: ThemePreference = 'auto';
-    let themeResolved: 'light' | 'dark' = 'light';
-    let currentLocale: SupportedLocale = 'en';
+    let viewportWidth = $state(0);
+    let viewportHeight = $state(0);
+    let devicePixelRatio = $state(1);
+    let userAgent = $state('');
+    let themePreference = $state<ThemePreference>('auto');
+    let themeResolved = $state<'light' | 'dark'>('light');
+    let currentLocale = $state<SupportedLocale>('en');
 
     function updateViewport() {
         viewportWidth = window.innerWidth;

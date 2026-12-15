@@ -10,6 +10,7 @@
   Pattern: Svelte 5 Runes, DataTable, data-testid, dark mode.
 -->
 <script lang="ts">
+    import {sameIdSet} from '$lib/features/brokers/lots/unifiedLotsTableHelpers';
     import {_} from '$lib/i18n';
     import {onMount, untrack} from 'svelte';
     import {assetRowActions} from './assetActions';
@@ -540,10 +541,6 @@
     const seedKeys: string[] = untrack(() => (selectedKeys ?? []).filter((key) => rows.some((row) => row.key === key)));
     let appliedKeys: string[] = seedKeys;
 
-    function sameKeySet(a: string[], b: string[]): boolean {
-        return a.length === b.length && a.every((key) => b.includes(key));
-    }
-
     function handleTableSelectionChange(selectedIds: string[]): void {
         const selected = new Set(selectedIds);
         const rowByKey = new Map(rows.map((row) => [row.key, row]));
@@ -557,7 +554,7 @@
     $effect(() => {
         if (!tableRef || selectedKeys === undefined) return;
         const validKeys = selectedKeys.filter((key) => rows.some((row) => row.key === key));
-        if (sameKeySet(validKeys, appliedKeys)) return;
+        if (sameIdSet(validKeys, appliedKeys)) return;
         syncingSelection = true;
         try {
             tableRef.clearSelection();

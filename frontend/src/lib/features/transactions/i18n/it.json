@@ -204,7 +204,6 @@
       "stateDel": "elimina",
       "suggestLightbulb": "Mostra suggerimento",
       "partnerInaccessible": "Partner su broker inaccessibile",
-      "eventTooltipAmount": "Importo",
       "splitHint": "Per eliminare solo un lato, usa prima Dividi per scollegare la coppia.",
       "workspaceRows": "Righe dell’area di lavoro: {rows}",
       "dateSortHint": "La data è il criterio principale. Le coppie restano unite: prima la data più remota delle due operazioni, poi quella più recente e l’ID stabile della riga.",
@@ -225,7 +224,7 @@
         "ratioLabel": "Rapporto dello split (azioni nuove per azione vecchia)",
         "ratioHint": "Scrivi 3 per uno split 3 per 1, 0.25 per uno split inverso 1 a 4. Le azioni che possiedi si moltiplicano per questo numero.",
         "ratio": "Rapporto {ratio} (dalle {held} azioni che tenevi)",
-        "rounding": "Il broker ha arrotondato la quantità: con rapporto {ratio} questa riga differisce di {delta} azioni da quelle che tenevi per il rapporto. Lotti e Dashboard possono mostrare un piccolo scarto."
+        "ratioShared": "Questo rapporto vale per tutti quelli che hanno l'asset: se la società ha annunciato un rapporto tondo (es. 3:1), scrivi quello."
       },
       "preFloorDate": {
         "message": "{n} righe hanno una data anteriore al 1° gennaio 1900. Controlla l'anno: spesso è un errore di battitura.",
@@ -399,7 +398,7 @@
       "chargeNotACharge": "Solo una Commissione o un'Imposta si può collegare a una transazione (questa è {type}).",
       "chargeRowIsPaired": "Un lato di una coppia collegata non può avere spese collegate né esserlo: prima dividi la coppia.",
       "chargeParentNotFound": "La transazione a cui è collegata questa spesa non esiste.",
-      "chargeParentTypeNotAllowed": "Una spesa si collega solo a un Acquisto, Vendita, Dividendo, Interesse, Deposito o Prelievo (non a {type}).",
+      "chargeParentTypeNotAllowed": "Una spesa si collega solo a un Acquisto, Vendita, Dividendo, Interesse, Deposito, Prelievo o Premio (non a {type}).",
       "chargeBrokerMismatch": "Una spesa collegata deve stare sullo stesso broker della sua transazione.",
       "chargeAssetMissing": "Questa spesa non ha asset e la sua transazione sì: clona la spesa con quell'asset e collega la copia.",
       "chargeAssetMismatch": "Una spesa collegata deve avere lo stesso asset della sua transazione (o nessuno, se la transazione non ne ha).",

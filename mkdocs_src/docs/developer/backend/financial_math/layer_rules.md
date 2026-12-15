@@ -125,7 +125,7 @@ list of declared files: adding an exception means extending that list on purpose
       the currency's smallest unit from the browser's CLDR data, never below 1. The «Custom» `λ` is `x·F / (2·d²)` to
       six significant digits, on exact rationals (`BigInt`).
     - **Where its numbers come from.** The preview gives `F` and the levels' `λ` (`FIDELITY_LEVEL_WEIGHTS` of
-      `pac_allocator/models.py`, which the plan reads too); the page combines them, so a level chosen or a figure typed
+      `pac_allocator/models/targets.py`, which the plan reads too); the page combines them, so a level chosen or a figure typed
       changes the table at once, with no call. The plan reads `λ`, never the table, so the table has no backend copy.
     - **Targets summary.** An amount counts as typed, a percentage as its share of the preview's total, on exact
       rationals. It is drawn only: whether the minimums are too many is the backend's verdict (`limit_problems`), which

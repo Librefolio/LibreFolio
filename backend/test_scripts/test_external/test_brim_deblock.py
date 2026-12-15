@@ -1,5 +1,5 @@
 """
-Test Suite: the Deblock plugin — ``broker_deblock`` 1.0.0, the monthly «crypto transactions» CSV export
+Test Suite: the Deblock plugin — ``broker_deblock`` 1.0.1, the monthly «crypto transactions» CSV export
 
 Deblock's real export has not been seen: only its header and the row types, from the developer's transcription of
 October 2026. The sample ``deblock-crypto-transactions.csv`` is synthetic (invented ids, amounts and hashes), and every
@@ -57,7 +57,7 @@ from backend.test_scripts.brim_charge_links import RowKey, assert_charge_link_st
 from backend.test_scripts.brim_samples import SampleDir
 
 PLUGIN_CODE = "broker_deblock"
-PLUGIN_VERSION = "1.0.0"
+PLUGIN_VERSION = "1.0.1"  # lane K3c G1: the whole-file warning is the coded no_valid_transactions
 SAMPLE_DIR = SampleDir()
 SAMPLE = "deblock-crypto-transactions.csv"
 # Not 1: every row must carry the broker parse was given.
@@ -482,14 +482,15 @@ class TestOtherRows:
 
         assert [info.extracted_symbol for info in out.extracted_assets.values()] == ["BTC"]
 
-    def test_a_file_of_rows_left_out_only_says_so_in_a_plain_string(self, tmp_path: Path):
+    def test_a_file_of_rows_left_out_only_says_so_with_the_coded_notice(self, tmp_path: Path):
         out = _plugin().parse(_write(tmp_path, [_line({**ONRAMP, **OTHER_ROWS["withdrawal"]})]), BROKER_ID)
 
         assert out.transactions == []
         assert _listed(out, ROWS_NOT_RECOGNIZED) == [2]
-        legacy = [notice for notice in out.warnings if notice.code == "legacy"]
-        assert [notice.message for notice in legacy] == ["No valid transactions found in file"]
-        assert not (legacy[0].context or {}).get("report_issue")
+        assert [notice for notice in out.warnings if notice.code == "legacy"] == []
+        coded = [notice for notice in out.warnings if notice.code == "no_valid_transactions"]
+        assert [notice.message for notice in coded] == ["No valid transactions found in file"]
+        assert not (coded[0].context or {}).get("report_issue")
 
 
 # =============================================================================

@@ -280,7 +280,7 @@ def build_preview(  # noqa: C901 — one pass per concern (members, roles, cover
             continue
         own_start = min(item.start for item in own)
         own_end = max(item.end for item in own)
-        if own_start > shift_date(covered[0], -1):
+        if own_start > shift_date(covered[0], -1) and not role.may_start_late:
             warnings.append(_notice("coverage_starts_late", f"The {role.code} export starts after the {role.must_cover} period", role=role.code, covered_role=role.must_cover, date=own_start.isoformat()))
         if own_end < covered[1]:
             warnings.append(_notice("coverage_ends_early", f"The {role.code} export ends before the {role.must_cover} period", role=role.code, covered_role=role.must_cover, date=own_end.isoformat()))
@@ -477,10 +477,18 @@ async def apply_history(
         return list(output.checkpoints), list(output.verifications), None
     floor = shift_date(start, -1)
     kept = [checkpoint for checkpoint in output.checkpoints if checkpoint.as_of >= floor]
+    verifications = list(output.verifications)
+    if len(kept) < len(output.checkpoints):
+        # The opening fell before the history. A balance the plugin flagged as its replacement corrects the cash from its own day on.
+        promoted = [item for item in verifications if item.corrects_if_opening_dropped and item.as_of >= floor]
+        kept.extend(BRIMCheckpoint(as_of=item.as_of, kind="gap", cash=item.cash, positions=[], absorbed=BRIMAbsorbed(), evidence=item.evidence) for item in promoted)
+        kept.sort(key=lambda checkpoint: checkpoint.as_of)
+        promoted_ids = {id(item) for item in promoted}
+        verifications = [item for item in verifications if id(item) not in promoted_ids]
     if later_import:
         kept = [_without_represented_rows(checkpoint, start) for checkpoint in kept]
         kept = [checkpoint.model_copy(update={"kind": "gap"}) if checkpoint.as_of >= start else checkpoint for checkpoint in kept]
-    return kept, list(output.verifications), start
+    return kept, verifications, start
 
 
 def _without_represented_rows(checkpoint: BRIMCheckpoint, start: date) -> BRIMCheckpoint:

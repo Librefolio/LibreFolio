@@ -69,10 +69,12 @@ leg never reaches this rule.
 `TRANSFER_DEPART`:
 
 1. refuses SHORT exposure on the source broker (`SHORT_TRANSFER_NOT_SUPPORTED`);
-2. takes the source's `LONG` fragments in the replay's order (FIFO or LIFO);
-3. shrinks or closes those source fragments;
-4. opens an `IN_TRANSIT` fragment when `transfer_date < arrival_date` (a same-day move opens none);
-5. keeps a `_PendingTransferPiece` per fragment taken until the arrival.
+2. waits for the day's inflows when the source holds fewer units than the leg moves, on a broker without shorting and
+   a day with no split at either broker ([Event ordering](events.md#event-ordering-on-the-same-date));
+3. takes the source's `LONG` fragments in the replay's order (FIFO or LIFO);
+4. shrinks or closes those source fragments;
+5. opens an `IN_TRANSIT` fragment when `transfer_date < arrival_date` (a same-day move opens none);
+6. keeps a `_PendingTransferPiece` per fragment taken until the arrival.
 
 Both issues a departure can record name the **giving leg**, the row to fix, as `transaction_id`:
 `SHORT_TRANSFER_NOT_SUPPORTED`, and `FIFO_SOURCE_QUANTITY_MISSING` when the source holds less than the leg moves. It

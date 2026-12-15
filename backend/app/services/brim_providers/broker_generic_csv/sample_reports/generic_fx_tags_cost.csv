@@ -1,0 +1,8 @@
+date,type,quantity,amount,currency,asset_isin,asset_symbol,asset_name,ref,parent_ref,link,tags,fee,tax,cost_basis,cost_basis_currency,cost_basis_mode,description
+2025-01-02,DEPOSIT,,5000.00,EUR,,,,,,,,,,,,,Initial funding
+2025-01-03,FX_CONVERSION,,-1000.00,EUR,,,,,,fx-1,fx|usd-account,,,,,,Euros sold for dollars
+2025-01-03,FX_CONVERSION,,1090.00,USD,,,,,,fx-1,fx|usd-account,,,,,,Dollars bought with euros
+2025-01-10,BUY,10,-1500.00,USD,US0378331005,AAPL,Apple Inc.,order-1,,,growth|us,2.00,1.00,,,,Buy 10 shares of AAPL
+2025-01-11,FEE,,-1.50,USD,,,,,order-1,,,,,,,,Order fee billed the next day
+2025-02-01,ADJUSTMENT,5,,EUR,,VWCE.DE,Vanguard FTSE All-World,,,,gift,,,40.00,EUR,manual,Shares received as a gift
+2025-03-01,REWARD,0.5,,EUR,,BTC,Bitcoin,,,,staking,,,2000.00,EUR,,Staking reward

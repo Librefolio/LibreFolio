@@ -7,7 +7,7 @@ how it emits the two legs of a currency conversion as one linked pair.
 
 ## ➕ Sign conventions (enforced by the test suite) {: #sign-conventions }
 
-`TransactionType` (in `backend/app/db/models.py`) fixes the sign of `quantity` and of the cash `amount`.
+`TransactionType` (in `backend/app/db/models/enums.py`) fixes the sign of `quantity` and of the cash `amount`.
 `test_all_transactions_are_schema_valid` fails the plugin if any emitted transaction breaks these rules, so flip
 source signs as needed:
 
@@ -245,7 +245,7 @@ both legs have the same sign), with the leg that receives shown as its **To** an
 
 - **The receiving leg is not a row of its own** (`pairs.hidden`, `step4Rows`).
 - **The cash cell** (`data-testid="import-tx-pair-cash"`) holds a **From** line and a **To** line in the bulk editor's
-  markup (`renderFromToHtml` mirrors `renderDualHtml` of `TransactionBulkModal.svelte`), then a chip such as
+  markup (`renderFromToHtml` mirrors `renderDualHtml` of `bulk/bulkColumns.ts`), then a chip such as
   `USD → EUR @ 0.8554` (`renderImpliedRateHtml`: `|to| / |from|` through `computeFxConversionInfo`).
 - **Selecting the row selects both legs** (`setPairSelected`): its tick shows the pair as selected only when both legs
   are, and select all, deselect all and select visible move both legs too.
