@@ -654,6 +654,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/transactions/import/ImportWizardModal.test.ts",
             "src/lib/features/transactions/import/TransactionCompareModal.test.ts",
             "src/lib/features/transactions/form/TransactionFormModal.test.ts",
+            "src/lib/features/transactions/form/TransactionFormModal.fxSync.test.ts",
             "src/lib/features/transactions/form/TransactionFormModal.checks.test.ts",
             "src/lib/features/transactions/form/TransactionFormModal.entryMode.test.ts",
             "src/lib/features/transactions/form/TransactionFormModal.preFloor.test.ts",
