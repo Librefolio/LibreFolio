@@ -14,6 +14,7 @@ import fr from '$lib/i18n/fr.json';
 import es from '$lib/i18n/es.json';
 import {currentLanguage} from '$lib/stores/app/language';
 import {uiLocale} from '$lib/stores/app/uiLocale';
+import {formatExactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {resolveIssueMessage, translateFieldName, type ResolvableIssue, type ResolverContext} from './resolveValidationMessage';
 
 /**
@@ -670,5 +671,58 @@ describe('resolveIssueMessage — dateOutOfRange carries the ceiling alone (D-P4
 
         expect(message).not.toContain('English fallback');
         expect(message).not.toMatch(/[{}]/);
+    });
+});
+
+/**
+ * DF-8e2 (the developer's decision, 15/12/2026): every number an error message shows is its FULL value — every digit of
+ * the stored decimal string (up to 15 significant digits, any number of decimal places), never cut to a fixed count of
+ * decimals, never through a float; an amount keeps at least 2 decimals.
+ *
+ * Reds today: a cash balance (`formattedBalance`) forced to 2 decimals through `parseFloat`; an asset balance (`balance`)
+ * cut at 10 decimals. Guard: a cash balance within 2 decimals reads as today. The currency store is empty in a unit run,
+ * so a cash balance carries its code alone; English on the en-US browser pinned at the top of the file.
+ */
+describe('resolveIssueMessage — a balance keeps its full value (DF-8e2)', () => {
+    const t = makeT({'transactions.errors.E': 'bal={balance}', 'transactions.errors.C': 'cash={formattedBalance}'});
+
+    async function english(): Promise<void> {
+        currentLanguage.set('en');
+        await waitLocale('en');
+        expect(uiLocale(), 'control: an English UI on the en-US browser is written en-US').toBe('en-US');
+    }
+
+    // DF-8e2: the detail shows the full value (the developer, 15/12/2026)
+    it('a cash balance of -0.02600996 EUR reads every digit, not -0.03', async () => {
+        await english();
+        const whole = formatExactCurrencyAmountPlain('-0.02600996', 'EUR', {showSign: true});
+        expect(whole, 'control: the exact helper writes every digit').toBe('-0.02600996 EUR');
+
+        expect(resolveIssueMessage({code: 'C', params: {balance: '-0.02600996', currency: 'EUR'}}, t)).toBe(`cash=${whole}`);
+    });
+
+    // DF-8e2: the detail shows the full value (the developer, 15/12/2026)
+    it('an asset balance of 0.123456789012345 reads all 15 decimals, not 10', async () => {
+        await english();
+
+        expect(resolveIssueMessage({code: 'E', params: {balance: '0.123456789012345'}}, t)).toBe('bal=0.123456789012345 📈');
+    });
+
+    // DF-8e2: the detail shows the full value (the developer, 15/12/2026)
+    // Never through a float: this value holds more digits than a double, as the C-97c-1 asset balance above.
+    it('a cash balance of 123456789.1234567891 EUR reads every digit — the string, never a float', async () => {
+        await english();
+        expect(String(Number('123456789.1234567891')), 'control: a float does not hold every digit').not.toBe('123456789.1234567891');
+        const whole = formatExactCurrencyAmountPlain('123456789.1234567891', 'EUR', {showSign: true});
+        expect(whole, 'control: the exact helper writes every digit').toBe('+123,456,789.1234567891 EUR');
+
+        expect(resolveIssueMessage({code: 'C', params: {balance: '123456789.1234567891', currency: 'EUR'}}, t)).toBe(`cash=${whole}`);
+    });
+
+    // DF-8e2: the detail shows the full value (the developer, 15/12/2026)
+    it('guard: a cash balance of 12345.5 USD reads +12,345.50 USD — at least 2 decimals, as today', async () => {
+        await english();
+
+        expect(resolveIssueMessage({code: 'C', params: {balance: '12345.5', currency: 'USD'}}, t)).toBe('cash=+12,345.50 USD');
     });
 });
