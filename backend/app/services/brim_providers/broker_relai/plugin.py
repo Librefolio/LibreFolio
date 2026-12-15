@@ -84,6 +84,11 @@ class RelaiBrokerProvider(BRIMProvider):
     def docs_url(self) -> Optional[str]:
         return "/mkdocs/user/transactions/import/relai/"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Relai format by distinctive headers."""
         return io.first_line_has(file_path, ("transaction type", "btc amount", "currency pair", "fiat amount (excl. fees)", "fiat currency"))

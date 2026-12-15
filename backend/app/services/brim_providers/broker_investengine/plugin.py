@@ -102,6 +102,11 @@ class InvestEngineBrokerProvider(BRIMProvider):
     def docs_url(self) -> Optional[str]:
         return "/mkdocs/user/transactions/import/investengine/"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect InvestEngine export via exact header."""
         if file_path.suffix.lower() != ".csv":

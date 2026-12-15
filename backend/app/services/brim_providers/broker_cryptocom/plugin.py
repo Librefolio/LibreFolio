@@ -107,6 +107,11 @@ class CryptoComBrokerProvider(BRIMProvider):
     def docs_url(self) -> Optional[str]:
         return "/mkdocs/user/transactions/import/cryptocom/"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Crypto.com format by distinctive headers."""
         return io.first_line_has(file_path, ("timestamp (utc)", "transaction description", "native currency", "transaction kind"))

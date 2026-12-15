@@ -122,6 +122,11 @@ class BitvavoBrokerProvider(BRIMProvider):
     def docs_url(self) -> Optional[str]:
         return "/mkdocs/user/transactions/import/bitvavo/"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Bitvavo format by distinctive headers."""
         return io.first_line_has(file_path, ("timezone", "date", "time", "type", "currency", "amount", "quote currency", "received / paid amount"))
