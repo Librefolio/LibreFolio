@@ -2,6 +2,7 @@ import type {ECharts} from 'echarts';
 import {chartFontLoaded, chartFontReady} from './chartFont';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatPercent} from '$lib/utils/core/formatPercent';
+import {sumOf} from '$lib/utils/core/sumOf';
 import {chartNeutrals} from '$lib/theme/chartTheme';
 import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
 
@@ -114,13 +115,6 @@ export function fitTooltipToWidth(html: string, maxWidthPx: number): string {
  */
 export function buildTooltipDivider(borderColor: string): string {
     return `<hr style="border:none;border-top:1px solid ${borderColor};margin:4px 0"/>`;
-}
-
-/** The sum of `valueOf` over `items`, added in order: the one place a tooltip or a stacked area adds up its members. */
-export function sumOf<T>(items: readonly T[], valueOf: (item: T) => number): number {
-    let total = 0;
-    for (const item of items) total += valueOf(item);
-    return total;
 }
 
 /**
