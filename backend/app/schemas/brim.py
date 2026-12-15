@@ -502,6 +502,15 @@ class BRIMEvidence(StrictModel):
     rows: List[List[str]] = Field(default_factory=list, description="Row values as strings, aligned with headers")
     row_numbers: List[int] = Field(default_factory=list, description="Optional 1-based source-file line number per row (same length as rows, or empty)")
     comment: Optional[str] = Field(default=None, description="Human-readable comment explaining what does not add up")
+    title_code: Optional[str] = Field(default=None, description="Stable code of a title the plugin wrote (the wizard translates it; ``title`` is the fallback). None for a title that is not a code")
+    comment_code: Optional[str] = Field(default=None, description="Stable code of the comment when the note's own code does not pick its text (one note with several tables, or several variants of one comment)")
+    header_codes: List[str] = Field(default_factory=list, description="Stable code per column the plugin wrote, '' for a column of the file (never translated); empty, or as long as ``headers``")
+
+    @model_validator(mode="after")
+    def _header_codes_match_headers(self) -> BRIMEvidence:
+        if self.header_codes and len(self.header_codes) != len(self.headers):
+            raise ValueError(f"header_codes has {len(self.header_codes)} entries for {len(self.headers)} headers: empty, or one per header")
+        return self
 
 
 class BRIMNotice(StrictModel):

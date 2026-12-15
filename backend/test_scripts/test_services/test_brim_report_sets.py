@@ -819,6 +819,41 @@ class TestTruthPointSchemas:
         assert all(isinstance(item, BRIMEvidence) for item in checkpoint.evidence)
         assert checkpoint.model_dump(mode="json")["cash"] == payload["cash"]
 
+    def test_evidence_codes_default_to_none_and_empty(self) -> None:
+        """IP-10: a table built by a plugin may carry a stable code for its title and for each column; both are optional."""
+        evidence = BRIMEvidence(title="Riga del file", headers=["A", "B"], rows=[["1", "2"]])
+
+        assert (evidence.title_code, evidence.header_codes) == (None, [])
+        dumped = evidence.model_dump(mode="json")
+        assert dumped["title_code"] is None and dumped["header_codes"] == []
+
+    def test_evidence_codes_survive_json_and_are_in_the_dump(self) -> None:
+        evidence = BRIMEvidence(title="Saldo della banca", headers=["Fonte", "Data", "Saldo"], rows=[["a", "2026-01-01", "1.00 EUR"]], title_code="bank_balance", header_codes=["source", "date", "balance"])
+
+        dumped = evidence.model_dump(mode="json")
+        assert (dumped["title_code"], dumped["header_codes"]) == ("bank_balance", ["source", "date", "balance"])
+        assert BRIMEvidence.model_validate_json(evidence.model_dump_json()) == evidence
+
+    def test_the_comment_code_defaults_to_none_and_is_free_text(self) -> None:
+        """IP-10 round 2: ``comment_code`` is the stable code of the table's comment; it is in the dump, survives JSON, and any non-empty string is accepted."""
+        plain = BRIMEvidence(title="T")
+        assert plain.comment_code is None and plain.model_dump(mode="json")["comment_code"] is None
+        coded = BRIMEvidence(title="T", comment="Il testo", comment_code="bundled_sell_net")
+        assert coded.comment_code == "bundled_sell_net" and coded.model_dump(mode="json")["comment_code"] == "bundled_sell_net"
+        assert BRIMEvidence.model_validate_json(coded.model_dump_json()) == coded
+        assert BRIMEvidence(title="T", comment_code="Any Text 1").comment_code == "Any Text 1"
+
+    @pytest.mark.parametrize(("headers", "codes"), [(["A", "B"], ["a"]), ([], ["a"]), (["A", "B"], ["a", "b", "c"])], ids=["too-few", "no-headers", "too-many"])
+    def test_header_codes_of_the_wrong_length_are_refused(self, headers: List[str], codes: List[str]) -> None:
+        assert BRIMEvidence(title="T", headers=["A"], header_codes=["a"]).header_codes == ["a"], "premise: the field exists, so the refusal below is about the length"
+        with pytest.raises(ValidationError):
+            BRIMEvidence(title="T", headers=headers, header_codes=codes)
+
+    @pytest.mark.parametrize(("headers", "codes"), [(["A", "B"], []), ([], []), (["A", "B"], ["a", "b"]), (["Data", "Importo", "Col"], ["date", "amount", ""])], ids=["none", "empty-table", "equal", "mixed-with-a-file-column"])
+    def test_header_codes_empty_or_as_long_as_the_headers_are_accepted(self, headers: List[str], codes: List[str]) -> None:
+        """An empty entry is a column copied from the broker's file: it has no code and is never translated."""
+        assert BRIMEvidence(title="T", headers=headers, header_codes=codes).header_codes == codes
+
     def test_verification_compares_cash_only(self) -> None:
         """A verification has a date, cash and evidence; no positions, because it never corrects anything."""
         brim_verification = _schema("BRIMVerification")

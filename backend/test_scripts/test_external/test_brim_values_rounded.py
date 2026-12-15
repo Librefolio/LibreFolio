@@ -294,6 +294,13 @@ class TestTheNoticeItself:
         assert all(isinstance(cell, str) for row in evidence.rows for cell in row)
         assert all(len(row) == len(HEADERS) for row in evidence.rows)
 
+    def test_the_table_and_its_columns_carry_stable_codes(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+        """The wizard translates the title and the columns by code; ``headers`` stays as written (the English fallback)."""
+        evidence = _the_notice(_through_stub(monkeypatch, tmp_path, _output(_buy(LONG_QTY, Decimal("-10"))))).evidence[0]
+        assert evidence.title_code == "rounded_values"
+        assert evidence.header_codes == ["position", "date", "type", "asset", "field", "file_value", "stored_value"]
+        assert len(evidence.header_codes) == len(evidence.headers) and evidence.headers == HEADERS
+
     def test_the_context_is_only_the_count_even_for_a_beta_plugin(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         for beta in (False, True):
             out = _through_stub(monkeypatch, tmp_path, _output(_buy(LONG_QTY, LONG_CASH)), beta=beta)
