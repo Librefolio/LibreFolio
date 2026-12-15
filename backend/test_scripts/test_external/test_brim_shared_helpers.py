@@ -12,6 +12,7 @@ PURE: literals and files in ``tmp_path``; no database, no server.
 
 from __future__ import annotations
 
+import json
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -19,6 +20,7 @@ from pathlib import Path
 import pytest
 
 from backend.app.db.models import TransactionType
+from backend.app.schemas.brim import BRIMNotice, BRIMParseOutput
 from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMParseError
 from backend.app.services.brim_providers import _brim_io
@@ -323,3 +325,70 @@ def test_read_combined_lines_refuses_a_missing_column(tmp_path: Path, text: str,
 
     assert refusal.value.message == REFUSAL["message"]
     assert refusal.value.details == {"missing": missing, "code": REFUSAL["code"], "context": {"missing": ", ".join(missing)}}
+
+
+# =============================================================================
+# coded: a warning with a stable code and the values its wording interpolates
+# =============================================================================
+
+
+def test_coded_builds_a_warning_with_its_code_message_and_context():
+    notice = _brim_io.coded("row_unknown_type", "Row 5: unknown type 'X', skipping", row=5, type="X")
+
+    assert isinstance(notice, BRIMNotice)
+    assert notice.severity == "warning"
+    assert notice.code == "row_unknown_type"
+    assert notice.message == "Row 5: unknown type 'X', skipping"  # verbatim: the English fallback
+    assert notice.context == {"row": 5, "type": "X"}
+    assert notice.evidence == []
+
+
+def test_coded_keeps_an_int_as_an_int():
+    context = _brim_io.coded("c", "m", row=7, zero=0, negative=-3).context
+
+    assert context == {"row": 7, "zero": 0, "negative": -3}
+    assert all(type(value) is int for value in context.values())
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        ("abc", "abc"),
+        ("", ""),
+        (Decimal("1.50"), "1.50"),  # the written figure, not a float
+        (TransactionType.DIVIDEND, "DIVIDEND"),
+        (None, ""),
+        (True, "True"),  # a bool is not an int here: it is text
+        (2.5, "2.5"),
+    ],
+)
+def test_coded_turns_everything_else_into_a_string(value, expected):
+    context = _brim_io.coded("c", "m", value=value).context
+
+    assert context == {"value": expected}
+    assert type(context["value"]) is str
+
+
+def test_coded_without_a_context_has_none():
+    assert _brim_io.coded("no_valid_transactions", "No valid transactions found in file").context is None
+
+
+def test_coded_does_not_touch_the_message():
+    message = "  Row 5: invalid date 'a\tb', skipping\n"
+
+    assert _brim_io.coded("c", message, row=5).message == message
+
+
+def test_coded_round_trips_through_the_parse_output_unchanged():
+    notices = [
+        _brim_io.coded("row_unknown_type", "Row 5: unknown type 'X', skipping", row=5, type="X"),
+        _brim_io.coded("no_valid_transactions", "No valid transactions found in file"),
+    ]
+
+    out = BRIMParseOutput(warnings=notices)
+
+    assert out.warnings == notices
+    assert [w.code for w in out.warnings] == ["row_unknown_type", "no_valid_transactions"]
+    assert "legacy" not in {w.code for w in out.warnings}  # a bare string is the only thing coerced to ``legacy``
+    assert BRIMParseOutput.model_validate_json(out.model_dump_json()).warnings == notices  # context is JSON as it is
+    json.dumps(out.warnings[0].context)

@@ -51,6 +51,11 @@ warnings.append(
 - A row the plugin knows it may leave out gets no notice at all.
 - A bare `str` is coerced to `severity="warning"`, `code="legacy"`. New code never uses it: the `code` is what lets the
   frontend and the tests address the notice.
+- **A line of free text still gets a code**: wrap it, `warnings.append(io.coded("row_invalid_date", f"Row {row_num}:
+  invalid date, skipping", row=row_num))`. The text stays the English fallback; the wizard looks up
+  `importWizard.brimNotice.<code>` and fills it with the context. One code has one set of keys and one wording across
+  plugins. Name them `row` (a line number), `value` (a cell as read), `type` (a row or transaction type); never the names
+  the wizard formats as money (`amount`, `cash`, `charges`, `price`, `quantity`, `delta`) unless a `currency` goes with them.
 
 ---
 

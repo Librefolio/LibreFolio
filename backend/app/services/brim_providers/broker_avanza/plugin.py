@@ -97,10 +97,11 @@ class AvanzaBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # 1.3.1 — the warnings carry a code and their values (``io.coded``), their text unchanged.
         # 1.3.0 — a sale whose courtage exceeds its proceeds keeps its own figure: the two rows sum to ``Belopp``.
         # 1.2.0 — interest charged (a negative ``Ränta``) is a FEE, not an INTEREST received.
         # 1.1.0 — the courtage of a SEK row is a FEE linked to its operation, and the operation's cash is without it.
-        return "1.3.0"
+        return "1.3.1"
 
     @property
     def icon_url(self) -> Optional[str]:
@@ -134,17 +135,17 @@ class AvanzaBrokerProvider(BRIMProvider):
 
                     tx_type_raw = (row.get(COL_TYPE) or "").strip()
                     if not tx_type_raw:
-                        warnings.append(f"Row {row_num}: empty transaction type, skipping")
+                        warnings.append(io.coded("row_empty_type", f"Row {row_num}: empty transaction type, skipping", row=row_num))
                         continue
 
                     tx_type = _map_transaction_type(tx_type_raw)
                     if tx_type is None:
-                        warnings.append(f"Row {row_num}: unknown type '{tx_type_raw}', skipping")
+                        warnings.append(io.coded("row_unknown_type", f"Row {row_num}: unknown type '{tx_type_raw}', skipping", row=row_num, type=tx_type_raw))
                         continue
 
                     tx_date = _parse_avanza_date(row.get(COL_DATE) or "")
                     if not tx_date:
-                        warnings.append(f"Row {row_num}: invalid date '{row.get(COL_DATE, '')}', skipping")
+                        warnings.append(io.coded("row_invalid_date_value", f"Row {row_num}: invalid date '{row.get(COL_DATE, '')}', skipping", row=row_num, value=row.get(COL_DATE, "")))
                         continue
 
                     amount = _parse_avanza_number(row.get(COL_AMOUNT) or "")
@@ -154,7 +155,7 @@ class AvanzaBrokerProvider(BRIMProvider):
                     belopp = amount  # as the file signs it; the type sets the sign of ``amount``
                     amount = io.normalize_cash_sign(tx_type, amount)
                     if amount is None or amount == 0:
-                        warnings.append(f"Row {row_num}: missing cash amount for '{tx_type_raw}', skipping")
+                        warnings.append(io.coded("row_missing_cash_amount", f"Row {row_num}: missing cash amount for '{tx_type_raw}', skipping", row=row_num, type=tx_type_raw))
                         continue
 
                     quantity = _parse_avanza_number(row.get(COL_QUANTITY) or "") or Decimal("0")
@@ -162,7 +163,7 @@ class AvanzaBrokerProvider(BRIMProvider):
                         quantity = -quantity
                     if tx_type not in (TransactionType.BUY, TransactionType.SELL):
                         if tx_type in (TransactionType.DIVIDEND, TransactionType.INTEREST) and quantity != 0:
-                            warnings.append(f"Row {row_num}: discarded quantity for {tx_type.value}")
+                            warnings.append(io.coded("row_discarded_quantity", f"Row {row_num}: discarded quantity for {tx_type.value}", row=row_num, type=tx_type.value))
                         quantity = Decimal("0")
 
                     currency = (row.get(COL_CURRENCY) or "SEK").strip().upper() or "SEK"
@@ -172,7 +173,7 @@ class AvanzaBrokerProvider(BRIMProvider):
                     asset_id = None
                     if io.requires_asset(tx_type) or (io.may_link_asset(tx_type) and isin):
                         if not isin:
-                            warnings.append(f"Row {row_num}: {tx_type.value} requires asset identifier, skipping")
+                            warnings.append(io.coded("row_requires_asset_identifier", f"Row {row_num}: {tx_type.value} requires asset identifier, skipping", row=row_num, type=tx_type.value))
                             continue
                         if isin in asset_to_fake_id:
                             asset_id = asset_to_fake_id[isin]
@@ -229,7 +230,7 @@ class AvanzaBrokerProvider(BRIMProvider):
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         extracted_assets = {
             fake_id: BRIMExtractedAssetInfo(
