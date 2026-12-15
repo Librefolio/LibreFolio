@@ -145,28 +145,42 @@ describe('createFixStep', () => {
         expect(step.fixRowDescription(99)).toBe('');
     });
 
-    it('reset clears everything; resetDownstream keeps the snapshot of the rows as the plugin read them', () => {
-        const {step, row} = setup([flagged(0)]);
+    it('reset clears the decisions, the snapshots and the asset being created', () => {
+        const {step} = setup([flagged(0)]);
         step.applyFixToRow(0, {asset_id: 9});
         step.fixCreateAssetIndex = 0;
         step.fixCreateAssetQuery = 'probe';
         step.fixCreatedAssets = {0: 3};
 
-        step.resetDownstream();
+        step.reset();
 
         expect(step.fixCreateAssetIndex).toBeNull();
         expect(step.fixCreateAssetQuery).toBe('');
         expect(step.fixCreatedAssets).toEqual({});
         // No decision is left and the row's blocker was retired: it leaves the list until the rows are rebuilt.
         expect(step.fixStepRows).toEqual([]);
-        // The snapshot survived: undoing the row now still finds the plugin's reading.
-        step.resetFixRow(0);
-        expect((row(0)!.tx as {asset_id?: number}).asset_id).toBe(5);
+    });
 
+    it('a snapshot of the previous merge never reaches a row of the next one: indices are given again at every merge', () => {
+        const {step, holder, row} = setup([flagged(0, 5)]);
+        step.applyFixToRow(0, {asset_id: 9});
+
+        // Going back and merging again: the same index now names another row, which is flagged too.
+        step.reset();
+        holder.rows = [flagged(0, 7)];
+        step.resetFixRow(0);
+
+        expect((row(0)!.tx as {asset_id?: number}).asset_id).toBe(7);
+        expect(row(0)!.todos).toHaveLength(1);
+    });
+
+    it('after a reset there is nothing to go back to: the row stays as it is', () => {
+        const {step, row} = setup([flagged(0)]);
         step.applyFixToRow(0, {asset_id: 9});
         step.reset();
+
         step.resetFixRow(0);
-        // Nothing survived: there is no snapshot to go back to.
+
         expect((row(0)!.tx as {asset_id?: number}).asset_id).toBe(9);
     });
 });

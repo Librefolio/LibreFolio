@@ -253,21 +253,15 @@ export function createFixStep({mergedTransactions, setMergedTransactions, isBefo
         fixExpandedIndices = open;
     }
 
-    /** A full reset: every decision, snapshot and fold, and the asset being created. */
+    /**
+     * A full reset: every decision, snapshot and fold, and the asset being created. Also what a change upstream throws away:
+     * row indices are given again at every merge, so a snapshot of the previous merge would be restored onto whichever row
+     * now carries its index.
+     */
     function reset() {
         fixDecisions = {};
         fixTodoSnapshot = {};
         fixTxSnapshot = {};
-        fixExpandedIndices = new Set();
-        fixCreateAssetIndex = null;
-        fixCreateAssetQuery = '';
-        fixCreatedAssets = {};
-    }
-
-    /** What a change upstream throws away: the same as `reset()`, except the snapshot of the rows as the plugin read them. */
-    function resetDownstream() {
-        fixDecisions = {};
-        fixTodoSnapshot = {};
         fixExpandedIndices = new Set();
         fixCreateAssetIndex = null;
         fixCreateAssetQuery = '';
@@ -303,7 +297,6 @@ export function createFixStep({mergedTransactions, setMergedTransactions, isBefo
             fixCreatedAssets = value;
         },
         reset,
-        resetDownstream,
         toggleFixRow,
         applyFixToRow,
         acceptPluginFallback,
