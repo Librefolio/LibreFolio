@@ -257,9 +257,12 @@ function ok(instanceId: string, analyticCode: string, output: ReturnOutput | Kpi
 // Fixtures — invented
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
-/** The four value columns every table draws, in their order, and the two a benchmark adds. */
+/**
+ * The four value columns every table draws, in their order, and the five a benchmark adds: beta and correlation, then
+ * (CF-6b) the difference over the period, the tracking error and the information ratio against it.
+ */
 const BASE_VALUE_COLUMNS = ['volatility', 'expectedReturn', 'sortino', 'sharpe'] as const;
-const BENCHMARK_COLUMNS = ['beta', 'correlation'] as const;
+const BENCHMARK_COLUMNS = ['beta', 'correlation', 'activeReturn', 'trackingError', 'informationRatio'] as const;
 const VALUE_COLUMNS = [...BASE_VALUE_COLUMNS, ...BENCHMARK_COLUMNS] as const;
 type ValueColumn = (typeof VALUE_COLUMNS)[number];
 
@@ -312,7 +315,7 @@ interface Measured {
     /** Read by nothing here; required by the KPI contract. */
     maxDrawdown: number;
     maxDrawdownDays: number;
-    /** Read by nothing here; required by the comparison contract. */
+    /** Drawn since CF-6b, against the benchmark. */
     activeReturn: number;
     trackingError: number;
     informationRatio: number;
@@ -366,10 +369,10 @@ const COMPARISON = ok('invented-comparison', 'asset_set_comparison', {
 
 /** What each measured cell draws, read off the figures above by hand. */
 const DRAWN: ReadonlyMap<number, Record<ValueColumn, string>> = new Map([
-    [61, {volatility: '18.0%', expectedReturn: '+4.5%', sortino: '0.61', sharpe: '0.25', beta: '0.48', correlation: '0.40'}],
-    [63, {volatility: '9.0%', expectedReturn: '\u22121.2%', sortino: '-0.17', sharpe: '-0.13', beta: '0.53', correlation: '0.88'}],
-    [64, {volatility: '31.0%', expectedReturn: '\u22123.4%', sortino: '-0.19', sharpe: '-0.11', beta: '-0.23', correlation: '-0.11'}],
-    [65, {volatility: '26.0%', expectedReturn: '+9.1%', sortino: '0.48', sharpe: '0.35', beta: '0.62', correlation: '0.36'}],
+    [61, {volatility: '18.0%', expectedReturn: '+4.5%', sortino: '0.61', sharpe: '0.25', beta: '0.48', correlation: '0.40', activeReturn: '\u22121.3pp', trackingError: '18.3%', informationRatio: '-0.07'}],
+    [63, {volatility: '9.0%', expectedReturn: '\u22121.2%', sortino: '-0.17', sharpe: '-0.13', beta: '0.53', correlation: '0.88', activeReturn: '\u22127.0pp', trackingError: '8.3%', informationRatio: '-0.85'}],
+    [64, {volatility: '31.0%', expectedReturn: '\u22123.4%', sortino: '-0.19', sharpe: '-0.11', beta: '-0.23', correlation: '-0.11', activeReturn: '\u22129.2pp', trackingError: '35.9%', informationRatio: '-0.26'}],
+    [65, {volatility: '26.0%', expectedReturn: '+9.1%', sortino: '0.48', sharpe: '0.35', beta: '0.62', correlation: '0.36', activeReturn: '+3.3pp', trackingError: '24.9%', informationRatio: '0.13'}],
 ]);
 
 /**
@@ -965,7 +968,7 @@ describe('AssetSetRiskReturnSection — the table is the project DataTable', () 
     it('with a benchmark that applies: beta and correlation join, last, with a cell in every row', () => {
         mountWith(WITH_BENCHMARK);
 
-        expect(headerOrder(), 'the two benchmark columns close the header, after the four every table has').toEqual(['name', ...VALUE_COLUMNS]);
+        expect(headerOrder(), 'the five benchmark columns close the header, after the four every table has').toEqual(['name', ...VALUE_COLUMNS]);
         expect(drawnOrder()).toEqual(SELECTION);
         for (const column of BENCHMARK_COLUMNS) {
             expect(screen.getByTestId(`dt-header-${column}`)).toHaveAttribute('data-sort', 'none');
@@ -1666,7 +1669,7 @@ describe('AssetSetRiskReturnSection — a dash explains itself', () => {
      * second, where the measured rows mix both, tells a row's rule from a cell's.
      */
     const DASH_FIXTURES: {fixture: string; props: MountProps; columns: readonly ValueColumn[]; figures: number; dashes: number}[] = [
-        {fixture: 'a blank row beside full ones', props: WITH_BENCHMARK, columns: VALUE_COLUMNS, figures: 24, dashes: 6},
+        {fixture: 'a blank row beside full ones', props: WITH_BENCHMARK, columns: VALUE_COLUMNS, figures: 36, dashes: 9},
         {fixture: 'points measured, ratios not', props: {assetIds: SELECTION, assetLabels: LABELS, assetIcons: ICONS, riskReturn: RISK_RETURN}, columns: BASE_VALUE_COLUMNS, figures: 8, dashes: 12},
     ];
 
@@ -1966,8 +1969,8 @@ describe('AssetSetRiskReturnSection — a selected benchmark is not compared wit
         // The selected assets' cells: the row added for a reference outside the selection is the benchmark row's own
         // case, at the end of this file — `drawnOrder()` reads the assets' rows alone.
         {fixture: 'the reference outside the selection', props: WITH_BENCHMARK, marked: []},
-        {fixture: 'the reference selected mid-list', props: REFERENCE_SELECTED, marked: [`${BENCHMARK_ID}:beta=true`, `${BENCHMARK_ID}:correlation=true`]},
-    ])("$fixture: data-reference marks the reference's beta and correlation, and no other value cell", ({props, marked}) => {
+        {fixture: 'the reference selected mid-list', props: REFERENCE_SELECTED, marked: BENCHMARK_COLUMNS.map((column) => `${BENCHMARK_ID}:${column}=true`)},
+    ])("$fixture: data-reference marks the reference's cells measured against the benchmark, and no other value cell", ({props, marked}) => {
         mountWith(props);
         const cells = drawnOrder().flatMap((assetId) => VALUE_COLUMNS.map((column) => ({where: `${assetId}:${column}`, cell: cellOf(assetId, column)})));
         // Presence first: every selected asset draws its six cells, so "no other" is about cells that exist.
