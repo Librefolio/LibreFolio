@@ -17,6 +17,8 @@ export interface FxDetailAsset {
     display_name: string;
     icon_url?: string | null;
     asset_type?: string | null;
+    /** How many units the asset's quotes refer to: its events are quoted on the same base. */
+    quote_base_quantity?: number | null;
 }
 
 /** The events of the compared assets, by asset id, as the server sends them. */
@@ -49,15 +51,19 @@ export function fxDetailSyncAssets(signals: readonly SignalConfig[], assets: rea
 }
 
 /** The chart's event markers: those of the compared assets (an FX pair has none), in the colour of the asset's line. */
-export function fxDetailEventMarkers(events: ComparisonEvents, assets: readonly FxDetailAsset[], overlaySignals: readonly RenderedSignal[], unknownAssetName: (assetId: number) => string): EventMarker[] {
+export function fxDetailEventMarkers(events: ComparisonEvents, assets: readonly FxDetailAsset[], overlaySignals: readonly RenderedSignal[], unknownAssetName: (assetId: number) => string, emojiOfType?: (type: string) => string): EventMarker[] {
     const markers: EventMarker[] = [];
     for (const [assetId, assetEvents] of events) {
-        const label = assets.find((asset) => asset.id === assetId)?.display_name ?? unknownAssetName(assetId);
+        const asset = assets.find((candidate) => candidate.id === assetId);
+        const label = asset?.display_name ?? unknownAssetName(assetId);
+        const quoteBase = asset?.quote_base_quantity ?? undefined;
         const signalColor = overlaySignals.find((signal) => signal.label === label)?.color;
         for (const event of assetEvents) {
             markers.push({
                 date: event.date,
                 type: event.type ?? 'OTHER',
+                emoji: emojiOfType?.(event.type ?? 'OTHER'),
+                quoteBase,
                 value: event.value?.amount != null ? Number(event.value.amount) : undefined,
                 currency: event.value?.code ?? '',
                 notes: event.notes ?? undefined,
