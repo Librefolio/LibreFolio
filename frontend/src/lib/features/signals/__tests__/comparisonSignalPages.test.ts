@@ -66,7 +66,7 @@ type Page = 'asset' | 'fx';
 // A page is read with the modules split out of it, as one text; the page comes first, so its line numbers stay.
 
 /** The asset detail page and its modules. */
-const ASSET_SOURCE = [readFileSync(new URL('../../../../routes/(app)/assets/[id]/+page.svelte', import.meta.url), 'utf8')].join('\n');
+const ASSET_SOURCE = [readFileSync(new URL('../../../../routes/(app)/assets/[id]/+page.svelte', import.meta.url), 'utf8'), readFileSync(new URL('../../assets/detail/assetDetailOverlays.ts', import.meta.url), 'utf8')].join('\n');
 
 /** The FX pair page and its modules. */
 const FX_SOURCE = [readFileSync(new URL('../../../../routes/(app)/fx/[pair]/+page.svelte', import.meta.url), 'utf8')].join('\n');
