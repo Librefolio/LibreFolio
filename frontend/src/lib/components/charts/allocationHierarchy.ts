@@ -38,6 +38,8 @@
  * geography dimensions share the same components, with colours of their own.
  */
 
+import {sumOf} from '$lib/utils/core/sumOf';
+
 export interface AllocationHierarchyEntry<T> {
     /** Raw backend category key, e.g. `ETF_STOCK`, `STOCK`, `Liquidity`. */
     key: string;
@@ -121,7 +123,7 @@ export function buildAllocationHierarchy<T>(entries: readonly AllocationHierarch
         }
     }
 
-    const totalOf = (key: string) => (groups.get(key) ?? []).reduce((sum, entry) => sum + entry.weight, 0);
+    const totalOf = (key: string) => sumOf(groups.get(key) ?? [], (entry) => entry.weight);
     const sortedGroups = [...order].sort((left, right) => totalOf(right) - totalOf(left));
 
     const result: AllocationHierarchyResult<T>[] = [];
