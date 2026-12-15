@@ -271,7 +271,11 @@
       "generic_fx_link_not_a_pair": "Rows {rows}: the link ''{link}'' does not name exactly two FX_CONVERSION rows, so none of them is imported. Give the same link to the two rows of one conversion.",
       "generic_link_ignored": "Row {row}: the link column is read only on an FX_CONVERSION row, not on a {type} row; it is ignored.",
       "generic_cost_basis_mode_unknown": "Row {row}: the cost_basis_mode ''{value}'' is not auto, auto-detail or manual, so the row is not imported.",
-      "generic_cost_basis_unreadable": "Row {row}: the cost_basis ''{value}'' is not a number, so the row is not imported."
+      "generic_cost_basis_unreadable": "Row {row}: the cost_basis ''{value}'' is not a number, so the row is not imported.",
+      "generic_date_empty": "Row {row}: the date is empty, so the row is not imported.",
+      "generic_type_empty": "Row {row}: the type is empty, so the row is not imported.",
+      "generic_type_unknown": "Row {row}: the type ''{value}'' is not one the Generic CSV knows, so the row is not imported.",
+      "generic_row_refused": "Row {row}: the row cannot be read ({value}), so it is not imported."
     },
     "evidenceRowsTitle": "Source rows",
     "evidenceRowCount": "{n} rows",

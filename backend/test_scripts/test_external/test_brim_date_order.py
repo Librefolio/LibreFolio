@@ -704,15 +704,15 @@ def test_only_the_first_twenty_unreadable_rows_get_their_own_notice(tmp_path: Pa
     assert set(_by_description(output)) == {"ok"}, "none of the unreadable rows is a transaction"
 
 
-def test_an_empty_date_and_other_row_errors_keep_their_plain_warning(tmp_path: Path):
-    """Not part of FB-18b: the empty cell, an unknown type, stay plain ``Row N: ...`` strings (coerced by the schema), not the structured notice."""
+def test_an_empty_date_and_other_row_errors_have_their_own_codes(tmp_path: Path):
+    """Not part of FB-18b: the empty cell and an unknown type are not the unreadable date notice; since lane K3b-L each has its own code."""
     path = _write_csv(tmp_path, ["2026-02-03,DEPOSIT,0,1000.00,EUR,,ok", ",DEPOSIT,0,5.00,EUR,,nodate", "2026-02-05,NOSUCHTYPE,0,5.00,EUR,,badtype", "hello,DEPOSIT,0,5.00,EUR,,unreadable"])
 
     output = _plugin("day_first").parse(path, BROKER_ID)
 
     by_row = {notice.message.split(":")[0]: notice for notice in output.warnings if notice.message.startswith("Row ")}
-    assert "Empty date value" in by_row["Row 3"].message and by_row["Row 3"].code not in {NOTICE_CODE, MORE_CODE}
-    assert "Unknown transaction type" in by_row["Row 4"].message and by_row["Row 4"].code not in {NOTICE_CODE, MORE_CODE}
+    assert (by_row["Row 3"].code, by_row["Row 3"].context) == ("generic_date_empty", {"row": 3})
+    assert (by_row["Row 4"].code, by_row["Row 4"].context) == ("generic_type_unknown", {"row": 4, "value": "NOSUCHTYPE"})
     assert [n.context["row"] for n in _date_notices(output)] == [5], "only the unreadable date is the structured notice"
     assert set(_by_description(output)) == {"ok"}
 

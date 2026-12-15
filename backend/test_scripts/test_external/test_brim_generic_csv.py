@@ -39,7 +39,7 @@ from backend.test_scripts.brim_charge_links import (
 from backend.test_scripts.brim_samples import SampleDir
 
 PLUGIN_CODE = "broker_generic_csv"
-NEW_VERSION = "1.2.0"
+NEW_VERSION = "1.2.0"  # the linked charges; lane K3b-L codes its row errors and «no valid transactions» inside it (one bump per release, P5a)
 # Not 1: every row must carry the broker parse was given, and the snapshot is rebuilt on the same one.
 BROKER_ID = 7
 
@@ -456,7 +456,8 @@ SAMPLES: dict[str, Tuple[List[Tuple[int, str]], List[Tuple[str, str]]]] = {
     "generic_simple.csv": ([(12, "corporate_action"), (13, "corporate_action")], []),
     "generic_types.csv": ([], []),
     "generic_with_assets.csv": ([], []),
-    "generic_with_warnings.csv": ([], [("date_unreadable", "Row 4"), ("legacy", "Row 5"), ("legacy", "Row 6")]),
+    # Lane K3b-L: rows 5 and 6 were plain strings (``legacy``)
+    "generic_with_warnings.csv": ([], [("date_unreadable", "Row 4"), ("generic_type_unknown", "Row 5"), ("generic_date_empty", "Row 6")]),
 }
 
 
@@ -485,3 +486,22 @@ class TestSamplesAreUnchanged:
     def test_the_snapshots_are_of_the_day_before_the_change(self):
         taken = {(load_previous_snapshot(PLUGIN_CODE, sample, BROKER_ID).plugin_version, load_previous_snapshot(PLUGIN_CODE, sample, BROKER_ID).source_head) for sample in SAMPLES}
         assert taken == {("1.1.0", "e8ec9981d")}
+
+
+class TestNoValidTransactions:
+    """Lane K3b-L: a file with no row it can import says so with the shared coded notice, never a plain string (``legacy``)."""
+
+    def test_a_file_with_no_valid_row_has_the_coded_notice(self, tmp_path: Path):
+        out = _parse(tmp_path, _csv(HEADER, "2025-04-01,Zorglub,0,10.00,EUR,,,"))
+
+        assert out.transactions == []
+        found = [notice for notice in out.warnings if notice.code == "no_valid_transactions"]
+        assert [(notice.severity, notice.message, notice.context) for notice in found] == [("warning", "No valid transactions found in file", None)], [(n.code, n.message) for n in out.warnings]
+        assert [notice.code for notice in out.warnings if notice.code == "legacy"] == []
+
+    def test_a_file_with_a_valid_row_has_none(self, tmp_path: Path):
+        """The control: one good row, and the notice is gone."""
+        out = _parse(tmp_path, _csv(HEADER, "2025-04-01,DEPOSIT,0,10.00,EUR,,,"))
+
+        assert len(out.transactions) == 1
+        assert [notice.code for notice in out.warnings] == []
