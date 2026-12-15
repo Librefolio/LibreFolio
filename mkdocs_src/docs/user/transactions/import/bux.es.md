@@ -10,5 +10,6 @@ Exporta tu historial de transacciones en formato **CSV** desde BUX e impórtalo 
 
 ## 📝 Notas
 
+- Una fila con importe y sin moneda se deja fuera, con un aviso: la moneda nunca se adivina.
 - Escrito a partir de los archivos de ejemplo — puede que algunos casos límite aún no estén cubiertos.
 - ¿Has encontrado un problema o quieres documentar los pasos de exportación? [Abre un informe](../../../community/contribute.md) — ¡las contribuciones son bienvenidas!

@@ -18,6 +18,9 @@ This plugin parses CSV exports from Freetrade (UK broker).
 - INTEREST_FROM_CASH → INTEREST
 - FREESHARE_ORDER → REWARD (a free share: no cash, valued at its Price per Share in Account Currency)
 
+**Dividend tax:** a dividend paid in the account currency, with tax withheld that the gross and ``Total Amount``
+prove, is the gross amount with a ``TAX`` row linked to it. Any other dividend is its ``Total Amount``.
+
 **Columns:**
 - Title: Asset name
 - Type: Transaction type
@@ -35,8 +38,7 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -48,7 +50,8 @@ from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
-from backend.app.services.brim_providers._brim_io import reward_value_todo
+from backend.app.services.brim_providers import _brim_io as io
+from backend.app.services.brim_providers._brim_io import charge_adds_up, reward_value_todo
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -67,6 +70,9 @@ COL_TICKER = "Ticker"
 COL_ISIN = "ISIN"
 COL_QUANTITY = "Quantity"
 COL_PRICE_ACCOUNT = "Price per Share in Account Currency"
+COL_INSTRUMENT_CURRENCY = "Instrument Currency"
+COL_DIVIDEND_GROSS = "Dividend Gross Distribution Amount"
+COL_DIVIDEND_TAX = "Dividend Withheld Tax Amount"
 
 # Type mapping
 TYPE_MAPPINGS: Dict[str, TransactionType] = {
@@ -88,35 +94,12 @@ SKIP_TYPES = [
 
 def _parse_freetrade_datetime(value: str) -> Optional[date_type]:
     """Parse Freetrade ISO datetime format."""
-    value = value.strip().replace("Z", "")
-    if not value:
-        return None
-
-    formats = [
-        "%Y-%m-%dT%H:%M:%S.%f",
-        "%Y-%m-%dT%H:%M:%S",
-        "%Y-%m-%d",
-    ]
-
-    for fmt in formats:
-        try:
-            return datetime.strptime(value[:26], fmt).date()
-        except ValueError:
-            continue
-
-    return None
+    return io.read_date(value.strip().replace("Z", "")[:26], ("%Y-%m-%dT%H:%M:%S.%f", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d"))
 
 
 def _parse_freetrade_number(value: str) -> Optional[Decimal]:
     """Parse Freetrade number."""
-    value = value.strip()
-    if not value:
-        return None
-
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="unreadable")
 
 
 # =============================================================================
@@ -150,41 +133,30 @@ class FreetradeBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # 1.4.0 — a row with an amount and no currency is left out with a notice, never read in a guessed currency. The rows it leaves out are reported with the shared notices (``RowSkips``).
+        # 1.3.0 — a dividend withheld in full is imported; a negative one is never split.
+        # 1.2.0 — a dividend in the account currency with tax withheld is gross, with a TAX linked to it.
         # 1.1.0 — a free share is a REWARD at its price per share, with no cash (project 79, STK-4a).
-        return "1.1.0"
+        return "1.4.0"
 
     @property
     def icon_url(self) -> str:
         return "https://cdn.prod.website-files.com/66289cd2c30bc8d40bd60733/66f526a076ad61485c78771c_favicon.png"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Freetrade format by checking for distinctive headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-
-        try:
-            content = self._read_file_head(file_path, num_lines=3)
-            first_line = content.split("\n")[0].lower() if content else ""
-
-            # Freetrade specific columns - must have ALL of these
-            required = [
-                "title",
-                "type",
-                "timestamp",
-                "account currency",
-                "buy / sell",
-                "isin",
-                "stamp duty",
-            ]
-            return all(col in first_line for col in required)
-
-        except Exception:
-            return False
+        return io.first_line_has(file_path, ("title", "type", "timestamp", "account currency", "buy / sell", "isin", "stamp duty"))
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row loop: validation guards and per-type field mapping, no nested logic
         """Parse Freetrade CSV export file."""
         transactions: List[TXCreateItem] = []
         warnings: List[str] = []
+        skips = io.RowSkips()
         validation_issues: List[BRIMValidationIssue] = []
         field_todos: List[BRIMFieldTodo] = []
         extracted_assets: Dict[int, Dict[str, Optional[str]]] = {}
@@ -196,6 +168,7 @@ class FreetradeBrokerProvider(BRIMProvider):
         try:
             with self._open_text(file_path) as f:
                 reader = csv.DictReader(f, delimiter=detected_delim)
+                skips.set_headers(reader.fieldnames)
                 row_num = 1
 
                 for row in reader:
@@ -220,17 +193,17 @@ class FreetradeBrokerProvider(BRIMProvider):
                         elif direction == "SELL":
                             tx_type = TransactionType.SELL
                         else:
-                            warnings.append(f"Row {row_num}: unknown order direction '{direction}', skipping")
+                            skips.unknown(row_num, row, f"unknown order direction: '{direction}'")
                             continue
 
                     if tx_type is None:
-                        warnings.append(f"Row {row_num}: unknown type '{tx_type_raw}', skipping")
+                        skips.unknown(row_num, row, f"unknown type: '{tx_type_raw}'")
                         continue
 
                     # Parse date
                     tx_date = _parse_freetrade_datetime(row.get(COL_TIMESTAMP, ""))
                     if not tx_date:
-                        warnings.append(f"Row {row_num}: invalid date, skipping")
+                        skips.unreadable(row_num, row, "invalid date")
                         continue
 
                     # Get asset info
@@ -249,7 +222,7 @@ class FreetradeBrokerProvider(BRIMProvider):
 
                     if asset_required:
                         if not isin and not ticker:
-                            warnings.append(f"Row {row_num}: {tx_type.value} requires asset, skipping")
+                            skips.unreadable(row_num, row, f"{tx_type.value} requires asset identifier")
                             continue
 
                         asset_key = isin if isin else ticker
@@ -270,7 +243,10 @@ class FreetradeBrokerProvider(BRIMProvider):
 
                     # Parse amount
                     amount = _parse_freetrade_number(row.get(COL_AMOUNT, ""))
-                    currency = row.get(COL_CURRENCY, "GBP").strip().upper() or "GBP"
+                    currency = row.get(COL_CURRENCY, "").strip().upper()
+                    if not currency and (amount is not None or (tx_type == TransactionType.REWARD and _parse_freetrade_number(row.get(COL_PRICE_ACCOUNT, "")) is not None)):
+                        skips.unreadable(row_num, row, "missing currency")  # a money figure without its currency: the account's is never guessed
+                        continue
 
                     # Parse quantity
                     quantity = _parse_freetrade_number(row.get(COL_QUANTITY, ""))
@@ -291,6 +267,15 @@ class FreetradeBrokerProvider(BRIMProvider):
                         unit_price = _parse_freetrade_number(row.get(COL_PRICE_ACCOUNT, ""))
                         reward_value = Currency(code=currency, amount=unit_price) if unit_price is not None else None
                         amount = None
+
+                    # The dividend columns are in the instrument's currency: they split only a cash of that same currency.
+                    # A cash of 0 is a dividend withheld in full; a negative one is left as it is.
+                    withheld = None
+                    if tx_type == TransactionType.DIVIDEND and amount is not None and amount >= 0 and row.get(COL_INSTRUMENT_CURRENCY, "").strip().upper() == currency:
+                        gross = _parse_freetrade_number(row.get(COL_DIVIDEND_GROSS, ""))
+                        tax = _parse_freetrade_number(row.get(COL_DIVIDEND_TAX, ""))
+                        if gross is not None and tax is not None and tax > 0 and charge_adds_up(gross, tax, amount):
+                            amount, withheld = gross, tax
 
                     # DIVIDEND/INTEREST are pure cash — CSV may include a residual quantity
                     orig_quantity = quantity
@@ -326,6 +311,23 @@ class FreetradeBrokerProvider(BRIMProvider):
                     )
                     if created is not None and tx_type == TransactionType.REWARD and reward_value is None:
                         field_todos.append(reward_value_todo(len(transactions) - 1, row_num, ticker or isin))
+                    if withheld is not None:
+                        tax_description = f"Dividend tax: {title}" if title else "Dividend tax"
+                        self._create_charge_of(
+                            created,
+                            row_num=row_num,
+                            transactions=transactions,
+                            validation_issues=validation_issues,
+                            context=tax_description,
+                            broker_id=broker_id,
+                            asset_id=asset_id,
+                            type=TransactionType.TAX,
+                            date=tx_date,
+                            quantity=Decimal("0"),
+                            cash=Currency(code=currency, amount=-withheld),
+                            description=tax_description,
+                            tags=["import", "freetrade", "tax"],
+                        )
 
         except FileNotFoundError:
             raise BRIMParseError(f"File not found: {file_path}", details={"code": "file_not_found", "context": {"file": file_path.name}}) from None
@@ -333,7 +335,7 @@ class FreetradeBrokerProvider(BRIMProvider):
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         # Convert raw dict to BRIMExtractedAssetInfo
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
@@ -354,7 +356,7 @@ class FreetradeBrokerProvider(BRIMProvider):
 
         return BRIMParseOutput(
             transactions=transactions,
-            warnings=warnings,
+            warnings=[*warnings, *skips.notices()],
             validation_issues=validation_issues,
             extracted_assets=extracted_assets_typed,
             field_todos=field_todos,

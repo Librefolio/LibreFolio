@@ -596,6 +596,11 @@ async def test_create_routes_atomic_error_preserves_every_result_metadata(order,
 # as «Rate must be positive (got 0E-1000026)»: a 400 that never names the limits. Contract (X-R50): both get the X-R38
 # answer, 400 naming the limits, nothing stored.
 #
+# DF-8 (the developer's decision, 15/12/2026): a rate keeps 15 significant digits, every decimal place within them, down
+# to 1E-100 (the API's exponent bound), and is written as it is cut. The 400 names 14 and 15 (no 10 decimal places);
+# "1E-11" is a rate like any other, "1E-101" the one refused; "99999999999999.995" is cut to 99999999999999.9, whose double
+# stays below 1E+14, and stored (200).
+#
 # Isolation: the unit's default, write-scoped. KHR/MMK is this block's own (no seed and no other test uses the pair): its
 # rates in the window are wiped before and after each test, and nothing else is read.
 
@@ -661,9 +666,9 @@ async def _xr38_post(items: list[str], story: str) -> httpx.Response:
         pytest.param("KHR", "MMK", '"1E+400"', "1E+400", id="string-1E+400"),
         pytest.param("MMK", "KHR", '"1E+400"', "1E-400", id="inverted-string-1E+400"),
         pytest.param("KHR", "MMK", "1E+15", "1E+15", id="number-1E+15"),
-        pytest.param("KHR", "MMK", '"1E-11"', "1E-11", id="string-1E-11"),
+        pytest.param("KHR", "MMK", '"1E-101"', "1E-101", id="string-1E-101"),
         pytest.param("MMK", "KHR", '"1E-15"', "1E+15", id="inverted-string-1E-15"),
-        pytest.param("MMK", "KHR", '"1E+11"', "1E-11", id="inverted-string-1E+11"),
+        pytest.param("MMK", "KHR", '"1E+101"', "1E-101", id="inverted-string-1E+101"),
         pytest.param("MMK", "KHR", '"1E-1000000"', "1E+1000000", id="derived-inverted-string-1E-1000000-the-inversion-overflows"),
     ],
 )
@@ -672,8 +677,9 @@ async def test_xr38_upsert_rates_endpoint_answers_400_to_a_rate_no_column_can_ke
     and the inverse of 1E-15 as they are; the inverse of 1E-1000000 raises ``decimal.Overflow`` outside the item's try:
     500.
 
-    Contract (X-R38): its only item refused, so 400, the detail naming the limits (14 digits before the decimal point, 10
-    decimal places); nothing stored. The ``derived-`` case reads "never a 500".
+    Contract (X-R38): its only item refused, so 400, the detail naming the limits (14 digits before the decimal point, 15
+    significant digits since DF-8; 1E-101 and the inverse of 1E+101 are below the API's 1E-100); nothing stored. The
+    ``derived-`` case reads "never a 500".
     """
     story = f"POST /fx/currencies/rate of {base} → {quote} {rate} on {XR38_DAYS[0]} (KHR/MMK {normalized} once normalized)"
 
@@ -681,20 +687,18 @@ async def test_xr38_upsert_rates_endpoint_answers_400_to_a_rate_no_column_can_ke
 
     assert response.status_code == 400, f"{story} answered {response.status_code} {response.text[:300]}: expected 400, its only item refused (X-R38)"
     detail = response.json().get("detail")
-    assert {"14", "10"} <= _xr38_numbers(str(detail)), f"{story}: the 400 does not name the limits, 14 digits before the decimal point and 10 decimal places: {detail!r}"
+    assert {"14", "15"} <= _xr38_numbers(str(detail)), f"{story}: the 400 does not name the limits, 14 digits before the decimal point and 15 significant digits: {detail!r}"
     stored = await _xr38_stored()
     assert not stored, f"{story} was refused, yet rows were written: {stored}"
 
 
 @pytest.mark.asyncio
 @pytest.mark.usefixtures("xr38_khr_mmk")
-async def test_xr50_upsert_rates_endpoint_answers_400_to_a_rate_whose_double_is_1E14():
-    """Red today: KHR → MMK "99999999999999.995" has the 14 digits before the decimal point X-R38 lets through: 200,
-    «inserted», and the rate stored as its double, ``1E+14``, which every conversion then skips (``convert_bulk`` reads
-    only ``1E-10 <= rate < 1E+14``): the user is told the rate is saved, and no conversion will ever use it.
-
-    Contract (X-R50): its only item refused, so 400, the detail naming the limits (14 digits before the decimal point, 10
-    decimal places); nothing stored.
+async def test_xr50_upsert_rates_endpoint_stores_a_rate_whose_double_was_1E14_cut_at_15_digits():
+    """DF-8 (15/12/2026) changes X-R50's case: KHR → MMK "99999999999999.995" has the 14 digits before the decimal point
+    X-R38 lets through, and its own double is ``1E+14``, which every conversion skips. X-R50 refused it (400): cut at 10
+    decimal places, its double stayed ``1E+14``. It is now cut at its 15th significant digit, ``99999999999999.9``, whose
+    double is below ``1E+14``, and that value is written: 200, no error, stored as ``99999999999999.9``.
     """
     rate = "99999999999999.995"
     integer_digits, double = Decimal(rate).adjusted() + 1, float(Decimal(rate))
@@ -704,10 +708,8 @@ async def test_xr50_upsert_rates_endpoint_answers_400_to_a_rate_whose_double_is_
     response = await _xr38_post([_xr38_item(XR38_DAYS[0], "KHR", "MMK", f'"{rate}"')], story)
 
     stored = await _xr38_stored()
-    assert response.status_code == 400, f"{story} answered {response.status_code} {response.text[:300]}, and stored {stored}: expected 400, its only item refused (X-R50)"
-    detail = response.json().get("detail")
-    assert {"14", "10"} <= _xr38_numbers(str(detail)), f"{story}: the 400 does not name the limits, 14 digits before the decimal point and 10 decimal places: {detail!r}"
-    assert not stored, f"{story} was refused, yet rows were written: {stored}"
+    assert response.status_code == 200 and response.json()["errors"] == [], f"{story} answered {response.status_code} {response.text[:300]}: expected 200, the rate cut at its 15th digit and stored (DF-8)"
+    assert stored == {XR38_DAYS[0]: Decimal("99999999999999.9")}, f"{story} stored {stored}: expected 99999999999999.9, never the double 1E+14 of the rate sent"
 
 
 @pytest.mark.asyncio
@@ -718,8 +720,8 @@ async def test_xr50_upsert_rates_endpoint_names_the_limits_when_the_inverse_unde
     «Rate must be positive (got 0E-1000026)»: a 400 telling the user that a rate far above 0 is not positive, never naming
     the limits.
 
-    Contract (X-R50): 400, its only item refused, the detail naming the limits (14 digits before the decimal point, 10
-    decimal places); nothing stored.
+    Contract (X-R50): 400, its only item refused, the detail naming the limits (14 digits before the decimal point, 15
+    significant digits since DF-8); nothing stored.
     """
     story = f'POST /fx/currencies/rate of MMK → KHR "1E+1000030" on {XR38_DAYS[0]} (KHR/MMK 1E-1000030 once normalized)'
 
@@ -728,7 +730,7 @@ async def test_xr50_upsert_rates_endpoint_names_the_limits_when_the_inverse_unde
     stored = await _xr38_stored()
     assert response.status_code == 400, f"{story} answered {response.status_code} {response.text[:300]}, and stored {stored}: expected 400, its only item refused (X-R50)"
     detail = response.json().get("detail")
-    assert {"14", "10"} <= _xr38_numbers(str(detail)), f"{story}: the 400 does not name the limits, 14 digits before the decimal point and 10 decimal places: {detail!r}"
+    assert {"14", "15"} <= _xr38_numbers(str(detail)), f"{story}: the 400 does not name the limits, 14 digits before the decimal point and 15 significant digits: {detail!r}"
     assert not stored, f"{story} was refused, yet rows were written: {stored}"
 
 
@@ -795,8 +797,8 @@ async def test_xr38_upsert_rates_endpoint_keeps_the_valid_rate_and_reports_the_r
     """Red today: 200 and both rates stored, "1E+400" as a REAL inf; no error reported.
 
     Contract (X-R38): 200; the valid rate of 1.5 is stored and listed in the results; the rate no column can keep is not
-    stored and has its item's error, "Rate 1: …", naming the limits (14 digits before the decimal point, 10 decimal
-    places).
+    stored and has its item's error, "Rate 1: …", naming the limits (14 digits before the decimal point, 15 significant
+    digits since DF-8).
     """
     story = f'POST /fx/currencies/rate of KHR → MMK 1.5 on {XR38_DAYS[0]} and KHR → MMK "1E+400" on {XR38_DAYS[1]}'
 
@@ -809,7 +811,7 @@ async def test_xr38_upsert_rates_endpoint_keeps_the_valid_rate_and_reports_the_r
     listed = [(item["base"], item["quote"], item["date"]) for item in body["results"]]
     assert listed == [("KHR", "MMK", XR38_DAYS[0].isoformat())], f"{story} lists the results {listed}: expected the valid rate alone"
     errors = body["errors"]
-    assert len(errors) == 1 and errors[0].startswith("Rate 1") and {"14", "10"} <= _xr38_numbers(errors[0]), f"{story} reports the errors {errors}: expected one, 'Rate 1: …', naming the limits 14 and 10 (X-R38)"
+    assert len(errors) == 1 and errors[0].startswith("Rate 1") and {"14", "15"} <= _xr38_numbers(errors[0]), f"{story} reports the errors {errors}: expected one, 'Rate 1: …', naming the limits 14 and 15 (X-R38)"
 
 
 @pytest.mark.asyncio
@@ -829,7 +831,7 @@ async def test_xr38_guard_upsert_rates_endpoint_stores_a_rate_typed_as_a_json_nu
 @pytest.mark.asyncio
 @pytest.mark.usefixtures("xr38_khr_mmk")
 async def test_xr38_guard_upsert_rates_endpoint_stores_rates_at_the_limits():
-    """Guard: green today and after. 14 digits before the decimal point and 1E-10 are the limits, not past them, typed
+    """Guard: green today and after. 14 digits before the decimal point and 1E-10 (1E-100 since DF-8) are kept, typed
     (KHR → MMK 99999999999999) or reached by the endpoint's inverse (MMK → KHR 1E+10 is KHR/MMK 1E-10); and the limit is
     checked on the rate stored, never on the rate typed (MMK → KHR 1E-13, which the column could not keep as it is, is
     KHR/MMK 1E+13): 200, all three stored."""
@@ -862,7 +864,7 @@ async def test_xr38_guard_upsert_rates_endpoint_stores_rates_at_the_limits():
 # other exception → ``internal_error``. A rate no column can keep is ``services.fx.storage.FXRateNotStorableError``, a
 # ``ValueError`` with its text unchanged (decided 17/10): the endpoint raises it where its own ``normalize_storable_rate``
 # answers None, ``upsert_rates_bulk`` at its X-R38 check (``storable_fx_rate``: more than 14 digits before the decimal
-# point, 0 at 10 decimal places); the endpoint reads the class, never the text. The strings of ``errors`` stay as they
+# point, below 1E-100 since DF-8, 0 at 10 decimal places before); the endpoint reads the class, never the text. The strings of ``errors`` stay as they
 # are. Every item refused: still 400, its ``detail`` the object ``{"code": "fx_rates_refused", "message": the same «All
 # rates failed: …» text, "rejected": the rejections, as JSON}``.
 #
@@ -871,7 +873,7 @@ async def test_xr38_guard_upsert_rates_endpoint_stores_rates_at_the_limits():
 # 1E-1000000, whose inverse, the rate the endpoint would store, overflows; each case checks it first, as a barrier. The
 # store's own refusal is the patched store raising ``FXRateNotStorableError``. Three cases read the answer on the wire
 # instead (``_xr38_post``), on X-R38's KHR/MMK window and its fixture, one of them the real store refusing KHR → MMK
-# 1E-11. ``FXRateRejection`` and ``FXRateNotStorableError`` are read inside the cases (from ``schemas.fx`` and
+# 1E-101 (1E-11 before DF-8). ``FXRateRejection`` and ``FXRateNotStorableError`` are read inside the cases (from ``schemas.fx`` and
 # ``services.fx.storage``): before X-R46 they do not exist, and the cases fail on what the endpoint answered, or on the
 # missing class, instead of breaking the module's import.
 
@@ -1116,10 +1118,11 @@ async def test_xr46_wire_200_of_upsert_rates_carries_rejected():
 
 @pytest.mark.asyncio
 @pytest.mark.usefixtures("xr38_khr_mmk")
-async def test_xr46_wire_200_of_upsert_rates_lists_a_rate_0_at_10_decimal_places_as_rate_not_storable():
-    """X-R46 on the wire, on the lane's test database: KHR → MMK "1.5", then KHR → MMK "1E-11", which the endpoint's own
-    ``normalize_storable_rate`` keeps and the real ``upsert_rates_bulk`` refuses at its X-R38 check (0 once cut to the
-    10 decimal places of ``fx_rates.rate``): the commonest refusal of the FX editor, made by the store, not the endpoint.
+async def test_xr46_wire_200_of_upsert_rates_lists_a_rate_below_the_smallest_as_rate_not_storable():
+    """X-R46 on the wire, on the lane's test database: KHR → MMK "1.5", then KHR → MMK "1E-101", which the endpoint's own
+    ``normalize_storable_rate`` keeps and the real ``upsert_rates_bulk`` refuses at its X-R38 check (below 1E-100 since
+    DF-8; the case was 1E-11, 0 once cut to the 10 decimal places of ``fx_rates.rate``): a refusal made by the store, not
+    the endpoint.
 
     Red on HEAD 3609dd862: the JSON of the 200 has no ``rejected``; the store's refusal is a plain ``ValueError``,
     which the contract read literally would call ``invalid_rate``.
@@ -1128,11 +1131,11 @@ async def test_xr46_wire_200_of_upsert_rates_lists_a_rate_0_at_10_decimal_places
     ``fx_rate_refusal``'s text for KHR/MMK on 1986-03-04; ``rejected`` ``[{"index": 1, "date": "1986-03-04", "reason":
     "rate_not_storable"}]``. The answer is what is pinned, not how the endpoint learns the reason.
     """
-    rate = Decimal("1E-11")
+    rate = Decimal("1E-101")
     assert normalize_storable_rate("KHR", "MMK", rate) is not None and storable_fx_rate(rate) is None, f"barrier: KHR → MMK {rate} should pass the endpoint's normalize_storable_rate and be refused by storable_fx_rate, in the store"
-    story = f'POST /fx/currencies/rate of KHR → MMK "1.5" on {XR38_DAYS[0]} and KHR → MMK "1E-11" on {XR38_DAYS[1]}'
+    story = f'POST /fx/currencies/rate of KHR → MMK "1.5" on {XR38_DAYS[0]} and KHR → MMK "1E-101" on {XR38_DAYS[1]}'
 
-    response = await _xr38_post([_xr38_item(XR38_DAYS[0], "KHR", "MMK", '"1.5"'), _xr38_item(XR38_DAYS[1], "KHR", "MMK", '"1E-11"')], story)
+    response = await _xr38_post([_xr38_item(XR38_DAYS[0], "KHR", "MMK", '"1.5"'), _xr38_item(XR38_DAYS[1], "KHR", "MMK", '"1E-101"')], story)
 
     assert response.status_code == 200, f"{story} answered {response.status_code} {response.text[:300]}"
     stored = await _xr38_stored()

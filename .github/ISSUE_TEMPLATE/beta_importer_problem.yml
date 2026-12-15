@@ -1,0 +1,49 @@
+name: "🧪 Beta importer problem"
+description: "A broker importer in beta left a row out, or read it wrongly: help us make it stable"
+title: "[BETA IMPORTER] "
+labels: ["beta-importer"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! This importer is in beta: it was built from sample files, with no user to confirm it. When it cannot read a row safely it leaves that row out and imports the others, so the broker's totals may not match until we fix it. Your report is how it leaves the beta.
+
+        **Never attach or paste your export here: this page is public. Send it by email to alfanoing@gmail.com**, masked so that it stays usable:
+
+        * **personal identifiers** (names, account numbers, IBANs, wallet addresses, order and position IDs): replace them freely;
+        * **dates**: if you want, shift them, but all by the same number of days;
+        * **amounts**: if you want, multiply them, but all by the same factor, so the numbers stay consistent with each other;
+        * **everything else exactly as the broker writes it**: file type, sheets, headers, column order, separators, date and number formats, and above all the words of the labels and descriptions (the importer reads them).
+
+        We use the file only internally to build and test the importer; the repository gets a further, invented example.
+  - type: input
+    id: broker
+    attributes:
+      label: "Broker"
+      description: "The importer you used. The link in the import wizard fills this in."
+      placeholder: "e.g. broker_avanza"
+    validations:
+      required: true
+  - type: input
+    id: notice-code
+    attributes:
+      label: "Warning code"
+      description: "The code of the warning you saw. The link in the import wizard fills this in."
+      placeholder: "e.g. rows_not_recognized"
+    validations:
+      required: false
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: "What happened"
+      description: "Which rows were left out or read wrongly, what you expected, and the language of your broker's interface. Do not paste real amounts or account numbers."
+      placeholder: "The warning listed 2 rows of type ... that should have been imported as ..."
+    validations:
+      required: true
+  - type: checkboxes
+    id: email-sent
+    attributes:
+      label: "The file"
+      options:
+        - label: "I will send (or have sent) the masked export by email, not here."
+          required: true

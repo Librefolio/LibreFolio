@@ -16,7 +16,7 @@ from backend.app.db.models import (
     Asset,
     PriceHistory,
 )
-from backend.app.db.precision import decimal_limit_issue, get_model_column_precision, integer_digits_issue, max_integer_digits, storable_price, storable_value, truncate_priceHistory
+from backend.app.db.precision import decimal_limit_issue, integer_digits_issue, max_integer_digits, storable_price, storable_value, truncate_priceHistory
 from backend.app.db.real_decimal import REAL_SIGNIFICANT_DIGITS
 from backend.app.schemas import (
     FAAssetDelete,
@@ -51,7 +51,7 @@ def _price_limit_issue(price: FAPricePoint, name: str) -> Optional[tuple[str, in
 def _reject_prices_over_the_limit(data: List[FAUpsert]) -> None:
     """Refuse a manual upsert holding a price over its column's limit, before anything is written (C-97, issue #43).
 
-    A price keeps 12 digits before the decimal point, 12 decimal places and 15 significant digits
+    A price keeps 12 digits before the decimal point and 15 significant digits, every decimal place within them (DF-8)
     (``db/precision.decimal_limit_issue``; the digits before the point since W-B58); a volume, 24 digits before the
     point: a typed value over any of them is refused, naming the asset, the maxima and the dates, never truncated in
     silence. ``"clear"`` has none of them (N92). A provider's prices are not checked here: their long floats are
@@ -64,10 +64,9 @@ def _reject_prices_over_the_limit(data: List[FAUpsert]) -> None:
     for item in data:
         offending = [f"{price.date.isoformat()} ({name})" for price in item.prices for name in (*_PRICE_LIMIT_FIELDS, "volume") if _price_limit_issue(price, name) is not None]
         if offending:
-            _precision, scale = get_model_column_precision(PriceHistory, "close")
             shown = ", ".join(offending[:10]) + (f" (+{len(offending) - 10} more)" if len(offending) > 10 else "")
             raise ValueError(
-                f"Too many digits in the prices of asset {item.asset_id}: at most {max_integer_digits(PriceHistory, 'close')} digits before the decimal point, {scale} decimal places and {REAL_SIGNIFICANT_DIGITS} significant digits "
+                f"Too many digits in the prices of asset {item.asset_id}: at most {max_integer_digits(PriceHistory, 'close')} digits before the decimal point and {REAL_SIGNIFICANT_DIGITS} significant digits "
                 f"(a volume, {max_integer_digits(PriceHistory, 'volume')} digits before the decimal point); {len(offending)} value(s): {shown}"
             )
 
@@ -144,8 +143,8 @@ async def _reject_currency_mismatches(session: AsyncSession, data: List[FAUpsert
 def _unstorable_provider_point(price: FAPricePoint) -> Optional[str]:
     """Why a provider's price point cannot be stored, as ``name=value``, or None (W-B58).
 
-    A price that is not finite, has more digits before the decimal point than its column, or turns into 0 when truncated
-    (``storable_price``); a volume past its column's digits (``integer_digits_issue``).
+    A price that is not finite, has more digits before the decimal point than its column, or is closer to zero than
+    the API carries, below 1E-100 (``storable_price``); a volume past its column's digits (``integer_digits_issue``).
     """
     for name in _PRICE_LIMIT_FIELDS:
         value = getattr(price, name)
@@ -190,7 +189,7 @@ def storable_current_value(current: Optional[FACurrentValue], asset_id: int, pro
     """A provider's live quote as the price columns keep it, or None when they cannot (X-R40, W-B62).
 
     ``storable_price`` decides (W-B58): a value that is not finite, has more than 12 digits before the decimal point, or
-    is not 0 and truncates to 0 (``1E-13``) is refused — never served, never cached, never written: the current price
+    is closer to zero than the API carries (below 1E-100) is refused — never served, never cached, never written: the current price
     falls back to the last stored one, as after a provider failure — and logged once (``_report_unstorable_quote``). A
     value the truncation leaves as it is comes back as it came, its form included (``101.5`` stays ``101.5``); one it
     changes comes back truncated, as the history and today's row keep it (``65432.1234567890999`` → ``65432.123456789``).
@@ -217,8 +216,7 @@ def storable_current_value(current: Optional[FACurrentValue], asset_id: int, pro
 def unstorable_quote_reason(value: object) -> str:
     """Why a provider's current value was refused, for a refresh result (X-R51): the value, shortened, and the limits of
     a price column, read from the model."""
-    _precision, scale = get_model_column_precision(PriceHistory, "close")
-    return f"Current price {_quote_text(value)} not saved: a price is above 0, keeps at most {max_integer_digits(PriceHistory, 'close')} digits before the decimal point, and is never 0 once cut to {scale} decimal places"
+    return f"Current price {_quote_text(value)} not saved: a price is above 0 and keeps at most {max_integer_digits(PriceHistory, 'close')} digits before the decimal point"
 
 
 PRICE_UPSERT_CHUNK_SIZE = 1000

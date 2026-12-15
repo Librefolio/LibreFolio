@@ -3136,6 +3136,50 @@ describe('onboardingGuide — navigateAfterFinish (returnTo safety net)', () => 
     });
 });
 
+/**
+ * FE-B4 (1.5, D0): the guide applies the one rule of `$lib/utils/internalPath` (`safeInternalPath`), not a
+ * partial copy of it. The URL parser strips tabs and newlines, so `/\t/evil.example` is `//evil.example` — another
+ * site — by the time a browser follows it; the control-character check is what refuses it. Each value is checked
+ * where the guide takes a `returnTo` in: navigation after Finish, activation, and a replay resumed from storage.
+ */
+describe('onboardingGuide — a returnTo with a control character is refused (FE-B4)', () => {
+    const CONTROL: [string, string][] = [
+        ['a tab', '/\t/evil.example'],
+        ['a newline', '/\n/evil.example'],
+        ['DEL', '/assets/\u007f'],
+    ];
+
+    it.each(CONTROL)('navigateAfterFinish falls back to /dashboard for %s', async (_reason, value) => {
+        const {guide, navigate} = await buildGuide();
+
+        await guide.navigateAfterFinish(value);
+
+        expect(navigate).toHaveBeenCalledOnce();
+        expect(navigate).toHaveBeenCalledWith('/dashboard');
+    });
+
+    it.each(CONTROL)('activation does not keep nor store %s', async (_reason, value) => {
+        const {guide, storage} = await buildGuide();
+
+        expect(guide.maybeStartIntro(value)).toBe(true);
+
+        expect(guide.active?.returnTo).toBeUndefined();
+        const stored = storage.getItem(replayKey('user-1', 'intro_tour', 1));
+        expect(stored, 'the intro replay is stored').not.toBeNull();
+        expect(JSON.parse(stored as string).returnTo, 'no returnTo is written to the stored replay').toBeUndefined();
+    });
+
+    it.each(CONTROL)('a stored replay carrying %s resumes without it', async (_reason, value) => {
+        const {guide, storage} = await buildGuide();
+        storage.setItem(replayKey('user-1', 'intro_tour', 1), JSON.stringify({flow: 'intro_tour', version: 1, stepId: 'intro.navigation', startedAt: 900, mode: 'automatic', returnTo: value}));
+
+        expect(guide.maybeStartIntro()).toBe(true);
+
+        expect(guide.active).toMatchObject({flow: 'intro_tour', stepId: 'intro.navigation'});
+        expect(guide.active?.returnTo).toBeUndefined();
+    });
+});
+
 describe('onboardingGuide — missing progress fails visibly', () => {
     it('finish() surfaces a visible error and returns undefined, instead of a success-shaped result, once the flow row is gone', async () => {
         const {guide, controller, api} = await buildGuide();
