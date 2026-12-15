@@ -5420,28 +5420,121 @@ class TestATransferInAfterTheMovedOpeningIsAnOrdinaryRow:
         assert gf_proposals(gf_checkpoint(flow.response, "2026-02-25")) == [("DEPOSIT", Decimal("5000.00"), d("2026-02-25"))]
 
 
-class TestTheHoleCheckpointsAreUntouched:
-    """A pair that straddles a GAP checkpoint (the purchase is in the hole, the debit after it) moves nothing: only the opening moves."""
+# IP-9b (15/12/2026) — THE GAP CHECKPOINT OF A HOLE MOVES BACK TO A STRADDLING PAIR TOO
+#
+# The correction of each corrected hole (a ``gap`` checkpoint at the end of the hole, the eve of the next file's opening) goes through the
+# same rule as the opening: it moves back to the OLDEST securities date of the pairs with ``sec.op < hole.end < acc.op``, but only if that
+# day is strictly AFTER the last covered day of the previous account file (``hole.start``, whose Saldo Finale is a verification). A new
+# day on or before it moves NOTHING: the gap stays at the end of the hole. The stated and the in-flight cash follow the new day as for the
+# opening (no account row lies in a hole, so the stated figure is the next file's opening, and only the pair is in flight).
+#
+# The example: January (opening 0 on 12-31, one salary on 01-05, closes on 01-31), a hole (February), March (opens 1500.00 on 02-28 and holds
+# the 03-03 debit of the pair). The bank moved 1400.00 into the account (or 500.00, see ``salary``) in the hole that no file shows; the
+# purchase of 300.00 is recorded on ``buy`` and booked on 03-03.
 
-    @pytest.mark.asyncio
-    async def test_a_gap_checkpoint_stays_at_the_end_of_the_hole(self, work):
-        """January (opening 0 on 12-31, salary +1000.00 on 01-05, closes 1000.00) and March (opens 1500.00 on 02-28, the debit -300.00 of
-        03-03, closes 1200.00); the purchase is on 02-27, in the hole. The bank's 1500.00 plus the -300.00 in flight is 1200.00 at 02-28;
-        the ledger holds 1000.00 - 300.00 = 700.00 there: the gap-fix proposes 500.00 on 02-28. The opening (12-31, 0) does not move."""
-        secs = [buy_sec("2026-02-27", "300.00", qty="300", value="2026-03-03")]
-        january = account_xlsx(work, [salary_acc("2026-01-05", "1000.00")], opening="0", date_from="2026-01-01", date_to="2026-01-31")
-        march = account_xlsx(work, [buy_acc("2026-03-03", "300.00")], opening="1500.00", date_from="2026-03-01", date_to="2026-03-31")
-        analysis = work.analysis(sec=[work.sec(secs)], acc=[january, march])
+HOLE_SECURITIES_QTY = "300"
+
+
+def ip9b_hole_set(work: Work, buy_day: str, salary: str) -> Tuple[List[Sec], List[Path]]:
+    """The two account exports around the hole and the purchase of 300.00 on ``buy_day`` (booked on 03-03)."""
+    secs = [buy_sec(buy_day, "300.00", qty=HOLE_SECURITIES_QTY, value="2026-03-03")]
+    january = account_xlsx(work, [salary_acc("2026-01-05", salary)], opening="0", date_from="2026-01-01", date_to="2026-01-31")
+    march = account_xlsx(work, [buy_acc("2026-03-03", "300.00")], opening="1500.00", date_from="2026-03-01", date_to="2026-03-31")
+    return secs, [january, march]
+
+
+# name -> (buy day, January's salary, gap day, correction, balances at the END of the listed days, cash of the 01-31 verification).
+# Whatever the day, the gap's truth is the bank's 1500.00 plus the 300.00 in flight: stated 1500.00, in flight -300.00, amount 1200.00.
+HOLE_MOVES = {
+    "last_but_one_day_of_the_hole": ("2026-02-27", "100.00", "2026-02-27", "1400.00", {"2026-01-31": "100.00", "2026-02-26": "100.00", "2026-02-27": "1200.00", "2026-02-28": "1200.00", "2026-03-03": "1200.00", "2026-03-31": "1200.00"}, "100.00"),
+    "middle_of_the_hole": ("2026-02-15", "100.00", "2026-02-15", "1400.00", {"2026-01-31": "100.00", "2026-02-14": "100.00", "2026-02-15": "1200.00", "2026-02-28": "1200.00", "2026-03-31": "1200.00"}, "100.00"),
+    "the_day_after_the_previous_files_last_day": ("2026-02-01", "100.00", "2026-02-01", "1400.00", {"2026-01-31": "100.00", "2026-02-01": "1200.00", "2026-02-28": "1200.00", "2026-03-31": "1200.00"}, "100.00"),
+}
+HOLE_STAYS = {
+    # The pair is dated on the hole's last day: not before it, it does not straddle.
+    "pair_on_the_holes_last_day": ("2026-02-28", "100.00", "2026-02-28", "1400.00", {"2026-01-31": "100.00", "2026-02-27": "100.00", "2026-02-28": "1200.00", "2026-03-31": "1200.00"}, "100.00"),
+    # The pair is dated on the previous file's last covered day, or before it: the new day would not be after it, nothing moves.
+    "pair_on_the_previous_files_last_day": ("2026-01-31", "1000.00", "2026-02-28", "500.00", {"2026-01-30": "1000.00", "2026-01-31": "700.00", "2026-02-27": "700.00", "2026-02-28": "1200.00", "2026-03-31": "1200.00"}, "700.00"),
+    "pair_before_the_previous_files_last_day": ("2026-01-30", "1000.00", "2026-02-28", "500.00", {"2026-01-29": "1000.00", "2026-01-30": "700.00", "2026-01-31": "700.00", "2026-02-27": "700.00", "2026-02-28": "1200.00", "2026-03-31": "1200.00"}, "700.00"),
+}
+
+
+class _HoleChecks:
+    @staticmethod
+    def check_analysis(work: Work, case: Tuple[Any, ...]) -> None:
+        buy_day, salary, gap_day = case[0], case[1], case[2]
+        secs, accounts = ip9b_hole_set(work, buy_day, salary)
+        analysis = work.analysis(sec=[work.sec(secs)], acc=accounts)
         assert [(item.kind, item.cash.as_of, item.cash.stated, item.cash.in_flight, item.cash.amount) for item in analysis.checkpoints] == [
             ("opening", d("2025-12-31"), Decimal("0"), Decimal(0), Decimal("0")),
-            ("gap", d("2026-02-28"), Decimal("1500.00"), Decimal("-300.00"), Decimal("1200.00")),
+            ("gap", d(gap_day), Decimal("1500.00"), Decimal("-300.00"), Decimal("1200.00")),
         ]
-        _table, output = parse_members(work, secs, [january, march])
+
+    @staticmethod
+    async def check_real_path(work: Work, case: Tuple[Any, ...]) -> None:
+        buy_day, salary, gap_day, correction, balances, january = case
+        secs, accounts = ip9b_hole_set(work, buy_day, salary)
+        _table, output = parse_members(work, secs, accounts)
         flow = await first_import(output)
-        assert [(checkpoint.as_of, checkpoint.kind) for checkpoint in flow.kept] == [(d("2025-12-31"), "opening"), (d("2026-02-28"), "gap")]
+        assert [(checkpoint.as_of, checkpoint.kind) for checkpoint in flow.kept] == [(d("2025-12-31"), "opening"), (d(gap_day), "gap")]
         assert gf_proposals(gf_checkpoint(flow.response, "2025-12-31")) == []
-        assert gf_proposals(gf_checkpoint(flow.response, "2026-02-28")) == [("DEPOSIT", Decimal("500.00"), d("2026-02-28"))]
-        assert (gf_verification(flow.response, "2026-03-31").ok, gf_cash(gf_verification(flow.response, "2026-03-31"))) == (True, {"EUR": money("1200.00")})
+        assert gf_proposals(gf_checkpoint(flow.response, gap_day)) == [("DEPOSIT", Decimal(correction), d(gap_day))]
+        assert ip9_balances(flow, list(balances)) == {day: Decimal(value) for day, value in balances.items()}
+        assert ip9_never_negative(flow) is None
+        verified = gf_verification(flow.response, "2026-01-31")
+        assert (verified.ok, gf_cash(verified)) == (True, {"EUR": money(january)})
+        closing = gf_verification(flow.response, "2026-03-31")
+        assert (closing.ok, gf_cash(closing)) == (True, {"EUR": money("1200.00")})
+
+
+class TestAPairThatStraddlesAHoleMovesItsGapCheckpoint(_HoleChecks):
+    """The gap is dated at the oldest straddling securities day that is after the previous file's last covered day (01-31)."""
+
+    @pytest.mark.parametrize("name", sorted(HOLE_MOVES))
+    def test_the_gap_truth_is_dated_at_the_purchase(self, work, name):
+        self.check_analysis(work, HOLE_MOVES[name])
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("name", sorted(HOLE_MOVES))
+    async def test_the_correction_is_dated_there_and_the_cash_never_goes_below_zero(self, work, name):
+        await self.check_real_path(work, HOLE_MOVES[name])
+
+    @pytest.mark.asyncio
+    async def test_negative_control_with_the_correction_at_the_end_of_the_hole_the_cash_is_below_zero_on_the_purchase_day(self, work):
+        """The defect the rule removes, on the same checker: January closes at 100.00, the purchase of 02-27 takes 300.00 and the correction
+        (+1400.00) is dated 02-28, so the end of 02-27 is -200.00."""
+        secs, accounts = ip9b_hole_set(work, "2026-02-27", "100.00")
+        _table, output = parse_members(work, secs, accounts)
+        flow = await first_import(output)
+        moved = [tx.model_copy(update={"date": d("2026-02-28")}) if tx.type == TransactionType.DEPOSIT and tx.date == d("2026-02-27") else tx for tx in TestTheComputedOpeningOnTheRealPath._ledger(flow)]
+        assert any(tx.type == TransactionType.DEPOSIT and tx.date == d("2026-02-28") for tx in moved), "premise: a correction is on 02-28"
+
+        hit = first_negative_cash(TestNoAccountCashNeverGoesNegative._movements(moved))
+
+        assert hit is not None and (hit.day, hit.currency, hit.balance) == (d("2026-02-27"), "EUR", Decimal("-200.00"))
+
+
+class TestAGapCheckpointStaysWhereItWas(_HoleChecks):
+    """A pair dated on the hole's last day, or on or before the previous file's last covered day, moves nothing: the gap stays at 02-28."""
+
+    @pytest.mark.parametrize("name", sorted(HOLE_STAYS))
+    def test_the_gap_truth_keeps_its_date(self, work, name):
+        self.check_analysis(work, HOLE_STAYS[name])
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("name", sorted(HOLE_STAYS))
+    async def test_the_correction_keeps_its_date_and_the_cash_never_goes_below_zero(self, work, name):
+        await self.check_real_path(work, HOLE_STAYS[name])
+
+    def test_an_account_export_without_balances_inside_the_hole_leaves_no_gap_to_move(self, work):
+        """Nothing is dated back when an account row lies between the purchase (02-05) and the end of the hole: an export of February with
+        a row on 02-12 and no balances breaks the chain, so the analysis proposes no gap checkpoint at all (and so none to move)."""
+        secs = [buy_sec("2026-02-05", "300.00", qty=HOLE_SECURITIES_QTY, value="2026-03-03")]
+        january = account_xlsx(work, [salary_acc("2026-01-05", "100.00")], opening="0", date_from="2026-01-01", date_to="2026-01-31")
+        february = work.acc([pos_acc("2026-02-12", "-50.00")], "xlsx", date_from="2026-02-01", date_to="2026-02-28")
+        march = account_xlsx(work, [buy_acc("2026-03-03", "300.00")], opening="1500.00", date_from="2026-03-01", date_to="2026-03-31")
+        analysis = work.analysis(sec=[work.sec(secs)], acc=[january, february, march])
+        assert [(item.kind, item.cash.as_of) for item in analysis.checkpoints] == [("opening", d("2025-12-31"))]
 
 
 # =============================================================================
@@ -6367,6 +6460,42 @@ class TestTheBundledAmountCarriesTheUnsignedGap:
         for todo in todos_of(run_of("alone_credit_agricole-conti", tmp_path_factory).output, "ca_account_trade_bundled_amount"):
             assert not todo.context["delta_abs"].startswith("-")
             assert Decimal(todo.context["delta_abs"]) == abs(Decimal(todo.context["delta"])), f"row {todo.context['row']}"
+
+
+CA_MATURITY_REASON = "Rilevata almeno una transazione di scadenza/rimborso (es. «TITOLI SCADUTI» o «FONDI: RIMBORSO»)."
+
+
+class TestTheMaturityNoticeCarriesAStableCode:
+    """Every asset notice of the maturity kind says ``reason_code == "maturity_detected"``; the ``reason`` text, the plugin-language
+    fallback, is exactly what it was."""
+
+    @pytest.mark.parametrize(
+        ("name", "titles"),
+        [
+            ("full", {BOND_A, FUND_R_SEC}),  # a maturity and a fund redemption, both with their account row
+            ("acct_maturity_named", {"BTP SAMPLE 1/12/2026"}),  # an account row alone
+            ("alone_credit_agricole-conti", {"BTP SAMPLE"}),  # the account sample alone
+            ("no_account_kinds", {BOND_A, FUND_R_SEC, "BTP LONE 1/1/2031"}),  # rows with no account export
+            ("sample_set_0", {BOND_A, FUND_R_SEC}),  # the first declared sample set
+        ],
+    )
+    def test_every_maturity_notice_has_the_code_and_the_unchanged_text(self, tmp_path_factory, name, titles):
+        output = run_of(name, tmp_path_factory).output
+        noticed = {info.extracted_name: info.notices for info in output.extracted_assets.values() if info.notices}
+        assert set(noticed) == titles, "premise: the assets that carry a notice"
+        for title, notices in noticed.items():
+            assert [notice.kind for notice in notices] == ["maturity_suspected"], title
+            assert [(notice.reason_code, notice.reason) for notice in notices] == [("maturity_detected", CA_MATURITY_REASON)], title
+
+    def test_a_parse_without_a_maturity_has_no_notice_at_all(self, tmp_path_factory):
+        output = run_of("coupons", tmp_path_factory).output
+        assert output.extracted_assets, "premise: the parse names securities"
+        assert [info.notices for info in output.extracted_assets.values()] == [[]] * len(output.extracted_assets)
+
+    def test_the_code_survives_the_json_of_the_parse(self, tmp_path_factory):
+        output = run_of("full", tmp_path_factory).output
+        again = BRIMParseOutput.model_validate_json(output.model_dump_json())
+        assert {(notice.kind, notice.reason_code) for info in again.extracted_assets.values() for notice in info.notices} == {("maturity_suspected", "maturity_detected")}
 
 
 class TestTheCommentOfTheBundledAmountTablesHasACode:
