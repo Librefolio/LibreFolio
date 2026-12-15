@@ -12,6 +12,10 @@ for the two warnings of Avanza, Bux and Disnat that are not a row left out (lot 
 - ``no_valid_transactions``: a file level notice, no row, no link;
 - ``row_discarded_quantity``: the row IS imported, only a quantity it had is dropped, no link.
 
+Lane K3c G1 (developer decision 15/12/2026): the file level «No valid transactions found in file» of IBKR, Deblock, Fineco, Directa and Trade
+Republic (both of its formats) is ``io.coded("no_valid_transactions", ...)`` too (Directa's used to be Italian text, Trade Republic's Transaction
+export built a ``legacy`` notice by hand); Trading 212 has no ``io.coded`` call, its three rows left out go through ``RowSkips`` (``ROW_SKIPS_ONLY``).
+
 Two parts:
 
 - A. BEHAVIOUR. Each converted plugin parses a tiny invented file with one row for each of these two situations; the warning has the
@@ -50,7 +54,12 @@ ISIN = "SE0000000001"
 
 #: The plugins whose warnings all carry a code. A later lot adds its plugin here: the gate then holds for it, and nothing else changes.
 #: Lot L11 adds Freetrade and Coinbase (their skipped rows are RowSkips notices, their file-level notice is coded).
-CONVERTED = ("avanza", "bux", "disnat", "freetrade", "coinbase")
+#: Lane K3c G1 adds IBKR, Deblock, Fineco, Directa and Trade Republic (their file-level notice is coded).
+CONVERTED = ("avanza", "bux", "disnat", "freetrade", "coinbase", "ibkr", "deblock", "fineco", "directa", "traderepublic")
+
+#: Plugins with no ``io.coded`` call (so not in ``CONVERTED``, whose scan test needs coded sites) that must still have no bare-string warning: every
+#: row they leave out is a ``RowSkips`` notice (lane K3c G1: Trading 212).
+ROW_SKIPS_ONLY = ("trading212",)
 
 #: The bare-string warnings a converted plugin may still raise: a text of its message. Coinbase's «Row N: <type> had quantity=… recorded as cash-only
 #: INTEREST …» describes a row that IS imported (like Swissquote's dividend quantity note), so there is nothing to translate into a code or to report.
@@ -59,7 +68,7 @@ BARE_ALLOWED: Dict[str, Tuple[str, ...]] = {"coinbase": ("had quantity=",)}
 #: The catalogue: code -> (context keys, the English text with ``{key}`` for each context value, plugins that use it today).
 #: The text is the fallback the wizard shows when a translation is missing. Written out, never read from the plugins.
 EXPECTED: Dict[str, Tuple[frozenset, str, Tuple[str, ...]]] = {
-    "no_valid_transactions": (frozenset(), "No valid transactions found in file", ("avanza", "bux", "disnat", "freetrade", "coinbase")),
+    "no_valid_transactions": (frozenset(), "No valid transactions found in file", ("avanza", "bux", "disnat", "freetrade", "coinbase", "ibkr", "deblock", "fineco", "directa", "traderepublic")),
     "row_discarded_quantity": (frozenset({"row", "type"}), "Row {row}: discarded quantity for {type}", ("avanza", "bux", "disnat")),
 }
 
@@ -80,6 +89,8 @@ class Layout:
     header: Tuple[str, ...]
     delimiter: str
     good: Dict[str, str]
+    #: Raw lines written before the header (a broker that puts its account and period above the table).
+    preamble: Tuple[str, ...] = ()
 
 
 AVANZA = Layout(
@@ -177,10 +188,122 @@ COINBASE = Layout(
     },
 )
 
+# Lane K3c G1: five plugins whose file is accepted but may hold no importable row. The values are invented, the header is the broker's.
+IBKR = Layout(
+    "broker_ibkr",
+    ("Buy/Sell", "TradeDate", "ISIN", "Quantity", "TradePrice", "TradeMoney", "CurrencyPrimary", "IBCommission", "IBCommissionCurrency"),
+    ",",
+    {"Buy/Sell": "BUY", "TradeDate": "20240130", "ISIN": ISIN, "Quantity": "5", "TradePrice": "190", "TradeMoney": "950", "CurrencyPrimary": "USD", "IBCommission": "0", "IBCommissionCurrency": "USD"},
+)
+DEBLOCK = Layout(
+    "broker_deblock",
+    (
+        "External ID",
+        "Transaction Timestamp",
+        "Timezone",
+        "Transaction Type",
+        "Transaction Description",
+        "Amount Sent",
+        "Currency Sent",
+        "Amount Received",
+        "Currency Received",
+        "Gas Fee Amount",
+        "Gas Fee Currency",
+        "Processing Fee Amount",
+        "Processing Fee Currency",
+        "Source Address",
+        "Transaction Hash",
+    ),
+    ",",
+    {
+        "External ID": "synthetic",
+        "Transaction Timestamp": "2026-10-20T09:00:00Z",
+        "Timezone": "UTC",
+        "Transaction Type": "Trade",
+        "Transaction Description": "onramp",
+        "Amount Sent": "10.00",
+        "Currency Sent": "EUR",
+        "Amount Received": "0.0001",
+        "Currency Received": "BTC",
+    },
+)
+FINECO = Layout(
+    "broker_fineco",
+    (
+        "Operazione",
+        "Data valuta",
+        "Descrizione",
+        "Titolo",
+        "Isin",
+        "Segno",
+        "Quantita",
+        "Divisa",
+        "Prezzo",
+        "Cambio",
+        "Controvalore",
+        "Commissioni Fondi Sw/Ingr/Uscita",
+        "Commissioni Fondi Banca Corrispondente",
+        "Spese Fondi Sgr",
+        "Commissioni amministrato",
+    ),
+    ",",
+    {
+        "Operazione": "15/01/2024",
+        "Data valuta": "17/01/2024",
+        "Descrizione": "Compravendita titoli",
+        "Titolo": "SYNTHETIC FUND",
+        "Isin": ISIN,
+        "Segno": "A",
+        "Quantita": "5",
+        "Divisa": "EUR",
+        "Prezzo": "106.30000",
+        "Controvalore": "531.50",
+    },
+    preamble=("Dossier: 123456789,,,,,,,,,,,,,,,", "Intestatario: SYNTHETIC OWNER,,,,,,,,,,,,,,,", ",,,,,,,,,,,,,,,", "Titoli e operazioni,,,,,,,,,,,,,,,", ",,,,,,,,,,,,,,,"),
+)
+DIRECTA = Layout(
+    "broker_directa",
+    ("Data operazione", "Data valuta", "Tipo operazione", "Ticker", "Isin", "Protocollo", "Descrizione", "Quantità", "Importo euro", "Importo Divisa", "Divisa", "Riferimento ordine"),
+    ",",
+    {
+        "Data operazione": "27-12-2024",
+        "Data valuta": "27-12-2024",
+        "Tipo operazione": "Provento etf",
+        "Ticker": "SYN",
+        "Isin": ISIN,
+        "Protocollo": "YYYYYYY",
+        "Descrizione": "SYNTHETIC FUND",
+        "Quantità": "0",
+        "Importo euro": "20.95",
+        "Importo Divisa": "0",
+        "Divisa": "EUR",
+    },
+    preamble=(
+        "Conto : SYNTHETIC ACCOUNT ,,,,,,,,,,,",
+        "Data estrazione : 2-1-2025 11:58:30,,,,,,,,,,,",
+        ",,,,,,,,,,,",
+        "Tutti i movimenti ordinati per Data Operazione,,,,,,,,,,,",
+        "Dal : 01-01-2022,,,,,,,,,,,",
+        "al : 01-01-2025,,,,,,,,,,,",
+        ",,,,,,,,,,,",
+        "Il file include i primi 3000 movimenti,,,,,,,,,,,",
+        ",,,,,,,,,,,",
+    ),
+)
+# The older Trade Republic export (``;``). Its Transaction export (``traderepublic-transactions.csv``) is covered apart, below.
+TRADEREPUBLIC = Layout(
+    "broker_traderepublic",
+    ("Datum", "Transactietype", "Waarde (netto)", "Opmerking", "ISIN", "Aantal", "Kosten", "Belasting"),
+    ";",
+    {"Datum": "2025-02-03", "Transactietype": "Aankoop", "Waarde (netto)": "-10", "Opmerking": "Synthetic fund", "ISIN": "IE00BKX55T58", "Aantal": "1"},
+)
+
 
 def _write(folder: Path, layout: Layout, *rows: Dict[str, str]) -> Path:
     path = folder / f"{layout.code}.csv"
     with path.open("w", encoding="utf-8", newline="") as handle:
+        for line in layout.preamble:
+            handle.write(line + "\n")
         writer = csv.DictWriter(handle, fieldnames=list(layout.header), delimiter=layout.delimiter)
         writer.writeheader()
         writer.writerows({column: row.get(column, "") for column in layout.header} for row in rows)
@@ -244,6 +367,12 @@ SITUATIONS: Dict[str, Tuple[Layout, Dict[str, Tuple[Optional[Dict[str, str]], Op
     # Lot L11: their rows left out are RowSkips notices (test_brim_beta_importers.py), and nothing they import drops a quantity, so the file-level notice is their only coded one
     "freetrade": (FREETRADE, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
     "coinbase": (COINBASE, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    # Lane K3c G1: a file the plugin accepts with no importable row says so with the shared code (Directa's text used to be Italian)
+    "ibkr": (IBKR, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    "deblock": (DEBLOCK, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    "fineco": (FINECO, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    "directa": (DIRECTA, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    "traderepublic": (TRADEREPUBLIC, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
 }
 
 CASES = [pytest.param(plugin, code, id=f"{plugin}-{code}") for plugin, (_, situations) in SITUATIONS.items() for code in situations]
@@ -273,6 +402,18 @@ def test_the_good_row_alone_gives_no_notice(tmp_path: Path):
 
         assert out.warnings == [], layout.code
         assert len(out.transactions) == 1, layout.code
+
+
+def test_the_trade_republic_transaction_export_gives_the_same_coded_notice(tmp_path: Path):
+    """Trade Republic's second format (``_transactions_export.py``, a header with no row) used to build a ``legacy`` notice by hand."""
+    header = (PROVIDERS_DIR / "broker_traderepublic" / "sample_reports" / "traderepublic-transactions.csv").read_text(encoding="utf-8").splitlines()[0]
+    path = tmp_path / "traderepublic-transactions.csv"
+    path.write_text(header + "\n", encoding="utf-8")
+
+    out = _parse(TRADEREPUBLIC, path)
+
+    assert [(w.code, w.severity, w.context, w.message) for w in out.warnings] == [("no_valid_transactions", "warning", None, "No valid transactions found in file")]
+    assert out.transactions == []
 
 
 def test_every_catalogue_code_of_a_converted_plugin_has_a_behaviour_case():
@@ -453,7 +594,7 @@ def unexpected_bare_warnings(source: str, filename: str, allowed: Tuple[str, ...
     return [f"{location}: {text!r}" for location, text in bare_warning_texts(source, filename) if not any(piece in text for piece in allowed)]
 
 
-@pytest.mark.parametrize("plugin", CONVERTED)
+@pytest.mark.parametrize("plugin", CONVERTED + ROW_SKIPS_ONLY)
 def test_a_converted_plugin_has_no_bare_warning_left(plugin: str):
     """(v) Every warning of a converted plugin is ``io.coded(...)`` (or a notice built elsewhere): a plain string would be ``legacy``. The only plain
     strings are the ones ``BARE_ALLOWED`` names (a note about a row that IS imported)."""

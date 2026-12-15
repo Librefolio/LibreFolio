@@ -86,14 +86,14 @@ ROW_SKIPS_PENDING = frozenset(
 # W-B87 block 1 (rows with an economic effect imported): Revolut 1.3.0, Trading 212 1.2.0, eToro 1.3.0, Swissquote 1.2.0 (their output now holds the new transactions); eToro 1.4.0 (lot W5-2c: the overnight refund is an INTEREST), 1.5.0 (the charges of a position are linked to it).
 NEW_VERSIONS = {
     "broker_credit_agricole": "2.1.0",  # W5-7: a report-set plugin (the securities and the account exports imported together); 2.1.0 project 66 P2b: its charges are linked
-    "broker_directa": "1.2.0",  # project 66 P3: «Rit.provento etf» is a TAX, the charges are linked
+    "broker_directa": "1.2.1",  # project 66 P3 (1.2.0): «Rit.provento etf» is a TAX, the charges are linked; lane K3c G1 (1.2.1): the whole-file warning is the shared English coded one
     "broker_revolut": "1.5.0",  # project 66 P4 (1.4.0): the fee is linked to its trade; #90 (1.5.0): Revolut X's dates, staking rewards imported, Stake/Unstake and near-midnight info notes
-    "broker_trading212": "1.3.0",  # project 66 P4: the withholding is linked to its dividend
+    "broker_trading212": "1.3.1",  # project 66 P4 (1.3.0): the withholding is linked to its dividend; lane K3c G1 (1.3.1): unknown action, invalid date and missing asset are RowSkips notices
     "broker_etoro": "1.5.0",  # the fees and taxes of a position are linked to its Open Position (Position ID)
     "broker_traderepublic": "1.4.0",  # lane 73: the Transaction export; 1.3.0 project 66 P2a: its charges are linked; 1.4.0 lane K3 L9 (#90): a crypto FREE_RECEIPT delivery is a REWARD
     "broker_swissquote": "1.5.0",  # 1.3.0 P5b: the costs of a trade, a deposit or a withdrawal are a linked FEE; 1.4.0: debit interest is a FEE; 1.5.0: costs above the proceeds keep the sign
-    "broker_ibkr": "1.2.0",  # project 66 P4: the commission is linked to its trade
-    "broker_fineco": "1.6.0",  # project 66 P2a: the commission is linked to its trade
+    "broker_ibkr": "1.2.1",  # project 66 P4 (1.2.0): the commission is linked to its trade; lane K3c G1 (1.2.1): the whole-file warning is the coded no_valid_transactions
+    "broker_fineco": "1.6.1",  # project 66 P2a (1.6.0): the commission is linked to its trade; lane K3c G1 (1.6.1): the whole-file warning is coded
     "broker_intesa": "1.1.0",  # lane 82 LABELS: leaves the beta, RowSkips for the rows left out
     "broker_xtb": "2.1.0",  # lane 83: the History report workbook only, RowSkips for the rows left out; 2.1.0 lot 83-B: the cash keeps the sign of Amount
     "broker_avanza": "1.4.0",  # lane K3 L10 (1.3.2): the rows it leaves out are RowSkips notices; L11 (1.4.0): a row with an amount and no currency is left out, not guessed SEK
@@ -316,6 +316,8 @@ class OnlyRowCase:
     keep_lines: int
     delimiter: str
     message_has: str
+    #: The code the whole-file warning has: ``legacy`` for a plain string, ``no_valid_transactions`` once the plugin codes it (lane K3c G1).
+    code: str = "legacy"
 
 
 def _first_line_cells(sample: str, delimiter: str) -> List[str]:
@@ -473,6 +475,36 @@ SKIP_CASES: Tuple[SkipCase, ...] = (
         delimiter=",",
         reason_has="stock distribution",
     ),
+    # lane K3c G1: the three rows it used to skip with a plain string are RowSkips notices (an action nobody maps; an unreadable date; a trade or a dividend without ISIN and ticker)
+    SkipCase(
+        "trading212-unknown-action",
+        "broker_trading212",
+        "trading212-export.csv",
+        {"Action": "Zorglub", "Time": "2025-06-02 10:00:00.000", "ISIN": "XS0000000001", "Ticker": "ZZZ", "Name": "Synthetic Corp"},
+        ROWS_NOT_RECOGNIZED,
+        delimiter=",",
+        reason_has="zorglub",
+    ),
+    SkipCase(
+        "trading212-invalid-date",
+        "broker_trading212",
+        "trading212-export.csv",
+        {"Action": "Market buy", "Time": "not-a-date", "ISIN": "XS0000000001", "Ticker": "ZZZ", "Name": "Synthetic Corp", "No. of shares": "1", "Total": "-10.00", "Currency (Total)": "EUR"},
+        ROWS_UNREADABLE,
+        kind="unreadable",
+        delimiter=",",
+        reason_has="invalid date",
+    ),
+    SkipCase(
+        "trading212-missing-asset",
+        "broker_trading212",
+        "trading212-export.csv",
+        {"Action": "Market buy", "Time": "2025-06-02 10:00:00.000", "No. of shares": "1", "Total": "-10.00", "Currency (Total)": "EUR"},
+        ROWS_UNREADABLE,
+        kind="unreadable",
+        delimiter=",",
+        reason_has="requires asset",
+    ),
     SkipCase("trading212-currency-conversion", "broker_trading212", "trading212-export.csv", {"Action": "Currency conversion", "Time": "2025-01-24 10:00:00", "Total": "10.00", "Currency (Total)": "EUR"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="currency conversion"),
     # --- eToro: an overnight fee, an overnight refund and an SDRT row are all imported (W-B87 block 1 and lot W5-2c, test_brim_economic_rows.py): no row is left out, so no case
     # --- Trade Republic: a fee or a tax column is not imported (the row is); the strings become two codes
@@ -557,11 +589,11 @@ SILENT_CASES: Tuple[SilentCase, ...] = (
 
 # A plain string warning that is none of the rows above stays a string (code ``legacy``, no ``report_issue``): the sample or the one-row file that gives it, and a text of its message.
 ONLY_ROW_CASES: Tuple[OnlyRowCase, ...] = (
-    OnlyRowCase("directa-no-valid-transactions", "broker_directa", "directa-export.csv", _with(_DIRECTA_ROW, c2="Zorglub"), 10, ",", "Nessuna transazione valida"),
-    OnlyRowCase("traderepublic-no-valid-transactions", "broker_traderepublic", "traderepublic-export.csv", _with(_TR_ROW, c1="Zorglub"), 1, ";", "No valid transactions found"),
+    OnlyRowCase("directa-no-valid-transactions", "broker_directa", "directa-export.csv", _with(_DIRECTA_ROW, c2="Zorglub"), 10, ",", "No valid transactions found", "no_valid_transactions"),  # lane K3c G1: the shared English text, was Italian
+    OnlyRowCase("traderepublic-no-valid-transactions", "broker_traderepublic", "traderepublic-export.csv", _with(_TR_ROW, c1="Zorglub"), 1, ";", "No valid transactions found", "no_valid_transactions"),
     OnlyRowCase("swissquote-no-valid-transactions", "broker_swissquote", "swissquote-export.csv", _with(_SWISSQUOTE_ROW, c2="Zorglub"), 1, ";", "No valid transactions found"),
-    OnlyRowCase("fineco-no-valid-transactions", "broker_fineco", "fineco-export.csv", _with(_FINECO_ROW, c2="Zorglub"), 6, ",", "No valid transactions found"),
-    OnlyRowCase("ibkr-no-valid-transactions", "broker_ibkr", "ibkr-trades-export.csv", _with(_IBKR_ROW, c2=""), 1, ",", "No valid transactions found"),
+    OnlyRowCase("fineco-no-valid-transactions", "broker_fineco", "fineco-export.csv", _with(_FINECO_ROW, c2="Zorglub"), 6, ",", "No valid transactions found", "no_valid_transactions"),
+    OnlyRowCase("ibkr-no-valid-transactions", "broker_ibkr", "ibkr-trades-export.csv", _with(_IBKR_ROW, c2=""), 1, ",", "No valid transactions found", "no_valid_transactions"),
     # Intesa: the preamble and the header (9 lines) and one unknown operation: «no securities movement» stays a plain string, not a row skip
     OnlyRowCase("intesa-no-valid-transactions", "broker_intesa", _INTESA, _with(_INTESA_ROW, c1="Zorglub"), 9, ";", "Nessun movimento titoli importabile"),
 )
@@ -633,7 +665,7 @@ class TestRowsLeftOut:
 
         out = _plugin(case.plugin).parse(path, broker_id=BROKER_ID)
 
-        legacy = [notice for notice in out.warnings if notice.code == "legacy" and case.message_has in notice.message]
+        legacy = [notice for notice in out.warnings if notice.code == case.code and case.message_has in notice.message]
         assert out.transactions == [] and len(legacy) == 1, f"{case.id}: {[(n.code, n.message) for n in out.warnings]}"
         assert not (legacy[0].context or {}).get("report_issue")
 
@@ -958,7 +990,7 @@ ROW_SKIPS_BY_PLUGIN: Dict[str, PluginSkips] = {
     "broker_scalable_deposit": PluginSkips("scalable-deposit-unknown-status", "scalable-deposit-empty-status"),
     "broker_directa": PluginSkips("directa-unknown-type", "directa-unreadable-date"),
     "broker_revolut": PluginSkips("revolut-stock-split", None, f"no unreadable row is reported: {_ONLY_SKIPPED_TYPES}"),
-    "broker_trading212": PluginSkips("trading212-stock-split", None, f"no unreadable row is reported: {_ONLY_SKIPPED_TYPES}"),
+    "broker_trading212": PluginSkips("trading212-stock-split", "trading212-invalid-date", "lane K3c G1: it no longer keeps plain strings, an unknown action, an invalid date and a missing asset are RowSkips notices"),
     "broker_etoro": PluginSkips(None, None, "no row type is left out any more (the overnight refund is an INTEREST since lot W5-2c); its other warnings stay plain strings", own_test="test_brim_economic_rows.py"),
     "broker_traderepublic": PluginSkips("traderepublic-unknown-type", "traderepublic-invalid-date"),
     "broker_swissquote": PluginSkips("swissquote-unknown-transaction", "swissquote-invalid-date"),
