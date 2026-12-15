@@ -6,6 +6,7 @@
  */
 import type {CellContent, ColumnDef} from '$lib/components/table/types';
 import {autoCostCellState} from '$lib/features/transactions/bulk/costCellState';
+import {totalFromPerUnit} from '$lib/features/transactions/form/txTradeAmount';
 import {getEventTypeEmoji, getTypeRule} from '$lib/features/transactions/transactionTypeStore';
 import {applySign} from '$lib/features/transactions/txPayloadHelpers';
 import {txStoreGet} from '$lib/features/transactions/txStore.svelte';
@@ -22,6 +23,7 @@ import {parseDisplayDate} from '$lib/utils/core/formatAxisDate';
 import {formatFixed} from '$lib/utils/core/formatFixed';
 import {currencyParts, formatCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
 import {getUserStorage} from '$lib/utils/storage';
+import {normalizeDecimalInput} from '$lib/utils/core/parseDecimalInput';
 import {opTxId, quantityText} from './bulkRowModel';
 import {SPLIT_TYPE_MAP, postSplitType} from './splitTypes';
 import type {PendingOp} from './txBulkTypes';
@@ -370,11 +372,13 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
                 // Read-only mirror of WacPreviewSection's Total/Per-unit toggle (same
                 // 'wacPreviewUnitMode' localStorage key) so this cell stays consistent with
                 // whatever the row's own FormModal last showed. `cbo.amount` is always
-                // per-unit at rest — only the display here gets multiplied.
+                // per-unit at rest — only the display here becomes a total, by the same function the preview
+                // uses: where it refuses (no quantity, a zero one, a text that is not a canonical decimal) the
+                // per-unit cost is shown, and labelled as such.
                 const unitModeStored = getUserStorage('wacPreviewUnitMode', 'unit');
-                const qtyAbs = Math.abs(Number(source.fields.quantity ?? '0'));
-                const showAsTotal = unitModeStored === 'total' && qtyAbs > 0;
-                const displayAmount = (amount: number) => (showAsTotal ? amount * qtyAbs : amount);
+                const quantityDecimal = normalizeDecimalInput(source.fields.quantity ?? '');
+                const showAsTotal = unitModeStored === 'total' && totalFromPerUnit(quantityDecimal, '1') !== null;
+                const displayAmount = (amount: string) => (showAsTotal ? (totalFromPerUnit(quantityDecimal, normalizeDecimalInput(amount)) ?? amount) : amount);
                 const modeSuffix = `<span class="text-[9px] text-lf-muted ml-1">${showAsTotal ? ($t('transactions.wacPreview.unitModeTotal') ?? 'Total') : ($t('transactions.wacPreview.unitModePerUnit') ?? 'Per unit')}</span>`;
 
                 // mode 'auto'
@@ -390,7 +394,7 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
                     if (cbo && state === 'ready') {
                         return {
                             type: 'html',
-                            html: `<span class="text-lf-muted italic" data-testid="tx-bulk-cost-basis-auto" data-state="ready">💡 ${formatCurrencyAmountHtml(displayAmount(Number(cbo.amount)), cbo.code)}${modeSuffix}</span>`,
+                            html: `<span class="text-lf-muted italic" data-testid="tx-bulk-cost-basis-auto" data-state="ready">💡 ${formatCurrencyAmountHtml(Number(displayAmount(cbo.amount)), cbo.code)}${modeSuffix}</span>`,
                         };
                     }
                     return {
@@ -401,7 +405,7 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
 
                 // mode 'manual'
                 if (cbo && cbo.amount) {
-                    return {type: 'html', html: `<span class="font-mono text-xs" data-testid="tx-bulk-cost-basis-manual">${formatCurrencyAmountHtml(displayAmount(Number(cbo.amount)), cbo.code)}${modeSuffix}</span>`};
+                    return {type: 'html', html: `<span class="font-mono text-xs" data-testid="tx-bulk-cost-basis-manual">${formatCurrencyAmountHtml(Number(displayAmount(cbo.amount)), cbo.code)}${modeSuffix}</span>`};
                 }
                 // User explicitly cleared the value
                 return {type: 'html', html: '<span class="text-lf-muted italic">—</span>'};
