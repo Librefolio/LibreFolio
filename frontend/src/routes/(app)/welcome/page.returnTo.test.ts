@@ -16,7 +16,7 @@
 import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 
-const nav = vi.hoisted(() => ({href: 'http://localhost/welcome', goto: vi.fn(async () => undefined)}));
+const nav = vi.hoisted(() => ({href: 'http://localhost/welcome', goto: vi.fn(async (_url: string) => undefined)}));
 vi.mock('$app/navigation', () => ({goto: nav.goto}));
 vi.mock('$app/stores', () => ({
     page: {
