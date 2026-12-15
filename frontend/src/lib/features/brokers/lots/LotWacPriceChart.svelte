@@ -16,7 +16,6 @@
     import {buildGridColors, buildTooltipTheme, scheduleFirstRenderStabilityFix, setupTooltipAutoHide, tooltipPositionSide} from '$lib/components/charts/echartsTooltipHelpers';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
     import {isLotIncomeKind} from './lotComparisonChartHelpers';
-    import {buildResponsiveXAxisPolicy} from '$lib/components/charts/responsiveXAxis';
     import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import {safeDecimal} from '$lib/types';
     import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
@@ -43,8 +42,7 @@
     import {paramsAtDay} from '$lib/components/charts/stepTooltip';
     import {dayOfAxisValue} from '$lib/utils/stepSeries';
     import {attachDaySnap} from '$lib/components/charts/dayPointerSnap';
-    import {applyLineShape, drawsSteps} from '$lib/components/charts/lineShape';
-    import {getGlobalLineShape} from '$lib/stores/chartSettingsStore.svelte';
+    import {applyLotLineShape, buildLotTimeAxisPolicy, createResolutionSyncTimer, lotDrawsSteps} from './lotChartResolution';
     import {buildLotWacChartData} from './lotWacChartData';
     import type {BrokerWACHistoryPoint, CumulativeWACHistoryPoint, DisplayMode, EventMarkerDatum, EventStateSnapshot, LotSummarySchema, LotTimelineEventSchema, MarketPriceHistoryPoint, MarketPriceLookupPoint, ValueKey} from './lotWacChartData';
     import {buildLotWacLabels} from './lotWacLabels';
@@ -141,7 +139,7 @@
     let pointedDay: string | null = null;
 
     /** The user's line shape (FB-3); the steps themselves are the daily resolution, a coarser one joins its buckets. */
-    const withLineShape = (series: echarts.SeriesOption[]): echarts.SeriesOption[] => applyLineShape(series, getGlobalLineShape(), {holdsValue: currentResolution === 'daily'});
+    const withLineShape = (series: echarts.SeriesOption[]): echarts.SeriesOption[] => applyLotLineShape(series, currentResolution);
 
     let displayMode = $state<DisplayMode>('absolute');
     // #3: absolute Y axis — automatic (data-fit) or anchored at 0. Mirrors the LotComparisonChart
@@ -166,7 +164,7 @@
                 renderChart();
             }
         }
-        scheduleResolutionSync();
+        resolutionSync.schedule();
     });
     let darkModeObserver: MutationObserver | null = null;
     let pulseTimers: ReturnType<typeof setTimeout>[] = [];
@@ -200,7 +198,7 @@
     let needsInitialLayoutStabilityPass = false;
     let currentResolution: ChartResolution = $state('daily');
     let shouldPickInitialResolution = true;
-    let resolutionDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+    const resolutionSync = createResolutionSyncTimer(() => syncResolutionToViewport());
     let dataZoomResolutionCleanup: (() => void) | null = null;
     let lastResolutionInputRefs: [BrokerWACHistoryPoint[], CumulativeWACHistoryPoint[], MarketPriceHistoryPoint[]] | null = null;
 
@@ -339,14 +337,6 @@
         currentResolution = nextResolution;
         chartInstance.dispatchAction({type: 'hideTip'});
         renderChart({animate: false});
-    }
-
-    function scheduleResolutionSync() {
-        if (resolutionDebounceTimer) clearTimeout(resolutionDebounceTimer);
-        resolutionDebounceTimer = setTimeout(() => {
-            resolutionDebounceTimer = null;
-            syncResolutionToViewport();
-        }, 200);
     }
 
     const eventTimelineOrder = (event: LotTimelineEventSchema): number => eventTimelineOrderShared(event.kind);
@@ -530,7 +520,7 @@
                 formatter: (params: any) => {
                     if (!Array.isArray(params)) return buildAxisTooltip([params], tooltipView());
                     // The steps themselves: each line says what it says on the pointed day, not at the drawn point nearest to it. The event markers are not lines.
-                    const day = drawsSteps(getGlobalLineShape(), currentResolution === 'daily') ? pointedDay : null;
+                    const day = lotDrawsSteps(currentResolution) ? pointedDay : null;
                     const lines = params.filter((param) => param?.seriesType === 'line');
                     const others = params.filter((param) => param?.seriesType !== 'line');
                     return buildAxisTooltip([...paramsAtDay(lines, day, series as Array<{id?: unknown; data?: unknown}>), ...others], tooltipView());
@@ -582,14 +572,8 @@
         };
     }
 
-    function buildLotXAxisPolicy(range: {min: number | string; max: number | string} | null = getXAxisBounds()): ReturnType<typeof buildResponsiveXAxisPolicy> {
-        return buildResponsiveXAxisPolicy({
-            width: chartContainer?.clientWidth ?? 0,
-            values: range ? [range.min, range.max] : [],
-            locale: uiLocale(),
-            axisType: 'time',
-            horizontalPadding: 42,
-        });
+    function buildLotXAxisPolicy(range: {min: number | string; max: number | string} | null = getXAxisBounds()): ReturnType<typeof buildLotTimeAxisPolicy> {
+        return buildLotTimeAxisPolicy({width: chartContainer?.clientWidth ?? 0, range});
     }
 
     function applySharedZoomWindow<T extends {start?: number; end?: number}>(zooms: T[]): T[] {
@@ -631,7 +615,7 @@
             dataZoomTouchPanHandle = attachDataZoomTouchPan(chartInstance, chartContainer);
             dataZoomSyncHandle = attachDataZoomSync(chartInstance, (start, end) => onZoomChange?.(start, end));
             const zoomInstance = chartInstance;
-            const onDataZoom = () => scheduleResolutionSync();
+            const onDataZoom = () => resolutionSync.schedule();
             zoomInstance.on('dataZoom', onDataZoom);
             const onAxisPointer = (event: unknown) => {
                 const value = (event as {axesInfo?: Array<{value?: unknown}>}).axesInfo?.[0]?.value;
@@ -696,7 +680,7 @@
         });
 
         return () => {
-            if (resolutionDebounceTimer) clearTimeout(resolutionDebounceTimer);
+            resolutionSync.cancel();
             for (const timer of pulseTimers) clearTimeout(timer);
             pulseTimers = [];
             tooltipCleanup?.();
@@ -752,7 +736,7 @@
         const end = externalZoomEnd;
         if (start == null || end == null) return;
         dataZoomSyncHandle?.applyExternal(start, end);
-        scheduleResolutionSync();
+        resolutionSync.schedule();
     });
 </script>
 
