@@ -75,7 +75,8 @@ def _map_transaction_type(tx_type: str, category: str) -> Optional[TransactionTy
     return None
 
 
-def _row_amount_currency(row: Dict[str, str], tx_type: TransactionType):
+def _row_amount_currency(row: Dict[str, str], tx_type: TransactionType) -> tuple[Optional[Decimal], Optional[str]]:
+    """The row's cash amount and its currency code; the code is ``None`` when the file gives none that reads as a code (never guessed)."""
     if tx_type == TransactionType.DIVIDEND:
         amount = _parse_bux_number(row.get(COL_DIVIDEND_NET, ""))
         currency = (row.get(COL_DIVIDEND_CURRENCY) or "").strip().upper()
@@ -91,7 +92,7 @@ def _row_amount_currency(row: Dict[str, str], tx_type: TransactionType):
         if shifted_amount is not None and _is_currency_code(shifted_currency):
             return shifted_amount, shifted_currency
 
-    return amount, currency if _is_currency_code(currency) else "EUR"
+    return amount, currency if _is_currency_code(currency) else None
 
 
 def _gross_and_tax(row: Dict[str, str]) -> Optional[tuple[Decimal, Decimal]]:
@@ -132,11 +133,12 @@ class BUXBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # 1.3.0 — a row with an amount and no currency is left out with a notice, never read in a guessed currency. A currency that is not a code is left out the same way.
         # 1.2.2 — the rows it leaves out are reported with the shared notices (``RowSkips``), grouped by reason, with the invitation to open an issue (beta).
         # 1.2.1 — the warnings carry a code and their values (``io.coded``), their text unchanged.
         # 1.2.0 — a dividend withheld in full (net 0) is imported, gross and tax.
         # 1.1.0 — a dividend whose tax the file proves is gross, with a TAX linked to it.
-        return "1.2.2"
+        return "1.3.0"
 
     @property
     def icon_url(self) -> Optional[str]:
@@ -199,6 +201,9 @@ class BUXBrokerProvider(BRIMProvider):
                         amount = split[0]
                     if amount is None or amount == 0:
                         skips.unreadable(row_num, row, f"missing cash amount for '{tx_type_raw}'")
+                        continue
+                    if currency is None:
+                        skips.unreadable(row_num, row, "unreadable currency" if (row.get(COL_CURRENCY) or "").strip() else "missing currency")
                         continue
 
                     quantity = _parse_bux_number(row.get(COL_QUANTITY) or "") or Decimal("0")
