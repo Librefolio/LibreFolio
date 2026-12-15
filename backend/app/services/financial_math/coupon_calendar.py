@@ -6,14 +6,17 @@ history of the period coupon); the caller reads it and passes it as a ``CouponRu
 
 **The dates** are counted backwards from the maturity, one regular period at a time, each anchored to the maturity
 (``interest.anchored_coupon_date``: the end-of-month rule included). They stop at the interest start date; without it,
-at ``today`` (PF-D21): the future coupons need no start date, the past ones do. A start date after the regular date
-before it gives a short first coupon, prorated on the day count (ACT/ACT ICMA when the profile names it or names none).
+at a day the caller vouches the bond existed on (``known_since``, PF-D44: the first day it was held in the dashboard),
+by default the earlier of ``reference`` and ``today`` (PF-D21): the future coupons need no start date, the past ones
+do. A start date after the regular date before it gives a short first coupon, prorated on the day count (ACT/ACT ICMA
+when the profile names it or names none).
 
 **The amounts** are per 100 of nominal. A fixed coupon is the period coupon (or the annual rate ÷ the coupons a year);
-a step-up coupon the rate of the step that holds its last accrual day (the day before payment), ÷ the coupons a year; a floating, inflation-linked
-or structured coupon is known only when the history of the period coupon has a value written inside its period
-(``[period start, payment day)``), else it is a date only. Nothing is guessed: a missing rate, or a gap in the step-up
-schedule, leaves the amount empty (``None``) and the coupon ``date_only``.
+a step-up coupon the rate of the step that holds its last accrual day (the day before payment, PF-D47), ÷ the coupons
+a year. A floating, inflation-linked or structured coupon — and one whose type the profile does not say (PF-D45) — is
+known only when the history of the period coupon has a value written inside its period (``[period start, payment
+day)``, PF-D46), else it is a date only. Nothing is guessed: a missing rate or type, or a gap in the step-up schedule,
+leaves the amount empty (``None``) and the coupon ``date_only``; the calendar names the voices the amounts lack.
 
 **Two days** come in, never the system clock: ``today`` decides what is past (the state, PF-D40); ``reference``
 («a», the last day of the page's period, ``today`` by default) decides the next payment, how many remain and the days
@@ -125,13 +128,17 @@ class CouponOccurrence:
 @dataclass(frozen=True)
 class CouponCalendar:
     """A bond's calendar: its payments in date order (on one day: coupon, loyalty bonus, redemption), the first payment
-    day on or after ``reference`` (None after the maturity), how many coupons fall on or after it, and whether the past
-    is known (an interest start date was given)."""
+    day on or after ``reference`` (None after the maturity), how many payment days fall on or after it (a day, not a
+    row: at maturity the last coupon, the bonus and the redemption are one day), whether the past is anchored (an
+    interest start date was given), and the profile voices whose absence leaves the amounts unknown (``coupon_type``
+    when the type is not said, PF-D45; ``coupon_rate`` for a fixed coupon with no rate; ``coupon_schedule`` for a
+    step-up coupon with no step)."""
 
     occurrences: tuple[CouponOccurrence, ...]
     next_payment: date | None
     remaining: int
     past_known: bool
+    amounts_missing: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -158,8 +165,12 @@ _KIND_ORDER = {PaymentKind.COUPON: 0, PaymentKind.LOYALTY_BONUS: 1, PaymentKind.
 _HUNDRED = Decimal(100)
 
 
-def coupon_calendar(rule: CouponRule, *, today: date, reference: date | None = None) -> CouponCalendar | CalendarUnavailable:
+def coupon_calendar(rule: CouponRule, *, today: date, reference: date | None = None, known_since: date | None = None) -> CouponCalendar | CalendarUnavailable:
     """The calendar of ``rule``, seen on ``today`` from ``reference`` (``today`` when None).
+
+    Without an interest start date the coupons begin with the first paid on or after ``known_since`` — a day the caller
+    knows the bond existed on (PF-D44) — or, when None, on or after the earlier of ``reference`` and ``today``. With an
+    interest start date ``known_since`` is not read.
 
     Missing maturity, or missing frequency for a bond that pays coupons, gives ``CalendarUnavailable`` with the voices.
     A zero-coupon bond, or one paying at maturity, gives its redemption only (and its loyalty bonus, if any).
@@ -174,8 +185,11 @@ def coupon_calendar(rule: CouponRule, *, today: date, reference: date | None = N
 
     payments: list[tuple[date, date | None, date | None, Decimal | None, Decimal | None, PaymentKind]] = []
     per_year = None if zero_coupon else COUPONS_PER_YEAR.get(rule.frequency or "")
+    amounts_missing: tuple[str, ...] = ()
     if per_year is not None:
-        payments.extend(_coupons(rule, maturity, per_year, today))
+        first_day = known_since if known_since is not None else min(reference, today)
+        payments.extend(_coupons(rule, maturity, per_year, first_day))
+        amounts_missing = _amounts_missing(rule)
     if rule.loyalty_bonus is not None:
         payments.append((maturity, None, None, rule.loyalty_bonus * _HUNDRED, None, PaymentKind.LOYALTY_BONUS))
     redemption = None if rule.coupon_type in _INDEXED_CAPITAL_TYPES else _HUNDRED
@@ -200,19 +214,32 @@ def coupon_calendar(rule: CouponRule, *, today: date, reference: date | None = N
     return CouponCalendar(
         occurrences=occurrences,
         next_payment=ahead[0].pay_date if ahead else None,
-        remaining=sum(1 for occurrence in ahead if occurrence.kind is PaymentKind.COUPON),
+        remaining=len({occurrence.pay_date for occurrence in ahead}),
         past_known=rule.interest_start is not None,
+        amounts_missing=amounts_missing,
     )
 
 
-def _coupons(rule: CouponRule, maturity: date, per_year: int, today: date) -> Iterator[tuple[date, date | None, date | None, Decimal | None, Decimal | None, PaymentKind]]:
+def _amounts_missing(rule: CouponRule) -> tuple[str, ...]:
+    """The voice whose absence leaves a coupon-paying bond's amounts unknown: its type (PF-D45), a fixed coupon's
+    rate, a step-up coupon's schedule. Nothing for a floating type: its amounts wait for the history, not a voice."""
+    if rule.coupon_type is None:
+        return ("coupon_type",)
+    if rule.coupon_type == "step_up":
+        return () if rule.schedule else ("coupon_schedule",)
+    if rule.coupon_type in _MARKET_TYPES:
+        return ()
+    return () if rule.period_rate is not None or rule.annual_rate is not None else ("coupon_rate",)
+
+
+def _coupons(rule: CouponRule, maturity: date, per_year: int, first_day: date) -> Iterator[tuple[date, date | None, date | None, Decimal | None, Decimal | None, PaymentKind]]:
     """The coupons of ``rule``, latest first: ``(pay date, period start, period end, amount per 100, annual rate,
-    COUPON)``, back to the interest start date or, without it, to ``today``."""
+    COUPON)``, back to the interest start date or, without it, to the first paid on or after ``first_day``."""
     months = 12 // per_year
     step = 0
     while True:
         pay_date = anchored_coupon_date(maturity, -step * months)
-        if (pay_date <= rule.interest_start) if rule.interest_start is not None else (pay_date < today):
+        if (pay_date <= rule.interest_start) if rule.interest_start is not None else (pay_date < first_day):
             return
         regular_start = anchored_coupon_date(maturity, -(step + 1) * months)
         period_start = max(regular_start, rule.interest_start) if rule.interest_start is not None else regular_start
@@ -228,14 +255,14 @@ def _coupons(rule: CouponRule, maturity: date, per_year: int, today: date) -> It
 def _rates(rule: CouponRule, per_year: int, period_start: date, pay_date: date) -> tuple[Decimal | None, Decimal | None]:
     """The coupon rate of one regular period and the annual rate of the coupon paid on ``pay_date``; None when not
     known."""
-    coupon_type = rule.coupon_type or "fixed"
+    coupon_type = rule.coupon_type
     if coupon_type == "step_up":
         # The step holding the last accrual day: a coupon paid on a step's first day («1 January») accrued on the
         # step before, and one paid on a step's last day on that step, however the rows are written.
         last_accrual_day = pay_date - timedelta(days=1)
         step = next((row for row in rule.schedule if row.start <= last_accrual_day <= row.end), None)
         return (step.rate / per_year, step.rate) if step is not None else (None, None)
-    if coupon_type in _MARKET_TYPES:
+    if coupon_type is None or coupon_type in _MARKET_TYPES:  # an unsaid type: the dates, and a known period (PF-D45)
         inside = [point for point in rule.period_rate_history if period_start <= point.date < pay_date]
         if not inside:
             return None, None
@@ -346,12 +373,34 @@ def coupon_status(pay_date: date, *, today: date, owned: bool, collected: bool) 
 
 @dataclass(frozen=True)
 class PaymentLine:
-    """A payment day for its holder, in the currency of the sums: what was expected (None when not known) and what was
-    collected (None when nothing was)."""
+    """A payment day for its holder, in the currency of the sums: what was expected (None when not known), what was
+    collected, gross (None when nothing was), and net of its linked taxes (None: no tax linked, the net is the gross).
+
+    The caller gives the payment days of the bonds held (never a ``not_held`` day) and no redemption: what is not a
+    line is in no total."""
 
     pay_date: date
     expected: Decimal | None
     collected: Decimal | None
+    collected_net: Decimal | None = None
+
+
+@dataclass(frozen=True)
+class CollectedTotal:
+    """«Incassato nel periodo»: the gross collected and the net (the gross less the linked taxes)."""
+
+    gross: Decimal
+    net: Decimal
+
+
+@dataclass(frozen=True)
+class NextTwelveMonths:
+    """«Attesi nei prossimi 12 mesi»: the expected sum, how much of it is already collected (the true gross), and how
+    many payment days have no known amount and no income (to be fixed)."""
+
+    expected: Decimal
+    collected: Decimal
+    unknown: int
 
 
 @dataclass(frozen=True)
@@ -381,22 +430,36 @@ def monthly_totals(lines: Iterable[PaymentLine]) -> list[MonthTotal]:
     return [MonthTotal(year=year, month=month, collected=c, expected=e, unknown=u) for (year, month), (c, e, u) in sorted(months.items())]
 
 
-def collected_between(lines: Iterable[PaymentLine], start: date, end: date) -> Decimal:
-    """«Incassato nel periodo»: the collected amounts of the lines whose payment day is in ``[start, end]``."""
-    return sum((line.collected for line in lines if line.collected is not None and start <= line.pay_date <= end), Decimal(0))
-
-
-def expected_next_12_months(lines: Iterable[PaymentLine], reference: date) -> tuple[Decimal, int]:
-    """«Attesi nei prossimi 12 mesi» (PF-D36), from ``reference``: the expected amounts of the lines whose payment day
-    is on or after ``reference`` and before the same day 12 months on (``anchored_coupon_date(reference, 12)``): a
-    payment on ``reference`` is the next one (``CouponCalendar.next_payment``), so it counts. Collected or not; and
-    how many of them have no known amount."""
-    end = anchored_coupon_date(reference, 12)
-    total, unknown = Decimal(0), 0
+def collected_between(lines: Iterable[PaymentLine], start: date, end: date) -> CollectedTotal:
+    """«Incassato nel periodo» (PF-D48): the incomes matched to the payment days in ``[start, end]`` — by the payment
+    day, never the day of the credit (a coupon of 29 June credited on 2 July is in a period ending on 30 June) — gross,
+    and net of their linked taxes."""
+    gross, net = Decimal(0), Decimal(0)
     for line in lines:
-        if reference <= line.pay_date < end:
-            if line.expected is None:
-                unknown += 1
-            else:
-                total += line.expected
-    return total, unknown
+        if line.collected is not None and start <= line.pay_date <= end:
+            gross += line.collected
+            net += line.collected_net if line.collected_net is not None else line.collected
+    return CollectedTotal(gross=gross, net=net)
+
+
+def expected_next_12_months(lines: Iterable[PaymentLine], reference: date) -> NextTwelveMonths:
+    """«Attesi nei prossimi 12 mesi» (PF-D36, PF-D48), from ``reference``: the payment days after ``reference`` and no
+    later than the same day 12 months on (``anchored_coupon_date(reference, 12)``).
+
+    Every such day counts at its expected amount, collected or not; a day with no expected amount but an income counts
+    at what was collected, and is not to be fixed. Beside it: the collected gross of those days, and how many have
+    neither an expected amount nor an income."""
+    end = anchored_coupon_date(reference, 12)
+    expected, collected, unknown = Decimal(0), Decimal(0), 0
+    for line in lines:
+        if not reference < line.pay_date <= end:
+            continue
+        if line.collected is not None:
+            collected += line.collected
+        if line.expected is not None:
+            expected += line.expected
+        elif line.collected is not None:
+            expected += line.collected
+        else:
+            unknown += 1
+    return NextTwelveMonths(expected=expected, collected=collected, unknown=unknown)
