@@ -11,7 +11,12 @@ import type {LotIncomeEvent} from './lotIncomeMarkers';
 import {attachIncomeMarkers} from './lotWacSeries';
 import {buildIncomeEventTooltip as wacTooltip} from './lotWacTooltips';
 
-const words: Record<string, string> = Object.fromEntries(['Dividend', 'Interest', 'Reward', 'Type', 'Date', 'Broker', 'Amount', 'LotCount'].map((name) => [`brokers.lots.incomeMarker${name}`, `T-${name}`]));
+// «Broker» and «Amount» are the shared words of `common` since K7a L6 (they were duplicates in four languages).
+const words: Record<string, string> = {
+    ...Object.fromEntries(['Dividend', 'Interest', 'Reward', 'Type', 'Date', 'LotCount'].map((name) => [`brokers.lots.incomeMarker${name}`, `T-${name}`])),
+    'common.broker': 'T-Broker',
+    'common.amount': 'T-Amount',
+};
 const t = (key: string): string => words[key] ?? key;
 const brokerName = (id: number | null): string => `Broker ${id}`;
 

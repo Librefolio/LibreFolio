@@ -13,8 +13,8 @@ const words: Record<string, string> = {
     'brokers.lots.incomeMarkerReward': 'Rew-W',
     'brokers.lots.incomeMarkerType': 'Type-W',
     'brokers.lots.incomeMarkerDate': 'Date-W',
-    'brokers.lots.incomeMarkerBroker': 'Broker-W',
-    'brokers.lots.incomeMarkerAmount': 'Amount-W',
+    'common.broker': 'Broker-W',
+    'common.amount': 'Amount-W',
     'brokers.lots.incomeMarkerLotCount': 'Lots-W',
 };
 const translate = (key: string): string => words[key] ?? key;

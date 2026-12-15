@@ -10,8 +10,8 @@ import {translateOr, type Translate} from '$lib/utils/core/translateOr';
 
 export function buildLotWacLabels(t: Translate) {
     const marketPrice = t('chart.marketPrice');
-    const abs = t('dashboard.abs');
-    const pct = t('dashboard.pct');
+    const abs = t('chart.viewAbsoluteShort');
+    const pct = t('chart.viewPercentageShort');
     const combined = t('brokers.lots.combined');
     const noData = t('common.noData');
     const broker = t('common.broker');
@@ -48,7 +48,7 @@ export function buildLotWacLabels(t: Translate) {
     const completeSale = translateOr(t, 'brokers.lots.chartMarkers.completeSale', 'Complete sale');
     const partialSale = translateOr(t, 'brokers.lots.chartMarkers.partialSale', 'Partial sale');
     const adjustmentType = translateOr(t, 'brokers.lots.chartMarkers.adjustmentType', 'Adjustment type');
-    const eventDate = translateOr(t, 'brokers.lots.chartMarkers.eventDate', 'Date');
+    const eventDate = translateOr(t, 'common.date', 'Date');
     const quantityEffect = translateOr(t, 'brokers.lots.chartMarkers.quantityEffect', 'Lot quantity effect');
     const previousQuantity = translateOr(t, 'brokers.lots.chartMarkers.previousQuantity', 'Previous quantity');
     const nextQuantity = translateOr(t, 'brokers.lots.chartMarkers.nextQuantity', 'Next quantity');
@@ -67,14 +67,14 @@ export function buildLotWacLabels(t: Translate) {
     const bubbleStateOpen = t('brokers.lots.states.OPEN');
     const bubbleStatePartial = t('brokers.lots.states.PARTIALLY_CLOSED');
     const bubbleStateClosed = t('brokers.lots.states.CLOSED');
-    const yAuto = translateOr(t, 'brokers.lots.yAxisAuto', 'Auto');
+    const yAuto = translateOr(t, 'chartSettings.yAxisAuto', 'Auto');
     const yFromZero = translateOr(t, 'brokers.lots.yAxisFromZero', 'From 0');
 
     return {
         wac: !pmc || pmc === 'dashboard.pmc' ? 'WAC' : pmc,
         marketPrice: !marketPrice || marketPrice === 'chart.marketPrice' ? 'Market Price' : marketPrice,
-        abs: !abs || abs === 'dashboard.abs' ? 'ABS' : abs,
-        pct: !pct || pct === 'dashboard.pct' ? '%' : pct,
+        abs: !abs || abs === 'chart.viewAbsoluteShort' ? 'ABS' : abs,
+        pct: !pct || pct === 'chart.viewPercentageShort' ? '%' : pct,
         yAuto,
         yFromZero,
         combined: !combined || combined === 'brokers.lots.combined' ? 'Combined' : combined,

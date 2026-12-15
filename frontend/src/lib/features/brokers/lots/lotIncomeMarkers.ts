@@ -39,8 +39,8 @@ export function buildIncomeMarkerLabels(t: Translate) {
         reward: translateOr(t, 'brokers.lots.incomeMarkerReward', 'Reward'),
         type: translateOr(t, 'brokers.lots.incomeMarkerType', 'Type'),
         date: translateOr(t, 'brokers.lots.incomeMarkerDate', 'Transaction date'),
-        broker: translateOr(t, 'brokers.lots.incomeMarkerBroker', 'Broker'),
-        amount: translateOr(t, 'brokers.lots.incomeMarkerAmount', 'Amount'),
+        broker: translateOr(t, 'common.broker', 'Broker'),
+        amount: translateOr(t, 'common.amount', 'Amount'),
         lotCount: translateOr(t, 'brokers.lots.incomeMarkerLotCount', 'Lots involved'),
     };
 }

@@ -5334,7 +5334,7 @@ describe('canonical overlay axis and reference helpers', () => {
             // The keys batch 2's i18n pass wired, each asserted by NAME rather than by its
             // English text, so a retranslation never turns this red. The long caption key
             // left in round 4 (R9): the caption now uses the short register.
-            const WIRED_KEYS = ['dashboard.pnlSubmodeLine', 'dashboard.pnlSubmodeCandles', 'dashboard.pnlSubmodeIncome', 'dashboard.pnlCandlesHypotheticalShort', 'dashboard.pnlAcqNewCapital', 'dashboard.pnlAcqReinvested'] as const;
+            const WIRED_KEYS = ['chart.typeLineShort', 'chart.typeCandlestickShort', 'dashboard.pnlSubmodeIncome', 'dashboard.pnlCandlesHypotheticalShort', 'dashboard.pnlAcqNewCapital', 'dashboard.pnlAcqReinvested'] as const;
 
             it.each(WIRED_KEYS)('consumes %s through $_() — a key that exists but is never wired is exactly the bug that shipped', (key) => {
                 const source = growthChartSource();
@@ -5379,8 +5379,8 @@ describe('canonical overlay axis and reference helpers', () => {
             it('binds each submode button to its OWN key — testid and label cannot drift apart', () => {
                 const source = growthChartSource();
                 const pairs = [
-                    ['growth-pnl-submode-line', 'dashboard.pnlSubmodeLine'],
-                    ['growth-pnl-submode-candles', 'dashboard.pnlSubmodeCandles'],
+                    ['growth-pnl-submode-line', 'chart.typeLineShort'],
+                    ['growth-pnl-submode-candles', 'chart.typeCandlestickShort'],
                     ['growth-pnl-submode-income', 'dashboard.pnlSubmodeIncome'],
                 ] as const;
 

@@ -28,7 +28,7 @@ export function buildLotComparisonLabels(t: LotTranslate, matchingMethod: string
         fifoPnl: translateOr((key) => t(key, {values: {method: matchingMethod}}), 'brokers.lots.fifoPnl', `${matchingMethod} P&L`),
         totalPnl: translateOr(t, 'brokers.lots.totalPnl', 'Total P&L'),
         totalReturn: translateOr(t, 'brokers.lots.totalReturn', 'Total return'),
-        yAuto: translateOr(t, 'brokers.lots.yAxisAuto', 'Auto'),
+        yAuto: translateOr(t, 'chartSettings.yAxisAuto', 'Auto'),
         yFromZero: translateOr(t, 'brokers.lots.yAxisFromZero', 'From 0'),
         returnUnitAbs: translateOr(t, 'chart.viewAbsoluteShort', 'Abs'),
         returnUnitPercent: translateOr(t, 'chart.viewPercentageShort', '%'),

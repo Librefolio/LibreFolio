@@ -24,7 +24,7 @@ This chart is the **price / cost-basis** view of the selected asset.
 - It applies `quoteBaseQuantity` scaling so WAC and opening-unit-price values align with market quotes on bond-like
   assets.
 - It supports **Abs / %** mode and **Auto / From 0** Y-axis behavior in absolute mode. The toggle labels come from
-  `dashboard.abs` (`Abs`) and `dashboard.pct` (`%`); the uppercase `ABS` in the source is only the fallback for a
+  `chart.viewAbsoluteShort` (`Abs`) and `chart.viewPercentageShort` (`%`); the uppercase `ABS` in the source is only the fallback for a
   missing key.
 - It uses bubble click for lot selection and marker double-click for cross-component selection jumps.
 
