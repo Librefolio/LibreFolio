@@ -253,7 +253,7 @@ class TestCoinbaseRewards:
     """Coinbase 1.1.0: rewards income in kind is a REWARD at the Subtotal's value."""
 
     def test_version(self):
-        assert CoinbaseBrokerProvider().plugin_version == "1.2.0"
+        assert CoinbaseBrokerProvider().plugin_version == "1.3.0"
 
     def test_each_reward_type_with_and_without_a_value(self, tmp_path: Path):
         """A buy with a fee (two transactions) comes first, so a todo's tx_index is not its row's position; the reward with no
@@ -470,7 +470,7 @@ class TestFreetradeRewards:
     """Freetrade 1.1.0: a free share is a REWARD at its price per share, read verbatim, with no cash."""
 
     def test_version(self):
-        assert FreetradeBrokerProvider().plugin_version == "1.3.0"
+        assert FreetradeBrokerProvider().plugin_version == "1.4.0"
 
     def test_free_shares(self, tmp_path: Path):
         """The price is the file's, verbatim and in the account currency: 2.5 shares, a Total of 9.99, a price of 3.21000000 GBP

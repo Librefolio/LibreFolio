@@ -37,7 +37,7 @@ from backend.test_scripts.brim_charge_links import RowKey, assert_charge_link_st
 from backend.test_scripts.brim_samples import SampleDir
 
 PLUGIN_CODE = "broker_coinbase"
-PLUGIN_VERSION = "1.2.0"
+PLUGIN_VERSION = "1.3.0"
 SAMPLE = SampleDir() / "coinbase-export.csv"
 SELL_SAMPLE = SampleDir() / "coinbase-export-sell.csv"
 # Not 1: every row must carry the broker parse was given.
