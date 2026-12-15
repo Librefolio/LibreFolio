@@ -48,58 +48,36 @@
     import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
     import {assetStoreVersion, ensureAssetsLoaded, getAssetInfo, getAllAssets} from '$lib/stores/reference/assetStore';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
-    import {ensureBrokersLoaded, getEditableBrokers, brokerStoreVersion, getBrokerInfo, getBrokerRole, type BrokerInfo} from '$lib/stores/reference/brokerStore';
-    import {type TransactionTypeCode, type PairFormLayout, TX_TYPES, getTypeRule, getPairFormLayout, isDraftReadyForValidation, ensureTypesLoaded, isTypesLoaded, getSwapGroup, typesVersion} from '$lib/features/transactions/transactionTypeStore';
+    import {ensureBrokersLoaded, getEditableBrokers, brokerStoreVersion, getBrokerRole, type BrokerInfo} from '$lib/stores/reference/brokerStore';
+    import {type TransactionTypeCode, type PairFormLayout, getTypeRule, getPairFormLayout, isDraftReadyForValidation, ensureTypesLoaded, isTypesLoaded, getSwapGroup, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import {createValidateScheduler} from '$lib/features/transactions/useValidateScheduler.svelte';
     import {commitTransactions, validateTransactions} from '$lib/features/transactions/txCommitApi';
     import {type ResolverContext} from '$lib/features/transactions/resolveValidationMessage';
     import {generateUUID} from '$lib/utils/core/uuid';
     import {draftFromTx, dualCreatesOf, dualUpdatesOf, emptyDraftFor, emptyDualTo, txFieldsOf, withPartnerSides} from './txFormDraft';
-    import {normalizeDecimalInput} from '$lib/utils/core/parseDecimalInput';
     import {preFloorDates} from '$lib/features/transactions/preFloorDate';
-    import {calculateTradeValue, tradeHasUnitPrice, type TradeAmountDriver} from '$lib/features/transactions/form/txTradeAmount';
+    import {createTradeEntry} from './txFormTradeEntry.svelte';
+    import {createTxFormLinks} from './txFormLinks.svelte';
     import {fetchRewardValue, sameRewardValue, type RewardValueSuggestion} from '$lib/features/transactions/form/rewardValue';
     import {computeTxFormChecks, type TxFormCell, type TxFormCheckKind} from '$lib/features/transactions/form/txFormChecks';
     import {deduplicateIssues, signLabel, signHintKey} from '$lib/features/transactions/form/txFormFields';
     import {isBulkBalanceIssue} from '$lib/features/transactions/bulk/bulkDisplay';
-    import {buildCreatePayload, buildSignedCash, buildUpdateDiff, exactDecimalSign, upgradeAutoToDetail, type TxFields, type TxOriginal} from '$lib/features/transactions/txPayloadHelpers';
+    import {buildCreatePayload, buildUpdateDiff, exactDecimalSign, upgradeAutoToDetail, type TxFields, type TxOriginal} from '$lib/features/transactions/txPayloadHelpers';
     import {lookupFxRate, type FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
     import type {TXReadItem} from '../types';
     import {type FormModalItems, isInaccessible} from '../resolveFormItems';
     import {guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
-    import type {DualDraftTo, FormDraft, PendingChange, PendingRoleBreak, RoleBreakAfter, RoleBreakView, SavedLinksView, TxFormWacResult, ValidationIssue} from './txFormTypes';
+    import type {DualDraftTo, FormDraft, TxFormWacResult, ValidationIssue} from './txFormTypes';
     import TxFormBanners from './TxFormBanners.svelte';
     import TxFormPairSection from './TxFormPairSection.svelte';
     import TxFormSingleSection from './TxFormSingleSection.svelte';
     import TxFormOptionalSection from './TxFormOptionalSection.svelte';
     import TxFormChargesSection from './TxFormChargesSection.svelte';
     import TxFormParentSection from './TxFormParentSection.svelte';
-    import {notify} from '$lib/stores/app/notify.svelte';
-    import {
-        brokenSavedLinks,
-        bulkRowOf,
-        chargeCashDirection,
-        chargeFromPicked,
-        chargeRowsMissingAmount,
-        chargesFromRows,
-        chargesKey,
-        linkedCharges,
-        roleBreak,
-        mergeSavedGroup,
-        type BulkSavedGroup,
-        type ChargeDraft,
-        type HandedNewParent,
-        type LinkContext,
-        type RoleBreak,
-        type RoleBreakParent,
-    } from './txCharges';
-    import {txRowRef} from '../chargeLinkRules';
-    import {transactionTypeName} from '../transactionTypeName';
-    import type {TxChange} from '../links/TxChangeBlock.svelte';
+    import {bulkRowOf, chargeCashDirection, chargesKey, type BulkSavedGroup} from './txCharges';
     import TxFormLinkDialogs from './TxFormLinkDialogs.svelte';
     import TxFormSideModals from './TxFormSideModals.svelte';
-    import {roleBreakTree, savedLinksTree, type GroupRowSource} from '../links/txGroupRows';
 
     // =========================================================================
     // Types
@@ -318,76 +296,25 @@
      *  changes (Bugfix-3 §C11). */
     let initialDraftKey = $state('');
     let confirmCloseOpen = $state(false);
-    /** Linked charges of a parent (project 66, issue #25): every draft, all states (`txCharges.ts`). The section shows
-     *  the linked ones; the Bulk receives them all (`_charges`) and saves them (lot F7). */
-    let charges = $state<ChargeDraft[]>([]);
-    let chargesLoad = $state<'loading' | 'ready' | 'error'>('ready');
-    /** Guards the charges' load: an answer for a row the form no longer shows is dropped. */
-    let chargesRequest = 0;
-    /** The parent of a charge (F3): loaded by id, and whether the user unlinked the charge in this form. */
-    let parentRow = $state<TXReadItem | null>(null);
-    let parentLoad = $state<'loading' | 'ready' | 'error'>('ready');
-    let parentUnlinked = $state(false);
-    let parentRequest = 0;
-    /** 66 DLG-3: the other charges of a SAVED parent (`GET ?parent_ids`), for the windows that draw the group (DLG-4, DLG-5).
-     *  Two slots, each its own read beside the parent's (`ids`), so either may fail alone: the parent the row arrives with,
-     *  read at opening, and the one picked here, read at the pick and valid only while it is the one picked. Read only in
-     *  the Bulk's form of a new row (`groupReads`), the only one whose windows draw the group. */
-    type ParentGroup = {parentId: number | null; state: 'none' | 'loading' | 'ready' | 'error'; rows: TXReadItem[]};
-    /** 66 PARENT-PICK: a row of the Bulk the parent picker offers: a new one has its key, its name and its group. */
-    type BulkPickedRow = TXReadItem & {_bulkKey?: string; _rowRef?: string; _bulkHanded?: HandedNewParent};
-    const NO_GROUP: ParentGroup = {parentId: null, state: 'none', rows: []};
-    let savedGroup = $state.raw<ParentGroup>(NO_GROUP);
-    let pickedGroup = $state.raw<ParentGroup>(NO_GROUP);
-    let savedGroupRequest = 0;
-    let pickedGroupRequest = 0;
     /** «Open» waiting for the discard confirmation: what shows the other row once the user confirms. */
     let pendingOpen = $state.raw<(() => void) | null>(null);
-    /** F4: the transaction picked as this charge's parent, linked when the host saves. */
-    let parentPending = $state<TXReadItem | null>(null);
-    /** F4: the picker, for the charges of this parent or for the parent of this charge. */
-    let pickerMode = $state<'charges' | 'parent' | null>(null);
-    let pickerRows = $state<TXReadItem[]>([]);
-    /** 66 TL-11: the Bulk's new rows picked in this opening (`op-<tempId>`). */
-    let pickedKeys = $state.raw<ReadonlySet<string>>(new Set());
-    /** 66 TL-12: a change of broker or asset waiting for the confirmation, with the saved transactions it would unlink:
-     *  the saved charges under this new parent (`chargeKeys`), the saved parent of this new charge (`parent`), the saved
-     *  sisters under its new parent (`siblings`). Nothing of it reaches the draft before «Confirm». DLG-5: `change` is «The
-     *  change», `from` and `to` the field's values by name (`null`: none); the rest the window draws is `savedLinksView`. */
-    let pendingChange = $state.raw<PendingChange | null>(null);
-    /** 66 TL-16: the saved charges beside this new charge under its new parent that «Unlink» took out of the group; the Bulk
-     *  unlinks them (`_sibling_unlink`) before the group moves together. */
-    let siblingUnlink = $state.raw<number[]>([]);
-    /** Raised when a change is refused: the selects hold their own value, so they are drawn again on the draft's. */
-    let revertSeq = $state(0);
-    /** 66 TL-15: a change of type that would take this new row out of its role in a link, waiting for the answer. Nothing
-     *  of it reaches the draft before «Unlink» or «Delete». DLG-4: only the change is kept; what the window draws (the
-     *  group, «After», why «Delete…» is missing) is derived from the form's data as it is now (`roleBreakView`). */
-    let pendingRoleBreak = $state.raw<PendingRoleBreak | null>(null);
-    /** 66 TL-15: «Delete the <type>» from a charge's window: its new parent leaves the Bulk on «Apply» (with `parentUnlinked`). */
-    let parentDelete = $state(false);
-    /** 66 TL-15: the parent's window answered, so `_charges` goes even when the new type hides the section. */
-    let chargesBroken = $state(false);
-    /** 66 FIX-1: the new rows of the Bulk the link choices remove on «Apply»: a new parent deleted with its last charge,
-     *  the Bulk's new charges marked «delete» (one typed here is no row of the Bulk). The Bulk keeps the ones it owns. */
-    let deletePreview = $derived.by<string[]>(() => {
-        if (!chargesEditable) return [];
-        const going: string[] = [];
-        const parentKey = parentUnlinked && parentDelete ? bulkRowOf(newParent?.key ?? '') : null;
-        if (parentKey !== null) going.push(parentKey);
-        for (const charge of charges) {
-            const key = charge.id === null && charge.state === 'delete' ? bulkRowOf(charge.key) : null;
-            if (key !== null) going.push(key);
-        }
-        return going;
+    // The links of the row (project 66). Created here: their effect keeps this place among the form's effects.
+    const links = createTxFormLinks({
+        mode: () => mode,
+        draft: () => draft,
+        mainRow: () => mainRow,
+        rule: () => rule,
+        pairLayout: () => pairLayout,
+        isReadonly: () => isReadonly,
+        commitOnSave: () => commitOnSave,
+        allowChargeEdits: () => allowChargeEdits,
+        translate: () => $t,
+        locale: () => $locale,
+        bulkCandidates: () => bulkCandidates,
+        bulkSavedGroup: () => bulkSavedGroup,
+        onDeletePreview: (tempIds) => onDeletePreview?.(tempIds),
+        keepingBaseline,
     });
-    $effect(() => {
-        const going = deletePreview;
-        untrack(() => onDeletePreview?.(going));
-    });
-    /** 66 TL-15b: the row's broker, asset and date when «Unlink» set its charges free (the parent's window), before the
-     *  new type could drop the asset; the Bulk gives them to the new charges freed when no row of its own was edited. */
-    let breakBefore = $state.raw<{broker_id: number; asset_id: number | null; date: string} | null>(null);
     /** Bug5-fix: broker_id of partner that the user cannot access.
      *  When set, the "To" side shows a locked placeholder instead of empty. */
     let inaccessiblePartnerBrokerId = $state<number | null>(null);
@@ -424,8 +351,7 @@
             quantityInputValid = true;
             preFloorConfirmedKey = '';
             checksArmed = false;
-            tradeEntryMode = 'amount';
-            unitPrice = '';
+            trade.reset();
             formWacResult = null;
             wacCurrencyHint = null;
             dualTo = emptyDualTo();
@@ -541,8 +467,7 @@
                 costBasisMode = 'auto';
             }
             lastTypeForReset = draft.type;
-            startChargesLoad(row);
-            startParentLoad(row);
+            links.load(row);
             pendingOpen = null;
             initialDraftKey = baselineKey();
         });
@@ -628,182 +553,14 @@
 
     /** The form's state as one string: the draft, the pair's other side and the linked charges. */
     function baselineKey(): string {
-        return (
-            JSON.stringify(draft) +
-            JSON.stringify(dualTo) +
-            chargesKey(charges) +
-            (parentUnlinked ? '|parent-unlinked' : '') +
-            (parentDelete ? '|parent-delete' : '') +
-            (parentPending ? `|parent-link:${pickedKey ?? parentPending.id}` : '') +
-            (siblingUnlink.length > 0 ? `|sibling-unlink:${siblingUnlink.join(',')}` : '')
-        );
+        return JSON.stringify(draft) + JSON.stringify(dualTo) + links.baselinePart();
     }
 
-    /**
-     * The linked charges of the row the form opens on (project 66): the ones the Bulk hands over (`_charges`, lot F7),
-     * or those saved (`GET /transactions?parent_ids=…`) when the row is a saved transaction that may have some. A late
-     * answer for another row is dropped; the rows loaded become part of the baseline unless the user already changed
-     * something.
-     */
-    function startChargesLoad(row: TXReadItem | null) {
-        const request = ++chargesRequest;
-        pickedKeys = new Set();
-        chargesBroken = false;
-        breakBefore = null;
-        const handed = (row as unknown as {_charges?: unknown} | null)?._charges;
-        if (Array.isArray(handed)) {
-            charges = handed as ChargeDraft[];
-            chargesLoad = 'ready';
-            return;
-        }
-        charges = [];
-        const id = row?.id ?? 0;
-        if (!row || id <= 0 || row.charges_count === 0 || (row.type as string) === 'FEE' || (row.type as string) === 'TAX') {
-            chargesLoad = 'ready';
-            return;
-        }
-        chargesLoad = 'loading';
-        void (async () => {
-            try {
-                const rows = (await zodiosApi.query_transactions_api_v1_transactions_get({queries: {parent_ids: [id]}} as never)) as TXReadItem[];
-                if (request !== chargesRequest) return;
-                const clean = baselineKey() === initialDraftKey;
-                charges = chargesFromRows(rows.filter((charge) => charge.parent_transaction_id === id));
-                chargesLoad = 'ready';
-                if (clean) initialDraftKey = baselineKey();
-            } catch {
-                if (request !== chargesRequest) return;
-                chargesLoad = 'error';
-            }
-        })();
-    }
-
-    /** The parent of the charge the form opens on (F3), fetched by id; a late answer for another row is dropped. */
-    function startParentLoad(row: TXReadItem | null) {
-        const request = ++parentRequest;
-        parentRow = null;
-        parentUnlinked = false;
-        parentDelete = false;
-        parentPending = null;
-        siblingUnlink = [];
-        pickerMode = null;
-        pendingChange = null;
-        pendingRoleBreak = null;
-        const id = row?.parent_transaction_id ?? 0;
-        pickedGroupRequest++;
-        pickedGroup = NO_GROUP;
-        startGroupLoad('saved', id > 0 ? id : null, row?.id ?? null);
-        if (!id || id <= 0) {
-            parentLoad = 'ready';
-            return;
-        }
-        parentLoad = 'loading';
-        void (async () => {
-            try {
-                const rows = (await zodiosApi.query_transactions_api_v1_transactions_get({queries: {ids: [id]}} as never)) as TXReadItem[];
-                if (request !== parentRequest) return;
-                parentRow = (rows ?? []).find((candidate) => candidate.id === id) ?? null;
-                parentLoad = parentRow ? 'ready' : 'error';
-            } catch {
-                if (request !== parentRequest) return;
-                parentLoad = 'error';
-            }
-        })();
-    }
-
-    /** 66 DLG-3: the other charges of the saved parent `parentId` (`null`: none) into one slot; a late answer for an earlier
-     *  read of that slot is dropped. `selfId` is this row, never one of the others. */
-    function startGroupLoad(slot: 'saved' | 'picked', parentId: number | null, selfId: number | null) {
-        const request = slot === 'saved' ? ++savedGroupRequest : ++pickedGroupRequest;
-        const current = () => request === (slot === 'saved' ? savedGroupRequest : pickedGroupRequest);
-        const set = (group: ParentGroup) => (slot === 'saved' ? (savedGroup = group) : (pickedGroup = group));
-        if (parentId === null || !groupReads) {
-            set(NO_GROUP);
-            return;
-        }
-        set({parentId, state: 'loading', rows: []});
-        void (async () => {
-            try {
-                const rows = (await zodiosApi.query_transactions_api_v1_transactions_get({queries: {parent_ids: [parentId]}} as never)) as TXReadItem[];
-                if (!current()) return;
-                set({parentId, state: 'ready', rows: (rows ?? []).filter((charge) => charge.parent_transaction_id === parentId && charge.id !== selfId)});
-            } catch {
-                if (!current()) return;
-                set({parentId, state: 'error', rows: []});
-            }
-        })();
-    }
-
-    /** The asset rule of a link (rule 3): the same asset, or none on both sides. */
-    function sameAsset(row: TXReadItem): boolean {
-        return (row.asset_id ?? null) === (draft.asset_id ?? null);
-    }
-
-    /** The asset as the picker's filter label names it. */
-    function assetLabel(): string {
-        return draft.asset_id != null ? getAssetInfo(draft.asset_id)?.display_name || `#${draft.asset_id}` : $t('transactions.picker.noAsset');
-    }
-
-    /** F4: «Link an existing charge…» — the unlinked charges of this broker with this asset, not already in the section. */
-    async function openChargesPicker() {
-        try {
-            const rows = (await zodiosApi.query_transactions_api_v1_transactions_get({queries: {without_parent: true, broker_id: draft.broker_id}} as never)) as TXReadItem[];
-            const inSection = new Set(charges.map((charge) => charge.id));
-            const sectionKeys = new Set(charges.map((charge) => charge.key));
-            // 66 TL-2: inside the Bulk its own rows join, read on its state: a row in both sources is the Bulk's, a row the
-            // Bulk marked «del» or linked elsewhere is dropped.
-            const host = bulkCandidates?.('charges', {broker_id: draft.broker_id, asset_id: draft.asset_id ?? null, type: draft.type}) ?? null;
-            const hostIds = new Set((host?.rows ?? []).map((row) => row.id));
-            const dropped = new Set(host?.exclude ?? []);
-            const merged = [...(rows ?? []).filter((row) => !dropped.has(row.id) && !hostIds.has(row.id)), ...(host?.rows ?? [])];
-            pickerRows = merged.filter((row) => sameAsset(row) && !inSection.has(row.id) && !sectionKeys.has((row as TXReadItem & {_bulkKey?: string})._bulkKey ?? ''));
-            pickerMode = 'charges';
-        } catch {
-            notify({name: 'tx.form.charges.candidates.failed', detail: {brokerId: draft.broker_id}, toast: {variant: 'error', message: $t('transactions.form.candidatesFailed')}});
-        }
-    }
-
-    /** F4: «Link to a transaction…» — the parents of this broker with this asset that are no leg of a pair (rule 8). */
-    async function openParentPicker() {
-        const types = TX_TYPES.filter((type) => getTypeRule(type).chargeRole === 'parent');
-        try {
-            const rows = (await zodiosApi.query_transactions_api_v1_transactions_get({queries: {broker_id: draft.broker_id, types}} as never)) as TXReadItem[];
-            // 66 PARENT-PICK: inside the Bulk its own rows join, read on its state, as in the charges picker (TL-2): a row
-            // in both sources is the Bulk's, a row the Bulk marked «del», paired or changed is dropped, its new parents come.
-            const host = bulkCandidates?.('parent', {broker_id: draft.broker_id, asset_id: draft.asset_id ?? null, type: draft.type}) ?? null;
-            const hostIds = new Set((host?.rows ?? []).map((row) => row.id));
-            const dropped = new Set(host?.exclude ?? []);
-            const merged = [...(rows ?? []).filter((row) => !dropped.has(row.id) && !hostIds.has(row.id)), ...(host?.rows ?? [])];
-            pickerRows = merged.filter((row) => sameAsset(row) && row.related_transaction_id == null);
-            pickerMode = 'parent';
-        } catch {
-            notify({name: 'tx.form.parent.candidates.failed', detail: {brokerId: draft.broker_id}, toast: {variant: 'error', message: $t('transactions.form.candidatesFailed')}});
-        }
-    }
-
-    /** The parent picked here goes (F4 «Undo», or a window's «Unlink»): the saved charges its group would have left go
-     *  back with it (66 TL-16, `_sibling_unlink`). */
-    function dropPick() {
-        parentPending = null;
-        siblingUnlink = [];
-    }
-
-    function handlePicked(rows: TXReadItem[]) {
-        if (pickerMode === 'charges') {
-            const picked = rows.map(chargeFromPicked).filter((draftRow): draftRow is ChargeDraft => draftRow !== null);
-            charges = [...charges, ...picked];
-            pickedKeys = new Set([...pickedKeys, ...picked.map((charge) => charge.key).filter((key) => bulkRowOf(key) !== null)]);
-        } else if (pickerMode === 'parent' && rows.length === 1) {
-            parentPending = rows[0];
-            siblingUnlink = [];
-            // 66 PARENT-PICK: a new row of the Bulk has no id to read: its group comes with it (`_bulkHanded`).
-            const handed = (rows[0] as BulkPickedRow)._bulkHanded;
-            if (handed) {
-                ++pickedGroupRequest;
-                pickedGroup = {parentId: rows[0].id, state: 'ready', rows: (handed.charges ?? []).map((charge) => charge.row)};
-            } else startGroupLoad('picked', rows[0].id, mainRow?.id ?? null);
-        }
-        pickerMode = null;
+    /** A change the form makes itself (a load) joins the baseline, unless the user already changed something. */
+    function keepingBaseline(change: () => void) {
+        const clean = baselineKey() === initialDraftKey;
+        change();
+        if (clean) initialDraftKey = baselineKey();
     }
 
     /** «Open» (F3): show another transaction in this modal; with unsaved changes, after the discard confirmation. */
@@ -1147,111 +904,24 @@
         void $typesVersion; // the type rule may arrive after the first paint
         return computeTxFormChecks({pairLayout, rule, draft, dualTo: pairLayout ? effectiveDualTo : null, dateValid: dateMainValid, dateToValid, quantityValid: quantityInputValid});
     });
-    /** The linked charges: editable only in the form the Bulk hosts (it saves them, lot F7); read-only elsewhere. */
-    let chargesEditable = $derived(!isReadonly && !commitOnSave && allowChargeEdits);
-    let chargesMissing = $derived(chargesEditable ? chargeRowsMissingAmount(charges) : []);
-    let hasSavedParent = $derived((mainRow?.parent_transaction_id ?? 0) > 0);
-    /** 66 DLG-3: the group is read only where a window draws it: the Bulk's form of a new row (`typeRoleBreak`). */
-    let groupReads = $derived(chargesEditable && mode === 'create');
-    /** 66 DLG-3: the group of the saved parent shown: the one picked here while it is picked, else the one the row came with. */
-    let parentGroup = $derived<ParentGroup>(parentPending ? (pickedGroup.parentId === parentPending.id ? pickedGroup : NO_GROUP) : hasSavedParent ? savedGroup : NO_GROUP);
-    /** 66 TL-11: the charge's parent, when it is a new row of the Bulk (handed with the row). */
-    let newParent = $derived((mainRow as unknown as {_newParent?: HandedNewParent | null} | null)?._newParent ?? null);
-    /** 66 PARENT-PICK: the parent picked here when it is a new row of the Bulk — its key, and its group as the Bulk hands
-     *  it; from then on it is this charge's new parent, as one handed with the row. */
-    let pickedKey = $derived((parentPending as BulkPickedRow | null)?._bulkKey ?? null);
-    let pickedNewParent = $derived((parentPending as BulkPickedRow | null)?._bulkHanded ?? null);
-    /** 66 PARENT-PICK: this new charge and the new parent picked here, with no saved charge beside it, are an all-new
-     *  group, which moves together: the line the Bulk shows for one (`groupSync`) shows from the pick on. */
-    let pickedGroupSync = $derived(pickedNewParent !== null && rule.chargeRole === 'charge' && chargesEditable && mode === 'create' && (pickedNewParent.savedSiblings ?? []).length === 0);
-    /** The charge's «Linked to»: with a saved parent always; without one only where it can be linked (F4). */
-    let showParent = $derived(!pairLayout && rule.chargeRole === 'charge' && (hasSavedParent || newParent !== null || chargesEditable));
-    let showCharges = $derived(!pairLayout && rule.chargeRole === 'parent' && (chargesEditable || chargesLoad !== 'ready' || linkedCharges(charges).length > 0));
-    let hasLocalErrors = $derived(formChecks.some((check) => check.kind === 'format') || (showCharges && chargesMissing.length > 0));
+    let hasLocalErrors = $derived(formChecks.some((check) => check.kind === 'format') || (links.showCharges && links.chargesMissing.length > 0));
     /** Whether «Save» / «Apply» can go now: the button's own gate. */
-    let canCommit = $derived(!(loadingPartner || hasLocalErrors || preFloorPending || (!commitOnSave && !isFormComplete) || (chargesEditable && showCharges && chargesLoad !== 'ready')));
+    let canCommit = $derived(!(loadingPartner || hasLocalErrors || preFloorPending || (!commitOnSave && !isFormComplete) || (links.chargesEditable && links.showCharges && links.chargesLoad !== 'ready')));
 
     /** V-37b: the cells are marked only after «Validate now» was pressed, and stay marked only while they are wrong. */
     let checksArmed = $state(false);
     let markedCells = $derived.by<Partial<Record<TxFormCell, TxFormCheckKind>>>(() => (checksArmed ? Object.fromEntries(formChecks.map((check) => [check.cell, check.kind])) : {}));
     let markedCount = $derived(Object.keys(markedCells).length);
 
-    // =========================================================================
-    // «Total / Unit price» (#47, FB-16): the selector says how the number in the amount field is read
-    // =========================================================================
-
-    /**
-     * How the number typed in the amount field is read: `amount` = the total, `unit_price` = the price per unit (per `quote_base_quantity`
-     * units). Only the reading changes: the form stays amount + currency, and the total is what is saved, always (FB-16, developer decision of
-     * 28/10/2026). The open form always starts on the total.
-     */
-    let tradeEntryMode = $state<TradeAmountDriver>('amount');
-    /** The unit price: the text typed in the amount field while it is read as one (the total is then calculated into `draft.cash`), the calculated value while the amount is the total. Never part of the payload. */
-    let unitPrice = $state('');
-    /** A BUY or SELL and any single type with a quantity and a cash amount both: the only ones with a unit price. A pair has none. Shown in view mode too, so a saved trade reads in both forms. */
-    let showTradePrice = $derived(!pairLayout && tradeHasUnitPrice(rule));
-    /** The asset's quote base, `null` while the asset is not in the store (the store's version makes this follow its loading). */
-    let tradeQuoteBase = $derived.by<number | null>(() => {
-        void $assetStoreVersion;
-        const info = draft.asset_id != null ? getAssetInfo(draft.asset_id) : null;
-        return info ? (info.quote_base_quantity ?? 1) : null;
+    // «Total / Unit price» (#47, FB-16). Created here: its effect keeps this place among the form's effects.
+    const trade = createTradeEntry({
+        draft: () => draft,
+        setDraft: (next) => (draft = next),
+        rule: () => rule,
+        pairLayout: () => pairLayout,
+        setCash: (next) => setCash(next),
+        watchAssets: () => void $assetStoreVersion,
     });
-    let tradeValue = $derived(showTradePrice ? calculateTradeValue({driver: tradeEntryMode, quoteBaseQuantity: tradeQuoteBase, quantity: draft.quantity, amount: draft.cash?.amount ?? '', unitPrice: normalizeDecimalInput(unitPrice)}) : null);
-    /** The other value, shown under the amount field in place of the sign hint: the total when the number is read as a unit price, the unit price when it is read as the total. `null` when there is nothing to calculate. */
-    let derivedCash = $derived<{mode: 'total' | 'unit_price'; value: string; base: number} | null>(tradeValue ? {mode: tradeEntryMode === 'unit_price' ? 'total' : 'unit_price', value: tradeValue.result, base: tradeQuoteBase ?? 1} : null);
-    /** What the amount field shows: the total, or the unit price while the number is read as one. */
-    let cashCellValue = $derived<{code: string; amount: string} | null>(showTradePrice && tradeEntryMode === 'unit_price' ? {code: draft.cash?.code ?? defaultCashCode(), amount: unitPrice} : draft.cash);
-
-    function defaultCashCode(): string {
-        return (draft.asset_id != null && getAssetInfo(draft.asset_id)?.currency) || 'EUR';
-    }
-
-    /** The calculated value lands in the one the user does not type: the unit price while the number is the total, the total while it is the unit price. */
-    function applyTradeValue(mode: 'price_to_amount' | 'amount_to_price', result: string | null) {
-        if (mode === 'amount_to_price') {
-            unitPrice = result ?? '';
-            return;
-        }
-        if (result === null || draft.cash?.amount === result) return;
-        draft = {...draft, cash: {code: draft.cash?.code || defaultCashCode(), amount: result}};
-    }
-
-    $effect(() => {
-        const value = tradeValue;
-        untrack(() => {
-            if (!value) {
-                // Nothing to calculate from. Total: a calculated unit price has no source left. Unit price: the total has none either,
-                // and what is saved is the total, so the one calculated before is cleared, never left as a stale amount.
-                if (tradeEntryMode === 'amount' && unitPrice !== '') unitPrice = '';
-                if (tradeEntryMode === 'unit_price' && showTradePrice && draft.cash && draft.cash.amount !== '') draft = {...draft, cash: {...draft.cash, amount: ''}};
-                return;
-            }
-            applyTradeValue(value.mode, value.result);
-        });
-    });
-
-    /** Changing the reading keeps the number written and reads it the other way: 83.40 as the total, then as the unit price of 12 units, is a total of 1000.80. */
-    function onEntryModeChange(mode: TradeAmountDriver) {
-        if (mode === tradeEntryMode) return;
-        const typed = tradeEntryMode === 'unit_price' ? unitPrice : (draft.cash?.amount ?? '');
-        tradeEntryMode = mode;
-        if (mode === 'unit_price') {
-            unitPrice = typed;
-            return;
-        }
-        draft = {...draft, cash: typed === '' && draft.cash == null ? null : {code: draft.cash?.code || defaultCashCode(), amount: typed}};
-    }
-
-    /** The amount field's change, whichever way its number is read: the total goes to the draft, the unit price to its own text (the total follows from it). A currency change is the draft's in both. */
-    function onCashInput(next: {code: string; amount: string} | null) {
-        if (!(showTradePrice && tradeEntryMode === 'unit_price')) {
-            setCash(next);
-            return;
-        }
-        unitPrice = next?.amount ?? '';
-        if (next == null) draft = {...draft, cash: null};
-        else if (next.code !== (draft.cash?.code ?? '')) draft = {...draft, cash: {code: next.code, amount: draft.cash?.amount ?? ''}};
-    }
 
     // =========================================================================
     // Validate scheduler — debounced/manual/idle, always enabled (1 row).
@@ -1371,7 +1041,7 @@
     });
     $effect(() => {
         if (!open || isReadonly) return;
-        const key = JSON.stringify(draft) + JSON.stringify(effectiveDualTo) + (wacCurrencyHint ?? '') + `:${$typesVersion}` + chargesKey(charges);
+        const key = JSON.stringify(draft) + JSON.stringify(effectiveDualTo) + (wacCurrencyHint ?? '') + `:${$typesVersion}` + chargesKey(links.charges);
         if (key === lastDraftKey) return;
         lastDraftKey = key;
         commitFailed = false;
@@ -1525,23 +1195,23 @@
                 // Also carry the "from" side fields for applyFormPayload
                 Object.assign(payload, items[0]);
                 // 66 TL-15: a type of pair has no link, so the choices of the role-break window ride along: the Bulk applies them.
-                Object.assign(payload, linkChoices());
+                Object.assign(payload, links.linkChoices());
                 onPushDraft?.(payload);
             } else {
                 const payload = collectCreate();
                 (payload as any)._cost_basis_mode = costBasisMode;
                 (payload as any)._wac_currency_hint = wacCurrencyHint;
                 // Project 66: every charge draft, all states; the Bulk saves them with the parent (lot F7).
-                if (chargesEditable && showCharges) (payload as any)._charges = $state.snapshot(charges);
+                if (links.chargesEditable && links.showCharges) (payload as any)._charges = $state.snapshot(links.charges);
                 // F3: the charge unlinked from its parent in this form; the Bulk saves it (lot F7).
                 // 66 TL-12: an unlink confirmed by a change of type still goes, though the form no longer shows «Linked to».
                 // 66 TL-15: so do the choices of the role-break window (`linkChoices`).
-                Object.assign(payload, linkChoices());
+                Object.assign(payload, links.linkChoices());
                 // F4: the parent picked for a charge that has none; the Bulk saves it (lot F7).
                 // 66 PARENT-PICK: a new row of the Bulk by its key (`op-<tempId>`), a saved one by its id.
-                if (chargesEditable && showParent && parentPending) {
-                    if (pickedKey !== null) (payload as any)._parent_link_key = pickedKey;
-                    else (payload as any)._parent_link = parentPending.id;
+                if (links.chargesEditable && links.showParent && links.parentPending) {
+                    if (links.pickedKey !== null) (payload as any)._parent_link_key = links.pickedKey;
+                    else (payload as any)._parent_link = links.parentPending.id;
                 }
                 onPushDraft?.(payload);
             }
@@ -1586,306 +1256,22 @@
     // Field handlers
     // =========================================================================
 
-    /** 66 TL-12: every change of the broker or the asset goes through here. When it would break a link not saved yet whose
-     *  other end is saved (`brokenSavedLinks`), a window names those transactions and asks first; otherwise it applies.
-     *  `typeChange`: the change is the type's, which takes the asset with it (DLG-5: «The change» shows the two types). */
-    function changeContext(next: Partial<LinkContext>, apply: () => void, typeChange?: {from: string; to: string}) {
-        const current: LinkContext = {broker_id: draft.broker_id, asset_id: draft.asset_id ?? null};
-        if (assetUnderNoAssetParent(current, next, apply)) return;
-        if (siblingsCannotFollow(current, next, apply, typeChange)) return;
-        const savedParentId = hasSavedParent && !parentUnlinked ? (mainRow?.parent_transaction_id ?? null) : null;
-        // 66 PARENT-PICK: a new row of the Bulk picked here is not saved: its group follows the change (TL-16 above).
-        const parentId = pickedKey !== null ? null : (parentPending?.id ?? savedParentId);
-        const broken = pairLayout ? {charges: [], parent: null} : brokenSavedLinks(current, {...current, ...next}, showCharges ? charges : [], showParent ? parentId : null);
-        if (broken.charges.length === 0 && broken.parent === null) {
-            apply();
-            return;
-        }
-        pendingChange = {apply, chargeKeys: broken.charges.map((charge) => charge.key), parent: broken.parent !== null, siblings: [], ...describeChange(current, next, typeChange)};
-    }
-
-    /** A broker or an asset by its name (the stores'), `#id` when the store has none; `null` for no asset. */
-    function contextName(field: keyof LinkContext, id: number | null | undefined): string | null {
-        if (id == null) return null;
-        return field === 'broker_id' ? getBrokerInfo(id)?.name || `#${id}` : getAssetInfo(id)?.display_name || `#${id}`;
-    }
-
-    /** DLG-5: «The change» of a change of broker or asset (one field at a time), or of the type that takes the asset; and
-     *  the field's values before and after, by name, for «After». */
-    function describeChange(current: LinkContext, next: Partial<LinkContext>, typeChange?: {from: string; to: string}): {change: TxChange; from: string | null; to: string | null} {
-        const target = {...current, ...next};
-        const field: keyof LinkContext = target.broker_id !== current.broker_id ? 'broker_id' : 'asset_id';
-        const from = contextName(field, current[field]);
-        const to = contextName(field, target[field]);
-        return {change: typeChange ? {kind: 'type', ...typeChange} : {kind: 'field', type: draft.type, field, from, to}, from, to};
-    }
-
-    /** The new parent of the Bulk this NEW charge is still linked under, handed with the row or picked here (66
-     *  PARENT-PICK), and only that (a saved parent picked here is not one; a saved charge cannot change broker or asset,
-     *  #58). */
-    function linkedNewParent(): HandedNewParent | null {
-        const parent = parentPending ? pickedNewParent : parentUnlinked ? null : newParent;
-        return parent !== null && rule.chargeRole === 'charge' && chargesEditable && mode === 'create' ? parent : null;
-    }
-
-    /** 66 TL-16 (point 1, row 4 of TL-12): this new charge's broker or asset changes while saved charges sit beside it under
-     *  its new parent. They keep theirs, so the group could not move together: the window of TL-12 names them. «Unlink»
-     *  takes them out of the group (`_sibling_unlink`), then the parent and the new charges follow the change. */
-    function siblingsCannotFollow(current: LinkContext, next: Partial<LinkContext>, apply: () => void, typeChange?: {from: string; to: string}): boolean {
-        const parent = linkedNewParent();
-        if (!parent) return false;
-        const target = {...current, ...next};
-        if (target.broker_id === current.broker_id && target.asset_id === current.asset_id) return false;
-        const gone = new Set(siblingUnlink);
-        const siblings = (parent.savedSiblings ?? []).filter((sibling) => !gone.has(sibling.id));
-        if (siblings.length === 0) return false;
-        pendingChange = {apply, chargeKeys: [], parent: false, siblings: siblings.map((sibling) => sibling.id), ...describeChange(current, next, typeChange)};
-        return true;
-    }
-
-    /** 66 TL-16 (point 3): an asset given to this new charge under a new parent whose type has none (a deposit, a
-     *  withdrawal): the parent cannot follow it, so the link cannot stay. The window of TL-15 asks, for that reason. */
-    function assetUnderNoAssetParent(current: LinkContext, next: Partial<LinkContext>, apply: () => void): boolean {
-        const parent = linkedNewParent();
-        if (!parent || next.asset_id == null || next.asset_id === current.asset_id) return false;
-        if (getTypeRule(parent.row.type as TransactionTypeCode).assetField !== 'forbidden') return false;
-        // A parent picked here is not this charge's to delete: «Unlink» only drops the pick.
-        const found: RoleBreak = {case: 'charge', charges: [], canDelete: !parentPending && (parent.otherCharges ?? 0) === 0};
-        openRoleBreak(found, {apply, reason: 'no-asset', change: describeChange(current, {asset_id: next.asset_id}).change, deleteType: null});
-        return true;
-    }
-
-    /** «Confirm»: the links go as «Unlink» takes them, then the change applies. */
-    function confirmChange() {
-        const change = pendingChange;
-        pendingChange = null;
-        if (!change) return;
-        charges = charges.filter((charge) => !change.chargeKeys.includes(charge.key));
-        if (change.siblings.length > 0) siblingUnlink = [...siblingUnlink, ...change.siblings];
-        if (change.parent) {
-            if (parentPending) dropPick();
-            else parentUnlinked = true;
-        }
-        change.apply();
-    }
-
-    function cancelChange() {
-        pendingChange = null;
-        revertSeq++;
-    }
-
-    /** What the form hands the Bulk about the links whatever the type shown (66 TL-12, TL-15): an unlink, the new parent
-     *  to delete with it, and the charges after the parent's window (sent even though the section is hidden). */
-    function linkChoices(): Record<string, unknown> {
-        const out: Record<string, unknown> = {};
-        if (!chargesEditable) return out;
-        if (chargesBroken && !showCharges) out._charges = $state.snapshot(charges);
-        if (parentUnlinked) out._parent_unlink = true;
-        if (parentUnlinked && parentDelete) out._parent_delete = true;
-        if (breakBefore) out._parent_before = breakBefore;
-        if (siblingUnlink.length > 0 && !parentUnlinked) out._sibling_unlink = [...siblingUnlink];
-        return out;
-    }
-
     function setType(v: string) {
         const next = v as TransactionTypeCode;
-        const found = typeRoleBreak(next);
+        const found = links.typeRoleBreak(next);
         if (found) {
-            openRoleBreak(found, {apply: () => applyType(next), reason: 'type', change: {kind: 'type', from: draft.type, to: next}, deleteType: next});
+            links.openRoleBreak(found, {apply: () => applyType(next), reason: 'type', change: {kind: 'type', from: draft.type, to: next}, deleteType: next});
             return;
         }
         applyType(next);
     }
 
     function applyType(next: TransactionTypeCode) {
-        changeContext(getTypeRule(next).assetField === 'forbidden' ? {asset_id: null} : {}, () => (draft = {...draft, type: next}), {from: draft.type, to: next});
+        links.changeContext(getTypeRule(next).assetField === 'forbidden' ? {asset_id: null} : {}, () => (draft = {...draft, type: next}), {from: draft.type, to: next});
     }
 
-    /** 66 TL-15: whether `next` takes this NEW row of the Bulk out of its role in a link (`roleBreak`); `null` when not. */
-    function typeRoleBreak(next: TransactionTypeCode): RoleBreak | null {
-        if (!chargesEditable || mode !== 'create') return null;
-        const parent: RoleBreakParent = parentUnlinked ? null : parentPending ? 'picked' : newParent !== null ? 'new' : hasSavedParent ? 'saved' : null;
-        const found = roleBreak({from: rule.chargeRole ?? null, to: getTypeRule(next).chargeRole ?? null, parent, otherCharges: newParent?.otherCharges ?? 0, charges});
-        // A row of the Bulk picked in this opening is not this row's to delete: the Bulk would only unlink it.
-        if (found?.case === 'parent' && found.charges.some((charge) => pickedKeys.has(charge.key))) return {...found, canDelete: false};
-        return found;
-    }
-
-    /** The window's «Delete…» label (a new parent of the row's new type is named by its row). `apply` is the change waiting
-     *  for the answer; `deleteType` the row's new type, when that is the change. The rest is `roleBreakView`. */
-    function openRoleBreak(found: RoleBreak, change: {apply: () => void; reason: 'type' | 'no-asset'; change: TxChange; deleteType: TransactionTypeCode | null}) {
-        let deleteLabel: string | null = null;
-        if (found.case === 'charge') {
-            if (found.canDelete && newParent !== null && !parentPending) {
-                const row = newParent.row;
-                deleteLabel = row.type === change.deleteType ? $t('transactions.form.roleBreak.deleteOneRow', {values: {type: row.type, ref: newParent.ref}}) : $t('transactions.form.roleBreak.deleteOne', {values: {type: row.type}});
-            }
-        } else if (found.canDelete) {
-            deleteLabel = found.charges.length === 1 ? $t('transactions.form.roleBreak.deleteOne', {values: {type: found.charges[0].type}}) : $t('transactions.form.roleBreak.deleteMany', {values: {n: found.charges.length}});
-        }
-        pendingRoleBreak = {apply: change.apply, reason: change.reason, change: change.change, found, deleteLabel};
-    }
-
-    /** This row's name in the Bulk («row 2»); `null` for a row that has none (a row of «Add row»). */
-    let selfRowRef = $derived((mainRow as unknown as {_rowRef?: string} | null)?._rowRef || null);
-    /** 66 DLG-4: what the role-break window draws, from the form's data as it is now — the group read for a saved parent
-     *  (DLG-3) may land while the window is open. The window's own data only draws: the buttons and what they send are
-     *  `found` and `deleteLabel`, as before. */
-    let roleBreakView = $derived<RoleBreakView | null>(pendingRoleBreak ? buildRoleBreakView(pendingRoleBreak) : null);
-
-    // The two windows name and draw rows alike (DLG-4, DLG-5).
-    /** A draft as a row of «The group»: drafts hold magnitudes, so it is signed as the ledger, by its type's rule (no
-     *  amount, no cash). Only id, type and amount are read. */
-    function draftTx(id: number | null, type: string, cash: {code: string; amount: string} | null | undefined): TXReadItem {
-        const signed = cash && cash.amount.trim() !== '' ? buildSignedCash(cash, getTypeRule(type as TransactionTypeCode).cashSign) : null;
-        return {id: id ?? 0, type, cash: signed, parent_transaction_id: null} as unknown as TXReadItem;
-    }
-    /** A row inside a sentence: article and type, then `#id` (saved) or «(row 2)» (new, named). */
-    function groupRowName(tx: TXReadItem, ref: string | null): string {
-        return $t('transactions.links.rowName', {values: {type: tx.type || 'other', form: tx.id > 0 ? 'saved' : ref ? 'new' : 'none', ref: tx.id > 0 ? `#${tx.id}` : (ref ?? '')}});
-    }
-    /** This row inside a sentence: «row 2», or «this row» when it has no name. */
-    function selfNameText(): string {
-        return $t('transactions.links.selfName', {values: {named: selfRowRef ? 'yes' : 'no', ref: selfRowRef ?? ''}});
-    }
-    /** This row in «The group», with its type of before (the change is not applied yet). */
-    function selfSource(): GroupRowSource {
-        return {tx: draftTx(null, draft.type, draft.cash), ref: selfRowRef ?? txRowRef(null, null, $t)};
-    }
-    const capFirst = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
-
-    function buildRoleBreakView(pending: NonNullable<typeof pendingRoleBreak>): RoleBreakView {
-        const {found} = pending;
-        const typeName = (type: string) => transactionTypeName($t, type);
-        const named = selfRowRef ? 'yes' : 'no';
-        const selfName = selfNameText();
-        const self = selfSource();
-        const unlinkLabel = $t('transactions.form.charges.unlink');
-        const after: RoleBreakAfter[] = [];
-        if (found.case === 'charge') {
-            const group = roleBreakParentGroup();
-            const parentName = groupRowName(group.parent.tx, group.parent.ref);
-            const values = {parent: parentName, ptype: group.parent.tx.type || 'other', row: selfName, n: group.others.length};
-            const unlinkKey = group.others.length > 0 ? 'chargeUnlinkSisters' : group.saved ? 'chargeUnlinkSaved' : 'chargeUnlink';
-            after.push({action: 'unlink', label: unlinkLabel, text: $t(`transactions.form.roleBreak.after.${unlinkKey}`, {values})});
-            if (pending.deleteLabel) after.push({action: 'delete', label: pending.deleteLabel, text: $t('transactions.form.roleBreak.after.chargeDelete', {values})});
-            const why = pending.deleteLabel ? null : $t(group.saved ? 'transactions.form.roleBreak.why.parentSaved' : 'transactions.form.roleBreak.why.parentHasCharges', {values});
-            const message = pending.reason === 'no-asset' ? $t('transactions.form.roleBreak.noAssetMessage', {values: {type: typeName(group.parent.tx.type), row: selfName}}) : $t('transactions.form.roleBreak.chargeMessage', {values: {type: typeName(pending.change.to ?? ''), row: selfName}});
-            return {message, rows: roleBreakTree({case: 'charge', parent: group.parent, self, others: group.others}), after, why: why && capFirst(why), loadFailed: group.failed};
-        }
-        const others: GroupRowSource[] = found.charges.map((charge) => ({tx: draftTx(charge.id, charge.type, charge.cash), ref: charge.id !== null ? `#${charge.id}` : charge.ref || txRowRef(null, null, $t), rowKey: charge.key}));
-        const n = found.charges.length;
-        after.push({action: 'unlink', label: unlinkLabel, text: $t('transactions.form.roleBreak.after.parentUnlink', {values: {n}})});
-        if (pending.deleteLabel) after.push({action: 'delete', label: pending.deleteLabel, text: $t('transactions.form.roleBreak.after.parentDelete', {values: {n}})});
-        const saved = found.charges.filter((charge) => charge.id !== null).length;
-        const why = pending.deleteLabel ? null : saved > 0 ? $t('transactions.form.roleBreak.why.chargeSaved', {values: {n: saved}}) : $t('transactions.form.roleBreak.why.chargePicked');
-        const message = $t('transactions.form.roleBreak.parentMessage', {values: {type: typeName(pending.change.to ?? ''), named, ref: selfRowRef ?? ''}});
-        return {message, rows: roleBreakTree({case: 'parent', self, others}), after, why: why && capFirst(why), loadFailed: false};
-    }
-
-    /** The parent of this charge as the window draws it, with its other charges: a new parent of the Bulk hands its group
-     *  (DLG-3); a saved one (passed or picked) has the group read from the server (`parentGroup`; none while it loads or
-     *  when the read failed) joined with the host's say (`bulkSavedGroup`: the Bulk shows what will be saved — its
-     *  charges «del» or unlinked go, the new ones linked to it come, its drafts' values show). DLG-5 draws it too. */
-    function roleBreakParentGroup(): {parent: GroupRowSource; others: GroupRowSource[]; saved: boolean; failed: boolean} {
-        // 66 PARENT-PICK: a new row of the Bulk picked here hands its group too.
-        const handed = parentPending ? pickedNewParent : newParent;
-        if (handed !== null) {
-            const others = (handed.charges ?? []).map((charge) => ({tx: charge.row, ref: charge.ref, rowKey: charge.key}));
-            return {parent: {tx: handed.row, ref: handed.ref, rowKey: handed.key}, others, saved: false, failed: false};
-        }
-        const shown = parentPending ?? parentRow;
-        const id = parentPending?.id ?? mainRow?.parent_transaction_id ?? 0;
-        const bulk = bulkSavedGroup?.(id) ?? null;
-        const tx = bulk?.parent ?? (shown?.id === id ? shown : ({id, type: '', cash: null, parent_transaction_id: null} as unknown as TXReadItem));
-        const others = mergeSavedGroup(parentGroup.state === 'ready' ? parentGroup.rows : [], bulk).map((charge) => ({tx: charge.row, ref: charge.ref, rowKey: charge.key}));
-        return {parent: {tx, ref: `#${id}`}, others, saved: true, failed: parentGroup.state === 'error'};
-    }
-
-    /** «Unlink»: the link goes, the row keeps its values (a new charge set free keeps the parent's), then the type changes. */
-    function confirmRoleBreak() {
-        const pending = pendingRoleBreak;
-        pendingRoleBreak = null;
-        if (!pending) return;
-        if (pending.found.case === 'charge') {
-            if (parentPending) dropPick();
-            else parentUnlinked = true;
-        } else {
-            const leaving = new Set(pending.found.charges.map((charge) => charge.key));
-            charges = charges.map((charge) => (leaving.has(charge.key) ? {...charge, state: 'unlink' as const} : charge));
-            chargesBroken = true;
-            breakBefore = {broker_id: draft.broker_id, asset_id: draft.asset_id ?? null, date: draft.date};
-        }
-        pending.apply();
-    }
-
-    /** «Delete…»: everything at the other end is new. A charge's parent leaves the Bulk on «Apply»; a parent's charges of
-     *  the Bulk go «delete» and the ones written here leave the list. Nothing reaches the Bulk before «Apply». */
-    function deleteRoleBreak() {
-        const pending = pendingRoleBreak;
-        pendingRoleBreak = null;
-        if (!pending || !pending.found.canDelete) return;
-        if (pending.found.case === 'charge') {
-            parentUnlinked = true;
-            parentDelete = true;
-        } else {
-            const leaving = new Set(pending.found.charges.map((charge) => charge.key));
-            charges = charges.flatMap((charge) => (!leaving.has(charge.key) ? [charge] : charge.key.startsWith('new-') ? [] : [{...charge, state: 'delete' as const}]));
-            chargesBroken = true;
-        }
-        pending.apply();
-    }
-
-    function cancelRoleBreak() {
-        pendingRoleBreak = null;
-        revertSeq++;
-    }
-
-    /** 66 DLG-5: what «Unlink a saved transaction?» draws, from the form's data as it is now (a saved parent's group may
-     *  land while it is open). Three shapes, by what stays behind (`affected`, exactly what «Confirm» takes out):
-     *    - `parent`: this row is a new parent; its saved charges stay behind, its new ones follow;
-     *    - `charge`: this new charge leaves its saved parent, which stays with its other charges;
-     *    - `sibling`: this new charge's saved sisters stay behind; the new parent, this row and the new sisters follow.
-     *  «After» is one line, for «Unlink»: who leaves and who follows, or this row leaving alone. */
-    let savedLinksView = $derived<SavedLinksView | null>(pendingChange ? buildSavedLinksView(pendingChange) : null);
-
-    function buildSavedLinksView(pending: NonNullable<typeof pendingChange>): SavedLinksView {
-        // DLG-5b: an absent value is never named («moves to none»): the sentences take `hasOld` / `hasNew` and say «is left
-        // without an asset», or drop «, on …».
-        const old = pending.from ?? '';
-        const hasOld = pending.from != null ? 'yes' : 'no';
-        const fresh = pending.to ?? '';
-        const hasNew = pending.to != null ? 'yes' : 'no';
-        const self = selfSource();
-        const selfName = selfNameText();
-        type Source = GroupRowSource & {affected?: boolean};
-        const nameOf = (source: Source) => (source === self ? selfName : groupRowName(source.tx, source.ref));
-        // Several rows in one sentence: «A, B and C»; the verb agrees with their number (with the noun's own number where a
-        // language has plural type names: `ptype`, the type of a single row).
-        const rowsOf = (sources: Source[]) => ({rows: new Intl.ListFormat($locale ?? 'en', {type: 'conjunction'}).format(sources.map(nameOf)), n: sources.length, ptype: sources[0]?.tx.type || 'other'});
-        const leaveText = (sources: Source[]) => $t('transactions.form.savedLinks.after.leave', {values: {...rowsOf(sources), old, hasOld}});
-        const followText = (sources: Source[]) => (sources.length > 0 ? capFirst($t('transactions.form.savedLinks.after.follow', {values: {...rowsOf(sources), new: fresh, hasNew}})) : null);
-        if (pending.parent) {
-            const group = roleBreakParentGroup();
-            const parent: Source = {...group.parent, affected: true};
-            const selfLeaves = $t('transactions.form.savedLinks.after.selfLeaves', {values: {...rowsOf([group.parent, ...group.others]), row: selfName, new: fresh, hasNew}});
-            return {shape: 'charge', rows: savedLinksTree({parent, self, others: group.others}), leave: null, follow: null, selfLeaves, loadFailed: group.failed};
-        }
-        if (pending.siblings.length > 0) {
-            const leaving = new Set(pending.siblings);
-            const group = roleBreakParentGroup();
-            const others: Source[] = group.others.map((charge) => ({...charge, affected: leaving.has(charge.tx.id)}));
-            const stay = others.filter((charge) => charge.affected);
-            const follow = [group.parent, self, ...others.filter((charge) => !charge.affected)];
-            return {shape: 'sibling', rows: savedLinksTree({parent: group.parent, self, others}), leave: leaveText(stay), follow: followText(follow), selfLeaves: null, loadFailed: false};
-        }
-        const leaving = new Set(pending.chargeKeys);
-        const others: Source[] = linkedCharges(charges).map((charge) => ({tx: draftTx(charge.id, charge.type, charge.cash), ref: charge.id !== null ? `#${charge.id}` : charge.ref || txRowRef(null, null, $t), rowKey: charge.key, affected: leaving.has(charge.key)}));
-        const stay = others.filter((charge) => charge.affected);
-        return {shape: 'parent', rows: savedLinksTree({self, others}), leave: leaveText(stay), follow: followText(others.filter((charge) => !charge.affected)), selfLeaves: null, loadFailed: false};
-    }
     function setBroker(v: number) {
-        changeContext({broker_id: v}, () => (draft = {...draft, broker_id: v}));
+        links.changeContext({broker_id: v}, () => (draft = {...draft, broker_id: v}));
     }
     function setBrokerTo(v: number) {
         dualTo = {...dualTo, broker_id: v};
@@ -1897,7 +1283,7 @@
         dualTo = {...dualTo, date: v};
     }
     function setAsset(v: number | null) {
-        changeContext({asset_id: v}, () => applyAsset(v));
+        links.changeContext({asset_id: v}, () => applyAsset(v));
     }
     function applyAsset(v: number | null) {
         draft = {...draft, asset_id: v};
@@ -2028,11 +1414,11 @@
     function handleBrokerCreated(d: {id: number}) {
         // BrokerModal merges into brokerStore; just set the draft field
         createBrokerOpen = false;
-        changeContext({broker_id: d.id}, () => (draft = {...draft, broker_id: d.id}));
+        links.changeContext({broker_id: d.id}, () => (draft = {...draft, broker_id: d.id}));
     }
     function handleAssetCreated(assetId: number) {
         createAssetOpen = false;
-        changeContext({asset_id: assetId}, () => (draft = {...draft, asset_id: assetId}));
+        links.changeContext({asset_id: assetId}, () => (draft = {...draft, asset_id: assetId}));
         // Show info toast: remind user to sync prices after completing transactions
         const info = getAssetInfo(assetId);
         const name = info?.display_name || `#${assetId}`;
@@ -2186,8 +1572,8 @@
                     {autocompleteNonce}
                     {brokerIdValue}
                     {rowSaved}
-                    groupSync={(groupSync || pickedGroupSync) && !isReadonly}
-                    {revertSeq}
+                    groupSync={(groupSync || links.pickedGroupSync) && !isReadonly}
+                    revertSeq={links.revertSeq}
                     {brokerImmutable}
                     {brokers}
                     {brokersForSelect}
@@ -2203,12 +1589,12 @@
                     {quantityInputId}
                     {quantityInputSignRule}
                     {markedCells}
-                    {showTradePrice}
-                    entryMode={tradeEntryMode}
-                    {cashCellValue}
-                    {derivedCash}
-                    {onEntryModeChange}
-                    {onCashInput}
+                    showTradePrice={trade.showTradePrice}
+                    entryMode={trade.entryMode}
+                    cashCellValue={trade.cashCellValue}
+                    derivedCash={trade.derivedCash}
+                    onEntryModeChange={trade.onEntryModeChange}
+                    onCashInput={trade.onCashInput}
                     {rule}
                     {showCostBasisField}
                     {rewardValueDate}
@@ -2257,40 +1643,40 @@
             {/if}
 
             <!-- Linked charges (project 66): the FEE and TAX rows of a parent, and the total with them -->
-            {#if showCharges}
+            {#if links.showCharges}
                 <TxFormChargesSection
-                    bind:charges
-                    editable={chargesEditable}
-                    canAdd={chargesEditable && mainRow?.related_transaction_id == null}
+                    bind:charges={links.charges}
+                    editable={links.chargesEditable}
+                    canAdd={links.chargesEditable && mainRow?.related_transaction_id == null}
                     parentCash={draft.cash}
                     direction={chargeCashDirection(rule.cashSign)}
-                    loadState={chargesLoad}
-                    missingKeys={chargesMissing}
+                    loadState={links.chargesLoad}
+                    missingKeys={links.chargesMissing}
                     onOpen={onOpenTransaction ? requestOpenTransaction : null}
                     onOpenRow={onOpenRow ? requestOpenRow : null}
                     highlightId={highlightTxId}
                     {highlightKey}
-                    {pickedKeys}
-                    onLinkExisting={chargesEditable && mainRow?.related_transaction_id == null ? openChargesPicker : null}
+                    pickedKeys={links.pickedKeys}
+                    onLinkExisting={links.chargesEditable && mainRow?.related_transaction_id == null ? links.openChargesPicker : null}
                 />
             {/if}
 
             <!-- F3: the transaction a charge belongs to, «Open» and «Unlink» -->
-            {#if showParent}
+            {#if links.showParent}
                 <TxFormParentSection
-                    parentId={hasSavedParent ? (mainRow?.parent_transaction_id ?? null) : null}
-                    parent={parentRow}
-                    loadState={parentLoad}
-                    unlinked={parentUnlinked}
-                    handed={newParent}
-                    onOpenHanded={onOpenRow && !parentUnlinked ? (key) => requestOpenRow(bulkRowOf(key) ?? key) : null}
-                    onOpen={onOpenTransaction && !parentUnlinked ? requestOpenTransaction : null}
-                    onUnlink={chargesEditable && !parentUnlinked ? () => (parentUnlinked = true) : null}
-                    pending={parentPending}
-                    onLink={chargesEditable && !hasSavedParent && newParent === null && mainRow?.related_transaction_id == null ? openParentPicker : null}
-                    onUndo={dropPick}
-                    groupState={parentGroup.state}
-                    groupCount={parentGroup.rows.length}
+                    parentId={links.hasSavedParent ? (mainRow?.parent_transaction_id ?? null) : null}
+                    parent={links.parentRow}
+                    loadState={links.parentLoad}
+                    unlinked={links.parentUnlinked}
+                    handed={links.newParent}
+                    onOpenHanded={onOpenRow && !links.parentUnlinked ? (key) => requestOpenRow(bulkRowOf(key) ?? key) : null}
+                    onOpen={onOpenTransaction && !links.parentUnlinked ? requestOpenTransaction : null}
+                    onUnlink={links.chargesEditable && !links.parentUnlinked ? links.unlinkParent : null}
+                    pending={links.parentPending}
+                    onLink={links.chargesEditable && !links.hasSavedParent && links.newParent === null && mainRow?.related_transaction_id == null ? links.openParentPicker : null}
+                    onUndo={links.dropPick}
+                    groupState={links.parentGroup.state}
+                    groupCount={links.parentGroup.rows.length}
                 />
             {/if}
 
@@ -2374,22 +1760,22 @@
 
 <TxFormLinkDialogs
     {zIndex}
-    {pendingChange}
-    {savedLinksView}
-    onConfirmChange={confirmChange}
-    onCancelChange={cancelChange}
-    {pendingRoleBreak}
-    {roleBreakView}
-    onConfirmRoleBreak={confirmRoleBreak}
-    onCancelRoleBreak={cancelRoleBreak}
-    onDeleteRoleBreak={deleteRoleBreak}
-    {selfRowRef}
-    {pickerMode}
-    {pickerRows}
+    pendingChange={links.pendingChange}
+    savedLinksView={links.savedLinksView}
+    onConfirmChange={links.confirmChange}
+    onCancelChange={links.cancelChange}
+    pendingRoleBreak={links.pendingRoleBreak}
+    roleBreakView={links.roleBreakView}
+    onConfirmRoleBreak={links.confirmRoleBreak}
+    onCancelRoleBreak={links.cancelRoleBreak}
+    onDeleteRoleBreak={links.deleteRoleBreak}
+    selfRowRef={links.selfRowRef}
+    pickerMode={links.pickerMode}
+    pickerRows={links.pickerRows}
     brokerId={draft.broker_id}
-    {assetLabel}
-    onPicked={handlePicked}
-    onPickerClose={() => (pickerMode = null)}
+    assetLabel={links.assetLabel}
+    onPicked={links.handlePicked}
+    onPickerClose={links.closePicker}
 />
 
 <TxFormSideModals
