@@ -635,6 +635,10 @@
     "brimSuggestion": {
       "price_currency_unknown": "The price may be in a currency other than the euro, so the commission cannot be computed from the file.",
       "trade_confirmation": "The exact figures are on the trade confirmation: open the transaction in your online bank."
+    },
+    "betaImporter": {
+      "help": "This importer is in beta: help us make it stable.",
+      "totals": "The broker's totals may not add up while that row is missing."
     }
   }
 }

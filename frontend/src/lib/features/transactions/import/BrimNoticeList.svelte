@@ -17,6 +17,11 @@
   because it does not know them (W-B85, Danske Bank's `excluded_status`), and a note from a plugin in beta that suspects
   its own reading (Fineco's `fineco_incomplete_rows`, W-B83).
 
+  A notice whose `context.beta === true` comes from a plugin in beta that skipped a row: under it, in place of the plain
+  link, the two beta sentences (`importWizard.betaImporter.*`) and one link to the project's beta issue form, which
+  carries the plugin's code (`broker`, from `pluginCodeOf`, left out when unknown) and the notice's code
+  (`notice-code`): never a row, a count or a value of the file.
+
   Legacy plugins that append plain strings are coerced backend-side into
   `{severity: 'warning', code: 'generic', message: <string>}`, so this component
   never has to deal with bare strings.
@@ -38,9 +43,25 @@
         collapsibleEvidence?: boolean;
         /** Open the source file at a given 1-based line — see `BrimEvidenceTable`. */
         onGotoRow?: (rowNumbers: number[]) => void;
+        /** The code of the plugin that read the file a notice belongs to: it goes to the beta issue link. */
+        pluginCodeOf?: (notice: BrimNotice) => string | null | undefined;
     }
 
-    let {notices, dense = false, collapsibleEvidence = false, onGotoRow}: Props = $props();
+    let {notices, dense = false, collapsibleEvidence = false, onGotoRow, pluginCodeOf}: Props = $props();
+
+    /** Whether the plugin marks the notice as coming from an importer in beta (`context.beta`, the boolean `true` only). */
+    function isBeta(notice: BrimNotice): boolean {
+        return (notice.context as Record<string, unknown> | null | undefined)?.beta === true;
+    }
+
+    /** The beta issue form, told only which importer and which notice: nothing of the file. */
+    function betaIssueHref(notice: BrimNotice): string {
+        const query = new URLSearchParams({template: 'beta_importer_problem.yml'});
+        const plugin = pluginCodeOf?.(notice);
+        if (plugin) query.set('broker', plugin);
+        if (notice.code) query.set('notice-code', notice.code);
+        return `${GITHUB_NEW_ISSUE_URL}?${query.toString()}`;
+    }
 
     /** Whether the plugin asks the user to report its reading (`context.report_issue`, the boolean `true` only). */
     function reportsIssue(notice: BrimNotice): boolean {
@@ -61,7 +82,19 @@
                 <p class="{dense ? 'text-xs' : 'text-sm'} leading-relaxed whitespace-pre-line {severity === 'info' ? 'text-lf-info' : 'text-lf-warning'}" data-testid="brim-notice-message">
                     {resolveBrimNoticeMessage(notice, $t)}
                 </p>
-                {#if reportsIssue(notice)}
+                {#if isBeta(notice)}
+                    <p class="{dense ? 'text-xs' : 'text-sm'} leading-relaxed {severity === 'info' ? 'text-lf-info' : 'text-lf-warning'}" data-testid="brim-notice-beta">
+                        {$t('importWizard.betaImporter.help')}
+                        {$t('importWizard.betaImporter.totals')}
+                    </p>
+                    <a
+                        href={betaIssueHref(notice)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-block {dense ? 'text-xs' : 'text-sm'} font-medium underline underline-offset-2 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus {severity === 'info' ? 'text-lf-info' : 'text-lf-warning'}"
+                        data-testid="brim-notice-beta-issue">{$t('importWizard.fixStep.reportIssueLink')}</a
+                    >
+                {:else if reportsIssue(notice)}
                     <a
                         href={GITHUB_NEW_ISSUE_URL}
                         target="_blank"
