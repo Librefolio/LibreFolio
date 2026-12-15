@@ -43,6 +43,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import structlog
+from pydantic import ValidationError
 
 from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMFieldTodo, BRIMNotice, BRIMParseOutput, BRIMRefusal, BRIMValidationIssue
@@ -426,6 +427,14 @@ class CodedRowRefusal(ValueError):
         self.notice = notice
 
 
+def _refusal_reason(error: Exception) -> str:
+    """The reason a row the plugin cannot read is left out, as the notice's ``value``: a schema error gives its own sentences (one per error,
+    without the field names and the documentation link of its ``str``), any other error its text."""
+    if isinstance(error, ValidationError):
+        return "; ".join(str(detail["msg"]) for detail in error.errors())
+    return str(error)
+
+
 def _row_tags(cell: str) -> List[str]:
     """``import`` and ``csv``, then the tags of the cell (split on ``|`` and on a comma), each once, in the order written."""
     tags = list(BASE_TAGS)
@@ -576,6 +585,8 @@ class GenericCSVBrokerProvider(BRIMProvider):
         # 1.2.0 — linked charges: the ``fee`` / ``tax`` columns, and ``ref`` / ``parent_ref`` rows. The columns of the other plugins: ``link`` (the two rows of an
         # FX_CONVERSION), ``tags``, ``cost_basis`` / ``cost_basis_currency`` / ``cost_basis_mode``, ``asset_isin`` / ``asset_symbol`` / ``asset_name``; a TRANSFER
         # or CASH_TRANSFER row is refused with a message that says what to do. The release of 1.5.0 is this one version: it has not been published before.
+        # Lane K3b-L, inside 1.2.0 (one bump per release, P5a): no plain string is left: an empty date, an empty type, an unknown type and any other
+        # row it cannot read are coded notices (``generic_*``), and so is «No valid transactions found in file». Not ``RowSkips``: the user writes this file.
         # 1.1.0 — REWARD rows (reward, staking, airdrop…), each with a blocking «value on receipt» todo (project 79, STK-4a).
         return "1.2.0"
 
@@ -710,7 +721,11 @@ class GenericCSVBrokerProvider(BRIMProvider):
                             warnings.append(_unreadable_date_notice(row_num, e.value, date_order))
                         continue
                     except Exception as e:
-                        warnings.append(f"Row {row_num}: {e!s}")
+                        # Isolation boundary of one row: whatever the row's cells make fail (a schema error on its cash, a value no
+                        # reader expected) leaves this row out and the parse goes on; the reason reaches the user as the notice's value.
+                        logger.warning("Generic CSV row refused", row=row_num, exc_info=e)
+                        reason = _refusal_reason(e)
+                        warnings.append(io.coded("generic_row_refused", f"Row {row_num}: the row cannot be read ({reason}), so it is not imported.", row=row_num, value=reason))
                         continue
 
                     if operation is None:
@@ -763,7 +778,7 @@ class GenericCSVBrokerProvider(BRIMProvider):
             )
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         return BRIMParseOutput(
             transactions=transactions,
@@ -878,7 +893,7 @@ class GenericCSVBrokerProvider(BRIMProvider):
         # Parse date (required)
         date_str = get_val("date")
         if not date_str:
-            raise ValueError("Empty date value")
+            raise CodedRowRefusal(io.coded("generic_date_empty", f"Row {row_num}: the date is empty, so the row is not imported.", row=row_num))
 
         tx_date = parse_date(date_str, date_order)
         if not tx_date:
@@ -887,11 +902,11 @@ class GenericCSVBrokerProvider(BRIMProvider):
         # Parse type (required)
         type_str = get_val("type")
         if not type_str:
-            raise ValueError("Empty type value")
+            raise CodedRowRefusal(io.coded("generic_type_empty", f"Row {row_num}: the type is empty, so the row is not imported.", row=row_num))
 
         tx_type = TYPE_MAPPINGS.get(type_str.lower())
         if not tx_type:
-            raise ValueError(f"Unknown transaction type: '{type_str}'")
+            raise CodedRowRefusal(io.coded("generic_type_unknown", f"Row {row_num}: the type '{type_str}' is not one the Generic CSV knows, so the row is not imported.", row=row_num, value=type_str))
 
         # Parse quantity (optional, default 0)
         quantity = Decimal("0")
