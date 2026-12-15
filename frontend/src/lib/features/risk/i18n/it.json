@@ -481,7 +481,6 @@
         "volatility": "Volatilità",
         "beta": "Beta",
         "activeReturn": "Differenza",
-        "activeReturnOverPeriod": "Differenza nel periodo",
         "trackingError": "Tracking error",
         "informationRatio": "Information ratio",
         "activeDocs": "Cosa misurano la differenza, il tracking error e l'information ratio",
@@ -525,6 +524,21 @@
           "notHeld": "Non è in portafoglio: il benchmark è qui per il confronto.",
           "expectedReturnShort": "Rend. annuo",
           "namedHelp": "{name}\n{help}"
+        },
+        "active": {
+          "differenceHint": "portafoglio {portfolio}, benchmark {benchmark} nel periodo",
+          "trackingHint": "di solito lo scarto annuo dal benchmark oscilla di circa {spread}",
+          "paid": "scostarsi dal benchmark è stato ripagato",
+          "notPaid": "scostarsi dal benchmark non è stato ripagato",
+          "caption": "Dal {start} al {end}, sulla composizione attuale"
+        },
+        "bars": {
+          "title": "Rendimento per anno: il portafoglio e i benchmark",
+          "legend": "Serie del grafico",
+          "portfolio": "Portafoglio",
+          "note": "Ogni gruppo è un anno solare; un anno segnato * non è intero (comincia più tardi, o arriva a oggi). Le barre del portafoglio usano la composizione attuale, come il resto del riquadro, e composte danno la differenza qui sopra. I benchmark sono gli asset marcati «benchmark»; quello scelto in alto è il primo.",
+          "partial": "dal {start} al {end}",
+          "unavailable": "Non misurabile su questo periodo"
         }
       },
       "l4": {
