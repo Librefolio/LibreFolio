@@ -46,7 +46,7 @@ A save is refused, with a message that names the event at fault, when:
 - **an event's new Type is the one another of your events has on that date**: swapping the types of two events in one save works, and so does deleting that other event in the same save;
 - **you delete an event a transaction is linked to**: the message names the event and how many transactions use it. Remove the link from those transactions first;
 - **you change the Type of a split whose linked adjustments have no purchase cost**: without the split, those units would count as bought at an unknown price. The message counts those adjustments, including any at a broker you cannot see; give them a purchase cost first, then change the Type;
-- **an Amount has too many digits**: an event keeps at most 12 digits before the decimal point, 6 decimal places and 15 significant digits;
+- **an Amount has too many digits**: an event keeps at most 12 digits before the decimal point and 15 significant digits, with as many decimal places as those allow;
 - **a split's ratio is not above 0**: write 2 for a 2-for-1 split, 0.5 for a 1-for-2 reverse split;
 - **a Type is not one of the five**: this too comes from a CSV line.
 
@@ -84,6 +84,7 @@ A save is refused, with a message that names the event at fault, when:
     In that file, a note that starts with `=`, `+`, `-` or `@` has an apostrophe in front of it, so that a spreadsheet shows it as text instead of running it as a formula: the import removes that apostrophe, and the note comes back as it was.
 
 - Dates are `YYYY-MM-DD`, and decimals can use `.` or `,`.
+- A number with more than 15 significant digits is rounded to 15, and the counter under the table says how many before you import (*1 value rounded to 15 significant digits*).
 - Columns are separated by `;` or `,`; with `,`, write decimals with `.`.
 - Other columns are ignored, so a price file exported by LibreFolio imports as it is.
 - The `currency` column is never converted. On a price line it is not checked either: the price is stored in the asset's currency as it is. An event line keeps its currency, and one in another currency than the asset's is refused when you save; an empty one takes the asset's. So before importing a backup taken before a currency change, convert its amounts and write the asset's new currency.
