@@ -9,7 +9,7 @@ it out of the database only. A history refresh announces in ``changed_points`` e
 included. The database fallback reads the latest row whatever its close, and a close that reads ``None`` (a REAL inf)
 makes ``Decimal(str(None))`` raise: the whole bulk call fails. The cure's contract:
 
-* a quote no price column keeps (``storable_price`` is None: ``1E+50000000``, ``1E+60``, ``1E-13``, which truncates to
+* a quote no price column keeps (``storable_price`` is None: ``1E+50000000``, ``1E+60``, ``1E-101``, closer to zero than the API carries (DF-8; before, ``1E-13``, which truncated to
   0) is never served and never cached: the item falls back to the database as after a provider failure — the stored
   close of the latest row, ``source`` ``db:last_known``, or ``error`` set and no value when nothing is stored — and a
   second call asks the provider again. «Not cached» is recorded (every value the cache is given), never timed;
@@ -341,11 +341,12 @@ async def _current_price(asset_id: int, story: str):
 # --------------------------------------------------------------------------- #
 
 #: Quotes no price column can keep (``storable_price``): written in full by ``SafeDecimal`` the first is about 50 MB of
-#: digits; the second has 61 integer digits; the third truncates to 0 at 12 decimal places, and a close is never 0.
+#: digits; the second has 61 integer digits; the third is closer to zero than the API carries (DF-8; before, 1E-13, which
+#: truncated to 0 at 12 decimal places, and a close is never 0).
 _UNSTORABLE_QUOTES = [
     pytest.param(Decimal("1E+50000000"), id="1E+50000000"),
     pytest.param(Decimal("1E+60"), id="1E+60"),
-    pytest.param(Decimal("1E-13"), id="1E-13-truncates-to-0"),
+    pytest.param(Decimal("1E-101"), id="1E-101-closer-to-zero-than-the-api-carries"),
 ]
 
 
@@ -407,7 +408,7 @@ FALLBACKS = [pytest.param("no-provider", id="no-provider"), pytest.param("failin
 @pytest.mark.parametrize("quote", _UNSTORABLE_QUOTES)
 async def test_an_unstorable_current_quote_is_never_served_and_the_item_falls_back_to_the_database(owned, assigned, quote, stored):
     """Red today: the quote is served as it comes, ``source`` the provider's: ``SafeDecimal`` writes 1E+50000000 in full
-    (``format(v, "f")``, about 50 MB a response), 1E+60 and 1E-13 are values no price column keeps. W-B58 keeps them out
+    (``format(v, "f")``, about 50 MB a response), 1E+60 and 1E-101 are values no price column keeps. W-B58 keeps them out
     of the database only.
 
     Contract (W-B62): never served — the item falls back to the database as after a provider failure: the stored close of
