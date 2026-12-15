@@ -24,11 +24,11 @@ Both wrap the name where ``conversions`` reads it (``raising=False``, delegating
 green today and after: the BUY's lot has a value point worth something on each of the window's 31 days.
 
 THE PARITY BATTERY (PARITY: green today and after the cure — the guarantee). Each case runs the analysis twice in one
-session, every ``LotAnalysisType`` requested: A as it is; B with ``lots_analysis_service.FxRateResolver`` and
-``lots_analysis_service.collect_fx_needs`` replaced by the LEGACY copies below (today's code, copied verbatim from HEAD
-8eebaa637, asking ``convert_bulk`` for one unit per need), undone before the comparison. Today A is B; after the cure B is
-today's computation. The two answers dump to the same JSON (``model_dump(mode="json")``) but for
-``calculation_metadata.generated_at``; a difference is reported by its first path. Not vacuous: ``_assert_not_vacuous``, the
+session, every ``LotAnalysisType`` requested: A as it is; B with ``lots_analysis_inputs.FxRateResolver`` (where
+``_load_inputs`` builds it) and ``lots_analysis_service.collect_fx_needs`` replaced by the LEGACY copies below (today's
+code, copied verbatim from HEAD 8eebaa637, asking ``convert_bulk`` for one unit per need), undone before the comparison.
+Today A is B; after the cure B is today's computation. The two answers dump to the same JSON (``model_dump(mode="json")``)
+but for ``calculation_metadata.generated_at``; a difference is reported by its first path. Not vacuous: ``_assert_not_vacuous``, the
 book's own ``check`` on its whole window in its first scope, and — for every book with a foreign currency — B must have
 asked ``convert_bulk`` for something there.
 
@@ -68,6 +68,7 @@ test says of "a point on each day" reads the steps through ``_lots_steps.daily_p
 resolver is asked, which the days never changed.
 """
 
+import inspect
 import random
 import sys
 from collections import defaultdict
@@ -99,7 +100,7 @@ from backend.app.services.financial_math.lots.prices import opening_reference_pr
 from backend.app.services.financial_math.price_marks import AssetPriceSeries
 from backend.app.services.fx import conversion as fx_conversion
 from backend.app.services.fx.conversion import convert_bulk
-from backend.app.services.portfolio import lots_analysis_service
+from backend.app.services.portfolio import lots_analysis_inputs, lots_analysis_service
 from backend.app.services.portfolio.lots_analysis_service import get_lots_analysis
 from backend.test_scripts.test_services._lots_steps import daily_points, fold_gap_ranges
 
@@ -472,8 +473,8 @@ def _is_foreign(target: str, name: str) -> bool:
 
 
 async def _as_is_and_legacy(session: AsyncSession, monkeypatch: pytest.MonkeyPatch, **request) -> tuple[LotsAnalysisResponse, LotsAnalysisResponse, int]:
-    """A, the analysis as it is; then B, the same with ``lots_analysis_service.FxRateResolver`` and ``.collect_fx_needs``
-    replaced by the legacy copies — today's computation —, the patch undone when B returns, and the number of conversions B
+    """A, the analysis as it is; then B, the same with ``lots_analysis_inputs.FxRateResolver`` and
+    ``lots_analysis_service.collect_fx_needs`` replaced by the legacy copies — today's computation —, the patch undone when B returns, and the number of conversions B
     handed ``convert_bulk``."""
     as_is = await _read(session, **request)
     handed: list[int] = []
@@ -483,7 +484,7 @@ async def _as_is_and_legacy(session: AsyncSession, monkeypatch: pytest.MonkeyPat
         return await fx_conversion.convert_bulk(session_, conversions, *args, **kwargs)
 
     with monkeypatch.context() as patch:
-        patch.setattr(lots_analysis_service, "FxRateResolver", LegacyFxRateResolver)
+        patch.setattr(lots_analysis_inputs, "FxRateResolver", LegacyFxRateResolver)
         patch.setattr(lots_analysis_service, "collect_fx_needs", legacy_collect_fx_needs)
         patch.setattr(THIS_MODULE, "convert_bulk", counting)
         legacy = await _read(session, **request)
@@ -881,6 +882,8 @@ def test_the_battery_patches_names_that_exist():
     """GUARD. The parity battery replaces the service's two names and counts the legacy resolver's ``convert_bulk`` through this
     module's global: they must exist where it patches them (a rename would turn the battery into two copies of one run), and the
     two new readings must be in it."""
-    assert hasattr(lots_analysis_service, "FxRateResolver") and hasattr(lots_analysis_service, "collect_fx_needs")
+    assert hasattr(lots_analysis_inputs, "FxRateResolver") and hasattr(lots_analysis_service, "collect_fx_needs")
+    # the resolver is built where the inputs are read (K8 of 1.5 moved ``_load_inputs`` there): patched anywhere else, B is A
+    assert "FxRateResolver(" in inspect.getsource(lots_analysis_inputs.LotsAnalysisLoadingMixin._load_inputs)
     assert THIS_MODULE.convert_bulk is fx_conversion.convert_bulk
     assert {(HUF, "fx-daily"), (USD, "1900-usd")} <= set(READINGS)

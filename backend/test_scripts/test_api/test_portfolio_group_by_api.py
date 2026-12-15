@@ -166,6 +166,52 @@ class TestGroupByPortfolio:
         assert asset_summary["net_worth"] == broker_summary["net_worth"]
         assert asset_summary["allocation_by_asset"] == broker_summary["allocation_by_asset"]
 
+    async def test_cost_basis_is_the_engines_own_cost(self, test_server):
+        """K8 of 1.5: ``cost_basis`` is the cost the engine books, never ``wac_per_unit × quantity``. 100 € for 3 units is
+        100 (the product of the rounded average would be 99.99…); a row summed over its brokers adds theirs; a cost the
+        report cannot convert (no MNT → EUR rate) is None, never a partial number."""
+        print_section("holdings: cost_basis")
+        async with httpx.AsyncClient() as client:
+            await _login_new_user(client)
+            brokers: list[int] = []
+            assets: list[int] = []
+            try:
+                broker_a, broker_b = await _broker(client), await _broker(client)
+                brokers = [broker_a, broker_b]
+                thirds = await _asset(client)
+                assets = [thirds]
+                resp = await client.post(f"{API_BASE}/assets", json=[{"display_name": f"G74_{uuid.uuid4().hex[:6]}", "currency": "MNT", "asset_type": "STOCK"}], timeout=TIMEOUT)
+                assert resp.status_code in (200, 201), resp.text
+                unconvertible = resp.json()["results"][0]["asset_id"]
+                assets.append(unconvertible)
+                await _commit(
+                    client,
+                    [
+                        {"broker_id": broker_a, "type": "DEPOSIT", "date": "2025-01-01", "quantity": "0", "cash": {"code": "EUR", "amount": "1000"}},
+                        {"broker_id": broker_b, "type": "DEPOSIT", "date": "2025-01-01", "quantity": "0", "cash": {"code": "EUR", "amount": "1000"}},
+                        {"broker_id": broker_a, "asset_id": thirds, "type": "BUY", "date": "2025-01-02", "quantity": "3", "cash": {"code": "EUR", "amount": "-100"}},
+                        {"broker_id": broker_b, "asset_id": thirds, "type": "BUY", "date": "2025-01-03", "quantity": "3", "cash": {"code": "EUR", "amount": "-200"}},
+                        {"broker_id": broker_a, "asset_id": unconvertible, "type": "BUY", "date": "2025-01-02", "quantity": "2", "cash": {"code": "MNT", "amount": "-5000"}},
+                    ],
+                )
+                await _prices(client, thirds, {"2025-06-30": "50.00"})
+                by_broker = await _report(client, brokers, None)
+                by_asset = await _report(client, brokers, "asset")
+            finally:
+                await _cleanup(client, brokers, assets)
+
+        assert by_broker.status_code == 200, by_broker.text
+        assert by_asset.status_code == 200, by_asset.text
+        rows = {row["broker_id"]: row for row in _rows(by_broker.json()["summary"]["holdings"], thirds)}
+        assert Decimal(rows[broker_a]["cost_basis"]) == Decimal("100")
+        assert Decimal(rows[broker_b]["cost_basis"]) == Decimal("200")
+        # the number gain_loss is made of: current_value − cost_basis
+        assert Decimal(rows[broker_a]["gain_loss"]) == Decimal(rows[broker_a]["current_value"]) - Decimal("100")
+        [group] = _rows(by_asset.json()["summary"]["holdings"], thirds)
+        assert Decimal(group["cost_basis"]) == Decimal("300")
+        [unknown] = _rows(by_broker.json()["summary"]["holdings"], unconvertible)
+        assert unknown["cost_basis"] is None
+
     async def test_holding_groups_by_asset_type_over_every_broker(self, test_server):
         print_section("group_by=asset: holding groups")
         async with httpx.AsyncClient() as client:

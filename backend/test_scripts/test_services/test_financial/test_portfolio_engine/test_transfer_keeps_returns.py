@@ -49,8 +49,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-import backend.app.services.financial_math.portfolio.daily_state as daily_state_module
 from backend.app.db.models import TransactionType
+from backend.app.services.financial_math.portfolio import cash_pools as cash_pools_module
 from backend.app.services.financial_math.portfolio.classifier import ScopeAwareTransactionClassifier
 from backend.app.services.financial_math.portfolio.daily_state import DailyStateBuilder
 from backend.app.services.financial_math.portfolio.models import ClassifiedTransaction, PortfolioCalculationResult
@@ -613,7 +613,7 @@ def _legs(tx_type: str = "CASH_TRANSFER", *, out_id: int | None = 3, in_id: int 
 
 
 def _move(ctxn: ClassifiedTransaction, amount: str, capital, returns, splits) -> None:
-    daily_state_module._move_linked_cash(ctxn, Decimal(amount), capital, returns, splits)
+    cash_pools_module._move_linked_cash(ctxn, Decimal(amount), capital, returns, splits)
 
 
 def _d(value: str) -> Decimal:

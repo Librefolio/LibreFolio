@@ -143,7 +143,7 @@ percentage already computed — [[features/F-107]].
 | `post_floor`, `post_ceiling`, `calculate_planning_fx_rate` | `backend/app/services/pac_allocator/numeric.py` |
 | `ExactReplayRejectedError` → `execution_failed` | `backend/app/services/pac_allocator/planner.py` |
 | Issue definitions | `backend/app/services/pac_allocator/issues.py` |
-| `FxRate.rate` (`Numeric(24, 10)`) | `backend/app/db/models.py` |
+| `FxRate.rate` (`Numeric(24, 10)`) | `backend/app/db/models/` |
 | Planner tests (rounding direction and ties) | `backend/test_scripts/test_services/test_pac_planner_planner.py` |
 | Oracle test (floor/ceiling re-derived) | `backend/test_scripts/test_services/test_pac_planner_oracle.py` |
 | Rate band tests | `backend/test_scripts/test_services/test_pac_planner_normalize.py` |

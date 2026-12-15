@@ -93,7 +93,7 @@ unchanged: it still takes the sender's Auto cost when it has none.
 | The in-kind capital booking | `backend/app/services/financial_math/portfolio/daily_state.py` (`_transfer_leg_capital`) |
 | The lots' failure code | `backend/app/services/financial_math/fifo/models.py` (`TRANSFER_PAIR_MISSING`) |
 | The FIFO adjustment branches | `backend/app/services/financial_math/fifo/engine.py` |
-| `cost_basis_override` (per unit) | `backend/app/db/models.py` |
+| `cost_basis_override` (per unit) | `backend/app/db/models/` |
 | The split's helpers the conversion reuses | `backend/app/services/transactions/batch_edits.py` (`pair_sides`, `make_standalone`) |
 | The Auto cost of a received leg without one | `backend/app/services/transactions/auto_cost.py` (`_auto_cost`, `_write_auto_cost`) |
 | The deletion's tests | `backend/test_scripts/test_services/test_broker_service.py` (`TestDeleteBulkCrossBrokerPair`) |
