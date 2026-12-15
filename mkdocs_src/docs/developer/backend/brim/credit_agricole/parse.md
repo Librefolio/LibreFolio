@@ -61,6 +61,27 @@ with its `BUY` kept makes the cash negative, which Save All refuses.
 The warnings of a parse are in **Italian** (the language of the export); the notices of a set (`describe_set`)
 are in English and localised by the wizard.
 
+### Evidence tables and their codes {: #ca-evidence-codes }
+
+A table copied from the file keeps the file's column names and has no code. A table the plugin builds carries `title_code`
+(and `header_codes` when it names its columns); the wizard translates them and falls back to the Italian text.
+
+| `title_code` | Table | `header_codes` |
+|---|---|---|
+| `bank_balance` | the balance the bank states (checkpoints, verifications, `opening_balance_computed`) | `source`, `date`, `balance` |
+| `securities`, `account` | the rows of one export in a notice (`name_mismatch`, `ca_no_account_neutral`, …) | none: the file's columns |
+| `file_row` | the row a todo or a notice is about | none |
+| `buy_row`, `sell_row`, `nominal_coupon` | the trade row and the coupon that gave its nominal | none |
+| `transfer_rows`, `unknown_causale_rows` | rows of `ca_succession_transfer_in` and `ca_unknown_causale` | none |
+
+A comment that the note's own code does not pick (the two tables of `ca_account_trade_bundled_amount` have different comments, and the
+trade row has three variants) carries `comment_code`: `bundled_sell_net`, `bundled_buy_difference`, `bundled_buy_par` on the trade row,
+`bundled_coupon` on the coupon.
+
+The todos and notices that name a security (`ca_account_trade_sell_quantity_presumed`, `ca_account_trade_bundled_amount`,
+`ca_account_trade_unresolved`, `derived_quantity`, `ca_account_maturity_unlinked`) carry `context.name`; the unresolved
+trade also carries `context.candidates`, the names of the securities it could be, joined by `", "`.
+
 ---
 
 ## 🔔 Notices and todos {: #ca-notices-and-todos }
