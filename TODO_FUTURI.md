@@ -335,6 +335,48 @@ tutte e due le condizioni:
 
 Taglia S. Prima di farlo, un caso vero (un file con un titolo scaduto che la ricerca non trova).
 
+## 🔁 Scambio di un asset con un altro («asset convert»)
+
+**Data aggiunta**: 15/12/2026, dal developer (domanda 5 del coordinatore) · **Status**: 💡 IDEA — un progetto a sé ·
+**Priorità**: da decidere
+
+### Contesto
+
+Coinbase ha l'operazione «Convert»: dai una cripto e ne ricevi un'altra, senza passare dall'euro. Esempio: dai 0,01 BTC
+e ricevi 300 XRP. Nel file c'è una riga sola, intestata alla cripto che dai. La quantità ricevuta sta solo nelle note
+(«Converted … BTC to … XRP»). Il controvalore in euro della cripto data e di quella ricevuta può differire: lo
+spread della conversione.
+
+Le cripto per LibreFolio sono asset, non valute. Quindi non basta la conversione di valuta: servirebbe una transazione
+nuova, collegata come lo è il cambio di valuta, che scambia un asset con un altro (esce l'uno, entra l'altro, nessuna
+cassa mossa; lo spread è una spesa).
+
+Dalla 1.5 la riga «Convert» non si importa: il plugin, che è in beta, la salta con un avviso e un invito ad aprire una
+issue.
+
+### Azione futura
+
+Un progetto con un progettista: tipo di transazione, costo fiscale che passa da un asset all'altro, lotti FIFO, import
+(Coinbase, poi gli altri exchange). Prima, un export vero di un utente che usa «Convert».
+
+## ⚙️ Plugin d'import con una configurazione per utente (valuta di riserva)
+
+**Data aggiunta**: 15/12/2026, dal developer (domanda 6 del coordinatore) · **Status**: 💡 IDEA · **Priorità**: Bassa
+
+### Contesto
+
+Se una riga con un importo ha la valuta vuota, oggi Avanza, Freetrade, Coinbase e BUX scelgono una valuta da soli
+(SEK, GBP o EUR). Swissquote invece salta la riga con l'avviso «valuta mancante». Nessun file d'esempio contiene il caso,
+e i cinque plugin sono in beta: non abbiamo un export vero di un utente.
+
+Dalla 1.5 queste righe non si importano: il plugin, che è in beta, le salta con un avviso e un invito ad aprire una
+issue.
+
+### Azione futura
+
+Solo dopo un export vero che contiene il caso: una configurazione del plugin per utente, in cui l'utente sceglie la
+valuta da usare quando la riga non la dice.
+
 ## 💱 Settlement multicurrency ed esposizione — feedback 2026-09-08
 
 **Status**: FUTURO — progettazione separata, non autorizzata come hotfix del parser.
