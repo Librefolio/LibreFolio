@@ -9,8 +9,9 @@ Each component keeps its state, its ECharts instances and its axis; data, series
 `lotChartResolution.ts`, and the debounce after a zoom is `components/charts/resolutionSyncTimer.ts`; a price per unit is written on the asset's quote scale
 through `resolveQbqScale` and `scaleUnitPrice` (`lotWacPriceChartHelpers.ts`).
 The income markers (the «|» on the day a distribution was paid, its tooltip and its event type) are in `lotIncomeMarkers.ts`:
-the WAC chart and the comparison chart give it their own options (the marker's colour, the date's year, the amount's sign)
-and decide where each marker sits; a lot's name and the lot translator type are in `lotChartShared.ts`.
+the WAC chart and the comparison chart read alike (one colour per type, the growth chart's `INCOME_EVENT_COLORS`; the date with its year;
+the amount with its sign) and each decides only where its markers sit. A lot's name, «Lot 15/03/24» or «Short 15/03/24», is one
+function, `lotNameLabel(date, direction, t)` in `lotChartShared.ts`, for the tooltips and legends of all three charts, with the lot translator type.
 
 ## 📈 `LotWacPriceChart` {: #lot-wac-price-chart }
 

@@ -44,17 +44,13 @@ export function buildLotComparisonLabels(t: LotTranslate, matchingMethod: string
 
 export type LotComparisonLabels = ReturnType<typeof buildLotComparisonLabels>;
 
-function lotLabel(openingDate: string, direction: 'LONG' | 'SHORT', t: LotTranslate): string {
-    return lotNameLabel(openingDate, t, {withYear: true, short: direction === 'SHORT'});
-}
-
 /** One model a selected lot; two lots with the same name are told apart by their id. */
 export function buildLotModels(selectedLots: ReadonlyArray<LotSummarySchema>, t: LotTranslate): LotModel[] {
     const models = selectedLots.map((lot) => ({
         lotId: lot.lot_id,
         direction: lot.direction,
         openingDate: lot.opening_date,
-        baseLabel: lotLabel(lot.opening_date, lot.direction, t),
+        baseLabel: lotNameLabel(lot.opening_date, lot.direction, t),
         valueSource: safeValueSource(lot.value_source),
     }));
 

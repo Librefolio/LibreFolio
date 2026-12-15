@@ -230,17 +230,16 @@ describe('addOrNull', () => {
 // The name a lot carries in the comparison chart (with a year) and in the Gantt (without). en-US is pinned above, so
 // the day reads month first.
 describe('formatLotNameDate', () => {
-    it('writes day and month, and the two-digit year when asked', () => {
-        expect(formatLotNameDate('2024-03-15', false)).toBe('03/15');
-        expect(formatLotNameDate('2024-03-15', true)).toBe('03/15/24');
+    it('writes day, month and the two-digit year', () => {
+        expect(formatLotNameDate('2024-03-15')).toBe('03/15/24');
     });
 
     it('does not move a bare day across the date line', () => {
-        expect(formatLotNameDate('2024-01-01', false)).toBe('01/01');
+        expect(formatLotNameDate('2024-01-01')).toBe('01/01/24');
     });
 
     it('returns a value that is not a day as it came', () => {
-        expect(formatLotNameDate('not-a-day', true)).toBe('not-a-day');
+        expect(formatLotNameDate('not-a-day')).toBe('not-a-day');
     });
 });
 
@@ -251,18 +250,17 @@ describe('lotNameLabel', () => {
         return key === 'brokers.lots.lotLabel' ? `L:${options?.values?.date}` : key === 'brokers.lots.shortLotLabel' ? `S:${options?.values?.date}` : key;
     };
 
-    it('asks the lot key with the date, a year or not as the chart wants', () => {
-        expect(lotNameLabel('2024-03-15', translate, {withYear: true})).toBe('L:03/15/24');
-        expect(lotNameLabel('2024-03-15', translate, {withYear: false})).toBe('L:03/15');
+    it('asks the lot key with the date and its year for a long lot', () => {
+        expect(lotNameLabel('2024-03-15', 'LONG', translate)).toBe('L:03/15/24');
     });
 
     it('asks the short key for a short lot', () => {
-        expect(lotNameLabel('2024-03-15', translate, {withYear: true, short: true})).toBe('S:03/15/24');
+        expect(lotNameLabel('2024-03-15', 'SHORT', translate)).toBe('S:03/15/24');
     });
 
     it('falls back to the English word when the key has no message, or an empty one', () => {
-        expect(lotNameLabel('2024-03-15', (key) => key, {withYear: true})).toBe('Lot 03/15/24');
-        expect(lotNameLabel('2024-03-15', (key) => key, {withYear: false, short: true})).toBe('Short 03/15');
-        expect(lotNameLabel('2024-03-15', () => '', {withYear: false})).toBe('Lot 03/15');
+        expect(lotNameLabel('2024-03-15', 'LONG', (key) => key)).toBe('Lot 03/15/24');
+        expect(lotNameLabel('2024-03-15', 'SHORT', (key) => key)).toBe('Short 03/15/24');
+        expect(lotNameLabel('2024-03-15', 'LONG', () => '')).toBe('Lot 03/15/24');
     });
 });

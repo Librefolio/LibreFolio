@@ -14,7 +14,7 @@ import {formatAxisDate, formatDayWithWeekday} from '$lib/utils/core/formatAxisDa
 import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
 import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {dayOfAxisValue} from '$lib/utils/stepSeries';
-import {findPointAtOrBefore, incomeEventColor as sharedIncomeEventColor, lotColor as sharedLotColor, lotIdFromSeriesId, parseTimeMs, pointKey, seriesValue, tooltipBucketInfo, tooltipRawDate, tooltipTimestamp, tooltipXValue} from './lotComparisonChartHelpers';
+import {findPointAtOrBefore, lotColor as sharedLotColor, lotIdFromSeriesId, parseTimeMs, pointKey, seriesValue, tooltipBucketInfo, tooltipRawDate, tooltipTimestamp, tooltipXValue} from './lotComparisonChartHelpers';
 import {returnValueForLotAt, type LotComparisonView} from './lotComparisonData';
 import {buildIncomeEventTooltip as buildSharedIncomeEventTooltip, LOT_INCOME_MARKER_SERIES_ID, type LotIncomeEvent} from './lotIncomeMarkers';
 import type {LotTranslate} from './lotChartShared';
@@ -63,9 +63,6 @@ export function buildIncomeEventTooltip(event: LotIncomeEvent | null, view: LotC
         isDark,
         currency,
         brokerName,
-        colorOf: (type) => sharedIncomeEventColor(type, isDark),
-        dateWithYear: true,
-        signedAmount: true,
     });
 }
 

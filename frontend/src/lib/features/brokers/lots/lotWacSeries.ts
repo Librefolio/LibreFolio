@@ -18,7 +18,6 @@ import {computePaddedValueBounds, resolveMarketPriceAtOrBefore, valueOnDrawnLine
 import type {RenderableLotBubble} from './lotWacBubbles';
 import type {LotWacLabels} from './lotWacLabels';
 import {buildIncomeMarkerScatter, incomeMarkerDatum, type IncomeMarkerDatum, type LotIncomeEvent} from './lotIncomeMarkers';
-import {incomeMarkerColor} from './lotWacTooltips';
 
 // Bidirectional "back-and-forth" arrow (custom path renders identically in chart + legend,
 // unlike a rotated built-in which the legend icon ignores).
@@ -160,14 +159,13 @@ function incomeMarkerYValue(event: LotIncomeEvent, priceLookupPoints: MarketPric
 function buildIncomeMarkerSeries(view: LotWacSeriesView): echarts.SeriesOption | undefined {
     const {displayMode, labels, isDark, incomeMarkerEvents, priceLookupPoints, openingUnitPriceByLot, incomeTooltip} = view;
     if (displayMode !== 'absolute' || incomeMarkerEvents.length === 0) return undefined;
-    const color = incomeMarkerColor(isDark);
     const data: IncomeMarkerDatum[] = [];
     for (const event of incomeMarkerEvents) {
         const y = incomeMarkerYValue(event, priceLookupPoints, openingUnitPriceByLot);
-        if (y != null) data.push(incomeMarkerDatum(event, y, color));
+        if (y != null) data.push(incomeMarkerDatum(event, y, isDark));
     }
     if (data.length === 0) return undefined;
-    return buildIncomeMarkerScatter({name: labels.markerLegend.income, data, incomeTooltip, z: 5, seriesColor: color});
+    return buildIncomeMarkerScatter({name: labels.markerLegend.income, data, incomeTooltip, isDark, z: 5});
 }
 
 /** Append the income "|" markers so vertical distribution glyphs appear on the income dates

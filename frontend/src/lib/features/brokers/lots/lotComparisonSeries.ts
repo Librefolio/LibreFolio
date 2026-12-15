@@ -12,7 +12,7 @@ import {aggregateLineSeries, type ChartResolution} from '$lib/components/charts/
 import {LOT_COMPARISON_COLORS} from '$lib/theme/chartTheme';
 import {withAlpha} from '$lib/theme/colorAlpha';
 import {themed} from '$lib/theme/themePair';
-import {comprehensiveValue, findPointAtOrBefore, incomeEventColor as sharedIncomeEventColor, lotColor as sharedLotColor, parseTimeMs, pnlWithIncome} from './lotComparisonChartHelpers';
+import {comprehensiveValue, findPointAtOrBefore, lotColor as sharedLotColor, parseTimeMs, pnlWithIncome} from './lotComparisonChartHelpers';
 import {returnValueForLotAt, type ChartSeriesPoint, type LotComparisonView} from './lotComparisonData';
 import {buildIncomeMarkerScatter, incomeMarkerDatum, LOT_INCOME_MARKER_SERIES_ID, type IncomeMarkerDatum} from './lotIncomeMarkers';
 
@@ -111,17 +111,16 @@ function buildIncomeMarkerData(view: LotComparisonView): IncomeMarkerDatum[] {
     for (const event of incomeMarkerEvents) {
         const timestamp = parseTimeMs(event.date);
         if (timestamp == null) continue;
-        const color = sharedIncomeEventColor(event.type, isDark);
         if (mode === 'value') {
             const agg = findPointAtOrBefore(aggregatedValuePoints, timestamp);
             const y = agg ? comprehensiveValue(agg) : null;
-            if (y != null) data.push(incomeMarkerDatum(event, y, color));
+            if (y != null) data.push(incomeMarkerDatum(event, y, isDark));
         } else if (mode === 'return') {
             for (const lotId of event.lot_ids ?? []) {
                 if (!visibleLots.some((lot) => lot.lotId === lotId)) continue;
                 const y = returnValueForLotAt(lotId, timestamp, view);
                 if (y == null) continue;
-                data.push(incomeMarkerDatum(event, y, color));
+                data.push(incomeMarkerDatum(event, y, isDark));
             }
         }
     }
@@ -133,7 +132,7 @@ function buildIncomeMarkerSeries(view: LotComparisonView): echarts.SeriesOption 
     if (incomeMarkerEvents.length === 0) return undefined;
     const data = buildIncomeMarkerData(view);
     if (data.length === 0) return undefined;
-    return buildIncomeMarkerScatter({name: LOT_INCOME_MARKER_SERIES_ID, data, incomeTooltip, z: 8, zlevel: 0});
+    return buildIncomeMarkerScatter({name: LOT_INCOME_MARKER_SERIES_ID, data, incomeTooltip, isDark: view.isDark, z: 8});
 }
 
 function attachIncomeMarkers(series: echarts.SeriesOption[], view: LotComparisonView): echarts.SeriesOption[] {
