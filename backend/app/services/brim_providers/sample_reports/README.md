@@ -73,6 +73,10 @@ are declared in the plugin's `test_sample_sets`.
 | gap  | `credit_agricole-gap-account-2.xlsx`  | Account movements of August, with its header; the opening balance differs from the first file's closing balance | A hole in July: a `gap` checkpoint (a proposed cash correction at its end)                                                                   |
 | history | `credit_agricole-history-securities.xlsx` | Securities movements from a year before the account export: a transfer, a purchase, a fund, two coupons, a redemption | Role `securities`; five rows with no account export (`no_account`), each with its neutral cash leg; the opening position counts the purchase |
 | history | `credit_agricole-history-account.xlsx` | Account movements of April only, with its header (opening balance 3000.00) | Role `account`; the gap-fix proposes the 2800.00 the history does not explain; no `coverage_starts_late` warning |
+| early | `credit_agricole-early-securities.xlsx` | One transfer from another dossier and two coupons, from January to March | Role `securities`; the coupons pair with the account rows; the transfer is `standalone` in the zone `before` |
+| early | `credit_agricole-early-account-1.csv` | Account movements from 5 January to 28 February, with no balances (four rows) | Role `account`; its rows run before the Excel's stated balance, so the opening is computed |
+| early | `credit_agricole-early-account-2.xlsx` | March, with its header (opening balance 2500.00 on 28 February, closing 4587.50) | Role `account`; the computed opening is 812.50 on 4 January, and 2500.00 and 4587.50 are verifications that come out `ok` |
+| securities only | `credit_agricole-history-securities.xlsx` (the file of the *history* set, on its own) | A set of one member: the account role is optional | Role `securities`; seven rows, six of them imported with neutral cash; no truth point, no checkpoint; the note `ca_no_account_export` |
 
 The older `credit_agricole-export.*` (securities) and `credit_agricole-conti*.*` (account) files are not a matching pair:
 they stay as fixtures for the tests of single rows (unknown causali, unreadable amounts, the dates of the rows).

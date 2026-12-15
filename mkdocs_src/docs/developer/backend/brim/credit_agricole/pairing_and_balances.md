@@ -41,7 +41,7 @@ Every row gets exactly one outcome (`pair`, `standalone` or `excluded`), a zone 
 a reason.
 
 **Zones** are on the operation-date axis of the account and exist only when the set states a balance that opens
-the history: `before` (up to the opening balance's day), `gap` (inside a [hole](#balances)) and `window`
+the history: `before` (up to the opening balance's day, or up to the [computed opening](#computed-opening)'s), `gap` (inside a [hole](#balances)) and `window`
 (everything else). A set with no usable balance has no zone (empty `lf_zone`). A pair takes the zone of its
 **account** row.
 
@@ -134,6 +134,35 @@ missing inside it.
     - A set whose files state no balance (CSV only) has no opening and no hole; the set notice `no_balance` says the
       cash is not compared with the bank.
 
+### 🧮 The computed opening {: #computed-opening }
+
+An account export without balances (a CSV) may start **before** the first stated balance. Its rows would run on the ledger
+with no cash behind them until the correction of the stated day, so the cash would go below zero and Save All would
+refuse. When the first covered stretch starts before the opening statement and reaches it with no break (`first ≤
+opening day ≤ last`), the opening truth point **moves to the eve `E` of the first covered day** and its cash is worked out:
+
+> `stated(E)` = the stated opening balance − the sum of the kept account rows with `E < date ≤ opening day`, in the
+> statement's currency. [Cash in flight](#in-flight) at `E` is added as for any truth point.
+
+- The opening positions are brought to `E`. Zones follow: rows up to `E` are `before`, later rows `window`.
+- The stated balance stays as a **verification** on its own day: it comes out `ok` unless a row the bank moved was not imported
+  (or sits in another currency than the statement's, which the sum leaves out).
+- The truth line carries `lf_proof = computed:<day of the stated balance>:<the bank's balance at E>`, and `lf_value` that
+  balance plus the cash in flight. The parse says it with the warning `opening_balance_computed` (`context`: `date`,
+  `amount` = the bank's balance at E, the figure to compare with the bank's statement, `currency`, `statement_date`): the
+  figure is worked out from the rows, so an export that was incomplete makes it wrong.
+- **Not computed**, everything as before: no account export states a balance; the stated opening is the first covered day;
+  the first covered stretch ends before it (a stretch needs a row on the opening day or after, or an Excel that starts the day
+  after); an account row in between has no readable amount; another balance the bank states lies inside the stretch (a file
+  that does not add up: the bank's own figure is never replaced by a computed one).
+- A securities row dated on `E` is a [row with no account export](#outcomes) unless an account file declares a period
+  that contains `E`.
+
+!!! info "A known limit"
+
+    A pair dated by its securities row **before** `E` and booked by the bank **after** it sits on the ledger before the
+    correction does: its cash is negative until `E`. Every opening has this limit, the stated one too.
+
 ---
 
 ## 📍 Truth points {: #truth-points }
@@ -142,9 +171,9 @@ missing inside it.
 
 | Truth | Where it comes from | Becomes |
 |---|---|---|
-| **Opening** | The opening statement | a checkpoint (`opening`), with the cash and the opening positions |
+| **Opening** | The opening statement, or [the eve of the first covered day](#computed-opening) | a checkpoint (`opening`), with the cash and the opening positions |
 | **End of a hole** | The `Saldo Iniziale` that closes a corrected hole | a checkpoint (`gap`), cash only |
-| **Verification** | Every `Saldo Finale`; a `Saldo Iniziale` that could not open or that closes a hole not corrected; the `Liquidità` of the securities header at its `Data Aggiornamento`, only when an account file covers that day | a verification: compared, **never corrected** |
+| **Verification** | Every `Saldo Finale`; the stated opening when the opening is computed; a `Saldo Iniziale` that could not open or that closes a hole not corrected; the `Liquidità` of the securities header at its `Data Aggiornamento`, only when an account file covers that day | a verification: compared, **never corrected** |
 
 The **opening positions** are the quantity of each title that the transfers from another dossier prove
 (`exact:transfer_in`), brought to the opening day the way LibreFolio records it: the transfers up to the day, plus
@@ -192,7 +221,7 @@ Columns, in order:
 | `pair` | securities + account, paired | `lf_zone` is the zone of the account row; `lf_match_key` is `value date\|amount\|currency` |
 | `standalone` | an account row on its own; a transfer from another dossier; a securities row `in_gap` | `lf_reason` as in [Outcomes](#outcomes) |
 | `excluded` | an unpaired securities row, an unreadable row, a superseded row | `lf_reason` as in [Outcomes](#outcomes) |
-| `truth_cash` | the opening (`lf_zone=before`) and the end of each corrected hole (`lf_zone=gap`) | `lf_checkpoint` is the day, `lf_value` the cash in the ledger's terms, `lf_source` e.g. `account#1:start` |
+| `truth_cash` | the opening (`lf_zone=before`) and the end of each corrected hole (`lf_zone=gap`) | `lf_checkpoint` is the day, `lf_value` the cash in the ledger's terms, `lf_source` e.g. `account#1:start`; `lf_proof` is `computed:<day>` for a [computed opening](#computed-opening) |
 | `truth_position` | the opening positions | `lf_value` is the quantity, `lf_proof` is `exact:transfer_in` |
 | `verification` | see [Truth points](#truth-points) | never a correction |
 
