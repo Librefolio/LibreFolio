@@ -28,7 +28,7 @@
  */
 import {describe, expect, it} from 'vitest';
 
-import {formatShare} from './shareFormat';
+import {formatPoints, formatShare} from './shareFormat';
 
 /** The bases the function accepts, read off its signature so the cases follow it. */
 type BaseDigits = Parameters<typeof formatShare>[1];
@@ -182,5 +182,29 @@ describe('formatShare', () => {
             expect(formatShare(0.00004, L2_DIGITS).charCodeAt(1), 'the character after «<» must be U+00A0 NO-BREAK SPACE, or «<» can end a line alone').toBe(0xa0);
             expect(formatShare(-0.00004, L2_DIGITS).charCodeAt(1), 'the character after «>» must be U+00A0 NO-BREAK SPACE, or «>» can end a line alone').toBe(0xa0);
         });
+    });
+});
+
+/**
+ * formatPoints — a difference between two returns, in percentage points (CF-6b).
+ *
+ * «A gained 5 %, B gained 7 %» differ by 2 points, not by 2 %: the unit is the claim. The sign
+ * is always written, and a loss takes U+2212, the typographic minus L2's divergence column has
+ * always shown, so a column of them aligns. Every expected string is a literal.
+ */
+describe('formatPoints', () => {
+    it('writes a shortfall as minus points, with the typographic minus', () => {
+        expect(formatPoints(-0.02), 'two points behind must read «−2.0pp», U+2212 and the pp unit').toBe('\u22122.0pp');
+    });
+
+    it('writes a lead with its plus, and a tie as plus zero', () => {
+        expect(formatPoints(0.034), 'a lead must carry its plus: the sign is half of a difference').toBe('+3.4pp');
+        expect(formatPoints(0), 'a tie is no shortfall: «+0.0pp», never a minus').toBe('+0.0pp');
+    });
+
+    it('prints the dash for a figure nobody measured, never zero points', () => {
+        expect(formatPoints(null)).toBe('\u2014');
+        expect(formatPoints(undefined)).toBe('\u2014');
+        expect(formatPoints(Number.NaN)).toBe('\u2014');
     });
 });

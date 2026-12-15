@@ -14,6 +14,7 @@ Solo merece la pena asumir riesgo si compensa. Este bloque contrasta la rentabil
 - **Sharpe** — la rentabilidad obtenida por cada unidad de oscilación, al alza o a la baja → [ratio de Sharpe](../../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)
 - **Beta** — cuánto se mueve una posición cuando se mueve el índice de referencia → [Beta y rendimiento activo](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md)
 - **Correlación** — cuán estrechamente se mueve una posición con el índice de referencia → [Correlación](../../../financial-theory/technical-analysis/risk-metrics/correlation.md)
+- **Diferencia**, **Tracking error** y **Ratio de información** — con un índice de referencia, en la línea bajo **En comparación con**: cuánto terminó tu cartera por encima o por debajo de él en el periodo, en puntos porcentuales; cuánto se alejaron los dos, en un año; y cuán regular fue esa brecha → [Beta y rendimiento activo](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
 - **En comparación con** y la línea discontinua — tu índice de referencia y la línea entre una mejor y una peor retribución → [Selección del índice de referencia](../../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
 
 **Cómo leerlo**
