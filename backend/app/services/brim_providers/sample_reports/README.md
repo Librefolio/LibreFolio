@@ -71,6 +71,8 @@ are declared in the plugin's `test_sample_sets`.
 | gap  | `credit_agricole-gap-securities.xlsx` | Securities movements of three periods                                                                           | Role `securities`; a coupon inside the month no account export covers (`in_gap`)                                                             |
 | gap  | `credit_agricole-gap-account-1.xlsx`  | Account movements of May-June, with its header                                                                  | Role `account`; segment before the hole                                                                                                      |
 | gap  | `credit_agricole-gap-account-2.xlsx`  | Account movements of August, with its header; the opening balance differs from the first file's closing balance | A hole in July: a `gap` checkpoint (a proposed cash correction at its end)                                                                   |
+| history | `credit_agricole-history-securities.xlsx` | Securities movements from a year before the account export: a transfer, a purchase, a fund, two coupons, a redemption | Role `securities`; five rows with no account export (`no_account`), each with its neutral cash leg; the opening position counts the purchase |
+| history | `credit_agricole-history-account.xlsx` | Account movements of April only, with its header (opening balance 3000.00) | Role `account`; the gap-fix proposes the 2800.00 the history does not explain; no `coverage_starts_late` warning |
 
 The older `credit_agricole-export.*` (securities) and `credit_agricole-conti*.*` (account) files are not a matching pair:
 they stay as fixtures for the tests of single rows (unknown causali, unreadable amounts, the dates of the rows).

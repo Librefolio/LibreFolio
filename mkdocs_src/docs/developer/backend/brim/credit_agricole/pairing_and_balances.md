@@ -52,7 +52,8 @@ the history: `before` (up to the opening balance's day), `gap` (inside a [hole](
 | Securities with cash, **both** dates (operation and value) inside one hole | `standalone` | `in_gap` |
 | Securities with cash, several account candidates and no certainty | `excluded` | `ambiguous` |
 | Securities with cash, settling after the last day the account covers | `excluded` | `not_yet_settled` |
-| Securities with cash, settling on a day no account file covers (or no account file at all) | `excluded` | `outside_cash_coverage` |
+| Securities with cash and a `Controvalore`, **both** dates (operation and value) on days no account file covers, in no hole, not after the last covered day (or no account file at all) | `standalone` | `no_account` |
+| Securities with cash, settling on a day no account file covers, and not `no_account`: no `Controvalore`, one date covered and the other not, or one date inside a hole and the other outside it | `excluded` | `outside_cash_coverage` |
 | Securities with cash, the account covers its day and has no matching row | `excluded` | `no_counterpart` |
 | Securities, causale not in the table | `excluded` | `unknown_type` |
 | Account row, amount unreadable | `excluded` | `invalid` |
@@ -61,9 +62,16 @@ the history: `before` (up to the opening balance's day), `gap` (inside a [hole](
 | Account `COMPRAVENDITA` with no securities row | `standalone` | `no_counterpart` |
 | A row of a file that lost the day to another download ([several downloads](detection.md#rule-m)) | `excluded` | `superseded` |
 
+A `no_account` row is a purchase, coupon, redemption or maturity on days **no account export bounds**: before the first export,
+or in a tract between two exports that state no balance. A day inside the period an account file declares (even when its
+balances do not add up), or inside the stretch between two stated balances, never qualifies: there the account export has the
+last word, and a securities row without its account row stays out. A `no_account` row is imported with the cash of its own
+`Controvalore`, and the parse adds a [neutral leg](parse.md#neutral-legs) so that the cash never goes below zero. The quantities
+of its purchases and redemptions count in the position truth of the opening.
+
 The rule behind the asymmetry: **an account row is cash the bank really moved**, so it is never dropped for lack
-of a pair — only for being unreadable. A securities row with cash and no counterpart cannot be imported alone
-without counting the money twice or leaving it without cash, so it is left out and said so.
+of a pair — only for being unreadable. A securities row with cash and no counterpart, on a day the account
+covers, cannot be imported alone without counting the money twice or leaving it without cash, so it is left out and said so.
 
 ### 🧮 Cash coverage {: #cash-coverage }
 
