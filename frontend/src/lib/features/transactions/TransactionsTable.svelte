@@ -29,7 +29,7 @@
 
     import DataTable from '$lib/components/table/DataTable.svelte';
     import DataTablePagination from '$lib/components/table/DataTablePagination.svelte';
-    import type {BulkAction, ColumnDef, CellContent, FilterValue, HeaderAction, RowAction, SortState} from '$lib/components/table/types';
+    import type {BulkAction, ColumnDef, CellContent, CellContext, FilterValue, HeaderAction, RowAction, SortState} from '$lib/components/table/types';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
 
     import {assetStoreVersion, ensureAssetsLoaded, getAssetInfo} from '$lib/stores/reference/assetStore';
@@ -521,9 +521,10 @@
         return `--broker-bg:${c.bg};--broker-text:${c.text};--broker-dark-bg:${c.darkBg};--broker-dark-text:${c.darkText};--broker-vivid:${c.vivid};--broker-vivid-light:${c.vividLight};`;
     }
 
-    /** DF-8 (Q2): compact, the whole quantity in `data-copy-text` for «Copy cell» and «Copy row». */
-    function formatQty(q: string): {type: 'html'; html: string} {
-        return {type: 'html', html: formatTxQuantityHtml(q)};
+    /** DF-8 (Q2): compact, the whole quantity in `data-copy-text` for «Copy cell» and «Copy row»; its decimals lined up
+     *  with the column on its page (DF-8h-4b, `ctx`). */
+    function formatQty(q: string, ctx?: CellContext): {type: 'html'; html: string} {
+        return {type: 'html', html: formatTxQuantityHtml(q, {alignTo: ctx?.fractionDigits})};
     }
 
     function eventTooltipText(eventId: number): string {
@@ -704,7 +705,9 @@
             urlKey: 'qty',
             filterable: true,
             getValue: (d) => Number((d.followTx ?? d.tx).quantity),
-            cell: (d) => formatQty(d.tx.quantity),
+            cell: (d, ctx) => formatQty(d.tx.quantity, ctx),
+            // DF-8h-4b: a transaction's quantity is not masked (D5′), so every non-zero one counts.
+            alignDecimals: (d) => (d.tx.quantity && Number(d.tx.quantity) !== 0 ? d.tx.quantity : null),
         },
         {
             id: 'cash',
