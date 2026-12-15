@@ -1636,6 +1636,16 @@ def services_transfer_cost_estimate(verbose: bool = False, test_names: list = No
     return engine_ok and grace_ok
 
 
+def services_fifo_reward_linked_charge(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a FEE or TAX linked to a REWARD goes where the reward's income goes, in both views (IP-7b)."""
+    print_section("Services: FIFO Reward Linked Charge (IP-7b)")
+    print_info("Testing: backend/app/services/financial_math/fifo/economics.py (_linked_reward, _reward_charge_operations, _waiting_parent)")
+    print_info("Tests: OWN_LOT on the income's lots or the reward's own lot, MERGED on the lots that took its units; same-day trades and the charge's day play no part; orphan with its income; waits for a reward after the end; another broker keeps the ladder")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial/test_fifo_reward_linked_charge.py", test_names)
+    return run_command(cmd, "FIFO reward linked charge tests", verbose=verbose)
+
+
 def services_portfolio_price_anchor(verbose: bool = False, test_names: list = None) -> bool:
     """Test that the portfolio engine loads each asset's prices from its anchor, with the old whole-history load's results (L10)."""
     print_section("Services: Portfolio Price Anchor (L10)")
@@ -4237,6 +4247,18 @@ Note: No backend server required.
         # skips this action so that the file runs once there.
         in_all=False,
         # PURE: PortfolioCalculationEngine and PortfolioService on private SQLite files under tmp_path; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "fifo-reward-linked-charge",
+        services_fifo_reward_linked_charge,
+        name="FIFO Reward Linked Charge",
+        desc="IP-7b: a FEE or TAX linked to a REWARD goes where the reward's income goes (LINKED_INCOME): in the OWN_LOT view on the lots held the day before by the income's weights, else on the lot the reward opened, also for a reward of unknown value; in the MERGED view on the lots that took its units, by the units each took, else on the reward's own lot; a trade of the same day or the charge's own day never take it; orphan with an orphan income; waits for a reward after the end; a reward of another broker keeps the ladder",
+        # The file sits in test_financial/, which roi-fifo-utils runs whole: the derived "all"
+        # skips this action so that the file runs once there.
+        in_all=False,
+        # PURE: run_fifo_lot_engine on hand-written inputs; no DB, no server, no network.
         isolation="pure",
     )
     add_test(
