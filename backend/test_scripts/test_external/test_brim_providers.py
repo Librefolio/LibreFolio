@@ -666,7 +666,7 @@ class TestReportSetPlugin:
                         plugin.parse(SAMPLE_DIR / name, broker_id=1)
 
     def test_combined_parse_contract(self, code: str, plugin: BRIMProvider):
-        """Positions point at extracted assets; every transaction carries ``import`` and the history tag; one opening, the earliest."""
+        """Positions point at extracted assets; every transaction carries ``import`` and the history tag; one opening, the earliest (none when the set states no balance)."""
         for path in _combined_samples_for(plugin):
             out = plugin.parse(path, broker_id=1)
 
@@ -674,6 +674,8 @@ class TestReportSetPlugin:
             assert positions <= set(out.extracted_assets), f"{path.name}: positions on assets that were not extracted: {positions - set(out.extracted_assets)}"
             untagged = [tx.description for tx in out.transactions if not {"import", plugin.history_tag} <= set(tx.tags or [])]
             assert not untagged, f"{path.name}: transactions without the import and {plugin.history_tag!r} tags: {untagged}"
+            if not out.checkpoints and not out.verifications:
+                continue  # a set that states no balance (a securities export alone) has no truth point: nothing to compare with the bank
             kinds = [checkpoint.kind for checkpoint in out.checkpoints]
             assert kinds.count("opening") == 1, f"{path.name}: checkpoint kinds {kinds}"
             opening = next(checkpoint for checkpoint in out.checkpoints if checkpoint.kind == "opening")
@@ -3812,6 +3814,9 @@ class TestPluginFrontendContract:
         ("broker_credit_agricole", _ContractSampleSet("broker_credit_agricole", 0, "credit_agricole-main-set")),
         ("broker_credit_agricole", _ContractSampleSet("broker_credit_agricole", 1, "credit_agricole-gap-set")),
         ("broker_credit_agricole", _ContractSampleSet("broker_credit_agricole", 2, "credit_agricole-history-set")),
+        ("broker_credit_agricole", _ContractSampleSet("broker_credit_agricole", 3, "credit_agricole-early-set")),
+        # IP-3: the history securities export as a set of its own, the account role absent (it is optional).
+        ("broker_credit_agricole", _ContractSampleSet("broker_credit_agricole", 4, "credit_agricole-history-securities-set")),
         ("broker_credit_agricole", CA_ACCOUNT_ONLY),
         ("broker_credit_agricole", CA_SECURITIES_ONLY),
         ("broker_danske_bank", _ContractSampleSet("broker_danske_bank", 0, "danske_bank-main-set")),

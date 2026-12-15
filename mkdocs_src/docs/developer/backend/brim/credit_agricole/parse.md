@@ -72,6 +72,7 @@ are in English and localised by the wizard.
 | `ca_securities_unknown_causale` | notice | warning | a securities causale is not in the table (reason `unknown_type`) |
 | `ca_account_invalid_amount` | notice | warning | an account amount cannot be read (row skipped) |
 | `ca_succession_transfer_in` | notice | info | transfers from another dossier (one notice for all) |
+| `ca_no_account_export` | notice | info | the set holds no account row at all (a securities export imported alone): the cash is the dossier's own, not compared with the bank (no `context`) |
 | `ca_no_account_neutral` | notice | info | rows imported with no account export, each with its [neutral leg](#neutral-legs) (`context.count`, one notice for all, the securities rows as evidence) |
 | `ca_account_maturity_unlinked` | notice | warning | an account maturity has no same-day coupon nominal |
 | `ca_unknown_causale` | notice | info | tier-4 rows (one notice for all) |
@@ -93,6 +94,7 @@ The notices of the **set** (`describe_set`, English, localised by the wizard as
 |---|---|
 | `empty_member` | an export has no rows |
 | `overlap_mismatch` | two downloads of one role contradict each other on a day ([several downloads](detection.md#rule-m)) |
+| `opening_balance_computed` | the [opening is computed](pairing_and_balances.md#computed-opening) from the account rows (`context`: `date`, `amount`, `currency`, `statement_date`) |
 | `account_gap` | a [hole](pairing_and_balances.md#balances); `corrected` says whether a cash correction is proposed |
 | `balance_chain_broken` | a `broken` interval or two statements of one day that disagree |
 | `ambiguous` | rows that could not be paired with certainty (`context.rows`) |

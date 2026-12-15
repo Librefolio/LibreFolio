@@ -140,8 +140,8 @@ identical to the owner; `mismatch_days` feeds the `overlap_mismatch` notice.
 ## 🎭 Roles and the contract
 
 A report-set plugin overrides `report_roles` with one `BRIMReportRole` per export. The examples are Danske's;
-Crédit Agricole declares `securities` and `account`, both required and multiple, `.csv` and `.xlsx`, with `account`
-at `max_history` `P2Y` and `must_cover` `securities`.
+Crédit Agricole declares `securities` (required) and `account` (optional: a securities export alone is a complete set), both
+multiple, `.csv` and `.xlsx`, with `account` at `max_history` `P2Y` and `must_cover` `securities`.
 
 | Field | Meaning | Danske `custody` | Danske `cash` |
 |---|---|---|---|

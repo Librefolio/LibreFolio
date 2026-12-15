@@ -12,7 +12,9 @@ Recognising the exports, reading rows and header, joining downloads, naming rows
 | `securities` | *Lista Movimenti Deposito Titoli* (**Portafoglio → Lista Movimenti**) | `Data operazione` | `Data valuta` | `.csv`, `.xlsx` | yes |
 | `account` | *Lista Movimenti Conto* (**Conti → Lista movimenti**) | `Data Op.` | `Data Val.` | `.csv`, `.xlsx` | yes |
 
-Both roles are required. The `account` role declares `must_cover="securities"` (the preview warns when the account
+The `securities` role is required; the `account` role is **optional**: a securities export alone is a complete set of one file
+(every row with money is [imported with neutral cash](parse.md#neutral-legs), and the note `ca_no_account_export` says
+so), while an account export alone is refused. The `account` role declares `must_cover="securities"` (the preview warns when the account
 starts after the securities period or ends before it) and `max_history="P2Y"`, the two years the bank allows for it.
 
 - **Detection** (`detect_role` in `_rows.py`): a `.csv` or `.xlsx` whose first 60 rows contain the securities
