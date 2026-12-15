@@ -2921,8 +2921,9 @@ describe('canonical overlay axis and reference helpers', () => {
                 expect(schedule, `${name}: the relabel runs once no tick has come for ZOOM_LABEL_SETTLE_MS`).toMatch(/\bzoomLabelTimer\s*=\s*setTimeout\(\s*\(\)\s*=>\s*\{[^}]*\bapplyZoomedAxisLabels\(\);[^}]*\},\s*ZOOM_LABEL_SETTLE_MS\s*\)/);
                 // The relabel sizes the policy on the visible count and merges it through the patch that resets the step.
                 expect(apply, `${name}: applyZoomedAxisLabels counts the visible window`).toMatch(/\bvisibleCount\s*[=:]\s*zoomedCategoryCount\(\)/);
-                expect(apply, `${name}: applyZoomedAxisLabels sizes the policy on it`).toMatch(/buildResponsiveXAxisPolicy\(\{[^}]*\bvisibleCount\b[^}]*\}\)/);
-                expect(apply, `${name}: applyZoomedAxisLabels merges categoryAxisLabelPatch(policy)`).toMatch(/\.setOption\(\{xAxis:\s*\{\s*axisLabel:\s*categoryAxisLabelPatch\(policy\)\s*\}\s*\}/);
+                // Re-pin (K7a L5): the policy and the patch are written once, in zoomedAxisLabels.ts; the chart hands it the count.
+                expect(apply, `${name}: applyZoomedAxisLabels sizes the policy on it, through respaceCategoryLabels`).toMatch(/\brespaceCategoryLabels\(\s*chartInstance\s*,\s*\{[^}]*\bvisibleCount\b[^}]*\}\)/);
+                expect(source, `${name}: imports respaceCategoryLabels from zoomedAxisLabels`).toMatch(/import \{[^}]*\brespaceCategoryLabels\b[^}]*\} from '\.\/zoomedAxisLabels';/);
                 // A resize keeps the window's spacing. Its policy is the one an `if (policy.axisLabel)` branch follows.
                 expect(source, `${name}: the resize policy counts the visible window`).toMatch(/buildResponsiveXAxisPolicy\(\{[^}]*\bvisibleCount:\s*zoomedCategoryCount\(\)[^}]*\}\);[^}]*?if \(policy\.axisLabel\) \{/);
                 expect(cleanup, `${name}: cleanup() cancels a pending relabel`).toMatch(/\bclear(?:Timer|Timeout)\(\s*zoomLabelTimer\s*\)/);
@@ -2979,8 +2980,9 @@ describe('canonical overlay axis and reference helpers', () => {
                 expect(keptResolution, `${name}: a kept resolution re-spaces the labels on the settled window`).toMatch(/\bapplyZoomedAxisLabels\(\)/);
                 expect(count, `${name}: visibleCategoryCount takes the window off the logical range`).toMatch(/\bcomputeZoomWindow\([^;]*\blogicalRange\s*\)/);
                 expect(count, `${name}: visibleCategoryCount counts that window`).toMatch(/\bvisiblePointCountFromZoom\(/);
-                expect(apply, `${name}: applyZoomedAxisLabels sizes the policy on the visible count`).toMatch(/buildResponsiveXAxisPolicy\(\{[^}]*\bvisibleCount:\s*visibleCategoryCount\(\)[^}]*\}\)/);
-                expect(apply, `${name}: applyZoomedAxisLabels merges categoryAxisLabelPatch(policy)`).toMatch(/\.setOption\(\{xAxis:\s*\{\s*axisLabel:\s*categoryAxisLabelPatch\(policy\)\s*\}\s*\}/);
+                // Re-pin (K7a L5): the policy and the patch are written once, in zoomedAxisLabels.ts; the chart hands it the count.
+                expect(apply, `${name}: applyZoomedAxisLabels sizes the policy on the visible count, through respaceCategoryLabels`).toMatch(/\brespaceCategoryLabels\(\s*chartInstance\s*,\s*\{[^}]*\bvisibleCount:\s*visibleCategoryCount\(\)[^}]*\}\)/);
+                expect(source, `${name}: imports respaceCategoryLabels from zoomedAxisLabels`).toMatch(/import \{[^}]*\brespaceCategoryLabels\b[^}]*\} from '\.\/zoomedAxisLabels';/);
                 expect(render, `${name}: the render sizes the labels on the zoom window it draws`).toMatch(/\bconst xAxisPolicy = buildResponsiveXAxisPolicy\(\{[^}]*\bvisibleCount:\s*visiblePointCountFromZoom\(\s*zoomWindow\s*,\s*dates\.length\s*\)/);
                 expect(render, `${name}: the render draws that zoom window`).toMatch(/\bdataZoom:\s*\[\{[^}]*\bstart:\s*zoomWindow\.start,\s*end:\s*zoomWindow\.end\b/);
                 expect(source, `${name}: the resize policy counts the visible window`).toMatch(/buildResponsiveXAxisPolicy\(\{[^}]*\bvisibleCount:\s*visibleCategoryCount\(\)[^}]*\}\);[^}]*?if \(policy\.axisLabel\) \{/);
@@ -2993,6 +2995,13 @@ describe('canonical overlay axis and reference helpers', () => {
                     expect(code, `${name}: ${fn} reads no getOption()`).not.toMatch(GET_OPTION_CALL);
                 }
             });
+        });
+
+        it('zoomedAxisLabels.ts sizes the category policy on the visible count and merges it through the patch that resets the step (47-1)', () => {
+            const source = withoutComments(readFileSync(new URL('./zoomedAxisLabels.ts', import.meta.url), 'utf8'));
+            expect(source).toMatch(/buildResponsiveXAxisPolicy\(\{[^}]*\baxisType:\s*'category'[^}]*\bvisibleCount\b[^}]*\}\)/);
+            expect(source).toMatch(/\.setOption\(\{xAxis:\s*\{\s*axisLabel:\s*categoryAxisLabelPatch\(policy\)\s*\}\s*\}\s*,\s*\{lazyUpdate:\s*true\}\)/);
+            expect(source, 'reads no getOption(): the window comes from the caller').not.toMatch(/\bgetOption\s*\(/);
         });
 
         describe('the arrows are re-aimed once a resize settles, and only on a chart that has some (Y-25)', () => {
