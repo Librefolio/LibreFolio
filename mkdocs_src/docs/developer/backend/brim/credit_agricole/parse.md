@@ -93,6 +93,7 @@ The notices of the **set** (`describe_set`, English, localised by the wizard as
 |---|---|
 | `empty_member` | an export has no rows |
 | `overlap_mismatch` | two downloads of one role contradict each other on a day ([several downloads](detection.md#rule-m)) |
+| `opening_balance_computed` | the [opening is computed](pairing_and_balances.md#computed-opening) from the account rows (`context`: `date`, `amount`, `currency`, `statement_date`) |
 | `account_gap` | a [hole](pairing_and_balances.md#balances); `corrected` says whether a cash correction is proposed |
 | `balance_chain_broken` | a `broken` interval or two statements of one day that disagree |
 | `ambiguous` | rows that could not be paired with certainty (`context.rows`) |
