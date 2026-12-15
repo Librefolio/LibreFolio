@@ -255,6 +255,12 @@ const REGISTRY: Site[] = [
         status: 'public',
         why: "The value part of a price-chart tooltip row (asset and FX detail): the price, or the percentage return, of an asset, an FX pair or an overlay signal at the hovered date — market data, never the user's holdings, so public by the rule that keeps prices, rates and percentages readable. It matches only since K step 16 (06/10) moved the currency badge out of the label and next to the value, so that a phone can shrink the label and keep both whole; before that the same value rendered as `${labelHtml}: ${Number(value).toFixed(4)}…` with no currency token beside it. Since M-18 (12/10) the value is written through formatFixed, the localized toFixed, in the interface language, and since C-97c (17/10) through formatPrice, which keeps a small price's significant digits: the same figure, so the same status.",
     },
+    {
+        file: 'lib/components/charts/priceChartTooltip.ts',
+        snippet: '`<strong>${formatPrice(marker.value, {minDecimals: 4})}</strong>${currencyBadge}`',
+        status: 'public',
+        why: "The amount of an asset event (a dividend, an interest, a price adjustment) in the event marker's tooltip of the asset and FX detail charts: what the asset pays per unit (or per N units), an asset-level fact that is the same for every holder and says nothing of the user's holdings, so public by the rule that keeps asset-level events readable.",
+    },
 ];
 
 const key = (s: {file: string; snippet: string}): string => `${s.file}\u0000${s.snippet}`;
@@ -324,6 +330,7 @@ describe('money rendered outside the masking channel (analysis §1.8 gate)', () 
         // one is a visible decision rather than a quiet edit to the registry.
         expect(listOf('public')).toEqual([
             // one element per line: parallel removals must not touch the same line
+            'lib/components/charts/priceChartTooltip.ts',
             'lib/components/charts/priceChartTooltip.ts',
             'lib/features/transactions/events/EventCreateMiniModal.svelte',
         ]);

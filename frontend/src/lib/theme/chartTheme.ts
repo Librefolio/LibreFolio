@@ -218,6 +218,15 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
 
 /** What the tooltips draw that is not a neutral. Their boxes and text: `chartNeutrals().tooltip`. */
 export const CHART_TOOLTIP_COLORS = {
+    /**
+     * The badge that names an event's type in the event tooltip: its text, and its fill, the same role at 15 %. A dividend is the
+     * warning, an interest the info, a maturity the gain; the price adjustment and the split have no state role, so they stay
+     * the neutral secondary text (the designer's call, not a borrowed category colour).
+     */
+    eventBadge(type: string): {text: string; background: string} {
+        const role = type === 'DIVIDEND' ? '--lf-warning' : type === 'INTEREST' ? '--lf-info' : type === 'MATURITY_SETTLEMENT' ? '--lf-gain' : '--lf-text-secondary';
+        return {text: roleNow(role), background: roleNowAlpha(role, 0.15)};
+    },
     candlestickBox: {
         /** An overlay series that reports no colour, the same in both themes. */
         get seriesFallback() {
