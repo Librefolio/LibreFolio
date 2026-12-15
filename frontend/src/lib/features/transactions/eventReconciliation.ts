@@ -13,10 +13,10 @@
  */
 
 import {zodiosApi} from '$lib/api';
-import {decimalDigitCounts, normalizeDecimalInput, REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
+import {decimalDigitCounts, NO_DECIMAL_CAP, normalizeDecimalInput, REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatExactDecimal} from '$lib/utils/core/formatFixed';
-import {formatCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
+import {formatExactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
 import {eventTypesForTx} from './events/eventTypes';
 import {commitTransactions, type TxValidationIssue} from './txCommitApi';
 
@@ -181,10 +181,12 @@ export async function linkChosenEvent(row: Pick<ReconciliationRow, 'transactionI
 
 /**
  * The value of an event as the window writes it (77 SEL-C; the designer, 20/11). An event describes the asset, not the
- * portfolio, so its value is public (as in the transactions' event tooltip). Up to six decimals, what `AssetEvent.value`
- * keeps, so two candidates a fraction apart never read the same; a SPLIT's value is a ratio, written as the lots chart does («2:1»), with no currency.
+ * portfolio, so its value is public (as in the transactions' event tooltip). Every digit it has, at least 2 decimals
+ * (DF-8: `AssetEvent.value` keeps 15 significant digits, every decimal place within them), so two candidates a fraction
+ * apart never read the same — `0.1234567` and `0.1234568` both show whole; a SPLIT's value is a ratio, written as the lots
+ * chart does («2:1»), with no currency, every digit of it too.
  */
 export function eventValueHtml(event: Pick<ReconciliationCandidate, 'type' | 'value' | 'currency'>): string {
-    if (event.type === 'SPLIT') return `<span class="currency-amount">${escapeHtml(formatExactDecimal(event.value, {minFrac: 0, maxFrac: 8}))}:1</span>`;
-    return formatCurrencyAmountHtml(Number(event.value), event.currency, {minFraction: 2, maxFraction: 6, sensitivity: 'public'});
+    if (event.type === 'SPLIT') return `<span class="currency-amount">${escapeHtml(formatExactDecimal(event.value, {minFrac: 0, maxFrac: NO_DECIMAL_CAP}))}:1</span>`;
+    return formatExactCurrencyAmountHtml(String(event.value), event.currency, {sensitivity: 'public'});
 }
