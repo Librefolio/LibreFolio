@@ -139,6 +139,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/transactions/form/signHintColor.test.ts",
             "src/lib/features/transactions/import/importResolutionHelpers.test.ts",
             "src/lib/features/transactions/import/assetResolution.test.ts",
+            "src/lib/features/transactions/import/duplicatesState.test.ts",
             "src/lib/features/transactions/import/identifierPrompt.test.ts",
             "src/lib/features/transactions/import/importRowState.test.ts",
             "src/lib/features/transactions/import/importDuplicateResolver.test.ts",
