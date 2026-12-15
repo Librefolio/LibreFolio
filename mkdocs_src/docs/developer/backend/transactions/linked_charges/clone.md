@@ -33,8 +33,8 @@ clone it with the trade's asset, link the copy, delete the original. Nothing is 
 
 ## 🎁 Why the Reward has no type pair {: #reward }
 
-A REWARD (staking, airdrop: units received with no cash) is in no swap group, and its `charge_role` is `None`. A
-saved REWARD stays a REWARD.
+A REWARD (staking, airdrop: units received with no cash) is in no swap group. Its `charge_role` is `parent` (a staking
+reward has its tax), so a FEE or a TAX can be linked to it. A saved REWARD stays a REWARD.
 
 - **Not a DIVIDEND.** A dividend is cash income with no quantity. A reward is units with no cash
   (`cash_mode: forbidden`, `quantity_mode: required`). The two rows do not share their fields, which is what a swap

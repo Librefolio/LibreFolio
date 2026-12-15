@@ -46,7 +46,7 @@ batch, after updates, creates, promotes and pair links.
 | The charge is a `FEE` or a `TAX` | `chargeNotACharge` | `type` |
 | The charge is not a leg of a pair (`related_transaction_id` set) | `chargeRowIsPaired` | `role: "charge"` |
 | The parent exists, the batch does not delete it, and the user can view its broker | `chargeParentNotFound` | `parentId` |
-| The parent is one of the six parent types | `chargeParentTypeNotAllowed` | `type` |
+| The parent is one of the seven parent types | `chargeParentTypeNotAllowed` | `type` |
 | The parent is not a leg of a pair | `chargeRowIsPaired` | `role: "parent"` |
 | Same broker | `chargeBrokerMismatch` | `brokerId`, `parentBrokerId` |
 | A charge without an asset is not linked to a parent with one (clone the charge instead) | `chargeAssetMissing` | `parentAssetId` |

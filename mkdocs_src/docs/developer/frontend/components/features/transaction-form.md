@@ -13,7 +13,7 @@ in the same folder, which read that state as props, write back only what they bi
 | `TxFormBanners` | The inline banners: a failed commit, the validation result and its issues, the partner loading |
 | `TxFormPairSection` | The two-sided form of a pair (FX, transfer of an asset, transfer of cash): the shared fields, then **From** and **To** |
 | `TxFormSingleSection` | The one-row form: date, type, quantity and cash, asset, broker, and the cost basis of an adjustment |
-| `TxFormChargesSection` | The linked charges of a parent (a BUY, SELL, DIVIDEND, INTEREST, DEPOSIT or WITHDRAWAL): its FEE and TAX rows, «Open» on each, and the read-only total, «Total charged» or «Net received», one amount per currency |
+| `TxFormChargesSection` | The linked charges of a parent (a BUY, SELL, DIVIDEND, INTEREST, DEPOSIT, WITHDRAWAL or REWARD): its FEE and TAX rows, «Open» on each, and the read-only total, «Total charged» or «Net received», one amount per currency |
 | `TxFormParentSection` | «Linked to», in the form of a FEE or a TAX: the transaction it belongs to, with «Open» |
 | `TxFormOptionalSection` | The optional fields: linked event, tags, description, link id, pair partner |
 
