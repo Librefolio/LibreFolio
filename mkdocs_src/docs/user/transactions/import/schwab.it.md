@@ -33,11 +33,13 @@ Per esportare la cronologia delle transazioni da Charles Schwab:
 - **Advisor Fee** e **ADR Mgmt Fee** diventano commissioni; **Foreign Tax Paid** diventa un'imposta.
 - Una riga di dividendo senza ticker (ad esempio da un fondo monetario) viene importata come interesse, con un avviso.
 - Le operazioni societarie (Stock Split, Reverse Split, Stock Merger, Name Change, Spin-Off, Journaled Shares, Conversion, Stock Div Dist) vengono importate come rettifiche contrassegnate con `corporate-action`; una riga con quantità 0 viene lasciata fuori ed elencata nello stesso tipo di avviso.
-- Un valore **Fees & Comm** diverso da zero viene importato come riga di commissione separata.
+- Un valore **Fees & Comm** diverso da zero è una riga **Commissione** [collegata alla sua operazione](../form.md#linked-charges).
+  L'importo dell'operazione è senza la commissione: insieme alla commissione dà l'**Amount** del file.
 
-## ⚠️ Limiti {: #limits }
+??? info "Dati da una versione precedente"
 
-- **La commissione viene conteggiata due volte.** L'**Amount** di un acquisto o di una vendita include già il valore **Fees & Comm**, e tale valore viene importato anche come riga **Commissione** separata. Finché LibreFolio non collega le due voci, la tua liquidità risulta inferiore a quella di Schwab per un importo pari alla somma di tali commissioni. Dopo l'importazione, elimina le righe **Commissione**, oppure sottrai la commissione dall'importo di ciascuna operazione e mantieni la commissione, [collegata all'operazione](../form.md#linked-charges).
+    Un acquisto o una vendita può includere la commissione nell'importo e avere anche una riga **Commissione** per la
+    stessa commissione, che così viene contata due volte. Elimina quelle transazioni e importa di nuovo il file.
 
 ## 🔗 Riferimento per sviluppatori
 

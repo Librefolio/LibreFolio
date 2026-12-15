@@ -33,11 +33,13 @@ Pour exporter votre historique de transactions depuis Charles Schwab :
 - **Advisor Fee** et **ADR Mgmt Fee** deviennent des frais ; **Foreign Tax Paid** devient un impôt.
 - Une ligne de dividende sans ticker (par exemple provenant d'un fonds monétaire) est importée comme un intérêt, avec un avertissement.
 - Les opérations sur titres (Stock Split, Reverse Split, Stock Merger, Name Change, Spin-Off, Journaled Shares, Conversion, Stock Div Dist) sont importées comme des ajustements étiquetés `corporate-action` ; une ligne dont la quantité est 0 est laissée de côté et listée dans le même type d'avertissement.
-- Une valeur **Fees & Comm** non nulle est importée comme une ligne de frais distincte.
+- Une valeur **Fees & Comm** non nulle est une ligne **Frais** [liée à son opération](../form.md#linked-charges).
+  Le montant de l'opération est sans les frais : avec les frais, il donne le champ **Amount** du fichier.
 
-## ⚠️ Limites {: #limits }
+??? info "Données d'une version précédente"
 
-- **La commission est comptée deux fois.** Le champ **Amount** d'un achat ou d'une vente inclut déjà la valeur **Fees & Comm**, et cette valeur est également importée comme une ligne **Frais** distincte. Tant que LibreFolio ne relie pas les deux, votre liquidité se retrouve inférieure à celle de Schwab du montant de ces commissions. Après l'import, supprimez les lignes **Frais**, ou retirez la commission du montant de chaque transaction et conservez les frais, [liés à la transaction](../form.md#linked-charges).
+    Un achat ou une vente peut inclure ses frais dans le montant et avoir aussi une ligne **Frais** pour ces mêmes
+    frais, qui sont alors comptés deux fois. Supprimez ces transactions et importez de nouveau le fichier.
 
 ## 🔗 Référence développeur
 
