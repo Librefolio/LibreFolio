@@ -1,5 +1,10 @@
 """C-97a (workstream W, GitHub #43): manual prices and events refuse the digits they cannot keep; provider prices are truncated.
 
+DF-8 (the developer's decision, 15/12/2026) supersedes the decimal places below: a price and an event value keep every
+decimal place within 15 significant digits. A manual value is refused past 15 significant digits or the integer digits,
+never for its decimal places; a provider's value is cut at its 15th significant digit (``ROUND_DOWN``). The tests that
+pinned 12 or 6 decimal places now say so; where the text below still speaks of them, read it as history.
+
 Measured before the lot:
 
 * ``bulk_upsert_prices`` truncates every price to 6 decimals (``truncate_priceHistory``, ``ROUND_DOWN``),
@@ -360,15 +365,16 @@ async def test_guard_a_manual_close_that_fits_today_reads_back_as_today(owned, t
 
 
 @pytest.mark.asyncio
-async def test_a_manual_close_with_13_decimals_is_refused_and_nothing_of_the_call_is_written(owned):
-    """Red. Before: accepted, every close stored truncated to 0.000003.
+async def test_a_manual_close_with_17_significant_digits_is_refused_and_nothing_of_the_call_is_written(owned):
+    """Red. Before: accepted, every close stored truncated to 0.000003. DF-8 (15/12/2026): the cases had 13 decimal places,
+    which a close now keeps; they have 17 significant digits, past the 15 a double keeps.
 
     Contract: ValueError naming the asset, the maximum and both offending dates; the valid close of
     the same call (day 0) is not written either.
     """
-    data = [FAUpsert(asset_id=owned.asset_id, prices=[_point(0, "0.0000034573"), _point(1, "0.0000034573123"), _point(2, "0.0000034573999")])]
+    data = [FAUpsert(asset_id=owned.asset_id, prices=[_point(0, "0.0000034573"), _point(1, "0.0000034573123456789123"), _point(2, "0.0000034573999999999999")])]
 
-    refusal = await _manual_upsert_refused(owned, data, "a PEPE close of 0.0000034573123 EUR (13 decimals)")
+    refusal = await _manual_upsert_refused(owned, data, "a PEPE close of 0.0000034573123456789123 EUR (17 significant digits)")
 
     _assert_names_the_refusal(refusal, owned.asset_id, [_day(1), _day(2)])
     stored = await _stored(owned)
@@ -385,10 +391,10 @@ async def test_a_refused_close_writes_nothing_for_the_other_assets_of_the_call(o
     """
     data = [
         FAUpsert(asset_id=owned.other_asset_id, prices=[_point(0, "1.5")]),
-        FAUpsert(asset_id=owned.asset_id, prices=[_point(0, "0.0000034573123")]),
+        FAUpsert(asset_id=owned.asset_id, prices=[_point(0, "0.0000034573123456789123")]),
     ]
 
-    refusal = await _manual_upsert_refused(owned, data, "a PEPE close of 0.0000034573123 EUR (13 decimals), saved with another asset's price")
+    refusal = await _manual_upsert_refused(owned, data, "a PEPE close of 0.0000034573123456789123 EUR (17 significant digits), saved with another asset's price")
 
     _assert_names_the_refusal(refusal, owned.asset_id, [_day(0)])
     stored = await _stored(owned)
@@ -402,10 +408,10 @@ async def test_a_refused_close_in_the_second_chunk_writes_nothing_of_the_first(o
     ``bulk_upsert_prices`` commits every ``PRICE_UPSERT_CHUNK_SIZE`` dates: a check made chunk by chunk
     would leave the first chunk written. Contract: refused, nothing written.
     """
-    late = _point(PRICE_UPSERT_CHUNK_SIZE, "0.0000034573123")
+    late = _point(PRICE_UPSERT_CHUNK_SIZE, "0.0000034573123456789123")
     data = [FAUpsert(asset_id=owned.asset_id, prices=[*(_point(offset, "1.5") for offset in range(PRICE_UPSERT_CHUNK_SIZE)), late])]
 
-    refusal = await _manual_upsert_refused(owned, data, f"a history of {PRICE_UPSERT_CHUNK_SIZE + 1} closes whose last one, 0.0000034573123 EUR, has 13 decimals")
+    refusal = await _manual_upsert_refused(owned, data, f"a history of {PRICE_UPSERT_CHUNK_SIZE + 1} closes whose last one, 0.0000034573123456789123 EUR, has 17 significant digits")
 
     _assert_names_the_refusal(refusal, owned.asset_id, [late.date])
     stored = await _stored(owned)
@@ -428,16 +434,17 @@ async def test_a_manual_close_with_16_significant_digits_is_refused(owned):
 @pytest.mark.parametrize(
     ("field", "typed"),
     [
-        pytest.param("open", "1.0000000000001", id="open"),
-        pytest.param("high", "1.0000000000001", id="high"),
-        pytest.param("low", "0.9999999999999", id="low"),
+        pytest.param("open", "1.0000000000000001", id="open"),
+        pytest.param("high", "1.0000000000000001", id="high"),
+        pytest.param("low", "0.99999999999999999", id="low"),
     ],
 )
 async def test_a_manual_open_high_or_low_beyond_the_limits_is_refused(owned, field, typed):
-    """Red. Before: accepted, the field stored truncated to 6 decimals. Contract: any of open/high/low/close counts."""
+    """Red. Before: accepted, the field stored truncated to 6 decimals. Contract: any of open/high/low/close counts. DF-8:
+    the values have 17 significant digits (13 decimal places before, which a price now keeps)."""
     data = [FAUpsert(asset_id=owned.asset_id, prices=[_point(0, "1", **{field: typed})])]
 
-    refusal = await _manual_upsert_refused(owned, data, f"a manual {field} of {typed} EUR (13 decimals) beside a close of 1")
+    refusal = await _manual_upsert_refused(owned, data, f"a manual {field} of {typed} EUR (17 significant digits) beside a close of 1")
 
     _assert_names_the_refusal(refusal, owned.asset_id, [_day(0)])
     stored = await _stored(owned)
@@ -448,17 +455,18 @@ async def test_a_manual_open_high_or_low_beyond_the_limits_is_refused(owned, fie
 @pytest.mark.parametrize(
     ("field", "delivered", "expected"),
     [
-        pytest.param("close", "0.00000345731234567", "0.000003457312", id="close"),
-        pytest.param("open", "0.00000345731234567", "0.000003457312", id="open"),
-        pytest.param("high", "0.00000345731299999", "0.000003457312", id="high"),
-        pytest.param("low", "0.00000345731199999", "0.000003457311", id="low"),
+        pytest.param("close", "0.0000034573123456789123", "0.00000345731234567891", id="close"),
+        pytest.param("open", "0.0000034573123456789123", "0.00000345731234567891", id="open"),
+        pytest.param("high", "0.0000034573129999999999", "0.00000345731299999999", id="high"),
+        pytest.param("low", "0.0000034573119999999999", "0.00000345731199999999", id="low"),
     ],
 )
-async def test_a_provider_price_beyond_12_decimals_is_stored_truncated_at_12(owned, field, delivered, expected):
+async def test_a_provider_price_beyond_15_significant_digits_is_stored_truncated_at_15(owned, field, delivered, expected):
     """Red. Before: truncated at 6 decimals, the PEPE candle is stored at 0.000003.
 
-    Contract: never refused; cut to 12 decimals, ROUND_DOWN (the low 0.00000345731199999 is 0.000003457311,
-    not rounded up). The close of the open/high/low cases already has 12 decimals.
+    Contract (DF-8, 15/12/2026): never refused; cut to 15 significant digits, ROUND_DOWN, every decimal place within them
+    (the low 0.0000034573119999999999 is 0.00000345731199999999, not rounded up). Before DF-8 the cut was at 12 decimal
+    places, 0.000003457312. The close of the open/high/low cases has 12 decimals.
     """
     close = delivered if field == "close" else "0.000003457312"
     extra = {} if field == "close" else {field: delivered}
@@ -468,7 +476,7 @@ async def test_a_provider_price_beyond_12_decimals_is_stored_truncated_at_12(own
         pytest.fail(f"a {PROVIDER} refresh delivering a PEPE {field} of {delivered} EUR was refused ({refusal}): a provider's prices are truncated, never refused")
 
     row = (await _stored(owned))[(owned.asset_id, _day(0))]
-    assert getattr(row, field) == Decimal(expected), f"a {PROVIDER} refresh delivering a PEPE {field} of {delivered} EUR stores {getattr(row, field)}: expected {expected} (12 decimals, ROUND_DOWN)"
+    assert getattr(row, field) == Decimal(expected), f"a {PROVIDER} refresh delivering a PEPE {field} of {delivered} EUR stores {getattr(row, field)}: expected {expected} (15 significant digits, ROUND_DOWN)"
     assert row.source_plugin_key == PROVIDER
 
 
@@ -532,14 +540,15 @@ async def _upsert_events_refused(owned: _Owned, data: list[FAEventUpsert], story
 
 
 @pytest.mark.asyncio
-async def test_a_manual_event_with_7_decimals_is_refused_and_nothing_is_written(owned):
-    """Red. Before: accepted; the dividend of 0.1234567 reads back 0.123457.
+async def test_a_manual_event_with_16_significant_digits_beside_a_valid_one_is_refused_and_nothing_is_written(owned):
+    """Red. Before: accepted; the dividend reads back rounded. DF-8 (15/12/2026): the case was 0.1234567, 7 decimal
+    places, which an event value now keeps; it has 16 significant digits.
 
     Contract: AssetSourceError EVENT_TOO_MANY_DIGITS; the valid event of the same item is not written either.
     """
-    data = [_event_item(owned.asset_id, [_event(0, "DIVIDEND", "0.123456"), _event(1, "DIVIDEND", "0.1234567")])]
+    data = [_event_item(owned.asset_id, [_event(0, "DIVIDEND", "0.123456"), _event(1, "DIVIDEND", "0.1234567890123456")])]
 
-    refusal = await _upsert_events_refused(owned, data, "a PEPE dividend of 0.1234567 EUR (7 decimals)")
+    refusal = await _upsert_events_refused(owned, data, "a PEPE dividend of 0.1234567890123456 EUR (16 significant digits)")
 
     assert refusal.error_code == "EVENT_TOO_MANY_DIGITS", f"refused with {refusal.error_code}: {refusal.message}"
     rows = await _stored_events(owned)
@@ -567,10 +576,10 @@ async def test_a_refused_event_in_a_later_item_writes_nothing_of_the_earlier_one
     """
     data = [
         _event_item(owned.other_asset_id, [_event(0, "INTEREST", "1.50")]),
-        _event_item(owned.asset_id, [_event(0, "DIVIDEND", "0.1234567")]),
+        _event_item(owned.asset_id, [_event(0, "DIVIDEND", "0.1234567890123456")]),
     ]
 
-    refusal = await _upsert_events_refused(owned, data, "a PEPE dividend of 0.1234567 EUR (7 decimals), saved after another asset's interest")
+    refusal = await _upsert_events_refused(owned, data, "a PEPE dividend of 0.1234567890123456 EUR (16 significant digits), saved after another asset's interest")
 
     assert refusal.error_code == "EVENT_TOO_MANY_DIGITS", f"refused with {refusal.error_code}: {refusal.message}"
     assert (refusal.details.get("item_index"), refusal.details.get("asset_id")) == (1, owned.asset_id), f"the refusal does not name its item (decision 22): details {refusal.details}"
@@ -585,7 +594,7 @@ async def test_the_events_endpoint_answers_400_event_too_many_digits(owned):
     Contract: 400, ``detail.error_code`` EVENT_TOO_MANY_DIGITS, nothing written. The route function is
     called as FastAPI calls it, minus HTTP: its dependencies given directly, the caller ``_CALLER``.
     """
-    item = _event_item(owned.asset_id, [_event(0, "DIVIDEND", "0.1234567")])
+    item = _event_item(owned.asset_id, [_event(0, "DIVIDEND", "0.1234567890123456")])
     answer: HTTPException | None = None
     async with AsyncSession(get_async_engine(), expire_on_commit=False) as session:
         try:
@@ -593,10 +602,10 @@ async def test_the_events_endpoint_answers_400_event_too_many_digits(owned):
         except HTTPException as refusal:
             answer = refusal
     if answer is None:
-        pytest.fail(f"POST /assets/events saved a PEPE dividend of 0.1234567 EUR (200): it reads back as {_describe_events(await _stored_events(owned))}, instead of answering 400 EVENT_TOO_MANY_DIGITS")
+        pytest.fail(f"POST /assets/events saved a PEPE dividend of 0.1234567890123456 EUR (200): it reads back as {_describe_events(await _stored_events(owned))}, instead of answering 400 EVENT_TOO_MANY_DIGITS")
 
     detail = answer.detail if isinstance(answer.detail, dict) else {}
-    assert (answer.status_code, detail.get("error_code")) == (400, "EVENT_TOO_MANY_DIGITS"), f"POST /assets/events answers {answer.status_code} {answer.detail!r} to a PEPE dividend of 0.1234567 EUR: expected 400 EVENT_TOO_MANY_DIGITS"
+    assert (answer.status_code, detail.get("error_code")) == (400, "EVENT_TOO_MANY_DIGITS"), f"POST /assets/events answers {answer.status_code} {answer.detail!r} to a PEPE dividend of 0.1234567890123456 EUR: expected 400 EVENT_TOO_MANY_DIGITS"
     rows = await _stored_events(owned)
     assert not rows, f"the request was refused, yet events were written: {_describe_events(rows)}"
 
@@ -755,7 +764,7 @@ async def _provider_upsert_never_raising(data: list[FAUpsert], story: str) -> di
         pytest.param("close", "1E+48", id="close-1E+48"),
         pytest.param("close", "1E+400", id="close-1E+400"),
         pytest.param("close", "1E+1000000", id="close-1E+1000000"),
-        pytest.param("close", "1E-13", id="close-1E-13-truncates-to-0"),
+        pytest.param("close", "1E-101", id="close-1E-101-closer-to-zero-than-the-api-carries"),
         pytest.param("open", "1E+60", id="open-1E+60"),
         pytest.param("high", "1E+400", id="high-1E+400"),
         pytest.param("low", "1E+13", id="low-1E+13"),
@@ -764,7 +773,7 @@ async def _provider_upsert_never_raising(data: list[FAUpsert], story: str) -> di
     ],
 )
 async def test_a_provider_date_with_an_unstorable_value_is_skipped_and_reported(owned, field, delivered):
-    """Red today: a value of 1E+13 (a close, a low), a close of 1E-13 (truncated to 0) or a volume of 1E+25 or 1E+400 (a
+    """Red today: a value of 1E+13 (a close, a low), a close of 1E-101 (closer to zero than the API carries; 1E-13, truncated to 0, before DF-8) or a volume of 1E+25 or 1E+400 (a
     REAL inf) is stored; from 1E+48 a price makes the truncation raise ``InvalidOperation``, which loses the whole chunk.
 
     Contract (R13-SEC2): the date that cannot be stored (day 1, between two valid ones) is skipped and reported in the
@@ -997,7 +1006,7 @@ async def test_a_manual_event_beyond_12_integer_digits_is_refused_and_nothing_is
     assert refusal.error_code == "EVENT_TOO_MANY_DIGITS", f"refused with {refusal.error_code}: {refusal.message}"
     details = refusal.details or {}
     maxima = {key: details.get(key) for key in ("max_decimal_places", "max_significant_digits", "max_integer_digits")}
-    assert maxima == {"max_decimal_places": 6, "max_significant_digits": 15, "max_integer_digits": 12}, f"the refusal's details give the maxima {maxima}: expected 6 decimal places, 15 significant digits, 12 integer digits ({details})"
+    assert maxima == {"max_decimal_places": None, "max_significant_digits": 15, "max_integer_digits": 12}, f"the refusal's details give the maxima {maxima}: expected 15 significant digits, 12 integer digits, and no decimal places (DF-8 removed that limit) ({details})"
     named = [(event.get("event_index"), event.get("date")) for event in details.get("events", [])]
     assert named == [(1, _day(1).isoformat())], f"the refusal names the events {named}: expected event 1, on {_day(1)} ({details})"
     rows = await _stored_events(owned)
@@ -1235,16 +1244,15 @@ def _names_the_asset(entry: dict, asset_id: int) -> bool:
 @pytest.mark.parametrize(
     ("delivered", "expected", "before"),
     [
-        pytest.param("784.0774475", "784.077447", "784.077448", id="784.0774475"),
-        pytest.param("0.1234567", "0.123456", "0.123457", id="0.1234567"),
+        pytest.param("784.0774475", "784.0774475", "784.077447", id="784.0774475"),
+        pytest.param("0.1234567", "0.1234567", "0.123456", id="0.1234567"),
     ],
 )
-async def test_wb68_a_provider_event_value_past_6_decimals_is_stored_cut_at_6(owned, assigned, delivered, expected, before):
-    """Red today: ``_storable_events`` lets the dividend through as it comes, and ``RealDecimal(18, 6)`` reads the double
-    back rounded half-even at 6 decimals: 784.0774475 reads back 784.077448 and 0.1234567 reads back 0.123457 (``before``).
-
-    Contract (W-B68): cut as a provider price is cut (``storable_value``), ROUND_DOWN at the 6 decimals of
-    ``AssetEvent.value``: stored under the assignment and read back as ``expected``, 784.077447 and 0.123456.
+async def test_wb68_a_provider_event_value_past_6_decimals_is_stored_whole(owned, assigned, delivered, expected, before):
+    """Contract (W-B68, DF-8 15/12/2026): a provider's event value is cut as a provider price is cut (``storable_value``),
+    at 15 significant digits, ROUND_DOWN, every decimal place within them: 784.0774475 and 0.1234567 have fewer, so they
+    are stored under the assignment and read back whole. Before DF-8 they were cut at the 6 decimals of
+    ``AssetEvent.value``, 784.077447 and 0.123456 (``before``).
     """
     story = f"a provider dividend of {delivered} EUR on {_day(0)}"
 
@@ -1252,7 +1260,7 @@ async def test_wb68_a_provider_event_value_past_6_decimals_is_stored_cut_at_6(ow
 
     found = await _read_back(owned, 0, "DIVIDEND")
     cut = [(Decimal(expected), assigned.assignment_id)]
-    assert found == cut, f"W-B68: {story} reads back as {found} (value, assignment): expected {expected} under assignment {assigned.assignment_id}, cut ROUND_DOWN at the 6 decimals AssetEvent.value keeps, as a provider price is; before the cure it read back {before}, the double rounded on read"
+    assert found == cut, f"W-B68: {story} reads back as {found} (value, assignment): expected {expected} under assignment {assigned.assignment_id}, every decimal place kept (DF-8); before DF-8 it was cut to {before}"
 
 
 @pytest.mark.asyncio
@@ -1260,7 +1268,7 @@ async def test_wb68_a_provider_event_value_past_15_significant_digits_is_stored_
     """Red today: a dividend of 123456789012.123999 EUR — 12 integer digits, the limit, and 6 decimals, but 18 significant
     digits — is written as it comes, and the double it becomes reads back 123456789012.124000: rounded up, not cut.
 
-    Contract (W-B68): ROUND_DOWN at 6 decimals, then at 15 significant digits, what a REAL gives back: stored and read back
+    Contract (W-B68, DF-8): ROUND_DOWN at 15 significant digits, what a REAL gives back: stored and read back
     123456789012.123. The backlog's 123456789012.123456 cannot be red here: its 16th significant digit is a 4, so the read's
     rounding already lands on the cut value today; it is red in ``test_wb68_what_a_refresh_writes_is_what_is_read_back``.
     """
@@ -1275,29 +1283,29 @@ async def test_wb68_a_provider_event_value_past_15_significant_digits_is_stored_
 
 
 @pytest.mark.asyncio
-async def test_wb68_a_provider_split_whose_ratio_cuts_to_0_is_dropped_the_others_written_and_one_warning_names_it(owned, assigned):
-    """Red today: a SPLIT of ratio 0.0000001 is above 0, so X-R47 lets it through, and it is written as it comes: it reads
-    back 0.000000, the very ratio X-R47 drops (linked to a transaction, a ratio of 0 made the portfolio engine raise).
-
-    Contract (W-B68): the ratio is judged as the column keeps it, cut ROUND_DOWN at 6 decimals: 0, so the SPLIT (day 1) is
-    dropped as an invalid split — no row on its key — and one warning names it (its date, the words split and ratio) and
-    the asset; the other events of the call — a dividend (day 0), an interest (day 2), a SPLIT of 2 (day 3) — are written
-    under the assignment; nothing raises.
+async def test_wb68_a_provider_split_of_a_tiny_ratio_is_written_with_the_others_and_no_split_warning(owned, assigned):
+    """DF-8 (15/12/2026) changes W-B68's case: a SPLIT of ratio 0.0000001 used to be cut ROUND_DOWN at the 6 decimals of
+    ``AssetEvent.value`` to 0, the ratio X-R47 drops. The cut is now at the 15th significant digit, which never makes a
+    ratio above 0 into 0: the SPLIT is written as delivered, with the other events of the call — a dividend (day 0), an
+    interest (day 2), a SPLIT of 2 (day 3) — under the assignment, and no warning names a dropped split. A ratio of 0 or
+    below is still dropped by X-R47.
     """
     events = [_provider_event(0, "DIVIDEND", "1.5"), _provider_event(1, "SPLIT", "0.0000001"), _provider_event(2, "INTEREST", "2.25"), _provider_event(3, "SPLIT", "2")]
     story = f"a refresh delivering a SPLIT of ratio 0.0000001 on {_day(1)} beside a dividend, an interest and a SPLIT of 2"
 
     _written, captured = await _refresh_events(owned, assigned, events, story)
 
-    split = await _read_back(owned, 1, "SPLIT")
-    assert not split, f"W-B68: {story} stored that SPLIT, read back as {split} (value, assignment): a ratio of 0, the very case X-R47 drops; expected it dropped, its ratio judged once cut to the 6 decimals AssetEvent.value keeps"
     rows = await _stored_events(owned)
     written = sorted((row.date, str(row.type), row.value, row.provider_assignment_id) for row in rows)
-    expected = [(_day(0), "DIVIDEND", Decimal("1.5"), assigned.assignment_id), (_day(2), "INTEREST", Decimal("2.25"), assigned.assignment_id), (_day(3), "SPLIT", Decimal("2"), assigned.assignment_id)]
-    assert written == expected, f"{story} wrote {_describe_events(rows)}: expected the three others alone"
+    expected = [
+        (_day(0), "DIVIDEND", Decimal("1.5"), assigned.assignment_id),
+        (_day(1), "SPLIT", Decimal("0.0000001"), assigned.assignment_id),
+        (_day(2), "INTEREST", Decimal("2.25"), assigned.assignment_id),
+        (_day(3), "SPLIT", Decimal("2"), assigned.assignment_id),
+    ]
+    assert written == expected, f"DF-8: {story} wrote {_describe_events(rows)}: expected all four, the SPLIT of 0.0000001 as delivered"
     warnings = _split_ratio_warnings(captured, 1)
-    assert len(warnings) == 1, f"{story} logged {len(warnings)} warning(s) naming the SPLIT of {_day(1)} and its ratio: expected one, so the operator learns the provider's split was dropped as invalid: {warnings}"
-    assert _names_the_asset(warnings[0], owned.asset_id), f"{story}: the warning about the dropped SPLIT of {_day(1)} does not name asset {owned.asset_id}: {warnings[0]}"
+    assert not warnings, f"DF-8: {story} logged a warning about the SPLIT of {_day(1)}, which is kept: {warnings}"
 
 
 @pytest.mark.asyncio
