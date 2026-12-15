@@ -236,7 +236,8 @@
       "deposit_assumed": "Credits recorded as deposits, because only money can be paid into an equity savings account: {count}. Check them.",
       "balance_chain_broken": "The stated balances do not add up with the movements: they are only compared, never used for a correction.",
       "demerger": "Row {row}: {name} received in a demerger — enter the cost per unit.",
-      "demerger_old_leg": "Row {row}: {name} leaves in a demerger — the invested capital does not go down by itself."
+      "demerger_old_leg": "Row {row}: {name} leaves in a demerger — the invested capital does not go down by itself.",
+      "values_rounded": "{count, plural, one {# value} other {# values}} had more than 15 significant digits and {count, plural, one {was} other {were}} rounded to the 15th digit."
     },
     "evidenceRowsTitle": "Source rows",
     "evidenceRowCount": "{n} rows",
@@ -616,7 +617,8 @@
       "deposit_assumed": "The payer's name is not a known kind of movement, so the row was read as a deposit.",
       "demerger": "A demerger is tax neutral: the cost of the old share is divided among the new ones in the ratio the tax administration announces. The file does not state the cost.",
       "demerger_old_leg": "The old row removes the whole holding. LibreFolio does not move its cost to the new rows: enter the cost of the new rows.",
-      "danske_trade_charges_included": "The bank states only the total: the fee column is always 0, so the commission is inside the amount. The cash is right; to track fees separately, split the row."
+      "danske_trade_charges_included": "The bank states only the total: the fee column is always 0, so the commission is inside the amount. The cash is right; to track fees separately, split the row.",
+      "values_rounded": "The file value has more than 15 significant digits: the stored value is rounded to the 15th digit, half to even."
     },
     "notesCount": "{n, plural, one {# note} other {# notes}}",
     "noNotices": "No warnings or notes",

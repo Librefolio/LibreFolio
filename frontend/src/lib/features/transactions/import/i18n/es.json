@@ -236,7 +236,8 @@
       "deposit_assumed": "Abonos registrados como ingresos, porque en una cuenta de ahorro en acciones solo se puede ingresar dinero: {count}. Revísalos.",
       "balance_chain_broken": "Los saldos indicados no cuadran con los movimientos: solo sirven para comparar, nunca para corregir.",
       "demerger": "Fila {row}: {name} recibido en una escisión — introduce el coste por unidad.",
-      "demerger_old_leg": "Fila {row}: {name} sale en una escisión — el capital invertido no baja por sí solo."
+      "demerger_old_leg": "Fila {row}: {name} sale en una escisión — el capital invertido no baja por sí solo.",
+      "values_rounded": "{count, plural, one {# valor tiene} other {# valores tienen}} más de 15 cifras significativas y {count, plural, one {se redondeó} other {se redondearon}} a la 15.ª cifra."
     },
     "evidenceRowsTitle": "Filas del archivo",
     "evidenceRowCount": "{n} filas",
@@ -616,7 +617,8 @@
       "deposit_assumed": "El nombre del pagador no es un tipo de movimiento conocido, así que la fila se leyó como ingreso.",
       "demerger": "Una escisión es fiscalmente neutra: el coste de la acción antigua se reparte entre las nuevas en la proporción que anuncia la administración tributaria. El archivo no indica el coste.",
       "demerger_old_leg": "La fila antigua retira toda la posición. LibreFolio no traslada su coste a las filas nuevas: introduce el coste de las filas nuevas.",
-      "danske_trade_charges_included": "El banco indica solo el total: la columna de comisiones es siempre 0, así que la comisión está dentro del importe. El efectivo es correcto; para registrar las comisiones aparte, divide la fila."
+      "danske_trade_charges_included": "El banco indica solo el total: la columna de comisiones es siempre 0, así que la comisión está dentro del importe. El efectivo es correcto; para registrar las comisiones aparte, divide la fila.",
+      "values_rounded": "El valor del archivo tiene más de 15 cifras significativas: el valor guardado se redondea a la 15.ª cifra, al par más cercano en caso de empate."
     },
     "notesCount": "{n, plural, one {# nota} other {# notas}}",
     "noNotices": "Sin advertencias ni notas",

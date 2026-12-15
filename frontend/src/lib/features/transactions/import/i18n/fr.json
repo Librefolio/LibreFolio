@@ -236,7 +236,8 @@
       "deposit_assumed": "Crédits enregistrés comme dépôts, car on ne peut verser que de l’argent sur un compte d’épargne en actions : {count}. Vérifiez-les.",
       "balance_chain_broken": "Les soldes indiqués ne concordent pas avec les mouvements : ils servent seulement à comparer, jamais à corriger.",
       "demerger": "Ligne {row} : {name} reçu lors d’une scission — saisissez le coût par unité.",
-      "demerger_old_leg": "Ligne {row} : {name} sort lors d’une scission — le capital investi ne baisse pas tout seul."
+      "demerger_old_leg": "Ligne {row} : {name} sort lors d’une scission — le capital investi ne baisse pas tout seul.",
+      "values_rounded": "{count, plural, one {# valeur a} other {# valeurs ont}} plus de 15 chiffres significatifs et {count, plural, one {a été arrondie} other {ont été arrondies}} au 15e chiffre."
     },
     "evidenceRowsTitle": "Lignes du fichier",
     "evidenceRowCount": "{n} lignes",
@@ -616,7 +617,8 @@
       "deposit_assumed": "Le nom du payeur n’est pas un type de mouvement connu, donc la ligne a été lue comme un dépôt.",
       "demerger": "Une scission est fiscalement neutre : le coût de l’ancienne action est réparti entre les nouvelles selon le rapport annoncé par l’administration fiscale. Le fichier n’indique pas le coût.",
       "demerger_old_leg": "L’ancienne ligne retire toute la position. LibreFolio ne reporte pas son coût sur les nouvelles lignes : saisissez le coût des nouvelles lignes.",
-      "danske_trade_charges_included": "La banque n’indique que le total : la colonne des frais est toujours à 0, la commission est donc comprise dans le montant. La trésorerie est juste ; pour suivre les frais à part, scindez la ligne."
+      "danske_trade_charges_included": "La banque n’indique que le total : la colonne des frais est toujours à 0, la commission est donc comprise dans le montant. La trésorerie est juste ; pour suivre les frais à part, scindez la ligne.",
+      "values_rounded": "La valeur du fichier a plus de 15 chiffres significatifs : la valeur enregistrée est arrondie au 15e chiffre, à la valeur paire en cas d’égalité."
     },
     "notesCount": "{n, plural, one {# note} many {# notes} other {# notes}}",
     "noNotices": "Ni avertissement ni note",
