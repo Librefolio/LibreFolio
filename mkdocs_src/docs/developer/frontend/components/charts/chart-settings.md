@@ -158,7 +158,7 @@ The FX list (`routes/(app)/fx/+page.svelte`) works the same way, with `buildFxCa
   signal and `sample_like` the card's key. The members of a card share a group, so `bulkBatches.ts` never cuts between
   them.
 - The page reads the signals from `signal_results`, matched to its entries by `request_index` (local to the batch),
-  into `calendarBySlug` (`extractCalendarReturnView()`).
+  into `calendarBySlug` (`extractCalendarReturnView()`; the list's state is in `lib/features/fx/list/fxListCalendar.svelte.ts`).
 - The rates of these conversions are never merged into the FX stores; the cards' daily rates stay the stores' (not
   sampled).
 - A card draws its own points and `renderCalendarPairComparisons(configs, views)` (`chartSignalRendering.ts`): each

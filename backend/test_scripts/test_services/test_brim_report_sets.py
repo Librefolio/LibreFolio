@@ -466,10 +466,16 @@ class TestReportRoleSchema:
         assert role.max_history is None
         assert role.must_cover is None
 
+    def test_may_start_late_defaults_to_false(self) -> None:
+        """IP-1 (15/12/2026): a role may start after the period it must cover only when its plugin says so; the default says no."""
+        role = _schema("BRIMReportRole")(code="cash", extensions=[".csv"], description="Cash export", must_cover="custody")
+
+        assert role.may_start_late is False
+
     def test_every_field_round_trips(self) -> None:
-        """All seven fields survive ``model_dump`` and JSON unchanged."""
+        """All eight fields survive ``model_dump`` and JSON unchanged (``may_start_late`` joined the seven of A1 in IP-1)."""
         report_role = _schema("BRIMReportRole")
-        payload = {"code": "cash", "required": False, "multiple": True, "extensions": [".csv"], "description": "Cash export", "max_history": "P5Y", "must_cover": "custody"}
+        payload = {"code": "cash", "required": False, "multiple": True, "extensions": [".csv"], "description": "Cash export", "max_history": "P5Y", "must_cover": "custody", "may_start_late": True}
 
         role = report_role.model_validate(payload)
 
@@ -823,6 +829,19 @@ class TestTruthPointSchemas:
         assert [(cash.currency, cash.amount) for cash in verification.cash] == [("EUR", Decimal("1475.90"))]
         assert verification.evidence == []
         assert "positions" not in brim_verification.model_fields
+
+    def test_verification_does_not_correct_when_the_opening_is_dropped_by_default(self) -> None:
+        """IP-2b: ``corrects_if_opening_dropped`` is False unless a plugin sets it; it survives JSON, and is a bool (strict model)."""
+        brim_verification = _schema("BRIMVerification")
+
+        plain = brim_verification.model_validate({"as_of": "2025-01-17"})
+        flagged = brim_verification.model_validate({"as_of": "2025-01-17", "cash": [{"currency": "EUR", "amount": "2500.00"}], "corrects_if_opening_dropped": True})
+
+        assert plain.corrects_if_opening_dropped is False
+        assert flagged.corrects_if_opening_dropped is True
+        assert brim_verification.model_validate_json(flagged.model_dump_json()) == flagged
+        assert flagged.model_dump(mode="json")["corrects_if_opening_dropped"] is True
+        assert plain.model_dump(mode="json")["corrects_if_opening_dropped"] is False
 
 
 class TestParseTruthPoints:
@@ -1376,6 +1395,18 @@ class _FakeSingleCustodyProvider(_FakeTwoRoleProvider):
         return [
             role(code="custody", required=True, multiple=False, extensions=[".csv"], description="Fake custody export, one file per set"),
             role(code="cash", required=True, multiple=True, extensions=[".csv"], description="Fake cash export", must_cover="custody"),
+        ]
+
+
+class _FakeStartsLateProvider(_FakeTwoRoleProvider):
+    """The fake whose cash role may start after the custody period (``may_start_late``, IP-1): a bank whose cash export is not needed from the first trade."""
+
+    @property
+    def report_roles(self) -> List[Any]:
+        role = _schema("BRIMReportRole")
+        return [
+            role(code="custody", required=True, multiple=True, extensions=[".csv"], description="Fake custody export: one row per trade, dated by trade date"),
+            role(code="cash", required=True, multiple=True, extensions=[".csv"], description="Fake cash export", must_cover="custody", may_start_late=True),
         ]
 
 
@@ -2010,6 +2041,36 @@ class TestBuildPreview:
             assert (notice.context["role"], notice.context["covered_role"]) == ("cash", "custody")
             assert notice.context["date"] is not None
         assert preview.complete is True
+
+    @pytest.mark.parametrize(
+        ("cash_dates", "expected"),
+        [
+            pytest.param(("2025-01-01", "2025-01-15"), set(), id="from-the-eve-to-the-last-trade"),
+            pytest.param(("2024-12-01", "2025-02-28"), set(), id="wider"),
+            pytest.param(("2025-01-02", "2025-01-17"), set(), id="starts-on-the-first-trade-day"),
+            pytest.param(("2025-01-06", "2025-01-17"), set(), id="starts-late"),
+            pytest.param(("2025-01-01", "2025-01-14"), {"coverage_ends_early"}, id="ends-the-day-before-the-last-trade"),
+            pytest.param(("2025-01-05", "2025-01-10"), {"coverage_ends_early"}, id="starts-late-and-ends-early"),
+        ],
+    )
+    def test_a_role_that_may_start_late_never_warns_of_it(self, set_storage: Path, cash_dates: Tuple[str, str], expected: set) -> None:
+        """IP-1 (15/12/2026). The same shortfalls as ``test_cash_coverage_against_custody``, for a role with ``may_start_late``:
+        ``coverage_starts_late`` is never raised for it, ``coverage_ends_early`` still is, with the same context. The set stays complete."""
+        preview = _preview(_FakeStartsLateProvider(), [_member(CUSTODY_JAN, CUSTODY_NAME), _member(_cash_csv(*cash_dates), CASH_NAME)])
+
+        found = [notice for notice in preview.warnings if notice.code in COVERAGE_CODES]
+        assert {notice.code for notice in found} == expected
+        for notice in found:
+            assert notice.context is not None and {"role", "covered_role", "date"} <= set(notice.context), notice.context
+            assert (notice.context["role"], notice.context["covered_role"]) == ("cash", "custody")
+        assert preview.complete is True
+
+    def test_a_role_that_may_start_late_still_asks_for_the_period_of_a_missing_export(self, set_storage: Path) -> None:
+        """``may_start_late`` only silences the warning: a missing cash export is still asked for, from the eve of the first trade to the last one."""
+        preview = _preview(_FakeStartsLateProvider(), [_member(CUSTODY_JAN, CUSTODY_NAME)])
+
+        assert preview.missing == [_schema("BRIMSetMissing", A2)(role="cash", start=date(2025, 1, 1), end=date(2025, 1, 15))]
+        assert preview.complete is False
 
     def test_two_custody_accounts_are_mixed(self, set_storage: Path, fake_plugin: BRIMProvider) -> None:
         """Two deposit accounts in one set: not complete, and neither account number leaves memory (§3.3)."""
@@ -2732,6 +2793,93 @@ class TestApplyHistoryLaterImport:
 
         assert h0 == date(2024, 11, 5)
         assert checkpoints == [opening, gap]
+
+
+# =============================================================================
+# IP-2b PART 2 — apply_history: a verification that replaces an opening which a later import drops
+# =============================================================================
+
+
+def _flagged_verification(as_of: str, amount: str = "2500.00", *, flagged: bool = True) -> Any:
+    """A verification of ``amount`` EUR with an evidence table, flagged ``corrects_if_opening_dropped`` (or not)."""
+    verification, truth_cash = _schema("BRIMVerification"), _schema("BRIMTruthCash")
+    evidence = [BRIMEvidence(title="Saldo", headers=["Pvm", "Saldo"], rows=[[as_of, amount]], row_numbers=[7])]
+    return verification(as_of=date.fromisoformat(as_of), cash=[truth_cash(currency="EUR", amount=Decimal(amount))], evidence=evidence, corrects_if_opening_dropped=flagged)
+
+
+class TestApplyHistoryTurnsAFlaggedVerificationIntoACorrection:
+    """On a later import older than the history, the opening checkpoint is dropped (``as_of`` before the eve of H0). A verification the
+    plugin flagged ``corrects_if_opening_dropped``, dated from that eve on, then becomes a ``gap`` checkpoint with its cash and evidence
+    and leaves the verifications: the plugin states that its figure is the correction the dropped opening would have made. H0 is
+    2025-03-03 in these tests (floor 2025-03-02)."""
+
+    @staticmethod
+    async def _run(session: AsyncSession, *, seeded: bool, checkpoints: Sequence[Tuple[str, str]], verifications: Sequence[Any]) -> Tuple[Any, Any, Any]:
+        apply_history = _sets("apply_history")
+        if seeded:
+            await _seed_history(session, [(BROKER_ID, date(2025, 3, 3), "import,fake_bank")])
+        output = _parse_output(checkpoints=checkpoints).model_copy(update={"verifications": list(verifications)})
+        return await apply_history(session, broker_id=BROKER_ID, plugin=_FakeBankProvider(), output=output)
+
+    @pytest.mark.asyncio
+    async def test_the_flagged_verification_becomes_a_gap_checkpoint_when_the_opening_is_dropped(self, db_session: AsyncSession) -> None:
+        flagged = _flagged_verification("2025-06-30")
+        kept, verifications, h0 = await self._run(db_session, seeded=True, checkpoints=[("2024-12-31", "opening")], verifications=[flagged])
+
+        assert h0 == date(2025, 3, 3)
+        (checkpoint,) = kept
+        assert (checkpoint.as_of, checkpoint.kind, checkpoint.cash, checkpoint.positions) == (date(2025, 6, 30), "gap", flagged.cash, [])
+        assert checkpoint.absorbed == _schema("BRIMAbsorbed")() and checkpoint.evidence == flagged.evidence
+        assert verifications == []
+
+    @pytest.mark.asyncio
+    async def test_the_kept_checkpoints_stay_sorted_by_day_after_the_promotion(self, db_session: AsyncSession) -> None:
+        """A later gap checkpoint of the same output (a corrected hole after the opening day): the promoted day comes before it."""
+        kept, verifications, _h0 = await self._run(db_session, seeded=True, checkpoints=[("2024-12-31", "opening"), ("2025-09-30", "gap")], verifications=[_flagged_verification("2025-06-30")])
+
+        assert [(item.as_of, item.kind) for item in kept] == [(date(2025, 6, 30), "gap"), (date(2025, 9, 30), "gap")]
+        assert verifications == []
+
+    @pytest.mark.asyncio
+    async def test_a_verification_on_the_eve_of_h0_is_converted_too(self, db_session: AsyncSession) -> None:
+        kept, verifications, _h0 = await self._run(db_session, seeded=True, checkpoints=[("2024-12-31", "opening")], verifications=[_flagged_verification("2025-03-02")])
+
+        assert [(item.as_of, item.kind) for item in kept] == [(date(2025, 3, 2), "gap")]
+        assert verifications == []
+
+    @pytest.mark.asyncio
+    async def test_a_flagged_verification_before_the_floor_stays_a_verification(self, db_session: AsyncSession) -> None:
+        early = _flagged_verification("2025-01-15")
+        kept, verifications, _h0 = await self._run(db_session, seeded=True, checkpoints=[("2024-12-31", "opening")], verifications=[early])
+
+        assert kept == []
+        assert verifications == [early]
+
+    @pytest.mark.asyncio
+    async def test_an_unflagged_verification_is_untouched_beside_a_flagged_one(self, db_session: AsyncSession) -> None:
+        plain, flagged = _flagged_verification("2025-09-30", "4000.00", flagged=False), _flagged_verification("2025-06-30")
+        kept, verifications, _h0 = await self._run(db_session, seeded=True, checkpoints=[("2024-12-31", "opening")], verifications=[flagged, plain])
+
+        assert [(item.as_of, item.kind) for item in kept] == [(date(2025, 6, 30), "gap")]
+        assert verifications == [plain]
+
+    @pytest.mark.asyncio
+    async def test_nothing_changes_on_a_first_import_where_the_opening_is_kept(self, db_session: AsyncSession) -> None:
+        flagged = _flagged_verification("2025-06-30")
+        kept, verifications, h0 = await self._run(db_session, seeded=False, checkpoints=[("2025-01-31", "opening")], verifications=[flagged])
+
+        assert h0 == date(2025, 2, 1)
+        assert [(item.as_of, item.kind) for item in kept] == [(date(2025, 1, 31), "opening")]
+        assert verifications == [flagged]
+
+    @pytest.mark.asyncio
+    async def test_nothing_changes_on_a_later_import_whose_opening_is_not_dropped(self, db_session: AsyncSession) -> None:
+        """The checkpoint is on the eve of H0 (2025-03-02): it stays, so the verification stays a verification."""
+        flagged = _flagged_verification("2025-06-30")
+        kept, verifications, _h0 = await self._run(db_session, seeded=True, checkpoints=[("2025-03-02", "opening")], verifications=[flagged])
+
+        assert [(item.as_of, item.kind) for item in kept] == [(date(2025, 3, 2), "opening")]
+        assert verifications == [flagged]
 
 
 class TestCombineSetPluginFailure:

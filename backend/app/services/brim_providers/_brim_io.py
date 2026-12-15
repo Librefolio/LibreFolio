@@ -18,8 +18,9 @@ Responsibilities:
 - Locate a header row dynamically and map header labels to column indexes, so a
   plugin never hardcodes a fixed column offset (the same logical export has the
   data starting at column A in CSV but column C in the XLSX variant).
-- Parse Italian-formatted numbers (``1.234,56`` -> ``1234.56``) and plain/Anglo
-  numbers (``1867.178`` -> ``1867.178``) and multi-format dates.
+- Read a number written as text by each broker's rules (``read_decimal``, the one
+  text-to-``Decimal`` reading every plugin uses), with Italian (``1.234,56``) and
+  plain/Anglo (``1867.178``) shortcuts, and multi-format dates.
 - Collect the rows a plugin leaves out and turn them into the two shared notices (``RowSkips``): *known rows quietly,
   unknown rows loudly* (the plugin guide's rule 10, W-B86).
 
@@ -30,19 +31,24 @@ transcribe and normalise what the broker reported (BRIM verbatim rule).
 from __future__ import annotations
 
 import csv
+import re
 import warnings
 from dataclasses import dataclass
 from datetime import date as date_type
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
-from fractions import Fraction
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Union
+from typing import Any, Callable, Dict, List, Literal, Mapping, Optional, Sequence, Union
 
-from backend.app.db.models import Transaction
+from backend.app.db.models import Transaction, TransactionType
 from backend.app.db.precision import round_computed_value
-from backend.app.schemas.brim import BRIMEvidence, BRIMFieldTodo, BRIMNotice
+from backend.app.schemas.brim import BRIMEvidence, BRIMExtractedAssetInfo, BRIMFieldTodo, BRIMNotice
+from backend.app.schemas.transactions.type_metadata import TX_TYPE_METADATA
+from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMProvider
+from backend.app.services.financial_math.splits import exact_split_ratio
+from backend.app.services.financial_math.trade_amount import unit_price_on_quote_axis
+from backend.app.services.financial_math.valuation import compute_holding_value
 
 try:
     import openpyxl
@@ -191,11 +197,81 @@ def is_blank_row(row: Sequence[Any]) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# Recognising a file, and the rules several plugins share
+# ---------------------------------------------------------------------------
+
+
+def first_line_has(file_path: Path, labels: Sequence[str]) -> bool:
+    """A ``.csv`` whose first line holds every one of ``labels`` (lower case, found anywhere in the line).
+
+    ``False`` for another suffix and for a file that cannot be read.
+    """
+    if file_path.suffix.lower() != ".csv":
+        return False
+    try:
+        content = BRIMProvider._read_file_head(file_path, num_lines=1)
+        first_line = content.split("\n")[0].lower() if content else ""
+        return all(label in first_line for label in labels)
+    except Exception:
+        return False
+
+
+def header_has(file_path: Path, columns: Sequence[str]) -> bool:
+    """A ``.csv`` whose first line, read as CSV, holds every one of ``columns`` exactly as written."""
+    if file_path.suffix.lower() != ".csv":
+        return False
+    try:
+        content = BRIMProvider._read_file_head(file_path, num_lines=1)
+        first_line = content.splitlines()[0] if content else ""
+        header = next(csv.reader([first_line]))
+        return all(column in header for column in columns)
+    except Exception:
+        return False
+
+
+def normalize_cash_sign(tx_type: TransactionType, amount: Optional[Decimal]) -> Optional[Decimal]:
+    """``amount`` signed by the row's type: money out for a purchase, a withdrawal, a fee or a tax; in for a sale, a
+    dividend, interest or a deposit. Any other type, zero and no amount stay as they are."""
+    if amount is None or amount == 0:
+        return amount
+    if tx_type in (TransactionType.BUY, TransactionType.WITHDRAWAL, TransactionType.FEE, TransactionType.TAX):
+        return -abs(amount)
+    if tx_type in (TransactionType.SELL, TransactionType.DIVIDEND, TransactionType.INTEREST, TransactionType.DEPOSIT):
+        return abs(amount)
+    return amount
+
+
+def requires_asset(tx_type: TransactionType) -> bool:
+    """A purchase, a sale and a dividend are always about an asset."""
+    return tx_type in (TransactionType.BUY, TransactionType.SELL, TransactionType.DIVIDEND)
+
+
+def may_link_asset(tx_type: TransactionType) -> bool:
+    """Interest, a fee and a tax may be about an asset, and may stand alone."""
+    return tx_type in (TransactionType.INTEREST, TransactionType.FEE, TransactionType.TAX)
+
+
+def crypto_asset_id(symbol: str, asset_to_fake_id: Dict[str, int], extracted_assets: Dict[int, BRIMExtractedAssetInfo], next_fake_id: int) -> tuple[int, int]:
+    """The fake asset ID of a coin, created on first sight. Returns ``(asset_id, next_fake_id)``."""
+    if symbol in asset_to_fake_id:
+        return asset_to_fake_id[symbol], next_fake_id
+
+    asset_id = next_fake_id
+    asset_to_fake_id[symbol] = asset_id
+    extracted_assets[asset_id] = BRIMExtractedAssetInfo(
+        extracted_symbol=symbol,
+        extracted_isin=None,
+        extracted_name=f"{symbol} (Crypto)",
+    )
+    return asset_id, next_fake_id - 1
+
+
+# ---------------------------------------------------------------------------
 # Number and date parsing
 # ---------------------------------------------------------------------------
 
 
-def _coerce_number(value: Any, *, decimal_sep: str, thousands_sep: str) -> Optional[Decimal]:  # noqa: C901 — flat type/normalization dispatch, early returns only
+def _coerce_number(value: Any, *, comma: LoneComma, dot_groups: bool = False) -> Optional[Decimal]:  # noqa: C901 — flat type/normalization dispatch, early returns only
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, Decimal):
@@ -215,15 +291,95 @@ def _coerce_number(value: Any, *, decimal_sep: str, thousands_sep: str) -> Optio
     if s.startswith("(") and s.endswith(")"):
         negative = True
         s = s[1:-1]
-    if thousands_sep:
-        s = s.replace(thousands_sep, "")
-    if decimal_sep and decimal_sep != ".":
-        s = s.replace(decimal_sep, ".")
-    try:
-        result = Decimal(s)
-    except InvalidOperation:
+    result = read_decimal(s, comma=comma, dot_groups=dot_groups)
+    if result is None:
         return None
     return -result if negative else result
+
+
+def resolve_both_separators(text: str) -> str:
+    """``text`` ready for ``Decimal`` when it carries both ``,`` and ``.``: the last of the two is the decimal mark.
+
+    The other one groups thousands and is dropped, so ``1.234,56`` and ``1,234.56`` both give ``1234.56``. A text
+    with one kind of mark, or none, comes back unchanged: what a lone mark means is each broker's own.
+    """
+    if "," not in text or "." not in text:
+        return text
+    if text.rfind(",") > text.rfind("."):
+        return text.replace(".", "").replace(",", ".")
+    return text.replace(",", "")
+
+
+#: What a ``,`` means in a broker's numbers when no ``.`` stands beside it.
+LoneComma = Literal["decimal", "groups", "unreadable", "decimal_up_to_two", "groups_before_three"]
+
+
+def _up_to_two_decimals(text: str) -> str:
+    parts = text.split(",")
+    return text.replace(",", ".") if len(parts) == 2 and len(parts[1]) <= 2 else text.replace(",", "")
+
+
+def _three_digits_group(text: str) -> str:
+    parts = text.split(",")
+    return text.replace(",", "") if len(parts) == 2 and len(parts[1]) == 3 and parts[1].isdigit() else text.replace(",", ".")
+
+
+_LONE_COMMA: Dict[str, Callable[[str], str]] = {
+    "decimal": lambda text: text.replace(",", "."),
+    "groups": lambda text: text.replace(",", ""),
+    "unreadable": lambda text: text,
+    "decimal_up_to_two": _up_to_two_decimals,
+    "groups_before_three": _three_digits_group,
+}
+
+
+def read_decimal(text: str, *, comma: LoneComma, drop: str = "", dot_groups: bool = False) -> Optional[Decimal]:
+    """A number written as text, read by one broker's rules; ``None`` when it is not one.
+
+    With both ``,`` and ``.`` the last one is the decimal mark, for every broker. The rest is the broker's own:
+    ``drop`` holds the characters it writes around or inside a number (the inside of a regex character class,
+    so ``]``, ``^``, ``-`` and ``\\`` need escaping), ``comma`` says what a lone comma means, ``dot_groups`` that a
+    dot with no comma groups thousands.
+    """
+    cleaned = re.sub(f"[{drop}]", "", text.strip()) if drop else text.strip()
+    if "," in cleaned and "." in cleaned:
+        cleaned = resolve_both_separators(cleaned)
+    elif "," in cleaned:
+        cleaned = _LONE_COMMA[comma](cleaned)
+    elif dot_groups:
+        cleaned = cleaned.replace(".", "")
+    try:
+        return Decimal(cleaned)
+    except InvalidOperation:
+        return None
+
+
+def cash_without_charge(cash: Decimal, charge: Decimal, file_cash: Optional[Decimal] = None) -> Optional[Decimal]:
+    """The operation's own cash, when the broker's figure already has its fee or tax in it.
+
+    ``cash`` is signed as the row moves it (money out is negative), ``charge`` is what the broker took on it, read as a
+    magnitude: the result plus the charge's own row (``-charge``) is the broker's figure. A computed value, so rounded
+    to what the column keeps. ``None`` when the result would be zero or change direction: that figure cannot hold the
+    charge, and the row stays as the file writes it.
+
+    ``file_cash`` is the broker's figure with its own sign, for a plugin that sets the sign of ``cash`` by the row's
+    type. Money out in the file on a row that brings money in, with a charge larger than it, is a charge above what
+    came in: the own cash is counted from the file's figure, and the charge's row takes the total back below zero.
+    A figure the charge cannot explain changes nothing here.
+    """
+    figure = cash
+    if file_cash is not None and file_cash < 0 < cash and abs(charge) > abs(file_cash):
+        figure = file_cash
+    own = round_computed_value(figure + abs(charge), Transaction, "amount")
+    if own == 0 or (own > 0) != (cash > 0):
+        return None
+    return own
+
+
+def charge_adds_up(gross: Decimal, charge: Decimal, net: Decimal) -> bool:
+    """Whether the file proves the split of ``net``: its ``gross`` less its ``charge`` gives exactly it, so the two rows
+    that replace ``net`` still sum to the figure the file prints (rule 11)."""
+    return abs(gross) - abs(charge) == abs(net)
 
 
 def to_decimal_it(value: Any) -> Optional[Decimal]:
@@ -231,9 +387,10 @@ def to_decimal_it(value: Any) -> Optional[Decimal]:
 
     Accepts native ``int``/``float``/``Decimal`` unchanged and tolerates trailing
     currency symbols/spaces (``"50.683,13"`` -> ``50683.13``,
-    ``"107,7662 €"`` -> ``107.7662``, ``"9.991"`` -> ``9991``).
+    ``"107,7662 €"`` -> ``107.7662``, ``"9.991"`` -> ``9991``). With both marks the last one is the decimal
+    mark, whatever it is (``read_decimal``).
     """
-    return _coerce_number(value, decimal_sep=",", thousands_sep=".")
+    return _coerce_number(value, comma="decimal", dot_groups=True)
 
 
 def to_decimal_plain(value: Any) -> Optional[Decimal]:
@@ -241,12 +398,39 @@ def to_decimal_plain(value: Any) -> Optional[Decimal]:
 
     Used for columns that use dotted decimals even in an otherwise Italian file
     (e.g. Crédit Agricole fund ``Quantità`` such as ``"1867.178"``; integer
-    bond nominals such as ``"50000"`` parse unchanged).
+    bond nominals such as ``"50000"`` parse unchanged). With both marks the last one is the decimal mark.
     """
-    return _coerce_number(value, decimal_sep=".", thousands_sep=",")
+    return _coerce_number(value, comma="groups")
 
 
 _DATE_FORMATS = ("%d/%m/%Y", "%d.%m.%Y", "%Y-%m-%d", "%d-%m-%Y", "%d/%m/%y", "%d.%m.%y")
+
+
+def read_datetime(text: str, formats: Sequence[str]) -> Optional[datetime]:
+    """``text`` read by the first of ``formats`` that takes it whole; ``None`` when none does (an empty text too).
+
+    The text is read as it is given: what a broker writes around its dates is the plugin's to remove.
+    """
+    for fmt in formats:
+        try:
+            return datetime.strptime(text, fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def read_date(text: str, formats: Sequence[str]) -> Optional[date_type]:
+    """The day ``read_datetime`` reads in ``text``, as written there."""
+    moment = read_datetime(text, formats)
+    return None if moment is None else moment.date()
+
+
+def read_iso_date(text: str) -> Optional[date_type]:
+    """The day of an ISO 8601 text, in the offset it names; ``None`` when ``fromisoformat`` does not take it."""
+    try:
+        return datetime.fromisoformat(text).date()
+    except ValueError:
+        return None
 
 
 def to_date(value: Any, formats: Sequence[str] = _DATE_FORMATS) -> Optional[date_type]:
@@ -257,15 +441,7 @@ def to_date(value: Any, formats: Sequence[str] = _DATE_FORMATS) -> Optional[date
         return value.date()
     if isinstance(value, date_type):
         return value
-    s = str(value).strip()
-    if not s:
-        return None
-    for fmt in formats:
-        try:
-            return datetime.strptime(s, fmt).date()
-        except ValueError:
-            continue
-    return None
+    return read_date(str(value).strip(), formats)
 
 
 # Bond redemption mechanics are shared across Italian-broker plugins: a bond is
@@ -355,7 +531,7 @@ def model_bond_maturity(
         return BondMaturityModel(nominal=Decimal(0), principal_cash=ctv, surplus_cash=Decimal(0), par_price=par, source="derived")
 
     nominal = nominal.quantize(Decimal("0.001"))
-    principal = (nominal * par / Decimal(100)).quantize(Decimal("0.01"))
+    principal = compute_holding_value(nominal, par, 100).quantize(Decimal("0.01"))
     surplus = ctv - principal
     if surplus < 0:
         principal = ctv
@@ -430,47 +606,6 @@ _SKIP_MESSAGES = {
 POSSIBLE_SPLIT = "possible_split"
 
 
-# A ratio is «round» when a fraction with a denominator of at most 5 lies within half a percent of it: 3, 2, 3/2, 5/4…
-_ROUND_RATIO_MAX_DENOMINATOR = 5
-_ROUND_RATIO_TOLERANCE = Decimal("0.005")
-_RATIO_EXACT_PLACES = Decimal("0.00000001")  # the ratio shown as implied by the file
-_RATIO_EVENT_PLACES = Decimal("0.000001")  # what an asset event keeps (AssetEvent.value, 6 decimals)
-
-
-def _plain(value: Decimal) -> str:
-    """A decimal as plain text, trailing zeros dropped, never in scientific notation (``0`` for zero)."""
-    return format(value.normalize(), "f") if value != 0 else "0"
-
-
-def split_ratio_hint(held_before: Decimal, added: Decimal) -> Dict[str, str]:
-    """What a split row says about its ratio, given the shares held just before it; {} when that cannot be read.
-
-    ``ratio`` is the ratio the file implies, ``(held + added) / held``, to 8 decimals. ``suggested_ratio`` is the ratio the
-    user should give the SPLIT event: the round fraction closest to it when one lies within half a percent, else the implied
-    ratio cut to the 6 decimals an event keeps. ``rounding_delta`` is the shares the row differs by from the position times
-    the suggested ratio, ``held * (suggested - 1) - added`` (0 when they agree): a broker that rounds its quantity leaves a
-    gap there, and the average cost follows the row while the FIFO lots follow the event's ratio (MF review of W-B87).
-
-    This is a hint that labels a todo, not a ledger figure: the ledger always reads the event's ratio and the row's quantity.
-    """
-    if held_before <= 0 or added <= 0:
-        return {}
-    ratio = (held_before + added) / held_before
-    near = Fraction(ratio).limit_denominator(_ROUND_RATIO_MAX_DENOMINATOR)
-    candidate = Decimal(near.numerator) / Decimal(near.denominator)
-    if abs(candidate - ratio) / ratio <= _ROUND_RATIO_TOLERANCE:
-        suggested = candidate.quantize(_RATIO_EVENT_PLACES)
-    else:
-        suggested = ratio.quantize(_RATIO_EVENT_PLACES)
-    delta = (held_before * (suggested - 1) - added).quantize(_RATIO_EXACT_PLACES)
-    return {
-        "held_before": _plain(held_before),
-        "ratio": _plain(ratio.quantize(_RATIO_EXACT_PLACES)),
-        "suggested_ratio": _plain(suggested),
-        "rounding_delta": _plain(delta),
-    }
-
-
 def possible_split_todo(
     tx_index: int,
     row_number: int,
@@ -488,22 +623,24 @@ def possible_split_todo(
     which. The row stays flagged until the user links a SPLIT event (the todo is on ``asset_event_id``), which makes the cost
     follow the old shares. ``context`` gives the ticker, the shares added (a string, as the file wrote it) and the ISIN when
     the file has one; with the shares held just before the split (``held_before``, when the plugin can read them) it also gives
-    the implied ratio and the rounding gap (``split_ratio_hint``). The evidence is the source row.
+    the ratio they imply, exact to 15 significant digits (``exact_split_ratio``), as ``ratio`` and ``suggested_ratio`` (the same). The evidence is the source row.
     """
     names = [cell_str(header) for header in headers]
     cells = [cell_str(row.get(name)) for name in names] if isinstance(row, Mapping) else [cell_str(cell) for cell in row]
-    context: Dict[str, Any] = {"ticker": ticker, "added_quantity": format(added_quantity.normalize(), "f")}
+    context: Dict[str, Any] = {"ticker": ticker, "added_quantity": core.plain(added_quantity)}
     if isin:
         context["isin"] = isin
     if held_before is not None:
-        context.update(split_ratio_hint(held_before, added_quantity))
+        ratio = exact_split_ratio(held_before, added_quantity)
+        if ratio is not None:
+            context.update({"held_before": core.plain(held_before), "ratio": core.plain(ratio), "suggested_ratio": core.plain(ratio)})
     evidence = BRIMEvidence(title="Source row", headers=names, rows=[cells], row_numbers=[row_number], comment="The broker reports a stock split. The new shares enter at no cost; link a SPLIT event so the cost follows the old shares.")
     return BRIMFieldTodo(
         tx_index=tx_index,
         field="asset_event_id",
         severity="warning",
         reason_code=POSSIBLE_SPLIT,
-        message=f"Line {row_number}: {ticker} may be a stock split of {format(added_quantity.normalize(), 'f')} new shares — link a SPLIT event.",
+        message=f"Line {row_number}: {ticker} may be a stock split of {core.plain(added_quantity)} new shares — link a SPLIT event.",
         context=context,
         evidence=[evidence],
     )
@@ -523,7 +660,7 @@ def reward_unit_value(total: Optional[Decimal], quantity: Decimal) -> Optional[D
     """
     if total is None or not total.is_finite() or quantity <= 0:
         return None
-    return round_computed_value(abs(total) / quantity, Transaction, "cost_basis_override")
+    return round_computed_value(unit_price_on_quote_axis(quantity, abs(total), None), Transaction, "cost_basis_override")
 
 
 def reward_value_todo(tx_index: int, row_number: int, symbol: Optional[str] = None) -> BRIMFieldTodo:
@@ -536,6 +673,20 @@ def reward_value_todo(tx_index: int, row_number: int, symbol: Optional[str] = No
         reason_code=REWARD_VALUE,
         message=f"Line {row_number}: the file gives no value for {what}. Enter the value of a single unit on the day it was received, not the total, to import it.",
     )
+
+
+def coded(code: str, message: str, **context: Any) -> BRIMNotice:
+    """A ``warning`` that carries a stable ``code`` and the values its wording interpolates; ``message`` stays the English fallback.
+
+    The wizard looks the wording up as ``importWizard.brimNotice.<code>`` and fills it with ``context``: one code, one set of keys,
+    so a translation can name them. A plugin wraps the text it always wrote (``warnings.append(io.coded("row_invalid_date", f"Row
+    {row_num}: invalid date, skipping", row=row_num))``): without a key the user reads the same text as before. Use ``row`` for a
+    1-based line number, ``value`` for a cell as read, ``type`` for a transaction or row type; never the names the wizard formats as
+    figures (``amount``, ``cash``, ``charges``, ``price``, ``quantity``, ``delta``), which would be read as money. Values are plain
+    ``int`` (a ``bool`` stays a ``bool``) or ``str`` (a ``None`` is an empty string), so the context is JSON as it is.
+    """
+    plain = {key: value if isinstance(value, int) else ("" if value is None else str(value)) for key, value in context.items()}
+    return BRIMNotice(severity="warning", code=code, message=message, context=plain or None)
 
 
 class RowSkips:
@@ -599,3 +750,23 @@ class RowSkips:
             )
             notices.append(BRIMNotice(severity="warning", code=code, message=_SKIP_MESSAGES[code].format(n=len(rows)), evidence=[evidence], context={"count": len(rows), "report_issue": True}))
         return notices
+
+
+def cash_sign_fits(tx_type: TransactionType, file_cash: Optional[Decimal], charge: Optional[Decimal] = None) -> bool:
+    """Whether the broker's figure ``file_cash``, with the sign the file gives it, has the sign the cash of ``tx_type`` must have.
+
+    The sign comes from ``TX_TYPE_METADATA[tx_type].cash_sign``: money out for a purchase, a withdrawal, a fee or a tax; in for
+    a sale, a dividend, interest or a deposit. ``charge`` is what the broker took on the row, read as a magnitude, when its
+    figure has the charge in it: money out on a row that brings money in, with a charge larger than it, is a charge above what
+    came in, and the sign is explained (``cash_without_charge`` splits it). No figure, zero, and a type whose cash may have
+    either sign always fit.
+
+    A figure that does not fit is never turned round: the row is left out with ``RowSkips.unknown`` (decision of 15/12/2026,
+    question 8), so money the file says went out never comes in.
+    """
+    meta = TX_TYPE_METADATA.get(tx_type)
+    if file_cash is None or file_cash == 0 or meta is None or meta.cash_sign not in ("positive", "negative"):
+        return True
+    if meta.cash_sign == "negative":
+        return file_cash < 0
+    return file_cash > 0 or (charge is not None and abs(charge) > abs(file_cash))

@@ -13,6 +13,7 @@ import {_} from '$lib/i18n';
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import type {MarkerType, RenderedSignal, SignalAggregationProfile, SignalConfig, SignalStyle} from '$lib/components/charts/chartSignalContract';
 import {SIGNAL_DEFAULT_PALETTE} from '$lib/theme/chartPalettes';
+import {rebasePoint} from '$lib/utils/core/changePct';
 
 const trackCatalogue = () => fromStore(_);
 /** The catalogue's formatter, tracked like `uiLocale()`; created on the first label, so a module that never labels a signal never reads svelte-i18n. */
@@ -272,12 +273,8 @@ export abstract class ChartSignal {
         let data = absData;
         if (viewMode === 'percentage' && yAxis === 0 && absData.length > 0 && baseData.length > 0) {
             const p0 = baseData[0].value;
-            if (p0 !== 0) {
-                data = absData.map((d) => ({
-                    ...d,
-                    value: ((d.value - p0) / p0) * 100,
-                }));
-            }
+            // A base of 0 has no defined change (`changePct`, N65): the point stays for its date and is not drawn.
+            data = absData.map((d) => rebasePoint(d, p0));
         }
 
         return {

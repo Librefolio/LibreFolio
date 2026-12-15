@@ -38,6 +38,8 @@ Variantes de la imagen:
        - noto-color-emoji: ...
     ```
 
+    La imagen del botón *Buy Me a Coffee* es opcional: sin ella, la compilación sigue y el botón queda como un enlace de texto.
+
     La **primera compilación requiere internet** (o una caché precalentada). Cuando vuelva la red, ejecuta de nuevo la compilación; `./dev.py cache js` actualiza la caché a mano (`--force` vuelve a descargar todo).
 
     **El frontend es una compilación de depuración.** La imagen debe contener la compilación de producción de la aplicación web.

@@ -30,7 +30,7 @@ LibreFolio lee la hoja **Account Activity** del extracto de cuenta de eToro, gua
 | Interest Payment | **Interés** |
 | Deposit | **Depósito** |
 | Withdraw Request | **Retiro** |
-| Withdraw Fee, Withdrawal Conversion Fee, Conversion Fee | **Comisión**, cuando el importe no es cero |
+| Withdraw Fee, Withdrawal Conversion Fee, Conversion Fee | **Comisión**, cuando el importe no es cero; una comisión de retiro se [vincula a su retiro](#withdrawal-fee) |
 | Overnight fee (CFD financing) | **Comisión**, cuando el importe no es cero: un coste del dinero, sin activo |
 | Overnight refund (CFD financing given back) | **Interés**: dinero devuelto (importe positivo), sin activo y con una descripción que empieza por *overnight refund* |
 | SDRT (impuesto de timbre del Reino Unido) | **Impuesto**, sobre el instrumento de la fila |
@@ -38,6 +38,12 @@ LibreFolio lee la hoja **Account Activity** del extracto de cuenta de eToro, gua
 El instrumento proviene de **Details** (por ejemplo, `NKE/USD`) y la cantidad procede de **Units**.
 
 Cualquier otro tipo se omite con una advertencia.
+
+### 📎 La comisión de un retiro {: #withdrawal-fee }
+
+Una **Withdraw Fee** o **Withdrawal Conversion Fee** se [vincula](../form.md#linked-charges) a la **Withdraw Request**
+escrita exactamente en el mismo segundo (la celda **Date** es idéntica), cuando es el único retiro de ese segundo y ambas
+están en la misma moneda. Si no, la comisión queda sola. Los importes no cambian.
 
 ## ⚠️ Errores comunes
 
@@ -50,7 +56,7 @@ Cualquier otro tipo se omite con una advertencia.
 - **Conserva las fechas de eToro**: día/mes/año, con o sin la hora. Una fila cuya fecha no se pueda leer
   se omite con una advertencia.
 - **Comisiones de conversión por retiro.** Una comisión distinta de cero se convierte en una **Comisión** independiente, junto a la
-  **solicitud de retiro** completa. Compara ambas con tu extracto: si la comisión ya se descontó del
+  **solicitud de retiro** completa, a la que se vincula cuando es posible. Compara ambas con tu extracto: si la comisión ya se descontó del
   dinero retirado, desactívala en [Revisión](how-to/review.md).
 - **CFDs**: se convierten en compras y ventas ordinarias del instrumento, como si fueran acciones reales. Sus **comisiones
   overnight** se importan como transacciones independientes de tipo **Comisión**, sin activo: contrasta esas posiciones y

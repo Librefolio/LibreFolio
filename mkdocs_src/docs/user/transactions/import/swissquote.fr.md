@@ -31,6 +31,7 @@ devise et l'argent entrant dans l'autre. Chaque jambe conserve sa propre date et
 - Développé à partir d'exports d'exemple — certains cas limites peuvent ne pas encore être couverts.
 - Les coûts et les intérêts courus d'une opération sont inscrits dans sa description et ne sont pas importés comme des transactions distinctes.
 - Les lignes que LibreFolio ne reconnaît pas sont listées dans un avertissement orange, avec un lien pour ouvrir un ticket sur GitHub ; un second avertissement liste les lignes qu'il ne parvient pas à lire.
+- Une ligne dont le montant a le mauvais signe pour son type (une vente ou un dividende qui retire de l'argent, un achat qui en apporte) est laissée de côté, avec un avertissement : le signe n'est jamais inversé. Saisissez-la à la main.
 - Vous avez trouvé un problème ou vous souhaitez documenter les étapes de l'export ? [Ouvrez un signalement](../../../community/contribute.md) — les contributions sont les bienvenues !
 
 ## 🚧 Limitations connues

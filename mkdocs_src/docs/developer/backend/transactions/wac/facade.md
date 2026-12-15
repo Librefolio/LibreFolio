@@ -36,7 +36,7 @@ async def compute_wac_iterative(
 9. Otherwise it returns the WAC and one `WACQualifyingTX` per step, and caches the result.
 
 The WAC is `unit_cost_report` in the target currency, rounded with `round_computed_value()` to what
-`Transaction.cost_basis_override` keeps. The preview is frozen into a manual cost and the Auto cost is written on the
+`Transaction.cost_basis_override` keeps: half-even at the 15th significant digit. The preview is frozen into a manual cost and the Auto cost is written on the
 row, so a periodic quotient must fit the column. The average itself stays exact in `average_cost`.
 
 ---

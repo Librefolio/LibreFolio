@@ -51,8 +51,19 @@ _COST_INVARIANT_TOLERANCE = Decimal("0.01")
 # LIFO-1: the phase of the day's inflows (BUY, REWARD, ADJUSTMENT-in), after which a postponed departure runs
 _INFLOW_PHASE = _EVENT_PHASES["BUY"]
 
-# The precision of a quantity in the database: the shares of a merged reward are cut to it, the rest goes to one lot.
-_QUANTITY_QUANTUM = Decimal("1e-10")
+# The significant digits a quantity keeps in the database (``REAL_SIGNIFICANT_DIGITS``): the shares of a merged reward are
+# cut at the 15th significant digit of the largest quantity they make, the rest goes to one lot, so every lot keeps a
+# quantity a transaction can hold and a sale of it can name. A quantity has no limit on its decimal places since DF-8
+# (15/12/2026): before, the shares were cut to the 10 decimal places of the column.
+_QUANTITY_SIGNIFICANT_DIGITS = 15
+
+
+def _share_quantum(largest: Decimal) -> Decimal:
+    """The unit the shares are cut to: the 15th significant digit of ``largest``, the largest quantity they make
+    (``1E-12`` for 201, ``1E-14`` for 1); 1 for a quantity of 0."""
+    if largest == 0:
+        return Decimal(1)
+    return Decimal(1).scaleb(abs(largest).adjusted() - (_QUANTITY_SIGNIFICANT_DIGITS - 1))
 
 
 @dataclass(slots=True)
@@ -303,7 +314,8 @@ class FifoLotEngine(FifoEventsMixin, FifoEconomicsMixin):
             return
         # Largest open quantity first, then the oldest: the first one takes the rest of the rounding
         order = sorted(lot_quantities, key=lambda lot_id: (-lot_quantities[lot_id], self._lots[lot_id].opening_date, lot_id))
-        shares = {lot_id: (quantity * lot_quantities[lot_id] / total).quantize(_QUANTITY_QUANTUM, rounding=ROUND_DOWN) for lot_id in order}
+        quantum = _share_quantum(lot_quantities[order[0]] + quantity)
+        shares = {lot_id: (quantity * lot_quantities[lot_id] / total).quantize(quantum, rounding=ROUND_DOWN) for lot_id in order}
         shares[order[0]] += quantity - sum(shares.values(), Decimal("0"))
         for lot_id in order:
             share = shares[lot_id]
@@ -312,14 +324,15 @@ class FifoLotEngine(FifoEventsMixin, FifoEconomicsMixin):
             self._merge_into_lot(lot_id, [fragment for fragment in fragments if fragment.lot_id == lot_id], share, event)
 
     def _merge_into_lot(self, lot_id: int, fragments: list[FragmentInterval], share: Decimal, event: FifoEvent) -> None:
-        """Add ``share`` units at no cost to the lot's ``fragments`` at the broker, each part cut to the quantity precision and
-        the largest fragment taking the rest. The merge row's ``ratio`` is the whole lot's growth (its open units anywhere,
-        in transit included), the factor its unit cost falls by."""
+        """Add ``share`` units at no cost to the lot's ``fragments`` at the broker, each part cut at the 15th significant digit
+        of the largest fragment once grown (``_share_quantum``) and that fragment taking the rest. The merge row's ``ratio``
+        is the whole lot's growth (its open units anywhere, in transit included), the factor its unit cost falls by."""
         lot = self._lots[lot_id]
         lot_quantity = sum((fragment.quantity for fragment in fragments), Decimal("0"))
         open_before = lot.open_quantity
         ordered = sorted(fragments, key=lambda fragment: (-fragment.quantity, fragment.fragment_id))
-        additions = {fragment.fragment_id: (share * fragment.quantity / lot_quantity).quantize(_QUANTITY_QUANTUM, rounding=ROUND_DOWN) for fragment in ordered}
+        quantum = _share_quantum(ordered[0].quantity + share)
+        additions = {fragment.fragment_id: (share * fragment.quantity / lot_quantity).quantize(quantum, rounding=ROUND_DOWN) for fragment in ordered}
         additions[ordered[0].fragment_id] += share - sum(additions.values(), Decimal("0"))
         for fragment in ordered:
             added = additions[fragment.fragment_id]

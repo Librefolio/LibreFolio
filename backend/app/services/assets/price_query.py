@@ -1103,7 +1103,7 @@ class PriceQueryOperations:
 
             changed_rows = 0
             for item in items_to_persist:
-                # Truncated like the history (W-B58): 12 decimal places, 15 significant digits. A quote no price column
+                # Truncated like the history (W-B58): 15 significant digits (DF-8: every decimal place). A quote no price column
                 # can keep never gets here: it is neither served nor cached (``storable_current_value``; X-R40, W-B62).
                 new_close = storable_price(Decimal(str(item.value)))
                 if new_close is None:

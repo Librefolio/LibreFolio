@@ -44,7 +44,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date as date_type
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -133,15 +133,7 @@ def _parse_directa_number(value: Any) -> Optional[Decimal]:
         return value
     if isinstance(value, (int, float)):
         return Decimal(str(value))
-    s = str(value).strip()
-    if not s:
-        return None
-    # Directa never uses thousands separators — a bare comma->dot swap is safe.
-    s = s.replace(",", ".")
-    try:
-        return Decimal(s)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(str(value), comma="decimal")
 
 
 @dataclass(frozen=True)
@@ -416,7 +408,7 @@ class DirectaBrokerProvider(BRIMProvider):
         self._link_charges(created_rows, transactions)
 
         if not transactions:
-            warnings.append("Nessuna transazione valida trovata nel file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         # Convert raw dict to BRIMExtractedAssetInfo
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
@@ -461,7 +453,8 @@ class DirectaBrokerProvider(BRIMProvider):
     def plugin_version(self) -> str:
         # 1.1.0 — the rows left out (unreadable, unknown type) are reported with the shared notices and the link to open an issue (W-B86).
         # 1.2.0 — «Rit.provento etf» is a TAX, no longer a positive DIVIDEND; each charge is linked to its one parent (project 66, P3).
-        return "1.2.0"
+        # 1.2.1 — «no valid transactions» carries a code (``io.coded``); its fallback text is the shared English one, no longer Italian.
+        return "1.2.1"
 
     @property
     def docs_url(self) -> Optional[str]:

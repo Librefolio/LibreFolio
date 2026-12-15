@@ -243,6 +243,13 @@ come una cosa da ricontrollare in seguito».
 - Dettagli: journal, `Release_2/Phase_1.4/83_xtbExcel/analisi-BI-PROF.md`.
 
 
+## 📊 Indici di mercato per l'AI Export (VIX e simili, 15/12/2026)
+
+Indici di mercato forniti da LibreFolio (VIX e simili, con la data) per l'AI Export: un provider nuovo, taglia M–L.
+Prima va capito da quale fonte prenderli. Decisione del developer, 15/12/2026: fuori dalla 1.5.
+
+---
+
 # Transazioni e import
 
 ## 🔗 Suggerimento eventi collegabili nella bulk modal (da P2-6)
@@ -335,6 +342,48 @@ tutte e due le condizioni:
 
 Taglia S. Prima di farlo, un caso vero (un file con un titolo scaduto che la ricerca non trova).
 
+## 🔁 Scambio di un asset con un altro («asset convert»)
+
+**Data aggiunta**: 15/12/2026, dal developer (domanda 5 del coordinatore) · **Status**: 💡 IDEA — un progetto a sé ·
+**Priorità**: da decidere
+
+### Contesto
+
+Coinbase ha l'operazione «Convert»: dai una cripto e ne ricevi un'altra, senza passare dall'euro. Esempio: dai 0,01 BTC
+e ricevi 300 XRP. Nel file c'è una riga sola, intestata alla cripto che dai. La quantità ricevuta sta solo nelle note
+(«Converted … BTC to … XRP»). Il controvalore in euro della cripto data e di quella ricevuta può differire: lo
+spread della conversione.
+
+Le cripto per LibreFolio sono asset, non valute. Quindi non basta la conversione di valuta: servirebbe una transazione
+nuova, collegata come lo è il cambio di valuta, che scambia un asset con un altro (esce l'uno, entra l'altro, nessuna
+cassa mossa; lo spread è una spesa).
+
+Dalla 1.5 la riga «Convert» non si importa: il plugin, che è in beta, la salta con un avviso e un invito ad aprire una
+issue.
+
+### Azione futura
+
+Un progetto con un progettista: tipo di transazione, costo fiscale che passa da un asset all'altro, lotti FIFO, import
+(Coinbase, poi gli altri exchange). Prima, un export vero di un utente che usa «Convert».
+
+## ⚙️ Plugin d'import con una configurazione per utente (valuta di riserva)
+
+**Data aggiunta**: 15/12/2026, dal developer (domanda 6 del coordinatore) · **Status**: 💡 IDEA · **Priorità**: Bassa
+
+### Contesto
+
+Se una riga con un importo ha la valuta vuota, oggi Avanza, Freetrade, Coinbase e BUX scelgono una valuta da soli
+(SEK, GBP o EUR). Swissquote invece salta la riga con l'avviso «valuta mancante». Nessun file d'esempio contiene il caso,
+e i cinque plugin sono in beta: non abbiamo un export vero di un utente.
+
+Dalla 1.5 queste righe non si importano: il plugin, che è in beta, le salta con un avviso e un invito ad aprire una
+issue.
+
+### Azione futura
+
+Solo dopo un export vero che contiene il caso: una configurazione del plugin per utente, in cui l'utente sceglie la
+valuta da usare quando la riga non la dice.
+
 ## 💱 Settlement multicurrency ed esposizione — feedback 2026-09-08
 
 **Status**: FUTURO — progettazione separata, non autorizzata come hotfix del parser.
@@ -401,6 +450,48 @@ grafici relativi e le funzioni accessorie, come il calcolatore per l'auto.
 - Un plugin BRIM **OFX** generico, da usare quando manca un plugin specifico della banca.
 - Uno **script di migrazione** da un file HomeBank a LibreFolio, una tabella alla volta.
 - Categorie per le transazioni di cassa, con grafici dedicati.
+
+### Un import «globale»: una tabella sola, più broker, coppie comprese (analisi del 15/12/2026)
+
+Nata dal progetto Privacy della 1.5 (export «Scarica i miei dati», journal `Release_2/Phase_1.5/07_privacy/`). Un
+programma come HomeBank ha giroconti fra conti: per migrarlo servono transazioni **collegate fra due conti**, cioè fra
+due broker. Lo stesso serve per reimportare un export di LibreFolio mantenendo bonifici e trasferimenti di titoli.
+
+**Cosa regge già.** Un batch delle transazioni può contenere righe di più broker: ogni riga porta il suo `broker_id`, e
+l'accesso si controlla broker per broker (`services/transactions/access.py:62`). Nello stesso batch una coppia fra due
+broker si lega con `link_uuid`, e una spesa con `ref` / `parent_ref`.
+
+**Cosa è legato a un broker solo.**
+- Il contratto dei plugin BRIM: `parse(file_path, broker_id)` (`services/brim/brim_provider.py:346`).
+- La rotta del parse: il file appartiene a un broker e la richiesta ne nomina uno (`api/v1/brokers/parse.py:63-102`).
+- I report salvati, i loro insiemi, i punti di verità e la correzione dei buchi (`_report_set_truth`).
+- I duplicati.
+- Il wizard (`frontend/src/lib/features/transactions/import/`: circa 150 riferimenti al broker nei componenti, più la
+  finestra del broker sbagliato).
+
+**Due strade.**
+
+| | A. dentro BRIM: un plugin «globale» | B. un flusso a parte: «Importa una tabella globale» |
+|---|---|---|
+| Cosa | il contratto dei plugin accetta più broker; il wizard ragiona per broker | carichi un CSV con la colonna `broker`; scegli a quali broker corrispondono i nomi (o li crei); gli asset si risolvono come oggi (ISIN, simbolo); anteprima con i duplicati per broker; un solo batch |
+| Tocca | tutti i plugin, la rotta del parse, i report, il wizard | una rotta nuova, il lettore del CSV generico con la colonna `broker`, una finestra nuova |
+| Non serve | — | punti di verità, buchi, insiemi di report: non è il report di una banca |
+| Taglia (stima) | 6–10 giornate di corsia, rischio alto di regressioni nell'import di oggi | 3–5 giornate, più ½ giornata per scrivere `global.csv` nell'export |
+
+**✅ Scelta del developer: B** (15/12/2026), quando arriva la gestione delle spese ordinarie: è il primo passo per
+importare da programmi esterni gruppi di transazioni collegate (HomeBank). Nell'export di LibreFolio diventa un `global.csv` accanto ai CSV per broker.
+Fino ad allora (decisione del developer, 15/12/2026): il CSV generico importa tutto ciò che riguarda **un** broker,
+cambio valuta compreso; bonifici e trasferimenti fra due broker si collegano dopo, con i suggerimenti delle transazioni
+in blocco.
+
+**Cosa ne segue (developer, 15/12/2026):**
+- **Migrazioni con script di conversione.** Con un formato globale stabile, la migrazione da un programma esterno è
+  uno script «secco» che trasforma il suo file (per esempio quello di HomeBank) nel nostro `global.csv`, con la stessa
+  struttura; l'app non impara il formato di ogni programma.
+- **Altri CSV globali, con la stessa struttura**: per caricare in blocco gli **asset**, gli **eventi** degli asset e i
+  **cambi**, oltre alle transazioni.
+- **Lo ZIP dei dati dell'utente** («Scarica i miei dati», PRV-7 della 1.5): quando questi CSV globali esistono, l'export
+  li aggiunge accanto ai file per broker, per asset e per cambio che ha oggi.
 
 ## Approfondire protocollo Enable Banking europeo
 

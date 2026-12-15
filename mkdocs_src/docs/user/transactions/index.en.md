@@ -79,7 +79,9 @@ transaction copies its linked charges too ([Clone](linked-charges/list.md#clone)
 ### 📋 Copy rows
 
 Tick the rows and open **Copy** in the selection bar: **Copy N rows** or **Copy N rows with header**. It copies every
-row you ticked, on other pages too, as text for a spreadsheet, with the values as the screen shows them.
+row you ticked, on other pages too, as text for a spreadsheet, with the values as the screen shows them, except
+the numbers: the table shows them short (2 decimals, or the first 2 significant digits of a smaller number:
+0.026 for 0.02600996), and **Copy** copies every digit.
 
 On a phone **Copy** is in the bar at the bottom, and the menu of a ticked row offers it too.
 

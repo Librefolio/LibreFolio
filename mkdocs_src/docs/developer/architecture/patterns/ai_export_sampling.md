@@ -179,7 +179,7 @@ flowchart LR
 
 - **The history components** are `{portfolio,broker}.technical_{indicators,events}`,
   `asset.{indicators,states_events}` and `fx.{indicators,states_events}`, which
-  only history datasets hold. `history_publication()` in `technical_shared.py`
+  only history datasets hold. `history_publication()` in `technical_shared/bundles.py`
   owns the two sets (`ASSET_COMPACT_HISTORY_INSTANCE_IDS`,
   `FX_COMPACT_HISTORY_INSTANCE_IDS`).
 - **Summary components read every result at every detail**, so they are identical

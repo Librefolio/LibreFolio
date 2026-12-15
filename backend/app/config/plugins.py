@@ -21,14 +21,15 @@ import os
 import re
 
 from backend.app.config import env_secret, env_secret_origin
+from backend.app.utils.switch import switch_on
 
 
 def web_link_finder_enabled() -> bool:
-    """``LIBREFOLIO_WEB_LINK_FINDER_ENABLED``: on with ``1``, ``true``, ``yes`` or ``on``, in any case, spaces around too.
+    """``LIBREFOLIO_WEB_LINK_FINDER_ENABLED``: on by ``switch_on`` (``1``, ``true``, ``on``, ``yes``, any case, spaces around).
 
     Unset counts as ``1``; any other value, the empty one included, turns the link finder off.
     """
-    return os.environ.get("LIBREFOLIO_WEB_LINK_FINDER_ENABLED", "1").strip().lower() in ("1", "true", "yes", "on")
+    return switch_on(os.environ.get("LIBREFOLIO_WEB_LINK_FINDER_ENABLED", "1"))
 
 
 def web_link_finder_engine() -> str:

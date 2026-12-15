@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import calendar
 import copy
 import hashlib
 import json
@@ -57,6 +56,7 @@ from backend.app.services.ai_export.telemetry import (  # noqa: E402
     estimate_tokens_chars_div_4,
 )
 from backend.app.services.assets.manager import AssetSourceManager  # noqa: E402
+from backend.app.utils.datetime_utils import months_before  # noqa: E402
 
 SCHEMA_VERSION = "1.1.0"
 TARGET_CURRENCY = "USD"
@@ -109,16 +109,9 @@ def _parse_date(value: str) -> date:
         raise argparse.ArgumentTypeError("expected YYYY-MM-DD") from exc
 
 
-def _subtract_calendar_months(value: date, months: int) -> date:
-    month_index = value.year * 12 + value.month - 1 - months
-    year, zero_based_month = divmod(month_index, 12)
-    month = zero_based_month + 1
-    return date(year, month, min(value.day, calendar.monthrange(year, month)[1]))
-
-
 def _period(label: str, snapshot_as_of: date) -> AiExportPeriod:
     months = {"3M": 3, "6M": 6, "1Y": 12}[label]
-    start = _subtract_calendar_months(snapshot_as_of, months) + timedelta(days=1)
+    start = months_before(snapshot_as_of, months) + timedelta(days=1)
     return AiExportPeriod(start=start, end=snapshot_as_of)
 
 

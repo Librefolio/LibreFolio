@@ -1029,7 +1029,7 @@ async def search_users(
     admins_only: bool = False,
 ) -> list[dict]:
     """
-    Search users by username (ILIKE). Does NOT expose email for privacy.
+    Search users by username (ILIKE). Email only with admins_only=True, for the ask-admin window; a normal search has none.
 
     Optionally excludes users already having access to a specific broker.
 

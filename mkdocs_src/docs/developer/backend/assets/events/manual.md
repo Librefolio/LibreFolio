@@ -68,8 +68,8 @@ new rows in `events`.
 In both modes:
 
 - An event in a currency other than the asset's is refused (`EVENT_CURRENCY_MISMATCH`).
-- So is a value with more than 12 digits before the decimal point, 6 decimal places or 15 significant digits, or one
-  that is not finite. It is never rounded (`EVENT_TOO_MANY_DIGITS`).
+- So is a value with more than 12 digits before the decimal point or 15 significant digits, or one that is not finite.
+  It is never rounded (`EVENT_TOO_MANY_DIGITS`). Its decimal places are not limited.
 - So is a `SPLIT` whose ratio, its value, is not a number above 0 (`EVENT_INVALID_SPLIT_RATIO`), however it is
   written: added, matched on its date and type, or edited by `id`. That includes an edit that turns another type into
   a `SPLIT`.
@@ -110,7 +110,7 @@ Every refusal below stops the whole request:
 | An id of `delete_ids` that is not an event of the item's asset: unknown, already gone, or another asset's | HTTP 400 `EVENT_NOT_DELETABLE`; `params.ids`: those ids |
 | An id of `delete_ids` whose event a transaction is linked to | HTTP 409 `EVENT_IN_USE`; `params.events`: one `{id, date, type, linked_transactions}` per such event, ordered by date, type and id. Counts only, no transaction id: the transactions may belong to other users |
 | An event in a currency other than the asset's | HTTP 400 `EVENT_CURRENCY_MISMATCH`; `params`: `expected` (the asset's currency) and `events`, one `{event_index, date, type, currency}` per such event of the item |
-| An event whose value has more than 12 digits before the decimal point, more than 6 decimal places or more than 15 significant digits, trailing zeros not counted, or is not finite (`_reject_too_many_digits()`, the limits of `asset_events.value`) | HTTP 400 `EVENT_TOO_MANY_DIGITS`; `params`: `max_integer_digits` (12), `max_decimal_places` (6), `max_significant_digits` (15) and `events`, one `{event_index, date, type}` per such event of the item |
+| An event whose value has more than 12 digits before the decimal point or more than 15 significant digits, trailing zeros not counted, or is not finite (`_reject_too_many_digits()`, the limits of `asset_events.value`) | HTTP 400 `EVENT_TOO_MANY_DIGITS`; `params`: `max_integer_digits` (12), `max_significant_digits` (15) and `events`, one `{event_index, date, type}` per such event of the item |
 | A `SPLIT` whose ratio is not a number above 0 (`_reject_invalid_split_ratios()`; the rule is `is_valid_split_ratio()` of `financial_math/splits.py`, the portfolio engine's own) | HTTP 400 `EVENT_INVALID_SPLIT_RATIO`; `params.events`: one `{event_index, date, type, ratio}` per such split of the item, in request order, `type` always `SPLIT` and `ratio` the value sent, as a string. A value that is not finite or has too many digits is refused first, with `EVENT_TOO_MANY_DIGITS` |
 | An `id` that is unknown, belongs to another asset, or names a provider event | HTTP 400 `EVENT_NOT_EDITABLE`; `params.ids`: those ids |
 | An edit that changes its date or type (a *mover*) landing on a key another edit of the item ends on, or on a key held by a manual row the item does not edit | HTTP 400 `EVENT_KEY_CONFLICT`; `params`: the `date` and `type` of the key |

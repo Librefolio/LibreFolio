@@ -28,7 +28,7 @@ synchronously, on the event loop: the whole instance stopped answering. Any auth
 - `actual_from = date_from or first transaction`;
 - `DailyStateBuilder.build()` walked every day between them.
 
-Lots analysis (`_date_range(computed_from, actual_to)`) and the AI Export components (`technical_shared.py`) walked
+Lots analysis (`_date_range(computed_from, actual_to)`) and the AI Export components (`technical_shared/`) walked
 their own ranges the same way.
 
 ## Solution

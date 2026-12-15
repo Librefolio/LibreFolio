@@ -77,9 +77,8 @@ y un **Depósito** por el saldo de efectivo cuando no es cero, todos en la fecha
   [Revisión](how-to/review.md).
 - **Importes tal como están escritos.** Los movimientos conservan la divisa de su columna **Valuta**, y la instantánea
   está en euros: nada se convierte.
-- **Mensajes.** Las dos advertencias de las filas que se dejan fuera están en tu idioma. Los demás mensajes están en
-  italiano, como el informe: el que dice que una lista de movimientos no contiene ningún movimiento de valores que importar,
-  y los de la instantánea de cartera.
+- **Mensajes.** Todos los mensajes están en tu idioma: las dos advertencias de las filas que se dejan fuera, el que dice
+  que una lista de movimientos no contiene ningún movimiento de valores que importar, y los de la instantánea de cartera.
 
 ## 🔗 Referencia para desarrolladores
 

@@ -51,6 +51,14 @@ warnings.append(
 - A row the plugin knows it may leave out gets no notice at all.
 - A bare `str` is coerced to `severity="warning"`, `code="legacy"`. New code never uses it: the `code` is what lets the
   frontend and the tests address the notice.
+- **A line of free text still gets a code**, but a row left out never goes through it: a row the plugin leaves out is
+  reported with `RowSkips` ([below](#row-skips)), grouped by reason. `io.coded` is for the two lines that stay free text:
+  `warnings.append(io.coded("row_discarded_quantity", f"Row {row_num}: discarded quantity for {type}", row=row_num,
+  type=type))` (the row is imported) and the whole-file `no_valid_transactions`. The text stays the English fallback; the
+  wizard looks up `importWizard.brimNotice.<code>` and fills it with the context. One code has one set of keys and one
+  wording across plugins. Name them `row` (a line number), `value` (a cell as read), `type` (a row or transaction type);
+  never the names the wizard formats as money (`amount`, `cash`, `charges`, `price`, `quantity`, `delta`) unless a
+  `currency` goes with them. Values are `int`, `bool` or `str`; `report_issue` and `beta` are never passed by hand.
 
 ---
 
@@ -121,6 +129,9 @@ return BRIMParseOutput(transactions=transactions, warnings=[*warnings, *skips.no
   `context {"count": n, "report_issue": True}` and one `BRIMEvidence`: the file's header plus a last column *Reason*,
   the rows, their line numbers.
 - A row shorter than the header is padded; a longer one gets numbered headers.
+- **Beta plugins add `beta: true` to that context**, and nothing in the plugin: it overrides `is_beta`, and the parse
+  (`services/brim/parsing.py`) sets the flag on every notice with `report_issue`. The wizard shows then the
+  invitation to open the *🧪 Beta importer problem* issue form, with the plugin and the notice code in the link.
 - **The wizard words them once for every plugin**: `importWizard.brimNotice.<code>` and
   `importWizard.brimEvidence.<code>` in the four catalogues (`frontend/src/lib/features/transactions/import/i18n/`), with
   `{count}` as an ICU variable. The message in `RowSkips` is the English fallback.
@@ -183,7 +194,7 @@ A broker that reports a **multiplicative** split as a row (Revolut `STOCK SPLIT`
 1. imports the **shares added** as an incoming `ADJUSTMENT` with `cost_basis_override` of `0` (new split shares cost
    nothing; a positive adjustment requires a cost);
 2. sends `_brim_io.possible_split_todo(...)`: a `BRIMFieldTodo` on `asset_event_id`, `severity="warning"`,
-   `reason_code="possible_split"`, `context` `{ticker, added_quantity, isin?}`, the source row as evidence.
+   `reason_code="possible_split"`, `context` `{ticker, added_quantity, isin?}` (with the shares held before the row, also `held_before`, `ratio` and `suggested_ratio`: the ratio the file implies, exact to 15 significant digits, the two the same), the source row as evidence.
 
 The user answers the todo with a SPLIT event in the Bulk editor; **a plugin never creates the event**. Linked to it,
 `financial_math/splits.py` makes the cost follow the old shares; without it, the added shares dilute the average cost
@@ -207,6 +218,7 @@ The keys of a `BRIMFieldTodo` drive the correction step. The reference producer 
 |-----|------|----------------------|
 | `split_hint` | `str` (e.g. `"trade_charges"`) | **Presence alone** makes the row a split candidate. The split zone appears only if the row's type is `BUY` or `SELL`, the plugin's own or the one the user just picked. |
 | `split_suggestions` | `List[str]` | Bullet list of what the plugin found *elsewhere in the file* about this row. |
+| `split_suggestion_codes` | `List[str]` | One code per suggestion, in the same order, so that a suggestion can be translated (Danske Bank). |
 | `compare_nominal` | `bool` | Shows the "row amount vs face value" comparison. `False` on sales: proceeds need not resemble the face value, and a side-by-side gap would mean nothing. |
 | `nominale` | `str`/`Decimal` | The face value shown in that comparison. Requires `compare_nominal: True`. |
 | `nominale_row` | `int` | Source line the nominal was read from; a link into the file preview. |

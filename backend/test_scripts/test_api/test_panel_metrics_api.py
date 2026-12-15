@@ -153,12 +153,13 @@ class Instance:
 @pytest_asyncio.fixture
 async def instance(app: FastAPI, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> AsyncIterator[Instance]:
     """The real app for this test: the panel's keys and public address set (the scope is on), the three static tokens set
-    too (they must open nothing here), no switch; the data directory with its files and job log; an in-memory database
+    too (they must open nothing here), no switch; the data directory with its files, backups and job log; an in-memory database
     with the world of the service cases; the disk, the limiter and the activity record the test's own."""
     for name in (*PANEL_ENVIRONMENT, AWAIT_VARIABLE, BLOCKED_VARIABLE, DELETION_DATE_VARIABLE):
         monkeypatch.delenv(name, raising=False)
     root = service_cases.use_data_dir(monkeypatch, tmp_path)
-    service_cases.write_data_files(root)
+    outside = service_cases.write_data_files(root)
+    service_cases.write_backups(root, outside)
     service_cases.write_job_log(root, service_cases.happy_entries(datetime.now(UTC)))
     monkeypatch.setenv(PUBLIC_URL_VARIABLE, restore_api.PUBLIC_URL)
     monkeypatch.setenv(KEYS_VARIABLE, restore_api.KEY.entry)
@@ -381,7 +382,7 @@ async def test_the_metrics_ticket_opens_no_other_scope_and_a_refusal_there_keeps
 
 @pytest.mark.asyncio
 async def test_a_valid_ticket_opens_the_route_once_and_a_replay_is_refused_uncounted(instance):
-    """PM-020: a ticket of scope ``metrics`` answers 200 with the 15 keys; the same ticket again is ``401
+    """PM-020: a ticket of scope ``metrics`` answers 200 with the 17 keys; the same ticket again is ``401
     panel_ticket_replayed`` (never counted); a new ticket opens it again."""
     print_section("PM-020: one ticket, one call")
     ticket = a_ticket()
@@ -391,7 +392,7 @@ async def test_a_valid_ticket_opens_the_route_once_and_a_replay_is_refused_uncou
     replay, events = await ask(instance, authorization=bearer(ticket.value))
     fresh = await send(instance, "GET", METRICS, authorization=bearer(a_ticket().value))
 
-    assert first.status_code == 200 and set(first.json()) == ANSWER_KEYS, f"a valid ticket: 200 with exactly the 15 keys: {first.status_code} {first.text}"
+    assert first.status_code == 200 and set(first.json()) == ANSWER_KEYS, f"a valid ticket: 200 with exactly the 17 keys: {first.status_code} {first.text}"
     assert code_of(replay) == (401, REPLAYED_CODE), f"the same ticket twice: {replay.status_code} {replay.text}"
     assert replay.headers.get_list("www-authenticate") == ["Bearer"], "a bearer challenge"
     assert [line.get("outcome") for line in panel_lines(events)] == ["refused"], f"one refused line: {panel_lines(events)}"
@@ -554,7 +555,7 @@ async def test_signed_refusals_never_close_the_address(instance):
 
 @pytest.mark.asyncio
 async def test_the_answer_is_the_figures_of_the_instance_and_names_neither_who_nor_where(instance):
-    """PM-040: 200, exactly the 15 keys, the figures of the instance the test made (counts, providers, files, jobs), the
+    """PM-040: 200, exactly the 17 keys, the figures of the instance the test made (counts, providers, files, jobs), the
     constant nulls, and nothing that names who or where: no canary name or email, no path of the data directory, no ticket,
     no static token, in the body or the headers."""
     the_scope()
@@ -564,8 +565,8 @@ async def test_the_answer_is_the_figures_of_the_instance_and_names_neither_who_n
 
     assert response.status_code == 200, f"{response.status_code} {response.text}"
     body = response.json()
-    assert set(body) == ANSWER_KEYS, f"exactly the 15 keys: {sorted(set(body) ^ ANSWER_KEYS)}"
-    figures = {name: body[name] for name in ("brokers_count", "transactions_count", "assets_count", "plugins_enabled", "database_mb", "uploads_mb", "price_refresh_errors_24h", "jobs_failed_24h", "market_data_credits_used", "market_data_credits_limit")}
+    assert set(body) == ANSWER_KEYS, f"exactly the 17 keys: {sorted(set(body) ^ ANSWER_KEYS)}"
+    figures = {name: body[name] for name in ("brokers_count", "transactions_count", "assets_count", "plugins_enabled", "database_mb", "uploads_mb", "backups_mb", "price_refresh_errors_24h", "jobs_failed_24h", "market_data_credits_used", "market_data_credits_limit")}
     expected = {
         "brokers_count": service_cases.BROKERS,
         "transactions_count": service_cases.TRANSACTIONS,
@@ -573,12 +574,17 @@ async def test_the_answer_is_the_figures_of_the_instance_and_names_neither_who_n
         "plugins_enabled": service_cases.PROVIDERS,
         "database_mb": service_cases.DATABASE_MB,
         "uploads_mb": service_cases.UPLOADS_MB,
+        "backups_mb": service_cases.BACKUPS_MB,
         "price_refresh_errors_24h": service_cases.HAPPY_ERRORS,
         "jobs_failed_24h": service_cases.HAPPY_FAILED,
         "market_data_credits_used": None,
         "market_data_credits_limit": None,
     }
     assert figures == expected, f"the instance's figures:\n  expected {expected}\n  got      {figures}"
+    # Not the exact total: the data directory also holds the log, the links and the registry of used tickets
+    written = service_cases.DATABASE_BYTES + service_cases.WAL_BYTES + sum(service_cases.UPLOAD_BYTES)
+    written += service_cases.LOOSE_BACKUP_BYTES + service_cases.KEPT_BACKUP_BYTES + service_cases.DEEP_BACKUP_BYTES + service_cases.JOB_ARCHIVE_BYTES
+    assert type(body["data_bytes"]) is int and body["data_bytes"] >= written, f"data_bytes is whole bytes, at least the {written} of the files the test wrote: {body['data_bytes']!r}"
     assert response.headers.get("content-type", "").startswith("application/json")
     shown = response.text + repr(dict(response.headers))
     leaked = [word for word in (service_cases.CANARY, service_cases.USER_EMAIL, str(instance.root), str(instance.root.parent), ticket.value, ticket.jti, instance.status_token, instance.backup_token, instance.wake_token) if word in shown]
@@ -629,7 +635,7 @@ async def test_a_call_is_never_user_activity(instance):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("name", service_cases.SEAM_CASES)
 async def test_a_measure_that_raises_is_a_null_in_a_200_never_a_500_and_never_its_message(instance, name):
-    """PM-050: each measure of the service raising in turn: the route still answers 200 with 15 keys, the keys of that
+    """PM-050: each measure of the service raising in turn: the route still answers 200 with 17 keys, the keys of that
     measure are null, and the text of the exception is not in the answer."""
     the_scope()
     metrics = importlib.import_module(service_cases.METRICS_MODULE)
@@ -641,7 +647,7 @@ async def test_a_measure_that_raises_is_a_null_in_a_200_never_a_500_and_never_it
 
     assert response.status_code == 200, f"{name} raised: {response.status_code} {response.text}"
     body = response.json()
-    assert set(body) == ANSWER_KEYS and [key for key in service_cases.SEAMS[name] if body[key] is not None] == [], f"the keys of {name} are null, all 15 present: {body}"
+    assert set(body) == ANSWER_KEYS and [key for key in service_cases.SEAMS[name] if body[key] is not None] == [], f"the keys of {name} are null, all 17 present: {body}"
     assert f"boom-{name}" not in response.text and "Traceback" not in response.text, "the message of the failure stays in the log"
 
 
@@ -665,7 +671,7 @@ async def test_the_route_is_in_the_three_allowed_sets():
 @pytest.mark.asyncio
 @pytest.mark.parametrize("state", [*STATE_CASES, pytest.param("restore-interrupted", id="restore-interrupted")])
 async def test_in_every_state_a_valid_ticket_opens_the_figures_and_anyone_else_gets_the_refusals_of_every_day(instance, state):
-    """PM-061: blocked, awaiting the restore, both, and with an interrupted restore: a valid ticket answers 200 with the 15
+    """PM-061: blocked, awaiting the restore, both, and with an interrupted restore: a valid ticket answers 200 with the 17
     keys; a replay, no credential, a static token and a ticket of another scope get ``panel_ticket_replayed``,
     ``panel_metrics_unauthorized`` (twice) and ``panel_ticket_wrong_scope``, exactly the answers of the normal state, never a
     423; without the keys the route is the 404 of every day. Barrier: the state is on."""

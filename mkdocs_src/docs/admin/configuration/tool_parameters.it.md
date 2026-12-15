@@ -28,7 +28,7 @@ Qualsiasi valore non vuoto, `0` incluso, disattiva le sincronizzazioni programma
 
 ## `LIBREFOLIO_TEST_MODE` {: #librefolio-test-mode }
 
-`1`, `true` o `yes`, senza distinzione tra maiuscole e minuscole, passa alla cartella dei dati di test. Solo per le esecuzioni di test di LibreFolio: `./dev.py server --test` e i runner di test la impostano, `./dev.py server` la disattiva.
+`1`, `true`, `on` o `yes`, senza distinzione tra maiuscole e minuscole e senza contare gli spazi attorno, passa alla cartella dei dati di test. Solo per le esecuzioni di test di LibreFolio: `./dev.py server --test` e i runner di test la impostano, `./dev.py server` la disattiva.
 
 **Predefinito**: non impostata: la cartella dei dati di produzione.
 

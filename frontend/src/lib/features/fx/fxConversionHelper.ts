@@ -2,6 +2,10 @@
  * FX Conversion Helper — compute implied rate, spread, and tooltip data
  * for FX_CONVERSION transaction pairs.
  *
+ * @financial-math-exception DEC-4 of release 1.5, the FX_CONVERSION pair's info tooltip: the implied rate, one quotient
+ * of the two amounts the user types, and its spread from the market rate already on the page, null without a usable
+ * market rate. They change at once while the user types, so they stay in the browser.
+ *
  * @module utils/fxConversionHelper
  */
 
@@ -55,13 +59,21 @@ export function computeFxConversionInfo(amountFrom: number, currencyFrom: string
     };
 }
 
+/** A market rate a spread can be measured against: a finite number above zero. */
+function isUsableMarketRate(rate: number | null | undefined): rate is number {
+    return typeof rate === 'number' && Number.isFinite(rate) && rate > 0;
+}
+
 /**
  * Compute spread between implied and market rate.
+ *
+ * Null without a usable market rate (zero, negative, not a number): there is nothing to measure against, and a spread
+ * of 0 % would read as «converted at the market rate» (DF-6).
  */
-export function computeSpread(impliedRate: number, marketRate: number): FxSpreadInfo {
+export function computeSpread(impliedRate: number, marketRate: number): FxSpreadInfo | null {
+    if (!isUsableMarketRate(marketRate)) return null;
     const absolute = impliedRate - marketRate;
-    const percent = marketRate !== 0 ? (absolute / marketRate) * 100 : 0;
-    return {absolute, percent};
+    return {absolute, percent: (absolute / marketRate) * 100};
 }
 
 /**
@@ -83,7 +95,7 @@ export function buildFxTooltipData(info: FxConversionInfo, fxPoint: FxDataPoint 
             spread: null,
         };
     }
-    if (fxPoint.rate === null || fxPoint.rate === 0) {
+    if (!isUsableMarketRate(fxPoint.rate)) {
         return {
             impliedRate: info.impliedRate,
             base: info.base,
@@ -123,10 +135,8 @@ export function buildFxTooltipHtml(data: FxTooltipData, t: (key: string, opts?: 
         }
         if (data.marketDate) html += ` <span class="text-lf-muted-on-inverse">(${data.marketDate})</span>`;
         html += `</div>`;
-        if (data.spread) {
-            const sign = data.spread.absolute >= 0 ? '+' : '';
-            html += `<div><span class="text-lf-muted-on-inverse">${t('transactions.fxInfo.spread')}:</span> ${formatPrice(data.spread.absolute, {minDecimals: 4, signed: true})} (${formatPercent(data.spread.percent)})</div>`;
-        }
+        const spreadText = data.spread ? `${formatPrice(data.spread.absolute, {minDecimals: 4, signed: true})} (${formatPercent(data.spread.percent)})` : '—';
+        html += `<div><span class="text-lf-muted-on-inverse">${t('transactions.fxInfo.spread')}:</span> ${spreadText}</div>`;
     } else {
         html += `<div class="text-lf-muted-on-inverse italic">${t('transactions.fxInfo.marketNotAvailable')}</div>`;
     }
