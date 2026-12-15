@@ -5,11 +5,11 @@ mutation: `check_decimal_limits()`, `check_dates()` and `check_cost_basis_sign()
 
 | Check | Code | Stops the batch early |
 |-------|------|-----------------------|
-| [Decimal limits](#decimal-limits) | `decimalPlacesExceeded`, `significantDigitsExceeded`, `integerDigitsExceeded` | Only for digits before the decimal point, or a value that is not finite |
+| [Decimal limits](#decimal-limits) | `significantDigitsExceeded`, `integerDigitsExceeded` | Only for digits before the decimal point, or a value that is not finite |
 | [Transaction dates](#transaction-dates) | `dateOutOfRange` | Yes |
 | [Cost basis sign](#cost-basis-sign) | `costBasisNegative` | No |
 
-All five codes are in `TXValidationCode`, listed by `GET /transactions/types` → `validation_codes`. Every issue keeps
+All four codes are in `TXValidationCode`, listed by `GET /transactions/types` → `validation_codes`. Every issue keeps
 the batch from being committed (`finalize_response()`: any issue means `committed=False`).
 
 A broker import (BRIM) confirms through this batch, so its rows meet all three checks when the bulk workspace
@@ -24,15 +24,20 @@ other issues.
 (`resolved_fields.cost_basis_override`, a merged value only an API client sends: see
 [Request shape](../split_promote.md#promote-request-shape)) on the same `cost_basis_override` column.
 
-| Value | Decimal places | Digits before the decimal point |
-|-------|----------------|---------------------------------|
-| `quantity` | 10 | 15 |
-| `cash.amount` | 6 | 15 |
-| manual `cost_basis_override`, a per-unit price | 12 | 12 |
+| Value | Digits before the decimal point |
+|-------|---------------------------------|
+| `quantity` | 15 |
+| `cash.amount` | 15 |
+| manual `cost_basis_override`, a per-unit price | 12 |
 
-Any of them has at most 15 significant digits. These are the scales of their `transactions` columns:
-`decimal_limit_issue()` (`backend/app/db/precision.py`) takes the scale and the digits before the point
-(`max_integer_digits()`) from the model, and does not count trailing zeros.
+Any of them has at most 15 significant digits, and as many decimal places as it has within them.
+`decimal_limit_issue()` (`backend/app/db/precision.py`) takes the digits before the point (`max_integer_digits()`)
+from the model, and does not count trailing zeros.
+
+!!! example "Decimals pass, digits do not"
+
+    A quantity of `0.00000000012345` (14 decimal places, 5 significant digits) is accepted. A cash amount of
+    `1234.56789012345678` (18 significant digits) gets `significantDigitsExceeded`, max 15.
 
 An Auto cost basis (`cost_basis_mode` `auto` or `auto-detail`) is not checked: the batch recomputes its amount and
 reads only its currency (`auto_cost.py`). The preview's average the form sends back, 100 / 3 in full, is no value of
@@ -42,16 +47,17 @@ the user's.
 
 A value over a limit is refused, never rounded:
 
-- one issue per field, with code `decimalPlacesExceeded`, `significantDigitsExceeded` or `integerDigitsExceeded`;
-- the first in that order when a value is over several, and `integerDigitsExceeded` also for a value that is not
-  finite;
+- one issue per field, with code `significantDigitsExceeded` or `integerDigitsExceeded`;
+- the first in that order when a value is over both, and `integerDigitsExceeded` also for a value that is not finite
+  or closer to zero than `1E-100`;
 - params `{"max": N}`, and `field` `quantity`, `cash.amount` or `cost_basis_override`;
 - a promote's issue has `operation` `promote` and the promote's index.
 
 The English `error` names the field and the limit, such as *Quantity: at most 15 digits before the decimal point*. The
-frontend puts the field label in front of the three codes, listed with `dateOutOfRange` in `FIELD_PREFIXED_CODES`
-(`resolveValidationMessage.ts`): *Quantity: At most 10 decimal places*. The third reads
-`transactions.errors.integerDigitsExceeded`, *At most {max} digits before the decimal point*.
+frontend puts the field label in front of the two codes, listed with `dateOutOfRange` in `FIELD_PREFIXED_CODES`
+(`resolveValidationMessage.ts`): *Quantity: At most 15 significant digits*
+(`transactions.errors.significantDigitsExceeded`). The other reads `transactions.errors.integerDigitsExceeded`,
+*At most {max} digits before the decimal point*.
 
 ### ⏹️ When the batch stops
 
@@ -62,7 +68,8 @@ non-balance issue.
 The batch stops early when a checked value has more digits before the decimal point than its column takes, or is not
 finite, whatever code its issue got: a quantity of 400 digits keeps `significantDigitsExceeded`, the first in order.
 `check_decimal_limits()` then returns `True`, and `execute_batch()` answers right after `preload_and_authorize()` with
-the early response of a denied access: `committed=False`, the issues collected so far, no results.
+the early response of a denied access: `committed=False`, the issues collected so far, no results. A value below
+`1E-100` gets `integerDigitsExceeded` without stopping the batch.
 
 The stages after it compute with the values (products, averages, the double a REAL stores), and a value that large
 would break them with a 500 where the user is owed the issue.
@@ -70,8 +77,8 @@ would break them with a 500 where the user is owed the issue.
 ### 🔌 Figures a plugin computes
 
 A figure a plugin computes instead of reading it, such as a per-unit cost from a total, is rounded by the plugin (see
-[Decimal places](../../../architecture/patterns/brim_plugin_guide/import_rules.md#decimal-places)). On a `RealDecimal`
-column (a quantity, a cash amount or a per-unit cost) it then meets neither of the first two refusals. No rounding
+[Digits of a figure](../../../architecture/patterns/brim_plugin_guide/import_rules.md#decimal-places)). On a `RealDecimal`
+column (a quantity, a cash amount or a per-unit cost) it then meets no `significantDigitsExceeded`. No rounding
 takes away digits before the decimal point, which are checked as for any other value. The column types are in
 [Decimal Columns](../../../architecture/database/column_types.md#decimal-columns).
 
@@ -167,7 +174,7 @@ more.*, without the field label in front (it is not in `FIELD_PREFIXED_CODES`).
 
 Unlike the integer digits and the dates, the check does not stop the batch: a negative cost overflows nothing the
 later stages compute. The row stays in the batch, so a linked pair is not broken by it, and the row's other refusals
-come in the same answer: its decimal places, or a balance it takes below zero, which only the balance replay finds.
+come in the same answer: its digits, or a balance it takes below zero, which only the balance replay finds.
 The inline WAC is skipped, as for any non-balance issue.
 
 An update that does not send the cost is not checked: a row stored at a negative cost stays editable (notes, tags)

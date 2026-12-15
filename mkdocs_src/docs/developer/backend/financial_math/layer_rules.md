@@ -114,8 +114,9 @@ list of declared files: adding an exception means extending that list on purpose
     - **One Δ% rule.** `changePct` (null on a zero start: the move is then unknown, not 0 %) is defined in
       `frontend/src/lib/components/charts/priceChartHelpers.ts`. The measuring tool imports it, and the chart
       tooltip's `buildDeltaHtml` in the same file reads it: neither keeps a copy.
-    - **Trade amount.** Exact decimals (`BigInt`), half-even to the stored 6 (amount) and 12 (unit price) decimals, no
-      float and no library: one product or quotient does not deserve a route. The linked-charges total is one exact
+    - **Trade amount.** Exact decimals (`BigInt`), the result exact or rounded half-even at its 15th significant
+      digit, as the backend's `trade_amount.py`; no float and no library: one product or quotient does not deserve a
+      route. The linked-charges total is one exact
       sum per currency, never across currencies.
     - **Maximum acceptable cost.** The rows are misplaced money at 1/5, 1/2, 1 and 2 times a reference, the
       `base unit × 10^x` nearest to 5 % of the plan's total, from 10 to 10 000 base units. The base unit is 100 times

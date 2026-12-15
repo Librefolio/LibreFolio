@@ -197,7 +197,7 @@ Copy the structure of an existing, well-tested plugin rather than starting from 
 ## 📚 In this guide
 
 - 🧭 **[Import rules](import_rules.md)** — the mandatory rules: verbatim figures, currencies, dates, rows left out,
-  decimal places, the language of warnings, fake asset IDs, several formats in one plugin.
+  the digits of a figure, the language of warnings, fake asset IDs, several formats in one plugin.
 - 📋 **[The plugin contract](contract.md)** — the ABC methods, the base-class helpers, a full example,
   auto-discovery, canonical imports, a plugin with a setting.
 - 🗣️ **[Refusals and parse failures](refusals.md)** — saying why a file is refused, with a sentence and a code, and

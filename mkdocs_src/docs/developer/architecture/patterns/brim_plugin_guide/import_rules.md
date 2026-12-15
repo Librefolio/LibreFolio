@@ -138,40 +138,43 @@ Leave a row out only for a reason the plugin can name.
 
 ---
 
-## 🔢 Decimal places {: #decimal-places }
+## 🔢 Digits of a figure {: #decimal-places }
 
 Every figure a plugin emits must fit its `transactions` column (the types are in
 [Decimal Columns](../../database/column_types.md#decimal-columns)):
 
-| Figure | Decimal places | Digits before the point |
-|---|---|---|
-| `quantity` | 10 | 15 |
-| Cash amount | 6 | 15 |
-| Per-unit `cost_basis_override` (the scale of the prices) | 12 | 12 |
+| Figure | Digits before the point |
+|---|---|
+| `quantity` | 15 |
+| Cash amount | 15 |
+| Per-unit `cost_basis_override` (like the prices) | 12 |
 
-Any of them keeps at most 15 significant digits. A `cost_basis_override` is never negative (0 for a gift or the new
-shares of a split): below 0, the batch refuses its row when the user saves it (`costBasisNegative`, see
-[Cost basis sign](../../../backend/transactions/service/input_limits.md#cost-basis-sign)).
+Any of them keeps at most 15 significant digits, and every decimal place within them. A `cost_basis_override` is never
+negative (0 for a gift or the new shares of a split): below 0, the batch refuses its row when the user saves it
+(`costBasisNegative`, see [Cost basis sign](../../../backend/transactions/service/input_limits.md#cost-basis-sign)).
 
 - **Read from the file: never rounded.** A figure the report states goes in as written (the verbatim rule). Over a
-  limit, neither the plugin nor the import rounds it: the batch refuses its row when the user saves it
-  (`decimalPlacesExceeded` or `significantDigitsExceeded`, with the maximum; see
+  limit, neither the plugin nor the import rounds it: the batch refuses its row at Save All, as it refuses a typed
+  value (`significantDigitsExceeded` or `integerDigitsExceeded`, with the maximum; see
   [Decimal limits](../../../backend/transactions/service/input_limits.md#decimal-limits)).
-- **Computed by the plugin: rounded, explicitly.** A derived figure can have any number of decimals: a per-unit cost
-  as a total divided by the quantity (`1000 / 3`), a bond price divided by 100. Round it where it is computed, with
-  the one helper `round_computed_value(value, model, column_name)` (`backend/app/db/precision.py`).
-- **What the helper does.** `ROUND_HALF_EVEN` to the scale of the model's column, then to 15 significant digits on a
-  `RealDecimal` column. That always brings the result within the decimal places and significant digits, never within
-  the digits before the point: the confirmation refuses a value past them with `integerDigitsExceeded`.
+- **Computed by the plugin: rounded, explicitly.** A derived figure can have any number of digits: a per-unit cost as
+  a total divided by the quantity (`1000 / 3`), a bond price divided by 100. Round it where it is computed, with the
+  one helper `round_computed_value(value, model, column_name)` (`backend/app/db/precision.py`).
+- **What the helper does.** On a `RealDecimal` column, `ROUND_HALF_EVEN` at the 15th significant digit, every decimal
+  place within them kept (`1000 / 3` → `333.333333333333`); a value that already fits comes back as it is. That always
+  brings the result within the significant digits, never within the digits before the point: the confirmation
+  refuses a value past them with `integerDigitsExceeded`.
 - **Where it is called.** `broker_intesa/plugin.py` on the patrimonio seed's per-unit cost;
-  `broker_credit_agricole/plugin.py` on the per-unit cost of a bond received by succession, its price divided by 100.
+  `broker_credit_agricole/_booking.py` on the per-unit cost of a bond received by succession, its price divided by
+  100; `_brim_io.py` on a reward's per-unit value from the file's total (`reward_unit_value()`) and on the ratio a
+  split row suggests (`split_ratio_hint()`).
 - **An exponent past ±100 is refused while parsing.** `Currency` itself refuses an amount whose exponent
   (`Decimal.adjusted()`) is outside ±100, whoever builds it (`check_decimal_exponent()` in
   `backend/app/schemas/common.py`). A plugin that builds such a `Currency` fails while it parses (pydantic's
   `ValidationError`, a `ValueError`), not at confirmation.
 
-No real report comes near the exponent limit: no column takes more than 24 digits before the decimal point, or 12
-after.
+No real report comes near the exponent limit: no column takes more than 24 digits before the decimal point, and a
+figure of 15 significant digits near `1E-100` is no price, quantity or amount a broker writes.
 
 ---
 

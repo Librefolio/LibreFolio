@@ -37,7 +37,9 @@ Every formatter defaults to `uiLocale()`, so runes code passes no locale. A lega
 | `formatFixed(value, digits, {signed, trim, locale})` | `lib/utils/core/formatFixed.ts` | The localized `toFixed`: same digits and rounding, with the locale's decimal mark and grouping. `trim` makes `digits` a maximum; `signed` defaults to `false`. |
 | `formatExactDecimal(value, {minFrac, maxFrac, locale})` | `lib/utils/core/formatFixed.ts` | An exact decimal (backend decimal string, quantity, rate, split ratio), no float in between: the digits of `formatDecimalForDisplay` (cut after `maxFrac` 8, never rounded, trailing zeros dropped, padded to `minFrac` 0, `-0` read as `0`), handed to `Intl.NumberFormat` as a string. `''` for empty input; a non-plain decimal comes back unformatted. |
 | `formatPrice(value, {minDecimals, floorDecimals, signed, locale})`, `priceFractionDigits(value, {minDecimals, floorDecimals})` | `lib/utils/core/formatFixed.ts` | A price, digits as in [Prices](#prices) below. |
+| `formatCompactDecimal(text, {minFraction, locale})` | `lib/utils/core/formatFixed.ts` | A number of a transactions table without a currency, digits as in [Compact table numbers](#compact-table-numbers) below. |
 | `formatCurrencyAmountPlain`, `formatCurrencyAmountHtml` | `lib/utils/currency/currencyFormat.ts` | Money, masked under [privacy](../state/app-state/privacy-masking.md#privacy-masking); option `locale`. |
+| `formatCompactCurrencyAmountHtml`, `formatCompactCurrencyAmountPlain`, `formatExactCurrencyAmountHtml`, `formatExactCurrencyAmountPlain` | `lib/utils/currency/currencyFormat.ts` | Money from its decimal string, compact for a table or with every digit for a detail ([Compact table numbers](#compact-table-numbers)); masked like the other money formatters. |
 | `formatDateTime(value, locale?)` | `lib/utils/core/formatDateTime.ts` | A date and time, to the minute. |
 | `formatAxisDate(locale, value, withYear?)` | `lib/utils/core/formatAxisDate.ts` | A short date for a chart axis or tooltip. An empty `locale` means `uiLocale()`; a bare `YYYY-MM-DD` is read as a local calendar day. The same file has `formatDay`, `formatDayRange` and `formatDayWithWeekday`. |
 
@@ -45,7 +47,8 @@ Every formatter defaults to `uiLocale()`, so runes code passes no locale. A lega
 
 `formatPrice` shows as many decimals as 4 significant digits need, never fewer than `floorDecimals`, never more than
 12, and at least `minDecimals` (2 by default; an exchange rate passes 4). `floorDecimals` (default `minDecimals`) keeps
-a site's range: the data editor passes `{minDecimals: 0, floorDecimals: 4}`, the running average `{floorDecimals: 4}`.
+a site's range: the data editor passes `{minDecimals: 0, floorDecimals: 4}`, the candlestick tooltip below 1
+`{minDecimals: 1, floorDecimals: 6}`.
 
 !!! example "Prices in an Italian interface"
 
@@ -54,6 +57,65 @@ a site's range: the data editor passes `{minDecimals: 0, floorDecimals: 4}`, the
 - A string is written exactly, a number as it is; `''` for an empty, non-numeric or non-finite value, never its input.
 - `priceFractionDigits` gives the same `{min, max}` to a formatter that writes the amount itself
   (`formatCurrencyAmountPlain`'s `minFraction`/`maxFraction`).
+
+### 📏 Compact table numbers {: #compact-table-numbers }
+
+The transactions' tables show a stored value **compact**; the detail shows every digit. A value keeps every decimal
+place within its 15 significant digits.
+
+The rule, on the value's decimal text (`compactDecimalText(text, minFraction)`):
+
+1. **Decimals**: 2 when the integer part is not zero; otherwise as many as the first 2 significant digits need.
+2. **Rounding**: half-up on the text (`halfExpand`), never through a float.
+3. **Trailing zeros** dropped, down to `minFraction`: 2 for an amount or a price, 0 for a quantity.
+
+!!! example "Compact numbers"
+
+    An amount of `12.345` shows `12.35`, `0.02600996` shows `0.026`, `0.0995` shows `0.10` and `0.020000` shows
+    `0.02`. A quantity of `10` shows `10`, one of `1.5` shows `1.5`.
+
+**Shown half-up, stored half-even.** The display rounds half-up, a tie away from zero. The backend rounds a value it
+computes half-even at its 15th significant digit, and so do the frontend helpers that compute a value to send. The two
+never meet: a compact cell is only text.
+
+| Helper | File | Gives |
+|:-------|:-----|:------|
+| `compactDecimalText(text, minFraction)` | `lib/utils/core/formatFixed.ts` | The compact canonical text (`.` separator, `-` sign), or `null` for a text that is no decimal |
+| `compactDecimalParts(text, {minFraction, locale})` | `lib/utils/core/formatFixed.ts` | `{negative, shown, whole}`: the compact magnitude and, when it drops digits, the whole one (`null` otherwise), both in the locale |
+| `formatCompactDecimal(text, {minFraction, locale})` | `lib/utils/core/formatFixed.ts` | The compact number as plain text, `-` below zero |
+| `padDecimalFraction(text, min)`, `localeDecimalText(text, locale)` | `lib/utils/core/formatFixed.ts` | The building blocks: pad a fraction with zeros; write a canonical decimal in the locale, handed to `Intl` as a string |
+| `compactAmountText(text)` | `lib/utils/currency/currencyFormat.ts` | `compactDecimalText` with 2 decimals at least |
+| `formatCompactCurrencyAmountHtml`, `formatCompactCurrencyAmountPlain` | `lib/utils/currency/currencyFormat.ts` | A compact amount with its currency, masked under privacy |
+| `formatTxQuantityHtml(qty)` | `lib/features/transactions/txDisplayHelpers.ts` | A transaction quantity, compact, signed, with its 📈 / 📉 |
+| `formatExactCurrencyAmountHtml`, `formatExactCurrencyAmountPlain` | `lib/utils/currency/currencyFormat.ts` | An amount with every digit and 2 decimals at least, for a detail |
+
+**Where it applies.** The compact formatters write:
+
+- the transactions table: amount, quantity, unit price (`unitPriceCell.ts`), and the tooltips of a linked event and of
+  a linked pair;
+- the Bulk grid (`TransactionBulkModal`): amount, unit price, cost basis;
+- the group tree of linked charges (`TxGroupTree`) and the movement column of the event reconciliation;
+- the qualifying transactions of the WAC preview (`WacPreviewSection`).
+
+Other tables (assets, FX, exposure) keep the [price digits](#prices). The detail shows every digit: the form's charges
+total and parent amount, and the event chooser of the reconciliation (`eventValueHtml`), through the exact formatters.
+
+**Copies keep the whole value.** `formatCompactCurrencyAmountHtml` and `formatTxQuantityHtml` put the whole value in
+`data-copy-text` when the compact text drops digits, and the table's copies take it
+([The row menu](../components/core-ui/data-table/selection.md#row-menu)). The attribute is never written while privacy
+masks the amount. The `Plain` variants, used in tooltips and lists, carry none.
+
+**The rounding helpers** of `lib/utils/core/parseDecimalInput.ts` work on the decimal text, never through a float:
+
+- `roundToDecimalPlaces(value, places, rounding)`, `rounding` being `'halfEven'` or `'halfExpand'`: the compact rule
+  passes `'halfExpand'`;
+- `ratioToSignificantDigits(numerator, denominator)`: a quotient, exact up to 15 significant digits
+  (`REAL_SIGNIFICANT_DIGITS`), rounded half-even at the 15th past them (the amount or unit price of
+  `form/txTradeAmount.ts`);
+- `roundToSignificantDigits(value)`: the same rounding for a decimal, with a `rounded` flag (the CSV import, the WAC
+  preview, the Bulk cost basis);
+- `inverseToSignificantDigits(value)`: `1 / value`, the same way (an imported FX rate read the other way round,
+  `FxDataEditorSection`).
 
 ### 🧩 Domain Helpers
 
@@ -107,8 +169,7 @@ Legacy call sites: `formatSharePercentage(broker.user_share_percentage, $uiLocal
   wherever its output must read back through `normalizeDecimalInput` (`lib/utils/core/parseDecimalInput.ts`): the
   value of `ExactDecimalInput` and `ExactQuantityInput`, the edit buffer of `CompactCashCell`. Localizing a field
   means localizing its reading too.
-- **Logic that displays nothing** uses it too: `pluralCount` in the PAC planner's `format.ts`, the "did the amount
-  change" comparison of `WacPreviewSection`.
+- **Logic that displays nothing** uses it too: `pluralCount` in the PAC planner's `format.ts`.
 - **Figures inside catalogue messages**: svelte-i18n writes an ICU `number` argument and the `#` of a plural in its
   own locale, the bare language, without `uiLocale()`'s region. It shows only where the region changes the notation:
   on an `es-MX` browser a plural's `#` reads `1234` where the rest of the page writes `1,234`.
