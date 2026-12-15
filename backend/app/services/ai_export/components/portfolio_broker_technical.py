@@ -65,6 +65,7 @@ from backend.app.services.ai_export.components.technical_shared import (
 )
 from backend.app.services.ai_export.components.types import Domain, PeriodBehavior
 from backend.app.services.ai_export.dependencies import BuildContext
+from backend.app.services.financial_math.weights import share_of
 
 # =============================================================================
 # {portfolio,broker}.technical_prices
@@ -204,7 +205,10 @@ async def _build_universe_technical_indicators(context: BuildContext, *, univers
         for asset_id, weight, indicators in prepared_assets
     ]
     assets.sort(key=lambda payload: payload.asset_id)
-    eligible_portfolio_weight = float(sum(universe.weights.values(), Decimal(0)))
+    eligible_total = sum(universe.weights.values(), Decimal(0))
+    covered_total = sum((universe.weights.get(asset_id, Decimal(0)) for asset_id, _weight, indicators in prepared_assets if indicators), Decimal(0))
+    covered_share = share_of(covered_total, eligible_total)
+    eligible_portfolio_weight = float(eligible_total)
 
     return UniverseIndicatorsPayload(
         assets=tuple(assets),
@@ -214,7 +218,7 @@ async def _build_universe_technical_indicators(context: BuildContext, *, univers
         covered_asset_count=sum(1 for asset in assets if asset.indicators),
         eligible_portfolio_weight_ratio=eligible_portfolio_weight,
         covered_portfolio_weight_ratio=covered_portfolio_weight,
-        covered_weight_ratio=(covered_portfolio_weight / eligible_portfolio_weight if eligible_portfolio_weight else 0.0),
+        covered_weight_ratio=None if covered_share is None else float(covered_share),
         compact_unlisted_instance_ids=publication.compact_unlisted_instance_ids,
     )
 
@@ -230,7 +234,7 @@ async def _build_broker_technical_indicators(context: BuildContext, dependencies
 PORTFOLIO_TECHNICAL_INDICATORS_SPEC = ComponentSpec(
     component_id="portfolio.technical_indicators",
     # 78 L7: at Compact the reduced history Signal set, and the instances it does not list
-    version=2,
+    version=3,
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=UniverseIndicatorsPayload,
     builder=_build_portfolio_technical_indicators,
@@ -242,7 +246,7 @@ PORTFOLIO_TECHNICAL_INDICATORS_SPEC = ComponentSpec(
 BROKER_TECHNICAL_INDICATORS_SPEC = ComponentSpec(
     component_id="broker.technical_indicators",
     # 78 L7: at Compact the reduced history Signal set, and the instances it does not list
-    version=2,
+    version=3,
     domains=frozenset({Domain.BROKER}),
     output_model=UniverseIndicatorsPayload,
     builder=_build_broker_technical_indicators,
@@ -269,7 +273,7 @@ async def _build_broker_technical_breadth(context: BuildContext, dependencies: M
 
 PORTFOLIO_TECHNICAL_BREADTH_SPEC = ComponentSpec(
     component_id="portfolio.technical_breadth",
-    version=1,
+    version=2,
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=UniverseBreadthPayload,
     builder=_build_portfolio_technical_breadth,
@@ -278,7 +282,7 @@ PORTFOLIO_TECHNICAL_BREADTH_SPEC = ComponentSpec(
 
 BROKER_TECHNICAL_BREADTH_SPEC = ComponentSpec(
     component_id="broker.technical_breadth",
-    version=1,
+    version=2,
     domains=frozenset({Domain.BROKER}),
     output_model=UniverseBreadthPayload,
     builder=_build_broker_technical_breadth,

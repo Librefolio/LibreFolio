@@ -202,7 +202,7 @@ const REGISTRY: Site[] = [
         why: 'formatAxisCurrency, the absolute-return axis of the lot comparison chart, extracted from the component. Its Intl exit goes through maskCurrencyParts; its fallback exit masks with maskFormattedNumber( and so is not a hit at all.',
     },
     {
-        file: 'lib/features/ai-export/templates/snapshotDataRenderer.ts',
+        file: 'lib/features/ai-export/templates/snapshot/numbers.ts',
         snippet: "return 10 ** -(new Intl.NumberFormat('en', {style: 'currency', currency: currencyCode}).resolvedOptions().maximumFractionDigits ?? 2);",
         status: 'not-money',
         why: 'Reads resolvedOptions().maximumFractionDigits and renders nothing. The known false positive of form A, kept registered so the next reader does not re-derive it.',
@@ -229,7 +229,7 @@ const REGISTRY: Site[] = [
         file: 'lib/features/tools/pac-allocator/planner/format.ts',
         snippet: "return new Intl.NumberFormat('en', {style: 'currency', currency: currencyCode}).resolvedOptions().maximumFractionDigits ?? 2;",
         status: 'not-money',
-        why: 'cldrCurrencyDigits: reads resolvedOptions().maximumFractionDigits for the arrow step of PAC planner money inputs and renders nothing — the same form-A false positive as snapshotDataRenderer. Every planner amount leaves through formatCurrencyAmountPlain/Html in the same file.',
+        why: 'cldrCurrencyDigits: reads resolvedOptions().maximumFractionDigits for the arrow step of PAC planner money inputs and renders nothing — the same form-A false positive as the AI Export renderer (snapshot/numbers.ts). Every planner amount leaves through formatCurrencyAmountPlain/Html in the same file.',
     },
     {
         file: 'lib/features/dashboard/YieldOnCostCell.svelte',

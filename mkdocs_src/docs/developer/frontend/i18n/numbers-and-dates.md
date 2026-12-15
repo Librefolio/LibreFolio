@@ -182,7 +182,7 @@ trap is behind the
   Export Data's reply sentence (`aiExport.replyInstructions.dataReceived`).
 - **The AI Export panel's** token count, byte size and copied message are ordinary figures.
 - **Currency minor digits**: `new Intl.NumberFormat('en', {style: 'currency', currency})` only reads
-  `maximumFractionDigits` (`lib/features/ai-export/templates/snapshotDataRenderer.ts`,
+  `maximumFractionDigits` (`lib/features/ai-export/templates/snapshot/numbers.ts`,
   `lib/features/tools/pac-allocator/planner/format.ts`); it writes nothing.
 - **The time zone**: `Intl.DateTimeFormat().resolvedOptions().timeZone`
   (`lib/features/settings/tabs/GlobalSettingsTab.svelte`) reads the browser's zone, not a notation.
