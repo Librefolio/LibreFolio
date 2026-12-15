@@ -39,11 +39,11 @@ describe('resolveBrimNoticeMessage', () => {
         expect(msg).toBe('1');
     });
 
-    it('ignores a non-numeric row_count', () => {
+    it('does not show a template with an unresolved value: a non-numeric row_count falls back to the plugin message', () => {
         const t = makeT({'importWizard.brimNotice.SKIPPED': 'n={n}'});
         const msg = resolveBrimNoticeMessage(notice({code: 'SKIPPED', message: 'fallback', context: {row_count: 'many'}}), t);
-        // row_count is not a number → {n} stays unresolved
-        expect(msg).toBe('n={n}');
+        // row_count is not a number → {n} stays unresolved: never shown as a raw template, the plugin's own sentence is (IP-10, L10c)
+        expect(msg).toBe('fallback');
     });
 
     it('falls back to the plugin message when the code has no translation key', () => {
