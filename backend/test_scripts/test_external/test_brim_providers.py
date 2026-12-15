@@ -3812,6 +3812,7 @@ class TestPluginFrontendContract:
         ("broker_credit_agricole", _ContractSampleSet("broker_credit_agricole", 0, "credit_agricole-main-set")),
         ("broker_credit_agricole", _ContractSampleSet("broker_credit_agricole", 1, "credit_agricole-gap-set")),
         ("broker_credit_agricole", _ContractSampleSet("broker_credit_agricole", 2, "credit_agricole-history-set")),
+        ("broker_credit_agricole", _ContractSampleSet("broker_credit_agricole", 3, "credit_agricole-early-set")),
         ("broker_credit_agricole", CA_ACCOUNT_ONLY),
         ("broker_credit_agricole", CA_SECURITIES_ONLY),
         ("broker_danske_bank", _ContractSampleSet("broker_danske_bank", 0, "danske_bank-main-set")),
