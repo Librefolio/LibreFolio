@@ -26,13 +26,14 @@ from backend.app.services.financial_math.fifo.models import (
     FifoInputTransaction,
     FragmentInterval,
     LotEconomicAccumulators,
+    RewardAllocation,
     TargetOperationAllocation,
 )
 from backend.app.services.financial_math.income import IN_KIND_INCOME_TYPES, INCOME_TYPES
 from backend.app.utils.datetime_utils import day_before
 
 # The income types the economic stage allocates to the lots held the day before (D-1): cash income, and a REWARD's value
-# at receipt (income in kind, financial_math.income). A REWARD is never the parent of a linked charge.
+# at receipt (income in kind, financial_math.income). A charge linked to a REWARD follows that income (``_linked_reward``).
 _INCOME_ECONOMIC_TYPES = INCOME_TYPES
 
 
@@ -55,6 +56,11 @@ class _IncomeParent:
     transaction_id: int
     broker_id: int
     date: date
+
+
+#: A linked charge's step-0 placement: (event, rule, operations, waiting parent date, income parent). Operations None with
+#: an income parent is a charge orphan with its income (D12).
+_LinkedCharge = tuple[EconomicEvent, AllocationRule, list[TargetOperationAllocation] | None, date | None, _IncomeParent | None]
 
 
 class FifoEconomicsMixin:
@@ -261,7 +267,9 @@ class FifoEconomicsMixin:
     #         linked to a DIVIDEND/INTEREST the engine allocated — or, M2b, one of amount 0 the engine knows only by its
     #         facts — goes, alone, to the lots that earned it (rule LINKED_INCOME, the income's D-1 eligibility); when no
     #         lot earned it, the charge stays orphan with it, in
-    #         its own empty LINKED_INCOME group, with an ASSET_COST_LINKED_INCOME_NO_ELIGIBLE_LOTS issue. A charge
+    #         its own empty LINKED_INCOME group, with an ASSET_COST_LINKED_INCOME_NO_ELIGIBLE_LOTS issue. A charge linked
+    #         to a REWARD the engine replayed goes where that reward's income goes (LINKED_INCOME, ``_linked_reward``):
+    #         the lots of its income group, the lots that took its units in the MERGED view, else its own lot. A charge
     #         whose parent of its own broker lies after ``replay_until`` waits (M1b): orphan, in its own empty group
     #         (LINKED_TRADE or LINKED_INCOME, by the parent's kind), with an ASSET_COST_LINKED_PARENT_AFTER_RANGE issue.
     #         Any other charge — unlinked, or linked to a parent the engine neither replays nor knows the facts of —
@@ -372,27 +380,13 @@ class FifoEconomicsMixin:
         Returns the other events, for the pools, and the target total of the orphan linked charges (waiting, or linked
         to an orphan income)."""
         pooled: list[EconomicEvent] = []
-        # (event, rule, operations, waiting parent date, income parent): operations None with an income parent is
-        # a charge orphan with its income (D12).
-        linked: list[tuple[EconomicEvent, AllocationRule, list[TargetOperationAllocation] | None, date | None, _IncomeParent | None]] = []
+        linked: list[_LinkedCharge] = []
         for event in cost_events:
-            waiting = self._waiting_parent(event)
-            if waiting is not None:
-                parent_date, rule = waiting
-                linked.append((event, rule, [], parent_date, None))
-                continue
-            operations = self._linked_trade_operations(event)
-            if operations is not None:
-                linked.append((event, "LINKED_TRADE", operations, None, None))
-                continue
-            income = self._linked_income_parent(event)
-            if income is None:
+            entry = self._linked_charge(event, fragments_by_lot, groups)
+            if entry is None:
                 pooled.append(event)
-                continue
-            native = abs(event.native_amount)
-            target = abs(event.target_amount)
-            income_operations = self._holding_operations(income.broker_id, day_before(income.date), native, target, fragments_by_lot, "INCOME", operation_transaction_id=income.transaction_id)
-            linked.append((event, "LINKED_INCOME", income_operations, None, income))
+            else:
+                linked.append(entry)
         orphan_total = Decimal("0")
         for event, rule, operations, parent_date, income in sorted(linked, key=lambda item: (item[0].date, item[0].transaction_id)):
             if parent_date is not None:
@@ -422,14 +416,36 @@ class FifoEconomicsMixin:
             )
         return pooled, orphan_total
 
+    def _linked_charge(self, event: EconomicEvent, fragments_by_lot: dict[int, list[FragmentInterval]], groups: Sequence[EconomicAllocationGroup]) -> _LinkedCharge | None:
+        """The step-0 placement of ``event``, or ``None`` for the pools: it waits for a parent after the end, follows a
+        trade (``LINKED_TRADE``), a REWARD or a cash income (``LINKED_INCOME``), in that order."""
+        waiting = self._waiting_parent(event)
+        if waiting is not None:
+            parent_date, rule = waiting
+            return (event, rule, [], parent_date, None)
+        operations = self._linked_trade_operations(event)
+        if operations is not None:
+            return (event, "LINKED_TRADE", operations, None, None)
+        native = abs(event.native_amount)
+        target = abs(event.target_amount)
+        reward = self._linked_reward(event)
+        if reward is not None:
+            return (event, "LINKED_INCOME", self._reward_charge_operations(reward, native, target, fragments_by_lot, groups), None, _IncomeParent(reward.id, reward.broker_id, reward.date))
+        income = self._linked_income_parent(event)
+        if income is None:
+            return None
+        income_operations = self._holding_operations(income.broker_id, day_before(income.date), native, target, fragments_by_lot, "INCOME", operation_transaction_id=income.transaction_id)
+        return (event, "LINKED_INCOME", income_operations, None, income)
+
     def _waiting_parent(self, event: EconomicEvent) -> tuple[date, AllocationRule] | None:
         """Project 66 (M1b, M2): the date of the parent ``event`` waits for and the rule of its group, or ``None`` when
         it does not wait.
 
         A charge waits when the engine has an end (``replay_until``) and its parent — read from the engine's own
         transactions, else from its income events, else from the facts the service read (``event.parent``) — is a
-        BUY/SELL (``LINKED_TRADE``) or a DIVIDEND/INTEREST (``LINKED_INCOME``) of the charge's broker dated after that
-        end. A parent at another broker can only be one edited after the link, and keeps the ladder, never named."""
+        BUY/SELL (``LINKED_TRADE``) or an income, a DIVIDEND, INTEREST or REWARD (``LINKED_INCOME``), of the charge's
+        broker dated after that end. A parent at another broker can only be one edited after the link, and keeps the
+        ladder, never named."""
         if self.replay_until is None or event.parent_transaction_id is None:
             return None
         replayed = self._tx_by_id.get(event.parent_transaction_id)
@@ -446,7 +462,7 @@ class FifoEconomicsMixin:
             return None
         if parent_type in ("BUY", "SELL"):
             return parent_date, "LINKED_TRADE"
-        if parent_type in ("DIVIDEND", "INTEREST"):
+        if parent_type in ("DIVIDEND", "INTEREST", "REWARD"):
             return parent_date, "LINKED_INCOME"
         return None
 
@@ -545,6 +561,59 @@ class FifoEconomicsMixin:
         native = abs(event.native_amount)
         target = abs(event.target_amount)
         return self._split_trade_cost(parent, native, target, target) or None
+
+    def _linked_reward(self, event: EconomicEvent) -> FifoInputTransaction | None:
+        """The REWARD ``event`` is linked to, or ``None``: a REWARD the engine replayed, of the charge's broker and not
+        after ``replay_until`` (one after the end never reaches here: it waits, ``_waiting_parent``). Another broker's
+        reward, or one the engine does not see, keeps the ladder, never named."""
+        if event.parent_transaction_id is None:
+            return None
+        parent = self._tx_by_id.get(event.parent_transaction_id)
+        if parent is None or parent.type != "REWARD" or parent.broker_id != event.broker_id:
+            return None
+        if self.replay_until is not None and parent.date > self.replay_until:
+            return None
+        return parent
+
+    def _reward_charge_operations(
+        self,
+        reward: FifoInputTransaction,
+        native: Decimal,
+        target: Decimal,
+        fragments_by_lot: dict[int, list[FragmentInterval]],
+        groups: Sequence[EconomicAllocationGroup],
+    ) -> list[TargetOperationAllocation] | None:
+        """Where a charge linked to ``reward`` goes: where the reward's income goes, by the same weights. ``None`` when
+        that income is orphan: the charge stays orphan with it.
+
+        - The MERGED view: the lots that took its units, by the units each took; with none, the lot of its own the
+          reward keeps at no cost.
+        - The OWN_LOT view: the lots of its income group — the lots held at its broker the day before (the income's
+          eligibility), or its own lot (``REWARD_OWN_LOT``). A reward of unknown value has no income group: the
+          charge goes where its income would, the lots held the day before, else its own lot.
+
+        Every operation names the reward (``operation_transaction_id``)."""
+        if self.reward_allocation is RewardAllocation.MERGED:
+            merged = sorted((merge.lot_id, merge.added_quantity) for merge in self._reward_merges if merge.transaction_id == reward.id)
+            if merged:
+                return [self._lot_operation("INCOME", reward.id, merged, native, target, target)]
+            return self._own_lot_operations(reward, native, target)
+        income = next((group for group in groups if group.economic_type in IN_KIND_INCOME_TYPES and reward.id in group.source_transaction_ids), None)
+        if income is not None and income.rule == "REWARD_OWN_LOT":
+            return self._own_lot_operations(reward, native, target)
+        # With an income group, no lot held the day before means the income is orphan, and the charge with it
+        holdings = self._holding_operations(reward.broker_id, day_before(reward.date), native, target, fragments_by_lot, "INCOME", operation_transaction_id=reward.id)
+        if holdings is not None or income is not None:
+            return holdings
+        return self._own_lot_operations(reward, native, target)
+
+    def _own_lot_operations(self, reward: FifoInputTransaction, native: Decimal, target: Decimal) -> list[TargetOperationAllocation] | None:
+        """The whole charge on the lot ``reward`` opened itself; ``None`` when it opened no LONG lot (its units covered a
+        short)."""
+        lot = self._lots.get(reward.id)
+        if lot is None or lot.direction != "LONG":
+            return None
+        return [self._lot_operation("OPENING", reward.id, [(reward.id, Decimal("1"))], native, target, target)]
 
     def _linked_income_parent(self, event: EconomicEvent) -> _IncomeParent | None:
         """Step 0 (project 66, M2, M2b): the income ``event`` is linked to, or ``None`` for the ladder.

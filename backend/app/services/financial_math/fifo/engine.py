@@ -125,8 +125,10 @@ class FifoLotEngine(FifoEventsMixin, FifoEconomicsMixin):
         self.reward_allocation = RewardAllocation(reward_allocation)
         self._reward_merges: list[RewardMerge] = []
         self._tx_by_id = {tx.id: tx for tx in normalized}
-        # Project 66 (M2): the income events by id, the parents a linked charge can follow onto the lots that earned them.
-        self._income_by_id = {event.transaction_id: event for event in self.economic_events if event.economic_type in ("DIVIDEND", "INTEREST")}  # a REWARD is never a parent
+        # Project 66 (M2): the cash income events by id, the parents a linked charge can follow onto the lots that earned
+        # them. A REWARD parent is read from the replayed transactions instead (``_linked_reward``): in the MERGED view, or
+        # with an unknown value, it has no income event.
+        self._income_by_id = {event.transaction_id: event for event in self.economic_events if event.economic_type in ("DIVIDEND", "INTEREST")}
         self._issues: list[FifoDataQualityIssue] = []
         self._lots: dict[int, FifoLot] = {}
         self._intervals: list[FragmentInterval] = []
