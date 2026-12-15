@@ -34,7 +34,7 @@ from backend.app.utils.sql_chunks import chunks
 logger = structlog.get_logger(__name__)
 
 #: The prices a user types (C-97): over the column's limit they are refused, never truncated. Volume is a count: only
-#: its size is limited (W-B58), its decimals are read back rounded, as always.
+#: its size is limited (W-B58); its decimals are kept within 15 significant digits, as every value's.
 _PRICE_LIMIT_FIELDS = ("open", "high", "low", "close")
 
 

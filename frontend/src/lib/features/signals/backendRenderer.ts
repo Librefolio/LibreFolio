@@ -12,6 +12,7 @@ import {
 } from './backendTypes';
 import type {RenderedSignal, SignalConfig, SignalDefinition, SignalStyle, SignalVisualComponent, SignalVisualStyle} from './ChartSignal';
 import {defaultSignalVisualStyle, resolveVisualSignalStyle} from './signalVisualStyle';
+import {changePct} from '$lib/utils/core/changePct';
 
 export interface BackendSignalRenderOutcome {
     signals: RenderedSignal[];
@@ -34,8 +35,9 @@ function translatedLabel(key: string, fallback: string, translate?: (key: string
 }
 
 function transformValue(value: number, baseValue: number | null, shouldTransform: boolean): number {
-    if (!shouldTransform || baseValue === null || baseValue === 0) return value;
-    return ((value - baseValue) / baseValue) * 100;
+    if (!shouldTransform || baseValue === null) return value;
+    // Never null here: a series over a base of 0 is not drawn at all (`renderBackendSignalResult`, N65).
+    return changePct(baseValue, value) ?? Number.NaN;
 }
 
 type FlexibleDescription<T> = Omit<T, 'description_key'> & {description_key?: unknown};
@@ -357,6 +359,9 @@ export function renderBackendSignalResult(result: BackendSignalResult, config: S
         .flatMap((generatedSeries, seriesIndex) => {
             const series = normalizeBackendSignalSeries(generatedSeries);
             const shouldTransform = options.viewMode === 'percentage' && series.view_transform === 'base_percentage';
+            // The % of a move from a base of 0 is unknown (`changePct`, N65): the series, its levels and its regions
+            // have no % to draw, so none is drawn — never the raw values on a % axis.
+            if (shouldTransform && baseValue === 0) return [];
             const component = visualComponent(options.definition, series.key);
             return series.kind === 'band' ? [renderBandSeries(series, component, config, baseValue, shouldTransform, options.translate)] : renderScalarSeries(series, component, config, seriesIndex, baseValue, shouldTransform, options.translate);
         })

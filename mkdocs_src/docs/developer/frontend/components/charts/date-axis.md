@@ -44,6 +44,9 @@ When a chart goes back from compact to wide, its consumer rebuilds the whole opt
   the previous window's step. It gives the compact keys back their ECharts defaults once the window is wide.
 - `LineChart` and `CandlestickChart` merge it when a gesture pauses for `ZOOM_LABEL_SETTLE_MS` (120 ms),
   `PriceChartFull` in its 200 ms `scheduleResolutionRecompute()`. Resizes and full renders count the visible window too.
+- `zoomedAxisLabels.ts` writes the patch: `respaceCategoryLabels(chart, {width, dates, visibleCount})` builds the category
+  policy, merges it lazily and returns whether it is compact. The three charts keep what differs (when it runs, how the
+  window is counted) and call it.
 - Time axes need none of it: ECharts spreads their `splitNumber` ticks over the visible extent.
 
 !!! example "Counting the zoomed window"
