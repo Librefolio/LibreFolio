@@ -72,10 +72,7 @@ ROW_SKIPS_PENDING = frozenset(
         "broker_delta",
         "broker_generic_csv",
         "broker_investimental",
-        "broker_parqet",
-        "broker_relai",
         "broker_saxo",
-        "broker_schwab",
     }
 )
 
@@ -101,6 +98,9 @@ NEW_VERSIONS = {
     "broker_finpension": "1.1.1",  # lane K3c G2: the rows it leaves out are RowSkips notices, the whole-file warning is the coded no_valid_transactions
     "broker_investengine": "1.0.1",  # lane K3c G2: the same
     "broker_rabobank": "1.0.1",  # lane K3c G2: the same
+    "broker_relai": "1.1.1",  # lane K3c G3: the rows it leaves out are RowSkips notices, the whole-file warning is the coded no_valid_transactions
+    "broker_parqet": "1.1.1",  # lane K3c G3: the same
+    "broker_schwab": "1.2.0",  # lane K3c G3: the same; not bumped again: one bump per release, P5a (it was bumped to 1.2.0 for the linked fee)
 }
 
 
@@ -461,6 +461,40 @@ _RABOBANK_ROW = {
 }
 _RABOBANK = "rabobank-export.csv"
 
+# Relai, Parqet and Schwab (lane K3c G3), laid out by column name under the header of the sample: a buy each, which imports as it is.
+_RELAI_ROW = {
+    "Date": "2025-04-01T10:00:00Z",
+    "Transaction Type": "Buy",
+    "BTC Amount": "0.001",
+    "BTC Price": "50000",
+    "Currency Pair": "BTC/EUR",
+    "Fiat Amount (excl. fees)": "50.00",
+    "Fiat Currency": "EUR",
+    "Fee": "0.00",
+    "Fee Currency": "EUR",
+    "Operation ID": "synthetic1",
+}
+_RELAI = "relai-export.csv"
+_PARQET_ROW = {
+    "datetime": "2025-04-01T07:00:00.000Z",
+    "date": "01.04.2025",
+    "time": "09:00:00",
+    "price": "10,00",
+    "shares": "1",
+    "amount": "10",
+    "tax": "0",
+    "fee": "0",
+    "type": "Buy",
+    "broker": "synthetic",
+    "assettype": "Security",
+    "identifier": "LU0000000001",
+    "currency": "EUR",
+    "holdingname": "Synthetic fund",
+}
+_PARQET = "parqet-export.csv"
+_SCHWAB_ROW = {"Date": "04/01/2025", "Action": "Buy", "Symbol": "SYN", "Description": "Synthetic fund", "Quantity": "1", "Price": "$10.00", "Amount": "-$10.00"}
+_SCHWAB = "schwab-export.csv"
+
 _SCALABLE_ROW = {"date": "2026-05-04", "time": "10:00:00", "reference": "SCALROWSKIP1", "description": "Synthetic movement", "assetType": "Cash", "type": "Deposit", "amount": "100", "currency": "EUR", "lf_id": "synthSKIP000000001", "lf_account_index": "1"}
 
 SKIP_CASES: Tuple[SkipCase, ...] = (
@@ -611,6 +645,20 @@ SKIP_CASES: Tuple[SkipCase, ...] = (
     SkipCase("rabobank-unknown-type", "broker_rabobank", _RABOBANK, {**_RABOBANK_ROW, "Type mutatie": "Zorglub"}, ROWS_NOT_RECOGNIZED, reason_has="unknown type: 'zorglub'"),
     SkipCase("rabobank-invalid-date", "broker_rabobank", _RABOBANK, {**_RABOBANK_ROW, "Datum": "not-a-date"}, ROWS_UNREADABLE, kind="unreadable", reason_has="invalid date"),
     SkipCase("rabobank-requires-isin", "broker_rabobank", _RABOBANK, {**_RABOBANK_ROW, "Isin code": ""}, ROWS_UNREADABLE, kind="unreadable", reason_has="buy requires isin"),
+    # --- Relai, Parqet and Schwab (beta, lane K3c G3): a type or an action nobody maps is unknown; a date, an amount, a currency, an asset or a quantity that is missing is unreadable
+    SkipCase("relai-unknown-type", "broker_relai", _RELAI, {**_RELAI_ROW, "Transaction Type": "Zorglub"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="unknown type: 'zorglub'"),
+    SkipCase("relai-invalid-date", "broker_relai", _RELAI, {**_RELAI_ROW, "Date": "not-a-date"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid date"),
+    SkipCase("relai-missing-btc-amount", "broker_relai", _RELAI, {**_RELAI_ROW, "BTC Amount": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="missing btc amount"),
+    SkipCase("relai-missing-fiat-amount", "broker_relai", _RELAI, {**_RELAI_ROW, "Fiat Amount (excl. fees)": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="missing fiat amount or currency"),
+    SkipCase("relai-missing-fiat-currency", "broker_relai", _RELAI, {**_RELAI_ROW, "Fiat Currency": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="missing fiat amount or currency"),
+    SkipCase("parqet-unknown-type", "broker_parqet", _PARQET, {**_PARQET_ROW, "type": "Zorglub"}, ROWS_NOT_RECOGNIZED, reason_has="unknown type: 'zorglub'"),
+    SkipCase("parqet-invalid-date", "broker_parqet", _PARQET, {**_PARQET_ROW, "datetime": "not-a-date"}, ROWS_UNREADABLE, kind="unreadable", reason_has="invalid date"),
+    SkipCase("parqet-invalid-amount", "broker_parqet", _PARQET, {**_PARQET_ROW, "amount": "abc"}, ROWS_UNREADABLE, kind="unreadable", reason_has="invalid amount"),
+    SkipCase("parqet-requires-identifier", "broker_parqet", _PARQET, {**_PARQET_ROW, "identifier": ""}, ROWS_UNREADABLE, kind="unreadable", reason_has="buy requires identifier or isin"),
+    SkipCase("schwab-unknown-action", "broker_schwab", _SCHWAB, {**_SCHWAB_ROW, "Action": "Zorglub"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="unknown action: 'zorglub'"),
+    SkipCase("schwab-invalid-date", "broker_schwab", _SCHWAB, {**_SCHWAB_ROW, "Date": "not-a-date"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid date"),
+    SkipCase("schwab-requires-asset", "broker_schwab", _SCHWAB, {**_SCHWAB_ROW, "Symbol": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="buy requires asset"),
+    SkipCase("schwab-corporate-action-no-quantity", "broker_schwab", _SCHWAB, {**_SCHWAB_ROW, "Action": "Stock Split", "Quantity": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="corporate action 'stock split' has no quantity"),
 )
 CASES_BY_ID: Dict[str, SkipCase] = {case.id: case for case in SKIP_CASES}
 
@@ -639,6 +687,10 @@ ONLY_ROW_CASES: Tuple[OnlyRowCase, ...] = (
     OnlyRowCase("finpension-no-valid-transactions", "broker_finpension", _FINPENSION, {**_FINPENSION_ROW, "Category": "Zorglub"}, 1, ";", "No valid transactions found", "no_valid_transactions"),
     OnlyRowCase("investengine-no-valid-transactions", "broker_investengine", _INVESTENGINE, {**_INVESTENGINE_ROW, "Transaction Type": "Zorglub"}, 1, ",", "No valid transactions found", "no_valid_transactions"),
     OnlyRowCase("rabobank-no-valid-transactions", "broker_rabobank", _RABOBANK, {**_RABOBANK_ROW, "Type mutatie": "Zorglub"}, 1, ";", "No valid transactions found", "no_valid_transactions"),
+    # Lane K3c G3: header only + one unknown row: the whole-file warning is coded
+    OnlyRowCase("relai-no-valid-transactions", "broker_relai", _RELAI, {**_RELAI_ROW, "Transaction Type": "Zorglub"}, 1, ",", "No valid transactions found", "no_valid_transactions"),
+    OnlyRowCase("parqet-no-valid-transactions", "broker_parqet", _PARQET, {**_PARQET_ROW, "type": "Zorglub"}, 1, ";", "No valid transactions found", "no_valid_transactions"),
+    OnlyRowCase("schwab-no-valid-transactions", "broker_schwab", _SCHWAB, {**_SCHWAB_ROW, "Action": "Zorglub"}, 1, ",", "No valid transactions found", "no_valid_transactions"),
     # Intesa: the preamble and the header (9 lines) and one unknown operation: «no securities movement» stays a plain string, not a row skip
     OnlyRowCase("intesa-no-valid-transactions", "broker_intesa", _INTESA, _with(_INTESA_ROW, c1="Zorglub"), 9, ";", "Nessun movimento titoli importabile"),
 )
@@ -1056,6 +1108,9 @@ ROW_SKIPS_BY_PLUGIN: Dict[str, PluginSkips] = {
     "broker_finpension": PluginSkips("finpension-unknown-category", "finpension-invalid-date", "beta, RowSkips since lane K3c G2"),
     "broker_investengine": PluginSkips("investengine-unknown-type", "investengine-invalid-date", "beta, RowSkips since lane K3c G2"),
     "broker_rabobank": PluginSkips("rabobank-unknown-type", "rabobank-invalid-date", "beta, RowSkips since lane K3c G2"),
+    "broker_relai": PluginSkips("relai-unknown-type", "relai-invalid-date", "beta, RowSkips since lane K3c G3"),
+    "broker_parqet": PluginSkips("parqet-unknown-type", "parqet-invalid-date", "beta, RowSkips since lane K3c G3"),
+    "broker_schwab": PluginSkips("schwab-unknown-action", "schwab-invalid-date", "beta, RowSkips since lane K3c G3"),
     "broker_intesa": PluginSkips("intesa-unknown-operation", "intesa-unreadable-date", "left the beta in lane 82 LABELS: an unreadable Importo is rows_unreadable too; the patrimonio snapshot keeps its plain strings"),
     "broker_deblock": PluginSkips(
         "deblock-unknown-type",

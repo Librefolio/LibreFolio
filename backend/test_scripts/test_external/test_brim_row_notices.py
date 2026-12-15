@@ -56,7 +56,8 @@ ISIN = "SE0000000001"
 #: Lot L11 adds Freetrade and Coinbase (their skipped rows are RowSkips notices, their file-level notice is coded).
 #: Lane K3c G1 adds IBKR, Deblock, Fineco, Directa and Trade Republic (their file-level notice is coded).
 #: Lane K3c G2 adds Finpension, InvestEngine and Rabobank (their file-level notice is coded, their rows left out are RowSkips notices).
-CONVERTED = ("avanza", "bux", "disnat", "freetrade", "coinbase", "ibkr", "deblock", "fineco", "directa", "traderepublic", "finpension", "investengine", "rabobank")
+#: Lane K3c G3 adds Relai, Parqet and Schwab (the same; Schwab also codes the dividend it reads as interest).
+CONVERTED = ("avanza", "bux", "disnat", "freetrade", "coinbase", "ibkr", "deblock", "fineco", "directa", "traderepublic", "finpension", "investengine", "rabobank", "relai", "parqet", "schwab")
 
 #: Plugins with no ``io.coded`` call (so not in ``CONVERTED``, whose scan test needs coded sites) that must still have no bare-string warning: every
 #: row they leave out is a ``RowSkips`` notice (lane K3c G1: Trading 212).
@@ -69,8 +70,10 @@ BARE_ALLOWED: Dict[str, Tuple[str, ...]] = {"coinbase": ("had quantity=",)}
 #: The catalogue: code -> (context keys, the English text with ``{key}`` for each context value, plugins that use it today).
 #: The text is the fallback the wizard shows when a translation is missing. Written out, never read from the plugins.
 EXPECTED: Dict[str, Tuple[frozenset, str, Tuple[str, ...]]] = {
-    "no_valid_transactions": (frozenset(), "No valid transactions found in file", ("avanza", "bux", "disnat", "freetrade", "coinbase", "ibkr", "deblock", "fineco", "directa", "traderepublic", "finpension", "investengine", "rabobank")),
+    "no_valid_transactions": (frozenset(), "No valid transactions found in file", ("avanza", "bux", "disnat", "freetrade", "coinbase", "ibkr", "deblock", "fineco", "directa", "traderepublic", "finpension", "investengine", "rabobank", "relai", "parqet", "schwab")),
     "row_discarded_quantity": (frozenset({"row", "type"}), "Row {row}: discarded quantity for {type}", ("avanza", "bux", "disnat")),
+    # Lane K3c G3: Schwab imports the row, as INTEREST: only the way it was read is told (no link, no beta)
+    "dividend_without_ticker_as_interest": (frozenset({"row", "name"}), "Row {row}: DIVIDEND '{name}' has no ticker — reclassified as INTEREST", ("schwab",)),
 }
 
 #: The wizard formats a context key with one of these names as money, so it must come with a ``currency`` key.
@@ -317,6 +320,74 @@ RABOBANK = Layout(
     ";",
     {"Portefeuille": "12345678", "Naam": "Synthetic fund", "Datum": "03-02-2025", "Type mutatie": "Koop Fondsen", "Valuta mutatie": "EUR", "Volume": "1,5", "Koers": "10,00", "Valuta koers": "EUR", "Waarde": "15,00", "Bedrag": "-15,00", "Isin code": ISIN},
 )
+# Lane K3c G3: three beta plugins (``,`` Relai, ``;`` Parqet, ``,`` Schwab), laid out by column name
+RELAI = Layout(
+    "broker_relai",
+    ("Date", "Transaction Type", "BTC Amount", "BTC Price", "Currency Pair", "Fiat Amount (excl. fees)", "Fiat Currency", "Fee", "Fee Currency", "Destination", "Operation ID", "Counterparty"),
+    ",",
+    {
+        "Date": "2025-04-01T10:00:00Z",
+        "Transaction Type": "Buy",
+        "BTC Amount": "0.001",
+        "BTC Price": "50000",
+        "Currency Pair": "BTC/EUR",
+        "Fiat Amount (excl. fees)": "50.00",
+        "Fiat Currency": "EUR",
+        "Fee": "0.00",
+        "Fee Currency": "EUR",
+        "Operation ID": "synthetic1",
+    },
+)
+PARQET = Layout(
+    "broker_parqet",
+    (
+        "datetime",
+        "date",
+        "time",
+        "price",
+        "shares",
+        "amount",
+        "tax",
+        "fee",
+        "realizedgains",
+        "type",
+        "broker",
+        "assettype",
+        "identifier",
+        "wkn",
+        "originalcurrency",
+        "currency",
+        "fxrate",
+        "holding",
+        "holdingname",
+        "holdingnickname",
+        "exchange",
+        "avgholdingperiod",
+    ),
+    ";",
+    {
+        "datetime": "2025-04-01T07:00:00.000Z",
+        "date": "01.04.2025",
+        "time": "09:00:00",
+        "price": "10,00",
+        "shares": "1",
+        "amount": "10",
+        "tax": "0",
+        "fee": "0",
+        "type": "Buy",
+        "broker": "synthetic",
+        "assettype": "Security",
+        "identifier": ISIN,
+        "currency": "EUR",
+        "holdingname": "Synthetic fund",
+    },
+)
+SCHWAB = Layout(
+    "broker_schwab",
+    ("Date", "Action", "Symbol", "Description", "Quantity", "Price", "Fees & Comm", "Amount"),
+    ",",
+    {"Date": "04/01/2025", "Action": "Buy", "Symbol": "SYN", "Description": "Synthetic fund", "Quantity": "1", "Price": "$10.00", "Amount": "-$10.00"},
+)
 
 
 def _write(folder: Path, layout: Layout, *rows: Dict[str, str]) -> Path:
@@ -397,6 +468,20 @@ SITUATIONS: Dict[str, Tuple[Layout, Dict[str, Tuple[Optional[Dict[str, str]], Op
     "finpension": (FINPENSION, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
     "investengine": (INVESTENGINE, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
     "rabobank": (RABOBANK, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    # Lane K3c G3: Relai and Parqet leave rows out through RowSkips (test_brim_row_skips.py); Schwab also tells a dividend it reads as interest (a row it imports)
+    "relai": (RELAI, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    "parqet": (PARQET, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    "schwab": (
+        SCHWAB,
+        {
+            "no_valid_transactions": (None, None, "No valid transactions found in file"),
+            "dividend_without_ticker_as_interest": (
+                {"Action": "Cash Dividend", "Symbol": "", "Quantity": "", "Price": "", "Amount": "$10.00"},
+                {"row": BAD_ROW, "name": "Synthetic fund"},
+                "Row 3: DIVIDEND 'Synthetic fund' has no ticker — reclassified as INTEREST",
+            ),
+        },
+    ),
 }
 
 CASES = [pytest.param(plugin, code, id=f"{plugin}-{code}") for plugin, (_, situations) in SITUATIONS.items() for code in situations]

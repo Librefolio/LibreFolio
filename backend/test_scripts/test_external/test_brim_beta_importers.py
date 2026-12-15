@@ -46,7 +46,7 @@ from backend.app.services.brim.brim_provider import BRIMProvider
 from backend.app.services.brim.parsing import parse_file
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.test_scripts.brim_samples import SampleDir
-from backend.test_scripts.test_external.test_brim_row_notices import AVANZA, BUX, COINBASE, DISNAT, FINPENSION, FREETRADE, INVESTENGINE, RABOBANK, SITUATIONS, Layout
+from backend.test_scripts.test_external.test_brim_row_notices import AVANZA, BUX, COINBASE, DISNAT, FINPENSION, FREETRADE, INVESTENGINE, PARQET, RABOBANK, RELAI, SCHWAB, SITUATIONS, Layout
 from backend.test_scripts.test_external.test_brim_row_notices import _write as write_layout
 from backend.test_scripts.test_external.test_brim_row_skips import _SWISSQUOTE_ROW, _with, _write_with_row
 
@@ -252,15 +252,33 @@ class TestTheMarking:
             ("broker_finpension", FINPENSION, {"Category": "Zorglub"}),
             ("broker_investengine", INVESTENGINE, {"Transaction Type": "Zorglub"}),
             ("broker_rabobank", RABOBANK, {"Type mutatie": "Zorglub"}),
+            ("broker_relai", RELAI, {"Transaction Type": "Zorglub"}),
+            ("broker_parqet", PARQET, {"type": "Zorglub"}),
+            ("broker_schwab", SCHWAB, {"Action": "Zorglub"}),
         ],
-        ids=["finpension", "investengine", "rabobank"],
+        ids=["finpension", "investengine", "rabobank", "relai", "parqet", "schwab"],
     )
     def test_lane_k3c_g2_the_skip_notice_of_a_beta_plugin_is_marked_beta_by_parse_file(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, code: str, layout: Layout, unknown: Dict[str, str]):
         path = write_layout(tmp_path, layout, layout.good, {**layout.good, **unknown})
+        if code == "broker_parqet":  # its ``can_parse`` looks for the quoted names of the header, as Parqet writes them
+            _, _, body = path.read_text(encoding="utf-8").partition("\n")
+            path.write_text(";".join(f'"{name}"' for name in layout.header) + "\n" + body, encoding="utf-8")
 
         out = _through_parse_file(monkeypatch, path, code)
 
         assert [(w.code, w.severity, w.context) for w in out.warnings] == [(ROWS_NOT_RECOGNIZED, "warning", {"count": 1, "report_issue": True, "beta": True})]
+
+    def test_lane_k3c_g3_schwab_dividend_read_as_interest_is_coded_and_not_marked_beta_by_parse_file(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+        """The row IS imported (as INTEREST): its note has a code and the values, no link to open an issue, so ``parse_file`` leaves it alone."""
+        _, situations = SITUATIONS["schwab"]
+        changes, context, message = situations["dividend_without_ticker_as_interest"]
+        assert changes is not None
+        path = write_layout(tmp_path, SCHWAB, SCHWAB.good, {**SCHWAB.good, **changes})
+
+        out = _through_parse_file(monkeypatch, path, "broker_schwab")
+
+        assert [(w.code, w.severity, w.context, w.message) for w in out.warnings] == [("dividend_without_ticker_as_interest", "warning", context, message)]
+        assert "beta" not in (out.warnings[0].context or {}) and "report_issue" not in (out.warnings[0].context or {})
 
 
 class _StubPlugin:
