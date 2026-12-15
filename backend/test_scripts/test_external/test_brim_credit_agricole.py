@@ -2623,11 +2623,11 @@ def truths(records: Sequence[Dict[str, str]], kind: str) -> List[Dict[str, str]]
 
 
 class TestPluginContract:
-    """The plugin is a report-set plugin: 2.1.0, history tag, ``import`` policy, its two roles (the securities one required), sample sets."""
+    """The plugin is a report-set plugin: 2.2.0, history tag, ``import`` policy, its two roles (the securities one required), sample sets."""
 
     def test_version_history_tag_and_policy(self):
         plugin = ca_plugin()
-        assert plugin.plugin_version == "2.1.0"  # 2.0.0 the report set; 2.1.0 project 66 P2b, the linked charges
+        assert plugin.plugin_version == "2.2.0"  # 2.0.0 the report set; 2.1.0 project 66 P2b, the linked charges; 2.2.0 the rows before the account export
         assert plugin.history_tag == "credit_agricole"
         assert plugin.pre_checkpoint_policy == "import"  # every row is imported, nothing is summarised before a checkpoint
         assert plugin.is_report_set_plugin is True

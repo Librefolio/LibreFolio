@@ -48,7 +48,8 @@ The leg is not linked to its row in the database: it stays a free transaction. T
 `BRIMParseOutput.neutral_leg_of` (leg index → row index, paired by identity, so two equal purchases never mix), and the wizard
 selects and deselects the two together; changing the amount of the row does not touch the leg.
 
-On a later import the rows tagged `no_account_cover` and dated up to the last day an earlier import held **with** the account are
+On a later import the rows tagged `no_account_cover` and dated up to the last day an earlier import held **with** the account (the
+latest saved row that moves cash and has no such tag; a gap-fix counts, a succession with no cash does not) are
 listed in `represented_indexes`: they are already represented, so the wizard shows them and does not select them. Rows after that
 day, and every row of a history of securities only, go to the usual duplicate search: a purchase and its leg that come back
 identical are `likely` duplicates, both. A later account export that covers days of saved `no_account` rows gets the preview
@@ -58,8 +59,10 @@ warning `covers_no_account_rows`.
 
     The cut is a date, not a match: a `no_account` row dated up to that day is listed even if no saved row matches it. A hole in the
     saved history (an earlier year loaded last, on a history that has the account only for later years) hides that year's rows too.
-    Deleting the saved `no_account` rows to load an older account export moves the start of the history (H0) forward, so the older
-    period is read as before the history: import it with the older account in one go, or from a clean broker.
+
+    The advice of `covers_no_account_rows` is to delete the broker's transactions and import all its files again together. Deleting
+    only the `no_account` rows is not enough: the gap-fix correction saved after them sums up the cash of the days before it, and
+    the start of the history (H0) moves forward, so the older period would be read as before the history.
 
 ### 🕰️ History and checkpoints
 
