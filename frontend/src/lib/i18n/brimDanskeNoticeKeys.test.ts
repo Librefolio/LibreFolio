@@ -69,6 +69,36 @@ const WORDINGS: readonly Wording[] = [
     {namespace: 'brimNotice', code: 'ca_no_account_export', contexts: [{}]},
     {namespace: 'brimEvidence', code: 'ca_no_account_export', contexts: [{}]},
     {namespace: 'brimNotice', code: 'fee_refunds_as_interest', contexts: counted()},
+    // L10c: the Crédit Agricole notices and todos that had no wording. A todo is worded by its reason code in the same two spaces.
+    // `ca_account_trade_bundled_amount` has a wording but no comment: its two tables need two comments (one key per code gives one).
+    {namespace: 'brimNotice', code: 'ca_securities_empty', contexts: [{}]},
+    ...['ca_securities_unknown_causale', 'ca_account_invalid_amount'].flatMap((code) => (['brimNotice', 'brimEvidence'] as const).map((namespace) => ({namespace, code, contexts: [{causale: 'PROBE', row: 3, report_issue: true}]}))),
+    ...(['brimNotice', 'brimEvidence'] as const).map((namespace) => ({namespace, code: 'ca_account_maturity_unlinked', contexts: [{causale: 'PROBE', row: 3}]})),
+    {
+        namespace: 'brimNotice',
+        code: 'ca_unknown_causale',
+        contexts: [
+            {causali: ['A'], row_count: 1, report_issue: true},
+            {causali: ['A', 'B'], row_count: 5, report_issue: true},
+        ],
+    },
+    ...(['brimNotice', 'brimEvidence'] as const).map((namespace) => ({
+        namespace,
+        code: 'opening_balance_computed',
+        contexts: [
+            {date: '2026-01-02', amount: '1234.56', currency: 'EUR', statement_date: '2026-01-03', uncovered_from: '', uncovered_to: '', uncovered_days: 0},
+            {date: '2026-01-02', amount: '1234.56', currency: 'EUR', statement_date: '2026-01-09', uncovered_from: '2026-01-05', uncovered_to: '2026-01-06', uncovered_days: 2},
+        ],
+    })),
+    ...(['brimNotice', 'brimEvidence'] as const).map((namespace) => ({namespace, code: 'ca_account_charge_unallocated', contexts: [{causale: 'PROBE', row: 3}]})),
+    ...(['brimNotice', 'brimEvidence'] as const).map((namespace) => ({namespace, code: 'ca_account_trade_sell_quantity_presumed', contexts: [{causale: 'PROBE', row: 3, isin: 'IT0000000000', nominale: '1000'}]})),
+    {namespace: 'brimNotice', code: 'ca_account_trade_bundled_amount', contexts: [{causale: 'PROBE', row: 3, isin: 'IT0000000000', cash: '100.00', nominale: '100.00', delta: '0', currency: 'EUR'}]},
+    ...(['brimNotice', 'brimEvidence'] as const).map((namespace) => ({
+        namespace,
+        code: 'ca_account_trade_unresolved',
+        contexts: ['sign_mismatch', 'ambiguous_name', 'ambiguous_nominal', 'no_quantity', 'fund_redemption', 'no_keyword'].map((reason) => ({causale: 'PROBE', row: 3, reason, cash: '100.00', currency: 'EUR'})),
+    })),
+    {namespace: 'brimNotice', code: 'derived_quantity', contexts: [{causale: 'PROBE', ctv: '1000.00', price: '100'}]},
     {namespace: 'brimEvidence', code: 'fee_refunds_as_interest', contexts: counted()},
     // Why a Crédit Agricole securities row is standalone (a label in the parse detail, no values).
     ...['no_account', 'in_gap'].map((code) => ({namespace: 'reportSet.reason' as const, code, contexts: [{}]})),
