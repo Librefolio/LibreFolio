@@ -125,6 +125,15 @@ converter.
       import did on purpose (a tax refund as interest, rows not settled yet, rows of another account) gets
       `importWizard.brimNotice.<code>` and `importWizard.brimEvidence.<code>` in EN/IT/FR/ES, whatever the file's
       language; the plugin's own text stays as the English fallback.
+    - **A table's title and the columns the plugin writes have codes** (the designer, 15/12/2026). Every `BRIMEvidence` with a
+      title carries `title_code`, even when its rows are copied from the file, because the title is the plugin's text. A
+      column the plugin writes (a balance, a comparison, a count) has its code in `header_codes` (as many as `headers`,
+      `""` for a column of the file, or an empty list when all come from the file): common codes for every plugin
+      (`date`, `balance`, `source`, `securities`, `account`, `bank_balance`…), shown by the wizard through
+      `importWizard.evidenceTitles.<code>` and `importWizard.evidenceColumns.<code>` in EN/IT/FR/ES, with the plugin's own
+      text as the fallback. A column copied from the file keeps the file's name and has no code. A comment the note's own code
+      cannot pick (several tables, or variants of one comment) has a `comment_code`. Whoever adds a table adds its codes and its
+      keys in the same lot.
     - **The maturity label says where the data came from** (the developer, 01/12/2026). Choose it, and change it, by
       this rule only:
       - **🧪 Beta**: no user behind it. The format comes from sample files found online, or from a source we cannot
