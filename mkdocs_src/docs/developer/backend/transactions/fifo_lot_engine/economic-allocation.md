@@ -53,6 +53,7 @@ flowchart TD
   W -->|no| P{parent kind}
   P -->|replayed BUY / SELL| T[LINKED_TRADE]
   P -->|DIVIDEND / INTEREST| I[LINKED_INCOME<br/>or orphan]
+  P -->|replayed REWARD| R[LINKED_INCOME:<br/>where its income goes]
   P -->|none of these| L[day's pool:<br/>the ladder]
 ```
 
@@ -80,11 +81,34 @@ accepts one (a dividend whose tax was withheld with nothing paid out). A charge 
 instead: `event.parent`, loaded by `_load_linked_parents` with no amount filter. The same branch then applies; the
 income's amount plays no part in the weights. When the engine has an event for the parent, the event wins.
 
+### 🎁 A charge linked to a reward {: #charge-linked-to-a-reward }
+
+A charge whose parent is a `REWARD` of its broker that the engine replayed, not after `replay_until`
+(`_linked_reward`), goes where that reward's income goes (`_reward_charge_operations`). The charge's date, and the trades
+or income of its day, play no part.
+
+| View | The charge goes on |
+|------|--------------------|
+| `OWN_LOT` | The lots of the reward's income: those held the day before, with the income's weights; with none, the lot the reward opened (`REWARD_OWN_LOT`, an `OPENING` operation). A reward of unknown value has no income group: the charge goes where its income would |
+| `MERGED` | The lots that took its units (`reward_merges`), by the units each took; with none, the lot of its own the reward keeps at no cost |
+
+- **Audit.** Rule `LINKED_INCOME`, the charge's date; every operation carries the reward's id as
+  `operation_transaction_id`.
+- **The income is orphan** (no lot held the day before, and the reward's units covered a short): the charge is an
+  orphan with it, as for a cash income.
+- The reward is read from the replayed rows, not from the income events: in the `MERGED` view it books no income.
+
+!!! example "A staking reward with its tax"
+
+    Lot A holds 100 units and lot B 300 at the end of 3 March. A reward of 4 units worth 10.00 on 4 March gives its
+    income 2.50 to A and 7.50 to B; its linked tax of 2.00 goes 0.50 to A and 1.50 to B. With no lot held on 3 March
+    the income and the tax both go on the reward's own lot.
+
 ### ⏳ A charge waiting for its parent
 
-With `replay_until` set, a charge whose parent of its broker — a `BUY` / `SELL` or a `DIVIDEND` / `INTEREST` — is dated
-after it goes on no lot (`_waiting_parent`). The parent is found in the replayed rows, then in the income events, then
-in the event's `parent` facts (`LinkedParent`: date, type, broker).
+With `replay_until` set, a charge whose parent of its broker — a `BUY` / `SELL`, or an income: a `DIVIDEND`,
+`INTEREST` or `REWARD` — is dated after it goes on no lot (`_waiting_parent`). The parent is found in the replayed rows,
+then in the income events, then in the event's `parent` facts (`LinkedParent`: date, type, broker).
 
 - It is an orphan with its own group, `LINKED_TRADE` or `LINKED_INCOME` by the parent's kind, no operations, the
   whole charge as `native_orphan` / `target_orphan`.

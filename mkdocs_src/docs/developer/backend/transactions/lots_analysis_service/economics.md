@@ -36,6 +36,10 @@ its value is `cost_basis_override × quantity` (`income_value()`). `reward_alloc
 The choice reaches the engine (`run_fifo_lot_engine(..., reward_allocation=...)`) and is echoed in
 `calculation_metadata.reward_allocation`.
 
+A `FEE` or `TAX` linked to a reward goes where the reward's income goes: the lots held the day before, or its own lot,
+in the `OWN_LOT` view; the lots that took its units in the `MERGED` view
+([A charge linked to a reward](../fifo_lot_engine/economic-allocation.md#charge-linked-to-a-reward)).
+
 ---
 
 ## 📤 Extracted outputs
@@ -122,7 +126,7 @@ places it — pools it, matches it, lets a TAX follow the income it taxes — ex
 - A `LINKED_TRADE` group (a charge linked to its trade) is never split-degraded: it has one trade and splits by
   quantity. A missing rate on the charge itself degrades its amount, and only its own group.
 - A `LINKED_INCOME` group (a charge linked to its income) is the same: its weights are the quantities held the day
-  before the income.
+  before the income, or, for a reward, the units each lot took or the reward's own lot.
 
 ### 🙈 What the response withholds {: #what-the-response-withholds }
 
