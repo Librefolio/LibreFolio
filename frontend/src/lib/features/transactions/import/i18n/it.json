@@ -271,7 +271,11 @@
       "generic_fx_link_not_a_pair": "Righe {rows}: il link “{link}” non indica esattamente due righe FX_CONVERSION, quindi nessuna viene importata. Dai lo stesso link alle due righe di uno stesso cambio.",
       "generic_link_ignored": "Riga {row}: la colonna link si legge solo su una riga FX_CONVERSION, non su una riga {type}: viene ignorata.",
       "generic_cost_basis_mode_unknown": "Riga {row}: il cost_basis_mode “{value}” non è auto, auto-detail o manual, quindi la riga non viene importata.",
-      "generic_cost_basis_unreadable": "Riga {row}: il cost_basis “{value}” non è un numero, quindi la riga non viene importata."
+      "generic_cost_basis_unreadable": "Riga {row}: il cost_basis “{value}” non è un numero, quindi la riga non viene importata.",
+      "generic_date_empty": "Riga {row}: la data è vuota, quindi la riga non viene importata.",
+      "generic_type_empty": "Riga {row}: il tipo è vuoto, quindi la riga non viene importata.",
+      "generic_type_unknown": "Riga {row}: il tipo “{value}” non è tra quelli che il CSV generico conosce, quindi la riga non viene importata.",
+      "generic_row_refused": "Riga {row}: la riga non si può leggere ({value}), quindi non viene importata."
     },
     "evidenceRowsTitle": "Righe del file",
     "evidenceRowCount": "{n} righe",
