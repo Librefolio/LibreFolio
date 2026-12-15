@@ -17,6 +17,7 @@
     import HowItMoves from './HowItMoves.svelte';
     import L2Diversification from './L2Diversification.svelte';
     import L3Benchmark from './L3Benchmark.svelte';
+    import L3BenchmarkBars from './L3BenchmarkBars.svelte';
     import L3RiskAdjusted from './L3RiskAdjusted.svelte';
     import L4WhatIf from './L4WhatIf.svelte';
     import L4Replay from './l4/L4Replay.svelte';
@@ -393,7 +394,11 @@
 
             <RiskLevelSection level={3} title={$t('risk.levels.l3.title')} testId="risk-level-3" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l3Health)} errorCodes={l3Errors} metadata={l3Metadata} actions={l3Table ? l3Actions : undefined}>
                 <L3Benchmark {controller} riskFreePercent={appliedRiskFreePercent} period={{start: dateStart, end: dateEnd}} currency={targetCurrency} />
-                <L3RiskAdjusted bind:tableRef={l3Table} {historicalResults} {currentResults} {assetNames} {assetIcons} comparisonResult={controller.comparisonResult} {benchmarkName} loading={initialLoading} />
+                <!-- CF-6c: the yearly bars, between the table and the scatter; they ask the engine, so the panel owns them. -->
+                {#snippet l3Bars()}
+                    <L3BenchmarkBars {controller} />
+                {/snippet}
+                <L3RiskAdjusted bind:tableRef={l3Table} {historicalResults} {currentResults} {assetNames} {assetIcons} comparisonResult={controller.comparisonResult} {benchmarkName} loading={initialLoading} afterTable={l3Bars} />
             </RiskLevelSection>
         {/if}
 
