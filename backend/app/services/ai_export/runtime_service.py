@@ -115,11 +115,6 @@ _DETAIL_ORDER = {
 
 _FX_HISTORY_COVERAGE_DATASET_IDS = frozenset(
     {
-        "fx.overview",
-        "fx.market_technical",
-        "fx.market_context",
-        "fx.conversion_timing_context",
-        "fx.all_data",
         "fx.market_and_exposure",
         "fx.market_history",
     }
