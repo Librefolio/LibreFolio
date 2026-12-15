@@ -684,6 +684,7 @@
                         bind:this={tableRef}
                         lots={visibleLots}
                         {currency}
+                        {quoteBaseQuantity}
                         {brokers}
                         {selectedLotIds}
                         onSelectionChange={handleSelectionChange}
@@ -701,7 +702,7 @@
         </div>
     </div>
 
-    <LotCustodyModal open={modalOpen} lot={modalLot} history={lotEvents.filter((event) => event.lot_id === modalLot?.lot_id)} {brokers} {currency} onClose={() => (modalOpen = false)} onGotoTransaction={handleGotoTransaction} matchingMethod={activeMethod} />
+    <LotCustodyModal open={modalOpen} lot={modalLot} history={lotEvents.filter((event) => event.lot_id === modalLot?.lot_id)} {brokers} {currency} {quoteBaseQuantity} onClose={() => (modalOpen = false)} onGotoTransaction={handleGotoTransaction} matchingMethod={activeMethod} />
 
     <!-- The dialog the banner's «add pair» chip opens (L4). -->
     <BannerFxPairDialog actions={bannerActions} />
