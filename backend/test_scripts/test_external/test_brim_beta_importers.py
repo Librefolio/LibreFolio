@@ -46,7 +46,7 @@ from backend.app.services.brim.brim_provider import BRIMProvider
 from backend.app.services.brim.parsing import parse_file
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.test_scripts.brim_samples import SampleDir
-from backend.test_scripts.test_external.test_brim_row_notices import AVANZA, BUX, COINBASE, DISNAT, FINPENSION, FREETRADE, INVESTENGINE, PARQET, RABOBANK, RELAI, SCHWAB, SITUATIONS, Layout
+from backend.test_scripts.test_external.test_brim_row_notices import AVANZA, BUX, COINBASE, DISNAT, FINPENSION, FREETRADE, INVESTENGINE, PARQET, RABOBANK, RELAI, REVOLUT, SAXO, SCHWAB, SITUATIONS, Layout
 from backend.test_scripts.test_external.test_brim_row_notices import _write as write_layout
 from backend.test_scripts.test_external.test_brim_row_skips import _SWISSQUOTE_ROW, _with, _write_with_row
 
@@ -255,8 +255,9 @@ class TestTheMarking:
             ("broker_relai", RELAI, {"Transaction Type": "Zorglub"}),
             ("broker_parqet", PARQET, {"type": "Zorglub"}),
             ("broker_schwab", SCHWAB, {"Action": "Zorglub"}),
+            ("broker_saxo", SAXO, {"Event": "Zorglub 2 @ 10.00 EUR"}),  # lane K3c G4
         ],
-        ids=["finpension", "investengine", "rabobank", "relai", "parqet", "schwab"],
+        ids=["finpension", "investengine", "rabobank", "relai", "parqet", "schwab", "saxo"],
     )
     def test_lane_k3c_g2_the_skip_notice_of_a_beta_plugin_is_marked_beta_by_parse_file(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, code: str, layout: Layout, unknown: Dict[str, str]):
         path = write_layout(tmp_path, layout, layout.good, {**layout.good, **unknown})
@@ -267,6 +268,16 @@ class TestTheMarking:
         out = _through_parse_file(monkeypatch, path, code)
 
         assert [(w.code, w.severity, w.context) for w in out.warnings] == [(ROWS_NOT_RECOGNIZED, "warning", {"count": 1, "report_issue": True, "beta": True})]
+
+    def test_lane_k3c_g4_the_skip_notice_of_revolut_asks_for_a_report_and_is_never_marked_beta(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+        """Revolut is STABLE (decision D4: RowSkips replaces the plain strings): its notice asks for a report (``report_issue`` True) and ``parse_file`` adds no ``beta`` key."""
+        path = write_layout(tmp_path, REVOLUT, REVOLUT.good, {**REVOLUT.good, "Type": "Zorglub"})
+
+        out = _through_parse_file(monkeypatch, path, "broker_revolut")
+
+        assert [(w.code, w.severity, w.context) for w in out.warnings] == [(ROWS_NOT_RECOGNIZED, "warning", {"count": 1, "report_issue": True})]
+        assert [w.code for w in out.warnings if "beta" in (w.context or {})] == []
+        assert _plugin("broker_revolut").is_beta is False
 
     def test_lane_k3c_g3_schwab_dividend_read_as_interest_is_coded_and_not_marked_beta_by_parse_file(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         """The row IS imported (as INTEREST): its note has a code and the values, no link to open an issue, so ``parse_file`` leaves it alone."""

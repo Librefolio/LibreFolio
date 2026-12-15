@@ -57,7 +57,8 @@ ISIN = "SE0000000001"
 #: Lane K3c G1 adds IBKR, Deblock, Fineco, Directa and Trade Republic (their file-level notice is coded).
 #: Lane K3c G2 adds Finpension, InvestEngine and Rabobank (their file-level notice is coded, their rows left out are RowSkips notices).
 #: Lane K3c G3 adds Relai, Parqet and Schwab (the same; Schwab also codes the dividend it reads as interest).
-CONVERTED = ("avanza", "bux", "disnat", "freetrade", "coinbase", "ibkr", "deblock", "fineco", "directa", "traderepublic", "finpension", "investengine", "rabobank", "relai", "parqet", "schwab")
+#: Lane K3c G4 adds Saxo (beta) and Revolut (stable, decision D4: no plain string left, the Invest and the Crypto layout both): their file-level notice is coded, their rows left out are RowSkips notices.
+CONVERTED = ("avanza", "bux", "disnat", "freetrade", "coinbase", "ibkr", "deblock", "fineco", "directa", "traderepublic", "finpension", "investengine", "rabobank", "relai", "parqet", "schwab", "saxo", "revolut")
 
 #: Plugins with no ``io.coded`` call (so not in ``CONVERTED``, whose scan test needs coded sites) that must still have no bare-string warning: every
 #: row they leave out is a ``RowSkips`` notice (lane K3c G1: Trading 212).
@@ -70,7 +71,7 @@ BARE_ALLOWED: Dict[str, Tuple[str, ...]] = {"coinbase": ("had quantity=",)}
 #: The catalogue: code -> (context keys, the English text with ``{key}`` for each context value, plugins that use it today).
 #: The text is the fallback the wizard shows when a translation is missing. Written out, never read from the plugins.
 EXPECTED: Dict[str, Tuple[frozenset, str, Tuple[str, ...]]] = {
-    "no_valid_transactions": (frozenset(), "No valid transactions found in file", ("avanza", "bux", "disnat", "freetrade", "coinbase", "ibkr", "deblock", "fineco", "directa", "traderepublic", "finpension", "investengine", "rabobank", "relai", "parqet", "schwab")),
+    "no_valid_transactions": (frozenset(), "No valid transactions found in file", ("avanza", "bux", "disnat", "freetrade", "coinbase", "ibkr", "deblock", "fineco", "directa", "traderepublic", "finpension", "investengine", "rabobank", "relai", "parqet", "schwab", "saxo", "revolut")),
     "row_discarded_quantity": (frozenset({"row", "type"}), "Row {row}: discarded quantity for {type}", ("avanza", "bux", "disnat")),
     # Lane K3c G3: Schwab imports the row, as INTEREST: only the way it was read is told (no link, no beta)
     "dividend_without_ticker_as_interest": (frozenset({"row", "name"}), "Row {row}: DIVIDEND '{name}' has no ticker — reclassified as INTEREST", ("schwab",)),
@@ -388,6 +389,31 @@ SCHWAB = Layout(
     ",",
     {"Date": "04/01/2025", "Action": "Buy", "Symbol": "SYN", "Description": "Synthetic fund", "Quantity": "1", "Price": "$10.00", "Amount": "-$10.00"},
 )
+# Lane K3c G4: Saxo (``,``, beta) and Revolut (``,``, stable; its Invest layout, the Crypto layout is covered by test_brim_row_skips.py), laid out by column name
+SAXO = Layout(
+    "broker_saxo",
+    ("Client ID", "Trade Date", "Value Date", "Type", "Instrument", "Instrument ISIN", "Instrument currency", "Exchange Description", "Instrument Symbol", "Event", "Amount", "Order ID", "Conversion Rate"),
+    ",",
+    {
+        "Trade Date": "02-Apr-2025",
+        "Value Date": "04-Apr-2025",
+        "Type": "Trade",
+        "Instrument": "Synthetic ETF",
+        "Instrument ISIN": ISIN,
+        "Instrument currency": "EUR",
+        "Exchange Description": "Euronext Amsterdam",
+        "Instrument Symbol": "SYNT:xams",
+        "Event": "Buy 2 @ 10.00 EUR",
+        "Amount": "-20.00",
+        "Conversion Rate": "1",
+    },
+)
+REVOLUT = Layout(
+    "broker_revolut",
+    ("Date", "Ticker", "Type", "Quantity", "Price per share", "Total Amount", "Currency", "FX Rate"),
+    ",",
+    {"Date": "2024-01-15T10:00:00.000Z", "Ticker": "AAPL", "Type": "BUY - MARKET", "Quantity": "1", "Price per share": "$100.00", "Total Amount": "$100.00", "Currency": "USD", "FX Rate": "1.0"},
+)
 
 
 def _write(folder: Path, layout: Layout, *rows: Dict[str, str]) -> Path:
@@ -471,6 +497,9 @@ SITUATIONS: Dict[str, Tuple[Layout, Dict[str, Tuple[Optional[Dict[str, str]], Op
     # Lane K3c G3: Relai and Parqet leave rows out through RowSkips (test_brim_row_skips.py); Schwab also tells a dividend it reads as interest (a row it imports)
     "relai": (RELAI, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
     "parqet": (PARQET, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    # Lane K3c G4: Saxo and Revolut leave rows out through RowSkips (test_brim_row_skips.py, test_brim_beta_importers.py, test_brim_revolut.py); only the file-level notice is coded
+    "saxo": (SAXO, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    "revolut": (REVOLUT, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
     "schwab": (
         SCHWAB,
         {

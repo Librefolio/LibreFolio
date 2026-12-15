@@ -72,7 +72,6 @@ ROW_SKIPS_PENDING = frozenset(
         "broker_delta",
         "broker_generic_csv",
         "broker_investimental",
-        "broker_saxo",
     }
 )
 
@@ -81,7 +80,7 @@ ROW_SKIPS_PENDING = frozenset(
 NEW_VERSIONS = {
     "broker_credit_agricole": "2.1.0",  # W5-7: a report-set plugin (the securities and the account exports imported together); 2.1.0 project 66 P2b: its charges are linked
     "broker_directa": "1.2.1",  # project 66 P3 (1.2.0): «Rit.provento etf» is a TAX, the charges are linked; lane K3c G1 (1.2.1): the whole-file warning is the shared English coded one
-    "broker_revolut": "1.5.0",  # project 66 P4 (1.4.0): the fee is linked to its trade; #90 (1.5.0): Revolut X's dates, staking rewards imported, Stake/Unstake and near-midnight info notes
+    "broker_revolut": "1.5.1",  # project 66 P4 (1.4.0): the fee is linked to its trade; #90 (1.5.0): Revolut X's dates, staking rewards imported, Stake/Unstake and near-midnight info notes; lane K3c G4 (1.5.1): no plain string is left, every row it leaves out is a RowSkips notice
     "broker_trading212": "1.3.1",  # project 66 P4 (1.3.0): the withholding is linked to its dividend; lane K3c G1 (1.3.1): unknown action, invalid date and missing asset are RowSkips notices
     "broker_etoro": "1.5.0",  # the fees and taxes of a position are linked to its Open Position (Position ID)
     "broker_traderepublic": "1.4.0",  # lane 73: the Transaction export; 1.3.0 project 66 P2a: its charges are linked; 1.4.0 lane K3 L9 (#90): a crypto FREE_RECEIPT delivery is a REWARD
@@ -100,6 +99,7 @@ NEW_VERSIONS = {
     "broker_rabobank": "1.0.1",  # lane K3c G2: the same
     "broker_relai": "1.1.1",  # lane K3c G3: the rows it leaves out are RowSkips notices, the whole-file warning is the coded no_valid_transactions
     "broker_parqet": "1.1.1",  # lane K3c G3: the same
+    "broker_saxo": "1.2.0",  # lane K3c G4: a MINOR bump, a row stops being imported (a trade whose event currency differs from the instrument currency, D2); the rows it leaves out are RowSkips notices
     "broker_schwab": "1.2.0",  # lane K3c G3: the same; not bumped again: one bump per release, P5a (it was bumped to 1.2.0 for the linked fee)
 }
 
@@ -461,6 +461,28 @@ _RABOBANK_ROW = {
 }
 _RABOBANK = "rabobank-export.csv"
 
+# Saxo (lane K3c G4, beta), laid out by column name under the header of the sample: a buy that imports as it is (the event names the instrument currency).
+_SAXO_ROW = {
+    "Trade Date": "02-Apr-2025",
+    "Value Date": "04-Apr-2025",
+    "Type": "Trade",
+    "Instrument": "Synthetic ETF",
+    "Instrument ISIN": "IE0000000001",
+    "Instrument currency": "EUR",
+    "Exchange Description": "Euronext Amsterdam",
+    "Instrument Symbol": "SYNT:xams",
+    "Event": "Buy 2 @ 10.00 EUR",
+    "Amount": "-20.00",
+    "Conversion Rate": "1",
+}
+_SAXO = "saxo-export.csv"
+
+# Revolut (lane K3c G4, stable), laid out by column name under the header of each sample: an Invest buy and a Crypto buy, which import as they are.
+_REVOLUT_INVEST_ROW = {"Date": "2024-01-15T10:00:00.000Z", "Ticker": "AAPL", "Type": "BUY - MARKET", "Quantity": "1", "Price per share": "$100.00", "Total Amount": "$100.00", "Currency": "USD", "FX Rate": "1.0"}
+_REVOLUT_INVEST = "revolut-invest-export.csv"
+_REVOLUT_CRYPTO_ROW = {"Symbol": "BTC", "Type": "Buy", "Quantity": "0.001", "Price": "€50,000.00", "Value": "€50.00", "Fees": "€0.00", "Date": "Mar 8, 2022, 2:08:54 PM"}
+_REVOLUT_CRYPTO = "revolut-crypto-export.csv"
+
 # Relai, Parqet and Schwab (lane K3c G3), laid out by column name under the header of the sample: a buy each, which imports as it is.
 _RELAI_ROW = {
     "Date": "2025-04-01T10:00:00Z",
@@ -658,6 +680,27 @@ SKIP_CASES: Tuple[SkipCase, ...] = (
     SkipCase("schwab-unknown-action", "broker_schwab", _SCHWAB, {**_SCHWAB_ROW, "Action": "Zorglub"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="unknown action: 'zorglub'"),
     SkipCase("schwab-invalid-date", "broker_schwab", _SCHWAB, {**_SCHWAB_ROW, "Date": "not-a-date"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid date"),
     SkipCase("schwab-requires-asset", "broker_schwab", _SCHWAB, {**_SCHWAB_ROW, "Symbol": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="buy requires asset"),
+    # --- Revolut (stable, lane K3c G4, D4 replaces D-W85-4): no plain string is left. Invest: an unknown type, an invalid date and a trade or dividend without a ticker
+    SkipCase("revolut-unknown-type", "broker_revolut", _REVOLUT_INVEST, {**_REVOLUT_INVEST_ROW, "Type": "Zorglub"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="unknown type: 'zorglub'"),
+    SkipCase("revolut-invalid-date", "broker_revolut", _REVOLUT_INVEST, {**_REVOLUT_INVEST_ROW, "Date": "not-a-date"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid date"),
+    SkipCase("revolut-requires-asset", "broker_revolut", _REVOLUT_INVEST, {**_REVOLUT_INVEST_ROW, "Ticker": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="buy requires asset"),
+    # Crypto: an unsupported type (the original casing), an invalid date, no symbol, a staking reward without a positive quantity, an invalid or missing cash value
+    SkipCase("revolut-crypto-unknown-type", "broker_revolut", _REVOLUT_CRYPTO, {**_REVOLUT_CRYPTO_ROW, "Type": "Airdrop"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="unknown crypto type: 'airdrop'"),
+    SkipCase("revolut-crypto-invalid-date", "broker_revolut", _REVOLUT_CRYPTO, {**_REVOLUT_CRYPTO_ROW, "Date": "not-a-date"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid date"),
+    SkipCase("revolut-crypto-requires-symbol", "broker_revolut", _REVOLUT_CRYPTO, {**_REVOLUT_CRYPTO_ROW, "Symbol": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="buy requires symbol"),
+    SkipCase("revolut-crypto-reward-no-quantity", "broker_revolut", _REVOLUT_CRYPTO, {**_REVOLUT_CRYPTO_ROW, "Type": "Staking reward", "Quantity": "0", "Price": "", "Value": "", "Fees": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="staking reward without a positive quantity"),
+    SkipCase("revolut-crypto-invalid-cash-value", "broker_revolut", _REVOLUT_CRYPTO, {**_REVOLUT_CRYPTO_ROW, "Value": "abc", "Price": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid cash value"),
+    # --- Saxo (beta, lane K3c G4): a trade event nobody maps is unknown, and so is a trade whose event currency differs from the instrument currency (D2: not imported, no guess);
+    # a date, an amount, a currency or an identifier that is missing is unreadable
+    SkipCase("saxo-unknown-trade-event", "broker_saxo", _SAXO, {**_SAXO_ROW, "Event": "Zorglub 2 @ 10.00 EUR"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="unknown trade event: 'zorglub 2 @ 10.00 eur'"),
+    SkipCase("saxo-event-currency-differs", "broker_saxo", _SAXO, {**_SAXO_ROW, "Event": "Buy 2 @ 10.00 USD"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="event currency 'usd' differs from instrument currency 'eur'"),
+    SkipCase("saxo-unknown-cash-transfer-event", "broker_saxo", _SAXO, {**_SAXO_ROW, "Type": "Cash Transfer", "Event": "Zorglub"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="unknown cash transfer event: 'zorglub'"),
+    SkipCase("saxo-unknown-type", "broker_saxo", _SAXO, {**_SAXO_ROW, "Type": "Zorglub", "Event": "Whatever"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="unknown type: 'zorglub: whatever'"),
+    SkipCase("saxo-invalid-date", "broker_saxo", _SAXO, {**_SAXO_ROW, "Trade Date": "not-a-date"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid trade date"),
+    SkipCase("saxo-missing-amount", "broker_saxo", _SAXO, {**_SAXO_ROW, "Amount": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="missing or zero amount"),
+    SkipCase("saxo-zero-amount", "broker_saxo", _SAXO, {**_SAXO_ROW, "Amount": "0"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="missing or zero amount"),
+    SkipCase("saxo-missing-currency", "broker_saxo", _SAXO, {**_SAXO_ROW, "Instrument currency": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="missing instrument currency"),
+    SkipCase("saxo-requires-identifier", "broker_saxo", _SAXO, {**_SAXO_ROW, "Instrument ISIN": "", "Instrument Symbol": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="buy requires isin or ticker"),
     SkipCase("schwab-corporate-action-no-quantity", "broker_schwab", _SCHWAB, {**_SCHWAB_ROW, "Action": "Stock Split", "Quantity": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="corporate action 'stock split' has no quantity"),
 )
 CASES_BY_ID: Dict[str, SkipCase] = {case.id: case for case in SKIP_CASES}
@@ -691,6 +734,10 @@ ONLY_ROW_CASES: Tuple[OnlyRowCase, ...] = (
     OnlyRowCase("relai-no-valid-transactions", "broker_relai", _RELAI, {**_RELAI_ROW, "Transaction Type": "Zorglub"}, 1, ",", "No valid transactions found", "no_valid_transactions"),
     OnlyRowCase("parqet-no-valid-transactions", "broker_parqet", _PARQET, {**_PARQET_ROW, "type": "Zorglub"}, 1, ";", "No valid transactions found", "no_valid_transactions"),
     OnlyRowCase("schwab-no-valid-transactions", "broker_schwab", _SCHWAB, {**_SCHWAB_ROW, "Action": "Zorglub"}, 1, ",", "No valid transactions found", "no_valid_transactions"),
+    # Lane K3c G4: header only + one unknown row: the whole-file warning is coded
+    OnlyRowCase("revolut-no-valid-transactions", "broker_revolut", _REVOLUT_INVEST, {**_REVOLUT_INVEST_ROW, "Type": "Zorglub"}, 1, ",", "No valid transactions found", "no_valid_transactions"),
+    OnlyRowCase("revolut-crypto-no-valid-transactions", "broker_revolut", _REVOLUT_CRYPTO, {**_REVOLUT_CRYPTO_ROW, "Type": "Airdrop"}, 1, ",", "No valid transactions found", "no_valid_transactions"),
+    OnlyRowCase("saxo-no-valid-transactions", "broker_saxo", _SAXO, {**_SAXO_ROW, "Event": "Zorglub 2 @ 10.00 EUR"}, 1, ",", "No valid transactions found", "no_valid_transactions"),
     # Intesa: the preamble and the header (9 lines) and one unknown operation: «no securities movement» stays a plain string, not a row skip
     OnlyRowCase("intesa-no-valid-transactions", "broker_intesa", _INTESA, _with(_INTESA_ROW, c1="Zorglub"), 9, ";", "Nessun movimento titoli importabile"),
 )
@@ -841,8 +888,8 @@ class TestRowsLeftOut:
         assert base.warnings == [] and len(legacy) == 1 and not (legacy[0].context or {}).get("report_issue"), [(notice.code, notice.message, notice.context) for notice in out.warnings]
         assert [notice.code for notice in out.warnings if notice.code in SHARED_CODES] == []
 
-    def test_the_revolut_crypto_layout_keeps_its_plain_string_warnings(self):
-        """Guard: the crypto sample's unsupported types (Send, Receive) stay two plain strings, none of them a shared code.
+    def test_the_revolut_crypto_layout_lists_its_unsupported_types_in_one_notice(self):
+        """Lane K3c G4 (plugin 1.5.1, D4): the crypto sample's unsupported types (Send line 5, Receive line 6) are ONE ``rows_not_recognized`` notice of count 2, no plain string.
 
         Changed by plugin 1.5.0 (#90, Revolut X): it used to give six plain strings and 10 transactions. Now the three «Staking
         reward» rows are imported as REWARD (13 transactions) and the «Stake» row is left out with the info note
@@ -851,12 +898,33 @@ class TestRowsLeftOut:
         """
         out = _parse_sample("broker_revolut", "revolut-crypto-export.csv")
 
-        assert sorted(notice.code for notice in out.warnings) == ["legacy", "legacy", "revolut_local_time", "revolut_staking_moves"], [(notice.code, notice.message) for notice in out.warnings]
-        legacy = [notice for notice in out.warnings if notice.code == "legacy"]
-        assert all("unsupported crypto type" in notice.message for notice in legacy), [notice.message for notice in legacy]
-        assert sorted(notice.message.split("'")[1] for notice in legacy) == ["Receive", "Send"]
-        assert all(notice.severity == "info" and not (notice.context or {}).get("report_issue") for notice in out.warnings if notice.code != "legacy")
+        assert sorted(notice.code for notice in out.warnings) == ["revolut_local_time", "revolut_staking_moves", ROWS_NOT_RECOGNIZED], [(notice.code, notice.message) for notice in out.warnings]
+        (skipped,) = [notice for notice in out.warnings if notice.code == ROWS_NOT_RECOGNIZED]
+        assert (skipped.severity, skipped.context) == ("warning", {"count": 2, "report_issue": True})
+        assert [(number, cells[-1]) for number, cells in zip(skipped.evidence[0].row_numbers, skipped.evidence[0].rows, strict=True)] == [(5, "unknown crypto type: 'Send'"), (6, "unknown crypto type: 'Receive'")]
+        assert all(notice.severity == "info" and not (notice.context or {}).get("report_issue") for notice in out.warnings if notice.code != ROWS_NOT_RECOGNIZED)
         assert len(out.transactions) == 13
+
+    def test_saxo_a_trade_in_another_currency_is_left_out_and_the_good_row_next_to_it_still_imports(self, tmp_path: Path):
+        """Lane K3c G4, decision D2: a trade whose event names a currency other than the instrument's is NOT imported (it used to be, in the instrument currency, with a plain warning);
+        it is one ``rows_not_recognized`` row with the reason below; the good trade next to it gives its transaction."""
+        good = {**_SAXO_ROW, "Instrument Symbol": "GOOD:xams", "Instrument ISIN": "IE0000000002"}
+        other = {**_SAXO_ROW, "Event": "Buy 2 @ 11.00 USD", "Amount": "-22.00"}
+        path = tmp_path / _SAXO
+        raw = (SAMPLE_DIR / _SAXO).read_bytes().splitlines(keepends=True)[:1]
+        buffer = io.StringIO()
+        writer = csv.writer(buffer, lineterminator="\n")
+        for row in (good, other):
+            writer.writerow(_row_cells(_SAXO, row, ","))
+        path.write_bytes(raw[0].rstrip(b"\r\n") + b"\n" + buffer.getvalue().encode("utf-8"))
+
+        out = _plugin("broker_saxo").parse(path, broker_id=BROKER_ID)
+
+        assert [(tx.type.value, tx.cash.code) for tx in out.transactions] == [("BUY", "EUR")], "presence barrier: the good row imports, the other gives nothing"
+        (notice,) = [n for n in out.warnings if n.code == ROWS_NOT_RECOGNIZED]
+        assert (notice.severity, notice.context) == ("warning", {"count": 1, "report_issue": True})
+        assert [(number, cells[-1]) for number, cells in zip(notice.evidence[0].row_numbers, notice.evidence[0].rows, strict=True)] == [(3, "event currency 'USD' differs from instrument currency 'EUR'")]
+        assert [n.code for n in out.warnings] == [ROWS_NOT_RECOGNIZED], "no plain string «using 'EUR'» is left"
 
     def test_the_swissquote_dividend_quantity_note_stays_a_plain_string(self):
         """Guard (green today and after): «DIVIDEND source quantity … discarded» describes a row that is imported: three plain strings in the sample."""
@@ -889,9 +957,10 @@ SAMPLE_LISTINGS: Tuple[SampleListing, ...] = (
     SampleListing("broker_scalable_deposit", "scalable-deposit-export.csv"),
     # Directa's sample holds a type nobody knows (line 34) and a row without a type (line 35)
     SampleListing("broker_directa", "directa-export.csv", not_recognized={34: "Pippo"}, unreadable={35: "31-05-2024,,"}),
-    # A stock split with a positive Quantity is imported (W-B87 block 1): the Invest sample lists nothing; the crypto layout has none of the rows
+    # A stock split with a positive Quantity is imported (W-B87 block 1): the Invest sample lists nothing
     SampleListing("broker_revolut", "revolut-invest-export.csv"),
-    SampleListing("broker_revolut", "revolut-crypto-export.csv"),
+    # The Send (5) and Receive (6) rows: one shared notice with the link, never a plain string (lane K3c G4, D4)
+    SampleListing("broker_revolut", "revolut-crypto-export.csv", not_recognized={5: "Send", 6: "Receive"}),
     # Revolut X (#90): its Stake and Unstake rows are an info note of their own, never a shared code
     SampleListing("broker_revolut", "revolut-x-account-statement.csv"),
     # A stock distribution (11) and a stock split (13, 14); the transfer (12) is silent
@@ -924,6 +993,8 @@ SAMPLE_LISTINGS: Tuple[SampleListing, ...] = (
     # (the .xlsx twin cannot be read line by line here: TestSamples.test_intesa_the_xlsx_samples_list_no_row_left_out covers it)
     SampleListing("broker_intesa", _INTESA),
     SampleListing("broker_intesa", "intesa-patrimonio.csv"),
+    # Saxo (lane K3c G4): every trade of the sample names the instrument currency in its event, so none is left out by D2
+    SampleListing("broker_saxo", _SAXO),
 )
 
 # What each sample imported before the cure and must keep importing: a normal row of the sample still gives its transaction.
@@ -952,6 +1023,7 @@ SAMPLE_TRANSACTIONS = {
     ("broker_fineco", "fineco_btp_placement.csv"): 4,
     ("broker_fineco", "fineco_variant_a.csv"): 5,
     ("broker_deblock", _DEBLOCK): 8,  # 1.0.0: a deposit (ADJUSTMENT), three onramps (BUY) and their four fees; the withdrawal is left out
+    ("broker_saxo", _SAXO): 30,  # lane K3c G4 guard (green before and after): no trade of the sample names another currency than the instrument's
     ("broker_intesa", _INTESA): 11,  # 9 coupons (INTEREST) and 2 custody fees (FEE)
     ("broker_intesa", "intesa-lista.xlsx"): 11,
     ("broker_intesa", "intesa-patrimonio.csv"): 8,  # the snapshot seed: one DEPOSIT for the cash and one ADJUSTMENT per holding
@@ -1078,15 +1150,13 @@ class PluginSkips:
     own_test: Optional[str] = None
 
 
-_ONLY_SKIPPED_TYPES = "its other warnings stay plain strings (D-W85-4 adds only a minimal aggregated notice for the rows it used to skip in silence)"
-
 ROW_SKIPS_BY_PLUGIN: Dict[str, PluginSkips] = {
     "broker_degiro": PluginSkips("degiro-unknown-description", "degiro-unreadable-date", "both are degiro_unknown_rows, with report_issue"),
     "broker_credit_agricole": PluginSkips("ca-securities-unknown-causale", "ca-account-invalid-amount"),
     "broker_scalable": PluginSkips("scalable-unknown-status", "scalable-empty-status"),
     "broker_scalable_deposit": PluginSkips("scalable-deposit-unknown-status", "scalable-deposit-empty-status"),
     "broker_directa": PluginSkips("directa-unknown-type", "directa-unreadable-date"),
-    "broker_revolut": PluginSkips("revolut-stock-split", None, f"no unreadable row is reported: {_ONLY_SKIPPED_TYPES}"),
+    "broker_revolut": PluginSkips("revolut-stock-split", "revolut-invalid-date", "lane K3c G4, D4: RowSkips replaces D-W85-4, no plain strings left (the Invest and the Crypto layout both)"),
     "broker_trading212": PluginSkips("trading212-stock-split", "trading212-invalid-date", "lane K3c G1: it no longer keeps plain strings, an unknown action, an invalid date and a missing asset are RowSkips notices"),
     "broker_etoro": PluginSkips(None, None, "no row type is left out any more (the overnight refund is an INTEREST since lot W5-2c); its other warnings stay plain strings", own_test="test_brim_economic_rows.py"),
     "broker_traderepublic": PluginSkips("traderepublic-unknown-type", "traderepublic-invalid-date"),
@@ -1110,6 +1180,7 @@ ROW_SKIPS_BY_PLUGIN: Dict[str, PluginSkips] = {
     "broker_rabobank": PluginSkips("rabobank-unknown-type", "rabobank-invalid-date", "beta, RowSkips since lane K3c G2"),
     "broker_relai": PluginSkips("relai-unknown-type", "relai-invalid-date", "beta, RowSkips since lane K3c G3"),
     "broker_parqet": PluginSkips("parqet-unknown-type", "parqet-invalid-date", "beta, RowSkips since lane K3c G3"),
+    "broker_saxo": PluginSkips("saxo-unknown-trade-event", "saxo-invalid-date", "beta, RowSkips since lane K3c G4; a trade whose event currency differs from the instrument currency is not imported (D2)"),
     "broker_schwab": PluginSkips("schwab-unknown-action", "schwab-invalid-date", "beta, RowSkips since lane K3c G3"),
     "broker_intesa": PluginSkips("intesa-unknown-operation", "intesa-unreadable-date", "left the beta in lane 82 LABELS: an unreadable Importo is rows_unreadable too; the patrimonio snapshot keeps its plain strings"),
     "broker_deblock": PluginSkips(
