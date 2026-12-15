@@ -5,6 +5,7 @@
     import {createEventDispatcher, onDestroy, onMount} from 'svelte';
     import {_} from '$lib/i18n';
     import {userSettings} from '$lib/stores/app/settings';
+    import {todayIso} from '$lib/utils/dateOnly';
     import {CurrencySearchSelect, ImportPluginSelect} from '$lib/components/ui/select';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
@@ -88,11 +89,6 @@
         if (DEBUG) console.log('[BrokerForm]', ...args);
     }
 
-    // Get today's date in YYYY-MM-DD format
-    function getTodayDate(): string {
-        return new Date().toISOString().split('T')[0];
-    }
-
     // Parse date from backend (may be ISO datetime) to YYYY-MM-DD
     function parseDate(dateStr: string | null | undefined): string {
         if (!dateStr) return '';
@@ -138,7 +134,7 @@
         allowOverdraft = initialData.allow_cash_overdraft ?? false;
         allowShorting = initialData.allow_asset_shorting ?? false;
         isActive = initialData.is_active ?? true;
-        openedAt = parseDate(initialData.opened_at) || (mode === 'create' ? getTodayDate() : '');
+        openedAt = parseDate(initialData.opened_at) || (mode === 'create' ? todayIso() : '');
         log('Form fields set to:', {name, description, portalUrl, iconUrl, defaultImportPlugin, allowOverdraft, allowShorting, isActive, openedAt});
     }
 
