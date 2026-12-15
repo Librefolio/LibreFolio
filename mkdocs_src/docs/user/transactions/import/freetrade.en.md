@@ -36,6 +36,7 @@ To export your transaction statement from Freetrade:
   the `Price per Share in Account Currency` of the file. That value is both its purchase cost and your income. If that
   price is empty, the value is left to you: the row gets a blocking todo asking for the value of a single unit on the day
   it was received, and it is not imported until you enter it.
+- A row with an amount and no currency is left out, with a warning: the currency is never guessed.
 - Full multi-currency support for GBP, EUR, and USD assets.
 
 ??? info "Data from an earlier version"

@@ -4843,7 +4843,7 @@
     }
   },
   "user/transactions/import/coinbase.en.md": {
-    "md5": "9240e5b91e3f997db65d008773821e35",
+    "md5": "7cd017ec1a4a621de487dea7bde488b1",
     "langs_done": [
       "es",
       "fr",
@@ -4863,7 +4863,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 210.6,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T10:16:34.917307+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -4876,7 +4876,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 209.2,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T10:16:34.917307+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -4889,7 +4889,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 140.4,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T10:16:34.917307+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -5715,7 +5715,7 @@
     }
   },
   "user/transactions/import/freetrade.en.md": {
-    "md5": "3d0ae604789c2eadbfe2f77448d7b3e8",
+    "md5": "b61029edc31237e0331c25ce468d6f75",
     "langs_done": [
       "es",
       "fr",
@@ -5735,7 +5735,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. ADMONITION_EMPTY_LINE: 1 admonition(s) missing empty line after directive (lines [4]). Add a blank line between the !!! directive and the indented body — without it Prettier will strip the indentation and break the box.\n\nSOURCE_OUTLINE (for reference):\n  # 🏦 Freetrade\n    ## How to Export\n    ## Notes\n    ## 🔗 Developer Reference",
         "structural_issues": 1,
         "elapsed_s": 36.6,
-        "stamped_at": "2026-12-09T23:25:59.855163+00:00",
+        "stamped_at": "2026-12-15T10:16:30.142310+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -5748,7 +5748,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. ADMONITION_EMPTY_LINE: 1 admonition(s) missing empty line after directive (lines [4]). Add a blank line between the !!! directive and the indented body — without it Prettier will strip the indentation and break the box.\n\nSOURCE_OUTLINE (for reference):\n  # 🏦 Freetrade\n    ## How to Export\n    ## Notes\n    ## 🔗 Developer Reference",
         "structural_issues": 1,
         "elapsed_s": 32.7,
-        "stamped_at": "2026-12-09T23:25:59.855163+00:00",
+        "stamped_at": "2026-12-15T10:16:30.142310+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -5761,7 +5761,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. ADMONITION_EMPTY_LINE: 1 admonition(s) missing empty line after directive (lines [4]). Add a blank line between the !!! directive and the indented body — without it Prettier will strip the indentation and break the box.\n\nSOURCE_OUTLINE (for reference):\n  # 🏦 Freetrade\n    ## How to Export\n    ## Notes\n    ## 🔗 Developer Reference",
         "structural_issues": 1,
         "elapsed_s": 32.5,
-        "stamped_at": "2026-12-09T23:25:59.855163+00:00",
+        "stamped_at": "2026-12-15T10:16:30.142310+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -7569,7 +7569,7 @@
     }
   },
   "user/transactions/import/avanza.en.md": {
-    "md5": "dd791b5708e4332ef758df1a8f050d29",
+    "md5": "120ab438a1ce4926405063048474aa66",
     "langs_done": [
       "es",
       "fr",
@@ -7578,15 +7578,15 @@
     "last_translated": "2026-07-22T10:06:25.975277+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T10:16:20.143705+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T10:16:20.143705+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T10:16:20.143705+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -7638,7 +7638,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
   },
   "user/transactions/import/bux.en.md": {
-    "md5": "1aad8077964e32b154ae1bf76e6f3da2",
+    "md5": "9e5f5a1bf8099d947e55986196031c42",
     "langs_done": [
       "es",
       "fr",
@@ -7647,15 +7647,15 @@
     "last_translated": "2026-07-22T10:06:25.975277+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T10:16:25.738786+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T10:16:25.738786+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T10:16:25.738786+00:00",
         "stamped_by": "translate-stamp"
       }
     }

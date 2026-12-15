@@ -33,4 +33,5 @@ Para exportar tu estado de transacciones desde Freetrade:
   `Price per Share in Account Currency` del archivo. Ese valor es a la vez su coste de compra y tu ingreso. Si ese
   precio está vacío, el valor queda en tus manos: la fila recibe una tarea pendiente bloqueante que pide el valor de una sola unidad el día en que
   se recibió, y no se importa hasta que lo introduces.
+- Una fila con importe y sin moneda se deja fuera, con un aviso: la moneda nunca se adivina.
 - Soporte multidivisa completo para activos en GBP, EUR y USD.
