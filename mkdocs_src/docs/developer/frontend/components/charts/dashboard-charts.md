@@ -79,9 +79,11 @@ see the component only through their arguments:
 
 | File | Holds |
 |---|---|
-| `GrowthChart.svelte` | Props, state, the `$derived` inputs and the memo of each aggregation, zoom handling, the ECharts lifecycle (`renderChart`, `updateChartData`, `applyFullOption`) and the template. `buildChartUpdateSeries` and `buildFullSeries` are thin wrappers that pass the view on screen to the series module. |
+| `GrowthChart.svelte` | Props, state, the `$derived` inputs and the memo of each aggregation, zoom handling, the ECharts lifecycle (`renderChart`, `updateChartData`, `applyFullOption`, which works out the axis policy and the ladder plan and has `buildGrowthFullOption` build the option) and the template. `buildChartUpdateSeries` and `buildFullSeries` are thin wrappers that pass the view on screen to the series module. |
 | `growthChartData.ts` | The `AggregationInputs` type and `alignFlowToDates` (flows aligned to the days); the buckets (`buildBucketInfos` for the cascade of Abs, % and the P&L line, `buildLadderBuckets` for the ladder of Candles and Income); their reductions (`aggregateMetric`, `aggregateFlowMetric`, `aggregateCandleMetric` and their `ladder*` counterparts); one entry per resolution or rung (`buildResolutionData`, `buildLadderData`); the zoom-window geometry (`buildZoomWindow`, `cascadeIndicesAt`, `ladderIndicesAt`). |
 | `growthStepInputs.ts` | `buildAggregationInputs`, which maps the raw sources to one value per day (the private `eurValuesOf`, `pctValuesOf`, `brokerSeriesOf`, `candlesOf`), and the witness-day helpers (`witnessDays`, `bucketEndDays`, `rungWitnessDays`). |
+| `growthChartOption.ts` | `buildGrowthFullOption`, the full option: the grid, the tooltip (its formatter asks the view for the entry on screen at hover time), the legend (the reference slot left out), the zoom, the time axis or the ladder's category axis, the value axis and the series. The component works out the axis policy, the grid inset and the ladder plan, and hands them in with the `scope` the colour roles are read in. |
+| `growthCandleLadder.ts` | The rules of the candle-width ladder: the rungs (`CANDLE_WIDTH_ORDER`) and where Income opens, `offeredCandleWidths` (which rungs the measured plot can draw), `nearestOfferedWidth` and `reconcileCandleWidth`, which takes the state the component keeps (the pressed rung and its two pending flags) and returns the next one. |
 | `growthChartRange.ts` | `clampGrowthLogicalRange`, which clamps the logical zoom range to the dates. |
 | `growthChartSeries.ts` | What each view draws: `buildGrowthUpdateSeries` (the `{name, data}` of the partial update) and `buildGrowthFullSeries` (every series with its type and style, for the full option), with `splitBySign`, `toCandlestickPoint` (the `'-'` gap), `findReferenceTotalPnl` and `PNL_REFERENCE_SERIES_NAME`. |
 | `growthChartTooltip.ts` | `buildGrowthTooltip`, the HTML ECharts shows on hover, built from a `GrowthTooltipView` the formatter assembles on every hover (entry on screen, mode, labels, translator, currency); amounts are masked under privacy. |
@@ -96,7 +98,7 @@ ECharts lifecycle; two modules of the folder hold what it computes.
 | `allocationHistoryData.ts` | The rows per resolution (`buildDailyDataset`, `buildAggregatedDataset`), the range a zoom shows (`visibleRangeFromDataZoom`, `bucketCountsForRange`) and the dataZoom of a range (`buildDataZoomOption`). The steps come in as arguments. |
 | `allocationHistoryOption.ts` | The option: one stacked area per category (per family on the type dimension), colours, labels, the tooltip of a day, the axes. It reads a view the component builds at each render; what a tooltip reads when it is shown (the resolution, the line shape, the pointed day) is a getter in it. The colour roles are read on the chart's own element (`scope`). |
 
-The zoom debounce all the charts use is `components/charts/resolutionSyncTimer.ts`; the sum of a tooltip's members and the
+The zoom debounce all the charts use (the lot charts, the Growth chart and this one) is `components/charts/resolutionSyncTimer.ts`; the sum of a tooltip's members and the
 «Remaining (N)» row are `sumOf` and `buildRemainderRow` of `echartsTooltipHelpers.ts`.
 
 **The one rule: an aggregation reads its data only through `AggregationInputs`.**

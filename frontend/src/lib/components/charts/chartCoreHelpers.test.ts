@@ -2826,10 +2826,12 @@ describe('canonical overlay axis and reference helpers', () => {
             // applies it. The other seven charts keep the strict, non-optional merge.
             if (name === 'GrowthChart') {
                 expect(source).toMatch(/const xAxisPolicy = ladderActive\s*\?\s*null\s*:\s*buildResponsiveXAxisPolicy\(\{/);
-                expect(source).toContain('...(xAxisPolicy?.axisLabel ?? {})');
+                // Why (re-pin, K7a L4c): the component works the policy out; the axis that merges it is built in growthChartOption.ts.
+                const optionSource = readFileSync(new URL('../../features/dashboard/growthChartOption.ts', import.meta.url), 'utf8');
+                expect(optionSource).toContain('...(xAxisPolicy?.axisLabel ?? {})');
                 // Why (re-pin, plan 47 C3): the policy's formatter labels the axis in both modes,
                 // set right before the compact-only keys so a compact policy still overrides it.
-                expect(source).toMatch(/formatter: xAxisPolicy\?\.formatter,\s*\.\.\.\(xAxisPolicy\?\.axisLabel \?\? \{\}\)/);
+                expect(optionSource).toMatch(/formatter: xAxisPolicy\?\.formatter,\s*\.\.\.\(xAxisPolicy\?\.axisLabel \?\? \{\}\)/);
             } else {
                 // Why (re-pin, K7a L4a): AllocationHistoryChart measures the policy and hands it to `buildAllocationOption`; the axis it labels is built in
                 // allocationHistoryOption.ts, which spreads the policy's `axisLabel` after its `formatter`.
@@ -3173,7 +3175,9 @@ describe('canonical overlay axis and reference helpers', () => {
             // stale cascade entry still yields null rather than a silently rebuilt one (the
             // negative above).
             expect(source).toContain('if (!entry || (!entry.ladder && entry.resolution !== currentResolution)) return null;');
-            expect(fullOption).toContain("dataZoom: [{type: 'inside', ...INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG, start: zoomWindow.start, end: zoomWindow.end}],");
+            // Why (re-pin, K7a L4c): the option literal moved to growthChartOption.ts; applyFullOption keeps the lifecycle around it.
+            const optionSource = readFileSync(new URL('../../features/dashboard/growthChartOption.ts', import.meta.url), 'utf8');
+            expect(optionSource).toContain("dataZoom: [{type: 'inside', ...INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG, start: zoomWindow.start, end: zoomWindow.end}],");
             // G1b-candles-fix: xAxis is now a submode-conditional ternary (category for
             // candles — a `time` xAxis silently fails to paint any candlestick body/wick,
             // a known upstream ECharts limitation — time for everything else), not a
@@ -3182,9 +3186,10 @@ describe('canonical overlay axis and reference helpers', () => {
             // the candles submode: the ladder (Candles and Income) draws on the category axis,
             // every other view on time. The pins below still prove the category branch carries
             // its own type and dates.
-            expect(fullOption).toMatch(/xAxis: ladderAxis\s*\?\s*\{/);
-            expect(fullOption).toContain("type: 'category',");
-            expect(fullOption).toContain('data: activeChartData?.dates ?? dates,');
+            expect(optionSource).toMatch(/xAxis: ladderAxis\s*\?\s*\{/);
+            expect(optionSource).toContain("type: 'category',");
+            expect(optionSource).toContain('data: view.dates,');
+            expect(fullOption).toContain('dates: activeChartData?.dates ?? dates,');
             expect(fullOption).toContain('chartInstance.setOption(option, CHART_FULL_UPDATE_OPTS);');
         });
 
@@ -3396,7 +3401,9 @@ describe('canonical overlay axis and reference helpers', () => {
             expect(renderChart).toMatch(/if \(needsFullInit\) \{\s*applyFullOption\(isDark, buildFullSeries\(isDark, seriesData\), zoomWindow\);\s*\} else \{\s*updateChartData\(activeData, isDark, zoomWindow, false, logicalRange\.startDate\);\s*\}/);
             expect(source).toContain("const CHART_SERIES_UPDATE_OPTS = {notMerge: false, replaceMerge: ['dataZoom']};");
             expect(source).toContain("const CHART_FULL_UPDATE_OPTS = {...CHART_SET_OPTION_OPTS, replaceMerge: [...CHART_SET_OPTION_OPTS.replaceMerge, 'xAxis']};");
-            expect(fullOption).toContain("dataZoom: [{type: 'inside', ...INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG, start: zoomWindow.start, end: zoomWindow.end}],");
+            // Why (re-pin, K7a L4c): the option literal moved to growthChartOption.ts; applyFullOption keeps the lifecycle around it.
+            const optionSource = readFileSync(new URL('../../features/dashboard/growthChartOption.ts', import.meta.url), 'utf8');
+            expect(optionSource).toContain("dataZoom: [{type: 'inside', ...INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG, start: zoomWindow.start, end: zoomWindow.end}],");
             // Why (re-pin, S7): the full option's xAxis ternary now keys on the ladder plan
             // (`ladderAxis`), and the shared policy is null under the ladder, so the time branch
             // merges it through `?.`. Leaving compact mode is a time-axis event (the resize
@@ -3404,9 +3411,9 @@ describe('canonical overlay axis and reference helpers', () => {
             // labels merged from the desktop policy.
             // Why (re-pin, plan 47 C3): the desktop policy now brings its own formatter, so the
             // replaced xAxis drops the compact labels for the policy's desktop ones.
-            expect(fullOption).toMatch(/xAxis: ladderAxis\s*\?\s*\{/);
-            expect(fullOption).toContain('formatter: xAxisPolicy?.formatter,');
-            expect(fullOption).toContain('...(xAxisPolicy?.axisLabel ?? {}),');
+            expect(optionSource).toMatch(/xAxis: ladderAxis\s*\?\s*\{/);
+            expect(optionSource).toContain('formatter: xAxisPolicy?.formatter,');
+            expect(optionSource).toContain('...(xAxisPolicy?.axisLabel ?? {}),');
             expect(fullOption).toContain('chartInstance.setOption(option, CHART_FULL_UPDATE_OPTS);');
         });
 
@@ -3676,6 +3683,9 @@ describe('canonical overlay axis and reference helpers', () => {
                         const end = source.indexOf('\n</script>', start);
                         return start < 0 || end <= start ? undefined : source.slice(start, end);
                     },
+                    // Re-pin (K7a L4c): the inset is computed and recorded here, and handed to the option, whose grid is laid out by this module.
+                    gridModule: new URL('../../features/dashboard/growthChartOption.ts', import.meta.url),
+                    handOver: /buildGrowthFullOption\(\{[\s\S]*?\bgridRight,/,
                 },
                 {
                     chart: 'AllocationHistoryChart',
@@ -3683,8 +3693,9 @@ describe('canonical overlay axis and reference helpers', () => {
                     body: (source: string) => blockAfter(source, 'function buildChartOption(', '): echarts.EChartsOption {'),
                     // Re-pin (K7a L4a): the inset is computed and recorded here, and handed to the option, whose grid is laid out by this module.
                     gridModule: new URL('../../features/dashboard/allocationHistoryOption.ts', import.meta.url),
+                    handOver: /buildAllocationOption\(dataset, \{[\s\S]*?\bgridRight,/,
                 },
-            ])('$chart lays its full option out on the computed gridRight and records it as the applied inset (E2)', ({chart, path, body, gridModule}) => {
+            ])('$chart lays its full option out on the computed gridRight and records it as the applied inset (E2)', ({chart, path, body, gridModule, handOver}) => {
                 // Why: the grid must carry the computed inset, not the literal 4%, and the resize guard compares against the inset the full option applied.
                 const source = readFileSync(path, 'utf8');
                 const fullOption = body(source);
@@ -3693,7 +3704,7 @@ describe('canonical overlay axis and reference helpers', () => {
                 expect(source, `${chart}: declares the applied inset`).toMatch(APPLIED_GRID_RIGHT_DECLARATION);
                 expect(fullOption, `${chart}: the inset is computed and recorded`).toMatch(/const gridRight = (?:xAxisPolicy\s*\?\s*)?timeAxisGridRight\(\{[^;]*;\s*appliedGridRight = gridRight;/);
                 const gridSource = gridModule ? readFileSync(gridModule, 'utf8') : fullOption;
-                if (gridModule) expect(fullOption, `${chart}: the computed inset is handed to the option builder`).toMatch(/buildAllocationOption\(dataset, \{[\s\S]*?\bgridRight,/);
+                if (gridModule) expect(fullOption, `${chart}: the computed inset is handed to the option builder`).toMatch(handOver);
                 expect(gridSource, `${chart}: grid.right is the computed inset`).toMatch(/\bgrid:\s*\{[^{}]*\bright:\s*gridRight\b/);
                 expect(gridSource, `${chart}: grid.right is no longer the 4% literal`).not.toMatch(/\bgrid:\s*\{[^{}]*\bright:\s*'4%'/);
             });
@@ -4014,12 +4025,13 @@ describe('canonical overlay axis and reference helpers', () => {
 
         describe('applyFullOption completes the category-vs-time xAxis ternary on both branches', () => {
             it('sets category type/data/boundaryGap and time type/splitNumber, merging one axisLabel source per branch, sharing the axisLine and declaring splitLine exactly once per branch', () => {
-                const source = readFileSync(new URL('../../features/dashboard/GrowthChart.svelte', import.meta.url), 'utf8');
-                const fullOptionStart = source.indexOf('function applyFullOption(');
-                const fullOptionEnd = source.indexOf('\n</script>', fullOptionStart);
+                // Why (re-pin, K7a L4c): the full option literal lives in growthChartOption.ts, from `buildGrowthFullOption` to the end of the file.
+                const source = readFileSync(new URL('../../features/dashboard/growthChartOption.ts', import.meta.url), 'utf8');
+                const fullOptionStart = source.indexOf('export function buildGrowthFullOption(');
+                const fullOptionEnd = source.length;
                 expect(fullOptionStart).toBeGreaterThan(-1);
                 expect(fullOptionEnd).toBeGreaterThan(fullOptionStart);
-                if (fullOptionStart < 0 || fullOptionEnd <= fullOptionStart) throw new Error('GrowthChart applyFullOption contract not found');
+                if (fullOptionStart < 0 || fullOptionEnd <= fullOptionStart) throw new Error('GrowthChart full option builder not found');
 
                 const fullOption = source.slice(fullOptionStart, fullOptionEnd);
                 // Why (re-pin, S7): the ternary now keys on the ladder plan (`ladderAxis`), not on
@@ -4033,7 +4045,7 @@ describe('canonical overlay axis and reference helpers', () => {
                 const xAxisBlock = fullOption.slice(xAxisStart, xAxisEnd);
                 // Category branch (the ladder: Candles and Income).
                 expect(xAxisBlock).toContain("type: 'category',");
-                expect(xAxisBlock).toContain('data: activeChartData?.dates ?? dates,');
+                expect(xAxisBlock).toContain('data: view.dates,');
                 expect(xAxisBlock).toContain('boundaryGap: true,');
                 // Time branch (every other mode/submode) — not just spot-checked, but
                 // proven present alongside the category branch above, in the same slice.
@@ -4415,7 +4427,8 @@ describe('canonical overlay axis and reference helpers', () => {
                 // legend in the first place. Why (FE6a): the constant and the two builders moved to
                 // growthChartSeries.ts (the slot tests above use them); the legend stayed in the
                 // component, which must reach the sentinel through the same import and never by value.
-                const source = readFileSync(new URL('../../features/dashboard/GrowthChart.svelte', import.meta.url), 'utf8');
+                // Why (re-pin, K7a L4c): the legend moved with the full option to growthChartOption.ts.
+                const source = readFileSync(new URL('../../features/dashboard/growthChartOption.ts', import.meta.url), 'utf8');
 
                 expect(PNL_REFERENCE_SERIES_NAME).toBe('__pnlReference__');
                 expect(source).toMatch(/import \{[^}]*\bPNL_REFERENCE_SERIES_NAME\b[^}]*\} from '\.\/growthChartSeries';/);
@@ -5399,7 +5412,9 @@ describe('canonical overlay axis and reference helpers', () => {
                 // The pins: the eight rungs in order; ONE button per rung through the `#each`,
                 // with testid, handler and pressed (the Button's `aria-pressed`) all bound to the same loop variable; and
                 // no trace of the old selector, so it cannot come back unnoticed.
-                const order = source.match(/const CANDLE_WIDTH_ORDER: CandleWidth\[\] = \[([^\]]*)\];/)?.[1] ?? '';
+                // Why (re-pin, K7a L4c): the rungs moved to growthCandleLadder.ts with the rules that offer them.
+                const ladderSource = readFileSync(new URL('../../features/dashboard/growthCandleLadder.ts', import.meta.url), 'utf8');
+                const order = ladderSource.match(/export const CANDLE_WIDTH_ORDER: readonly CandleWidth\[\] = \[([^\]]*)\];/)?.[1] ?? '';
                 expect([...order.matchAll(/'(\w+)'/g)].map((m) => m[1])).toEqual(['1D', '3D', '1W', '2W', '1M', '3M', '6M', '1Y']);
 
                 const eachStart = source.indexOf('{#each availableCandleWidths as width (width)}');
