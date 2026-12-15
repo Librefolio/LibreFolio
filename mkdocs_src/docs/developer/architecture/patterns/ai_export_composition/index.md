@@ -67,7 +67,7 @@ A `DatasetSpec` declares:
 
 ### 🌐 The Public Catalog
 
-The runtime registry contains 42 datasets. The public catalog exposes only:
+The runtime registry contains 12 datasets. The public catalog exposes these 8:
 
 | Domain    | General                          | Detailed                  |
 | --------- | -------------------------------- | ------------------------- |
@@ -76,31 +76,14 @@ The runtime registry contains 42 datasets. The public catalog exposes only:
 | Asset     | `asset.position_and_history`     | `asset.market_history`    |
 | FX        | `fx.market_and_exposure`         | `fx.market_history`       |
 
-Granular datasets, including `*.all_data`, are internal composition blocks. The catalog filters them out, and a direct
-request using their IDs fails closed as an unsupported selection.
+The other 4 are internal: `portfolio.fifo`, `broker.fifo`, `portfolio.risk_evidence` and
+`portfolio.volatility_evidence`. Each is a piece that an analysis adds (the fiscal lots, the protection strategies, the
+market regime), because it carries components no public dataset has: the lot rows, the risk evidence, the recent
+volatility. The catalog filters them out, and a direct request using their IDs fails closed as an unsupported
+selection.
 
-### 🧩 The `*.all_data` Unions
-
-The four `*.all_data` datasets are computed internal unions, not special builders. The union:
-
-- deduplicates by component ID;
-- keeps a component required if any source dataset requires it;
-- keeps it optional only when every source treats it as optional;
-- uses canonical component-registry order.
-
-Each union is composed only from its domain's canonical complete datasets:
-
-| all_data             | Source datasets                                        | Derived contexts excluded                                                                                         |
-| -------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `portfolio.all_data` | `overview`, `performance_flows`, `technical`, `fifo`   | `technical_summary`, `asset_snapshot`, `asset_comparison`, `drawdown_context`, `income_evidence`                  |
-| `broker.all_data`    | `overview`, `performance_flows`, `technical`, `fifo`   | `technical_summary`, `asset_comparison`, `drawdown_context`, `concentration_evidence`, `cost_efficiency_evidence` |
-| `asset.all_data`     | `overview`, `position_performance`, `market_technical` | `position_context`, `drawdown_context`                                                                            |
-| `fx.all_data`        | `overview`, `market_technical`, `direct_exposure`      | `market_context`, `conversion_timing_context`                                                                     |
-
-Focused semantic datasets such as `portfolio.asset_comparison` and `fx.market_context` are internal projections
-([Focused Technical Projections](technical_projections.md)). Derived context and task-specific evidence datasets stay
-opt-in and out of `*.all_data`: they are projections or targeted evidence for one analysis, and bundling them would
-duplicate facts the complete series already carries.
+Every registered component reaches a user through a public dataset or one of these 4: a component that only an
+internal dataset of its own would read has no place in the registry.
 
 ### 🏦 Broker Provenance and the Amounts Basis
 
@@ -113,7 +96,7 @@ Two fields state which amounts a number is, so the AI does not apply a share twi
 | Field | Value | Meaning |
 | --- | --- | --- |
 | `ownership.amounts_basis` of `broker.provenance` | always `whole_broker` | the broker's full amounts, as on the broker page, whatever the role; an owner's part is one multiplication away (`owner_stake_ratio`); an editor or a viewer has no stake to apply |
-| `amounts_basis` of `broker.concentration_comparison` (inside `broker.concentration_evidence`, version 3) | always `owned_brokers_whole` | the portfolio side is the brokers the user owns, each counted whole on both sides; not the Dashboard's portfolio, where an owner's share reduces each broker |
+| `amounts_basis` of `broker.concentration_comparison` (optional in `broker.overview_and_history`, version 3) | always `owned_brokers_whole` | the portfolio side is the brokers the user owns, each counted whole on both sides; not the Dashboard's portfolio, where an owner's share reduces each broker |
 
 On a broker the user does not own, the comparison is unavailable with `reason_code` `broker_not_owned`: that broker is
 no part of the user's portfolio.
@@ -238,12 +221,12 @@ such as an Asset analysis requiring a position or an FX analysis requiring direc
 
 ```yaml
 dataset_manifest:
-  - dataset_id: portfolio.overview
+  - dataset_id: portfolio.overview_and_history
+    dataset_version: 1
+    role: required
+  - dataset_id: portfolio.fifo
     dataset_version: 2
     role: required
-  - dataset_id: portfolio.asset_comparison
-    dataset_version: 2
-    role: optional
 ```
 
 Direct data exports use role `selected`. Analysis exports use `required` or `optional`; an omitted optional dataset

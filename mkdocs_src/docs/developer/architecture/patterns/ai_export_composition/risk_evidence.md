@@ -1,13 +1,14 @@
 # 🛡️ Drawdown and Risk Evidence
 
-The datasets on this page carry risk facts into a prompt: drawdown, concentration, tail loss, correlated pairs, recent
+The components on this page carry risk facts into a prompt: drawdown, concentration, tail loss, correlated pairs, recent
 volatility, and the evidence a single task needs. Each reuses the results or the primitives of the Risk engine and
 of the other engines, never a math of its own.
 
 ## 📉 Drawdown Risk Context {: #drawdown-risk-context }
 
-`portfolio.drawdown_context`, `broker.drawdown_context`, and `asset.drawdown_context` are optional analysis sections that
-expose the canonical Risk `drawdown_summary` analytic without re-deriving any math. Every payload is produced by
+The `drawdown_summary` components of the portfolio, the broker and the asset expose the canonical Risk
+`drawdown_summary` analytic without re-deriving any math. They are optional in `portfolio.overview_and_history`,
+`broker.overview_and_history` and `asset.position_and_history`, and required in `asset.market_history`. Every payload is produced by
 delegating to `RiskService.execute(... drawdown_summary ...)`; the drawdown magnitudes, episode dates, and coverage are
 never recomputed from AI Export NAV buckets.
 
@@ -37,7 +38,7 @@ Scope and basis are typed per domain:
 | Asset | the first stored price (`date.min`) |
 | Portfolio, Broker | the earliest accessible transaction in their Broker scope, or the period start when that is earlier |
 
-There is deliberately **no FX-pair drawdown** dataset: an FX rate is not a peer-relative wealth path. There is no
+There is deliberately **no FX-pair drawdown** component: an FX rate is not a peer-relative wealth path. There is no
 standalone recovery analysis either; the output publishes `maximum_drawdown_recovery_status` (`no_drawdown` /
 `recovered` / `open`) and the recovery date.
 
@@ -194,20 +195,20 @@ flowchart LR
     20 %, under the 25 % threshold for 60 days, so the two figures read as the same volatility. A recent 13.0 % (30 %
     higher) reads as a rise.
 
-## 🧾 Task-specific Evidence Datasets
+## 🧾 Task-specific Evidence Components
 
-Deterministic evidence datasets give single analyses concrete evidence; each reuses existing engine outputs and never
+Deterministic evidence components give the analyses concrete evidence; each reuses existing engine outputs and never
 forecasts:
 
-| Dataset                           | Evidence                                                                                                                                 | Honesty rule                                                                                                                                                                                  |
+| Component (public dataset)                           | Evidence                                                                                                                                 | Honesty rule                                                                                                                                                                                  |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `portfolio.income_evidence`       | dated realized `DIVIDEND`/`INTEREST`/`REWARD` timeline, ownership-share aware, FX-converted with provenance                              | realized ledger rows only; missing rate keeps native amount with `conversion_reason`, never coerced to zero; no coupon forecast                                                               |
-| `broker.concentration_evidence`   | allocation-by-type/sector/geography/currency slices plus HHI-points and largest-position weight, optional broker-vs-portfolio comparison | slices/HHI read verbatim off the report; explicit coverage/unknown buckets; no row identifiers                                                                                                |
-| `broker.cost_efficiency_evidence` | recorded fees, taxes, total costs, contributor categories, BUY/SELL turnover, average NAV and other denominators, plus explicit ratios   | recorded zero, unavailable, and not applicable stay distinct; formulas/operands/unit/coverage are exported; trading/FX/other subtypes stay unavailable when the source does not classify them |
-| `fx.conversion_timing_context`    | observed period min/max, range position, distance-to-extreme, realized volatility, partial-history flag                                  | observed genuine rates only; no forecast/predictive band; flat/empty range → `range_position_unavailable_reason`; neutral-scenario user inputs surfaced through `missing_user_inputs`         |
+| `portfolio.income_timeline` (`portfolio.overview_and_history`, optional) | dated realized `DIVIDEND`/`INTEREST`/`REWARD` timeline, ownership-share aware, FX-converted with provenance                              | realized ledger rows only; missing rate keeps native amount with `conversion_reason`, never coerced to zero; no coupon forecast                                                               |
+| `broker.concentration_context`, `broker.concentration_comparison` (`broker.overview_and_history`; the comparison optional) | allocation-by-type/sector/geography/currency slices plus HHI-points and largest-position weight, optional broker-vs-portfolio comparison | slices/HHI read verbatim off the report; explicit coverage/unknown buckets; no row identifiers                                                                                                |
+| `broker.cost_efficiency` (`broker.overview_and_history`) | recorded fees, taxes, total costs, contributor categories, BUY/SELL turnover, average NAV and other denominators, plus explicit ratios   | recorded zero, unavailable, and not applicable stay distinct; formulas/operands/unit/coverage are exported; trading/FX/other subtypes stay unavailable when the source does not classify them |
+| `fx.timing_context` (`fx.market_and_exposure`) | observed period min/max, range position, distance-to-extreme, realized volatility, partial-history flag                                  | observed genuine rates only; no forecast/predictive band; flat/empty range → `range_position_unavailable_reason`; neutral-scenario user inputs surfaced through `missing_user_inputs`         |
 
-Each evidence dataset is bound to its task analysis and complements — never replaces — the retained aggregates. For
-example, `portfolio.income_evidence` uses the same `(start, end]` window as `portfolio.flows_income`, so they cannot
+Each evidence component complements — never replaces — the aggregates beside it. For
+example, `portfolio.income_timeline` uses the same `(start, end]` window as `portfolio.flows_income`, so they cannot
 contradict each other.
 
 ### 💰 Income and Costs
@@ -219,15 +220,15 @@ contradict each other.
   `fx_on_cash`. It is not income: it belongs to the period's other result, so it stays out of `income_effects` and of
   `period_income`. The two lists never repeat a row.
 
-`portfolio.income_evidence` and `broker.cost_efficiency_evidence` read ledger rows and count each broker at the
+`portfolio.income_timeline` and `broker.cost_efficiency` read ledger rows and count each broker at the
 report's share (`native_cash.effective_share()`): an owner's `share_percentage`, the whole broker when none is
 recorded, the whole broker for an editor or a viewer.
 
-- **`portfolio.income_timeline`** (version 3, behind `portfolio.income_evidence`) keeps every income amount with its
+- **`portfolio.income_timeline`** (version 3) keeps every income amount with its
   sign, so an older negative correction lowers the income exactly as it lowers the report's `period_income`.
 - **One income rule.** It reads `financial_math/income.py` (`INCOME_TYPES`, `income_value`): a `REWARD` counts at its
   value on receipt and its row adds `units`, the units received at the same share; `reward_count` sits beside
   `dividend_count` and `interest_count`.
 - **No value, no zero.** A `REWARD` with no value fails the section with `income_value_missing`, never a zero.
-- **`broker.cost_efficiency`** (version 2, behind `broker.cost_efficiency_evidence`) sums BUY/SELL turnover by
+- **`broker.cost_efficiency`** (version 2) sums BUY/SELL turnover by
   magnitude, multiplied by that share, which it exposes as `ownership_share_ratio`.
