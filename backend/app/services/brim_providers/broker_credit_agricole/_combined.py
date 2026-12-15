@@ -70,6 +70,10 @@ TRUTH_KINDS = ("truth_cash", "truth_position", "verification")
 #: ``lf_proof`` of a ``truth_cash`` line worked out from the account rows: this, the day of the stated balance it comes from, and
 #: the bank's balance at the opening (the figure to compare with the bank, ``lf_value`` being it plus the cash in flight).
 COMPUTED_PROOF = "computed:"
+#: ``lf_reason`` of a computed ``truth_cash`` line over days no account file covers: this, the first day, the last day, how many.
+UNCOVERED_REASON = "uncovered:"
+#: ``lf_proof`` of the ``verification`` line of the stated opening day when the opening is computed: see ``BRIMVerification.corrects_if_opening_dropped``.
+REPLACES_OPENING = "replaces_opening"
 
 ZERO = Decimal("0")
 DEFAULT_CURRENCY = "EUR"
@@ -184,12 +188,13 @@ class TableBuilder:
             truth = checkpoint.cash
             zone = ZONE_BEFORE if checkpoint.kind == "opening" else ZONE_GAP
             proof = f"{COMPUTED_PROOF}{truth.computed_from.isoformat()}:{core.money(truth.stated)}" if truth.computed_from else ""
-            self._add(core.truth_key(truth.as_of, 0, ""), _line("truth_cash", zone=zone, checkpoint=truth.as_of, source=truth.source, value=core.money(truth.amount), currency=truth.currency, proof=proof))
+            reason = f"{UNCOVERED_REASON}{truth.uncovered[0].isoformat()}:{truth.uncovered[-1].isoformat()}:{len(truth.uncovered)}" if truth.uncovered else ""
+            self._add(core.truth_key(truth.as_of, 0, ""), _line("truth_cash", zone=zone, checkpoint=truth.as_of, source=truth.source, value=core.money(truth.amount), currency=truth.currency, proof=proof, reason=reason))
             for position in checkpoint.positions:
                 proof_row = position.rows[0]
                 self._add(core.truth_key(truth.as_of, 1, core.norm(position.name)), _line("truth_position", zone=zone, checkpoint=truth.as_of, source=proof_row.source, value=core.plain(position.quantity), proof=position.proof, securities=proof_row))
         for truth in analysis.verifications:
-            self._add(core.truth_key(truth.as_of, 2, truth.source), _line("verification", zone=analysis.zone(truth.as_of), checkpoint=truth.as_of, source=truth.source, value=core.money(truth.amount), currency=truth.currency))
+            self._add(core.truth_key(truth.as_of, 2, truth.source), _line("verification", zone=analysis.zone(truth.as_of), checkpoint=truth.as_of, source=truth.source, value=core.money(truth.amount), currency=truth.currency, proof=REPLACES_OPENING if truth.replaces_opening else ""))
 
     # ----------------------------------------------------------------- the summary
 
@@ -264,6 +269,7 @@ class _TruthCash:
     source: str
     number: int
     proof: str = ""
+    reason: str = ""
 
 
 def _incomplete(number: int, row: Dict[str, str]) -> BRIMParseError:
@@ -282,7 +288,7 @@ class CombinedParser:
         self.entries: List[Entry] = []
         self.truth_cash: Dict[date, _TruthCash] = {}
         self.positions: Dict[date, List[Tuple[str, Decimal]]] = defaultdict(list)
-        self.verifications: List[Tuple[int, date, Decimal, str, str]] = []
+        self.verifications: List[Tuple[int, date, Decimal, str, str, str]] = []
 
     # ----------------------------------------------------------------- reading
 
@@ -324,9 +330,9 @@ class CombinedParser:
             raise _incomplete(number, row)
         currency = row["lf_currency"] or DEFAULT_CURRENCY
         if kind == "truth_cash":
-            self.truth_cash[day] = _TruthCash(row["lf_zone"], value, currency, row["lf_source"], number, row["lf_proof"])
+            self.truth_cash[day] = _TruthCash(row["lf_zone"], value, currency, row["lf_source"], number, row["lf_proof"], row["lf_reason"])
         else:
-            self.verifications.append((number, day, value, currency, row["lf_source"]))
+            self.verifications.append((number, day, value, currency, row["lf_source"], row["lf_proof"]))
 
     # ----------------------------------------------------------------- booking
 
@@ -499,17 +505,37 @@ class CombinedParser:
             if computed is None:
                 continue
             amount = core.money(computed)
-            declared = next(((number, value, currency, source) for number, when, value, currency, source in self.verifications if when == stated_day), None)
+            declared = next(((number, value, currency, source) for number, when, value, currency, source, _proof in self.verifications if when == stated_day), None)
             rows = [[truth.source, day.isoformat(), f"{amount} {truth.currency}"]]
             numbers = [truth.number]
             if declared is not None:
                 rows.append([declared[3], stated_day.isoformat(), f"{core.money(declared[1])} {declared[2]}"])
                 numbers.append(declared[0])
+            uncovered_from, uncovered_to, uncovered_days = self._uncovered(truth.reason)
             comment = "Il saldo del primo giorno è calcolato: è il saldo scritto dalla banca per il secondo giorno, meno i movimenti del conto tra i due giorni."
             message = f"Il saldo del {day.isoformat()} ({amount} {truth.currency}) è calcolato dai movimenti del conto, non scritto dalla banca: se un export era incompleto può essere sbagliato. Confrontalo con l'estratto conto di quel giorno."
+            if uncovered_days:
+                message += f" Nessun file del conto copre {uncovered_days} giorni tra il {uncovered_from} e il {uncovered_to}: si contano come giorni senza movimenti. Se la banca ha movimentato il conto in quei giorni, il saldo è sbagliato: scarica l'export del conto per quel periodo."
             evidence = [BRIMEvidence(title="Saldo della banca", headers=["Fonte", "Data", "Saldo"], rows=rows, row_numbers=numbers, comment=comment)]
-            notices.append(BRIMNotice(severity="warning", code="opening_balance_computed", message=message, evidence=evidence, context={"date": day.isoformat(), "amount": amount, "currency": truth.currency, "statement_date": stated_day.isoformat()}))
+            notices.append(
+                BRIMNotice(
+                    severity="warning",
+                    code="opening_balance_computed",
+                    message=message,
+                    evidence=evidence,
+                    context={"date": day.isoformat(), "amount": amount, "currency": truth.currency, "statement_date": stated_day.isoformat(), "uncovered_from": uncovered_from, "uncovered_to": uncovered_to, "uncovered_days": uncovered_days},
+                )
+            )
         return notices
+
+    @staticmethod
+    def _uncovered(reason: str) -> Tuple[str, str, int]:
+        """The first day, the last day and the number of the days no account file covers, from ``lf_reason`` of a computed opening."""
+        if not reason.startswith(UNCOVERED_REASON):
+            return "", "", 0
+        first, _, rest = reason[len(UNCOVERED_REASON) :].partition(":")
+        last, _, count = rest.partition(":")
+        return (first, last, int(count)) if count.isdigit() else ("", "", 0)
 
     def _checkpoints(self, booking: Booking) -> List[BRIMCheckpoint]:
         found = []
@@ -524,7 +550,11 @@ class CombinedParser:
 
     def _verifications(self) -> List[BRIMVerification]:
         comment = "Saldo che la banca dichiara a fine giornata: si confronta con LibreFolio, ma non genera correzioni."
-        found = [BRIMVerification(as_of=day, cash=[BRIMTruthCash(currency=currency, amount=amount)], evidence=[self._statement_evidence(number, source, day, amount, currency, comment)]) for number, day, amount, currency, source in self.verifications]
+        replaces = "Saldo che la banca dichiara a fine giornata: si confronta con LibreFolio. Se il saldo iniziale calcolato cade prima della storia già importata, corregge la cassa da questo giorno."
+        found = [
+            BRIMVerification(as_of=day, cash=[BRIMTruthCash(currency=currency, amount=amount)], evidence=[self._statement_evidence(number, source, day, amount, currency, replaces if proof == REPLACES_OPENING else comment)], corrects_if_opening_dropped=proof == REPLACES_OPENING)
+            for number, day, amount, currency, source, proof in self.verifications
+        ]
         return sorted(found, key=lambda item: item.as_of)
 
 

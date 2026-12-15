@@ -63,7 +63,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlmodel import SQLModel
 
 import backend.app.db.models  # noqa: F401 — registers the app tables on SQLModel.metadata (the end-to-end proofs of step 6)
-from backend.app.db.models import TransactionType
+from backend.app.db.models import Broker, Transaction, TransactionType
 from backend.app.schemas.brim import BRIMCheckpoint, BRIMCombinedTable, BRIMCoverage, BRIMFileInfo, BRIMFileStatus, BRIMGapFixRequest, BRIMParseOutput, BRIMTruthCash, is_fake_asset_id
 from backend.app.schemas.common import Currency, DateRangeModel
 from backend.app.schemas.transactions.transactions import TXCreateItem
@@ -1636,10 +1636,12 @@ class TestInFlight:
         bank_first = work.acc([buy_acc("2025-09-23", "5000.00", value="2025-09-26")])
         sec = work.sec([buy_sec("2025-09-25", "5000.00", value="2025-09-26")])
         analysis = work.analysis(sec=[sec], acc=[account, bank_first])
+        # The debit (09-23) comes before the stated day (09-24): the opening is worked out from its eve (09-22), where neither half of the pair is
+        # on the books (13000.00 = 8000.00 + 5000.00); the stated day is then a verification, which holds the cash in flight (booked, not recorded).
         (opening,) = [c for c in analysis.checkpoints if c.kind == "opening"]
-        assert opening.cash.as_of == d("2025-09-24")
-        assert opening.cash.in_flight == Decimal("5000.00")
-        assert opening.cash.amount == Decimal("13000.00")
+        assert (opening.cash.as_of, opening.cash.stated, opening.cash.in_flight, opening.cash.amount) == (d("2025-09-22"), Decimal("13000.00"), Decimal("0"), Decimal("13000.00"))
+        (declared,) = [v for v in analysis.verifications if v.as_of == d("2025-09-24")]
+        assert (declared.stated, declared.in_flight, declared.amount) == (Decimal("8000.00"), Decimal("5000.00"), Decimal("13000.00"))
 
     def test_a_verification_between_the_two_dates(self, work):
         first = work.acc([salary_acc("2025-09-10", "1000.00")], "xlsx", opening="7000.00", closing="8000.00", date_from="2025-09-01", date_to="2025-09-20")
@@ -3201,8 +3203,12 @@ class FirstImport:
     titles: Dict[str, int]
 
 
-async def first_import(output: BRIMParseOutput) -> FirstImport:
-    """``apply_history`` on an empty history, then ``compute_gap_fix`` with every transaction dated on or after H0.
+async def first_import(output: BRIMParseOutput, seeded: Sequence[Tuple[date, str]] = ()) -> FirstImport:
+    """``apply_history`` on an empty history (or on the history of ``seeded``), then ``compute_gap_fix`` with every transaction dated
+    on or after H0.
+
+    ``seeded`` is ``(date, tags)`` of DEPOSITs of 2000.00 EUR the broker already holds, as an earlier import left them; with it the
+    call is a LATER import (H0 comes from the database).
 
     The wizard hides what precedes H0 (the opening brings it) and resolves every fake asset to a real one: here the real ids
     are ``REAL_ASSET_BASE`` + the rank of the fake one. The database is private to the call and closed before it returns.
@@ -3213,6 +3219,11 @@ async def first_import(output: BRIMParseOutput) -> FirstImport:
         async with engine.begin() as connection:
             await connection.run_sync(SQLModel.metadata.create_all)
         async with AsyncSession(engine, expire_on_commit=False) as session:
+            if seeded:
+                session.add(Broker(id=BROKER_ID, name="Seeded broker"))
+                for day, tags in seeded:
+                    session.add(Transaction(broker_id=BROKER_ID, type=TransactionType.DEPOSIT, date=day, amount=Decimal("2000.00"), currency="EUR", tags=tags))
+                await session.commit()
             checkpoints, verifications, history_start = await brim_report_sets.apply_history(session, broker_id=BROKER_ID, plugin=plugin, output=output)
             assert history_start is not None, "premise: a first import has an H0"
             real = {fake: REAL_ASSET_BASE + index for index, fake in enumerate(sorted(output.extracted_assets))}
@@ -4754,6 +4765,7 @@ EARLY_SECURITIES = SAMPLE_DIR / "credit_agricole-early-securities.xlsx"
 EARLY_ACCOUNT_CSV = SAMPLE_DIR / "credit_agricole-early-account-1.csv"
 EARLY_ACCOUNT_XLSX = SAMPLE_DIR / "credit_agricole-early-account-2.xlsx"
 NOT_COMPUTED = "opening_balance_computed"
+REPLACES_OPENING = "replaces_opening"  # ``lf_proof`` of the verification line of the stated opening day when the opening is computed
 
 
 def early_analysis() -> Analysis:
@@ -4866,7 +4878,7 @@ class TestTheCombinedTableAndTheParseOfAComputedOpening:
     def test_the_declared_balance_and_the_end_balance_are_verification_lines(self, tmp_path_factory):
         records = run_of("early", tmp_path_factory).records
         found = {record["lf_checkpoint"]: (record["lf_source"], Decimal(record["lf_value"]), record["lf_proof"]) for record in truths(records, "verification")}
-        assert found == {"2026-02-28": ("account#2:start", Decimal("2500.00"), ""), "2026-03-31": ("account#2:end", Decimal("4587.50"), "")}
+        assert found == {"2026-02-28": ("account#2:start", Decimal("2500.00"), REPLACES_OPENING), "2026-03-31": ("account#2:end", Decimal("4587.50"), "")}, "only the verification of the stated opening day replaces the opening that was dropped"
 
     def test_the_position_line_is_at_the_eve(self, tmp_path_factory):
         (position,) = truths(run_of("early", tmp_path_factory).records, "truth_position")
@@ -4885,7 +4897,7 @@ class TestTheCombinedTableAndTheParseOfAComputedOpening:
         output = run_of("early", tmp_path_factory).output
         (notice,) = computed_notices(output)
         assert notice.severity == "warning"
-        assert notice.context == {"date": "2026-01-04", "amount": "812.50", "currency": "EUR", "statement_date": "2026-02-28"}, "no report_issue, no beta"
+        assert notice.context == {"date": "2026-01-04", "amount": "812.50", "currency": "EUR", "statement_date": "2026-02-28", "uncovered_from": "", "uncovered_to": "", "uncovered_days": 0}, "no report_issue, no beta; every day is covered"
         (table,) = notice.evidence
         assert (table.title, table.headers) == ("Saldo della banca", ["Fonte", "Data", "Saldo"])
         assert len(table.rows) == 2 and table.comment and table.comment.strip()
@@ -4914,7 +4926,7 @@ class TestTheCombinedTableAndTheParseOfAComputedOpening:
         csv_rows = [pos_acc("2026-01-05", "-300.00"), buy_acc("2026-01-10", "1000.00"), Acc("2026-02-28", "ACCREDITO EMOLUMENTI", "STIPENDIO SAMPLE b", "1500.00")]
         table, output = parse_members(work, secs, [work.acc(csv_rows), early_excel(work, opening="2000.00")])
         (notice,) = computed_notices(output)
-        assert notice.context == {"date": "2026-01-04", "amount": "1800.00", "currency": "EUR", "statement_date": "2026-02-28"}
+        assert notice.context == {"date": "2026-01-04", "amount": "1800.00", "currency": "EUR", "statement_date": "2026-02-28", "uncovered_from": "", "uncovered_to": "", "uncovered_days": 0}
         (evidence,) = notice.evidence
         assert [Decimal(row[2].split()[0]) for row in evidence.rows] == [Decimal("1800.00"), Decimal("2000.00")]
         assert cash_of(checkpoint_at(output, "2026-01-04").cash) == {"EUR": Decimal("800.00")}
@@ -5066,17 +5078,6 @@ class TestTheOpeningIsNotComputed:
         table, output = parse_members(work, secs, accounts)
         self._assert_as_before(analysis, table, output, d("2025-12-31"))
 
-    def test_c_the_first_covered_stretch_ends_before_the_opening_day(self, work):
-        """CSV 01-05 .. 02-20, Excel opening on 02-28: the days 02-21 .. 02-27 are no file's, the stretch does not reach the opening."""
-        csv_rows = [pos_acc("2026-01-05", "-300.00"), salary_acc("2026-01-20", "2000.00"), pos_acc("2026-02-20", "-100.00", "b")]
-        accounts = [work.acc(csv_rows), early_excel(work)]
-        secs = [transfer_sec("2026-01-02", BOND_B, "1000")]
-        analysis = work.analysis(sec=[work.sec(secs)], acc=accounts)
-        assert analysis.cash_spans[0][1] < analysis.opening_statement.as_of, "premise"
-        table, output = parse_members(work, secs, accounts)
-        self._assert_as_before(analysis, table, output, EARLY_DECLARED)
-        assert analysis_openings(analysis)[0].cash.stated == Decimal("2500.00")
-
     def test_d_an_unreadable_amount_between_the_eve_and_the_opening_day(self, work):
         """A CSV row whose amount cannot be read lies in (E, as_of]: the sum is not known, nothing is computed."""
         bad = Acc("2026-01-10", "PAGAMENTO TRAMITE POS", "POS CARTA 00000000 bad", "abc")
@@ -5084,7 +5085,7 @@ class TestTheOpeningIsNotComputed:
         secs = [transfer_sec("2026-01-02", BOND_B, "1000")]
         analysis = work.analysis(sec=[work.sec(secs)], acc=accounts)
         assert [row.amount for row in analysis.account if row.op == d("2026-01-10")] == [None], "premise: the amount is unreadable"
-        assert analysis.cash_spans[0][0] <= analysis.opening_statement.as_of <= analysis.cash_spans[0][1], "premise: the stretch would qualify"
+        assert analysis.cash_spans[0][0] <= analysis.opening_statement.as_of, "premise: the first covered day is not after the opening day"
         table, output = parse_members(work, secs, accounts)
         self._assert_as_before(analysis, table, output, EARLY_DECLARED)
 
@@ -5441,3 +5442,332 @@ class TestTheNoAccountExportNotice:
         run = run_of("no_account_kinds" if name == "kinds" else name, tmp_path_factory)
         assert account_rows_of(run.records), "premise: the table holds account rows"
         assert notices_of(run.output, NO_ACCOUNT_EXPORT) == []
+
+
+# =============================================================================
+# IP-2b PART 1 — THE COMPUTED OPENING NO LONGER NEEDS THE ACCOUNT FILES TO BE CONTINUOUS
+# =============================================================================
+#
+# The eve E of the first covered day is computed whenever the first covered day is not after the stated opening day D: the days
+# between the covered stretches (or after the last row of a CSV up to D) that no account file covers are treated as empty days. The
+# two blockers stay (a bank balance in [E, D); a row in (E, D] whose amount cannot be read). The notice carries three more keys: the
+# first and the last uncovered day in [first, D] (ISO text, ``""`` when every day is covered) and how many there are (int).
+#
+# Hand figures (all share the Excel of ``early_excel``: period 03-01 .. 03-31, 2500.00 on 02-28, one transfer in of 1000 on 01-02):
+#   weekend  CSV 01-05 -300.00, 01-20 +2000.00, 02-26 -100.00 (sum 1600.00): stated at E 900.00; uncovered 02-27 .. 02-28, 2 days;
+#   hole     CSV 01-05 -300.00, 01-20 +2000.00, 02-10 -100.00 | CSV 02-20 -50.00, 02-28 -50.00 (sum 1500.00): stated 1000.00;
+#            uncovered 02-11 .. 02-19, 9 days (the second CSV ends on 02-28 and the Excel starts on 03-01: one stretch from 02-20);
+#   tail     CSV 01-05 -300.00, 01-20 +2000.00, 02-20 -100.00 (sum 1600.00): stated 900.00; uncovered 02-21 .. 02-28, 8 days.
+
+
+def weekend_set(work: Work) -> List[Path]:
+    return [work.acc([pos_acc("2026-01-05", "-300.00"), salary_acc("2026-01-20", "2000.00"), pos_acc("2026-02-26", "-100.00", "b")]), early_excel(work)]
+
+
+def hole_set(work: Work) -> List[Path]:
+    first = work.acc([pos_acc("2026-01-05", "-300.00"), salary_acc("2026-01-20", "2000.00"), pos_acc("2026-02-10", "-100.00", "b")])
+    second = work.acc([pos_acc("2026-02-20", "-50.00", "c"), pos_acc("2026-02-28", "-50.00", "d")])
+    return [first, second, early_excel(work)]
+
+
+def tail_set(work: Work) -> List[Path]:
+    return [work.acc([pos_acc("2026-01-05", "-300.00"), salary_acc("2026-01-20", "2000.00"), pos_acc("2026-02-20", "-100.00", "b")]), early_excel(work)]
+
+
+UNCOVERED_CASES = [
+    pytest.param(weekend_set, "900.00", ("2026-02-27", "2026-02-28", 2), id="weekend"),
+    pytest.param(hole_set, "1000.00", ("2026-02-11", "2026-02-19", 9), id="hole"),
+    pytest.param(tail_set, "900.00", ("2026-02-21", "2026-02-28", 8), id="tail"),
+]
+UNCOVERED_SECURITIES = [transfer_sec("2026-01-02", BOND_B, "1000")]
+
+
+class TestTheOpeningIsComputedAcrossUncoveredDays:
+    @pytest.mark.parametrize(("make", "stated", "uncovered"), UNCOVERED_CASES)
+    def test_the_opening_is_computed_at_the_eve_of_the_first_covered_day(self, work, make, stated, uncovered):
+        analysis = work.analysis(sec=[work.sec(UNCOVERED_SECURITIES)], acc=make(work))
+        assert analysis.cash_spans[0][0] == d("2026-01-05") and analysis.cash_spans[0][1] < EARLY_DECLARED, "premise: the first stretch stops before the stated day"
+        (opening,) = analysis_openings(analysis)
+        assert (opening.cash.as_of, opening.cash.stated, opening.cash.computed_from) == (EARLY_EVE, Decimal(stated), EARLY_DECLARED)
+
+    @pytest.mark.parametrize(("make", "stated", "uncovered"), UNCOVERED_CASES)
+    def test_the_notice_names_the_uncovered_days(self, work, make, stated, uncovered):
+        table, output = parse_members(work, UNCOVERED_SECURITIES, make(work))
+        (notice,) = computed_notices(output)
+        assert notice.context == {"date": "2026-01-04", "amount": stated, "currency": "EUR", "statement_date": "2026-02-28", "uncovered_from": uncovered[0], "uncovered_to": uncovered[1], "uncovered_days": uncovered[2]}
+        assert isinstance(notice.context["uncovered_days"], int)
+        (line,) = truths(records_of(table), "truth_cash")
+        assert (line["lf_checkpoint"], line["lf_proof"], Decimal(line["lf_value"])) == ("2026-01-04", f"computed:2026-02-28:{stated}", Decimal(stated))
+
+    def test_a_fully_covered_set_has_empty_uncovered_keys(self, tmp_path_factory):
+        """The early sample set: the CSV ends on 02-28 and the Excel starts on 03-01, no day is missing."""
+        (notice,) = computed_notices(run_of("early", tmp_path_factory).output)
+        assert (notice.context["uncovered_from"], notice.context["uncovered_to"], notice.context["uncovered_days"]) == ("", "", 0)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("make", "stated", "uncovered"), UNCOVERED_CASES)
+    async def test_the_real_path_agrees_with_the_bank_on_the_stated_day_and_never_goes_below_zero(self, work, make, stated, uncovered):
+        _table, output = parse_members(work, UNCOVERED_SECURITIES, make(work))
+        flow = await first_import(output)
+        opening = gf_checkpoint(flow.response, "2026-01-04")
+        assert gf_proposals(opening) == [("DEPOSIT", Decimal(stated), EARLY_EVE)]
+        declared = gf_verification(flow.response, "2026-02-28")
+        assert (declared.ok, gf_cash(declared)) == (True, {"EUR": money("2500.00")})
+        ledger = [*flow.selection, *[tx for result in flow.response.checkpoints for tx in result.proposals]]
+        assert first_negative_cash(TestNoAccountCashNeverGoesNegative._movements(ledger)) is None
+
+
+class TestASecuritiesRowInAnUncoveredDay:
+    """A BUY with a Controvalore on 2026-02-27, a day inside [first, D] that no account file covers (the weekend set): it has no account
+    to be paired with, so it is a ``no_account`` row with its neutral leg (IP-1). Its money really moved at the bank on a day the files
+    do not show, so the computed opening is NOT worked out (IP-2b, blocker B1): the opening stays at D (02-28) and the CSV rows run
+    before it, exactly as before the computed opening existed. The cash is therefore not pinned here (it goes below zero until D)."""
+
+    SECURITIES = [*UNCOVERED_SECURITIES, buy_sec("2026-02-27", "250.00", name=BOND_B, qty="5000")]
+
+    def test_the_row_is_a_no_account_row(self, work):
+        analysis = work.analysis(sec=[work.sec(self.SECURITIES)], acc=weekend_set(work))
+        row = next(item for item in analysis.securities if item.op == d("2026-02-27"))
+        assert outcome_of(row) == ("standalone", "no_account")
+
+    def test_it_has_its_neutral_leg_and_the_opening_stays_at_the_stated_day(self, work):
+        table, output = parse_members(work, self.SECURITIES, weekend_set(work))
+        assert sorted((leg.type.value, leg.date.isoformat(), leg.cash.amount) for leg in legs_of(output)) == [("DEPOSIT", "2026-02-27", Decimal("250.00"))]
+        assert computed_notices(output) == []
+        assert [checkpoint.as_of for checkpoint in output.checkpoints] == [EARLY_DECLARED]
+        assert [record["lf_proof"] for record in truths(records_of(table), "truth_cash")] == [""]
+
+
+class TestTheBlockersStillBlockWhenDaysAreUncovered:
+    def test_an_unreadable_amount_in_the_stretch_stops_the_computation(self, work):
+        bad = Acc("2026-01-10", "PAGAMENTO TRAMITE POS", "POS CARTA 00000000 bad", "abc")
+        accounts = [work.acc([pos_acc("2026-01-05", "-300.00"), bad, pos_acc("2026-02-26", "-100.00", "b")]), early_excel(work)]
+        analysis = work.analysis(sec=[work.sec(UNCOVERED_SECURITIES)], acc=accounts)
+        assert [row.amount for row in analysis.account if row.op == d("2026-01-10")] == [None], "premise: the amount is unreadable"
+        _table, output = parse_members(work, UNCOVERED_SECURITIES, accounts)
+        assert computed_notices(output) == []
+        assert [checkpoint.as_of for checkpoint in output.checkpoints] == [EARLY_DECLARED]
+
+    def test_a_bank_balance_inside_the_stretch_stops_the_computation(self, work):
+        """The broken January of the B case, with the second Excel moved to start on 02-03 (it states 1600.00 on 02-02): 02-01 and 02-02
+        are no file's, so D = 2026-02-02 lies beyond the first stretch (01-01 .. 01-31). Excel 1 states 1000.00 on 2025-12-31 (that is E)
+        and 1600.00 on 01-31: balances the bank states inside [E, D). Nothing is computed."""
+        securities = [transfer_sec("2025-12-20", BOND_B, "1000")]
+        first, _second = broken_january_then_closed_february(work)
+        later = account_xlsx(work, [pos_acc("2026-02-10", "-100.00")], opening="1600.00", date_from="2026-02-03", date_to="2026-02-28")
+        analysis = work.analysis(sec=[work.sec(securities)], acc=[first, later])
+        assert analysis.opening_statement is not None and analysis.opening_statement.as_of == d("2026-02-02"), "premise: D is the second Excel's opening"
+        assert analysis.cash_spans[0][0] == d("2026-01-01") and analysis.cash_spans[0][1] == d("2026-01-31"), "premise: the first stretch stops before D"
+        _table, output = parse_members(work, securities, [first, later])
+        assert computed_notices(output) == []
+        assert [checkpoint.as_of for checkpoint in output.checkpoints] == [d("2026-02-02")]
+
+
+# =============================================================================
+# IP-2b PART 2 — THE VERIFICATION OF THE STATED DAY REPLACES THE OPENING A LATER IMPORT DROPS
+# =============================================================================
+#
+# When the opening is computed (at E), the bank's figure on D is also a correction a later import older than the history still needs:
+# E lies before the eve of H0 and its checkpoint is dropped, so the declared balance of D would only be compared. The verification
+# line of D then carries ``lf_proof == "replaces_opening"`` and the parse reads it back into ``corrects_if_opening_dropped``. No other
+# verification carries it, and the output of every set whose opening is not computed is unchanged.
+
+LATER_HISTORY = [(d("2026-02-01"), "import,credit_agricole")]  # an earlier import: one tagged DEPOSIT of 2000.00 on 2026-02-01 (H0 = 02-01)
+
+
+def verification_flags(output: BRIMParseOutput) -> Dict[str, bool]:
+    return {item.as_of.isoformat(): item.corrects_if_opening_dropped for item in output.verifications}
+
+
+def verification_proofs(records: Sequence[Dict[str, str]]) -> Dict[str, str]:
+    return {record["lf_checkpoint"]: record["lf_proof"] for record in truths(records, "verification")}
+
+
+class TestOnlyTheOpeningDayVerificationOfAComputedOpeningReplacesIt:
+    def test_the_early_set_marks_the_verification_of_the_stated_day_only(self, tmp_path_factory):
+        run = run_of("early", tmp_path_factory)
+        assert verification_proofs(run.records) == {"2026-02-28": REPLACES_OPENING, "2026-03-31": ""}
+        assert verification_flags(run.output) == {"2026-02-28": True, "2026-03-31": False}
+
+    @pytest.mark.parametrize(("make", "stated", "uncovered"), UNCOVERED_CASES)
+    def test_a_computed_opening_across_uncovered_days_marks_it_too(self, work, make, stated, uncovered):
+        table, output = parse_members(work, UNCOVERED_SECURITIES, make(work))
+        assert verification_proofs(records_of(table)) == {"2026-02-28": REPLACES_OPENING, "2026-03-31": ""}
+        assert verification_flags(output) == {"2026-02-28": True, "2026-03-31": False}
+
+    @pytest.mark.parametrize("position", [0, 1, 2], ids=["main", "gap", "history"])
+    def test_the_old_sample_sets_mark_nothing(self, tmp_path_factory, position):
+        run = run_of(f"sample_set_{position}", tmp_path_factory)
+        assert run.output.verifications, "premise: the set has verifications"
+        assert set(verification_proofs(run.records).values()) == {""}
+        assert not any(verification_flags(run.output).values())
+
+    def test_an_opening_that_is_not_computed_marks_nothing(self, work):
+        """The unreadable amount keeps the opening on the declared day (D): its verification is the same as before."""
+        bad = Acc("2026-01-10", "PAGAMENTO TRAMITE POS", "POS CARTA 00000000 bad", "abc")
+        table, output = parse_members(work, [transfer_sec("2026-01-02", BOND_B, "1000")], [work.acc(early_csv_rows(bad)), early_excel(work)])
+        assert computed_notices(output) == [] and output.verifications, "premise: not computed, with verifications"
+        assert set(verification_proofs(records_of(table)).values()) == {""}
+        assert not any(verification_flags(output).values())
+
+    def test_a_bank_balance_inside_the_stretch_marks_nothing(self, work):
+        securities = [transfer_sec("2025-12-20", BOND_B, "1000")]
+        table, output = parse_members(work, securities, broken_january_then_closed_february(work))
+        assert computed_notices(output) == [] and output.verifications, "premise"
+        assert set(verification_proofs(records_of(table)).values()) == {""}
+        assert not any(verification_flags(output).values())
+
+    def test_a_securities_only_set_has_nothing_to_mark(self, tmp_path_factory):
+        output = run_of("securities_alone", tmp_path_factory).output
+        assert output.verifications == [] and verification_flags(output) == {}
+
+
+class TestALaterImportOlderThanTheHistoryKeepsTheCorrectionAtTheStatedDay:
+    """LibreFolio holds tagged history from 2026-02-01 (H0), so the early set (E = 2026-01-04) is older than the eve of H0 (01-31): the
+    opening checkpoint at E is dropped and the declared balance of 02-28 must correct instead. Hand figures: the bank states 2500.00
+    on 02-28; the ledger there holds the seeded 2000.00, the coupon of 02-10 (+87.50) and the payment of 02-28 (-100.00) = 1987.50;
+    the correction is a DEPOSIT of 512.50 dated 02-28. The set's own rows before 02-01 are already represented, and are not imported."""
+
+    @pytest.mark.asyncio
+    async def test_the_opening_is_dropped_and_the_stated_day_becomes_a_gap_correction(self, tmp_path_factory):
+        flow = await first_import(run_of("early", tmp_path_factory).output, seeded=LATER_HISTORY)
+        assert flow.history_start == d("2026-02-01")
+        assert [(checkpoint.as_of, checkpoint.kind) for checkpoint in flow.kept] == [(EARLY_DECLARED, "gap")]
+        assert [result.as_of for result in flow.response.checkpoints] == [EARLY_DECLARED], "no checkpoint at E any more"
+        correction = gf_checkpoint(flow.response, "2026-02-28")
+        assert (correction.kind, gf_cash(correction)) == ("gap", {"EUR": (Decimal("2500.00"), Decimal("1987.50"), Decimal("512.50"))})
+        assert gf_proposals(correction) == [("DEPOSIT", Decimal("512.50"), EARLY_DECLARED)]
+        assert gf_positions(correction, flow.titles) == {}, "cash only: the verification states no position"
+
+    @pytest.mark.asyncio
+    async def test_the_stated_day_is_no_longer_a_verification_and_the_end_balance_still_agrees(self, tmp_path_factory):
+        flow = await first_import(run_of("early", tmp_path_factory).output, seeded=LATER_HISTORY)
+        assert [result.as_of for result in flow.response.verifications] == [d("2026-03-31")]
+        closing = gf_verification(flow.response, "2026-03-31")
+        assert (closing.ok, gf_cash(closing)) == (True, {"EUR": money("4587.50")})
+
+    @pytest.mark.asyncio
+    async def test_the_proposal_is_what_a_declared_opening_at_the_stated_day_proposed_before_the_computed_opening_existed(self, tmp_path_factory):
+        """The same later import of the same set, the output rewritten as the code before IP-2 wrote it: an ``opening`` checkpoint on
+        02-28 with the bank's cash, and no verification there. The correction is the same."""
+        output = run_of("early", tmp_path_factory).output
+        before = output.model_copy(update={"checkpoints": [BRIMCheckpoint(as_of=EARLY_DECLARED, kind="opening", cash=[BRIMTruthCash(currency="EUR", amount=Decimal("2500.00"))])], "verifications": [item for item in output.verifications if item.as_of != EARLY_DECLARED]})
+        old_flow = await first_import(before, seeded=LATER_HISTORY)
+        new_flow = await first_import(output, seeded=LATER_HISTORY)
+        old, new = gf_checkpoint(old_flow.response, "2026-02-28"), gf_checkpoint(new_flow.response, "2026-02-28")
+        assert (gf_cash(new), gf_proposals(new)) == (gf_cash(old), gf_proposals(old))
+
+    @pytest.mark.asyncio
+    async def test_guard_a_first_import_keeps_the_opening_at_e_and_the_verification_of_the_stated_day(self, tmp_path_factory):
+        flow = await first_import(run_of("early", tmp_path_factory).output)
+        assert [(checkpoint.as_of, checkpoint.kind) for checkpoint in flow.kept] == [(EARLY_EVE, "opening")]
+        assert [result.as_of for result in flow.response.verifications] == [EARLY_DECLARED, d("2026-03-31")]
+
+    @pytest.mark.asyncio
+    async def test_guard_a_later_import_that_does_not_drop_the_opening_keeps_the_verification(self, tmp_path_factory):
+        """H0 = 2026-01-05, so the eve of H0 is E: the opening checkpoint stays and nothing is converted."""
+        flow = await first_import(run_of("early", tmp_path_factory).output, seeded=[(d("2026-01-05"), "import,credit_agricole")])
+        assert [checkpoint.as_of for checkpoint in flow.kept] == [EARLY_EVE]
+        assert EARLY_DECLARED in [result.as_of for result in flow.response.verifications]
+
+
+# =============================================================================
+# IP-2b FOLLOW-UP — B1: A SECURITIES ROW WITH MONEY IN A DAY NO FILE COVERS BLOCKS THE COMPUTATION; THE MESSAGE; THE COMMENTS
+# =============================================================================
+#
+# The computed opening assumes that nothing moved on the days no account file covers. A securities row with a Controvalore whose
+# operation day OR value day (whichever is not None) lies in (E, D] on such a day moved real money there: the assumption is false and
+# the computed balance would be wrong, even negative. The opening then stays as before (checkpoint at D, no proof, no notice, no
+# ``replaces_opening``). Rows without a Controvalore, rows dated up to E, rows whose days are all covered and rows after D do not block.
+#
+# Base set: CSV 2026-01-02 .. 01-31 (-10.00 on 01-02, +3000.00 salary on 01-10, -10.00 on 01-31; sum 2980.00), no file for 02-01 .. 02-28
+# (28 days), Excel from 03-01 stating 0.00 on 02-28 (D). E = 2026-01-01. Computed, the cash at E would be 0.00 - 2980.00 = -2980.00.
+
+B1_BASE_ROWS = [pos_acc("2026-01-02", "-10.00"), salary_acc("2026-01-10", "3000.00"), pos_acc("2026-01-31", "-10.00", "b")]
+B1_EVE = d("2026-01-01")
+
+
+def b1_accounts(work: Work, *extra: Acc) -> List[Path]:
+    return [work.acc([*B1_BASE_ROWS, *extra]), early_excel(work, opening="0.00")]
+
+
+def b1_assert_not_computed(work: Work, securities: Sequence[Sec], accounts: Sequence[Path]) -> None:
+    analysis = work.analysis(sec=[work.sec(securities)], acc=accounts)
+    assert analysis.cash_spans[0][0] == d("2026-01-02") and analysis.opening_statement.as_of == EARLY_DECLARED, "premise: first covered day 01-02, D = 02-28"
+    table, output = parse_members(work, securities, accounts)
+    TestTheOpeningIsNotComputed._assert_as_before(analysis, table, output, EARLY_DECLARED)
+    assert REPLACES_OPENING not in verification_proofs(records_of(table)).values()
+    assert not any(verification_flags(output).values())
+
+
+class TestASecuritiesRowWithMoneyInAnUncoveredDayBlocks:
+    def test_1_a_purchase_in_the_hole_blocks(self, work):
+        b1_assert_not_computed(work, [buy_sec("2026-02-12", "3000.00", name=BOND_B, qty="5000")], b1_accounts(work))
+
+    def test_2_a_purchase_ordered_on_a_covered_day_but_valued_in_the_hole_blocks(self, work):
+        """Ordered on 01-15 (a CSV row exists that day), valued 02-12: the money leaves the account on the value day, in the hole."""
+        row = [buy_sec("2026-01-15", "3000.00", name=BOND_B, qty="5000", value="2026-02-12")]
+        accounts = b1_accounts(work, pos_acc("2026-01-15", "-20.00", "c"))
+        analysis = work.analysis(sec=[work.sec(row)], acc=accounts)
+        assert analysis.cash_spans[0][0] == d("2026-01-02") and analysis.cash_spans[0][1] == d("2026-01-31"), "premise: the operation day is covered"
+        b1_assert_not_computed(work, row, accounts)
+
+    def test_3_a_row_without_a_controvalore_in_the_hole_does_not_block(self, work):
+        securities = [sec_without_ctv("coupon", "2026-02-12")]
+        analysis = work.analysis(sec=[work.sec(securities)], acc=b1_accounts(work))
+        assert [row.ctv for row in analysis.securities] == [None], "premise: no Controvalore"
+        _table, output = parse_members(work, securities, b1_accounts(work))
+        (notice,) = computed_notices(output)
+        assert (notice.context["amount"], notice.context["uncovered_from"], notice.context["uncovered_to"], notice.context["uncovered_days"]) == ("-2980.00", "2026-02-01", "2026-02-28", 28)
+
+    @pytest.mark.parametrize("day", ["2025-12-15", "2026-01-01"], ids=["before-the-eve", "on-the-eve"])
+    def test_4_a_row_with_money_up_to_the_eve_does_not_block(self, work, day):
+        """A purchase dated up to E (2026-01-01) is no movement of the stretch: it is before it (on E, the IP-1 rule gives it its leg)."""
+        securities = [buy_sec(day, "300.00", name=BOND_B, qty="500")]
+        _table, output = parse_members(work, securities, b1_accounts(work))
+        (notice,) = computed_notices(output)
+        assert (notice.context["date"], notice.context["uncovered_days"]) == ("2026-01-01", 28)
+
+    def test_5_a_paired_row_does_not_block(self, work):
+        """A coupon of 01-20 with its account row the same day: both days are covered."""
+        securities = [coupon_sec("2026-01-20", "93.75")]
+        accounts = b1_accounts(work, coupon_acc("2026-01-20", "93.75"))
+        analysis = work.analysis(sec=[work.sec(securities)], acc=accounts)
+        assert outcome_of(analysis.securities[0])[0] == "pair", "premise: the row is paired"
+        _table, output = parse_members(work, securities, accounts)
+        (notice,) = computed_notices(output)
+        assert (notice.context["amount"], notice.context["uncovered_days"]) == ("-3073.75", 28)
+
+    def test_a_row_after_the_stated_day_does_not_block(self, work):
+        """A purchase on 03-02 is after D: nothing to do with the stretch (the Excel covers that day anyway)."""
+        _table, output = parse_members(work, [buy_sec("2026-03-02", "300.00", name=BOND_B, qty="500")], b1_accounts(work))
+        assert len(computed_notices(output)) == 1
+
+
+class TestTheNoticeMessageDoesNotClaimAContinuousStretch:
+    MULTI = [
+        [pos_acc("2026-01-02", "-10.00"), salary_acc("2026-01-10", "3000.00"), pos_acc("2026-01-20", "-10.00", "b")],
+        [pos_acc("2026-02-01", "-10.00", "c"), pos_acc("2026-02-25", "-10.00", "d")],
+    ]
+
+    def test_two_uncovered_stretches_are_counted_in_the_message(self, work):
+        """CSV A 01-02 .. 01-20, CSV B 02-01 .. 02-25, Excel from 03-01: uncovered 01-21 .. 01-31 (11 days) and 02-26 .. 02-28 (3 days)."""
+        accounts = [work.acc(self.MULTI[0]), work.acc(self.MULTI[1]), early_excel(work, opening="0.00")]
+        _table, output = parse_members(work, [transfer_sec("2025-12-20", BOND_B, "1000")], accounts)
+        (notice,) = computed_notices(output)
+        assert (notice.context["uncovered_from"], notice.context["uncovered_to"], notice.context["uncovered_days"]) == ("2026-01-21", "2026-02-28", 14)
+        assert re.search(r"\b14\b", notice.message), "the message says how many days, not a range that suggests one stretch"
+
+    def test_the_weekend_message_counts_two_days(self, work):
+        _table, output = parse_members(work, UNCOVERED_SECURITIES, weekend_set(work))
+        (notice,) = computed_notices(output)
+        assert re.search(r"\b2\b", notice.message)
+
+
+class TestTheVerificationThatReplacesTheOpeningSaysSo:
+    def test_its_evidence_comment_differs_from_the_plain_verification_comment(self, tmp_path_factory):
+        output = run_of("early", tmp_path_factory).output
+        comments = {item.as_of.isoformat(): [table.comment for table in item.evidence] for item in output.verifications}
+        assert set(comments) == {"2026-02-28", "2026-03-31"}
+        assert all(comment and comment.strip() for found in comments.values() for comment in found), "premise: both carry a comment"
+        assert comments["2026-02-28"] != comments["2026-03-31"]
