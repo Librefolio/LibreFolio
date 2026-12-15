@@ -67,9 +67,9 @@ Per una banca i cui file riportano i saldi, come un set di Danske Bank o Crédit
 ## 💾 Salva nel workspace bulk {: #save }
 
 Le righe arrivano nel workspace bulk non ancora salvate. Controllale o modificale, quindi fai clic su **Salva tutto**: attende
-le righe elencate in rosso e chiede prima di salvare i valori elencati in ambra che non hai verificato (**Salva comunque**). Una riga la cui quantità ha più di 10 cifre decimali, il cui importo in liquidità
-ha più di 6 cifre decimali, o il cui costo di carico per unità ha più di 12 cifre decimali, viene rifiutata in **Salva tutto**, con il
-valore massimo nel messaggio (*Quantità: Al massimo 10 cifre decimali*): LibreFolio non arrotonda mai questi valori.
+le righe elencate in rosso e chiede prima di salvare i valori elencati in ambra che non hai verificato (**Salva comunque**). I decimali non hanno limite: una commissione di 0,02600996 viene salvata come è scritta. Una riga la cui quantità,
+il cui importo in liquidità o il cui costo di carico per unità ha più di 15 cifre significative viene rifiutata in **Salva tutto**, con il
+valore massimo nel messaggio (*Quantità: Al massimo 15 cifre significative*): LibreFolio non arrotonda mai questi valori.
 Le date delle transazioni possono risalire fino all'anno 1 e arrivare fino a domani. Una riga datata prima del 1900 è contrassegnata in ambra nella revisione (una nota sopra la tabella ne conta il numero) e il workspace bulk chiede una volta di confermarle, poiché una data del genere è di solito un errore di battitura; una volta confermata, viene salvata come qualsiasi altra. Una riga datata dopo domani viene rifiutata in **Salva tutto**, con l'ultimo giorno consentito nel messaggio (*Data: Non successiva al 2026-10-18* quando oggi è il 17 ottobre 2026).
 
 Una riga che introduce unità — una **Rettifica** che aggiunge unità, o il lato ricevente di un

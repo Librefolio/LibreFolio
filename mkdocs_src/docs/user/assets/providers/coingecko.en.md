@@ -154,7 +154,7 @@ CoinGecko plan, is the one responsible for respecting CoinGecko's terms.
 
 - **One year of history** on the free plan ([above](#one-year)).
 - **No volume**: CoinGecko's volume adds up every exchange, so LibreFolio does not use it.
-- **Very small prices** keep 12 decimal places: a coin worth less than 0.000000000001 (1e-12) cannot be stored.
+- **Very small prices** keep their first 15 significant digits, however many zeros come after the decimal point: a coin worth 0.0000000000001234 is stored as it is.
 - **The profile is for crypto only**: CoinGecko is not offered as an enricher for any other asset type.
 - **The key is the instance's**: every user's CoinGecko assets, prices and profile, spend the same account's credits.
 
