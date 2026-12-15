@@ -265,7 +265,13 @@
       "ca_account_trade_sell_quantity_presumed": "Ligne {row} : vente du titre {isin}. La quantité utilisée est {nominale}, la valeur nominale qui ressort des coupons. Si vous n’en avez vendu qu’une partie, corrigez-la.",
       "ca_account_trade_bundled_amount": "Ligne {row} : le montant de cette ligne peut regrouper plusieurs éléments.",
       "ca_account_trade_unresolved": "Ligne {row} : {reason, select, sign_mismatch {la description et le signe du montant se contredisent. Vérifiez l’opération et complétez-la.} ambiguous_name {le nom correspond à plusieurs titres. Choisissez le bon et la quantité.} ambiguous_nominal {les coupons de ce titre portent des nominaux différents. Saisissez la bonne quantité.} no_quantity {opération sur titres sans quantité déductible. Choisissez le titre et saisissez la quantité.} fund_redemption {cela ressemble au rachat d’un fonds, arrivé par virement. Choisissez le fonds et saisissez les parts vendues.} other {opération sur titres enregistrée comme un mouvement d’espèces, car ce fichier ne permet pas de déduire la quantité et l’instrument. Vérifiez-la et complétez-la.}}",
-      "derived_quantity": "Obligation arrivée à échéance : le fichier ne contient pas la position de départ (par exemple parce que le relevé est partiel) ; le nominal est donc déduit de la valeur et du prix. Vérifiez qu’il correspond à la position que vous clôturez."
+      "derived_quantity": "Obligation arrivée à échéance : le fichier ne contient pas la position de départ (par exemple parce que le relevé est partiel) ; le nominal est donc déduit de la valeur et du prix. Vérifiez qu’il correspond à la position que vous clôturez.",
+      "generic_pair_between_brokers": "Ligne {row} : un {type} est une paire entre deux courtiers, que le CSV générique ne lit pas. Importez-le comme deux lignes simples (ADJUSTMENT, ou WITHDRAWAL et DEPOSIT), une dans chaque courtier, puis reliez-les ensuite avec les suggestions des transactions en bloc.",
+      "generic_fx_link_missing": "Ligne {row} : une ligne FX_CONVERSION a besoin d’un link. Écrivez le même link sur ses deux lignes.",
+      "generic_fx_link_not_a_pair": "Lignes {rows} : le link « {link} » ne désigne pas exactement deux lignes FX_CONVERSION, donc aucune n’est importée. Donnez le même link aux deux lignes d’un même change.",
+      "generic_link_ignored": "Ligne {row} : la colonne link ne se lit que sur une ligne FX_CONVERSION, pas sur une ligne {type} ; elle est ignorée.",
+      "generic_cost_basis_mode_unknown": "Ligne {row} : le cost_basis_mode « {value} » n’est ni auto, ni auto-detail, ni manual, donc la ligne n’est pas importée.",
+      "generic_cost_basis_unreadable": "Ligne {row} : le cost_basis « {value} » n’est pas un nombre, donc la ligne n’est pas importée."
     },
     "evidenceRowsTitle": "Lignes du fichier",
     "evidenceRowCount": "{n} lignes",

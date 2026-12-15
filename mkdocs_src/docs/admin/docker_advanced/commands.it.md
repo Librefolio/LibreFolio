@@ -38,6 +38,8 @@ Varianti dell'immagine:
        - noto-color-emoji: ...
     ```
 
+    L'immagine del pulsante *Buy Me a Coffee* è facoltativa: se manca, la build va avanti e il pulsante resta un link di testo.
+
     La **prima build richiede internet** (o una cache precaricata). Con la rete, rilancia la build; `./dev.py cache js` aggiorna la cache a mano (`--force` riscarica tutto).
 
     **Il frontend è una build di debug.** L'immagine deve contenere la build di produzione dell'applicazione web.

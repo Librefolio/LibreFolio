@@ -34,11 +34,15 @@
  * Waiting: on conditions — the page's own load, Playwright's retrying assertions. Never on the clock. Read-only: the documentation
  * needs no sign-in and nothing is written; the only state is the browser context's own `localStorage`.
  *
+ * Every test also ends with no console error and no failed request to the lane, two absences aside: a gallery picture the
+ * lane's site does not hold, and the footer's optional coffee button image (`../fixtures/docs-optional-image.ts`).
+ *
  * Needs: the docs site built after the hooks and the script are in (`./dev.py mkdocs build`; the lane's server rebuilds a
  * site older than a `.md`, not one older than a hook or a script alone). A site built before them is a red precondition (no
  * `data-lf-nav`), never a skip.
  */
 import {expect, test, type Locator, type Page} from '../fixtures/playwright';
+import {isAbsentCoffeeButton, isAbsentCoffeeButtonEcho} from '../fixtures/docs-optional-image';
 
 /** The site's root, as the backend serves it. */
 const SITE_ROOT = '/mkdocs/';
@@ -88,14 +92,14 @@ async function watch(page: Page, origin: string): Promise<Diagnostics> {
         },
     );
     page.on('console', (message) => {
-        if (message.type() !== 'error' || isGalleryImage(new URL(message.location().url || 'http://none/'))) return;
+        if (message.type() !== 'error' || isGalleryImage(new URL(message.location().url || 'http://none/')) || isAbsentCoffeeButtonEcho(message, origin)) return;
         diag.consoleErrors.push(`${message.text()} (${message.location().url})`);
     });
     page.on('pageerror', (error) => diag.pageErrors.push(error.message));
     page.on('response', (response) => {
         const url = new URL(response.url());
         if (url.origin !== origin) return;
-        if (response.status() >= 400 && !isGalleryImage(url)) diag.laneFailures.push(`${response.status()} ${url.pathname}`);
+        if (response.status() >= 400 && !isGalleryImage(url) && !isAbsentCoffeeButton(response.status(), url)) diag.laneFailures.push(`${response.status()} ${url.pathname}`);
         if (/\/javascripts\/nav\/nav\.[a-z]{2}\.[0-9a-f]{10}\.js$/.test(url.pathname)) {
             diag.menuAnswers.push(`${response.status()} ${url.pathname} ${response.headers()['cache-control'] ?? ''}`);
         }
@@ -114,7 +118,7 @@ function expectClean(diag: Diagnostics): void {
     expect(diag.pageErrors, 'no uncaught error on the page').toEqual([]);
     expect(diag.laneFailures, 'no request to the lane failed or was answered 4xx/5xx').toEqual([]);
     const strangers = diag.consoleErrors.filter((text) => !(/net::ERR_BLOCKED_BY_CLIENT/.test(text) && diag.refused.some((url) => text.includes(url))));
-    expect(strangers, 'no console error but the echo of a refused request (fonts, GitHub, the donation button)').toEqual([]);
+    expect(strangers, 'no console error but the echo of a refused request (GitHub, the published sitemap)').toEqual([]);
 }
 
 function laneOrigin(baseURL: string | undefined): string {

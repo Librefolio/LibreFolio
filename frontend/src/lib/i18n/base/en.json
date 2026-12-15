@@ -158,7 +158,9 @@
     "switchOn": "ON",
     "switchOff": "OFF",
     "clipboardSizeK": "({count}K characters)",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "copyEmail": "Copy email",
+    "emailCopied": "Email copied to clipboard"
   },
   "csvImport": {
     "title": "Import CSV Data",

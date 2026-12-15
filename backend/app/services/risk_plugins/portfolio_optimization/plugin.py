@@ -178,6 +178,14 @@ class PortfolioOptimizationAnalytic(RiskAnalytic):
                 include_sensitivity=params.include_sensitivity,
                 solver=params.solver,
             )
+        except ValueError as exc:
+            raise RiskUnavailableError(
+                str(exc),
+                code=RiskErrorCode.INVALID_PARAMETERS,
+            ) from exc
+        # Only the request answers INVALID_PARAMETERS. Apart from the size budget below, a ValueError of the run (a worker
+        # result that fails validation) is our fault and reaches the service's catch-all.
+        try:
             result, _cache_hit, _worker_result = await run_optimization(
                 request,
                 algorithm_version=(f"{self.analytic_code}@{self.algorithm_version}"),
@@ -213,11 +221,6 @@ class PortfolioOptimizationAnalytic(RiskAnalytic):
                 str(exc),
                 code=code,
                 details={"remote_type": exc.remote_type},
-            ) from exc
-        except ValueError as exc:
-            raise RiskUnavailableError(
-                str(exc),
-                code=RiskErrorCode.INVALID_PARAMETERS,
             ) from exc
 
         return RiskComputation(
