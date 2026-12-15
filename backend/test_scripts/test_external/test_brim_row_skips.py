@@ -64,12 +64,11 @@ OWN_CODE_DANSKE = "broker_danske_bank"
 # The plugins the beta decision of 19/10/2026 left out («only the stable plugins»): their rows left out are not classified yet.
 # Lot L10 (developer decision 15/12/2026) reverses it plugin by plugin: a beta plugin leaves its rows out through RowSkips as the stable ones do
 # (and ``parse_file`` marks its notices ``beta``, see test_brim_beta_importers.py). Avanza, Bux and Disnat have moved to ROW_SKIPS_BY_PLUGIN; lot L11 moves Freetrade and Coinbase;
-# lane K3c G5 moves Crypto.com, CoinTracking and Delta.
+# lane K3c G5 moves Crypto.com, CoinTracking and Delta; lane K3c G6 moves Investimental.
 ROW_SKIPS_PENDING = frozenset(
     {
         "broker_bitvavo",
         "broker_generic_csv",
-        "broker_investimental",
     }
 )
 
@@ -85,7 +84,7 @@ NEW_VERSIONS = {
     "broker_swissquote": "1.5.0",  # 1.3.0 P5b: the costs of a trade, a deposit or a withdrawal are a linked FEE; 1.4.0: debit interest is a FEE; 1.5.0: costs above the proceeds keep the sign
     "broker_ibkr": "1.2.1",  # project 66 P4 (1.2.0): the commission is linked to its trade; lane K3c G1 (1.2.1): the whole-file warning is the coded no_valid_transactions
     "broker_fineco": "1.6.1",  # project 66 P2a (1.6.0): the commission is linked to its trade; lane K3c G1 (1.6.1): the whole-file warning is coded
-    "broker_intesa": "1.1.0",  # lane 82 LABELS: leaves the beta, RowSkips for the rows left out
+    "broker_intesa": "1.1.1",  # lane 82 LABELS (1.1.0): leaves the beta, RowSkips for the rows left out; lane K3c G6 (1.1.1, D6): its five Italian notes are coded with an English fallback
     "broker_xtb": "2.1.0",  # lane 83: the History report workbook only, RowSkips for the rows left out; 2.1.0 lot 83-B: the cash keeps the sign of Amount
     "broker_avanza": "1.4.0",  # lane K3 L10 (1.3.2): the rows it leaves out are RowSkips notices; L11 (1.4.0): a row with an amount and no currency is left out, not guessed SEK
     "broker_bux": "1.3.0",  # lane K3 L10 (1.2.2): the same; L11 (1.3.0): a row with an amount and no (or no readable) currency is left out, not guessed EUR
@@ -102,6 +101,7 @@ NEW_VERSIONS = {
     "broker_cryptocom": "1.1.1",  # lane K3c G5: RowSkips for the rows it leaves out; internal transfers and lockups silent (D3); the reward without units is coded (D5)
     "broker_cointracking": "1.2.1",  # lane K3c G5: RowSkips for the rows it leaves out, the crypto fee note coded, the «Summary» lines gone
     "broker_delta": "1.2.0",  # lane K3c G5: a MINOR bump, a row stops being imported (a crypto-to-crypto BUY/SELL, D1); RowSkips, the crypto fee note coded, no «Summary» lines
+    "broker_investimental": "1.3.1",  # lane K3c G6: cancelled, expired and never executed orders silent; an unreadable row or order is RowSkips; the notes on imported orders coded; no «Summary» lines
 }
 
 
@@ -536,6 +536,30 @@ _COINTRACKING = "cointracking-export.csv"
 _DELTA_ROW = {"Date": "2025-04-01 15:00:00-04:00", "Way": "BUY", "Base amount": "1", "Base currency (name)": "AAPL", "Base type": "STOCK", "Quote amount": "100", "Quote currency": "USD", "Exchange": "Nasdaq", "Notes": "Synthetic buy"}
 _DELTA = "delta-export.csv"
 
+# Investimental (lane K3c G6, beta), laid out by column name under the header of the sample: each row is a whole order of one row (an Order ID the
+# sample does not have). The good shape is a «New» row that already closes the order (``Inactive``) with a trade id: executed, its start in the file,
+# BUY 10 for 100. Each case changes the fields that make the plugin unable to read it, or that make it an order the plugin knows it may drop.
+_INVESTIMENTAL_ROW = {
+    "Order ID": "99000",
+    "Order Number": "599000",
+    "Side": "Buy",
+    "Exchange": "BVB",
+    "Symbol": "INVZ",
+    "Market": "REGS",
+    "Price": "10.000000",
+    "Volume": "10",
+    "Value": "100.000000",
+    "Fee": "0",
+    "Account Name": "TEST ACCOUNT [RON]",
+    "Last Trade ID": "999",
+    "Status": "Inactive",
+    "Update Type": "New",
+    "Update Time": "2024-12-02 10:00:00",
+}
+_INVESTIMENTAL = "investimental-export.csv"
+# The order is never executed: no trade id, still open (the shape a silent order and the only-row file start from)
+_INVESTIMENTAL_OPEN = {**_INVESTIMENTAL_ROW, "Last Trade ID": "0", "Status": "Active"}
+
 _SCALABLE_ROW = {"date": "2026-05-04", "time": "10:00:00", "reference": "SCALROWSKIP1", "description": "Synthetic movement", "assetType": "Cash", "type": "Deposit", "amount": "100", "currency": "EUR", "lf_id": "synthSKIP000000001", "lf_account_index": "1"}
 
 SKIP_CASES: Tuple[SkipCase, ...] = (
@@ -729,6 +753,8 @@ SKIP_CASES: Tuple[SkipCase, ...] = (
     SkipCase("cryptocom-withdrawal", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "crypto_withdrawal", "Amount": "-0.001"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="unknown kind: 'crypto_withdrawal'"),
     # A lockup swap changes the coin (MCO -> CRO): it is no internal lockup, so it is never silent (D3)
     SkipCase("cryptocom-lockup-swap", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "lockup_swap_debited", "Amount": "-1"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="unknown kind: 'lockup_swap_debited'"),
+    # A lockup kind the plugin does not name (a penalty, a fee) may cost coins: the lockups are named one by one, never matched by «lockup»
+    SkipCase("cryptocom-unnamed-lockup-kind", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "lockup_penalty", "Amount": "-1"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="unknown kind: 'lockup_penalty'"),
     SkipCase("cryptocom-swap", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "crypto_wallet_swap_debited", "Amount": "-0.001"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="not imported yet: 'crypto_wallet_swap_debited'"),
     SkipCase("cryptocom-exchange", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "crypto_exchange"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="not imported yet: 'crypto_exchange'"),
     SkipCase("cryptocom-deposit", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "crypto_deposit"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="not imported yet: 'crypto_deposit'"),
@@ -796,6 +822,40 @@ SKIP_CASES: Tuple[SkipCase, ...] = (
     SkipCase("delta-buy-without-quote-currency", "broker_delta", _DELTA, {**_DELTA_ROW, "Quote currency": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="buy without a quote currency"),
     SkipCase("delta-buy-without-positive-quote-amount", "broker_delta", _DELTA, {**_DELTA_ROW, "Quote amount": "0"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="buy without a positive quote amount"),
     SkipCase("delta-invalid-dividend", "broker_delta", _DELTA, {**_DELTA_ROW, "Way": "DIVIDEND", "Base amount": "", "Quote currency": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid dividend"),
+    # --- Investimental (lane K3c G6, beta): a row without Order ID, and three one-row orders it cannot read; each on its own line (an order's line is the line
+    # of its final row: test_brim_investimental.py pins it on orders of several rows). It has no row it does not recognise: an Update Type it does not
+    # know is an order that was never executed, dropped in silence.
+    SkipCase("investimental-missing-order-id", "broker_investimental", _INVESTIMENTAL, {**_INVESTIMENTAL_ROW, "Order ID": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="missing order id"),
+    SkipCase(
+        "investimental-execution-marker-without-fill",
+        "broker_investimental",
+        _INVESTIMENTAL,
+        {**_INVESTIMENTAL_ROW, "Status": "Active"},
+        ROWS_UNREADABLE,
+        kind="unreadable",
+        delimiter=",",
+        reason_has="execution marker but no fill",
+    ),
+    SkipCase(
+        "investimental-missing-currency",
+        "broker_investimental",
+        _INVESTIMENTAL,
+        {**_INVESTIMENTAL_ROW, "Account Name": "TEST ACCOUNT"},
+        ROWS_UNREADABLE,
+        kind="unreadable",
+        delimiter=",",
+        reason_has="missing date/side/symbol/currency",
+    ),
+    SkipCase(
+        "investimental-zero-value-and-no-price",
+        "broker_investimental",
+        _INVESTIMENTAL,
+        {**_INVESTIMENTAL_ROW, "Price": "0.000000", "Value": "0.000000"},
+        ROWS_UNREADABLE,
+        kind="unreadable",
+        delimiter=",",
+        reason_has="zero value and no valid price",
+    ),
 )
 CASES_BY_ID: Dict[str, SkipCase] = {case.id: case for case in SKIP_CASES}
 
@@ -817,6 +877,15 @@ SILENT_CASES: Tuple[SilentCase, ...] = (
     SilentCase("cryptocom-exchange-to-app-transfer", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "exchange_to_crypto_transfer"}),
     SilentCase("cryptocom-lockup-lock", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "finance.lockup.dpos_lock.crypto_wallet", "Amount": "-0.001"}),
     SilentCase("cryptocom-lockup-unlock", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "lockup_unlock"}),
+    # Lane K3c G6, rule 10 («a cancelled order is safe to drop»): an Investimental order whose every row is a deleted or rejected request, one that expired
+    # («OOT», «Exp») or was cancelled («Can») unexecuted, one never executed: left out in silence, a log line only (they used to be a plain string and a
+    # «Summary» line). An order whose FINAL request is deleted or rejected needs two rows: test_brim_investimental.py.
+    SilentCase("investimental-deleted-request", "broker_investimental", _INVESTIMENTAL, {**_INVESTIMENTAL_OPEN, "Request ID": "990009", "Request Type": "Change", "Request Status": "Deleted"}),
+    SilentCase("investimental-rejected-request", "broker_investimental", _INVESTIMENTAL, {**_INVESTIMENTAL_OPEN, "Request ID": "990009", "Request Type": "Change", "Request Status": "Rejected"}),
+    SilentCase("investimental-expired-oot", "broker_investimental", _INVESTIMENTAL, {**_INVESTIMENTAL_OPEN, "Status": "Inactive", "Update Type": "OOT"}),
+    SilentCase("investimental-expired-exp", "broker_investimental", _INVESTIMENTAL, {**_INVESTIMENTAL_OPEN, "Status": "Inactive", "Update Type": "Exp"}),
+    SilentCase("investimental-cancelled", "broker_investimental", _INVESTIMENTAL, {**_INVESTIMENTAL_OPEN, "Status": "Inactive", "Update Type": "Can"}),
+    SilentCase("investimental-never-executed", "broker_investimental", _INVESTIMENTAL, _INVESTIMENTAL_OPEN),
 )
 
 # A plain string warning that is none of the rows above stays a string (code ``legacy``, no ``report_issue``): the sample or the one-row file that gives it, and a text of its message.
@@ -842,8 +911,11 @@ ONLY_ROW_CASES: Tuple[OnlyRowCase, ...] = (
     OnlyRowCase("cryptocom-no-valid-transactions", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "zorglub"}, 1, ",", "No valid transactions found", "no_valid_transactions"),
     OnlyRowCase("cointracking-no-valid-transactions", "broker_cointracking", _COINTRACKING, _with(_COINTRACKING_ROW, c0="Zorglub"), 1, ",", "No valid transactions found", "no_valid_transactions"),
     OnlyRowCase("delta-no-valid-transactions", "broker_delta", _DELTA, {**_DELTA_ROW, "Way": "ZORGLUB"}, 1, ",", "No valid transactions found", "no_valid_transactions"),
-    # Intesa: the preamble and the header (9 lines) and one unknown operation: «no securities movement» stays a plain string, not a row skip
-    OnlyRowCase("intesa-no-valid-transactions", "broker_intesa", _INTESA, _with(_INTESA_ROW, c1="Zorglub"), 9, ";", "Nessun movimento titoli importabile"),
+    # Intesa: the preamble and the header (9 lines) and one unknown operation: «no securities movement» is a file level notice, not a row skip. Lane K3c
+    # G6 (D6): it carries its code and the English fallback (it was the Italian «Nessun movimento titoli importabile…», code ``legacy``)
+    OnlyRowCase("intesa-no-valid-transactions", "broker_intesa", _INTESA, _with(_INTESA_ROW, c1="Zorglub"), 9, ";", "No importable securities movement found", "intesa_no_securities_movements"),
+    # Lane K3c G6: Investimental, header only + one order never executed (left out in silence): the whole-file warning is coded
+    OnlyRowCase("investimental-no-valid-transactions", "broker_investimental", _INVESTIMENTAL, _INVESTIMENTAL_OPEN, 1, ",", "No valid transactions found", "no_valid_transactions"),
 )
 
 
@@ -966,9 +1038,11 @@ class TestRowsLeftOut:
         assert {notice.code: (notice.context or {}).get("count") for notice in out.warnings if notice.code in SHARED_CODES} == {ROWS_NOT_RECOGNIZED: 1, ROWS_UNREADABLE: 2}
         assert [(notice.code, notice.message) for notice in out.warnings if notice.code == "legacy"] == []
 
-    def test_intesa_the_patrimonio_snapshot_keeps_its_plain_string_warnings(self, tmp_path: Path):
-        """Guard (green today and after): the patrimonio (snapshot) layout is not a list of movements, its warnings are not row skips. A fund
-        without its fiscal cost is still seeded (an ADJUSTMENT without a cost override) and says so in a plain string, no shared code."""
+    def test_intesa_the_patrimonio_snapshot_note_is_coded_and_no_row_skip(self, tmp_path: Path):
+        """The patrimonio (snapshot) layout is not a list of movements, its notes are not row skips. A fund without its fiscal cost is still
+        seeded (an ADJUSTMENT without a cost override) and says so in a note without the link, no shared code. Lane K3c G6 (D6, RED before it:
+        an Italian plain string, code ``legacy``): the note is ``intesa_snapshot_no_cost`` naming the fund (its four siblings:
+        test_brim_row_notices.py)."""
         sample = "intesa-patrimonio.csv"
         fund = "LU2178929613"
         lines = _physical_lines(sample)
@@ -988,8 +1062,9 @@ class TestRowsLeftOut:
         base, out = _parse_sample("broker_intesa", sample), _plugin("broker_intesa").parse(path, broker_id=BROKER_ID)
 
         assert len(out.transactions) == len(base.transactions), "the fund is still seeded"
-        legacy = [notice for notice in out.warnings if notice.code == "legacy"]
-        assert base.warnings == [] and len(legacy) == 1 and not (legacy[0].context or {}).get("report_issue"), [(notice.code, notice.message, notice.context) for notice in out.warnings]
+        name = next(info.extracted_name for info in out.extracted_assets.values() if info.extracted_isin == fund)
+        assert base.warnings == [], [(notice.code, notice.message) for notice in base.warnings]
+        assert [(notice.code, notice.severity, notice.context) for notice in out.warnings] == [("intesa_snapshot_no_cost", "warning", {"name": name})], [(notice.code, notice.message, notice.context) for notice in out.warnings]
         assert [notice.code for notice in out.warnings if notice.code in SHARED_CODES] == []
 
     def test_the_revolut_crypto_layout_lists_its_unsupported_types_in_one_notice(self):
@@ -1155,6 +1230,8 @@ SAMPLE_LISTINGS: Tuple[SampleListing, ...] = (
     SampleListing("broker_cointracking", _COINTRACKING),
     # Delta (lane K3c G5, D1): the two crypto-to-crypto trades
     SampleListing("broker_delta", _DELTA, not_recognized={2: "BUY,10,ETH,CRYPTO,0.6,BTC", 3: "SELL,100,SOL (Solana),CRYPTO,0.88,ETH"}),
+    # Investimental (lane K3c G6): its two orders that expire unexecuted (9058, 12779) are silent; no row or order of the sample is unreadable
+    SampleListing("broker_investimental", _INVESTIMENTAL),
 )
 
 # What each sample imported before the cure and must keep importing: a normal row of the sample still gives its transaction.
@@ -1200,6 +1277,8 @@ SAMPLE_TRANSACTIONS = {
     ("broker_cryptocom", _CRYPTOCOM): 49,
     ("broker_cointracking", _COINTRACKING): 10,
     ("broker_delta", _DELTA): 7,
+    # Lane K3c G6 (guard, green before and after): eight trades and their six FEE (INV-2), the same rows as 1.3.0
+    ("broker_investimental", _INVESTIMENTAL): 14,
 }
 # The first 16 hex digits of the SHA-256 of the sample's transactions as ``(type, date, quantity, cash amount, cash currency)`` in order, taken BEFORE lot L11:
 # a guessed currency cannot hide in a sample that keeps the same count.
@@ -1272,6 +1351,21 @@ class TestSamples:
         out = _parse_sample(plugin, sample)
 
         assert [(notice.code, notice.message) for notice in out.warnings if notice.code == "legacy"] == []
+
+    @pytest.mark.parametrize(
+        ("plugin", "sample"),
+        [("broker_investimental", _INVESTIMENTAL), ("broker_intesa", _INTESA), ("broker_intesa", "intesa-lista.xlsx"), ("broker_intesa", "intesa-patrimonio.csv"), ("broker_intesa", "intesa-patrimonio.xlsx")],
+        ids=["investimental", "intesa-lista-csv", "intesa-lista-xlsx", "intesa-patrimonio-csv", "intesa-patrimonio-xlsx"],
+    )
+    def test_the_lane_k3c_g6_samples_have_no_plain_string_warning_left(self, plugin: str, sample: str):
+        """Lane K3c G6: every warning of the samples carries a code (Investimental's «final state oot» and «Summary» lines are gone; Intesa's samples
+        give no note, a guard). The Investimental sample keeps exactly its fee notice."""
+        out = _parse_sample(plugin, sample)
+        assert out.transactions, f"presence barrier: {sample} gives no transaction"
+
+        assert [(notice.code, notice.message) for notice in out.warnings if notice.code == "legacy"] == []
+        if plugin == "broker_investimental":
+            assert [notice.code for notice in out.warnings] == ["investimental_fee_from_order_log"], [(notice.code, notice.message) for notice in out.warnings]
 
     @pytest.mark.parametrize("sample", ["traderepublic-export.csv", "traderepublic-transactions.csv", "traderepublic-transactions-excel.csv"])
     def test_the_traderepublic_sample_has_no_plain_string_warning_left(self, sample: str):
@@ -1357,7 +1451,17 @@ ROW_SKIPS_BY_PLUGIN: Dict[str, PluginSkips] = {
     "broker_cryptocom": PluginSkips("cryptocom-unknown-kind", "cryptocom-invalid-timestamp", "beta, RowSkips since lane K3c G5; internal transfers and lockups are silent (D3); a reward without units is a coded warning (D5)"),
     "broker_cointracking": PluginSkips("cointracking-unknown-type", "cointracking-invalid-date", "beta, RowSkips since lane K3c G5; a list-based layout (three «Cur.» columns)"),
     "broker_delta": PluginSkips("delta-unknown-way", "delta-invalid-date", "beta, RowSkips since lane K3c G5; a crypto-to-crypto BUY/SELL is left out whole (D1)"),
-    "broker_intesa": PluginSkips("intesa-unknown-operation", "intesa-unreadable-date", "left the beta in lane 82 LABELS: an unreadable Importo is rows_unreadable too; the patrimonio snapshot keeps its plain strings"),
+    "broker_intesa": PluginSkips(
+        "intesa-unknown-operation",
+        "intesa-unreadable-date",
+        "left the beta in lane 82 LABELS: an unreadable Importo is rows_unreadable too; the patrimonio snapshot's notes are coded (lane K3c G6, D6), never row skips",
+    ),
+    "broker_investimental": PluginSkips(
+        None,
+        "investimental-missing-order-id",
+        "beta, RowSkips since lane K3c G6: it has no row it does not recognise (an order it knows it may drop is silent, rule 10); an order it cannot read is rows_unreadable on its final row, tested on orders of several rows in test_brim_investimental.py",
+        own_test="test_brim_investimental.py",
+    ),
     "broker_deblock": PluginSkips(
         "deblock-unknown-type",
         "deblock-unreadable-amount",

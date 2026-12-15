@@ -51,7 +51,9 @@ SELL_KINDS = {"viban_sell", "crypto_sell", "crypto_sale"}
 # The user's own coins moving inside Crypto.com (App wallet <-> Exchange, lock and unlock): no economic effect, so they are left
 # out in silence with a log line (D3, 15/12/2026). A transfer with a side outside Crypto.com is not here: it is an unknown row.
 INTERNAL_TRANSFER_KINDS = {"crypto_to_exchange_transfer", "exchange_to_crypto_transfer"}
-LOCKUP_KIND_PART = "lockup"
+# Lock and unlock of the user's own coins (a card tier, a staking lock): named one by one, so a new lockup kind (a penalty, a fee)
+# is never dropped in silence but listed as unknown.
+LOCKUP_KINDS = {"lockup_lock", "lockup_unlock", "lockup_upgrade", "finance.lockup.dpos_lock.crypto_wallet", "finance.lockup.dpos_unlock.crypto_wallet"}
 # Kinds the plugin knows but does not import yet: each one moves value (a swap, an exchange, a deposit, a card top-up), so it is
 # listed in the shared warning with the link to open an issue, never dropped in silence (D3).
 NOT_IMPORTED_YET_KIND_PARTS = ["crypto_wallet_swap_", "crypto_exchange", "crypto_deposit", "card_top_up"]
@@ -122,7 +124,7 @@ class CryptoComBrokerProvider(BRIMProvider):
         """The reason a row moves the user's own coins inside Crypto.com, or None."""
         if kind in INTERNAL_TRANSFER_KINDS:
             return "internal_transfer"
-        if LOCKUP_KIND_PART in kind and "swap" not in kind:  # a lockup swap (e.g. MCO -> CRO) changes the coin: not internal
+        if kind in LOCKUP_KINDS:  # a lockup swap (e.g. MCO -> CRO) changes the coin: not here, so it is unknown
             return "lockup"
         return None
 
