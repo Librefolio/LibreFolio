@@ -237,7 +237,9 @@
       "balance_chain_broken": "Los saldos indicados no cuadran con los movimientos: solo sirven para comparar, nunca para corregir.",
       "demerger": "Fila {row}: {name} recibido en una escisión — introduce el coste por unidad.",
       "demerger_old_leg": "Fila {row}: {name} sale en una escisión — el capital invertido no baja por sí solo.",
-      "values_rounded": "{count, plural, one {# valor tiene} other {# valores tienen}} más de 15 cifras significativas y {count, plural, one {se redondeó} other {se redondearon}} a la 15.ª cifra."
+      "values_rounded": "{count, plural, one {# valor tiene} other {# valores tienen}} más de 15 cifras significativas y {count, plural, one {se redondeó} other {se redondearon}} a la 15.ª cifra.",
+      "no_valid_transactions": "No se encontró ninguna transacción válida en el archivo",
+      "row_discarded_quantity": "Fila {row}: cantidad descartada para {type}"
     },
     "evidenceRowsTitle": "Filas del archivo",
     "evidenceRowCount": "{n} filas",

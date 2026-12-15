@@ -237,7 +237,9 @@
       "balance_chain_broken": "The stated balances do not add up with the movements: they are only compared, never used for a correction.",
       "demerger": "Row {row}: {name} received in a demerger — enter the cost per unit.",
       "demerger_old_leg": "Row {row}: {name} leaves in a demerger — the invested capital does not go down by itself.",
-      "values_rounded": "{count, plural, one {# value} other {# values}} had more than 15 significant digits and {count, plural, one {was} other {were}} rounded to the 15th digit."
+      "values_rounded": "{count, plural, one {# value} other {# values}} had more than 15 significant digits and {count, plural, one {was} other {were}} rounded to the 15th digit.",
+      "no_valid_transactions": "No valid transactions found in file",
+      "row_discarded_quantity": "Row {row}: discarded quantity for {type}"
     },
     "evidenceRowsTitle": "Source rows",
     "evidenceRowCount": "{n} rows",
