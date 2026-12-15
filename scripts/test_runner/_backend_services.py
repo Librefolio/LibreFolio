@@ -861,6 +861,18 @@ def services_generic_csv_cost_todo(verbose: bool = False, test_names: list = Non
     return run_command(cmd, "Generic CSV cost todo tests", verbose=verbose)
 
 
+def services_generic_csv_columns(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that the generic CSV reads FX_CONVERSION pairs, tags, the cost basis and the asset columns, and words its six new notices (PV-X0)."""
+    print_section("Services: Generic CSV Columns")
+    print_info("Testing: backend/app/services/brim_providers/broker_generic_csv/plugin.py (link, tags, cost_basis*, asset_isin/symbol/name) + the importWizard.brimNotice.generic_* texts")
+    print_info(
+        "Tests: type names; FX pairs by link (uuid, orphans, positions after removal, a charge on a leg); TRANSFER and CASH_TRANSFER refused with a notice; tags; cost basis, currency and mode; the direct asset columns and their identity; the new sample; the six notices in 4 languages and as the plugin's message"
+    )
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_generic_csv_columns.py", test_names)
+    return run_command(cmd, "Generic CSV columns tests", verbose=verbose)
+
+
 def services_transfer_pair_order(verbose: bool = False, test_names: list = None) -> bool:
     """Test that a linked TRANSFER / CASH_TRANSFER arriving before it departs is saved as sent and warned (pairArrivalBeforeDeparture)."""
     print_section("Services: Transfer Pair Order")
@@ -3572,6 +3584,15 @@ Note: No backend server required.
         services_generic_csv_cost_todo,
         name="Generic CSV Cost Todo",
         desc="W6-5: the generic CSV asks for the inherited cost only where it is missing: an incoming ADJUSTMENT with a cost of 0 is not asked again, one without a cost is, an outgoing one and other types never are",
+    )
+    add_test(
+        cat,
+        "generic-csv-columns",
+        services_generic_csv_columns,
+        name="Generic CSV Columns",
+        desc="PV-X0: the generic CSV reads FX_CONVERSION pairs by a link column (uuid5, orphans removed with a notice, positions kept), refuses TRANSFER and CASH_TRANSFER rows with a notice, reads tags, cost_basis / cost_basis_currency / cost_basis_mode and the direct asset_isin / asset_symbol / asset_name columns; the six generic_* notices exist in EN/IT/FR/ES and match the plugin's message",
+        # PURE: CSV files under tmp_path parsed in process, the catalogues read from the source files; no lane DB, server or network.
+        isolation="pure",
     )
     add_test(
         cat,
