@@ -20,13 +20,13 @@
     import {createFxListRates, type FxPairState} from '$lib/features/fx/list/fxListRates.svelte';
     import {createFxListSignals} from '$lib/features/fx/list/fxListSignals.svelte';
     import {createFxListCalendar} from '$lib/features/fx/list/fxListCalendar.svelte';
+    import FxListDeleteDialogs from '$lib/features/fx/list/FxListDeleteDialogs.svelte';
     import FxCard from '$lib/features/fx/FxCard.svelte';
     import type {FxRow} from '$lib/features/fx/FxTable.svelte';
     import FxTable from '$lib/features/fx/FxTable.svelte';
     import FxPairAddModal from '$lib/features/fx/FxPairAddModal.svelte';
     import FxSyncModal from '$lib/features/fx/FxSyncModal.svelte';
     import ChartSettingsModal from '$lib/features/signals/components/ChartSettingsModal.svelte';
-    import {ConfirmModal} from '$lib/components/table';
     import DateRangePicker from '$lib/components/ui/date/DateRangePicker.svelte';
     import ViewModeToggle from '$lib/components/ui/ViewModeToggle.svelte';
     import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
@@ -42,7 +42,7 @@
     import {getLocalSignalDefinitions, type SignalDefinition} from '$lib/features/signals';
     import {fxPointToLineDataPoint} from '$lib/features/signals/chartSignalRendering';
     import {asFxSyncBusy, fxSyncBusyFor, fxSyncBusyText, guardedFxSync} from '$lib/features/fx/fxSyncGuard.svelte';
-    import {getFxStore, invalidateAllFxStores, removeFxStore} from '$lib/features/fx/fxStoreRegistry';
+    import {getFxStore, invalidateAllFxStores} from '$lib/features/fx/fxStoreRegistry';
     import {hasStoredPointInRange} from '$lib/utils/sync/syncHelpers';
     import type {PeriodDeltas} from '$lib/utils/periodChanges';
     import {isCardInverted} from '$lib/features/fx/fxCardInversionStore';
@@ -51,7 +51,6 @@
     import {withRequestId} from '$lib/api/requestIdMessage';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import {getCurrencyGraph} from '$lib/stores/currencyGraphStore';
-    import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
     import {loadAssetCatalogue, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
     import {formatProviderText, formatSyncDetail} from '$lib/utils/providerHelpers';
     import {buildFxSyncToast} from '$lib/utils/sync/syncToastHelpers';
@@ -137,19 +136,9 @@
     // View mode (grid/list)
     let viewMode = $state<'grid' | 'list'>('grid');
     let fxTableComponent: FxTable | undefined = $state(undefined);
+    let deleteDialogs: FxListDeleteDialogs | undefined = $state(undefined);
     let selectedFxRows = $state<FxRow[]>([]);
     let syncModalPairs = $state<string[]>([]);
-
-    // Delete (single)
-    let deleteDialogOpen = $state(false);
-    let deletingPair = $state<{base: string; quote: string; slug: string} | null>(null);
-    let deleteLoading = $state(false);
-
-    // Delete (bulk)
-    let bulkDeleteDialogOpen = $state(false);
-    let deletingPairs = $state<Array<{base: string; quote: string; slug: string}>>([]);
-    let bulkDeleteLoading = $state(false);
-    let bulkFxDeleteResults = $state<{label: string; success: boolean; detail?: string}[]>([]);
 
     // Modals
     let addModalOpen = $state(false);
@@ -564,52 +553,21 @@
     }
 
     function handleDeletePair(detail: {base: string; quote: string; slug: string}) {
-        deletingPair = detail;
-        deleteDialogOpen = true;
+        deleteDialogs?.askOne(detail);
     }
 
-    async function confirmDelete() {
-        if (!deletingPair) return;
-        deleteLoading = true;
-        try {
-            // Step 1: Delete all provider sources for this pair (single item, no priority = delete all)
-            await zodiosApi.delete_routes_bulk_api_v1_fx_providers_routes_delete([
-                {
-                    base: deletingPair.base,
-                    quote: deletingPair.quote,
-                },
-            ]);
+    /** Pairs were deleted: out of the list, and a currency filter whose currency is gone is reset. */
+    function handlePairsDeleted(slugs: string[]) {
+        const gone = new Set(slugs);
+        pairs = pairs.filter((p) => !gone.has(p.config.slug));
+        const remaining = new Set(pairs.flatMap((p) => [p.config.base, p.config.quote]));
+        if (filterCurrency1 && !remaining.has(filterCurrency1)) filterCurrency1 = '';
+        if (filterCurrency2 && !remaining.has(filterCurrency2)) filterCurrency2 = '';
+    }
 
-            // Step 2: Delete all historical rates for this pair
-            const deleteResponse = await zodiosApi.delete_rates_endpoint_api_v1_fx_currencies_rate_delete([
-                {
-                    from: deletingPair.base,
-                    to: deletingPair.quote,
-                    delete_all: true,
-                },
-            ]);
-            const rateCount = (deleteResponse as any)?.results?.[0]?.deleted_count ?? 0;
-
-            // Step 3: Clean up frontend state
-            removeFxStore(deletingPair.slug);
-            pairs = pairs.filter((p) => p.config.slug !== deletingPair!.slug);
-
-            // Step 4: Reset currency filters if selected currency no longer exists
-            const remaining = new Set(pairs.flatMap((p) => [p.config.base, p.config.quote]));
-            if (filterCurrency1 && !remaining.has(filterCurrency1)) filterCurrency1 = '';
-            if (filterCurrency2 && !remaining.has(filterCurrency2)) filterCurrency2 = '';
-
-            const pairLabel = deletingPair.slug.replace('-', '/');
-            toasts.success($_('fx.delete.toastOk', {values: {pair: pairLabel, count: rateCount}}));
-
-            deleteDialogOpen = false;
-            deletingPair = null;
-        } catch (e: any) {
-            console.error('Failed to delete pair:', e);
-            toasts.error($_('fx.delete.toastFailed', {values: {pair: deletingPair?.slug?.replace('-', '/') ?? ''}}));
-        } finally {
-            deleteLoading = false;
-        }
+    function handleBulkDeleteClosed() {
+        fxTableComponent?.getTableRef()?.clearSelection();
+        selectedFxRows = [];
     }
 
     function handleDateRangeChange(newStart: string, newEnd: string) {
@@ -679,8 +637,7 @@
     }
 
     async function handleBulkDeleteFx(rows: FxRow[] = selectedFxRows) {
-        deletingPairs = rows.map((r) => ({base: r.base, quote: r.quote, slug: r.slug}));
-        bulkDeleteDialogOpen = true;
+        deleteDialogs?.askMany(rows);
     }
 
     /**
@@ -693,66 +650,6 @@
         {id: 'invert', icon: ArrowLeftRight, label: () => $_('common.swapDirection'), onClick: (rows) => handleBulkInvertFx(rows)},
         {id: 'delete', icon: Trash2, label: () => $_('common.delete'), variant: 'danger', onClick: (rows) => handleBulkDeleteFx(rows)},
     ]);
-
-    async function confirmBulkDelete() {
-        if (deletingPairs.length === 0) return;
-        bulkDeleteLoading = true;
-        const perPairResults: {label: string; success: boolean; detail?: string}[] = [];
-        try {
-            for (const pair of deletingPairs) {
-                try {
-                    await zodiosApi.delete_routes_bulk_api_v1_fx_providers_routes_delete([
-                        {
-                            base: pair.base,
-                            quote: pair.quote,
-                        },
-                    ]);
-                    const deleteResponse = await zodiosApi.delete_rates_endpoint_api_v1_fx_currencies_rate_delete([
-                        {
-                            from: pair.base,
-                            to: pair.quote,
-                            delete_all: true,
-                        },
-                    ]);
-                    const rateCount = (deleteResponse as any)?.results?.[0]?.deleted_count ?? 0;
-                    removeFxStore(pair.slug);
-                    perPairResults.push({
-                        label: `${pair.base}/${pair.quote}`,
-                        success: true,
-                        detail: $_('fx.delete.resultDeleted', {values: {n: rateCount}}),
-                    });
-                } catch (pairErr: any) {
-                    perPairResults.push({
-                        label: `${pair.base}/${pair.quote}`,
-                        success: false,
-                        detail: pairErr?.message || $_('common.error'),
-                    });
-                }
-            }
-
-            const deletedSlugs = new Set(perPairResults.filter((r) => r.success).map((_, i) => deletingPairs[i].slug));
-            pairs = pairs.filter((p) => !deletedSlugs.has(p.config.slug));
-
-            // Reset currency filters if selected currency no longer exists
-            const remaining = new Set(pairs.flatMap((p) => [p.config.base, p.config.quote]));
-            if (filterCurrency1 && !remaining.has(filterCurrency1)) filterCurrency1 = '';
-            if (filterCurrency2 && !remaining.has(filterCurrency2)) filterCurrency2 = '';
-
-            bulkFxDeleteResults = perPairResults;
-        } catch (e: any) {
-            console.error('Failed to bulk delete pairs:', e);
-        } finally {
-            bulkDeleteLoading = false;
-        }
-    }
-
-    function closeBulkFxDeleteDialog() {
-        bulkDeleteDialogOpen = false;
-        bulkFxDeleteResults = [];
-        deletingPairs = [];
-        fxTableComponent?.getTableRef()?.clearSelection();
-        selectedFxRows = [];
-    }
 
     async function handleSyncPair(detail: {slug: string; base: string; quote: string}) {
         const {slug} = detail;
@@ -1104,35 +1001,8 @@
     {/if}
 </div>
 
-<!-- Delete Confirm Dialog (single) -->
-<ConfirmModal
-    confirmText={$_('common.delete')}
-    danger={true}
-    description={$_('fx.deletePairWarning')}
-    message={$_('fx.deletePairQuestion', {values: {pair: `${deletingPair?.base ?? ''}/${deletingPair?.quote ?? ''}`}})}
-    onCancel={() => {
-        deleteDialogOpen = false;
-        deletingPair = null;
-    }}
-    onConfirm={confirmDelete}
-    open={deleteDialogOpen}
-    title={$_('fx.deletePairTitle')}
-/>
-
-<!-- Delete Confirm Dialog (bulk) -->
-<ConfirmModal
-    confirmText={$_('common.delete')}
-    danger={true}
-    description={$_('fx.deletePairWarning')}
-    items={deletingPairs.map((p) => `${getCurrencyInfo(p.base).flag_emoji} ${p.base} / ${getCurrencyInfo(p.quote).flag_emoji} ${p.quote}`)}
-    itemsLabel={`${deletingPairs.length} pairs`}
-    message={$_('fx.deletePairQuestion', {values: {pair: `${deletingPairs.length} pairs`}})}
-    onCancel={closeBulkFxDeleteDialog}
-    onConfirm={confirmBulkDelete}
-    open={bulkDeleteDialogOpen}
-    results={bulkFxDeleteResults}
-    title={$_('fx.deletePairTitle')}
-/>
+<!-- Delete Confirm Dialogs (one pair, or the selected ones) -->
+<FxListDeleteDialogs bind:this={deleteDialogs} ondeleted={handlePairsDeleted} onbulkclosed={handleBulkDeleteClosed} />
 
 <!-- Add Pair Modal -->
 <FxPairAddModal bind:open={addModalOpen} tourPreview={fxTourPreview} onclose={closeAddPair} oncreated={handlePairCreated} onsynced={handlePairCreationSynced} />
