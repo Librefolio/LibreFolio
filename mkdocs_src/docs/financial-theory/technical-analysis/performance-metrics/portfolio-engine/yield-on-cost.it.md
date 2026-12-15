@@ -161,7 +161,7 @@ YOC distingue un'assenza valida di reddito da un calcolo di cui non ci si può f
 
 | Stato | Significato | Cella della tabella Posizioni |
 |---|---|---|
-| **Disponibile** | Esiste almeno una transazione di reddito ammissibile, ogni input richiesto è valido e il reddito con segno per unità $g_{a,b,T}$ è zero o più. Il risultato è positivo quando $g_{a,b,T}>0$; è esattamente zero quando $g_{a,b,T}=0$ — per esempio quando ogni riga ammissibile è registrata con importo zero, oppure una correzione compensa esattamente il reddito. La provenienza contrassegna quel caso di zero esatto con `net_zero=true`. Non si applica alcuna età minima della coppia. | Percentuale con due decimali: per esempio, `2.50%` o `0.00%`. |
+| **Disponibile** | Esiste almeno una transazione di reddito ammissibile, ogni input richiesto è valido e il reddito con segno per unità $g_{a,b,T}$ è zero o più. Il risultato è positivo quando $g_{a,b,T}>0$; è esattamente zero quando $g_{a,b,T}=0$ — per esempio quando ogni riga ammissibile è registrata con importo zero, oppure una correzione compensa esattamente il reddito. Non si applica alcuna età minima della coppia. | Percentuale con due decimali: per esempio, `2.50%` o `0.00%`. |
 | **Nessun reddito** | Non esiste alcuna riga di reddito ammissibile nella finestra e la coppia ha una cronologia completa di 365 date nel registro. Il valore API è zero, ma questo stato è distinto da uno zero disponibile. | `-` con tooltip esplicativo e nessuna icona di avviso. |
 | **Non disponibile** | La coppia senza reddito è troppo giovane, un input richiesto del registro/calcolo non ha superato la validazione, oppure le correzioni lasciano il reddito per unità sotto zero. Il suo valore è `null` e il suo motivo identifica la causa. | `-` con un'icona info e un tooltip personalizzato con il motivo. |
 
@@ -187,7 +187,7 @@ Il calcolo fallisce in modo chiuso in presenza di una qualsiasi di queste condiz
 
 Un solo input richiesto errato rende l'intera coppia non disponibile. Non esiste alcuna somma parziale, sostituto tramite evento dell'asset, fallback al reddito del provider o approssimazione tramite quantità corrente.
 
-Un reddito negativo non è un input errato, ma non lascia alcun rendimento da mostrare. Quando ogni input è valido e $g_{a,b,T}<0$ — le correzioni registrate nella finestra superano il suo reddito — la coppia non è disponibile con motivo `negative_net_income`, e il tooltip della tabella Posizioni mostra *Le correzioni superano il reddito dell'ultimo anno.* La sua provenienza conserva il reddito negativo per unità (`gross_income_per_unit`). Una somma esattamente pari a zero non rientra in questo caso: resta disponibile a `0.00%`, con `net_zero=true`.
+Un reddito negativo non è un input errato, ma non lascia alcun rendimento da mostrare. Quando ogni input è valido e $g_{a,b,T}<0$ — le correzioni registrate nella finestra superano il suo reddito — la coppia non è disponibile con motivo `negative_net_income`, e il tooltip della tabella Posizioni mostra *Le correzioni superano il reddito dell'ultimo anno.* La sua provenienza conserva il reddito negativo per unità (`gross_income_per_unit`). Una somma esattamente pari a zero non rientra in questo caso: resta disponibile a `0.00%`.
 
 ---
 
@@ -202,7 +202,7 @@ YOC compare nella tabella **Posizioni** condivisa, usata sia dalla scheda Posizi
 - visibile per impostazione predefinita subito accanto a **Annualizzato**;
 - i valori disponibili, incluso lo zero esatto, sono fissati a due decimali;
 - i valori positivi non hanno un `+` iniziale;
-- uno zero disponibile appare come `0.00%` e ha `net_zero=true` nella sua provenienza;
+- uno zero disponibile appare come `0.00%`;
 - un trattino normale per assenza di reddito non ha icona di avviso;
 - un trattino non disponibile ha un'icona info il cui tooltip spiega il motivo specifico e la provenienza disponibile;
 - le scelte mostra/nascondi sono condivise tra le viste Dashboard e broker e persistono tra le sessioni.
