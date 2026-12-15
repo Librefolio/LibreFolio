@@ -178,6 +178,7 @@ class SchwabBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # (lane K3c G3: the rows it leaves out go to the shared notices (``RowSkips``), the dividend note and «no valid transactions» carry a code; not bumped again, one bump per release.)
         # 1.2.0 — a dividend with no ticker, read as interest, has no asset (it got one with an empty symbol).
         # 1.1.0 — an operation's cash is «Amount» without «Fees & Comm», and the fee is linked to the operation.
         return "1.2.0"
@@ -199,6 +200,7 @@ class SchwabBrokerProvider(BRIMProvider):
         """Parse Charles Schwab CSV export file."""
         transactions: List[TXCreateItem] = []
         warnings: List[str] = []
+        skips = io.RowSkips()
         validation_issues: List[BRIMValidationIssue] = []
         extracted_assets: Dict[int, Dict[str, Optional[str]]] = {}
         asset_to_fake_id: Dict[str, int] = {}
@@ -209,6 +211,7 @@ class SchwabBrokerProvider(BRIMProvider):
         try:
             with self._open_text(file_path) as f:
                 reader = csv.DictReader(f, delimiter=detected_delim)
+                skips.set_headers(reader.fieldnames)
                 row_num = 1
 
                 for row in reader:
@@ -232,13 +235,13 @@ class SchwabBrokerProvider(BRIMProvider):
                         if is_corporate:
                             tx_type = TransactionType.ADJUSTMENT
                         else:
-                            warnings.append(f"Row {row_num}: unknown action '{action}', skipping")
+                            skips.unknown(row_num, row, f"unknown action: '{action}'")
                             continue
 
                     # Parse date
                     tx_date = _parse_schwab_date(row.get(COL_DATE, ""))
                     if not tx_date:
-                        warnings.append(f"Row {row_num}: invalid date, skipping")
+                        skips.unreadable(row_num, row, "invalid date")
                         continue
 
                     # Get symbol and description
@@ -264,10 +267,10 @@ class SchwabBrokerProvider(BRIMProvider):
                             if tx_type == TransactionType.DIVIDEND:
                                 # Dividend from a cash fund (e.g. money-market) with no ticker
                                 # → treat as INTEREST (cash yield, no asset needed)
-                                warnings.append(f"Row {row_num}: DIVIDEND '{description}' has no ticker — reclassified as INTEREST")
+                                warnings.append(io.coded("dividend_without_ticker_as_interest", f"Row {row_num}: DIVIDEND '{description}' has no ticker — reclassified as INTEREST", row=row_num, name=description))
                                 tx_type = TransactionType.INTEREST
                             else:
-                                warnings.append(f"Row {row_num}: {tx_type.value} requires asset, skipping")
+                                skips.unreadable(row_num, row, f"{tx_type.value} requires asset")
                                 continue
 
                     if symbol and (asset_required or asset_optional):
@@ -295,7 +298,7 @@ class SchwabBrokerProvider(BRIMProvider):
 
                     # If it's a corporate action ADJUSTMENT, it must have a non-zero quantity
                     if tx_type == TransactionType.ADJUSTMENT and quantity == Decimal("0"):
-                        warnings.append(f"Row {row_num}: corporate action '{action}' has quantity = 0, skipping")
+                        skips.unreadable(row_num, row, f"corporate action '{action}' has no quantity")
                         continue
 
                     # Adjust signs (Schwab already has correct signs in Amount)
@@ -359,7 +362,7 @@ class SchwabBrokerProvider(BRIMProvider):
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         # Convert raw dict to BRIMExtractedAssetInfo
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
@@ -380,7 +383,7 @@ class SchwabBrokerProvider(BRIMProvider):
 
         return BRIMParseOutput(
             transactions=transactions,
-            warnings=warnings,
+            warnings=[*warnings, *skips.notices()],
             validation_issues=validation_issues,
             extracted_assets=extracted_assets_typed,
         )
