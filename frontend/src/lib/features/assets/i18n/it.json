@@ -211,6 +211,9 @@
         "kind": {
           "maturity_suspected": "Possibile titolo scaduto o rimborsato",
           "generic": "Avviso di import"
+        },
+        "reasons": {
+          "maturity_detected": "Rilevata almeno una transazione di scadenza o rimborso nel file (ad esempio «TITOLI SCADUTI» o «FONDI: RIMBORSO»)."
         }
       },
       "providerIncomplete": "Hai cambiato il provider ma non hai inserito l'identifier. Compila l'identifier (o spunta \"Nessun provider\") prima di salvare.",
