@@ -4,13 +4,15 @@ Crypto.com Broker Report Import Plugin.
 Best-effort parser for Crypto.com CSV exports. The export mixes purchases,
 internal transfers, swaps, card operations, lockups, and rewards in one format.
 This plugin stays conservative: it imports only clearly classifiable buys,
-sells, and crypto/cash rewards. Internal transfers, swaps, lock/unlock rows,
-and ambiguous movements are skipped with warnings.
+sells, and crypto/cash rewards. A transfer between the App wallet and the
+Exchange and a lock/unlock row move the user's own coins inside Crypto.com: they
+are left out in silence, with a log line. Swaps, exchanges, deposits, card
+top-ups and unknown kinds are left out and listed in one warning (D3).
 
 A reward paid in a crypto asset (staking, earn interest, card cashback) is a
 REWARD: units with no cash, valued on receipt at Native Amount ÷ Amount in the
 Native Currency (project 79, STK-4a). A reward paid in fiat is cash INTEREST. A
-reward with no crypto units to credit is not imported: a warning names it.
+reward with no crypto units to credit is not imported: a coded warning names it (D5).
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ from typing import Dict, List, Optional
 import structlog
 
 from backend.app.db.models import TransactionType
-from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMFieldTodo, BRIMParseOutput, BRIMValidationIssue
+from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMFieldTodo, BRIMNotice, BRIMParseOutput, BRIMValidationIssue
 from backend.app.schemas.common import Currency, is_fiat_currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
@@ -46,16 +48,13 @@ COL_HASH = "Transaction Hash"
 
 BUY_KINDS = {"viban_purchase", "crypto_purchase"}
 SELL_KINDS = {"viban_sell", "crypto_sell", "crypto_sale"}
-SKIP_KIND_PARTS = [
-    "_transfer",
-    "transfer_",
-    "crypto_to_exchange_transfer",
-    "crypto_wallet_swap_",
-    "crypto_exchange",
-    "crypto_deposit",
-    "lockup",
-    "card_top_up",
-]
+# The user's own coins moving inside Crypto.com (App wallet <-> Exchange, lock and unlock): no economic effect, so they are left
+# out in silence with a log line (D3, 15/12/2026). A transfer with a side outside Crypto.com is not here: it is an unknown row.
+INTERNAL_TRANSFER_KINDS = {"crypto_to_exchange_transfer", "exchange_to_crypto_transfer"}
+LOCKUP_KIND_PART = "lockup"
+# Kinds the plugin knows but does not import yet: each one moves value (a swap, an exchange, a deposit, a card top-up), so it is
+# listed in the shared warning with the link to open an issue, never dropped in silence (D3).
+NOT_IMPORTED_YET_KIND_PARTS = ["crypto_wallet_swap_", "crypto_exchange", "crypto_deposit", "card_top_up"]
 REWARD_KIND_PARTS = ["reward", "interest", "cashback"]
 
 
@@ -83,7 +82,7 @@ class CryptoComBrokerProvider(BRIMProvider):
 
     @property
     def description(self) -> str:
-        return "Best-effort Crypto.com CSV import. Imports clear buys, sells, and rewards; skips internal transfers, swaps, lockups, and ambiguous rows with warnings."
+        return "Best-effort Crypto.com CSV import. Imports clear buys, sells, and rewards; leaves out internal transfers and lockups, and lists swaps and other rows in a warning."
 
     @property
     def supported_extensions(self) -> List[str]:
@@ -97,7 +96,9 @@ class CryptoComBrokerProvider(BRIMProvider):
     def plugin_version(self) -> str:
         # 1.1.0 — a reward in a crypto asset is a REWARD at its Native Amount; a reward with no crypto units is no longer
         # cash INTEREST but a warning (project 79, STK-4a).
-        return "1.1.0"
+        # 1.1.1 — the rows it leaves out are in the shared notices (``RowSkips``), with the invitation to open an issue (beta);
+        #   internal transfers and lockups are left out in silence (D3); the reward without units is a coded warning (D5).
+        return "1.1.1"
 
     @property
     def icon_url(self) -> str:
@@ -117,8 +118,13 @@ class CryptoComBrokerProvider(BRIMProvider):
         return io.first_line_has(file_path, ("timestamp (utc)", "transaction description", "native currency", "transaction kind"))
 
     @staticmethod
-    def _should_skip_kind(kind: str) -> bool:
-        return any(part in kind for part in SKIP_KIND_PARTS)
+    def _internal_reason(kind: str) -> Optional[str]:
+        """The reason a row moves the user's own coins inside Crypto.com, or None."""
+        if kind in INTERNAL_TRANSFER_KINDS:
+            return "internal_transfer"
+        if LOCKUP_KIND_PART in kind and "swap" not in kind:  # a lockup swap (e.g. MCO -> CRO) changes the coin: not internal
+            return "lockup"
+        return None
 
     @staticmethod
     def _is_reward_kind(kind: str) -> bool:
@@ -127,7 +133,9 @@ class CryptoComBrokerProvider(BRIMProvider):
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row-variant dispatch (if/elif over tx kinds), no nested decisions
         """Parse Crypto.com CSV export file."""
         transactions: List[TXCreateItem] = []
-        warnings: List[str] = []
+        warnings: List[str | BRIMNotice] = []
+        skips = io.RowSkips()
+        left_out: Dict[str, int] = {}  # rows left out in silence, by reason (D3)
         validation_issues: List[BRIMValidationIssue] = []
         field_todos: List[BRIMFieldTodo] = []
         extracted_assets: Dict[int, BRIMExtractedAssetInfo] = {}
@@ -139,6 +147,7 @@ class CryptoComBrokerProvider(BRIMProvider):
         try:
             with self._open_text(file_path) as f:
                 reader = csv.DictReader(f, delimiter=detected_delim)
+                skips.set_headers(reader.fieldnames)
                 row_num = 1
 
                 for row in reader:
@@ -149,7 +158,7 @@ class CryptoComBrokerProvider(BRIMProvider):
 
                     tx_date = _parse_cryptocom_datetime(row.get(COL_TIMESTAMP, ""))
                     if not tx_date:
-                        warnings.append(f"Row {row_num}: invalid timestamp, skipping")
+                        skips.unreadable(row_num, row, "invalid timestamp")
                         continue
 
                     description = row.get(COL_DESCRIPTION, "").strip() or kind
@@ -162,10 +171,10 @@ class CryptoComBrokerProvider(BRIMProvider):
 
                     if kind in BUY_KINDS:
                         if not symbol or is_fiat_currency(symbol):
-                            warnings.append(f"Row {row_num}: buy missing crypto currency, skipping")
+                            skips.unreadable(row_num, row, "buy without a crypto currency")
                             continue
                         if native_amount == 0 or not native_currency:
-                            warnings.append(f"Row {row_num}: buy missing native fiat amount, skipping")
+                            skips.unreadable(row_num, row, "buy without a native amount")
                             continue
                         asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                         self._create_transaction(
@@ -184,10 +193,10 @@ class CryptoComBrokerProvider(BRIMProvider):
                         )
                     elif kind in SELL_KINDS:
                         if not symbol or is_fiat_currency(symbol):
-                            warnings.append(f"Row {row_num}: sell missing crypto currency, skipping")
+                            skips.unreadable(row_num, row, "sell without a crypto currency")
                             continue
                         if native_amount == 0 or not native_currency:
-                            warnings.append(f"Row {row_num}: sell missing native fiat amount, skipping")
+                            skips.unreadable(row_num, row, "sell without a native amount")
                             continue
                         asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                         self._create_transaction(
@@ -263,13 +272,25 @@ class CryptoComBrokerProvider(BRIMProvider):
                         elif native_currency and native_amount != 0:
                             # No crypto units to credit, only a value (decision S4-Q2): never cash INTEREST, which would be
                             # money that never arrived, and never a guessed asset. The user adds it by hand if it is real.
-                            warnings.append(f"Row {row_num}: reward '{description}' of {tx_date.isoformat()} worth {native_amount} {native_currency} " f"has no crypto amount to credit, not imported. Add it by hand as a Reward if you received it.")
+                            warnings.append(
+                                io.coded(
+                                    "reward_without_units",
+                                    f"Row {row_num}: reward '{description}' of {tx_date.isoformat()} worth {native_amount} {native_currency} has no crypto amount to credit, not imported. Add it by hand as a Reward if you received it.",
+                                    row=row_num,
+                                    name=description,
+                                    date=tx_date.isoformat(),
+                                    amount=native_amount,
+                                    currency=native_currency,
+                                )
+                            )
                         else:
-                            warnings.append(f"Row {row_num}: reward has no importable amount, skipping")
-                    elif self._should_skip_kind(kind):
-                        warnings.append(f"Row {row_num}: skipped internal/ambiguous Crypto.com kind '{kind}'")
+                            skips.unreadable(row_num, row, "reward without an amount")
+                    elif internal := self._internal_reason(kind):
+                        left_out[internal] = left_out.get(internal, 0) + 1
+                    elif any(part in kind for part in NOT_IMPORTED_YET_KIND_PARTS):
+                        skips.unknown(row_num, row, f"not imported yet: '{kind}'")
                     else:
-                        warnings.append(f"Row {row_num}: unsupported Crypto.com kind '{kind}', skipping")
+                        skips.unknown(row_num, row, f"unknown kind: '{kind}'")
 
         except FileNotFoundError:
             raise BRIMParseError(f"File not found: {file_path}", details={"code": "file_not_found", "context": {"file": file_path.name}}) from None
@@ -277,11 +298,13 @@ class CryptoComBrokerProvider(BRIMProvider):
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
+        for reason, count in left_out.items():
+            logger.info("Crypto.com rows left out", reason=reason, count=count)
         logger.info("Crypto.com file parsed", transaction_count=len(transactions), warning_count=len(warnings), asset_count=len(extracted_assets))
 
-        return BRIMParseOutput(transactions=transactions, warnings=warnings, validation_issues=validation_issues, extracted_assets=extracted_assets, field_todos=field_todos)
+        return BRIMParseOutput(transactions=transactions, warnings=[*warnings, *skips.notices()], validation_issues=validation_issues, extracted_assets=extracted_assets, field_todos=field_todos)
 
     @property
     def test_file_pattern(self) -> Optional[str]:
