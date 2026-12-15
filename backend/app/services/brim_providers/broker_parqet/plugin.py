@@ -108,7 +108,8 @@ class ParqetBrokerProvider(BRIMProvider):
     @property
     def plugin_version(self) -> str:
         # 1.1.0 — project 66, P4: a fee or a tax is linked to the booking of its own row.
-        return "1.1.0"
+        # 1.1.1 — the rows it leaves out are reported with the shared notices (``RowSkips``), grouped by reason, with the invitation to open an issue (beta); «no valid transactions» carries a code (``io.coded``).
+        return "1.1.1"
 
     @property
     def test_file_pattern(self) -> Optional[str]:
@@ -133,6 +134,7 @@ class ParqetBrokerProvider(BRIMProvider):
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row loop: validation guards and per-type sign dispatch, no nested logic
         transactions: List[TXCreateItem] = []
         warnings: List[str] = []
+        skips = io.RowSkips()
         validation_issues: List[BRIMValidationIssue] = []
         extracted_assets_raw: Dict[int, Dict[str, Optional[str]]] = {}
         asset_to_fake_id: Dict[str, int] = {}
@@ -143,6 +145,7 @@ class ParqetBrokerProvider(BRIMProvider):
         try:
             with self._open_text(file_path) as f:
                 reader = csv.DictReader(f, delimiter=detected_delim)
+                skips.set_headers(reader.fieldnames)
                 normalized_headers = {_normalize_parqet_header(header) for header in reader.fieldnames or []}
                 required_headers = {COL_IDENTIFIER, COL_HOLDINGNAME, COL_ASSETTYPE}
                 if not required_headers.issubset(normalized_headers):
@@ -156,17 +159,17 @@ class ParqetBrokerProvider(BRIMProvider):
                     type_raw = row.get(COL_TYPE, "").strip()
                     tx_type = TYPE_MAPPINGS.get(type_raw.lower())
                     if tx_type is None:
-                        warnings.append(f"Row {row_num}: unsupported Parqet type '{type_raw}', skipping")
+                        skips.unknown(row_num, row, f"unknown type: '{type_raw}'")
                         continue
 
                     tx_date = _parse_parqet_date(row.get(COL_DATETIME, ""))
                     if not tx_date:
-                        warnings.append(f"Row {row_num}: invalid datetime '{row.get(COL_DATETIME, '')}', skipping")
+                        skips.unreadable(row_num, row, "invalid date")
                         continue
 
                     amount = _parse_parqet_number(row.get(COL_AMOUNT, ""))
                     if amount is None:
-                        warnings.append(f"Row {row_num}: invalid amount '{row.get(COL_AMOUNT, '')}', skipping")
+                        skips.unreadable(row_num, row, "invalid amount")
                         continue
 
                     shares = _parse_parqet_number(row.get(COL_SHARES, "")) or Decimal("0")
@@ -184,7 +187,7 @@ class ParqetBrokerProvider(BRIMProvider):
                     asset_optional = tx_type == TransactionType.INTEREST
 
                     if asset_required and not identifier:
-                        warnings.append(f"Row {row_num}: {tx_type.value} requires identifier/ISIN, skipping")
+                        skips.unreadable(row_num, row, f"{tx_type.value} requires identifier or ISIN")
                         continue
 
                     if asset_required or (asset_optional and identifier):
@@ -283,7 +286,7 @@ class ParqetBrokerProvider(BRIMProvider):
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
             fake_id: BRIMExtractedAssetInfo(
@@ -303,7 +306,7 @@ class ParqetBrokerProvider(BRIMProvider):
 
         return BRIMParseOutput(
             transactions=transactions,
-            warnings=warnings,
+            warnings=[*warnings, *skips.notices()],
             validation_issues=validation_issues,
             extracted_assets=extracted_assets_typed,
         )
