@@ -67,6 +67,9 @@ COMBINED_HEADERS = [*LF_COLUMNS, *(f"securities:{column}" for column in SECURITI
 #: What tells a combined file of this plugin from an export: its own columns.
 COMBINED_MARKERS = ("lf_row_kind", "lf_source", "securities:Causale", "account:Descrizione")
 TRUTH_KINDS = ("truth_cash", "truth_position", "verification")
+#: ``lf_proof`` of a ``truth_cash`` line worked out from the account rows: this, the day of the stated balance it comes from, and
+#: the bank's balance at the opening (the figure to compare with the bank, ``lf_value`` being it plus the cash in flight).
+COMPUTED_PROOF = "computed:"
 
 ZERO = Decimal("0")
 DEFAULT_CURRENCY = "EUR"
@@ -180,7 +183,8 @@ class TableBuilder:
         for checkpoint in analysis.checkpoints:
             truth = checkpoint.cash
             zone = ZONE_BEFORE if checkpoint.kind == "opening" else ZONE_GAP
-            self._add(core.truth_key(truth.as_of, 0, ""), _line("truth_cash", zone=zone, checkpoint=truth.as_of, source=truth.source, value=core.money(truth.amount), currency=truth.currency))
+            proof = f"{COMPUTED_PROOF}{truth.computed_from.isoformat()}:{core.money(truth.stated)}" if truth.computed_from else ""
+            self._add(core.truth_key(truth.as_of, 0, ""), _line("truth_cash", zone=zone, checkpoint=truth.as_of, source=truth.source, value=core.money(truth.amount), currency=truth.currency, proof=proof))
             for position in checkpoint.positions:
                 proof_row = position.rows[0]
                 self._add(core.truth_key(truth.as_of, 1, core.norm(position.name)), _line("truth_position", zone=zone, checkpoint=truth.as_of, source=proof_row.source, value=core.plain(position.quantity), proof=position.proof, securities=proof_row))
@@ -259,6 +263,7 @@ class _TruthCash:
     currency: str
     source: str
     number: int
+    proof: str = ""
 
 
 def _incomplete(number: int, row: Dict[str, str]) -> BRIMParseError:
@@ -319,7 +324,7 @@ class CombinedParser:
             raise _incomplete(number, row)
         currency = row["lf_currency"] or DEFAULT_CURRENCY
         if kind == "truth_cash":
-            self.truth_cash[day] = _TruthCash(row["lf_zone"], value, currency, row["lf_source"], number)
+            self.truth_cash[day] = _TruthCash(row["lf_zone"], value, currency, row["lf_source"], number, row["lf_proof"])
         else:
             self.verifications.append((number, day, value, currency, row["lf_source"]))
 
@@ -347,7 +352,7 @@ class CombinedParser:
                 excluded[entry.reason or "invalid"].append(entry)
         booking.link_charges()
         booking.attach_maturity_notices()
-        notices = [*self._excluded_notices(excluded), *self._no_account_notices(), *self._mismatch_notices(mismatched), *booking.warnings, *booking.notices()]
+        notices = [*self._excluded_notices(excluded), *self._no_account_notices(), *self._computed_opening_notices(), *self._mismatch_notices(mismatched), *booking.warnings, *booking.notices()]
         if not booking.transactions and not notices:
             notices.append(BRIMNotice(severity="warning", code="ca_securities_empty", message="Nessuna transazione valida trovata nel file"))
         logger.info("Crédit Agricole combined file parsed", transaction_count=len(booking.transactions), warning_count=len(notices), asset_count=len(booking.extracted_assets), field_todo_count=len(booking.field_todos))
@@ -470,6 +475,34 @@ class CombinedParser:
     @staticmethod
     def _statement_evidence(number: int, source: str, day: date, amount: Decimal, currency: str, comment: str) -> BRIMEvidence:
         return BRIMEvidence(title="Saldo della banca", headers=["Fonte", "Data", "Saldo"], rows=[[source, day.isoformat(), f"{core.money(amount)} {currency}"]], row_numbers=[number], comment=comment)
+
+    def _computed_opening_notices(self) -> List[BRIMNotice]:
+        """One warning for an opening balance worked out from the account rows instead of stated by the bank."""
+        notices: List[BRIMNotice] = []
+        for day in sorted(self.truth_cash):
+            truth = self.truth_cash[day]
+            if not truth.proof.startswith(COMPUTED_PROOF):
+                continue
+            day_text, _, amount_text = truth.proof[len(COMPUTED_PROOF) :].partition(":")
+            try:
+                stated_day = date.fromisoformat(day_text)
+            except ValueError:
+                continue
+            computed = io_decimal(amount_text)
+            if computed is None:
+                continue
+            amount = core.money(computed)
+            declared = next(((number, value, currency, source) for number, when, value, currency, source in self.verifications if when == stated_day), None)
+            rows = [[truth.source, day.isoformat(), f"{amount} {truth.currency}"]]
+            numbers = [truth.number]
+            if declared is not None:
+                rows.append([declared[3], stated_day.isoformat(), f"{core.money(declared[1])} {declared[2]}"])
+                numbers.append(declared[0])
+            comment = "Il saldo del primo giorno è calcolato: è il saldo scritto dalla banca per il secondo giorno, meno i movimenti del conto tra i due giorni."
+            message = f"Il saldo del {day.isoformat()} ({amount} {truth.currency}) è calcolato dai movimenti del conto, non scritto dalla banca: se un export era incompleto può essere sbagliato. Confrontalo con l'estratto conto di quel giorno."
+            evidence = [BRIMEvidence(title="Saldo della banca", headers=["Fonte", "Data", "Saldo"], rows=rows, row_numbers=numbers, comment=comment)]
+            notices.append(BRIMNotice(severity="warning", code="opening_balance_computed", message=message, evidence=evidence, context={"date": day.isoformat(), "amount": amount, "currency": truth.currency, "statement_date": stated_day.isoformat()}))
+        return notices
 
     def _checkpoints(self, booking: Booking) -> List[BRIMCheckpoint]:
         found = []

@@ -265,6 +265,8 @@ class CashTruth:
     in_flight: Decimal
     currency: str
     source: str
+    #: The day of the stated balance this one is computed from (an opening worked out from the account rows), else None.
+    computed_from: Optional[date] = None
 
     @property
     def amount(self) -> Decimal:
@@ -322,6 +324,7 @@ class Analysis:
         self.statements = self._statements()
         self.intervals = self._intervals()
         self.opening_statement = self._opening_statement()
+        self.opening_eve = self._opening_eve()
         self.holes = [interval for interval in self.intervals if interval.kind == "hole" and self._after_opening(interval.start.as_of)]
         self.broken = [interval for interval in self.intervals if interval.kind == "broken"]
         # A correction at the end of a hole also corrects whatever does not add up before it: after a broken stretch the
@@ -381,6 +384,34 @@ class Analysis:
                 return interval.start
         return None
 
+    def _opening_eve(self) -> Optional[date]:
+        """The eve of the first covered day, when the opening can be worked out from the account rows (else ``None``).
+
+        An account export with no balance (a CSV) may cover days before the first stated balance. Its rows then run before the
+        opening: the cash would go below zero until the correction of the stated day. When the first covered stretch starts
+        before the stated opening and reaches it with no interruption, the account rows between give the balance of the eve of
+        the first covered day: the stated one less what those rows moved. Nothing is worked out when no balance is stated, when
+        the stated opening is the first covered day, when the covered stretch stops before it, when a row cannot be summed, or
+        when a balance the bank states lies inside the stretch.
+        """
+        statement = self.opening_statement
+        if statement is None or not self.cash_spans:
+            return None
+        first, last = self.cash_spans[0]
+        if not first <= statement.as_of <= last:
+            return None
+        eve = first - timedelta(days=1)
+        if any(row.amount is None for row in self.account if eve < row.op <= statement.as_of):
+            return None
+        if any(eve <= other.as_of < statement.as_of for other in self.statements):
+            return None  # a balance the bank states inside the stretch (a file that does not add up): never replace it with a computed one
+        return eve
+
+    def _computed_opening(self, statement: Statement, eve: date) -> Statement:
+        """The statement of ``eve``: the stated balance less the account rows of its currency between ``eve`` and the stated day."""
+        moved = sum((row.amount for row in self.account if eve < row.op <= statement.as_of and row.amount is not None and row.currency.upper() == statement.currency.upper()), ZERO)
+        return Statement(eve, statement.amount - moved, statement.kind, statement.file_index, statement.currency)
+
     def _after_opening(self, day: date) -> bool:
         return self.opening_statement is not None and day >= self.opening_statement.as_of
 
@@ -392,7 +423,7 @@ class Analysis:
         """``before`` the opening, in a ``gap`` (a hole), else ``window``; empty when the set states no balance."""
         if day is None or self.opening_statement is None:
             return ""
-        if day <= self.opening_statement.as_of:
+        if day <= (self.opening_eve or self.opening_statement.as_of):
             return ZONE_BEFORE
         if any(hole.start.as_of < day <= hole.end.as_of for hole in self.holes):
             return ZONE_GAP
@@ -520,7 +551,14 @@ class Analysis:
     def _checkpoints(self) -> List[Checkpoint]:
         if self.opening_statement is None:
             return []
-        found = [Checkpoint("opening", self._truth("opening", self.opening_statement), self._opening_positions(self.opening_statement.as_of))]
+        opening = self.opening_statement
+        if self.opening_eve is not None:
+            computed = self._computed_opening(opening, self.opening_eve)
+            truth = self._truth("opening", computed)
+            truth.computed_from = opening.as_of
+            found = [Checkpoint("opening", truth, self._opening_positions(computed.as_of))]
+        else:
+            found = [Checkpoint("opening", self._truth("opening", opening), self._opening_positions(opening.as_of))]
         for hole in self.corrected_holes:
             found.append(Checkpoint("gap", self._truth("gap", hole.end)))
         return found
@@ -563,7 +601,7 @@ class Analysis:
         compared_only = {hole.end.as_of for hole in self.holes if hole not in self.corrected_holes}
         found: List[CashTruth] = []
         for statement in self.statements:
-            usable_start = statement.kind == "start" and (self.opening_statement is None or statement.as_of < self.opening_statement.as_of or statement.as_of in compared_only)
+            usable_start = statement.kind == "start" and (self.opening_statement is None or statement.as_of < self.opening_statement.as_of or statement.as_of in compared_only or (statement == self.opening_statement and self.opening_eve is not None))
             if (statement.kind == "end" or usable_start) and statement.as_of not in marked:
                 found.append(self._truth("verification", statement))
                 marked.add(statement.as_of)
