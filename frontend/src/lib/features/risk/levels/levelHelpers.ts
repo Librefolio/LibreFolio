@@ -355,11 +355,19 @@ export interface HurtRow {
      * first and last day. The `day` row has its own date, the worst realization's (`buildTailMeasures`). ISO dates, as they come.
      */
     period: {from: string; to: string} | null;
+    /** `worst` only: the day a recovered fall got back to its peak (CF-6b), ISO; null while it is open or unnamed. */
+    recoveryDate: string | null;
     /**
      * `month` only: the compounded return of that worst window as a positive loss. The row's headline is the average of the worst
      * 5 % of the windows, which no single month ever printed; this is the one a reader can look up in `period`.
      */
     worstSeen: number | null;
+}
+
+/** The worst fall's recovery day: only a recovered episode of the summary names one. */
+function recoveryDay(output: Record<string, unknown> | null | undefined): string | null {
+    const day = output?.maximum_drawdown_recovery_date;
+    return output?.maximum_drawdown_recovery_status === 'recovered' && typeof day === 'string' ? day : null;
 }
 
 /** A pair of ISO dates from the payload, in order, or null: a lone date would point at a stretch nobody stated. */
@@ -403,6 +411,7 @@ export function buildHurtRows(historicalResults: RiskAnalyticResult[]): HurtRow[
             loss,
             durationDays: null,
             requiredRecovery: null,
+            recoveryDate: null,
             ...monthWindow(id, output),
         });
     };
@@ -428,6 +437,8 @@ export function buildHurtRows(historicalResults: RiskAnalyticResult[]): HurtRow[
             requiredRecovery: summaryDepth !== null && loss > 0 ? finite(drawdown?.maximum_drawdown_trough_to_peak_ratio) : null,
             // From the peak it fell from to the trough it reached: only the summary names them, the KPI fallback does not.
             period: summaryDepth !== null && loss > 0 ? datePeriod(drawdown?.maximum_drawdown_peak_date, drawdown?.maximum_drawdown_trough_date) : null,
+            // CF-6b: the day the fall got back to its peak. The summary's own episode only: the KPI fallback names none.
+            recoveryDate: summaryDepth !== null && loss > 0 ? recoveryDay(drawdown) : null,
             worstSeen: null,
         });
     }
@@ -676,4 +687,29 @@ export function buildRiskAdjusted(historicalResults: RiskAnalyticResult[], compa
         volatility: finite(kpi?.volatility),
         beta: finite(comparison?.beta),
     };
+}
+
+/**
+ * How the portfolio did against the benchmark (CF-6b): three figures of `RiskComparisonOutput`, under the picker.
+ *
+ * - `activeReturn`: the portfolio's compounded return over the period minus the benchmark's, **not annualized**, read
+ *   as percentage points;
+ * - `trackingError`: how far the two series drift apart, annualized;
+ * - `informationRatio`: the annualized excess per unit of tracking error, as the engine sent it.
+ *
+ * The first is over the period and the other two are annualized, so the ratio of the first two is in general not the
+ * third: nothing here derives one figure from the others, and an information ratio the engine could not measure (a zero
+ * tracking error) stays null. Null as a whole when the comparison did not answer or carries none of the three.
+ */
+export interface ActiveMeasures {
+    activeReturn: number | null;
+    trackingError: number | null;
+    informationRatio: number | null;
+}
+
+export function buildActiveMeasures(comparisonResult: RiskAnalyticResult | null): ActiveMeasures | null {
+    const comparison = okOutput(comparisonResult);
+    if (!comparison) return null;
+    const measures = {activeReturn: finite(comparison.active_return), trackingError: finite(comparison.tracking_error), informationRatio: finite(comparison.information_ratio)};
+    return measures.activeReturn === null && measures.trackingError === null && measures.informationRatio === null ? null : measures;
 }
