@@ -184,8 +184,8 @@ describe('groupImportNotices', () => {
     it('buckets by kind and defaults a missing kind to generic', () => {
         const out = groupImportNotices([{reason: 'r1'}, {kind: 'fx', reason: 'r2'}]);
         expect(out).toEqual([
-            {kind: 'generic', reasons: ['r1']},
-            {kind: 'fx', reasons: ['r2']},
+            {kind: 'generic', reasons: [{reason: 'r1', code: null}]},
+            {kind: 'fx', reasons: [{reason: 'r2', code: null}]},
         ]);
     });
 
@@ -195,6 +195,34 @@ describe('groupImportNotices', () => {
             {kind: 'fx', reason: 'a'},
             {kind: 'fx', reason: 'b'},
         ]);
-        expect(out).toEqual([{kind: 'fx', reasons: ['a', 'b']}]);
+        expect(out).toEqual([
+            {
+                kind: 'fx',
+                reasons: [
+                    {reason: 'a', code: null},
+                    {reason: 'b', code: null},
+                ],
+            },
+        ]);
+    });
+});
+
+describe('groupImportNotices — the reason code', () => {
+    it('keeps the code of a notice beside its fallback sentence', () => {
+        expect(groupImportNotices([{kind: 'maturity_suspected', reason: 'frase del plugin', reason_code: 'maturity_detected'}])).toEqual([{kind: 'maturity_suspected', reasons: [{reason: 'frase del plugin', code: 'maturity_detected'}]}]);
+    });
+
+    it('dedupes by code when there is one, so two plugin sentences for one code show once', () => {
+        const out = groupImportNotices([
+            {kind: 'k', reason: 'uno', reason_code: 'c'},
+            {kind: 'k', reason: 'due', reason_code: 'c'},
+            {kind: 'k', reason: 'uno'},
+        ]);
+        expect(out[0].reasons.map((r) => r.reason)).toEqual(['uno', 'uno']);
+        expect(out[0].reasons.map((r) => r.code)).toEqual(['c', null]);
+    });
+
+    it('treats an empty code as no code', () => {
+        expect(groupImportNotices([{kind: 'k', reason: 'r', reason_code: ''}])[0].reasons).toEqual([{reason: 'r', code: null}]);
     });
 });
