@@ -1789,6 +1789,17 @@ def services_current_price_fetched_at(verbose: bool = False, test_names: list = 
     return run_command(cmd, "Current price fetched_at tests", verbose=verbose)
 
 
+def services_data_mark(verbose: bool = False, test_names: list = None) -> bool:
+    """CLD-14: the «data changed» mark a hosting provider compares with its last backup (private SQLite, no server, no network)."""
+    print_section("Services: Data Changed Mark (CLD-14)")
+    print_info("Testing: services/platform/data_mark.py (read_mark, mark_changed, mark_start, note_change, the Session listener, the table and column classification), db/session.py")
+    print_info("Tests: what moves the mark and what does not, commit, rollback and savepoints, only <dir>/sqlite/app.db, the file itself, every start that creates the app's async engine (backup create and pending create none), the weekly profile read and a price refresh")
+    print_info("Tests (outside the listener): manual prices and FX rates, uploads, broker reports, a restore, a refresh that writes a provider's event")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_data_mark.py", test_names)
+    cmd.insert(cmd.index("-v"), "backend/test_scripts/test_services/test_data_mark_outside.py")
+    return run_command(cmd, "Data changed mark tests", verbose=verbose)
+
+
 def services_fx_pairs_per_query(verbose: bool = False, test_names: list = None) -> bool:
     """R13-SEC9-2: rate queries read 1 000+ pairs in chunks SQLite can parse (private in-memory DB)."""
     print_section("Services: FX Pairs per Query (R13-SEC9-2)")
@@ -4354,6 +4365,16 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "data-mark",
+        services_data_mark,
+        name="Data Changed Mark (CLD-14)",
+        desc="data_changed.json moves at the outermost commit of a counted change (ORM flush or session.execute statement) and at every start of a process that creates the app's async engine; not for a login, the startup steps of a later start of a managed instance, a backup create or pending command, the weekly profile read, a price refresh, a rollback or a statement that matches nothing; every table and column classified",
+        # PURE: every database is a SQLite file of the test under tmp_path (create_all), the configured data directory
+        # another folder of tmp_path, the providers the in-process mocks: no lane database, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "fx-pairs-per-query",
         services_fx_pairs_per_query,
         name="FX Pairs per Query (R13-SEC9-2)",
@@ -4787,7 +4808,7 @@ Note: No backend server required.
         "panel-metrics-service",
         services_panel_metrics,
         name="Hosting Panel Metrics Service",
-        desc="CL-M1 (security): collect_panel_metrics and PanelMetricsResponse (15 required keys, extra forbidden, config_warnings items = check_id + severity): the figures of an instance the test made (counts of brokers, transactions, assets; the sorted distinct providers; the database file with its wal, uploads recursive with no link followed, the disk of the data directory, in MiB to a tenth; the job log: last ok of current_price / history_sync by ts and never partial or error, the errors of the price jobs and the failed jobs of any kind over 24 h with the 23h59 / 24h01 edges, offsets of the ts, a damaged log, an empty one = None, 0, 0); the Security tab's checks that are not ok in its order, never their detail; each of the eight measures raising alone nulls its keys only and is logged once with its traceback; a failed flush or an OperationalError does not poison the session for the next measure; no name, email, path or secret in the JSON; a metrics call is not user activity",
+        desc="CL-M1 (security): collect_panel_metrics and PanelMetricsResponse (17 required keys, extra forbidden, config_warnings items = check_id + severity): the figures of an instance the test made (counts of brokers, transactions, assets; the sorted distinct providers; the database file with its wal, uploads recursive with no link followed, the disk of the data directory, in MiB to a tenth; backups_mb: the kept backups without backups/.jobs; data_bytes: the exact bytes the storage limit compares, null with no database; the job log: last ok of current_price / history_sync by ts and never partial or error, the errors of the price jobs and the failed jobs of any kind over 24 h with the 23h59 / 24h01 edges, offsets of the ts, a damaged log, an empty one = None, 0, 0); the Security tab's checks that are not ok in its order, never their detail; each of the nine measures raising alone nulls its keys only and is logged once with its traceback; a failed flush or an OperationalError does not poison the session for the next measure; no name, email, path or secret in the JSON; a metrics call is not user activity",
         # PURE: a data directory of its own under tmp_path (job log, database file, uploads), an in-memory database the test owns entirely, shutil.disk_usage stood in for. No lane DB, no server, no network.
         isolation="pure",
     )
