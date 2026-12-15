@@ -1,5 +1,5 @@
 """
-Test Suite: the Trade Republic plugin — ``broker_traderepublic`` 1.3.0 (lane 73 TR; project 66 P2a)
+Test Suite: the Trade Republic plugin — ``broker_traderepublic`` 1.4.0 (lane 73 TR; project 66 P2a; lane K3 L9: staking rewards)
 
 The plugin reads two layouts: Trade Republic's «Transaction export» (the native CSV since April 2026, read by
 ``broker_traderepublic/_transactions_export.py``, whose module docstring is the spec) and the old Dutch 8-column CSV,
@@ -7,7 +7,7 @@ unchanged. The plugin is reached through the registry inside each test, never im
 
 What is pinned:
 
-- A. identity: code, version 1.3.0, the ``.csv`` extension, a file of another extension refused;
+- A. identity: code, version 1.4.0, the ``.csv`` extension, a file of another extension refused;
 - B. recognition by the header, never by the file name: the clean export (``,``, every cell quoted), the same rows as
   Excel re-saves them (one quoted cell per line, CRLF), a ``;`` variant, columns in another order and in upper case;
   the Dutch sample still recognised; a header missing any one of the required columns refused (``can_parse`` false,
@@ -33,6 +33,11 @@ What is pinned:
 - G. the numbers of the Dutch CSV: a value carrying both separators takes the last one as the decimal mark (``1,234.56``
   and ``1.234,56`` are both 1234.56), with one group or several, in the amount and in the quantity; a lone decimal comma
   is read as before. The Transaction export is another parser and is not covered here.
+
+- H. the staking rewards (lane K3, lot L9, issue #90): a ``DELIVERY``/``FREE_RECEIPT`` row of a CRYPTO asset is one REWARD (the
+  units in ``shares``, no cash, the per-unit ``price`` verbatim as ``cost_basis_override``); an empty ``price`` gives the blocking
+  ``reward_value`` todo, a ``price`` of 0 is a value; the paired ``CASH``/``TAX`` row stays a free TAX; the rows that cannot be
+  read are listed. Every figure and id is invented.
 
 Every input is a sample of ``sample_reports/`` or a file written in ``tmp_path``; every synthetic value is invented (the
 ISINs are public securities, and the one with a wrong check digit is made from one of them). The far-future day is in
@@ -72,7 +77,7 @@ from scripts.i18n_catalog import load_catalog
 # =============================================================================
 
 PLUGIN_CODE = "broker_traderepublic"
-PLUGIN_VERSION = "1.3.0"  # project 66 P2a: the fee and tax of a row are linked to its booking
+PLUGIN_VERSION = "1.4.0"  # 1.3.0 project 66 P2a: the fee and tax of a row are linked to its booking; 1.4.0 lane K3 L9 (#90): a crypto FREE_RECEIPT delivery is a REWARD
 SAMPLE_DIR = SampleDir()
 CLEAN_SAMPLE = SAMPLE_DIR / "traderepublic-transactions.csv"
 EXCEL_SAMPLE = SAMPLE_DIR / "traderepublic-transactions-excel.csv"
@@ -300,7 +305,7 @@ class TestFixtureGuards:
 
 class TestIdentity:
     def test_code_version_and_extension(self):
-        """A: the code the brokers name, version 1.3.0 (the Transaction export, its charges linked), ``.csv`` only."""
+        """A: the code the brokers name, version 1.4.0 (the Transaction export, its charges linked, its staking rewards), ``.csv`` only."""
         plugin = _plugin()
         assert plugin.provider_code == PLUGIN_CODE
         assert plugin.plugin_version == PLUGIN_VERSION
@@ -912,3 +917,194 @@ class TestDutchNumbers:
     def test_quantity(self, written: str, read: str, tmp_path: Path):
         """G: ``Aantal`` of a buy."""
         _assert_dutch_row(tmp_path, f"2025-04-02;Aankoop;-500,00;Synthetic fund;{MSCI_WORLD};{written};;", ("BUY", "2025-04-02", read, "-500", "EUR", MSCI_WORLD))
+
+
+# =============================================================================
+# H. STAKING REWARDS (lane K3, lot L9, issue #90) — a crypto FREE_RECEIPT delivery is a REWARD
+# =============================================================================
+
+REWARD_VALUE = "reward_value"
+STAKING_TAX_PREFIX = "Staking Reward for : "
+
+
+def _delivery(**cells: str) -> Dict[str, str]:
+    """A settled DELIVERY/FREE_RECEIPT of 0.001 ETH, valued 2000.50 EUR a unit on receipt (every cash column empty), then ``cells``."""
+    return _row(
+        **{
+            "category": "DELIVERY",
+            "type": "FREE_RECEIPT",
+            "asset_class": "CRYPTO",
+            "name": "Ethereum",
+            "symbol": ETH,
+            "shares": "0.001000000000000000",
+            "price": "2000.50",
+            "amount": "",
+            "fee": "",
+            "tax": "",
+            "description": "FREE_RECEIPT ETH",
+            **cells,
+        }
+    )
+
+
+def _staking_tax(uuid: str, tax: str = "-0.05", **cells: str) -> Dict[str, str]:
+    """The paired CASH/TAX row: no asset, an amount of 0, the tax column the booking; its description names an invented uuid that is no delivery's transaction id."""
+    return _row(**{"category": "CASH", "type": "TAX", "amount": "0.000000", "tax": tax, "description": f"{STAKING_TAX_PREFIX}{uuid}", **cells})
+
+
+def _excel_shape(source: Path, target: Path) -> Path:
+    """``source`` as Excel saves it back after opening it in one column: each line one quoted cell, the inner quotes doubled, CRLF."""
+    lines = source.read_text(encoding="utf-8").splitlines()
+    target.write_bytes(("\r\n".join('"' + line.replace('"', '""') + '"' for line in lines) + "\r\n").encode("utf-8"))
+    return target
+
+
+def _two_pairs() -> List[Dict[str, str]]:
+    """Two staking rewards a week apart, each with its CASH/TAX row some hours later the same day (no base deposit)."""
+    u1, u2 = "00000000-0000-4000-8000-0000000000a1", "00000000-0000-4000-8000-0000000000a2"
+    return [
+        _delivery(datetime="2025-04-01T06:00:00.000Z", date="2025-04-01", shares="0.001000000000000000", price="2000.00", transaction_id="00000000-0000-4000-8000-0000000000d1"),
+        _staking_tax(u1, "-0.05", datetime="2025-04-01T10:00:00.000Z", date="2025-04-01", transaction_id="00000000-0000-4000-8000-0000000000e1"),
+        _delivery(datetime="2025-04-08T06:00:00.000Z", date="2025-04-08", shares="0.002000000000000000", price="2100.00", transaction_id="00000000-0000-4000-8000-0000000000d2"),
+        _staking_tax(u2, "-0.06", datetime="2025-04-08T10:00:00.000Z", date="2025-04-08", transaction_id="00000000-0000-4000-8000-0000000000e2"),
+    ]
+
+
+def _rewards(out: BRIMParseOutput):
+    return [tx for tx in out.transactions if tx.type.value == "REWARD"]
+
+
+class TestStakingRewards:
+    """H — RED before 1.4.0: the DELIVERY row is left out as an unknown row, and the TAX row stays on its own."""
+
+    @pytest.mark.parametrize("shape", ["clean", "excel"])
+    def test_two_pairs_are_two_rewards_and_two_free_taxes(self, shape: str, tmp_path: Path):
+        """H: the file's two pairs give 2 REWARD + 2 TAX and nothing else: no warning at all, no validation issue, no todo; both REWARDs sit on one ETH asset."""
+        clean = _write(tmp_path, _two_pairs(), name="clean.csv")
+        path = clean if shape == "clean" else _excel_shape(clean, tmp_path / "excel.csv")
+        out = _parse(path)
+
+        assert _keys(out) == Counter(
+            [
+                ("REWARD", "2025-04-01", "0.001", None, None, ETH),
+                ("TAX", "2025-04-01", "0", "-0.05", "EUR", None),
+                ("REWARD", "2025-04-08", "0.002", None, None, ETH),
+                ("TAX", "2025-04-08", "0", "-0.06", "EUR", None),
+            ]
+        )
+        assert out.warnings == [], [notice.model_dump() for notice in out.warnings]
+        assert out.validation_issues == []
+        assert out.field_todos == []
+        rewards = _rewards(out)
+        assert len(rewards) == 2 and rewards[0].asset_id == rewards[1].asset_id, "both rewards are on the same fake asset"
+        assert [(info.extracted_isin, info.extracted_symbol, info.extracted_name) for info in out.extracted_assets.values()] == [(None, ETH, "Ethereum")]
+        assert sorted(out.extracted_assets) == [FAKE_ASSET_ID_BASE]
+
+    def test_the_excel_shape_gives_the_same_output_as_the_clean_one(self, tmp_path: Path):
+        """H: the same rows in the two shapes read the same (transactions, assets, notices)."""
+        clean = _write(tmp_path, _two_pairs(), name="clean.csv")
+        excel = _excel_shape(clean, tmp_path / "excel.csv")
+        assert _comparable(_parse(excel)) == _comparable(_parse(clean))
+        assert len(_rewards(_parse(excel))) == 2, "presence barrier: the rewards are there"
+
+    def test_the_reward_is_transcribed_verbatim(self, tmp_path: Path):
+        """H: a REWARD of the units in ``shares``, no cash, the per-unit ``price`` as the override in the row's currency, the file's description, the plugin's tags and broker."""
+        out = _parse(_write_case(tmp_path, _delivery(date="2025-04-03", datetime="2025-04-03T06:00:00.000Z")))
+        (reward,) = _rewards(out)
+
+        assert (reward.type.value, reward.date.isoformat(), reward.quantity, reward.cash) == ("REWARD", "2025-04-03", Decimal("0.001"), None)
+        assert reward.cost_basis_override is not None
+        assert (reward.cost_basis_override.code, reward.cost_basis_override.amount) == ("EUR", Decimal("2000.50")), "per unit, as written: no multiplication by the units"
+        assert reward.description == "FREE_RECEIPT ETH"
+        assert reward.tags == TAGS and reward.broker_id == BROKER_ID
+        assert reward.parent_ref is None
+        assert out.field_todos == [] and out.warnings == []
+        info = out.extracted_assets[reward.asset_id]
+        assert (info.extracted_symbol, info.extracted_isin, info.extracted_name) == (ETH, None, "Ethereum")
+
+    def test_the_currency_is_the_rows(self, tmp_path: Path):
+        """H: the override is in the row's ``currency`` (read in upper case), not a fixed EUR."""
+        out = _parse(_write_case(tmp_path, _delivery(currency="usd", price="2500.00")))
+        (reward,) = _rewards(out)
+        assert reward.cost_basis_override is not None
+        assert (reward.cost_basis_override.code, reward.cost_basis_override.amount) == ("USD", Decimal("2500.00"))
+
+    def test_the_asset_class_is_read_in_any_case(self, tmp_path: Path):
+        """H: ``crypto`` written in lower case is the same asset class."""
+        out = _parse(_write_case(tmp_path, _delivery(asset_class="crypto")))
+        assert len(_rewards(out)) == 1
+
+    def test_a_price_of_zero_is_a_value_not_a_missing_one(self, tmp_path: Path):
+        """H: an airdrop of no worth: override 0 and no todo."""
+        out = _parse(_write_case(tmp_path, _delivery(price="0.00")))
+        (reward,) = _rewards(out)
+        assert reward.cost_basis_override is not None and reward.cost_basis_override.amount == 0
+        assert out.field_todos == []
+        assert out.warnings == []
+
+    def test_an_empty_price_waits_for_the_value(self, tmp_path: Path):
+        """H: no ``price``: the REWARD has no override and ONE blocking ``reward_value`` todo points at its index (the base deposit is index 0)."""
+        out = _parse(_write_case(tmp_path, _delivery(price="")))
+        (reward,) = _rewards(out)
+        index = next(i for i, tx in enumerate(out.transactions) if tx.type.value == "REWARD")
+        assert reward.cost_basis_override is None and reward.cash is None
+        assert [(todo.tx_index, todo.field, todo.severity, todo.reason_code) for todo in out.field_todos] == [(index, "cost_basis_override", "blocker", REWARD_VALUE)]
+        assert out.transactions[out.field_todos[0].tx_index] is reward
+
+    def test_the_paired_tax_row_stays_a_free_tax(self, tmp_path: Path):
+        """H: the CASH/TAX row is unchanged — a TAX of the tax column, quantity 0, no asset, its description as before, never the reward's charge (``parent_ref`` None)."""
+        uuid = "00000000-0000-4000-8000-0000000000a1"
+        out = _parse(_write(tmp_path, [_staking_tax(uuid)]))
+        (tax,) = out.transactions
+        assert (tax.type.value, tax.quantity, tax.cash.amount, tax.cash.code, tax.asset_id) == ("TAX", Decimal("0"), Decimal("-0.05"), "EUR", None)
+        assert tax.description == f"Tax: {STAKING_TAX_PREFIX}{uuid}"
+        assert tax.parent_ref is None and tax.parent_transaction_id is None
+
+    def test_the_tax_beside_a_reward_is_not_its_charge(self, tmp_path: Path):
+        """H: a REWARD cannot be the parent of a charge: in the pair, no transaction has a ``parent_ref`` and the TAX has no asset."""
+        out = _parse(_write(tmp_path, _two_pairs()))
+        assert all(tx.parent_ref is None for tx in out.transactions)
+        assert [tx.asset_id for tx in out.transactions if tx.type.value == "TAX"] == [None, None]
+        assert len(_rewards(out)) == 2, "presence barrier: the rewards were read"
+
+    def test_a_delivery_dated_after_today_is_not_settled_yet(self, tmp_path: Path):
+        """H: like the other rows, a future delivery is left out with the info note, not listed as an unknown row."""
+        out = _parse(_write_case(tmp_path, _delivery(date=FAR_FUTURE, datetime=f"{FAR_FUTURE}T06:00:00.000Z")))
+        assert _keys(out) == Counter([BASE_KEY])
+        notice = _notice(out, NOT_SETTLED)
+        assert (notice.severity, notice.context) == ("info", {"count": 1})
+        assert notice.evidence[0].row_numbers == [3]
+        assert _codes(out) == [NOT_SETTLED]
+
+    def test_a_repeated_transaction_id_is_one_reward(self, tmp_path: Path):
+        """H: the same delivery twice is imported once, silently."""
+        tid = "00000000-0000-4000-8000-0000000000d9"
+        out = _parse(_write(tmp_path, [_delivery(transaction_id=tid), _delivery(transaction_id=tid)]))
+        assert len(_rewards(out)) == 1
+        assert _codes(out) == []
+
+    @pytest.mark.parametrize(
+        ("row", "reason"),
+        [
+            pytest.param(_delivery(shares="0"), "unexpected sign", id="zero-shares"),
+            pytest.param(_delivery(shares="-0.001000000000000000"), "unexpected sign", id="negative-shares"),
+            pytest.param(_delivery(asset_class="EQUITY", name="Example Corp", symbol="US0378331005"), "unknown type: 'DELIVERY/FREE_RECEIPT'", id="equity-delivery"),
+            pytest.param(_delivery(asset_class=""), "unknown type: 'DELIVERY/FREE_RECEIPT'", id="delivery-without-asset-class"),
+            pytest.param(_delivery(type="TRANSFER_IN"), "unknown type: 'DELIVERY/TRANSFER_IN'", id="another-delivery-type"),
+        ],
+    )
+    def test_the_deliveries_that_are_not_recognised(self, row: Dict[str, str], reason: str, tmp_path: Path):
+        """H: a crypto delivery with a sign that does not fit is left out as an unknown row; a non-crypto one, or another delivery type, stays unknown as before."""
+        _assert_listed(_parse(_write_case(tmp_path, row)), ROWS_NOT_RECOGNIZED, HEADER, row, reason)
+
+    @pytest.mark.parametrize(
+        ("row", "reason"),
+        [
+            pytest.param(_delivery(shares=""), "", id="empty-shares"),
+            pytest.param(_delivery(shares="many"), "", id="unreadable-shares"),
+            pytest.param(_delivery(symbol=""), "without a symbol", id="no-symbol"),
+        ],
+    )
+    def test_the_deliveries_that_cannot_be_read(self, row: Dict[str, str], reason: str, tmp_path: Path):
+        """H: a crypto delivery without readable units, or without a symbol, is listed as unreadable."""
+        _assert_listed(_parse(_write_case(tmp_path, row)), ROWS_UNREADABLE, HEADER, row, reason)
