@@ -124,7 +124,8 @@ class DeltaBrokerProvider(BRIMProvider):
     @property
     def plugin_version(self) -> str:
         # 1.1.0 — the fiat fee of a row is linked to that row's booking (project 66, P4).
-        # 1.2.0 — a crypto-to-crypto BUY/SELL is left out whole, no longer half-imported as an ADJUSTMENT of its base leg (D1);
+        # 1.2.0 — a crypto-to-crypto BUY/SELL is left out whole, no longer half-imported as an ADJUSTMENT of its base leg (D1); so is a
+        #   BUY/SELL without a quote currency, or with a fiat quote but no positive quote amount (unreadable, it was an ADJUSTMENT too);
         #   the rows it leaves out are in the shared notices (``RowSkips``), with the invitation to open an issue (beta);
         #   the crypto fee note is coded; the «Summary» lines are gone.
         return "1.2.0"
