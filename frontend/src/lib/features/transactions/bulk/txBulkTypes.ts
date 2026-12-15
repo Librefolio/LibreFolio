@@ -4,6 +4,7 @@
  */
 import type {TransactionTypeCode, findPromoteMatch} from '$lib/features/transactions/transactionTypeStore';
 import type {ImportTodo} from '$lib/features/transactions/txPayloadHelpers';
+import type {WacMissingPair} from '../wac/missingPairDays';
 
 /** Fields displayed & editable in the grid — pure data, no metadata. */
 export interface DraftFields {
@@ -83,7 +84,7 @@ export type PendingOp = ({op: 'create'} | {op: 'edit'; txId: number; markedDelet
 export type WacResultEntry = {
     wac: {code: string; amount: string} | null;
     qualifying_txs: Array<Record<string, any>>;
-    missing_pairs: string[];
+    missing_pairs: WacMissingPair[];
 };
 
 /** Minimal suggest entry — all display data is read live from ops[].
