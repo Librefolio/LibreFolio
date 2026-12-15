@@ -275,6 +275,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/components/table/rowMenuCoverage.gate.test.ts",
             "src/button.gate.test.ts",
             "src/coverageDataAsJson.test.ts",
+            "src/vitestLucideIcons.test.ts",
             "src/lib/components/ui/button/buttonClasses.test.ts",
             "src/lib/components/ui/contextMenuPlacement.test.ts",
             "src/lib/api/dashboardReportFixture.test.ts",

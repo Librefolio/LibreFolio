@@ -191,7 +191,7 @@ beforeAll(async () => {
     } catch (error) {
         loaded = {error};
     }
-}, 60_000);
+});
 
 function pieces(): Loaded {
     if (loaded === undefined) throw new Error('the components under test were never loaded: their beforeAll did not run');

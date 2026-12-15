@@ -201,7 +201,7 @@ async function mountReady(answer: InstanceStorage) {
 // A component that does not exist yet must fail each case on its own, not the warm-up: the error is left to the cases.
 beforeAll(async () => {
     await loadBar().catch(() => undefined);
-}, 120_000);
+});
 
 beforeEach(() => {
     api.get.mockReset();
