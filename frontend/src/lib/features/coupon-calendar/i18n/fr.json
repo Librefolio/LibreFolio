@@ -55,6 +55,59 @@
       "click": "clic sur un repère : met sa ligne en évidence"
     },
     "zeroCoupon": "Aucun coupon : seulement le remboursement à l'échéance, le {date}.",
-    "empty": "Aucun coupon à partir du {date}."
+    "empty": "Aucun coupon à partir du {date}.",
+    "mine": {
+      "title": "Calendrier des coupons",
+      "form": {
+        "label": "Forme du calendrier",
+        "months": "Par mois",
+        "bonds": "Par obligation"
+      },
+      "refNote": "« Prochain », les jours et les 12 mois sont comptés à partir du {date}. L’état reste celui connu aujourd’hui : les coupons déjà encaissés sont marqués.",
+      "collected": "Encaissé sur la période",
+      "notRecordedCount": "{count, plural, one {# non enregistré} other {# non enregistrés}}",
+      "next12": "Attendus dans les 12 prochains mois, brut",
+      "alreadyCollected": "déjà encaissés :",
+      "toBeFixedCount": "{count, plural, one {# coupon encore à fixer} other {# coupons encore à fixer}}",
+      "tableTitle": "Coupons du {date} à l’échéance",
+      "columns": {
+        "bond": "Obligation",
+        "nominal": "Votre nominal",
+        "expected": "Attendu, brut",
+        "collected": "Encaissé"
+      },
+      "net": "net",
+      "state": {
+        "collected": "encaissé",
+        "notRecorded": "non enregistré",
+        "expected": "attendu",
+        "dateOnly": "date seule"
+      },
+      "legend": {
+        "collected": "encaissé",
+        "expected": "attendu",
+        "unknown": "un coupon encore à fixer",
+        "notRecorded": "non enregistré",
+        "held": "tant que vous la détenez",
+        "clickMonth": "clic sur un mois : ses lignes sont mises en évidence",
+        "clickTick": "clic sur une marque : sa ligne est mise en évidence"
+      },
+      "tip": {
+        "collected": "Encaissé",
+        "expected": "Attendu",
+        "toBeFixed": "À fixer",
+        "otherCurrencies": "D’autres devises : {collected} encaissé, {expected} attendu",
+        "heldFrom": "À vous depuis le {from}",
+        "heldSpan": "À vous du {from} au {to}",
+        "nominal": "Nominal",
+        "notHeld": "pas à vous ce jour-là"
+      },
+      "without": "sans calendrier ; manquent : {missing}",
+      "amountsMissing": "vos montants ne peuvent pas être calculés ; manquent : {missing}",
+      "nominalVoice": "la quantité en nominal",
+      "profileLink": "Ouvrir le profil",
+      "unmatched": "{count, plural, one {# encaissement d’intérêts n’a trouvé aucun coupon} other {# encaissements d’intérêts n’ont trouvé aucun coupon}}",
+      "fxMissing": "Taux de change manquants pour {pairs} : les coupons qui en ont besoin sont exclus des totaux."
+    }
   }
 }

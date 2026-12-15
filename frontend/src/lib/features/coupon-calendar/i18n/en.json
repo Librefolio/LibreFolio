@@ -55,6 +55,59 @@
       "click": "click a tick: highlights its row"
     },
     "zeroCoupon": "No coupons: only the redemption at maturity, on {date}.",
-    "empty": "No coupon from {date} on."
+    "empty": "No coupon from {date} on.",
+    "mine": {
+      "title": "Coupon calendar",
+      "form": {
+        "label": "Calendar form",
+        "months": "By month",
+        "bonds": "By bond"
+      },
+      "refNote": "«Next», the days and the 12 months are counted from {date}. The state is what is known today: coupons already collected show as collected.",
+      "collected": "Collected in the period",
+      "notRecordedCount": "{count, plural, one {# not recorded} other {# not recorded}}",
+      "next12": "Expected in the next 12 months, gross",
+      "alreadyCollected": "already collected:",
+      "toBeFixedCount": "{count, plural, one {# coupon still to be fixed} other {# coupons still to be fixed}}",
+      "tableTitle": "Coupons from {date} to maturity",
+      "columns": {
+        "bond": "Bond",
+        "nominal": "Your nominal",
+        "expected": "Expected, gross",
+        "collected": "Collected"
+      },
+      "net": "net",
+      "state": {
+        "collected": "collected",
+        "notRecorded": "not recorded",
+        "expected": "expected",
+        "dateOnly": "date only"
+      },
+      "legend": {
+        "collected": "collected",
+        "expected": "expected",
+        "unknown": "a coupon still to be fixed",
+        "notRecorded": "not recorded",
+        "held": "while you hold it",
+        "clickMonth": "click a month: its rows are highlighted",
+        "clickTick": "click a tick: its row is highlighted"
+      },
+      "tip": {
+        "collected": "Collected",
+        "expected": "Expected",
+        "toBeFixed": "To be fixed",
+        "otherCurrencies": "From other currencies: {collected} collected, {expected} expected",
+        "heldFrom": "Yours from {from}",
+        "heldSpan": "Yours from {from} to {to}",
+        "nominal": "Nominal",
+        "notHeld": "not yours on that day"
+      },
+      "without": "no calendar; missing: {missing}",
+      "amountsMissing": "your amounts can't be counted; missing: {missing}",
+      "nominalVoice": "the quantity as a nominal",
+      "profileLink": "Open the profile",
+      "unmatched": "{count, plural, one {# interest income found no coupon} other {# interest incomes found no coupon}}",
+      "fxMissing": "Exchange rates missing for {pairs}: the coupons that need them are left out of the totals."
+    }
   }
 }

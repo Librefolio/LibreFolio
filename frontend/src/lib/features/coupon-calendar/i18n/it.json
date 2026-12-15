@@ -55,6 +55,59 @@
       "click": "clic su una tacca: evidenzia la riga"
     },
     "zeroCoupon": "Nessuna cedola: solo il rimborso alla scadenza, il {date}.",
-    "empty": "Nessuna cedola dal {date} in poi."
+    "empty": "Nessuna cedola dal {date} in poi.",
+    "mine": {
+      "title": "Calendario delle cedole",
+      "form": {
+        "label": "Forma del calendario",
+        "months": "Per mese",
+        "bonds": "Per obbligazione"
+      },
+      "refNote": "«Prossima», i giorni e i 12 mesi si contano dal {date}. Lo stato resta quello che si sa oggi: le cedole già incassate sono segnate.",
+      "collected": "Incassato nel periodo",
+      "notRecordedCount": "{count, plural, one {# non registrata} other {# non registrate}}",
+      "next12": "Attesi nei prossimi 12 mesi, lordo",
+      "alreadyCollected": "già incassati:",
+      "toBeFixedCount": "{count, plural, one {# cedola ancora da fissare} other {# cedole ancora da fissare}}",
+      "tableTitle": "Cedole dal {date} alla scadenza",
+      "columns": {
+        "bond": "Obbligazione",
+        "nominal": "Nominale tuo",
+        "expected": "Atteso, lordo",
+        "collected": "Incassato"
+      },
+      "net": "netto",
+      "state": {
+        "collected": "incassata",
+        "notRecorded": "non registrata",
+        "expected": "attesa",
+        "dateOnly": "solo la data"
+      },
+      "legend": {
+        "collected": "incassato",
+        "expected": "atteso",
+        "unknown": "una cedola ancora da fissare",
+        "notRecorded": "non registrata",
+        "held": "il tratto in cui è tua",
+        "clickMonth": "clic su un mese: evidenzia le sue righe",
+        "clickTick": "clic su una tacca: evidenzia la riga"
+      },
+      "tip": {
+        "collected": "Incassato",
+        "expected": "Atteso",
+        "toBeFixed": "Da fissare",
+        "otherCurrencies": "Da altre valute: {collected} incassato, {expected} atteso",
+        "heldFrom": "Tua dal {from}",
+        "heldSpan": "Tua dal {from} al {to}",
+        "nominal": "Nominale",
+        "notHeld": "quel giorno non era tua"
+      },
+      "without": "senza calendario; mancano: {missing}",
+      "amountsMissing": "importi per te non calcolabili; mancano: {missing}",
+      "nominalVoice": "la quantità in valore nominale",
+      "profileLink": "Apri il profilo",
+      "unmatched": "{count, plural, one {# incasso di interessi non ha trovato la sua cedola} other {# incassi di interessi non hanno trovato la loro cedola}}",
+      "fxMissing": "Mancano i cambi {pairs}: le cedole che li usano restano fuori dai totali."
+    }
   }
 }
