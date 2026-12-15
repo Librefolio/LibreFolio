@@ -3503,6 +3503,24 @@ test.describe('Risk analysis functional integration', () => {
             return resolved;
         }
 
+        test('CF-6b: under the picker, the portfolio against its benchmark — the difference, the tracking error and the information ratio, with their guide', async ({page}) => {
+            try {
+                const {panel} = await openWithUnheldBenchmark(page);
+                const line = panel.getByTestId('risk-l3-active');
+                await expect(line, 'the three measures against the benchmark are not under the picker').toBeVisible({timeout: 10_000});
+                // The stub's comparison (`risk-mocks.ts`): invented figures, each read back as the engine sent it and never
+                // derived on the page — the difference is over the period, the other two annualized.
+                await expect(line.getByTestId('risk-l3-active-return')).toHaveAttribute('data-value', '0.034');
+                await expect(line.getByTestId('risk-l3-tracking-error')).toHaveAttribute('data-value', '0.071');
+                await expect(line.getByTestId('risk-l3-information-ratio')).toHaveAttribute('data-value', '0.48');
+                await expect(line.getByTestId('risk-l3-active-docs'), 'the guide that defines the three is not linked').toBeVisible();
+                // The portfolio's table keeps its columns: its holdings carry no such figures (the lab's table shows them).
+                await expect(l3Table(panel).locator('thead th[data-testid="dt-header-activeReturn"]')).toHaveCount(0);
+            } finally {
+                await clearRiskBenchmark(page);
+            }
+        });
+
         test('the portfolio and the benchmark open the table, tinted like their dots and marked by their shape, their names written like any holding’s', async ({page}) => {
             try {
                 const {panel, benchmarkId} = await openWithUnheldBenchmark(page);
