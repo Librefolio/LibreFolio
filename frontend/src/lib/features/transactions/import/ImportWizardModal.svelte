@@ -596,6 +596,8 @@
     let step4CanImport = $derived(step4SelectedCount > 0 && !step4HasUnresolvedSelected && !candidatesRefreshing && !candidatesError && !duplicateRecheckRunning && !importPreparing);
     let step4SelectedDuplicateCount = $derived(mergedTransactions.filter((t) => t.selected && !beforeOpeningIndices.has(t.index) && duplicateStatusIsSelectedWarning(t.duplicateStatus)).length);
     let step4BeforeOpeningCount = $derived(beforeOpeningIndices.size);
+    /** Every candidate row is dated before its broker's opening (a new broker, an older file): the reason «Import» is off. */
+    let step4AllBeforeOpening = $derived(step4BeforeOpeningCount > 0 && step4TotalCount === 0);
     let step4BeforeHistoryCount = $derived(beforeHistoryIndices.size);
     // Reasons a visible step-4 row is pre-deselected (for the explanatory banner)
     let step4DeselectPendingDup = $derived(step4LegRows.filter((t) => !t.selected && !beforeOpeningIndices.has(t.index) && !beforeHistoryIndices.has(t.index) && t.duplicateStatus === 'pending_duplicate').length);
@@ -1822,6 +1824,8 @@
         {step4HasUnresolvedSelected}
         {step4SelectedCount}
         {step4SelectedDuplicateCount}
+        {step4BeforeOpeningCount}
+        {step4AllBeforeOpening}
         {ungroupedFiles}
         {clearAllPendingFiles}
         {goBack}
