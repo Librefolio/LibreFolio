@@ -232,6 +232,21 @@ describe('EventCreateMiniModal — the save toast shows the value exactly, two t
 
         expect(await savedToast('1.5')).toMatch(numberToken('1.50'));
     });
+
+    // DF-8e2: the detail shows the full value (the developer, 15/12/2026)
+    // A toast shows every digit of the value saved, never cut at 6 decimals: 0.12345678, not 0.123456.
+    it('0.12345678 is announced 0.12345678 — all 8 decimals, not 6 (DF-8e2)', async () => {
+        expect(uiLocale(), 'control: the English UI on jsdom’s en-US browser is written en-US').toBe('en-US');
+
+        expect(await savedToast('0.12345678')).toMatch(numberToken('0.12345678'));
+    });
+
+    // DF-8e2: the detail shows the full value (the developer, 15/12/2026)
+    it('1234.123456789 is announced 1,234.123456789 — all 9 decimals, grouped (DF-8e2)', async () => {
+        expect(uiLocale(), 'control: the English UI on jsdom’s en-US browser is written en-US').toBe('en-US');
+
+        expect(await savedToast('1234.123456789')).toMatch(numberToken('1,234.123456789'));
+    });
 });
 
 /**

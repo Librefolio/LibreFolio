@@ -7,6 +7,7 @@
  * sentence in the interface language that names the event at fault.
  */
 import {formatExactDecimal} from '$lib/utils/core/formatFixed';
+import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
 
 /** An event already on the date and type a create item wanted, as `EVENT_EXISTS` lists it. */
 export interface ExistingEvent {
@@ -132,7 +133,7 @@ export function eventSaveErrorMessage(err: unknown, t: Translate, sent: SentEven
                 const events = Array.isArray(p.events) ? (p.events as Array<Record<string, unknown>>) : [];
                 const first = events[0] ?? {};
                 return t('events.saveError.invalidSplitRatio', {
-                    values: {date: dateLabel(text(first.date)), type: typeLabel(text(first.type)), ratio: formatExactDecimal(text(first.ratio)), more: Math.max(events.length - 1, 0)},
+                    values: {date: dateLabel(text(first.date)), type: typeLabel(text(first.type)), ratio: formatExactDecimal(text(first.ratio), {maxFrac: NO_DECIMAL_CAP}), more: Math.max(events.length - 1, 0)},
                 });
             }
             case 'EVENT_SPLIT_ADJUSTMENTS_WITHOUT_COST': {
