@@ -118,6 +118,7 @@ flowchart LR
 | `filters/` | One filter each: `TextFilter`, `NumberRangeFilter`, `SizeRangeFilter`, `EnumFilter` (`enum` and `multi-enum`), `CurrencyStackFilter`; `rangeControls.ts` is the slider scale they share. Each builds its own `FilterValue` and exposes `reset()`. |
 | `DataTableCellContent.svelte` | The switch over the kinds of `CellContent`, with the input handling of the editable kinds. Footer cells render through it too (`FooterCellContent` is a subset), so a clickable `html` footer cell with a `testId` carries its `data-testid`. |
 | `rowTouch.ts` | The finger's gesture on a row: timer, tolerance, second finger, the dropped click of the release. |
+| `rowCopyText.ts` | The text of a cell or a row as the screen shows it, for the copies: hidden and `aria-hidden` text left out, a field's value, `data-copy-text` in place of an element's own text. |
 | `DataTableOffscreenRows.svelte` | The selected rows the table does not draw, drawn out of view through the same cells, so **Copy rows** reads them as the screen shows them. |
 | `dataTableLogic.ts` | The pure rules: cell value extraction, filter predicates, typed comparison, min/max, enum options, `formatCellDate`, the column-order rules (`withNewColumns`, `reorderKeepingAbsent`), `paginateFlat`. Unit-tested in `dataTableLogic.test.ts`; `DataTable.test.ts` covers the wiring and the public methods. |
 

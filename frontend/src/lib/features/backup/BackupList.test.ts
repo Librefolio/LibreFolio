@@ -204,7 +204,7 @@ async function openRowMenu(id: string): Promise<HTMLElement> {
 // The first import of the table pulls in the whole DataTable: slower than a case's own 5 s on a loaded machine. It is done once, here.
 beforeAll(async () => {
     await loadList();
-}, 120_000);
+});
 
 beforeEach(() => {
     // The table keeps its column preferences in localStorage, which this Node's jsdom may not provide: an empty one of

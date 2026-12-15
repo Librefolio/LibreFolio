@@ -1,0 +1,86 @@
+{
+  "format": "lf-brim-previous-output/1",
+  "comment": "Output of the plugin BEFORE its project-66 lot changed it (P2 contract §2.1). Never re-take it after the code change.",
+  "plugin_code": "broker_generic_csv",
+  "plugin_version": "1.1.0",
+  "source_head": "e8ec9981d",
+  "captured_on": "2026-12-14",
+  "sample": "broker_generic_csv/sample_reports/generic_with_warnings.csv",
+  "sample_sha256": "f96530353ce22f3479a742e3a65ab6bb41179ba2cba17851f9d398bf5abb5875",
+  "extracted_assets": {
+    "2147483647": {
+      "extracted_symbol": "AAPL",
+      "extracted_isin": null,
+      "extracted_name": null,
+      "notices": []
+    }
+  },
+  "transactions": [
+    {
+      "asset_id": null,
+      "type": "DEPOSIT",
+      "date": "2025-01-01",
+      "quantity": "0",
+      "cash": {
+        "code": "EUR",
+        "amount": "5000.00"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "csv"
+      ],
+      "description": "Initial funding",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483647,
+      "type": "BUY",
+      "date": "2025-01-02",
+      "quantity": "10",
+      "cash": {
+        "code": "EUR",
+        "amount": "-1000.00"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "csv"
+      ],
+      "description": "Valid transaction",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483647,
+      "type": "SELL",
+      "date": "2025-01-04",
+      "quantity": "-5",
+      "cash": {
+        "code": "EUR",
+        "amount": "500.00"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "csv"
+      ],
+      "description": "Valid transaction",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    }
+  ]
+}

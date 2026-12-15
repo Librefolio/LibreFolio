@@ -21,7 +21,7 @@
  *
  * The last block (plan 52, C3) pins tooltipBucketInfo, the bucket the lots
  * tooltip header names, alone and through bucketSpanUpTo, and reads
- * LotComparisonChart.svelte's source to pin the header's glue.
+ * the source of lotComparisonTooltips.ts to pin the header's glue.
  *
  * @vitest-environment node
  */
@@ -1193,14 +1193,14 @@ describe('tooltipBucketInfo through bucketSpanUpTo — the dates the lots header
 
 describe('LotComparisonChart tooltip header — the glue on the source', () => {
     /*
-     * The header is built inside the component, out of reach of a node test, so its glue is pinned on the
+     * The header is built by lotComparisonTooltips.ts for the chart's tooltips; its glue is pinned on that
      * source: tooltipBucketInfo comes from the helper module (no local copy left to drift), the bucket is spanned
      * with bucketSpanUpTo, and the header names the span, never `bucket.bucketEnd` or `bucket.bucketStart`.
      */
 
-    /** LotComparisonChart.svelte as it is on disk, because a node test cannot render the header it builds. */
-    function componentSource(): string {
-        return readFileSync(new URL('./LotComparisonChart.svelte', import.meta.url), 'utf8');
+    /** lotComparisonTooltips.ts as it is on disk: the header's builder. */
+    function tooltipSource(): string {
+        return readFileSync(new URL('./lotComparisonTooltips.ts', import.meta.url), 'utf8');
     }
 
     /** The body of the block that `opener` (ending in `{`) opens first after `anchor`, braces balanced. */
@@ -1217,23 +1217,23 @@ describe('LotComparisonChart tooltip header — the glue on the source', () => {
         return undefined;
     }
 
-    /** buildTooltipBucketHeader's body, so the pins cannot match code elsewhere in the component; throws when it is not found. */
+    /** buildTooltipBucketHeader's body, so the pins cannot match code elsewhere in the module; throws when it is not found. */
     function headerBody(): string {
-        const body = blockAfter(componentSource(), 'function buildTooltipBucketHeader(', '): string {');
-        if (body === undefined) throw new Error('LotComparisonChart.svelte: the body of function buildTooltipBucketHeader(…): string { … } was not found');
+        const body = blockAfter(tooltipSource(), 'function buildTooltipBucketHeader(', '): string {');
+        if (body === undefined) throw new Error('lotComparisonTooltips.ts: the body of function buildTooltipBucketHeader(…): string { … } was not found');
         return body;
     }
 
     // Why: a local copy would keep naming bucketEnd whatever the tested export does.
     it('takes tooltipBucketInfo from the helper module and keeps no local copy', () => {
-        const source = componentSource();
-        expect(source, 'LotComparisonChart.svelte still defines a local function tooltipBucketInfo').not.toMatch(/\bfunction\s+tooltipBucketInfo\s*\(/);
-        expect(source, 'LotComparisonChart.svelte does not import tooltipBucketInfo from ./lotComparisonChartHelpers').toMatch(/import\s*\{[^}]*\btooltipBucketInfo\b[^}]*\}\s*from\s*'\.\/lotComparisonChartHelpers'/);
+        const source = tooltipSource();
+        expect(source, 'lotComparisonTooltips.ts still defines a local function tooltipBucketInfo').not.toMatch(/\bfunction\s+tooltipBucketInfo\s*\(/);
+        expect(source, 'lotComparisonTooltips.ts does not import tooltipBucketInfo from ./lotComparisonChartHelpers').toMatch(/import\s*\{[^}]*\btooltipBucketInfo\b[^}]*\}\s*from\s*'\.\/lotComparisonChartHelpers'/);
     });
 
     // Why: the span is bucketSpanUpTo's, already unit-tested; the header must not derive its own.
     it('imports bucketSpanUpTo from priceChartHelpers', () => {
-        expect(componentSource(), 'LotComparisonChart.svelte does not import bucketSpanUpTo from $lib/components/charts/priceChartHelpers').toMatch(/import\s*\{[^}]*\bbucketSpanUpTo\b[^}]*\}\s*from\s*'\$lib\/components\/charts\/priceChartHelpers'/);
+        expect(tooltipSource(), 'lotComparisonTooltips.ts does not import bucketSpanUpTo from $lib/components/charts/priceChartHelpers').toMatch(/import\s*\{[^}]*\bbucketSpanUpTo\b[^}]*\}\s*from\s*'\$lib\/components\/charts\/priceChartHelpers'/);
     });
 
     // Why: «Value at», the week range and the month must read the span; one bucket.bucketEnd left would name a day without data again.

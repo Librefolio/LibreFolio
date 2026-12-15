@@ -20,8 +20,8 @@
  * controls of the header (PrivacyToggle, ThemeToggle, LanguageSelector, HelpMenu) are no-op components: HelpMenu's own
  * coffee is `HelpMenu.managed.test.ts`'s subject, and the scroll machinery is `Header.test.ts`'s.
  *
- * The component is loaded once, in a guarded `beforeAll` with its own budget: its first transform pulls the
- * `lucide-svelte` barrel, which is cold and slow under load (the pattern of `GapFixStep.test.ts`).
+ * The component is loaded once, in a guarded `beforeAll`: its first transform is cold, and no case should pay it
+ * (the pattern of `GapFixStep.test.ts`).
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {flushSync, tick} from 'svelte';
@@ -89,7 +89,7 @@ beforeAll(async () => {
     } catch (error) {
         loaded = {error};
     }
-}, 120_000);
+});
 
 function component(): typeof HeaderComponent {
     if (loaded === undefined) throw new Error('the component under test was never loaded: its beforeAll did not run');

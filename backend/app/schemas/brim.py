@@ -244,6 +244,7 @@ class BRIMReportRole(StrictModel):
     description: str = Field(..., description="English description of the export (UI fallback)")
     max_history: Optional[str] = Field(default=None, description="How far back the bank exports this role, as an ISO 8601 duration (e.g. 'P1Y')")
     must_cover: Optional[str] = Field(default=None, description="Role whose period this role must cover (e.g. the cash statement must cover the custody period)")
+    may_start_late: bool = Field(default=False, description="This role may start after the period it must cover without a warning (the account export of Crédit Agricole: the rows before it are imported with a neutral cash leg)")
 
 
 class BRIMCoverage(StrictModel):
@@ -653,6 +654,10 @@ class BRIMVerification(StrictModel):
     as_of: date = Field(..., description="End of the day the truth refers to")
     cash: List[BRIMTruthCash] = Field(default_factory=list, description="Cash balances stated by the bank")
     evidence: List[BRIMEvidence] = Field(default_factory=list, description="Source rows backing the verification")
+    corrects_if_opening_dropped: bool = Field(
+        default=False,
+        description="The bank's balance of a day the plugin works the opening back from: on a later import that drops the opening (it falls before the history already in LibreFolio) this balance becomes a gap checkpoint of cash only (no positions)",
+    )
 
 
 class BRIMSetRequest(StrictModel):

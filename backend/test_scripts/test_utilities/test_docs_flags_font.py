@@ -18,8 +18,8 @@ points to (the Noto flags subset, WOFF2; the 'LF Emoji' cut, WOFF) into the docs
 * the site's own CSS and the language selector name no emoji font in a font stack and no Google Fonts import, and
   Material's two stacks start with 'LF Flags', 'LF Emoji';
 * ``dev.py copy_docs_assets()`` (every docs build, serve and deploy) fills the whole resource cache when the flags subset
-  is missing, and otherwise checks the emoji font alone (``only=["lf-emoji"]``, a name the cache script knows); and
-  ``dev.py update_js_cache(only=...)`` passes one ``--only`` per name.
+  is missing, and otherwise checks the emoji font and the guide's coffee button alone (``only=["lf-emoji", "bmc-button"]``,
+  names the cache script knows); and ``dev.py update_js_cache(only=...)`` passes one ``--only`` per name.
 
 PURE: strings and files under ``tmp_path`` (the hook's four path constants are monkeypatched there, never the real docs
 tree), the hook loaded by path and registered in ``sys.modules`` as MkDocs registers it (its ``Font`` is a dataclass);
@@ -337,7 +337,7 @@ class TestSiteFontStacks:
 
 
 # ---------------------------------------------------------------------------
-# dev.py fills the cache before a docs build: all of it when the flags subset is missing, the emoji font otherwise
+# dev.py fills the cache before a docs build: all of it when the flags subset is missing, else the emoji font and the button
 # ---------------------------------------------------------------------------
 
 #: A child's script: dev.py loaded as a module, ``PROJECT_ROOT`` pointed at argv[2], the icon generators, the service-worker
@@ -384,7 +384,7 @@ def _run_child(tmp_path: Path, script_text: str, *args: str) -> dict:
 
 
 class TestDevFillsTheCache:
-    @pytest.mark.parametrize("font_present", [False, True], ids=["missing-fills-everything", "present-checks-the-emoji-font"])
+    @pytest.mark.parametrize("font_present", [False, True], ids=["missing-fills-everything", "present-checks-the-emoji-font-and-the-button"])
     def test_copy_docs_assets_asks_the_cache_once(self, tmp_path, font_present):
         font = tmp_path / "frontend" / "static" / "fonts" / FLAGS_PATH
         if font_present:
@@ -395,13 +395,13 @@ class TestDevFillsTheCache:
         assert len(calls) == 1, calls
         assert calls[0]["args"] == [], calls
         if font_present:
-            assert calls[0]["kwargs"] == {"only": ["lf-emoji"]}, "a warm flags cache still checks the emoji font, and only it"
+            assert calls[0]["kwargs"] == {"only": ["lf-emoji", "bmc-button"]}, "a warm flags cache still checks the emoji font and the button, and only them"
         else:
             assert calls[0]["kwargs"] == {}, "a missing flags subset fills the whole cache: no only"
         assert (tmp_path / "mkdocs_src" / "docs" / "static").is_dir(), "positive control: copy_docs_assets ran on the tmp tree"
 
-    def test_the_name_dev_py_passes_is_a_resource_of_the_cache_script(self):
-        assert "lf-emoji" in js_cache.LIBRARIES
+    def test_the_names_dev_py_passes_are_resources_of_the_cache_script(self):
+        assert {"lf-emoji", "bmc-button"} <= set(js_cache.LIBRARIES)
         assert js_cache.LIBRARIES["lf-emoji"]["type"] == "emoji-subset"
 
     @pytest.mark.parametrize("only", [[], ["lf-emoji"], ["lf-emoji", "mathjax"]], ids=["none", "one", "two"])

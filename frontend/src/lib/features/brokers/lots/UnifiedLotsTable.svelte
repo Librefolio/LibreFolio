@@ -22,6 +22,9 @@
     interface Props {
         lots: ReadonlyArray<LotSummarySchema>;
         currency: string;
+        /** Asset quote_base_quantity (e.g. 100 for bonds priced per 100 nominal): unit prices arrive per single
+         * unit and are written per this many, as the price chart's axis reads them. */
+        quoteBaseQuantity?: number;
         brokers: ReadonlyArray<BrokerLike>;
         selectedLotIds?: number[];
         onSelectionChange?: (lotIds: number[]) => void;
@@ -35,7 +38,7 @@
         lotEvents?: ReadonlyArray<RewardEventRow>;
     }
 
-    let {lots = [], currency, brokers = [], selectedLotIds = undefined, onSelectionChange, onCustodyCellClick, onViewGanttLot, onGotoOpeningTransaction, onRowDoubleClick, matchingMethod = 'FIFO', lotEvents = []}: Props = $props();
+    let {lots = [], currency, quoteBaseQuantity = 1, brokers = [], selectedLotIds = undefined, onSelectionChange, onCustodyCellClick, onViewGanttLot, onGotoOpeningTransaction, onRowDoubleClick, matchingMethod = 'FIFO', lotEvents = []}: Props = $props();
 
     let tableRef: DataTable<DisplayRow> | undefined = $state(undefined);
     let internalSelectedLotIds = $state<number[]>(untrack(() => selectedLotIds ?? []));
@@ -69,6 +72,7 @@
         label,
         translate: () => $_,
         currency: () => currency,
+        quoteBaseQuantity: () => quoteBaseQuantity,
         brokers: () => brokers,
         brokerName: getBrokerName,
         isGroupOpen: (rowId) => expandedGroups.has(rowId),

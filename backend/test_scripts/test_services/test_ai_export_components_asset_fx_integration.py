@@ -50,6 +50,7 @@ from backend.test_scripts.test_db_config import setup_test_database
 setup_test_database()
 
 import backend.app.services.ai_export.components.technical_shared as technical_shared_module
+import backend.app.services.ai_export.components.technical_shared.fx_series as technical_fx_series_module
 from backend.app.db.models import Asset, AssetProfileUpdate, AssetType, Broker, BrokerUserAccess, FxRate, PriceHistory, Transaction, TransactionType, User
 from backend.app.db.session import get_async_engine
 from backend.app.schemas.common import DateRangeModel
@@ -678,14 +679,14 @@ class TestResourceSharingAsset:
 class TestResourceSharingFx:
     @pytest.mark.asyncio
     async def test_one_rate_series_call_shared_across_current_rate_provenance_and_technical(self, session, test_user, scenario):
-        real_convert_bulk = technical_shared_module.convert_bulk
+        real_convert_bulk = technical_fx_series_module.convert_bulk
         calls = []
 
         async def _counting(*args, **kwargs):
             calls.append(1)
             return await real_convert_bulk(*args, **kwargs)
 
-        technical_shared_module.convert_bulk = _counting
+        technical_fx_series_module.convert_bulk = _counting
         try:
             context = _asset_fx_context(session, _owned(scenario), user_id=test_user.id)
             registry = build_asset_fx_dataset_registry()
@@ -693,7 +694,7 @@ class TestResourceSharingFx:
             await composer.compose_dataset(registry.get("fx.overview"), context, detail_level=DetailLevel.STANDARD)
             await composer.compose_dataset(registry.get("fx.market_technical"), context, detail_level=DetailLevel.STANDARD)
         finally:
-            technical_shared_module.convert_bulk = real_convert_bulk
+            technical_fx_series_module.convert_bulk = real_convert_bulk
         assert len(calls) == 1
 
     @pytest.mark.asyncio

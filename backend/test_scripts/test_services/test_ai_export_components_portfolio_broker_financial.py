@@ -48,6 +48,7 @@ from backend.app.services.ai_export.components.spec import ComponentSpec
 from backend.app.services.ai_export.components.types import BrokerScopeSource, BuildScope, DetailLevel, Domain
 from backend.app.services.ai_export.dependencies import (
     BuildContext,
+    BuildContextScopeError,
     RequiredComponentBuildError,
     build_bucket_plan_for_scope,
 )
@@ -2169,7 +2170,7 @@ class TestSourceFailurePropagation:
 
         with pytest.raises(RequiredComponentBuildError) as exc_info:
             await context.resolve("portfolio.summary", required=True)
-        assert isinstance(exc_info.value.cause, portfolio_financial.PortfolioComponentScopeError)
+        assert isinstance(exc_info.value.cause, BuildContextScopeError)
 
 
 # =============================================================================

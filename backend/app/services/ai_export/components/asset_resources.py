@@ -44,6 +44,7 @@ from backend.app.services.assets.manager import AssetSourceManager
 from backend.app.services.assets.profile.freshness import VoiceFreshness, holding_now, voice_freshness
 from backend.app.services.assets.profile.store import ProfileStep, first_read_days, profile_today, read_steps
 from backend.app.services.financial_math.fifo.models import LotMatchingMethod
+from backend.app.services.financial_math.valuation import normalize_quote_base_quantity
 from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService
 from backend.app.services.portfolio.portfolio_service import PortfolioService
 
@@ -108,7 +109,7 @@ def load_asset_metadata(scope: BuildScope):
             display_name=asset.display_name,
             currency=asset.currency,
             asset_type=str(asset.asset_type.value if hasattr(asset.asset_type, "value") else asset.asset_type),
-            quote_base_quantity=asset.quote_base_quantity or 1,
+            quote_base_quantity=normalize_quote_base_quantity(asset.quote_base_quantity),
             active=asset.active,
             identifier_isin=asset.identifier_isin,
             identifier_ticker=asset.identifier_ticker,

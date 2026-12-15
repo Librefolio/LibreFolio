@@ -79,6 +79,7 @@ from backend.app.services.risk.quant.models import MAX_HISTORY_OBSERVATIONS, Sim
 from backend.app.services.risk.quant.optimization_engine import (
     clear_optimization_cache,
 )
+from backend.app.services.risk.quant.spawn_worker import SpawnWorkerResult
 from backend.app.services.risk.quant.workers import (
     shutdown_quant_worker_pools,
 )
@@ -3051,6 +3052,74 @@ async def test_portfolio_optimization_executes_for_supported_scopes():
         await shutdown_quant_worker_pools()
 
     assert all(sum(item.weight for item in output.weights) == pytest.approx(1.0, abs=1e-6) for output in outputs)
+
+
+def _optimization_worker_payload() -> dict:
+    """A well-formed worker result for the two assets of `make_context`."""
+    contribution = {"weight": 0.5, "marginal_risk_contribution": 0.1, "component_risk_contribution": 0.05, "percentage_risk_contribution": 0.5}
+    return {
+        "strategy": "min_risk",
+        "covariance_estimator": "historical",
+        "solver": "clarabel",
+        "solver_status": "optimal",
+        "expected_period_return": 0.001,
+        "expected_annual_return": 0.25,
+        "annual_volatility": 0.1,
+        "weights": [{"asset_id": 1, **contribution}, {"asset_id": 2, **contribution}],
+        "period_expected_returns": [0.001, 0.0005],
+        "period_covariance": [[0.0001, 0.0], [0.0, 0.0001]],
+        "algorithm_version": "stub",
+    }
+
+
+def _stub_optimization_pool(monkeypatch, payload: dict) -> list:
+    """Stand in for the optimization worker pool: every job gets `payload` back. Returns the submitted jobs."""
+    submitted: list = []
+
+    class Pool:
+        async def submit(self, job):
+            submitted.append(job)
+            return SpawnWorkerResult(payload=payload, worker_pid=0, cold_start=False, queue_wait_seconds=0.0, execution_seconds=0.0, round_trip_seconds=0.0, peak_rss_bytes=0)
+
+    monkeypatch.setattr("backend.app.services.risk.quant.optimization_engine.get_optimization_worker_pool", Pool)
+    return submitted
+
+
+@pytest.mark.asyncio
+async def test_an_invalid_optimization_worker_result_is_not_a_parameter_error(monkeypatch):
+    """A broken worker payload is our failure: its ValidationError leaves `execute()` and is never INVALID_PARAMETERS."""
+    payload = _optimization_worker_payload()
+    optimization_models.OptimizationEngineResult.model_validate(payload)  # CONTROL -- well formed before the one defect
+    payload["period_expected_returns"] = [0.001]
+    submitted = _stub_optimization_pool(monkeypatch, payload)
+    context = make_context({1: [0.001, -0.002, 0.003], 2: [0.002, 0.001, -0.001]})
+
+    clear_optimization_cache()
+    try:
+        with pytest.raises(ValidationError) as raised:
+            await PortfolioOptimizationAnalytic().execute(PortfolioOptimizationParams(), context)
+    finally:
+        clear_optimization_cache()
+
+    assert raised.value.title == "OptimizationEngineResult"
+    assert len(submitted) == 1
+
+
+@pytest.mark.asyncio
+async def test_optimization_parameters_refused_by_the_engine_request_stay_invalid_parameters(monkeypatch):
+    """CONTROL -- two assets at a 60 % floor cannot fill the budget: the request refuses it, before any worker."""
+    submitted = _stub_optimization_pool(monkeypatch, _optimization_worker_payload())
+    context = make_context({1: [0.001, -0.002, 0.003], 2: [0.002, 0.001, -0.001]})
+
+    clear_optimization_cache()
+    try:
+        with pytest.raises(RiskUnavailableError) as refused:
+            await PortfolioOptimizationAnalytic().execute(PortfolioOptimizationParams(min_weight=0.6), context)
+    finally:
+        clear_optimization_cache()
+
+    assert refused.value.code == RiskErrorCode.INVALID_PARAMETERS
+    assert submitted == []
 
 
 @pytest.mark.asyncio

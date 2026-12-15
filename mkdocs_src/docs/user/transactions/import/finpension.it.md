@@ -27,7 +27,7 @@ Per esportare le tue transazioni da Finpension:
 ## 📝 Note
 
 - Piattaforma pensionistica svizzera.
-- Importa acquisti, vendite, interessi, dividendi, depositi di contanti, prelievi e commissioni amministrative forfettarie. Le righe con qualsiasi altra categoria vengono saltate con un avviso «categoria sconosciuta».
+- Importa acquisti, vendite, interessi, dividendi, depositi di contanti, prelievi e commissioni amministrative forfettarie. Le righe con qualsiasi altra categoria vengono lasciate fuori ed elencate in un avviso, con un link per aprire una issue su GitHub.
 - Denominato in CHF.
 
 ## 🔗 Riferimento per Sviluppatori

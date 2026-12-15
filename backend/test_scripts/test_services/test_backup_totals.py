@@ -21,12 +21,13 @@ B's two functions around it, as the contract's §7 decided them (it overrides §
     recorded; ``other_version`` for an ``int`` version other than J's, checked before anything is read (malformed, or
     nothing read on the copy, all the same); ``absent`` for whatever J's ``from_json`` refuses, the one rule for a
     recorded document (B-22: B keeps no copy of J-27's): an amount that is not plain decimal text
-    (``-?[0-9]{1,60}(\\.[0-9]{1,60})?``), the lines not a list or a line not an object, a version that is not an ``int``
+    (``-?[0-9]{1,700}(\\.[0-9]{1,700})?``; 60 before DF-8, 15/12/2026), the lines not a list or a line not an object, a version that is not an ``int``
     (such as ``"1"`` or ``true``), lines missing or malformed, not an object. The recorded document reaches J's
     ``from_json`` and J's ``from_json`` refuses it; an exponent such as ``1E+999999999`` is never expanded.
     ``unreadable`` when nothing was read on the copy, and when J's ``from_json`` refuses what was read there (B-29, E's
-    R13-SEC2: J's ``to_json`` writes every amount in plain text, so an exact sum such as ``1E+70`` is written with 71
-    digits, past the 60 it reads back): never an exception, which would end the whole check ``stage_failed``, and one
+    R13-SEC2: J's ``to_json`` writes every amount in plain text, so an exact sum past its bound would be written with
+    more digits than it reads back; since DF-8 the bound, 700, is past any sum of doubles, so the case stands for a copy
+    spoiled otherwise): never an exception, which would end the whole check ``stage_failed``, and one
     warning, «The control totals of the copy cannot be read: they are not compared», with nothing else in it, as the
     recorded side's own; a recorded document J refuses is still ``absent`` first, whatever the copy's. Then the lines
     compared as maps, in J's canonical text, zero lines
@@ -56,6 +57,7 @@ import shutil
 import sqlite3
 from collections.abc import Iterator, Mapping
 from contextlib import closing
+from decimal import Context, Decimal, localcontext
 from pathlib import Path
 from types import ModuleType
 
@@ -77,8 +79,11 @@ READ_ERROR = "The ledger's control totals could not be read"
 #: backup recorded, or those read on the copy (B-29).
 RECORDED_UNREADABLE = "The control totals the backup recorded cannot be read: they are not compared"
 COPY_UNREADABLE = "The control totals of the copy cannot be read: they are not compared"
-#: An amount of a recorded document as J may read it (contract §7.3): plain decimal text, 60 digits at most on a side.
-PLAIN_AMOUNT = re.compile(r"-?[0-9]{1,60}(\.[0-9]{1,60})?")
+#: How many digits J reads on each side of the point: its exact context's precision, 700 since DF-8 (15/12/2026; 60
+#: before): the decimal places of an amount or a quantity are no longer limited.
+PLAIN_DIGITS = 700
+#: An amount of a recorded document as J may read it (contract §7.3): plain decimal text, PLAIN_DIGITS at most on a side.
+PLAIN_AMOUNT = re.compile(rf"-?[0-9]{{1,{PLAIN_DIGITS}}}(\.[0-9]{{1,{PLAIN_DIGITS}}})?")
 
 
 # =============================================================================
@@ -249,6 +254,25 @@ def test_a_ledger_gives_j_s_totals_of_its_rows(totals, ledger_database, expected
     print_success(f"{len(expected['cash'])} cash lines, {len(expected['quantities'])} positions")
 
 
+def test_a_sum_spanning_every_digit_of_a_double_is_read_exactly(totals, ledger_database, tmp_path):
+    """(a) DF-8 (15/12/2026): an amount of 1e300 beside the ledger's cents and one of 0.000000000000000001 is summed
+    exactly, not refused. Before, J's exact context held 60 digits and refused such a sum (a decimal trap: ``None``);
+    since the decimal places are no longer limited it holds 700, past any sum of doubles."""
+    database = placed(ledger_database, tmp_path / "wide")
+    before = {(line["broker_id"], line["currency"]): Decimal(line["balance"]) for line in totals.ledger_totals_of(database)["cash"]}
+    for amount in ("1e300", "0.000000000000000001"):
+        cases.execute(database, f"INSERT INTO transactions (broker_id, asset_id, type, date, quantity, amount, currency, created_at, updated_at) VALUES (1, NULL, 'DEPOSIT', '2026-09-01', 0, {amount}, 'EUR', '{cases.CREATED}', '{cases.CREATED}')")
+    with capture_logs() as events:
+        found = totals.ledger_totals_of(database)
+    assert found is not None, "DF-8: the sum is read, not refused"
+    balance = {(line["broker_id"], line["currency"]): Decimal(line["balance"]) for line in found["cash"]}[(1, "EUR")]
+    with localcontext(Context(prec=700)):
+        exact = before.get((1, "EUR"), Decimal(0)) + Decimal("1E+300") + Decimal("1E-18")
+    assert balance == exact, f"DF-8: broker 1's EUR summed exactly: {balance}"
+    assert errors_in(events) == [], f"nothing to log: {errors_in(events)}"
+    print_success("1e300 + cents + 1E-18: exact")
+
+
 def test_an_empty_ledger_gives_totals_without_a_line(totals, head_database, tmp_path):
     found = totals.ledger_totals_of(placed(head_database, tmp_path / "empty"))
     assert found == control_totals([]).to_json() == {"version": CONTROL_TOTALS_VERSION, "cash": [], "quantities": []}, f"no line: {found}"
@@ -297,11 +321,11 @@ def test_an_empty_wal_beside_the_file_is_read_normally(totals, ledger_database, 
         conn.execute("SELECT count(*) FROM transactions").fetchone()
     wal = database.with_name(database.name + "-wal")
     assert wal.is_file() and wal.stat().st_size == 0, f"precondition: an empty -wal beside it: {sorted(os.listdir(database.parent))}"
-    before = (cases.fingerprint(database.parent), database.stat().st_mtime_ns)
+    before = (cases.fingerprint(database.parent, mark_files=True), database.stat().st_mtime_ns)
     with capture_logs() as events:
         found = totals.ledger_totals_of(database)
     assert found == expected, f"an empty -wal holds nothing: J's totals of the file: {found} (errors: {errors_in(events)})"
-    after = (cases.fingerprint(database.parent), database.stat().st_mtime_ns)
+    after = (cases.fingerprint(database.parent, mark_files=True), database.stat().st_mtime_ns)
     assert after == before, f"the file, its -wal and its -shm as they were: {cases.changed(before[0], after[0])}"
     print_success("empty -wal: read")
 
@@ -326,7 +350,7 @@ def test_a_wal_still_holding_frames_is_never_read_past(totals, ledger_database, 
         writer.close()
     wal = database.with_name(database.name + "-wal")
     assert wal.stat().st_size > 0 and sorted(os.listdir(folder)) == ["app.db", "app.db-wal"], f"precondition: a -wal with frames beside the copy: {sorted(os.listdir(folder))}"
-    before = (cases.fingerprint(folder), database.stat().st_mtime_ns)
+    before = (cases.fingerprint(folder, mark_files=True), database.stat().st_mtime_ns)
     with capture_logs() as events:
         try:
             found = totals.ledger_totals_of(database)
@@ -334,7 +358,7 @@ def test_a_wal_still_holding_frames_is_never_read_past(totals, ledger_database, 
             pytest.fail(f"ledger_totals_of raised {type(exc).__name__}: {exc}: it never raises")
     assert found is None, f"a pending -wal: nothing read, not the totals of the file alone: {found}"
     assert the_read_error(events, database) == "PendingWriteAheadLog", "the error names the pending -wal"
-    after = (cases.fingerprint(folder), database.stat().st_mtime_ns)
+    after = (cases.fingerprint(folder, mark_files=True), database.stat().st_mtime_ns)
     assert after == before, f"nothing created or changed: {cases.changed(before[0], after[0])}"
     print_success("pending -wal: None, error=PendingWriteAheadLog")
 
@@ -402,14 +426,6 @@ def without_the_ledger(folder: Path, ledger: Path) -> Path:
     return path
 
 
-def a_sum_out_of_range(folder: Path, ledger: Path) -> Path:
-    """An amount of 1e300: J's exact context (60 digits) refuses to round it."""
-    path = folder / "app.db"
-    shutil.copyfile(ledger, path)
-    cases.execute(path, f"INSERT INTO transactions (broker_id, asset_id, type, date, quantity, amount, currency, created_at, updated_at) VALUES (1, NULL, 'DEPOSIT', '2026-09-01', 0, 1e300, 'EUR', '{cases.CREATED}', '{cases.CREATED}')")
-    return path
-
-
 UNREADABLE = [
     pytest.param(missing_file, id="missing"),
     pytest.param(a_folder, id="a-folder"),
@@ -417,7 +433,6 @@ UNREADABLE = [
     pytest.param(an_empty_file, id="an-empty-file"),
     pytest.param(truncated, id="truncated"),
     pytest.param(without_the_ledger, id="not-librefolio-s"),
-    pytest.param(a_sum_out_of_range, id="a-decimal-trap"),
 ]
 
 
@@ -428,7 +443,7 @@ def test_what_it_cannot_read_is_none_and_one_error_without_a_path(totals, ledger
     folder = tmp_path / "data"
     folder.mkdir()
     database = make(folder, ledger_database)
-    before = cases.fingerprint(folder)
+    before = cases.fingerprint(folder, mark_files=True)
     mtime = database.stat().st_mtime_ns if database.is_file() else None
     with capture_logs() as events:
         try:
@@ -437,7 +452,7 @@ def test_what_it_cannot_read_is_none_and_one_error_without_a_path(totals, ledger
             pytest.fail(f"ledger_totals_of raised {type(exc).__name__}: {exc}: it never raises")
     assert found is None, f"nothing read: None, not {found}"
     error = the_read_error(events, database)
-    assert cases.fingerprint(folder) == before, f"nothing created or changed: {cases.changed(before, cases.fingerprint(folder))}"
+    assert cases.fingerprint(folder, mark_files=True) == before, f"nothing created or changed: {cases.changed(before, cases.fingerprint(folder, mark_files=True))}"
     assert (database.stat().st_mtime_ns if database.is_file() else None) == mtime, "the file's mtime as it was"
     print_success(f"{make.__name__}: None, error={error}")
 
@@ -491,10 +506,10 @@ DECISIONS = [
     pytest.param("version 1", CURRENT, "absent", id="3-a-string"),
     pytest.param(1, CURRENT, "absent", id="3-a-number"),
     pytest.param(with_amount("balance", "1,5"), None, "absent", id="3-before-unreadable"),
-    pytest.param(with_amount("balance", "1,5"), with_amount("quantity", "1" + "0" * 60), "absent", id="3-before-what-j-refuses-on-the-copy"),
+    pytest.param(with_amount("balance", "1,5"), with_amount("quantity", "1" + "0" * PLAIN_DIGITS), "absent", id="3-before-what-j-refuses-on-the-copy"),
     pytest.param(CURRENT, None, "unreadable", id="4-nothing-read"),
     pytest.param(document(), None, "unreadable", id="4-nothing-read-of-an-empty-ledger"),
-    pytest.param(CURRENT, with_amount("quantity", "1" + "0" * 60), "unreadable", id="4-what-j-refuses-on-the-copy"),
+    pytest.param(CURRENT, with_amount("quantity", "1" + "0" * PLAIN_DIGITS), "unreadable", id="4-what-j-refuses-on-the-copy"),
     pytest.param(copy.deepcopy(CURRENT), CURRENT, "same", id="5-equal"),
     pytest.param(document(), document(), "same", id="5-two-empty-ledgers"),
     pytest.param(
@@ -537,8 +552,8 @@ NOT_PLAIN = [
     pytest.param(with_amount("balance", "1500.25E0"), id="an-exponent"),
     pytest.param(with_amount("balance", 1500.25), id="balance-a-number"),
     pytest.param(with_amount("quantity", 10), id="quantity-a-number"),
-    pytest.param(with_amount("balance", "1" * 61), id="61-digits"),
-    pytest.param(with_amount("balance", "1." + "0" * 61), id="61-decimals"),
+    pytest.param(with_amount("balance", "1" * (PLAIN_DIGITS + 1)), id="one-digit-too-many"),
+    pytest.param(with_amount("balance", "1." + "0" * (PLAIN_DIGITS + 1)), id="one-decimal-too-many"),
     pytest.param(with_amount("balance", "+1500.25"), id="a-plus-sign"),
     pytest.param(with_amount("quantity", "10."), id="a-point-without-decimals"),
     pytest.param(with_amount("quantity", ".5"), id="decimals-without-units"),
@@ -567,8 +582,11 @@ def test_what_is_not_plain_text_in_lines_of_objects_is_refused_by_j_and_absent(t
     print_success("absent, refused by J")
 
 
-@pytest.mark.parametrize("amount", ["9" * 60, "-" + "9" * 60, "0." + "0" * 59 + "1", "9" * 60 + "." + "9" * 60], ids=["60-digits", "60-digits-negative", "60-decimals", "60-and-60"])
-def test_sixty_digits_on_each_side_of_the_point_are_plain(totals, j_reads, amount):
+WIDEST = "9" * PLAIN_DIGITS
+
+
+@pytest.mark.parametrize("amount", [WIDEST, "-" + WIDEST, "0." + "0" * (PLAIN_DIGITS - 1) + "1", WIDEST + "." + WIDEST], ids=["widest-digits", "widest-digits-negative", "widest-decimals", "widest-on-both-sides"])
+def test_the_widest_amount_on_each_side_of_the_point_is_plain(totals, j_reads, amount):
     """(b) §7.3's bound itself is read, and compared: the line, absent on the copy, is the one difference."""
     comparison = totals.compare_totals(document(cash=[(5, "EUR", amount)]), document())
     assert (comparison.status, lines_of(comparison)) == ("changed", [("cash", 5, "EUR", None, amount, None)]), f"{len(amount)} characters: read and compared: {comparison.status}, {lines_of(comparison)}"
@@ -576,11 +594,12 @@ def test_sixty_digits_on_each_side_of_the_point_are_plain(totals, j_reads, amoun
 
 
 #: What may be read on the copy that J's ``from_json`` refuses (B-29, E's R13-SEC2): ``CURRENT`` with one line spoiled.
-#: J's ``to_json`` writes every amount in plain text, so the exact sum 1E+60 is written with 61 digits, past the 60 its
-#: ``from_json`` reads back (E's example: 1E+70, 71 digits); the others stand for a document spoiled otherwise. An
-#: amount that is not plain text is refused by the test's wrapper on J's behalf, never expanded.
+#: J's ``to_json`` writes every amount in plain text: an amount one digit past what its ``from_json`` reads back (E's
+#: example was 1E+70, when the bound was 60; since DF-8 no sum of doubles reaches 700 digits); the others stand for a
+#: document spoiled otherwise. An amount that is not plain text is refused by the test's wrapper on J's behalf, never
+#: expanded.
 REFUSED_ON_THE_COPY = [
-    pytest.param(with_amount("quantity", "1" + "0" * 60), id="61-digits-the-exact-1E+60-as-j-writes-it"),
+    pytest.param(with_amount("quantity", "1" + "0" * PLAIN_DIGITS), id="one-digit-past-the-bound"),
     pytest.param(with_amount("balance", "1E+999999999"), id="an-exponent-of-a-billion-digits"),
     pytest.param({**CURRENT, "cash": [*CURRENT["cash"], "not a line"]}, id="a-line-not-an-object"),
     pytest.param({**CURRENT, "quantities": [{"broker_id": 1, "asset_id": 7}]}, id="a-line-without-its-amount"),
@@ -612,9 +631,9 @@ def test_what_j_refuses_on_the_copy_is_unreadable_with_one_warning(totals, j_rea
 
 def test_a_recorded_document_j_refuses_is_absent_whatever_is_read_on_the_copy(totals, j_reads):
     """(b) B-29, the decision order kept (a guard, green from the start): the recorded side is decided first. Refused by
-    J (61 digits), it is ``absent``, with its own warning alone, though J would refuse the copy's too (an exponent): the
+    J (one digit past its bound), it is ``absent``, with its own warning alone, though J would refuse the copy's too (an exponent): the
     copy is never judged, and its warning never logged."""
-    recorded, current = with_amount("balance", "1" + "0" * 60), with_amount("balance", "1E+999999999")
+    recorded, current = with_amount("balance", "1" + "0" * PLAIN_DIGITS), with_amount("balance", "1E+999999999")
     with capture_logs() as events:
         try:
             comparison = totals.compare_totals(recorded, current)

@@ -35,6 +35,7 @@ from backend.app.services.ai_export.components import technical_shared as tsh
 from backend.app.services.ai_export.components.registry import ComponentRegistry
 from backend.app.services.ai_export.components.resources import FxRateObservation, FxRateSeriesResource
 from backend.app.services.ai_export.components.technical_payloads import IndicatorBucketRow, TechnicalSingleValueCell
+from backend.app.services.ai_export.components.technical_shared import bundles, events, indicator_tables
 from backend.app.services.ai_export.components.types import DetailLevel
 from backend.app.services.ai_export.dependencies import BuildContext
 from backend.app.services.ai_export.temporal.aggregators import DatedValue
@@ -205,23 +206,23 @@ def test_latest_point_value_reports_the_date_even_when_the_key_is_absent():
 
 
 def test_technical_dated_value_passes_none_through():
-    assert tsh._technical_dated_value(None) is None
+    assert indicator_tables._technical_dated_value(None) is None
 
 
 def test_technical_dated_value_converts_a_decimal_atom_to_a_float_cell():
-    converted = tsh._technical_dated_value(DatedValue(value=Decimal("12.5"), observed_date=DAY_2))
+    converted = indicator_tables._technical_dated_value(DatedValue(value=Decimal("12.5"), observed_date=DAY_2))
     assert (converted.value, converted.date) == (12.5, DAY_2)
 
 
 def test_latest_observed_value_is_none_without_points():
-    assert tsh._latest_observed_value(()) is None
+    assert indicator_tables._latest_observed_value(()) is None
 
 
 def test_latest_observed_value_picks_the_newest_point_regardless_of_input_order():
     # The caller may hand over an unsorted series; "latest" must mean latest by
     # date, not last in the list.
     points = (ObservedPoint(date=DAY_3, value=Decimal("3")), ObservedPoint(date=DAY_1, value=Decimal("1")))
-    latest = tsh._latest_observed_value(points)
+    latest = indicator_tables._latest_observed_value(points)
     assert (latest.value, latest.date) == (3.0, DAY_3)
 
 
@@ -237,21 +238,21 @@ def _rows(count: int) -> tuple[IndicatorBucketRow, ...]:
 @pytest.mark.parametrize("limit", [None, 10])
 def test_sampling_returns_every_row_when_it_is_not_needed(limit: int | None):
     rows = _rows(5)
-    assert tsh._uniform_sample_rows(rows, limit) == rows
+    assert indicator_tables._uniform_sample_rows(rows, limit) == rows
 
 
 def test_sampling_keeps_the_first_and_last_row():
     # The temporal endpoints are what let a reader place the series in time;
     # dropping either would silently narrow the reported window.
     rows = _rows(20)
-    sampled = tsh._uniform_sample_rows(rows, 5)
+    sampled = indicator_tables._uniform_sample_rows(rows, 5)
     assert sampled[0] is rows[0]
     assert sampled[-1] is rows[-1]
 
 
 def test_sampling_returns_a_chronological_subset_within_the_limit():
     rows = _rows(20)
-    sampled = tsh._uniform_sample_rows(rows, 5)
+    sampled = indicator_tables._uniform_sample_rows(rows, 5)
     assert len(sampled) <= 5
     assert [row.start_date for row in sampled] == sorted(row.start_date for row in sampled)
     # Rows are pydantic models (unhashable), so identity is compared by index.
@@ -260,7 +261,7 @@ def test_sampling_returns_a_chronological_subset_within_the_limit():
 
 def test_sampling_spreads_evenly_rather_than_taking_a_prefix():
     rows = _rows(9)
-    sampled = tsh._uniform_sample_rows(rows, 3)
+    sampled = indicator_tables._uniform_sample_rows(rows, 3)
     assert [rows.index(row) for row in sampled] == [0, 4, 8]
 
 
@@ -274,33 +275,33 @@ def test_own_param_value_reads_the_threshold_back_from_the_curated_bundle():
     # parameter can never drift apart, because there is only one of them.
     specs = tsh.ASSET_CURATED_SIGNALS
     rsi = next(spec for spec in specs if spec.signal_code == "RSI")
-    assert tsh._own_param_value(specs, rsi.instance_id, "overbought") == float(rsi.params["overbought"])
+    assert bundles._own_param_value(specs, rsi.instance_id, "overbought") == float(rsi.params["overbought"])
 
 
 def test_own_param_value_rejects_an_instance_absent_from_the_bundle():
     with pytest.raises(ValueError, match="no curated signal instance"):
-        tsh._own_param_value(tsh.ASSET_CURATED_SIGNALS, "not_a_real_instance", "overbought")
+        bundles._own_param_value(tsh.ASSET_CURATED_SIGNALS, "not_a_real_instance", "overbought")
 
 
 def test_declared_zero_level_reads_the_plugins_own_reference_level():
-    assert tsh._declared_zero_level("ROC", "roc") == 0.0
+    assert bundles._declared_zero_level("ROC", "roc") == 0.0
 
 
 def test_declared_zero_level_rejects_an_unknown_plugin():
     with pytest.raises(ValueError, match="unknown curated plugin"):
-        tsh._declared_zero_level("NOT_A_PLUGIN", "roc")
+        bundles._declared_zero_level("NOT_A_PLUGIN", "roc")
 
 
 def test_declared_zero_level_rejects_an_output_the_plugin_does_not_declare():
     with pytest.raises(ValueError, match="declares no output"):
-        tsh._declared_zero_level("ROC", "not_an_output")
+        bundles._declared_zero_level("ROC", "not_an_output")
 
 
 def test_declared_zero_level_rejects_an_output_without_a_zero_reference():
     # Situation: the helper is pointed at an oscillator that has no natural zero
     # line, so there is nothing to anchor a crossing annotation to.
     with pytest.raises(ValueError, match="declares no 'zero' reference level"):
-        tsh._declared_zero_level("RSI", "rsi")
+        bundles._declared_zero_level("RSI", "rsi")
 
 
 # ---------------------------------------------------------------------------
@@ -322,12 +323,12 @@ def test_declared_zero_level_rejects_an_output_without_a_zero_reference():
 def test_numeric_bounds_are_absent_for_a_source_that_cannot_declare_them(source):
     # A constant threshold, or a malformed annotation source, carries no axis:
     # returning None keeps the payload honest instead of inventing a scale.
-    assert tsh._source_numeric_bounds(source, {}) is None
+    assert events._source_numeric_bounds(source, {}) is None
 
 
 def test_numeric_bounds_are_absent_when_the_instance_has_no_result():
     source = {"kind": "signal", "instance_id": "rsi_14", "series_key": "rsi"}
-    assert tsh._source_numeric_bounds(source, {}) is None
+    assert events._source_numeric_bounds(source, {}) is None
 
 
 def test_numeric_bounds_are_absent_when_the_result_names_an_unregistered_plugin():
@@ -341,7 +342,7 @@ def test_numeric_bounds_are_absent_when_the_result_names_an_unregistered_plugin(
         error=SignalError(code="unknown_signal", message="plugin absent from the registry"),
     )
     source = {"kind": "signal", "instance_id": "ghost_1", "series_key": "rsi"}
-    assert tsh._source_numeric_bounds(source, {"ghost_1": orphaned}) is None
+    assert events._source_numeric_bounds(source, {"ghost_1": orphaned}) is None
 
 
 # ---------------------------------------------------------------------------
@@ -369,7 +370,7 @@ class _FakeAnnotation:
 def test_annotation_bounds_are_empty_when_no_source_declares_an_axis(annotation_type: str, metadata: dict):
     # Every branch of the dispatch converges on the same honest answer when the
     # sources are constants: no bounds rather than fabricated ones.
-    assert tsh._annotation_value_bounds(_FakeAnnotation(annotation_type, metadata), {}) == {}
+    assert events._annotation_value_bounds(_FakeAnnotation(annotation_type, metadata), {}) == {}
 
 
 # ---------------------------------------------------------------------------

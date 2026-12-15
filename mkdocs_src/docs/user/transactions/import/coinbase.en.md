@@ -30,13 +30,14 @@ To export your transaction statement from Coinbase:
 
 ## 📝 Notes
 
-- Imports buys, sells, conversions (as a buy of the target asset) and rewards. **Send** and **Receive** rows are skipped:
-  they are transfers between wallets, not trades. A fee in the `Fees and/or Spread` column becomes a separate **Fee**
-  transaction next to its row.
+- Imports buys, sells and rewards. **Send** and **Receive** rows are skipped: they are transfers between wallets, not trades.
+  **Convert** rows (one coin swapped for another) are left out, with a warning: enter them by hand.
+- A fee in the `Fees and/or Spread` column is a **Fee** row [linked to the buy, sell or reward of its row](../form.md#linked-charges).
+  The amount of a trade is without it: with the fee it gives the `Total (inclusive of fees and/or spread)` of the file.
 - **Staking income, rewards income and learning rewards** are imported as **Reward** transactions: the units you received,
   with no cash, at the value Coinbase gives them in the `Subtotal` column (the value of one unit is `Subtotal` ÷ quantity).
   That value is both their purchase cost and your income.
-- The currency of each row is the one in the `Price Currency` column (EUR if it is empty); the symbols €, $ and £ are
+- The currency of each row is the one in the `Price Currency` column; a row with an amount and no currency is left out, with a warning. The symbols €, $ and £ are
   removed from the amounts.
 
 ??? info "Data from an earlier version"
@@ -44,9 +45,8 @@ To export your transaction statement from Coinbase:
     Rewards imported by an earlier version are **Adjustment** transactions. Importing their file again marks each
     reward as a likely duplicate of that row, and leaves it unselected: nothing is counted twice.
 
-## ⚠️ Limits {: #limits }
-
-- **The fee counts twice.** The amount of a buy or a sell is the `Total (inclusive of fees and/or spread)` column, which already includes the fee, and the `Fees and/or Spread` column is also imported as a separate **Fee** row. The importer does not link the two, so your cash ends up lower than Coinbase's by the sum of those fees. After the import, either delete the **Fee** rows, or set each trade's amount to its `Subtotal` and keep the fee, [linked to the trade](../form.md#linked-charges).
+    A buy or a sell may include its fee in the amount and also have a **Fee** row for it, so the fee counts twice.
+    Delete those transactions and import the file again.
 
 ## 🔗 Developer Reference
 

@@ -1,11 +1,13 @@
 <script lang="ts">
     import '../app.css';
-    import {onMount} from 'svelte';
+    import {onMount, type Snippet} from 'svelte';
     import {DEFAULT_LOCALE, i18nLoading, initI18n, locale} from '$lib/i18n';
     import {currentLanguage} from '$lib/stores/app/language';
     import {startCspNotice} from '$lib/features/security/cspNotice';
     import {startImageErrorFallback} from '$lib/features/security/imageErrorFallback';
     import AwaitingRestoreGate from '$lib/features/instance/components/AwaitingRestoreGate.svelte';
+
+    let {children}: {children?: Snippet} = $props();
 
     // Initialize i18n
     initI18n();
@@ -13,8 +15,10 @@
     // Only the first dictionary gates the app. svelte-i18n also raises `isLoading` for a
     // later language switch whose dictionary takes more than 200 ms; tearing the app down
     // for it rebuilt every page from scratch, and Welcome lost the language being chosen.
-    let i18nBooted = false;
-    $: if (!$i18nLoading) i18nBooted = true;
+    let i18nBooted = $state(false);
+    $effect.pre(() => {
+        if (!$i18nLoading) i18nBooted = true;
+    });
 
     function removeSplash() {
         const splash = document.getElementById('app-splash');
@@ -36,9 +40,11 @@
     });
 
     // Remove splash when i18n is ready (reactive)
-    $: if (!$i18nLoading && typeof document !== 'undefined') {
-        removeSplash();
-    }
+    $effect(() => {
+        if (!$i18nLoading && typeof document !== 'undefined') {
+            removeSplash();
+        }
+    });
 
     // Keep <html lang> on the language actually being shown. app.html hardcodes
     // "en" and nothing ever updated it, so screen readers, browser translation
@@ -49,10 +55,11 @@
     // dictionary has loaded, or at once when a load of it is already in flight,
     // so "the strings on screen are in that language" is `lang` plus
     // `data-i18n-ready="true"` — which is what tests wait for, never a fixed delay.
-    $: if (typeof document !== 'undefined') {
+    $effect(() => {
+        if (typeof document === 'undefined') return;
         document.documentElement.lang = $locale ?? DEFAULT_LOCALE;
         document.documentElement.dataset.i18nReady = String(!$i18nLoading);
-    }
+    });
 </script>
 
 {#if !i18nBooted}
@@ -62,7 +69,7 @@
     <div class="min-h-screen">
         <!-- H-62: while the hosting panel restores the instance, its waiting page instead of every route -->
         <AwaitingRestoreGate>
-            <slot />
+            {@render children?.()}
         </AwaitingRestoreGate>
     </div>
 {/if}

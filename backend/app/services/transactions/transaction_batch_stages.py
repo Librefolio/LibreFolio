@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any, Iterator, Optional, Tuple
 from pydantic import ValidationError
 
 from backend.app.db.models import Transaction, UserRole
-from backend.app.db.precision import DECIMAL_PLACES_EXCEEDED, INTEGER_DIGITS_EXCEEDED, SIGNIFICANT_DIGITS_EXCEEDED, decimal_limit_issue, integer_digits_issue
+from backend.app.db.precision import INTEGER_DIGITS_EXCEEDED, SIGNIFICANT_DIGITS_EXCEEDED, decimal_limit_issue, integer_digits_issue
 from backend.app.schemas.transactions.batch import TXBatchOperation, TXBatchResponse, TXPromoteBatchItem, TXSplitBatchItem, TXValidationCode, TXValidationIssue
 from backend.app.schemas.transactions.transactions import TXCreateItem, TXUpdateItem
 from backend.app.services.transactions.transaction_batch_context import (
@@ -87,7 +87,7 @@ def parse_inputs(context: TransactionBatchContext) -> None:
 # C-97: the fields of a create or an update whose digits are checked, with their labels in the English text.
 _DECIMAL_LIMIT_LABELS = {"quantity": "Quantity", "cash.amount": "Cash amount", "cost_basis_override": "Cost basis override"}
 # The limit each code names, in the English text.
-_DECIMAL_LIMIT_UNITS = {DECIMAL_PLACES_EXCEEDED: "decimal places", SIGNIFICANT_DIGITS_EXCEEDED: "significant digits", INTEGER_DIGITS_EXCEEDED: "digits before the decimal point"}
+_DECIMAL_LIMIT_UNITS = {SIGNIFICANT_DIGITS_EXCEEDED: "significant digits", INTEGER_DIGITS_EXCEEDED: "digits before the decimal point"}
 
 
 def _decimal_limit_values(item: Any) -> Iterator[tuple[str, str, Decimal]]:
@@ -118,13 +118,14 @@ def _promote_cost_amount(item: TXPromoteBatchItem) -> Optional[Decimal]:
 def check_decimal_limits(context: TransactionBatchContext) -> bool:
     """Refuse, never round, a quantity, cash amount or manual cost basis over its column's limit (C-97, issue #43).
 
-    A quantity keeps 10 decimal places, an amount 6, a per-unit cost basis 12 (a price: decision D5), any of them
-    15 significant digits; and 15 digits before the decimal point, 12 for a cost basis (W-B58, decision N63)
+    A quantity, an amount and a per-unit cost basis keep every decimal place they have (DF-8, 15/12/2026) and at most 15
+    significant digits; and 15 digits before the decimal point, 12 for a cost basis (W-B58, decision N63)
     (``db/precision.decimal_limit_issue``, from the model). Over the limit the row gets one issue per field —
-    ``decimalPlacesExceeded``, ``significantDigitsExceeded`` or ``integerDigitsExceeded``, ``params`` ``{"max": N}`` —
-    and the batch is not saved; the row stays in the batch, so a linked pair is not broken by it. Checked here, at
-    confirmation, and not when a broker import builds its rows (decision D2): the import shows the refusal with the other
-    issues of the batch. The cost basis a promotion resolves is a value of the user's too, checked on the same column
+    ``significantDigitsExceeded`` or ``integerDigitsExceeded``, ``params`` ``{"max": N}`` — and the batch is not saved;
+    the row stays in the batch, so a linked pair is not broken by it. Checked here, at confirmation: a value the user
+    typed is refused, never rounded (decision D2); a broker import rounds a value of its file past the 15th significant
+    digit when it parses the file, with a ``values_rounded`` warning, so its values reach this check within the 15
+    digits. The cost basis a promotion resolves is a value of the user's too, checked on the same column
     (W-B58: it skipped the check, and the REAL rounded it in silence).
 
     Returns:

@@ -24,8 +24,10 @@ This plugin parses Swissquote semicolon-separated CSV exports.
   credit and a debit, in two currencies, no costs). A leg without its partner, an order with
   more than two legs, a leg that carries costs, or two legs in one currency are not imported:
   they are listed with the link to open an issue.
-- Costs and accrued interest are folded into the transaction description rather
-  than emitted as separate transactions to avoid double-counting Net Amount.
+- ``Costs`` on a buy, a sell, a deposit or a withdrawal is a ``FEE`` row linked to
+  it, and the operation's cash is ``Net Amount`` without it. The costs of any other row,
+  and the accrued interest, stay inside ``Net Amount`` and are written in the description.
+- A negative ``Interests`` row is interest charged: a ``FEE``.
 """
 
 from __future__ import annotations
@@ -33,8 +35,7 @@ from __future__ import annotations
 import csv
 import uuid
 from datetime import date as date_type
-from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -66,6 +67,9 @@ COL_NET_AMOUNT = "Net Amount"
 COL_BALANCE = "Balance"
 COL_CURRENCY = "Currency"
 
+# The rows whose Costs are proven to be inside Net Amount, on trades and cash movements.
+_TYPES_WITH_A_FEE_ROW = (TransactionType.BUY, TransactionType.SELL, TransactionType.DEPOSIT, TransactionType.WITHDRAWAL)
+
 SWISSQUOTE_HEADER = [
     COL_DATE,
     COL_ORDER,
@@ -85,30 +89,12 @@ SWISSQUOTE_HEADER = [
 
 def _parse_swissquote_date(value: str) -> Optional[date_type]:
     """Parse Swissquote DD-MM-YYYY HH:MM:SS dates."""
-    value = value.strip()
-    if not value:
-        return None
-
-    for fmt in ("%d-%m-%Y %H:%M:%S", "%d-%m-%Y"):
-        try:
-            return datetime.strptime(value, fmt).date()
-        except ValueError:
-            continue
-
-    return None
+    return io.read_date(value.strip(), ("%d-%m-%Y %H:%M:%S", "%d-%m-%Y"))
 
 
 def _parse_swissquote_number(value: str) -> Optional[Decimal]:
     """Parse Swissquote dot-decimal numbers."""
-    value = value.strip().replace('"', "")
-    if not value:
-        return None
-
-    value = value.replace("'", "").replace(" ", "")
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="unreadable", drop="\"' ")
 
 
 # Namespace of the link ids of the forex pairs: the same file always gives the same ids.
@@ -195,9 +181,19 @@ class SwissquoteBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # 1.5.0 — a sale or a deposit whose costs exceed it keeps its own figure: the two rows sum to ``Net Amount``.
+        #         A Net Amount whose sign neither its type nor its costs explain is left out (``rows_not_recognized``), never turned
+        #         round; the dividend's discarded quantity and the empty file are coded notices.
+        # 1.4.0 — interest charged (a negative ``Interests``) is a FEE, not an INTEREST received.
+        # 1.3.0 — the Costs of a trade or a cash movement are a FEE linked to it, and its cash is without them.
         # 1.2.0 — the two forex legs of an order are imported as one linked FX_CONVERSION pair (W-B87).
         # 1.1.0 — the rows left out (forex legs, unknown or unreadable rows) are listed in shared notices with the link to open an issue (W-B87).
-        return "1.2.0"
+        return "1.5.0"
+
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
 
     def can_parse(self, file_path: Path) -> bool:
         """Detect Swissquote format by checking the exact distinctive header."""
@@ -295,6 +291,18 @@ class SwissquoteBrokerProvider(BRIMProvider):
                         skips.unreadable(row_num, row, "missing currency")
                         continue
 
+                    # Interest charged is a cost: an INTEREST can only be money in.
+                    if tx_type == TransactionType.INTEREST and amount < 0:
+                        tx_type = TransactionType.FEE
+
+                    net_amount = amount  # as the file signs it; the type sets the sign of ``amount`` below
+                    costs = _parse_swissquote_number(row.get(COL_COSTS, ""))
+                    # «Net Amount» has the costs in it: on a trade or a cash movement they get their own row below.
+                    fee = costs if tx_type in _TYPES_WITH_A_FEE_ROW else None
+                    # A sign that neither the type nor the costs explain is never turned round (question 8, 15/12/2026).
+                    if not io.cash_sign_fits(tx_type, net_amount, fee):
+                        skips.unknown(row_num, row, f"{tx_type.value} with an unexpected sign")
+                        continue
                     quantity = _parse_swissquote_number(row.get(COL_QUANTITY, ""))
                     if quantity is None:
                         quantity = Decimal("0")
@@ -336,7 +344,7 @@ class SwissquoteBrokerProvider(BRIMProvider):
                         amount = abs(amount)
                     elif tx_type == TransactionType.DIVIDEND:
                         if quantity != 0:
-                            warnings.append(f"Row {row_num}: DIVIDEND source quantity '{quantity}' discarded")
+                            warnings.append(io.coded("row_discarded_quantity", f"Row {row_num}: discarded quantity for {tx_type.value}", row=row_num, type=tx_type.value))
                         quantity = Decimal("0")
                         amount = abs(amount)
                     elif tx_type in (TransactionType.INTEREST, TransactionType.DEPOSIT):
@@ -349,15 +357,16 @@ class SwissquoteBrokerProvider(BRIMProvider):
                     description_parts = [raw_tx]
                     if name:
                         description_parts.append(name)
-                    costs = _parse_swissquote_number(row.get(COL_COSTS, ""))
-                    if costs and costs != 0:
+                    if fee:
+                        amount = io.cash_without_charge(amount, fee, file_cash=net_amount) or amount
+                    elif costs:
                         description_parts.append(f"costs {currency} {costs}")
                     accrued_interest = _parse_swissquote_number(row.get(COL_ACCRUED_INTEREST, ""))
                     if accrued_interest and accrued_interest != 0:
                         description_parts.append(f"accrued interest {currency} {accrued_interest}")
                     description = "; ".join(description_parts)
 
-                    self._create_transaction(
+                    operation = self._create_transaction(
                         row_num=row_num,
                         transactions=transactions,
                         validation_issues=validation_issues,
@@ -371,6 +380,23 @@ class SwissquoteBrokerProvider(BRIMProvider):
                         description=description,
                         tags=["import", "swissquote"],
                     )
+                    if fee:
+                        fee_description = f"Costs; {name}" if name else "Costs"
+                        self._create_charge_of(
+                            operation,
+                            row_num=row_num,
+                            transactions=transactions,
+                            validation_issues=validation_issues,
+                            context=fee_description,
+                            broker_id=broker_id,
+                            asset_id=asset_id,
+                            type=TransactionType.FEE,
+                            date=tx_date,
+                            quantity=Decimal("0"),
+                            cash=Currency(code=currency, amount=-abs(fee)),
+                            description=fee_description,
+                            tags=["import", "swissquote", "fee"],
+                        )
 
             self._pair_forex_legs(forex_legs, broker_id, transactions, validation_issues, skips)
 
@@ -382,7 +408,7 @@ class SwissquoteBrokerProvider(BRIMProvider):
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
             fake_id: BRIMExtractedAssetInfo(

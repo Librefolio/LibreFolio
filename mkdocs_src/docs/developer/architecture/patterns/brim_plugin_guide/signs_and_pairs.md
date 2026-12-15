@@ -65,7 +65,7 @@ source signs as needed:
     blows the cost basis up by a factor of `quantity`.
 
 If your source reports only a **total** (e.g. Intesa's *"Controvalore di carico fiscale €"*), divide it by the
-quantity first, and round the quotient to the column ([Decimal places](import_rules.md#decimal-places)):
+quantity first, and round the quotient to the column ([Digits of a figure](import_rules.md#decimal-places)):
 
 ```python
 unit_cost = round_computed_value(total_cost / qty, Transaction, "cost_basis_override")

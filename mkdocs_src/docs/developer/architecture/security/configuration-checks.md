@@ -120,7 +120,7 @@ switch is off there: a value set in the environment or in `.env`, or the entry l
 | On, in a test lane | `instance.checks.testMode.testLane` | `ok` |
 | On, outside a test lane | `instance.checks.testMode.outsideTestLane` | `error` |
 
-**Test mode on** means `is_test_mode()`: `LIBREFOLIO_TEST_MODE` is `1`, `true` or `yes`, in any case.
+**Test mode on** means `is_test_mode()`: `LIBREFOLIO_TEST_MODE` is on by the one switch rule, `switch_on` (`backend/app/utils/switch.py`): `1`, `true`, `on` or `yes`, in any case, spaces around ignored.
 
 **A test lane** is a process that owns a `LIBREFOLIO_TEST_LANE_ID` the readiness probe accepts: 16 to 128 characters
 once stripped (`owning_test_lane_id()`, `TEST_LANE_ID_MIN_LENGTH` and `TEST_LANE_ID_MAX_LENGTH` in

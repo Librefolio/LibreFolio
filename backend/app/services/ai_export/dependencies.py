@@ -85,7 +85,7 @@ from backend.app.logging_config import get_logger
 from backend.app.schemas.signals.vocabulary import SignalTemporalClass
 from backend.app.services.ai_export.components.envelope import SectionEnvelope, build_envelope
 from backend.app.services.ai_export.components.registry import ComponentRegistry
-from backend.app.services.ai_export.components.types import BuildScope, DetailLevel, ResourceKey
+from backend.app.services.ai_export.components.types import BuildScope, DetailLevel, Domain, ResourceKey
 from backend.app.services.ai_export.temporal.plan import BucketPlan
 from backend.app.services.ai_export.temporal.policy import BucketDetailLevel, BucketingPolicy
 from backend.app.utils.runtime.errors import reason_code_of, root_cause, shown_error, traceback_reported, traceback_reporting_request
@@ -157,6 +157,17 @@ def build_indicator_bucket_plan_for_scope(
 
 class BuildContextScopeError(ValueError):
     """Raised when `BuildContext`'s `BuildScope`/`BucketPlan`/session wiring is missing or inconsistent."""
+
+
+def require_scope(context: BuildContext, domain: Domain, *, owner: str) -> BuildScope:
+    """The context's `BuildScope`, which must be there and of ``domain``; ``owner`` names the component in the error."""
+
+    scope = context.scope
+    if scope is None:
+        raise BuildContextScopeError(f"{owner} requires a BuildContext constructed with a BuildScope")
+    if scope.domain is not domain:
+        raise BuildContextScopeError(f"{owner} requires BuildScope.domain == {domain.name}, got {scope.domain!r}")
+    return scope
 
 
 def _ensure_bucket_plan_matches_scope(scope: BuildScope, bucket_plan: BucketPlan) -> None:

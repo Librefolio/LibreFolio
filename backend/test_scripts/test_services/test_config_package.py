@@ -557,12 +557,13 @@ def test_instance_deletion_date_raises_on_anything_but_an_iso_date(monkeypatch, 
         pytest.param("Yes", True, id="Yes-any-case"),
         pytest.param("0", False, id="0"),
         pytest.param("false", False, id="false"),
-        pytest.param("on", False, id="on-is-not-accepted"),
-        pytest.param(" 1", False, id="never-stripped"),
+        pytest.param("on", True, id="on"),
+        pytest.param(" 1 ", True, id="spaces-around-ignored"),
+        pytest.param("2", False, id="2-is-off"),
     ],
 )
-def test_donation_popup_disabled_by_1_true_or_yes_in_any_case(monkeypatch, value, expected):
-    """(c) ``LIBREFOLIO_DISABLE_DONATION_POPUP``: ``1``, ``true`` or ``yes`` in any case turns the popup off; nothing else does."""
+def test_donation_popup_disabled_by_1_true_on_or_yes_in_any_case(monkeypatch, value, expected):
+    """(c) ``LIBREFOLIO_DISABLE_DONATION_POPUP``: ``1``, ``true``, ``on`` or ``yes`` in any case, spaces around ignored, turns the popup off (DF-7); nothing else does."""
     _set_variable(monkeypatch, "LIBREFOLIO_DISABLE_DONATION_POPUP", value)
     assert donation_popup_disabled() is expected
     print_success(f"LIBREFOLIO_DISABLE_DONATION_POPUP={value!r}: donation_popup_disabled() is {expected}")

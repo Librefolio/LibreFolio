@@ -666,7 +666,7 @@ class TestReportSetPlugin:
                         plugin.parse(SAMPLE_DIR / name, broker_id=1)
 
     def test_combined_parse_contract(self, code: str, plugin: BRIMProvider):
-        """Positions point at extracted assets; every transaction carries ``import`` and the history tag; one opening, the earliest."""
+        """Positions point at extracted assets; every transaction carries ``import`` and the history tag; one opening, the earliest (none when the set states no balance)."""
         for path in _combined_samples_for(plugin):
             out = plugin.parse(path, broker_id=1)
 
@@ -674,6 +674,8 @@ class TestReportSetPlugin:
             assert positions <= set(out.extracted_assets), f"{path.name}: positions on assets that were not extracted: {positions - set(out.extracted_assets)}"
             untagged = [tx.description for tx in out.transactions if not {"import", plugin.history_tag} <= set(tx.tags or [])]
             assert not untagged, f"{path.name}: transactions without the import and {plugin.history_tag!r} tags: {untagged}"
+            if not out.checkpoints and not out.verifications:
+                continue  # a set that states no balance (a securities export alone) has no truth point: nothing to compare with the bank
             kinds = [checkpoint.kind for checkpoint in out.checkpoints]
             assert kinds.count("opening") == 1, f"{path.name}: checkpoint kinds {kinds}"
             opening = next(checkpoint for checkpoint in out.checkpoints if checkpoint.kind == "opening")
@@ -1586,7 +1588,7 @@ class TestBrokerParserCoverageHelpers:
         assert sell_tx.broker_id == 42
         assert sell_tx.date == date(2025, 2, 1)
         assert sell_tx.quantity == Decimal("-0.01000000")
-        assert sell_tx.cash is not None and sell_tx.cash.amount == Decimal("995.00")
+        assert sell_tx.cash is not None and sell_tx.cash.amount == Decimal("1000.00")  # 995 received + the 5 of the FEE row
         assert fee_tx.cash is not None and fee_tx.cash.amount == Decimal("-5.00")
         assert sell_tx.asset_id in out.extracted_assets
         assert out.extracted_assets[sell_tx.asset_id].extracted_symbol == "BTC"
@@ -1745,17 +1747,21 @@ class TestBrokerParserCoverageHelpers:
     # pinned where a securities row and its account row meet (test_brim_credit_agricole.py, TestNoAutoCash); here, the case that
     # has no account at all.
 
-    def test_credit_agricole_a_securities_export_alone_books_no_cash_and_no_counter_entry(self):
-        """A set with no account export has no cash to import: the transfers in (cashless) are booked, every other row is named
-        as left out, and nothing is added to balance anything."""
+    def test_credit_agricole_a_securities_export_alone_imports_its_rows_with_their_own_cash_and_a_neutral_leg(self):
+        """IP-1 (15/12/2026): a set with no account export has no account to state the cash of a coupon, a purchase or a maturity, so
+        each of those rows is imported on its own (``no_account``) with the money the securities export gives it, and the parse adds the
+        neutral leg of a purchase, a redemption and a maturity (``Cassa neutra``) so the cash never goes below zero before the account."""
         out = _ca_securities_alone()
 
-        assert out.transactions, "the transfers in are still imported"
-        assert all(tx.type == TransactionType.ADJUSTMENT and tx.cash is None for tx in out.transactions)
-        assert not any("auto_cash" in (tx.tags or []) for tx in out.transactions)
-        assert not any(tx.type in (TransactionType.DEPOSIT, TransactionType.WITHDRAWAL) for tx in out.transactions)
-        left_out = [notice for notice in out.warnings if notice.code == "excluded_outside_cash_coverage"]
-        assert len(left_out) == 1 and left_out[0].severity == "warning" and left_out[0].evidence, "the rows with no account to state their cash are listed, not lost"
+        tagged = [tx for tx in out.transactions if "no_account_cover" in (tx.tags or [])]
+        assert tagged, "the rows with no account export are imported, and tagged"
+        assert not any("auto_cash" in (tx.tags or []) for tx in out.transactions), "the 1.5.0 automatic legs are not back"
+        legs = [tx for tx in out.transactions if tx.type in (TransactionType.DEPOSIT, TransactionType.WITHDRAWAL)]
+        assert legs and all(tx in tagged and (tx.description or "").startswith("Cassa neutra: ") for tx in legs), "every DEPOSIT and WITHDRAWAL is a neutral leg"
+        assert not any(tx.type == TransactionType.ADJUSTMENT and "no_account_cover" in (tx.tags or []) for tx in out.transactions), "a transfer in is not a no_account row"
+        assert not [notice for notice in out.warnings if notice.code == "excluded_outside_cash_coverage"], "the rows are no longer left out"
+        (notice,) = [notice for notice in out.warnings if notice.code == "ca_no_account_neutral"]
+        assert notice.severity == "info" and notice.context == {"count": 58} and notice.evidence, "the rows are listed, not lost"
 
     def test_credit_agricole_securities_ignores_recap_footer(self, tmp_path):
         """CA can append a recap/summary row at the very end of the XLSX export
@@ -3807,6 +3813,10 @@ class TestPluginFrontendContract:
     CONTRACT_SAMPLES = [
         ("broker_credit_agricole", _ContractSampleSet("broker_credit_agricole", 0, "credit_agricole-main-set")),
         ("broker_credit_agricole", _ContractSampleSet("broker_credit_agricole", 1, "credit_agricole-gap-set")),
+        ("broker_credit_agricole", _ContractSampleSet("broker_credit_agricole", 2, "credit_agricole-history-set")),
+        ("broker_credit_agricole", _ContractSampleSet("broker_credit_agricole", 3, "credit_agricole-early-set")),
+        # IP-3: the history securities export as a set of its own, the account role absent (it is optional).
+        ("broker_credit_agricole", _ContractSampleSet("broker_credit_agricole", 4, "credit_agricole-history-securities-set")),
         ("broker_credit_agricole", CA_ACCOUNT_ONLY),
         ("broker_credit_agricole", CA_SECURITIES_ONLY),
         ("broker_danske_bank", _ContractSampleSet("broker_danske_bank", 0, "danske_bank-main-set")),
@@ -4075,9 +4085,11 @@ class TestCreditAgricoleCanonicalCharacterization:
       literal by comparing the two as multisets before this one was written. The warning ``ca_account_maturity_unlinked`` is
       kept from the 1.5.0 literal although the 2.0.0 plugin does not emit it (``Booking.warnings`` is never copied into the
       parse output): see ``test_credit_agricole_account_unidentifiable_maturity_books_full_sell``.
-    - ``securities``: only the 36 transfers in are imported (cashless adjustments) and every other row is listed as left out, because
-      a securities export alone has no account to state the cash of a coupon, a purchase or a maturity. The automatic cash legs of
-      1.5.0 are gone by design.
+    - ``securities``: the 36 transfers in are imported as cashless adjustments, exactly as the literal below holds them. Since IP-1
+      (15/12/2026) every other row with a Controvalore is imported too, as a ``no_account`` row: its own money, the tag
+      ``no_account_cover`` and, for a purchase, a redemption and a maturity, a neutral leg. The literal is the part of the output that
+      did not change (the transfers, their assets and the succession notice); the rest is checked by ``_check_no_account_rows`` against
+      figures worked out from the CSV by hand, never from the parser. The automatic cash legs of 1.5.0 are not back: a coupon has none.
     - The combined file does not depend on the format of its members, so the XLSX needs no row offset.
     """
 
@@ -4703,139 +4715,6 @@ class TestCreditAgricoleCanonicalCharacterization:
                 },
             ],
             "warnings": [
-                {
-                    "severity": "warning",
-                    "code": "excluded_outside_cash_coverage",
-                    "message": "58 operazioni si sono regolate in giorni che nessun file del conto copre: non vengono importate.",
-                    "evidence": [
-                        {
-                            "title": "Titoli",
-                            "headers": ["Data operazione", "Nome", "Causale", "Prezzo", "Quantità", "Controvalore"],
-                            "rows": [
-                                ["01/08/2024", "BTP 1/08/30 0.95%", "CEDOLA", "0,00", "50000", "207,81"],
-                                ["01/08/2024", "BTP 01/08/31 0,60%", "CEDOLA", "0,00", "50000", "131,25"],
-                                ["15/08/2024", "BTP 15/02/29 0,45%", "CEDOLA", "0,00", "50000", "98,44"],
-                                ["27/10/2024", "BTP FUT 27-04-37 CUM", "CEDOLA", "0,00", "20000", "65,62"],
-                                ["28/10/2024", "BTP 19-27 0.65FOICUM", "CEDOLA", "0,00", "40000", "345,50"],
-                                ["28/10/2024", "BTP 19-27 0.65%FOIEX", "CEDOLA", "0,00", "35000", "302,31"],
-                                ["16/11/2024", "BTP FUT 16-11-33 CUM", "CEDOLA", "0,00", "55000", "180,47"],
-                                ["17/11/2024", "BTP 17-11-28 FUT CUM", "CEDOLA", "0,00", "85000", "223,12"],
-                                ["21/11/2024", "BTP 05/26 0.55FOICUM", "CEDOLA", "0,00", "30000", "219,59"],
-                                ["26/11/2024", "BTP 20-25 1.40FOICUM", "CEDOLA", "0,00", "95000", "1028,03"],
-                                ["01/12/2024", "BTP 1/12/2026 1.25%", "CEDOLA", "0,00", "40000", "218,75"],
-                                ["01/02/2025", "BTP 1/08/30 0.95%", "CEDOLA", "0,00", "50000", "207,81"],
-                                ["01/02/2025", "BTP 01/08/31 0,60%", "CEDOLA", "0,00", "50000", "131,25"],
-                                ["15/02/2025", "BTP 15/02/29 0,45%", "CEDOLA", "0,00", "50000", "98,44"],
-                                ["17/02/2025", "BTP PIU 25-2-33 CUM", "ACQ.CONT.SU MERC.", "100,00", "15000", "15.000,00"],
-                                ["27/04/2025", "BTP FUT 27-04-37 CUM", "CEDOLA", "0,00", "20000", "65,62"],
-                                ["28/04/2025", "BTP 19-27 0.65FOICUM", "CEDOLA", "0,00", "40000", "404,14"],
-                                ["28/04/2025", "BTP 19-27 0.65%FOIEX", "CEDOLA", "0,00", "35000", "353,62"],
-                                ["16/05/2025", "BTP FUT 16-11-33 CUM", "CEDOLA", "0,00", "55000", "180,47"],
-                                ["17/05/2025", "BTP 17-11-28 FUT CUM", "CEDOLA", "0,00", "85000", "223,12"],
-                                ["21/05/2025", "BTP 05/26 0.55FOICUM", "CEDOLA", "0,00", "30000", "348,57"],
-                                ["25/05/2025", "BTP PIU 25-2-33 CUM", "CEDOLA", "0,00", "15000", "93,52"],
-                                ["26/05/2025", "BTP 20-25 1.40FOICUM", "TITOLI SCADUTI", "100,80", "0", "95.665,00"],
-                                ["26/05/2025", "BTP 20-25 1.40FOICUM", "CEDOLA", "0,00", "95000", "1506,00"],
-                                ["01/06/2025", "BTP 1/12/2026 1.25%", "CEDOLA", "0,00", "40000", "218,75"],
-                                ["24/07/2025", "BTP 01/03/35 3,35%", "ACQ.CONT.SU MERC.", "99,95", "50000", "50.683,13"],
-                                ["24/07/2025", "BTP 1/3/32 1,65%", "ACQ.CONT.SU MERC.", "92,43", "50000", "46.603,73"],
-                                ["01/08/2025", "BTP 1/08/30 0.95%", "CEDOLA", "0,00", "50000", "207,81"],
-                                ["01/08/2025", "BTP 01/08/31 0,60%", "CEDOLA", "0,00", "50000", "131,25"],
-                                ["15/08/2025", "BTP 15/02/29 0,45%", "CEDOLA", "0,00", "50000", "98,44"],
-                                ["25/08/2025", "BTP PIU 25-2-33 CUM", "CEDOLA", "0,00", "15000", "93,52"],
-                                ["01/09/2025", "BTP 1/3/32 1,65%", "CEDOLA", "0,00", "50000", "360,94"],
-                                ["01/09/2025", "BTP 01/03/35 3,35%", "CEDOLA", "0,00", "50000", "732,81"],
-                                ["27/10/2025", "BTP FUT 27-04-37 CUM", "CEDOLA", "0,00", "20000", "105,00"],
-                                ["28/10/2025", "BTP 19-27 0.65FOICUM", "CEDOLA", "0,00", "40000", "322,67"],
-                                ["28/10/2025", "BTP 19-27 0.65%FOIEX", "CEDOLA", "0,00", "35000", "282,34"],
-                                ["07/11/2025", "AMUNDI PIO GLOB EQ G", "SICAV: SOTTOSCR", "10,58", "1843.575", "20.129,44"],
-                                ["10/11/2025", "AMUNDI PRIMO INV LC", "FONDI: RIMBORSO", "5,41", "1867.178", "9984,47"],
-                                ["16/11/2025", "BTP FUT 16-11-33 CUM", "CEDOLA", "0,00", "55000", "180,47"],
-                                ["17/11/2025", "BTP 17-11-28 FUT CUM", "CEDOLA", "0,00", "85000", "223,12"],
-                                ["21/11/2025", "BTP 05/26 0.55FOICUM", "CEDOLA", "0,00", "30000", "167,74"],
-                                ["25/11/2025", "BTP PIU 25-2-33 CUM", "CEDOLA", "0,00", "15000", "93,52"],
-                                ["01/12/2025", "BTP 1/12/2026 1.25%", "CEDOLA", "0,00", "40000", "218,75"],
-                                ["01/02/2026", "BTP 1/08/30 0.95%", "CEDOLA", "0,00", "50000", "207,81"],
-                                ["01/02/2026", "BTP 01/08/31 0,60%", "CEDOLA", "0,00", "50000", "131,25"],
-                                ["15/02/2026", "BTP 15/02/29 0,45%", "CEDOLA", "0,00", "50000", "98,44"],
-                                ["25/02/2026", "BTP PIU 25-2-33 CUM", "CEDOLA", "0,00", "15000", "93,52"],
-                                ["01/03/2026", "BTP 01/03/35 3,35%", "CEDOLA", "0,00", "50000", "732,81"],
-                                ["01/03/2026", "BTP 1/3/32 1,65%", "CEDOLA", "0,00", "50000", "360,94"],
-                                ["27/04/2026", "BTP FUT 27-04-37 CUM", "CEDOLA", "0,00", "20000", "105,00"],
-                                ["28/04/2026", "BTP 19-27 0.65%FOIEX", "CEDOLA", "0,00", "35000", "258,99"],
-                                ["28/04/2026", "BTP 19-27 0.65FOICUM", "CEDOLA", "0,00", "40000", "295,99"],
-                                ["16/05/2026", "BTP FUT 16-11-33 CUM", "CEDOLA", "0,00", "55000", "324,84"],
-                                ["17/05/2026", "BTP 17-11-28 FUT CUM", "CEDOLA", "0,00", "85000", "223,12"],
-                                ["21/05/2026", "BTP 05/26 0.55FOICUM", "TITOLI SCADUTI", "100,40", "0", "30.105,00"],
-                                ["21/05/2026", "BTP 05/26 0.55FOICUM", "CEDOLA", "0,00", "30000", "338,04"],
-                                ["25/05/2026", "BTP PIU 25-2-33 CUM", "CEDOLA", "0,00", "15000", "93,52"],
-                                ["01/06/2026", "BTP 1/12/2026 1.25%", "CEDOLA", "0,00", "40000", "218,75"],
-                            ],
-                            "row_numbers": [
-                                38,
-                                39,
-                                40,
-                                41,
-                                42,
-                                43,
-                                44,
-                                45,
-                                46,
-                                47,
-                                48,
-                                49,
-                                50,
-                                51,
-                                52,
-                                53,
-                                54,
-                                55,
-                                56,
-                                57,
-                                58,
-                                59,
-                                60,
-                                61,
-                                62,
-                                63,
-                                64,
-                                65,
-                                66,
-                                67,
-                                68,
-                                69,
-                                70,
-                                71,
-                                72,
-                                73,
-                                74,
-                                75,
-                                76,
-                                77,
-                                78,
-                                79,
-                                80,
-                                81,
-                                82,
-                                83,
-                                84,
-                                85,
-                                86,
-                                87,
-                                88,
-                                89,
-                                90,
-                                91,
-                                92,
-                                93,
-                                94,
-                                95,
-                            ],
-                            "comment": "Il conto non ha righe per il giorno in cui queste operazioni si sono regolate, quindi il denaro non si vede. Scarica il conto per quel periodo, o inseriscile a mano.",
-                        },
-                    ],
-                    "context": {"count": 58, "reason": "outside_cash_coverage"},
-                },
                 {
                     "severity": "info",
                     "code": "ca_succession_transfer_in",
@@ -5683,6 +5562,88 @@ class TestCreditAgricoleCanonicalCharacterization:
         role = _CA_ROLE_SECURITIES if path.name.startswith("credit_agricole-export") else _CA_ROLE_ACCOUNT
         return _ca_alone(role, path)
 
+    @staticmethod
+    def _hand_figures(csv_path: Path) -> dict[str, Any]:
+        """What the securities sample must become, worked out from its lines with the csv module alone (never from the parser).
+
+        A coupon is one INTEREST of its Controvalore; a purchase (``ACQ.CONT.SU MERC.``, ``SICAV: SOTTOSCR``) a BUY and the DEPOSIT of
+        the same money; a redemption (``FONDI: RIMBORSO``) a SELL and the WITHDRAWAL of the same money; a maturity (``TITOLI SCADUTI``)
+        a SELL of the principal at par (the nominal held, that is the transfers in of its title), the premium above it as an INTEREST,
+        and the WITHDRAWAL of the principal. A transfer in (``GIRO ALTRO DOSSIER``, ``VERS.TITOLI``) is imported as before.
+        """
+        with csv_path.open(encoding="utf-8-sig", newline="") as handle:
+            lines = [cells for cells in csv.reader(handle, delimiter=";") if len(cells) > 8 and cells[3] and cells[0] != "Data operazione"]
+
+        def amount(text: str) -> Decimal:
+            return Decimal(text.replace(".", "").replace(",", "."))  # the bank's number format
+
+        held: dict[str, Decimal] = {}
+        for cells in lines:
+            if cells[3] in ("GIRO ALTRO DOSSIER", "VERS.TITOLI"):
+                held[cells[1]] = held.get(cells[1], Decimal(0)) + Decimal(cells[7])
+        interest = buys = redemptions = Decimal(0)
+        principal = premium = Decimal(0)
+        counts = {"INTEREST": 0, "BUY": 0, "DEPOSIT": 0, "SELL": 0, "WITHDRAWAL": 0}
+        for cells in lines:
+            money = amount(cells[8])
+            if cells[3] == "CEDOLA":
+                interest += money
+                counts["INTEREST"] += 1
+            elif cells[3] in ("ACQ.CONT.SU MERC.", "SICAV: SOTTOSCR"):
+                buys += money
+                counts["BUY"] += 1
+                counts["DEPOSIT"] += 1
+            elif cells[3] == "FONDI: RIMBORSO":
+                redemptions += money
+                counts["SELL"] += 1
+                counts["WITHDRAWAL"] += 1
+            elif cells[3] == "TITOLI SCADUTI":
+                par = held[cells[1]]  # nominal held, price 100: the principal in euro is the nominal
+                principal += par
+                premium += money - par
+                counts["SELL"] += 1
+                counts["WITHDRAWAL"] += 1
+                counts["INTEREST"] += 1
+        return {"names": {cells[1] for cells in lines}, "counts": counts, "interest": interest + premium, "buys": buys, "sells": redemptions + principal, "legs_in": buys, "legs_out": redemptions + principal}
+
+    def _check_no_account_rows(self, got: dict[str, Any], old: dict[str, Any], csv_path: Path) -> None:
+        """The securities sample alone, parsed: the old literal's part that cannot change, and the IP-1 rows against hand figures."""
+        tag = "no_account_cover"
+        old_names = {asset_id: info["extracted_name"] for asset_id, info in old["extracted_assets"].items()}
+        names = {asset_id: info["extracted_name"] for asset_id, info in got["extracted_assets"].items()}
+
+        def by_name(items: list[dict[str, Any]], table: dict[int, str]) -> list[dict[str, Any]]:
+            return [{**tx, "asset_id": table.get(tx["asset_id"], tx["asset_id"])} for tx in items]
+
+        # the transfers in: the old literal, one for one, in order (the fake ids are numbered in booking order, so compared by name)
+        kept = [tx for tx in got["transactions"] if tag not in tx["tags"]]
+        assert by_name(kept, names) == by_name(old["transactions"], old_names), "the 36 transfers in changed"
+        # the succession notice: the old one, unchanged
+        succession = [warning for warning in got["warnings"] if warning["code"] == "ca_succession_transfer_in"]
+        assert succession == [warning for warning in old["warnings"] if warning["code"] == "ca_succession_transfer_in"]
+        assert [warning for warning in got["warnings"] if warning["code"] == "excluded_outside_cash_coverage"] == []
+        (neutral,) = [warning for warning in got["warnings"] if warning["code"] == "ca_no_account_neutral"]
+        assert (neutral["severity"], neutral["context"]) == ("info", {"count": 58})
+        assert len(neutral["evidence"]) == 1 and len(neutral["evidence"][0]["rows"]) == 58 and len(neutral["evidence"][0]["row_numbers"]) == 58
+
+        figures = self._hand_figures(csv_path)
+        new = [tx for tx in got["transactions"] if tag in tx["tags"]]
+        assert all(tx["tags"][:2] == ["import", "credit_agricole"] for tx in new)
+        assert {kind: sum(1 for tx in new if tx["type"] == kind) for kind in figures["counts"]} == figures["counts"]
+        assert len(got["transactions"]) == 36 + sum(figures["counts"].values()) == 103
+
+        def total(kind: str) -> Decimal:
+            return sum((Decimal(tx["cash"]["amount"]) for tx in new if tx["type"] == kind), Decimal(0))
+
+        assert total("INTEREST") == figures["interest"]
+        assert total("BUY") == -figures["buys"] and total("DEPOSIT") == figures["legs_in"]
+        assert total("SELL") == figures["sells"] and total("WITHDRAWAL") == -figures["legs_out"]
+        # a leg carries no title, no quantity and the marker; the row it balances has the marker at the end of its description
+        assert all(tx["asset_id"] is None and tx["quantity"] == "0" and tx["description"].startswith("Cassa neutra: ") for tx in new if tx["type"] in ("DEPOSIT", "WITHDRAWAL"))
+        assert all(tx["description"].endswith(" [senza estratto conto]") for tx in new), "every transaction of a no_account row ends with the marker, the premium too"
+        assert set(names.values()) == figures["names"]
+        assert got["validation_issues"] == [] and got["field_todos"] == [] and got["checkpoints"] == [] and got["verifications"] == []
+
     @pytest.mark.parametrize(
         ("layout", "csv_path"),
         [(layout, csv_path) for layout, csv_path, _ in LAYOUTS],
@@ -5721,6 +5682,9 @@ class TestCreditAgricoleCanonicalCharacterization:
             "cost_basis_mode",
             "asset_event_id",
         }
+        if layout == "securities":
+            self._check_no_account_rows(_json_safe(csv_out), expected, csv_path)
+            return
         assert _json_safe(csv_out) == expected, f"{layout}: complete CSV parse output drifted"
 
     @pytest.mark.parametrize(
@@ -5738,6 +5702,11 @@ class TestCreditAgricoleCanonicalCharacterization:
         expected = self.EXPECTED_OUTPUTS[layout]
         xlsx_out = self._parse(xlsx_path)
 
+        if layout == "securities":
+            csv_path = next(csv_path for name, csv_path, _ in self.LAYOUTS if name == layout)
+            self._check_no_account_rows(_json_safe(xlsx_out), expected, csv_path)
+            assert _json_safe(xlsx_out) == _json_safe(self._parse(csv_path)), "securities: the XLSX parse differs from the CSV one"
+            return
         assert _json_safe(xlsx_out) == expected, f"{layout}: complete XLSX parse output drifted from the CSV one"
 
 
@@ -6153,21 +6122,36 @@ class TestComputedValuesAreRounded:
         issue = _decimal_limit_issue()(amount, Transaction, "cost_basis_override")
         assert issue is None, f"the per-unit cost basis {amount} the Intesa plugin computed is refused by decimal_limit_issue: {issue}"
 
-    def test_credit_agricole_bond_succession_price_over_100_is_rounded_by_the_plugin(self, tmp_path):
-        """Red. A bond carried in (GIRO ALTRO DOSSIER) at 95,123456789087 per 100 of nominal.
+    def test_intesa_snapshot_per_unit_cost_that_divides_exactly_keeps_its_short_form(self):
+        """A fiscal cost of 1000.00 EUR for 100 units seeds 10.00: a value that fits is not padded to 12 decimals."""
+        rows = read_rows(INTESA_PATRIMONIO_SAMPLE)
+        header = next(row for row in rows if any(str(cell).strip() == "Numero Quote" for cell in row))
+        cost_column = next(str(cell).strip() for cell in header if str(cell).strip().startswith("Controvalore di carico fiscale"))
+        assert _set_cells(rows, header, {"ISIN": self.INTESA_FUND_ISIN}, {"Numero Quote": "100", cost_column: "1.000,00"}) == 1, f"the sample has no fund {self.INTESA_FUND_ISIN} to edit"
 
-        Before: per-unit cost 0.95123456789087 (price / 100, 14 decimals), which the batch now refuses. Contract:
-        0.951234567891 (12 decimals, ROUND_HALF_EVEN: the digit after the 12th is 8, so not ROUND_DOWN's
-        0.951234567890), which decimal_limit_issue accepts.
+        out = IntesaSanpaoloBrokerProvider()._parse_patrimonio(rows, broker_id=9)
+
+        seed = next(tx for tx in out.transactions if tx.type == TransactionType.ADJUSTMENT and tx.asset_id in out.extracted_assets and out.extracted_assets[tx.asset_id].extracted_isin == self.INTESA_FUND_ISIN)
+        assert seed.cost_basis_override is not None
+        amount = seed.cost_basis_override.amount
+        assert str(amount) == "10.00", f"1000.00 EUR for 100 units seeds {amount}, expected 10.00"
+
+    def test_credit_agricole_bond_succession_price_over_100_is_rounded_by_the_plugin(self, tmp_path):
+        """Red. A bond carried in (GIRO ALTRO DOSSIER) at 95,12345678908767 per 100 of nominal.
+
+        Before: per-unit cost 0.9512345678908767 (price / 100, 16 significant digits), which the batch refuses. Contract
+        (DF-8, 15/12/2026): 0.951234567890877 (15 significant digits, ROUND_HALF_EVEN: the 16th digit is 7, so not
+        ROUND_DOWN's 0.951234567890876), which decimal_limit_issue accepts. Before DF-8 the case was 95,123456789087, cut
+        to 12 decimal places; its 0.95123456789087 now fits as it is.
         """
         rows = read_rows(CA_SAMPLE)
         header = rows[0]
-        assert _set_cells(rows, header, {"Nome": self.CA_BOND, "Causale": "GIRO ALTRO DOSSIER"}, {"Prezzo": "95,123456789087"}) == 1, f"the sample has no succession of {self.CA_BOND} to edit"
+        assert _set_cells(rows, header, {"Nome": self.CA_BOND, "Causale": "GIRO ALTRO DOSSIER"}, {"Prezzo": "95,12345678908767"}) == 1, f"the sample has no succession of {self.CA_BOND} to edit"
 
         out = _ca_parse_rows(rows, _CA_ROLE_SECURITIES, tmp_path)
 
         costs = _succession_costs(out, self.CA_BOND)
-        assert Decimal("0.951234567891") in costs, f"a {self.CA_BOND} carried in at 95,123456789087 per 100 seeds per-unit cost bases {sorted(costs)}: the batch refuses 14 decimals; expected 0.951234567891 (round_computed_value)"
+        assert Decimal("0.951234567890877") in costs, f"a {self.CA_BOND} carried in at 95,12345678908767 per 100 seeds per-unit cost bases {sorted(costs)}: the batch refuses 16 significant digits; expected 0.951234567890877 (round_computed_value)"
         refused = {cost: _decimal_limit_issue()(cost, Transaction, "cost_basis_override") for cost in costs}
         assert not {cost: issue for cost, issue in refused.items() if issue is not None}, f"decimal_limit_issue still refuses the bond cost bases the plugin computed: {refused}"
 

@@ -14,6 +14,7 @@ import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {SIGN_TEXT} from '$lib/theme/toneClasses';
 import type {RewardEntry} from './rewardLotGroups';
 import type {DisplayRow, LotSummarySchema} from './unifiedLotsRows';
+import {resolveQbqScale, scaleUnitPrice} from './lotWacPriceChartHelpers';
 import {formatLotQuantityCell, formatLotQuantityMasked, ratioOrNull, sumCompleteOrNull, sumNumeric, weightedAverageCompleteOrNull, type LotState} from './unifiedLotsTableHelpers';
 
 interface LotCellsContext {
@@ -22,6 +23,9 @@ interface LotCellsContext {
     /** The interface's translator, read at the moment of use. */
     translate: () => (key: string, options?: {values: Record<string, string | number>}) => string;
     currency: () => string;
+    /** The asset's quote_base_quantity (e.g. 100 for bonds priced per 100 nominal): unit prices arrive per single unit
+     * and are written per this many, as the price chart's axis reads them. */
+    quoteBaseQuantity: () => number;
     brokers: () => ReadonlyArray<BrokerLike>;
     brokerName: (brokerId: number | null | undefined) => string;
     isGroupOpen: (rowId: string) => boolean;
@@ -171,7 +175,9 @@ export function createLotCells(context: LotCellsContext) {
      * while the open quantity beside it was visible, since quantity × price rebuilds the value;
      * the quantity is masked now (D5′), so the price has nothing left to reveal.
      */
-    function unitPriceCell(value: number | null): HtmlCell | string {
+    function unitPriceCell(perUnit: number | null): HtmlCell | string {
+        // Per single unit as the API sends it, written on the asset's quote scale (a bond quoted per 100: 98.70, not 0.987).
+        const value = scaleUnitPrice(perUnit, resolveQbqScale(context.quoteBaseQuantity()));
         if (value == null) return '—';
         return {
             type: 'html',

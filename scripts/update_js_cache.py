@@ -126,6 +126,16 @@ LIBRARIES = {
         "entry": "mermaid-layout-elk.esm.min.mjs",
         "vendor_dir_key": "mkdocs",
     },
+    # The «Buy Me a Coffee» button of the guide: our own copy, so that opening a page asks nothing of Buy Me a Coffee.
+    # No `sha256` on purpose: when they redraw the button, the next docs build takes the new one. `optional`: it is an
+    # ornament, so a build without it goes on and the guide shows a text link (javascripts/bmc-widget.js).
+    "bmc-button": {
+        "type": "image",
+        "url": "https://cdn.buymeacoffee.com/buttons/v2/default-green.png",
+        "target": "default-green.png",
+        "vendor_dir_key": "mkdocs",
+        "optional": True,
+    },
     "noto-color-emoji": {
         "type": "font",
         "css_url": "https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap",
@@ -695,8 +705,8 @@ def update_library(vendor_dir: Path, manifest: dict, name: str, config: dict, fo
     Update a single library.
 
     Returns True if updated, False if already up-to-date.
-    Dispatches to type-specific handler (js, font or npm-esm). A js library's companions
-    are checked on every run, whether the script itself changed or not.
+    Dispatches to type-specific handler (font, emoji subset, npm-esm, else a single file: js or image). A js
+    library's companions are checked on every run, whether the script itself changed or not.
     """
     resource_type = config.get("type", "js")
     if resource_type == "font":
@@ -712,7 +722,7 @@ def update_library(vendor_dir: Path, manifest: dict, name: str, config: dict, fo
 
 
 def _update_js_file(vendor_dir: Path, manifest: dict, name: str, config: dict, force: bool = False) -> bool:  # noqa: C901 — flat update pipeline with guard returns, no nested logic
-    """The single-file JS logic: True if the script was written, False if up to date or not downloadable."""
+    """The single-file logic (a script, an image): True if written, False if up to date or not downloadable."""
     print(f"📦 Checking {name}...")
 
     lib_data = manifest.get("libraries", {}).get(name, {})
@@ -743,9 +753,11 @@ def _update_js_file(vendor_dir: Path, manifest: dict, name: str, config: dict, f
 
     # Download current version
     content = download_file(config["url"])
-    if content is None:
+    if not _usable(config["target"], content):
         if file_exists:
             print("  ⚠️  Download failed, keeping cached version")
+        elif config.get("optional"):
+            print("  ⚠️  Download failed and no cached version exists: optional, the build goes on without it")
         else:
             print("  ❌ Download failed and no cached version exists")
             _hard_fail(name, "download failed, no cached version")
@@ -801,8 +813,8 @@ def _update_js_file(vendor_dir: Path, manifest: dict, name: str, config: dict, f
     return True
 
 
-#: A font file's first bytes, by extension: an error page served with a 200 must not be cached as a font.
-_FILE_SIGNATURES = {".woff": b"wOFF", ".woff2": b"wOF2"}
+#: A file's first bytes, by extension: an error page served with a 200 must not be cached as a font or an image.
+_FILE_SIGNATURES = {".woff": b"wOFF", ".woff2": b"wOF2", ".png": b"\x89PNG\r\n\x1a\n"}
 
 
 def _usable(file_name: str, content: Optional[bytes]) -> bool:

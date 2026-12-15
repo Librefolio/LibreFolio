@@ -2,6 +2,7 @@ import {defineConfig} from 'vitest/config';
 import {svelte} from '@sveltejs/vite-plugin-svelte';
 import {svelteTesting} from '@testing-library/svelte/vite';
 import path from 'path';
+import {lucideIcons} from './scripts/vitest-lucide-icons.mjs';
 
 export default defineConfig({
     // I due plugin servono solo ai *component test*: senza di loro un `.svelte`
@@ -10,7 +11,9 @@ export default defineConfig({
     // `svelteTesting` aggiunge la condizione di risoluzione `browser` (Svelte 5
     // in Node risolverebbe la build server, che non produce DOM) e lo smontaggio
     // automatico dei componenti fra un test e l'altro.
-    plugins: [svelte(), svelteTesting()],
+    // `lucideIcons` (Vitest only): an `import {X} from 'lucide-svelte'` would compile every icon of the package, once per
+    // test file (about 8 s of the 10 s a hook has). The plugin loads just the icons each file names.
+    plugins: [lucideIcons({root: __dirname}), svelte(), svelteTesting()],
     test: {
         include: ['src/**/*.test.ts'],
         // The `@embedpdf/*` packages are direct dependencies (package.json), so Vitest externalizes them and Node would load

@@ -9,7 +9,7 @@
  *
  * Two blocks then pin V11 (workstream Y, lot Y12b): the opening value a BUY
  * marker shows is the backend's `opening_value`, read by `eventOpeningValue`,
- * and LotWacPriceChart.svelte's source is read to pin the tooltip's glue, which
+ * and the source of lotWacTooltips.ts is read to pin the tooltip's glue, which
  * a node test cannot render. The next two pin Y-30 the same way: the market
  * price line is the asset's own `market_price_history`, read by
  * `marketPriceLine`, and the source is read to pin that the component reads it.
@@ -31,7 +31,6 @@ import {
     eventTimelineOrder,
     findTransferArriveEvent,
     findTransferDepartEvent,
-    isoDateToUtcMs,
     LOT_BUBBLE_MAX_RADIUS,
     LOT_BUBBLE_MIN_RADIUS,
     LOT_BUBBLE_ZERO_EPS,
@@ -47,7 +46,6 @@ import {
     scaleUnitPrice,
     sortDates,
     toPercentSeries,
-    utcMsToIsoDate,
     valueOnDrawnLine,
     type LotEventInput,
     type LotEventKind,
@@ -58,33 +56,6 @@ describe('sortDates', () => {
         expect(sortDates('2024-01-01', '2024-03-15')).toBeLessThan(0);
         expect(sortDates('2024-03-15', '2024-01-01')).toBeGreaterThan(0);
         expect(sortDates('2024-03-15', '2024-03-15')).toBe(0);
-    });
-});
-
-describe('isoDateToUtcMs / utcMsToIsoDate', () => {
-    it('maps a calendar day to its UTC-midnight epoch and back', () => {
-        const ms = isoDateToUtcMs('2024-03-15');
-        expect(ms).toBe(Date.UTC(2024, 2, 15));
-        expect(utcMsToIsoDate(ms)).toBe('2024-03-15');
-    });
-
-    it('returns NaN when a component is not a finite number', () => {
-        expect(isoDateToUtcMs('2024-03-xx')).toBeNaN();
-        expect(isoDateToUtcMs('not-a-date')).toBeNaN();
-    });
-
-    it('zero-pads single-digit month and day on the way back', () => {
-        expect(utcMsToIsoDate(Date.UTC(2024, 0, 5))).toBe('2024-01-05');
-    });
-});
-
-// WHY: `Date.UTC(24, …)` reads the year as 1924, and an unpadded year would write `24-03-01`: the zoom window of a chart
-// whose lot starts in the year 24 sat a century off.
-describe('isoDateToUtcMs / utcMsToIsoDate with a year before 100', () => {
-    it.each(['0024-03-01', '0001-01-01', '0099-12-31'])('%s is read in its own year and written back whole', (date) => {
-        const ms = isoDateToUtcMs(date);
-        expect(new Date(ms).toISOString().slice(0, 10)).toBe(date);
-        expect(utcMsToIsoDate(ms)).toBe(date);
     });
 });
 
@@ -658,9 +629,9 @@ describe('eventOpeningValue — a BUY’s opening value is the backend’s openi
 });
 
 describe('LotWacPriceChart BUY tooltip — the opening value’s glue on the source (Y12b, V11)', () => {
-    /** LotWacPriceChart.svelte as it is on disk: a node test cannot render the tooltip it builds. */
-    function componentSource(): string {
-        return readFileSync(new URL('./LotWacPriceChart.svelte', import.meta.url), 'utf8');
+    /** lotWacTooltips.ts, the chart's tooltip builders, as it is on disk: what the tooltip computes is read off its source. */
+    function tooltipSource(): string {
+        return readFileSync(new URL('./lotWacTooltips.ts', import.meta.url), 'utf8');
     }
 
     /** `code` without its comments: a comment that names a call is not the call. Cut at `//`, so it assumes no string of the code holds one. */
@@ -683,15 +654,15 @@ describe('LotWacPriceChart BUY tooltip — the opening value’s glue on the sou
     }
 
     /**
-     * The BUY branch of buildMarkerTooltip, comments removed, so the pins cannot match code elsewhere in the component.
+     * The BUY branch of buildMarkerTooltip, comments removed, so the pins cannot match code elsewhere in the module.
      * The function's body is the first block after its name, which holds while its signature carries no brace. Throws,
      * naming the block, when either is not found.
      */
     function buyBranch(): string {
-        const tooltip = blockAfter(componentSource(), 'function buildMarkerTooltip(', '{');
-        if (tooltip === undefined) throw new Error('LotWacPriceChart.svelte: the body of function buildMarkerTooltip(…) { … } was not found');
+        const tooltip = blockAfter(tooltipSource(), 'function buildMarkerTooltip(', '{');
+        if (tooltip === undefined) throw new Error('lotWacTooltips.ts: the body of function buildMarkerTooltip(…) { … } was not found');
         const branch = blockAfter(tooltip, "if (event.kind === 'BUY')", '{');
-        if (branch === undefined) throw new Error("LotWacPriceChart.svelte: buildMarkerTooltip holds no if (event.kind === 'BUY') { … } branch");
+        if (branch === undefined) throw new Error("lotWacTooltips.ts: buildMarkerTooltip holds no if (event.kind === 'BUY') { … } branch");
         return withoutComments(branch);
     }
 
@@ -710,7 +681,7 @@ describe('LotWacPriceChart BUY tooltip — the opening value’s glue on the sou
         expect(branch, 'the BUY branch shows the quantity row').toMatch(/\blabels\.quantity\b/);
         expect(branch, 'the BUY branch shows the unit-price row').toMatch(/\blabels\.unitPrice\b/);
         expect(branch, 'the BUY branch shows the opening-value row').toMatch(/\blabels\.openingValue\b/);
-        expect(withoutComments(componentSource()), 'the import pin sees a name the component imports from ./lotWacPriceChartHelpers today').toMatch(importFromHelpers('toPercentSeries'));
+        expect(withoutComments(tooltipSource()), 'the import pin sees a name the module imports from ./lotWacPriceChartHelpers today').toMatch(importFromHelpers('LOT_BUBBLE_ZERO_EPS'));
         for (const product of ['Math.abs(quantity) * unitPrice', 'quantity * unitPrice', 'unitPrice * Math.abs(quantity)', 'unitPrice * quantity']) {
             expect(product, 'the product pin sees this spelling').toMatch(QUANTITY_TIMES_PRICE);
         }
@@ -729,7 +700,7 @@ describe('LotWacPriceChart BUY tooltip — the opening value’s glue on the sou
 
     // Red on 1255f60b4: the component imports no eventOpeningValue.
     it('imports eventOpeningValue from ./lotWacPriceChartHelpers', () => {
-        expect(withoutComments(componentSource()), 'V11: LotWacPriceChart.svelte does not import eventOpeningValue from ./lotWacPriceChartHelpers').toMatch(importFromHelpers('eventOpeningValue'));
+        expect(withoutComments(tooltipSource()), 'V11: lotWacTooltips.ts does not import eventOpeningValue from ./lotWacPriceChartHelpers').toMatch(importFromHelpers('eventOpeningValue'));
     });
 });
 

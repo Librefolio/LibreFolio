@@ -863,7 +863,7 @@ async def _run_probe(
     captured_bundles: list[Any] = []
     event_captures: list[dict[str, Any]] = []
     original_loader = portfolio_broker_technical.load_technical_universe_bundle
-    original_selector = technical_shared.select_technical_events
+    original_selector = technical_shared.events.select_technical_events
 
     async def _capturing_loader(*args, **kwargs):
         bundle = await original_loader(*args, **kwargs)
@@ -881,7 +881,7 @@ async def _run_probe(
         return selected
 
     portfolio_broker_technical.load_technical_universe_bundle = _capturing_loader
-    technical_shared.select_technical_events = _capturing_selector
+    technical_shared.events.select_technical_events = _capturing_selector
     try:
         prepared = await service.prepare_request(user_id, request)
         response_model = await service.build_snapshot(user_id, request)
@@ -905,7 +905,7 @@ async def _run_probe(
         )
     finally:
         portfolio_broker_technical.load_technical_universe_bundle = original_loader
-        technical_shared.select_technical_events = original_selector
+        technical_shared.events.select_technical_events = original_selector
 
     response = response_model.model_dump(mode="json")
     canonical = canonical_json(response)

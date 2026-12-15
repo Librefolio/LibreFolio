@@ -20,6 +20,7 @@
     import {closureValueLabelKey, compareHistoryEvents, eventMarkerKind, getBroker as sharedGetBroker, groupCustodySlices, historyKey, unwrapScalar, type EventMarkerKind} from './lotCustodyModalHelpers';
     import {eventLabelKind, isUnknownOrNonZero, resolveBrokerName} from './lotChartShared';
     import {formatLotQuantity} from './unifiedLotsTableHelpers';
+    import {resolveQbqScale, scaleUnitPrice} from './lotWacPriceChartHelpers';
     import {uiLocale} from '$lib/stores/app/uiLocale';
 
     type LotSummarySchema = z.infer<typeof schemas.LotSummarySchema>;
@@ -43,13 +44,16 @@
         history: ReadonlyArray<LotTimelineEventSchema>;
         brokers: ReadonlyArray<BrokerLike>;
         currency: string;
+        /** Asset quote_base_quantity (e.g. 100 for bonds priced per 100 nominal): unit prices arrive per single
+         * unit and are written per this many, as the price chart's axis reads them. */
+        quoteBaseQuantity?: number;
         onClose: () => void;
         onGotoTransaction?: (transactionId: number) => void;
         /** The matching method on screen (project 69): it names the realized P&L. */
         matchingMethod?: string;
     }
 
-    let {open, lot, history = [], brokers = [], currency, onClose, onGotoTransaction, matchingMethod = 'FIFO'}: Props = $props();
+    let {open, lot, history = [], brokers = [], currency, quoteBaseQuantity = 1, onClose, onGotoTransaction, matchingMethod = 'FIFO'}: Props = $props();
 
     let selectedHistoryKey = $state<string | null>(null);
 
@@ -93,7 +97,8 @@
      * price × quantity rebuilds nothing. Totals keep `formatPrice`, which masks.
      */
     function formatUnitPrice(value: unknown): string {
-        const parsed = parseNumber(value);
+        // Per single unit as the API sends it, written on the asset's quote scale (a bond quoted per 100: 98.70, not 0.987).
+        const parsed = scaleUnitPrice(parseNumber(value), resolveQbqScale(quoteBaseQuantity));
         if (parsed == null) return '—';
         // C-97c: a price under a cent keeps 4 significant digits instead of reading 0.00.
         const {min, max} = priceFractionDigits(parsed);
@@ -320,7 +325,7 @@
                     </div>
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
                         <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.modal.openingPrice')}</dt>
-                        <dd class="mt-1 text-sm font-medium text-lf-primary">{formatUnitPrice(lot.opening_unit_price)}</dd>
+                        <dd class="mt-1 text-sm font-medium text-lf-primary" data-testid="lot-custody-modal-opening-price">{formatUnitPrice(lot.opening_unit_price)}</dd>
                     </div>
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
                         <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.openingValue')}</dt>

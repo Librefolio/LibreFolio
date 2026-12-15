@@ -149,7 +149,7 @@ beforeAll(async () => {
     } catch (error) {
         harnessLoaded = {error};
     }
-}, 60_000);
+});
 
 function card(): Component<Record<string, unknown>> {
     if (loaded === undefined) throw new Error('the component under test was never loaded: its beforeAll did not run');
@@ -715,6 +715,51 @@ describe('ReportSetCard — the rest of the card is unchanged (guards)', () => {
         await fireEvent.change(the('report-set-upload-input', {}, missing), {target: {files: [upload]}});
 
         expect(onUploadMissing).toHaveBeenCalledWith('cash', upload);
+    });
+
+    describe('an optional role with no file (a securities-only set: the account export may be added)', () => {
+        const OPTIONAL_PLUGIN = {...PLUGIN, report_roles: [CUSTODY_ROLE, {...CASH_ROLE, required: false}]};
+        const OPTIONAL_PREVIEW = {
+            ...PREVIEW_INCOMPLETE,
+            roles: [
+                {code: 'custody', required: true, multiple: true, status: 'present', file_ids: ['cu-early']},
+                {code: 'cash', required: false, multiple: true, status: 'missing', file_ids: []},
+            ],
+            missing: [],
+            complete: true,
+        };
+
+        it('has its own block with an upload that adds the file into the role, and no «missing» warning', async () => {
+            const {onUploadMissing} = await mountCard({set: SET_INCOMPLETE, preview: OPTIONAL_PREVIEW, plugin: OPTIONAL_PLUGIN});
+
+            expect(all('report-set-missing'), 'an optional role is not missing').toHaveLength(0);
+            const optional = the('report-set-optional', {role: 'cash'});
+            const upload = new File(['probe'], 'probe-cash.csv', {type: 'text/csv'});
+            await fireEvent.change(the('report-set-upload-input', {}, optional), {target: {files: [upload]}});
+            the('report-set-upload-optional', {}, optional);
+
+            expect(onUploadMissing).toHaveBeenCalledWith('cash', upload);
+        });
+
+        it('a required role that is present, and an optional one that has a file, get no such block', async () => {
+            await mountCard({set: SET_INCOMPLETE, preview: OPTIONAL_PREVIEW, plugin: OPTIONAL_PLUGIN});
+            expect(all('report-set-optional').map((node) => node.getAttribute('data-role'))).toEqual(['cash']);
+        });
+
+        it('with a file in the optional role, there is no block for it', async () => {
+            await mountCard({
+                set: SET,
+                preview: {...PREVIEW, roles: PREVIEW.roles.map((role) => (role.code === 'cash' ? {...role, required: false} : role))},
+                plugin: OPTIONAL_PLUGIN,
+            });
+            expect(all('report-set-optional')).toHaveLength(0);
+        });
+
+        it('a required role that is missing keeps its «missing» block and gets no optional one', async () => {
+            await mountCard({set: SET_INCOMPLETE, preview: PREVIEW_INCOMPLETE});
+            the('report-set-missing', {role: 'cash'});
+            expect(all('report-set-optional')).toHaveLength(0);
+        });
     });
 
     it('a folded card shows no body', async () => {
