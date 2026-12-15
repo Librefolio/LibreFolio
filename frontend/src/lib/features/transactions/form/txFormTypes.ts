@@ -5,6 +5,7 @@
 import type {TransactionTypeCode} from '$lib/features/transactions/transactionTypeStore';
 import type {TxChange} from '../links/TxChangeBlock.svelte';
 import type {GroupRow} from '../links/txGroupRows';
+import type {TXReadItem} from '../types';
 import type {RoleBreak} from './txCharges';
 
 /** One issue of POST /transactions/validate, as the form reads it. */
@@ -55,6 +56,9 @@ export interface TxFormWacResult {
     qualifying_txs: Array<Record<string, any>>;
     missing_pairs: string[];
 }
+
+/** 66 DLG-3: the other charges of a saved parent, as far as their read has gone. */
+export type ParentGroup = {parentId: number | null; state: 'none' | 'loading' | 'ready' | 'error'; rows: TXReadItem[]};
 
 /** 66 TL-12: a change of broker or asset waiting for the confirmation, with the saved transactions it would unlink. */
 export type PendingChange = {apply: () => void; chargeKeys: string[]; parent: boolean; siblings: number[]; change: TxChange; from: string | null; to: string | null};
