@@ -54,6 +54,10 @@ structure, the snapshot comparison with its one exception, the reimport.
 
 The only ADJUSTMENT the plugin emits is an Invest stock split, which carries no charge (rule 6 has no case in Revolut).
 
+The last part of the module (``TestRevolutNumbers``) pins how numbers are read, on invented rows of both layouts: a
+value carrying both separators takes the last one as the decimal mark (``€1,234.56`` and ``€1.234,56`` are both
+1234.56), with one group or several, in money cells and in quantities; a lone decimal comma is read as before.
+
 Every input is a sample of ``sample_reports/`` or a file written in ``tmp_path`` (invented values). The reimport opens a
 private in-memory SQLite per test and disposes it: no server, no shared database.
 """
@@ -738,3 +742,91 @@ class TestWhatTheWizardWords:
         catalogue = load_catalog(language, fallback=False)
 
         assert all("{count" in str(_entry(catalogue, f"importWizard.brimNotice.{code}")) for code in INFO_NOTES)
+
+
+# =============================================================================
+# NUMBERS — with both separators, the decimal mark is the last one
+# =============================================================================
+
+
+def _numbers(out: BRIMParseOutput) -> List[Tuple[str, Decimal, Optional[Decimal]]]:
+    """Each transaction as (type, quantity, cash amount or None)."""
+    return [(tx.type.value, tx.quantity, tx.cash.amount if tx.cash else None) for tx in out.transactions]
+
+
+def _assert_numbers(out: BRIMParseOutput, expected: Sequence[Tuple[str, str, str]]) -> None:
+    """The output is exactly ``expected`` (type, quantity, cash amount), nothing refused and nothing warned."""
+    got = _numbers(out)
+    context = f"validation issues {[(issue.row, issue.code) for issue in out.validation_issues]}, warnings {[notice.message for notice in out.warnings]}"
+    assert got == [(kind, Decimal(quantity), Decimal(amount)) for kind, quantity, amount in expected], context
+    assert out.validation_issues == [] and out.warnings == [], context
+
+
+class TestRevolutNumbers:
+    """Money cells and quantities of both layouts. Invented rows, all far from midnight.
+
+    RED before the fix: a money cell with a dot then a comma; a quantity with both separators, in either order. Guards,
+    green before and after: a money cell with a comma then a dot, a lone decimal comma.
+    """
+
+    @pytest.mark.parametrize(
+        ("written", "read"),
+        [
+            pytest.param("€1.234,56", "1234.56", id="dot-then-comma"),
+            pytest.param("€1.234.567,89", "1234567.89", id="dot-groups-then-comma"),
+            pytest.param("€1,234.56", "1234.56", id="comma-then-dot"),
+            pytest.param("€1,234,567.89", "1234567.89", id="comma-groups-then-dot"),
+            pytest.param("€0,01", "0.01", id="lone-comma"),
+        ],
+    )
+    def test_invest_amount(self, tmp_path: Path, written: str, read: str):
+        """``Total Amount`` of a cash top-up."""
+        out = _parse(_write(tmp_path, INVEST_HEADER, [f'2024-03-01T08:00:00.000Z,,CASH TOP-UP,,,"{written}",EUR,1.00']))
+
+        _assert_numbers(out, [("DEPOSIT", "0", read)])
+
+    @pytest.mark.parametrize(
+        ("written", "read"),
+        [
+            pytest.param("1.000,5", "1000.5", id="dot-then-comma"),
+            pytest.param("1.234.567,5", "1234567.5", id="dot-groups-then-comma"),
+            pytest.param("1,000.5", "1000.5", id="comma-then-dot"),
+            pytest.param("1,234,567.5", "1234567.5", id="comma-groups-then-dot"),
+            pytest.param("0,5", "0.5", id="lone-comma"),
+        ],
+    )
+    @pytest.mark.parametrize(("kind", "quantity_sign", "amount"), [pytest.param("BUY", "", "-500", id="buy"), pytest.param("SELL", "-", "500", id="sell")])
+    def test_invest_quantity(self, tmp_path: Path, kind: str, quantity_sign: str, amount: str, written: str, read: str):
+        """``Quantity`` of a buy and of a sale."""
+        out = _parse(_write(tmp_path, INVEST_HEADER, [f'2024-03-01T08:00:00.000Z,AAPL,{kind} - MARKET,"{written}",€0.50,€500,EUR,1.00']))
+
+        _assert_numbers(out, [(kind, f"{quantity_sign}{read}", amount)])
+
+    @pytest.mark.parametrize(
+        ("value", "fee", "read_value", "read_fee"),
+        [
+            pytest.param("€1.234,56", "€1.002,50", "1234.56", "1002.50", id="dot-then-comma"),
+            pytest.param("€1.234.567,89", "€1.234.000,25", "1234567.89", "1234000.25", id="dot-groups-then-comma"),
+            pytest.param("€1,234.56", "€1,002.50", "1234.56", "1002.50", id="comma-then-dot"),
+        ],
+    )
+    def test_crypto_value_and_fee(self, tmp_path: Path, value: str, fee: str, read_value: str, read_fee: str):
+        """``Value`` and ``Fees`` of a crypto buy."""
+        out = _parse(_write(tmp_path, CRYPTO_HEADER, [_crypto_row("BTC", "Buy", "0.5", "22 Nov 2026, 12:00:00", value=value, fees=fee)]))
+
+        _assert_numbers(out, [("BUY", "0.5", f"-{read_value}"), ("FEE", "0", f"-{read_fee}")])
+
+    @pytest.mark.parametrize(
+        ("written", "read"),
+        [
+            pytest.param("1.000,5", "1000.5", id="dot-then-comma"),
+            pytest.param("1,000.5", "1000.5", id="comma-then-dot"),
+            pytest.param("0,5", "0.5", id="lone-comma"),
+        ],
+    )
+    @pytest.mark.parametrize(("kind", "tx_type", "quantity_sign", "amount"), [pytest.param("Buy", "BUY", "", "-5", id="buy"), pytest.param("Sell", "SELL", "-", "5", id="sell")])
+    def test_crypto_quantity(self, tmp_path: Path, kind: str, tx_type: str, quantity_sign: str, amount: str, written: str, read: str):
+        """``Quantity`` of a crypto buy and sale."""
+        out = _parse(_write(tmp_path, CRYPTO_HEADER, [_crypto_row("BTC", kind, written, "22 Nov 2026, 12:00:00")]))
+
+        _assert_numbers(out, [(tx_type, f"{quantity_sign}{read}", amount)])

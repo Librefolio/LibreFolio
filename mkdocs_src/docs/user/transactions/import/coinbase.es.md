@@ -36,7 +36,7 @@ Para exportar tu historial de transacciones desde Coinbase:
 - Los **ingresos por staking, ingresos por recompensas y recompensas por aprendizaje** se importan como transacciones **Recompensa**: las unidades que recibiste,
   sin efectivo, al valor que Coinbase da en la columna `Subtotal` (el valor de una unidad es `Subtotal` ÷ cantidad).
   Ese valor es a la vez su coste de compra y tu ingreso.
-- La moneda de cada fila es la de la columna `Price Currency` (EUR si está vacía); los símbolos €, $ y £ se
+- La moneda de cada fila es la de la columna `Price Currency`; una fila con importe y sin moneda se deja fuera, con un aviso. Los símbolos €, $ y £ se
   quitan de los importes.
 
 ??? info "Datos de una versión anterior"

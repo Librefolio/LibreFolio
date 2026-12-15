@@ -10,5 +10,6 @@ Esporta lo storico delle transazioni in formato **CSV** da BUX e caricalo in Lib
 
 ## 📝 Note
 
+- Una riga con un importo e senza valuta viene lasciata fuori, con un avviso: la valuta non viene mai indovinata.
 - Scritto sui file di esempio — alcuni casi limite potrebbero non essere ancora coperti.
 - Hai trovato un problema o vuoi documentare i passaggi di export? [Apri una segnalazione](../../../community/contribute.md) — ogni contributo è benvenuto!

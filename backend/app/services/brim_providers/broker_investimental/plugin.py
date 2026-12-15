@@ -47,7 +47,7 @@ import csv
 from dataclasses import dataclass
 from datetime import date as date_type
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -57,8 +57,11 @@ from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMEvidence, BRIMExtractedAssetInfo, BRIMNotice, BRIMParseOutput, BRIMValidationIssue
 from backend.app.schemas.common import Currency, iso_currency_code
 from backend.app.schemas.transactions.transactions import TXCreateItem
+from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers import _brim_io as io
+from backend.app.services.financial_math.valuation import compute_holding_value
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -100,36 +103,16 @@ REQUIRED_COLUMNS = [
 
 def _parse_investimental_date(value: str) -> Optional[date_type]:
     """Parse Investimental update date/time."""
-    value = value.strip()
-    if not value:
-        return None
-    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
-        try:
-            return datetime.strptime(value, fmt).date()
-        except ValueError:
-            continue
-    return None
+    return io.read_date(value.strip(), ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"))
 
 
 def _parse_investimental_datetime(value: str) -> Optional[datetime]:
-    value = value.strip()
-    if not value:
-        return None
-    try:
-        return datetime.strptime(value, "%Y-%m-%d %H:%M:%S")
-    except ValueError:
-        return None
+    return io.read_datetime(value.strip(), ("%Y-%m-%d %H:%M:%S",))
 
 
 def _parse_investimental_number(value: str) -> Optional[Decimal]:
     """Parse Investimental decimal numbers."""
-    value = value.strip()
-    if not value:
-        return None
-    try:
-        return Decimal(value.replace(",", ""))
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="groups")
 
 
 def _extract_currency_from_account(value: str) -> Optional[str]:
@@ -193,11 +176,11 @@ def _fill_of(before: Optional[Dict[str, str]], row: Dict[str, str]) -> _Fill:
             return _Fill(row=row, quantity=Decimal("0"), amount=Decimal("0"))
         if value == 0:
             price = _number_or_zero(row, COL_PRICE)
-            return _Fill(row=row, quantity=volume, amount=price * volume, estimated=price > 0)
+            return _Fill(row=row, quantity=volume, amount=compute_holding_value(volume, price, None), estimated=price > 0)
         return _Fill(row=row, quantity=volume, amount=value)
     quantity = volume if closing else _number_or_zero(before, COL_VOLUME) - volume
     amount = _number_or_zero(before, COL_VALUE) - value
-    mismatched = abs(quantity * _number_or_zero(before, COL_PRICE) - amount) > _FILL_TOLERANCE
+    mismatched = abs(compute_holding_value(quantity, _number_or_zero(before, COL_PRICE), None) - amount) > _FILL_TOLERANCE
     fee = _number_or_zero(before, COL_FEE) - _number_or_zero(row, COL_FEE)
     return _Fill(row=row, quantity=quantity, amount=amount, mismatched=mismatched, fee=fee)
 
@@ -236,11 +219,6 @@ def _fee_notice(entries: List[tuple[List[str], int]]) -> BRIMNotice:
 _EVIDENCE_COLUMNS = [COL_UPDATE_TIME, COL_SIDE, COL_PRICE, COL_VOLUME, COL_VALUE, COL_FEE, COL_STATUS, COL_UPDATE_TYPE, COL_LAST_TRADE_ID]
 
 
-def _plain(number: Decimal) -> str:
-    """A decimal as people write it: no trailing zeros, no exponent (``15114.050000`` → ``15114.05``, ``200`` → ``200``)."""
-    return format(number.normalize(), "f")
-
-
 def _start_missing_notice(order_id: str, lines: List[tuple[int, Dict[str, str]]], last_fill: Dict[str, str], visible: tuple[Decimal, Decimal], currency: str) -> BRIMNotice:
     """The order is executed but the file starts after its ``New`` row: its whole quantity cannot be read, so it is
     skipped (INV-1, FEE consultant 24/11, choice a) and the notice gives what the file shows, for entering it by hand.
@@ -256,17 +234,19 @@ def _start_missing_notice(order_id: str, lines: List[tuple[int, Dict[str, str]]]
         severity="warning",
         code="investimental_order_start_missing",
         message=(
-            f"Order {order_id} ({side} {symbol}, last fill on {day.isoformat() if day else '?'} at {_plain(price)}): the file starts with this order "
-            f"already under way, so its whole quantity cannot be read from the file " + (f"(the file shows {_plain(quantity)} for {_plain(amount)} {currency}). " if shown else "(none of the fills it shows can be counted). ") + "The order was not imported: enter it by hand from your statement."
+            f"Order {order_id} ({side} {symbol}, last fill on {day.isoformat() if day else '?'} at {core.plain(price)}): the file starts with this order "
+            f"already under way, so its whole quantity cannot be read from the file "
+            + (f"(the file shows {core.plain(quantity)} for {core.plain(amount)} {currency}). " if shown else "(none of the fills it shows can be counted). ")
+            + "The order was not imported: enter it by hand from your statement."
         ),
         context={
             "order": order_id,
             "date": day.isoformat() if day else "",
             "side": side,
             "symbol": symbol,
-            "price": _plain(price),
-            "quantity": _plain(quantity),
-            "amount": _plain(amount),
+            "price": core.plain(price),
+            "quantity": core.plain(quantity),
+            "amount": core.plain(amount),
             "currency": currency,
             "visible": "yes" if shown else "no",
         },
@@ -353,17 +333,14 @@ class InvestimentalBrokerProvider(BRIMProvider):
             notes.append(f"Order {order_id}: filled on several days ({', '.join(days)}); imported as one trade on {days[-1]}")
         return notes
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Investimental format by distinctive order-log headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-        try:
-            content = self._read_file_head(file_path, num_lines=2)
-            first_line = content.splitlines()[0] if content else ""
-            header = next(csv.reader([first_line]))
-            return all(col in header for col in REQUIRED_COLUMNS)
-        except Exception:
-            return False
+        return io.header_has(file_path, REQUIRED_COLUMNS)
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat order-state filter chain and field mapping, no nested decisions
         """Parse Investimental CSV export file."""
@@ -523,7 +500,7 @@ class InvestimentalBrokerProvider(BRIMProvider):
                         tags=["import", "investimental", "fee"],
                     )
                     if charge is not None:
-                        fee_entries.append(([order_id, symbol, tx_date.isoformat(), _plain(fee), currency], selected_row_num))
+                        fee_entries.append(([order_id, symbol, tx_date.isoformat(), core.plain(fee), currency], selected_row_num))
 
         except FileNotFoundError:
             raise BRIMParseError(f"File not found: {file_path}", details={"code": "file_not_found", "context": {"file": file_path.name}}) from None

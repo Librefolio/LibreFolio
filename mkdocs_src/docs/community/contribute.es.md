@@ -33,7 +33,7 @@ LibreFolio utiliza un [Sistema de Registro y Plugins](../developer/architecture/
 | 💱 **FX** | [Guía de Plugins FX](../developer/architecture/patterns/fx_plugin_guide.md) | Añadir un nuevo proveedor de tipos de cambio |
 | 📊 **Señales Técnicas** | [Guía de Plugins de Señales](../developer/architecture/patterns/signal_plugin_guide/index.md) | Añadir indicadores backend con parámetros guiados por esquemas, salidas, umbrales y estilo de gráficos |
 
-* **Si no eres desarrollador**: puedes solicitar un nuevo plugin completando nuestro [Formulario de Solicitud de Plugins](https://github.com/Librefolio/LibreFolio/issues/new?template=plugin_request.yml). Además de los detalles de la solicitud, es necesario que proporciones ejemplos reales y anonimizados (ej. archivos CSV o Excel) del reporte de tu bróker.
+* **Si no eres desarrollador**: puedes solicitar un nuevo plugin completando nuestro [Formulario de Solicitud de Plugins](https://github.com/Librefolio/LibreFolio/issues/new?template=plugin_request.yml). Además de los detalles de la solicitud, necesitamos un ejemplo enmascarado (ej. un archivo CSV o Excel) del reporte de tu bróker para entender el formato: el formulario explica cómo enmascararlo y a quién enviarlo por correo, sin adjuntarlo nunca en público.
 * **Si eres desarrollador**: puedes proceder directamente por tu cuenta a implementarlos. Consulta la [Guía del Registry & Plugin System](../developer/architecture/patterns/registry_pattern.md), luego sigue la guía pertinente arriba — incluida la [Guía de Plugins de Señales](../developer/architecture/patterns/signal_plugin_guide/index.md) para nuevos indicadores técnicos.
 
 ### :art: Ideas de UI/UX

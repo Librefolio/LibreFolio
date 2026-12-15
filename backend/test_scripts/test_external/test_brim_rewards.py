@@ -64,6 +64,8 @@ from backend.test_scripts.brim_samples import plugin_samples_dir
 
 BROKER_ID = 1
 NEW_VERSION = "1.1.0"
+# The generic CSV moved on: 1.2.0 links the charges of its fee, tax, ref and parent_ref columns (test_brim_generic_csv.py).
+GENERIC_NEW_VERSION = "1.2.0"
 REWARD_VALUE = "reward_value"
 COST_FIELD = "cost_basis_override"
 # The amount column keeps 6 decimals (RealDecimal(18, 6)): a reward's value × its quantity must give back the file's
@@ -200,6 +202,7 @@ class TestRewardUnitValue:
     def test_the_form_of_a_value_that_fits_is_kept(self):
         """``round_computed_value`` leaves a value that fits as it is: 100.00 ÷ 100 stays 1.00, not 1.000000000000."""
         assert str(brim_io.reward_unit_value(Decimal("100.00"), Decimal("100"))) == "1.00"
+        assert str(brim_io.reward_unit_value(Decimal("100"), Decimal("10"))) == "10"
 
     @pytest.mark.parametrize(
         ("total", "quantity"),
@@ -252,7 +255,7 @@ class TestCoinbaseRewards:
     """Coinbase 1.1.0: rewards income in kind is a REWARD at the Subtotal's value."""
 
     def test_version(self):
-        assert CoinbaseBrokerProvider().plugin_version == NEW_VERSION
+        assert CoinbaseBrokerProvider().plugin_version == "1.3.0"
 
     def test_each_reward_type_with_and_without_a_value(self, tmp_path: Path):
         """A buy with a fee (two transactions) comes first, so a todo's tx_index is not its row's position; the reward with no
@@ -469,7 +472,7 @@ class TestFreetradeRewards:
     """Freetrade 1.1.0: a free share is a REWARD at its price per share, read verbatim, with no cash."""
 
     def test_version(self):
-        assert FreetradeBrokerProvider().plugin_version == NEW_VERSION
+        assert FreetradeBrokerProvider().plugin_version == "1.4.0"
 
     def test_free_shares(self, tmp_path: Path):
         """The price is the file's, verbatim and in the account currency: 2.5 shares, a Total of 9.99, a price of 3.21000000 GBP
@@ -513,10 +516,10 @@ class TestFreetradeRewards:
 
 
 class TestGenericCsvRewards:
-    """Generic CSV 1.1.0: the REWARD aliases, each REWARD with the ``reward_value`` todo."""
+    """Generic CSV (REWARD since 1.1.0): the REWARD aliases, each REWARD with the ``reward_value`` todo."""
 
     def test_version(self):
-        assert GenericCSVBrokerProvider().plugin_version == NEW_VERSION
+        assert GenericCSVBrokerProvider().plugin_version == GENERIC_NEW_VERSION
 
     @pytest.mark.parametrize("alias", [*GENERIC_REWARD_ALIASES, "Airdrop", "STAKING REWARD"])
     def test_each_alias_is_a_reward_that_asks_for_its_value(self, tmp_path: Path, alias: str):
@@ -615,7 +618,7 @@ class TestBitvavoRewards:
         return BitvavoBrokerProvider().parse(_write_csv(tmp_path / "bitvavo-rewards.csv", BITVAVO_HEADER, rows), broker_id=BROKER_ID)
 
     def test_version(self):
-        assert BitvavoBrokerProvider().plugin_version == "1.1.0"
+        assert BitvavoBrokerProvider().plugin_version == "1.3.0"
 
     def test_the_rows_imported(self, output: BRIMParseOutput):
         """A buy with its fee comes first, so a todo's tx_index is not its row's position in the file."""
