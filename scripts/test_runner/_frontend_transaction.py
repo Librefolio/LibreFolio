@@ -58,6 +58,7 @@ def front_tx_unit(verbose: bool = False, ui: bool = False, headed: bool = False,
         "src/lib/features/transactions/bulk/TxBulkBanners.rewardFill.test.ts",
         "src/lib/features/transactions/import/ReviewStep.preFloor.test.ts",
         "src/lib/features/transactions/import/WizardFooter.importHint.test.ts",
+        "src/lib/features/transactions/import/compactNumbers.test.ts",
         "src/lib/features/transactions/transactionTypeStore.test.ts",
         "src/lib/features/transactions/filterState.test.ts",
     ]

@@ -4,7 +4,8 @@ import {outlierIndexSet} from '$lib/features/transactions/import/importDuplicate
 import type {DuplicateGroup, MergedTx} from '$lib/features/transactions/import/importTypes';
 import {getTypeRule} from '$lib/features/transactions/transactionTypeStore';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
-import {formatCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
+import {decimalDigitCounts} from '$lib/utils/core/parseDecimalInput';
+import {formatCompactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
 import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
 
 /** What the columns call back into the wizard. */
@@ -29,7 +30,8 @@ export function buildResolverMemberColumns(t: (key: string) => string, ctx: Reso
         const cash = mt.tx.cash;
         if (cash && typeof cash === 'object' && !Array.isArray(cash)) {
             const c = cash as {code: string; amount: string};
-            return `${Number(c.amount).toFixed(2)}|${c.code}`;
+            // The canonical text, not two decimals: the table shows the amount compact, and members that differ past the second decimal differ.
+            return `${decimalDigitCounts(String(c.amount).trim())?.stripped ?? String(c.amount)}|${c.code}`;
         }
         return '';
     });
@@ -118,7 +120,7 @@ export function buildResolverMemberColumns(t: (key: string) => string, ctx: Reso
                 const hl = cashOutliers.has(mt.index) ? diffCls : '';
                 if (cash && typeof cash === 'object' && !Array.isArray(cash)) {
                     const c = cash as {code: string; amount: string};
-                    return {type: 'html', html: `<span class="inline-block${hl}">${formatCurrencyAmountHtml(Number(c.amount), c.code, {showSign: true})}</span>`};
+                    return {type: 'html', html: `<span class="inline-block${hl}">${formatCompactCurrencyAmountHtml(String(c.amount), c.code, {showSign: true})}</span>`};
                 }
                 return {type: 'html', html: `<span class="text-lf-muted${hl}">—</span>`};
             },

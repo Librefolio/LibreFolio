@@ -13,8 +13,8 @@ import type {TransactionCreateItem} from '$lib/types';
 import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
 import {getStringColor} from '$lib/utils/colors';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
-import {formatFixed} from '$lib/utils/core/formatFixed';
-import {formatCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
+import {compactDecimalParts, formatFixed} from '$lib/utils/core/formatFixed';
+import {formatCompactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
 import type {ParsedFileResult} from './wizardTypes';
 
 /** The component's translator, read at every call so a language change is picked up. */
@@ -398,9 +398,15 @@ ${arrow}<span>${label}</span>${badge}</span>`,
             cell: (mt) => {
                 const q = mt.tx.quantity;
                 if (!q || q === '0') return {type: 'html', html: '<span class="text-lf-muted">—</span>'};
-                const n = parseFloat(q);
-                const formatted = isNaN(n) ? q : formatFixed(n, 8, {trim: true});
-                return {type: 'html', html: `<span class="font-mono text-sm">${formatted}</span>`};
+                // DF-8e: the compact number of a table; when it drops digits, the whole value rides in `data-copy-text`.
+                const parts = compactDecimalParts(String(q), {minFraction: 0});
+                if (parts === null) {
+                    const n = parseFloat(q);
+                    return {type: 'html', html: `<span class="font-mono text-sm">${escapeHtml(isNaN(n) ? q : formatFixed(n, 8, {trim: true}))}</span>`};
+                }
+                const sign = parts.negative ? '-' : '';
+                const copy = parts.whole === null ? '' : ` data-copy-text="${escapeHtml(`${sign}${parts.whole}`)}"`;
+                return {type: 'html', html: `<span class="font-mono text-sm"${copy}>${escapeHtml(`${sign}${parts.shown}`)}</span>`};
             },
         },
         {
@@ -439,11 +445,11 @@ ${arrow}<span>${label}</span>${badge}</span>`,
                     const partnerCash = pairPartner(mt)?.tx.cash;
                     if (partnerCash && typeof partnerCash === 'object' && !Array.isArray(partnerCash)) {
                         const to = partnerCash as {code: string; amount: string};
-                        const fromTo = renderFromToHtml(formatCurrencyAmountHtml(Number(c.amount), c.code, {showSign: true}), formatCurrencyAmountHtml(Number(to.amount), to.code, {showSign: true}), {from: t('common.from'), to: t('common.to')});
+                        const fromTo = renderFromToHtml(formatCompactCurrencyAmountHtml(String(c.amount), c.code, {showSign: true}), formatCompactCurrencyAmountHtml(String(to.amount), to.code, {showSign: true}), {from: t('common.from'), to: t('common.to')});
                         const rate = renderImpliedRateHtml({code: c.code, amount: Number(c.amount)}, {code: to.code, amount: Number(to.amount)});
                         return {type: 'html', html: `<div class="inline-flex flex-col items-end gap-0.5" data-testid="import-tx-pair-cash">${fromTo}${rate}</div>`};
                     }
-                    return {type: 'html', html: formatCurrencyAmountHtml(Number(c.amount), c.code, {showSign: true})};
+                    return {type: 'html', html: formatCompactCurrencyAmountHtml(String(c.amount), c.code, {showSign: true})};
                 }
                 return {type: 'html', html: '<span class="text-lf-muted">—</span>'};
             },
