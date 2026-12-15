@@ -23,7 +23,7 @@
  * such amount, so the loss can no longer be typed here: the sign-strip's
  * exactness is pinned by `applySign`'s own cases (txPayloadHelpers.test.ts).
  * Test 1 now types an amount at the edge of what the backend keeps for one —
- * 15 significant digits, 6 decimals — and still asserts that its string
+ * 15 significant digits (DF-8: no column limits the decimals) — and still asserts that its string
  * survives Apply → reopen unchanged; its subject is the broker, the dates and
  * the staging, not the digits.
  *
@@ -266,8 +266,8 @@ test.describe('FX_CONVERSION dual-form completeness', () => {
         const validateBtn = page.getByTestId('tx-form-validate-now');
 
         // Canonical decimal on the From leg (currency defaults to EUR), at the
-        // edge of what the backend keeps for an amount: 15 significant digits,
-        // 6 decimals. B-48: it was 123456789012.123456, 18 significant digits —
+        // edge of what the backend keeps for an amount: 15 significant digits
+        // (DF-8: no column limits the decimals). B-48: it was 123456789012.123456, 18 significant digits —
         // past that edge, refused by the form since B-48. The digits are not
         // this test's subject (see the header): the value only has to be one
         // the form and the backend accept, and it still survives Apply →

@@ -379,7 +379,6 @@
       "wacFxUnavailableSplit": "Les unités qui sortent sont évaluées à leur coût moyen, qui demande le taux {pairs} : synchronisez les taux FX, puis séparez de nouveau la paire.",
       "pairBrokerMismatch": "Les deux côtés d'un change de devises doivent être sur le même courtier",
       "cashNonzero": "{type} nécessite un montant non nul",
-      "decimalPlacesExceeded": "Au maximum {max} décimales",
       "significantDigitsExceeded": "Au maximum {max} chiffres significatifs",
       "integerDigitsExceeded": "Au maximum {max} chiffres avant la virgule",
       "dateOutOfRange": "Pas après le {max}",
@@ -497,7 +496,7 @@
       "createIntro": "Vérifiez le type et saisissez la valeur de chaque événement, dans la devise de l’actif. Les événements sont créés le jour de la transaction et les transactions leur sont reliées aussitôt.",
       "createValue": "Valeur",
       "createServes": "{n} transactions",
-      "createHint": "Saisissez pour chaque événement une valeur supérieure à 0, avec 6 décimales au plus.",
+      "createHint": "Saisissez pour chaque événement une valeur supérieure à 0, avec 15 chiffres significatifs au plus.",
       "createConfirm": "{n, plural, one {Créer # événement} many {Créer # événements} other {Créer # événements}}",
       "introShort": "Transactions sans leur événement de l'actif. Seul un événement du même actif, du même jour et du bon type est proposé ; les autres, vous les choisissez.",
       "group": {

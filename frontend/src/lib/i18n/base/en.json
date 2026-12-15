@@ -197,6 +197,7 @@
     "statusValidRows": "{count, plural, one {# valid row} other {# valid rows}}",
     "statusErrors": "{count, plural, one {# error} other {# errors}}",
     "statusDuplicates": "duplicate {label}s",
+    "statusRounded": "{count, plural, one {# value rounded to 15 significant digits} other {# values rounded to 15 significant digits}}",
     "duplicatesShort": "duplicates"
   },
   "dataEditor": {
