@@ -1,7 +1,8 @@
 <!--
   CouponCalendar — the coupon calendar of one bond (plan PF, PF-C4): the summary («next coupon», its days from «a» and its
   amount per 100), the bond's rule, the lanes chart (`TimelineLanesChart`: «Piano» and «Cedole») and the table of its
-  payment days (`CouponCalendarTable`). The page's dashboard card (PF-C6) adds the form «per te» (`mode: 'mine'`).
+  payment days (`CouponCalendarTable`). The holder's calendar of the dashboard (PF-C6) is its own card,
+  `PortfolioCouponsCard`, on the report's section.
 
   - One selection (study §11.3): a click on a tick chooses its row, a click on a row chooses its tick; a second click, or a
     click on nothing, chooses nothing. The chart moves to a chosen tick, the table to its page.
@@ -17,6 +18,7 @@
     import type {CouponCalendarData} from './couponCalendarApi';
     import {couponAxis, couponRows, daysWords, nextRow, profileLanes, togglePick, type CouponLaneTexts, type CouponRow, type CouponView, type RateBand} from './couponCalendar';
     import CouponCalendarTable from './CouponCalendarTable.svelte';
+    import {one} from './widened';
     import {formatPer100, formatRate} from './couponFormat';
 
     interface Props {
@@ -41,7 +43,15 @@
     const axis = $derived(couponAxis(calendar, view));
     const referenceIsToday = $derived(view.to === today);
     /** A zero coupon pays no coupon: only its redemption, the maturity tick. Said by its type, never guessed from the rows. */
-    const zero = $derived(calendar.rule.coupon_type === 'zero_coupon');
+    /** The bond's rule, read back from the client's widened fields (`widened.ts`). */
+    const rule = $derived({
+        interestStart: one(calendar.rule.interest_start_date),
+        maturity: one(calendar.rule.maturity_date),
+        frequency: one(calendar.rule.coupon_frequency),
+        type: one(calendar.rule.coupon_type),
+        dayCount: one(calendar.rule.day_count),
+    });
+    const zero = $derived(rule.type === 'zero_coupon');
 
     let selected = $state<string[]>([]);
     let table = $state<ReturnType<typeof CouponCalendarTable> | null>(null);
@@ -83,11 +93,11 @@
 
     const meta = $derived(
         [
-            ['interestStart', calendar.rule.interest_start_date ? formatDay(calendar.rule.interest_start_date) : null],
-            ['maturity', calendar.rule.maturity_date ? formatDay(calendar.rule.maturity_date) : null],
-            ['frequency', calendar.rule.coupon_frequency ? $t(`assets.profile.choices.coupon_frequency.${calendar.rule.coupon_frequency}`) : null],
-            ['type', calendar.rule.coupon_type ? $t(`assets.profile.choices.coupon_type.${calendar.rule.coupon_type}`) : null],
-            ['dayCount', calendar.rule.day_count ? $t(`assets.profile.choices.day_count.${calendar.rule.day_count}`) : null],
+            ['interestStart', rule.interestStart ? formatDay(rule.interestStart) : null],
+            ['maturity', rule.maturity ? formatDay(rule.maturity) : null],
+            ['frequency', rule.frequency ? $t(`assets.profile.choices.coupon_frequency.${rule.frequency}`) : null],
+            ['type', rule.type ? $t(`assets.profile.choices.coupon_type.${rule.type}`) : null],
+            ['dayCount', rule.dayCount ? $t(`assets.profile.choices.day_count.${rule.dayCount}`) : null],
         ].filter((entry): entry is [string, string] => entry[1] !== null),
     );
 

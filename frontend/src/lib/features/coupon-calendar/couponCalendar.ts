@@ -15,6 +15,7 @@
 import type {LaneTick, TimelineLane, TimelinePeriod, TimelineTip} from '$lib/components/charts/timelineLanes';
 import {addMonths} from '$lib/utils/dateOnly';
 import type {CouponCalendarData, CouponOccurrence} from './couponCalendarApi';
+import {one} from './widened';
 
 /** The kinds of a payment day's parts (the redemption is never a part). */
 export type CouponPartKind = 'coupon' | 'loyalty_bonus';
@@ -80,7 +81,7 @@ export function couponRows(assetId: number, calendar: CouponCalendarData, view: 
         .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
         .map(([payDate, occurrences]) => {
             const coupon = occurrences.find((occurrence) => occurrence.kind === 'coupon') ?? null;
-            const parts = occurrences.map((occurrence) => ({kind: occurrence.kind as CouponPartKind, per100: occurrence.amount_per_100 ?? null}));
+            const parts = occurrences.map((occurrence) => ({kind: occurrence.kind as CouponPartKind, per100: one(occurrence.amount_per_100)}));
             const known = parts.every((part) => part.per100 !== null);
             const first = occurrences[0];
             return {
@@ -88,9 +89,9 @@ export function couponRows(assetId: number, calendar: CouponCalendarData, view: 
                 assetId,
                 payDate,
                 daysFromReference: first.days_from_reference,
-                periodStart: coupon?.period_start ?? null,
-                periodEnd: coupon?.period_end ?? null,
-                annualRate: coupon?.annual_rate ?? null,
+                periodStart: one(coupon?.period_start),
+                periodEnd: one(coupon?.period_end),
+                annualRate: one(coupon?.annual_rate),
                 parts,
                 known,
                 state: first.is_past ? 'paid' : known ? 'expected' : 'dateOnly',
@@ -141,9 +142,9 @@ export interface CouponAxis {
  */
 export function couponAxis(calendar: CouponCalendarData, view: CouponView): CouponAxis {
     const occurrences = calendar.occurrences;
-    const firstPeriod = occurrences.find((occurrence) => occurrence.period_start)?.period_start ?? null;
-    const start = calendar.rule.interest_start_date ?? firstPeriod ?? occurrences[0]?.pay_date ?? view.to;
-    const end = calendar.rule.maturity_date ?? occurrences[occurrences.length - 1]?.pay_date ?? view.to;
+    const firstPeriod = occurrences.map((occurrence) => one(occurrence.period_start)).find((day) => day !== null) ?? null;
+    const start = one(calendar.rule.interest_start_date) ?? firstPeriod ?? occurrences[0]?.pay_date ?? view.to;
+    const end = one(calendar.rule.maturity_date) ?? occurrences[occurrences.length - 1]?.pay_date ?? view.to;
     const clamp = (day: string) => (day < start ? start : day > end ? end : day);
     const from = view.from === null ? start : clamp(view.from);
     return {start, end, open: {from, to: clamp(addMonths(view.to, 24))}, period: {from: view.from ?? start, to: view.to}};
@@ -163,11 +164,11 @@ export interface RateBand {
  */
 export function rateBands(calendar: CouponCalendarData): RateBand[] {
     const bands: RateBand[] = [];
-    let current: RateBand | null = null;
+    let current = null as RateBand | null;
     for (const occurrence of calendar.occurrences) {
         if (occurrence.kind !== 'coupon') continue;
-        const rate = occurrence.annual_rate ?? null;
-        const from = occurrence.period_start ?? null;
+        const rate = one(occurrence.annual_rate);
+        const from = one(occurrence.period_start);
         if (rate === null || from === null) {
             if (current) bands.push(current);
             current = null;
@@ -216,6 +217,6 @@ export function profileLanes(calendar: CouponCalendarData, allRows: readonly Cou
         tip: texts.rowTip(row),
     }));
     const redemption = calendar.occurrences.find((occurrence) => occurrence.kind === 'redemption');
-    if (redemption) ticks.push({id: null, day: redemption.pay_date, tone: 'end', tip: texts.maturityTip(redemption.pay_date, redemption.amount_per_100 ?? null)});
+    if (redemption) ticks.push({id: null, day: redemption.pay_date, tone: 'end', tip: texts.maturityTip(redemption.pay_date, one(redemption.amount_per_100))});
     return [plan, {id: 'coupons', label: texts.couponsLabel, ticks}];
 }
