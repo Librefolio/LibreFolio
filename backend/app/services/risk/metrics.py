@@ -154,14 +154,20 @@ def compounded_return(returns: Sequence[float]) -> float:
     return wealth - 1.0
 
 
+_YEAR_EDGE_DAYS = 7
+"""The calendar days at each end of a year within which its first and last points still make it whole."""
+
+
 @dataclass(frozen=True, slots=True)
 class CalendarYearReturn:
     """One calendar year of one or more return series on the same dates.
 
     ``start`` is the date the year's first return runs from (the last observation before it,
     or the baseline), ``end`` the year's last observation. ``complete`` says the year is
-    measured from its first day to its last: entered from the year before, and either
-    followed by a later observation or closed by a window that reaches 31 December.
+    measured from its first day to its last (CF-6c2), allowing for the market's closed days:
+    ``start`` is the close of the year before or falls in the first week of January, and
+    ``end`` falls in the last week of December of a year that is over, followed by a later
+    observation or closed by a window that reaches 31 December.
     """
 
     year: int
@@ -197,14 +203,18 @@ def calendar_year_returns(
         while last + 1 < len(dates) and dates[last + 1].year == year:
             last += 1
         start = dates[first - 1] if first > 0 else baseline
-        followed = last + 1 < len(dates) or window_end >= date(year, 12, 31)
+        # The first trading day after New Year, and the last before it, may be days away from 1 January
+        # and 31 December: a week of slack at each end. A year still in course stays partial.
+        whole_start = start <= date(year, 1, _YEAR_EDGE_DAYS)
+        over = last + 1 < len(dates) or window_end >= date(year, 12, 31)
+        whole_end = dates[last] > date(year, 12, 31 - _YEAR_EDGE_DAYS) and over
         years.append(
             CalendarYearReturn(
                 year=year,
                 start=start,
                 end=dates[last],
                 returns=tuple(compounded_return(values[first : last + 1]) for values in series),
-                complete=start < date(year, 1, 1) and followed,
+                complete=whole_start and whole_end,
             )
         )
         first = last + 1

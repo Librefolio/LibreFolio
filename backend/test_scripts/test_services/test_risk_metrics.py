@@ -777,13 +777,39 @@ def test_calendar_year_returns_compounded_bars_give_the_whole_period():
     assert compounded_return([year.returns[0] for year in years]) == pytest.approx(compounded_return(portfolio))
 
 
-def test_calendar_year_returns_a_year_entered_after_new_year_is_not_complete():
-    """A baseline inside the year (a late start, a benchmark quoted from mid-year) misses its first months."""
+def test_calendar_year_returns_a_year_entered_in_its_first_week_is_whole():
+    """CF-6c2: a window from 2 January starts on the first trading day after New Year, so the year is whole."""
     years = calendar_year_returns(date(2023, 1, 2), [date(2023, 6, 30), date(2023, 12, 29)], [[0.01, 0.02]], window_end=date(2023, 12, 31))
 
     assert len(years) == 1
     assert years[0].start == date(2023, 1, 2)
+    assert years[0].complete
+    # The last day of the first week is still the start of the year.
+    assert calendar_year_returns(date(2023, 1, 7), [date(2023, 6, 30), date(2023, 12, 29)], [[0.01, 0.02]], window_end=date(2023, 12, 31))[0].complete
+
+
+def test_calendar_year_returns_a_year_entered_after_its_first_week_is_not_whole():
+    """A baseline from the 8th of January on (a late start, a benchmark quoted from mid-January) misses part of the year."""
+    years = calendar_year_returns(date(2023, 1, 15), [date(2023, 6, 30), date(2023, 12, 29)], [[0.01, 0.02]], window_end=date(2023, 12, 31))
     assert not years[0].complete
+    assert not calendar_year_returns(date(2023, 1, 8), [date(2023, 6, 30), date(2023, 12, 29)], [[0.01, 0.02]], window_end=date(2023, 12, 31))[0].complete
+
+
+def test_calendar_year_returns_a_year_whose_last_point_is_in_its_last_week_is_whole():
+    """The last quote on 27 December (the market closed after it) ends the year; one on the 24th does not."""
+    whole = calendar_year_returns(date(2022, 12, 30), [date(2023, 6, 30), date(2023, 12, 27)], [[0.01, 0.02]], window_end=date(2024, 3, 31))
+    assert whole[0].complete
+    followed = calendar_year_returns(date(2022, 12, 30), [date(2023, 6, 30), date(2023, 12, 27), date(2024, 1, 3)], [[0.01, 0.02, 0.01]], window_end=date(2024, 1, 3))
+    assert followed[0].complete
+
+    early = calendar_year_returns(date(2022, 12, 30), [date(2023, 6, 30), date(2023, 12, 24), date(2024, 1, 3)], [[0.01, 0.02, 0.01]], window_end=date(2024, 1, 3))
+    assert not early[0].complete
+
+
+def test_calendar_year_returns_the_year_in_course_stays_partial_until_its_end():
+    """On 27 December the year is not over: its last point is in the last week, but the window stops before 31/12."""
+    in_course = calendar_year_returns(date(2025, 12, 31), [date(2026, 6, 30), date(2026, 12, 27)], [[0.01, 0.02]], window_end=date(2026, 12, 27))
+    assert not in_course[0].complete
 
 
 def test_calendar_year_returns_the_year_the_window_stops_in_is_complete_only_at_its_end():
