@@ -34,7 +34,13 @@
     "viewGroup": "Valores",
     "viewAbsoluteShort": "Abs",
     "viewPercentageShort": "%",
-    "previewAverage": "Promedio"
+    "previewAverage": "Promedio",
+    "timeline": {
+      "today": "hoy",
+      "zoomOut": "Alejar",
+      "zoomIn": "Acercar",
+      "zoomAll": "Todo"
+    }
   },
   "chartSettings": {
     "title": "Ajustes del Gráfico",

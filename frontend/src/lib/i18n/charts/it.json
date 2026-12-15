@@ -34,7 +34,13 @@
     "viewGroup": "Valori",
     "viewAbsoluteShort": "Abs",
     "viewPercentageShort": "%",
-    "previewAverage": "Media"
+    "previewAverage": "Media",
+    "timeline": {
+      "today": "oggi",
+      "zoomOut": "Allontana",
+      "zoomIn": "Avvicina",
+      "zoomAll": "Tutto"
+    }
   },
   "chartSettings": {
     "title": "Impostazioni Grafico",
