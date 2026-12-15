@@ -85,11 +85,12 @@
     import {buildReducedQuery, cardsOfAnotherStep, comparisonTargetFrom, comparisonTargetIds, estimateEntryDays, signalBaseData, type CardQueryInput} from '$lib/utils/reducedPriceQuery';
     import {DEFAULT_COMPACT_PLOT_WIDTH_PX, compactMaxPoints, type ChartResolution} from '$lib/components/charts/timeSeriesAggregation';
     import {fetchAssetPeriodChanges, PeriodChangesLedger, visiblePeriodColumns, type PeriodDeltas, type PeriodSpec} from '$lib/utils/periodChanges';
-    import {assetRangeDelta, rangeStartFor, type RangeDelta} from '$lib/utils/rangeChange';
+    import {assetRangeDelta, rangeKey, rangeStartFor, type RangeDelta} from '$lib/utils/rangeChange';
     import {processPriceItemsInParallel} from '$lib/workers/priceProcessingPool';
     import {TargetSampleLoader, type TargetSampleRequest} from '$lib/features/assets/targetSampleLoader';
     import {MIN_START, sendBulkBatches} from '$lib/api/bulkBatches';
     import {buildFxPairComparisonQuery, buildListFxPairComparisonQuery, estimateListFxPairDays, fxPairComparisonViews, listFxPairComparisonViews} from '$lib/features/signals/crossTypeCalendar';
+    import {backendRequestFingerprint, problemTranslator} from '$lib/features/signals/pageSignalHelpers';
     import {askMissing, forgetCalendarConversions, splitHeldComparedPairs} from '$lib/features/signals/calendarReturnAnswers';
     import {fxPairTargetsOf} from '$lib/features/assets/detail/assetDetailChartRequest';
     import {firstDateOf, forgetFirstDate, isFirstDateKnown, rememberFirstDate, rememberNoSeries} from '$lib/stores/firstSeriesDates';
@@ -438,11 +439,6 @@
     let rangeDeltas = $state<Map<number, RangeDelta>>(new Map());
     const rangeDeltaLedger = new PeriodChangesLedger<number>();
 
-    /** The identity of a range for the range-Δ ledger: both its days. */
-    function rangeKey(start: string, end: string): string {
-        return `${start}…${end}`;
-    }
-
     // Which delta periods are visible for the selected date range
     let visiblePeriods = $derived(visiblePeriodColumns(periodSpecs, dateStart, dateEnd));
 
@@ -513,14 +509,6 @@
             signalResultStates.set(assetId, state);
         }
         return state;
-    }
-
-    function backendRequestFingerprint(configs: SignalConfig[]): string {
-        return JSON.stringify(
-            buildBackendSignalRequestPlan(configs, signalDefinitions)
-                .requests.map((request) => `${request.signal_code}:${JSON.stringify(request.params ?? {})}`)
-                .sort(),
-        );
     }
 
     async function retryBackendSignals() {
@@ -1013,14 +1001,10 @@
         if (wasCalendar !== (view === 'calendar-return')) void pageBusy.track('assets-view', () => fetchPriceSeries(new Set([assetId])));
     }
 
-    function translateCalendarProblem(key: string, values?: Record<string, string | number>): string {
-        return values ? $t(key, {values}) : $t(key);
-    }
-
     /** A card's rolling return, with the detail's message when the backend has none (V-7 a). */
     function cardCalendarReturn(assetId: number) {
         const view = calendarByCard.get(assetId)?.own ?? emptyCalendarReturnView('loading');
-        const problemMessage = view.problem ? formatSignalProblem(view.problem, translateCalendarProblem, (field) => $t(`signals.dataFields.${field}`)) : view.state === 'error' ? $t('chartSettings.signalResultsUnavailable') : null;
+        const problemMessage = view.problem ? formatSignalProblem(view.problem, problemTranslator($t), (field) => $t(`signals.dataFields.${field}`)) : view.state === 'error' ? $t('chartSettings.signalResultsUnavailable') : null;
         return {state: view.state, points: view.points, problemCode: view.problem?.code ?? null, problemMessage};
     }
 
@@ -1833,7 +1817,7 @@
 
     function handleSettingsSave(s: ChartSettings) {
         const targetCardId = settingsTargetId ? Number(settingsTargetId) : null;
-        const shouldReloadBackend = backendRequestFingerprint(settingsForModal.signals) !== backendRequestFingerprint(s.signals);
+        const shouldReloadBackend = backendRequestFingerprint(settingsForModal.signals, signalDefinitions) !== backendRequestFingerprint(s.signals, signalDefinitions);
         // A saved comparison with another asset asks for that asset's sample on the card's buckets.
         const shouldReloadTargets =
             targetCardId !== null

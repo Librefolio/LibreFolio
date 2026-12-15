@@ -25,7 +25,7 @@
     import {attachOverflowMarqueeToDescendants} from '$lib/actions/scrollOnOverflow';
     import {formatFixed, priceFractionDigits} from '$lib/utils/core/formatFixed';
     import {formatPercent} from '$lib/utils/core/formatPercent';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {SIGN_TEXT, marketDeltaClass} from '$lib/theme/toneClasses';
     import {ASSET_LIST_RISK_COLUMNS, type AssetListRiskColumn, type AssetListRiskFigures} from '$lib/features/risk/assetListRisk';
     import {translateErrorCode} from '$lib/features/risk/levels/levelHelpers';
 
@@ -148,11 +148,6 @@
         if (val === null || val === undefined) return '—';
         const num = Number(val);
         return suffix === '%' ? formatPercent(num) : `${formatFixed(num, 2, {signed: true})}${suffix}`;
-    }
-
-    function deltaColorClass(val: number | null | undefined): string {
-        if (val === null || val === undefined) return SIGN_TEXT.market.none;
-        return Number(val) >= 0 ? SIGN_TEXT.market.gain : SIGN_TEXT.market.loss;
     }
 
     function typeBadgeHtml(type: string | null | undefined): string {
@@ -313,7 +308,7 @@
                     const val = row.deltas?.['1D'] ?? null;
                     return {
                         type: 'html',
-                        html: `<span class="font-mono ${deltaColorClass(val)}">${formatDelta(val, '%')}</span>`,
+                        html: `<span class="font-mono ${marketDeltaClass(val)}">${formatDelta(val, '%')}</span>`,
                     };
                 },
                 type: 'number',
@@ -330,7 +325,7 @@
                     const val = row.deltas?.[period.key] ?? null;
                     return {
                         type: 'html' as const,
-                        html: `<span class="font-mono ${deltaColorClass(val)}">${formatDelta(val, '%')}</span>`,
+                        html: `<span class="font-mono ${marketDeltaClass(val)}">${formatDelta(val, '%')}</span>`,
                     };
                 },
                 type: 'number' as const,

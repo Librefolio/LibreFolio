@@ -1281,6 +1281,9 @@ class _StoreTrueNotWith(argparse.Action):
 EXIT_DONE, EXIT_USAGE, EXIT_NOTHING_TO_RECOVER, EXIT_CHOICE_NOT_VALID, EXIT_FAILED = 0, 2, 3, 4, 5
 #: The choices ``--recover`` knows, and the ones each state offers (``_pending_snapshot``).
 RECOVER_CHOICES = ("previous", "cancel", "owner")
+#: ``owner_link`` in the line of a ``--recover owner`` that set the account (CL-12): whether the link to choose its
+#: password was emailed, by the outcome the restore state records.
+_OWNER_LINKS = {"sent": "sent", "link_only": "not_sent"}
 
 
 def cmd_pending(args) -> int:
@@ -1396,8 +1399,9 @@ def _pending_for_machines(args, choice: str | None, as_json: bool) -> int:
         if data_dir is None:
             return EXIT_FAILED
         code, error = EXIT_DONE, None
+        said: dict[str, str] = {}  # what the choice adds to the line
         if choice is not None:
-            code, error = _recover_choice(data_dir, choice)
+            code, error = _recover_choice(data_dir, choice, said)
         snapshot = _pending_snapshot(data_dir)
     if as_json:
         line = dict(snapshot)
@@ -1405,13 +1409,15 @@ def _pending_for_machines(args, choice: str | None, as_json: bool) -> int:
             line["recover"] = {"choice": choice, "done": code == EXIT_DONE}
         if error is not None:
             line["error"] = error
+        line.update(said)
         print(json.dumps(line, separators=(",", ":")), file=real_stdout, flush=True)
     return code
 
 
-def _recover_choice(data_dir: Path, choice: str) -> tuple[int, str | None]:
+def _recover_choice(data_dir: Path, choice: str, said: dict[str, str]) -> tuple[int, str | None]:
     """Do what ``--recover CHOICE`` asks, if the state allows it: the exit code and the word that says why not. Nothing
-    changes for a word this command does not know or one the state does not offer."""
+    changes for a word this command does not know or one the state does not offer. What else the line says of the choice
+    is added to ``said``."""
     snapshot = _pending_snapshot(data_dir)
     if choice not in RECOVER_CHOICES:
         print(f"❌ {choice!r} is not a choice: use {' or '.join(RECOVER_CHOICES)} (choice_not_valid)")
@@ -1426,17 +1432,18 @@ def _recover_choice(data_dir: Path, choice: str) -> tuple[int, str | None]:
     if choice == "previous":
         return _recover_previous(data_dir)
     if choice == "owner":
-        return _recover_owner(data_dir)
+        return _recover_owner(data_dir, said)
     if _cancel_pending(data_dir) == 0:
         return EXIT_DONE, None
     # Dropped by someone meanwhile: nothing left to do; anything else failed.
     return (EXIT_NOTHING_TO_RECOVER, "nothing_to_recover") if _pending_snapshot(data_dir)["state"] == "none" else (EXIT_FAILED, "failed")
 
 
-def _recover_owner(data_dir: Path) -> tuple[int, str | None]:
+def _recover_owner(data_dir: Path, said: dict[str, str]) -> tuple[int, str | None]:
     """``backup pending --recover owner`` (B5-1b): clear the error recorded for the owner's account, and, when no server
     serves the data directory, try again at once; a running server tries at its next start. The exit code and, when it
-    is not ``EXIT_DONE``, the stable word that says why. Idempotent: a second run finds nothing to clear."""
+    is not ``EXIT_DONE``, the stable word that says why. Idempotent: a second run finds nothing to clear. An account set
+    by this very run puts ``owner_link`` in ``said``; the exit code is 0 whether the email left or not."""
     import asyncio  # noqa: PLC0415
 
     from backend.app.services.platform.instance_backup.apply import RestoreInUseError, RestoreOwnerNotFailedError, RestoreStateUnreadableError, read_restore, reset_owner_assignment  # noqa: PLC0415
@@ -1457,7 +1464,10 @@ def _recover_owner(data_dir: Path) -> tuple[int, str | None]:
     if served:
         print("✅ The failed assignment was cleared: the owner's account is set when LibreFolio starts again")
         return EXIT_DONE, None
-    asyncio.run(assign_restored_owner(data_dir))
+    recorded = asyncio.run(assign_restored_owner(data_dir))  # ``None``: this run recorded no outcome
+    link = _OWNER_LINKS.get(getattr(recorded, "owner_outcome", None))
+    if link is not None:
+        said["owner_link"] = link
     try:
         state = read_restore(data_dir)
     except RestoreStateUnreadableError:

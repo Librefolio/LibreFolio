@@ -269,7 +269,7 @@ export function buildChargesBatch(charges: readonly ChargeDraft[], parent: Charg
     return batch;
 }
 
-/** A type's place in a link (`TypeRule.chargeRole`): a charge, a parent, or neither (the pair types, REWARD, ADJUSTMENT). */
+/** A type's place in a link (`TypeRule.chargeRole`): a charge, a parent (a REWARD too, IP-7a), or neither (the pair types, ADJUSTMENT). */
 export type ChargeRole = 'charge' | 'parent' | null;
 
 /** A charge's parent as the form shows it: saved, a new row of the Bulk, picked in this opening, or none (or unlinked). */

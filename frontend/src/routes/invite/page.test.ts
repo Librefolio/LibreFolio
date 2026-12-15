@@ -20,7 +20,7 @@
  *     `disabled` → `closed`; a failed check → `error`, whose retry asks again;
  *   - a valid invitation → `RegisterCard` with `inviteToken`, `initialEmail` (the address the invitation suggests, `''`
  *     when none) and `grantsAdmin` (`false` when the server says nothing);
- *   - the card's `gotoLogin`: with a message (an account was created) → `setAuthFlash(message)`, then `goto('/')`; with
+ *   - the card's `ongotoLogin`: with a message (an account was created) → `setAuthFlash(message)`, then `goto('/')`; with
  *     none → `goto('/')`;
  *   - the root `invite-page`, and `<meta name="referrer" content="no-referrer">`, so a link followed from the page does
  *     not carry the token in its Referer;
@@ -372,7 +372,7 @@ describe('/invite — leaving for the login page', () => {
         await waitFor(() => expect(mocks.goto).toHaveBeenCalledTimes(1));
         expect(mocks.goto.mock.calls[0][0]).toBe('/');
         expect(mocks.setAuthFlash).toHaveBeenCalledTimes(1);
-        expect(mocks.setAuthFlash, 'the message RegisterCard sends with gotoLogin').toHaveBeenCalledWith('auth.accountCreated');
+        expect(mocks.setAuthFlash, 'the message RegisterCard hands to ongotoLogin').toHaveBeenCalledWith('auth.accountCreated');
         expect(mocks.setAuthFlash.mock.invocationCallOrder[0], 'the flash is left before the page goes').toBeLessThan(mocks.goto.mock.invocationCallOrder[0]);
     });
 

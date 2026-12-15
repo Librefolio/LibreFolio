@@ -38,6 +38,8 @@ Image variants:
        - noto-color-emoji: ...
     ```
 
+    The image of the *Buy Me a Coffee* button is optional: without it the build goes on, and the button stays a text link.
+
     The **first build requires internet** (or a pre-warmed cache). With the network back, run the build again; `./dev.py cache js` refreshes the cache by hand (`--force` re-downloads everything).
 
     **The frontend is a debug build.** The image must contain the production build of the web app.

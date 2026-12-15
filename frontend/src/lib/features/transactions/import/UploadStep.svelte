@@ -38,7 +38,7 @@
         pendingFileActions: RowAction<PendingFileEntry>[];
         pendingFileColumns: ColumnDef<PendingFileEntry>[];
         formatSetDay: (iso: string | null | undefined) => string;
-        handleFilesChanged: (event: CustomEvent<{files: globalThis.File[]}>) => void;
+        handleFilesChanged: (detail: {files: globalThis.File[]}) => void;
         onGlobalBrokerChange: (brokerId: number | null) => void;
         removePendingFilesByIds: (ids: string[]) => void;
     }
@@ -119,7 +119,7 @@
     <!-- T2: Collapsible drop zone -->
     {#if dropZoneExpanded}
         <div bind:this={dropZoneContainerRef}>
-            <FileUploader bind:this={fileUploaderRef} on:change={handleFilesChanged} on:error={(e) => (uploadError = e.detail.message)} multiple={true} accept=".csv,.xlsx,.xls" hideActions={true} />
+            <FileUploader bind:this={fileUploaderRef} onchange={handleFilesChanged} onerror={(e) => (uploadError = e.message)} multiple={true} accept=".csv,.xlsx,.xls" hideActions={true} />
         </div>
     {:else}
         <Button label={$t('importWizard.uploadMore')} icon={Plus} dashed size="lg" onclick={() => (dropZoneExpanded = true)} data-testid="import-wizard-upload-more" />

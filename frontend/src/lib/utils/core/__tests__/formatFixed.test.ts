@@ -74,6 +74,7 @@ import {waitLocale} from 'svelte-i18n';
 import {currentLanguage} from '$lib/stores/app/language';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {formatDecimalForDisplay} from '../formatDecimal';
+import {NO_DECIMAL_CAP} from '../parseDecimalInput';
 import * as formatFixedModule from '../formatFixed';
 import {formatFixed} from '../formatFixed';
 
@@ -598,5 +599,29 @@ describe('formatPrice — a price written with the digits it needs, in the inter
         expect(uiLocale(), 'control: an English UI on the en-US browser is written en-US').toBe('en-US');
 
         expect({grouped: price(65000.123), tiny: price(0.0000034573)}).toEqual({grouped: '65,000.12', tiny: '0.000003457'});
+    });
+});
+
+/**
+ * DF-8e2 (the developer's decision, 15/12/2026): a detail shows every digit of the stored decimal string, and a stored
+ * value keeps up to 15 significant digits with any number of decimal places — so `maxFrac: NO_DECIMAL_CAP` may meet a
+ * value with more than 100 fraction digits, the most `Intl.NumberFormat` accepts. Red today: Intl throws a RangeError
+ * (`minimumFractionDigits value is out of range.`) for 114 fraction digits. The contract pinned here is only that it
+ * does not throw and writes a decimal; how the digits past Intl's limit are written is the cure's choice.
+ */
+describe('formatExactDecimal — no decimal cap past Intl’s 100 fraction digits (DF-8e2)', () => {
+    /** 15 significant digits after 99 zeros: 114 fraction digits. */
+    const TINY = `0.${'0'.repeat(99)}123456789012345`;
+
+    // DF-8e2: the detail shows the full value (the developer, 15/12/2026)
+    it('a value with 114 fraction digits does not throw and reads 0.… (en-US)', () => {
+        expect(TINY.split('.')[1].length, 'control: the value has 114 fraction digits').toBe(114);
+        expect(formatDecimalForDisplay(TINY, {maxFrac: NO_DECIMAL_CAP}), 'control: the plain digits keep all 114 decimals').toBe(TINY);
+
+        let shown: string | undefined;
+        expect(() => {
+            shown = formatFixedModule.formatExactDecimal(TINY, {maxFrac: NO_DECIMAL_CAP, locale: 'en-US'});
+        }).not.toThrow();
+        expect(shown?.startsWith('0.'), `starts with 0.: ${shown}`).toBe(true);
     });
 });

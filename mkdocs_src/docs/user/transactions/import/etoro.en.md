@@ -30,7 +30,7 @@ LibreFolio reads the **Account Activity** sheet of eToro's account statement, sa
 | Interest Payment | **Interest** |
 | Deposit | **Deposit** |
 | Withdraw Request | **Withdrawal** |
-| Withdraw Fee, Withdrawal Conversion Fee, Conversion Fee | **Fee**, when the amount is not zero |
+| Withdraw Fee, Withdrawal Conversion Fee, Conversion Fee | **Fee**, when the amount is not zero; a withdrawal fee is [linked to its withdrawal](#withdrawal-fee) |
 | Overnight fee (CFD financing) | **Fee**, when the amount is not zero, [linked to its position](#position-charges) |
 | Overnight refund (CFD financing given back) | **Interest**: money given back (positive amount), with no asset and a description that starts with *overnight refund* |
 | SDRT (UK stamp duty) | **Tax**, on the instrument of the row, [linked to its position](#position-charges) |
@@ -51,6 +51,12 @@ Keep the column in your CSV.
     number. An overnight fee then has no instrument. To have it linked, start the statement before the
     position was opened.
 
+### 📎 The fee of a withdrawal {: #withdrawal-fee }
+
+A **Withdraw Fee** or **Withdrawal Conversion Fee** is [linked](../form.md#linked-charges) to the **Withdraw Request**
+written at the very same second (the **Date** cell is identical), when that is the only withdrawal with that second
+and both are in the same currency. Otherwise the fee stays on its own. The amounts do not change.
+
 ## ⚠️ Common Pitfalls
 
 !!! warning "Check the currency of instruments not quoted in USD"
@@ -62,7 +68,7 @@ Keep the column in your CSV.
 - **Keep eToro's dates**: day/month/year, with or without the time. A row whose date cannot be read
   is skipped with a warning.
 - **Withdrawal conversion fees.** A non-zero fee becomes a separate **Fee**, next to the full
-  **Withdraw Request**. Compare both with your statement: if the fee was already taken out of the
+  **Withdraw Request** it is linked to when it can be. Compare both with your statement: if the fee was already taken out of the
   withdrawn money, untick it in [Review](how-to/review.md).
 - **CFDs** become ordinary buys and sells of the instrument, like real shares. Their **overnight
   fees** are separate **Fee** transactions: check those positions and their costs against your

@@ -12,7 +12,7 @@
  */
 
 import {uiLocale} from '$lib/stores/app/uiLocale';
-import {utcMs} from '$lib/utils/dateOnly';
+import {isoDayNumber, isoOfDayNumber, utcMs} from '$lib/utils/dateOnly';
 
 /** One export a report-set plugin reads (from `GET /brokers/import/plugins`). */
 export interface SetRoleInfo {
@@ -116,8 +116,6 @@ export interface SetTimeline {
     /** From H0 to the last day LibreFolio holds, with how many transactions it holds. */
     history: (TimelineBar & {count: number}) | null;
 }
-
-const DAY_MS = 86_400_000;
 
 /** True when the plugin combines several exports into one import. */
 export function isReportSetPlugin(plugin: SetPluginInfo | null | undefined): boolean {
@@ -267,18 +265,9 @@ export function parseIsoPeriod(value: string | null | undefined): {years: number
     return {years: Number(match[1] ?? 0), months: Number(match[2] ?? 0), days: Number(match[3] ?? 0)};
 }
 
-function dayNumber(isoDate: string): number {
-    const [year, month, day] = isoDate.slice(0, 10).split('-').map(Number);
-    return Math.round(utcMs(year, month - 1, day) / DAY_MS);
-}
-
-function isoOfDay(day: number): string {
-    return new Date(day * DAY_MS).toISOString().slice(0, 10);
-}
-
 /** The day before an ISO date, as `YYYY-MM-DD`. */
 export function dayBefore(isoDate: string): string {
-    return isoOfDay(dayNumber(isoDate) - 1);
+    return isoOfDayNumber(isoDayNumber(isoDate) - 1);
 }
 
 /** The day of an ISO date or instant, in the interface locale like the tables' dates (M-18); `—` when absent. */
@@ -308,10 +297,10 @@ interface TimelinePreview {
 export function buildSetTimeline(preview: TimelinePreview, roleOrder: string[]): SetTimeline | null {
     const spans = preview.members.flatMap((member) => member.coverage.map((coverage) => ({member, coverage})));
     if (spans.length === 0) return null;
-    const days = spans.flatMap(({coverage}) => [dayNumber(coverage.start), dayNumber(coverage.end)]);
-    const historyStart = preview.history_start ? dayNumber(preview.history_start) : null;
+    const days = spans.flatMap(({coverage}) => [isoDayNumber(coverage.start), isoDayNumber(coverage.end)]);
+    const historyStart = preview.history_start ? isoDayNumber(preview.history_start) : null;
     // A history whose last transaction is the opening correction, dated on the eve of H0, ends on H0.
-    const historyEnd = historyStart === null ? null : Math.max(historyStart, preview.history_end ? dayNumber(preview.history_end) : historyStart);
+    const historyEnd = historyStart === null ? null : Math.max(historyStart, preview.history_end ? isoDayNumber(preview.history_end) : historyStart);
     if (historyStart !== null && historyEnd !== null) days.push(historyStart, historyEnd);
     const first = Math.min(...days);
     const last = Math.max(...days);
@@ -329,18 +318,18 @@ export function buildSetTimeline(preview: TimelinePreview, roleOrder: string[]):
                     ({member, coverage}): TimelineBar => ({
                         start: coverage.start.slice(0, 10),
                         end: coverage.end.slice(0, 10),
-                        ...place(dayNumber(coverage.start), dayNumber(coverage.end)),
+                        ...place(isoDayNumber(coverage.start), isoDayNumber(coverage.end)),
                         fileId: member.file_id,
                         rows: typeof member.rows === 'number' ? member.rows : null,
                     }),
                 )
-                .sort((a, b) => dayNumber(a.start) - dayNumber(b.start) || dayNumber(a.end) - dayNumber(b.end));
+                .sort((a, b) => isoDayNumber(a.start) - isoDayNumber(b.start) || isoDayNumber(a.end) - isoDayNumber(b.end));
             return {role, bars, gaps: gapsBetween(bars, place)};
         })
         .filter((row) => row.bars.length > 0);
 
-    const history = historyStart !== null && historyEnd !== null ? {start: isoOfDay(historyStart), end: isoOfDay(historyEnd), ...place(historyStart, historyEnd), count: typeof preview.history_count === 'number' ? preview.history_count : 0} : null;
-    return {start: isoOfDay(first), end: isoOfDay(last), rows, history};
+    const history = historyStart !== null && historyEnd !== null ? {start: isoOfDayNumber(historyStart), end: isoOfDayNumber(historyEnd), ...place(historyStart, historyEnd), count: typeof preview.history_count === 'number' ? preview.history_count : 0} : null;
+    return {start: isoOfDayNumber(first), end: isoOfDayNumber(last), rows, history};
 }
 
 /** The stretches no bar covers between the first and the last bar, the furthest end reached so far counting as covered. */
@@ -348,9 +337,9 @@ function gapsBetween(bars: TimelineBar[], place: (from: number, to: number) => {
     const gaps: TimelineGap[] = [];
     let reached: number | null = null;
     for (const bar of bars) {
-        const from = dayNumber(bar.start);
-        if (reached !== null && from > reached + 1) gaps.push({start: isoOfDay(reached + 1), end: isoOfDay(from - 1), ...place(reached + 1, from - 1)});
-        reached = reached === null ? dayNumber(bar.end) : Math.max(reached, dayNumber(bar.end));
+        const from = isoDayNumber(bar.start);
+        if (reached !== null && from > reached + 1) gaps.push({start: isoOfDayNumber(reached + 1), end: isoOfDayNumber(from - 1), ...place(reached + 1, from - 1)});
+        reached = reached === null ? isoDayNumber(bar.end) : Math.max(reached, isoDayNumber(bar.end));
     }
     return gaps;
 }

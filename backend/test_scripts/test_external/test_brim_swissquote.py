@@ -16,7 +16,10 @@ What is pinned:
 - the description loses «costs CCY X» whenever the FEE is emitted, and keeps «accrued interest CCY Y»;
 - interest the file charges («Interests» with a negative Net Amount) is a FEE of that amount, not an INTEREST;
 - a sale or a deposit whose costs exceed it has a negative Net Amount: the operation is still the Net Amount plus the
-  costs, so the two rows sum to the file's figure. A buy written without its sign is read as money out all the same;
+  costs, so the two rows sum to the file's figure;
+- a Net Amount whose sign is not its type's, and that the costs cannot explain, is never turned round (question 8, the
+  developer, 15/12/2026): a sale, a dividend or a deposit of money out, a buy or a fee of money in (a refund too). The row
+  is left out under ``rows_not_recognized`` («<TYPE> with an unexpected sign»), with no asset of its own;
 - DIVIDEND, INTEREST received, FEE and TAX rows stay as they were, with no new row, their description still naming the costs; the
   forex pairs are unchanged; a row left out leaves no FEE behind.
 
@@ -40,6 +43,7 @@ from backend.app.schemas.brim import BRIMParseOutput
 from backend.app.services.brim.brim_provider import BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.test_scripts.brim_charge_links import RowKey, assert_charge_link_structure, assert_expected_charge_links
+from backend.test_scripts.brim_left_out import assert_left_out
 from backend.test_scripts.brim_samples import SampleDir
 
 PLUGIN_CODE = "broker_swissquote"
@@ -138,8 +142,20 @@ SPLIT_CASES = [
     # The costs took more than came in: -5 = 10 - 15, -2 = 3 - 5. RED: the sign is forced before the costs come out.
     _case("split-sale-below-its-costs", "Sell", "-5.00", "15.00", "SELL", "-2", "10.00", "-15.00"),
     _case("split-deposit-below-its-costs", "Credit", "-2.00", "5.00", "DEPOSIT", "0", "3.00", "-5.00"),
-    # Guard: a buy written without its sign is money out, as before.
-    _case("split-unsigned-buy", "Buy", "1005.00", "5.00", "BUY", "10", "-1000.00", "-5.00"),
+]
+
+#: A Net Amount whose sign is not its type's, and that the costs cannot explain: left out, never turned round (question 8,
+#: 15/12/2026). RED before the change: each was imported with its sign forced. The row and its type.
+WRONG_SIGN_CASES = [
+    pytest.param(_row("Buy", "1005.00", "5.00", quantity="10"), "BUY", id="buy-of-money-in"),
+    pytest.param(_row("Sell", "-5.00", "0.00", quantity="2"), "SELL", id="sale-of-money-out"),
+    pytest.param(_row("Sell", "-15.00", "15.00", quantity="2"), "SELL", id="sale-loss-equal-to-costs"),
+    pytest.param(_row("Dividend", "-8.00", "0.00"), "DIVIDEND", id="dividend-of-money-out"),
+    pytest.param(_row("Dividend", "-8.00", "10.00"), "DIVIDEND", id="dividend-costs-never-explain"),
+    pytest.param(_row("Credit", "-100.00", "", security=False), "DEPOSIT", id="deposit-of-money-out"),
+    pytest.param(_row("Debit", "100.00", "", security=False), "WITHDRAWAL", id="withdrawal-of-money-in"),
+    pytest.param(_row("Custody Fees", "53.85", "", security=False), "FEE", id="fee-given-back"),
+    pytest.param(_row("Withholding Tax", "2.00", "", security=False), "TAX", id="tax-given-back"),
 ]
 #: Taking the costs out would give zero or change sign: the operation keeps the Net Amount, the FEE names it all the same.
 SIGN_GUARD_CASES = [
@@ -229,6 +245,24 @@ class TestLinkedFees:
         ]
         assert_expected_charge_links(out, PLUGIN_CODE, linked=linked, free=[])
         assert_charge_link_structure(out, PLUGIN_CODE)
+
+
+class TestWrongSign:
+    @pytest.mark.parametrize(("row", "tx_type"), WRONG_SIGN_CASES)
+    def test_a_sign_nothing_explains_leaves_the_row_out(self, tmp_path: Path, row: Dict[str, str], tx_type: str):
+        """RED before the change: the row was imported with its sign forced."""
+        out = _parse(_file(tmp_path, row))
+
+        assert out.transactions == [], _shape(out)
+        assert out.extracted_assets == {}
+        assert_left_out(out, {2: f"{tx_type} with an unexpected sign"})
+
+    def test_the_other_rows_are_imported(self, tmp_path: Path):
+        """RED before the change. The good buy is imported; the wrong dividend leaves no FEE behind."""
+        out = _parse(_file(tmp_path, _row("Buy", "-100.00", "0.00"), _row("Dividend", "-8.00", "1.00")))
+
+        _assert_rows(out, [("BUY", "1", "-100.00", "CHF")])
+        assert_left_out(out, {3: "DIVIDEND with an unexpected sign"})
 
 
 class TestInterestCharged:

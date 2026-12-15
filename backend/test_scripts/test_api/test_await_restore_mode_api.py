@@ -149,7 +149,8 @@ PANEL_ENVIRONMENT = tuple(name for variable in (STATUS_TOKEN_VARIABLE, WAKE_TOKE
 #: H5-7: and ``instance_key`` (``ok`` or ``mismatch``): eight keys.
 #: H5-8: and ``users_over_limit`` (a boolean: the active accounts outnumber ``LIBREFOLIO_MAX_USERS``): nine keys.
 #: CL-9: and ``owner_language`` (``en``, ``it``, ``fr``, ``es`` or null: the owner's language): ten keys.
-PANEL_STATUS_KEYS = frozenset({"admin_setup", "setup_expires_at", "mode", "restore", "users_used", "users_limit", "owner_email_change", "instance_key", "users_over_limit", "owner_language"})
+#: CLD-14: and ``data_changed_at`` (a UTC datetime or null: when the data last changed): eleven keys.
+PANEL_STATUS_KEYS = frozenset({"admin_setup", "setup_expires_at", "mode", "restore", "users_used", "users_limit", "owner_email_change", "instance_key", "users_over_limit", "owner_language", "data_changed_at"})
 PANEL_RESTORE_KEYS = frozenset({"state", "reason", "waiting", "backup_created_at", "stage_id"})
 STAGE_ID = "0123456789abcdef0123456789abcdef"
 BACKUP_CREATED_AT = datetime(2026, 10, 23, 3, 0, 12, tzinfo=UTC)
@@ -674,7 +675,7 @@ async def test_the_panel_status_says_why_a_restore_waits(instance):
 @pytest.mark.parametrize("reason", UNREADABLE_REASONS)
 async def test_a_restore_state_that_cannot_be_read_is_200_with_restore_unreadable_and_its_reason(instance, reason, awaiting):
     """AM-043 (D7, contract L3 §10 option A; replaces Q7's 500): a restore state on disk that B's reader refuses with
-    ``reason`` (``io``, ``not_a_file``, ``invalid``) → ``GET /panel/status`` answers 200 with exactly its nine keys (H5-1, H5-4, H5-7, H5-8),
+    ``reason`` (``io``, ``not_a_file``, ``invalid``) → ``GET /panel/status`` answers 200 with exactly its keys (``PANEL_STATUS_KEYS``),
     ``mode`` as the switch says, and ``restore`` exactly ``{state: unreadable, reason, waiting: null,
     backup_created_at: null, stage_id: null}``; never ``restore: null`` (a restore may wait behind it), never the 500."""
     write_unreadable_state(instance.root, reason, instance.monkeypatch)

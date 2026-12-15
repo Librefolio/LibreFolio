@@ -51,7 +51,7 @@ beforeAll(async () => {
     } catch (error) {
         loaded = {error};
     }
-}, 60_000);
+});
 
 beforeAll(async () => {
     // A count may name itself for screen readers: the i18n store must be up before the first mount.

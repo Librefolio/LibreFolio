@@ -113,6 +113,7 @@ class TradeRepublicBrokerProvider(BRIMProvider):
     @property
     def plugin_version(self) -> str:
         # 1.4.0 — a crypto delivery received for free (``DELIVERY``/``FREE_RECEIPT``, a staking reward) is a REWARD valued at the file's ``price``.
+        #         Its tax row («Staking Reward for», ``CASH``/``TAX``) is linked to the one REWARD of its day and takes its asset (IP-7a).
         # 1.3.0 — the fee and tax of a row of the Transaction export are linked to that row's booking (project 66, P2a).
         # 1.2.0 — the Transaction export (23 columns, also re-saved by Excel): each amount, fee and tax column is its own transaction (lane 73 TR).
         # 1.1.0 — the rows left out, and the fee and tax columns not imported, are listed in shared notices with the link to open an issue (W-B87).
@@ -253,7 +254,7 @@ class TradeRepublicBrokerProvider(BRIMProvider):
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
             fake_id: BRIMExtractedAssetInfo(

@@ -44,7 +44,14 @@ converter.
    **A tax given back is INTEREST**, never a DEPOSIT (the developer, 11/11/2026): money returned from the
    investment's gain counts in the P&L, a deposit would be new capital. Describe it `Tax refund`, put it on the
    trade's asset when it refunds a trade's tax, and list the rows in one `info` notice. Only for what is imported
-   from now on: never migrate rows already saved.
+   from now on: never migrate rows already saved. **A fee given back is INTEREST too**, described `Fee refund`
+   (IP-8, 15/12/2026), but only when the file **declares** it a refund (its type, or a description such as «refund»,
+   «återbetalning»); a fee or a tax of money in without that sign may be a reversal and follows the next rule.
+   **A sign the type and the charges do not explain is never turned round** (the developer, 15/12/2026, question 8): a sale
+   or a dividend of money out, a buy or a fee of money in, a sale whose loss the fee on the row cannot explain. The row is
+   left out with `RowSkips.unknown(…, "<TYPE> with an unexpected sign")`; ask `cash_sign_fits(tx_type, file_cash, charge)`
+   in `_brim_io.py`, which reads the sign from `TX_TYPE_METADATA`. Forcing the sign by the type (`abs`) is only for a
+   broker whose figures carry no sign.
 7. **`cost_basis_override` is PER-UNIT.** If you freeze an inherited cost basis (WAC) on a
    `TRANSFER`/`ADJUSTMENT` seed (opening snapshot, TRANSFER_IN), store the cost **per single
    unit**, never the total — the engine multiplies it by `quantity`. If the source reports a
@@ -52,11 +59,11 @@ converter.
    `round_computed_value(value, Transaction, "cost_basis_override")` (`backend/app/db/precision.py`):
    a figure you compute is rounded explicitly, never one you read (C-97, decision D6). Set
    `cost_basis_currency` alongside it.
-   Limits: a quantity keeps 10 decimal places, an amount 6, a price or per-unit cost 12,
-   any of them 15 significant digits. A plugin never rounds a number it reads: the parse
+   Limits: any value keeps 15 significant digits, with every decimal place within them (no
+   decimal-place limit). A plugin never rounds a number it reads: the parse
    (`services/brim/parsing.py`) rounds, for every plugin, what has more than 15 significant digits to the 15th (half to even)
-   and adds one `values_rounded` warning (the developer, 15/12/2026, replaces decision D2). Beyond the decimal places the
-   batch still refuses the row at **Save All** with the maximum.
+   and adds one `values_rounded` warning (the developer, 15/12/2026, replaces decision D2). Beyond the digits before the
+   decimal point the batch still refuses the row at **Save All** with the maximum.
 8. **Fake asset IDs.** Emit high positive placeholder asset IDs — start at
    `FAKE_ASSET_ID_BASE` (`2**31 - 1`, in `backend/app/schemas/brim.py`) and count down, one
    per ISIN/ticker — plus the extracted asset info, so the core can drive the

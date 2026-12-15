@@ -281,6 +281,16 @@ def price_return(start: Decimal | None, end: Decimal | None) -> Decimal | None:
     return end / start - 1
 
 
+def index_base_100(base: Decimal | None, value: Decimal | None) -> Decimal | None:
+    """``value`` on an index where ``base`` is 100: ``value / base * 100``, unrounded.
+
+    None when either is missing or ``base`` is 0, as :func:`price_return`.
+    """
+    if base is None or value is None or base == 0:
+        return None
+    return value / base * 100
+
+
 def float_price_return(start: Decimal, end: Decimal) -> float:
     """``price_return`` as a float, for the return series that the risk and signal statistics read.
 

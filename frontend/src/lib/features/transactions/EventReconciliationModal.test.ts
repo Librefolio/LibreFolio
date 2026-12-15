@@ -560,6 +560,19 @@ describe('EventReconciliationModal — the event and the creation of the missing
         expect((createEventsCall.mock.calls[0][0] as Array<{events: unknown[]}>)[0].events).toHaveLength(1);
     });
 
+    // DF-8e2: the movement column is a table column, compact like the amount beside it (the developer, 15/12/2026);
+    // «Copy cell» and «Copy row» copy the whole quantity, carried in `data-copy-text`.
+    it('a quantity movement shows compact, the whole quantity in data-copy-text', async () => {
+        serve([{...item(12, 'none'), type: 'ADJUSTMENT', currency: null, amount: '0', quantity: '0.123456789012'}]);
+        mount();
+        await listed();
+
+        const line = row(12)!.closest('tr')!;
+        expect(line.textContent).toContain('+0.12');
+        expect(line.textContent, 'the table cell is compact, not 8 decimals').not.toContain('0.12345679');
+        expect(line.querySelector('[data-copy-text]')?.getAttribute('data-copy-text')).toBe('+0.123456789012');
+    });
+
     it('an adjustment asks its event’s type: a split or a price adjustment, a split first', async () => {
         serve([{...item(12, 'none'), type: 'ADJUSTMENT', currency: null, amount: '0', quantity: '5'}]);
         mount();

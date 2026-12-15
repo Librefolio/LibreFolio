@@ -224,13 +224,13 @@ class Trading212BrokerProvider(BRIMProvider):
                             break
 
                     if tx_type is None:
-                        warnings.append(f"Row {row_num}: unknown action '{action}', skipping")
+                        skips.unknown(row_num, row, f"unknown action: '{action}'")
                         continue
 
                     # Parse date
                     tx_date = _parse_trading212_datetime(row.get(COL_TIME, ""))
                     if not tx_date:
-                        warnings.append(f"Row {row_num}: invalid date, skipping")
+                        skips.unreadable(row_num, row, "invalid date")
                         continue
 
                     # Get asset info
@@ -248,7 +248,7 @@ class Trading212BrokerProvider(BRIMProvider):
 
                     if asset_required:
                         if not isin and not ticker:
-                            warnings.append(f"Row {row_num}: {tx_type.value} requires asset, skipping")
+                            skips.unreadable(row_num, row, f"{tx_type.value} requires asset")
                             continue
 
                         asset_key = isin if isin else ticker
@@ -477,7 +477,8 @@ class Trading212BrokerProvider(BRIMProvider):
         # 1.2.0 — a multiplicative stock split (``Stock split close`` + ``open``) becomes an incoming ADJUSTMENT at no cost, flagged ``possible_split`` (W-B87).
         # 1.1.0 — a split, a share distribution or a currency conversion is listed in a notice with the link to open an issue (W-B87).
         # 1.3.0 — project 66, P4: a fee or a tax is linked to the booking of its own row.
-        return "1.3.0"
+        # 1.3.1 — every row it leaves out (unknown action, unreadable date, missing asset) is in the shared notices (``RowSkips``), with the invitation to open an issue (beta).
+        return "1.3.1"
 
     @property
     def docs_url(self) -> Optional[str]:

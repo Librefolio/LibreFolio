@@ -283,6 +283,30 @@ export function roundToSignificantDigits(value: string): {value: string; rounded
     return {value: scaled.negative ? `-${magnitude}` : magnitude, rounded: true};
 }
 
+/** How a cut value rounds a tie, by Intl's names: `halfEven` (to the even digit, the backend's rounding of a stored value)
+ *  or `halfExpand` (away from zero, what `toLocaleString` and every amount the app shows do). */
+export type DecimalRounding = 'halfEven' | 'halfExpand';
+
+/**
+ * A canonical decimal rounded to `places` decimals, on its text, padded to exactly `places`, never through a float. A tie
+ * goes as `rounding` says: `12.345`, 2 → `12.34` half-even, `12.35` half-expand; `0.995`, 2 → `1.00` either way. Null for
+ * any other text or a bad count of places.
+ */
+export function roundToDecimalPlaces(value: string, places: number, rounding: DecimalRounding): string | null {
+    const scaled = scaledDecimal(value);
+    if (scaled === null || !Number.isInteger(places) || places < 0) return null;
+    let coefficient = scaled.coefficient;
+    if (scaled.scale <= places) {
+        coefficient *= 10n ** BigInt(places - scaled.scale);
+    } else {
+        const divisor = 10n ** BigInt(scaled.scale - places);
+        coefficient = rounding === 'halfEven' ? divideHalfEven(coefficient, divisor) : (coefficient * 2n + divisor) / (divisor * 2n);
+    }
+    const digits = coefficient.toString().padStart(places + 1, '0');
+    const text = places === 0 ? digits : `${digits.slice(0, digits.length - places)}.${digits.slice(digits.length - places)}`;
+    return scaled.negative && coefficient !== 0n ? `-${text}` : text;
+}
+
 /** `1 / value` of a canonical decimal above 0, at 15 significant digits half-even (an FX rate read the other way round),
  *  or null for zero, a negative value or any other text. */
 export function inverseToSignificantDigits(value: string): string | null {

@@ -6,26 +6,32 @@
 
     type AutoFill = 'current-password' | 'new-password' | 'off' | 'on';
 
-    // Props
-    export let value: string = '';
-    export let placeholder: string = '';
-    export let disabled: boolean = false;
-    export let autocomplete: AutoFill = 'current-password';
-    export let hasError: boolean = false;
-    export let id: string = '';
-    export let name: string = '';
-    export let testId: string = '';
-    /** An icon drawn inside the field on the left, decorative (the lock of the credential forms). */
-    export let icon: ComponentType | null = null;
-    /**
-     * A secret that is not an account's password (the password of a backup): the field is a plain text input drawn
-     * masked by CSS, so that the browser and the password managers, which look for `type="password"`, never offer to
-     * save it. The eye still shows it. Account fields (login, change of password) keep the real `type="password"`.
-     */
-    export let neverSaved: boolean = false;
+    interface Props {
+        value?: string;
+        placeholder?: string;
+        disabled?: boolean;
+        autocomplete?: AutoFill;
+        hasError?: boolean;
+        id?: string;
+        name?: string;
+        testId?: string;
+        /** An icon drawn inside the field on the left, decorative (the lock of the credential forms). */
+        icon?: ComponentType | null;
+        /**
+         * A secret that is not an account's password (the password of a backup): the field is a plain text input drawn
+         * masked by CSS, so that the browser and the password managers, which look for `type="password"`, never offer to
+         * save it. The eye still shows it. Account fields (login, change of password) keep the real `type="password"`.
+         */
+        neverSaved?: boolean;
+        onblur?: (event: FocusEvent) => void;
+        oninput?: (event: Event) => void;
+        onkeydown?: (event: KeyboardEvent) => void;
+    }
+
+    let {value = $bindable(''), placeholder = '', disabled = false, autocomplete = 'current-password', hasError = false, id = '', name = '', testId = '', icon = null, neverSaved = false, onblur, oninput, onkeydown}: Props = $props();
 
     // Internal state
-    let showPassword = false;
+    let showPassword = $state(false);
 
     function toggleVisibility() {
         showPassword = !showPassword;
@@ -34,7 +40,8 @@
 
 <div class="relative group">
     {#if icon}
-        <svelte:component this={icon} aria-hidden="true" class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lf-muted group-focus-within:text-lf-primary transition-colors" data-testid={testId ? `${testId}-icon` : undefined} size={20} />
+        {@const Icon = icon}
+        <Icon aria-hidden="true" class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lf-muted group-focus-within:text-lf-primary transition-colors" data-testid={testId ? `${testId}-icon` : undefined} size={20} />
     {/if}
     <input
         autocapitalize="none"
@@ -59,9 +66,9 @@
         {disabled}
         id={id || undefined}
         name={name || undefined}
-        on:blur
-        on:input
-        on:keydown
+        {onblur}
+        {oninput}
+        {onkeydown}
         {placeholder}
         spellcheck="false"
         type={showPassword || neverSaved ? 'text' : 'password'}

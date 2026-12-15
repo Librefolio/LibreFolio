@@ -101,11 +101,15 @@ itself downloads the statement as XLS.
     - The charge stays free with no opening, two openings with the same ID, `-` or no column, or an `SDRT` on another
       symbol than its buy.
     - An `overnight refund` is an `INTEREST`: never linked.
-- **Unknown types.** No eToro type goes to the shared notice `rows_not_recognized`; any other type → a warning.
+    - A withdrawal fee (`withdraw fee`, `withdrawal conversion fee`, no `Position ID`) links to the `WITHDRAWAL` whose raw
+      `Date` cell is identical (it carries the second), when exactly one `withdraw request` row of the file has it
+      (a row left out counts) and both have the same currency. Otherwise it stays free. Amounts are not changed.
+- **Unknown types** go to the shared notice `rows_not_recognized`, an unreadable date or a missing symbol to
+  `rows_unreadable`; an empty result adds the coded warning `no_valid_transactions`.
 - **Asset and currency** come from `Details` (`SYMBOL/CCY`, such as `NKE/USD`): the symbol is the fake asset's
   `extracted_symbol` (no ISIN, no name), and the three letters after the slash are the currency of the row's `Amount`.
 - **Without that shape**, the whole text is the symbol and the currency is USD. `BUY`, `SELL` and `DIVIDEND` without a
-  symbol are skipped with a warning.
+  symbol are skipped (`rows_unreadable`).
 - **Known gap**: eToro states `Amount` in the account currency. In the sample, the `Amount` of each `KER/EUR` dividend
   equals its `Realized Equity Change`, yet the row is tagged EUR; the user page asks the user to check such rows.
 - **Quantity** from `Units` (`-` reads as 0, and a `FEE` always has 0). Signs are set by type: `SELL` quantity, `BUY`,

@@ -152,7 +152,7 @@ CoinGecko a pagamento, è responsabile del rispetto dei termini di CoinGecko.
 
 - **Un anno di storico** con il piano gratuito ([sopra](#one-year)).
 - **Nessun volume**: CoinGecko somma il volume di tutti gli exchange, quindi LibreFolio non lo usa.
-- **I prezzi molto piccoli** mantengono 12 cifre decimali: una moneta che vale meno di 0,000000000001 (1e-12) non può essere memorizzata.
+- **I prezzi molto piccoli** mantengono le loro prime 15 cifre significative, per quanti zeri seguano la virgola: una moneta che vale 0,0000000000001234 viene memorizzata così com'è.
 - **Il profilo è solo per le criptovalute**: CoinGecko non è offerto come arricchitore per nessun altro tipo di asset.
 - **La chiave è dell'istanza**: gli asset CoinGecko, i prezzi e il profilo di ogni utente consumano i crediti dello stesso account.
 

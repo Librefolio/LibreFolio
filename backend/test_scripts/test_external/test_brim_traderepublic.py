@@ -36,8 +36,9 @@ What is pinned:
 
 - H. the staking rewards (lane K3, lot L9, issue #90): a ``DELIVERY``/``FREE_RECEIPT`` row of a CRYPTO asset is one REWARD (the
   units in ``shares``, no cash, the per-unit ``price`` verbatim as ``cost_basis_override``); an empty ``price`` gives the blocking
-  ``reward_value`` todo, a ``price`` of 0 is a value; the paired ``CASH``/``TAX`` row stays a free TAX; the rows that cannot be
-  read are listed. Every figure and id is invented.
+  ``reward_value`` todo, a ``price`` of 0 is a value; the rows that cannot be read are listed. The paired ``CASH``/``TAX`` row
+  («Staking Reward for : <id>») is linked to the one crypto REWARD of its day and takes its asset (IP-7a, the developer
+  15/12/2026: a REWARD is a parent); with no reward that day, or with two, it stays a free TAX. Every figure and id is invented.
 
 Every input is a sample of ``sample_reports/`` or a file written in ``tmp_path``; every synthetic value is invented (the
 ISINs are public securities, and the one with a wrong check digit is made from one of them). The far-future day is in
@@ -663,7 +664,7 @@ class TestRowsLeftOut:
         out = _parse(_write(tmp_path, [_row(type="SAVEBACK")]))
         assert out.transactions == []
         assert ROWS_NOT_RECOGNIZED in _codes(out)
-        assert any("No valid transactions" in notice.message for notice in out.warnings)
+        assert [(n.code, n.message) for n in out.warnings if n.code == "no_valid_transactions"] == [("no_valid_transactions", "No valid transactions found in file")]  # lane K3c G1
 
 
 class TestExtractedAssets:
@@ -978,8 +979,9 @@ class TestStakingRewards:
     """H — RED before 1.4.0: the DELIVERY row is left out as an unknown row, and the TAX row stays on its own."""
 
     @pytest.mark.parametrize("shape", ["clean", "excel"])
-    def test_two_pairs_are_two_rewards_and_two_free_taxes(self, shape: str, tmp_path: Path):
-        """H: the file's two pairs give 2 REWARD + 2 TAX and nothing else: no warning at all, no validation issue, no todo; both REWARDs sit on one ETH asset."""
+    def test_two_pairs_are_two_rewards_and_two_linked_taxes(self, shape: str, tmp_path: Path):
+        """H: the file's two pairs give 2 REWARD + 2 TAX and nothing else: no warning at all, no validation issue, no todo; both REWARDs sit on one ETH asset,
+        and each TAX takes it from its reward (RED before IP-7a: the TAX had no asset)."""
         clean = _write(tmp_path, _two_pairs(), name="clean.csv")
         path = clean if shape == "clean" else _excel_shape(clean, tmp_path / "excel.csv")
         out = _parse(path)
@@ -987,9 +989,9 @@ class TestStakingRewards:
         assert _keys(out) == Counter(
             [
                 ("REWARD", "2025-04-01", "0.001", None, None, ETH),
-                ("TAX", "2025-04-01", "0", "-0.05", "EUR", None),
+                ("TAX", "2025-04-01", "0", "-0.05", "EUR", ETH),
                 ("REWARD", "2025-04-08", "0.002", None, None, ETH),
-                ("TAX", "2025-04-08", "0", "-0.06", "EUR", None),
+                ("TAX", "2025-04-08", "0", "-0.06", "EUR", ETH),
             ]
         )
         assert out.warnings == [], [notice.model_dump() for notice in out.warnings]
@@ -1051,8 +1053,8 @@ class TestStakingRewards:
         assert [(todo.tx_index, todo.field, todo.severity, todo.reason_code) for todo in out.field_todos] == [(index, "cost_basis_override", "blocker", REWARD_VALUE)]
         assert out.transactions[out.field_todos[0].tx_index] is reward
 
-    def test_the_paired_tax_row_stays_a_free_tax(self, tmp_path: Path):
-        """H: the CASH/TAX row is unchanged — a TAX of the tax column, quantity 0, no asset, its description as before, never the reward's charge (``parent_ref`` None)."""
+    def test_a_staking_tax_with_no_reward_that_day_stays_free(self, tmp_path: Path):
+        """H: alone in the file, the CASH/TAX row is a TAX of the tax column, quantity 0, no asset, its description as before, linked to nothing."""
         uuid = "00000000-0000-4000-8000-0000000000a1"
         out = _parse(_write(tmp_path, [_staking_tax(uuid)]))
         (tax,) = out.transactions
@@ -1060,12 +1062,53 @@ class TestStakingRewards:
         assert tax.description == f"Tax: {STAKING_TAX_PREFIX}{uuid}"
         assert tax.parent_ref is None and tax.parent_transaction_id is None
 
-    def test_the_tax_beside_a_reward_is_not_its_charge(self, tmp_path: Path):
-        """H: a REWARD cannot be the parent of a charge: in the pair, no transaction has a ``parent_ref`` and the TAX has no asset."""
+    def test_each_staking_tax_is_linked_to_the_reward_of_its_day(self, tmp_path: Path):
+        """H, IP-7a (RED before): each TAX names the REWARD of its own day and carries its asset; amount, currency and description stay as read."""
         out = _parse(_write(tmp_path, _two_pairs()))
-        assert all(tx.parent_ref is None for tx in out.transactions)
-        assert [tx.asset_id for tx in out.transactions if tx.type.value == "TAX"] == [None, None]
-        assert len(_rewards(out)) == 2, "presence barrier: the rewards were read"
+        rewards = {tx.date: tx for tx in _rewards(out)}
+        taxes = [tx for tx in out.transactions if tx.type.value == "TAX"]
+        assert len(rewards) == 2 and len(taxes) == 2, "presence barrier"
+        for tax in taxes:
+            reward = rewards[tax.date]
+            assert reward.ref is not None and tax.parent_ref == reward.ref, (tax.date, tax.parent_ref, reward.ref)
+            assert tax.asset_id == reward.asset_id
+            assert tax.description.startswith(f"Tax: {STAKING_TAX_PREFIX}")
+        assert sorted(tax.cash.amount for tax in taxes) == [Decimal("-0.06"), Decimal("-0.05")]
+        assert_charge_link_structure(out, PLUGIN_CODE)
+
+    def test_a_tax_written_before_its_reward_is_linked_too(self, tmp_path: Path):
+        """H, IP-7a (RED before): the link is made once every row is read, whatever the order of the two rows."""
+        first, tax, *_ = _two_pairs()
+        out = _parse(_write(tmp_path, [tax, first]))
+        (reward,) = _rewards(out)
+        (charge,) = [tx for tx in out.transactions if tx.type.value == "TAX"]
+        assert charge.parent_ref == reward.ref and charge.asset_id == reward.asset_id
+
+    def test_two_rewards_on_the_tax_day_leave_it_free(self, tmp_path: Path):
+        """H, IP-7a guard: with two candidates the file does not say which reward the tax belongs to."""
+        rows = [
+            _delivery(date="2025-04-01", transaction_id="00000000-0000-4000-8000-0000000000d1"),
+            _delivery(date="2025-04-01", symbol="BTC", name="Bitcoin", transaction_id="00000000-0000-4000-8000-0000000000d2"),
+            _staking_tax("00000000-0000-4000-8000-0000000000a1", date="2025-04-01", transaction_id="00000000-0000-4000-8000-0000000000e1"),
+        ]
+        out = _parse(_write(tmp_path, rows))
+        (tax,) = [tx for tx in out.transactions if tx.type.value == "TAX"]
+        assert len(_rewards(out)) == 2, "presence barrier"
+        assert tax.parent_ref is None and tax.asset_id is None
+
+    @pytest.mark.parametrize(
+        "tax",
+        [
+            pytest.param(_staking_tax("00000000-0000-4000-8000-0000000000a1", date="2025-04-02", transaction_id="00000000-0000-4000-8000-0000000000e1"), id="another-day"),
+            pytest.param(_row(category="CASH", type="TAX", amount="0.000000", tax="-0.05", date="2025-04-01", description="Withholding tax", transaction_id="00000000-0000-4000-8000-0000000000e1"), id="another-description"),
+        ],
+    )
+    def test_a_tax_that_is_not_the_rewards_stays_free(self, tax: Dict[str, str], tmp_path: Path):
+        """H, IP-7a guard: only a «Staking Reward for» tax of the reward's own day is linked."""
+        out = _parse(_write(tmp_path, [_delivery(date="2025-04-01", transaction_id="00000000-0000-4000-8000-0000000000d1"), tax]))
+        (charge,) = [tx for tx in out.transactions if tx.type.value == "TAX"]
+        assert len(_rewards(out)) == 1, "presence barrier"
+        assert charge.parent_ref is None and charge.asset_id is None
 
     def test_a_delivery_dated_after_today_is_not_settled_yet(self, tmp_path: Path):
         """H: like the other rows, a future delivery is left out with the info note, not listed as an unknown row."""

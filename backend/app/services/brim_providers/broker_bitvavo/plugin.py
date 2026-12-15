@@ -112,6 +112,8 @@ class BitvavoBrokerProvider(BRIMProvider):
         # (project 79, STK-4b).
         # 1.2.0 — a buy's or a sell's cash is the amount without its fee, and a fiat fee is linked to its operation.
         # 1.3.0 — a sell whose fee exceeds its proceeds keeps its own figure: the two rows sum to the paid amount.
+        #         A cash figure whose sign neither its type nor its fee explains is left out (``rows_not_recognized``), never turned
+        #         round; every row left out is in the shared notices (``RowSkips``), with the invitation to open an issue (beta).
         return "1.3.0"
 
     @property
@@ -135,6 +137,7 @@ class BitvavoBrokerProvider(BRIMProvider):
         """Parse Bitvavo CSV export file."""
         transactions: List[TXCreateItem] = []
         warnings: List[str] = []
+        skips = io.RowSkips()
         validation_issues: List[BRIMValidationIssue] = []
         field_todos: List[BRIMFieldTodo] = []
         extracted_assets: Dict[int, BRIMExtractedAssetInfo] = {}
@@ -146,6 +149,7 @@ class BitvavoBrokerProvider(BRIMProvider):
         try:
             with self._open_text(file_path) as f:
                 reader = csv.DictReader(f, delimiter=detected_delim)
+                skips.set_headers(reader.fieldnames)
                 row_num = 1
 
                 for row in reader:
@@ -155,12 +159,12 @@ class BitvavoBrokerProvider(BRIMProvider):
                     if not tx_type_raw:
                         continue
                     if not _is_settled(tx_type_raw, status):
-                        warnings.append(f"Row {row_num}: status '{status}' is not Completed, skipping")
+                        skips.unknown(row_num, row, f"status not settled: '{status}'")
                         continue
 
                     tx_date = _parse_bitvavo_datetime(row.get(COL_DATE, ""), row.get(COL_TIME, ""))
                     if not tx_date:
-                        warnings.append(f"Row {row_num}: invalid date/time, skipping")
+                        skips.unreadable(row_num, row, "invalid date")
                         continue
 
                     symbol = row.get(COL_CURRENCY, "").strip().upper()
@@ -175,19 +179,24 @@ class BitvavoBrokerProvider(BRIMProvider):
 
                     if tx_type_raw in ("buy", "sell"):
                         if not symbol:
-                            warnings.append(f"Row {row_num}: {tx_type_raw} missing crypto currency, skipping")
+                            skips.unreadable(row_num, row, f"{tx_type_raw} without a coin")
                             continue
                         if not cash_currency or cash_amount is None or cash_amount == 0:
-                            warnings.append(f"Row {row_num}: {tx_type_raw} missing fiat cash amount, skipping")
+                            skips.unreadable(row_num, row, f"{tx_type_raw} without its cash amount")
+                            continue
+                        tx_type = TransactionType.BUY if tx_type_raw == "buy" else TransactionType.SELL
+                        paid_amount = cash_amount  # as the file signs it
+                        # «Received / Paid Amount» has the fee in it; a fee in another currency cannot be taken out of it.
+                        inner_fee = fee_amount if fee_amount and fee_amount > 0 and fee_currency == cash_currency else None
+                        # A sign that neither the type nor the fee explains is never turned round (question 8, 15/12/2026).
+                        if not io.cash_sign_fits(tx_type, paid_amount, inner_fee):
+                            skips.unknown(row_num, row, f"{tx_type.value} with an unexpected sign")
                             continue
                         asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
-                        tx_type = TransactionType.BUY if tx_type_raw == "buy" else TransactionType.SELL
                         quantity = abs(quantity) if tx_type == TransactionType.BUY else -abs(quantity)
-                        paid_amount = cash_amount  # as the file signs it
                         cash_amount = -abs(cash_amount) if tx_type == TransactionType.BUY else abs(cash_amount)
-                        # «Received / Paid Amount» has the fee in it; a fee in another currency cannot be taken out of it.
-                        if fee_amount and fee_amount > 0 and fee_currency == cash_currency:
-                            cash_amount = cash_without_charge(cash_amount, fee_amount, file_cash=paid_amount) or cash_amount
+                        if inner_fee:
+                            cash_amount = cash_without_charge(cash_amount, inner_fee, file_cash=paid_amount) or cash_amount
                         operation = self._create_transaction(
                             row_num=row_num,
                             transactions=transactions,
@@ -205,13 +214,17 @@ class BitvavoBrokerProvider(BRIMProvider):
 
                     elif tx_type_raw in ("deposit", "withdrawal"):
                         if not symbol:
-                            warnings.append(f"Row {row_num}: {tx_type_raw} missing currency, skipping")
+                            skips.unreadable(row_num, row, f"{tx_type_raw} without a currency")
                             continue
                         if is_fiat_currency(symbol):
                             tx_type = TransactionType.DEPOSIT if tx_type_raw == "deposit" else TransactionType.WITHDRAWAL
                             cash_amount_for_type = abs(quantity) if tx_type == TransactionType.DEPOSIT else -abs(quantity)
                             if cash_amount_for_type == 0:
-                                warnings.append(f"Row {row_num}: zero cash {tx_type_raw}, skipping")
+                                skips.unreadable(row_num, row, f"{tx_type_raw} of zero")
+                                continue
+                            # Its «Amount» is the cash: a sign that does not fit the type is never turned round (question 8).
+                            if not io.cash_sign_fits(tx_type, quantity):
+                                skips.unknown(row_num, row, f"{tx_type.value} with an unexpected sign")
                                 continue
                             operation = self._create_transaction(
                                 row_num=row_num,
@@ -228,11 +241,11 @@ class BitvavoBrokerProvider(BRIMProvider):
                                 tags=["import", "bitvavo", "cash"],
                             )
                         else:
-                            asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                             quantity = abs(quantity) if tx_type_raw == "deposit" else -abs(quantity)
                             if quantity == 0:
-                                warnings.append(f"Row {row_num}: zero crypto {tx_type_raw}, skipping")
+                                skips.unreadable(row_num, row, f"{tx_type_raw} of zero")
                                 continue
+                            asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                             operation = self._create_transaction(
                                 row_num=row_num,
                                 transactions=transactions,
@@ -250,10 +263,10 @@ class BitvavoBrokerProvider(BRIMProvider):
 
                     elif tx_type_raw == "staking":
                         if not symbol:
-                            warnings.append(f"Row {row_num}: staking missing crypto currency, skipping")
+                            skips.unreadable(row_num, row, "staking without a coin")
                             continue
                         if quantity == 0:
-                            warnings.append(f"Row {row_num}: zero staking quantity, skipping")
+                            skips.unreadable(row_num, row, "staking of zero")
                             continue
                         asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                         # A staking reward is a REWARD (project 79, STK-4b): the file gives no value, so the row asks for
@@ -276,12 +289,13 @@ class BitvavoBrokerProvider(BRIMProvider):
                         if created is not None and is_reward:
                             field_todos.append(reward_value_todo(len(transactions) - 1, row_num, symbol))
                     else:
-                        warnings.append(f"Row {row_num}: unknown type '{tx_type_raw}', skipping")
+                        skips.unknown(row_num, row, f"unknown type: '{tx_type_raw}'")
                         continue
 
                     if fee_amount and fee_amount > 0 and fee_currency:
                         if is_fiat_currency(fee_currency):
-                            # A staking or a crypto movement cannot have charges: its fee stays free.
+                            # A crypto movement (ADJUSTMENT) cannot have charges: its fee stays free. A staking reward can since
+                            # IP-7a (15/12/2026): its fee is linked to it, as to a buy.
                             self._create_charge_of(
                                 operation,
                                 row_num=row_num,
@@ -320,11 +334,11 @@ class BitvavoBrokerProvider(BRIMProvider):
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         logger.info("Bitvavo file parsed", transaction_count=len(transactions), warning_count=len(warnings), asset_count=len(extracted_assets))
 
-        return BRIMParseOutput(transactions=transactions, warnings=warnings, validation_issues=validation_issues, extracted_assets=extracted_assets, field_todos=field_todos)
+        return BRIMParseOutput(transactions=transactions, warnings=[*warnings, *skips.notices()], validation_issues=validation_issues, extracted_assets=extracted_assets, field_todos=field_todos)
 
     @property
     def test_file_pattern(self) -> Optional[str]:

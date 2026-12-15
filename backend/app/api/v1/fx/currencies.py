@@ -1,5 +1,6 @@
 """FX rate endpoints (``/fx/currencies``): provider sync, manual upsert and delete, bulk conversion."""
 
+import asyncio
 import re
 from datetime import date, timedelta
 from decimal import Decimal
@@ -44,6 +45,7 @@ from backend.app.services.fx.storage import FXRateNotStorableError, delete_all_r
 from backend.app.services.fx.stretch_conversion import convert_by_stretch
 from backend.app.services.fx.sync import sync_pairs_bulk
 from backend.app.services.fx.sync_claims import FxSyncBusy, claim_pairs
+from backend.app.services.platform import data_mark
 from backend.app.services.signals.planning import SignalExecutionPlan, SignalRequestValidationError
 from backend.app.services.signals.sampling import sample_signal_result
 from backend.app.services.signals.service import SignalService
@@ -208,6 +210,10 @@ async def upsert_rates_endpoint(
             errors.append(f"Rate {idx}: Failed: internal error")
             rejected.append(FXRateRejection(index=idx, date=rate_item.rate_date, reason="internal_error"))
 
+    if results:
+        # After the last commit: each item commits on its own
+        await asyncio.to_thread(data_mark.mark_changed)
+
     # If all rates failed, return 400: the same sentence, and which items with their reasons (X-R46)
     if errors and not results:
         raise HTTPException(
@@ -363,7 +369,11 @@ async def delete_rates_endpoint(  # noqa: C901 — flat bulk loop, per-item vali
         except Exception as e:
             # If entire bulk operation failed, return 500; MF-SEC9a: the log keeps the error, the answer never echoes it
             logger.exception("FX bulk deletion failed")
+            await asyncio.to_thread(data_mark.mark_changed)  # the «delete all» requests above have their own commits
             raise HTTPException(status_code=500, detail="Internal error while deleting rates") from e
+
+    if total_deleted:
+        await asyncio.to_thread(data_mark.mark_changed)
 
     # If all deletions failed validation, return 400
     if errors and not results:

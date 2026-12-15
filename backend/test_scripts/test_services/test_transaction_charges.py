@@ -9,7 +9,8 @@ a missing module or helper is one red per rule with a «red until R2» message, 
 The contract (developer decisions D2 and D6b):
 
 A. ``type_metadata.py``: ``TXTypeMetadata.charge_role`` is ``"charge"`` for FEE and TAX, ``"parent"`` for BUY, SELL,
-   DIVIDEND, INTEREST, DEPOSIT and WITHDRAWAL, None for every other type. ``charge_types()`` and ``charge_parent_types()``
+   DIVIDEND, INTEREST, DEPOSIT, WITHDRAWAL and REWARD (IP-7a, the developer 15/12/2026: a staking reward has its tax), None
+   for every other type. ``charge_types()`` and ``charge_parent_types()``
    read the table at call time. The two lists are disjoint (no chain: a charge is never a parent).
 B. ``TXValidationCode``: ``chargeNotACharge``, ``chargeParentNotFound``, ``chargeParentTypeNotAllowed``,
    ``chargeBrokerMismatch``, ``chargeAssetMismatch``, ``chargeAssetMissing``, ``chargesBlockParentType``, ``chargeRowIsPaired``, each with a
@@ -79,7 +80,7 @@ NEW_CODES = (
 )
 # D2, pinned literally in ONE test; everything else derives from the table.
 LITERAL_CHARGES = frozenset({T.FEE, T.TAX})
-LITERAL_PARENTS = frozenset({T.BUY, T.SELL, T.DIVIDEND, T.INTEREST, T.DEPOSIT, T.WITHDRAWAL})
+LITERAL_PARENTS = frozenset({T.BUY, T.SELL, T.DIVIDEND, T.INTEREST, T.DEPOSIT, T.WITHDRAWAL, T.REWARD})
 DAY = date(2025, 3, 4)
 
 
@@ -158,7 +159,7 @@ class TestTheTypeListsComeFromTheTable:
     """``charge_role`` in ``TX_TYPE_METADATA`` is the one place that says who is a charge and who may be a parent."""
 
     def test_the_two_lists_are_pinned_literally(self):
-        """D2: FEE and TAX are the charges; BUY, SELL, DIVIDEND, INTEREST, DEPOSIT, WITHDRAWAL the parents."""
+        """D2: FEE and TAX are the charges; BUY, SELL, DIVIDEND, INTEREST, DEPOSIT, WITHDRAWAL the parents, and REWARD (IP-7a)."""
         charges, parents = _type_lists()
 
         assert charges == LITERAL_CHARGES
@@ -292,6 +293,19 @@ class TestAChargeLinkIsJudgedInOrder:
 
     def test_another_asset_is_refused(self):
         issue = _issue(_tx(T.TAX, asset_id=3), _tx(T.SELL, asset_id=9))
+
+        assert issue is not None
+        assert issue[1] == _code("chargeAssetMismatch")
+        assert issue[2] == {"assetId": 3, "parentAssetId": 9}
+
+    @pytest.mark.parametrize("charge_type", [T.TAX, T.FEE])
+    def test_a_charge_on_a_reward_of_its_asset_is_valid(self, charge_type):
+        """IP-7a: a REWARD is a parent; its tax (or a validator's fee) on the reward's asset is linked."""
+        assert _issue(_tx(charge_type, asset_id=9), _tx(T.REWARD, asset_id=9)) is None
+
+    def test_a_tax_of_another_asset_on_a_reward_is_refused(self):
+        """IP-7a: the asset rule holds for a reward as for any parent."""
+        issue = _issue(_tx(T.TAX, asset_id=3), _tx(T.REWARD, asset_id=9))
 
         assert issue is not None
         assert issue[1] == _code("chargeAssetMismatch")

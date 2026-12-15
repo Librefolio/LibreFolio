@@ -7,6 +7,7 @@
 import type {CellContent, ColumnDef} from '$lib/components/table/types';
 import {autoCostCellState} from '$lib/features/transactions/bulk/costCellState';
 import {getEventTypeEmoji, getTypeRule} from '$lib/features/transactions/transactionTypeStore';
+import {calculateTradeValue} from '$lib/features/transactions/form/txTradeAmount';
 import {applySign} from '$lib/features/transactions/txPayloadHelpers';
 import {txStoreGet} from '$lib/features/transactions/txStore.svelte';
 import type {createValidateScheduler} from '$lib/features/transactions/useValidateScheduler.svelte';
@@ -20,7 +21,8 @@ import {getStringColor} from '$lib/utils/colors';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {parseDisplayDate} from '$lib/utils/core/formatAxisDate';
 import {formatFixed} from '$lib/utils/core/formatFixed';
-import {currencyParts, formatCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
+import {currencyParts, formatCompactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
+import {normalizeDecimalInput, roundToSignificantDigits} from '$lib/utils/core/parseDecimalInput';
 import {getUserStorage} from '$lib/utils/storage';
 import {opTxId, quantityText} from './bulkRowModel';
 import {SPLIT_TYPE_MAP, postSplitType} from './splitTypes';
@@ -84,12 +86,12 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
         return row.op === 'edit' && row.markedDelete ? 'del' : row.parentUnlink ? 'unlink' : 'linked';
     }
 
-    /** Format a cash value as "±amount CODE". */
+    /** Format a cash value as "±amount CODE", compact as the transactions table shows it (DF-8, Q2). */
     function formatCashText(cash: {code: string; amount: string} | null | undefined): string {
         if (!cash) return '—';
         const amt = Number(cash.amount);
         if (isNaN(amt)) return `${cash.amount} ${cash.code}`;
-        return formatCurrencyAmountHtml(amt, cash.code, {showSign: true});
+        return formatCompactCurrencyAmountHtml(cash.amount, cash.code, {showSign: true});
     }
 
     /** H1-fix: Asset name with icon for readonly cells. */
@@ -374,7 +376,11 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
                 const unitModeStored = getUserStorage('wacPreviewUnitMode', 'unit');
                 const qtyAbs = Math.abs(Number(source.fields.quantity ?? '0'));
                 const showAsTotal = unitModeStored === 'total' && qtyAbs > 0;
-                const displayAmount = (amount: number) => (showAsTotal ? amount * qtyAbs : amount);
+                // DF-8 (Q2): the total is the exact product on the decimal text (the form's own, `txTradeAmount`),
+                // and the cell shows it compact, the whole value in `data-copy-text`.
+                const quantityDecimalText = String(source.fields.quantity ?? '0').replace(/^[-+]/, '');
+                const displayAmount = (amount: string): string =>
+                    showAsTotal ? (calculateTradeValue({driver: 'unit_price', quoteBaseQuantity: 1, quantity: quantityDecimalText, amount: '', unitPrice: roundToSignificantDigits(normalizeDecimalInput(amount))?.value ?? amount})?.result ?? amount) : amount;
                 const modeSuffix = `<span class="text-[9px] text-lf-muted ml-1">${showAsTotal ? ($t('transactions.wacPreview.unitModeTotal') ?? 'Total') : ($t('transactions.wacPreview.unitModePerUnit') ?? 'Per unit')}</span>`;
 
                 // mode 'auto'
@@ -390,7 +396,7 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
                     if (cbo && state === 'ready') {
                         return {
                             type: 'html',
-                            html: `<span class="text-lf-muted italic" data-testid="tx-bulk-cost-basis-auto" data-state="ready">💡 ${formatCurrencyAmountHtml(displayAmount(Number(cbo.amount)), cbo.code)}${modeSuffix}</span>`,
+                            html: `<span class="text-lf-muted italic" data-testid="tx-bulk-cost-basis-auto" data-state="ready">💡 ${formatCompactCurrencyAmountHtml(displayAmount(cbo.amount), cbo.code)}${modeSuffix}</span>`,
                         };
                     }
                     return {
@@ -401,7 +407,7 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
 
                 // mode 'manual'
                 if (cbo && cbo.amount) {
-                    return {type: 'html', html: `<span class="font-mono text-xs" data-testid="tx-bulk-cost-basis-manual">${formatCurrencyAmountHtml(displayAmount(Number(cbo.amount)), cbo.code)}${modeSuffix}</span>`};
+                    return {type: 'html', html: `<span class="font-mono text-xs" data-testid="tx-bulk-cost-basis-manual">${formatCompactCurrencyAmountHtml(displayAmount(cbo.amount), cbo.code)}${modeSuffix}</span>`};
                 }
                 // User explicitly cleared the value
                 return {type: 'html', html: '<span class="text-lf-muted italic">—</span>'};

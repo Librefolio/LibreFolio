@@ -84,8 +84,12 @@ const SRC = resolve(process.cwd(), 'src');
  * `formatCurrencyAmountPlain` and `…Html`, which are listed here on their own merits.
  * The redundancy would be worse than noise — deleting one of those entries to expose
  * it to the gate again would then have no effect at all.
+ *
+ * The compact and exact formatters of DF-8 (Q2) are pinned in `utils/currency/currencyFormat.test.ts`, «compact amounts»:
+ * each of the four is asserted masked with privacy on.
  */
-const SAFE_CALL = /formatCurrencyAmountPlain|formatCurrencyAmountHtml|formatCurrencyAmountNumber|formatCurrencyCodeHtml|formatCurrencyCode\b|formatCurrencyAmount\b|maskable\(|maskFormattedNumber\(/;
+const SAFE_CALL =
+    /formatCurrencyAmountPlain|formatCurrencyAmountHtml|formatCurrencyAmountNumber|formatCompactCurrencyAmountPlain|formatCompactCurrencyAmountHtml|formatExactCurrencyAmountPlain|formatExactCurrencyAmountHtml|formatCurrencyCodeHtml|formatCurrencyCode\b|formatCurrencyAmount\b|maskable\(|maskFormattedNumber\(/;
 const FORM_A = /style\s*:\s*['"]currency['"]/;
 const TEMPLATE_LITERAL = /`[^`]*`/g;
 const INTERPOLATION = /\$\{([^}]*)\}/g;
@@ -198,7 +202,7 @@ const REGISTRY: Site[] = [
         why: 'formatAxisCurrency, the absolute-return axis of the lot comparison chart, extracted from the component. Its Intl exit goes through maskCurrencyParts; its fallback exit masks with maskFormattedNumber( and so is not a hit at all.',
     },
     {
-        file: 'lib/features/ai-export/templates/snapshotDataRenderer.ts',
+        file: 'lib/features/ai-export/templates/snapshot/numbers.ts',
         snippet: "return 10 ** -(new Intl.NumberFormat('en', {style: 'currency', currency: currencyCode}).resolvedOptions().maximumFractionDigits ?? 2);",
         status: 'not-money',
         why: 'Reads resolvedOptions().maximumFractionDigits and renders nothing. The known false positive of form A, kept registered so the next reader does not re-derive it.',
@@ -211,7 +215,7 @@ const REGISTRY: Site[] = [
     },
     {
         file: 'lib/features/transactions/events/EventCreateMiniModal.svelte',
-        snippet: '`${formatExactDecimal(amountText, {minFrac: 2, maxFrac: 6})} ${assetCurrency}`',
+        snippet: '`${formatExactDecimal(amountText, {minFrac: 2, maxFrac: NO_DECIMAL_CAP})} ${assetCurrency}`',
         status: 'public',
         why: "The success toast for a created asset event. Asset events are asset-level, not the user's (backend/app/db/models.py, class AssetEvent: «Events are NOT transactions — they describe what happens to the asset globally, not what happens in a user's portfolio»), so the amount is public under the 2026-09-22 rule. It was registered as unmasked until that rule existed.",
     },
@@ -225,7 +229,7 @@ const REGISTRY: Site[] = [
         file: 'lib/features/tools/pac-allocator/planner/format.ts',
         snippet: "return new Intl.NumberFormat('en', {style: 'currency', currency: currencyCode}).resolvedOptions().maximumFractionDigits ?? 2;",
         status: 'not-money',
-        why: 'cldrCurrencyDigits: reads resolvedOptions().maximumFractionDigits for the arrow step of PAC planner money inputs and renders nothing — the same form-A false positive as snapshotDataRenderer. Every planner amount leaves through formatCurrencyAmountPlain/Html in the same file.',
+        why: 'cldrCurrencyDigits: reads resolvedOptions().maximumFractionDigits for the arrow step of PAC planner money inputs and renders nothing — the same form-A false positive as the AI Export renderer (snapshot/numbers.ts). Every planner amount leaves through formatCurrencyAmountPlain/Html in the same file.',
     },
     {
         file: 'lib/features/dashboard/YieldOnCostCell.svelte',
@@ -246,7 +250,7 @@ const REGISTRY: Site[] = [
         why: "The rate two imported amounts imply (|to| / |from|), written beside its currency pair. It is a rate (a ratio of two amounts), not an amount, and says nothing of the user's holdings; the two amounts it comes from are rendered elsewhere, through the channel.",
     },
     {
-        file: 'lib/components/charts/PriceChartFull.svelte',
+        file: 'lib/components/charts/priceChartTooltip.ts',
         snippet: '`${currencyHtml}: ${formatPrice(Number(value), {minDecimals: 4})}${valueSuffix}${axisNoteHtml}`',
         status: 'public',
         why: "The value part of a price-chart tooltip row (asset and FX detail): the price, or the percentage return, of an asset, an FX pair or an overlay signal at the hovered date — market data, never the user's holdings, so public by the rule that keeps prices, rates and percentages readable. It matches only since K step 16 (06/10) moved the currency badge out of the label and next to the value, so that a phone can shrink the label and keep both whole; before that the same value rendered as `${labelHtml}: ${Number(value).toFixed(4)}…` with no currency token beside it. Since M-18 (12/10) the value is written through formatFixed, the localized toFixed, in the interface language, and since C-97c (17/10) through formatPrice, which keeps a small price's significant digits: the same figure, so the same status.",
@@ -320,7 +324,7 @@ describe('money rendered outside the masking channel (analysis §1.8 gate)', () 
         // one is a visible decision rather than a quiet edit to the registry.
         expect(listOf('public')).toEqual([
             // one element per line: parallel removals must not touch the same line
-            'lib/components/charts/PriceChartFull.svelte',
+            'lib/components/charts/priceChartTooltip.ts',
             'lib/features/transactions/events/EventCreateMiniModal.svelte',
         ]);
     });

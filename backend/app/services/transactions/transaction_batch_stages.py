@@ -123,8 +123,9 @@ def check_decimal_limits(context: TransactionBatchContext) -> bool:
     (``db/precision.decimal_limit_issue``, from the model). Over the limit the row gets one issue per field —
     ``significantDigitsExceeded`` or ``integerDigitsExceeded``, ``params`` ``{"max": N}`` — and the batch is not saved;
     the row stays in the batch, so a linked pair is not broken by it. Checked here, at confirmation: a value the user
-    typed is refused, never rounded (decision D2); a broker import rounds a value of its file past the 15th digit when it
-    reads the file, and says so on the row, so its values reach this check within the limit. The cost basis a promotion resolves is a value of the user's too, checked on the same column
+    typed is refused, never rounded (decision D2); a broker import rounds a value of its file past the 15th significant
+    digit when it parses the file, with a ``values_rounded`` warning, so its values reach this check within the 15
+    digits. The cost basis a promotion resolves is a value of the user's too, checked on the same column
     (W-B58: it skipped the check, and the REAL rounded it in silence).
 
     Returns:

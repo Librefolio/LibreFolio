@@ -1,7 +1,7 @@
 {
   "brimPlugins": {
     "broker_credit_agricole": {
-      "description": "Importación desde los exports de Crédit Agricole (CSV o XLSX), cargados juntos como un único conjunto: los movimientos de valores «Lista Movimenti Deposito Titoli» y los movimientos de la cuenta «Lista Movimenti Conto». Cada cupón, compra, reembolso y vencimiento se importa una sola vez, con el efectivo que indica la cuenta; el saldo inicial del export de Excel inicia el efectivo y un periodo sin export de la cuenta se convierte en una corrección de efectivo propuesta.",
+      "description": "Importación desde los exports de Crédit Agricole (CSV o XLSX), cargados juntos como un único conjunto: los movimientos de valores «Lista Movimenti Deposito Titoli» y, opcionalmente, los movimientos de la cuenta «Lista Movimenti Conto». Cada cupón, compra, reembolso y vencimiento se importa una sola vez, con el efectivo que indica la cuenta; el saldo inicial del export de Excel inicia el efectivo y un periodo sin export de la cuenta se convierte en una corrección de efectivo propuesta. Sin el export de la cuenta, los valores se importan solos, con efectivo neutro.",
       "name": "Crédit Agricole"
     }
   }

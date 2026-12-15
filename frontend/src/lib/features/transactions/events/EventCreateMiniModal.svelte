@@ -10,7 +10,7 @@
     import {zodiosApi} from '$lib/api';
     import {getEventTypeOptions, eventTypesForTx, defaultEventTypeForTx} from './eventTypes';
     import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
-    import {decimalArrowStep, decimalDigitCounts, normalizeDecimalInput, REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
+    import {decimalArrowStep, decimalDigitCounts, NO_DECIMAL_CAP, normalizeDecimalInput, REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
     import {EVENT_VALUE_INTEGER_DIGITS, fitsEventValue} from '../eventReconciliation';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
@@ -190,9 +190,9 @@
             const typeLabel = $t(`assetDetail.eventType.${eventType}`) || eventType;
             const emoji = typeOptions.find((o) => o.value === eventType)?.icon || '📋';
             const fmtDate = new Date(eventDate + 'T00:00:00').toLocaleDateString(uiLocale(), {day: 'numeric', month: 'short', year: 'numeric'});
-            // C-97c: the value as saved, exact, 2 to 6 decimals (an event value keeps 6), never through a float at 2.
+            // C-97c: the value as saved, exact, every decimal (DF-8), at least 2, never through a float.
             const amountText = normalizeDecimalInput(eventAmount);
-            const fmtAmt = !isNaN(parseFloat(amountText)) ? `${formatExactDecimal(amountText, {minFrac: 2, maxFrac: 6})} ${assetCurrency}` : '';
+            const fmtAmt = !isNaN(parseFloat(amountText)) ? `${formatExactDecimal(amountText, {minFrac: 2, maxFrac: NO_DECIMAL_CAP})} ${assetCurrency}` : '';
             const toastMsg = `${emoji} ${typeLabel} · ${fmtDate}${fmtAmt ? ` · ${fmtAmt}` : ''}${eventNotes ? ` · 📝 ${eventNotes}` : ''}`;
             toasts.success(toastMsg);
             if (savedId) {
@@ -356,7 +356,7 @@
         <!-- Footer -->
         <div class="flex justify-end gap-2 px-5 py-3 border-t border-lf-subtle shrink-0">
             <Button label={$t('common.cancel')} variant="secondary" compact disabled={saving} onclick={requestClose} />
-            <!-- Off without a reason: a value past six decimals is said under the field (`event-create-amount-digits-error`). -->
+            <!-- Off without a reason: a value past its digits is said under the field (`event-create-amount-digits-error`). -->
             <Button label={editingId === null ? $t('common.create') : $t('common.save')} variant="primary" compact disabled={!eventAmount || existing !== null || amountDigitsError !== null} busy={saving} busyLabel={$t('common.saving')} onclick={handleSubmit} data-testid="event-create-submit" />
         </div>
     </div>

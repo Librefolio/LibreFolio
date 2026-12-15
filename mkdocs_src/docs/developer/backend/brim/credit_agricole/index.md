@@ -54,7 +54,8 @@ flowchart LR
 ## 🔖 Version {: #versions }
 
 - `plugin_version` is **2.1.0**; its comment in `plugin.py` lists what each version changed.
-- A file read alone raises `BRIMSetRequiredError` (HTTP 422 `set_required`), naming the missing role.
+- A file read alone raises `BRIMSetRequiredError` (HTTP 422 `set_required`), naming the required roles it is missing (none for a
+  securities export, which is a set by itself; `securities` for an account export).
 - The history tag is `credit_agricole`.
 
 ??? info "Transactions from an earlier version"

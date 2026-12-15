@@ -98,7 +98,7 @@ async function mountRow(entry: Entry) {
 // instead of inside the first test's 5 s. A missing module is still reported by each test, through `loadRow`.
 beforeAll(async () => {
     await loadRow().catch(() => undefined);
-}, 60_000);
+});
 
 beforeEach(() => {
     onCreate.mockReset();

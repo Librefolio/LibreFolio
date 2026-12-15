@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type {ComponentType} from 'svelte';
+    import type {ComponentType, Snippet} from 'svelte';
     /**
      * SettingsLayout.svelte
      * Responsive layout for settings pages
@@ -21,34 +21,38 @@
         labelKey: string;
     }
 
-    // Props
-    export let categories: Category[] = [];
-    export let selectedCategory: string = '';
-    export let hasChanges: boolean = false;
-    export let hasNonDefaults: boolean = false;
-    export let isLocked: boolean = false;
-    export let showLock: boolean = false;
-    export let title: string = '';
-    export let description: string = '';
-    export let isSaving: boolean = false;
-    export let onsaveAll: (() => void) | undefined = undefined;
-    export let onundoAll: (() => void) | undefined = undefined;
-    export let onresetAll: (() => void) | undefined = undefined;
-    export let ontoggleLock: (() => void) | undefined = undefined;
-    /** Publishes "an async operation is in flight" — a load or a save — on the
-     *  layout root as `data-busy`, the attribute `waitForSettled()` reads. Both
-     *  a test and a screen reader can then read the state directly instead of
-     *  inferring it from a disabled button somewhere else in the tree. */
-    export let isBusy: boolean = false;
+    interface Props {
+        categories?: Category[];
+        selectedCategory?: string;
+        hasChanges?: boolean;
+        hasNonDefaults?: boolean;
+        isLocked?: boolean;
+        showLock?: boolean;
+        title?: string;
+        description?: string;
+        isSaving?: boolean;
+        onsaveAll?: () => void;
+        onundoAll?: () => void;
+        onresetAll?: () => void;
+        ontoggleLock?: () => void;
+        /** Publishes "an async operation is in flight" — a load or a save — on the
+         *  layout root as `data-busy`, the attribute `waitForSettled()` reads. Both
+         *  a test and a screen reader can then read the state directly instead of
+         *  inferring it from a disabled button somewhere else in the tree. */
+        isBusy?: boolean;
+        children?: Snippet;
+    }
+
+    let {categories = [], selectedCategory = $bindable(''), hasChanges = false, hasNonDefaults = false, isLocked = false, showLock = false, title = '', description = '', isSaving = false, onsaveAll, onundoAll, onresetAll, ontoggleLock, isBusy = false, children}: Props = $props();
 
     // Get selected category label for display
-    $: selectedCategoryLabel = selectedCategory === '' ? $_('settings.all') : $_(categories.find((c) => c.id === selectedCategory)?.labelKey || 'settings.all');
+    const selectedCategoryLabel = $derived(selectedCategory === '' ? $_('settings.all') : $_(categories.find((c) => c.id === selectedCategory)?.labelKey || 'settings.all'));
 
     // Get selected category icon
-    $: selectedCategoryIcon = selectedCategory === '' ? null : categories.find((c) => c.id === selectedCategory)?.icon || null;
+    const selectedCategoryIcon = $derived(selectedCategory === '' ? null : categories.find((c) => c.id === selectedCategory)?.icon || null);
 
     // «All» (id '', test key `all`) and every category, as the shared menu draws them; the labels follow the language
-    $: navEntries = [{id: '', testKey: 'all', label: $_('settings.all')}, ...categories.map((category) => ({id: category.id, icon: category.icon, label: $_(category.labelKey)}))];
+    const navEntries = $derived([{id: '', testKey: 'all', label: $_('settings.all')}, ...categories.map((category) => ({id: category.id, icon: category.icon, label: $_(category.labelKey)}))]);
 
     function selectCategory(id: string) {
         selectedCategory = id;
@@ -82,9 +86,9 @@
             {/if}
         </div>
 
-        <!-- Content slot -->
+        <!-- Content -->
         <div class="space-y-4">
-            <slot />
+            {@render children?.()}
         </div>
     </div>
 </div>

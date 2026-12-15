@@ -163,6 +163,9 @@ A number pasted in scientific notation is read exactly, never stripped of its `e
 
 - Validation is exact: digit budget (`maxIntegerDigits`, `maxFractionDigits`, default 12 each),
   `min`/`max`, `required`, `allowNegative`.
+- `maxFractionDigits={NO_DECIMAL_CAP}` (`lib/utils/core/parseDecimalInput.ts`) puts no limit on the decimal places: a
+  value field that keeps every decimal within 15 significant digits passes it, and limits those digits instead
+  ([ExactQuantityInput](#exactquantityinput)).
 - `min`/`max` are strings, compared as exact decimals with the value stripped of the zeros the
   budget does not count. They are compared only once the digits fit the budget: a longer value is
   invalid anyway, and comparing the text would build a BigInt of every pasted digit, zeros included.
@@ -190,7 +193,7 @@ A fraction longer than `maxFractionDigits`, its trailing zeros not counted, is f
 - its text follows the budget (`common.decimalPlacesExceeded`, an ICU plural): *Whole numbers only*
   for `maxFractionDigits={0}`, as in the PAC priority fields, *At most 1 decimal place* for 1,
   *At most N decimal places* above
-- it is withdrawn as soon as the value is back within the budget
+- it is withdrawn as soon as the value is back within the budget; with `NO_DECIMAL_CAP` it never shows
 
 Too many integer digits and the other limits are flagged without a message. The field has no
 `maxlength`: with one, the browser would silently cut a longer paste down to a number that looks
@@ -236,13 +239,21 @@ tab. `decimalDigitCounts` drops its zeros with two loops, never a `/0+$/`, for t
 - A value past the budget is shown as given, and refused: formatting would cut it to fit
 - `signRule`: `positive`, `negative`, `nonzero`, `zero` or `any` (default) — a sign that breaks the
   rule makes the value invalid and the border red, a matching one turns it green
+- `maxSignificantDigits`: past that many significant digits (`exceedsSignificantDigits`) the value is invalid
+  (`digitsValid` and `valid` false). The field shows no message of its own for it: the parent writes one
 - `accelerateOnHold` defaults to `true`
 - `testid` is passed to the inner field, so the message under it is `<testid>-digits-error`
 
 **Used by**: the quantity field of the transaction form (`TxFormSingleSection`, `TxFormPairSection`, in
-`TransactionFormModal`; `tx-form-quantity`). It allows at most 15 integer digits (the backend's limit for a quantity)
-and 10 fraction digits (the 10 decimals the backend keeps for a quantity), so a longer fraction shows
-`tx-form-quantity-digits-error`.
+`TransactionFormModal`; `tx-form-quantity`). It passes `maxIntegerDigits={15}` (the backend's limit for a quantity),
+`maxFractionDigits={NO_DECIMAL_CAP}` and `maxSignificantDigits={REAL_SIGNIFICANT_DIGITS}` (15): every decimal place
+is accepted within 15 significant digits. Past them the form shows `tx-form-quantity-significant-error`
+(`transactions.errors.significantDigitsExceeded`).
+
+!!! example "Quantities the form accepts"
+
+    `0.000000000000000001` (one significant digit) and `1234.56789012345` (15) are accepted;
+    `1234.567890123456` (16) is refused, and stays as typed.
 
 ---
 

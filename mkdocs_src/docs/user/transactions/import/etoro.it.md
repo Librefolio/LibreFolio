@@ -30,7 +30,7 @@ LibreFolio legge il foglio **Account Activity** dell'estratto conto di eToro, sa
 | Interest Payment | **Interesse** |
 | Deposit | **Deposito** |
 | Withdraw Request | **Prelievo** |
-| Withdraw Fee, Withdrawal Conversion Fee, Conversion Fee | **Commissione**, quando l'importo non è zero |
+| Withdraw Fee, Withdrawal Conversion Fee, Conversion Fee | **Commissione**, quando l'importo non è zero; una commissione di prelievo è [collegata al suo prelievo](#withdrawal-fee) |
 | Overnight fee (CFD financing) | **Commissione**, quando l'importo non è zero: un costo del denaro, senza asset |
 | Overnight refund (CFD financing given back) | **Interesse**: denaro restituito (importo positivo), senza asset e con una descrizione che inizia con *overnight refund* |
 | SDRT (UK stamp duty) | **Imposta**, sullo strumento della riga |
@@ -38,6 +38,12 @@ LibreFolio legge il foglio **Account Activity** dell'estratto conto di eToro, sa
 Lo strumento proviene da **Details** (ad esempio `NKE/USD`) e la quantità da **Units**.
 
 Qualsiasi altro tipo viene saltato con un avviso.
+
+### 📎 La commissione di un prelievo {: #withdrawal-fee }
+
+Una **Withdraw Fee** o **Withdrawal Conversion Fee** è [collegata](../form.md#linked-charges) alla **Withdraw Request**
+scritta nello stesso identico secondo (la cella **Date** è identica), quando è l'unico prelievo di quel secondo ed entrambe
+sono nella stessa valuta. Altrimenti la commissione resta da sola. Gli importi non cambiano.
 
 ## ⚠️ Insidie comuni
 
@@ -50,7 +56,7 @@ Qualsiasi altro tipo viene saltato con un avviso.
 - **Mantieni le date di eToro**: giorno/mese/anno, con o senza l'ora. Una riga la cui data non è
   leggibile viene saltata con un avviso.
 - **Commissioni di conversione dei prelievi.** Una commissione non nulla diventa una **Commissione**
-  separata, accanto alla **Withdraw Request** completa. Confronta entrambe con il tuo estratto conto:
+  separata, accanto alla **Withdraw Request** completa, a cui è collegata quando si può. Confronta entrambe con il tuo estratto conto:
   se la commissione era già stata detratta dal denaro prelevato, deselezionala in [Review](how-to/review.md).
 - **I CFD** diventano normali acquisti e vendite dello strumento, come vere azioni. Le loro
   **commissioni overnight** vengono importate come transazioni separate di tipo **Commissione**, senza asset:

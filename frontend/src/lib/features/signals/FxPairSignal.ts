@@ -12,6 +12,7 @@
 import {ChartSignal, type RenderedSignal, type SignalParamDescriptor} from './ChartSignal';
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+import {rebasePoint} from '$lib/utils/core/changePct';
 
 export class FxPairSignal extends ChartSignal {
     static override signalType = 'fx-pair';
@@ -74,12 +75,7 @@ export class FxPairSignal extends ChartSignal {
         let data = absData;
         if (viewMode === 'percentage' && absData.length > 0) {
             const p0 = absData[0].value; // OWN first value, not base chart's
-            if (p0 !== 0) {
-                data = absData.map((d) => ({
-                    ...d,
-                    value: ((d.value - p0) / p0) * 100,
-                }));
-            }
+            data = absData.map((d) => rebasePoint(d, p0));
         }
 
         return {

@@ -79,7 +79,7 @@ from backend.app.services.ai_export.components.resources import FxRateObservatio
 from backend.app.services.ai_export.components.spec import ComponentSpec
 from backend.app.services.ai_export.components.technical_shared import load_fx_rate_series
 from backend.app.services.ai_export.components.types import BuildScope, Domain, PeriodBehavior, ResourceKey
-from backend.app.services.ai_export.dependencies import BuildContext, BuildContextScopeError
+from backend.app.services.ai_export.dependencies import BuildContext, require_scope
 from backend.app.services.financial_math.valuation import compute_holding_value, normalize_quote_base_quantity
 from backend.app.services.fx.conversion import convert_bulk
 
@@ -99,12 +99,7 @@ _EXPOSURE_RATE_RECONCILIATION_TOLERANCE = Decimal("0.0005")
 
 
 def _require_fx_scope(context: BuildContext) -> BuildScope:
-    scope = context.scope
-    if scope is None:
-        raise BuildContextScopeError("FX core components require a BuildContext constructed with a BuildScope")
-    if scope.domain is not Domain.FX:
-        raise BuildContextScopeError(f"FX core components require BuildScope.domain == FX, got {scope.domain!r}")
-    return scope
+    return require_scope(context, Domain.FX, owner="FX core components")
 
 
 def _direction_for(from_currency: str, to_currency: str) -> FxRateDirection:
@@ -466,6 +461,31 @@ async def _load_exposure_conversions(
     return conversions
 
 
+async def _convert_cash_amounts(context: BuildContext, candidates: Sequence[_CashCandidate], target_currency: str, as_of: date) -> list[Decimal]:
+    """Each cash balance in the target currency, the amount itself converted by `convert_bulk`.
+
+    Not `amount x rate per unit`: on a pair stored the other way round the two differ in the last digit
+    (3 at 3 per unit is 1, and 3 x 0.333... is 0.999...).
+    """
+    amounts = [candidate.amount for candidate in candidates]
+    pending = [(index, candidate) for index, candidate in enumerate(candidates) if candidate.linked_currency != target_currency]
+    if not pending:
+        return amounts
+
+    key = ResourceKey(f"fx_core.exposure_cash::{target_currency}::{as_of.isoformat()}", list)
+
+    async def _loader(session) -> list:
+        batch = [(Currency(code=candidate.linked_currency, amount=candidate.amount), target_currency, as_of) for _index, candidate in pending]
+        results, _errors = await convert_bulk(session, batch, raise_on_error=True)
+        return results
+
+    for (index, candidate), result in zip(pending, await context.db_resource(key, _loader), strict=True):
+        if result is None:
+            raise RuntimeError(f"convert_bulk unexpectedly returned no result for {candidate.linked_currency}->{target_currency} on {as_of.isoformat()}")
+        amounts[index] = result[0].amount
+    return amounts
+
+
 def _row_sort_key(row: FxExposureRow) -> tuple:
     return (
         row.kind.value,
@@ -532,7 +552,8 @@ async def _build_exposure_base_quote(context: BuildContext, dependencies: Mappin
     conversions = await _load_exposure_conversions(context, linked_currencies, scope.target_currency, scope.snapshot_as_of)
 
     rows: list[FxExposureRow] = []
-    for candidate in cash_candidates:
+    cash_targets = await _convert_cash_amounts(context, cash_candidates, scope.target_currency, scope.snapshot_as_of)
+    for candidate, target_amount in zip(cash_candidates, cash_targets, strict=True):
         conversion = conversions[candidate.linked_currency]
         rows.append(
             FxExposureRow(
@@ -540,7 +561,7 @@ async def _build_exposure_base_quote(context: BuildContext, dependencies: Mappin
                 linkage=FxExposureLinkage.CASH_CURRENCY,
                 linked_currency=candidate.linked_currency,
                 native_amount=candidate.amount,
-                target_amount=candidate.amount * conversion.rate_per_unit,
+                target_amount=target_amount,
                 conversion=conversion.metadata,
                 asset_id=None,
                 broker_id=candidate.broker_id,
@@ -661,7 +682,7 @@ FX_CORE_COMPONENTS: tuple[ComponentSpec, ...] = (
     ),
     ComponentSpec(
         component_id="fx.exposure_base_quote",
-        version=1,
+        version=2,
         domains=frozenset({Domain.FX}),
         output_model=FxExposureBaseQuotePayload,
         builder=_build_exposure_base_quote,

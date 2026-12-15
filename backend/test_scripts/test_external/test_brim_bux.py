@@ -12,7 +12,11 @@ What is pinned:
 - a dividend withheld in full (net 0, gross = tax) gives the same two rows; a net of 0 that the columns do not prove (no
   gross and tax, or a tax that is not the gross) is left out, as before;
 - otherwise the row stays as it was: a missing amount or currency, no tax, figures that do not add up, a row that is not
-  a dividend.
+  a dividend;
+- an amount whose sign is not its type's is never turned round (question 8, the developer, 15/12/2026): a sale, a
+  dividend or a deposit of money out, a buy, a withdrawal or a fee of money in. The row is left out under
+  ``rows_not_recognized`` («<TYPE> with an unexpected sign»), with no asset of its own. The sample has one: a «Sell
+  Trade» of −7.08, imported before as a sale of +7.08.
 
 RED before the code change: the version, the ``split-*`` amounts and links. Guards, green before and after: the rows that
 stay as they were and the sample.
@@ -34,6 +38,7 @@ from backend.app.schemas.brim import BRIMParseOutput
 from backend.app.services.brim.brim_provider import BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.test_scripts.brim_charge_links import RowKey, assert_charge_link_structure, assert_expected_charge_links
+from backend.test_scripts.brim_left_out import assert_left_out
 from backend.test_scripts.brim_samples import SampleDir
 
 PLUGIN_CODE = "broker_bux"
@@ -152,6 +157,25 @@ UNCHANGED_CASES = [
 ]
 
 
+def _cash_row(kind: str, category: str, amount: str, *, quantity: str = "", isin: str = ISIN) -> Dict[str, str]:
+    """A BUX row that is not a dividend: its «Transaction Amount» in EUR, the dividend's columns empty."""
+    row = _row("", "", "", currency="", amount=amount, category=category, kind=kind)
+    row.update({"Asset Id": isin, "Asset Quantity": quantity})
+    return row
+
+
+#: An amount whose sign is not its type's: left out, never turned round (question 8, 15/12/2026). RED before the change:
+#: each was imported with its sign forced. The row and its type.
+WRONG_SIGN_CASES = [
+    pytest.param(_cash_row("Sell Trade", "trades", "-7.08", quantity="0.5"), "SELL", id="sale-of-money-out"),
+    pytest.param(_cash_row("Buy Trade", "trades", "500", quantity="1"), "BUY", id="buy-of-money-in"),
+    pytest.param(_row("", "-8.00", "", amount="-8.00"), "DIVIDEND", id="dividend-of-money-out"),
+    pytest.param(_cash_row("Sepa Deposit", "deposits", "-100", isin=""), "DEPOSIT", id="deposit-of-money-out"),
+    pytest.param(_cash_row("Sepa Withdrawal", "withdrawals", "100", isin=""), "WITHDRAWAL", id="withdrawal-of-money-in"),
+    pytest.param(_cash_row("Trading Fee", "fees", "1.50"), "FEE", id="fee-given-back"),
+]
+
+
 class TestIdentity:
     def test_the_version_is_bumped(self):
         """RED before the change: the same file gives other amounts and links."""
@@ -208,7 +232,33 @@ class TestLinkedTaxes:
         assert_charge_link_structure(out, PLUGIN_CODE)
 
 
+class TestWrongSign:
+    @pytest.mark.parametrize(("row", "tx_type"), WRONG_SIGN_CASES)
+    def test_a_sign_that_does_not_fit_leaves_the_row_out(self, tmp_path: Path, row: Dict[str, str], tx_type: str):
+        """RED before the change: the row was imported with its sign forced."""
+        out = _parse(_file(tmp_path, row))
+
+        assert out.transactions == [], _shape(out)
+        assert out.extracted_assets == {}
+        assert_left_out(out, {2: f"{tx_type} with an unexpected sign"})
+
+    def test_the_other_rows_are_imported(self, tmp_path: Path):
+        """RED before the change. The good buy is imported; the wrong sale has no asset of its own."""
+        out = _parse(_file(tmp_path, _cash_row("Buy Trade", "trades", "-100", quantity="1"), _cash_row("Sell Trade", "trades", "-5", quantity="1", isin="XS0000000002")))
+
+        _assert_rows(out, [("BUY", "1", "-100", "EUR")])
+        assert [info.extracted_isin for info in out.extracted_assets.values()] == [ISIN]
+        assert_left_out(out, {3: "SELL with an unexpected sign"})
+
+
 class TestSamples:
+    def test_the_sale_of_money_out_of_the_sample_is_left_out(self):
+        """RED before the change: the «Sell Trade» of −7.08 (line 20) was a sale of +7.08."""
+        out = _parse(SAMPLE)
+
+        assert [tx for tx in out.transactions if tx.type.value == "SELL"] == []
+        assert_left_out(out, {20: "SELL with an unexpected sign"}, exhaustive=False)
+
     def test_the_dividends_of_the_sample_stay_as_they_were(self):
         """Guard: the sample leaves the dividend's columns empty, so it gives no TAX."""
         out = _parse(SAMPLE)

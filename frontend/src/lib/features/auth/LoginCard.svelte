@@ -1,5 +1,5 @@
 <script lang="ts">
-    import {createEventDispatcher, onMount} from 'svelte';
+    import {onMount} from 'svelte';
     import {_} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {auth, authError, isAuthLoading} from '$lib/stores/app/auth';
@@ -9,25 +9,30 @@
     import PasswordInput from '$lib/components/ui/input/PasswordInput.svelte';
     import VerificationNotice from '$lib/features/email/VerificationNotice.svelte';
 
-    type _DispatchEvents = {
-        gotoRegister: void;
-        gotoForgot: void;
-    };
-    const dispatch = createEventDispatcher();
+    interface Props {
+        redirectTo?: string;
+        successMessage?: string;
+        /** `warning` draws the message as a notice (an account created whose activation email was held), else as a success. */
+        successTone?: 'success' | 'warning';
+        onAuthenticated?: (requestedPath: string) => Promise<void>;
+        ongotoRegister?: () => void;
+        ongotoForgot?: () => void;
+    }
 
-    export let redirectTo = '/dashboard';
-    export let successMessage = '';
-    /** `warning` draws the message as a notice (an account created whose activation email was held), else as a success. */
-    export let successTone: 'success' | 'warning' = 'success';
-    export let onAuthenticated: ((requestedPath: string) => Promise<void>) | undefined = undefined;
+    let {redirectTo = '/dashboard', successMessage = '', successTone = 'success', onAuthenticated, ongotoRegister, ongotoForgot}: Props = $props();
 
-    let username = '';
-    let password = '';
+    let username = $state('');
+    let password = $state('');
 
     // The public configuration of the instance: whether anyone may register decides the register link below.
     onMount(() => {
         void instanceConfig.load();
     });
+
+    function handleSubmitForm(event: SubmitEvent) {
+        event.preventDefault();
+        void handleSubmit();
+    }
 
     async function handleSubmit() {
         username = username.trim();
@@ -55,7 +60,7 @@
 
     <!-- Body Section -->
     <div class="p-8 pt-10">
-        <form class="space-y-5" data-testid="login-form" on:submit|preventDefault={handleSubmit}>
+        <form class="space-y-5" data-testid="login-form" onsubmit={handleSubmitForm}>
             <!-- Success Message (from registration) -->
             {#if successMessage}
                 <div class="border px-4 py-2 rounded-lg text-sm {successTone === 'warning' ? 'bg-lf-warning-soft border-lf-warning-line text-lf-warning-on-soft' : 'bg-lf-success-soft border-lf-success-line text-lf-success-on-soft'}" data-testid="login-success" data-tone={successTone}>
@@ -100,7 +105,7 @@
 
             <!-- Forgot Password Link -->
             <div class="flex justify-end">
-                <Button label={$_('auth.forgotPassword')} variant="link" size="sm" dense onclick={() => dispatch('gotoForgot')} data-testid="goto-forgot" />
+                <Button label={$_('auth.forgotPassword')} variant="link" size="sm" dense onclick={() => ongotoForgot?.()} data-testid="goto-forgot" />
             </div>
 
             <!-- Login Button -->
@@ -111,7 +116,7 @@
             {#if (instanceConfig.loaded || instanceConfig.failed) && (instanceConfig.config.accounts.registration_mode === 'open' || instanceConfig.config.accounts.first_account_open === true)}
                 <div class="text-center pt-2 text-xs text-lf-secondary">
                     <span>{$_('auth.noAccount')} </span>
-                    <Button label={$_('auth.registerHere')} variant="link" size="sm" dense onclick={() => dispatch('gotoRegister')} data-testid="goto-register" />
+                    <Button label={$_('auth.registerHere')} variant="link" size="sm" dense onclick={() => ongotoRegister?.()} data-testid="goto-register" />
                 </div>
             {/if}
         </form>

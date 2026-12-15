@@ -12,10 +12,10 @@ Supported mappings:
 - Fiat fees → separate FEE transaction
 
 Known limits:
-- Crypto-to-crypto trades are skipped with a warning because LibreFolio cannot
+- Crypto-to-crypto trades are left out and listed in a warning because LibreFolio cannot
   express both crypto legs as one valid cash-backed BUY/SELL transaction.
 - Crypto-denominated fees are modeled as cashless negative ADJUSTMENT rows when
-  possible; invalid/ambiguous fees are skipped with a warning.
+  possible, with a coded note; invalid/ambiguous fees are skipped.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ from typing import Dict, List, Optional
 import structlog
 
 from backend.app.db.models import TransactionType
-from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMFieldTodo, BRIMParseOutput, BRIMValidationIssue
+from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMFieldTodo, BRIMNotice, BRIMParseOutput, BRIMValidationIssue
 from backend.app.schemas.common import Currency, is_fiat_currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
@@ -106,7 +106,9 @@ class CoinTrackingBrokerProvider(BRIMProvider):
     def plugin_version(self) -> str:
         # 1.1.0 — the fiat fee of a row is linked to that row's booking (project 66, P4).
         # 1.2.0 — a staking reward in crypto is a REWARD whose value the row asks for; its fee stays free (project 79, STK-4b).
-        return "1.2.0"
+        # 1.2.1 — the rows it leaves out are in the shared notices (``RowSkips``), with the invitation to open an issue (beta);
+        #   the crypto fee note is coded; the «Summary» lines are gone.
+        return "1.2.1"
 
     @property
     def test_file_pattern(self) -> Optional[str]:
@@ -133,15 +135,13 @@ class CoinTrackingBrokerProvider(BRIMProvider):
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row-variant dispatch (if/elif over tx types), no nested decisions
         """Parse CoinTracking CSV export file."""
         transactions: List[TXCreateItem] = []
-        warnings: List[str] = []
+        warnings: List[str | BRIMNotice] = []
+        skips = io.RowSkips()
         validation_issues: List[BRIMValidationIssue] = []
         field_todos: List[BRIMFieldTodo] = []
         extracted_assets_raw: Dict[int, Dict[str, Optional[str]]] = {}
         asset_to_fake_id: Dict[str, int] = {}
         next_fake_id = FAKE_ASSET_ID_BASE
-        skipped_crypto_trades = 0
-        skipped_unknown_types = 0
-        skipped_invalid_rows = 0
 
         def get_asset_id(symbol: str) -> int:
             nonlocal next_fake_id
@@ -160,8 +160,8 @@ class CoinTrackingBrokerProvider(BRIMProvider):
 
         def create_fee(row_num: int, tx_date: date_type, fee: Optional[Decimal], fee_cur: str, asset_id: Optional[int], context: str, parent: Optional[TXCreateItem]) -> None:
             """The fee of a row: a fiat FEE linked to the row's booking (``parent``, project 66 P4; an ADJUSTMENT is no
-            parent, nor is a REWARD, so the fee of a crypto deposit, withdrawal or staking reward stays free), or a crypto fee as an
-            ADJUSTMENT."""
+            parent, so the fee of a crypto deposit or withdrawal stays free; a REWARD may have linked charges, but the file never proves
+            that a fee belongs to the staking reward, so that fee stays free too), or a crypto fee as an ADJUSTMENT."""
             if fee is None or fee <= 0 or not fee_cur:
                 return
             if is_fiat_currency(fee_cur):
@@ -182,7 +182,7 @@ class CoinTrackingBrokerProvider(BRIMProvider):
                 )
                 return
             fee_asset_id = get_asset_id(fee_cur)
-            warnings.append(f"Row {row_num}: crypto-denominated fee {fee} {fee_cur} modeled as ADJUSTMENT")
+            warnings.append(io.coded("crypto_fee_as_adjustment", f"Row {row_num}: crypto-denominated fee {fee} {fee_cur} modeled as ADJUSTMENT", row=row_num, amount=fee, currency=fee_cur))
             self._create_transaction(
                 row_num=row_num,
                 transactions=transactions,
@@ -206,6 +206,7 @@ class CoinTrackingBrokerProvider(BRIMProvider):
                 header = next(reader, None)
                 if header != EXPECTED_HEADER:
                     raise BRIMParseError("Unexpected CoinTracking header", details={"code": "header_mismatch"})
+                skips.set_headers(header)
 
                 row_num = 1
                 for row in reader:
@@ -213,14 +214,12 @@ class CoinTrackingBrokerProvider(BRIMProvider):
                     if not row or all(not cell.strip() for cell in row):
                         continue
                     if len(row) <= COL_TX_ID:
-                        skipped_invalid_rows += 1
-                        warnings.append(f"Row {row_num}: insufficient columns, skipping")
+                        skips.unreadable(row_num, row, "insufficient columns")
                         continue
 
                     tx_date = _parse_cointracking_date(row[COL_DATE])
                     if not tx_date:
-                        skipped_invalid_rows += 1
-                        warnings.append(f"Row {row_num}: invalid date '{row[COL_DATE]}', skipping")
+                        skips.unreadable(row_num, row, "invalid date")
                         continue
 
                     tx_type_raw = row[COL_TYPE].strip()
@@ -242,8 +241,7 @@ class CoinTrackingBrokerProvider(BRIMProvider):
 
                     if tx_type_lower == "trade":
                         if buy_amount is None or sell_amount is None or not buy_cur or not sell_cur:
-                            skipped_invalid_rows += 1
-                            warnings.append(f"Row {row_num}: incomplete trade, skipping")
+                            skips.unreadable(row_num, row, "incomplete trade")
                             continue
 
                         buy_is_fiat = is_fiat_currency(buy_cur)
@@ -281,14 +279,12 @@ class CoinTrackingBrokerProvider(BRIMProvider):
                                 tags=["import", "cointracking"],
                             )
                         else:
-                            skipped_crypto_trades += 1
-                            warnings.append(f"Row {row_num}: crypto-to-crypto or fiat-to-fiat trade ({buy_cur}/{sell_cur}) not supported, skipping")
+                            skips.unknown(row_num, row, f"crypto-to-crypto or fiat-to-fiat trade ({buy_cur}/{sell_cur}): not imported yet")
                             continue
 
                     elif tx_type_lower == "deposit":
                         if buy_amount is None or buy_amount <= 0 or not buy_cur:
-                            skipped_invalid_rows += 1
-                            warnings.append(f"Row {row_num}: invalid deposit, skipping")
+                            skips.unreadable(row_num, row, "invalid deposit")
                             continue
                         if is_fiat_currency(buy_cur):
                             parent = self._create_transaction(
@@ -324,8 +320,7 @@ class CoinTrackingBrokerProvider(BRIMProvider):
 
                     elif tx_type_lower == "withdrawal":
                         if sell_amount is None or sell_amount <= 0 or not sell_cur:
-                            skipped_invalid_rows += 1
-                            warnings.append(f"Row {row_num}: invalid withdrawal, skipping")
+                            skips.unreadable(row_num, row, "invalid withdrawal")
                             continue
                         if is_fiat_currency(sell_cur):
                             parent = self._create_transaction(
@@ -361,8 +356,7 @@ class CoinTrackingBrokerProvider(BRIMProvider):
 
                     elif tx_type_lower == "staking":
                         if buy_amount is None or buy_amount <= 0 or not buy_cur:
-                            skipped_invalid_rows += 1
-                            warnings.append(f"Row {row_num}: invalid staking reward, skipping")
+                            skips.unreadable(row_num, row, "invalid staking reward")
                             continue
                         if is_fiat_currency(buy_cur):
                             parent = self._create_transaction(
@@ -381,7 +375,8 @@ class CoinTrackingBrokerProvider(BRIMProvider):
                             )
                         else:
                             # A reward in kind (project 79, STK-4b): the file gives no value, so the row asks for it
-                            # (decision S4-Q4). A REWARD is no parent: its fee stays a free FEE (decision S4-Q3 (a)).
+                            # (decision S4-Q4). A REWARD may have linked charges (IP-7a), but a CoinTracking row never proves that its fee
+                            # belongs to the reward: the fee stays a free FEE (decision S4-Q3 (a)).
                             asset_id = get_asset_id(buy_cur)
                             reward = self._create_transaction(
                                 row_num=row_num,
@@ -402,8 +397,7 @@ class CoinTrackingBrokerProvider(BRIMProvider):
                             parent = None
 
                     else:
-                        skipped_unknown_types += 1
-                        warnings.append(f"Row {row_num}: unknown type '{tx_type_raw}', skipping")
+                        skips.unknown(row_num, row, f"unknown type: '{tx_type_raw}'")
                         continue
 
                     create_fee(row_num, tx_date, fee_amount, fee_cur, asset_id, context, parent)
@@ -415,14 +409,8 @@ class CoinTrackingBrokerProvider(BRIMProvider):
         except Exception as e:
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
-        if skipped_crypto_trades:
-            warnings.append(f"Summary: skipped {skipped_crypto_trades} unsupported crypto-to-crypto/fiat-to-fiat trade rows")
-        if skipped_unknown_types:
-            warnings.append(f"Summary: skipped {skipped_unknown_types} unknown type rows")
-        if skipped_invalid_rows:
-            warnings.append(f"Summary: skipped {skipped_invalid_rows} invalid rows")
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
             fake_id: BRIMExtractedAssetInfo(
@@ -440,4 +428,4 @@ class CoinTrackingBrokerProvider(BRIMProvider):
             asset_count=len(extracted_assets_typed),
         )
 
-        return BRIMParseOutput(transactions=transactions, warnings=warnings, validation_issues=validation_issues, extracted_assets=extracted_assets_typed, field_todos=field_todos)
+        return BRIMParseOutput(transactions=transactions, warnings=[*warnings, *skips.notices()], validation_issues=validation_issues, extracted_assets=extracted_assets_typed, field_todos=field_todos)

@@ -71,7 +71,7 @@ The labels may differ slightly with the language of your Revolut X. The file nam
 | `Buy`, `Sell` | A **Buy** or a **Sell** of the coin, for the cash in the `Value` column. A fee that is not zero becomes a **Fee** linked to its trade. |
 | `Staking reward` | A **Reward**: the coins you received, with no cash. |
 | `Stake`, `Unstake` | Not imported, listed in an info note. |
-| Any other type (`Send`, `Receive`…) | Not imported yet, listed in the import warnings as an unsupported type. |
+| Any other type (`Send`, `Receive`…) | Not imported yet, listed in a warning with a link to open an issue on GitHub. |
 
 **Staking rewards.** The file gives no value for them, and LibreFolio never invents one: each reward asks for its value on receipt, the value of a single unit on the day it was received (not the total), before it can be imported. In the bulk workspace, **Fill from price history** writes the close of the asset on that very day, per unit, in the price's currency. A day with no stored price is left for you to fill in; the values can always be changed.
 
@@ -87,7 +87,7 @@ A row dated within two hours of midnight could fall on the day before or after i
 
 - **Reverse splits are not imported.** A **STOCK SPLIT** row with a negative, zero or missing **Quantity** (or without a ticker) is listed in an amber warning, with a link to open an issue on GitHub: add it by hand.
 - **Invest files only.** Stock splits are read in Invest statements, not in Crypto ones.
-- **Crypto transfers are not imported yet.** In a crypto file (the Revolut app's or Revolut X's), `Send`, `Receive` and any other type not listed in [What is imported](#revolut-x-imported) are listed in the import warnings as unsupported: add them by hand.
+- **Crypto transfers are not imported yet.** In a crypto file (the Revolut app's or Revolut X's), `Send`, `Receive` and any other type not listed in [What is imported](#revolut-x-imported) are listed in a warning with a link to open an issue on GitHub: add them by hand.
 - **Something is off?** Please [open an issue](https://github.com/Librefolio/LibreFolio/issues) with an anonymised example file.
 
 ## 🔗 Developer Reference

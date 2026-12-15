@@ -17,7 +17,7 @@
  * timezone ever moves a boundary.
  */
 
-import {utcMs} from '$lib/utils/dateOnly';
+import {isoDayNumber, isoOfDayNumber, utcMs} from '$lib/utils/dateOnly';
 
 export type LadderRung = '1D' | '3D' | '1W' | '2W' | '1M' | '3M' | '6M' | '1Y';
 
@@ -54,26 +54,16 @@ function utcDay(year: number, monthIndex: number, day: number): number {
     return utcMs(year, monthIndex, day) / DAY_MS;
 }
 
-/** Whole days since 1970-01-01 of an ISO date. */
-function dayNumber(iso: string): number {
-    const [year, month, day] = iso.split('-').map(Number);
-    return utcDay(year, month - 1, day);
-}
-
-function isoOfDay(day: number): string {
-    return new Date(day * DAY_MS).toISOString().slice(0, 10);
-}
-
 /** The block of `span` days, counted from `origin`, that holds `day`. */
 function block(day: number, origin: number, span: number): CalendarPeriod {
     const start = origin + Math.floor((day - origin) / span) * span;
-    return {start: isoOfDay(start), end: isoOfDay(start + span - 1)};
+    return {start: isoOfDayNumber(start), end: isoOfDayNumber(start + span - 1)};
 }
 
 /** The calendar period that `rung` puts the day `iso` in. */
 export function calendarPeriodOf(iso: string, rung: LadderRung): CalendarPeriod {
     if (rung === '1D') return {start: iso, end: iso};
-    const day = dayNumber(iso);
+    const day = isoDayNumber(iso);
     if (rung === '3D') return block(day, TRIPLE_ORIGIN, 3);
     if (rung === '1W') return block(day, MONDAY_ORIGIN, 7);
     if (rung === '2W') return block(day, MONDAY_ORIGIN, 14);
@@ -81,7 +71,7 @@ export function calendarPeriodOf(iso: string, rung: LadderRung): CalendarPeriod 
     const months = MONTHS_PER_RUNG[rung] ?? 1;
     const [year, month] = iso.split('-').map(Number);
     const first = Math.floor((month - 1) / months) * months;
-    return {start: isoOfDay(utcDay(year, first, 1)), end: isoOfDay(utcDay(year, first + months, 1) - 1)};
+    return {start: isoOfDayNumber(utcDay(year, first, 1)), end: isoOfDayNumber(utcDay(year, first + months, 1) - 1)};
 }
 
 /**
@@ -97,11 +87,11 @@ export function buildCalendarLadder(dates: readonly string[], rung: LadderRung, 
             continue;
         }
         const period = calendarPeriodOf(dates[index], rung);
-        out.push({startIndex: index, endIndex: index, period, coveredDays: 0, periodDays: dayNumber(period.end) - dayNumber(period.start) + 1, partial: false, current: false});
+        out.push({startIndex: index, endIndex: index, period, coveredDays: 0, periodDays: isoDayNumber(period.end) - isoDayNumber(period.start) + 1, partial: false, current: false});
     }
     for (const bucket of out) {
         // The days from the bucket's first date to its last: a step series holds few dates per bucket, a daily one all of them.
-        bucket.coveredDays = dayNumber(dates[bucket.endIndex]) - dayNumber(dates[bucket.startIndex]) + 1;
+        bucket.coveredDays = isoDayNumber(dates[bucket.endIndex]) - isoDayNumber(dates[bucket.startIndex]) + 1;
         bucket.current = bucket.period.end >= today;
         const startCut = dates[bucket.startIndex] > bucket.period.start;
         const endCut = dates[bucket.endIndex] < bucket.period.end && !bucket.current;
@@ -124,7 +114,7 @@ export function countCalendarBuckets(dates: readonly string[], rung: LadderRung)
 
 /** The index of the period that `rung` puts the day in: consecutive periods have consecutive indices. */
 function periodIndex(iso: string, rung: LadderRung): number {
-    const day = dayNumber(iso);
+    const day = isoDayNumber(iso);
     if (rung === '1D') return day;
     if (rung === '3D') return Math.floor((day - TRIPLE_ORIGIN) / 3);
     if (rung === '1W') return Math.floor((day - MONDAY_ORIGIN) / 7);

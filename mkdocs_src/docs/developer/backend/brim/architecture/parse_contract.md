@@ -127,8 +127,8 @@ Two cases are certain:
   `Position ID`), the reference the user writes (Generic CSV `parent_ref`).
 
 Zero candidates, or several, leave the charge **free**: never an error, never a notice. The parent must also be one of
-the six parent types (`BUY`, `SELL`, `DIVIDEND`, `INTEREST`, `DEPOSIT`, `WITHDRAWAL`): the fee of an `ADJUSTMENT` or a
-`REWARD` stays free, and so does a tax booked on a fee.
+the seven parent types (`BUY`, `SELL`, `DIVIDEND`, `INTEREST`, `DEPOSIT`, `WITHDRAWAL`, `REWARD`): the fee of an
+`ADJUSTMENT` stays free, and so does a tax booked on a fee.
 
 ### 🧰 The helpers
 

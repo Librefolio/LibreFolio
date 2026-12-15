@@ -204,7 +204,8 @@ class FinecoBrokerProvider(BRIMProvider):
         # 1.4.0 — a trade's Controvalore already holds its commission, so the BUY/SELL are net of it (W-B92).
         # 1.5.0 — the rows it cannot read or recognise are listed in the two shared notices, with the link to open an issue (W-B86).
         # 1.6.0 — the commission of a row is linked to the operation of that row (project 66, P2a).
-        return "1.6.0"
+        # 1.6.1 — «no valid transactions» carries a code (``io.coded``), its text unchanged.
+        return "1.6.1"
 
     @property
     def detection_priority(self) -> int:
@@ -449,7 +450,7 @@ class FinecoBrokerProvider(BRIMProvider):
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
         if not transactions and not not_settled:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
             fake_id: BRIMExtractedAssetInfo(

@@ -46,7 +46,27 @@ from backend.app.services.brim.brim_provider import BRIMProvider
 from backend.app.services.brim.parsing import parse_file
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.test_scripts.brim_samples import SampleDir
-from backend.test_scripts.test_external.test_brim_row_notices import AVANZA, BUX, COINBASE, DISNAT, FREETRADE, SITUATIONS, Layout
+from backend.test_scripts.test_external.test_brim_row_notices import (
+    AVANZA,
+    BUX,
+    COINBASE,
+    COINTRACKING,
+    CRYPTOCOM,
+    DELTA,
+    DISNAT,
+    FINPENSION,
+    FREETRADE,
+    INVESTENGINE,
+    INVESTIMENTAL,
+    PARQET,
+    RABOBANK,
+    RELAI,
+    REVOLUT,
+    SAXO,
+    SCHWAB,
+    SITUATIONS,
+    Layout,
+)
 from backend.test_scripts.test_external.test_brim_row_notices import _write as write_layout
 from backend.test_scripts.test_external.test_brim_row_skips import _SWISSQUOTE_ROW, _with, _write_with_row
 
@@ -238,13 +258,99 @@ class TestTheMarking:
         assert unknown[0].context == {"count": 1, "report_issue": True}
         assert [w.code for w in out.warnings if "beta" in (w.context or {})] == []
 
-    @pytest.mark.parametrize("code", ["broker_avanza", "broker_bux", "broker_disnat"])
+    @pytest.mark.parametrize("code", ["broker_avanza", "broker_bux", "broker_disnat", "broker_investimental"])
     def test_a_file_level_notice_of_a_beta_plugin_is_not_marked(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, code: str):
-        layout = {"broker_avanza": AVANZA, "broker_bux": BUX, "broker_disnat": DISNAT}[code]
+        """A header and no row: the coded ``no_valid_transactions``, no link, no ``beta`` (Investimental since lane K3c G6: a plain string before)."""
+        layout = {"broker_avanza": AVANZA, "broker_bux": BUX, "broker_disnat": DISNAT, "broker_investimental": INVESTIMENTAL}[code]
 
         out = _through_parse_file(monkeypatch, write_layout(tmp_path, layout), code)
 
         assert [(w.code, w.context) for w in out.warnings] == [("no_valid_transactions", None)]
+
+    @pytest.mark.parametrize(
+        ("code", "layout", "unknown"),
+        [
+            ("broker_finpension", FINPENSION, {"Category": "Zorglub"}),
+            ("broker_investengine", INVESTENGINE, {"Transaction Type": "Zorglub"}),
+            ("broker_rabobank", RABOBANK, {"Type mutatie": "Zorglub"}),
+            ("broker_relai", RELAI, {"Transaction Type": "Zorglub"}),
+            ("broker_parqet", PARQET, {"type": "Zorglub"}),
+            ("broker_schwab", SCHWAB, {"Action": "Zorglub"}),
+            ("broker_saxo", SAXO, {"Event": "Zorglub 2 @ 10.00 EUR"}),  # lane K3c G4
+            ("broker_cryptocom", CRYPTOCOM, {"Transaction Kind": "zorglub"}),  # lane K3c G5
+            ("broker_cointracking", COINTRACKING, {"Type": "Zorglub"}),  # lane K3c G5
+            ("broker_delta", DELTA, {"Way": "ZORGLUB"}),  # lane K3c G5
+        ],
+        ids=["finpension", "investengine", "rabobank", "relai", "parqet", "schwab", "saxo", "cryptocom", "cointracking", "delta"],
+    )
+    def test_lane_k3c_g2_the_skip_notice_of_a_beta_plugin_is_marked_beta_by_parse_file(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, code: str, layout: Layout, unknown: Dict[str, str]):
+        path = write_layout(tmp_path, layout, layout.good, {**layout.good, **unknown})
+        if code == "broker_parqet":  # its ``can_parse`` looks for the quoted names of the header, as Parqet writes them
+            _, _, body = path.read_text(encoding="utf-8").partition("\n")
+            path.write_text(";".join(f'"{name}"' for name in layout.header) + "\n" + body, encoding="utf-8")
+
+        out = _through_parse_file(monkeypatch, path, code)
+
+        assert [(w.code, w.severity, w.context) for w in out.warnings] == [(ROWS_NOT_RECOGNIZED, "warning", {"count": 1, "report_issue": True, "beta": True})]
+
+    def test_lane_k3c_g6_the_unreadable_row_of_investimental_is_marked_beta_by_parse_file(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+        """Investimental (beta) has no row it does not recognise (an order it knows it may drop is silent): the row it leaves out loudly is
+        ``rows_unreadable``, here a row with no Order ID beside a good order. The plugin asks for a report, ``parse_file`` marks it ``beta``. RED
+        before G6: a plain string «Row 3: missing Order ID, skipping» and a «Summary» line."""
+        path = write_layout(tmp_path, INVESTIMENTAL, INVESTIMENTAL.good, {**INVESTIMENTAL.good, "Order ID": ""})
+
+        out = _through_parse_file(monkeypatch, path, "broker_investimental")
+
+        assert [(w.code, w.severity, w.context) for w in out.warnings] == [(ROWS_UNREADABLE, "warning", {"count": 1, "report_issue": True, "beta": True})]
+        assert [tx.type.value for tx in out.transactions] == ["BUY"], "presence barrier: the good order is imported"
+
+    def test_lane_k3c_g4_the_skip_notice_of_revolut_asks_for_a_report_and_is_never_marked_beta(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+        """Revolut is STABLE (decision D4: RowSkips replaces the plain strings): its notice asks for a report (``report_issue`` True) and ``parse_file`` adds no ``beta`` key."""
+        path = write_layout(tmp_path, REVOLUT, REVOLUT.good, {**REVOLUT.good, "Type": "Zorglub"})
+
+        out = _through_parse_file(monkeypatch, path, "broker_revolut")
+
+        assert [(w.code, w.severity, w.context) for w in out.warnings] == [(ROWS_NOT_RECOGNIZED, "warning", {"count": 1, "report_issue": True})]
+        assert [w.code for w in out.warnings if "beta" in (w.context or {})] == []
+        assert _plugin("broker_revolut").is_beta is False
+
+    def test_lane_k3c_g3_schwab_dividend_read_as_interest_is_coded_and_not_marked_beta_by_parse_file(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+        """The row IS imported (as INTEREST): its note has a code and the values, no link to open an issue, so ``parse_file`` leaves it alone."""
+        _, situations = SITUATIONS["schwab"]
+        changes, context, message = situations["dividend_without_ticker_as_interest"]
+        assert changes is not None
+        path = write_layout(tmp_path, SCHWAB, SCHWAB.good, {**SCHWAB.good, **changes})
+
+        out = _through_parse_file(monkeypatch, path, "broker_schwab")
+
+        assert [(w.code, w.severity, w.context, w.message) for w in out.warnings] == [("dividend_without_ticker_as_interest", "warning", context, message)]
+        assert "beta" not in (out.warnings[0].context or {}) and "report_issue" not in (out.warnings[0].context or {})
+
+    @pytest.mark.parametrize(
+        ("code", "layout", "situation"),
+        [
+            ("broker_cryptocom", CRYPTOCOM, "reward_without_units"),
+            ("broker_cointracking", COINTRACKING, "crypto_fee_as_adjustment"),
+            ("broker_delta", DELTA, "crypto_fee_as_adjustment"),
+            ("broker_investimental", INVESTIMENTAL, "investimental_cash_estimated"),  # lane K3c G6
+        ],
+        ids=["cryptocom-reward_without_units", "cointracking-crypto_fee_as_adjustment", "delta-crypto_fee_as_adjustment", "investimental-investimental_cash_estimated"],
+    )
+    def test_lane_k3c_g5_a_coded_note_of_a_beta_plugin_is_not_marked_beta_by_parse_file(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, code: str, layout: Layout, situation: str):
+        """Neither note is a row to report: the crypto fee IS imported (an ADJUSTMENT), the reward without units has nothing to credit (D5), and
+        Investimental's estimated amount is told on an order it imports (lane K3c G6; its three other notes on imported orders are pinned with their
+        exact context in test_brim_investimental.py). So the plugin gives no link (``report_issue``) and ``parse_file`` adds no ``beta``, although
+        the four plugins are beta."""
+        _, situations = SITUATIONS[code.removeprefix("broker_")]
+        changes, context, message = situations[situation]
+        assert changes is not None
+        path = write_layout(tmp_path, layout, layout.good, {**layout.good, **changes})
+
+        out = _through_parse_file(monkeypatch, path, code)
+
+        assert [(w.code, w.severity, w.context, w.message) for w in out.warnings] == [(situation, "warning", context, message)]
+        assert "beta" not in (out.warnings[0].context or {}) and "report_issue" not in (out.warnings[0].context or {})
+        assert _plugin(code).is_beta is True, "presence barrier: the plugin is beta, so the absence of ``beta`` is parse_file's choice"
 
 
 class _StubPlugin:
@@ -555,7 +661,7 @@ CURRENCY_CASES: Dict[str, Tuple[Layout, Dict[str, Case]]] = {
             "buy": ({"Price Currency": ""}, MISSING),
             "buy-blank": ({"Price Currency": "   "}, MISSING),
             "sell": ({"Transaction Type": "Sell", "Total (inclusive of fees and/or spread)": "€995.00", "Price Currency": ""}, MISSING),
-            "convert": ({"Transaction Type": "Convert", "Price Currency": ""}, MISSING),
+            # (A Convert is no longer here: since lane K3b it is a row not recognised whatever its currency, test_brim_coinbase.py.)
             # No total, but a fee above zero is money too
             "fee-only": ({"Total (inclusive of fees and/or spread)": "", "Fees and/or Spread": "€0.10", "Price Currency": ""}, MISSING),
             "reward-with-a-subtotal": ({"Transaction Type": "Staking Income", "Asset": "ETH", "Subtotal": "€10.00", "Total (inclusive of fees and/or spread)": "€10.00", "Price Currency": ""}, MISSING),
