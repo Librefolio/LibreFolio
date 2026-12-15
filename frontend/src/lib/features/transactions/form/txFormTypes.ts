@@ -7,6 +7,7 @@ import type {TxChange} from '../links/TxChangeBlock.svelte';
 import type {GroupRow} from '../links/txGroupRows';
 import type {TXReadItem} from '../types';
 import type {RoleBreak} from './txCharges';
+import type {WacMissingPair} from '../wac/missingPairDays';
 
 /** One issue of POST /transactions/validate, as the form reads it. */
 export interface ValidationIssue {
@@ -54,7 +55,7 @@ export interface DualDraftTo {
 export interface TxFormWacResult {
     wac: {code: string; amount: string} | null;
     qualifying_txs: Array<Record<string, any>>;
-    missing_pairs: string[];
+    missing_pairs: WacMissingPair[];
 }
 
 /** 66 DLG-3: the other charges of a saved parent, as far as their read has gone. */
