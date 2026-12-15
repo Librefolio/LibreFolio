@@ -43,10 +43,19 @@ START = date(2026, 1, 1)
 END = date(2026, 3, 31)
 
 
+#: EX-P1: one public dataset per domain (the internal ``<domain>.overview`` datasets are gone).
+_PUBLIC_DATASET_BY_DOMAIN = {
+    "portfolio": "portfolio.overview_and_history",
+    "broker": "broker.overview_and_history",
+    "asset": "asset.position_and_history",
+    "fx": "fx.market_and_exposure",
+}
+
+
 def _dataset_selection(domain: str = "portfolio") -> dict[str, object]:
     return {
         "kind": "dataset",
-        "id": f"{domain}.overview",
+        "id": _PUBLIC_DATASET_BY_DOMAIN[domain],
         "version": AI_EXPORT_SELECTION_VERSION,
     }
 
@@ -142,11 +151,11 @@ def test_request_and_problem_unions_publish_discriminators():
 def test_catalog_separates_datasets_and_analyses_without_prompt_text():
     dataset = AiExportDatasetCatalogEntry(
         kind="dataset",
-        id="portfolio.overview",
+        id="portfolio.overview_and_history",
         version=AI_EXPORT_SELECTION_VERSION,
         domain=AiExportDomain.PORTFOLIO,
-        display_i18n_key="aiExport.dataset.portfolio.overview.display",
-        description_i18n_key="aiExport.dataset.portfolio.overview.description",
+        display_i18n_key="aiExport.dataset.portfolio.overview_and_history.display",
+        description_i18n_key="aiExport.dataset.portfolio.overview_and_history.description",
         icon="layout-dashboard",
         applicability_code="always_applicable",
         applicable_pages=("dashboard",),
@@ -170,7 +179,7 @@ def test_catalog_separates_datasets_and_analyses_without_prompt_text():
 def test_snapshot_response_accepts_json_sections_and_enforces_stats():
     selection = AiExportDatasetSelection(
         kind="dataset",
-        id="portfolio.overview",
+        id="portfolio.overview_and_history",
         version=AI_EXPORT_SELECTION_VERSION,
     )
     section = AiExportSectionEnvelope(
@@ -195,7 +204,7 @@ def test_snapshot_response_accepts_json_sections_and_enforces_stats():
         ),
         dataset_manifest=(
             AiExportDatasetManifestEntry(
-                dataset_id="portfolio.overview",
+                dataset_id="portfolio.overview_and_history",
                 dataset_version=AI_EXPORT_SELECTION_VERSION,
                 role=AiExportManifestRole.SELECTED,
             ),
@@ -388,7 +397,7 @@ def test_snapshot_source_failure_problem_carries_optional_reason_code():
         "message": "A required AI Export component is unavailable.",
         "domain": "fx",
         "selection_kind": "dataset",
-        "selection_id": "fx.overview",
+        "selection_id": "fx.market_history",
         "detail_level": "standard",
         "component_id": "fx.technical_coverage",
         "retryable": False,

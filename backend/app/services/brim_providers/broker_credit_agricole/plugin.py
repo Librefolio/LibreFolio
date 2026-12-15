@@ -44,6 +44,7 @@ from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.brim_providers.broker_credit_agricole import _report_set
+from backend.app.services.brim_providers.broker_credit_agricole._booking import NO_ACCOUNT_TAG
 from backend.app.services.brim_providers.broker_credit_agricole._combined import COMBINED_MARKERS, CombinedParser, TableBuilder, read_combined
 from backend.app.services.brim_providers.broker_credit_agricole._rows import ROLE_ACCOUNT, ROLE_SECURITIES, detect_role
 from backend.app.services.platform.provider_registry import register_provider
@@ -103,7 +104,11 @@ class CreditAgricoleBrokerProvider(BRIMProvider):
         # 2.0.0 — a report-set plugin: the securities and the account exports are imported together, each fact once, with the cash
         #         of the account; a file read alone raises BRIMSetRequiredError (up to 1.5.0 each was imported on its own).
         # 2.1.0 — a coupon's withholding, its detach fee and the capital gain of a sale are linked to their one parent (project 66, P2b).
-        return "2.1.0"
+        # 2.2.0 — the securities rows before the account export are imported with their own cash and a neutral leg (point B), the account
+        #         export is optional, the opening balance of a CSV that starts early is computed, and a later import reads the rows it
+        #         already holds (`no_account_cover`). The history before the first account export now comes: delete the broker's rows and
+        #         import again to get it.
+        return "2.2.0"
 
     @property
     def test_file_pattern(self) -> Optional[str]:
@@ -147,6 +152,10 @@ class CreditAgricoleBrokerProvider(BRIMProvider):
     def pre_checkpoint_policy(self) -> str:
         # The rows before the opening balance are positions (transfers from another dossier), not cash to summarise.
         return "import"
+
+    @property
+    def no_account_tag(self) -> str:
+        return NO_ACCOUNT_TAG
 
     def can_parse(self, file_path: Path) -> bool:
         """A member of the set (so that reading it alone says which export is missing) or a combined file."""

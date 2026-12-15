@@ -3,6 +3,10 @@
  * (features/transactions/form/). Cut from TransactionFormModal.svelte (FE8a).
  */
 import type {TransactionTypeCode} from '$lib/features/transactions/transactionTypeStore';
+import type {TxChange} from '../links/TxChangeBlock.svelte';
+import type {GroupRow} from '../links/txGroupRows';
+import type {TXReadItem} from '../types';
+import type {RoleBreak} from './txCharges';
 
 /** One issue of POST /transactions/validate, as the form reads it. */
 export interface ValidationIssue {
@@ -52,3 +56,16 @@ export interface TxFormWacResult {
     qualifying_txs: Array<Record<string, any>>;
     missing_pairs: string[];
 }
+
+/** 66 DLG-3: the other charges of a saved parent, as far as their read has gone. */
+export type ParentGroup = {parentId: number | null; state: 'none' | 'loading' | 'ready' | 'error'; rows: TXReadItem[]};
+
+/** 66 TL-12: a change of broker or asset waiting for the confirmation, with the saved transactions it would unlink. */
+export type PendingChange = {apply: () => void; chargeKeys: string[]; parent: boolean; siblings: number[]; change: TxChange; from: string | null; to: string | null};
+
+/** 66 TL-15: a change of type (or an asset) that would take a new row out of its role in a link. */
+export type PendingRoleBreak = {apply: () => void; reason: 'type' | 'no-asset'; change: TxChange; found: RoleBreak; deleteLabel: string | null};
+
+export type RoleBreakAfter = {action: 'unlink' | 'delete'; label: string; text: string};
+export type RoleBreakView = {message: string; rows: GroupRow[]; after: RoleBreakAfter[]; why: string | null; loadFailed: boolean};
+export type SavedLinksView = {shape: 'parent' | 'charge' | 'sibling'; rows: GroupRow[]; leave: string | null; follow: string | null; selfLeaves: string | null; loadFailed: boolean};

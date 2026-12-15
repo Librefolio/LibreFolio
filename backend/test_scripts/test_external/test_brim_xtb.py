@@ -570,14 +570,15 @@ class TestWorkbookRules:
         assert notice.evidence[0].row_numbers == [built.position_lines[0]]
 
     def test_a_workbook_with_no_importable_row_says_so(self, tmp_path: Path):
-        """Only an unknown row: no transaction, the row listed, and the plain string that says nothing was imported."""
+        """Only an unknown row: no transaction, the row listed, and the coded notice that says nothing was imported (a plain string until lane K3b-L)."""
         built = _write_workbook(tmp_path / "xtb-unknown-only.xlsx", [Cash("Zorglub bonus", T0, 1.0, "Invented row")])
 
         out = _parse(built.path)
 
         assert out.transactions == []
         assert _lines_of(out, ROWS_NOT_RECOGNIZED) == built.cash_lines
-        assert [notice.message for notice in _notices(out, "legacy")] == ["No valid transactions found in file"], _summary(out)
+        assert [(notice.message, notice.context) for notice in _notices(out, "no_valid_transactions")] == [("No valid transactions found in file", None)], _summary(out)
+        assert _notices(out, "legacy") == [], _summary(out)
 
     def test_the_total_row_is_left_out_without_a_word(self, tmp_path: Path):
         """The builder always ends Cash Operations with a ``Total`` row (amount 1.0): no transaction, no notice."""

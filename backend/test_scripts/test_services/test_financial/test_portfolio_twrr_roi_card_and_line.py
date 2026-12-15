@@ -264,3 +264,43 @@ class TestGuards:
         assert summary.twrr_percent == D("0.066667"), f"twrr_percent {summary.twrr_percent}"
         assert _point_on(history, MAR_05).twrr == summary.twrr_percent, "the card is the line's last point"
         assert _point_on(history, MAR_05).roi == summary.simple_roi_percent, "the line's last ROI is the card's"
+
+
+class TestTheLineFieldsOfTheChart:
+    """K7a L7 (DEC-8.1): the Dashboard's positions chart draws the portfolio line from two fields the history carries, instead of
+    computing them in the browser. ``twrr_base100`` is the TWRR on an index of 100 (``100 × (1 + twrr)``, the point's own TWRR: None
+    where it is None); ``pnl_from_start`` is the point's ``total_pnl`` less the ``total_pnl`` of the history's first point, so the
+    window asked for is the origin, never a zoom of the browser. Neither is rounded."""
+
+    @pytest.mark.asyncio
+    async def test_the_whole_history(self, tmp_path):
+        """1 000 → 1 050 → 1 120 (P&L 0 → 50 → 120, TWRR 0 → 0.05 → 0.12)."""
+        async with _private_book(tmp_path, YOUNG) as book:
+            history = await _history(book, None)
+
+        assert [_point_on(history, day).twrr_base100 for day in (MAR_03, MAR_04, MAR_05)] == [D("100"), D("105"), D("112")]
+        assert [_point_on(history, day).pnl_from_start.amount for day in (MAR_03, MAR_04, MAR_05)] == [D("0"), D("50"), D("120")]
+        assert _point_on(history, MAR_05).pnl_from_start.code == EUR
+
+    @pytest.mark.asyncio
+    async def test_a_window_inside_the_history_starts_both_from_its_first_point(self, tmp_path):
+        """From 03-04: the line starts at 100 and 0 there; on 03-05 the TWRR is 0.066667 and the P&L 120 − 50 = 70."""
+        async with _private_book(tmp_path, YOUNG) as book:
+            history = await _history(book, MAR_04)
+
+        assert history[0].date == MAR_04
+        assert history[0].twrr_base100 == D("100")
+        assert history[0].pnl_from_start.amount == D("0")
+        assert _point_on(history, MAR_05).twrr_base100 == D("106.6667"), "100 × (1 + 0.066667), unrounded"
+        assert _point_on(history, MAR_05).pnl_from_start.amount == D("70")
+
+    @pytest.mark.asyncio
+    async def test_no_base_100_where_there_is_no_twrr_but_the_pnl_is_still_there(self, tmp_path):
+        """An emptied portfolio has no TWRR on 03-05 (NAV 0): no index point; its P&L from the start is 100 (1 100 − 1 000)."""
+        async with _private_book(tmp_path, EMPTIED) as book:
+            history = await _history(book, None)
+
+        point = _point_on(history, MAR_05)
+        assert point.twrr is None
+        assert point.twrr_base100 is None, "no TWRR, no index: never 100 × (1 + 0)"
+        assert point.pnl_from_start.amount == point.total_pnl.amount - _point_on(history, MAR_03).total_pnl.amount

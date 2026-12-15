@@ -322,8 +322,13 @@ describe('canonical overlay axis and reference helpers', () => {
             ).toEqual({signalSources: true, pairsDataMap: false, assetsDataMap: false});
         });
 
+        /** The modules a list page draws its cards through: the asset list moved its signal sources and card price series out of the page. */
+        const LIST_PAGE_RENDER_MODULES: Record<string, URL[]> = {
+            'asset list': [new URL('../../features/assets/list/assetListSignals.ts', import.meta.url), new URL('../../features/assets/list/assetListPrices.ts', import.meta.url)],
+        };
+
         it.each(SIGNAL_SOURCE_LIST_PAGES)('Y-39a: the %s imports $lib/features/signals/chartSignalRendering, the renderer its cards and its settings preview share', (page, path) => {
-            const source = readFileSync(path, 'utf8');
+            const source = [path, ...(LIST_PAGE_RENDER_MODULES[page] ?? [])].map((file) => readFileSync(file, 'utf8')).join('\n');
             const clauses = [...source.matchAll(/import\s+(type\s+)?([^;'"]*?)\s*\bfrom\s*['"]\$lib\/features\/signals\/chartSignalRendering['"]/g)].filter(([, typeOnly]) => !typeOnly).map(([, , clause]) => clause.trim());
             // A value binding: a namespace, or a specifier that is not `type …` — a type alone renders nothing.
             const valueImports = clauses.filter(

@@ -213,7 +213,7 @@ def _portfolio_dataset_request() -> AiExportPortfolioSnapshotRequest:
         domain="portfolio",
         selection=AiExportDatasetSelection(
             kind="dataset",
-            id="portfolio.overview",
+            id="portfolio.overview_and_history",
             version=1,
         ),
         detail_level=AiExportDetailLevel.STANDARD,
@@ -340,7 +340,7 @@ async def test_dataset_selection_builds_manifest_sections_and_stable_stats(
         _ValuePayload(value=7),
     )
     dataset = _dataset(
-        "portfolio.overview",
+        "portfolio.overview_and_history",
         Domain.PORTFOLIO,
         ("portfolio.summary",),
     )
@@ -384,7 +384,7 @@ async def test_snapshot_stats_remain_exact_with_large_unicode_payload():
         _TextPayload(value="€" * 25_000),
     )
     dataset = _dataset(
-        "portfolio.overview",
+        "portfolio.overview_and_history",
         Domain.PORTFOLIO,
         ("portfolio.summary",),
     )
@@ -435,7 +435,7 @@ async def test_snapshot_exposes_deduplicated_sampling_manifests_in_v1():
         period_behavior=PeriodBehavior.WINDOWED,
     )
     dataset = _dataset(
-        "portfolio.technical",
+        "portfolio.asset_history",
         Domain.PORTFOLIO,
         ("portfolio.technical_prices",),
     )
@@ -444,7 +444,7 @@ async def test_snapshot_exposes_deduplicated_sampling_manifests_in_v1():
         update={
             "selection": AiExportDatasetSelection(
                 kind="dataset",
-                id="portfolio.technical",
+                id="portfolio.asset_history",
                 version=1,
             )
         }
@@ -522,7 +522,7 @@ async def test_snapshot_builds_minimal_entity_directory_from_component_reference
         _EntityPayload(asset_id=7, broker_id=3),
     )
     dataset = _dataset(
-        "portfolio.overview",
+        "portfolio.overview_and_history",
         Domain.PORTFOLIO,
         ("portfolio.summary",),
     )
@@ -583,7 +583,7 @@ async def test_owned_scope_keeps_inactive_broker_in_entity_directory():
         _EntityPayload(asset_id=7, broker_id=3),
     )
     dataset = _dataset(
-        "portfolio.overview",
+        "portfolio.overview_and_history",
         Domain.PORTFOLIO,
         ("portfolio.summary",),
     )
@@ -608,14 +608,14 @@ async def test_analysis_selection_echoes_contract_and_required_manifest():
         _ValuePayload(value=1),
     )
     dataset = _dataset(
-        "portfolio.overview",
+        "portfolio.overview_and_history",
         Domain.PORTFOLIO,
         ("portfolio.summary",),
     )
     analysis = _analysis(
         "portfolio.review",
         Domain.PORTFOLIO,
-        ("portfolio.overview",),
+        ("portfolio.overview_and_history",),
     )
     service = _service(session, (component,), (dataset,), (analysis,))
 
@@ -637,14 +637,14 @@ async def test_prepare_request_rejects_catalog_selection_and_contract_mismatches
         _ValuePayload(value=1),
     )
     dataset = _dataset(
-        "portfolio.overview",
+        "portfolio.overview_and_history",
         Domain.PORTFOLIO,
         ("portfolio.summary",),
     )
     analysis = _analysis(
         "portfolio.review",
         Domain.PORTFOLIO,
-        ("portfolio.overview",),
+        ("portfolio.overview_and_history",),
     )
     service = _service(session, (component,), (dataset,), (analysis,))
 
@@ -686,7 +686,7 @@ async def test_prepare_request_rejects_catalog_selection_and_contract_mismatches
     internal_analysis = _analysis(
         "portfolio.internal_review",
         Domain.PORTFOLIO,
-        ("portfolio.overview",),
+        ("portfolio.overview_and_history",),
         visibility=CatalogVisibility.INTERNAL,
     )
     internal_analysis_service = _service(session, (component,), (dataset,), (internal_analysis,))
@@ -725,7 +725,7 @@ async def test_explicit_inaccessible_broker_scope_is_rejected_without_filtering(
         _ValuePayload(value=1),
     )
     dataset = _dataset(
-        "portfolio.overview",
+        "portfolio.overview_and_history",
         Domain.PORTFOLIO,
         ("portfolio.summary",),
     )
@@ -748,7 +748,7 @@ async def test_required_component_failure_and_missing_asset_are_typed():
         error=RuntimeError("source unavailable"),
     )
     dataset = _dataset(
-        "asset.overview",
+        "asset.position_and_history",
         Domain.ASSET,
         ("asset.identity",),
     )
@@ -757,7 +757,7 @@ async def test_required_component_failure_and_missing_asset_are_typed():
         domain="asset",
         selection=AiExportDatasetSelection(
             kind="dataset",
-            id="asset.overview",
+            id="asset.position_and_history",
             version=1,
         ),
         detail_level=AiExportDetailLevel.STANDARD,
@@ -792,14 +792,14 @@ async def test_fx_exposure_analysis_with_empty_rows_is_not_applicable():
         _RowsPayload(),
     )
     dataset = _dataset(
-        "fx.direct_exposure",
+        "fx.market_and_exposure",
         Domain.FX,
         ("fx.exposure_base_quote",),
     )
     analysis = _analysis(
         "fx.exposure_impact",
         Domain.FX,
-        ("fx.direct_exposure",),
+        ("fx.market_and_exposure",),
         applicability_code="requires_direct_exposure",
     )
     service = _service(session, (exposure,), (dataset,), (analysis,))
@@ -864,7 +864,7 @@ async def test_asset_analysis_applicability_uses_real_component_payloads(
         output_model,
         output,
     )
-    dataset_id = "asset.position_performance" if analysis_id == "asset.position_review" else "asset.market_technical"
+    dataset_id = "asset.position_and_history" if analysis_id == "asset.position_review" else "asset.market_history"
     dataset = _dataset(dataset_id, Domain.ASSET, (component_id,))
     analysis = _analysis(
         analysis_id,
@@ -907,7 +907,7 @@ def _fx_request_with_catalog_v2(*, start: date, end: date) -> AiExportFxSnapshot
         domain="fx",
         selection=AiExportDatasetSelection(
             kind="dataset",
-            id="fx.overview",
+            id="fx.market_history",
             version=1,
         ),
         detail_level=AiExportDetailLevel.STANDARD,
@@ -920,16 +920,18 @@ def _fx_request_with_catalog_v2(*, start: date, end: date) -> AiExportFxSnapshot
 
 
 @pytest.mark.asyncio
-async def test_fx_direct_exposure_does_not_force_rate_history_coverage():
+async def test_fx_dataset_outside_the_history_coverage_list_does_not_load_rate_history():
+    """EX-P1: every public FX dataset is in the history-coverage list; a dataset outside it (here a synthetic one, like the old
+    direct-exposure dataset removed by EX-P1) never loads the pair's rate history."""
     period_start = date(2026, 1, 1)
     period_end = date(2026, 3, 31)
     session = _session_with_accessible_brokers([1])
     component = _component("fx.exposure_base_quote", Domain.FX, _RowsPayload, _RowsPayload())
-    dataset = _dataset("fx.direct_exposure", Domain.FX, ("fx.exposure_base_quote",))
+    dataset = _dataset("fx.exposure_only", Domain.FX, ("fx.exposure_base_quote",))
     service = _service(session, (component,), (dataset,))
     request = AiExportFxSnapshotRequest(
         domain="fx",
-        selection=AiExportDatasetSelection(kind="dataset", id="fx.direct_exposure", version=1),
+        selection=AiExportDatasetSelection(kind="dataset", id="fx.exposure_only", version=1),
         detail_level=AiExportDetailLevel.STANDARD,
         period={"start": period_start, "end": period_end},
         target_currency="EUR",
@@ -941,7 +943,7 @@ async def test_fx_direct_exposure_does_not_force_rate_history_coverage():
     original_load = rs_module.load_fx_rate_series
 
     async def _unexpected_load(context):
-        raise AssertionError("fx.direct_exposure must not load base/quote rate history")
+        raise AssertionError("a dataset outside the history-coverage list must not load base/quote rate history")
 
     rs_module.load_fx_rate_series = _unexpected_load
     try:
@@ -972,8 +974,8 @@ async def test_fx_snapshot_with_complete_history_has_no_history_coverage_warning
     ]
     full_series = FxRateSeriesResource.from_observations(full_observations)
 
-    component = _component("fx.overview", Domain.FX, _ValuePayload, _ValuePayload(value=1))
-    dataset = _dataset("fx.overview", Domain.FX, ("fx.overview",))
+    component = _component("fx.current_rate", Domain.FX, _ValuePayload, _ValuePayload(value=1))
+    dataset = _dataset("fx.market_history", Domain.FX, ("fx.current_rate",))
     service = _service(session, (component,), (dataset,))
     request = _fx_request_with_catalog_v2(start=period_start, end=period_end)
 
@@ -1018,8 +1020,8 @@ async def test_fx_snapshot_with_partial_history_yields_coverage_and_reason():
     partial_series = FxRateSeriesResource.from_observations(observations)
 
     session = _session_with_accessible_brokers([1])
-    component = _component("fx.overview", Domain.FX, _ValuePayload, _ValuePayload(value=1))
-    dataset = _dataset("fx.overview", Domain.FX, ("fx.overview",))
+    component = _component("fx.current_rate", Domain.FX, _ValuePayload, _ValuePayload(value=1))
+    dataset = _dataset("fx.market_history", Domain.FX, ("fx.current_rate",))
     service = _service(session, (component,), (dataset,))
     request = _fx_request_with_catalog_v2(start=period_start, end=period_end)
 
@@ -1058,7 +1060,7 @@ async def test_fx_snapshot_source_error_propagates_reason_code():
         )
 
     component = ComponentSpec(
-        component_id="fx.overview",
+        component_id="fx.current_rate",
         version=1,
         domains=frozenset({Domain.FX}),
         output_model=_ValuePayload,
@@ -1066,12 +1068,12 @@ async def test_fx_snapshot_source_error_propagates_reason_code():
         period_behavior=PeriodBehavior.WINDOWED,
     )
     session = _session_with_accessible_brokers([1])
-    dataset = _dataset("fx.overview", Domain.FX, ("fx.overview",))
+    dataset = _dataset("fx.market_history", Domain.FX, ("fx.current_rate",))
     service = _service(session, (component,), (dataset,))
     request = _fx_request_with_catalog_v2(start=date(2026, 1, 1), end=date(2026, 3, 31))
 
     with pytest.raises(AiExportSnapshotSourceError) as exc_info:
         await service.build_snapshot(41, request)
 
-    assert exc_info.value.component_id == "fx.overview"
+    assert exc_info.value.component_id == "fx.current_rate"
     assert exc_info.value.reason_code == "fx_no_usable_rate"

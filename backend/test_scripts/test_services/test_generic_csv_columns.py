@@ -13,6 +13,9 @@ Plugin ``broker_generic_csv``, version stays 1.2.0. Eight headers more, matched 
   identifiers of the asset, without guessing);
 - six coded notices (``generic_*``), asserted by ``code`` and ``context``, each worded in EN/IT/FR/ES under
   ``importWizard.brimNotice.<code>`` and carrying the English sentence as its ``message``.
+- lane K3b-L (still 1.2.0, one bump per release): the four row errors that were plain strings (code ``legacy``) are coded too: an empty date, an empty type, a type the
+  plugin does not know, and any other row it cannot read (``generic_row_refused``, the reason as ``value``). Not ``RowSkips``: the user writes
+  this file, so there is no broker to report.
 
 Cases the spec left open, read the simplest way (the lane owner can overrule them):
 
@@ -68,8 +71,13 @@ FX_NOT_A_PAIR = "generic_fx_link_not_a_pair"
 LINK_IGNORED = "generic_link_ignored"
 MODE_UNKNOWN = "generic_cost_basis_mode_unknown"
 COST_UNREADABLE = "generic_cost_basis_unreadable"
+# Lane K3b-L: the row errors that were plain strings
+DATE_EMPTY = "generic_date_empty"
+TYPE_EMPTY = "generic_type_empty"
+TYPE_UNKNOWN = "generic_type_unknown"
+ROW_REFUSED = "generic_row_refused"
 UNLINKED = "cost_ref_unlinked"
-NEW_CODES = (PAIR_BETWEEN_BROKERS, FX_LINK_MISSING, FX_NOT_A_PAIR, LINK_IGNORED, MODE_UNKNOWN, COST_UNREADABLE)
+NEW_CODES = (PAIR_BETWEEN_BROKERS, FX_LINK_MISSING, FX_NOT_A_PAIR, LINK_IGNORED, MODE_UNKNOWN, COST_UNREADABLE, DATE_EMPTY, TYPE_EMPTY, TYPE_UNKNOWN, ROW_REFUSED)
 
 #: code -> (the keys of its context, its English sentence as the plugin words it).
 NOTICE_TEXT: Dict[str, Tuple[Tuple[str, ...], str]] = {
@@ -85,6 +93,10 @@ NOTICE_TEXT: Dict[str, Tuple[Tuple[str, ...], str]] = {
     LINK_IGNORED: (("row", "type"), "Row {row}: the link column is read only on an FX_CONVERSION row, not on a {type} row; it is ignored."),
     MODE_UNKNOWN: (("row", "value"), "Row {row}: the cost_basis_mode '{value}' is not auto, auto-detail or manual, so the row is not imported."),
     COST_UNREADABLE: (("row", "value"), "Row {row}: the cost_basis '{value}' is not a number, so the row is not imported."),
+    DATE_EMPTY: (("row",), "Row {row}: the date is empty, so the row is not imported."),
+    TYPE_EMPTY: (("row",), "Row {row}: the type is empty, so the row is not imported."),
+    TYPE_UNKNOWN: (("row", "value"), "Row {row}: the type '{value}' is not one the Generic CSV knows, so the row is not imported."),
+    ROW_REFUSED: (("row", "value"), "Row {row}: the row cannot be read ({value}), so it is not imported."),
 }
 
 FX_NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "librefolio:brim:broker_generic_csv:fx-pair")
@@ -183,12 +195,14 @@ class TestFxConversionTypeNames:
         assert out.validation_issues == []
         assert _codes(out) == []
 
-    def test_a_row_of_an_unknown_type_stays_a_bare_warning(self, tmp_path: Path):
-        """GUARD: a type name that is in no list is still a plain-string warning (code ``legacy``), not one of the new codes."""
+    def test_a_row_of_an_unknown_type_is_the_unknown_type_notice(self, tmp_path: Path):
+        """A type name that is in no list is not read as an FX conversion: it is the row error ``generic_type_unknown`` (a plain string,
+        code ``legacy``, until lane K3b-L)."""
         out = _parse(tmp_path, _csv("date,type,amount,currency", "2025-03-31,DEPOSIT,5.00,EUR", "2025-04-01,fx exchange,-5.00,EUR"))
 
         assert _types(out) == ["DEPOSIT"]
-        assert _codes(out) == ["legacy"]
+        assert _codes(out) == [TYPE_UNKNOWN]
+        assert _contexts(out, TYPE_UNKNOWN) == [{"row": 3, "value": "fx exchange"}]
 
 
 class TestPairsBetweenBrokers:
@@ -874,6 +888,11 @@ SCENARIOS: Dict[str, Tuple[str, Dict[str, Any]]] = {
     LINK_IGNORED: (_csv("date,type,quantity,amount,currency,asset,link", "2025-04-01,BUY,1,-10.00,EUR,AAPL,x"), {"row": 2, "type": "BUY"}),
     MODE_UNKNOWN: (_csv(ADJ_HEADER, "2025-04-01,ADJUSTMENT,3,ACME,10,EUR,Manuel"), {"row": 2, "value": "Manuel"}),
     COST_UNREADABLE: (_csv(ADJ_HEADER, "2025-04-01,ADJUSTMENT,3,ACME,abc,EUR,"), {"row": 2, "value": "abc"}),
+    DATE_EMPTY: (_csv("date,type,amount,currency", ",DEPOSIT,10.00,EUR"), {"row": 2}),
+    TYPE_EMPTY: (_csv("date,type,amount,currency", "2025-04-01,,10.00,EUR"), {"row": 2}),
+    TYPE_UNKNOWN: (_csv("date,type,amount,currency", "2025-04-01,Zorglub,10.00,EUR"), {"row": 2, "value": "Zorglub"}),
+    # An amount that is not a finite number: the cash cannot be built, the reason is the schema's own sentence (its first error)
+    ROW_REFUSED: (_csv("date,type,amount,currency", "2025-04-01,DEPOSIT,NaN,EUR"), {"row": 2, "value": "Input should be a finite number"}),
 }
 
 
@@ -893,7 +912,7 @@ class TestTheFallbackMessage:
 
     @pytest.mark.parametrize("code", NEW_CODES)
     def test_the_scenario_has_no_other_new_notice(self, tmp_path: Path, code: str):
-        """The control of the case above: one file, one of the six codes (a plugin that emits all of them everywhere would pass it)."""
+        """The control of the case above: one file, one of the codes (a plugin that emits all of them everywhere would pass it)."""
         out = _parse(tmp_path, SCENARIOS[code][0])
 
         assert [candidate for candidate in NEW_CODES if _notices(out, candidate)] == [code], _codes(out)

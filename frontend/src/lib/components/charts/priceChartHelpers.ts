@@ -408,6 +408,15 @@ export function buildEventScatterGroups(eventMarkers: EventMarker[], activeResol
         return resolvedLineData[index]?.value ?? 0;
     };
 
+    // One series per type, but the markers of one day (or period) of one line sit on the same spot, and the tooltip that
+    // opens there reads the point of whichever series is on top: each point carries every type of its day, or period.
+    const markersOfLine = new Map<string, EventMarker[]>();
+    for (const marker of eventMarkers) {
+        const line = marker.assetLabel ?? '';
+        markersOfLine.set(line, [...(markersOfLine.get(line) ?? []), marker]);
+    }
+    const bucketsOfLine = new Map([...markersOfLine].map(([line, lineMarkers]) => [line, bucketEventMarkers(lineMarkers, activeResolution)]));
+
     const groups: EventScatterGroup[] = [];
     for (const [, group] of grouped) {
         const {markers, color: eventColor, label: seriesLabel} = group;
@@ -419,11 +428,13 @@ export function buildEventScatterGroups(eventMarkers: EventMarker[], activeResol
                 const index = dateIndexMap.get(marker.date);
                 if (index === undefined) continue;
                 const yValue = resolveY(marker.assetLabel, marker.date, index);
-                points.push({value: [marker.date, yValue], marker, bucketInfo: {bucketStart: marker.date, bucketEnd: marker.date}, bucketValue: yValue});
+                const ofDay = bucketsOfLine.get(marker.assetLabel ?? '')?.get(marker.date) ?? [marker];
+                points.push({value: [marker.date, yValue], marker, markers: ofDay, bucketInfo: {bucketStart: marker.date, bucketEnd: marker.date}, bucketValue: yValue});
             }
         } else {
-            const bucketedMarkers = bucketEventMarkers(markers, activeResolution);
-            for (const [bucketEnd, bucketEntries] of bucketedMarkers) {
+            const lineBuckets = bucketsOfLine.get(markers[0].assetLabel ?? '');
+            for (const bucketEnd of bucketEventMarkers(markers, activeResolution).keys()) {
+                const bucketEntries = lineBuckets?.get(bucketEnd) ?? [];
                 const renderDate = renderDateByBucketEnd.get(bucketEnd) ?? bucketEnd;
                 const index = dateIndexMap.get(renderDate);
                 if (index === undefined) continue;
@@ -447,19 +458,14 @@ export function buildEventScatterGroups(eventMarkers: EventMarker[], activeResol
  * The green/red "(Δ …)" delta suffix for the main-axis tooltip row. The colour
  * is *derived from the sign* (≥0 green `#10b981`, otherwise red `#ef4444`, both
  * `CHART_GAIN_LOSS.tooltipDelta` in `$lib/theme/chartTheme`) — the contract
- * this asserts. In percentage view the value already is the delta; in
- * absolute view both the absolute and percentage delta from `firstValue` are
- * shown. The percentage is the charts' one Δ% rule, `changePct` of
- * `MeasureSignal.ts`: a `firstValue` of 0 has none, and shows «—» (N65, J-44).
+ * this asserts. Only the absolute view has one (the caller leaves it out in percentage view, where the row already is
+ * the change from the start): both the absolute and the percentage delta from `firstValue`. The percentage is the
+ * charts' one Δ% rule, `changePct`: a `firstValue` of 0 has none, and shows «—» (N65, J-44).
  */
-export function buildDeltaHtml(value: number, firstValue: number, isPercentage: boolean): string {
+export function buildDeltaHtml(value: number, firstValue: number): string {
     const color = (n: number) => (n >= 0 ? CHART_GAIN_LOSS.tooltipDelta.gain : CHART_GAIN_LOSS.tooltipDelta.loss);
 
     // In the interface locale (M-18); a zero carries no sign, as with `formatPercent` everywhere.
-    if (isPercentage) {
-        return ` <span style="font-size:10px;color:${color(value)}">(Δ ${formatPercent(value)})</span>`;
-    }
-
     const deltaAbs = value - firstValue;
     const deltaPct = changePct(firstValue, value);
     return ` <span style="font-size:10px;color:${color(deltaAbs)}">(Δ ${formatPrice(deltaAbs, {minDecimals: 4, signed: true})} / ${deltaPct === null ? '—' : formatPercent(deltaPct)})</span>`;

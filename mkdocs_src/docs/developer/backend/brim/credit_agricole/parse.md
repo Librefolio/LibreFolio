@@ -44,8 +44,25 @@ same day and in the same currency, with the description `Cassa neutra: <causale>
 The cash ends each day at the sum of the coupons and premiums, never below zero (the balance check walks the end of each day, so
 the order inside a day is for the reader). The opening balance of the account export then corrects the rest, as for any set.
 The tag `no_account_cover` marks every transaction of such a row: the history logic of a later import reads it.
-The leg is not linked to its row: in the review table the user can deselect one without the other, and a `DEPOSIT` left out
-with its `BUY` kept makes the cash negative, which Save All refuses.
+The leg is not linked to its row in the database: it stays a free transaction. The parse says which leg belongs to which row in
+`BRIMParseOutput.neutral_leg_of` (leg index → row index, paired by identity, so two equal purchases never mix), and the wizard
+selects and deselects the two together; changing the amount of the row does not touch the leg.
+
+On a later import the rows tagged `no_account_cover` and dated up to the last day an earlier import held **with** the account (the
+latest saved row that moves cash and has no such tag; a gap-fix counts, a succession with no cash does not) are
+listed in `represented_indexes`: they are already represented, so the wizard shows them and does not select them. Rows after that
+day, and every row of a history of securities only, go to the usual duplicate search: a purchase and its leg that come back
+identical are `likely` duplicates, both. A later account export that covers days of saved `no_account` rows gets the preview
+warning `covers_no_account_rows`.
+
+!!! info "Known limits"
+
+    The cut is a date, not a match: a `no_account` row dated up to that day is listed even if no saved row matches it. A hole in the
+    saved history (an earlier year loaded last, on a history that has the account only for later years) hides that year's rows too.
+
+    The advice of `covers_no_account_rows` is to delete the broker's transactions and import all its files again together. Deleting
+    only the `no_account` rows is not enough: the gap-fix correction saved after them sums up the cash of the days before it, and
+    the start of the history (H0) moves forward, so the older period would be read as before the history.
 
 ### 🕰️ History and checkpoints
 
@@ -60,6 +77,27 @@ with its `BUY` kept makes the cash negative, which Save All refuses.
 
 The warnings of a parse are in **Italian** (the language of the export); the notices of a set (`describe_set`)
 are in English and localised by the wizard.
+
+### Evidence tables and their codes {: #ca-evidence-codes }
+
+A table copied from the file keeps the file's column names and has no code. A table the plugin builds carries `title_code`
+(and `header_codes` when it names its columns); the wizard translates them and falls back to the Italian text.
+
+| `title_code` | Table | `header_codes` |
+|---|---|---|
+| `bank_balance` | the balance the bank states (checkpoints, verifications, `opening_balance_computed`) | `source`, `date`, `balance` |
+| `securities`, `account` | the rows of one export in a notice (`name_mismatch`, `ca_no_account_neutral`, …) | none: the file's columns |
+| `file_row` | the row a todo or a notice is about | none |
+| `buy_row`, `sell_row`, `nominal_coupon` | the trade row and the coupon that gave its nominal | none |
+| `transfer_rows`, `unknown_causale_rows` | rows of `ca_succession_transfer_in` and `ca_unknown_causale` | none |
+
+A comment that the note's own code does not pick (the two tables of `ca_account_trade_bundled_amount` have different comments, and the
+trade row has three variants) carries `comment_code`: `bundled_sell_net`, `bundled_buy_difference`, `bundled_buy_par` on the trade row,
+`bundled_coupon` on the coupon.
+
+The todos and notices that name a security (`ca_account_trade_sell_quantity_presumed`, `ca_account_trade_bundled_amount`,
+`ca_account_trade_unresolved`, `derived_quantity`, `ca_account_maturity_unlinked`) carry `context.name`; the unresolved
+trade also carries `context.candidates`, the names of the securities it could be, joined by `", "`.
 
 ---
 

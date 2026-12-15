@@ -74,7 +74,7 @@ ROW_SKIPS_PENDING = frozenset(
 # The version each plugin bumps to (the output for the same file changes: its notices). DEGIRO and Scalable pin theirs in their own files.
 # W-B87 block 1 (rows with an economic effect imported): Revolut 1.3.0, Trading 212 1.2.0, eToro 1.3.0, Swissquote 1.2.0 (their output now holds the new transactions); eToro 1.4.0 (lot W5-2c: the overnight refund is an INTEREST), 1.5.0 (the charges of a position are linked to it).
 NEW_VERSIONS = {
-    "broker_credit_agricole": "2.1.0",  # W5-7: a report-set plugin (the securities and the account exports imported together); 2.1.0 project 66 P2b: its charges are linked
+    "broker_credit_agricole": "2.2.0",  # W5-7: a report-set plugin (the securities and the account exports imported together); 2.1.0 project 66 P2b: its charges are linked
     "broker_directa": "1.2.1",  # project 66 P3 (1.2.0): «Rit.provento etf» is a TAX, the charges are linked; lane K3c G1 (1.2.1): the whole-file warning is the shared English coded one
     "broker_revolut": "1.5.1",  # project 66 P4 (1.4.0): the fee is linked to its trade; #90 (1.5.0): Revolut X's dates, staking rewards imported, Stake/Unstake and near-midnight info notes; lane K3c G4 (1.5.1): no plain string is left, every row it leaves out is a RowSkips notice
     "broker_trading212": "1.3.1",  # project 66 P4 (1.3.0): the withholding is linked to its dividend; lane K3c G1 (1.3.1): unknown action, invalid date and missing asset are RowSkips notices
@@ -84,7 +84,7 @@ NEW_VERSIONS = {
     "broker_ibkr": "1.2.1",  # project 66 P4 (1.2.0): the commission is linked to its trade; lane K3c G1 (1.2.1): the whole-file warning is the coded no_valid_transactions
     "broker_fineco": "1.6.1",  # project 66 P2a (1.6.0): the commission is linked to its trade; lane K3c G1 (1.6.1): the whole-file warning is coded
     "broker_intesa": "1.1.1",  # lane 82 LABELS (1.1.0): leaves the beta, RowSkips for the rows left out; lane K3c G6 (1.1.1, D6): its five Italian notes are coded with an English fallback
-    "broker_xtb": "2.1.0",  # lane 83: the History report workbook only, RowSkips for the rows left out; 2.1.0 lot 83-B: the cash keeps the sign of Amount
+    "broker_xtb": "2.1.1",  # lane 83: the History report workbook only, RowSkips for the rows left out; 2.1.0 lot 83-B: the cash keeps the sign of Amount; 2.1.1 lane K3b-L: «no valid transactions» is coded
     "broker_avanza": "1.4.0",  # lane K3 L10 (1.3.2): the rows it leaves out are RowSkips notices; L11 (1.4.0): a row with an amount and no currency is left out, not guessed SEK
     "broker_bux": "1.3.0",  # lane K3 L10 (1.2.2): the same; L11 (1.3.0): a row with an amount and no (or no readable) currency is left out, not guessed EUR
     "broker_freetrade": "1.4.0",  # lane K3 L11: RowSkips for the rows it leaves out, a row with an amount and no currency is left out (not GBP), the file-level notice is coded
@@ -307,7 +307,7 @@ class SilentCase:
 
 @dataclass(frozen=True)
 class OnlyRowCase:
-    """A file with the sample's first ``keep_lines`` lines and one row: no transaction at all, so a plain string warning is left that is none of the rows' business."""
+    """A file with the sample's first ``keep_lines`` lines and one row: no transaction at all, so a file level notice is left that is none of the rows' business."""
 
     id: str
     plugin: str
@@ -316,8 +316,9 @@ class OnlyRowCase:
     keep_lines: int
     delimiter: str
     message_has: str
-    #: The code the whole-file warning has: ``legacy`` for a plain string, ``no_valid_transactions`` once the plugin codes it (lane K3c G1).
-    code: str = "legacy"
+    #: The code of the whole-file notice: ``no_valid_transactions`` (lane K3c G1), or a plugin's own (Intesa). No plugin writes it as a plain string
+    #: (``legacy``) since lane K3b-L, so the code has no default.
+    code: str
 
 
 def _first_line_cells(sample: str, delimiter: str) -> List[str]:
@@ -905,7 +906,7 @@ SILENT_CASES: Tuple[SilentCase, ...] = (
     SilentCase("investimental-never-executed", "broker_investimental", _INVESTIMENTAL, _INVESTIMENTAL_OPEN),
 )
 
-# A plain string warning that is none of the rows above stays a string (code ``legacy``, no ``report_issue``): the sample or the one-row file that gives it, and a text of its message.
+# A file level notice that is none of the rows above (a file with no valid row): coded, no ``report_issue``; the sample or the one-row file that gives it, a text of its message and its code.
 ONLY_ROW_CASES: Tuple[OnlyRowCase, ...] = (
     OnlyRowCase("directa-no-valid-transactions", "broker_directa", "directa-export.csv", _with(_DIRECTA_ROW, c2="Zorglub"), 10, ",", "No valid transactions found", "no_valid_transactions"),  # lane K3c G1: the shared English text, was Italian
     OnlyRowCase("traderepublic-no-valid-transactions", "broker_traderepublic", "traderepublic-export.csv", _with(_TR_ROW, c1="Zorglub"), 1, ";", "No valid transactions found", "no_valid_transactions"),
@@ -996,15 +997,15 @@ class TestRowsLeftOut:
         assert [notice.model_dump() for notice in out.warnings] == [notice.model_dump() for notice in base.warnings], f"{case.id}: the row changed the notices"
 
     @pytest.mark.parametrize("case", ONLY_ROW_CASES, ids=_case_ids(ONLY_ROW_CASES))
-    def test_a_plain_string_warning_that_is_not_one_of_the_rows_is_unchanged(self, case: OnlyRowCase, tmp_path: Path):
-        """Guard (green today and after): a file with no valid row still says so in a plain string (code ``legacy``, no ``report_issue``)."""
+    def test_the_file_level_notice_that_is_not_one_of_the_rows_keeps_its_code(self, case: OnlyRowCase, tmp_path: Path):
+        """A file with no valid row says so once, in the case's coded notice (``no_valid_transactions``, or the plugin's own), with no ``report_issue``."""
         path, _ = _write_with_row(tmp_path, case.sample, case.row, case.delimiter, keep_lines=case.keep_lines)
 
         out = _plugin(case.plugin).parse(path, broker_id=BROKER_ID)
 
-        legacy = [notice for notice in out.warnings if notice.code == case.code and case.message_has in notice.message]
-        assert out.transactions == [] and len(legacy) == 1, f"{case.id}: {[(n.code, n.message) for n in out.warnings]}"
-        assert not (legacy[0].context or {}).get("report_issue")
+        found = [notice for notice in out.warnings if notice.code == case.code and case.message_has in notice.message]
+        assert out.transactions == [] and len(found) == 1, f"{case.id}: {[(n.code, n.message) for n in out.warnings]}"
+        assert not (found[0].context or {}).get("report_issue")
 
     def test_fineco_the_four_rows_it_cannot_import_are_grouped_into_the_two_shared_notices(self, tmp_path: Path):
         """Fineco (W-B92): an unknown operation is one ``rows_not_recognized`` row; an unreadable date, an empty description and a row with too
@@ -1458,7 +1459,7 @@ ROW_SKIPS_BY_PLUGIN: Dict[str, PluginSkips] = {
     "broker_xtb": PluginSkips(
         None,
         None,
-        "still beta, but uses the shared notices since lane 83; 2.0.0 reads only the History report workbook (.xlsx), which this file cannot build from a text sample: its unknown, unreadable and unpaired-transfer rows are tested in test_brim_xtb.py",
+        "🔬 Alpha (no longer beta since 1.4.0), it uses the shared notices since lane 83; 2.0.0 reads only the History report workbook (.xlsx), which this file cannot build from a text sample: its unknown, unreadable and unpaired-transfer rows are tested in test_brim_xtb.py",
         own_test="test_brim_xtb.py",
     ),
     "broker_avanza": PluginSkips("avanza-unknown-type", "avanza-invalid-date", "beta since lane K3 L10: the other rows it cannot import are tested in test_brim_beta_importers.py"),

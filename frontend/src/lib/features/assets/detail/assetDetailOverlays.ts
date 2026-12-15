@@ -19,11 +19,15 @@ import type {CalendarReturnView, CalendarReturnViewState} from '$lib/features/si
 /** What the builders read of the page. */
 export interface AssetDetailOverlaysInput {
     readonly signals: SignalConfig[];
-    readonly assets: Array<{id: number; display_name: string; icon_url?: string | null; asset_type?: string | null}>;
+    readonly assets: Array<{id: number; display_name: string; icon_url?: string | null; asset_type?: string | null; quote_base_quantity?: number | null}>;
     readonly events: any[];
     readonly comparisonEvents: Map<number, any[]>;
     readonly displayCurrency: string;
     readonly assetCurrency: string | undefined;
+    /** How many units the page's own asset is quoted for: its events are quoted on the same base. */
+    readonly assetQuoteBase?: number | null;
+    /** The emoji of an event type: the backend's type table, handed in because the chart code never imports a feature. */
+    readonly eventTypeEmoji?: (type: string) => string;
     readonly primaryMode: string;
     readonly calendarSnapshotIsCurrent: boolean;
     readonly calendarReturnView: CalendarReturnView;
@@ -160,6 +164,8 @@ export function buildChartEventMarkers(input: AssetDetailOverlaysInput): EventMa
         markers.push({
             date: ev.date,
             type: ev.type ?? 'OTHER',
+            emoji: input.eventTypeEmoji?.(ev.type ?? 'OTHER'),
+            quoteBase: input.assetQuoteBase ?? undefined,
             value: ev.value?.amount != null ? Number(ev.value.amount) : undefined,
             currency: evCurrency,
             currencyFlag: evCurrency ? getCurrencyInfo(evCurrency).flag_emoji : undefined,
@@ -188,6 +194,8 @@ export function buildChartEventMarkers(input: AssetDetailOverlaysInput): EventMa
             markers.push({
                 date: ev.date,
                 type: ev.type ?? 'OTHER',
+                emoji: input.eventTypeEmoji?.(ev.type ?? 'OTHER'),
+                quoteBase: targetAsset?.quote_base_quantity ?? undefined,
                 value: ev.value?.amount != null ? Number(ev.value.amount) : undefined,
                 currency: evCurrency,
                 currencyFlag: evCurrency ? getCurrencyInfo(evCurrency).flag_emoji : undefined,

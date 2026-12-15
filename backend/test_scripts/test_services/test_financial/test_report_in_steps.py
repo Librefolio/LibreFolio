@@ -128,6 +128,9 @@ HISTORY_FIELDS_TODAY_BUT_MWRR = {
     "unrealized_gain_loss",
     "twrr",
     "roi",
+    # K7a L7 (DEC-8.1): the two figures the Dashboard positions chart draws, said by the backend
+    "twrr_base100",
+    "pnl_from_start",
 }
 SPAN_FIELDS = ("date", "through")
 
@@ -396,7 +399,21 @@ def _daily_performance(sc: _Scenario) -> dict[date, dict[str, Decimal | None]]:
 
 def _expected_history(sc: _Scenario) -> dict[date, dict]:
     performance = _daily_performance(sc)
-    return {day: _norm({**_history_row(sc.states[day]), "twrr": performance[day]["twrr"], "roi": performance[day]["roi"]}) for day in _window_days(sc)}
+    days = _window_days(sc)
+    origin = sc.states[days[0]].total_pnl  # the window's first day: the P&L the chart starts from
+    return {
+        day: _norm(
+            {
+                **_history_row(sc.states[day]),
+                "twrr": performance[day]["twrr"],
+                "roi": performance[day]["roi"],
+                # written out, not through the service's helper: the parity test is the independent reader
+                "twrr_base100": None if performance[day]["twrr"] is None else 100 * (1 + performance[day]["twrr"]),
+                "pnl_from_start": _money(sc.states[day].total_pnl - origin),
+            }
+        )
+        for day in days
+    }
 
 
 # =============================================================================

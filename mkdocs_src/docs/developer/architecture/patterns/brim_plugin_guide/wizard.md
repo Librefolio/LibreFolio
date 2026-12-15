@@ -69,8 +69,9 @@ checks without opening the file:
 
 ```python
 BRIMEvidence(
-    title="Riga di acquisto",                 # short caption
-    headers=["Data Op.", "Causale", "Descrizione", "Importo"],
+    title="Riga di acquisto",                 # short caption, in the language of the file
+    title_code="buy_row",                     # stable code: the wizard translates it, the title is its fallback
+    headers=["Data Op.", "Causale", "Descrizione", "Importo"],   # the file's own columns: never translated
     rows=[["28/07/2025", "COMPRAVENDITA …", "NOTA INF. ACQ. TIT:BTP …", "-46603.73"]],
     row_numbers=[282],                        # 1-based source line, per row
     comment="L'importo di questa riga è un totale: comprende …",
@@ -87,6 +88,13 @@ BRIMEvidence(
   each with its own comment.
 - **`title` may be empty.** With `title=""` the wizard shows its own translated caption (*Source rows*) and folds the
   table behind it; the Scalable plugins, whose notices are translated, do so.
+- **A table's title and the columns the plugin writes have codes.** Give every title a `title_code`, even on a table that
+  copies the file's rows. A balance, a comparison or a count also gives `header_codes` (as many as `headers`, `""` for a
+  column that comes from the file; a different length is refused). The codes are common to every plugin (`date`, `balance`, `source`, `securities`, `account`, `bank_balance`…);
+  a comment that the note's code cannot pick (one note with several tables, or variants of one comment) has a `comment_code`.
+  The wizard reads `importWizard.evidenceTitles.<title_code>` and `importWizard.evidenceColumns.<code>` and shows the raw
+  text when a key does not exist. A column copied from the file keeps the file's name and has no code. The new keys go in
+  the four languages in the same change.
 - A notice table's `comment` can be translated by code too. Both are explained in the tip *Warning language follows
   the input format*, in [Import rules](import_rules.md#warning-language).
 

@@ -4800,6 +4800,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                                 37,
                             ],
                             "comment": "Ogni riga qui sotto è un versamento titoli senza contropartita di cassa: nessun denaro è uscito dal conto, quindi la posizione è stata aperta come «Rettifica».",
+                            "title_code": "transfer_rows",
+                            "comment_code": None,
+                            "header_codes": [],
                         },
                     ],
                     "context": {"row_count": 36},
@@ -5247,9 +5250,12 @@ class TestCreditAgricoleCanonicalCharacterization:
                             "rows": [["26/05/2025", "TITOLI SCADUTI O ESTRATTI", "RIMB.TIT. BTP SAMPLE (0000000 ) DOS:00000/00000000 26/05/25", "30.105,00", "EUR"]],
                             "row_numbers": [2],
                             "comment": "Per scorporare il capitale dal premio mi serve il nominale, che di solito ricavo dalla cedola pagata lo stesso giorno. Qui quella cedola non c'è, quindi ho trattato tutto l'importo come rimborso alla pari.",
+                            "title_code": "file_row",
+                            "comment_code": None,
+                            "header_codes": [],
                         },
                     ],
-                    "context": {"causale": "TITOLI SCADUTI O ESTRATTI", "row": 2},
+                    "context": {"causale": "TITOLI SCADUTI O ESTRATTI", "row": 2, "name": "BTP SAMPLE"},
                 },
             ],
             "validation_issues": [],
@@ -5263,6 +5269,8 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "context": {
                         "causale": "GIROCONTO/BONIFICO",
                         "row": 3,
+                        "name": "SAMPLE FUND SICAV",
+                        "candidates": "",
                         "reason": "fund_redemption",
                         "split_hint": "trade_charges",
                         "cash": "9984.47",
@@ -5290,6 +5298,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                             ],
                             "row_numbers": [3],
                             "comment": "Il denaro arriva da 'SAMPLE FUND SICAV' e la causale parla di rimborso sullo stesso fondo: è un disinvestimento pagato per bonifico, non un accredito qualsiasi. Le quote vendute il file non le dice — un fondo riporta il controvalore, non il numero di quote — quindi l'ho registrata come versamento di cassa. Cambiala in vendita, scegli il fondo e inserisci le quote: altrimenti la posizione resta aperta per sempre.",
+                            "title_code": "file_row",
+                            "comment_code": None,
+                            "header_codes": [],
                         },
                     ],
                 },
@@ -5302,6 +5313,7 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "context": {
                         "causale": "COMPRAVENDITA TITOLI/FONDI/OPZIONI",
                         "row": 5,
+                        "name": "BTP OTHER 1/9/2030",
                         "isin": "IT0000000003",
                         "cash": "20412.33",
                         "nominale": "20000.00",
@@ -5331,6 +5343,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                             ],
                             "row_numbers": [5],
                             "comment": "Dal conto sono usciti 20.412,33 EUR. Guardando il resto del file ho trovato una cedola dello stesso titolo (riga 9) che dichiara 20.000,00 di valore nominale, cioè il capitale del titolo. I due numeri non coincidono (412,33 EUR di differenza): il totale di questa riga mette insieme il prezzo del titolo, il rateo cedolare maturato e le eventuali commissioni, e il file non li separa. La cassa è comunque giusta; è il costo di carico a essere approssimato.",
+                            "title_code": "buy_row",
+                            "comment_code": "bundled_buy_difference",
+                            "header_codes": [],
                         },
                         {
                             "title": "Cedola che ha fornito il nominale",
@@ -5346,6 +5361,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                             ],
                             "row_numbers": [9],
                             "comment": "L'ISIN IT0000000003 e il valore nominale 20.000,00 vengono da qui: è il capitale del titolo, cioè quanto la banca rimborsa a scadenza, non quanto hai pagato.",
+                            "title_code": "nominal_coupon",
+                            "comment_code": "bundled_coupon",
+                            "header_codes": [],
                         },
                     ],
                 },
@@ -5358,6 +5376,7 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "context": {
                         "causale": "COMPRAVENDITA TITOLI/FONDI/OPZIONI",
                         "row": 6,
+                        "name": "BTP SAMPLE 1/12/2026",
                         "isin": "IT0000000001",
                         "cash": "40000.00",
                         "nominale": "40000.00",
@@ -5380,6 +5399,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                             "rows": [["21/05/2026", "COMPRAVENDITA TITOLI/FONDI/OPZIONI", "NOTA INF. ACQ. TIT:BTP SAMPLE DOSS:00000/00000000", "'-40.000,00", "EUR"]],
                             "row_numbers": [6],
                             "comment": "Dal conto sono usciti 40.000,00 EUR, esattamente quanto il valore nominale dichiarato dalla cedola alla riga 7. È il caso dell'acquisto all'emissione, alla pari e senza oneri: se è andata così non c'è nulla da correggere. Se invece la nota informativa espone commissioni o rateo, il file li ha inglobati qui dentro.",
+                            "title_code": "buy_row",
+                            "comment_code": "bundled_buy_par",
+                            "header_codes": [],
                         },
                         {
                             "title": "Cedola che ha fornito il nominale",
@@ -5395,6 +5417,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                             ],
                             "row_numbers": [7],
                             "comment": "L'ISIN IT0000000001 e il valore nominale 40.000,00 vengono da qui: è il capitale del titolo, cioè quanto la banca rimborsa a scadenza, non quanto hai pagato.",
+                            "title_code": "nominal_coupon",
+                            "comment_code": "bundled_coupon",
+                            "header_codes": [],
                         },
                     ],
                 },
@@ -5420,6 +5445,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                             ],
                             "row_numbers": [19],
                             "comment": "Questa è una spesa o imposta su un'operazione in titoli, ma la descrizione non dice su quale. Resta a carico del conto invece che del titolo, e il costo di carico di quel titolo risulta più basso del reale. Scegli il titolo a cui appartiene, oppure tienila com'è se è una spesa di conto.",
+                            "title_code": "file_row",
+                            "comment_code": None,
+                            "header_codes": [],
                         },
                     ],
                 },
@@ -5432,6 +5460,8 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "context": {
                         "causale": "COMPRAVENDITA TITOLI/FONDI/OPZIONI",
                         "row": 20,
+                        "name": "SAMPLE GLOB EQ FUND",
+                        "candidates": "",
                         "reason": "no_quantity",
                         "split_hint": "trade_charges",
                         "cash": "5000.00",
@@ -5450,6 +5480,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                             "rows": [["15/07/2026", "COMPRAVENDITA TITOLI/FONDI/OPZIONI", "SOTTOSC SICAV ORD.:2026/000000001 SAMPLE GLOB EQ FUND", "'-5.000,00", "EUR"]],
                             "row_numbers": [20],
                             "comment": "Questa riga è un'operazione su titoli e il titolo si legge ('SAMPLE GLOB EQ FUND'), ma la quantità no: nel file non ci sono cedole di questo strumento da cui ricavarla (i fondi non ne staccano). L'importo è giusto, l'ho registrata come prelievo di cassa.",
+                            "title_code": "file_row",
+                            "comment_code": None,
+                            "header_codes": [],
                         },
                     ],
                 },
@@ -5459,7 +5492,7 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "severity": "warning",
                     "reason_code": "ca_account_trade_sell_quantity_presumed",
                     "message": "Riga 21: vendita di BTP OTHER 1/9/2030. Ho usato 20.000,00 come quantità, cioè il valore nominale che risulta dalle cedole. Se hai venduto solo una parte, correggila.",
-                    "context": {"causale": "COMPRAVENDITA TITOLI/FONDI/OPZIONI", "row": 21, "isin": "IT0000000003", "nominale": "20000.00"},
+                    "context": {"causale": "COMPRAVENDITA TITOLI/FONDI/OPZIONI", "row": 21, "isin": "IT0000000003", "nominale": "20000.00", "name": "BTP OTHER 1/9/2030"},
                     "evidence": [
                         {
                             "title": "Riga del file",
@@ -5475,6 +5508,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                             ],
                             "row_numbers": [21],
                             "comment": "Il file dice quanto denaro è entrato, non quante quote sono uscite. Le cedole di IT0000000003 riportano un nominale di 20000.00: è la posizione, quindi è giusto solo se hai venduto tutto.",
+                            "title_code": "file_row",
+                            "comment_code": None,
+                            "header_codes": [],
                         },
                     ],
                 },
@@ -5487,6 +5523,7 @@ class TestCreditAgricoleCanonicalCharacterization:
                     "context": {
                         "causale": "COMPRAVENDITA TITOLI/FONDI/OPZIONI",
                         "row": 21,
+                        "name": "BTP OTHER 1/9/2030",
                         "isin": "IT0000000003",
                         "cash": "20180.00",
                         "nominale": "20000.00",
@@ -5516,6 +5553,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                             ],
                             "row_numbers": [21],
                             "comment": "Sul conto sono entrati 20.180,00 EUR, ed è un importo netto: le spese sulla vendita sono già state trattenute e il file non le espone. Il ricavo lordo e le singole spese non sono quindi ricavabili da questa riga.",
+                            "title_code": "sell_row",
+                            "comment_code": "bundled_sell_net",
+                            "header_codes": [],
                         },
                         {
                             "title": "Cedola che ha fornito il nominale",
@@ -5531,6 +5571,9 @@ class TestCreditAgricoleCanonicalCharacterization:
                             ],
                             "row_numbers": [9],
                             "comment": "L'ISIN IT0000000003 e il valore nominale 20.000,00 vengono da qui: è il capitale del titolo, cioè quanto la banca rimborsa a scadenza, non quanto hai pagato.",
+                            "title_code": "nominal_coupon",
+                            "comment_code": "bundled_coupon",
+                            "header_codes": [],
                         },
                     ],
                 },
@@ -5554,6 +5597,8 @@ class TestCreditAgricoleCanonicalCharacterization:
             },
             "checkpoints": [],
             "verifications": [],
+            # IP-4: no row of the conti export lacks its account row, so no neutral leg is written and none is paired
+            "neutral_leg_of": {},
         },
     }
 
@@ -5643,6 +5688,30 @@ class TestCreditAgricoleCanonicalCharacterization:
         assert all(tx["description"].endswith(" [senza estratto conto]") for tx in new), "every transaction of a no_account row ends with the marker, the premium too"
         assert set(names.values()) == figures["names"]
         assert got["validation_issues"] == [] and got["field_todos"] == [] and got["checkpoints"] == [] and got["verifications"] == []
+        self._check_neutral_legs(got, figures["counts"])
+
+    @staticmethod
+    def _check_neutral_legs(got: dict[str, Any], counts: dict[str, int]) -> None:
+        """IP-4, by hand: one entry per neutral leg (a DEPOSIT before each BUY, a WITHDRAWAL after each SELL), leg index -> row index.
+
+        The number of legs comes from the hand figures (``counts``), the legs are found by their description, and each row is the one the rule
+        gives (the BUY right after its DEPOSIT, the SELL before its WITHDRAWAL with only a maturity's premium between), never read from the
+        parser's own mapping.
+        """
+        transactions = got["transactions"]
+        legs = [index for index, tx in enumerate(transactions) if tx["description"].startswith("Cassa neutra: ")]
+        assert len(legs) == counts["DEPOSIT"] + counts["WITHDRAWAL"], "premise: one leg per purchase, redemption and maturity"
+        mapping = got["neutral_leg_of"]
+        assert sorted(mapping) == legs, "one entry per leg, keyed by its index in the transactions"
+        assert len(set(mapping.values())) == len(legs), "no two legs share a row"
+        for leg_index, row_index in mapping.items():
+            leg, row = transactions[leg_index], transactions[row_index]
+            assert row["date"] == leg["date"] and Decimal(row["cash"]["amount"]) == -Decimal(leg["cash"]["amount"]), (leg_index, row_index)
+            if leg["type"] == "DEPOSIT":
+                assert (row["type"], row_index) == ("BUY", leg_index + 1), "a purchase's leg stands just before its BUY"
+            else:
+                assert (leg["type"], row["type"]) == ("WITHDRAWAL", "SELL") and row_index < leg_index, "a sale's leg comes after its SELL"
+                assert all(tx["type"] == "INTEREST" for tx in transactions[row_index + 1 : leg_index]), "only a maturity's premium may stand between"
 
     @pytest.mark.parametrize(
         ("layout", "csv_path"),
@@ -5663,6 +5732,8 @@ class TestCreditAgricoleCanonicalCharacterization:
             # BRIM report sets (phase A1): truth points (empty here: a set of one sample member states none)
             "checkpoints",
             "verifications",
+            # IP-4: the index of each neutral leg -> the index of its row (the securities layout is checked by hand in ``_check_neutral_legs``)
+            "neutral_leg_of",
         }
         assert set(TXCreateItem.model_fields) == {
             "broker_id",

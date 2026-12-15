@@ -438,6 +438,16 @@ describe('TimelineLanesChart — the vertical mark on «to» (PF-D40, PF-D41)', 
         expect(series.markArea?.data).toHaveLength(1);
         expect(series.markLine!.data.some((entry) => entry.xAxis === dayMs('2026-02-10'))).toBe(true);
     });
+
+    // PF-T2: the classification card's axis is the period itself, so a band over all of it says nothing: the mark stays
+    it('draws no band with `periodBand` off, and keeps the mark on the last day of the period', async () => {
+        mount({period: {from: '2026-06-15', to: '2026-12-15'}, periodBand: false});
+        const chart = await firstDraw();
+
+        const series = seriesOf(chart, 'segs');
+        expect(series.markArea).toBeUndefined();
+        expect(series.markLine!.data.some((entry) => entry.xAxis === dayMs('2026-12-15'))).toBe(true);
+    });
 });
 
 describe('TimelineLanesChart — the theme (test 5)', () => {

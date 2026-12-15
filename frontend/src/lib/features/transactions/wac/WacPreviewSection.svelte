@@ -15,13 +15,13 @@
     import {t} from 'svelte-i18n';
     import {Lightbulb, AlertTriangle, RefreshCw} from 'lucide-svelte';
     import CompactCashCell from '$lib/features/transactions/form/CompactCashCell.svelte';
+    import {perUnitFromTotal, totalFromPerUnit} from '$lib/features/transactions/form/txTradeAmount';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import {getTransactionTypeIconUrl} from '$lib/features/transactions/transactionTypeStore';
     import {decimalDigitCounts, normalizeDecimalInput, roundToSignificantDigits} from '$lib/utils/core/parseDecimalInput';
-    import {calculateTradeValue} from '../form/txTradeAmount';
     import {formatCompactCurrencyAmountPlain, formatCurrencyCodeHtml, formatCurrencyPairHtml, formatPairSlugHtml} from '$lib/utils/currency/currencyFormat';
     import {getUserStorage, setUserStorage} from '$lib/utils/storage';
     import {formatCompactDecimal, formatPrice} from '$lib/utils/core/formatFixed';
@@ -178,18 +178,16 @@
         setUserStorage(UNIT_MODE_STORAGE_KEY, next);
     }
 
-    /** Absolute quantity for this transaction, or 0 if unknown/invalid — a
-     *  quantity of 0 makes "Total" meaningless, so conversions fall back to
-     *  the raw per-unit value in that case regardless of `unitMode`. */
-    let quantityNum = $derived.by(() => {
-        const n = Math.abs(Number(normalizeDecimalInput(quantity ?? '0')));
-        return Number.isFinite(n) ? n : 0;
-    });
-    /** Whether the Total/Per-unit toggle can actually take effect right now. */
-    let unitToggleActive = $derived(unitMode === 'total' && quantityNum > 0);
-
     /** The quantity as a magnitude in canonical decimal text, for the exact conversions below. */
     let quantityText = $derived(normalizeDecimalInput(quantity ?? '0').replace(/^-/, ''));
+
+    /** Whether the Total/Per-unit toggle can take effect: with no quantity (or a zero one) there is no total, and the
+     *  value is shown and typed per unit whatever `unitMode` says. */
+    let unitToggleActive = $derived(unitMode === 'total' && totalFromPerUnit(quantityText, '1') !== null);
+
+    /** The total last typed, with the per-unit cost it gave. While the value is still that one, the total shown is the
+     *  typed one: the per unit keeps 15 significant digits, so multiplying back may not give it. */
+    let typedTotal = $state<{quantity: string; code: string; total: string; perUnit: string} | null>(null);
 
     /** A per-unit amount at its 15 significant digits: the backend's average cost may carry more, the cell shows them
      *  all, and the conversions read only the 15 the database keeps (DF-8). */
@@ -202,17 +200,20 @@
      *  form's own product), rounded half-even at the 15th significant digit (DF-8); never a float. */
     function toDisplayAmount(v: {code: string; amount: string} | null): {code: string; amount: string} | null {
         if (!v || !unitToggleActive) return v;
-        const total = calculateTradeValue({driver: 'unit_price', quoteBaseQuantity: 1, quantity: quantityText, amount: '', unitPrice: fifteenDigits(v.amount)});
-        return total === null ? v : {code: v.code, amount: total.result};
+        if (typedTotal && typedTotal.quantity === quantityText && typedTotal.code === v.code && typedTotal.perUnit === v.amount) return {code: v.code, amount: typedTotal.total};
+        const total = totalFromPerUnit(quantityText, fifteenDigits(v.amount));
+        return total === null ? v : {code: v.code, amount: total};
     }
 
     /** Convert a displayed amount back to per-unit (÷ quantity when in
      *  "Total" mode) — used before propagating any user-entered value, so
-     *  `value`/`onChange` always deal in per-unit amounts. Exact quotient at 15 significant digits (DF-8). */
+     *  `value`/`onChange` always deal in per-unit amounts. A blank or unfinished text goes through as it is. */
     function toPerUnitAmount(v: {code: string; amount: string} | null): {code: string; amount: string} | null {
         if (!v || !unitToggleActive) return v;
-        const perUnit = calculateTradeValue({driver: 'amount', quoteBaseQuantity: 1, quantity: quantityText, amount: normalizeDecimalInput(v.amount), unitPrice: ''});
-        return perUnit === null ? v : {code: v.code, amount: perUnit.result};
+        const perUnit = perUnitFromTotal(quantityText, normalizeDecimalInput(v.amount));
+        if (perUnit === null) return v;
+        typedTotal = {quantity: quantityText, code: v.code, total: v.amount, perUnit};
+        return {code: v.code, amount: perUnit};
     }
 
     /** Two amounts as the same number, read at 15 significant digits (`0.50` and `0.5` are one value); a text that is
