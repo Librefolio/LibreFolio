@@ -27,7 +27,7 @@ To export your transactions from Finpension:
 ## 📝 Notes
 
 - Swiss pension platform.
-- Imports buys, sells, interest, dividends, cash deposits, withdrawals, and flat-rate administrative fees. Rows with any other category are skipped with an "unknown category" warning.
+- Imports buys, sells, interest, dividends, cash deposits, withdrawals, and flat-rate administrative fees. Rows with any other category are left out and listed in a warning, with a link to open an issue on GitHub.
 - Denominated in CHF.
 
 ## 🔗 Developer Reference

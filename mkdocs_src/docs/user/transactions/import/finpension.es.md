@@ -27,7 +27,7 @@ Para exportar tus transacciones desde Finpension:
 ## 📝 Notas
 
 - Plataforma de pensiones suiza.
-- Importa compras, ventas, intereses, dividendos, depósitos en efectivo, retiradas y comisiones administrativas fijas. Las filas de cualquier otra categoría se omiten con un aviso de «categoría desconocida».
+- Importa compras, ventas, intereses, dividendos, depósitos en efectivo, retiradas y comisiones administrativas fijas. Las filas de cualquier otra categoría se dejan fuera y se listan en un aviso, con un enlace para abrir una incidencia en GitHub.
 - Denominado en CHF.
 
 ## 🔗 Referencia para desarrolladores

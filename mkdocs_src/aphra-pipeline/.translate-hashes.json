@@ -5361,7 +5361,7 @@
     }
   },
   "user/transactions/import/finpension.en.md": {
-    "md5": "257eb277e2b8a639ccd5d58d1b1bdde8",
+    "md5": "6c5e3f948f90f6348a78f52d6fa4b711",
     "langs_done": [
       "es",
       "fr",
@@ -5381,7 +5381,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. ADMONITION_EMPTY_LINE: 1 admonition(s) missing empty line after directive (lines [4]). Add a blank line between the !!! directive and the indented body — without it Prettier will strip the indentation and break the box.\n\nSOURCE_OUTLINE (for reference):\n  # 🏦 Finpension\n    ## How to Export\n    ## Notes\n    ## 🔗 Developer Reference",
         "structural_issues": 1,
         "elapsed_s": 20.9,
-        "stamped_at": "2026-12-09T23:25:57.450035+00:00",
+        "stamped_at": "2026-12-15T12:00:34.463826+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -5394,7 +5394,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 101.3,
-        "stamped_at": "2026-12-09T23:25:57.450035+00:00",
+        "stamped_at": "2026-12-15T12:00:34.463826+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -5407,7 +5407,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. ADMONITION_EMPTY_LINE: 1 admonition(s) missing empty line after directive (lines [4]). Add a blank line between the !!! directive and the indented body — without it Prettier will strip the indentation and break the box.\n\nSOURCE_OUTLINE (for reference):\n  # 🏦 Finpension\n    ## How to Export\n    ## Notes\n    ## 🔗 Developer Reference",
         "structural_issues": 1,
         "elapsed_s": 28.7,
-        "stamped_at": "2026-12-09T23:25:57.450035+00:00",
+        "stamped_at": "2026-12-15T12:00:34.463826+00:00",
         "stamped_by": "translate-stamp"
       }
     }

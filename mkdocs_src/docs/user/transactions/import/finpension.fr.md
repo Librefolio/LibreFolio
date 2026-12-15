@@ -27,7 +27,7 @@ Pour exporter vos transactions depuis Finpension :
 ## 📝 Notes
 
 - Plateforme de prévoyance suisse.
-- Importe les achats, les ventes, les intérêts, les dividendes, les dépôts d'espèces, les retraits et les frais administratifs forfaitaires. Les lignes d'une autre catégorie sont ignorées avec un avertissement « catégorie inconnue ».
+- Importe les achats, les ventes, les intérêts, les dividendes, les dépôts d'espèces, les retraits et les frais administratifs forfaitaires. Les lignes d'une autre catégorie sont laissées de côté et listées dans un avertissement, avec un lien pour ouvrir une issue sur GitHub.
 - Dénommé en CHF.
 
 ## 🔗 Référence pour les Développeurs
