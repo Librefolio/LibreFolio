@@ -266,6 +266,12 @@ export interface EnumOption {
  *
  * @typeParam T - The row data type
  */
+/** What `DataTable` tells a cell about its column on the visible page (DF-8h-4b). */
+export interface CellContext {
+    /** The decimals the column's numbers of 1 or more show on this page: 0, 1 or 2 (`alignedFractionDigits`). */
+    fractionDigits: number;
+}
+
 export interface ColumnDef<T> {
     /** Unique column identifier */
     id: string;
@@ -273,8 +279,17 @@ export interface ColumnDef<T> {
     /** Column header - string or function for i18n */
     header: string | (() => string);
 
-    /** Cell content renderer */
-    cell: (row: T) => CellContent;
+    /** Cell content renderer. `ctx` is given only to a column with `alignDecimals` (DF-8h-4b). */
+    cell: (row: T, ctx?: CellContext) => CellContent;
+
+    /**
+     * DF-8h-4b (the developer's decision, 15/12/2026): the decimal text of a row's number, for a column whose numbers
+     * line up on the visible page — a quantity, a large amount of a profile. `DataTable` counts once per column on the
+     * rows of the page (`alignedFractionDigits`) and hands the count to `cell` as `ctx.fractionDigits`; the cell pads
+     * each number with `alignedMinFraction`. A list when the cell shows more than one number (a partial lot's `open /
+     * original`); null for a row without a number, or with one privacy masks.
+     */
+    alignDecimals?: (row: T) => string | readonly string[] | null | undefined;
 
     /** Data type for sorting and filtering */
     type: ColumnType;
