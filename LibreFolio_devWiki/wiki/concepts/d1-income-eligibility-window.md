@@ -32,6 +32,15 @@ destination broker under a retroactive grace window.
   [[decisions/reward-income-in-kind]]. The MERGED view uses the same D-1 window to choose the lots a reward joins:
   [[decisions/rewards-apart-or-in-lots]].
 
+## Paid after the position closed: the last day held
+D-1 can find no lot because the broker paid after the last units left: the ex-date, which gives the right, came
+before the sale. A DIVIDEND or INTEREST with no lot at D-1 then goes to the lots the paying broker held at the end
+of the **last day it held any** (same eligibility: custody, or in transit from it), by quantity, when the payment
+is at most 90 days after that day (`income_cutoff`, `INCOME_AFTER_CLOSE_DAYS` in `eligibility.py`; audit rule
+`ASSET_INCOME_LAST_HOLDINGS`). Further back it stays orphan: more often a wrong asset than a late payment
+(developer, 15/12/2026). The charges linked to it, and a free TAX of its day or the day after, follow it. A FEE or
+TAX with no income, a REWARD, and Yield on Cost keep the plain D-1 rule.
+
 ## Why D-1 (not D)
 Using the income date's own end-of-day state is ambiguous: a BUY executed *on* the income date would wrongly
 appear entitled, and a lot SOLD on the income date would wrongly appear excluded, even though real-world
@@ -55,6 +64,6 @@ and the tie-breaks never fully removed the ambiguity. The final rule across FIFO
 ## Source files
 | File |
 |------|
-| `backend/app/services/financial_math/fifo/eligibility.py`, `backend/app/services/financial_math/fifo/engine.py` |
+| `backend/app/services/financial_math/fifo/eligibility.py`, `backend/app/services/financial_math/fifo/engine.py`, `backend/app/services/financial_math/fifo/economics.py` |
 | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/fifo-engine/v4-fee_tax_integration/hig-level-analysis-v5.md` §8-9 |
 | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/income-allocation.en.md` §"Income Allocation Across Lots" |
