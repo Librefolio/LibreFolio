@@ -280,7 +280,7 @@ def build_preview(  # noqa: C901 — one pass per concern (members, roles, cover
             continue
         own_start = min(item.start for item in own)
         own_end = max(item.end for item in own)
-        if own_start > shift_date(covered[0], -1):
+        if own_start > shift_date(covered[0], -1) and not role.may_start_late:
             warnings.append(_notice("coverage_starts_late", f"The {role.code} export starts after the {role.must_cover} period", role=role.code, covered_role=role.must_cover, date=own_start.isoformat()))
         if own_end < covered[1]:
             warnings.append(_notice("coverage_ends_early", f"The {role.code} export ends before the {role.must_cover} period", role=role.code, covered_role=role.must_cover, date=own_end.isoformat()))
