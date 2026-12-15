@@ -18,7 +18,7 @@
         hasWarningSeverity: boolean;
         tally: NoticeTally;
         /** One section per severity that has notices, each with its files. */
-        sections: {severity: NoticeSeverity; files: {fileName: string; fileId: string; warnings: BrimNotice[]}[]}[];
+        sections: {severity: NoticeSeverity; files: {fileName: string; fileId: string; pluginCode?: string; warnings: BrimNotice[]}[]}[];
         openPreview: (fileId: string, callerZIndex?: number, highlightRows?: number[]) => void;
         onClose: () => void;
         onConfirm: () => void;
@@ -72,7 +72,7 @@
                             </span>
                         </summary>
                         <div class="px-4 py-2 bg-lf-card">
-                            <BrimNoticeList notices={group.warnings} dense collapsibleEvidence onGotoRow={(lines) => openPreview(group.fileId, 85, lines)} />
+                            <BrimNoticeList notices={group.warnings} dense collapsibleEvidence pluginCodeOf={() => group.pluginCode} onGotoRow={(lines) => openPreview(group.fileId, 85, lines)} />
                         </div>
                     </details>
                 {/each}

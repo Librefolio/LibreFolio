@@ -149,6 +149,12 @@
         if (isAggregate) return activeResults.flatMap((r) => r.response!.warnings ?? []);
         return [];
     });
+    /** The plugin that read the file each notice came from (a notice is one object, so it can be the key). */
+    let pluginOfNotice = $derived.by((): Map<BrimNotice, string> => {
+        const map = new Map<BrimNotice, string>();
+        for (const r of parseResult ? [parseResult] : activeResults) for (const n of r.response?.warnings ?? []) map.set(n, r.pluginUsed);
+        return map;
+    });
     let noticesBySeverity = $derived(splitNotices(notices));
     /** One subsection per kind present, the warnings first: a note is not a warning (B-51). */
     let noticeSections = $derived(
@@ -498,7 +504,7 @@
                                     {section.severity === 'info' ? $t('importWizard.noticeSectionInfo') : $t('importWizard.noticeSectionWarning')}
                                     ({section.notices.length})
                                 </h4>
-                                <BrimNoticeList notices={section.notices} />
+                                <BrimNoticeList notices={section.notices} pluginCodeOf={(n) => pluginOfNotice.get(n)} />
                             </div>
                         {/each}
                     </div>
