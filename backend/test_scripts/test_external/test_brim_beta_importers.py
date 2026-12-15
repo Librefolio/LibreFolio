@@ -17,6 +17,11 @@ What is pinned:
 - C. Avanza, Bux and Disnat report every row they leave out through ``RowSkips`` (grouped, one notice per reason, the reason in the evidence), not one
   warning per row; ``io.coded`` stays for ``no_valid_transactions`` (file level) and ``row_discarded_quantity`` (the row is imported), both without a link;
   their versions are bumped;
+- E. (lot L11) a row with an amount and an EMPTY currency is left out, never guessed: Avanza (it used to say SEK), Bux (EUR, also for a cell that is not a
+  currency code), Freetrade (GBP) and Coinbase (EUR) report it as ``rows_unreadable`` with the reason ``missing currency`` (Bux: ``unreadable currency`` for a
+  cell with something else in it); a row with no money figure still imports as it did; Swissquote, which already refused it, is pinned;
+- F. (lot L11) Freetrade and Coinbase report every other row they leave out through ``RowSkips`` too, and their file-level notice is the coded
+  ``no_valid_transactions``; their versions are bumped;
 - D. the GitHub issue form ``.github/ISSUE_TEMPLATE/beta_importer_problem.yml`` the wizard's link opens: the fields GitHub prefills from the URL, the
   masking rules (send the export by email to the developer's address, which the form prints; never attach it in public), and the form is not a copy of the plugin request form.
 
@@ -27,6 +32,7 @@ from __future__ import annotations
 
 import inspect
 import re
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
@@ -40,8 +46,9 @@ from backend.app.services.brim.brim_provider import BRIMProvider
 from backend.app.services.brim.parsing import parse_file
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.test_scripts.brim_samples import SampleDir
-from backend.test_scripts.test_external.test_brim_row_notices import AVANZA, BUX, DISNAT, SITUATIONS, Layout
+from backend.test_scripts.test_external.test_brim_row_notices import AVANZA, BUX, COINBASE, DISNAT, FREETRADE, SITUATIONS, Layout
 from backend.test_scripts.test_external.test_brim_row_notices import _write as write_layout
+from backend.test_scripts.test_external.test_brim_row_skips import _SWISSQUOTE_ROW, _with, _write_with_row
 
 BROKER_ID = 7
 ROWS_NOT_RECOGNIZED = "rows_not_recognized"
@@ -363,7 +370,7 @@ PLUGINS: Dict[str, Tuple[Layout, Dict[str, Skip], Tuple[str, str]]] = {
     ),
 }
 SKIP_PARAMS = [pytest.param(code, situation, id=f"{code.removeprefix('broker_')}-{situation}") for code, (_, skips, _) in PLUGINS.items() for situation in skips]
-NEW_VERSIONS = {"broker_avanza": "1.3.2", "broker_bux": "1.2.2", "broker_disnat": "1.0.2"}
+NEW_VERSIONS = {"broker_avanza": "1.4.0", "broker_bux": "1.3.0", "broker_disnat": "1.0.2", "broker_freetrade": "1.4.0", "broker_coinbase": "1.3.0"}  # L11: the four stop guessing a currency
 SHARED_CONTEXT = {"count": 1, "report_issue": True}
 
 
@@ -487,6 +494,402 @@ class TestWhatStaysCoded:
     @pytest.mark.parametrize(("code", "version"), sorted(NEW_VERSIONS.items()), ids=sorted(NEW_VERSIONS))
     def test_the_plugin_version_is_bumped(self, code: str, version: str):
         assert _plugin(code).plugin_version == version
+
+
+# =============================================================================
+# E. lot L11: a row with an amount and an empty currency is left out, never guessed
+# =============================================================================
+
+MISSING = "missing currency"
+UNREADABLE_CURRENCY = "unreadable currency"
+GOOD_ASSET = "SE0000000001"
+
+#: The column each plugin read the currency of a row from, and (before lot L11) guessed when it was empty.
+CURRENCY_COLUMN = {"broker_avanza": "Transaktionsvaluta", "broker_bux": "Transaction Currency", "broker_freetrade": "Account Currency", "broker_coinbase": "Price Currency"}
+#: Every currency cell of the four is empty in these rows; the amount is not (a figure the plugin imported in a currency it had made up).
+Case = Tuple[Dict[str, str], str]
+
+CURRENCY_CASES: Dict[str, Tuple[Layout, Dict[str, Case]]] = {
+    "broker_avanza": (
+        AVANZA,
+        {
+            "deposit": ({"Transaktionsvaluta": ""}, MISSING),
+            "deposit-blank": ({"Transaktionsvaluta": "   "}, MISSING),
+            "buy": ({"Typ av transaktion": "Köp", "Antal": "2", "Belopp": "-100", "ISIN": GOOD_ASSET, "Transaktionsvaluta": ""}, MISSING),
+            "dividend-with-courtage": ({"Typ av transaktion": "Utdelning", "Belopp": "50", "Courtage (SEK)": "1", "ISIN": GOOD_ASSET, "Transaktionsvaluta": ""}, MISSING),
+        },
+    ),
+    "broker_bux": (
+        BUX,
+        {
+            "deposit": ({"Transaction Currency": ""}, MISSING),
+            "deposit-blank": ({"Transaction Currency": "   "}, MISSING),
+            "buy": ({"Transaction Category": "trades", "Transaction Type": "Buy Trade", "Asset Id": GOOD_ASSET, "Asset Name": "Synthetic security", "Asset Quantity": "2", "Transaction Amount": "-100", "Transaction Currency": ""}, MISSING),
+            "dividend-in-the-transaction-columns": ({"Transaction Category": "dividends", "Transaction Type": "Cash Dividend", "Asset Id": GOOD_ASSET, "Asset Name": "Synthetic security", "Transaction Amount": "8.50", "Transaction Currency": ""}, MISSING),
+            # The dividend columns hold a net but no currency, so the row falls back to its Transaction columns, which have none either
+            "dividend-without-its-currency": (
+                {"Transaction Category": "dividends", "Transaction Type": "Cash Dividend", "Asset Id": GOOD_ASSET, "Asset Name": "Synthetic security", "Dividend Net Amount": "8.50", "Dividend Currency": "", "Transaction Amount": "8.50", "Transaction Currency": ""},
+                MISSING,
+            ),
+            # A cell that is not empty and is not a currency code was guessed EUR as well
+            "currency-too-long": ({"Transaction Currency": "EURO"}, UNREADABLE_CURRENCY),
+            "currency-with-a-digit": ({"Transaction Currency": "E1R"}, UNREADABLE_CURRENCY),
+            "currency-a-symbol": ({"Transaction Currency": "€"}, UNREADABLE_CURRENCY),
+        },
+    ),
+    "broker_freetrade": (
+        FREETRADE,
+        {
+            "top-up": ({"Account Currency": ""}, MISSING),
+            "top-up-blank": ({"Account Currency": "   "}, MISSING),
+            "withdrawal": ({"Type": "WITHDRAWAL", "Account Currency": ""}, MISSING),
+            "buy": ({"Type": "ORDER", "Buy / Sell": "BUY", "ISIN": GOOD_ASSET, "Ticker": "SYN", "Quantity": "2", "Total Amount": "-100", "Account Currency": ""}, MISSING),
+            "dividend": ({"Type": "DIVIDEND", "ISIN": GOOD_ASSET, "Ticker": "SYN", "Quantity": "10", "Total Amount": "8.50", "Account Currency": ""}, MISSING),
+            # A free share has no cash: its price per share is the money figure
+            "free-share-with-a-price": ({"Type": "FREESHARE_ORDER", "ISIN": GOOD_ASSET, "Ticker": "SYN", "Quantity": "1", "Total Amount": "", "Price per Share in Account Currency": "3.21", "Account Currency": ""}, MISSING),
+        },
+    ),
+    "broker_coinbase": (
+        COINBASE,
+        {
+            "buy": ({"Price Currency": ""}, MISSING),
+            "buy-blank": ({"Price Currency": "   "}, MISSING),
+            "sell": ({"Transaction Type": "Sell", "Total (inclusive of fees and/or spread)": "€995.00", "Price Currency": ""}, MISSING),
+            "convert": ({"Transaction Type": "Convert", "Price Currency": ""}, MISSING),
+            # No total, but a fee above zero is money too
+            "fee-only": ({"Total (inclusive of fees and/or spread)": "", "Fees and/or Spread": "€0.10", "Price Currency": ""}, MISSING),
+            "reward-with-a-subtotal": ({"Transaction Type": "Staking Income", "Asset": "ETH", "Subtotal": "€10.00", "Total (inclusive of fees and/or spread)": "€10.00", "Price Currency": ""}, MISSING),
+            "reward-with-a-fee": ({"Transaction Type": "Rewards Income", "Asset": "ETH", "Total (inclusive of fees and/or spread)": "", "Fees and/or Spread": "€0.25", "Price Currency": ""}, MISSING),
+        },
+    ),
+}
+CURRENCY_PARAMS = [pytest.param(code, situation, id=f"{code.removeprefix('broker_')}-{situation}") for code, (_, situations) in CURRENCY_CASES.items() for situation in situations]
+
+
+def _currency_row(code: str, situation: str) -> Dict[str, str]:
+    layout, situations = CURRENCY_CASES[code]
+    return {**layout.good, **situations[situation][0]}
+
+
+class TestARowWithAnAmountAndNoCurrencyIsLeftOut:
+    @pytest.mark.parametrize(("code", "situation"), CURRENCY_PARAMS)
+    def test_it_is_one_unreadable_row_with_the_reason_and_the_good_row_is_imported(self, tmp_path: Path, code: str, situation: str):
+        layout, situations = CURRENCY_CASES[code]
+        reason = situations[situation][1]
+
+        out = _parse(code, write_layout(tmp_path, layout, layout.good, _currency_row(code, situation)))
+
+        # The first data row is row 2 (the good one), the bad one row 3: the plugin's own counter, the header being row 1.
+        assert [(w.code, w.severity) for w in out.warnings] == [(ROWS_UNREADABLE, "warning")], [(w.code, w.message) for w in out.warnings]
+        notice = out.warnings[0]
+        assert notice.context == SHARED_CONTEXT, "the plugin sets the count and the link; ``beta`` is set by parse_file"
+        assert len(notice.evidence) == 1
+        evidence = notice.evidence[0]
+        assert evidence.row_numbers == [3]
+        assert evidence.headers[-1] == "Reason"
+        assert len(evidence.rows) == 1 and evidence.rows[0][-1] == reason
+        assert all(len(row) == len(evidence.headers) for row in evidence.rows)
+        assert out.validation_issues == []
+        assert len(out.transactions) == 1, "only the good row is imported: the other is left out, not imported in a guessed currency"
+        good_cash = out.transactions[0].cash
+        assert good_cash is not None and good_cash.code == layout.good[CURRENCY_COLUMN[code]], "the one transaction is the good row, in its own currency"
+        assert out.field_todos == [], "a row left out leaves no todo behind"
+
+    @pytest.mark.parametrize("code", sorted(CURRENCY_CASES))
+    def test_two_such_rows_are_one_notice_with_a_count_of_two(self, tmp_path: Path, code: str):
+        layout, situations = CURRENCY_CASES[code]
+        first, second = list(situations)[:2]
+
+        out = _parse(code, write_layout(tmp_path, layout, layout.good, _currency_row(code, first), _currency_row(code, second)))
+
+        assert [w.code for w in out.warnings] == [ROWS_UNREADABLE]
+        assert out.warnings[0].context == {"count": 2, "report_issue": True}
+        assert out.warnings[0].evidence[0].row_numbers == [3, 4]
+        assert [row[-1] for row in out.warnings[0].evidence[0].rows] == [situations[first][1], situations[second][1]]
+        assert len(out.transactions) == 1
+
+    @pytest.mark.parametrize("code", sorted(CURRENCY_CASES))
+    def test_through_parse_file_the_notice_is_beta(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, code: str):
+        layout, situations = CURRENCY_CASES[code]
+        path = write_layout(tmp_path, layout, layout.good, _currency_row(code, next(iter(situations))))
+
+        out = _through_parse_file(monkeypatch, path, code)
+
+        assert {w.code: w.context for w in out.warnings} == {ROWS_UNREADABLE: {"count": 1, "report_issue": True, "beta": True}}
+
+    @pytest.mark.parametrize("code", sorted(CURRENCY_CASES))
+    def test_a_row_with_a_currency_is_still_imported(self, tmp_path: Path, code: str):
+        """Guard (green today and after): the same rows with the currency written import, so the cases above fail for the currency alone."""
+        layout, situations = CURRENCY_CASES[code]
+        column = CURRENCY_COLUMN[code]
+        rows = [{**_currency_row(code, situation), column: layout.good[column]} for situation, (_, reason) in situations.items() if reason == MISSING]
+
+        out = _parse(code, write_layout(tmp_path, layout, *rows))
+
+        assert [w for w in out.warnings if w.code in (ROWS_UNREADABLE, ROWS_NOT_RECOGNIZED)] == []
+        assert out.transactions, f"presence barrier: {code} imports nothing from {len(rows)} rows"
+        assert {tx.cash.code for tx in out.transactions if tx.cash} == {layout.good[column]}
+
+
+class TestARowWithNoMoneyFigureAndNoCurrencyIsAsItWas:
+    """Guards (green today and after): the currency is asked of a row that has a figure; a row without one is not the currency's business."""
+
+    @pytest.mark.parametrize(
+        ("code", "changes", "reason"),
+        [
+            pytest.param("broker_avanza", {"Belopp": "", "Transaktionsvaluta": ""}, "missing cash amount for 'Insättning'", id="avanza-no-amount-no-currency"),
+            pytest.param("broker_bux", {"Transaction Amount": "", "Transaction Currency": ""}, "missing cash amount for 'SEPA Deposit'", id="bux-no-amount-no-currency"),
+            # Shifted columns whose Cash Balance Amount is not a currency code either: the old answer was «no amount», and it stays
+            pytest.param("broker_bux", {"Transaction Amount": "", "Transaction Currency": "100", "Cash Balance Amount": "500"}, "missing cash amount for 'SEPA Deposit'", id="bux-shifted-without-a-code"),
+        ],
+    )
+    def test_a_row_with_no_amount_is_still_refused_for_its_amount(self, tmp_path: Path, code: str, changes: Dict[str, str], reason: str):
+        layout, _ = CURRENCY_CASES[code]
+
+        out = _parse(code, write_layout(tmp_path, layout, layout.good, {**layout.good, **changes}))
+
+        assert [(w.code, w.context) for w in out.warnings] == [(ROWS_UNREADABLE, SHARED_CONTEXT)]
+        assert out.warnings[0].evidence[0].rows[0][-1] == reason
+        assert len(out.transactions) == 1
+
+    @pytest.mark.parametrize(
+        ("code", "changes", "todo_symbol"),
+        [
+            pytest.param("broker_freetrade", {"Type": "FREESHARE_ORDER", "ISIN": GOOD_ASSET, "Ticker": "SYN", "Quantity": "1", "Total Amount": "", "Account Currency": ""}, "SYN", id="freetrade-free-share-without-a-price"),
+            pytest.param(
+                "broker_coinbase",
+                {"Transaction Type": "Staking Income", "Asset": "ETH", "Quantity Transacted": "0.5", "Total (inclusive of fees and/or spread)": "", "Fees and/or Spread": "", "Price Currency": ""},
+                "ETH",
+                id="coinbase-reward-without-a-value",
+            ),
+        ],
+    )
+    def test_a_reward_with_no_value_and_no_currency_is_imported_with_its_todo(self, tmp_path: Path, code: str, changes: Dict[str, str], todo_symbol: str):
+        layout, _ = CURRENCY_CASES[code]
+
+        out = _parse(code, write_layout(tmp_path, layout, layout.good, {**layout.good, **changes}))
+
+        assert out.warnings == [], [(w.code, w.message) for w in out.warnings]
+        assert out.validation_issues == []
+        assert [tx.type.value for tx in out.transactions] == ["DEPOSIT" if code == "broker_freetrade" else "BUY", "REWARD"]
+        assert out.transactions[1].cash is None and out.transactions[1].cost_basis_override is None
+        assert len(out.field_todos) == 1 and todo_symbol in out.field_todos[0].message
+
+
+class TestBuxKeepsItsOtherWaysToFindACurrency:
+    """Guards (green today and after): the shifted columns of the sample and the dividend columns are read as before."""
+
+    def test_shifted_columns_amount_in_the_currency_cell_and_the_code_in_the_cash_balance(self, tmp_path: Path):
+        """The export of the sample's first rows: «Transaction Amount» empty, the amount where the currency should be, the code in «Cash Balance Amount»."""
+        row = {**BUX.good, "Transaction Amount": "", "Transaction Currency": "100", "Cash Balance Amount": "USD"}
+
+        out = _parse("broker_bux", write_layout(tmp_path, BUX, row))
+
+        assert out.warnings == []
+        assert [(tx.type.value, tx.cash.amount, tx.cash.code) for tx in out.transactions] == [("DEPOSIT", Decimal("100"), "USD")]
+
+    def test_the_dividend_path_reads_its_own_net_and_currency(self, tmp_path: Path):
+        row = {
+            **BUX.good,
+            "Transaction Category": "dividends",
+            "Transaction Type": "Cash Dividend",
+            "Asset Id": GOOD_ASSET,
+            "Asset Name": "Synthetic security",
+            "Transaction Amount": "",
+            "Transaction Currency": "",
+            "Dividend Currency": "USD",
+            "Dividend Net Amount": "8.50",
+        }
+
+        out = _parse("broker_bux", write_layout(tmp_path, BUX, row))
+
+        assert out.warnings == []
+        assert [(tx.type.value, tx.cash.amount, tx.cash.code) for tx in out.transactions] == [("DIVIDEND", Decimal("8.50"), "USD")]
+
+    def test_a_dividend_without_its_currency_uses_the_transaction_currency(self, tmp_path: Path):
+        row = {
+            **BUX.good,
+            "Transaction Category": "dividends",
+            "Transaction Type": "Cash Dividend",
+            "Asset Id": GOOD_ASSET,
+            "Asset Name": "Synthetic security",
+            "Transaction Amount": "8.50",
+            "Transaction Currency": "GBP",
+            "Dividend Currency": "",
+            "Dividend Net Amount": "8.50",
+        }
+
+        out = _parse("broker_bux", write_layout(tmp_path, BUX, row))
+
+        assert out.warnings == []
+        assert [(tx.type.value, tx.cash.amount, tx.cash.code) for tx in out.transactions] == [("DIVIDEND", Decimal("8.50"), "GBP")]
+
+    def test_a_currency_code_in_lower_case_is_still_a_code(self, tmp_path: Path):
+        out = _parse("broker_bux", write_layout(tmp_path, BUX, {**BUX.good, "Transaction Currency": "usd"}))
+
+        assert out.warnings == []
+        assert [(tx.cash.amount, tx.cash.code) for tx in out.transactions] == [(Decimal("100"), "USD")]
+
+
+class TestSwissquoteKeepsItsRefusal:
+    """Swissquote already left out a row with no currency (``missing currency``): pinned, unchanged, at 1.5.0."""
+
+    def test_the_row_is_unreadable_with_its_reason_and_beta_through_parse_file(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+        sample = "swissquote-export.csv"
+        path, line = _write_with_row(tmp_path, sample, _with(_SWISSQUOTE_ROW, c12=""), ";")
+        base = _plugin("broker_swissquote").parse(SAMPLE_DIR / sample, BROKER_ID)
+
+        plain = _parse("broker_swissquote", path)
+        marked = _through_parse_file(monkeypatch, path, "broker_swissquote")
+
+        for out in (plain, marked):
+            unreadable = [w for w in out.warnings if w.code == ROWS_UNREADABLE]
+            assert len(unreadable) == 1, [(w.code, w.context) for w in out.warnings]
+            evidence = unreadable[0].evidence[0]
+            assert evidence.row_numbers == [line] and evidence.rows[0][-1] == MISSING
+            assert len(out.transactions) == len(base.transactions), "the row gives no transaction"
+        assert plain.warnings[[w.code for w in plain.warnings].index(ROWS_UNREADABLE)].context == SHARED_CONTEXT
+        assert [w.code for w in marked.warnings if (w.context or {}).get("beta")] == [ROWS_UNREADABLE], "only the notice with the link is beta"
+        assert not [w.code for w in plain.warnings if "beta" in (w.context or {})]
+
+    def test_the_version_stays(self):
+        assert _plugin("broker_swissquote").plugin_version == "1.5.0"
+
+
+# =============================================================================
+# F. lot L11: Freetrade and Coinbase leave their other rows out through RowSkips
+# =============================================================================
+
+#: A row Freetrade cannot read as an order: a direction, ISIN and quantity so that only the direction is wrong
+_FT_ORDER = {"Type": "ORDER", "ISIN": GOOD_ASSET, "Ticker": "SYN", "Quantity": "1", "Total Amount": "-100"}
+
+#: plugin code -> (layout, {situation: Skip}); the good row of each layout imports as it is, and each Skip changes it. The reasons are the plugins' own words.
+NEW_PLUGINS: Dict[str, Tuple[Layout, Dict[str, Skip]]] = {
+    "broker_freetrade": (
+        FREETRADE,
+        {
+            "unknown-type": Skip({"Type": "MYSTERY_TYPE"}, ROWS_NOT_RECOGNIZED, "unknown type: 'mystery_type'"),
+            "unknown-direction": Skip({**_FT_ORDER, "Buy / Sell": "HOLD"}, ROWS_NOT_RECOGNIZED, "unknown order direction: 'HOLD'"),
+            "empty-direction": Skip({**_FT_ORDER, "Buy / Sell": ""}, ROWS_NOT_RECOGNIZED, "unknown order direction: ''"),
+            "invalid-date": Skip({"Timestamp": "not-a-date"}, ROWS_UNREADABLE, "invalid date"),
+            "buy-requires-asset": Skip({"Type": "ORDER", "Buy / Sell": "BUY", "Quantity": "1", "Total Amount": "-100"}, ROWS_UNREADABLE, "BUY requires asset identifier"),
+            "dividend-requires-asset": Skip({"Type": "DIVIDEND", "Total Amount": "5"}, ROWS_UNREADABLE, "DIVIDEND requires asset identifier"),
+            "missing-currency": Skip({"Account Currency": ""}, ROWS_UNREADABLE, MISSING),
+        },
+    ),
+    "broker_coinbase": (
+        COINBASE,
+        {
+            "unknown-type": Skip({"Transaction Type": "Zorglub"}, ROWS_NOT_RECOGNIZED, "unknown type: 'zorglub'"),
+            "invalid-date": Skip({"Timestamp": "not-a-date"}, ROWS_UNREADABLE, "invalid date"),
+            "missing-currency": Skip({"Price Currency": ""}, ROWS_UNREADABLE, MISSING),
+        },
+    ),
+}
+NEW_PLUGIN_PARAMS = [pytest.param(code, situation, id=f"{code.removeprefix('broker_')}-{situation}") for code, (_, skips) in NEW_PLUGINS.items() for situation in skips]
+
+
+def _bad_row(code: str, situation: str) -> Dict[str, str]:
+    layout, skips = NEW_PLUGINS[code]
+    return {**layout.good, **skips[situation].changes}
+
+
+class TestFreetradeAndCoinbaseSkippedRowsAreGrouped:
+    @pytest.mark.parametrize(("code", "situation"), NEW_PLUGIN_PARAMS)
+    def test_a_row_left_out_is_one_shared_notice_with_its_reason(self, tmp_path: Path, code: str, situation: str):
+        layout, skips = NEW_PLUGINS[code]
+        skip = skips[situation]
+
+        out = _parse(code, write_layout(tmp_path, layout, layout.good, _bad_row(code, situation)))
+
+        assert [(w.code, w.severity) for w in out.warnings] == [(skip.code, "warning")], [(w.code, w.message) for w in out.warnings]
+        notice = out.warnings[0]
+        assert notice.context == SHARED_CONTEXT, "the plugin sets the count and the link; ``beta`` is set by parse_file"
+        assert len(notice.evidence) == 1
+        evidence = notice.evidence[0]
+        assert evidence.row_numbers == [3], "the plugin's own counter: the header is row 1, the good row 2"
+        assert evidence.headers[-1] == "Reason"
+        assert len(evidence.rows) == 1 and evidence.rows[0][-1] == skip.reason
+        assert all(len(row) == len(evidence.headers) for row in evidence.rows)
+        assert len(out.transactions) == 1, "only the good row is imported"
+        assert [w for w in out.warnings if w.code == "legacy"] == []
+
+    @pytest.mark.parametrize("code", sorted(NEW_PLUGINS))
+    def test_the_rows_of_one_reason_are_one_notice_unknown_first(self, tmp_path: Path, code: str):
+        layout, skips = NEW_PLUGINS[code]
+        names = list(skips)
+        # The unreadable situations first, so that the order of the file is not the order of the notices
+        ordered = sorted(names, key=lambda name: skips[name].code == ROWS_NOT_RECOGNIZED)
+        rows = [_bad_row(code, name) for name in ordered]
+
+        out = _parse(code, write_layout(tmp_path, layout, layout.good, *rows))
+
+        line = {name: 3 + index for index, name in enumerate(ordered)}
+        unknown = [name for name in ordered if skips[name].code == ROWS_NOT_RECOGNIZED]
+        unreadable = [name for name in ordered if skips[name].code == ROWS_UNREADABLE]
+        assert [w.code for w in out.warnings] == [ROWS_NOT_RECOGNIZED, ROWS_UNREADABLE], [(w.code, w.context) for w in out.warnings]
+        unknown_notice, unreadable_notice = out.warnings
+        assert unknown_notice.context == {"count": len(unknown), "report_issue": True}
+        assert unreadable_notice.context == {"count": len(unreadable), "report_issue": True}
+        assert unknown_notice.evidence[0].row_numbers == [line[name] for name in unknown]
+        assert unreadable_notice.evidence[0].row_numbers == [line[name] for name in unreadable]
+        assert [row[-1] for row in unknown_notice.evidence[0].rows] == [skips[name].reason for name in unknown]
+        assert [row[-1] for row in unreadable_notice.evidence[0].rows] == [skips[name].reason for name in unreadable]
+        assert len(out.transactions) == 1
+
+    @pytest.mark.parametrize("code", sorted(NEW_PLUGINS))
+    def test_through_parse_file_the_notices_are_beta(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, code: str):
+        layout, skips = NEW_PLUGINS[code]
+        unknown = next(name for name, skip in skips.items() if skip.code == ROWS_NOT_RECOGNIZED)
+        path = write_layout(tmp_path, layout, layout.good, _bad_row(code, unknown), _bad_row(code, "invalid-date"))
+
+        out = _through_parse_file(monkeypatch, path, code)
+
+        assert {w.code: w.context for w in out.warnings} == {ROWS_NOT_RECOGNIZED: {"count": 1, "report_issue": True, "beta": True}, ROWS_UNREADABLE: {"count": 1, "report_issue": True, "beta": True}}
+
+    @pytest.mark.parametrize("code", sorted(NEW_PLUGINS))
+    def test_a_file_with_no_row_is_a_file_level_notice_without_a_link(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, code: str):
+        layout, _ = NEW_PLUGINS[code]
+        path = write_layout(tmp_path, layout)
+
+        plain = _parse(code, path)
+        marked = _through_parse_file(monkeypatch, path, code)
+
+        for out in (plain, marked):
+            assert [(w.code, w.severity, w.context, w.evidence, w.message) for w in out.warnings] == [("no_valid_transactions", "warning", None, [], "No valid transactions found in file")]
+
+    @pytest.mark.parametrize("code", sorted(NEW_PLUGINS))
+    def test_a_file_whose_only_row_is_left_out_has_both_notices(self, tmp_path: Path, code: str):
+        layout, skips = NEW_PLUGINS[code]
+        unknown = next(name for name, skip in skips.items() if skip.code == ROWS_NOT_RECOGNIZED)
+
+        out = _parse(code, write_layout(tmp_path, layout, _bad_row(code, unknown)))
+
+        by_code = {w.code: w for w in out.warnings}
+        assert sorted(by_code) == ["no_valid_transactions", ROWS_NOT_RECOGNIZED], [(w.code, w.context) for w in out.warnings]
+        assert by_code["no_valid_transactions"].context is None
+        assert by_code[ROWS_NOT_RECOGNIZED].context == SHARED_CONTEXT
+        assert by_code[ROWS_NOT_RECOGNIZED].evidence[0].row_numbers == [2]
+        assert out.transactions == []
+
+    @pytest.mark.parametrize(
+        ("code", "kind"),
+        [
+            pytest.param("broker_freetrade", "MONTHLY_STATEMENT", id="freetrade-monthly-statement"),
+            pytest.param("broker_freetrade", "PROPERTY", id="freetrade-property"),
+            pytest.param("broker_coinbase", "Send", id="coinbase-send"),
+            pytest.param("broker_coinbase", "Receive", id="coinbase-receive"),
+        ],
+    )
+    def test_a_type_the_plugin_knows_it_drops_stays_silent(self, tmp_path: Path, code: str, kind: str):
+        """Guard (green today and after)."""
+        layout, _ = NEW_PLUGINS[code]
+        column = "Type" if code == "broker_freetrade" else "Transaction Type"
+
+        out = _parse(code, write_layout(tmp_path, layout, layout.good, {**layout.good, column: kind}))
+
+        assert out.warnings == []
+        assert len(out.transactions) == 1
 
 
 # =============================================================================

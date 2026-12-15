@@ -7,7 +7,7 @@ wording, and keeps the same English text as the fallback.
 
 Lot L10 (developer decision 15/12/2026): a beta plugin leaves a row it cannot import safely out through ``RowSkips`` (one notice per
 reason, ``rows_not_recognized`` / ``rows_unreadable``, with a link to open an issue), exactly as the stable plugins do. So ``io.coded`` stays
-for the two warnings of Avanza, Bux and Disnat that are not a row left out:
+for the two warnings of Avanza, Bux and Disnat that are not a row left out (lot L11 adds Freetrade and Coinbase, which raise the first only):
 
 - ``no_valid_transactions``: a file level notice, no row, no link;
 - ``row_discarded_quantity``: the row IS imported, only a quantity it had is dropped, no link.
@@ -19,7 +19,8 @@ Two parts:
   plugins are tested in ``test_brim_beta_importers.py`` and ``test_brim_row_skips.py``.
 - B. GATE over the source of every ``broker_*`` plugin (AST, nothing is run): the code of a call is a string literal, one code has one
   set of context keys and one message template everywhere, the catalogue ``EXPECTED`` below is what the code says, no context key is a
-  name the wizard formats as money, a converted plugin has no bare-string warning left, no ``io.coded`` call uses a ``row_`` code other
+  name the wizard formats as money, a converted plugin has no bare-string warning left (but the ones its ``BARE_ALLOWED`` entry names: Coinbase's
+  «had quantity» note describes a row that IS imported, so it stays a plain string), no ``io.coded`` call uses a ``row_`` code other
   than ``row_discarded_quantity`` (a row left out goes through ``RowSkips``), and no ``io.coded`` call passes ``report_issue`` or ``beta``
   (those two keys belong to ``RowSkips`` and to ``parse_file``). The gate is data driven: converting another plugin is a line in
   ``CONVERTED`` (and, for a new code, in ``EXPECTED``).
@@ -48,12 +49,17 @@ DAY = "2025-04-01"
 ISIN = "SE0000000001"
 
 #: The plugins whose warnings all carry a code. A later lot adds its plugin here: the gate then holds for it, and nothing else changes.
-CONVERTED = ("avanza", "bux", "disnat")
+#: Lot L11 adds Freetrade and Coinbase (their skipped rows are RowSkips notices, their file-level notice is coded).
+CONVERTED = ("avanza", "bux", "disnat", "freetrade", "coinbase")
+
+#: The bare-string warnings a converted plugin may still raise: a text of its message. Coinbase's «Row N: <type> had quantity=… recorded as cash-only
+#: INTEREST …» describes a row that IS imported (like Swissquote's dividend quantity note), so there is nothing to translate into a code or to report.
+BARE_ALLOWED: Dict[str, Tuple[str, ...]] = {"coinbase": ("had quantity=",)}
 
 #: The catalogue: code -> (context keys, the English text with ``{key}`` for each context value, plugins that use it today).
 #: The text is the fallback the wizard shows when a translation is missing. Written out, never read from the plugins.
 EXPECTED: Dict[str, Tuple[frozenset, str, Tuple[str, ...]]] = {
-    "no_valid_transactions": (frozenset(), "No valid transactions found in file", ("avanza", "bux", "disnat")),
+    "no_valid_transactions": (frozenset(), "No valid transactions found in file", ("avanza", "bux", "disnat", "freetrade", "coinbase")),
     "row_discarded_quantity": (frozenset({"row", "type"}), "Row {row}: discarded quantity for {type}", ("avanza", "bux", "disnat")),
 }
 
@@ -115,6 +121,60 @@ DISNAT = Layout(
     ("Date de transaction", "Date de règlement", "Type de transaction", "Classe d'actif", "Symbole", "Description", "Marché", "Quantité", "Prix", "Devise du prix", "Commission payée", "Montant de l'opération", "Devise du compte"),
     ",",
     {"Date de transaction": DAY, "Date de règlement": DAY, "Type de transaction": "DEPOT", "Description": "Synthetic movement", "Quantité": "0", "Montant de l'opération": "100", "Devise du compte": "CAN"},
+)
+
+
+FREETRADE = Layout(
+    "broker_freetrade",
+    (
+        "Title",
+        "Type",
+        "Timestamp",
+        "Account Currency",
+        "Total Amount",
+        "Buy / Sell",
+        "Ticker",
+        "ISIN",
+        "Price per Share in Account Currency",
+        "Stamp Duty",
+        "Quantity",
+        "Venue",
+        "Order ID",
+        "Order Type",
+        "Instrument Currency",
+        "Total Shares Amount",
+        "Price per Share",
+        "FX Rate",
+        "Base FX Rate",
+        "FX Fee (BPS)",
+        "FX Fee Amount",
+        "Dividend Ex Date",
+        "Dividend Pay Date",
+        "Dividend Eligible Quantity",
+        "Dividend Amount Per Share",
+        "Dividend Gross Distribution Amount",
+        "Dividend Net Distribution Amount",
+        "Dividend Withheld Tax Percentage",
+        "Dividend Withheld Tax Amount",
+    ),
+    ",",
+    {"Title": "Synthetic movement", "Type": "TOP_UP", "Timestamp": f"{DAY}T10:00:00.000Z", "Account Currency": "GBP", "Total Amount": "100"},
+)
+COINBASE = Layout(
+    "broker_coinbase",
+    ("ID", "Timestamp", "Transaction Type", "Asset", "Quantity Transacted", "Price Currency", "Price at Transaction", "Subtotal", "Total (inclusive of fees and/or spread)", "Fees and/or Spread", "Notes"),
+    ",",
+    {
+        "ID": "synthetic",
+        "Timestamp": f"{DAY} 10:00:00 UTC",
+        "Transaction Type": "Buy",
+        "Asset": "BTC",
+        "Quantity Transacted": "0.5",
+        "Price Currency": "EUR",
+        "Price at Transaction": "€1.00",
+        "Total (inclusive of fees and/or spread)": "€70.00",
+        "Fees and/or Spread": "€0.00",
+    },
 )
 
 
@@ -181,6 +241,9 @@ SITUATIONS: Dict[str, Tuple[Layout, Dict[str, Tuple[Optional[Dict[str, str]], Op
             ),
         },
     ),
+    # Lot L11: their rows left out are RowSkips notices (test_brim_beta_importers.py), and nothing they import drops a quantity, so the file-level notice is their only coded one
+    "freetrade": (FREETRADE, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
+    "coinbase": (COINBASE, {"no_valid_transactions": (None, None, "No valid transactions found in file")}),
 }
 
 CASES = [pytest.param(plugin, code, id=f"{plugin}-{code}") for plugin, (_, situations) in SITUATIONS.items() for code in situations]
@@ -368,10 +431,35 @@ def test_no_context_key_is_read_as_money_without_a_currency():
     assert bad == []
 
 
+def bare_warning_texts(source: str, filename: str) -> List[Tuple[str, str]]:
+    """Like ``bare_warnings``, with the text: ``(location, the string or f-string of the warning, placeholders written ``{}``)``."""
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ("append", "extend")):
+            continue
+        target = node.func.value
+        if not ((isinstance(target, ast.Name) and target.id == "warnings") or (isinstance(target, ast.Attribute) and target.attr == "warnings")):
+            continue
+        for arg in node.args:
+            for item in arg.elts if isinstance(arg, (ast.List, ast.Tuple)) else [arg]:
+                text = _template(item)
+                if text is not None:
+                    found.append((f"{filename}:{node.lineno}", text))
+    return found
+
+
+def unexpected_bare_warnings(source: str, filename: str, allowed: Tuple[str, ...]) -> List[str]:
+    """The bare-string warnings of ``source`` whose text holds none of the ``allowed`` pieces."""
+    return [f"{location}: {text!r}" for location, text in bare_warning_texts(source, filename) if not any(piece in text for piece in allowed)]
+
+
 @pytest.mark.parametrize("plugin", CONVERTED)
 def test_a_converted_plugin_has_no_bare_warning_left(plugin: str):
-    """(v) Every warning of a converted plugin is ``io.coded(...)`` (or a notice built elsewhere): a plain string would be ``legacy``."""
-    bare = [location for name, path in _plugin_files() if name == plugin for location in bare_warnings(_read(path), str(path.relative_to(PROJECT_ROOT)))]
+    """(v) Every warning of a converted plugin is ``io.coded(...)`` (or a notice built elsewhere): a plain string would be ``legacy``. The only plain
+    strings are the ones ``BARE_ALLOWED`` names (a note about a row that IS imported)."""
+    paths = [path for name, path in _plugin_files() if name == plugin]
+    assert paths, f"presence barrier: no source file of {plugin}"
+    bare = [line for path in paths for line in unexpected_bare_warnings(_read(path), str(path.relative_to(PROJECT_ROOT)), BARE_ALLOWED.get(plugin, ()))]
     assert bare == []
 
 
@@ -421,6 +509,22 @@ def test_the_scanner_finds_what_the_gate_forbids():
     assert any("** expansion" in p for ps in problems.values() for p in ps)
     assert [site for site in sites if site.keys & MONEY_KEYS and "currency" not in site.keys]
     assert len(bare_warnings(BAD_SOURCE, "invented.py")) == 3  # the f-string, the string, the list holding a string
+
+
+def test_the_bare_warning_gate_lets_an_allowed_note_pass_and_nothing_else():
+    source = """
+def parse():
+    warnings.append(f"Row {n}: {kind} had quantity={q} {asset} — recorded as cash-only INTEREST")
+    warnings.append(f"Row {n}: invalid date, skipping")
+    warnings.append("No valid transactions found in file")
+    warnings.append(io.coded("c", "m"))
+"""
+    texts = [text for _, text in bare_warning_texts(source, "invented.py")]
+    assert texts == ["Row {}: {} had quantity={} {} — recorded as cash-only INTEREST", "Row {}: invalid date, skipping", "No valid transactions found in file"]
+
+    unexpected = unexpected_bare_warnings(source, "invented.py", ("had quantity=",))
+    assert len(unexpected) == 2 and not any("had quantity" in line for line in unexpected)
+    assert len(unexpected_bare_warnings(source, "invented.py", ())) == 3
 
 
 def test_the_scanner_lets_good_source_pass():
