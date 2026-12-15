@@ -13,7 +13,8 @@
     import Button from '$lib/components/ui/button/Button.svelte';
     import {displayFxRate, type FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
     import type {RangeDelta} from '$lib/utils/rangeChange';
-    import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+    import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
+    import {currencyFlag} from '$lib/utils/currency/currencyFlag';
     import {isCardInverted, setCardInverted} from '$lib/features/fx/fxCardInversionStore';
     import {isFxPairSyncing} from '$lib/features/fx/fxSyncGuard.svelte';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
@@ -147,10 +148,6 @@
     // =========================================================================
 
     ensureCurrenciesLoaded($currentLanguage);
-
-    function currencyFlag(code: string): string {
-        return getCurrencyInfo(code).flag_emoji;
-    }
 
     // =========================================================================
     // Handlers
