@@ -23,9 +23,9 @@ Multi-file uploader with:
 - Drag & drop support
 - Click to browse
 - File type & size validation
-- **Edit (✏️) per pending file** — on an image the button is titled **Edit**: it dispatches
-  `editImage` and the host opens ImageEditModal. On any other file it is titled **Rename**: it
-  dispatches `editFile` and the host opens FileEditModal
+- **Edit (✏️) per pending file** — on an image the button is titled **Edit**: it calls
+  `oneditImage` and the host opens ImageEditModal. On any other file it is titled **Rename**: it
+  calls `oneditFile` and the host opens FileEditModal
 - The edited file replaces the pending one (`replaceFile()`)
 - Nothing opens on its own: on **Upload** the host receives the pending files as they are (the
   Files page's `pendingImageFiles` queue in `routes/(app)/files/+page.svelte` is never filled)
@@ -35,7 +35,7 @@ Multi-file uploader with:
 
 Hosts:
 
-- **Files page, Static Resources** — `on:upload` sends each file through
+- **Files page, Static Resources** — `onupload` sends each file through
   `uploadFile(file, undefined, 'personal')`: a file uploaded there is personal (see
   [Scope of uploaded files](#scope-flow)).
 - **Files page, Broker Reports** (`accept=".csv,.xlsx,.xls"`) — the selection opens the
@@ -117,7 +117,7 @@ Simple file rename modal (extends ModalBase):
   loads once per opening (`existingLoaded`). Confirming a personal file shares it first
   ([below](#scope-flow))
 - **URL**: Enter a URL with live preview and circular overlay
-- **Upload**: dispatches `upload` with the picked image; the host (ImagePickerWrapper) opens
+- **Upload**: calls `onupload` with the picked image; the host (ImagePickerWrapper) opens
   ImageEditModal, which uploads it common
 
 Used for: broker icons, user avatars, and any image URL field.
@@ -238,10 +238,10 @@ image picked there becomes common, with a notice:
 - the **Existing** tab keeps the common files and the user's own: `scope === 'common'`, or
   `uploaded_by_user_id` equal to the id of `currentUser` (`lib/stores/app/auth`)
 - confirming a personal file, necessarily the user's own, first calls
-  `setUploadScope(id, 'common')`, and dispatches `select` only once that succeeds, with
+  `setUploadScope(id, 'common')`, and calls `onselect` only once that succeeds, with
   `file.scope.shared-on-pick` and an info toast. **Use Selected** is disabled meanwhile
   (`confirming`)
-- on failure: `file.scope.change.failed` with an error toast, no `select`, and the picker stays open
+- on failure: `file.scope.change.failed` with an error toast, no `onselect`, and the picker stays open
 - a common file is handed back at once, its scope untouched
 
 **App events** — through `notify()` (`lib/stores/app/notify.svelte.ts`), kept in

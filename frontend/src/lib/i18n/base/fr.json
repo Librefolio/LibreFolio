@@ -197,6 +197,7 @@
     "statusValidRows": "{count, plural, one {# ligne valide} other {# lignes valides}}",
     "statusErrors": "{count, plural, one {# erreur} other {# erreurs}}",
     "statusDuplicates": "{label} en double",
+    "statusRounded": "{count, plural, one {# valeur arrondie à 15 chiffres significatifs} other {# valeurs arrondies à 15 chiffres significatifs}}",
     "duplicatesShort": "doublons"
   },
   "dataEditor": {

@@ -11,7 +11,7 @@
     uploads (the spinner and «Uploading…» are the Button's own)
 -->
 <script lang="ts">
-    import {createEventDispatcher} from 'svelte';
+    import {untrack} from 'svelte';
     import {_} from '$lib/i18n';
     import {Check, FileIcon, RefreshCw} from 'lucide-svelte';
     import {formatBytes, uploadFile} from '$lib/utils/files/upload';
@@ -23,58 +23,62 @@
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import {uiLocaleStore} from '$lib/stores/app/uiLocale';
 
-    // Props
-    export let open: boolean = false;
-    export let file: File | null = null;
-    export let uploadOnComplete: boolean = true;
-    /** Who sees the renamed file once uploaded: the Files page passes personal; without it the backend decides */
-    export let scope: UploadScope | undefined = undefined;
-    /** Z-index for modal stacking (default 60 = second-level modal) */
-    export let zIndex: number = 60;
+    interface Props {
+        open?: boolean;
+        file?: File | null;
+        uploadOnComplete?: boolean;
+        /** Who sees the renamed file once uploaded: the Files page passes personal; without it the backend decides */
+        scope?: UploadScope;
+        /** Z-index for modal stacking (default 60 = second-level modal) */
+        zIndex?: number;
+        /** The renamed file is ready; `url` is null when it was not uploaded here. */
+        oncomplete?: (detail: {url: string | null; file: File}) => void;
+        oncancel?: () => void;
+        onerror?: (detail: {message: string}) => void;
+    }
 
-    type _DispatchEvents = {
-        complete: {url: string | null; file: File};
-        cancel: void;
-        error: {message: string};
-    };
-    const dispatch = createEventDispatcher();
+    let {open = false, file = null, uploadOnComplete = true, scope = undefined, zIndex = 60, oncomplete, oncancel, onerror}: Props = $props();
 
     // Internal state
-    let isUploading = false;
-    let error: string | null = null;
+    let isUploading = $state(false);
+    let error = $state<string | null>(null);
     /** C9-1: the space limit refused the upload: said here, in the dialog, with what to do. */
-    let refusal: StorageLimitNumbers | null = null;
-    let hasChanges = false;
-    let showCloseConfirm = false;
+    let refusal = $state.raw<StorageLimitNumbers | null>(null);
+    let hasChanges = $state(false);
+    let showCloseConfirm = $state(false);
 
     // File name editing
-    let editedBaseName: string = '';
-    let fileExtension: string = '';
-    let originalBaseName: string = ''; // For restore
+    let editedBaseName = $state('');
+    let fileExtension = $state('');
+    let originalBaseName = ''; // For restore
     let initializedForFile: File | null = null; // Track which file we've initialized for
 
     // Initialize when file changes (not on every re-render)
-    $: if (file && open && file !== initializedForFile) {
-        initializedForFile = file;
-        const parts = file.name.split('.');
-        if (parts.length > 1) {
-            fileExtension = '.' + parts.pop()!;
-            editedBaseName = parts.join('.');
-        } else {
-            editedBaseName = file.name;
-            fileExtension = '';
-        }
-        originalBaseName = editedBaseName;
-        hasChanges = false;
-        showCloseConfirm = false;
-        error = null;
-        refusal = null;
-    }
+    $effect.pre(() => {
+        const next = file;
+        if (!next || !open || next === initializedForFile) return;
+        untrack(() => {
+            initializedForFile = next;
+            const parts = next.name.split('.');
+            if (parts.length > 1) {
+                fileExtension = '.' + parts.pop()!;
+                editedBaseName = parts.join('.');
+            } else {
+                editedBaseName = next.name;
+                fileExtension = '';
+            }
+            originalBaseName = editedBaseName;
+            hasChanges = false;
+            showCloseConfirm = false;
+            error = null;
+            refusal = null;
+        });
+    });
 
     // Reset tracking when modal closes
-    $: if (!open) {
-        initializedForFile = null;
-    }
+    $effect.pre(() => {
+        if (!open) initializedForFile = null;
+    });
 
     function restoreOriginal() {
         editedBaseName = originalBaseName;
@@ -82,7 +86,7 @@
     }
 
     function handleCancel() {
-        dispatch('cancel');
+        oncancel?.();
     }
 
     function requestClose() {
@@ -121,19 +125,19 @@
 
             if (!uploadOnComplete) {
                 // Just return the renamed file
-                dispatch('complete', {url: null, file: renamedFile});
+                oncomplete?.({url: null, file: renamedFile});
                 return;
             }
 
             // Upload to backend
             const uploadedUrl = await uploadFile(renamedFile, undefined, scope);
 
-            dispatch('complete', {url: uploadedUrl, file: renamedFile});
+            oncomplete?.({url: uploadedUrl, file: renamedFile});
         } catch (err) {
             console.error('Upload failed:', err);
             error = err instanceof Error ? err.message : $_('uploads.uploadFailed');
             refusal = storageLimitNumbersOfError(err);
-            dispatch('error', {message: error});
+            onerror?.({message: error});
         } finally {
             isUploading = false;
         }
@@ -165,7 +169,7 @@
                 </label>
                 <div class="filename-input-group">
                     <!-- svelte-ignore a11y_autofocus -->
-                    <input id="file-edit-name" type="text" class="filename-input" bind:value={editedBaseName} placeholder="file" on:input={handleNameChange} autofocus />
+                    <input id="file-edit-name" type="text" class="filename-input" bind:value={editedBaseName} placeholder="file" oninput={handleNameChange} autofocus />
                     <span class="file-extension">{fileExtension}</span>
                 </div>
             </div>

@@ -53,7 +53,7 @@ function answer(verificationRequired: boolean | undefined, verificationEmail?: V
 
 function mount(): {gotoLogin: ReturnType<typeof vi.fn>} {
     const gotoLogin = vi.fn();
-    render(RegisterCard, {$$events: {gotoLogin: (event: CustomEvent) => gotoLogin(event.detail)}} as never);
+    render(RegisterCard, {ongotoLogin: gotoLogin});
     return {gotoLogin};
 }
 

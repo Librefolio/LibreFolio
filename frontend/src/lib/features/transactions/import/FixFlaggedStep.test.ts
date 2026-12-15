@@ -31,6 +31,7 @@ vi.mock('$lib/api', () => ({
 }));
 
 import {render, screen, setupI18n, waitFor} from '$test/component';
+import {addMessages} from 'svelte-i18n';
 import FixFlaggedStep from './FixFlaggedStep.svelte';
 
 /** One flagged row with an unreadable-quantity blocker, left pending. */
@@ -43,11 +44,11 @@ function flaggedRow(index: number) {
     };
 }
 
-function mountStep(rows: ReturnType<typeof flaggedRow>[]) {
+function mountStep(rows: ReturnType<typeof flaggedRow>[], expanded: number[] = []) {
     return render(FixFlaggedStep, {
         rows,
         analysisAssets: [],
-        expanded: new Set<number>(),
+        expanded: new Set<number>(expanded),
         ontoggle: vi.fn(),
         onapply: vi.fn(),
         onaccept: vi.fn(),
@@ -105,5 +106,57 @@ describe('FixFlaggedStep — the todo wording keeps its values (O-5)', () => {
         expect(text).toContain('37');
         expect(text).not.toContain('{ticker}');
         expect(text).not.toContain('{added_quantity}');
+    });
+});
+
+describe('FixFlaggedStep — the evidence comment of a todo is worded by its reason code', () => {
+    it('shows importWizard.brimEvidence.<reasonCode> with the context, not the plugin comment', async () => {
+        addMessages('en', {importWizard: {brimEvidence: {probe_fix_evidence: 'PROBE-CATALOGUE-COMMENT row {row}'}}});
+        const row = {
+            ...flaggedRow(0),
+            todos: [
+                {
+                    field: 'quantity',
+                    severity: 'blocker' as const,
+                    reasonCode: 'probe_fix_evidence',
+                    message: 'plugin wording',
+                    context: {row: 58},
+                    evidence: [{title: 'Probe table', headers: ['A'], rows: [['a1']], row_numbers: [58], comment: 'PROBE-PLUGIN-COMMENT'}],
+                },
+            ],
+        };
+        mountStep([row], [0]);
+
+        await waitFor(() => expect(screen.getByTestId('brim-evidence-comment')).toBeInTheDocument());
+
+        expect(screen.getByTestId('brim-evidence-comment').textContent?.trim()).toBe('PROBE-CATALOGUE-COMMENT row 58');
+    });
+});
+
+describe('FixFlaggedStep — the split hints are worded by their codes', () => {
+    it('shows importWizard.brimSuggestion.<code> where the key exists, the plugin sentence where it does not', async () => {
+        addMessages('en', {importWizard: {brimSuggestion: {probe_hint_a: 'PROBE-CATALOGUE-HINT A'}}});
+        const row = {
+            ...flaggedRow(0),
+            todos: [
+                {
+                    field: 'cash',
+                    severity: 'blocker' as const,
+                    reasonCode: 'probe_split_hints',
+                    message: 'plugin wording',
+                    context: {
+                        row: 58,
+                        split_hint: 'trade_charges',
+                        split_suggestions: ['PROBE-PLUGIN-HINT A', 'PROBE-PLUGIN-HINT B', ''],
+                        split_suggestion_codes: ['probe_hint_a', 'probe_hint_unworded', 'probe_hint_a'],
+                    },
+                },
+            ],
+        };
+        mountStep([row], [0]);
+
+        const hints = await screen.findByTestId('fix-step-split-hints');
+
+        expect(Array.from(hints.querySelectorAll('li')).map((li) => li.textContent?.trim())).toEqual(['PROBE-CATALOGUE-HINT A', 'PROBE-PLUGIN-HINT B']);
     });
 });

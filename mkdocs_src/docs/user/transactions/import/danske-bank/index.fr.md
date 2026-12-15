@@ -1,8 +1,11 @@
 # 📥 <img src="https://danskebank.fi/favicon.ico" alt=""> Danske Bank
 
-Ce guide provient des exports d'un seul compte, partagés dans
-[l'issue #26](https://github.com/Librefolio/LibreFolio/issues/26). Si vos fichiers diffèrent, ou si une ligne est importée
-d'une manière qui semble incorrecte, veuillez ouvrir une nouvelle issue et mentionner #26.
+!!! warning "Alpha — élaboré avec un utilisateur, en cours d'amélioration"
+
+    Ce plugin est une **première version**, construite à partir des exports d'un seul compte, partagés dans
+    [l'issue #26](https://github.com/Librefolio/LibreFolio/issues/26). Vérifiez chaque ligne importée. Si vos
+    fichiers diffèrent, ou si une ligne est importée d'une manière qui semble incorrecte, veuillez ouvrir une nouvelle
+    issue et mentionner #26.
 
 LibreFolio importe le **compte d'épargne en actions** (*osakesäästötili*) de **Danske Bank Finlande**. La banque le divise en **deux exports**, et aucun ne suffit à lui seul :
 
@@ -108,7 +111,7 @@ Les chevauchements ne posent pas de problème : ce que LibreFolio détient déj�
 
 ### 🧾 Lignes écartées et avertissements
 
-**Chaque ligne est prise en compte.** Une ligne écartée, comme une transaction réglée après la fin du relevé, est comptée dans le détail du lot avec sa raison. Les avis de l'importateur la listent, en **finnois** comme les fichiers.
+**Chaque ligne est prise en compte.** Une ligne écartée, comme une transaction réglée après la fin du relevé, est comptée dans le détail du lot avec sa raison. Les avis de l'importateur la listent.
 
 Une ligne dont le statut est inconnu de LibreFolio arrive avec un **avertissement** et un lien pour ouvrir une issue sur GitHub : merci d'en ouvrir une. Si la ligne est un mouvement réel, ajoutez-la à la main en attendant. La [référence développeur](../../../../developer/backend/brim/danske_bank/index.md) liste chaque raison et chaque avis.
 

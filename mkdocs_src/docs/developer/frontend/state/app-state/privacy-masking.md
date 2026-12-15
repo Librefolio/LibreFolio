@@ -169,7 +169,8 @@ The remedy:
 - `CurrencyAmount.test.ts` mounts the child under `__tests__/harness/CurrencyAmountLegacyHost.svelte`, legacy by
   construction (`export let`), which also renders the same call inline as a control that must stay frozen.
 
-The legacy parent that renders money is `lib/features/brokers/BrokerCard.svelte`, through `CurrencyAmount`.
+`lib/features/brokers/BrokerCard.svelte`, the legacy parent this was found on, renders money through `CurrencyAmount`
+and uses runes since 1.5.
 
 ---
 

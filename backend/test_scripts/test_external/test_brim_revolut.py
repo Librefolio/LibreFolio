@@ -34,13 +34,13 @@ The second half of the module (``TestRevolutCryptoDates`` onwards) pins what 1.5
 
 - dates: the US 12-hour style of Revolut's app («May 5, 2020, 10:10:57 PM») and the day-first 24-hour style of Revolut X
   («22 Nov 2026, 01:12:50», full month names, the British «Sept»); the day written is used, never converted; an unreadable
-  date is a plain warning;
+  date is a ``rows_unreadable`` row (lane K3c G4, plugin 1.5.1, decision D4: no plain string is left);
 - «Staking reward» → REWARD: quantity verbatim, no cash, nothing invented, the coin's placeholder, a ``reward_value``
-  todo on its own index; one without a positive quantity is a plain warning;
+  todo on its own index; one without a positive quantity is a ``rows_unreadable`` row;
 - «Stake»/«Unstake» (any case) → left out, one info note ``revolut_staking_moves`` with the rows as evidence;
 - the info note ``revolut_local_time``: every imported trade or reward within two hours of midnight (01:59:59 and
   22:00:00 in, 02:00:00 and 21:59:59 out), none when no such row;
-- Send, Receive and other types stay a plain «unsupported crypto type» warning; a coin met only on rows left out gets no
+- Send, Receive and other types are a ``rows_not_recognized`` row («unknown crypto type»); a coin met only on rows left out gets no
   placeholder;
 - the wording of the two info notes in the four UI languages.
 
@@ -53,6 +53,10 @@ the version. Green before and after (guards): the custody fees stay free, the re
 structure, the snapshot comparison with its one exception, the reimport.
 
 The only ADJUSTMENT the plugin emits is an Invest stock split, which carries no charge (rule 6 has no case in Revolut).
+
+The last part of the module (``TestRevolutNumbers``) pins how numbers are read, on invented rows of both layouts: a
+value carrying both separators takes the last one as the decimal mark (``€1,234.56`` and ``€1.234,56`` are both
+1234.56), with one group or several, in money cells and in quantities; a lone decimal comma is read as before.
 
 Every input is a sample of ``sample_reports/`` or a file written in ``tmp_path`` (invented values). The reimport opens a
 private in-memory SQLite per test and disposes it: no server, no shared database.
@@ -94,7 +98,7 @@ SAMPLE_DIR = SampleDir()
 CRYPTO_SAMPLE = "revolut-crypto-export.csv"
 INVEST_SAMPLE = "revolut-invest-export.csv"
 X_SAMPLE = "revolut-x-account-statement.csv"
-PLUGIN_VERSION = "1.5.0"  # #90: Revolut X's dates, staking rewards, Stake/Unstake and near-midnight info notes
+PLUGIN_VERSION = "1.5.1"  # #90 (1.5.0): Revolut X's dates, staking rewards, Stake/Unstake and near-midnight info notes; lane K3c G4 (1.5.1): the rows it leaves out are RowSkips notices
 # Not 1: every row must carry the broker parse was given, and the snapshot is rebuilt on the same one.
 BROKER_ID = 7
 
@@ -346,7 +350,7 @@ class TestRevolutLinkedCharges:
             previous = load_previous_snapshot(PLUGIN_CODE, sample, BROKER_ID)
             assert version_tuple(plugin.plugin_version) > version_tuple(previous.plugin_version), f"{PLUGIN_CODE} {plugin.plugin_version}: not above the snapshot's {previous.plugin_version} ({sample})"
 
-    def test_the_version_is_1_5_0(self):
+    def test_the_version_is_1_5_1(self):
         """RED before #90: Revolut X's dates, the staking rewards and the two info notes change the output for the same
         file (the crypto sample gains three rows), so the version goes up and the files already parsed offer a new parse."""
         assert _plugin().plugin_version == PLUGIN_VERSION
@@ -375,6 +379,11 @@ def _the_notice(out: BRIMParseOutput, code: str) -> BRIMNotice:
 
 def _legacy(out: BRIMParseOutput) -> List[str]:
     return [notice.message for notice in out.warnings if notice.code == "legacy"]
+
+
+def _skipped(out: BRIMParseOutput, code: str) -> List[Tuple[int, str]]:
+    """(file line, reason) of every row listed by the shared notice ``code`` (the reason is the last cell of its evidence row), in order."""
+    return [(number, cells[-1]) for notice in out.warnings if notice.code == code for evidence in notice.evidence for number, cells in zip(evidence.row_numbers, evidence.rows, strict=True)]
 
 
 def _crypto_row(symbol: str, kind: str, quantity: str, stamp: str, *, price: str = "€10.00", value: str = "€5.00", fees: str = "€0.00") -> str:
@@ -458,8 +467,8 @@ class TestRevolutCryptoDates:
         assert _parse_revolut_crypto_moment(text) is None
         assert _parse_revolut_crypto_datetime(text) is None
 
-    def test_a_row_with_an_unreadable_date_is_a_plain_warning_and_gives_nothing(self, tmp_path: Path):
-        """A trade or a reward whose date cannot be read is left out with a plain warning; the readable row still imports."""
+    def test_a_row_with_an_unreadable_date_is_a_rows_unreadable_row_and_gives_nothing(self, tmp_path: Path):
+        """A trade or a reward whose date cannot be read is left out and listed by ``rows_unreadable`` (lane K3c G4); the readable row still imports."""
         path = _write(
             tmp_path,
             CRYPTO_HEADER,
@@ -473,7 +482,8 @@ class TestRevolutCryptoDates:
         out = _parse(path)
 
         assert [(tx.type.value, tx.date) for tx in out.transactions] == [("BUY", date(2026, 11, 22))]
-        assert _legacy(out) == ["Row 3: invalid date, skipping", "Row 4: invalid date, skipping"]
+        assert _skipped(out, "rows_unreadable") == [(3, "invalid date"), (4, "invalid date")]
+        assert _legacy(out) == []
         assert out.field_todos == []
         assert {info.extracted_symbol for info in out.extracted_assets.values()} == {"BTC"}, "no placeholder for a coin met only on rows left out"
 
@@ -619,27 +629,29 @@ class TestRevolutStakingRows:
         assert [todo.tx_index for todo in out.field_todos] == [0, 1]
 
     @pytest.mark.parametrize("quantity", ["0", "-0.5", "", "abc"])
-    def test_a_reward_without_a_positive_quantity_is_a_plain_warning(self, tmp_path: Path, quantity: str):
-        """Nothing imported, no todo, no placeholder, not listed near midnight (00:30): a plain warning only."""
+    def test_a_reward_without_a_positive_quantity_is_a_rows_unreadable_row(self, tmp_path: Path, quantity: str):
+        """Nothing imported, no todo, no placeholder, not listed near midnight (00:30): one ``rows_unreadable`` row only."""
         path = _write(tmp_path, CRYPTO_HEADER, [_crypto_row("BTC", "Buy", "0.001", "22 Nov 2026, 10:00:00"), _crypto_row("AVAX", "Staking reward", quantity, "23 Nov 2026, 00:30:00")])
 
         out = _parse(path)
 
         assert [tx.type.value for tx in out.transactions] == ["BUY"]
-        assert _legacy(out) == ["Row 3: staking reward without a positive quantity, skipping"]
+        assert _skipped(out, "rows_unreadable") == [(3, "staking reward without a positive quantity")]
+        assert _legacy(out) == []
         assert out.field_todos == []
         assert {info.extracted_symbol for info in out.extracted_assets.values()} == {"BTC"}
         assert _notices(out, LOCAL_TIME_CODE) == []
 
     @pytest.mark.parametrize("kind", ["Send", "Receive", "Exchange", "Airdrop"])
-    def test_other_types_stay_a_plain_unsupported_warning_without_a_placeholder(self, tmp_path: Path, kind: str):
+    def test_other_types_are_a_rows_not_recognized_row_without_a_placeholder(self, tmp_path: Path, kind: str):
         path = _write(tmp_path, CRYPTO_HEADER, [_crypto_row("BTC", "Buy", "0.001", "22 Nov 2026, 10:00:00"), _crypto_row("XRP", kind, "10", "23 Nov 2026, 23:30:00")])
 
         out = _parse(path)
 
         assert [tx.type.value for tx in out.transactions] == ["BUY"]
-        assert _legacy(out) == [f"Row 3: unsupported crypto type '{kind}', skipping"]
-        assert [notice.code for notice in out.warnings] == ["legacy"], "neither info note: no staking move, the row near midnight is not imported"
+        assert _skipped(out, "rows_not_recognized") == [(3, f"unknown crypto type: '{kind}'")], "the original casing"
+        assert [notice.code for notice in out.warnings] == ["rows_not_recognized"], "neither info note: no staking move, the row near midnight is not imported"
+        assert out.warnings[0].severity == "warning" and (out.warnings[0].context or {}).get("report_issue") is True and "beta" not in (out.warnings[0].context or {}), "stable plugin: asks for a report, no beta key"
         assert {info.extracted_symbol for info in out.extracted_assets.values()} == {"BTC"}
 
 
@@ -738,3 +750,91 @@ class TestWhatTheWizardWords:
         catalogue = load_catalog(language, fallback=False)
 
         assert all("{count" in str(_entry(catalogue, f"importWizard.brimNotice.{code}")) for code in INFO_NOTES)
+
+
+# =============================================================================
+# NUMBERS — with both separators, the decimal mark is the last one
+# =============================================================================
+
+
+def _numbers(out: BRIMParseOutput) -> List[Tuple[str, Decimal, Optional[Decimal]]]:
+    """Each transaction as (type, quantity, cash amount or None)."""
+    return [(tx.type.value, tx.quantity, tx.cash.amount if tx.cash else None) for tx in out.transactions]
+
+
+def _assert_numbers(out: BRIMParseOutput, expected: Sequence[Tuple[str, str, str]]) -> None:
+    """The output is exactly ``expected`` (type, quantity, cash amount), nothing refused and nothing warned."""
+    got = _numbers(out)
+    context = f"validation issues {[(issue.row, issue.code) for issue in out.validation_issues]}, warnings {[notice.message for notice in out.warnings]}"
+    assert got == [(kind, Decimal(quantity), Decimal(amount)) for kind, quantity, amount in expected], context
+    assert out.validation_issues == [] and out.warnings == [], context
+
+
+class TestRevolutNumbers:
+    """Money cells and quantities of both layouts. Invented rows, all far from midnight.
+
+    RED before the fix: a money cell with a dot then a comma; a quantity with both separators, in either order. Guards,
+    green before and after: a money cell with a comma then a dot, a lone decimal comma.
+    """
+
+    @pytest.mark.parametrize(
+        ("written", "read"),
+        [
+            pytest.param("€1.234,56", "1234.56", id="dot-then-comma"),
+            pytest.param("€1.234.567,89", "1234567.89", id="dot-groups-then-comma"),
+            pytest.param("€1,234.56", "1234.56", id="comma-then-dot"),
+            pytest.param("€1,234,567.89", "1234567.89", id="comma-groups-then-dot"),
+            pytest.param("€0,01", "0.01", id="lone-comma"),
+        ],
+    )
+    def test_invest_amount(self, tmp_path: Path, written: str, read: str):
+        """``Total Amount`` of a cash top-up."""
+        out = _parse(_write(tmp_path, INVEST_HEADER, [f'2024-03-01T08:00:00.000Z,,CASH TOP-UP,,,"{written}",EUR,1.00']))
+
+        _assert_numbers(out, [("DEPOSIT", "0", read)])
+
+    @pytest.mark.parametrize(
+        ("written", "read"),
+        [
+            pytest.param("1.000,5", "1000.5", id="dot-then-comma"),
+            pytest.param("1.234.567,5", "1234567.5", id="dot-groups-then-comma"),
+            pytest.param("1,000.5", "1000.5", id="comma-then-dot"),
+            pytest.param("1,234,567.5", "1234567.5", id="comma-groups-then-dot"),
+            pytest.param("0,5", "0.5", id="lone-comma"),
+        ],
+    )
+    @pytest.mark.parametrize(("kind", "quantity_sign", "amount"), [pytest.param("BUY", "", "-500", id="buy"), pytest.param("SELL", "-", "500", id="sell")])
+    def test_invest_quantity(self, tmp_path: Path, kind: str, quantity_sign: str, amount: str, written: str, read: str):
+        """``Quantity`` of a buy and of a sale."""
+        out = _parse(_write(tmp_path, INVEST_HEADER, [f'2024-03-01T08:00:00.000Z,AAPL,{kind} - MARKET,"{written}",€0.50,€500,EUR,1.00']))
+
+        _assert_numbers(out, [(kind, f"{quantity_sign}{read}", amount)])
+
+    @pytest.mark.parametrize(
+        ("value", "fee", "read_value", "read_fee"),
+        [
+            pytest.param("€1.234,56", "€1.002,50", "1234.56", "1002.50", id="dot-then-comma"),
+            pytest.param("€1.234.567,89", "€1.234.000,25", "1234567.89", "1234000.25", id="dot-groups-then-comma"),
+            pytest.param("€1,234.56", "€1,002.50", "1234.56", "1002.50", id="comma-then-dot"),
+        ],
+    )
+    def test_crypto_value_and_fee(self, tmp_path: Path, value: str, fee: str, read_value: str, read_fee: str):
+        """``Value`` and ``Fees`` of a crypto buy."""
+        out = _parse(_write(tmp_path, CRYPTO_HEADER, [_crypto_row("BTC", "Buy", "0.5", "22 Nov 2026, 12:00:00", value=value, fees=fee)]))
+
+        _assert_numbers(out, [("BUY", "0.5", f"-{read_value}"), ("FEE", "0", f"-{read_fee}")])
+
+    @pytest.mark.parametrize(
+        ("written", "read"),
+        [
+            pytest.param("1.000,5", "1000.5", id="dot-then-comma"),
+            pytest.param("1,000.5", "1000.5", id="comma-then-dot"),
+            pytest.param("0,5", "0.5", id="lone-comma"),
+        ],
+    )
+    @pytest.mark.parametrize(("kind", "tx_type", "quantity_sign", "amount"), [pytest.param("Buy", "BUY", "", "-5", id="buy"), pytest.param("Sell", "SELL", "-", "5", id="sell")])
+    def test_crypto_quantity(self, tmp_path: Path, kind: str, tx_type: str, quantity_sign: str, amount: str, written: str, read: str):
+        """``Quantity`` of a crypto buy and sale."""
+        out = _parse(_write(tmp_path, CRYPTO_HEADER, [_crypto_row("BTC", kind, written, "22 Nov 2026, 12:00:00")]))
+
+        _assert_numbers(out, [(tx_type, f"{quantity_sign}{read}", amount)])

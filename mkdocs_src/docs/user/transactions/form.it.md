@@ -102,7 +102,7 @@ Finché il contatore non si azzera, non viene inviato nulla al server, *valido* 
 
 ## 📎 Spese collegate {: #linked-charges }
 
-Una **Commissione** o un'**Imposta** può essere collegata alla transazione per cui è stata pagata. Il modulo di un Acquisto, una Vendita, un Dividendo, un Interesse, un Deposito o un Prelievo elenca le sue spese in **Spese collegate**, con **+ Commissione** e **+ Imposta**; il modulo di una Commissione o di un'Imposta mostra **Collegamento**.
+Una **Commissione** o un'**Imposta** può essere collegata alla transazione per cui è stata pagata. Il modulo di un Acquisto, una Vendita, un Dividendo, un Interesse, un Deposito, un Prelievo o un Premio elenca le sue spese in **Spese collegate**, con **+ Commissione** e **+ Imposta**; il modulo di una Commissione o di un'Imposta mostra **Collegamento**.
 
 Come usare entrambi: [Spese collegate nel modulo](linked-charges/form.md).
 

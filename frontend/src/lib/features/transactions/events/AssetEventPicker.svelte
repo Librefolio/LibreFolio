@@ -17,6 +17,7 @@
     import {Plus} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {formatExactDecimal, formatFixed} from '$lib/utils/core/formatFixed';
+    import {addDays} from '$lib/utils/dateOnly';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {registerPortfolioMutationListener} from '$lib/stores/portfolio/portfolioMutation';
 
@@ -107,13 +108,9 @@
 
     let fetchTimer: ReturnType<typeof setTimeout> | null = null;
 
+    /** The calendar days ± `days` around `date`: shifted in UTC, so a daylight-saving change never moves an end by a day. */
     function computeDateRange(date: string, days: number): {start: string; end: string} {
-        const d = new Date(date);
-        const start = new Date(d);
-        start.setDate(start.getDate() - days);
-        const end = new Date(d);
-        end.setDate(end.getDate() + days);
-        return {start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10)};
+        return {start: addDays(date, -days), end: addDays(date, days)};
     }
 
     async function fetchEvents(aid: number, date: string, days: number) {
