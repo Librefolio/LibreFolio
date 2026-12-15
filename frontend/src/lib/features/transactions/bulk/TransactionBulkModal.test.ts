@@ -1065,7 +1065,7 @@ describe('TransactionBulkModal — W-B87: the possible-split banner', () => {
     });
 
     it('a ratio the importer suggested is prefilled in the mini modal as given', async () => {
-        await importIntoNewEditor([importedSplit('W-B87 split', [splitTodo({held_before: '0.08215962', ratio: '3', suggested_ratio: '3', rounding_delta: '0'})])]);
+        await importIntoNewEditor([importedSplit('W-B87 split', [splitTodo({held_before: '0.08215962', ratio: '3', suggested_ratio: '3'})])]);
 
         await fireEvent.click(within(bannerRowOf('W-B87 split')).getByTestId('possible-split-create'));
 

@@ -76,7 +76,6 @@ function entryOf(overrides: Partial<PossibleSplitEntry> = {}): PossibleSplitEntr
         isin: null,
         ratio: null,
         suggestedRatio: null,
-        roundingDelta: null,
         heldBefore: null,
         ...overrides,
     };
