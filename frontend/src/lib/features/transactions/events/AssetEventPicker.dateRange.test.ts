@@ -27,7 +27,7 @@ const ASSET_ID = 7;
 
 /** Every date range the picker asked for, in order. */
 function requestedRanges(): Array<{start: string; end: string}> {
-    return query.mock.calls.map((call) => (call[0] as Array<{date_range: {start: string; end: string}}>)[0].date_range);
+    return query.mock.calls.map((call) => (call[0] as unknown as Array<{date_range: {start: string; end: string}}>)[0].date_range);
 }
 
 function mount(txDate: string, value: number | null = null) {
