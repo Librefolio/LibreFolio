@@ -10,6 +10,7 @@
 import {generateUUID} from '$lib/utils/core/uuid';
 import {addDays} from '$lib/utils/dateOnly';
 import {fractionToPercent, percentToFraction} from '$lib/utils/core/exactDecimal';
+import {floatDecimalText} from '$lib/utils/core/formatFixed';
 
 export interface ScheduleRow {
     id: string;
@@ -29,7 +30,8 @@ export interface AssetEventRow {
     id: string;
     date: string;
     type: 'INTEREST' | 'PRICE_ADJUSTMENT' | 'MATURITY_SETTLEMENT';
-    value: number;
+    /** The amount as a plain decimal text, as stored and as sent (DF-8h-6b): never a float, never an exponent. */
+    value: string;
     currency: string;
     notes: string;
 }
@@ -119,12 +121,19 @@ export function deserializeSchedule(val: Record<string, any> | null | undefined)
 }
 
 /** Convert persisted asset-event points into editable event rows. */
+/** An event's stored amount as a decimal text: a text as it is, a number of an older payload as its shortest decimal, else 0. */
+function eventValueText(value: unknown): string {
+    if (typeof value === 'number') return floatDecimalText(value) ?? '0';
+    if (typeof value === 'string' && value.trim() !== '') return value.trim();
+    return '0';
+}
+
 export function deserializeEvents(events: any[], todayISO: string): AssetEventRow[] {
     return events.map((e: any) => ({
         id: generateUUID(),
         date: e.date ?? todayISO,
         type: e.type ?? 'INTEREST',
-        value: Number(e.value?.amount ?? e.value ?? 0),
+        value: eventValueText(e.value?.amount ?? e.value ?? 0),
         currency: e.value?.code ?? e.currency ?? '',
         notes: e.notes ?? '',
     }));
