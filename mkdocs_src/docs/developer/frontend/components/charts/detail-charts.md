@@ -108,7 +108,11 @@ tooltip already built.
     view follows it. `toDisplaySeries()` leaves every day of such a series empty, at every resolution, and
     `computeGhostSeries()` keeps the ghost's label (the main row's currency badge reads from it that the data was
     converted) with no point, instead of drawing the absolute values on a % axis or a flat 0 %. The absolute view is
-    unaffected. The candles' `toPercent()` (`candlestickChartHelpers.ts`) still passes the values through on a zero base.
+    unaffected. The candles follow it too: `toPercent()` (`candlestickChartHelpers.ts`) gives `null` on a zero base,
+    `buildOhlcQuad()` gives `null` and `buildCandleSeriesData()` gives ECharts' empty value, a gap, never `null`
+    (a `null` item crashes a candlestick series on a category axis). The overlay signals' percentage view
+    (`ChartSignal`, the asset and FX comparisons, the backend renderer) reads `rebasePoint()` of
+    `utils/core/changePct.ts`: over a base of 0 a point is `missing`, and a backend series is not drawn.
 
 ## 💱 FX detail: Prices and Rolling Return {: #fx-detail-prices-and-rolling-return }
 

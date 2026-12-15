@@ -21,16 +21,9 @@ import {truncateName} from '$lib/utils/text';
 import {aggregateLineSeries, bucketEventMarkers, mapDateToBucket, type ChartResolution} from './timeSeriesAggregation';
 import {formatPrice} from '$lib/utils/core/formatFixed';
 import {formatPercent} from '$lib/utils/core/formatPercent';
+import {changePct, rebasePoint} from '$lib/utils/core/changePct';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {CHART_GAIN_LOSS, PRICE_SERIES} from '$lib/theme/chartTheme';
-
-/**
- * The change in %, or null when the start is zero: the move is then unknown, not 0 % (night decision N65). The one Δ%
- * rule of the charts: the ruler (`MeasureSignal`) and the main tooltip's delta (`buildDeltaHtml`, J-44) read it.
- */
-export function changePct(startValue: number, endValue: number): number | null {
-    return startValue !== 0 ? ((endValue - startValue) / startValue) * 100 : null;
-}
 
 /** A resolved logical date span the chart is currently showing. */
 export interface LogicalVisibleRange {
@@ -207,11 +200,7 @@ export function toDisplaySeries(data: LineDataPoint[], viewMode: ViewMode): Line
     if (viewMode === 'absolute' || data.length === 0) return data;
     const baseValue = data.find((point) => !point.missing)?.value;
     if (baseValue === undefined) return data;
-    return data.map((d) => {
-        if (d.missing) return d;
-        const change = changePct(baseValue, d.value);
-        return change === null ? {...d, value: 0, missing: true} : {...d, value: change};
-    });
+    return data.map((d) => (d.missing ? d : rebasePoint(d, baseValue)));
 }
 
 /**

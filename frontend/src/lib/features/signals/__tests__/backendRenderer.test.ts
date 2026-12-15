@@ -194,6 +194,28 @@ describe('canonical backend signal renderer', () => {
         }
     });
 
+    it('draws nothing for a base-percentage series when the chart opens at 0: the % of a move from 0 is unknown (N65), never the raw values on a % axis', () => {
+        const openAtZero = [
+            {date: '2026-07-22', value: 0},
+            {date: '2026-07-23', value: 110},
+        ];
+        const lines = renderBackendSignalResult(resultWithSeries('MACD', [{...lineSeries('macd', 'price', [100, 110]), view_transform: 'base_percentage'}]), config, {baseData: openAtZero, viewMode: 'percentage'});
+        const bands = renderBackendSignalResult(resultWithSeries('BOLLINGER', [bandSeries('bands')]), config, {baseData: openAtZero, viewMode: 'percentage'});
+
+        expect(lines.signals, 'a line over a base of 0').toEqual([]);
+        expect(bands.signals, 'a band over a base of 0').toEqual([]);
+    });
+
+    it('still draws the same series in the absolute view when the chart opens at 0', () => {
+        const openAtZero = [
+            {date: '2026-07-22', value: 0},
+            {date: '2026-07-23', value: 110},
+        ];
+        const outcome = renderBackendSignalResult(resultWithSeries('MACD', [{...lineSeries('macd', 'price', [100, 110]), view_transform: 'base_percentage'}]), config, {baseData: openAtZero, viewMode: 'absolute'});
+
+        expect(outcome.signals[0].data.map((point) => point.value)).toEqual([100, 110]);
+    });
+
     it('renders AREA output with plugin-owned MIN aggregation and fill opacity', () => {
         const rendered = renderBackendSignalResult(resultWithSeries('RISK_DRAWDOWN', [areaSeries('drawdown')]), config, {
             baseData,
