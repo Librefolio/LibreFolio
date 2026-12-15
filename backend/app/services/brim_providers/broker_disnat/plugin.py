@@ -116,8 +116,14 @@ class DisnatBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # 1.0.2 — the rows it leaves out are reported with the shared notices (``RowSkips``), grouped by reason, with the invitation to open an issue (beta).
         # 1.0.1 — the warnings carry a code and their values (``io.coded``), their text unchanged.
-        return "1.0.1"
+        return "1.0.2"
+
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
 
     def can_parse(self, file_path: Path) -> bool:
         """Detect Disnat format by checking distinctive French/Canadian CSV headers."""
@@ -127,6 +133,7 @@ class DisnatBrokerProvider(BRIMProvider):
         """Parse Disnat CSV export file."""
         transactions: List[TXCreateItem] = []
         warnings: List[str] = []
+        skips = io.RowSkips()
         validation_issues: List[BRIMValidationIssue] = []
         extracted_assets_raw: Dict[int, Dict[str, Optional[str]]] = {}
         asset_to_fake_id: Dict[str, int] = {}
@@ -137,28 +144,29 @@ class DisnatBrokerProvider(BRIMProvider):
         try:
             with self._open_text(file_path) as f:
                 reader = csv.DictReader(f, delimiter=detected_delim)
+                skips.set_headers(reader.fieldnames)
                 row_num = 1
                 for row in reader:
                     row_num += 1
 
                     tx_type_raw = _clean_cell(row.get(COL_TYPE))
                     if not tx_type_raw:
-                        warnings.append(io.coded("row_empty_type", f"Row {row_num}: empty transaction type, skipping", row=row_num))
+                        skips.unreadable(row_num, row, "empty transaction type")
                         continue
 
                     tx_type = _map_transaction_type(tx_type_raw)
                     if tx_type is None:
-                        warnings.append(io.coded("row_unknown_type", f"Row {row_num}: unknown type '{tx_type_raw}', skipping", row=row_num, type=tx_type_raw))
+                        skips.unknown(row_num, row, f"unknown type: '{tx_type_raw}'")
                         continue
 
                     tx_date = _parse_disnat_date(row.get(COL_TRADE_DATE) or "") or _parse_disnat_date(row.get(COL_SETTLEMENT_DATE) or "")
                     if not tx_date:
-                        warnings.append(io.coded("row_invalid_date", f"Row {row_num}: invalid date, skipping", row=row_num))
+                        skips.unreadable(row_num, row, "invalid date")
                         continue
 
                     amount = io.normalize_cash_sign(tx_type, _parse_disnat_number(row.get(COL_AMOUNT) or ""))
                     if amount is None or amount == 0:
-                        warnings.append(io.coded("row_missing_cash_amount", f"Row {row_num}: missing cash amount for '{tx_type_raw}', skipping", row=row_num, type=tx_type_raw))
+                        skips.unreadable(row_num, row, f"missing cash amount for '{tx_type_raw}'")
                         continue
 
                     quantity = _parse_disnat_number(row.get(COL_QUANTITY) or "") or Decimal("0")
@@ -176,7 +184,7 @@ class DisnatBrokerProvider(BRIMProvider):
                     asset_id = None
                     if io.requires_asset(tx_type) or (io.may_link_asset(tx_type) and symbol):
                         if not symbol:
-                            warnings.append(io.coded("row_requires_asset_symbol", f"Row {row_num}: {tx_type.value} requires asset symbol, skipping", row=row_num, type=tx_type.value))
+                            skips.unreadable(row_num, row, f"{tx_type.value} requires asset symbol")
                             continue
                         if symbol in asset_to_fake_id:
                             asset_id = asset_to_fake_id[symbol]
@@ -223,7 +231,7 @@ class DisnatBrokerProvider(BRIMProvider):
         }
 
         logger.info("Disnat file parsed", transaction_count=len(transactions), warning_count=len(warnings), asset_count=len(extracted_assets))
-        return BRIMParseOutput(transactions=transactions, warnings=warnings, validation_issues=validation_issues, extracted_assets=extracted_assets)
+        return BRIMParseOutput(transactions=transactions, warnings=[*warnings, *skips.notices()], validation_issues=validation_issues, extracted_assets=extracted_assets)
 
     @property
     def test_file_pattern(self) -> Optional[str]:

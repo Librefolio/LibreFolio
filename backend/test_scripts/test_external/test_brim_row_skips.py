@@ -60,17 +60,16 @@ UI_LANGUAGES = ("en", "it", "fr", "es")
 # The plugins W-B86 and D-W85-4 cover, and the plugin that has its own cure and test.
 OWN_CODE_DANSKE = "broker_danske_bank"
 
-# The plugins the beta decision of 19/10/2026 leaves out («only the stable plugins»): their rows left out are not classified yet.
+# The plugins the beta decision of 19/10/2026 left out («only the stable plugins»): their rows left out are not classified yet.
+# Lot L10 (developer decision 15/12/2026) reverses it plugin by plugin: a beta plugin leaves its rows out through RowSkips as the stable ones do
+# (and ``parse_file`` marks its notices ``beta``, see test_brim_beta_importers.py). Avanza, Bux and Disnat have moved to ROW_SKIPS_BY_PLUGIN.
 ROW_SKIPS_PENDING = frozenset(
     {
-        "broker_avanza",
         "broker_bitvavo",
-        "broker_bux",
         "broker_coinbase",
         "broker_cointracking",
         "broker_cryptocom",
         "broker_delta",
-        "broker_disnat",
         "broker_finpension",
         "broker_freetrade",
         "broker_generic_csv",
@@ -98,6 +97,9 @@ NEW_VERSIONS = {
     "broker_fineco": "1.6.0",  # project 66 P2a: the commission is linked to its trade
     "broker_intesa": "1.1.0",  # lane 82 LABELS: leaves the beta, RowSkips for the rows left out
     "broker_xtb": "2.1.0",  # lane 83: the History report workbook only, RowSkips for the rows left out; 2.1.0 lot 83-B: the cash keeps the sign of Amount
+    "broker_avanza": "1.3.2",  # lane K3 L10: the rows it leaves out are RowSkips notices (they were a code per row since 1.3.1)
+    "broker_bux": "1.2.2",  # lane K3 L10: the same
+    "broker_disnat": "1.0.2",  # lane K3 L10: the same
 }
 
 
@@ -402,6 +404,15 @@ _DEBLOCK = "deblock-crypto-transactions.csv"
 _INTESA_ROW = ["15/07/2026", "Cedole", "Cedole Su EUR 35.00000 BTPIT 28GN30 160", "Conto 0000/00000000", "CONTABILIZZATO", "Interessi e cedole", "EUR", "122,5", "", ""]
 _INTESA = "intesa-lista.csv"
 
+# Avanza, Bux and Disnat (lane K3 L10), laid out by column name under the header of the sample: a deposit each, which imports as it is.
+# Each case changes one field, so the reason of the notice names that field.
+_AVANZA_ROW = {"Datum": "2025-04-01", "Konto": "Synthetic", "Typ av transaktion": "Insättning", "Värdepapper/beskrivning": "Synthetic movement", "Belopp": "100", "Transaktionsvaluta": "SEK"}
+_AVANZA = "avanza-export.csv"
+_BUX_ROW = {"Transaction Time (CET)": "2025-04-01 10:00:00.000000", "Transaction Category": "transfers", "Transaction Type": "SEPA Deposit", "Transaction Amount": "100", "Transaction Currency": "EUR"}
+_BUX = "bux-export.csv"
+_DISNAT_ROW = {"Date de transaction": "2025-04-01", "Date de règlement": "2025-04-01", "Type de transaction": "DEPOT", "Description": "Synthetic movement", "Quantité": "0", "Montant de l'opération": "100", "Devise du compte": "CAN"}
+_DISNAT = "disnat-export.csv"
+
 _SCALABLE_ROW = {"date": "2026-05-04", "time": "10:00:00", "reference": "SCALROWSKIP1", "description": "Synthetic movement", "assetType": "Cash", "type": "Deposit", "amount": "100", "currency": "EUR", "lf_id": "synthSKIP000000001", "lf_account_index": "1"}
 
 SKIP_CASES: Tuple[SkipCase, ...] = (
@@ -483,6 +494,13 @@ SKIP_CASES: Tuple[SkipCase, ...] = (
     # --- Deblock (1.0.0): a type nobody has seen in its export (staking through Kamino) is unknown; an amount with a comma is unreadable (no clock: the date is not the reason)
     SkipCase("deblock-unknown-type", "broker_deblock", _DEBLOCK, {**_DEBLOCK_ROW, "Transaction Type": "Reward", "Transaction Description": "kamino staking"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="kamino staking"),
     SkipCase("deblock-unreadable-amount", "broker_deblock", _DEBLOCK, {**_DEBLOCK_ROW, "Amount Sent": "10,00"}, ROWS_UNREADABLE, kind="unreadable", delimiter=","),
+    # --- Avanza, Bux and Disnat (beta, lane K3 L10): a type nobody maps is unknown; a date that cannot be read is unreadable (the reason names the field)
+    SkipCase("avanza-unknown-type", "broker_avanza", _AVANZA, {**_AVANZA_ROW, "Typ av transaktion": "Mystery"}, ROWS_NOT_RECOGNIZED, reason_has="mystery"),
+    SkipCase("avanza-invalid-date", "broker_avanza", _AVANZA, {**_AVANZA_ROW, "Datum": "not-a-date"}, ROWS_UNREADABLE, kind="unreadable", reason_has="invalid date"),
+    SkipCase("bux-unknown-type", "broker_bux", _BUX, {**_BUX_ROW, "Transaction Type": "Mystery", "Transaction Category": "other"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="mystery"),
+    SkipCase("bux-invalid-date", "broker_bux", _BUX, {**_BUX_ROW, "Transaction Time (CET)": "not-a-date"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid date"),
+    SkipCase("disnat-unknown-type", "broker_disnat", _DISNAT, {**_DISNAT_ROW, "Type de transaction": "MYSTERY"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="mystery"),
+    SkipCase("disnat-invalid-date", "broker_disnat", _DISNAT, {**_DISNAT_ROW, "Date de transaction": "-", "Date de règlement": "-"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid date"),
     # --- Intesa Sanpaolo (lane 82 LABELS, leaves the beta): an Operazione it does not map is unknown (the reason names it); an Operazione without a
     # readable Data, or a mapped one without a readable Importo, is unreadable (the reason names the field). One defect per row: the date is read first.
     SkipCase("intesa-unknown-operation", "broker_intesa", _INTESA, _with(_INTESA_ROW, c1="Zorglub", c2="Zorglub prova"), ROWS_NOT_RECOGNIZED, reason_has="zorglub"),
@@ -888,6 +906,9 @@ ROW_SKIPS_BY_PLUGIN: Dict[str, PluginSkips] = {
         "still beta, but uses the shared notices since lane 83; 2.0.0 reads only the History report workbook (.xlsx), which this file cannot build from a text sample: its unknown, unreadable and unpaired-transfer rows are tested in test_brim_xtb.py",
         own_test="test_brim_xtb.py",
     ),
+    "broker_avanza": PluginSkips("avanza-unknown-type", "avanza-invalid-date", "beta since lane K3 L10: the other rows it cannot import are tested in test_brim_beta_importers.py"),
+    "broker_bux": PluginSkips("bux-unknown-type", "bux-invalid-date", "beta since lane K3 L10: the other rows it cannot import are tested in test_brim_beta_importers.py"),
+    "broker_disnat": PluginSkips("disnat-unknown-type", "disnat-invalid-date", "beta since lane K3 L10: the other rows it cannot import are tested in test_brim_beta_importers.py"),
     "broker_intesa": PluginSkips("intesa-unknown-operation", "intesa-unreadable-date", "left the beta in lane 82 LABELS: an unreadable Importo is rows_unreadable too; the patrimonio snapshot keeps its plain strings"),
     "broker_deblock": PluginSkips(
         "deblock-unknown-type",

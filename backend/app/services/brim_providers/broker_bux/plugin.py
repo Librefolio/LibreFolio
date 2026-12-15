@@ -132,10 +132,11 @@ class BUXBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # 1.2.2 — the rows it leaves out are reported with the shared notices (``RowSkips``), grouped by reason, with the invitation to open an issue (beta).
         # 1.2.1 — the warnings carry a code and their values (``io.coded``), their text unchanged.
         # 1.2.0 — a dividend withheld in full (net 0) is imported, gross and tax.
         # 1.1.0 — a dividend whose tax the file proves is gross, with a TAX linked to it.
-        return "1.2.1"
+        return "1.2.2"
 
     @property
     def icon_url(self) -> Optional[str]:
@@ -145,6 +146,11 @@ class BUXBrokerProvider(BRIMProvider):
     def docs_url(self) -> Optional[str]:
         return "/mkdocs/user/transactions/import/bux/"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect BUX format by checking distinctive CSV headers."""
         return io.first_line_has(file_path, ("transaction time (cet)", "transaction category", "transaction type", "asset id", "asset quantity", "dividend net amount"))
@@ -153,6 +159,7 @@ class BUXBrokerProvider(BRIMProvider):
         """Parse BUX CSV export file."""
         transactions: List[TXCreateItem] = []
         warnings: List[str] = []
+        skips = io.RowSkips()
         validation_issues: List[BRIMValidationIssue] = []
         extracted_assets_raw: Dict[int, Dict[str, Optional[str]]] = {}
         asset_to_fake_id: Dict[str, int] = {}
@@ -163,6 +170,7 @@ class BUXBrokerProvider(BRIMProvider):
         try:
             with self._open_text(file_path) as f:
                 reader = csv.DictReader(f, delimiter=detected_delim)
+                skips.set_headers(reader.fieldnames)
                 row_num = 1
                 for row in reader:
                     row_num += 1
@@ -170,17 +178,17 @@ class BUXBrokerProvider(BRIMProvider):
                     tx_type_raw = (row.get(COL_TYPE) or "").strip()
                     category = (row.get(COL_CATEGORY) or "").strip()
                     if not tx_type_raw:
-                        warnings.append(io.coded("row_empty_type", f"Row {row_num}: empty transaction type, skipping", row=row_num))
+                        skips.unreadable(row_num, row, "empty transaction type")
                         continue
 
                     tx_type = _map_transaction_type(tx_type_raw, category)
                     if tx_type is None:
-                        warnings.append(io.coded("row_unknown_type", f"Row {row_num}: unknown type '{tx_type_raw}', skipping", row=row_num, type=tx_type_raw))
+                        skips.unknown(row_num, row, f"unknown type: '{tx_type_raw}'")
                         continue
 
                     tx_date = _parse_bux_datetime(row.get(COL_TIME) or "")
                     if not tx_date:
-                        warnings.append(io.coded("row_invalid_date_value", f"Row {row_num}: invalid date '{row.get(COL_TIME, '')}', skipping", row=row_num, value=row.get(COL_TIME, "")))
+                        skips.unreadable(row_num, row, "invalid date")
                         continue
 
                     amount, currency = _row_amount_currency(row, tx_type)
@@ -190,7 +198,7 @@ class BUXBrokerProvider(BRIMProvider):
                     if split:
                         amount = split[0]
                     if amount is None or amount == 0:
-                        warnings.append(io.coded("row_missing_cash_amount", f"Row {row_num}: missing cash amount for '{tx_type_raw}', skipping", row=row_num, type=tx_type_raw))
+                        skips.unreadable(row_num, row, f"missing cash amount for '{tx_type_raw}'")
                         continue
 
                     quantity = _parse_bux_number(row.get(COL_QUANTITY) or "") or Decimal("0")
@@ -207,7 +215,7 @@ class BUXBrokerProvider(BRIMProvider):
                     asset_id = None
                     if io.requires_asset(tx_type) or (io.may_link_asset(tx_type) and isin):
                         if not isin:
-                            warnings.append(io.coded("row_requires_asset_identifier", f"Row {row_num}: {tx_type.value} requires asset identifier, skipping", row=row_num, type=tx_type.value))
+                            skips.unreadable(row_num, row, f"{tx_type.value} requires asset identifier")
                             continue
                         if isin in asset_to_fake_id:
                             asset_id = asset_to_fake_id[isin]
@@ -278,7 +286,7 @@ class BUXBrokerProvider(BRIMProvider):
         }
 
         logger.info("BUX file parsed", transaction_count=len(transactions), warning_count=len(warnings), asset_count=len(extracted_assets))
-        return BRIMParseOutput(transactions=transactions, warnings=warnings, validation_issues=validation_issues, extracted_assets=extracted_assets)
+        return BRIMParseOutput(transactions=transactions, warnings=[*warnings, *skips.notices()], validation_issues=validation_issues, extracted_assets=extracted_assets)
 
     @property
     def test_file_pattern(self) -> Optional[str]:
