@@ -8,6 +8,12 @@ accrual on them: a day's interest is the simple interest of one day, on the prin
 
 A bond's annual coupon from its period coupon (``annual_coupon_rate``) lives here too: the profile enricher of Borsa
 Italiana fills the annual rate this way when the page gives only the coupon of each period (an ordinary BTP).
+
+ACT/ACT ICMA (``act_act_icma_fraction``) is the bond market's count on the coupon periods themselves, so it takes the
+bond's regular coupon dates, not two dates alone: the coupon calendar (``coupon_calendar``) prorates a short or long
+first coupon with it. Those dates are ``anchored_coupon_date``: whole months from the maturity, with the end-of-month
+rule. Unlike ``utils.datetime_utils.months_before`` (a window's start, clamped), it goes both ways and keeps a
+month-end anchor on every month's last day.
 """
 
 from __future__ import annotations
@@ -244,3 +250,50 @@ def annual_coupon_rate(period_rate: Decimal, frequency: str) -> Decimal | None:
     fraction alike). None for a coupon paid at maturity or an unknown frequency."""
     count = COUPONS_PER_YEAR.get(frequency)
     return period_rate * count if count is not None else None
+
+
+def anchored_coupon_date(anchor: date, months: int) -> date:
+    """The date ``months`` calendar months from ``anchor`` (negative: before it), counted from the anchor itself.
+
+    The day is the anchor's, clamped to the length of the target month; an anchor on the last day of its month gives
+    the last day of every month (the end-of-month rule). 2027-03-31 − 1 month is 2027-02-28, − 2 is 2027-01-31: each
+    date is anchored to ``anchor``, never to the one before it, so a 31 never drifts to 30 and then 28.
+    """
+    year, month_index = divmod(anchor.year * 12 + anchor.month - 1 + months, 12)
+    month = month_index + 1
+    last_day = calendar.monthrange(year, month)[1]
+    if anchor.day == calendar.monthrange(anchor.year, anchor.month)[1]:
+        return date(year, month, last_day)
+    return date(year, month, min(anchor.day, last_day))
+
+
+def act_act_icma_fraction(start: date, end: date, *, anchor: date, months: int) -> Decimal:
+    """ACT/ACT ICMA: the year fraction from ``start`` to ``end`` on the coupon periods of a bond.
+
+    The quasi-coupon dates are ``anchored_coupon_date(anchor, k × months)`` for every integer ``k`` (``anchor`` is a
+    regular coupon date, as a rule the maturity; ``months`` the length of a regular period, 12 ÷ the coupons a year).
+    Each quasi-period the span touches counts the days of the span inside it over its own length × the coupons a year:
+    a whole regular period is exactly 1 ÷ the coupons a year; a short first coupon a part of one; a long first coupon
+    one whole period plus a part of the one before. 0 for an empty or reversed span.
+    """
+    if months <= 0 or 12 % months:
+        raise ValueError(f"A coupon period of {months} months does not divide the year")
+    if end <= start:
+        return Decimal(0)
+    per_year = 12 // months
+    # The quasi-period holding ``start``: a first guess from the months between, then a step either way.
+    step = ((start.year - anchor.year) * 12 + start.month - anchor.month) // months
+    while anchored_coupon_date(anchor, step * months) > start:
+        step -= 1
+    while anchored_coupon_date(anchor, (step + 1) * months) <= start:
+        step += 1
+    total = Decimal(0)
+    period_start = anchored_coupon_date(anchor, step * months)
+    while period_start < end:
+        period_end = anchored_coupon_date(anchor, (step + 1) * months)
+        days = (min(end, period_end) - max(start, period_start)).days
+        if days > 0:
+            total += Decimal(days) / (Decimal((period_end - period_start).days) * per_year)
+        step += 1
+        period_start = period_end
+    return total
