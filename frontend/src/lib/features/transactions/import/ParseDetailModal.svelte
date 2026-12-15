@@ -16,7 +16,7 @@
     import {getTransactionTypeIconUrl} from '$lib/features/transactions/transactionTypeStore';
     import {getIndexColor} from '$lib/utils/colors';
     import {resolveIssueMessage, translateFieldName} from '$lib/features/transactions/resolveValidationMessage';
-    import {formatBrimMoney, resolveBrimTodoMessage} from '$lib/features/transactions/resolveBrimNotice';
+    import {formatBrimMoney, resolveBrimSplitSuggestions, resolveBrimTodoEvidence, resolveBrimTodoMessage} from '$lib/features/transactions/resolveBrimNotice';
     import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
     import BrimNoticeList from '$lib/features/transactions/import/BrimNoticeList.svelte';
     import {splitNotices} from '$lib/features/transactions/import/importNotices';
@@ -214,8 +214,8 @@
             facts.push({key: 'nominale', label: $t('importWizard.fixStep.splitNominalLabel'), value: todoMoney(ctx.nominale, ctx.currency) ?? maskable(String(ctx.nominale))});
             used.add('nominale').add('nominale_row');
         }
-        const suggestions = Array.isArray(ctx.split_suggestions) ? ctx.split_suggestions.filter((s): s is string => typeof s === 'string' && s !== '') : [];
-        if (Array.isArray(ctx.split_suggestions)) used.add('split_suggestions');
+        const suggestions = resolveBrimSplitSuggestions(ctx, $t);
+        if (Array.isArray(ctx.split_suggestions)) used.add('split_suggestions').add('split_suggestion_codes');
 
         const rest = Object.fromEntries(Object.entries(ctx).filter(([name]) => !used.has(name)));
         return {message, facts, suggestions, technical: Object.keys(rest).length > 0 ? JSON.stringify(rest, null, 2) : null};
@@ -443,7 +443,7 @@
                                             </ul>
                                         </div>
                                     {/if}
-                                    {#each todo.evidence ?? [] as evidence}
+                                    {#each resolveBrimTodoEvidence({reasonCode: todo.reason_code, context: todo.context, evidence: todo.evidence}, $t) as evidence}
                                         <BrimEvidenceTable {evidence} tone={isBlocker ? 'blocker' : 'warning'} collapsible />
                                     {/each}
                                     {#if view.technical}
