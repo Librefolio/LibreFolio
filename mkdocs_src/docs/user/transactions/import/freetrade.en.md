@@ -28,7 +28,7 @@ To export your transaction statement from Freetrade:
 
 - UK-based broker.
 - Supports equity and ETF trades, dividends, interest on cash (`INTEREST_FROM_CASH`, imported as an Interest transaction), cash deposits, and withdrawals.
-- The stamp duty column is not imported as a **Tax** of its own: the cash of a trade is the file's `Total Amount`.
+- On a buy or a sell, the `Stamp Duty` becomes a **Tax** and the `FX Fee Amount` a **Fee**, each [linked to the trade](../form.md#linked-charges) and named in its description. The cash of the trade is the file's `Total Amount` without them. This applies from this version on: transactions imported before are not changed.
 - A dividend in the currency of your account, with tax withheld, is imported gross, with a **Tax** row
   [linked to it](../form.md#linked-charges), also when the tax takes all of it. Both figures are the file's.
 - A dividend paid in another currency is the `Total Amount` you received, net of the tax, with no Tax row.
