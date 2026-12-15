@@ -17,10 +17,11 @@ that two readings of the same ledger always agree, they are:
   that raises instead of rounding; quantities below the Dashboard's dust threshold are kept;
 * canonical: a line that sums to zero is left out (an absent line is zero), the others are sorted, and every amount is
   written in plain decimal notation without trailing zeros, never «-0». ``from_json`` reads back only that text: an
-  optional «-», at most 60 digits before the point and 60 after it, the precision of the exact context. A manifest
+  optional «-», at most 700 digits before the point and 700 after it, the precision of the exact context. A manifest
   written by hand therefore cannot make it expand an exponent or an unbounded number (J-27). The round trip holds for
-  every total within that bound, and every ledger the database can hold stays within it: amounts are RealDecimal(18, 6),
-  quantities RealDecimal(22, 10).
+  every total within that bound, and every ledger the database can hold stays within it: an amount or a quantity is a
+  double read back at 15 significant digits, every decimal place kept (DF-8, 15/12/2026), so its digits lie between
+  10**309 and 10**-324, and a sum of any number of them spans fewer than 700.
 
 ``CONTROL_TOTALS_VERSION`` names the method: totals written by another version are not comparable.
 """
@@ -45,8 +46,11 @@ CONTROL_TOTALS_VERSION = 1
 # Rows per query: keyset blocks on the primary key keep the read linear and its memory bounded.
 _BLOCK_SIZE = 5000
 
-# Sums of RealDecimal(18, 6) amounts never need this many digits; a total that would is an error, not a rounding.
-_EXACT = decimal.Context(prec=60, traps=[decimal.InvalidOperation, decimal.DivisionByZero, decimal.Overflow, decimal.Inexact])
+# Sums of amounts and quantities read back from doubles never need this many digits: a double's digits lie between
+# 10**309 and 10**-324 (the smallest subnormal is 5e-324), 633 digits, plus the carries of the sum; DF-8 lifted the
+# scales that made 60 enough. A total that would need more is an error, not a rounding. The digits a sum really has, not
+# this precision, decide its cost.
+_EXACT = decimal.Context(prec=700, traps=[decimal.InvalidOperation, decimal.DivisionByZero, decimal.Overflow, decimal.Inexact])
 
 # An amount as ``to_json`` writes it, the only text ``from_json`` reads: an optional minus, then ASCII digits — at most
 # the exact context's precision before the point and as many after it. ``Decimal`` would also take an exponent («1E+9»),

@@ -35,7 +35,7 @@ tests marked GUARD are green today and must stay green: the value object and its
 and file) and the static guard with its self-test.
 
 Lot J-27 (16/10) narrows ``from_json``: an amount is read only as plain decimal text, of the shape ``to_json`` writes,
-an optional "-" and 1 to 60 ASCII digits, then optionally "." and 1 to 60 more (60 is ``_EXACT.prec``). ``Decimal``
+an optional "-" and 1 to 700 ASCII digits, then optionally "." and 1 to 700 more (700 is ``_EXACT.prec``, DF-8). ``Decimal``
 reads far more, and the canonical form writes it out digit by digit: a hand-written manifest holding "1E+50000000"
 costs 121 MB to read. Its reds are the texts ``Decimal`` reads; its GUARDs are the ones it refuses already, and plain
 text up to the bound, read back canonically as before.
@@ -604,9 +604,10 @@ MALFORMED_MANIFESTS = [
     pytest.param(_manifest_with(("quantities", 0), [1, 10, "1"]), id="quantity-entry-an-array"),
 ]
 
-#: How many digits plain decimal text may hold on each side of the point: ``_EXACT.prec``, and the bound of B-13's own
-#: check (``-?[0-9]{1,60}(\.[0-9]{1,60})?``) before it calls ``from_json``.
-PLAIN_DIGITS = 60
+#: How many digits plain decimal text may hold on each side of the point: ``_EXACT.prec``, 700 since DF-8 (15/12/2026:
+#: the decimal places of an amount or a quantity are no longer limited, and a sum of doubles may span 633 digits; 60
+#: before), and the bound of B-13's own check (``-?[0-9]{1,700}(\.[0-9]{1,700})?``) before it calls ``from_json``.
+PLAIN_DIGITS = 700
 #: The widest side plain decimal text may have, and one digit more.
 WIDEST_SIDE = "9" * PLAIN_DIGITS
 TOO_WIDE_SIDE = "9" * (PLAIN_DIGITS + 1)
@@ -629,10 +630,10 @@ NOT_PLAIN_TEXT = (
     ("underscores", "1_000"),
     ("arabic-indic-digits", "\u0661\u0662\u0663"),  # ARABIC-INDIC DIGIT ONE, TWO, THREE: "\d" and str.isdigit() accept them
     ("full-width-digits", "\uff11\uff12"),  # FULLWIDTH DIGIT ONE, TWO
-    ("61-integer-digits", TOO_WIDE_SIDE),
-    ("61-fraction-digits", f"0.{TOO_WIDE_SIDE}"),
-    ("61-integer-digits-led-by-zeros", "0" * PLAIN_DIGITS + "7"),  # every digit of the text counts, zeros too
-    ("61-fraction-digits-ending-in-zeros", "10.5" + "0" * PLAIN_DIGITS),
+    ("one-integer-digit-too-many", TOO_WIDE_SIDE),
+    ("one-fraction-digit-too-many", f"0.{TOO_WIDE_SIDE}"),
+    ("one-integer-digit-too-many-led-by-zeros", "0" * PLAIN_DIGITS + "7"),  # every digit of the text counts, zeros too
+    ("one-fraction-digit-too-many-ending-in-zeros", "10.5" + "0" * PLAIN_DIGITS),
     ("GUARD-infinity", "Infinity"),
     ("GUARD-nan", "NaN"),
     ("no-integer-digit", ".5"),
@@ -648,10 +649,10 @@ NOT_PLAIN_AMOUNTS = [
 
 #: Plain decimal text and the canonical text it is read as: the bound on each side, a sign that is not a digit, zeros.
 PLAIN_TEXT = (
-    ("60-integer-digits", WIDEST_SIDE, WIDEST_SIDE),
-    ("60-fraction-digits", f"0.{WIDEST_SIDE}", f"0.{WIDEST_SIDE}"),
-    ("60-digits-each-side", f"{WIDEST_SIDE}.{WIDEST_SIDE}", f"{WIDEST_SIDE}.{WIDEST_SIDE}"),
-    ("60-digits-each-side-negative", f"-{WIDEST_SIDE}.{WIDEST_SIDE}", f"-{WIDEST_SIDE}.{WIDEST_SIDE}"),
+    ("widest-integer-side", WIDEST_SIDE, WIDEST_SIDE),
+    ("widest-fraction-side", f"0.{WIDEST_SIDE}", f"0.{WIDEST_SIDE}"),
+    ("widest-on-each-side", f"{WIDEST_SIDE}.{WIDEST_SIDE}", f"{WIDEST_SIDE}.{WIDEST_SIDE}"),
+    ("widest-on-each-side-negative", f"-{WIDEST_SIDE}.{WIDEST_SIDE}", f"-{WIDEST_SIDE}.{WIDEST_SIDE}"),
     ("minus-zero", "-0", "0"),
     ("leading-zeros", "007", "7"),
     ("trailing-zeros", "10.500", "10.5"),
@@ -660,8 +661,8 @@ PLAIN_AMOUNTS = [pytest.param(path, text, canonical, id=f"{case}-{field}") for c
 
 #: 1E+70 and 1E-10 on one line: the exact sum has 81 significant digits.
 INEXACT_BOOKS = [
-    pytest.param([tx(1, DEPOSIT, D1, B1, currency="EUR", amount="1E+70"), tx(2, DEPOSIT, D2, B1, currency="EUR", amount="1E-10")], id="cash-line"),
-    pytest.param([tx(1, ADJUSTMENT, D1, B1, asset_id=A10, quantity="1E+70"), tx(2, ADJUSTMENT, D2, B1, asset_id=A10, quantity="1E-10")], id="quantity-line"),
+    pytest.param([tx(1, DEPOSIT, D1, B1, currency="EUR", amount="1E+400"), tx(2, DEPOSIT, D2, B1, currency="EUR", amount="1E-310")], id="cash-line"),
+    pytest.param([tx(1, ADJUSTMENT, D1, B1, asset_id=A10, quantity="1E+400"), tx(2, ADJUSTMENT, D2, B1, asset_id=A10, quantity="1E-310")], id="quantity-line"),
 ]
 
 
@@ -896,8 +897,8 @@ class TestManifest:
     def test_l7_from_json_refuses_an_amount_that_is_not_plain_decimal_text(self, path, text):
         """J-27: a balance or a quantity that is not plain decimal text is malformed: ``ValueError``, the one error B handles.
 
-        Plain decimal text has the shape of what ``to_json`` writes: an optional "-", 1 to 60 ASCII digits, then
-        optionally "." and 1 to 60 more (60 is ``_EXACT.prec``). ``Decimal`` reads much more, and the canonical form then
+        Plain decimal text has the shape of what ``to_json`` writes: an optional "-", 1 to 700 ASCII digits, then
+        optionally "." and 1 to 700 more (700 is ``_EXACT.prec``). ``Decimal`` reads much more, and the canonical form then
         writes every digit out: "1E+50000000" costs 121 MB, so a hand-written manifest could exhaust memory in B's
         restore check. Red: an exponent, a "+", a space or a newline around the digits, underscores, Arabic-Indic or
         full-width digits, a 61st digit on either side (zeros count), a side without digits. GUARD: what ``Decimal``
@@ -912,7 +913,7 @@ class TestManifest:
     def test_l7_from_json_reads_plain_decimal_text_canonically(self, path, text, canonical):
         """GUARD (green today, stays green): plain decimal text up to the bound is read as today, ``Decimal`` made canonical.
 
-        60 digits before the point, 60 after, both at once (120 digits, twice the precision of ``_EXACT``, kept to the
+        700 digits before the point, 700 after, both at once (1400 digits, twice the precision of ``_EXACT``, kept to the
         last one), with a "-" that is not a digit; zeros ``to_json`` never writes: "-0" is 0, "007" is 7, "10.500" is
         10.5. The amount read is the canonical Decimal itself, the rest of the manifest is read as written, and
         ``to_json`` writes the canonical text back.
@@ -934,7 +935,8 @@ class TestManifest:
 class TestExactness:
     @pytest.mark.parametrize("book", INEXACT_BOOKS)
     def test_l8_a_sum_that_cannot_be_exact_raises_inexact(self, book):
-        """1E+70 and 1E-10 on one line: the module raises ``decimal.Inexact`` instead of writing a rounded total.
+        """1E+400 and 1E-310 on one line, 711 digits apart, past the 700 of ``_EXACT`` (DF-8; 1E+70 and 1E-10 with the 60
+        digits before): the module raises ``decimal.Inexact`` instead of writing a rounded total.
 
         Called inside the default context, where ``Inexact`` is not trapped, so the raise can only come from the
         module's own local context; the caller's context is the same after the call.
