@@ -96,14 +96,12 @@ function result(analyticCode: string, instanceId: string, output: Payload, warni
 }
 
 const KPI = result('asset_set_kpi', ASSET_SET_MOVE_KPI_INSTANCE, {kind: 'kpi_set', drawdown_confidence_level: 0.95, items: [RISER_KPI, FALLER_KPI]}, [
-    {code: 'best_realization_undefined', message: 'x', degrades_result: false, message_i18n_key: 'risk.warnings.best_realization_undefined_assets', details: {asset_ids: [FALLER]}},
+    {code: 'best_realization_undefined', message: 'x', message_i18n_key: 'risk.warnings.best_realization_undefined_assets', details: {asset_ids: [FALLER]}},
 ]);
 
 const MONTHLY_VAR = result('asset_set_var', ASSET_SET_MONTHLY_VAR_INSTANCE, {
     kind: 'var_cvar_set',
     confidence_level: 0.95,
-    horizon_days: 30,
-    horizon_observations: 21,
     observations: 482,
     items: [
         {asset_id: RISER, value_at_risk: 0.04, conditional_value_at_risk: 0.05, best_horizon: {compounded_return: 0.183, start_date: '2024-04-21', end_date: '2024-05-20'}},
@@ -114,9 +112,6 @@ const MONTHLY_VAR = result('asset_set_var', ASSET_SET_MONTHLY_VAR_INSTANCE, {
 
 const DRAWDOWN = result('asset_set_drawdown', 'base-historical-asset_set_drawdown', {
     kind: 'drawdown_set',
-    available_start: '2023-01-02',
-    available_end: '2025-01-31',
-    calculation_basis: 'price_only_close',
     return_basis: 'price_only',
     items: [
         {
@@ -326,7 +321,7 @@ describe('AssetSetMoveComparisonSection — the four hidden columns, once the re
             largest_rally_duration_days: 0,
             average_drawdown: 0,
         };
-        mount({drawdown: result('asset_set_drawdown', 'base-historical-asset_set_drawdown', {kind: 'drawdown_set', available_start: '2023-01-02', available_end: '2025-01-31', calculation_basis: 'price_only_close', return_basis: 'price_only', items: [neverMoved]})});
+        mount({drawdown: result('asset_set_drawdown', 'base-historical-asset_set_drawdown', {kind: 'drawdown_set', return_basis: 'price_only', items: [neverMoved]})});
 
         for (const column of ['rally', 'averageDrawdown'] as const) {
             const cell = cellOf(RISER, column);
