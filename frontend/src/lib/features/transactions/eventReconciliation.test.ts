@@ -424,11 +424,14 @@ describe('the event a row misses (FB-19)', () => {
         expect(suggestedEventAmount(own('DIVIDEND', {amount: '5', currency: 'USD'}), undefined), 'the asset’s currency is unknown').toBe('');
     });
 
-    it('plainEventAmount: a positive plain decimal of at most six decimals, the locale’s comma read', () => {
+    it('plainEventAmount: a positive plain decimal of at most 15 significant digits and 12 before the point (DF-8), the locale’s comma read', () => {
         expect(plainEventAmount('1.25')).toBe('1.25');
         expect(plainEventAmount(' 1,25 ')).toBe('1.25');
         expect(plainEventAmount('0.123456')).toBe('0.123456');
-        expect(plainEventAmount('0.1234567'), 'a seventh decimal is refused, never cut').toBeNull();
+        expect(plainEventAmount('0.1234567'), 'a seventh decimal is kept since DF-8').toBe('0.1234567');
+        expect(plainEventAmount('0.000000000123456789012345'), '15 significant digits, every decimal place kept').toBe('0.000000000123456789012345');
+        expect(plainEventAmount('0.1234567890123456'), 'a 16th significant digit is refused, never cut').toBeNull();
+        expect(plainEventAmount('1234567890123'), 'a 13th digit before the point is refused').toBeNull();
         expect(plainEventAmount('0.1234560')).toBe('0.1234560');
         expect(plainEventAmount('0')).toBeNull();
         expect(plainEventAmount('-1')).toBeNull();

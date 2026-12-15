@@ -380,7 +380,6 @@
       "wacFxUnavailableSplit": "Las unidades que salen se valoran a su coste medio, que necesita el tipo de cambio {pairs}: sincroniza los tipos de cambio y vuelve a separar el par.",
       "pairBrokerMismatch": "Los dos lados de un cambio de divisas deben estar en el mismo bróker",
       "cashNonzero": "{type} requiere un importe distinto de cero",
-      "decimalPlacesExceeded": "Como máximo {max} decimales",
       "significantDigitsExceeded": "Como máximo {max} cifras significativas",
       "integerDigitsExceeded": "Como máximo {max} cifras en la parte entera",
       "dateOutOfRange": "No posterior al {max}",
@@ -498,7 +497,7 @@
       "createIntro": "Revisa el tipo e introduce el valor de cada evento, en la moneda del activo. Los eventos se crean el día de la transacción y las transacciones se enlazan a ellos de inmediato.",
       "createValue": "Valor",
       "createServes": "{n} transacciones",
-      "createHint": "Introduce para cada evento un valor mayor que 0, con 6 decimales como máximo.",
+      "createHint": "Introduce para cada evento un valor mayor que 0, con 15 cifras significativas como máximo.",
       "createConfirm": "{n, plural, one {Crear # evento} other {Crear # eventos}}",
       "introShort": "Transacciones sin su evento del activo. Solo se propone un evento del mismo activo, del mismo día y del tipo correcto; los demás los eliges tú.",
       "group": {

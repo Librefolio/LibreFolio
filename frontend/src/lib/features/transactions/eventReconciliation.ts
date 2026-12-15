@@ -13,7 +13,7 @@
  */
 
 import {zodiosApi} from '$lib/api';
-import {normalizeDecimalInput} from '$lib/utils/core/parseDecimalInput';
+import {decimalDigitCounts, normalizeDecimalInput, REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatExactDecimal} from '$lib/utils/core/formatFixed';
 import {formatCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
@@ -104,11 +104,21 @@ export function suggestedEventAmount(row: Pick<ReconciliationRow, 'type' | 'amou
     return /[1-9]/.test(plain) ? plain : '';
 }
 
-/** What a new event holds: a plain unsigned decimal of at most six decimals (``AssetEvent.value`` keeps six), or `null`. */
+/** The digits an event value keeps before the decimal point (``AssetEvent.value``, W-B58). */
+export const EVENT_VALUE_INTEGER_DIGITS = 12;
+
+/** Whether a plain decimal fits an event value: at most 15 significant digits, every decimal place within them (DF-8,
+ *  15/12/2026), and at most 12 before the decimal point; past them the backend refuses it (EVENT_TOO_MANY_DIGITS). */
+export function fitsEventValue(plain: string): boolean {
+    const counts = decimalDigitCounts(plain);
+    return counts !== null && counts.significantDigits <= REAL_SIGNIFICANT_DIGITS && counts.integerDigits <= EVENT_VALUE_INTEGER_DIGITS;
+}
+
+/** What a new event holds: a plain unsigned decimal above 0 that fits an event value (``fitsEventValue``), or `null`. */
 export function plainEventAmount(text: string): string | null {
     const raw = normalizeDecimalInput(text.trim());
     if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw) || !/[1-9]/.test(raw)) return null;
-    return (raw.split('.')[1] ?? '').replace(/0+$/, '').length > 6 ? null : raw;
+    return fitsEventValue(raw) ? raw : null;
 }
 
 /** One event to create: the row it is for, its type, and its value (a plain decimal text) in the asset's currency. */
