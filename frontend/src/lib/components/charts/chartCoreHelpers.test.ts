@@ -3611,10 +3611,13 @@ describe('canonical overlay axis and reference helpers', () => {
         });
 
         it('keeps PerformanceChart outside the date-axis policy', () => {
-            const source = readFileSync(new URL('../../features/dashboard/PerformanceChart.svelte', import.meta.url), 'utf8');
-
-            expect(source).not.toContain('responsiveXAxis');
-            expect(source).not.toContain('buildResponsiveXAxisPolicy');
+            // The component and the modules its option is built in (rows, labels, tooltip, series, option).
+            const files = ['PerformanceChart.svelte', 'performanceChartRows.ts', 'performanceChartLabels.ts', 'performanceChartTooltip.ts', 'performanceChartSeries.ts', 'performanceChartOption.ts'];
+            for (const file of files) {
+                const source = readFileSync(new URL(`../../features/dashboard/${file}`, import.meta.url), 'utf8');
+                expect(source, file).not.toContain('responsiveXAxis');
+                expect(source, file).not.toContain('buildResponsiveXAxisPolicy');
+            }
         });
 
         describe('the time-axis charts size grid.right with timeAxisGridRight (plan 52, C1)', () => {

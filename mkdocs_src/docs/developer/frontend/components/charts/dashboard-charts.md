@@ -108,6 +108,22 @@ The zoom debounce all the charts use is `components/charts/resolutionSyncTimer.t
 - An input that bypasses the object does not invalidate the memo, which keeps returning entries computed before it
   changed.
 
+## 🗂️ Where PerformanceChart's code lives
+
+The component keeps the state (the narrow layout, the hovered row on a narrow screen, the context menu), the observers and the
+ECharts lifecycle; five modules of the folder hold what it computes. They read a view the component builds
+(`optionView()`): values as they stand when the option is built, and getters for what changes while ECharts paints.
+
+| File | Holds |
+|---|---|
+| `performanceChartRows.ts` | The row types, how a position or an effect becomes a row (largest mover first, a section row between them), the two slots of a row on a narrow screen, the x axis bound, the outermost component of a stack side. |
+| `performanceChartLabels.ts` | The money and tick formats, the net label (with its return only when it fits), the captions, the colours of a signed amount and of a category, the rich-text label of an axis row. |
+| `performanceChartTooltip.ts` | The tooltip of a row, and its position (above the point, inside the view, above the bottom of the scrolling window). |
+| `performanceChartSeries.ts` | The stacked bars and the four custom series (hovered row, section divider, net labels, mobile row header). |
+| `performanceChartOption.ts` | The whole option: grid, axis pointer, tooltip, both axes and the series. |
+
+Every colour read passes the chart's container (`scope`), so a colour role keeps the scope of the chart it is drawn in.
+
 ## 📆 Weekly and monthly points {: #weekly-and-monthly-points }
 
 The code calls the daily, weekly and monthly resolutions of the time-axis views (Abs, % and the P&L `line` submode) the
