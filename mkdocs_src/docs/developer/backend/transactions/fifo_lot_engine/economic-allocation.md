@@ -130,6 +130,13 @@ the link. A cost pool sums its amounts in absolute value, as the Dashboard count
 | `FEE` | same-day trades → previous-day trades → holdings fallback → orphan |
 | `TAX` | same-day income → same-day trades → previous-day income → previous-day trades → holdings fallback → orphan |
 
+- **Income, for a `TAX`** (`_income_day_operations`): a cash income event, or a `REWARD` the engine replayed at that
+  broker, in either view (`financial_math/income.py`). A cash income sends the tax to the lots held the day before. A
+  reward sends it where the reward's income goes, as a charge linked to it would
+  ([A charge linked to a reward](#charge-linked-to-a-reward)). Several rewards share the tax by the units each brought,
+  one operation per reward.
+- **The income is orphan:** the whole `TAX` pool is orphan with it, under the income rule. On a day of a dividend and a
+  reward, a dividend that reached no lot leaves the tax to the reward's lots.
 - **Rule per group:** `LINKED_TRADE`, `LINKED_INCOME`, `SAME_DAY_MIXED_TRADES`, `SAME_DAY_TRADES`,
   `PREVIOUS_DAY_TRADES`, `OPEN_LOTS_FALLBACK`, and the income variants (`SAME_DAY_INCOME`, `PREVIOUS_DAY_INCOME`).
 - **Order:** within each cost type the linked groups (`LINKED_TRADE` and `LINKED_INCOME` in one list) come first, by
