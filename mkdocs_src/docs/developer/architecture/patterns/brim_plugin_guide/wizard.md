@@ -57,7 +57,7 @@ warnings.append(
   type=type))` (the row is imported) and the whole-file `no_valid_transactions`. The text stays the English fallback; the
   wizard looks up `importWizard.brimNotice.<code>` and fills it with the context. One code has one set of keys and one
   wording across plugins. Name them `row` (a line number), `value` (a cell as read), `type` (a row or transaction type);
-  never the names the wizard formats as money (`amount`, `cash`, `charges`, `price`, `quantity`, `delta`) unless a
+  never the names the wizard formats as money (`amount`, `cash`, `charges`, `price`, `quantity`, `delta`, `delta_abs`) unless a
   `currency` goes with them. Values are `int`, `bool` or `str`; `report_issue` and `beta` are never passed by hand.
 
 ---
