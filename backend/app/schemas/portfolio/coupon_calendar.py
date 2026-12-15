@@ -1,0 +1,145 @@
+"""The coupon calendar of the portfolio report (PF-C5): ``include_coupon_calendar`` → ``coupon_calendar``.
+
+Every bond of the chosen brokers held on at least one day from «da» to today, with its coupons from «da» to maturity:
+what each pays the holder («per te»), what was really collected, and the state. Amounts in the bond's currency and in
+the report's: an income at the rate of its day, an expected amount at the rate of «a» (the end of the page's period).
+The frontend sums, converts and matches nothing.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import List, Optional
+
+from pydantic import Field
+
+from backend.app.schemas.common import SafeDecimal, StrictModel
+from backend.app.services.financial_math.coupon_calendar import CouponCertainty, CouponStatus, PaymentKind
+
+
+class PortfolioCouponPart(StrictModel):
+    """One income of a payment day: its coupon or its loyalty bonus."""
+
+    kind: PaymentKind
+    certainty: CouponCertainty
+    period_start: Optional[date] = None
+    period_end: Optional[date] = None
+    annual_rate: Optional[SafeDecimal] = Field(None, description="The coupon's annual rate, as a fraction")
+    amount_per_100: Optional[SafeDecimal] = Field(None, description="Amount per 100 of nominal; None when not known")
+    expected: Optional[SafeDecimal] = Field(None, description="Expected for the holder, in the bond's currency")
+    expected_report: Optional[SafeDecimal] = Field(None, description="Expected for the holder, in the report's currency at the rate of «a»")
+
+
+class PortfolioCouponPaymentDay(StrictModel):
+    """A payment day of a bond for the holder (PF-D55): a row of the table, its coupon and bonus together. The state,
+    the collected amounts, the days and «next» are the day's."""
+
+    pay_date: date
+    status: CouponStatus
+    certainty: CouponCertainty = Field(..., description="certain only when every part's amount is known")
+    is_past: bool = Field(..., description="The payment day is before today")
+    is_next: bool = Field(..., description="The first payment day on or after «a», collected or not")
+    days_from_reference: int = Field(..., description="Days from «a» to the payment day: negative when it is before «a»")
+    nominal: Optional[SafeDecimal] = Field(None, description="The nominal held for it: at the start of its day when past, today's when future; None when the quantity is not a nominal")
+    expected: Optional[SafeDecimal] = Field(None, description="Expected for the holder (coupon + bonus), in the bond's currency; None when any part is not known")
+    expected_report: Optional[SafeDecimal] = Field(None, description="The same in the report's currency, at the rate of «a»")
+    collected: Optional[SafeDecimal] = Field(None, description="Gross collected (the incomes matched to the day), in the bond's currency")
+    collected_net: Optional[SafeDecimal] = Field(None, description="Collected net of the linked taxes, in the bond's currency; None when no tax is linked")
+    collected_report: Optional[SafeDecimal] = Field(None, description="Gross collected in the report's currency, each income at the rate of its day")
+    collected_net_report: Optional[SafeDecimal] = Field(None, description="Net collected in the report's currency")
+    parts: List[PortfolioCouponPart] = Field(default_factory=list)
+
+
+class PortfolioCouponRedemption(StrictModel):
+    """The redemption at maturity (PF-D55): never a payment day, never matched, in no total; no state, only past or not."""
+
+    pay_date: date
+    amount_per_100: Optional[SafeDecimal] = Field(None, description="100, or None when the capital is not known (PF-D52)")
+    expected: Optional[SafeDecimal] = Field(None, description="For the holder's nominal, in the bond's currency; None when not known or not held")
+    expected_report: Optional[SafeDecimal] = Field(None, description="The same in the report's currency, at the rate of «a»")
+    is_past: bool
+
+
+class PortfolioCouponHeldSpan(StrictModel):
+    """A stretch the bond is the holder's, both days included (``through`` None: still held)."""
+
+    start: date
+    through: Optional[date] = None
+    nominal: SafeDecimal
+
+
+class PortfolioCouponRatePeriod(StrictModel):
+    """A stretch of coupon periods paid at one annual rate."""
+
+    start: date
+    end: date
+    annual_rate: SafeDecimal
+
+
+class PortfolioCouponBond(StrictModel):
+    """One bond of the calendar."""
+
+    asset_id: int
+    name: str
+    currency: str
+    interest_start_date: Optional[date] = None
+    maturity_date: date
+    coupon_frequency: Optional[str] = None
+    coupon_type: Optional[str] = None
+    past_known: bool
+    amounts_missing: List[str] = Field(default_factory=list, description="Why amounts are missing: profile voices (coupon_type, coupon_rate…) or 'nominal' (PF-D54)")
+    rate_periods: List[PortfolioCouponRatePeriod] = Field(default_factory=list)
+    held: List[PortfolioCouponHeldSpan] = Field(default_factory=list, description="The stretches the bond is the holder's")
+    payment_days: List[PortfolioCouponPaymentDay] = Field(default_factory=list, description="From «da» to maturity, in date order")
+    redemption: Optional[PortfolioCouponRedemption] = None
+
+
+class PortfolioCouponMonth(StrictModel):
+    """One month of the bars, in the report's currency: collected, expected not collected, and how many are to be fixed."""
+
+    year: int
+    month: int
+    collected: SafeDecimal
+    expected: SafeDecimal
+    unknown: int
+    other_currencies_collected: SafeDecimal = Field(..., description="The part of collected from bonds in another currency")
+    other_currencies_expected: SafeDecimal = Field(..., description="The part of expected from bonds in another currency")
+
+
+class PortfolioCouponCollected(StrictModel):
+    """«Incassato nel periodo» (PF-D48): incomes matched to payment days from «da» to «a»."""
+
+    gross: SafeDecimal
+    net: SafeDecimal
+
+
+class PortfolioCouponNextMonths(StrictModel):
+    """«Attesi nei prossimi 12 mesi» after «a» (PF-D48)."""
+
+    expected: SafeDecimal
+    collected: SafeDecimal
+    unknown: int
+
+
+class PortfolioCouponWithoutCalendar(StrictModel):
+    """A bond held in the period whose calendar cannot be counted: the voices its profile lacks (PF-D18)."""
+
+    asset_id: int
+    name: str
+    missing: List[str]
+
+
+class PortfolioCouponCalendar(StrictModel):
+    """The section ``coupon_calendar`` of the report."""
+
+    period_from: Optional[date] = Field(None, description="«da»: None for the whole history")
+    period_to: date = Field(..., description="«a»")
+    today: date
+    currency: str = Field(..., description="The report's currency")
+    bonds: List[PortfolioCouponBond] = Field(default_factory=list)
+    months: List[PortfolioCouponMonth] = Field(default_factory=list, description="Every month from the month of «da» to the last maturity")
+    period_collected: PortfolioCouponCollected
+    next_12_months: PortfolioCouponNextMonths
+    without_calendar: List[PortfolioCouponWithoutCalendar] = Field(default_factory=list)
+    unmatched_income: int = Field(0, description="Positive interest incomes from «da» to today that found no payment day (PF-D34)")
+    missing_fx_pairs: List[str] = Field(default_factory=list, description="Pairs without a rate: the payment days they touch are left out of the totals")

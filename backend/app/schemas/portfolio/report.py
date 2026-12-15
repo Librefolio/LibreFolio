@@ -8,6 +8,7 @@ from typing import List, Literal, Optional
 from pydantic import Field
 
 from backend.app.schemas.common import DateSpan, OpenDateRangeModel, StrictModel
+from backend.app.schemas.portfolio.coupon_calendar import PortfolioCouponCalendar
 from backend.app.schemas.portfolio.data_quality import DataQualityReport
 from backend.app.schemas.portfolio.history import AcquisitionFundingSeries, BrokerPnlHistory, CostHistorySeries, DepositHistorySeries, IncomeHistorySeries, MwrrLinePoint, PnlCandleSeries, PortfolioHistoryPoint
 from backend.app.schemas.portfolio.summary import AllocationHistoryPoint, PortfolioSummary, PositionsContribution
@@ -57,6 +58,10 @@ class PortfolioReportQuery(StrictModel):
     include_cost_history: bool = Field(False, description="Include the signed FEE+TAX cost history (batch 2). Same sparse/eager caller policy as include_income_history.")
     include_deposit_history: bool = Field(False, description="Include the DEPOSIT history (batch 2). Same sparse/eager caller policy as include_income_history.")
     include_acquisition_funding: bool = Field(False, description="Include the new-vs-reinvested BUY funding split (batch 2). Same sparse/eager caller policy as include_income_history.")
+    include_coupon_calendar: bool = Field(
+        False,
+        description="Include the bonds' coupon calendar (PF-C5): expected «per te» and collected, by bond and by month. Read from the bonds' transactions up to today, never a second engine run.",
+    )
     apply_ownership_share: bool = Field(True, description="True (default): an owner counts its share of each broker. False: every broker counts whole, as an editor sees it — the broker page (D4).")
     group_by: Literal["broker", "asset"] = Field(
         "broker",
@@ -89,3 +94,4 @@ class PortfolioReportResponse(StrictModel):
     cost_history: Optional[CostHistorySeries] = Field(None, description="Signed FEE+TAX cost history (batch 2). Only when include_cost_history=True.")
     deposit_history: Optional[DepositHistorySeries] = Field(None, description="DEPOSIT history (batch 2). Only when include_deposit_history=True.")
     acquisition_funding: Optional[AcquisitionFundingSeries] = Field(None, description="New-vs-reinvested BUY funding split (batch 2). Only when include_acquisition_funding=True.")
+    coupon_calendar: Optional[PortfolioCouponCalendar] = Field(None, description="The bonds' coupon calendar (PF-C5). Only when include_coupon_calendar=True.")
