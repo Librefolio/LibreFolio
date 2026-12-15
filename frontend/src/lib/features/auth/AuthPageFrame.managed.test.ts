@@ -22,8 +22,8 @@
  * controls of the bar (ThemeToggle, LanguageSelector, HelpMenu) are no-op components, as in `AuthPageFrame.test.ts`:
  * HelpMenu's own coffee is `HelpMenu.managed.test.ts`'s subject.
  *
- * The component is loaded once, in a guarded `beforeAll` with its own budget: its first transform pulls the
- * `lucide-svelte` barrel, which is cold and slow under load (the pattern of `GapFixStep.test.ts`).
+ * The component is loaded once, in a guarded `beforeAll`: its first transform is cold, and no case should pay it
+ * (the pattern of `GapFixStep.test.ts`).
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {createRawSnippet, flushSync, tick} from 'svelte';
@@ -90,7 +90,7 @@ beforeAll(async () => {
     } catch (error) {
         loaded = {error};
     }
-}, 120_000);
+});
 
 function component(): typeof AuthPageFrameComponent {
     if (loaded === undefined) throw new Error('the component under test was never loaded: its beforeAll did not run');

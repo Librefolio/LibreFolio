@@ -54,7 +54,7 @@ function deferred<T>() {
 
 beforeAll(async () => {
     await load();
-}, 60_000);
+});
 
 beforeEach(() => {
     vi.resetModules();
