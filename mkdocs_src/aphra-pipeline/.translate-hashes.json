@@ -18789,7 +18789,7 @@
     }
   },
   "financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/income-allocation.en.md": {
-    "md5": "c13cd0b1cda11129ae17639aec6684c4",
+    "md5": "e7313ac12f65f81a9064a0de96df7e78",
     "langs_done": [
       "es",
       "fr",
@@ -18798,15 +18798,15 @@
     "last_translated": "2026-12-11T12:01:20.344325+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:01:20.344325+00:00",
+        "stamped_at": "2026-12-15T18:41:51.012837+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:01:20.344325+00:00",
+        "stamped_at": "2026-12-15T18:41:51.012837+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:01:20.344325+00:00",
+        "stamped_at": "2026-12-15T18:41:51.012837+00:00",
         "stamped_by": "translate-stamp"
       }
     }
