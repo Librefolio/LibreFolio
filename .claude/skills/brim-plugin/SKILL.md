@@ -127,14 +127,18 @@ converter.
       The label lives in the user guide (the legend and the card of
       `mkdocs_src/docs/user/transactions/import/index.*.md`, the warning at the top of the broker's page), in
       `providers_list.md` and in the CHANGELOG line. Moving a plugin between labels is a CHANGELOG line too.
-    - **Beta plugins.** While a plugin is in beta it may still write one plain string per skipped
-      row (a `legacy` warning, no link): with no reliable reports there is no way yet to tell the
-      safe rows from the unknown ones (decision of 19/10/2026, confirmed 22/10). That is a
-      **rule, not a lot**: **leaving the beta means adopting `RowSkips`** (or your own codes with
-      `report_issue`), in the same change that removes the Beta label. In
-      `test_brim_row_skips.py` take the plugin out of `ROW_SKIPS_PENDING` and list it in
-      `ROW_SKIPS_BY_PLUGIN` with an unknown and an unreadable row, and bump its
-      `plugin_version`. Fineco did it when it left the beta (W-B92, 1.5.0).
+    - **Beta plugins** (the developer, 15/12/2026): a row the plugin cannot import safely is **not imported** (the other
+      rows of the file are: «if you can import the rest, do it, even if the totals will probably not match», the developer, 15/12/2026), and its warning invites the user to open an issue to help the importer leave the beta; it may add that the broker's totals may not match while that row is missing.
+      It is the same mechanism as a stable plugin's: `RowSkips`, one notice per reason with `report_issue`. The beta
+      part comes from the plugin: it overrides `is_beta` → `True`, and `parsing.py` copies `beta: True` into the
+      context of every notice with `report_issue`; the wizard words the invitation and links the form
+      `.github/ISSUE_TEMPLATE/beta_importer_problem.yml`. Never write `beta` by hand and never leave a «skip row» as a
+      plain string, a `legacy` warning or a per-row `io.coded`. Two things carry no link: a row that is still
+      imported (a discarded quantity) and the whole-file «no valid transactions». A row the plugin imports in a
+      defined way is not a problem row (a withholding in another currency, a cost kept in the description). Leaving the
+      beta means removing `is_beta` in the same change that removes the 🧪 label (a test compares the two). A plugin
+      that is not beta yet is listed in `ROW_SKIPS_PENDING` of `test_brim_row_skips.py` only until it adopts
+      `RowSkips`.
 11. **Every item is only itself; a charge names its one certain parent** (project 66, release 1.4). Details:
     developer guide, BRIM Architecture, `parse_contract.md#linked-charges` «Charges and their parent».
     - The trade carries its own amount; each fee or tax is a row of its own. Never emit a total that includes the

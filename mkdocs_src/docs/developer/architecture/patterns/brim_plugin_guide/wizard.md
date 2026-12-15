@@ -51,11 +51,14 @@ warnings.append(
 - A row the plugin knows it may leave out gets no notice at all.
 - A bare `str` is coerced to `severity="warning"`, `code="legacy"`. New code never uses it: the `code` is what lets the
   frontend and the tests address the notice.
-- **A line of free text still gets a code**: wrap it, `warnings.append(io.coded("row_invalid_date", f"Row {row_num}:
-  invalid date, skipping", row=row_num))`. The text stays the English fallback; the wizard looks up
-  `importWizard.brimNotice.<code>` and fills it with the context. One code has one set of keys and one wording across
-  plugins. Name them `row` (a line number), `value` (a cell as read), `type` (a row or transaction type); never the names
-  the wizard formats as money (`amount`, `cash`, `charges`, `price`, `quantity`, `delta`) unless a `currency` goes with them.
+- **A line of free text still gets a code**, but a row left out never goes through it: a row the plugin leaves out is
+  reported with `RowSkips` ([below](#row-skips)), grouped by reason. `io.coded` is for the two lines that stay free text:
+  `warnings.append(io.coded("row_discarded_quantity", f"Row {row_num}: discarded quantity for {type}", row=row_num,
+  type=type))` (the row is imported) and the whole-file `no_valid_transactions`. The text stays the English fallback; the
+  wizard looks up `importWizard.brimNotice.<code>` and fills it with the context. One code has one set of keys and one
+  wording across plugins. Name them `row` (a line number), `value` (a cell as read), `type` (a row or transaction type);
+  never the names the wizard formats as money (`amount`, `cash`, `charges`, `price`, `quantity`, `delta`) unless a
+  `currency` goes with them. Values are `int`, `bool` or `str`; `report_issue` and `beta` are never passed by hand.
 
 ---
 
@@ -126,6 +129,9 @@ return BRIMParseOutput(transactions=transactions, warnings=[*warnings, *skips.no
   `context {"count": n, "report_issue": True}` and one `BRIMEvidence`: the file's header plus a last column *Reason*,
   the rows, their line numbers.
 - A row shorter than the header is padded; a longer one gets numbered headers.
+- **Beta plugins add `beta: true` to that context**, and nothing in the plugin: it overrides `is_beta`, and the parse
+  (`services/brim/parsing.py`) sets the flag on every notice with `report_issue`. The wizard shows then the
+  invitation to open the *🧪 Beta importer problem* issue form, with the plugin and the notice code in the link.
 - **The wizard words them once for every plugin**: `importWizard.brimNotice.<code>` and
   `importWizard.brimEvidence.<code>` in the four catalogues (`frontend/src/lib/features/transactions/import/i18n/`), with
   `{count}` as an ICU variable. The message in `RowSkips` is the English fallback.
