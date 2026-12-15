@@ -249,6 +249,18 @@ def front_portfolio_dashboard_growth_long_history(verbose: bool = False, ui: boo
     return _run_playwright("portfolio/dashboard-growth-long-history.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_portfolio_dashboard_coupons(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the Dashboard's coupon calendar card over an invented section served on the real report (PF-C6)."""
+    print_section("Frontend Portfolio Dashboard Coupons Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("portfolio/dashboard-coupons.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_portfolio_chart_pixel_ratio(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the chart pixel-density E2E (DV) on the desktop project, the runner default: the Dashboard's charts follow a change of the screen's density in place, and a chart opened after it is born at the new one."""
     print_section("Frontend Portfolio Chart Pixel Density Tests")
@@ -745,6 +757,15 @@ def populate_registry(registry: dict) -> None:
         name="Dashboard Growth Chart, 26-Year History",
         desc="A served one-step-a-day history of 26 years: the growth chart groups the days and its resolution badge says how (Y2 FB-6)",
         tests="portfolio/dashboard-growth-long-history.spec.ts",
+    )
+    add_test(
+        cat,
+        "dashboard-coupons",
+        front_portfolio_dashboard_coupons,
+        name="Dashboard Coupon Calendar Card",
+        desc="PF-C6: the report's coupon_calendar section is served with an invented one (two bonds, a month with two coupons, a coupon not recorded, a date-only coupon, a bond without a calendar); the card opens on the bars, remembers the lanes form across a reload, a table row chooses its month on the bars and its tick on the lanes, no card for a section with no bond or none, no horizontal overflow at 375 px, and with «a» six months ago the card says so and «next» is the first coupon after it. Read-only: only the response is replaced",
+        prereq="Login working; TEST_USER's seeded Dashboard loads (populate_mock_data.py)",
+        tests="portfolio/dashboard-coupons.spec.ts",
     )
     add_test(
         cat,

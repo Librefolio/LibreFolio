@@ -138,6 +138,7 @@ import {GALLERY_ENRICHER_QUERY, GALLERY_RECOGNIZED_ASSET, serveGalleryEnricherAn
 import {serveGalleryCountryHistory} from './fixtures/galleryProfileMap';
 import {serveProfileVersions, versionDays} from './fixtures/profileVersions';
 import {serveGalleryCoupons} from './fixtures/galleryCoupons';
+import {inventedCouponSection} from './fixtures/portfolioCoupons';
 import {expectGalleryEmailStatus, serveGalleryEmailStatus} from './fixtures/galleryEmail';
 import {GALLERY_PENDING_EMAIL, GALLERY_WAITING_SIGN_IN, galleryDeletionPreview, serveGalleryDeletionPreview, serveGalleryPendingEmailChange, serveGalleryWaitingSignIn} from './fixtures/galleryAccount';
 import {expectGalleryBackupReady, serveGalleryBackupJob} from './fixtures/galleryBackup';
@@ -1489,6 +1490,40 @@ test.describe('Gallery Screenshots', () => {
 
                 await switchGrowthMode(page, 'pct');
                 await screenshot(page, viewport, lang, theme, 'dashboard', 'main-pct');
+            });
+        });
+
+        test('dashboard coupons card: by month and by bond (PF-C6)', async ({page}, testInfo) => {
+            // The snapshot's answer with an invented coupon section in its date-shifted copy (portfolioCoupons.ts): the file
+            // stays as captured, and every other dashboard shot keeps no card. Read only; the form is set back to «Per mese».
+            test.setTimeout(300_000);
+            const viewport = getViewport(testInfo);
+            await setupDashboardMockReport(page, (report) => {
+                (report as unknown as {coupon_calendar: unknown}).coupon_calendar = inventedCouponSection();
+            });
+
+            await forEachLanguageAndTheme(page, async (lang, theme) => {
+                await page.goto('/dashboard');
+                await page.waitForLoadState('networkidle', {timeout: 20_000});
+                await selectOneYearPreset(page);
+                await freezeAnimations(page);
+                await expectDashboardReportLoaded(page);
+
+                const card = page.getByTestId('portfolio-coupons');
+                await expect(card, 'the coupon card from the served section').toBeVisible({timeout: 15_000});
+                await expect(card.locator('[data-testid^="portfolio-coupons-next-pill-"]'), 'the table opened on the next coupon').toBeVisible({timeout: 10_000});
+                for (const [form, shot] of [
+                    ['months', 'coupons-months'],
+                    ['bonds', 'coupons-bonds'],
+                ] as const) {
+                    await page.getByTestId(`portfolio-coupons-form-${form}`).click();
+                    await expect(card).toHaveAttribute('data-form', form);
+                    await chartsDrawn(card, `the coupon calendar (${form})`);
+                    await frameTarget(page, card, `${viewport}/${lang}/${theme}/dashboard/${shot}`);
+                    await screenshot(page, viewport, lang, theme, 'dashboard', shot);
+                }
+                await page.getByTestId('portfolio-coupons-form-months').click();
+                await expect(card).toHaveAttribute('data-form', 'months');
             });
         });
 
