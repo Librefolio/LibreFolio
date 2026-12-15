@@ -22,8 +22,7 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -35,6 +34,7 @@ from backend.app.schemas.common import Currency, is_fiat_currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.brim_providers._brim_io import reward_value_todo
 from backend.app.services.platform.provider_registry import register_provider
 
@@ -58,27 +58,12 @@ EXPECTED_HEADER = ["Type", "Buy", "Cur.", "Sell", "Cur.", "Fee", "Cur.", "Exchan
 
 def _parse_cointracking_date(value: str) -> Optional[date_type]:
     """Parse CoinTracking dates in dd.mm.yyyy and ISO datetime formats."""
-    value = value.strip()
-    if not value:
-        return None
-
-    for fmt in ("%d.%m.%Y %H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
-        try:
-            return datetime.strptime(value, fmt).date()
-        except ValueError:
-            continue
-    return None
+    return io.read_date(value.strip(), ("%d.%m.%Y %H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"))
 
 
 def _parse_cointracking_number(value: str) -> Optional[Decimal]:
     """Parse CoinTracking decimal numbers."""
-    value = value.strip()
-    if not value:
-        return None
-    try:
-        return Decimal(value.replace(",", ""))
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="groups")
 
 
 def _normalise_symbol(value: str) -> str:
@@ -126,6 +111,11 @@ class CoinTrackingBrokerProvider(BRIMProvider):
     @property
     def test_file_pattern(self) -> Optional[str]:
         return "cointracking"
+
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
 
     def can_parse(self, file_path: Path) -> bool:
         """Detect CoinTracking format by its exact duplicate-column header."""

@@ -17,7 +17,7 @@ vi.hoisted(() => {
 
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {formatFixed, formatPrice} from '$lib/utils/core/formatFixed';
-import {buildFxTooltipData, buildFxTooltipHtml, computeFxConversionInfo} from './fxConversionHelper';
+import {buildFxTooltipData, buildFxTooltipHtml, computeFxConversionInfo, computeSpread} from './fxConversionHelper';
 
 const t = (key: string) => key;
 
@@ -199,5 +199,58 @@ describe('buildFxTooltipHtml — the rates and the spread keep their significant
             wide: {implied: '1.0823', market: '1.0801', spread: '+0.0022'},
             flat: {implied: '1.0801', market: '1.0801', spread: '0.0000'},
         });
+    });
+});
+
+/**
+ * DF-6 (DEC-4): a spread needs a market rate to measure against. With a market rate of 0, missing or not a number there
+ * is no spread: `computeSpread` answers null and the tooltip writes «—», never a spread of 0 % that reads as «the
+ * conversion was at the market rate». Reds before the fix: `computeSpread(1.1, 0)` gave `{absolute: 1.1, percent: 0}`, a
+ * `NaN` or negative market rate reached the tooltip as a market rate, and a tooltip with a market rate and no spread had no
+ * spread line at all.
+ */
+describe('fxConversionHelper — no market rate, no spread (DF-6)', () => {
+    it.each([
+        ['zero', 0],
+        ['NaN', Number.NaN],
+        ['infinite', Number.POSITIVE_INFINITY],
+        ['negative', -1.08],
+    ])('computeSpread against a market rate that is %s: null', (_label, market) => {
+        expect(computeSpread(1.1, market)).toBeNull();
+    });
+
+    it('computeSpread against a usable market rate (control)', () => {
+        const spread = computeSpread(1.1, 1.0);
+        expect(spread?.absolute).toBeCloseTo(0.1, 12);
+        expect(spread?.percent).toBeCloseTo(10, 10);
+    });
+
+    it.each([
+        ['NaN', Number.NaN],
+        ['negative', -1.08],
+    ])('a market rate that is %s in the FX point is no market rate', (_label, rate) => {
+        const info = computeFxConversionInfo(-100, 'USD', 90, 'EUR');
+        if (!info) throw new Error('Expected non-null FX conversion info');
+
+        const data = buildFxTooltipData(info, {date: '2024-01-01', rate, backwardFillInfo: null});
+
+        expect(data).toMatchObject({marketRate: null, spread: null});
+    });
+
+    it('a tooltip with a market rate and no spread writes «—» on the spread line', () => {
+        const html = buildFxTooltipHtml({impliedRate: 1.0823, base: 'EUR', quote: 'USD', marketRate: 1.0801, marketDate: null, staleDays: null, spread: null}, t);
+        const spreadLine = html
+            .split(/<\/?div\b[^>]*>/)
+            .map((chunk) =>
+                chunk
+                    .replace(/<[^>]*>/g, '')
+                    .replace(/\s+/g, ' ')
+                    .trim(),
+            )
+            .find((line) => line.startsWith('transactions.fxInfo.spread'));
+
+        expect(spreadLine, 'the spread line is there').toBeDefined();
+        expect(spreadLine).toContain('—');
+        expect(spreadLine).not.toMatch(/\d/);
     });
 });

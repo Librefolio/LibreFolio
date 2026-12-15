@@ -2297,32 +2297,29 @@ def test_totals_that_cannot_be_read_on_the_copy_are_unreadable_and_warned(instan
 
 #: A position of 1E+70 at broker 2 in asset 3, a pair no other row of ``LEDGER`` holds: stored as a double, which the
 #: quantity column (``RealDecimal``) reads back as exactly 10^70; J adds it exactly, and its ``to_json`` writes it in
-#: plain text, 71 digits, past the 60 its ``from_json`` reads back (B-29, E's R13-SEC2).
+#: plain text, 71 digits. B-29 (E's R13-SEC2): past the 60 its ``from_json`` read back before DF-8; within the 700 since.
 HUGE_POSITION = (2, 3, "ADJUSTMENT", "2026-08-01", "1e70", "0", None)
 
 
-def test_totals_j_cannot_read_back_on_the_copy_are_unreadable_never_a_failed_check(instance, databases, tmp_path):
-    """(k) B-29 (E's R13-SEC2): the backup's ledger holds ``HUGE_POSITION``, which J adds exactly and writes with 71
-    digits that its own ``from_json`` refuses. The manifest's totals are rewritten without that line, so that J reads the
-    recorded side and the copy's is the one it refuses: a backup LibreFolio makes of this ledger records the line too,
-    and the recorded side, decided first, is then ``absent``. The check ends with its report: ``unreadable``, warned,
-    never blocking, instead of the ``ValueError`` that ends it ``stage_failed``."""
+def test_totals_j_writes_for_a_position_of_1e70_are_read_back_and_compared(instance, databases, tmp_path):
+    """(k) B-29, changed by DF-8 (15/12/2026): the backup's ledger holds ``HUGE_POSITION``, which J adds exactly and writes
+    with 71 digits. Before DF-8 its own ``from_json`` refused them (60 digits), and the check ended ``unreadable``; since,
+    ``_EXACT`` keeps 700 digits, every sum of doubles is read back (a double spans 10^309 to 10^-324), and the check
+    compares it: the copy's ledger as recorded, ``same``, no warning but the credentials'. A ledger J cannot read back is
+    now unreachable from the database; ``unreadable`` stays covered by
+    ``test_totals_that_cannot_be_read_on_the_copy_are_unreadable_and_warned``."""
     built = ledger_archive(tmp_path / "source", databases.head, rows=(*LEDGER, HUGE_POSITION))
     real = recorded_totals(built.manifest)
     huge = {"broker_id": 2, "asset_id": 3, "quantity": "1" + "0" * 70}
     assert isinstance(real, dict) and huge in real["quantities"], f"precondition: J adds 1E+70 exactly and writes it with 71 digits: {real}"
-    with pytest.raises(ValueError):
-        ControlTotals.from_json(real)
-    recorded = {**real, "quantities": [line for line in real["quantities"] if line != huge]}
-    assert ControlTotals.from_json(recorded).version == CONTROL_TOTALS_VERSION, "precondition: J reads the recorded totals, that line left out"
-    archive = pack(tmp_path / "huge.zip", entries_of(built), manifest_with_totals(built, recorded))
+    assert ControlTotals.from_json(real).version == CONTROL_TOTALS_VERSION, "J reads back the 71 digits it wrote (DF-8: 700)"
     try:
-        report = stage_archive(archive, instance.root)
+        report = stage_archive(built.path, instance.root)
     except Exception as exc:
-        pytest.fail(f"the check ends with its report, the totals unreadable; it raised {type(exc).__name__}: {exc} (stage_failed through the API)")
-    assert totals_in(report) == ("unreadable", [], 0), f"what J cannot read back on the copy: unreadable: {totals_in(report)}"
-    assert (report.warnings, report.blockers, report.restorable) == (warned("control_totals_unreadable"), [], True), f"warned, not blocked: {report.warnings}, {report.blockers}"
-    print_success("a position of 1E+70: unreadable, warned")
+        pytest.fail(f"the check ends with its report; it raised {type(exc).__name__}: {exc} (stage_failed through the API)")
+    assert totals_in(report) == ("same", [], 0), f"a position of 1E+70 is read back and compared: same: {totals_in(report)}"
+    assert (report.warnings, report.blockers, report.restorable) == (warned(), [], True), f"no warning but the credentials: {report.warnings}, {report.blockers}"
+    print_success("a position of 1E+70: read back, same")
 
 
 @pytest.mark.parametrize("status", ["changed", "unreadable"])

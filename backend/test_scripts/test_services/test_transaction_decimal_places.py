@@ -2,6 +2,14 @@
 C-97a — how many decimal places a transaction keeps, and where a batch refuses more (workstream W, GitHub issue #43:
 crypto users need more decimal places).
 
+DF-8 (the developer's decision, 15/12/2026) supersedes the decimal places of the contract below: a value keeps every
+decimal place it has, and the only limits left are the 15 significant digits (D1) and the integer digits (rule 6). A
+cash amount of 0.02600996 EUR, a quantity of 0.000000000000000001 units and a per-unit cost of 0.00000000000034573 EUR
+commit and read back as sent (``TestDecimalPlacesHaveNoCap``); ``decimalPlacesExceeded`` is no longer a code
+(``TestTheCodesAreListed``). The refusals below that named the decimal places now send values past 15 significant
+digits, with ``significantDigitsExceeded`` ``{"max": 15}``. Where the contract says «10 decimal places», «6» or «12», read
+it as history.
+
 Today. ``Transaction.quantity`` is ``Numeric(18, 6)``: SQLite stores the double the ORM binds, and SQLAlchemy rounds it
 to 6 decimals when it reads it back, so a BUY of 0.12345678 BTC reads 0.123457, and nothing says so. Nothing limits the
 decimal places of a value on input either: ``TXCreateItem`` and ``TXUpdateItem`` accept any, the batch saves them, the
@@ -117,7 +125,7 @@ Reds — fail today, pass once the contract holds:
   ADJUSTMENT +1, in ``auto`` or ``auto-detail``, whose cost basis carries the pool's repeating average — 100 / 3 as the
   preview answers it (26 decimals), or 1000000 / 3 as a double prints it (16 significant digits) — are accepted on
   ``/validate`` and on ``/commit``; committed with an amount that is not the pool's average (125 / 3), the row holds the
-  Auto cost, 100 / 3 read back 33.333333333333 EUR, not the amount sent (today refused on its row,
+  Auto cost, 100 / 3 read back 33.3333333333333 EUR, not the amount sent (today refused on its row,
   ``decimalPlacesExceeded`` ``{"max": 12}`` or ``significantDigitsExceeded`` ``{"max": 15}``, and nothing is written);
 - ``TestBalancesAreSummedExactly.test_two_buys_of_ten_decimals_sum_exactly`` (today 199998.246914);
 - ``TestTheCodesAreListed``: ``TXValidationCode`` and ``GET /transactions/types``'s ``validation_codes`` carry both codes;
@@ -266,19 +274,19 @@ SEED_DAY = date(2025, 3, 3)
 DAY = date(2025, 3, 10)
 NEXT_DAY = DAY + timedelta(days=1)
 
-# The two codes of C-97a, compared as strings: TXValidationCode has no member for them yet, and a red must fail when it
-# runs, not when it is collected.
+# The codes of C-97a, compared as strings. DF-8 (15/12/2026): the decimal places are no longer limited, so
+# «decimalPlacesExceeded» is no code any more; the significant digits still are.
 DECIMAL_PLACES_EXCEEDED = "decimalPlacesExceeded"
 SIGNIFICANT_DIGITS_EXCEEDED = "significantDigitsExceeded"
-DECIMAL_CODES = (DECIMAL_PLACES_EXCEEDED, SIGNIFICANT_DIGITS_EXCEEDED)
-# The params of a refusal: 10 decimals for a quantity, 6 for a cash amount, 12 for a per-unit cost basis (D5), 15
-# significant digits for any of them.
-QUANTITY_MAX = {"max": 10}
-CASH_MAX = {"max": 6}
-COST_MAX = {"max": 12}
+DECIMAL_CODES = (SIGNIFICANT_DIGITS_EXCEEDED,)
+# The params of a refusal over the significant digits, for any field.
 DIGITS_MAX = {"max": 15}
-# A per-unit cost basis over D5's limit on its decimals alone: 13 decimals, 13 significant digits.
-COST_13_DECIMALS = "0.1234567890123"
+# Values past 15 significant digits through their decimal places alone (16 significant digits each): a quantity, a cash
+# amount and a per-unit cost basis. C-97a refused their shorter forms (11, 7 and 13 decimals) for the decimals; DF-8
+# keeps those, and refuses these for the digits.
+QUANTITY_16_DIGITS = "0.1234567890123456"
+CASH_16_DIGITS = "-100.1234567890123"
+COST_16_DIGITS = "0.1234567890123456"
 # A PEPE's per-unit cost: 10 decimals, within D5's 12, which a 6-decimal column reads 0.000003 and refuses.
 PEPE_UNIT_COST = "0.0000034573"
 # R13-SEC2 (rule 6): the third code, past the digits a column keeps before the decimal point — compared as a string, as
@@ -289,7 +297,7 @@ QUANTITY_INTEGER_MAX = {"max": 15}
 CASH_INTEGER_MAX = {"max": 15}
 COST_INTEGER_MAX = {"max": 12}
 # Every code of a value over its column's limit: what _decimal_issues collects and _other_issues leaves out.
-LIMIT_CODES = (*DECIMAL_CODES, INTEGER_DIGITS_EXCEEDED)
+LIMIT_CODES = (DECIMAL_PLACES_EXCEEDED, *DECIMAL_CODES, INTEGER_DIGITS_EXCEEDED)
 # R13-SEC2 (rule 7): what a corrupt file holds, as SQLite literals: a REAL of 1e60, and +inf (SQLite reads 1e999 as Inf).
 HUGE_REAL = "1e60"
 INFINITE_REAL = "1e999"
@@ -551,6 +559,52 @@ class TestQuantitiesKeepTenDecimals:
 
 
 # ============================================================================
+# RED — DF-8: NO CAP ON DECIMAL PLACES, ONLY THE 15 SIGNIFICANT DIGITS
+# ============================================================================
+
+# Values with more decimal places than C-97a's scales (a cash amount 6, a quantity 10, a per-unit cost basis 12), each
+# within 15 significant digits: the column they are read back from, the create that sends them.
+NO_DECIMAL_CAP = [
+    pytest.param({"tx_type": "BUY", "quantity": "1", "cash": "-0.02600996"}, "amount", "-0.02600996", id="cash-amount-8-decimals"),
+    pytest.param({"tx_type": "BUY", "quantity": "1", "cash": "-0.000123456789012345"}, "amount", "-0.000123456789012345", id="cash-amount-18-decimals"),
+    pytest.param({"tx_type": "BUY", "quantity": "0.000000000000000001", "cash": "-10"}, "quantity", "0.000000000000000001", id="quantity-18-decimals"),
+    pytest.param({"tx_type": "BUY", "quantity": "0.00000000000000000000123", "cash": "-10"}, "quantity", "0.00000000000000000000123", id="quantity-23-decimals"),
+    pytest.param({"tx_type": "ADJUSTMENT", "quantity": "1", "cost": "0.00000000000034573"}, "cost_basis_override", "0.00000000000034573", id="cost-basis-17-decimals"),
+]
+
+
+class TestDecimalPlacesHaveNoCap:
+    """RED (DF-8, the developer's decision of 15/12/2026): a value keeps as many decimal places as it has; the only limit is
+    the 15 significant digits a REAL gives back (D1), with the integer digits of rule 6.
+
+    Today a cash amount of 0.02600996 EUR — a fee as an exchange writes it — is refused with ``decimalPlacesExceeded``
+    ``{"max": 6}``, and a quantity of 18 decimals with ``{"max": 10}``.
+    """
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("subject", "column", "sent"), NO_DECIMAL_CAP)
+    async def test_created_value_commits_and_reads_back_as_sent(self, world, subject, column, sent):
+        """RED: committed through ``/commit`` with no issue, and the column reads back exactly the value sent."""
+        response = await _run_as_the_endpoint(world, creates=[_row(world, **subject)])
+
+        assert response.committed is True and response.issues == [], f"DF-8: {subject} has at most 15 significant digits, so its decimal places must not refuse it: {_render(response.issues)}"
+        tx_id = _created_ids(response)[0]
+        stored = (await _stored(world, [tx_id]))[tx_id][column]
+        assert stored == Decimal(sent), f"DF-8: the create {subject} (id={tx_id}) reads back {column}={stored}, not {sent}"
+
+    @pytest.mark.asyncio
+    async def test_updated_cash_amount_reads_back_as_sent(self, world):
+        """RED: an update of a stored BUY's cash amount to -0.02600996 EUR commits, and the row reads it back."""
+        subject_id = await _seed_position(world, TransactionType.BUY, "1", amount="-100")
+
+        response = await _run_as_the_endpoint(world, updates=[{"id": subject_id, "cash": {"code": EUR, "amount": "-0.02600996"}}])
+
+        assert response.committed is True and response.issues == [], f"DF-8: an update of BUY id={subject_id} to -0.02600996 EUR was refused: {_render(response.issues)}"
+        stored = (await _stored(world, [subject_id]))[subject_id]["amount"]
+        assert stored == Decimal("-0.02600996"), f"DF-8: BUY id={subject_id} updated to -0.02600996 EUR reads back {stored}"
+
+
+# ============================================================================
 # GUARDS — WHAT THE LIMIT LEAVES ALONE
 # ============================================================================
 
@@ -600,24 +654,23 @@ class TestWhatTheLimitLeavesAlone:
 # ============================================================================
 
 # The create a refusal is about — sent at index 1, behind a valid BUY, so the refusal's index is its row's and not a
-# default — and the decimal issues it gets, as (code, field, params). The three "derived" cases read the contract's
-# general rule (decimals first, D1 on every field, one issue per field); they are not in the brief's list.
+# default — and the issues it gets, as (code, field, params). Since DF-8 every one is past 15 significant digits (D1).
 CREATE_REFUSALS = [
-    pytest.param({"tx_type": "BUY", "quantity": "0.12345678901", "cash": "-10"}, [(DECIMAL_PLACES_EXCEEDED, "quantity", QUANTITY_MAX)], id="quantity-11-decimals"),
+    pytest.param({"tx_type": "BUY", "quantity": QUANTITY_16_DIGITS, "cash": "-10"}, [(SIGNIFICANT_DIGITS_EXCEEDED, "quantity", DIGITS_MAX)], id="quantity-16-significant-digits-in-decimals"),
     pytest.param({"tx_type": "BUY", "quantity": "1234567890123.456", "cash": "-10"}, [(SIGNIFICANT_DIGITS_EXCEEDED, "quantity", DIGITS_MAX)], id="quantity-16-significant-digits"),
-    pytest.param({"tx_type": "BUY", "quantity": "1", "cash": "-100.1234567"}, [(DECIMAL_PLACES_EXCEEDED, "cash.amount", CASH_MAX)], id="cash-amount-7-decimals"),
-    pytest.param({"tx_type": "ADJUSTMENT", "quantity": "1", "cost": COST_13_DECIMALS}, [(DECIMAL_PLACES_EXCEEDED, "cost_basis_override", COST_MAX)], id="adjustment-in-cost-basis-13-decimals"),
-    pytest.param({"tx_type": "BUY", "quantity": "12345678.123456789012", "cash": "-10"}, [(DECIMAL_PLACES_EXCEEDED, "quantity", QUANTITY_MAX)], id="derived-quantity-over-both-limits-decimals-first"),
+    pytest.param({"tx_type": "BUY", "quantity": "1", "cash": CASH_16_DIGITS}, [(SIGNIFICANT_DIGITS_EXCEEDED, "cash.amount", DIGITS_MAX)], id="cash-amount-16-significant-digits-in-decimals"),
+    pytest.param({"tx_type": "ADJUSTMENT", "quantity": "1", "cost": COST_16_DIGITS}, [(SIGNIFICANT_DIGITS_EXCEEDED, "cost_basis_override", DIGITS_MAX)], id="adjustment-in-cost-basis-16-significant-digits"),
+    pytest.param({"tx_type": "BUY", "quantity": "12345678.123456789012", "cash": "-10"}, [(SIGNIFICANT_DIGITS_EXCEEDED, "quantity", DIGITS_MAX)], id="derived-quantity-20-significant-digits"),
     pytest.param({"tx_type": "BUY", "quantity": "1", "cash": "-12345678901234.56"}, [(SIGNIFICANT_DIGITS_EXCEEDED, "cash.amount", DIGITS_MAX)], id="derived-cash-amount-16-significant-digits"),
-    pytest.param({"tx_type": "BUY", "quantity": "0.12345678901", "cash": "-100.1234567"}, [(DECIMAL_PLACES_EXCEEDED, "cash.amount", CASH_MAX), (DECIMAL_PLACES_EXCEEDED, "quantity", QUANTITY_MAX)], id="derived-one-issue-per-field"),
+    pytest.param({"tx_type": "BUY", "quantity": QUANTITY_16_DIGITS, "cash": CASH_16_DIGITS}, [(SIGNIFICANT_DIGITS_EXCEEDED, "cash.amount", DIGITS_MAX), (SIGNIFICANT_DIGITS_EXCEEDED, "quantity", DIGITS_MAX)], id="derived-one-issue-per-field"),
 ]
 
 # The stored row an update over a limit edits (a BUY of 1 for 100 EUR, or an ADJUSTMENT +1 with its cost basis of 100
 # EUR), the update's change, and the field and params of its refusal.
 UPDATE_REFUSALS = [
-    pytest.param("buy", {"quantity": "0.12345678901"}, "quantity", QUANTITY_MAX, id="quantity-11-decimals"),
-    pytest.param("buy", {"cash": {"code": EUR, "amount": "-100.1234567"}}, "cash.amount", CASH_MAX, id="cash-amount-7-decimals"),
-    pytest.param("adjustment_in", {"cost_basis_override": {"code": EUR, "amount": COST_13_DECIMALS}}, "cost_basis_override", COST_MAX, id="cost-basis-13-decimals"),
+    pytest.param("buy", {"quantity": QUANTITY_16_DIGITS}, "quantity", DIGITS_MAX, id="quantity-16-significant-digits"),
+    pytest.param("buy", {"cash": {"code": EUR, "amount": CASH_16_DIGITS}}, "cash.amount", DIGITS_MAX, id="cash-amount-16-significant-digits"),
+    pytest.param("adjustment_in", {"cost_basis_override": {"code": EUR, "amount": COST_16_DIGITS}}, "cost_basis_override", DIGITS_MAX, id="cost-basis-16-significant-digits"),
 ]
 
 PAIR_SHAPES = ("transfer-received-cost-basis", "fx-conversion-cash-amount")
@@ -669,7 +722,7 @@ class TestOverTheLimitIsRefusedAtConfirmation:
 
         response = await _run_as_the_endpoint(world, updates=updates)
 
-        refusal = ("update", 1, subject_id, DECIMAL_PLACES_EXCEEDED, field, params)
+        refusal = ("update", 1, subject_id, SIGNIFICANT_DIGITS_EXCEEDED, field, params)
         assert _decimal_issues(response) == [refusal], f"C-97a: the update {change} of id={subject_id} must be refused on its own row with exactly {refusal}; the batch answered committed={response.committed}, issues: {_render(response.issues)}"
         assert _other_issues(response) == [], f"C-97a: only the decimals may refuse this batch: {_render(_other_issues(response))}"
         assert response.committed is False, "C-97a: /commit refused the batch, yet answered committed"
@@ -693,12 +746,12 @@ class TestOverTheLimitIsRefusedAtConfirmation:
         if pair == "transfer-received-cost-basis":
             # The units the giving leg moves: main may not go short.
             await _seed_position(world, TransactionType.BUY, "1", amount="-100")
-            legs = [{**_row(world, "TRANSFER", "-1"), "link_uuid": link_uuid}, {**_row(world, "TRANSFER", "1", cost=COST_13_DECIMALS, broker_id=world.other_id), "link_uuid": link_uuid}]
-            refusal = ("create", 1, None, DECIMAL_PLACES_EXCEEDED, "cost_basis_override", COST_MAX)
+            legs = [{**_row(world, "TRANSFER", "-1"), "link_uuid": link_uuid}, {**_row(world, "TRANSFER", "1", cost=COST_16_DIGITS, broker_id=world.other_id), "link_uuid": link_uuid}]
+            refusal = ("create", 1, None, SIGNIFICANT_DIGITS_EXCEEDED, "cost_basis_override", DIGITS_MAX)
         else:
             giving = {"broker_id": world.main_id, "type": "FX_CONVERSION", "date": DAY.isoformat(), "quantity": "0", "cash": {"code": EUR, "amount": "-100"}, "link_uuid": link_uuid, "description": world.batch_description}
-            legs = [giving, {**giving, "cash": {"code": USD, "amount": "107.1234567"}}]
-            refusal = ("create", 1, None, DECIMAL_PLACES_EXCEEDED, "cash.amount", CASH_MAX)
+            legs = [giving, {**giving, "cash": {"code": USD, "amount": "107.1234567890123"}}]
+            refusal = ("create", 1, None, SIGNIFICANT_DIGITS_EXCEEDED, "cash.amount", DIGITS_MAX)
 
         response = await _run_as_the_endpoint(world, creates=legs)
 
@@ -779,7 +832,7 @@ class RepeatingAverage:
 
 # 100 / 3 in full, as the batch's own preview answers it (``wac_results``) and the Bulk modal copies it back into an Auto
 # row's cost basis (``TransactionBulkModal.svelte``): 28 significant digits, 26 decimals. The E2E's shape.
-HUNDRED_OVER_THREE = RepeatingAverage(pool_cost="100", sent="33.33333333333333333333333333", code=DECIMAL_PLACES_EXCEEDED, params=COST_MAX)
+HUNDRED_OVER_THREE = RepeatingAverage(pool_cost="100", sent="33.33333333333333333333333333", code=SIGNIFICANT_DIGITS_EXCEEDED, params=DIGITS_MAX)
 # 1000000 / 3 as a double prints it: 10 decimals, within the 12, but 16 significant digits.
 MILLION_OVER_THREE = RepeatingAverage(pool_cost="1000000", sent="333333.3333333333", code=SIGNIFICANT_DIGITS_EXCEEDED, params=DIGITS_MAX)
 REPEATING_AVERAGES = [
@@ -788,8 +841,9 @@ REPEATING_AVERAGES = [
 ]
 
 # The Auto cost of HUNDRED_OVER_THREE's pool, 100 / 3, as ``RealDecimal(24, 12)`` reads it back: the double
-# 33.333333333333336, cut to 15 significant digits, then to 12 decimals.
-AUTO_COST_OF_HUNDRED_OVER_THREE = Decimal("33.333333333333")
+# 33.333333333333336 at 15 significant digits, every decimal within them (DF-8; before, then cut to 12 decimals,
+# 33.333333333333).
+AUTO_COST_OF_HUNDRED_OVER_THREE = Decimal("33.3333333333333")
 # An amount over the limit that is not that pool's average — 125 / 3 in full, as a preview taken before the pool changed
 # would answer — so the row tells the amount sent (it would read back 41.666666666667) from the Auto cost.
 NOT_THE_POOLS_AVERAGE = "41.66666666666666666666666667"
@@ -902,7 +956,7 @@ class TestAnAutoCostBasisIsNotChecked:
         """RED, the outcome that proves the amount ignored, not merely tolerated (the defect of
         ``tx-commit-all-types.spec.ts:532``): a create or an update in ``mode`` carrying 125 / 3 in full — not the pool's
         average — commits through ``/commit``, and the row holds the Auto cost the backend computes: the pool's average,
-        100 / 3, read back 33.333333333333, in EUR, the currency sent. Not the amount sent (read back 41.666666666667),
+        100 / 3, read back 33.3333333333333, in EUR, the currency sent. Not the amount sent (read back 41.6666666666667),
         nor, for the update, the 100 EUR the row was stored with. So the amount the cure leaves unchecked never reaches
         the database.
 
@@ -1186,7 +1240,7 @@ class TestTooManyIntegerDigitsAreRefused:
 # its refusal. The first two leave the batch going to its end, uncommitted; the last two, past the integer digits,
 # stop it right after ``check_decimal_limits``.
 PROMOTED_COSTS_OVER_A_LIMIT = [
-    pytest.param(COST_13_DECIMALS, DECIMAL_PLACES_EXCEEDED, COST_MAX, id="13-decimals"),
+    pytest.param(COST_16_DIGITS, SIGNIFICANT_DIGITS_EXCEEDED, DIGITS_MAX, id="16-significant-digits-in-decimals"),
     pytest.param("3333.333333333333", SIGNIFICANT_DIGITS_EXCEEDED, DIGITS_MAX, id="16-significant-digits"),
     pytest.param("1000000000000", INTEGER_DIGITS_EXCEEDED, COST_INTEGER_MAX, id="13-integer-digits"),
     pytest.param("1E+60", INTEGER_DIGITS_EXCEEDED, COST_INTEGER_MAX, id="1E+60"),
@@ -2032,7 +2086,7 @@ BRIM_ROWS = [
     pytest.param({"type": "BUY", "quantity": Decimal("0.123456789012"), "cash": Currency(code=EUR, amount=Decimal("-100"))}, id="quantity-12-decimals"),
     pytest.param({"type": "BUY", "quantity": Decimal("1234567890123.456"), "cash": Currency(code=EUR, amount=Decimal("-100"))}, id="quantity-16-significant-digits"),
     pytest.param({"type": "BUY", "quantity": Decimal("1"), "cash": Currency(code=EUR, amount=Decimal("-100.1234567"))}, id="cash-amount-7-decimals"),
-    pytest.param({"type": "ADJUSTMENT", "quantity": Decimal("1"), "cost_basis_override": Currency(code=EUR, amount=Decimal(COST_13_DECIMALS))}, id="cost-basis-13-decimals"),
+    pytest.param({"type": "ADJUSTMENT", "quantity": Decimal("1"), "cost_basis_override": Currency(code=EUR, amount=Decimal(COST_16_DIGITS))}, id="cost-basis-16-significant-digits"),
 ]
 
 
@@ -2374,6 +2428,17 @@ class TestTheCodesAreListed:
         missing = sorted(set(DECIMAL_CODES) - {info.code for info in response.validation_codes})
 
         assert missing == [], f"C-97a: GET /transactions/types does not list {missing} in validation_codes"
+
+    def test_decimal_places_code_is_gone(self):
+        """RED (DF-8, 15/12/2026): the decimal places are no longer limited, so ``decimalPlacesExceeded`` is no member of
+        ``TXValidationCode`` and ``GET /transactions/types`` does not list it (an unused code is removed, not deprecated)."""
+        response = TXTypesResponse(transaction_types=list(TX_TYPE_METADATA.values()), event_types=EVENT_TYPE_METADATA)
+
+        members = {member.value for member in TXValidationCode}
+        listed = {info.code for info in response.validation_codes}
+
+        assert DECIMAL_PLACES_EXCEEDED not in members, f"DF-8: TXValidationCode still has {DECIMAL_PLACES_EXCEEDED!r}"
+        assert DECIMAL_PLACES_EXCEEDED not in listed, f"DF-8: GET /transactions/types still lists {DECIMAL_PLACES_EXCEEDED!r}"
 
     def test_validation_code_has_the_integer_digits_code(self):
         """Red today: ``TXValidationCode`` has no ``INTEGER_DIGITS_EXCEEDED`` (rule 6, R13-SEC2): the app could not map

@@ -36,7 +36,7 @@ Per esportare l'estratto conto delle tue transazioni da Coinbase:
 - Il **reddito da staking, il reddito da ricompense e le ricompense per l'apprendimento** vengono importati come transazioni **Premio**: le unità che hai ricevuto,
   senza denaro, al valore che Coinbase indica nella colonna `Subtotal` (il valore di una unità è `Subtotal` ÷ quantità).
   Quel valore è sia il loro costo di acquisto sia il tuo reddito.
-- La valuta di ogni riga è quella della colonna `Price Currency` (EUR se è vuota); i simboli €, $ e £ vengono
+- La valuta di ogni riga è quella della colonna `Price Currency`; una riga con un importo e senza valuta viene lasciata fuori, con un avviso. I simboli €, $ e £ vengono
   tolti dagli importi.
 
 ??? info "Dati da una versione precedente"

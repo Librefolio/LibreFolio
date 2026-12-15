@@ -15,7 +15,7 @@ Export your transaction history as **CSV** from Swissquote and upload it in Libr
 | Buy | **Buy** |
 | Sell | **Sell** |
 | Dividend | **Dividend** |
-| Interest, Interests | **Interest** |
+| Interest, Interests | **Interest**; interest charged to you becomes a **Fee** |
 | Tax, Withholding | **Tax** |
 | Custody fee, any other fee | **Fee** |
 | Debit | **Withdrawal** |
@@ -29,9 +29,20 @@ currency and the money in in the other. Each leg keeps its own date and its own 
 ## 📝 Notes
 
 - Built from sample exports — some edge cases may not be covered yet.
-- The costs and the accrued interest of a trade are written in its description, not imported as separate transactions.
+- The **Costs** of a buy, a sell, a deposit or a withdrawal are a **Fee** row
+  [linked to it](../form.md#linked-charges). Its amount is the operation alone: with the fee it gives the **Net Amount**.
+- The **Costs** of a dividend or an interest stay inside its amount and are written in its description, as the accrued
+  interest of a trade is.
 - Rows LibreFolio does not know are listed in an amber warning, with a link to open an issue on GitHub; a second warning lists the rows it cannot read.
 - Found an issue or want to document the export steps? [Open a report](../../../community/contribute.md) — contributions welcome!
+
+??? info "Data from an earlier version"
+
+    A buy, a sell, a deposit or a withdrawal may hold its costs inside its amount, with no **Fee** row. The cash is right. To get the separate rows, delete those transactions and import the file again:
+    importing the same period without deleting them adds those operations a second time.
+
+    Interest charged to you may be saved as **Interest** received: delete those transactions too before you import the
+    file again. The same holds for a sale that cost more than it brought in, which may have a wrong amount.
 
 ## 🚧 Known limitations
 
