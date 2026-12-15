@@ -280,6 +280,6 @@ middleware outside the ones added before it.
   `X-LibreFolio-Price-Refresh`, present while prices catch up (see
   [Catch-up Progress](../../backend/scheduler/catch_up_progress.md#price-refresh-header)).
 - **`request_id`** also covers the `500` of an exception nobody handled.
-- **`security_headers`** sets `X-Content-Type-Options: nosniff` and `Referrer-Policy` on every response. With
+- **`security_headers`** sets `X-Content-Type-Options: nosniff`, `Referrer-Policy` and `Permissions-Policy` on every response. With
   `LIBREFOLIO_FRAME_PROTECTION` and `LIBREFOLIO_CSP_REPORT_ONLY` on (as in the managed profile) it adds frame
   protection and, on the web app's pages, a report-only Content-Security-Policy, each unless the route set its own.

@@ -265,7 +265,13 @@
       "ca_account_trade_sell_quantity_presumed": "Fila {row}: venta del valor {isin}. Como cantidad se ha usado {nominale}, el valor nominal que resulta de los cupones. Si has vendido solo una parte, corrígelo.",
       "ca_account_trade_bundled_amount": "Fila {row}: el importe de esta fila puede agrupar varios conceptos.",
       "ca_account_trade_unresolved": "Fila {row}: {reason, select, sign_mismatch {la descripción y el signo del importe se contradicen. Comprueba la operación y complétala.} ambiguous_name {el nombre coincide con más de un valor. Elige el correcto y la cantidad.} ambiguous_nominal {los cupones de este valor indican nominales distintos. Introduce la cantidad correcta.} no_quantity {operación con valores sin cantidad deducible. Elige el valor e introduce la cantidad.} fund_redemption {parece el reembolso de un fondo, llegado como transferencia. Elige el fondo e introduce las participaciones vendidas.} other {operación con valores registrada como movimiento de efectivo, porque con este archivo no se pueden deducir la cantidad y el instrumento. Compruébala y complétala.}}",
-      "derived_quantity": "Bono vencido: el archivo no contiene la posición de partida (por ejemplo porque el extracto es parcial), así que el nominal se deduce del valor y del precio. Comprueba que coincide con la posición que estás cerrando."
+      "derived_quantity": "Bono vencido: el archivo no contiene la posición de partida (por ejemplo porque el extracto es parcial), así que el nominal se deduce del valor y del precio. Comprueba que coincide con la posición que estás cerrando.",
+      "generic_pair_between_brokers": "Fila {row}: un {type} es un par entre dos brókeres, que el CSV genérico no lee. Impórtalo como dos filas sueltas (ADJUSTMENT, o WITHDRAWAL y DEPOSIT), una en cada bróker, y vincúlalas después con las sugerencias de las transacciones en bloque.",
+      "generic_fx_link_missing": "Fila {row}: una fila FX_CONVERSION necesita un link. Escribe el mismo link en sus dos filas.",
+      "generic_fx_link_not_a_pair": "Filas {rows}: el link “{link}” no indica exactamente dos filas FX_CONVERSION, así que no se importa ninguna. Da el mismo link a las dos filas de un mismo cambio.",
+      "generic_link_ignored": "Fila {row}: la columna link solo se lee en una fila FX_CONVERSION, no en una fila {type}; se ignora.",
+      "generic_cost_basis_mode_unknown": "Fila {row}: el cost_basis_mode “{value}” no es auto, auto-detail ni manual, así que la fila no se importa.",
+      "generic_cost_basis_unreadable": "Fila {row}: el cost_basis “{value}” no es un número, así que la fila no se importa."
     },
     "evidenceRowsTitle": "Filas del archivo",
     "evidenceRowCount": "{n} filas",

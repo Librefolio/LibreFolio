@@ -861,6 +861,18 @@ def services_generic_csv_cost_todo(verbose: bool = False, test_names: list = Non
     return run_command(cmd, "Generic CSV cost todo tests", verbose=verbose)
 
 
+def services_generic_csv_columns(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that the generic CSV reads FX_CONVERSION pairs, tags, the cost basis and the asset columns, and words its six new notices (PV-X0)."""
+    print_section("Services: Generic CSV Columns")
+    print_info("Testing: backend/app/services/brim_providers/broker_generic_csv/plugin.py (link, tags, cost_basis*, asset_isin/symbol/name) + the importWizard.brimNotice.generic_* texts")
+    print_info(
+        "Tests: type names; FX pairs by link (uuid, orphans, positions after removal, a charge on a leg); TRANSFER and CASH_TRANSFER refused with a notice; tags; cost basis, currency and mode; the direct asset columns and their identity; the new sample; the six notices in 4 languages and as the plugin's message"
+    )
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_generic_csv_columns.py", test_names)
+    return run_command(cmd, "Generic CSV columns tests", verbose=verbose)
+
+
 def services_transfer_pair_order(verbose: bool = False, test_names: list = None) -> bool:
     """Test that a linked TRANSFER / CASH_TRANSFER arriving before it departs is saved as sent and warned (pairArrivalBeforeDeparture)."""
     print_section("Services: Transfer Pair Order")
@@ -2550,7 +2562,7 @@ def services_static_cache_policy(verbose: bool = False, test_names: list = None)
 
 
 def services_security_headers(verbose: bool = False, test_names: list = None) -> bool:
-    """Test the security headers every response carries: nosniff and Referrer-Policy, never overwritten (F15, D5)."""
+    """Test the security headers every response carries: nosniff, Referrer-Policy and Permissions-Policy, never overwritten (F15, D5)."""
     print_section("Services: Security Headers")
     print_info("Testing: backend/app/services/platform/security_headers.py (SecurityHeadersMiddleware), middleware.py (MIDDLEWARE_STACK), the app of backend/app/main.py")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_security_headers.py", test_names)
@@ -3583,6 +3595,15 @@ Note: No backend server required.
         services_generic_csv_cost_todo,
         name="Generic CSV Cost Todo",
         desc="W6-5: the generic CSV asks for the inherited cost only where it is missing: an incoming ADJUSTMENT with a cost of 0 is not asked again, one without a cost is, an outgoing one and other types never are",
+    )
+    add_test(
+        cat,
+        "generic-csv-columns",
+        services_generic_csv_columns,
+        name="Generic CSV Columns",
+        desc="PV-X0: the generic CSV reads FX_CONVERSION pairs by a link column (uuid5, orphans removed with a notice, positions kept), refuses TRANSFER and CASH_TRANSFER rows with a notice, reads tags, cost_basis / cost_basis_currency / cost_basis_mode and the direct asset_isin / asset_symbol / asset_name columns; the six generic_* notices exist in EN/IT/FR/ES and match the plugin's message",
+        # PURE: CSV files under tmp_path parsed in process, the catalogues read from the source files; no lane DB, server or network.
+        isolation="pure",
     )
     add_test(
         cat,
@@ -5093,7 +5114,7 @@ Note: No backend server required.
         "security-headers",
         services_security_headers,
         name="Security Headers",
-        desc="F15 (D5, always): MIDDLEWARE_STACK holds one security_headers entry, SecurityHeadersMiddleware, outside gzip (relative order), and the app carries it outside GZip; every response has X-Content-Type-Options: nosniff and Referrer-Policy: strict-origin-when-cross-origin exactly once (JSON, HTML, streamed, the router's 404, a CORS preflight, a gzip-compressed body, a start without headers); a route's Referrer-Policy: no-referrer is kept and its nosniff not repeated; lifespan and websocket scopes pass untouched; on the app, the health route, the SPA catch-all and the 500 of an exception (still re-raised to the server) carry both",
+        desc="F15 (D5, always): MIDDLEWARE_STACK holds one security_headers entry, SecurityHeadersMiddleware, outside gzip (relative order), and the app carries it outside GZip; every response has X-Content-Type-Options: nosniff, Referrer-Policy: strict-origin-when-cross-origin and Permissions-Policy (camera, microphone, geolocation, payment, usb off) exactly once (JSON, HTML, streamed, the router's 404, a CORS preflight, a gzip-compressed body, a start without headers); a route's Referrer-Policy: no-referrer or own Permissions-Policy is kept and its nosniff not repeated; lifespan and websocket scopes pass untouched; on the app, the health route, the SPA catch-all and the 500 of an exception (still re-raised to the server) carry both",
         # Raw ASGI calls on fresh apps holding the stack's own entries and on the global app (its lifespan never runs);
         # the health route's session dependency, the catch-all's build and frontend_available swapped by monkeypatch.
         # No DB, no server, no network.
@@ -5104,7 +5125,7 @@ Note: No backend server required.
         "managed-headers",
         services_managed_headers,
         name="Managed Profile Headers",
-        desc="F15 (D5, managed): with frame protection on (managed, or LIBREFOLIO_FRAME_PROTECTION=true) every response carries X-Frame-Options: SAMEORIGIN and Content-Security-Policy: frame-ancestors 'self' once each, with it off (selfhosted, or false over managed) neither; with the report-only policy on (managed, or LIBREFOLIO_CSP_REPORT_ONLY=true) Content-Security-Policy-Report-Only is on the web app's HTML only (/, a client-side route, also gzipped, /200.html), never on /mkdocs, the API's JSON or HTML (Swagger UI, the HTML 404 of an unknown API path), /_app JavaScript, a text file, a CORS preflight or a 500; its default-src 'self', object-src 'none', base-uri 'self', frame-ancestors 'self', script-src exactly 'self' 'wasm-unsafe-eval' 'report-sample' and the hashes of the build's inline scripts (H-52: spa_inline_script_hashes() on index.html, 200.html and offline.html, every script without src, newlines normalized, deduplicated and sorted, read once when the middleware is built, the build never read with the policy off), each directive once, no report-uri nor report-to; a route's own X-Frame-Options, CSP or report-only CSP kept alone and the others added; the settings read when the middleware is built, never per request; nosniff and Referrer-Policy still on every response",
+        desc="F15 (D5, managed): with frame protection on (managed, or LIBREFOLIO_FRAME_PROTECTION=true) every response carries X-Frame-Options: SAMEORIGIN and Content-Security-Policy: frame-ancestors 'self' once each, with it off (selfhosted, or false over managed) neither; with the report-only policy on (managed, or LIBREFOLIO_CSP_REPORT_ONLY=true) Content-Security-Policy-Report-Only is on the web app's HTML only (/, a client-side route, also gzipped, /200.html), never on /mkdocs, the API's JSON or HTML (Swagger UI, the HTML 404 of an unknown API path), /_app JavaScript, a text file, a CORS preflight or a 500; its default-src 'self', object-src 'none', base-uri 'self', frame-ancestors 'self', script-src exactly 'self' 'wasm-unsafe-eval' 'report-sample' and the hashes of the build's inline scripts (H-52: spa_inline_script_hashes() on index.html, 200.html and offline.html, every script without src, newlines normalized, deduplicated and sorted, read once when the middleware is built, the build never read with the policy off), each directive once, no report-uri nor report-to; a route's own X-Frame-Options, CSP or report-only CSP kept alone and the others added; the settings read when the middleware is built, never per request; nosniff, Referrer-Policy and Permissions-Policy still on every response",
         # Fresh FastAPI() apps holding the stack's security_headers, gzip and cors, a few routes and the static site of a
         # fake build and documentation under tmp_path (FRONTEND_BUILD_DIR and SITE_DIR swapped by monkeypatch); test mode,
         # a data directory under tmp_path and the profile variables set by monkeypatch before an app is built; raw ASGI

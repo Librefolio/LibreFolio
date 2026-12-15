@@ -265,7 +265,13 @@
       "ca_account_trade_sell_quantity_presumed": "Row {row}: sale of the security {isin}. The quantity used is {nominale}, the nominal value the coupons show. If you sold only part of it, correct it.",
       "ca_account_trade_bundled_amount": "Row {row}: the amount of this row may bundle several items together.",
       "ca_account_trade_unresolved": "Row {row}: {reason, select, sign_mismatch {the description and the sign of the amount contradict each other. Check the operation and complete it.} ambiguous_name {the name matches more than one security. Choose the right one and the quantity.} ambiguous_nominal {the coupons of this security show different nominals. Enter the right quantity.} no_quantity {a securities operation with no quantity that can be worked out. Choose the security and enter the quantity.} fund_redemption {it looks like the redemption of a fund, arrived as a bank transfer. Choose the fund and enter the units sold.} other {a securities operation recorded as a cash movement, because the quantity and the instrument cannot be worked out from this file. Check it and complete it.}}",
-      "derived_quantity": "Matured bond: the file does not hold the starting position (for example because the statement is partial), so the nominal is worked out from the value and the price. Check that it matches the position you are closing."
+      "derived_quantity": "Matured bond: the file does not hold the starting position (for example because the statement is partial), so the nominal is worked out from the value and the price. Check that it matches the position you are closing.",
+      "generic_pair_between_brokers": "Row {row}: a {type} is a pair between two brokers, which the Generic CSV does not read. Import it as two single rows (ADJUSTMENT, or WITHDRAWAL and DEPOSIT), one in each broker, and link them afterwards with the suggestions of the bulk transactions.",
+      "generic_fx_link_missing": "Row {row}: an FX_CONVERSION row needs a link. Write the same link on its two rows.",
+      "generic_fx_link_not_a_pair": "Rows {rows}: the link ''{link}'' does not name exactly two FX_CONVERSION rows, so none of them is imported. Give the same link to the two rows of one conversion.",
+      "generic_link_ignored": "Row {row}: the link column is read only on an FX_CONVERSION row, not on a {type} row; it is ignored.",
+      "generic_cost_basis_mode_unknown": "Row {row}: the cost_basis_mode ''{value}'' is not auto, auto-detail or manual, so the row is not imported.",
+      "generic_cost_basis_unreadable": "Row {row}: the cost_basis ''{value}'' is not a number, so the row is not imported."
     },
     "evidenceRowsTitle": "Source rows",
     "evidenceRowCount": "{n} rows",

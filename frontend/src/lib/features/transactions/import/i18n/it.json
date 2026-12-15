@@ -265,7 +265,13 @@
       "ca_account_trade_sell_quantity_presumed": "Riga {row}: vendita del titolo {isin}. Come quantità è stato usato {nominale}, il valore nominale che risulta dalle cedole. Se hai venduto solo una parte, correggila.",
       "ca_account_trade_bundled_amount": "Riga {row}: l’importo di questa riga potrebbe raggruppare più voci insieme.",
       "ca_account_trade_unresolved": "Riga {row}: {reason, select, sign_mismatch {la descrizione e il segno dell’importo si contraddicono. Verifica l’operazione e completala.} ambiguous_name {il nome corrisponde a più titoli. Scegli quello giusto e la quantità.} ambiguous_nominal {le cedole di questo titolo riportano nominali diversi. Inserisci la quantità giusta.} no_quantity {operazione su titoli senza quantità ricavabile. Scegli il titolo e inserisci la quantità.} fund_redemption {sembra il disinvestimento di un fondo, arrivato come bonifico. Scegli il fondo e inserisci le quote vendute.} other {operazione su titoli registrata come movimento di cassa perché da questo file non si ricavano quantità e strumento. Verificala e completala.}}",
-      "derived_quantity": "Obbligazione scaduta: nel file non c’è la posizione di partenza (per esempio perché l’estratto è parziale), quindi il nominale è ricavato da controvalore e prezzo. Verifica che corrisponda alla posizione che stai chiudendo."
+      "derived_quantity": "Obbligazione scaduta: nel file non c’è la posizione di partenza (per esempio perché l’estratto è parziale), quindi il nominale è ricavato da controvalore e prezzo. Verifica che corrisponda alla posizione che stai chiudendo.",
+      "generic_pair_between_brokers": "Riga {row}: un {type} è una coppia fra due broker, che il CSV generico non legge. Importalo come due righe singole (ADJUSTMENT, oppure WITHDRAWAL e DEPOSIT), una in ciascun broker, e collegale dopo con i suggerimenti delle transazioni in blocco.",
+      "generic_fx_link_missing": "Riga {row}: una riga FX_CONVERSION ha bisogno di un link. Scrivi lo stesso link sulle sue due righe.",
+      "generic_fx_link_not_a_pair": "Righe {rows}: il link “{link}” non indica esattamente due righe FX_CONVERSION, quindi nessuna viene importata. Dai lo stesso link alle due righe di uno stesso cambio.",
+      "generic_link_ignored": "Riga {row}: la colonna link si legge solo su una riga FX_CONVERSION, non su una riga {type}: viene ignorata.",
+      "generic_cost_basis_mode_unknown": "Riga {row}: il cost_basis_mode “{value}” non è auto, auto-detail o manual, quindi la riga non viene importata.",
+      "generic_cost_basis_unreadable": "Riga {row}: il cost_basis “{value}” non è un numero, quindi la riga non viene importata."
     },
     "evidenceRowsTitle": "Righe del file",
     "evidenceRowCount": "{n} righe",
