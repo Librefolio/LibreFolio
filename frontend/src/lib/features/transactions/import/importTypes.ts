@@ -26,6 +26,8 @@ export type DuplicateTier = 'sure' | 'probable';
 export interface MergedTx {
     index: number;
     sourceFileId: string;
+    /** The row's index among its own file's parsed transactions: what `represented_indexes` and `neutral_leg_of` count. */
+    sourceIndex?: number;
     tx: TransactionCreateItem;
     selected: boolean;
     duplicateStatus: DuplicateStatus;

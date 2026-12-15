@@ -46,11 +46,17 @@
         jumpKey?: string;
         /** An amount's currency: drawn after the number as `CurrencyAmount` draws it. `format` then draws the number alone. */
         currency?: string;
+        /**
+         * The whole value, for «Copy cell» and «Copy row» (DF-8h-0): the cell shows a frame of its animation, or the
+         * end value as `format` rounds it, never every digit. On the number's span; null or absent writes nothing — the
+         * caller gives null while privacy masks the figure (`exactAmountCopyText`).
+         */
+        copyText?: string | null;
         class?: string;
         testId?: string;
     }
 
-    let {value, format, jumpKey = '', currency, class: className = '', testId}: Props = $props();
+    let {value, format, jumpKey = '', currency, copyText = null, class: className = '', testId}: Props = $props();
 
     const DURATION = 700;
     const tableAllows = getContext<(() => boolean) | undefined>(TABLE_MOTION_CONTEXT);
@@ -68,6 +74,6 @@
     });
 </script>
 
-<span class={className} data-testid={testId}
-    >{#if currency}<span class="currency-amount">{format($shown)}</span> {@html formatCurrencyCodeHtml(currency)}{:else}{format($shown)}{/if}</span
+<span class={className} data-testid={testId} data-copy-text={currency ? undefined : (copyText ?? undefined)}
+    >{#if currency}<span class="currency-amount" data-copy-text={copyText ?? undefined}>{format($shown)}</span> {@html formatCurrencyCodeHtml(currency)}{:else}{format($shown)}{/if}</span
 >

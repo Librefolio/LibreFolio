@@ -198,8 +198,10 @@ def dedupe_warnings(
     seen: set[str] = set()
     result: list[RiskWarning] = []
     for warning in warnings:
+        # `degrades_result` is off the wire (`exclude=True`), hence out of `model_dump`: named here, since the
+        # result's OK or PARTIAL status reads it.
         key = json.dumps(
-            warning.model_dump(mode="json"),
+            {**warning.model_dump(mode="json"), "degrades_result": warning.degrades_result},
             sort_keys=True,
         )
         if key not in seen:

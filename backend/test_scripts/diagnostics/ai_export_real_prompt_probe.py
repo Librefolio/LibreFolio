@@ -160,24 +160,6 @@ FINANCIAL_WITH_CONTEXT_SELECTIONS = frozenset(
     }
 )
 FIFO_SELECTIONS = frozenset({"portfolio.fiscal_lots", "broker.fiscal_lots"})
-SEMANTIC_V2_NEW_DATASETS = frozenset(
-    {
-        "portfolio.technical_summary",
-        "portfolio.asset_snapshot",
-        "portfolio.asset_comparison",
-        "portfolio.drawdown_context",
-        "portfolio.income_evidence",
-        "broker.technical_summary",
-        "broker.asset_comparison",
-        "broker.drawdown_context",
-        "broker.concentration_evidence",
-        "broker.cost_efficiency_evidence",
-        "asset.position_context",
-        "asset.drawdown_context",
-        "fx.market_context",
-        "fx.conversion_timing_context",
-    }
-)
 LANGUAGE_BY_LOCALE = {"en": "English", "it": "Italian", "fr": "French", "es": "Spanish"}
 SECRET_PATTERNS = (
     ("authorization_header", re.compile(r'(?im)(?:^|[,{]\s*)["\']?authorization["\']?\s*:\s*["\']?(?:bearer\s+)?[A-Za-z0-9*._~+/=-]{6,}')),
@@ -386,7 +368,7 @@ def measure_targeted_adequacy_diagnostics(selection_id: str, prompt: str, sectio
             "asset_drawdown_rows": _public_table_data_row_count(asset_block),
             "drawdown_rows": _public_table_data_row_count(portfolio_block) + _public_table_data_row_count(asset_block),
         }
-    if selection_id in {"broker.cost_efficiency", "broker.cost_efficiency_evidence"}:
+    if selection_id == "broker.overview_and_history":
         block = _component_prompt_block(prompt, "broker.cost_efficiency")
         ratio_statuses: dict[str, str] = {}
         for line in block.splitlines():
@@ -575,8 +557,6 @@ def measure_technical_diagnostics(snapshot: Mapping[str, object]) -> dict[str, o
         "context_event_rows": 0,
         "latest_event_rows": 0,
         "latest_event_category_count": 0,
-        "event_digest_group_count": 0,
-        "event_digest_underlying_event_count": 0,
         "signal_ok_count": 0,
         "signal_partial_count": 0,
         "signal_unavailable_count": 0,
@@ -671,18 +651,6 @@ def measure_technical_diagnostics(snapshot: Mapping[str, object]) -> dict[str, o
                 for latest in latest_events:
                     if isinstance(latest, Mapping) and latest.get("signal_category") is not None:
                         latest_event_categories.add(str(latest.get("signal_category")))
-        if component_id.endswith(".context_events"):
-            technical = True
-            exported = int(payload.get("exported_event_count") or 0)
-            diagnostics["context_event_count"] = int(diagnostics["context_event_count"]) + exported
-            diagnostics["context_event_rows"] = int(diagnostics["context_event_rows"]) + exported
-        if component_id.endswith(".event_digest"):
-            technical = True
-            rows = payload.get("rows")
-            if isinstance(rows, list):
-                valid_rows = [row for row in rows if isinstance(row, Mapping)]
-                diagnostics["event_digest_group_count"] = int(diagnostics["event_digest_group_count"]) + len(valid_rows)
-                diagnostics["event_digest_underlying_event_count"] = int(diagnostics["event_digest_underlying_event_count"]) + sum(int(row.get("event_count") or 0) for row in valid_rows)
     diagnostics["latest_event_category_count"] = len(latest_event_categories)
     return diagnostics if technical else None
 
@@ -1182,9 +1150,6 @@ def build_period_detail_matrix(
 def is_technical_dataset(selection: Mapping[str, object]) -> bool:
     if selection.get("kind") != "dataset":
         return False
-    selection_id = str(selection.get("id", ""))
-    if selection_id.endswith(".all_data"):
-        return False
     component_ids = [
         *selection.get("required_component_ids", []),
         *selection.get("optional_component_ids", []),
@@ -1227,57 +1192,7 @@ def representative_cases(
                 details=("compact", "full"),
             )
         )
-    elif str(selection.get("id", "")).endswith(".all_data"):
-        cases.extend(
-            build_period_detail_matrix(
-                periods=("1Y",),
-                details=("full",),
-            )
-        )
     return cases
-
-
-def tuning_v2_exclusions(catalog: Mapping[str, object]) -> list[dict[str, object]]:
-    datasets = [item for item in catalog.get("datasets", []) if isinstance(item, dict)]
-    catalog_dataset_ids = {str(item.get("id", "")) for item in datasets}
-    by_domain: defaultdict[str, list[str]] = defaultdict(list)
-    for dataset in datasets:
-        dataset_id = str(dataset.get("id", ""))
-        if not dataset_id.endswith(".all_data") and dataset_id not in SEMANTIC_V2_NEW_DATASETS:
-            by_domain[str(dataset.get("domain", ""))].append(dataset_id)
-    return [
-        {
-            "dataset_id": str(dataset["id"]),
-            "reason": "pure deduplicated composition already covered by domain base datasets",
-            "composed_from": sorted(by_domain[str(dataset.get("domain", ""))]),
-            "excluded_semantic_projections": sorted(dataset_id for dataset_id in SEMANTIC_V2_NEW_DATASETS if dataset_id in catalog_dataset_ids and dataset_id.startswith(f"{dataset.get('domain')}.")),
-        }
-        for dataset in datasets
-        if str(dataset.get("id", "")).endswith(".all_data")
-    ]
-
-
-def tuning_v2_cases(
-    selection: Mapping[str, object],
-    catalog: Mapping[str, object],
-    *,
-    period_filter: str | None = None,
-    detail_filter: str | None = None,
-) -> list[dict[str, object]]:
-    if selection.get("kind") == "dataset":
-        periods = (period_filter,) if period_filter else DEFAULT_PERIODS
-        details = (detail_filter,) if detail_filter else DEFAULT_DETAILS
-        return build_period_detail_matrix(periods=periods, details=details)
-
-    datasets = {str(item.get("id")): item for item in catalog.get("datasets", []) if isinstance(item, dict)}
-    dataset_ids = [
-        *selection.get("required_dataset_ids", []),
-        *selection.get("optional_dataset_ids", []),
-    ]
-    temporal = any(str(datasets.get(str(dataset_id), {}).get("period_semantics")) in {"windowed", "aggregated"} for dataset_id in dataset_ids)
-    periods = (period_filter,) if period_filter else (("3M", "1Y") if temporal else ("1Y",))
-    details = (detail_filter,) if detail_filter else (DEFAULT_DETAILS if temporal else ("standard",))
-    return build_period_detail_matrix(periods=periods, details=details)
 
 
 def public_catalog_v1_selections(
@@ -2602,7 +2517,7 @@ def _base_metric(
         "domain": selection["domain"],
         "selection_id": selection["id"],
         "selection_kind": kind,
-        "comparison_cohort": "new_semantic_dataset" if kind == "dataset" and str(selection["id"]) in SEMANTIC_V2_NEW_DATASETS else "stable_baseline",
+        "comparison_cohort": "stable_baseline",
         "selection_version": selection.get("version"),
         "instruction_template_id": selection.get("instruction_template_id"),
         "instruction_template_version": selection.get("instruction_template_version"),
@@ -2697,14 +2612,7 @@ def _missing_scope_metrics(
     scope_alias = {"asset": "asset_anon_01", "fx": "fx_pair_anon_01", "broker": "broker_anon_01"}.get(domain, "all")
     supported_details = {str(item) for item in selection.get("supported_detail_levels", DEFAULT_DETAILS)}
     metrics: list[dict[str, object]] = []
-    if profile == "tuning-v2":
-        cases = tuning_v2_cases(
-            selection,
-            catalog or {},
-            period_filter=period_filter,
-            detail_filter=detail_filter,
-        )
-    elif profile == "representative":
+    if profile == "representative":
         cases = representative_cases(
             selection,
             period_filter=period_filter,
@@ -3620,7 +3528,6 @@ def _summary_markdown(metrics_payload: Mapping[str, object], manifest: Mapping[s
     failed = [entry for entry in entries if entry.get("status") == "failed"]
     skipped = [entry for entry in entries if entry.get("status") == "skipped"]
     retained = [entry for entry in successful if entry.get("retained") is True]
-    new_semantic_dataset_entries = [entry for entry in successful if entry.get("comparison_cohort") == "new_semantic_dataset"]
     heaviest_data = max(data_entries, key=lambda item: int(item.get("rendered_prompt_chars") or 0), default=None)
     heaviest_analysis = max(analysis_entries, key=lambda item: int(item.get("rendered_prompt_chars") or 0), default=None)
 
@@ -3656,7 +3563,6 @@ def _summary_markdown(metrics_payload: Mapping[str, object], manifest: Mapping[s
         f"- Retained prompt files: {len(retained)}",
         f"- Generated data prompts: {len(data_entries)}",
         f"- Generated analysis prompts: {len(analysis_entries)}",
-        f"- New semantic-dataset prompts: {len(new_semantic_dataset_entries)}",
         f"- Failed prompts: {len(failed)}",
         f"- Skipped prompts: {len(skipped)}",
         f"- Diagnostic corpus rendered characters: {sum(int(entry.get('rendered_prompt_chars') or 0) for entry in successful)}",
@@ -3730,9 +3636,9 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--profile",
-        choices=("tuning-v2", "representative", PUBLIC_CATALOG_V1_PROFILE, "exhaustive"),
-        default="tuning-v2",
-        help=f"tuning-v2 keeps the internal tuning matrix; public-catalog-v1 runs {len(PUBLIC_CATALOG_V1_SELECTIONS)} public selections × 3M/1Y × compact/standard/full",
+        choices=(PUBLIC_CATALOG_V1_PROFILE, "representative", "exhaustive"),
+        default=PUBLIC_CATALOG_V1_PROFILE,
+        help=f"public-catalog-v1 (default) runs the {len(PUBLIC_CATALOG_V1_SELECTIONS)} public selections × 3M/1Y × compact/standard/full, the prompts a user can copy",
     )
     parser.add_argument("--manifest-shape", choices=("legacy", "slim"), default="slim", help="Expected public technical manifest shape")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
@@ -3767,7 +3673,7 @@ def run_probe(args: argparse.Namespace) -> int:  # noqa: C901 — sequential pro
         raise ProbeError(f"public-catalog-v1 is an exact {PUBLIC_CATALOG_V1_EXPECTED_CASE_COUNT}-case profile and cannot be filtered")
     if public_catalog_v1_run and args.user and len(set(args.user)) != 1:
         raise ProbeError("public-catalog-v1 requires exactly one deterministic user")
-    default_users = (DEFAULT_REPRESENTATIVE_USER,) if args.profile in {"tuning-v2", "representative", PUBLIC_CATALOG_V1_PROFILE} else DEFAULT_USERS
+    default_users = (DEFAULT_REPRESENTATIVE_USER,) if args.profile in {"representative", PUBLIC_CATALOG_V1_PROFILE} else DEFAULT_USERS
     users = tuple(dict.fromkeys(case.user_alias for case in target_cases)) if target_cases else tuple(dict.fromkeys(args.user or default_users))
     artifact_aliases = build_artifact_aliases(users, anonymize=bool(target_cases) or public_catalog_v1_run)
     passwords = _passwords_for_users(users)
@@ -3896,10 +3802,6 @@ def run_probe(args: argparse.Namespace) -> int:  # noqa: C901 — sequential pro
                         missing_selection_ids = target_selection_ids - {str(selection["id"]) for selection in selections}
                         if missing_selection_ids:
                             raise ProbeError(f"Target selections absent from runtime catalog: {sorted(missing_selection_ids)}")
-                    if args.profile == "tuning-v2" and not target_cases:
-                        excluded_datasets = tuning_v2_exclusions(catalog_payload)
-                        excluded_ids = {str(item["dataset_id"]) for item in excluded_datasets}
-                        selections = [selection for selection in selections if not (selection["kind"] == "dataset" and str(selection["id"]) in excluded_ids)]
                     catalog_hash = sha256_text(canonical_json(catalog_payload))
                     if catalog_record and catalog_record.get("sha256") != catalog_hash:
                         failures.append(
@@ -3921,7 +3823,7 @@ def run_probe(args: argparse.Namespace) -> int:  # noqa: C901 — sequential pro
                         "sha256": catalog_hash,
                     }
                     scopes = build_user_scopes(user_data)
-                    if args.profile in {"tuning-v2", "representative"} and not target_cases:
+                    if args.profile == "representative" and not target_cases:
                         scopes = representative_scopes(scopes)
                     scopes = [scope for scope in scopes if args.domain is None or scope["domain"] == args.domain]
                     actual_id_map[artifact_user_alias] = {
@@ -3987,33 +3889,24 @@ def run_probe(args: argparse.Namespace) -> int:  # noqa: C901 — sequential pro
                             continue
                         for scope in matching_scopes:
                             cases = (
-                                tuning_v2_cases(
+                                public_catalog_v1_cases(
                                     selection,
-                                    catalog_payload,
                                     period_filter=args.period,
                                     detail_filter=args.detail,
                                 )
-                                if args.profile == "tuning-v2"
+                                if public_catalog_v1_run
                                 else (
-                                    public_catalog_v1_cases(
+                                    representative_cases(
                                         selection,
                                         period_filter=args.period,
                                         detail_filter=args.detail,
                                     )
-                                    if public_catalog_v1_run
-                                    else (
-                                        representative_cases(
-                                            selection,
-                                            period_filter=args.period,
-                                            detail_filter=args.detail,
-                                        )
-                                        if args.profile == "representative"
-                                        else build_period_detail_matrix(
-                                            periods=periods,
-                                            details=details,
-                                            custom_start=scope.get("custom_start"),
-                                            snapshot_as_of=user_data["snapshot_as_of"],
-                                        )
+                                    if args.profile == "representative"
+                                    else build_period_detail_matrix(
+                                        periods=periods,
+                                        details=details,
+                                        custom_start=scope.get("custom_start"),
+                                        snapshot_as_of=user_data["snapshot_as_of"],
                                     )
                                 )
                             )
@@ -4145,15 +4038,7 @@ def run_probe(args: argparse.Namespace) -> int:  # noqa: C901 — sequential pro
                 if target_cases
                 else ("one deterministic representative scope per public selection" if public_catalog_v1_run else "portfolio all; broker with most positions then longest history; one deterministic longest-history asset; one deterministic longest-history FX pair")
             ),
-            "case_policy": (
-                "exact explicit target cases only"
-                if target_cases
-                else (
-                    f"exact {len(PUBLIC_CATALOG_V1_SELECTIONS)} selections x 3M/1Y x compact/standard/full; no 6M"
-                    if public_catalog_v1_run
-                    else ("base datasets: 3M/6M/1Y x compact/standard/full; analyses with temporal data: 3M/1Y x compact/standard/full; all_data excluded from tuning" if args.profile == "tuning-v2" else "representative or exhaustive legacy profile")
-                )
-            ),
+            "case_policy": ("exact explicit target cases only" if target_cases else (f"exact {len(PUBLIC_CATALOG_V1_SELECTIONS)} selections x 3M/1Y x compact/standard/full; no 6M" if public_catalog_v1_run else "representative or exhaustive legacy profile")),
             "selection_reason_policy": (
                 {
                     "asset": "longest history meeting minimum, then observations and stable asset key",

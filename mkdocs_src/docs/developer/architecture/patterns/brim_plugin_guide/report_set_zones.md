@@ -173,8 +173,10 @@ The preview reads the same history:
   cash counts twice);
 - `covers_no_account_rows` warns when saved rows made with no account export fall inside a period one cash file covers (the
   trade-axis coverage items of the roles with `must_cover`, each file on its own: a day between two files is not covered, and
-  a re-import of the same set must not warn): delete them and import again, or their neutral legs count twice. `count` is
-  operations, never the legs; `start` and `end` are the periods of the files that hold a counted day.
+  a re-import of the same set must not warn). The advice is to delete this broker's transactions and import all its files again
+  together: a gap-fix correction saved later sums up the cash of the days before it, so deleting only the `no_account` rows leaves
+  that cash counted twice. `count` is operations, never the legs; `start` and `end` are the periods of the files that hold a
+  counted day.
 
 The days around H0 and around a role's coverage (H0's eve, the day after a correction, the eve of the period a role
 must cover) move with `shift_date()` (`backend/app/utils/datetime_utils.py`), which holds them at the calendar's ends.

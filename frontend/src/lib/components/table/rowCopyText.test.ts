@@ -8,6 +8,9 @@
  * every element counts unless it is `.sr-only` or `aria-hidden`.
  */
 import {afterEach, describe, expect, it} from 'vitest';
+import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
+import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
+import {formatCompactQuantityHtml} from '$lib/utils/core/quantityHtml';
 import {cellScreenText, rowScreenText} from './rowCopyText';
 
 function cell(html: string): HTMLTableCellElement {
@@ -21,12 +24,19 @@ function cell(html: string): HTMLTableCellElement {
 
 afterEach(() => {
     document.body.innerHTML = '';
+    setPrivacyEnabled(false);
 });
 
 describe('cellScreenText', () => {
     it('DF-8 (Q2): an amount shown compact copies the whole value of its data-copy-text, the rest of the cell as shown', () => {
         const td = cell('<span class="currency-amount" data-copy-text="-0.02600996">-0.026</span> <span>$</span> <span>USD</span>');
         expect(cellScreenText(td)).toBe('-0.02600996 $ USD');
+    });
+
+    it('DF-8h-0: a compact quantity cell copies its whole value; masked, it copies the mask and nothing more', () => {
+        expect(cellScreenText(cell(formatCompactQuantityHtml('0.12345678', {locale: 'en-US', masked: true})))).toBe('0.12345678');
+        setPrivacyEnabled(true);
+        expect(cellScreenText(cell(formatCompactQuantityHtml('0.12345678', {locale: 'en-US', masked: true})))).toBe(PRIVACY_PLACEHOLDER);
     });
 
     it('a plain cell', () => {

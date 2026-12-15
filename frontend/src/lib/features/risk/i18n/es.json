@@ -128,6 +128,7 @@
           "title": "¿Cuánto dolió cada uno?",
           "description": "Para cada activo seleccionado, cuánto perdió en los peores momentos del periodo: el mal día, el mal mes, la caída más profunda y cuánto sigue por debajo de su máximo.",
           "lastedDays": "duró {days} d",
+          "recoveredOn": "recuperado el {day}",
           "columns": {
             "badDay": "Mal día",
             "badMonth": "Mal mes",
@@ -155,6 +156,9 @@
             "sharpe": "Cuánta rentabilidad media anual por cada unidad de volatilidad: la recompensa por el riesgo asumido, subidas y caídas por igual.",
             "beta": "Cuánto se movió el activo cuando se movía el índice de referencia: 1 significa lo mismo, 2 el doble, 0 con independencia de él.",
             "correlation": "Cuánto se movieron juntos el activo y el índice de referencia, de −1 (siempre opuestos) a +1 (siempre juntos).",
+            "activeReturn": "La rentabilidad compuesta del activo en el periodo menos la del índice de referencia, en puntos porcentuales: no anualizada.",
+            "trackingError": "Cuánto se separan los rendimientos del activo de los del índice de referencia, día a día: la dispersión de la diferencia, anualizada.",
+            "informationRatio": "La diferencia media con el índice de referencia dividida por su dispersión, anualizada: lo regular que fue la diferencia. Un guion cuando la diferencia nunca varió.",
             "sharpeWithRate": "Cuánta rentabilidad media anual por encima de la tasa libre de riesgo por cada unidad de volatilidad: la recompensa por el riesgo asumido, subidas y caídas por igual.",
             "sortinoWithRate": "Cuánta rentabilidad media anual por encima de la tasa libre de riesgo por cada unidad de oscilación por debajo de esa tasa: solo cuentan las caídas bajo la tasa, no las subidas."
           },
@@ -432,6 +436,7 @@
         "when": "Cuándo",
         "since": "Desde",
         "duration": "Duración",
+        "recoveredOn": "Recuperado el",
         "daysCount": "{days, plural, one {# día} other {# días}}",
         "sameFallToday": "{amount} · la misma caída, sobre el valor de hoy"
       },
@@ -475,6 +480,11 @@
         "sharpe": "Sharpe",
         "volatility": "Volatilidad",
         "beta": "Beta",
+        "activeReturn": "Diferencia",
+        "activeReturnOverPeriod": "Diferencia en el periodo",
+        "trackingError": "Tracking error",
+        "informationRatio": "Ratio de información",
+        "activeDocs": "Qué miden la diferencia, el tracking error y el ratio de información",
         "benchmark": "Comparado con",
         "perimeter": {
           "current_composition": "sobre la composición actual",

@@ -27,6 +27,8 @@ type Translate = (key: string, options?: {values: Record<string, string | number
 export interface ReviewColumnsContext {
     readonly assetResolutions: AssetResolution[];
     readonly beforeHistoryIndices: Set<number>;
+    /** The before-history rows that are so because they were made without an account export (IP-4): another tooltip. */
+    readonly representedNoAccountIndices: Set<number>;
     readonly beforeOpeningIndices: Set<number>;
     readonly brokers: BrokerInfo[];
     readonly mergedByIndex: Map<number, MergedTx>;
@@ -42,6 +44,8 @@ export interface ReviewColumnsContext {
     openBadgeCompare: (mt: MergedTx) => void;
     openBrokerOpeningEdit: (mt: MergedTx) => void;
     pairPartner: (mt: MergedTx) => MergedTx | undefined;
+    /** The neutral cash leg of a row made without its account export, or the row of a leg (IP-4); selection goes together. */
+    neutralPartner?: (mt: MergedTx) => MergedTx | undefined;
 }
 
 /**
@@ -111,7 +115,7 @@ export function buildReviewColumns(t: Translate, ctx: ReviewColumnsContext): Col
                     return {
                         type: 'html',
                         html: `<span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full whitespace-nowrap bg-lf-neutral text-lf-secondary" data-testid="import-wizard-before-history-badge"><span>⏮</span><span class="hidden sm:inline">${t('importWizard.reportSet.beforeHistoryStatus')}</span></span>`,
-                        tooltip: {text: t('importWizard.reportSet.beforeHistoryTooltip'), position: 'top', maxWidth: '300px'},
+                        tooltip: {text: t(ctx.representedNoAccountIndices.has(mt.index) ? 'importWizard.reportSet.representedNoAccountTooltip' : 'importWizard.reportSet.beforeHistoryTooltip'), position: 'top', maxWidth: '300px'},
                     };
                 }
                 if (ctx.beforeOpeningIndices.has(mt.index)) {
@@ -192,9 +196,10 @@ export function buildReviewColumns(t: Translate, ctx: ReviewColumnsContext): Col
             cell: (mt) => {
                 const beforeOpening = ctx.beforeOpeningIndices.has(mt.index) || ctx.beforeHistoryIndices.has(mt.index);
                 const partner = pairPartner(mt);
+                const neutral = ctx.neutralPartner?.(mt);
                 return {
                     type: 'editable-checkbox',
-                    value: beforeOpening ? false : mt.selected && (partner?.selected ?? true),
+                    value: beforeOpening ? false : mt.selected && (partner?.selected ?? true) && (neutral?.selected ?? true),
                     disabled: beforeOpening,
                     onchange: (v: boolean) => {
                         if (beforeOpening) return;

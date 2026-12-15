@@ -27,7 +27,9 @@ import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/comp
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+import {alignedMinFraction} from '$lib/utils/core/formatFixed';
 import DataTable from './DataTable.svelte';
+import {formatCompactQuantityHtml} from '$lib/utils/core/quantityHtml';
 import type {BulkAction, ColumnDef} from './types';
 
 const clipboard = vi.hoisted(() => ({writeTextToClipboard: vi.fn<(text: string) => Promise<void>>()}));
@@ -500,5 +502,30 @@ describe('DataTable — the write starts inside the click when it can', () => {
         await chooseNow('selection-copy-rows');
         expect(clipboard.writeTextToClipboard, 'not before the other page’s row is drawn').not.toHaveBeenCalled();
         await waitFor(() => expect(clipboard.writeTextToClipboard).toHaveBeenCalledExactlyOnceWith('Asset 1\t1000\nAsset 11\t990'));
+    });
+});
+
+/**
+ * DF-8h-4b: a column that lines up its decimals copies whole. A row on screen copies what its page shows; a row of another
+ * page is drawn off screen in a block counted as a page of its own (`DataTableOffscreenRows`), and its compact number
+ * copies the whole value of its `data-copy-text`, never the two decimals it shows.
+ */
+describe('DataTable — «Copy ▾» with a column whose decimals line up (DF-8h-4b)', () => {
+    const quantities = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '3.14159', '12'];
+    const QTY = {
+        id: 'qty',
+        header: 'Quantity',
+        type: 'number',
+        cell: (row: Row, ctx?: {fractionDigits?: number}) => ({type: 'html' as const, html: formatCompactQuantityHtml(quantities[Number(row.id.slice(1)) - 1], {locale: 'en-US', minFraction: alignedMinFraction(quantities[Number(row.id.slice(1)) - 1], ctx?.fractionDigits ?? 0)})}),
+        getValue: (row: Row) => row.value,
+        alignDecimals: (row: Row) => quantities[Number(row.id.slice(1)) - 1],
+    } as unknown as ColumnDef<Row>;
+
+    it('a row of another page copies its whole quantity; a row on screen copies what its page shows', async () => {
+        mount('copy-rows-aligned', {columns: [NAME, QTY], initialSelectedIds: ['r1', 'r11']});
+        const {text} = await copy();
+        const [first, eleventh] = text.split('\n');
+        expect(first).toBe('Asset 1\t1');
+        expect(eleventh).toBe('Asset 11\t3.14159');
     });
 });

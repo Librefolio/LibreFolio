@@ -8,7 +8,7 @@
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {_} from '$lib/i18n';
     import type {PortfolioSummary, PortfolioHistoryPoint} from '$lib/stores/portfolio/portfolioStore.svelte';
-    import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+    import {formatCurrencyAmountPlain, formatExactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {formatPercent} from '$lib/utils/core/formatPercent';
 
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
@@ -44,6 +44,17 @@
         const rendered = absolute ? Math.abs(num) : num;
         const showSign = opts?.signed ?? false;
         return formatCurrencyAmountPlain(rendered, code ?? displayCurrency, {showSign});
+    }
+
+    /**
+     * A figure of a tooltip (DF-8h-5): a detail, so every digit of the backend's decimal text; `negate` flips its sign
+     * (a withdrawal, a fee). The tiles keep `formatMoney`, at 2 decimals (coordinator, 15/12).
+     */
+    function formatMoneyExact(code: string | undefined, amount: string | null | undefined, opts: {signed?: boolean; negate?: boolean} = {}): string {
+        if (amount == null) return '—';
+        const text = amount.trim();
+        const shown = opts.negate ? (text.startsWith('-') ? text.slice(1) : `-${text}`) : text;
+        return formatExactCurrencyAmountPlain(shown, code ?? displayCurrency, {showSign: opts.signed ?? false});
     }
 
     function tooltipRows(description: string, rows: {emoji: string; label: string; value: string; testid?: string}[]): string {
@@ -96,8 +107,8 @@
     const cashContribAmt = $derived(lastHistoryPoint?.cash_from_contributed_capital != null ? parseFloat(lastHistoryPoint.cash_from_contributed_capital.amount) : null);
     const cashGeneratedAmt = $derived(lastHistoryPoint?.cash_from_generated_returns != null ? parseFloat(lastHistoryPoint.cash_from_generated_returns.amount) : null);
     const cashCurrency = $derived(summary?.cash_total.code ?? 'EUR');
-    const cashContribStr = $derived(cashContribAmt != null ? formatMoney(cashCurrency, String(cashContribAmt)) : '—');
-    const cashGeneratedStr = $derived(cashGeneratedAmt != null ? formatMoney(cashCurrency, String(cashGeneratedAmt)) : '—');
+    const cashContribStr = $derived(lastHistoryPoint?.cash_from_contributed_capital != null ? formatMoneyExact(cashCurrency, lastHistoryPoint.cash_from_contributed_capital.amount) : '—');
+    const cashGeneratedStr = $derived(lastHistoryPoint?.cash_from_generated_returns != null ? formatMoneyExact(cashCurrency, lastHistoryPoint.cash_from_generated_returns.amount) : '—');
     const cashStartAmt = $derived(firstHistoryPoint?.cash_value != null ? parseFloat(firstHistoryPoint.cash_value.amount) : 0);
     const cashStartStr = $derived(firstHistoryPoint?.cash_value != null ? formatMoney(firstHistoryPoint.cash_value.code, firstHistoryPoint.cash_value.amount) : '');
 
@@ -105,9 +116,9 @@
     const netDepositedAmt = $derived(netDepositedCur ? parseFloat(netDepositedCur.amount) : 0);
     const netDepositedStr = $derived(netDepositedCur ? formatMoney(netDepositedCur.code, netDepositedCur.amount, {signed: true}) : '—');
     const totalDepositedCur = $derived(summary ? safeCurrency(summary.total_deposited) : null);
-    const totalDepositedStr = $derived(totalDepositedCur ? formatMoney(totalDepositedCur.code, totalDepositedCur.amount, {signed: true}) : '—');
+    const totalDepositedStr = $derived(totalDepositedCur ? formatMoneyExact(totalDepositedCur.code, totalDepositedCur.amount, {signed: true}) : '—');
     const totalWithdrawnCur = $derived(summary ? safeCurrency(summary.total_withdrawn) : null);
-    const totalWithdrawnStr = $derived(totalWithdrawnCur ? formatMoney(totalWithdrawnCur.code, `-${totalWithdrawnCur.amount}`) : '—');
+    const totalWithdrawnStr = $derived(totalWithdrawnCur ? formatMoneyExact(totalWithdrawnCur.code, totalWithdrawnCur.amount, {negate: true}) : '—');
     const totalDepositedAmt = $derived(totalDepositedCur ? parseFloat(totalDepositedCur.amount) : 0);
     const totalWithdrawnAmt = $derived(totalWithdrawnCur ? parseFloat(totalWithdrawnCur.amount) : 0);
     const netDepositedPositive = $derived(netDepositedAmt >= 0);
@@ -154,9 +165,9 @@
     const feesAmt = $derived(feesCur ? -parseFloat(feesCur.amount) : 0);
     const feesStr = $derived(feesCur ? formatMoney(feesCur.code, `-${feesCur.amount}`) : '—');
     const feesOnlyCur = $derived(summary ? safeCurrency(summary.period_fees) : null);
-    const feesOnlyStr = $derived(feesOnlyCur ? formatMoney(feesOnlyCur.code, `-${feesOnlyCur.amount}`) : '—');
+    const feesOnlyStr = $derived(feesOnlyCur ? formatMoneyExact(feesOnlyCur.code, feesOnlyCur.amount, {negate: true}) : '—');
     const taxesOnlyCur = $derived(summary ? safeCurrency(summary.period_taxes) : null);
-    const taxesOnlyStr = $derived(taxesOnlyCur ? formatMoney(taxesOnlyCur.code, `-${taxesOnlyCur.amount}`) : '—');
+    const taxesOnlyStr = $derived(taxesOnlyCur ? formatMoneyExact(taxesOnlyCur.code, taxesOnlyCur.amount, {negate: true}) : '—');
 
     const netDepositedTooltipHtml = $derived(
         tooltipRows($_('dashboard.netDepositedCapitalTooltip', {values: {deposited: '', withdrawn: ''}}).split('\n')[0], [
@@ -174,7 +185,7 @@
         if (rows.every((row) => row.amount === null)) return undefined;
         return tooltipRows(
             $_('dashboard.incomeTooltip'),
-            rows.map(({emoji, label, amount, testid}) => ({emoji, label: escapeHtml(label), value: formatMoney(amount?.code, amount?.amount, {signed: true}), testid})),
+            rows.map(({emoji, label, amount, testid}) => ({emoji, label: escapeHtml(label), value: formatMoneyExact(amount?.code, amount?.amount, {signed: true}), testid})),
         );
     });
     const feesTooltipHtml = $derived(
@@ -210,7 +221,7 @@
                     emoji = '❔';
                     label = $_('dashboard.unrealizedUnsplit', {values: {currency}});
                 }
-                return {emoji, label: escapeHtml(label), value: formatMoney(delta?.code, delta?.amount, {signed: true}), testid: `kpi-unrealized-breakdown-${row.kind}-${currency}`};
+                return {emoji, label: escapeHtml(label), value: formatMoneyExact(delta?.code, delta?.amount, {signed: true}), testid: `kpi-unrealized-breakdown-${row.kind}-${currency}`};
             }),
         );
     });

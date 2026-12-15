@@ -6,6 +6,11 @@
     import BenchmarkSelect from '../BenchmarkSelect.svelte';
     import RiskFreeRateField from '../RiskFreeRateField.svelte';
     import {riskFreeParameters} from '../riskFreeRate';
+    import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import {formatPercent} from '$lib/utils/core/formatPercent';
+    import {formatRatio} from '../riskAnalysisHelpers';
+    import {buildActiveMeasures} from './levelHelpers';
+    import {formatPoints} from './shareFormat';
 
     /**
      * The one benchmark L3 measures against, on every page at once.
@@ -63,6 +68,13 @@
      * exactly once per question, which is the number of times the question changed.
      */
     let askedFor = $state<string | null>(null);
+
+    /**
+     * CF-6b: how the portfolio did against the benchmark, under the picker — the difference over the period in points,
+     * the tracking error and the information ratio, both annualized, as the engine sent them. Only for a benchmark
+     * still in force: the effect below drops the comparison when it is not.
+     */
+    let measures = $derived(benchmarkState === 'set' ? buildActiveMeasures(controller.comparisonResult) : null);
     $effect(() => {
         controller.registerLauncher('comparison', run);
     });
@@ -164,4 +176,16 @@
     </div>
     <!-- The rate sits beside the reference it is read with (81 U25): both set how the rows below are measured. -->
     <RiskFreeRateField class="" />
+    {#if measures}
+        <!-- Its own line under the picker (basis-full): three figures, the dot between them, and the guide that defines them.
+             `data-value` is each figure as the engine sent it, for the tests: the text is formatted in the reader's language. -->
+        <p class="flex basis-full flex-wrap items-center gap-x-2 gap-y-1 text-xs text-lf-muted" data-testid="risk-l3-active">
+            <span>{$t('risk.levels.l3.activeReturnOverPeriod')} <span class="font-medium text-lf-secondary tabular-nums" data-testid="risk-l3-active-return" data-value={measures.activeReturn ?? ''}>{formatPoints(measures.activeReturn)}</span></span>
+            <span aria-hidden="true">·</span>
+            <span>{$t('risk.levels.l3.trackingError')} <span class="font-medium text-lf-secondary tabular-nums" data-testid="risk-l3-tracking-error" data-value={measures.trackingError ?? ''}>{formatPercent(measures.trackingError, {scale: 100, signed: false, digits: 1})}</span></span>
+            <span aria-hidden="true">·</span>
+            <span>{$t('risk.levels.l3.informationRatio')} <span class="font-medium text-lf-secondary tabular-nums" data-testid="risk-l3-information-ratio" data-value={measures.informationRatio ?? ''}>{formatRatio(measures.informationRatio)}</span></span>
+            <DocsLink path="financial-theory/technical-analysis/risk-metrics/beta-active-return/" label={$t('risk.levels.l3.activeDocs')} testId="risk-l3-active-docs" />
+        </p>
+    {/if}
 </div>

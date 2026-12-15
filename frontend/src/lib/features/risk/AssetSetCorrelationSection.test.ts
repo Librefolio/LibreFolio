@@ -319,9 +319,9 @@ const WINDOW = {
 type ResultWarning = NonNullable<RiskAnalyticResult['warnings']>[number];
 
 /** Invented: a warning that degrades the matrix, as too short an overlap between two series does. */
-const PARTIAL_WARNING: ResultWarning = {code: 'invented_short_overlap', message: 'Invented: two pairs had too few overlapping sessions.', degrades_result: true};
+const PARTIAL_WARNING: ResultWarning = {code: 'invented_short_overlap', message: 'Invented: two pairs had too few overlapping sessions.'};
 /** Invented: a note on a matrix that is whole (`degrades_result: false`). */
-const NOTE_WARNING: ResultWarning = {code: 'invented_note', message: 'Invented: a note on a matrix that is whole.', degrades_result: false};
+const NOTE_WARNING: ResultWarning = {code: 'invented_note', message: 'Invented: a note on a matrix that is whole.'};
 
 /** What stops a measurement from coming back at all, by the status it then carries. */
 const STOPPED_BY = {unavailable: 'insufficient_history', failed: 'execution_failed'} as const;

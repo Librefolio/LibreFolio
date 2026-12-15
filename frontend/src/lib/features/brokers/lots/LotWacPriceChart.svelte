@@ -20,21 +20,7 @@
     import {safeDecimal} from '$lib/types';
     import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
     import {formatAxisNumber as sharedFormatAxisNumber, normalizeZero, resolveBrokerName} from './lotChartShared';
-    import {
-        applyLotEvent,
-        cloneLotEventState,
-        computeLineBucketCounts as computeLineBucketCountsShared,
-        computeVisibleLogicalRange,
-        eventKey,
-        eventTimelineOrder as eventTimelineOrderShared,
-        marketPriceLine,
-        orderDateBounds,
-        padDateBoundsForBubbles,
-        readZoomPercent,
-        resolveQbqScale,
-        scaleUnitPrice as scaleUnitPriceShared,
-        sortDates,
-    } from './lotWacPriceChartHelpers';
+    import {computeLineBucketCounts as computeLineBucketCountsShared, computeVisibleLogicalRange, marketPriceLine, orderDateBounds, padDateBoundsForBubbles, readZoomPercent, resolveQbqScale, scaleUnitPrice as scaleUnitPriceShared, sortDates} from './lotWacPriceChartHelpers';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {chartNeutrals} from '$lib/theme/chartTheme';
     import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
@@ -45,7 +31,7 @@
     import {createResolutionSyncTimer} from '$lib/components/charts/resolutionSyncTimer';
     import {applyLotLineShape, buildLotTimeAxisPolicy, lotDrawsSteps} from './lotChartResolution';
     import {buildLotWacChartData} from './lotWacChartData';
-    import type {BrokerWACHistoryPoint, CumulativeWACHistoryPoint, DisplayMode, EventMarkerDatum, EventStateSnapshot, LotSummarySchema, LotTimelineEventSchema, MarketPriceHistoryPoint, MarketPriceLookupPoint, ValueKey} from './lotWacChartData';
+    import type {BrokerWACHistoryPoint, CumulativeWACHistoryPoint, DisplayMode, EventMarkerDatum, LotSummarySchema, LotTimelineEventSchema, MarketPriceHistoryPoint, MarketPriceLookupPoint, ValueKey} from './lotWacChartData';
     import {buildLotWacLabels} from './lotWacLabels';
     import {buildLotBubblePoints, buildLotBubbleSeries, buildLotBubbleTooltip, buildRenderableLotBubbles, type LotBubbleView} from './lotWacBubbles';
     import {attachIncomeMarkers, buildLotWacSeries, collectLegendNames, computeLotWacYBounds, type LotWacSeriesView} from './lotWacSeries';
@@ -98,11 +84,6 @@
     interface LogicalRange {
         startDate: string;
         endDate: string;
-    }
-
-    interface LotEventState {
-        quantity: number | null;
-        unitPrice: number | null;
     }
 
     let {
@@ -341,29 +322,6 @@
         renderChart({animate: false});
     }
 
-    const eventTimelineOrder = (event: LotTimelineEventSchema): number => eventTimelineOrderShared(event.kind);
-
-    const eventStateSnapshots = $derived.by(() => {
-        const stateByLot = new Map<number, LotEventState>();
-        const snapshots = new Map<string, EventStateSnapshot>();
-        const sortedEvents = [...lotEvents].sort((left, right) => sortDates(left.date, right.date) || eventTimelineOrder(left) - eventTimelineOrder(right) || left.transaction_id - right.transaction_id);
-
-        for (const event of sortedEvents) {
-            const before = cloneLotEventState(stateByLot.get(event.lot_id));
-            const after = applyLotEvent(before, event);
-
-            snapshots.set(eventKey(event), {
-                quantityBefore: before.quantity,
-                quantityAfter: after.quantity,
-                unitPriceBefore: before.unitPrice,
-                unitPriceAfter: after.unitPrice,
-            });
-            stateByLot.set(event.lot_id, after);
-        }
-
-        return snapshots;
-    });
-
     const labels = $derived(buildLotWacLabels($_));
 
     const groupedChartData = $derived.by(() => buildLotWacChartData({brokerWacHistory, cumulativeWacHistory, marketLine, lotEvents, brokers, combinedName: labels.combined, brokerName, scaleUnitPrice}));
@@ -395,7 +353,7 @@
     });
 
     function tooltipView(): LotWacTooltipView {
-        return {t: $_, labels, currency, isDark, displayMode, brokerName, scaleUnitPrice, eventStateSnapshots};
+        return {t: $_, labels, currency, isDark, displayMode, brokerName, scaleUnitPrice};
     }
 
     const lotSelectionSet = $derived.by(() => new Set(selectedLotIds));
@@ -707,7 +665,7 @@
 
     let prevRenderDeps: unknown[] = [];
     $effect(() => {
-        const renderDeps: unknown[] = [groupedChartData, displayMode, absYFromZero, currency, labels, uiLocale(), brokers, xAxisRange, eventStateSnapshots, lotBubblePoints];
+        const renderDeps: unknown[] = [groupedChartData, displayMode, absYFromZero, currency, labels, uiLocale(), brokers, xAxisRange, lotBubblePoints];
         void selectedLotIds;
 
         // Selection-only re-renders leave every geometry input referentially identical (the $derived

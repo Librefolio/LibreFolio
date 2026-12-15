@@ -76,6 +76,7 @@ from backend.app.services.plugin_settings.fields import PluginSettingField, Sett
 from backend.app.services.risk.registry import RiskAnalyticRegistry
 from backend.app.services.signals.registry import SignalPluginRegistry
 from backend.app.services.tools.registry import ToolPluginRegistry
+from backend.test_scripts.fixtures.risk.held import held
 from scripts import i18n_catalog as catalog
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -395,8 +396,12 @@ def signal_definitions() -> list[tuple[str, dict]]:
 
 
 def risk_definitions() -> list[tuple[str, dict]]:
-    """``(folder, published definition)`` of every registered risk analytic."""
-    return [(plugin_folder(RiskAnalyticRegistry.get_plugin(definition.analytic_code).__module__), definition.model_dump(mode="json")) for definition in RiskAnalyticRegistry.list_definitions()]
+    """``(folder, declared definition)`` of every registered risk analytic.
+
+    The declaration as the backend holds it: since CF-6a its i18n keys and parameter schema are off the wire
+    (``exclude=True``), so ``model_dump`` no longer carries them.
+    """
+    return [(plugin_folder(RiskAnalyticRegistry.get_plugin(definition.analytic_code).__module__), held(definition)) for definition in RiskAnalyticRegistry.list_definitions()]
 
 
 def brim_plugins() -> list[PluginI18n]:

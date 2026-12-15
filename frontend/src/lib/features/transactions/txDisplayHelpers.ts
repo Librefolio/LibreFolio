@@ -7,7 +7,8 @@
 
 import {formatExactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
-import {compactDecimalParts, formatExactDecimal} from '$lib/utils/core/formatFixed';
+import {alignedMinFraction, compactDecimalParts, formatExactDecimal} from '$lib/utils/core/formatFixed';
+import {formatCompactQuantityHtml} from '$lib/utils/core/quantityHtml';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 
 /**
@@ -33,15 +34,14 @@ export function formatTxQuantity(qty: string | null | undefined): string {
  * decimals), «—» for none or zero. When the compact number drops digits, the whole value rides in `data-copy-text`, what
  * «Copy cell» and «Copy row» copy. A quantity is not masked by privacy (D5′).
  */
-export function formatTxQuantityHtml(qty: string | null | undefined): string {
+export function formatTxQuantityHtml(qty: string | null | undefined, {alignTo}: {alignTo?: number} = {}): string {
     if (qty == null || qty === '') return '—';
     const n = parseFloat(qty);
     if (isNaN(n) || n === 0) return '—';
-    const parts = compactDecimalParts(qty, {minFraction: 0});
-    if (parts === null) return escapeHtml(formatTxQuantity(qty));
-    const sign = n > 0 ? '+' : '-';
-    const copy = parts.whole === null ? '' : ` data-copy-text="${escapeHtml(`${sign}${parts.whole}`)}"`;
-    return `<span class="tx-quantity"${copy}>${escapeHtml(`${sign}${parts.shown}`)}</span>${n > 0 ? ' 📈' : ' 📉'}`;
+    if (compactDecimalParts(qty, {minFraction: 0}) === null) return escapeHtml(formatTxQuantity(qty));
+    // DF-8h-4b: aligned to its column on the page (`CellContext.fractionDigits`), a quantity of 1 or more pads to its decimals.
+    const minFraction = alignTo === undefined ? 0 : alignedMinFraction(qty, alignTo);
+    return `${formatCompactQuantityHtml(qty, {showSign: true, minFraction, className: 'tx-quantity'})}${n > 0 ? ' 📈' : ' 📉'}`;
 }
 
 /**

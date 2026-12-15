@@ -2167,9 +2167,9 @@ describe('AI Export compact Snapshot Data renderer', () => {
 
     it('uses the centralized directory even when selected components contain no identity payload', () => {
         const section = {
-            component_id: 'asset.position_performance',
+            component_id: 'asset.performance',
             component_version: 1,
-            schema_id: 'asset.position_performance',
+            schema_id: 'asset.performance',
             schema_version: 1,
             payload: {
                 asset_id: 42,
@@ -3040,10 +3040,10 @@ describe('AI Export compact Snapshot Data renderer', () => {
             ];
             // The first bucket of a series has no previous close: no return start, no return.
             const firstBucket = priceBucket({return_start_date: null, simple_return: null});
-            const rendered = renderSnapshotDataText([genericSection(rows, 'asset.position_performance'), assetSeriesSection({}, [firstBucket])], asset, directory);
+            const rendered = renderSnapshotDataText([genericSection(rows, 'asset.performance'), assetSeriesSection({}, [firstBucket])], asset, directory);
 
             // One table names one column, another two — BUCKETS by its header names ...
-            expect(declaredAfter(blockOf(rendered, 'asset.position_performance'), 'TABLE rows')).toEqual(['unavailable_metric']);
+            expect(declaredAfter(blockOf(rendered, 'asset.performance'), 'TABLE rows')).toEqual(['unavailable_metric']);
             expect(declaredAfter(blockOf(rendered, 'asset.ohlc_returns'), 'BUCKETS')).toEqual(['return_from', 'simple_return']);
             // ... and no other line declares anything.
             expect(

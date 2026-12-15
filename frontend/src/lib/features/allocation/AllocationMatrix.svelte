@@ -22,7 +22,8 @@
 <script lang="ts">
     import {_} from '$lib/i18n';
     import {Button, pressable} from '$lib/components/ui/button';
-    import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+    // DF-8h-5: the cell's help and the paragraph are details: every digit of the amount.
+    import {formatExactCurrencyAmountPlainOf} from '$lib/utils/currency/currencyFormat';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {ensureCountriesLoaded, getCountryInfo} from '$lib/stores/reference/countryStore';
     import {ensureSectorsLoaded, getSectorEmoji, sectorEmojiVersion} from '$lib/stores/reference/sectorStore';
@@ -135,7 +136,7 @@
                                         style={tint(cell.intensity)}
                                         onclick={() => onchange(focusClass(filters, cell.assetClass))}
                                         aria-label={cellLabel}
-                                        use:pressable={{label: cellLabel, help: cell.present ? formatCurrencyAmountPlain(cell.amount, view.currency, {sensitivity: 'personal'}) : undefined, wordVisible: () => true}}
+                                        use:pressable={{label: cellLabel, help: cell.present ? formatExactCurrencyAmountPlainOf(cell.amount, view.currency, {sensitivity: 'personal'}) : undefined, wordVisible: () => true}}
                                         data-testid="{testId}-cell-{cell.assetClass}-{cell.key}"
                                         data-selected={cell.selected ? 'true' : 'false'}
                                         data-share={cell.shareOfPortfolio ?? ''}
@@ -155,7 +156,7 @@
                 {$_('allocation.matrix.unattributed')}
                 {#each model.unattributed.filter((row) => row.amount !== 0) as row, index (row.reason)}{#if index > 0};
                     {/if}{$_(`allocation.unattributable.${row.reason}`)}
-                    {formatCurrencyAmountPlain(row.amount, view.currency, {sensitivity: 'personal'})}{/each}
+                    {formatExactCurrencyAmountPlainOf(row.amount, view.currency, {sensitivity: 'personal'})}{/each}
             </p>
         {/if}
     </section>

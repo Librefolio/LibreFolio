@@ -11,17 +11,17 @@ import {safeDecimal, safeNumber} from '$lib/types';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {formatAxisDate, formatDayWithWeekday} from '$lib/utils/core/formatAxisDate';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
-import {formatExactDecimal, priceFractionDigits} from '$lib/utils/core/formatFixed';
+import {floatDecimalText, formatExactDecimal} from '$lib/utils/core/formatFixed';
 import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
 import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
 import type {Translate} from '$lib/utils/core/translateOr';
-import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
-import {maskableQuantity} from '$lib/utils/privacy/maskable';
+import {formatExactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+import {maskableQuantity, type AmountSensitivity} from '$lib/utils/privacy/maskable';
 import {dayOfAxisValue} from '$lib/utils/stepSeries';
-import {eventLabelKind, floatDecimalText, normalizeZero, scopeBoundaryOf} from './lotChartShared';
+import {eventLabelKind, normalizeZero, scopeBoundaryOf} from './lotChartShared';
 import {buildIncomeEventTooltip as buildSharedIncomeEventTooltip, buildIncomeMarkerLabels, type LotIncomeEvent} from './lotIncomeMarkers';
 import {formatLotQuantity} from './unifiedLotsTableHelpers';
-import type {DisplayMode, EventMarkerDatum, EventStateSnapshot, LotTimelineEventSchema} from './lotWacChartData';
+import {eventStateOf, type DisplayMode, type EventMarkerDatum, type EventStateSnapshot, type LotTimelineEventSchema} from './lotWacChartData';
 import {eventOpeningValue, LOT_BUBBLE_ZERO_EPS} from './lotWacPriceChartHelpers';
 import type {LotWacLabels} from './lotWacLabels';
 
@@ -35,7 +35,6 @@ export interface LotWacTooltipView {
     brokerName: (brokerId: number | null) => string;
     /** Lifts a price per single unit (as events and their snapshots carry it) to the asset's quote scale, the axis' one. */
     scaleUnitPrice: (value: number | null) => number | null;
-    eventStateSnapshots: ReadonlyMap<string, EventStateSnapshot>;
 }
 
 /** The chart's date labels are exactly the shared axis formatter's with-year
@@ -47,10 +46,16 @@ export function formatLotDate(value: number | string): string {
 /** This chart's numbers are already percentages, hence scale 1 (the default). */
 export const formatPercent = (value: number): string => sharedFormatPercent(value);
 
-/** Every quantity this chart renders goes through here; masked under privacy (D5′). The lots' shared formatter, up to
- *  10 decimals (C-97c): `formatExactDecimal` wrote a number through `String()`, so a 10-satoshi lot read `1e-7`. */
+/** Every quantity this chart renders goes through here; masked under privacy (D5′). A tooltip is a detail: the lots'
+ *  shared formatter with every digit (DF-8h-4), never `1e-7`. */
 function formatQuantityValue(value: number): string {
-    return maskableQuantity(formatLotQuantity(Math.abs(value)));
+    return maskableQuantity(formatLotQuantity(Math.abs(value), 'detail'));
+}
+
+/** An amount or a price of a tooltip, a detail: every digit of the double's decimal text (DF-8h-3, DF-8h-5). */
+function exactAmount(value: number, currency: string, sensitivity: AmountSensitivity, showSign = false): string {
+    const text = floatDecimalText(value);
+    return text == null ? '—' : formatExactCurrencyAmountPlain(text, currency, {sensitivity, showSign});
 }
 
 function formatSignedQuantityValue(value: number): string {
@@ -64,7 +69,7 @@ function formatMaybeQuantity(value: number | null): string {
 }
 
 function formatMaybeMoney(value: number | null, currency: string): string {
-    return value == null ? '—' : formatCurrencyAmountPlain(value, currency);
+    return value == null ? '—' : exactAmount(value, currency, 'personal');
 }
 
 /**
@@ -73,10 +78,7 @@ function formatMaybeMoney(value: number | null, currency: string): string {
  * with quantities masked (D5′) price × quantity rebuilds nothing. Totals keep `formatMaybeMoney`.
  */
 function formatMaybePrice(value: number | null, currency: string): string {
-    if (value == null) return '—';
-    // C-97c: a price under a cent keeps 4 significant digits instead of reading 0.00.
-    const {min, max} = priceFractionDigits(value);
-    return formatCurrencyAmountPlain(value, currency, {minFraction: min, maxFraction: max, sensitivity: 'public'});
+    return value == null ? '—' : exactAmount(value, currency, 'public');
 }
 
 /** The label of an event's kind; a transfer leg read at the scope's edge gets its transfer label (J-48). */
@@ -111,13 +113,13 @@ function splitRatioText(event: LotTimelineEventSchema): string | null {
     return text == null ? null : `${formatExactDecimal(text, {minFrac: 0, maxFrac: NO_DECIMAL_CAP})}:1`;
 }
 
-function saleHeaderLabel(snapshot: EventStateSnapshot | null, labels: LotWacLabels): string {
-    if (snapshot?.quantityAfter == null) return labels.eventType.SELL;
+function saleHeaderLabel(snapshot: EventStateSnapshot, labels: LotWacLabels): string {
+    if (snapshot.quantityAfter == null) return labels.eventType.SELL;
     return Math.abs(snapshot.quantityAfter) <= LOT_BUBBLE_ZERO_EPS ? labels.completeSale : labels.partialSale;
 }
 
-function quantityEffectText(event: LotTimelineEventSchema, snapshot: EventStateSnapshot | null): string {
-    if (snapshot?.quantityBefore != null && snapshot.quantityAfter != null) {
+function quantityEffectText(event: LotTimelineEventSchema, snapshot: EventStateSnapshot): string {
+    if (snapshot.quantityBefore != null && snapshot.quantityAfter != null) {
         const delta = snapshot.quantityAfter - snapshot.quantityBefore;
         return `${formatSignedQuantityValue(delta)} (${formatQuantityValue(snapshot.quantityBefore)} → ${formatQuantityValue(snapshot.quantityAfter)})`;
     }
@@ -137,7 +139,7 @@ function transferIntervalText(datum: EventMarkerDatum): string {
     return formatLotDate(datum.date);
 }
 
-function markerHeaderLabel(event: LotTimelineEventSchema, snapshot: EventStateSnapshot | null, labels: LotWacLabels): string {
+function markerHeaderLabel(event: LotTimelineEventSchema, snapshot: EventStateSnapshot, labels: LotWacLabels): string {
     if (event.kind === 'SELL') return saleHeaderLabel(snapshot, labels);
     if (event.kind === 'SPLIT') {
         const ratio = splitRatioText(event);
@@ -149,10 +151,11 @@ function markerHeaderLabel(event: LotTimelineEventSchema, snapshot: EventStateSn
 export function buildMarkerTooltip(datum: EventMarkerDatum | null, view: LotWacTooltipView): string {
     if (!datum) return '';
 
-    const {labels, currency, isDark, brokerName, scaleUnitPrice, eventStateSnapshots} = view;
+    const {labels, currency, isDark, brokerName, scaleUnitPrice} = view;
     const theme = buildTooltipTheme(isDark);
     const event = datum.event;
-    const snapshot = eventStateSnapshots.get(datum.id) ?? null;
+    // The state of the lot around the event is the row's own (K7a L8): nothing is replayed here
+    const snapshot = eventStateOf(event);
     const rows: string[] = [];
 
     if (event.kind === 'BUY') {
@@ -169,7 +172,7 @@ export function buildMarkerTooltip(datum: EventMarkerDatum | null, view: LotWacT
         const salePrice = safeDecimal(event.close_unit_price ?? event.unit_price);
         const proceeds = safeDecimal(event.proceeds);
         const realizedPnl = safeDecimal(event.realized_pnl);
-        const residualQuantity = snapshot?.quantityAfter ?? null;
+        const residualQuantity = snapshot.quantityAfter ?? null;
         rows.push(markerTooltipRow(labels.quantitySold, quantity == null ? '—' : formatQuantityValue(quantity)));
         if (residualQuantity != null && Math.abs(residualQuantity) > LOT_BUBBLE_ZERO_EPS) {
             rows.push(markerTooltipRow(labels.residualQuantity, formatQuantityValue(residualQuantity)));
@@ -191,12 +194,10 @@ export function buildMarkerTooltip(datum: EventMarkerDatum | null, view: LotWacT
         rows.push(markerTooltipRow(labels.quantity, eventQuantityText(event) ?? '—'));
         rows.push(markerTooltipRow(labels.quantityEffect, quantityEffectText(event, snapshot)));
     } else if (event.kind === 'SPLIT') {
-        const ratio = safeDecimal(event.ratio);
-        const fallbackAfterQuantity = safeDecimal(event.quantity);
-        const previousQuantity = snapshot?.quantityBefore ?? (ratio != null && ratio !== 0 && fallbackAfterQuantity != null ? Math.abs(fallbackAfterQuantity) / ratio : null);
-        const nextQuantity = snapshot?.quantityAfter ?? (previousQuantity != null && ratio != null ? previousQuantity * ratio : fallbackAfterQuantity == null ? null : Math.abs(fallbackAfterQuantity));
-        const previousPrice = snapshot?.unitPriceBefore ?? null;
-        const nextPrice = snapshot?.unitPriceAfter ?? (previousPrice != null && ratio != null && ratio !== 0 ? previousPrice / ratio : null);
+        const previousQuantity = snapshot.quantityBefore;
+        const nextQuantity = snapshot.quantityAfter;
+        const previousPrice = snapshot.unitPriceBefore;
+        const nextPrice = snapshot.unitPriceAfter;
         rows.push(markerTooltipRow(labels.previousQuantity, formatMaybeQuantity(previousQuantity)));
         rows.push(markerTooltipRow(labels.nextQuantity, formatMaybeQuantity(nextQuantity)));
         rows.push(markerTooltipRow(labels.previousPrice, formatMaybePrice(scaleUnitPrice(previousPrice), currency)));
@@ -225,7 +226,7 @@ export function buildAxisTooltip(params: any[], view: LotWacTooltipView): string
             const value = Number(rawValue);
             if (!Number.isFinite(value)) return null;
             // The line series are WAC and market price, both per unit: public, like the axis beside them.
-            const formatted = displayMode === 'absolute' ? formatCurrencyAmountPlain(value, currency, {sensitivity: 'public'}) : formatPercent(value);
+            const formatted = displayMode === 'absolute' ? exactAmount(value, currency, 'public') : formatPercent(value);
             return buildTooltipRow(escapeHtml(String(param.seriesName ?? '')), escapeHtml(formatted), typeof param.color === 'string' ? param.color : undefined);
         })
         .filter((row): row is string => row != null);

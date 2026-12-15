@@ -90,7 +90,7 @@ vi.mock('$lib/api', () => ({
 }));
 
 import {render, setupI18n, waitFor} from '$test/component';
-import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+import {formatExactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {addDays} from '$lib/utils/dateOnly';
 import LotWacPriceChart from './LotWacPriceChart.svelte';
 import {valueOnDrawnLine} from './lotWacPriceChartHelpers';
@@ -257,7 +257,8 @@ describe('the tooltip of a step line', () => {
         expect(handlers.length, 'the chart listens to the axis pointer').toBeGreaterThan(0);
         for (const handler of handlers) handler({axesInfo: [{value: new Date(year, month - 1, date).getTime()}]});
     }
-    const money = (amount: number) => formatCurrencyAmountPlain(amount, 'EUR', {sensitivity: 'public'});
+    /** A price on the axis tooltip: a detail, every digit of its decimal text, public (DF-8h-3). */
+    const money = (amount: string) => formatExactCurrencyAmountPlain(amount, 'EUR', {sensitivity: 'public'});
 
     function nearestParam(option: DrawnOption, series: Drawn, day: string): Record<string, unknown> {
         const index = series.data!.findIndex((datum) => xOf(datum) === day);
@@ -271,14 +272,14 @@ describe('the tooltip of a step line', () => {
         // 14 January, the last day of the 20 step: the nearest drawn point is the 15th (25), the line says 20.
         pointAt('2026-01-14');
         const html = option.tooltip.formatter([nearestParam(option, line, '2026-01-15')]);
-        expect(html).toContain(money(20));
-        expect(html).not.toContain(money(25));
+        expect(html).toContain(money('20'));
+        expect(html).not.toContain(money('25'));
     });
 
     it('lists the nearest drawn point when nothing was pointed', async () => {
         const option = await mountChart();
         const html = option.tooltip.formatter([nearestParam(option, market(option), '2026-01-15')]);
-        expect(html).toContain(money(25));
+        expect(html).toContain(money('25'));
     });
 
     it.each(MOMENTS_ON_THE_NEWEST_DAY)('opens on the newest day with the pointer at its $label', async (moment) => {
@@ -287,7 +288,7 @@ describe('the tooltip of a step line', () => {
         firePointerAt(chartInstances[0].handlers.get('updateAxisPointer') ?? [], '2026-01-31', moment);
         const html = option.tooltip.formatter([nearestParam(option, market(option), '2026-01-02')]);
         expect(tooltipHoldsDay(html, '2026-01-31')).toBe(true);
-        expect(html).toContain(money(25));
+        expect(html).toContain(money('25'));
     });
 
     it.each(MOMENTS_ON_THE_OLDEST_DAY)('opens on the oldest day shown with the pointer at its $label', async (moment) => {
@@ -295,7 +296,7 @@ describe('the tooltip of a step line', () => {
         firePointerAt(chartInstances[0].handlers.get('updateAxisPointer') ?? [], '2026-01-02', moment);
         const html = option.tooltip.formatter([nearestParam(option, market(option), '2026-01-31')]);
         expect(tooltipHoldsDay(html, '2026-01-02')).toBe(true);
-        expect(html).toContain(money(20));
+        expect(html).toContain(money('20'));
     });
 });
 

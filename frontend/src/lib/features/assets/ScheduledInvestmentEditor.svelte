@@ -35,6 +35,9 @@
     import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import Switch from '$lib/components/ui/input/Switch.svelte';
     import {generateUUID} from '$lib/utils/core/uuid';
+    import ExactDecimalInput from '$lib/components/ui/input/ExactDecimalInput.svelte';
+    import {decimalDigitCounts, exceedsSignificantDigits, normalizeDecimalInput, NO_DECIMAL_CAP, REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
+    import {floatDecimalText} from '$lib/utils/core/formatFixed';
 
     import {numericArrows} from '$lib/actions/numericArrows';
     import {deserializeSchedule, deserializeEvents as deserializeEventRows, serializeSchedule, type ScheduleRow, type AssetEventRow} from './scheduleSerialization';
@@ -309,7 +312,7 @@
         const serializedEvents = assetEvents.map((e) => ({
             date: e.date,
             type: e.type,
-            value: {code: currencyValue, amount: e.value.toString()},
+            value: {code: currencyValue, amount: e.value === '' ? '0' : e.value},
             notes: e.notes || undefined,
         }));
 
@@ -998,7 +1001,7 @@
                 id: generateUUID(),
                 date: todayISO(),
                 type: 'INTEREST',
-                value: 0,
+                value: '0',
                 currency: currencyValue,
                 notes: '',
             },
@@ -1011,13 +1014,31 @@
         emitChange();
     }
 
+    /** The events whose typed value is past the significant digits the backend stores (DF-8h-6b), by id: refused, said under the field. */
+    let refusedEventValues: Record<string, boolean> = $state({});
+
+    /**
+     * A typed event value, as the field writes it (the locale's comma, group separators): normalized to a canonical
+     * decimal first. A half-typed or empty text waits (the payload keeps the last decimal); past 15 significant digits
+     * the value is refused, said under the field; else it is sent as that decimal.
+     */
+    function handleEventValueInput(index: number, id: string, typed: string): void {
+        const normalized = normalizeDecimalInput(typed);
+        if (decimalDigitCounts(normalized) === null) return;
+        const refused = exceedsSignificantDigits(normalized, REAL_SIGNIFICANT_DIGITS);
+        refusedEventValues = {...refusedEventValues, [id]: refused};
+        if (!refused) handleEventFieldChange(index, 'value', normalized);
+    }
+
     function handleEventFieldChange(index: number, field: keyof AssetEventRow, val: any): void {
         assetEvents = assetEvents.map((e, i) => {
             if (i !== index) return e;
             const updated = {...e, [field]: val};
             // Pre-fill value with initialValue when switching to MATURITY_SETTLEMENT
             if (field === 'type' && val === 'MATURITY_SETTLEMENT') {
-                updated.value = initialValue;
+                updated.value = floatDecimalText(initialValue) ?? '0';
+                // the value is replaced: a refusal of the text typed before no longer applies
+                if (refusedEventValues[e.id]) refusedEventValues = {...refusedEventValues, [e.id]: false};
             }
             return updated;
         });
@@ -1224,18 +1245,25 @@
                                     <SimpleSelect value={evt.type} options={eventTypeSelectOptions} compact={true} onchange={(v) => handleEventFieldChange(idx, 'type', v)} />
                                 </td>
                                 <td class="px-2 py-1">
-                                    <input
-                                        type="number"
-                                        data-testid="schedule-event-value-{idx}"
-                                        use:numericArrows
+                                    <!-- DF-8h-6b: an exact decimal, every decimal place within 15 significant digits, kept as text -->
+                                    <ExactDecimalInput
                                         value={evt.value}
+                                        testid="schedule-event-value-{idx}"
                                         step={evt.type === 'MATURITY_SETTLEMENT' ? '100' : '0.01'}
-                                        oninput={(e) => handleEventFieldChange(idx, 'value', Number(e.currentTarget.value))}
+                                        maxIntegerDigits={15}
+                                        maxFractionDigits={NO_DECIMAL_CAP}
+                                        allowNegative
+                                        externalInvalid={refusedEventValues[evt.id] === true}
+                                        ariaErrormessage={refusedEventValues[evt.id] ? `schedule-event-value-significant-error-${idx}` : undefined}
+                                        onchange={(typed) => handleEventValueInput(idx, evt.id, typed)}
                                         disabled={disabled || readonly}
-                                        class="w-full px-1 py-0.5 text-xs border border-lf-input hover:border-lf-input-hover rounded
-                                               bg-lf-field text-lf-primary
-                                               disabled:opacity-50"
+                                        className="!rounded !px-1 !py-0.5 text-xs"
                                     />
+                                    {#if refusedEventValues[evt.id]}
+                                        <p id="schedule-event-value-significant-error-{idx}" class="mt-0.5 text-[10px] text-lf-danger" data-testid="schedule-event-value-significant-error-{idx}">
+                                            {$t('assets.schedule.eventValueSignificantDigits', {values: {max: REAL_SIGNIFICANT_DIGITS}})}
+                                        </p>
+                                    {/if}
                                 </td>
                                 <td class="px-2 py-1">
                                     <input

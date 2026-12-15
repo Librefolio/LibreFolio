@@ -34,6 +34,7 @@ from backend.app.services.financial_math.native_cash import NativeCash, broker_s
 from backend.app.services.financial_math.portfolio.models import DailyStates
 from backend.app.services.financial_math.returns import (
     annualized_to_cumulative,
+    base_100_of_return,
     calculate_simple_roi_series,
     period_mwrr_series,
     period_twrr_series,
@@ -130,6 +131,12 @@ class PortfolioHistoryMixin:
             return {"twrr": Decimal("0") if day == start else twrr_map.get(day), "roi": roi_map.get(day)}
 
         history_dicts = views.build_history(start, end, metrics=metrics, extra_days=pins)
+        # The chart's two figures, derived from the step's own values (so no step is split or merged by them): the TWRR on an
+        # index of 100, and the P&L since the first point of the window asked for
+        origin_pnl = history_dicts[0]["total_pnl"].amount if history_dicts else None
+        for point in history_dicts:
+            point["twrr_base100"] = base_100_of_return(point.get("twrr"))
+            point["pnl_from_start"] = Currency(code=point["total_pnl"].code, amount=point["total_pnl"].amount - origin_pnl)
         history = [PortfolioHistoryPoint(**point) for point in history_dicts]
         mwrr_line = await self._mwrr_line(views, date_from, mwrr_line_days(history_dicts), start)
         return engine_facts.HistorySteps(range=DateSpan(start=start, end=end), history=history, mwrr_line=mwrr_line)

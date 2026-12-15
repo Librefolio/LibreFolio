@@ -50,6 +50,7 @@ function point(date: string, overrides: Partial<PositionSeriesPoint> = {}): Posi
         pnl: '100',
         base: '1000',
         pnl_percent: '0.1',
+        base100: '110',
         valuation_source: 'MARKET_PRICE',
         complete: true,
         ...overrides,
@@ -68,7 +69,7 @@ function series(overrides: Partial<PositionSeries> = {}): PositionSeries {
         held_at_end: true,
         closed_on: null,
         complete: true,
-        points: [point('2026-01-02'), point('2026-01-03', {pnl: '-50', pnl_percent: '-0.05'}), point('2026-01-04', {pnl: '0', pnl_percent: '0'})],
+        points: [point('2026-01-02'), point('2026-01-03', {pnl: '-50', pnl_percent: '-0.05', base100: '95'}), point('2026-01-04', {pnl: '0', pnl_percent: '0', base100: '100'})],
         ...overrides,
     };
 }
@@ -77,8 +78,9 @@ function response(list: PositionSeries[]): PositionsSeriesResponse {
     return {currency: 'EUR', date_from: '2026-01-02', date_to: '2026-01-04', range: {start: '2026-01-02', end: '2026-01-04'}, series: list, missing_fx_pairs: []};
 }
 
-function historyPoint(date: string, amount: string, twrr?: string | null): HistoryPointLike {
-    return {date, through: date, total_pnl: {code: 'EUR', amount}, ...(twrr === undefined ? {} : {twrr})};
+/** A history point as the backend says it (K7a L7): the P&L since the window's first point and the TWRR on an index of 100. */
+function historyPoint(date: string, fromStart: string | null, base100?: string | null): HistoryPointLike {
+    return {date, through: date, pnl_from_start: fromStart === null ? null : {code: 'EUR', amount: fromStart}, ...(base100 === undefined ? {} : {twrr_base100: base100})};
 }
 
 /** The values of a line, in order — null where the line breaks. */
@@ -110,35 +112,38 @@ describe('positionsSeries — constants and line ids', () => {
 
 describe('positionsSeries — lineValue', () => {
     it('absolute: the P&L as a number', () => {
-        expect(lineValue({pnl: '123.45', pnl_percent: '0.5'}, 'absolute')).toBe(123.45);
-        expect(lineValue({pnl: '-7', pnl_percent: null}, 'absolute')).toBe(-7);
-        expect(lineValue({pnl: '0', pnl_percent: null}, 'absolute')).toBe(0);
+        expect(lineValue({pnl: '123.45', base100: '150'}, 'absolute')).toBe(123.45);
+        expect(lineValue({pnl: '-7', base100: null}, 'absolute')).toBe(-7);
+        expect(lineValue({pnl: '0', base100: null}, 'absolute')).toBe(0);
     });
 
-    it('percentage: «base 100», the fraction shifted onto 100', () => {
-        expect(lineValue({pnl: '120', pnl_percent: '0.12'}, 'percentage')).toBeCloseTo(112, 9);
-        expect(lineValue({pnl: '-50', pnl_percent: '-0.05'}, 'percentage')).toBeCloseTo(95, 9);
-        expect(lineValue({pnl: '0', pnl_percent: '0'}, 'percentage')).toBe(100);
-        expect(lineValue({pnl: '1', pnl_percent: '1'}, 'percentage')).toBe(200);
+    it('percentage: the backend’s «base 100», read as it comes (K7a L7: no 100 × (1 + fraction) in the browser)', () => {
+        expect(lineValue({pnl: '120', base100: '112'}, 'percentage')).toBe(112);
+        expect(lineValue({pnl: '-50', base100: '95.0000000000001'}, 'percentage')).toBeCloseTo(95, 9);
+        expect(lineValue({pnl: '0', base100: '100'}, 'percentage')).toBe(100);
     });
 
-    it('percentage: a null pnl_percent (the backend had no base) is a gap, never 100', () => {
-        expect(lineValue({pnl: '0', pnl_percent: null}, 'percentage')).toBeNull();
+    it('percentage: the line never reads pnl_percent, so a fraction without base100 is a gap', () => {
+        expect(lineValue({pnl: '0', pnl_percent: '0.12'} as never, 'percentage')).toBeNull();
+    });
+
+    it('percentage: a null base100 (the backend had no base) is a gap, never 100', () => {
+        expect(lineValue({pnl: '0', base100: null}, 'percentage')).toBeNull();
     });
 
     it('absolute: a null pnl is a gap, never 0', () => {
-        expect(lineValue({pnl: null, pnl_percent: '0.1'}, 'absolute')).toBeNull();
+        expect(lineValue({pnl: null, base100: '110'}, 'absolute')).toBeNull();
     });
 
     it('each view reads only its own field', () => {
-        expect(lineValue({pnl: null, pnl_percent: '0.1'}, 'percentage')).toBeCloseTo(110, 9);
-        expect(lineValue({pnl: '5', pnl_percent: null}, 'absolute')).toBe(5);
+        expect(lineValue({pnl: null, base100: '110'}, 'percentage')).toBe(110);
+        expect(lineValue({pnl: '5', base100: null}, 'absolute')).toBe(5);
     });
 
     it('a field that is not a finite number is a gap', () => {
-        expect(lineValue({pnl: 'Infinity', pnl_percent: 'NaN'}, 'absolute')).toBeNull();
-        expect(lineValue({pnl: 'Infinity', pnl_percent: 'NaN'}, 'percentage')).toBeNull();
-        expect(lineValue({pnl: 'not a number', pnl_percent: '-Infinity'}, 'percentage')).toBeNull();
+        expect(lineValue({pnl: 'Infinity', base100: 'NaN'}, 'absolute')).toBeNull();
+        expect(lineValue({pnl: 'Infinity', base100: 'NaN'}, 'percentage')).toBeNull();
+        expect(lineValue({pnl: 'not a number', base100: '-Infinity'}, 'percentage')).toBeNull();
     });
 });
 
@@ -166,7 +171,7 @@ describe('positionsSeries — positionLine', () => {
     });
 
     it('keeps a null value as null, in place, so the line breaks there', () => {
-        const line = positionLine(series({points: [point('2026-01-02'), point('2026-01-03', {pnl: null, pnl_percent: null}), point('2026-01-04', {pnl: '30', pnl_percent: '0.03'})]}), 'absolute');
+        const line = positionLine(series({points: [point('2026-01-02'), point('2026-01-03', {pnl: null, pnl_percent: null, base100: null}), point('2026-01-04', {pnl: '30', pnl_percent: '0.03', base100: '103'})]}), 'absolute');
         expect(valuesOf(line)).toEqual([100, null, 30]);
         expect(line.points).toHaveLength(3);
     });
@@ -228,43 +233,45 @@ describe('positionsSeries — positionLines', () => {
 // =============================================================================
 
 describe('positionsSeries — portfolioLine', () => {
-    const history: HistoryPointLike[] = [historyPoint('2026-01-02', '500', '0'), historyPoint('2026-01-03', '650.5', '0.02'), historyPoint('2026-01-04', '400', '-0.015')];
+    const history: HistoryPointLike[] = [historyPoint('2026-01-02', '0', '100'), historyPoint('2026-01-03', '150.5', '102'), historyPoint('2026-01-04', '-100', '98.5')];
 
-    it('absolute: total P&L minus the first point’s, so the window starts at 0', () => {
+    it('absolute: the P&L since the window’s first point, as the backend says it (the browser subtracts nothing)', () => {
         const line = portfolioLine(history, 'absolute', 'Portfolio');
         expect(line).not.toBeNull();
-        const values = valuesOf(line!);
-        expect(values[0]).toBe(0);
-        expect(values[1]).toBeCloseTo(150.5, 9);
-        expect(values[2]).toBeCloseTo(-100, 9);
+        expect(valuesOf(line!)).toEqual([0, 150.5, -100]);
     });
 
-    it('absolute: the first point is 0 whatever the starting P&L is (even negative)', () => {
-        const line = portfolioLine([historyPoint('2026-01-02', '-300'), historyPoint('2026-01-03', '-250')], 'absolute', 'P');
-        const values = valuesOf(line!);
-        expect(values[0]).toBe(0);
-        expect(values[1]).toBeCloseTo(50, 9);
+    it('absolute: a history whose first point is not 0 is drawn as it comes (the origin is the backend’s)', () => {
+        const line = portfolioLine([historyPoint('2026-01-02', '12'), historyPoint('2026-01-03', '50')], 'absolute', 'P');
+        expect(valuesOf(line!)).toEqual([12, 50]);
     });
 
-    it('percentage: «base 100» of the TWRR fraction', () => {
-        const values = valuesOf(portfolioLine(history, 'percentage', 'Portfolio')!);
-        expect(values[0]).toBe(100);
-        expect(values[1]).toBeCloseTo(102, 9);
-        expect(values[2]).toBeCloseTo(98.5, 9);
+    it('absolute: a point without pnl_from_start (null) is a gap, never 0', () => {
+        const line = portfolioLine([historyPoint('2026-01-02', '0'), historyPoint('2026-01-03', null), historyPoint('2026-01-04', '5')], 'absolute', 'P');
+        expect(valuesOf(line!)).toEqual([0, null, 5]);
     });
 
-    it('percentage: a point without twrr (absent or null) is a gap', () => {
-        const line = portfolioLine([historyPoint('2026-01-02', '0', '0'), historyPoint('2026-01-03', '5'), historyPoint('2026-01-04', '9', null), historyPoint('2026-01-05', '9', '0.1')], 'percentage', 'P');
-        const values = valuesOf(line!);
-        expect(values[0]).toBe(100);
-        expect(values[1]).toBeNull();
-        expect(values[2]).toBeNull();
-        expect(values[3]).toBeCloseTo(110, 9);
+    it('percentage: the backend’s «base 100» of the TWRR', () => {
+        expect(valuesOf(portfolioLine(history, 'percentage', 'Portfolio')!)).toEqual([100, 102, 98.5]);
     });
 
-    it('percentage does not need total_pnl, absolute does not need twrr', () => {
-        const noTwrr = portfolioLine([historyPoint('2026-01-02', '10'), historyPoint('2026-01-03', '30')], 'absolute', 'P');
+    it('percentage: a point without twrr_base100 (absent or null) is a gap', () => {
+        const line = portfolioLine([historyPoint('2026-01-02', '0', '100'), historyPoint('2026-01-03', '5'), historyPoint('2026-01-04', '9', null), historyPoint('2026-01-05', '9', '110')], 'percentage', 'P');
+        expect(valuesOf(line!)).toEqual([100, null, null, 110]);
+    });
+
+    it('percentage does not need pnl_from_start, absolute does not need twrr_base100', () => {
+        const noTwrr = portfolioLine([historyPoint('2026-01-02', '0'), historyPoint('2026-01-03', '20')], 'absolute', 'P');
         expect(valuesOf(noTwrr!)).toEqual([0, 20]);
+        const noPnl = portfolioLine(
+            [
+                {date: '2026-01-02', through: '2026-01-02', twrr_base100: '100'},
+                {date: '2026-01-03', through: '2026-01-03', twrr_base100: '103'},
+            ],
+            'percentage',
+            'P',
+        );
+        expect(valuesOf(noPnl!)).toEqual([100, 103]);
     });
 
     it('is the portfolio line: its id, its kind, the label it was given, never closed, complete', () => {
@@ -286,8 +293,8 @@ describe('positionsSeries — portfolioLine', () => {
 
     it('closes the line on the last day of the last step, so it reaches the end of the window', () => {
         const steps: HistoryPointLike[] = [
-            {date: '2026-01-02', through: '2026-01-10', total_pnl: {code: 'EUR', amount: '500'}, twrr: '0'},
-            {date: '2026-01-11', through: '2026-01-31', total_pnl: {code: 'EUR', amount: '650'}, twrr: '0.02'},
+            {date: '2026-01-02', through: '2026-01-10', pnl_from_start: {code: 'EUR', amount: '0'}, twrr_base100: '100'},
+            {date: '2026-01-11', through: '2026-01-31', pnl_from_start: {code: 'EUR', amount: '150'}, twrr_base100: '102'},
         ];
         const line = portfolioLine(steps, 'absolute', 'P')!;
         expect(line.points.map((point) => point.date)).toEqual(['2026-01-02', '2026-01-11', '2026-01-31']);
@@ -297,8 +304,8 @@ describe('positionsSeries — portfolioLine', () => {
 
     it('a window of a history that starts in the year 1 is a handful of points', () => {
         const typo: HistoryPointLike[] = [
-            {date: '0001-01-01', through: '2025-12-31', total_pnl: {code: 'EUR', amount: '0'}, twrr: '0'},
-            {date: '2026-01-01', through: '2026-03-01', total_pnl: {code: 'EUR', amount: '5'}, twrr: '0.01'},
+            {date: '0001-01-01', through: '2025-12-31', pnl_from_start: {code: 'EUR', amount: '0'}, twrr_base100: '100'},
+            {date: '2026-01-01', through: '2026-03-01', pnl_from_start: {code: 'EUR', amount: '5'}, twrr_base100: '101'},
         ];
         expect(portfolioLine(typo, 'absolute', 'P')!.points).toHaveLength(3);
     });

@@ -124,10 +124,10 @@ describe('brimNoticeValues — money params', () => {
 });
 
 describe('brimNoticeValues — prices and quantities', () => {
-    it('writes a unit price with the price digits and leaves it visible under privacy (public)', () => {
+    it('writes a unit price with every digit (DF-8h-5b) and leaves it visible under privacy (public)', () => {
         setPrivacyEnabled(true);
         const out = values({price: '0.0034573', currency: 'EUR'});
-        expect(out.price).toBe(`${en(0.0034573, 2, 6)} € 🇪🇺 EUR`);
+        expect(out.price).toBe(`${en(0.0034573, 2, 7)} € 🇪🇺 EUR`);
         expect(out.price).not.toContain(PRIVACY_PLACEHOLDER);
     });
 

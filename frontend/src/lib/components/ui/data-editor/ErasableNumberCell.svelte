@@ -21,6 +21,7 @@
     import {_ as t} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {decimalArrowStep, normalizeDecimalInput} from '$lib/utils/core/parseDecimalInput';
+    import {floatDecimalText} from '$lib/utils/core/formatFixed';
     import {CLEARED_CELL} from './DataEditorTypes';
 
     interface Props {
@@ -52,7 +53,8 @@
     // user while they type (the input is bound to `draft`).
     $effect(() => {
         if (editing) return;
-        const desired = value == null || value === CLEARED_CELL ? '' : String(value);
+        // DF-8h-6: the whole value as a plain decimal, never an exponent (1e-7 → 0.0000001)
+        const desired = value == null || value === CLEARED_CELL ? '' : (floatDecimalText(value) ?? '');
         if (draft !== desired) draft = desired;
     });
 
@@ -68,7 +70,7 @@
             if (!Number.isNaN(n)) {
                 if (min !== undefined && n < min) n = min;
                 if (n !== value) onchange(n);
-                draft = String(n);
+                draft = floatDecimalText(n) ?? '';
             }
         }
         editing = false;

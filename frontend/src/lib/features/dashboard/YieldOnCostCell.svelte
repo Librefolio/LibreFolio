@@ -6,7 +6,8 @@
     import {currentLanguage} from '$lib/stores/app/language';
     import {currencyStoreVersion, ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
     import {formatAxisDate} from '$lib/utils/core/formatAxisDate';
-    import {formatCurrencyAmountPlain, formatCurrencyPairPlain, formatPairSlugPlain} from '$lib/utils/currency/currencyFormat';
+    import {formatCurrencyPairPlain, formatExactCurrencyAmountPlain, formatPairSlugPlain} from '$lib/utils/currency/currencyFormat';
+    import {floatDecimalText} from '$lib/utils/core/formatFixed';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {uiLocale} from '$lib/stores/app/uiLocale';
 
@@ -96,7 +97,10 @@
     function availableTooltip(provenance: Provenance, value: number): string {
         const lines = [`${label('dashboard.yieldOnCostValue', 'Yield on Cost')}: ${formatPercent(value, {scale: 100, signed: false})}`];
         if (provenance.gross_income_per_unit) {
-            lines.push(`${label('dashboard.yieldOnCostGrossPerUnit', 'Gross income per unit')}: ${formatCurrencyAmountPlain(Number(provenance.gross_income_per_unit.amount), provenance.gross_income_per_unit.code, {minFraction: 0, maxFraction: 6})}`);
+            // DF-8h-6: a help is a detail, every digit of the backend's decimal (the shortest decimal of a number, never an exponent)
+            const amount = provenance.gross_income_per_unit.amount;
+            const text = typeof amount === 'number' ? (floatDecimalText(amount) ?? String(amount)) : amount;
+            lines.push(`${label('dashboard.yieldOnCostGrossPerUnit', 'Gross income per unit')}: ${formatExactCurrencyAmountPlain(text, provenance.gross_income_per_unit.code, {minFraction: 0})}`);
         }
         lines.push(periodLine(provenance));
         lines.push(...fxLines(provenance));
