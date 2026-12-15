@@ -183,9 +183,12 @@ Any of them keeps at most 15 significant digits. A `cost_basis_override` is neve
 shares of a split): below 0, the batch refuses its row when the user saves it (`costBasisNegative`, see
 [Cost basis sign](../../../backend/transactions/service/input_limits.md#cost-basis-sign)).
 
-- **Read from the file: never rounded.** A figure the report states goes in as written (the verbatim rule). Over a
-  limit, neither the plugin nor the import rounds it: the batch refuses its row when the user saves it
-  (`decimalPlacesExceeded` or `significantDigitsExceeded`, with the maximum; see
+- **Read from the file: a plugin never rounds it.** A figure the report states goes in as written (the verbatim rule).
+  One step does the rounding for every plugin, in `services/brim/parsing.py` after `plugin.parse`: a value of
+  `quantity`, `cash.amount` or `cost_basis_override.amount` with more than 15 significant digits is rounded to the 15th,
+  half to even, and one `values_rounded` warning says so (`context {count}`, a table with position, date, type, asset,
+  field, file value and stored value; no issue link, the row is imported). Over another limit the batch refuses the row
+  when the user saves it (`decimalPlacesExceeded`, with the maximum; see
   [Decimal limits](../../../backend/transactions/service/input_limits.md#decimal-limits)).
 - **Computed by the plugin: rounded, explicitly.** A derived figure can have any number of decimals: a per-unit cost
   as a total divided by the quantity (`1000 / 3`), a bond price divided by 100. Round it where it is computed, with
