@@ -94,8 +94,8 @@ empty points the result is `partial` (`undefined_metric_window` warning); with n
 `fxDetailRollingReturn.wiring.test.ts`.
 
 The page creates the mode with `createFxDetailRollingReturn()` (`lib/features/fx/detail/fxDetailRollingReturn.svelte.ts`)
-and draws it. The module holds the mode, the views the server answered and the window, and owns every function named
-below that asks or saves. What differs from the asset page:
+and draws it on its chart card, `lib/features/fx/detail/FxDetailChartSection.svelte`. The module holds the mode, the
+views the server answered and the window, and owns every function named below that asks or saves. What differs from the asset page:
 
 ### 💾 State and persistence
 
