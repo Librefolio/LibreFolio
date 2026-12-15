@@ -1,0 +1,60 @@
+{
+  "couponCalendar": {
+    "next": "Próximo cupón",
+    "per100": "Por 100 de nominal",
+    "toBeFixed": "por fijar",
+    "nextPill": "próximo",
+    "days": {
+      "future": "{count, plural, one {dentro de # día} other {dentro de # días}}",
+      "past": "{count, plural, one {hace # día} other {hace # días}}",
+      "today": "hoy",
+      "thatDay": "ese día"
+    },
+    "meta": {
+      "interestStart": "Devengo",
+      "maturity": "Vencimiento",
+      "frequency": "Frecuencia",
+      "type": "Tipo",
+      "dayCount": "Cómputo de días"
+    },
+    "lanes": {
+      "plan": "Tipo",
+      "coupons": "Cupones"
+    },
+    "rate": "{rate} anual",
+    "from": "Desde",
+    "to": "Hasta",
+    "columns": {
+      "date": "Fecha",
+      "days": "Días",
+      "period": "Periodo",
+      "per100": "Por 100",
+      "state": "Estado"
+    },
+    "parts": {
+      "coupon": "cupón",
+      "loyalty_bonus": "prima de fidelidad"
+    },
+    "state": {
+      "paid": "pagado",
+      "expected": "esperado",
+      "dateOnly": "solo la fecha"
+    },
+    "tick": {
+      "coupon": "Cupón del {date}",
+      "maturity": "Vencimiento, {date}",
+      "redemption": "Reembolso por 100",
+      "notKnown": "desconocido"
+    },
+    "legend": {
+      "paid": "pagado",
+      "expected": "esperado",
+      "unknown": "por fijar",
+      "maturity": "vencimiento",
+      "period": "el periodo de la página",
+      "click": "clic en una marca: resalta su fila"
+    },
+    "zeroCoupon": "Sin cupones: solo el reembolso al vencimiento, el {date}.",
+    "empty": "Ningún cupón desde el {date}."
+  }
+}

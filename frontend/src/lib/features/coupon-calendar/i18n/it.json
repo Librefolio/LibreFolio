@@ -1,0 +1,60 @@
+{
+  "couponCalendar": {
+    "next": "Prossima cedola",
+    "per100": "Per 100 di nominale",
+    "toBeFixed": "da fissare",
+    "nextPill": "prossima",
+    "days": {
+      "future": "{count, plural, one {fra # giorno} other {fra # giorni}}",
+      "past": "{count, plural, one {# giorno fa} other {# giorni fa}}",
+      "today": "oggi",
+      "thatDay": "quel giorno"
+    },
+    "meta": {
+      "interestStart": "Godimento",
+      "maturity": "Scadenza",
+      "frequency": "Frequenza",
+      "type": "Tipo",
+      "dayCount": "Calcolo dei giorni"
+    },
+    "lanes": {
+      "plan": "Piano",
+      "coupons": "Cedole"
+    },
+    "rate": "{rate} annuo",
+    "from": "Dal",
+    "to": "Al",
+    "columns": {
+      "date": "Data",
+      "days": "Giorni",
+      "period": "Periodo",
+      "per100": "Per 100",
+      "state": "Stato"
+    },
+    "parts": {
+      "coupon": "cedola",
+      "loyalty_bonus": "premio fedeltà"
+    },
+    "state": {
+      "paid": "pagata",
+      "expected": "attesa",
+      "dateOnly": "solo la data"
+    },
+    "tick": {
+      "coupon": "Cedola del {date}",
+      "maturity": "Scadenza, {date}",
+      "redemption": "Rimborso per 100",
+      "notKnown": "non noto"
+    },
+    "legend": {
+      "paid": "pagata",
+      "expected": "attesa",
+      "unknown": "da fissare",
+      "maturity": "scadenza",
+      "period": "il periodo della pagina",
+      "click": "clic su una tacca: evidenzia la riga"
+    },
+    "zeroCoupon": "Nessuna cedola: solo il rimborso alla scadenza, il {date}.",
+    "empty": "Nessuna cedola dal {date} in poi."
+  }
+}

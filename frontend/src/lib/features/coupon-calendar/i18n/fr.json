@@ -1,0 +1,60 @@
+{
+  "couponCalendar": {
+    "next": "Prochain coupon",
+    "per100": "Pour 100 de nominal",
+    "toBeFixed": "à fixer",
+    "nextPill": "prochain",
+    "days": {
+      "future": "{count, plural, one {dans # jour} other {dans # jours}}",
+      "past": "{count, plural, one {il y a # jour} other {il y a # jours}}",
+      "today": "aujourd'hui",
+      "thatDay": "ce jour-là"
+    },
+    "meta": {
+      "interestStart": "Jouissance",
+      "maturity": "Échéance",
+      "frequency": "Fréquence",
+      "type": "Type",
+      "dayCount": "Décompte des jours"
+    },
+    "lanes": {
+      "plan": "Taux",
+      "coupons": "Coupons"
+    },
+    "rate": "{rate} par an",
+    "from": "Du",
+    "to": "Au",
+    "columns": {
+      "date": "Date",
+      "days": "Jours",
+      "period": "Période",
+      "per100": "Pour 100",
+      "state": "État"
+    },
+    "parts": {
+      "coupon": "coupon",
+      "loyalty_bonus": "prime de fidélité"
+    },
+    "state": {
+      "paid": "payé",
+      "expected": "attendu",
+      "dateOnly": "date seule"
+    },
+    "tick": {
+      "coupon": "Coupon du {date}",
+      "maturity": "Échéance, {date}",
+      "redemption": "Remboursement pour 100",
+      "notKnown": "inconnu"
+    },
+    "legend": {
+      "paid": "payé",
+      "expected": "attendu",
+      "unknown": "à fixer",
+      "maturity": "échéance",
+      "period": "la période de la page",
+      "click": "clic sur un repère : met sa ligne en évidence"
+    },
+    "zeroCoupon": "Aucun coupon : seulement le remboursement à l'échéance, le {date}.",
+    "empty": "Aucun coupon à partir du {date}."
+  }
+}
