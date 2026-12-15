@@ -51,6 +51,13 @@ describe('replayOptions and shockOptions', () => {
         expect(replayOptions({items: [REPLAY]}, 'de')[0].label).toBe('Global Financial Crisis');
     });
 
+    it('carries what a scenario is about, in the reader’s language, for the menu (CF-6b)', () => {
+        expect(replayOptions({items: [REPLAY]}, 'it')[0].description).toBe('Fase dal massimo al minimo della crisi 2007-2009.');
+        expect(shockOptions({items: [SHOCK]}, 'it-CH')[0].description).toBe('Shock modificabili per classe.');
+        // An unknown language falls back to English, as the name does.
+        expect(shockOptions({items: [SHOCK]}, 'de')[0].description).toBe('Editable asset-class shocks.');
+    });
+
     it('carries the period a preset means, so one click is a whole question', () => {
         const option = replayOptions({items: [REPLAY]}, 'en')[0];
         expect(option.start).toBe('2007-10-09');
