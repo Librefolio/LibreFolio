@@ -437,6 +437,19 @@
                             </div>
                         </div>
                     {/if}
+                    {#if !missing && !role.required && membersOf(role.code).length === 0}
+                        <!-- An optional role with no file (a securities-only set may still take its account export): nothing is missing, but the file can be added to this batch. -->
+                        <div class="ml-3 flex flex-wrap items-center gap-3 rounded-md border border-lf-subtle bg-lf-panel p-2 text-xs text-lf-secondary" data-testid="report-set-optional" data-role={role.code}>
+                            <span class="font-medium">{$t('importWizard.reportSet.optionalRole', {values: {role: roleName(role, role.code), ext: extensionsLabel(role)}})}</span>
+                            <Button label={$t('importWizard.reportSet.uploadOptional')} icon={Upload} variant="secondary" size="sm" compact busy={uploadingRole === role.code} disabled={uploadingRole !== null} onclick={() => inputs[role.code]?.click()} data-testid="report-set-upload-optional" />
+                            <input bind:this={inputs[role.code]} type="file" class="hidden" accept={role.extensions.join(',')} onchange={(event) => pickFile(role.code, event)} data-testid="report-set-upload-input" />
+                            {#if plugin?.docs_url}
+                                <a class="inline-flex items-center gap-1 text-lf-link hover:underline" href={plugin.docs_url} target="_blank" rel="noopener noreferrer">
+                                    <ExternalLink size={12} />{$t('importWizard.reportSet.howToExport')}
+                                </a>
+                            {/if}
+                        </div>
+                    {/if}
                 </div>
             {/each}
 
