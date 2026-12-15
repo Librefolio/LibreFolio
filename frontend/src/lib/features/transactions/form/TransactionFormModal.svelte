@@ -54,6 +54,7 @@
     import {commitTransactions, validateTransactions} from '$lib/features/transactions/txCommitApi';
     import {type ResolverContext} from '$lib/features/transactions/resolveValidationMessage';
     import {generateUUID} from '$lib/utils/core/uuid';
+    import {pairSlug} from '$lib/utils/sync/syncRange';
     import {draftFromTx, dualCreatesOf, dualUpdatesOf, emptyDraftFor, emptyDualTo, txFieldsOf, withPartnerSides} from './txFormDraft';
     import {preFloorDates} from '$lib/features/transactions/preFloorDate';
     import {createTradeEntry} from './txFormTradeEntry.svelte';
@@ -1363,11 +1364,8 @@
             }
         }
         if (pairs.length === 0) return;
-        // Convert "USD/EUR" → "EUR-USD" (alphabetical slug format for sync API)
-        fxSyncPairs = pairs.map((p) => {
-            const [a, b] = p.split('/');
-            return [a, b].sort().join('-');
-        });
+        // The sync's own spelling of a pair: "USD/EUR" → "EUR-USD", alphabetical, each pair once.
+        fxSyncPairs = [...new Set(pairs.map(pairSlug).filter((pair): pair is string => pair !== null))];
         // Use min/max dates from backend (covers all needed dates), fallback to draft.date
         const sortedDates = allDates.length > 0 ? allDates.sort() : [draft.date];
         fxSyncDateStart = sortedDates[0] ?? draft.date;
