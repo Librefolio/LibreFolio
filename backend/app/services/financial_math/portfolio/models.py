@@ -18,7 +18,8 @@ from backend.app.services.financial_math.average_cost import (
 from backend.app.services.financial_math.native_cash import NativeCash
 
 if TYPE_CHECKING:
-    from backend.app.services.financial_math.portfolio.daily_state import AssetClassification, AssetMarks
+    from backend.app.services.financial_math.portfolio.allocation_parts import AssetClassification
+    from backend.app.services.financial_math.portfolio.marks import AssetMarks
 
 # =============================================================================
 # DATACLASSES — Internal runtime objects (not API DTOs)

@@ -29,12 +29,10 @@ from backend.app.services.financial_math.portfolio.contributions import (
     period_return_on_start,
     window_start,
 )
-from backend.app.services.financial_math.returns import change_ratio, cumulative_to_annualized, gain_loss_ratio, net_holding_return
+from backend.app.services.financial_math.returns import cumulative_to_annualized, gain_loss_ratio, holding_day_change_percent, net_holding_return
 from backend.app.services.financial_math.weights import sum_or_none
 
 _ZERO = Decimal("0")
-_HUNDRED = Decimal("100")
-_CENT = Decimal("0.01")
 
 # From the most to the least reliable way a holding is valued: a group takes its least reliable member's, so the row
 # keeps the warning one of its brokers carries.
@@ -112,7 +110,7 @@ def group_holdings(members: Sequence[HoldingFacts], *, valuation_date: date_type
 
     Quantity, value, cost, unrealized result and the day's change are summed. The result's ratio is Σ result ÷ Σ cost
     (:func:`returns.gain_loss_ratio`, as a row's); the day's change percent Σ change ÷ Σ value the day before
-    (:func:`returns.change_ratio`, with a row's 0.01 floor on the base, in percent to 2 decimals); the average price
+    (:func:`returns.holding_day_change_percent`, a row's own rule); the average price
     Σ(price × quantity) ÷ Σ quantity, total cost over total quantity in the rows' own unit; the net annualized return
     :func:`returns.net_holding_return` on the sums, from the first transaction of the first broker. The price is the
     asset's when the brokers agree, unknown otherwise; the valuation source the least reliable of the members'.
@@ -134,10 +132,7 @@ def group_holdings(members: Sequence[HoldingFacts], *, valuation_date: date_type
 
     change_1d = sum_or_none(member.change_1d for member in members)
     previous_value = sum_or_none(member.previous_value for member in members)
-    change_1d_percent = None
-    if change_1d is not None and previous_value is not None and abs(previous_value) > _CENT:
-        ratio = change_ratio(change_1d, previous_value)
-        change_1d_percent = (ratio * _HUNDRED).quantize(_CENT) if ratio is not None else None
+    change_1d_percent = holding_day_change_percent(change_1d, previous_value)
 
     first_transaction = _earliest(member.first_transaction for member in members)
     annualized = None

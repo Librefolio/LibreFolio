@@ -77,7 +77,8 @@ days back), `original_unit_cost`, `original_currency` and `fx_rate_used`.
 
 The committed WAC series is read through `POST /portfolio/lots/analysis`, by asking for two components:
 
-- `BROKER_WAC_HISTORY`: one `BrokerWACHistoryPoint` per step and broker, with `wac` and `pool_qty`;
+- `BROKER_WAC_HISTORY`: one `BrokerWACHistoryPoint` per step and broker, with `wac`, `pool_qty` and `change_ratio`
+  (the line's percentage view, see [WAC Lines](../lots_analysis_service/histories.md#wac-lines));
 - `CUMULATIVE_WAC_HISTORY`: one `CumulativeWACHistoryPoint` per step across the requested brokers.
 
 See [Lots Analysis Service](../lots_analysis_service/index.md). There is no stand-alone WAC route.

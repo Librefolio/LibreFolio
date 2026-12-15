@@ -7,7 +7,7 @@ how it emits the two legs of a currency conversion as one linked pair.
 
 ## ➕ Sign conventions (enforced by the test suite) {: #sign-conventions }
 
-`TransactionType` (in `backend/app/db/models.py`) fixes the sign of `quantity` and of the cash `amount`.
+`TransactionType` (in `backend/app/db/models/enums.py`) fixes the sign of `quantity` and of the cash `amount`.
 `test_all_transactions_are_schema_valid` fails the plugin if any emitted transaction breaks these rules, so flip
 source signs as needed:
 
