@@ -471,11 +471,20 @@ broker si lega con `link_uuid`, e una spesa con `ref` / `parent_ref`.
 | Non serve | — | punti di verità, buchi, insiemi di report: non è il report di una banca |
 | Taglia (stima) | 6–10 giornate di corsia, rischio alto di regressioni nell'import di oggi | 3–5 giornate, più ½ giornata per scrivere `global.csv` nell'export |
 
-**Proposta: B**, quando arriva la gestione delle spese ordinarie: è il primo passo per importare da programmi esterni
-gruppi di transazioni collegate (HomeBank). Nell'export di LibreFolio diventa un `global.csv` accanto ai CSV per broker.
+**✅ Scelta del developer: B** (15/12/2026), quando arriva la gestione delle spese ordinarie: è il primo passo per
+importare da programmi esterni gruppi di transazioni collegate (HomeBank). Nell'export di LibreFolio diventa un `global.csv` accanto ai CSV per broker.
 Fino ad allora (decisione del developer, 15/12/2026): il CSV generico importa tutto ciò che riguarda **un** broker,
 cambio valuta compreso; bonifici e trasferimenti fra due broker si collegano dopo, con i suggerimenti delle transazioni
 in blocco.
+
+**Cosa ne segue (developer, 15/12/2026):**
+- **Migrazioni con script di conversione.** Con un formato globale stabile, la migrazione da un programma esterno è
+  uno script «secco» che trasforma il suo file (per esempio quello di HomeBank) nel nostro `global.csv`, con la stessa
+  struttura; l'app non impara il formato di ogni programma.
+- **Altri CSV globali, con la stessa struttura**: per caricare in blocco gli **asset**, gli **eventi** degli asset e i
+  **cambi**, oltre alle transazioni.
+- **Lo ZIP dei dati dell'utente** («Scarica i miei dati», PRV-7 della 1.5): quando questi CSV globali esistono, l'export
+  li aggiunge accanto ai file per broker, per asset e per cambio che ha oggi.
 
 ## Approfondire protocollo Enable Banking europeo
 
