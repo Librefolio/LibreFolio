@@ -13,7 +13,9 @@ All four codes are in `TXValidationCode`, listed by `GET /transactions/types` â†
 the batch from being committed (`finalize_response()`: any issue means `committed=False`).
 
 A broker import (BRIM) confirms through this batch, so its rows meet all three checks when the bulk workspace
-validates or saves them, never when the import builds them. The workspace then shows the refusal with the batch's
+validates or saves them, never when the import builds them. Its figures arrive within the 15 significant digits: the
+parse rounds a longer one and says so with `values_rounded`
+([Digits of a figure](../../../architecture/patterns/brim_plugin_guide/import_rules.md#decimal-places)). The workspace then shows the refusal with the batch's
 other issues.
 
 ---
