@@ -300,6 +300,13 @@
         "rowRead": "leído",
         "doneRead": "{read, plural, one {Perfil de # activo leído} other {Perfiles de # activos leídos}}",
         "partialRead": "{read, plural, one {Perfil de # activo leído} other {Perfiles de # activos leídos}}; {sources, plural, =0 {todas las fuentes han respondido} one {# fuente no ha respondido} other {# fuentes no han respondido}}{failed, plural, =0 {} one {, # activo no leído} other {, # activos no leídos}}."
+      },
+      "timeline": {
+        "title": "Versiones en el tiempo",
+        "count": "{count, plural, one {# versión} other {# versiones}}",
+        "older": "Versión anterior",
+        "newer": "Versión siguiente",
+        "who": "Escrito por"
       }
     }
   }

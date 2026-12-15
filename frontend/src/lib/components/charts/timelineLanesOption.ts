@@ -173,6 +173,8 @@ export interface TimelineOptionInput {
     /** The word on the mark when the period ends today. */
     todayWord: string;
     period?: TimelinePeriod;
+    /** Draws the period's band (default); `false` keeps the mark on its last day and no band (a card whose axis is the period). */
+    periodBand?: boolean;
     cursor?: string;
     selected: readonly string[];
     window: ZoomWindow;
@@ -192,6 +194,7 @@ type Rect = {x: number; y: number; width: number; height: number};
 /** Builds the whole option. Pure. */
 export function buildTimelineLanesOption(input: TimelineOptionInput) {
     const {lanes, colors, layout, selected, today, period, cursor} = input;
+    const periodBand = input.periodBand ?? true;
     const startMs = dayMs(input.start);
     const endMs = dayMs(input.end);
     const withYear = endMs - startMs > 366 * DAY_MS;
@@ -255,7 +258,7 @@ export function buildTimelineLanesOption(input: TimelineOptionInput) {
         return {type: 'group', children};
     };
 
-    const periodArea = period ? {markArea: {silent: true, animation: false, itemStyle: {color: colors.periodBand}, data: [[{xAxis: dayMs(period.from)}, {xAxis: dayMs(period.to)}]]}} : {};
+    const periodArea = period && periodBand ? {markArea: {silent: true, animation: false, itemStyle: {color: colors.periodBand}, data: [[{xAxis: dayMs(period.from)}, {xAxis: dayMs(period.to)}]]}} : {};
 
     return {
         animation: false,

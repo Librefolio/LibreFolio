@@ -49,6 +49,8 @@
         todayLabel?: string;
         /** The page's period: its band, and where the vertical mark stands (`today` when absent). */
         period?: TimelinePeriod;
+        /** `false`: no band over the period, only the mark on its last day (the classification card's axis is the period itself). */
+        periodBand?: boolean;
         /** The day chosen: a line crosses the lanes there. */
         cursor?: string;
         /** The ids of the ticks chosen. */
@@ -67,7 +69,7 @@
         testId?: string;
     }
 
-    let {lanes, start, end, today, todayLabel, period, cursor, selected = [], open, onpick, oncursor, minSpanDays = 7, nameWidth, testId = 'timeline-lanes'}: Props = $props();
+    let {lanes, start, end, today, todayLabel, period, periodBand = true, cursor, selected = [], open, onpick, oncursor, minSpanDays = 7, nameWidth, testId = 'timeline-lanes'}: Props = $props();
 
     let container: HTMLDivElement | undefined = $state(undefined);
     let chart: echarts.ECharts | null = null;
@@ -138,7 +140,7 @@
 
     $effect(() => {
         // Everything the drawing depends on is read here, so each of them draws again.
-        void [lanes, start, end, today, todayLabel, period, cursor, selected, win.start, win.end, dark, chartColorsRevision, layout, container];
+        void [lanes, start, end, today, todayLabel, period, periodBand, cursor, selected, win.start, win.end, dark, chartColorsRevision, layout, container];
         void uiLocale();
         void tick().then(render);
     });
@@ -182,6 +184,7 @@
                 today,
                 todayWord: todayLabel ?? $t('chart.timeline.today'),
                 period,
+                periodBand,
                 cursor,
                 selected,
                 window: win,

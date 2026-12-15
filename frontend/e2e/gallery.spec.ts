@@ -136,6 +136,7 @@ import {
 import {closeProviderCompare, fitScreenToCompareDialog, mockProviderCompare, openProviderCompare, restoreCompareScreen, settleProviderCompareShot} from './fixtures/galleryProviderCompare';
 import {GALLERY_ENRICHER_QUERY, GALLERY_RECOGNIZED_ASSET, serveGalleryEnricherAnswers, serveGalleryEnrichers} from './fixtures/galleryEnrichers';
 import {serveGalleryCountryHistory} from './fixtures/galleryProfileMap';
+import {serveProfileVersions, versionDays} from './fixtures/profileVersions';
 import {expectGalleryEmailStatus, serveGalleryEmailStatus} from './fixtures/galleryEmail';
 import {GALLERY_PENDING_EMAIL, GALLERY_WAITING_SIGN_IN, galleryDeletionPreview, serveGalleryDeletionPreview, serveGalleryPendingEmailChange, serveGalleryWaitingSignIn} from './fixtures/galleryAccount';
 import {expectGalleryBackupReady, serveGalleryBackupJob} from './fixtures/galleryBackup';
@@ -7468,6 +7469,36 @@ test.describe('Gallery Screenshots', () => {
                     // page's end allows (plan 56, class B).
                     await frameTarget(page, classification, `${viewport}/${lang}/${theme}/assets/detail-classification`);
                     await screenshot(page, viewport, lang, theme, 'assets', 'detail-classification');
+                }
+            }
+        });
+
+        test('Asset detail classification timeline: the versions over time (PF-T2)', async ({page}, testInfo) => {
+            // The seeded Apple's classification with three versions of the countries and two of the sectors, served over the
+            // tab's own read (profileVersions.ts): the «Versioni nel tempo» panel opened, the cursor on the day chosen.
+            // Read only: nothing saved.
+            const viewport = getViewport(testInfo);
+            await serveProfileVersions(page);
+
+            for (const lang of SUPPORTED_LANGUAGES) {
+                await setBrowserLocale(page, lang);
+                for (const theme of THEMES) {
+                    await goToAssetsPage(page);
+                    await setLanguage(page, lang);
+                    await setTheme(page, theme);
+                    await freezeAnimations(page);
+
+                    await openGalleryAsset(page, GALLERY_ASSET);
+                    await page.getByTestId('asset-detail-tab-profile').click();
+                    await expect(page.getByTestId('asset-profile-tab')).toHaveAttribute('data-status', 'ready', {timeout: 15_000});
+                    // Closed at opening; the stepper steps to the middle version, then the panel opens on it
+                    await page.getByTestId('profile-classification-prev').click();
+                    await page.getByTestId('profile-classification-timeline-toggle').click();
+                    const classification = page.getByTestId('profile-classification');
+                    await expect(page.getByTestId('profile-classification-timeline-chart'), 'the cursor stands on the middle version').toHaveAttribute('data-cursor', versionDays()[1], {timeout: 10_000});
+                    await chartsDrawn(classification, 'the classification with its timeline');
+                    await frameTarget(page, classification, `${viewport}/${lang}/${theme}/assets/detail-classification-timeline`);
+                    await screenshot(page, viewport, lang, theme, 'assets', 'detail-classification-timeline');
                 }
             }
         });

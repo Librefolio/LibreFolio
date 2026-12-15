@@ -300,6 +300,13 @@
         "rowRead": "read",
         "doneRead": "{read, plural, one {Profile of # asset read} other {Profiles of # assets read}}",
         "partialRead": "{read, plural, one {Profile of # asset read} other {Profiles of # assets read}}; {sources, plural, =0 {every source answered} one {# source did not answer} other {# sources did not answer}}{failed, plural, =0 {} one {, # asset not read} other {, # assets not read}}."
+      },
+      "timeline": {
+        "title": "Versions over time",
+        "count": "{count, plural, one {# version} other {# versions}}",
+        "older": "Older version",
+        "newer": "Newer version",
+        "who": "Written by"
       }
     }
   }
