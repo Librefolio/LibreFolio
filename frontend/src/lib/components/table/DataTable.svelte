@@ -13,10 +13,9 @@
   - Dark mode support
 -->
 <script generics="T" lang="ts">
-    import {getAllContexts, mount, onDestroy, onMount, tick, unmount, untrack, type Component, type Snippet} from 'svelte';
+    import {getAllContexts, onDestroy, onMount, untrack} from 'svelte';
     import {t} from '$lib/i18n';
-    import {getUserStorageKey} from '$lib/utils/storage';
-    import {Ban, Check, CheckSquare, ClipboardCopy, ClipboardList, Copy, Filter, MoreVertical, Square} from 'lucide-svelte';
+    import {Ban, Check, ClipboardCopy, ClipboardList, Filter, MoreVertical} from 'lucide-svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import DataTablePagination from './DataTablePagination.svelte';
@@ -24,154 +23,15 @@
     import {selectionToolbarActions, type SelectionToolbarAction} from './selectionActions';
     import DataTableColumnHeader from './DataTableColumnHeader.svelte';
     import DataTableCellContent from './DataTableCellContent.svelte';
-    import DataTableOffscreenRows from './DataTableOffscreenRows.svelte';
-    import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
+    import DataTableConfirms from './DataTableConfirms.svelte';
     import ContextMenu from '$lib/components/ui/ContextMenu.svelte';
-    import type {ContextMenuItem} from '$lib/components/ui/ContextMenu.svelte';
-    import type {BulkAction, ColumnDef, ColumnWidthsState, FilterValue, FooterCellContent, FooterCells, PaginationState, RowAction, RowActions, SelectionState, SortState, VisibilityState} from './types';
-    import {compareRowsByColumn, holdRowOrder, matchesColumnFilter, paginateFlat, reorderKeepingAbsent, uniqueRowKeys, withNewColumns} from './dataTableLogic';
+    import type {BulkAction, ColumnDef, DataTableProps, FilterValue, FooterCellContent, PaginationState, RowAction, SelectionState, SortState} from './types';
+    import {compareRowsByColumn, holdRowOrder, matchesColumnFilter, paginateFlat, uniqueRowKeys} from './dataTableLogic';
     import {setTableMotion, TABLE_MOTION_MAX_ROWS} from './TweenedCell.svelte';
-    import {writeTextToClipboard} from '$lib/utils/clipboard';
-    import {notify} from '$lib/stores/app/notify.svelte';
-    import {cellScreenText, rowScreenText} from './rowCopyText';
-    import {createRowTouch, isOnNativeMenuField, isOnRowControl, textSelectionTouches, type RowPress} from './rowTouch';
-
-    interface Props {
-        data: T[];
-        columns: ColumnDef<T>[];
-        getRowId: (row: T) => string;
-        storageKey: string;
-        enableSelection?: boolean;
-        selectionMode?: 'multi' | 'single' | 'none';
-        selectionColumnWidth?: string;
-        /** Pre-selected row IDs when the table mounts. Useful when navigating back to a step. */
-        initialSelectedIds?: string[];
-        onSelectionChange?: (selectedIds: string[]) => void;
-        selectedRowId?: string | null;
-        onRowClick?: (row: T) => void;
-        onRowDoubleClick?: (row: T) => void;
-        enableActions?: boolean;
-        actionsColumnWidth?: string;
-        actionsLabel?: string;
-        rowActions?: RowActions<T>;
-        bulkActions?: BulkAction<T>[];
-        enableSorting?: boolean;
-        enableColumnFilters?: boolean;
-        enableColumnResize?: boolean;
-        enablePagination?: boolean;
-        enableColumnVisibility?: boolean;
-        defaultPageSize?: number;
-        pageSizeOptions?: number[];
-        emptyMessage?: string;
-        isLoading?: boolean;
-        getRowDisplayName?: (row: T) => string;
-        /** Called when column filters change (for URL sync) */
-        onFiltersChange?: (filters: Record<string, FilterValue>) => void;
-        /** Initial filters to apply (from URL params) */
-        initialFilters?: Record<string, FilterValue>;
-        /** Optional function to add CSS classes to a row based on its data */
-        getRowClass?: (row: T) => string;
-        /** Optional function to add inline styles to a row (e.g. CSS custom properties) */
-        getRowStyle?: (row: T) => string;
-        /** Table layout mode: 'fixed' (default) or 'auto' (columns expand to fill space) */
-        tableLayout?: 'fixed' | 'auto';
-        /** Optional predicate: if returns false, row checkbox is hidden and row is excluded from bulk select */
-        isRowSelectable?: (row: T) => boolean;
-        /**
-         * Optional (79 STK-2c): 'partial' draws an unselected row's checkbox in the mixed state, as the header's — a row that
-         * stands for others, part of which are selected (the reward lots group). Selection itself is unchanged; null or
-         * absent: the usual checked / unchecked.
-         */
-        getRowSelectionState?: (row: T) => 'partial' | null;
-        /** Tooltip text for non-selectable rows (⊘ icon shown instead of checkbox). */
-        disabledRowTooltip?: (row: T) => string | null;
-        /** Whether the actions column is sticky (default: true) */
-        stickyActions?: boolean;
-        /** Whether the header sticks to the top of the vertical scroll viewport (default: true) */
-        stickyHeader?: boolean;
-        /** Offer the row's actions and its selection in the row menu (default: true). Off, a finger's long press still
-         *  opens the menu, with the copies alone, and a mouse right click is the browser's. */
-        enableContextMenu?: boolean;
-        /**
-         * Called whenever the sort state changes (column click on a sortable
-         * header, or sort cleared). Consumers can use this to synchronize
-         * external state (e.g. enabling/disabling row-grouping logic when no
-         * sort is active).
-         */
-        onSortChange?: (state: SortState | null) => void;
-        /**
-         * Called with the row ids in display order — after "show selected only", the column
-         * filters and the sort, across every page — once after mount and again whenever that
-         * order changes (not on a page change, a resize, or new data in the same order).
-         */
-        onRowOrderChange?: (rowIds: string[]) => void;
-        /**
-         * Called whenever the internal "show selected only" toggle changes.
-         * Consumers with external pagination can react to this to adjust
-         * their displayed total count.
-         */
-        onShowSelectedOnlyChange?: (active: boolean) => void;
-        /**
-         * Optional: full unfiltered dataset for computing filter boundaries
-         * (min/max sliders, currency ranges). When provided, filter boundaries
-         * use this instead of `data`. Useful when `data` is a pre-paginated
-         * slice and boundaries should reflect the whole dataset.
-         */
-        fullData?: T[];
-        /** Called when a column is resized (for syncing across tables) */
-        onColumnResize?: (columnId: string, width: number) => void;
-        /**
-         * Optional: if provided, middle-clicking (aux button) a row opens
-         * the returned URL in a new tab. Use for rows that represent navigable
-         * entities (e.g. assets, transactions).
-         */
-        getRowHref?: (row: T) => string | undefined;
-        /** When true, show the pagination bar whenever there is at least 1 item,
-         *  even if all items fit on the current page. Default: false (hide when
-         *  all items fit on the smallest non-zero page size). */
-        alwaysShowPagination?: boolean;
-        /** Optional aggregate footer. Receives selected rows, or filtered rows when nothing is selected. */
-        footerCells?: FooterCells<T>;
-        /**
-         * Optional (66 F7-c1): whether a row may start a page. With it the pages come from `paginateFlat` — fixed size,
-         * but a row for which it is false joins the page of the row before it, overflowing it (a parent's charges stay
-         * on its page) — and `navigateToRowId`, `getPageRowIds` and the pager follow those pages. Without it the pages
-         * are the fixed slices they always were.
-         */
-        opensPage?: (row: T) => boolean;
-        /**
-         * Optional (66 TL-4): the rows a selected id is read from, when a selected row can be out of `data` and still
-         * count (a closed group's ticked charges in the Bulk, which keep their tick as a row of another page does).
-         * Absent: `data`.
-         */
-        selectionData?: readonly T[];
-        /**
-         * 77 SEL-A: the table draws its `bulkActions` itself, through the rule of `resolveSelectionAction` (hidden, off
-         * with its reason, or on, always with the number of rows each one takes). The bar sits at the top of the table,
-         * empty while nothing is selected; the actions come down into the dock at the bottom — above the
-         * pagination, when the table pages — while that top is out of view (Q-SEL-8, Q-SEL-13). Off by default: tables
-         * that pass `bulkActions` today without drawing them stay as they are until their lot.
-         */
-        selectionPanel?: boolean;
-        /**
-         * 77 SEL-D (Q-SEL-8): a section's head — its title and its own buttons — drawn by the table in place of the bar
-         * at the top, with the bar placed where the head renders the snippet it is given. Drawn also when the selection
-         * or the panel is off (then with no bar), so the section keeps one head.
-         */
-        selectionHead?: Snippet<[Snippet]>;
-        /**
-         * 77 SEL-B: the caller's pager, for a table whose pages are cut outside it (`enablePagination` off: the
-         * transactions grouped with their charges). The table hosts it where its own pager would be — in the dock, under
-         * the actions, when the selection panel is on — and passes `docked`. Drawn whenever given.
-         */
-        pager?: Snippet<[boolean]>;
-        /**
-         * 87 B3: content drawn under a row, across every column, while `open(row)` says so (a chart under the row the
-         * user asked it for). The caller owns the open state and the control that toggles it (a row action or a button
-         * in a cell): the table adds no event of its own.
-         */
-        rowDetail?: {open: (row: T) => boolean; content: Snippet<[T]>};
-    }
+    import {createColumnPreferences} from './columnPreferences.svelte';
+    import {createColumnResize} from './columnResize.svelte';
+    import {createRowMenu} from './rowMenu.svelte';
+    import {createRowsCopy} from './rowCopy.svelte';
 
     let {
         data,
@@ -226,7 +86,7 @@
         selectionHead,
         pager: externalPager,
         rowDetail,
-    }: Props = $props();
+    }: DataTableProps<T> = $props();
 
     /** Dataset used for computing filter boundaries (min/max, currency ranges). */
     let boundaryData = $derived(fullData ?? data);
@@ -248,36 +108,17 @@
     // Sorting
     let sortState = $state<SortState | null>(null);
 
-    // Context menu
-    let contextMenuRow = $state<T | null>(null);
-    let contextMenuPos = $state<{x: number; y: number} | null>(null);
-    /** What opened the row menu, taken when it opens: a finger's long
-     *  press places it to the left of the finger and above (85 BTN-0); a mouse, a key and the ⋮ keep today's placement. */
-    let contextMenuOrigin = $state<'pointer' | 'finger'>('pointer');
-    /** The row and, when there is one (never from the ⋮), the data cell the menu opened on: the copies read them. */
-    let contextMenuRowElement: HTMLElement | null = null;
-    let contextMenuCell: HTMLElement | null = null;
-    let contextMenuAnchor = $state<HTMLElement | null>(null);
-
     // Pagination
     let pagination = $state<PaginationState>({
         pageIndex: 0,
         pageSize: getInitialPageSize(),
     });
 
-    // Column visibility — persist only EXPLICIT user overrides, never the full map. This
-    // way a column's dynamic `hiddenByDefault` (which can flip once data loads, e.g. the
-    // lots table's net-cost columns that appear only when an asset has FEE/TAX) is always
-    // honored as the live default, and a stale persisted value can't keep a should-be-visible
-    // column hidden. Reset clears the overrides and re-applies the current dynamic default.
-    let columnVisibilityOverrides = $state<VisibilityState>({});
-    let columnVisibility = $derived<VisibilityState>(Object.fromEntries(columns.map((c) => [c.id, c.id in columnVisibilityOverrides ? columnVisibilityOverrides[c.id] : !c.hiddenByDefault])));
-
-    // Column widths
-    let columnWidths = $state<ColumnWidthsState>({});
-
-    // Column order
-    let columnOrder = $state<string[]>([]);
+    /** Visibility, order, widths and page size, saved per user (`columnPreferences.svelte.ts`). */
+    const prefs = createColumnPreferences<T>({columns: () => columns, storageKey: () => storageKey, defaultPageSize: () => defaultPageSize});
+    let columnVisibility = $derived(prefs.visibility);
+    let columnWidths = $derived(prefs.widths);
+    const columnMinWidth = prefs.minWidth;
 
     // Row selection — pre-populate from initialSelectedIds if provided (set synchronously to avoid flicker)
     let rowSelection = $state<SelectionState>({});
@@ -297,74 +138,35 @@
     // UI state
     let openFilterColumnId = $state<string | null>(null);
 
-    // Delete confirmation modal
-    let showDeleteModal = $state(false);
-    let pendingBulkAction = $state<BulkAction<T> | null>(null);
-    /** The rows the pending bulk action acts on: its own part of the selection (77 SEL-A), listed and counted by the confirm. */
-    let pendingBulkRows = $state<T[]>([]);
+    /** The confirmations of the bulk and row actions. */
+    let confirms: DataTableConfirms<T> | undefined = $state();
 
-    // Row action confirmation modal
-    let showRowActionModal = $state(false);
-    let pendingRowAction = $state<{action: RowAction<T>; row: T} | null>(null);
-
-    // Resize state
-    let resizing = $state<{columnId: string; pointerId: number; startX: number; startWidth: number} | null>(null);
+    /** Dragging a column's handle (`columnResize.svelte.ts`). */
+    const resize = createColumnResize<T>({
+        columns: () => columns,
+        widthOf: (columnId) => prefs.widths[columnId],
+        setWidth: prefs.setWidth,
+        onDone: (columnId) => {
+            const finalWidth = prefs.widths[columnId];
+            prefs.saveWidths();
+            if (finalWidth != null) onColumnResize?.(columnId, finalWidth);
+        },
+    });
+    let resizing = $derived(resize.resizing);
+    const startResize = resize.start;
 
     // Highlighted row (set by navigateToRowId, cleared on user interaction)
     let highlightedRowId = $state<string | null>(null);
-
-    /** A finger rests on a row (and for 100 ms after it lifts): the class `dt-touching` on the body of the table, so its
-     *  text cannot be selected and iOS shows no callout — the long press opens the menu only, and the copies are in it
-     *  (85 BTN-0, the developer's choice). A mouse never sets it. */
-    let touchOnMenuRow = $state(false);
-
-    /** The finger's one gesture on a row (85 BTN-0d): the long press opens the row menu. */
-    const rowTouch = createRowTouch<T>({
-        hasMenu: (row, rowElement) => hasFingerMenu(row, rowElement),
-        openMenu: (press) => openRowMenu(press, 'finger'),
-        setTouching: (on) => (touchOnMenuRow = on),
-    });
 
     /** Bound on the root `.datatable-container` so `navigateToRowId` can scope
      *  its DOM lookup to this instance only (Bugfix-4 §C15). */
     let containerEl: HTMLDivElement | null = null;
 
-    // ============ Storage Helpers ============
-
-    function getStorageKey(suffix: string): string {
-        return getUserStorageKey(`dataTable_${storageKey}_${suffix}`);
-    }
-
-    function loadFromStorage<V>(key: string, defaultValue: V): V {
-        if (typeof window === 'undefined') return defaultValue;
-        try {
-            const stored = localStorage.getItem(key);
-            return stored ? JSON.parse(stored) : defaultValue;
-        } catch {
-            return defaultValue;
-        }
-    }
-
-    function saveToStorage(key: string, value: unknown): void {
-        if (typeof window === 'undefined') return;
-        try {
-            localStorage.setItem(key, JSON.stringify(value));
-        } catch {}
-    }
-
     // ============ Derived State ============
 
-    // Default column order
-    let defaultColumnOrder = $derived(columns.map((c) => c.id));
-
-    // Default column widths
-    let defaultColumnWidths = $derived(Object.fromEntries(columns.map((c) => [c.id, c.width ?? 150])));
-
-    // All columns in current order (for toolbar dropdown)
-    let orderedColumns = $derived(columnOrder.map((id) => columns.find((c) => c.id === id)).filter((c): c is ColumnDef<T> => c !== undefined));
-
-    // Visible and ordered columns (for table rendering)
-    let visibleColumns = $derived(orderedColumns.filter((c) => columnVisibility[c.id] !== false));
+    // All columns in current order (for toolbar dropdown), and the visible ones (for table rendering).
+    let orderedColumns = $derived(prefs.ordered);
+    let visibleColumns = $derived(prefs.visible);
 
     let hasRowActionProvider = $derived(typeof rowActions === 'function' || rowActions.length > 0);
     let showActionsColumn = $derived(enableActions && hasRowActionProvider);
@@ -475,7 +277,16 @@
         const column = sortState && enableSorting ? columns.find((c) => c.id === sortState!.columnId) : undefined;
         return column ? chosen.sort((a, b) => compareRowsByColumn(column, a, b, sortState!.direction)) : chosen;
     });
-    let copyingRows = $state(false);
+    /** «Copy rows» (`rowCopy.svelte.ts`): the selected rows as text. */
+    const rowsCopy = createRowsCopy<T>({
+        rows: () => rowsToCopy,
+        getRowId: (row) => getRowId(row),
+        visibleColumns: () => visibleColumns,
+        container: () => containerEl,
+        contexts: getAllContexts(),
+        t: () => $t,
+        isDestroyed: () => destroyed,
+    });
     /** The last actions of the bar, in every table with the panel: the selected rows as text, with or without the heads. */
     let copyRowsActions = $derived<SelectionToolbarAction[]>(
         rowsToCopy.length === 0
@@ -489,12 +300,12 @@
                       label: () => $t('table.copy'),
                       count: undefined,
                       disabled: false,
-                      busy: copyingRows,
+                      busy: rowsCopy.busy,
                       testid: 'selection-copy',
                       onClick: () => undefined,
                       menu: [
-                          {id: 'rows', label: $t('table.copyRowsN', {values: {count: rowsToCopy.length}}), icon: ClipboardCopy, testid: 'selection-copy-rows', onClick: () => void copySelectedRows(false)},
-                          {id: 'rows-header', label: $t('table.copyRowsWithHeaderN', {values: {count: rowsToCopy.length}}), icon: ClipboardList, testid: 'selection-copy-rows-header', onClick: () => void copySelectedRows(true)},
+                          {id: 'rows', label: $t('table.copyRowsN', {values: {count: rowsToCopy.length}}), icon: ClipboardCopy, testid: 'selection-copy-rows', onClick: () => void rowsCopy.copy(false)},
+                          {id: 'rows-header', label: $t('table.copyRowsWithHeaderN', {values: {count: rowsToCopy.length}}), icon: ClipboardList, testid: 'selection-copy-rows-header', onClick: () => void rowsCopy.copy(true)},
                       ],
                   },
               ],
@@ -617,283 +428,48 @@
 
     /** Run a bulk action on its own rows (77 SEL-A), through the confirm when it asks for one. */
     function handleBulkAction(action: BulkAction<T>, rows: T[]) {
-        if (action.requireConfirm) {
-            pendingBulkAction = action;
-            pendingBulkRows = rows;
-            showDeleteModal = true;
-        } else {
-            action.onClick(rows);
-        }
-    }
-
-    function confirmBulkAction() {
-        if (pendingBulkAction) {
-            pendingBulkAction.onClick(pendingBulkRows);
-            rowSelection = {};
-            onSelectionChange?.([]);
-        }
-        showDeleteModal = false;
-        pendingBulkAction = null;
-        pendingBulkRows = [];
-    }
-
-    function cancelBulkAction() {
-        showDeleteModal = false;
-        pendingBulkAction = null;
-        pendingBulkRows = [];
+        if (action.requireConfirm) confirms?.askBulk(action, rows);
+        else action.onClick(rows);
     }
 
     // Row action handlers
     function handleRowAction(action: RowAction<T>, row: T) {
         // A blocked action runs on no path (77 SEL-M): its item only says why.
         if (action.blocked?.(row)) return;
-        if (action.requireConfirm) {
-            pendingRowAction = {action, row};
-            showRowActionModal = true;
-        } else {
-            action.onClick(row);
-        }
+        if (action.requireConfirm) confirms?.askRow(action, row);
+        else action.onClick(row);
     }
 
-    function getVisibleRowActions(row: T): RowAction<T>[] {
-        const actions = typeof rowActions === 'function' ? rowActions(row) : rowActions;
-        return actions.filter((action) => !action.visible || action.visible(row));
-    }
+    // ============ The row menu ============
 
-    function rowActionsToMenuItems(actions: RowAction<T>[], row: T): ContextMenuItem[] {
-        return actions.map((action) => {
-            const block = action.blocked?.(row) ?? null;
-            return {
-                id: action.id,
-                label: typeof action.label === 'function' ? action.label(row) : action.label,
-                icon: action.icon,
-                variant: action.variant,
-                blocked: block ? {hint: typeof block.hint === 'function' ? block.hint() : block.hint, reason: block.reason} : undefined,
-                title: typeof action.title === 'function' ? action.title(row) : action.title,
-                testid: typeof action.testid === 'function' ? action.testid(row) : action.testid,
-                iconClass: action.iconClass?.(row),
-                labelClass: typeof action.labelClass === 'function' ? action.labelClass(row) : action.labelClass,
-            };
-        });
-    }
-
-    /** The row menu opened by the ⋮ (or by the keyboard on it): the row's, with no cell. */
-    function openRowActionsMenu(row: T, button: HTMLElement): void {
-        const rect = button.getBoundingClientRect();
-        contextMenuRow = row;
-        contextMenuAnchor = button;
-        contextMenuOrigin = 'pointer';
-        contextMenuRowElement = button.closest('tr');
-        contextMenuCell = null;
-        contextMenuPos = {x: rect.left, y: rect.bottom + 4};
-    }
-
-    function openRowMenu(press: RowPress<T>, origin: 'pointer' | 'finger'): void {
-        contextMenuRow = press.row;
-        contextMenuAnchor = null;
-        contextMenuOrigin = origin;
-        contextMenuRowElement = press.rowElement;
-        contextMenuCell = press.target?.closest<HTMLElement>('td.td-data') ?? null;
-        contextMenuPos = {x: press.x, y: press.y};
-    }
-
-    function closeContextMenu(): void {
-        contextMenuRow = null;
-        contextMenuPos = null;
-        contextMenuAnchor = null;
-        contextMenuRowElement = null;
-        contextMenuCell = null;
-    }
-
-    /** Whether the row menu offers the selection of `row`. A single choice is made from the menu, never undone. */
-    function offersSelection(row: T): boolean {
-        if (!enableContextMenu || effectiveSelectionMode === 'none') return false;
-        if (isRowSelectable && !isRowSelectable(row)) return false;
-        return effectiveSelectionMode === 'multi' || !rowSelection[getRowId(row)];
-    }
-
-    /** Whether a mouse right click (or the keyboard) opens the row menu: it needs something of the row's own. A menu of the
-     *  copies alone is a finger's: the mouse selects the text, and the browser's menu copies it. */
-    function hasPointerMenu(row: T): boolean {
-        return enableContextMenu && (getVisibleRowActions(row).length > 0 || offersSelection(row));
-    }
-
-    /** Whether a finger's long press opens the menu: a row with nothing to do, to select or to copy has none. */
-    function hasFingerMenu(row: T, rowElement: HTMLElement): boolean {
-        return hasPointerMenu(row) || rowScreenText(rowElement).trim() !== '';
-    }
-
-    /** A text selection already touched the row when the right button went down; null: no press seen (the keyboard). Read
-     *  at the press because some systems select the word under a right click, before `contextmenu`. */
-    let textSelectedAtPress: boolean | null = null;
-
-    function handleRowMouseDown(event: MouseEvent): void {
-        // The right button (or Ctrl+click on a Mac) alone: any other press says nothing of the menu that may follow.
-        textSelectedAtPress = event.button === 2 || event.ctrlKey ? textSelectionTouches(event.currentTarget as HTMLElement) : null;
-    }
-
-    function handleRowContextMenu(row: T, event: MouseEvent): void {
-        const finger = rowTouch.isFinger();
-        const rowElement = event.currentTarget as HTMLElement;
-        const textSelected = textSelectedAtPress ?? textSelectionTouches(rowElement);
-        textSelectedAtPress = null;
-        // The menu of a finger's long press on a standard button of the row (Android): neither the row's menu nor the
-        // browser's opens over the button's name (85 D6).
-        if (finger && isOnRowControl(event.target)) {
-            event.preventDefault();
-            return;
-        }
-        // A field inside the row keeps the browser's own menu, so «Paste» still works there (81 U15).
-        if (isOnNativeMenuField(event.target)) return;
-        if (finger) {
-            if (!hasFingerMenu(row, rowElement)) return;
-            event.preventDefault();
-            // The timer opened this press's menu already: one menu, not two.
-            if (rowTouch.opened()) return;
-            rowTouch.claim();
-        } else {
-            // Selected text keeps the browser's menu: copy, search, translate (85 BTN-0d, Q-b).
-            if (textSelected) return;
-            if (!hasPointerMenu(row)) return;
-            event.preventDefault();
-        }
-        const target = event.target instanceof Element ? event.target : null;
-        // From the keyboard (Shift+F10, the Menu key) the event comes from the ⋮: open the menu on it, so Esc gives the
-        // focus back to it.
-        const actionsButton = finger ? null : target?.closest<HTMLButtonElement>('button.row-actions-btn');
-        if (actionsButton) {
-            openRowActionsMenu(row, actionsButton);
-            return;
-        }
-        openRowMenu({row, rowElement, target, x: event.clientX, y: event.clientY}, finger ? 'finger' : 'pointer');
-    }
-
-    /** The table's own items of the row menu (85 BTN-0, BTN-0d), the same however it opened, after the row's actions:
-     *  the selection, the cell, the row. An item that would copy nothing is not offered. */
-    const SELECT_ID = '__lf-select';
-    const COPY_CELL_ID = '__lf-copy-cell';
-    const COPY_ROW_ID = '__lf-copy-row';
-    const COPY_ROWS_ID = '__lf-copy-rows';
-
-    function rowMenuItems(row: T): ContextMenuItem[] {
-        const items = enableContextMenu ? rowActionsToMenuItems(getVisibleRowActions(row), row) : [];
-        const own: ContextMenuItem[] = [];
-        if (offersSelection(row)) {
-            const selected = !!rowSelection[getRowId(row)];
-            own.push({id: SELECT_ID, label: selected ? $t('common.deselect') : $t('common.select'), icon: (selected ? Square : CheckSquare) as unknown as Component, testid: 'context-menu-select'});
-        }
-        if (contextMenuCell && cellScreenText(contextMenuCell) !== '') own.push({id: COPY_CELL_ID, label: $t('table.copyCell'), icon: Copy as unknown as Component, testid: 'context-menu-copy-cell'});
-        if (contextMenuRowElement && rowScreenText(contextMenuRowElement).trim() !== '') own.push({id: COPY_ROW_ID, label: $t('table.copyRow'), icon: ClipboardCopy as unknown as Component, testid: 'context-menu-copy-row'});
-        // On a selected row with others: the selected rows too (the bar's «Copy ▾» is out of a phone's bar at the top).
-        if (rowSelection[getRowId(row)] && rowsToCopy.length >= 2) own.push({id: COPY_ROWS_ID, label: $t('table.copyRowsN', {values: {count: rowsToCopy.length}}), icon: ClipboardList as unknown as Component, testid: 'context-menu-copy-rows'});
-        if (own.length === 0) return items;
-        return items.length > 0 ? [...items, {type: 'separator'}, ...own] : own;
-    }
-
-    /** Copies what the screen shows (privacy masks included), started inside the tap that chose the item. */
-    function copyFromRow(kind: 'cell' | 'row'): void {
-        const source = kind === 'cell' ? contextMenuCell : contextMenuRowElement;
-        if (!source) return;
-        const text = kind === 'cell' ? cellScreenText(source) : rowScreenText(source);
-        let writing: Promise<void>;
-        try {
-            writing = writeTextToClipboard(text);
-        } catch (refusal) {
-            writing = Promise.reject(refusal);
-        }
-        writing.then(
-            () => notify({name: `table.${kind}.copied`, detail: {chars: text.length}, toast: {variant: 'success', message: $t(kind === 'cell' ? 'table.cellCopied' : 'table.rowCopied'), duration: 2000}}),
-            () => notify({name: 'table.copy.failed', detail: {kind}, toast: {variant: 'error', message: $t('table.copyFailed')}}),
-        );
-    }
-
-    /** Rows drawn at a time off screen: a selection of hundreds never blocks the page. */
-    const OFFSCREEN_ROWS = 50;
-    const cellContexts = getAllContexts();
-
-    /** The text of rows the table does not draw now (other pages, hidden by a filter), from the same cells (Q-c). */
-    async function offscreenRowTexts(rows: T[]): Promise<Map<string, string>> {
-        const texts = new Map<string, string>();
-        for (let start = 0; start < rows.length; start += OFFSCREEN_ROWS) {
-            if (!containerEl) break;
-            const drawn = mount(DataTableOffscreenRows, {
-                target: containerEl,
-                props: {rows: rows.slice(start, start + OFFSCREEN_ROWS), columns: visibleColumns as ColumnDef<unknown>[], getRowId: getRowId as (row: unknown) => string},
-                context: cellContexts,
-            });
-            try {
-                // The cells settle: their effects first, then a turn of the page between one block and the next.
-                await tick();
-                await new Promise((resolve) => setTimeout(resolve, 0));
-                for (const element of containerEl?.querySelectorAll<HTMLElement>('tr[data-copy-row-id]') ?? []) texts.set(element.dataset.copyRowId ?? '', rowScreenText(element));
-            } finally {
-                await unmount(drawn);
-            }
-        }
-        return texts;
-    }
-
-    async function copySelectedRows(withHeader: boolean): Promise<void> {
-        if (copyingRows) return;
-        const rows = rowsToCopy;
-        copyingRows = true;
-        try {
-            const onScreen = new Map([...(containerEl?.querySelectorAll<HTMLElement>('tr[data-row-id]') ?? [])].map((element) => [element.dataset.rowId ?? '', element]));
-            const missing = rows.filter((row) => !onScreen.has(getRowId(row)));
-            // With every row on screen the write starts inside the tap, before anything is awaited: on plain HTTP the
-            // browser copies only there. Rows of other pages are drawn first, a short wait (`clipboard.ts`).
-            const drawn = missing.length > 0 ? await offscreenRowTexts(missing) : new Map<string, string>();
-            if (destroyed) return;
-            const lines = rows.map((row) => {
-                const element = onScreen.get(getRowId(row));
-                return element ? rowScreenText(element) : (drawn.get(getRowId(row)) ?? '');
-            });
-            if (withHeader) lines.unshift([...(containerEl?.querySelectorAll('thead th.th-data') ?? [])].map((head) => cellScreenText(head.querySelector('.header-text') ?? head)).join('\t'));
-            const text = lines.join('\n');
-            await writeTextToClipboard(text);
-            notify({name: 'table.rows.copied', detail: {rows: rows.length, header: withHeader, chars: text.length}, toast: {variant: 'success', message: $t('table.rowsCopied', {values: {count: rows.length}}), duration: 2000}});
-        } catch {
-            notify({name: 'table.copy.failed', detail: {kind: 'rows'}, toast: {variant: 'error', message: $t('table.copyFailed')}});
-        } finally {
-            copyingRows = false;
-        }
-    }
-
-    function handleContextMenuAction(actionId: string, row: T): void {
-        if (actionId === SELECT_ID) {
-            closeContextMenu();
-            // A single choice goes through the row's click: its caller chooses there (`onRowClick`).
-            if (effectiveSelectionMode === 'single') handleRowClick(row);
-            else toggleRowSelection(getRowId(row));
-            return;
-        }
-        if (actionId === COPY_ROWS_ID) {
-            closeContextMenu();
-            void copySelectedRows(false);
-            return;
-        }
-        if (actionId === COPY_CELL_ID || actionId === COPY_ROW_ID) {
-            copyFromRow(actionId === COPY_CELL_ID ? 'cell' : 'row');
-            closeContextMenu();
-            return;
-        }
-        const action = getVisibleRowActions(row).find((candidate) => candidate.id === actionId);
-        closeContextMenu();
-        if (action) handleRowAction(action, row);
-    }
-
-    function confirmRowAction() {
-        if (pendingRowAction) {
-            pendingRowAction.action.onClick(pendingRowAction.row);
-        }
-        showRowActionModal = false;
-        pendingRowAction = null;
-    }
-
-    function cancelRowAction() {
-        showRowActionModal = false;
-        pendingRowAction = null;
-    }
+    /** Right click, keyboard, ⋮ and a finger's long press (`rowMenu.svelte.ts`). */
+    const rowMenu = createRowMenu<T>({
+        getRowId: (row) => getRowId(row),
+        rowActions: () => rowActions,
+        enableContextMenu: () => enableContextMenu,
+        selectionMode: () => effectiveSelectionMode,
+        isRowSelectable: () => isRowSelectable,
+        isSelected: (rowId) => !!rowSelection[rowId],
+        rowsToCopyCount: () => rowsToCopy.length,
+        t: () => $t,
+        // A single choice goes through the row's click: its caller chooses there (`onRowClick`).
+        onSelect: (row) => (effectiveSelectionMode === 'single' ? handleRowClick(row) : toggleRowSelection(getRowId(row))),
+        onCopyRows: () => void rowsCopy.copy(false),
+        onRowAction: handleRowAction,
+    });
+    const rowTouch = rowMenu.touch;
+    const getVisibleRowActions = rowMenu.visibleActions;
+    const openRowActionsMenu = rowMenu.openFromButton;
+    const handleRowMouseDown = rowMenu.handleMouseDown;
+    const handleRowContextMenu = rowMenu.handleContextMenu;
+    const rowMenuItems = rowMenu.items;
+    const handleContextMenuAction = rowMenu.choose;
+    const closeContextMenu = rowMenu.close;
+    let contextMenuRow = $derived(rowMenu.row);
+    let contextMenuPos = $derived(rowMenu.pos);
+    let contextMenuOrigin = $derived(rowMenu.origin);
+    let contextMenuAnchor = $derived(rowMenu.anchor);
+    let touchOnMenuRow = $derived(rowMenu.touching);
 
     function handlePageChange(pageIndex: number) {
         pagination = {...pagination, pageIndex};
@@ -901,30 +477,20 @@
 
     function handlePageSizeChange(pageSize: number) {
         pagination = {pageIndex: 0, pageSize};
-        saveToStorage(getStorageKey('pageSize'), pageSize >= 999999 ? 0 : pageSize);
+        prefs.savePageSize(pageSize);
     }
 
     function toggleColumnVisibility(columnId: string) {
-        const current = columnVisibility[columnId] ?? true;
-        columnVisibilityOverrides = {...columnVisibilityOverrides, [columnId]: !current};
-        saveToStorage(getStorageKey('columnVisibilityOverrides'), columnVisibilityOverrides);
+        prefs.toggleVisibility(columnId);
     }
 
     function resetColumns() {
-        columnVisibilityOverrides = {};
-        columnWidths = {...defaultColumnWidths};
-        columnOrder = [...defaultColumnOrder];
+        prefs.reset();
         columnFilters = {};
-        saveToStorage(getStorageKey('columnVisibilityOverrides'), {});
-        saveToStorage(getStorageKey('columnWidths'), defaultColumnWidths);
-        saveToStorage(getStorageKey('columnOrder'), defaultColumnOrder);
     }
 
     function reorderColumns(newOrder: string[]) {
-        // The chooser lists only the columns on screen: a column away now keeps its place after the one it followed (Y-27).
-        const order = reorderKeepingAbsent(columnOrder, newOrder, defaultColumnOrder);
-        columnOrder = order;
-        saveToStorage(getStorageKey('columnOrder'), order);
+        prefs.reorder(newOrder);
     }
 
     function applyColumnFilter(columnId: string, filter: FilterValue | null) {
@@ -939,118 +505,12 @@
         pagination = {...pagination, pageIndex: 0};
     }
 
-    // ============ Resize ============
-    // A handle answers Pointer Events, so a finger or a pen resizes a column like a mouse (D-Y18). The drag starts from
-    // the width the column is drawn at, and the drawn width follows the pointer (C-62): a table that shares its spare
-    // width among its columns (`tableLayout="auto"`, or a fixed table narrower than its box) draws a column wider than
-    // the width it is given, so the width written is corrected on the cell until the drawn one matches.
-
-    /** The header cell being resized: a plain variable, read only while dragging. */
-    let resizeCell: HTMLElement | null = null;
-
-    function startResize(columnId: string, event: PointerEvent) {
-        if (event.pointerType === 'mouse' && event.button !== 0) return;
-        event.preventDefault();
-        event.stopPropagation();
-        const handle = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
-        try {
-            handle?.setPointerCapture?.(event.pointerId);
-        } catch {
-            // A pointer the browser no longer tracks: the document listeners below still see its moves.
-        }
-        resizeCell = handle?.closest('th') ?? null;
-        resizing = {
-            columnId,
-            pointerId: event.pointerId,
-            startX: event.clientX,
-            startWidth: resizeCell?.getBoundingClientRect().width || columnWidths[columnId] || columns.find((c) => c.id === columnId)?.width || 150,
-        };
-        document.addEventListener('pointermove', handleResize);
-        document.addEventListener('pointerup', stopResize);
-        document.addEventListener('pointercancel', stopResize);
-    }
-
-    function handleResize(event: PointerEvent) {
-        if (!resizing || event.pointerId !== resizing.pointerId) return;
-        const {columnId, startWidth, startX} = resizing;
-        const col = columns.find((c) => c.id === columnId);
-        const minWidth = col?.minWidth ?? 50;
-        const maxWidth = col?.maxWidth ?? 600;
-        const target = Math.min(maxWidth, Math.max(minWidth, startWidth + event.clientX - startX));
-        columnWidths = {...columnWidths, [columnId]: fitDrawnWidth(target, columnWidths[columnId] ?? target, minWidth, maxWidth)};
-    }
-
-    /**
-     * The width to give the header cell being resized so that it is drawn `target` px wide. The cell is measured after
-     * each guess: the first scales the given width by drawn/given, the next ones are secant steps. On a table that draws
-     * every column at its given width (fixed, wider than its box) the first guess is exact.
-     */
-    function fitDrawnWidth(target: number, given: number, minWidth: number, maxWidth: number): number {
-        const cell = resizeCell;
-        if (!cell) return target;
-        const clamp = (width: number) => Math.min(maxWidth, Math.max(minWidth, width));
-        const draw = (width: number) => {
-            cell.style.width = `${width}px`;
-            cell.style.minWidth = `${width}px`;
-            return cell.getBoundingClientRect().width;
-        };
-        let previous = {width: given, drawn: cell.getBoundingClientRect().width};
-        let width = clamp(previous.drawn > 0 ? (given * target) / previous.drawn : target);
-        for (let step = 0; step < 4; step++) {
-            const drawn = draw(width);
-            if (Math.abs(drawn - target) < 0.5) break;
-            const slope = (drawn - previous.drawn) / (width - previous.width);
-            const next = clamp(Number.isFinite(slope) && slope > 0 ? width + (target - drawn) / slope : width + target - drawn);
-            previous = {width, drawn};
-            if (Math.abs(next - width) < 0.1) break;
-            width = next;
-        }
-        return Math.round(width * 10) / 10;
-    }
-
-    function stopResize(event?: PointerEvent) {
-        if (event && resizing && event.pointerId !== resizing.pointerId) return;
-        if (resizing) {
-            const finalWidth = columnWidths[resizing.columnId];
-            saveToStorage(getStorageKey('columnWidths'), columnWidths);
-            if (finalWidth != null) onColumnResize?.(resizing.columnId, finalWidth);
-        }
-        endResize();
-    }
-
-    function endResize() {
-        resizing = null;
-        resizeCell = null;
-        document.removeEventListener('pointermove', handleResize);
-        document.removeEventListener('pointerup', stopResize);
-        document.removeEventListener('pointercancel', stopResize);
-    }
-
-    /** A column's minimum width: the user's width once they resized it (its width differs from the default), so a table
-     *  laid out `auto` keeps it (C-62); otherwise the column's own minimum. */
-    function columnMinWidth(column: ColumnDef<T>): number {
-        const width = columnWidths[column.id];
-        return width != null && width !== defaultColumnWidths[column.id] ? width : column.minWidth || 60;
-    }
-
     // ============ Lifecycle ============
 
     onMount(() => {
         // Load preferences
-        const storedPageSize = loadFromStorage<number>(getStorageKey('pageSize'), defaultPageSize);
-        pagination = {...pagination, pageSize: storedPageSize === 0 ? 999999 : storedPageSize};
-
-        // Load only explicit user overrides; effective visibility is derived from the
-        // live `hiddenByDefault` default merged with these overrides (see declaration).
-        // Every stored override is kept, a column absent now included: the Δ period columns
-        // arrive after the first render, and their choice must hold when they do (Y-27).
-        const storedOverrides = loadFromStorage<VisibilityState | null>(getStorageKey('columnVisibilityOverrides'), null);
-        if (storedOverrides) {
-            columnVisibilityOverrides = {...storedOverrides};
-        }
-
-        columnWidths = loadFromStorage(getStorageKey('columnWidths'), defaultColumnWidths);
-        columnOrder = loadFromStorage(getStorageKey('columnOrder'), defaultColumnOrder);
+        const pageSize = prefs.load();
+        pagination = {...pagination, pageSize};
 
         // Apply initial filters from URL (if provided)
         if (initialFilters && Object.keys(initialFilters).length > 0) {
@@ -1067,7 +527,7 @@
         }
     });
 
-    onDestroy(endResize);
+    onDestroy(resize.end);
     onDestroy(rowTouch.destroy);
     /** Gone: a copy still drawing its rows stops, and writes nothing (half a selection is not a copy). */
     let destroyed = false;
@@ -1089,34 +549,9 @@
         }
     });
 
-    // Sync column order/widths when columns change dynamically (e.g. the Δ period columns, which
-    // arrive once the backend lists them and change with the date range). A column absent now
-    // keeps its place, its visibility override and its width, so they hold when it comes back:
-    // only a column never seen is added, at its natural place, and nothing is pruned (Y-27).
-    // Visibility needs no handling: it is derived from each column's live `hiddenByDefault`
-    // plus the user's overrides.
+    // Sync column order/widths when columns change (`syncColumns` keeps what a column absent now had).
     $effect(() => {
-        const nextOrder = withNewColumns(columnOrder, defaultColumnOrder);
-        if (nextOrder.length !== columnOrder.length) {
-            const newIds = nextOrder.filter((id) => !columnOrder.includes(id));
-            columnOrder = nextOrder;
-            saveToStorage(getStorageKey('columnOrder'), columnOrder);
-
-            // A width for the new columns only: a column that comes back keeps the one it had.
-            const updatedWidths = {...columnWidths};
-            for (const id of newIds) {
-                if (updatedWidths[id] === undefined) updatedWidths[id] = columns.find((c) => c.id === id)?.width ?? 150;
-            }
-            columnWidths = updatedWidths;
-        }
-
-        // Initial fallback (first mount before localStorage loads)
-        if (columnOrder.length === 0) {
-            columnOrder = [...defaultColumnOrder];
-        }
-        if (Object.keys(columnWidths).length === 0) {
-            columnWidths = {...defaultColumnWidths};
-        }
+        prefs.syncColumns();
     });
 
     // ============ Public API ============
@@ -1204,7 +639,7 @@
 
     /** Set width for a specific column (for cross-table sync) */
     export function setColumnWidth(columnId: string, width: number) {
-        columnWidths = {...columnWidths, [columnId]: width};
+        prefs.setWidth(columnId, width);
     }
 
     /** Clear all selected rows (external access) */
@@ -1535,28 +970,14 @@
     <ContextMenu x={contextMenuPos.x} y={contextMenuPos.y} items={rowMenuItems(cmRow)} anchorEl={contextMenuAnchor} origin={contextMenuOrigin} onAction={(id) => handleContextMenuAction(id, cmRow)} onClose={closeContextMenu} />
 {/if}
 
-<!-- Confirm modal for bulk actions -->
-<ConfirmModal
-    danger={pendingBulkAction?.variant === 'danger'}
-    items={pendingBulkRows.map((row) => (getRowDisplayName ? getRowDisplayName(row) : String(getRowId(row))))}
-    itemsLabel={`${pendingBulkRows.length} ${$t('table.items')}`}
-    message={pendingBulkAction?.confirmMessage ? (typeof pendingBulkAction.confirmMessage === 'function' ? pendingBulkAction.confirmMessage(pendingBulkRows.length) : pendingBulkAction.confirmMessage) : `${$t('table.confirmBulkAction')} ${pendingBulkRows.length} ${$t('table.items')}?`}
-    confirmText={pendingBulkAction?.confirmText ? (typeof pendingBulkAction.confirmText === 'function' ? pendingBulkAction.confirmText() : pendingBulkAction.confirmText) : undefined}
-    onCancel={cancelBulkAction}
-    onConfirm={confirmBulkAction}
-    open={showDeleteModal}
-    title={$t('common.confirm')}
-/>
-
-<!-- Confirm modal for single row actions -->
-<ConfirmModal
-    danger={pendingRowAction?.action.variant === 'danger'}
-    items={pendingRowAction ? [getRowDisplayName ? getRowDisplayName(pendingRowAction.row) : String(getRowId(pendingRowAction.row))] : []}
-    message={pendingRowAction?.action.confirmMessage ? (typeof pendingRowAction.action.confirmMessage === 'function' ? pendingRowAction.action.confirmMessage(pendingRowAction.row) : pendingRowAction.action.confirmMessage) : $t('common.confirmDelete')}
-    onCancel={cancelRowAction}
-    onConfirm={confirmRowAction}
-    open={showRowActionModal}
-    title={$t('common.confirm')}
+<DataTableConfirms
+    bind:this={confirms}
+    {getRowId}
+    {getRowDisplayName}
+    onBulkDone={() => {
+        rowSelection = {};
+        onSelectionChange?.([]);
+    }}
 />
 
 <style>
