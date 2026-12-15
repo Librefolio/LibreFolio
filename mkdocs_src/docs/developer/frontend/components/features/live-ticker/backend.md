@@ -32,7 +32,7 @@ A provider answer has `source: "provider:<code>"` and is served as the price col
 (`storable_current_value()`, `backend/app/services/assets/price_store.py`):
 
 - in its own form when the history's truncation leaves it unchanged (`101.5` stays `101.5`);
-- truncated otherwise (`65432.1234567890999` → `65432.123456789`).
+- truncated otherwise, at its 15th significant digit (`65432.1234567890999` → `65432.1234567890`).
 
 Only such a quote is cached, for two minutes, or the provider's interval (`current_min_refresh_seconds`)
 (`_asset_current_cache`, `backend/app/services/assets/core.py`, shared with the price sync). A cached one is served the
@@ -40,8 +40,8 @@ same way.
 
 ## 🚫 A refused quote
 
-A quote no price column can keep is refused: not finite, more than 12 digits before the decimal point, non-zero but 0
-once truncated to 12 decimal places (such as `1E-13`), or not above 0.
+A quote no price column can keep is refused: not finite, more than 12 digits before the decimal point, closer to zero
+than `1E-100`, or not above 0. A tiny quote such as `1E-13` is kept.
 
 - It is neither served, cached nor written.
 - The asset falls back to the database exactly as after a provider failure, with no `error_code`, and the next poll

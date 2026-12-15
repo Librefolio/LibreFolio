@@ -28,7 +28,8 @@ backend/app/services/financial_math/
 ├── valuation.py             holding value from quantity, price and quote_base_quantity
 ├── trade_amount.py          a trade's unit price on the quote's axis, unrounded
 │                            (unit_price_on_quote_axis), which the trade marks of price_marks.py read;
-│                            amount ↔ unit price on quote_base_quantity, half-even to a given scale
+│                            amount ↔ unit price on quote_base_quantity, exact or half-even at the
+│                            15th significant digit
 │                            (the transaction form computes its own in the browser)
 ├── fx_rates.py              the orientation of a stored FX rate: a pair read from source to
 │                            destination, either way (oriented_rate, any number type); the unit rates a

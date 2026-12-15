@@ -111,8 +111,8 @@ flowchart LR
         started earlier, and the interface tells the user to load the days before with *Import CSV* in the asset's price
         editor ([The Source's First Day](architecture/sync.md#history-starts)).
     - The Pro plan asks from the start it was given; `"min"` is 28/04/2013, CoinGecko's first day (`COINGECKO_FIRST_DAY`).
-- **Very small prices.** The `close` column keeps 12 decimal places, so PEPE (3.5e-06 €) keeps 7 significant digits:
-  an error under 0.1 % down to about 1e-9. A price below 1e-12 becomes 0 and is discarded.
+- **Very small prices.** The `close` column keeps 15 significant digits whatever the price's size: a coin worth
+  `0.0000000000001` € keeps every digit CoinGecko sends, up to 15. Only a price below `1E-100` is discarded.
 
 ## 🔎 Search, Metadata, Page
 

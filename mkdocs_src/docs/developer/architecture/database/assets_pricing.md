@@ -144,10 +144,11 @@ the asset pricing providers.
 - **Nullable range.** `open`, `high`, `low` and `close` are all nullable. The
   [price resolver](../../backend/transactions/price_resolver.md) values a day from `close`, and uses the day's range
   only when `open`, `high` and `low` are all present.
-- **Precision.** The prices are `RealDecimal(24, 12)` (12 digits before the point, 12 decimal places) and `volume` is
-  `RealDecimal(24, 0)` (24 digits before the point), read back as written.
-- **Limits.** A provider's prices are truncated to 12 decimal places and 15 significant digits; a date with a value no
-  column can keep is skipped. A manual price over any limit, or a manual volume past 24 digits, is refused. See
+- **Precision.** The prices are `RealDecimal(24, 12)` (12 digits before the point) and `volume` is `RealDecimal(24, 0)`
+  (24 digits before the point). A price keeps 15 significant digits, every decimal place within them, and reads back
+  as written; a volume reads back at 15 significant digits.
+- **Limits.** A provider's prices are truncated to 15 significant digits, rounded down; a date with a value no column
+  can keep is skipped. A manual price over any limit, or a manual volume past 24 digits, is refused. See
   [Decimal Columns](column_types.md#decimal-columns).
 - **`fetched_at`** is the time of the row's last change ([Timestamps](column_types.md#timestamps)).
 
