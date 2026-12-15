@@ -69,6 +69,7 @@
         selectionMode="single"
         selectedRowId={chosen}
         onRowClick={(row) => onpick?.(row.id)}
+        focusableRows
         enableSorting={false}
         enableColumnFilters={false}
         enableColumnVisibility={false}
