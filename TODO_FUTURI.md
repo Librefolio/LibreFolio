@@ -243,6 +243,13 @@ come una cosa da ricontrollare in seguito».
 - Dettagli: journal, `Release_2/Phase_1.4/83_xtbExcel/analisi-BI-PROF.md`.
 
 
+## 📊 Indici di mercato per l'AI Export (VIX e simili, 15/12/2026)
+
+Indici di mercato forniti da LibreFolio (VIX e simili, con la data) per l'AI Export: un provider nuovo, taglia M–L.
+Prima va capito da quale fonte prenderli. Decisione del developer, 15/12/2026: fuori dalla 1.5.
+
+---
+
 # Transazioni e import
 
 ## 🔗 Suggerimento eventi collegabili nella bulk modal (da P2-6)
