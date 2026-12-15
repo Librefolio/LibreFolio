@@ -30,8 +30,8 @@ Per esportare l'estratto conto delle tue transazioni da Coinbase:
 
 ## 📝 Note
 
-- Importa acquisti, vendite, conversioni (come un acquisto dell'asset di destinazione) e premi. Le righe **Send** e **Receive** vengono saltate:
-  sono trasferimenti tra wallet, non operazioni. Una commissione nella colonna `Fees and/or Spread` diventa una **Commissione**
+- Importa acquisti, vendite e premi. Le righe **Send** e **Receive** vengono saltate: sono trasferimenti tra wallet, non operazioni.
+  Le righe **Convert** (una moneta scambiata con un'altra) vengono escluse, con un avviso: inseriscile a mano. Una commissione nella colonna `Fees and/or Spread` diventa una **Commissione**
   separata accanto alla sua riga.
 - Il **reddito da staking, il reddito da ricompense e le ricompense per l'apprendimento** vengono importati come transazioni **Premio**: le unità che hai ricevuto,
   senza denaro, al valore che Coinbase indica nella colonna `Subtotal` (il valore di una unità è `Subtotal` ÷ quantità).
