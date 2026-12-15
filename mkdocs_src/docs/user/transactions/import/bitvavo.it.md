@@ -15,6 +15,7 @@ Esporta lo storico delle tue transazioni in **CSV** da Bitvavo e caricalo in Lib
   Il file non ne fornisce il valore: nel workspace bulk, **Riempi dallo storico prezzi** scrive, per unità, il prezzo di chiusura
   dell'asset in quello stesso giorno, nella valuta del prezzo. Un giorno per cui non è memorizzato alcun prezzo resta da compilare; i valori
   possono sempre essere modificati.
+- Una riga il cui importo ha il segno sbagliato per il suo tipo (una vendita o un dividendo che tolgono denaro, un acquisto che ne porta) viene lasciata fuori, con un avviso: il segno non viene mai girato. Inseriscila a mano.
 - Hai trovato un problema o vuoi documentare i passaggi dell'export? [Apri una segnalazione](../../../community/contribute.md) — i contributi sono benvenuti!
 
 ## ⚠️ Limiti {: #limits }

@@ -15,6 +15,7 @@ Exportez votre historique de transactions au format **CSV** depuis Bitvavo et im
   Le fichier ne leur attribue aucune valeur : dans l'espace de travail groupé, **Remplir depuis l'historique des prix** inscrit la clôture de l'actif
   ce jour-là, par unité, dans la devise du prix. Un jour sans prix enregistré vous reste à compléter ; les valeurs
   peuvent toujours être modifiées.
+- Une ligne dont le montant a le mauvais signe pour son type (une vente ou un dividende qui retire de l'argent, un achat qui en apporte) est laissée de côté, avec un avertissement : le signe n'est jamais inversé. Saisissez-la à la main.
 - Vous avez trouvé un problème ou vous souhaitez documenter les étapes d'export ? [Ouvrez un signalement](../../../community/contribute.md) — les contributions sont les bienvenues !
 
 ## ⚠️ Limites {: #limits }

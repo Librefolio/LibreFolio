@@ -15,6 +15,7 @@ Exporta tu historial de transacciones como **CSV** desde Bitvavo y súbelo a Lib
   El archivo no les asigna ningún valor: en el espacio de trabajo masivo, **Rellenar desde el historial de precios** escribe el cierre del activo de ese
   mismo día, por unidad, en la moneda del precio. Un día sin precio almacenado queda para que lo rellenes tú; los valores
   siempre se pueden cambiar.
+- Una fila cuyo importe tiene el signo equivocado para su tipo (una venta o un dividendo que retiran dinero, una compra que lo aporta) se deja fuera, con un aviso: el signo nunca se invierte. Introdúcela a mano.
 - ¿Has encontrado un problema o quieres documentar los pasos de la exportación? [Envía un informe](../../../community/contribute.md) — ¡las contribuciones son bienvenidas!
 
 ## ⚠️ Límites {: #limits }
