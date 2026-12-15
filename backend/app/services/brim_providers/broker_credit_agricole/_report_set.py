@@ -561,19 +561,34 @@ class Analysis:
     def _truth(self, kind: str, statement: Statement) -> CashTruth:
         return CashTruth(kind=kind, as_of=statement.as_of, stated=statement.amount, in_flight=self.in_flight(statement.as_of), currency=statement.currency, source=f"account#{statement.file_index}:{statement.kind}")
 
+    def _opening_day(self, statement: Statement) -> Statement:
+        """The statement at the day its correction can be dated: the oldest operation date of the pairs that straddle it.
+
+        A pair whose securities date is before the opening and whose account date is after it is recorded before the opening
+        correction, and the correction is the balance less that pair: the cash (or the title, for a sale) would be negative
+        until the correction. So the opening moves back to the oldest securities date of those pairs. The balance is the same
+        (the account export shows no row between the two days; with a row between them the stated balance is not the one of the
+        earlier day and nothing moves), and the pairs recorded after the new day are ordinary rows after the opening.
+        """
+        earliest = min((sec.op for sec, acc in self.pairs if acc.amount is not None and sec.op < statement.as_of < acc.op), default=None)
+        if earliest is None or any(earliest < row.op <= statement.as_of for row in self.account):
+            return statement
+        return Statement(earliest, statement.amount, statement.kind, statement.file_index, statement.currency)
+
     def _checkpoints(self) -> List[Checkpoint]:
         if self.opening_statement is None:
             return []
         opening = self.opening_statement
         if self.opening_eve is not None:
-            computed = self._computed_opening(opening, self.opening_eve)
+            computed = self._opening_day(self._computed_opening(opening, self.opening_eve))
             truth = self._truth("opening", computed)
             truth.computed_from = opening.as_of
             first = self.opening_eve + timedelta(days=1)
             truth.uncovered = [first + timedelta(days=offset) for offset in range((opening.as_of - first).days + 1) if not self._covered(first + timedelta(days=offset))]
             found = [Checkpoint("opening", truth, self._opening_positions(computed.as_of))]
         else:
-            found = [Checkpoint("opening", self._truth("opening", opening), self._opening_positions(opening.as_of))]
+            stated = self._opening_day(opening)
+            found = [Checkpoint("opening", self._truth("opening", stated), self._opening_positions(stated.as_of))]
         for hole in self.corrected_holes:
             found.append(Checkpoint("gap", self._truth("gap", hole.end)))
         return found
