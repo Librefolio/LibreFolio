@@ -252,7 +252,7 @@
       "intesa_snapshot_no_cost": "«{name}»: the snapshot gives no tax cost, so the Adjustment is created without a cost.",
       "intesa_snapshot_empty": "The holdings snapshot shows no position and no cash.",
       "ca_no_account_neutral": "{count, plural, one {# operation precedes} other {# operations precede}} the account statement: {count, plural, one {it is} other {they are}} imported with neutral cash (a deposit for each purchase, a withdrawal for each redemption).",
-      "crypto_fee_as_adjustment": "Row {row}: a fee paid in {currency} is recorded as an Adjustment.",
+      "crypto_fee_as_adjustment": "Row {row}: a fee of {amount} is recorded as an Adjustment.",
       "fee_refunds_as_interest": "{count, plural, one {# fee refund was} other {# fee refunds were}} imported as interest («Fee refund»): money given back from a fee, so it counts in the profit and loss.",
       "ca_no_account_export": "No account export: the cash is the dossier’s own (coupons and redemptions), not compared with the bank.",
       "ca_securities_empty": "No valid transaction was found in the file.",

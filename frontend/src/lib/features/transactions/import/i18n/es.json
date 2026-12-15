@@ -252,7 +252,7 @@
       "intesa_snapshot_no_cost": "«{name}»: la instantánea no da el coste fiscal, así que el Ajuste se crea sin coste.",
       "intesa_snapshot_empty": "La instantánea de la cartera no muestra posiciones ni efectivo.",
       "ca_no_account_neutral": "{count, plural, one {# operación es anterior} other {# operaciones son anteriores}} al extracto de cuenta: {count, plural, one {se importa} other {se importan}} con efectivo neutro (un depósito por cada compra, un retiro por cada reembolso).",
-      "crypto_fee_as_adjustment": "Fila {row}: una comisión pagada en {currency} se registra como un Ajuste.",
+      "crypto_fee_as_adjustment": "Fila {row}: una comisión de {amount} se registra como un Ajuste.",
       "fee_refunds_as_interest": "{count, plural, one {# reembolso de comisiones se importó} other {# reembolsos de comisiones se importaron}} como interés («Fee refund»): es dinero devuelto de una comisión, así que cuenta en las pérdidas y ganancias.",
       "ca_no_account_export": "Sin export de la cuenta: el efectivo es solo el del dossier (cupones y reembolsos), no comparado con el banco.",
       "ca_securities_empty": "No se ha encontrado ninguna transacción válida en el archivo.",

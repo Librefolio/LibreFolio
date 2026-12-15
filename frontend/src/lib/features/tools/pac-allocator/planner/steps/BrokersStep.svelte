@@ -20,6 +20,7 @@
     import BrokerEditor from './BrokerEditor.svelte';
     import BrokerScopeCopyDialog from './BrokerScopeCopyDialog.svelte';
     import {getPlannerProfile, testId} from '../profile';
+    import {isCurrencyCode} from '$lib/utils/currency/currencyCode';
 
     /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
     const profile = getPlannerProfile();
@@ -36,7 +37,7 @@
     let editing = $state<string | null>(null);
     let removal = $state<{key: string; name: string; impact: RemovalImpact} | null>(null);
 
-    const copyDisabled = $derived(!/^[A-Z]{3}$/.test(draft.data.valuationCurrency));
+    const copyDisabled = $derived(!isCurrencyCode(draft.data.valuationCurrency));
 
     function addManual(): void {
         const count = draft.data.brokers.filter((item) => item.origin === 'manual' && !item.fundingOnly).length + 1;

@@ -252,7 +252,7 @@
       "intesa_snapshot_no_cost": "«{name}»: nella situazione patrimoniale non c’è il costo fiscale, quindi la Rettifica si crea senza costo.",
       "intesa_snapshot_empty": "La situazione patrimoniale non mostra né posizioni né liquidità.",
       "ca_no_account_neutral": "{count, plural, one {# operazione è precedente} other {# operazioni sono precedenti}} all’estratto conto: {count, plural, one {è importata} other {sono importate}} con cassa neutra (un deposito per ogni acquisto, un prelievo per ogni rimborso).",
-      "crypto_fee_as_adjustment": "Riga {row}: una commissione pagata in {currency} è registrata come Rettifica.",
+      "crypto_fee_as_adjustment": "Riga {row}: una commissione di {amount} è registrata come Rettifica.",
       "fee_refunds_as_interest": "{count, plural, one {# rimborso di commissioni è stato importato} other {# rimborsi di commissioni sono stati importati}} come interesse («Fee refund»): sono soldi restituiti da una commissione, quindi contano nel profitto e perdita.",
       "ca_no_account_export": "Nessun export del conto: la cassa è quella del solo dossier (cedole e rimborsi), non confrontata con la banca.",
       "ca_securities_empty": "Nel file non è stata trovata nessuna transazione valida.",
