@@ -87,7 +87,7 @@ What each plugin sends there:
 | Deblock | 1.0.0 | a type or description not seen in a Deblock export; a fee in another currency than the one paid, or on a deposit | an amount that is not a plain number, a negative fee, an unreadable timestamp or time zone, a date after today, a missing or non-positive amount received or sent | a blank row |
 
 Danske Bank has its own cure for the same rule (`excluded_status`,
-[Finnish notices](../danske_bank/charges_and_notices.md#finnish-notices)). The plugins in `ROW_SKIPS_PENDING` (the Generic CSV among them)
+[Danske notices](../danske_bank/charges_and_notices.md#danske-notices)). The plugins in `ROW_SKIPS_PENDING` (the Generic CSV among them)
 may still write one plain string per skipped row. The contract test `./dev.py test external brim-row-skips`
 (`backend/test_scripts/test_external/test_brim_row_skips.py`) classifies every registered plugin in one set or the
 other.

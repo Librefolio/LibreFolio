@@ -89,7 +89,7 @@ The report's other dates only tell whether the row is stable and booked, read fr
 |---|---|---|
 | A **status** column | It says reserved, cancelled or pending (known), or a word the plugin does not know (unknown) — see [the next rule](#known-and-unknown-rows) | — |
 | A **value or settlement date** | That date is after the server's today (`server_today()` in `backend/app/utils/datetime_utils.py`, never the browser's date) | Fineco, notice `fineco_not_yet_settled` ([Fineco notes](../../../backend/brim/architecture/fineco.md#plugin-fineco)) |
-| A **known period** | It compares with the period's end instead | Danske Bank, notice `excluded_not_yet_settled`, for custody trades valued after the cash statement's last day ([Finnish notices](../../../backend/brim/danske_bank/charges_and_notices.md#finnish-notices)) |
+| A **known period** | It compares with the period's end instead | Danske Bank, notice `excluded_not_yet_settled`, for custody trades valued after the cash statement's last day ([Danske notices](../../../backend/brim/danske_bank/charges_and_notices.md#danske-notices)) |
 | Neither | The operation date itself is after today | — |
 
 - **A provisional row is left out whole**, with every transaction it would have produced (its fee, its premium), and
@@ -209,7 +209,10 @@ A plugin's user-facing `warnings` (and any `BRIMAssetNotice.reason`) are written
 parses. Code, comments and docstrings stay in English.
 
 - **One-language broker.** For a single-nation broker whose report exists in one language — Crédit Agricole, Directa
-  and Intesa Sanpaolo (Italian), Danske Bank (Finnish) — emit the warnings in that language.
+  and Intesa Sanpaolo (Italian) — emit the warnings in that language.
+- **Notes with a code and context** can be worded by the wizard in the user's language
+  (`importWizard.brimNotice.<code>`); the plugin's own text is then the fallback. Danske Bank, whose files are Finnish,
+  writes it in English.
 - **Fineco** reads only the Italian export, but its one plain warning (*No valid transactions found in file*) is in
   English; its rows left out go to the two shared notices of `RowSkips`, and its two info notes,
   `fineco_not_yet_settled` and `fineco_incomplete_rows`, are written in Italian.
