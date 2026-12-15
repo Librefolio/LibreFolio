@@ -2751,6 +2751,40 @@ async def test_a_tax_linked_to_a_reward_goes_on_the_lot_the_reward_opens(session
     assert all(issue.code != "ASSET_COST_NO_ELIGIBLE_LOTS" for issue in result.data_quality.issues), result.data_quality.issues
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("view", [pytest.param(RewardAllocation.OWN_LOT, id="own-lot"), pytest.param(RewardAllocation.MERGED, id="merged")])
+async def test_a_free_tax_on_a_reward_s_day_goes_on_the_lot_the_reward_opens(session, test_user, asset, broker, view):
+    """IP-7c, on the database, in both views: the same REWARD (nothing held the day before) and a TAX of 2 EUR on its
+    day, linked to nothing. The reward is that day's income: the tax goes where it goes, the lot the reward opens
+    (SAME_DAY_INCOME). Before, the ladder did not see the reward, and the tax stayed orphan."""
+    reward_day = date(2026, 3, 4)
+    reward = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.REWARD, date=reward_day, quantity=Decimal("4"), amount=Decimal("0"), currency=None, cost_basis_override=Decimal("2.5"), cost_basis_currency="EUR")
+    tax = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.TAX, date=reward_day, quantity=Decimal("0"), amount=Decimal("-2"), currency="EUR")
+    session.add_all([reward, tax])
+    await session.flush()
+
+    response = await LotsAnalysisService(session).get_lots_analysis_methods(
+        user_id=test_user.id,
+        asset_id=asset.id,
+        broker_ids=[broker.id],
+        date_from=None,
+        date_to=reward_day,
+        target_currency="EUR",
+        selected_lot_ids=None,
+        requested_analyses=_ECONOMIC_ANALYSES,
+        reward_allocation=view,
+    )
+    result = response.methods[LotMatchingMethod.FIFO]
+
+    group = _group_of(result, tax.id)
+    assert (group.rule, group.target_orphan) == ("SAME_DAY_INCOME", Decimal("0"))
+    assert result.lots is not None
+    assert next(row for row in result.lots if row.lot_id == reward.id).allocated_taxes == Decimal("2")
+    assert not result.asset_orphan_taxes
+    assert result.data_quality is not None
+    assert all(issue.code != "ASSET_COST_NO_ELIGIBLE_LOTS" for issue in result.data_quality.issues), result.data_quality.issues
+
+
 # --------------------------------------------------------------------------- #
 # CP-7a — developer's decision 26 (D-J1, option B): a lot realizes what the Dashboard realizes
 # --------------------------------------------------------------------------- #
