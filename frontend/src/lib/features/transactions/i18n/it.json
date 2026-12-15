@@ -201,7 +201,6 @@
       "stateDel": "elimina",
       "suggestLightbulb": "Mostra suggerimento",
       "partnerInaccessible": "Partner su broker inaccessibile",
-      "eventTooltipAmount": "Importo",
       "splitHint": "Per eliminare solo un lato, usa prima Dividi per scollegare la coppia.",
       "workspaceRows": "Righe dell’area di lavoro: {rows}",
       "dateSortHint": "La data è il criterio principale. Le coppie restano unite: prima la data più remota delle due operazioni, poi quella più recente e l’ID stabile della riga.",

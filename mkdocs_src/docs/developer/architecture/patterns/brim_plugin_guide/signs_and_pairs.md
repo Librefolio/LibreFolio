@@ -245,7 +245,7 @@ both legs have the same sign), with the leg that receives shown as its **To** an
 
 - **The receiving leg is not a row of its own** (`pairs.hidden`, `step4Rows`).
 - **The cash cell** (`data-testid="import-tx-pair-cash"`) holds a **From** line and a **To** line in the bulk editor's
-  markup (`renderFromToHtml` mirrors `renderDualHtml` of `TransactionBulkModal.svelte`), then a chip such as
+  markup (`renderFromToHtml` mirrors `renderDualHtml` of `bulk/bulkColumns.ts`), then a chip such as
   `USD → EUR @ 0.8554` (`renderImpliedRateHtml`: `|to| / |from|` through `computeFxConversionInfo`).
 - **Selecting the row selects both legs** (`setPairSelected`): its tick shows the pair as selected only when both legs
   are, and select all, deselect all and select visible move both legs too.

@@ -201,7 +201,6 @@
       "stateDel": "suppr.",
       "suggestLightbulb": "Afficher suggestion",
       "partnerInaccessible": "Partenaire sur courtier inaccessible",
-      "eventTooltipAmount": "Montant",
       "splitHint": "Pour supprimer un seul côté, utilisez d'abord Scinder pour dissocier la paire.",
       "workspaceRows": "Lignes de l’espace de travail : {rows}",
       "dateSortHint": "La date est le critère principal. Les paires restent groupées : date de l’opération la plus ancienne, puis la plus récente et identifiant stable de la ligne.",

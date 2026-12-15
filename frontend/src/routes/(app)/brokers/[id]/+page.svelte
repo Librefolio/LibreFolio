@@ -13,6 +13,7 @@
     import {zodiosApi} from '$lib/api';
     import {goBack} from '$lib/stores/app/navigationStore';
     import {formatPercent} from '$lib/utils/core/formatPercent';
+    import {parseDisplayDate} from '$lib/utils/core/formatAxisDate';
     import {ArrowLeft, Briefcase, ExternalLink, Pencil, RefreshCw, Share2, Users} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import BrokerModal from '$lib/features/brokers/BrokerModal.svelte';
@@ -121,7 +122,10 @@
     function formatDate(dateStr: unknown, locale: string): string {
         const str = safeString(dateStr);
         if (!str) return '-';
-        return new Date(str).toLocaleDateString(locale, {
+        // A date without a time is that calendar day: `new Date('YYYY-MM-DD')` is UTC midnight, the day before west of Greenwich.
+        const date = parseDisplayDate(str);
+        if (!date) return str;
+        return date.toLocaleDateString(locale, {
             year: 'numeric',
             month: 'short',
             day: 'numeric',
@@ -239,7 +243,7 @@
                     {#if safeString(broker.opened_at)}
                         <div class="flex justify-between">
                             <span class="text-lf-muted">{$_('brokers.openedAt')}</span>
-                            <span class="text-lf-secondary">{formatDate(broker.opened_at, $uiLocaleStore)}</span>
+                            <span class="text-lf-secondary" data-testid="broker-opened-at">{formatDate(broker.opened_at, $uiLocaleStore)}</span>
                         </div>
                     {/if}
                     <div class="flex justify-between">
