@@ -26,7 +26,8 @@
     import type {ColumnDef} from '$lib/components/table/types';
     import GapFixToggle from '$lib/features/transactions/import/GapFixToggle.svelte';
     import {maskableQuantity} from '$lib/utils/privacy/maskable';
-    import {formatExactDecimal} from '$lib/utils/core/formatFixed';
+    import {escapeHtml} from '$lib/utils/core/escapeHtml';
+    import {compactDecimalParts, formatExactDecimal} from '$lib/utils/core/formatFixed';
     import {formatIsoDay} from '$lib/features/transactions/import/importReportSets';
     import {getTransactionTypeIconUrl} from '$lib/features/transactions/transactionTypeStore';
     import {gapFixProposalCount, gapFixSelectedCount, type GapFixAmount, type GapFixCashRow, type GapFixCheckpoint, type GapFixGroup, type GapFixNote, type GapFixProposal, type GapFixVerification, type GapFixView} from '$lib/features/transactions/import/gapFixModel';
@@ -69,8 +70,24 @@
     let activeByGroup = $state<Record<string, string | null>>({});
     let tables = $state<Record<string, DataTable<ProposalRow> | undefined>>({});
 
+    /**
+     * A quantity with every decimal it has (DF-8g): the figure is a REAL of 15 significant digits, no longer a column of ten
+     * decimals, so a cut at the tenth would hide the end of a small quantity. 30 is above any a 15-digit value can need.
+     */
     function quantity(value: string): string {
-        return formatExactDecimal(value, {minFrac: 0, maxFrac: 10});
+        return formatExactDecimal(value, {minFrac: 0, maxFrac: 30});
+    }
+
+    /**
+     * A correction's quantity as a table cell: compact (DF-8e), signed, the whole value in `data-copy-text` when digits are dropped.
+     * The point's own rows above keep every digit: that is the detail, this is the list.
+     */
+    function signedQuantityHtml(value: string): string {
+        const parts = compactDecimalParts(value, {minFraction: 0});
+        if (parts === null) return escapeHtml(signedQuantity(value));
+        const sign = parts.negative ? '-' : Number(value) > 0 ? '+' : '';
+        const copy = parts.whole === null ? '' : ` data-copy-text="${escapeHtml(`${sign}${parts.whole}`)}"`;
+        return `<span${copy}>${escapeHtml(`${sign}${parts.shown}`)}</span>`;
     }
 
     function signedQuantity(value: string): string {
@@ -197,7 +214,7 @@
         {id: 'date', header: () => $t('common.date'), type: 'date', sortable: true, filterable: false, width: 110, minWidth: 100, getValue: (row) => row.date, cell: (row) => ({type: 'date', value: row.date, format: 'date'})},
         {id: 'type', header: () => $t('common.type'), type: 'text', sortable: true, filterable: false, minWidth: 140, getValue: (row) => typeLabel(row.type), cell: (row) => ({type: 'image', src: getTransactionTypeIconUrl(row.type), alt: '', text: typeLabel(row.type), size: 20})},
         {id: 'asset', header: () => $t('common.asset'), type: 'text', sortable: true, filterable: false, minWidth: 140, getValue: (row) => (row.assetId !== null ? assetName(row.assetId) : ''), cell: (row) => (row.assetId !== null ? assetName(row.assetId) : '—')},
-        {id: 'quantity', header: () => $t('common.quantity'), type: 'number', sortable: false, filterable: false, width: 110, minWidth: 90, cell: (row) => (row.quantity !== null ? signedQuantity(row.quantity) : '—')},
+        {id: 'quantity', header: () => $t('common.quantity'), type: 'number', sortable: false, filterable: false, width: 110, minWidth: 90, cell: (row) => (row.quantity !== null ? {type: 'html', html: signedQuantityHtml(row.quantity)} : '—')},
         {
             id: 'cash',
             header: () => $t('common.cash'),

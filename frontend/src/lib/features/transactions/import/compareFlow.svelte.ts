@@ -5,9 +5,8 @@
  */
 import {zodiosApi} from '$lib/api';
 import {toasts} from '$lib/stores/app/toastStore.svelte';
-import {formatCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
 import type {CompareCell, CompareColumn, CompareField} from '$lib/features/transactions/import/TransactionCompareModal.svelte';
-import {cmpSourceFromExisting, cmpSourceFromTx, compareTypeCellHtml, type CmpSource} from '$lib/features/transactions/import/importCompare';
+import {cmpSourceFromExisting, cmpSourceFromTx, compareAmountCell, compareTypeCellHtml, type CmpSource} from '$lib/features/transactions/import/importCompare';
 import {compareTargetFor} from '$lib/features/transactions/import/importDedup';
 import type {DuplicateGroup, MergedTx} from '$lib/features/transactions/import/importTypes';
 import {txStoreGet} from '$lib/features/transactions/txStore.svelte';
@@ -43,7 +42,7 @@ export function createCompareFlow({t, getSourceFileName, getBrokerIdForTx, getBr
 
     /** Build the per-field comparison cells (display + normalized cmp token) for one column. */
     function buildCompareCells(src: CmpSource): Record<string, CompareCell> {
-        const amountCell: CompareCell = src.cashAmount != null ? {display: formatCurrencyAmountHtml(src.cashAmount, src.cashCode ?? '', {showSign: true}), cmp: `${src.cashAmount.toFixed(2)}|${src.cashCode ?? ''}`, html: true} : {display: '—', cmp: ''};
+        const amountCell: CompareCell = compareAmountCell(src);
         const assetName = getAssetDisplayName(src.assetId);
         return {
             date: {display: src.date || '—', cmp: src.date},
