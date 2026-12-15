@@ -200,14 +200,18 @@ export function computeZoomWindow(points: LineDataPoint[], currentResolution: Ch
  * empty series) draws the raw values; percentage view rebases every point to
  * its change from the first day that has a price (a day the axis was lengthened
  * with, `missing`, has none and stays empty). A first value of exactly 0 has no
- * defined percentage change, so the series is left untouched rather than
- * dividing by 0.
+ * defined percentage change (`changePct`, N65): the move is unknown, so every day
+ * is left empty rather than drawn as absolute values on a % axis.
  */
 export function toDisplaySeries(data: LineDataPoint[], viewMode: ViewMode): LineDataPoint[] {
     if (viewMode === 'absolute' || data.length === 0) return data;
     const baseValue = data.find((point) => !point.missing)?.value;
-    if (baseValue === undefined || baseValue === 0) return data;
-    return data.map((d) => (d.missing ? d : {...d, value: ((d.value - baseValue) / baseValue) * 100}));
+    if (baseValue === undefined) return data;
+    return data.map((d) => {
+        if (d.missing) return d;
+        const change = changePct(baseValue, d.value);
+        return change === null ? {...d, value: 0, missing: true} : {...d, value: change};
+    });
 }
 
 /**
@@ -311,8 +315,8 @@ export interface GhostSeriesData {
  * original currency, or `null` when no point carries an `originalValue` (the
  * common, un-converted case). The label reuses the main series label when the
  * caller has one, always prefixed with 💱 and the original currency flag+code.
- * In percentage view the ghost is rebased to its own first original value
- * (a 0 first value stays flat, never dividing by 0), and coarser resolutions
+ * In percentage view the ghost is rebased to its own first original value (a 0 first
+ * value has no defined change, `changePct`, N65: the label stays, no point is drawn), and coarser resolutions
  * aggregate the daily ghost points the same way the main series does.
  */
 export function computeGhostSeries(data: LineDataPoint[], isPercentage: boolean, activeResolution: ChartResolution, mainSeriesLabel: string | undefined): GhostSeriesData | null {
@@ -328,7 +332,10 @@ export function computeGhostSeries(data: LineDataPoint[], isPercentage: boolean,
     // is a defined number, so `[0]?.value` is never nullish here — the `?? 1` is a
     // TypeScript-satisfying guard, not a reachable state, and stays uncovered.
     const firstOriginalValue = dailyGhostPoints[0]?.value ?? 1;
-    const normalizedGhostPoints = isPercentage ? dailyGhostPoints.map((point) => ({...point, value: firstOriginalValue !== 0 ? ((point.value - firstOriginalValue) / firstOriginalValue) * 100 : 0})) : dailyGhostPoints;
+    // A first value of 0 has no defined change (`changePct`, N65): the ghost keeps its label, because the main row's
+    // currency badge reads that the data was converted, and draws no point.
+    if (isPercentage && firstOriginalValue === 0) return {label, lookup: new Map()};
+    const normalizedGhostPoints = isPercentage ? dailyGhostPoints.map((point) => ({...point, value: changePct(firstOriginalValue, point.value) ?? 0})) : dailyGhostPoints;
     const resolvedGhostPoints = activeResolution === 'daily' ? normalizedGhostPoints : aggregateLineSeries(normalizedGhostPoints, activeResolution);
 
     return {label, lookup: new Map(resolvedGhostPoints.map((point) => [point.date, point.value]))};
