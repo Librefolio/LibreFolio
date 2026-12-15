@@ -18,9 +18,7 @@
     import {page} from '$app/stores';
     import {_ as t} from '$lib/i18n';
     import {get} from 'svelte/store';
-    import {axiosInstance, zodiosApi} from '$lib/api';
-    import {parseFxConvertWithSignalIsolation, type FxConvertAnswer} from '$lib/features/fx/fxDetailConvertQuery';
-    import {canonicalCacheKey, comparisonSeriesAnswers, fxSignalAnswers} from '$lib/stores/signalResultCache';
+    import {comparisonSeriesAnswers} from '$lib/stores/signalResultCache';
     import {goBack} from '$lib/stores/app/navigationStore';
     import {ArrowLeft, ArrowLeftRight, Pencil, Plus, RefreshCw, RotateCw, Ruler, TrendingUp, Wrench} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -40,7 +38,7 @@
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import DateRangePicker from '$lib/components/ui/date/DateRangePicker.svelte';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
-    import {buildBackendSignalRequestPlan, getLocalSignalDefinitions, mapSignalInstanceResults, SignalResultState, type BackendSignalResult, type RenderedSignal, type SignalConfig, type SignalDefinition, type SignalInstanceResult} from '$lib/features/signals';
+    import {type RenderedSignal, type SignalConfig} from '$lib/features/signals';
     import {DEFAULT_AXIS_SCALE, getGlobalLineShape, getSettingsForPair, normalizeAxisScaleSettings, setPairSettings, type AxisScaleSettings} from '$lib/stores/chartSettingsStore.svelte';
     import type {LineShape} from '$lib/components/charts/lineShape';
     import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
@@ -50,7 +48,7 @@
     import {defaultDisplayCurrency} from '$lib/stores/app/settings';
     import type {ViewMode} from '$lib/components/charts/ChartToolbar.svelte';
     import {isFxPairSyncing} from '$lib/features/fx/fxSyncGuard.svelte';
-    import {apiResultsToCanonicalFxDataPoints, displayFxRate, ensureFxRangeLoaded, type FxDataPoint, getFxStore} from '$lib/features/fx/fxStoreRegistry';
+    import {displayFxRate, ensureFxRangeLoaded, getFxStore} from '$lib/features/fx/fxStoreRegistry';
     import {fetchFxPeriodChanges} from '$lib/utils/periodChanges';
     import type {RangeDelta} from '$lib/utils/rangeChange';
     import {hasStoredPointInRange} from '$lib/utils/sync/syncHelpers';
@@ -61,16 +59,17 @@
     import type {SignalLabelInfo} from '$lib/components/charts/signalLabel';
     import {buildOverlaySignalInfoMap} from '$lib/components/charts/signalLabel';
     import {createFxDetailComparisons} from '$lib/features/fx/detail/fxDetailComparisons.svelte';
+    import {createFxDetailChartLoad} from '$lib/features/fx/detail/fxDetailChartLoad.svelte';
     import {createFxDetailSync} from '$lib/features/fx/detail/fxDetailSync.svelte';
     import {fxDetailEventMarkers, fxDetailSignalSummaries, fxDetailSyncAssets, fxDetailSyncPairs} from '$lib/features/fx/detail/fxDetailSignalViews';
     import {fxPairSlugsOf} from '$lib/features/signals/comparisonSeries';
     import {earliestComparisonDate, type ComparisonAssetsLoadResult} from '$lib/features/signals/loadComparisonData';
-    import {comparisonAssetIds, detailPageSignalSources, parseBackendSignalResults, signalDataContextFingerprint} from '$lib/features/signals/chartPageSignals';
+    import {comparisonAssetIds, detailPageSignalSources, signalDataContextFingerprint} from '$lib/features/signals/chartPageSignals';
     import {fxPointToLineDataPoint, renderBackendResults, renderCalendarComparisons, renderCalendarPairComparisons, renderLocalSignals, type SignalDataSources} from '$lib/features/signals/chartSignalRendering';
     import {fxPairTargets} from '$lib/features/fx/detail/fxDetailCalendarStates';
     import {createFxDetailRollingReturn} from '$lib/features/fx/detail/fxDetailRollingReturn.svelte';
     import FxDetailChartSection from '$lib/features/fx/detail/FxDetailChartSection.svelte';
-    import {firstDateOf, forgetFirstDate, rememberFirstDate} from '$lib/stores/firstSeriesDates';
+    import {forgetFirstDate} from '$lib/stores/firstSeriesDates';
     import {backendRequestFingerprint} from '$lib/features/signals/pageSignalHelpers';
     import {getStart, getEnd, setDateRange, resolveDateSentinel, isMaxSentinel} from '$lib/stores/dateRangeStore.svelte';
     import {COLORS} from '$lib/components/charts/lineChartHelpers';
@@ -83,7 +82,6 @@
     import {buildAiExportMenuLabels, getAiExportErrorMessage, getAiExportSuccessMessages} from '$lib/features/ai-export/ui';
     import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
     import {fxConfiguredSlugs, fxRouteProvider, fxRoutesOfPair} from '$lib/features/fx/fxRoutes';
-    import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
     import {clientSessionUserId, getClientSessionGeneration, getClientSessionUserId, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
@@ -118,7 +116,6 @@
     let pageMounted = false;
     let signalDefinitionsReady = false;
     let initialSignalDefinitions: Promise<void> | null = null;
-    let chartLoadVersion = 0;
     let completionWhileInitializing = false;
     let completionSubscriptionKey = '';
     let unsubscribeCreationCompletion = () => {};
@@ -127,11 +124,25 @@
     // State
     // =========================================================================
 
-    let chartData: FxDataPoint[] = $state([]);
-    let discardedChartLoads = $state(0);
-    let loading = $state(true);
+    // What the chart load produced: the points, the loading flags, the error and the backend signals (read-only here).
+    const chartLoad = createFxDetailChartLoad({
+        pair: () => ({canonicalSlug: data.canonicalSlug, urlBase: data.urlBase, urlQuote: data.urlQuote, inverted: data.inverted, canonicalBase: data.canonicalBase, canonicalQuote: data.canonicalQuote}),
+        signals: () => signals,
+        period: () => ({start: dateStart, end: dateEnd, maxPending: isMaxPending}),
+        mounted: () => pageMounted,
+        adoptFirstDay: (day) => {
+            dateStart = day;
+            displayDateStart = day;
+            isMaxPending = false;
+        },
+        resolveMaxStart: resolveMaxStartFromChartData,
+    });
+    const {loadFxSignalDefinitions, loadChartData} = chartLoad;
+    let chartData = $derived(chartLoad.chartData);
+    let discardedChartLoads = $derived(chartLoad.discardedChartLoads);
+    let loading = $derived(chartLoad.loading);
     /** Stores either a raw message or an i18n key prefixed with `_i18n:` for reactive translation */
-    let error: string | null = $state(null);
+    let error = $derived(chartLoad.error);
     /** A sync of this page's pair is running (81 U35): the toolbar's Sync is off, with the reason. */
     let pairSyncing = $derived(isFxPairSyncing(data.canonicalSlug));
 
@@ -216,12 +227,11 @@
         stopMeasure: () => measurePanel?.stopMeasureMode(),
     });
     let primaryMode = $derived(rollingReturn.primaryMode);
-    let signalDefinitions = $state<SignalDefinition[]>([]);
-    let signalInstanceResults = $state<SignalInstanceResult[]>([]);
-    let signalCatalogFailed = $state(false);
-    let signalRequestFailed = $state(false);
-    let signalsLoading = $state(false);
-    const signalResultState = new SignalResultState();
+    let signalDefinitions = $derived(chartLoad.signalDefinitions);
+    let signalInstanceResults = $derived(chartLoad.signalInstanceResults);
+    let signalCatalogFailed = $derived(chartLoad.signalCatalogFailed);
+    let signalRequestFailed = $derived(chartLoad.signalRequestFailed);
+    let signalsLoading = $derived(chartLoad.signalsLoading);
     let signalBackendError = $derived(signalCatalogFailed ? $t('chartSettings.signalCatalogUnavailable') : signalRequestFailed ? $t('chartSettings.signalResultsUnavailable') : null);
 
     // Measure panel
@@ -272,13 +282,6 @@
     const {handleSyncPair, handleSyncAsset} = sync;
 
     let refreshRequestGeneration = 0;
-    /**
-     * N64 (Q1): whether the last call of `loadChartData` / `maybeLoadComparison` asked the server. Set before their first
-     * await (the comparisons keep theirs in the module), so the trigger reads it right after the call: the busy token goes
-     * with a request, never with a load the caches answered whole (`trackChartLoad`, `trackComparisonLoad`,
-     * `trackChartAndComparison`).
-     */
-    let lastChartLoadAskedServer = false;
 
     // AI export (page toolbar) — dropdown open/position handled internally by AiExportMenu
     let fxAiExportCompatibility = $state<AiExportCatalogCompatibilityResult>(DISABLED_AI_EXPORT_COMPATIBILITY);
@@ -475,33 +478,6 @@
     // Lifecycle
     // =========================================================================
 
-    async function loadFxSignalDefinitions(force = false) {
-        try {
-            signalDefinitions = await signalCatalogStore.load('fx', force);
-            signalCatalogFailed = false;
-        } catch (catalogError) {
-            console.error('Failed to load FX signal catalog:', catalogError);
-            signalDefinitions = getLocalSignalDefinitions();
-            signalCatalogFailed = true;
-        }
-    }
-
-    type FxConvertBulkBody = Parameters<typeof zodiosApi.convert_currency_bulk_api_v1_fx_currencies_convert_post>[0];
-
-    /** X-R16: the conversion read with signal isolation, as on the asset page, so an invalid signal result keeps the rates. */
-    async function convertBulkWithSignalIsolation(body: FxConvertBulkBody): Promise<FxConvertAnswer> {
-        const response = await axiosInstance.post<unknown>('/api/v1/fx/currencies/convert', body);
-        return parseFxConvertWithSignalIsolation(response.data);
-    }
-
-    function applyBackendSignalResults(configs: SignalConfig[], requestVersion: number, results: BackendSignalResult[]) {
-        const plan = buildBackendSignalRequestPlan(configs, signalDefinitions);
-        const mapped = mapSignalInstanceResults(configs, plan, results);
-        if (signalResultState.apply(requestVersion, mapped)) {
-            signalInstanceResults = [...signalResultState.values()];
-        }
-    }
-
     async function retryBackendSignals() {
         await pageBusy.track('fx-detail-signals-retry', async () => {
             await loadFxSignalDefinitions(true);
@@ -516,14 +492,14 @@
         if (completionSubscriptionKey === key) return;
         unsubscribeCreationCompletion();
         completionSubscriptionKey = key;
-        chartLoadVersion += 1;
+        chartLoad.invalidate();
         if (getClientSessionUserId() === null) {
             unsubscribeCreationCompletion = () => {};
             return;
         }
         unsubscribeCreationCompletion = subscribeFxCreationSyncCompleted(async (completion) => {
             if (!pageMounted || completion.sessionGeneration !== sessionGeneration || !isClientSessionCurrent(sessionGeneration) || data.canonicalSlug !== slug || !completion.pairs.includes(slug)) return;
-            chartLoadVersion += 1;
+            chartLoad.invalidate();
             rearmMaxPendingBeforeReload();
             if (!signalDefinitionsReady) {
                 completionWhileInitializing = true;
@@ -539,7 +515,7 @@
     async function initializePage() {
         const sessionGeneration = getClientSessionGeneration();
         const current = () => pageMounted && isClientSessionCurrent(sessionGeneration);
-        let initialLoadVersion = chartLoadVersion;
+        let initialLoadVersion = chartLoad.version;
         try {
             // Persist URL inversion so FxCard reflects it on back-navigation.
             setCardInverted(data.canonicalSlug, data.inverted);
@@ -555,7 +531,7 @@
                 completionWhileInitializing = false;
             }
             const initialChartLoad = loadChartData();
-            initialLoadVersion = chartLoadVersion;
+            initialLoadVersion = chartLoad.version;
             await Promise.all([ensureCurrenciesLoaded(get(currentLanguage)), initialChartLoad, loadProviders(), loadAssetList()]);
             if (!current()) return;
             flagVersion++;
@@ -563,11 +539,9 @@
             await loadSignalFxPairs();
             await rollingReturn.loadCalendarReturn();
         } catch (initializationError) {
-            if (!current() || initialLoadVersion !== chartLoadVersion) return;
+            if (!current() || initialLoadVersion !== chartLoad.version) return;
             console.error('Failed to initialize FX detail:', initializationError);
-            error = initializationError instanceof Error ? initializationError.message : get(t)('common.error');
-            loading = false;
-            signalsLoading = false;
+            chartLoad.failInitialization(initializationError instanceof Error ? initializationError.message : get(t)('common.error'));
         }
     }
 
@@ -602,7 +576,7 @@
         if (getClientSessionUserId() !== null) void initializeAndStartGuide();
         return () => {
             pageMounted = false;
-            chartLoadVersion += 1;
+            chartLoad.invalidate();
             comparisons.cancel();
             unsubscribeCreationCompletion();
             unsubscribeSession();
@@ -632,8 +606,7 @@
         measureSignals = [];
         measureMode = false;
         if (showDataEditor) closeDataEditor();
-        chartData = [];
-        signalInstanceResults = [];
+        chartLoad.clearForPair();
         // «All» starts on the new pair's own first day (known this session, or asked), not on the day of the pair before.
         rearmMaxPendingBeforeReload(false);
         // The view saved for the new pair.
@@ -706,163 +679,6 @@
         displayDateStart = 'min';
     }
 
-    /**
-     * `silent`: the reload after a price catch-up (Y5-1) — the chart and the signals on screen stay as they are and nothing says
-     * the page is busy (no `loading`, no `signalsLoading`): it is not a load the user asked for.
-     */
-    async function loadChartData(requestedSignalConfigs: SignalConfig[] = signals, propagateError = false, silent = false) {
-        lastChartLoadAskedServer = false;
-        if (!pageMounted) return;
-        const slug = data.canonicalSlug;
-        const base = data.urlBase;
-        const quote = data.urlQuote;
-        const inverted = data.inverted;
-        const canonicalBase = data.canonicalBase;
-        const canonicalQuote = data.canonicalQuote;
-        // FB-7b: «All» still pending and the pair's first day already known this session: start from it, and from the cache
-        if (isMaxPending) {
-            const knownFirstDay = firstDateOf('fx', slug);
-            if (knownFirstDay !== undefined) {
-                dateStart = knownFirstDay;
-                displayDateStart = knownFirstDay;
-                isMaxPending = false;
-            }
-        }
-        // FB-7b: «All» pending, its first day unknown: the rates are asked from the sentinel `min` (the server answers the pair's first
-        // stored day, whatever its year), never from a made-up start; the store cannot answer a start it does not know
-        const askedFromMin = isMaxPending;
-        const start = dateStart;
-        const end = dateEnd;
-        const sessionGeneration = getClientSessionGeneration();
-        const loadVersion = ++chartLoadVersion;
-        const current = () => pageMounted && loadVersion === chartLoadVersion && isClientSessionCurrent(sessionGeneration) && data.canonicalSlug === slug && data.urlBase === base && data.urlQuote === quote;
-        const discardObsoleteResponse = () => {
-            if (current()) return false;
-            if (pageMounted && isClientSessionCurrent(sessionGeneration)) discardedChartLoads += 1;
-            return true;
-        };
-        error = null;
-        const store = getFxStore(slug);
-        const gaps = askedFromMin ? [{start, end}] : store.getMissingIntervals(start, end);
-        const hasCachedRange = gaps.length === 0;
-        // A store a catch-up marked stale that still holds points for the range (Y5-1, D3): they go on screen at once and the rates
-        // are asked in background, with no loading state.
-        const staleHeld = !hasCachedRange && store.isStale ? store.getRange(start, end).data : [];
-        const staleShown = staleHeld.length > 0;
-        const requestPlan = buildBackendSignalRequestPlan(requestedSignalConfigs, signalDefinitions);
-        const requestVersion = signalResultState.beginRequest();
-        const withSignals = requestPlan.requests.length > 0;
-
-        if (hasCachedRange) {
-            chartData = store.getRange(start, end).data;
-            if (chartData.length === 0) error = '_i18n:fxDetail.noData';
-            resolveMaxStartFromChartData();
-        } else if (staleShown && (!silent || chartData.length === 0)) {
-            // A silent reload of the range already on screen leaves the chart alone; a return to the page, or another range, shows them.
-            chartData = staleHeld;
-        }
-
-        if (!withSignals && hasCachedRange) {
-            applyBackendSignalResults(requestedSignalConfigs, requestVersion, []);
-            signalRequestFailed = false;
-            loading = false;
-            signalsLoading = false;
-            return;
-        }
-
-        // Keep gap requests canonical; only signal requests follow the displayed orientation.
-        const ranges = withSignals ? [{start, end}] : gaps;
-        const requestBody: FxConvertBulkBody = ranges.map((range) => ({
-            from_amount: {code: withSignals ? base : canonicalBase, amount: '1'},
-            to: withSignals ? quote : canonicalQuote,
-            date_range: {start: askedFromMin ? ('min' as const) : range.start, end: range.end},
-            ...(withSignals ? {signals: requestPlan.requests} : {}),
-        }));
-        // N64: the same signal request, answered over the same rates (the generation of the pair's store, read now), comes
-        // back from the signal cache while the rates cover the range: no request, no spinner, no token (Q1). Any
-        // invalidation of the store — Refresh, a sync, a catch-up marking it stale (Q2) — misses.
-        const answerKey = withSignals ? canonicalCacheKey(requestBody) : null;
-        const answerGenerations = [store.generation];
-        const cachedSignalResults = answerKey !== null && hasCachedRange ? fxSignalAnswers.get(answerKey, answerGenerations) : null;
-        if (cachedSignalResults !== null) {
-            applyBackendSignalResults(requestedSignalConfigs, requestVersion, cachedSignalResults);
-            signalRequestFailed = false;
-            loading = false;
-            signalsLoading = false;
-            return;
-        }
-
-        if (!silent) loading = !hasCachedRange && !staleShown;
-        signalRequestFailed = false;
-        signalsLoading = !silent && withSignals;
-        lastChartLoadAskedServer = true;
-        try {
-            const response = await convertBulkWithSignalIsolation(requestBody);
-            if (discardObsoleteResponse()) return;
-            const canonicalPoints = apiResultsToCanonicalFxDataPoints(response.results, withSignals && inverted);
-            if (canonicalPoints.length > 0) {
-                store.merge(canonicalPoints);
-            }
-            // From the first day the server held, when the rates were asked from `min`: nothing exists before it, and the placeholder
-            // start the page waits on was never asked
-            const firstDay = askedFromMin && canonicalPoints.length > 0 ? canonicalPoints.reduce((earliest, point) => (point.date < earliest ? point.date : earliest), canonicalPoints[0].date) : null;
-            for (const range of ranges) store.markFetched(firstDay ?? range.start, range.end);
-            if (firstDay !== null) rememberFirstDate('fx', slug, firstDay);
-            chartData = store.getRange(firstDay ?? start, end).data;
-
-            const signalGroup = withSignals ? response.signal_results?.find((group) => group.request_index === 0) : undefined;
-            // X-R16: an invalid signal result fails the signals only, as a failed request does: nothing applied, the banner
-            // says so. The rates are already in the cache (the answer is read with signal isolation), and «All» resolves below.
-            let signalResults: BackendSignalResult[] | null = null;
-            try {
-                signalResults = parseBackendSignalResults(signalGroup?.signals);
-            } catch (signalError) {
-                console.error('Invalid FX signal results:', signalError);
-                signalRequestFailed = withSignals;
-            }
-            if (signalResults !== null) {
-                applyBackendSignalResults(requestedSignalConfigs, requestVersion, signalResults);
-                // N64: only valid signal results are kept, never a failed request or an invalid answer.
-                if (answerKey !== null) fxSignalAnswers.set(answerKey, answerGenerations, signalResults);
-            }
-            if (chartData.length === 0 && !error) {
-                error = '_i18n:fxDetail.noData';
-            }
-            resolveMaxStartFromChartData();
-        } catch (e: any) {
-            if (discardObsoleteResponse()) return;
-            signalRequestFailed = withSignals;
-            const existingData = store.getRange(start, end).data;
-            if (!withSignals) {
-                if (e?.response?.status === 404) {
-                    for (const gap of gaps) store.markFetched(gap.start, gap.end);
-                } else {
-                    console.error('Failed to load FX chart range:', e);
-                }
-                chartData = existingData;
-                if (chartData.length === 0) error = '_i18n:fxDetail.noData';
-                applyBackendSignalResults(requestedSignalConfigs, requestVersion, []);
-                resolveMaxStartFromChartData();
-            } else if (existingData.length > 0) {
-                chartData = existingData;
-            } else if (e?.response?.status === 404) {
-                chartData = [];
-                store.invalidateRange(start, end);
-                error = '_i18n:fxDetail.noData';
-            } else {
-                console.error('Failed to load chart data:', e);
-                chartData = [];
-                error = e?.message || $t('fxDetail.loadFailed');
-            }
-            if (propagateError && e?.response?.status !== 404) throw e;
-        } finally {
-            if (current()) {
-                loading = false;
-                signalsLoading = false;
-            }
-        }
-    }
-
     async function loadProviders() {
         try {
             const response = await fetchFxRoutes();
@@ -910,7 +726,7 @@
     /** N64 (Q1): the chart load under the page's busy token only when it asks the server; one the caches answer runs without. */
     function trackChartLoad(label: string, requestedSignalConfigs: SignalConfig[] = signals): Promise<void> {
         const running = loadChartData(requestedSignalConfigs);
-        return lastChartLoadAskedServer ? pageBusy.track(label, () => running) : running;
+        return chartLoad.lastLoadAskedServer ? pageBusy.track(label, () => running) : running;
     }
 
     /** N64 (Q1): the comparisons under the busy token only when they ask the server; their memo answers without. */
@@ -925,7 +741,7 @@
      */
     async function trackChartAndComparison(label: string): Promise<void> {
         const chart = loadChartData();
-        if (lastChartLoadAskedServer) {
+        if (chartLoad.lastLoadAskedServer) {
             await pageBusy.track(label, async () => {
                 await chart;
                 await maybeLoadComparison();
@@ -1220,7 +1036,7 @@
         <div class="bg-lf-warning-soft border border-lf-warning-line rounded-xl p-4 text-sm text-lf-warning-on-soft flex items-center gap-2">
             <span>⚠️</span> <span>{errorMessage}</span>
             <span class="ml-auto">
-                <CloseButton size="xs" tint="warning" onclick={() => (error = null)} />
+                <CloseButton size="xs" tint="warning" onclick={chartLoad.dismissError} />
             </span>
         </div>
     {/if}
