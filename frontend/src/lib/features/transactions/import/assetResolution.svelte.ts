@@ -62,7 +62,7 @@ export function createAssetResolution({t, open, wizardDataEpoch, onBindingChange
     function openMergeFromCard(res: AssetResolution) {
         const strong = duplicateCandidates(res);
         // Fold the one the user is *not* keeping: the bound asset is their stated answer.
-        const source = strong.find((c) => c.asset_id !== res.resolvedAssetId) ?? strong[1];
+        const source = strong.find((c) => c.asset_id !== res.resolvedAssetId);
         if (!source) return;
         mergeForFakeAssetId = res.fakeAssetId;
         mergeSourceAsset = {id: source.asset_id, display_name: source.name ?? source.isin ?? `#${source.asset_id}`};

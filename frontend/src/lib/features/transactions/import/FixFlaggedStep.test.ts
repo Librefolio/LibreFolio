@@ -141,7 +141,7 @@ describe('FixFlaggedStep — the split hints are worded by their codes', () => {
             todos: [
                 {
                     field: 'cash',
-                    severity: 'warning' as const,
+                    severity: 'blocker' as const,
                     reasonCode: 'probe_split_hints',
                     message: 'plugin wording',
                     context: {
