@@ -304,6 +304,25 @@ describe('eventSaveErrorMessage — the ratio of a refused split, in the interfa
 
         expect(onlyCall(calls)).toEqual({key: 'events.saveError.invalidSplitRatio', values: {date: 'D<2026-02-10>', type: 'T<SPLIT>', ratio: '0', more: 1}});
     });
+
+    // DF-8e2: the detail shows the full value (the developer, 15/12/2026)
+    // Every digit of the ratio as sent, never cut to formatExactDecimal's default 8 decimals: -1.123456789, not -1.12345678.
+    it('EVENT_INVALID_SPLIT_RATIO writes the whole ratio, every decimal (DF-8e2, en): -1.123456789', async () => {
+        await interfaceIn('en');
+        const {t, calls} = fakeT();
+        eventSaveErrorMessage(invalidSplitRatio('-1.123456789'), t, [], typeLabel, dateLabel);
+
+        expect(onlyCall(calls)).toEqual({key: 'events.saveError.invalidSplitRatio', values: {date: 'D<2026-02-10>', type: 'T<SPLIT>', ratio: '-1.123456789', more: 0}});
+    });
+
+    // DF-8e2: the detail shows the full value (the developer, 15/12/2026)
+    it('EVENT_INVALID_SPLIT_RATIO writes the whole ratio, every decimal (DF-8e2, it): -1,123456789', async () => {
+        await interfaceIn('it');
+        const {t, calls} = fakeT();
+        eventSaveErrorMessage(invalidSplitRatio('-1.123456789'), t, [], typeLabel, dateLabel);
+
+        expect(onlyCall(calls)).toEqual({key: 'events.saveError.invalidSplitRatio', values: {date: 'D<2026-02-10>', type: 'T<SPLIT>', ratio: '-1,123456789', more: 0}});
+    });
 });
 
 describe('eventSaveErrorMessage — the refusals of the deletions (E1b)', () => {

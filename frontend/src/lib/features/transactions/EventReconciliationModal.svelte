@@ -34,7 +34,8 @@
     import {currencyStoreVersion} from '$lib/stores/reference/currencyStore';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
-    import {formatExactDecimal} from '$lib/utils/core/formatFixed';
+    import {compactDecimalParts, formatExactDecimal} from '$lib/utils/core/formatFixed';
+    import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
     import {formatCompactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
     import {ensureTypesLoaded, getEventTypeEmoji, getTransactionTypeIconUrl, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import EventReconciliationCreateModal from './EventReconciliationCreateModal.svelte';
@@ -211,9 +212,12 @@
         let value: string;
         if (row.currency && cash !== 0) value = formatCompactCurrencyAmountHtml(row.amount, row.currency, {showSign: true});
         else if (Number(row.quantity) !== 0) {
-            const quantity = formatExactDecimal(row.quantity);
-            const signed = Number(row.quantity) > 0 ? `+${quantity}` : quantity;
-            value = `<span class="currency-amount">${escapeHtml($t('transactions.reconcile.quantityUnits', {values: {n: signed}}))}</span>`;
+            // A table column, compact like the cash beside it; the whole quantity rides in `data-copy-text` (DF-8, Q2).
+            const parts = compactDecimalParts(row.quantity, {minFraction: 0});
+            const sign = Number(row.quantity) > 0 ? '+' : '-';
+            const signed = parts === null ? formatExactDecimal(row.quantity, {maxFrac: NO_DECIMAL_CAP}) : `${sign}${parts.shown}`;
+            const copy = parts?.whole == null ? '' : ` data-copy-text="${escapeHtml(`${sign}${parts.whole}`)}"`;
+            value = `<span class="currency-amount"${copy}>${escapeHtml($t('transactions.reconcile.quantityUnits', {values: {n: signed}}))}</span>`;
         } else value = '—';
         return `<span class="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">${icon}${value}</span>`;
     }

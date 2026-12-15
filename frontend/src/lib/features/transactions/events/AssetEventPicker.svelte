@@ -17,6 +17,7 @@
     import {Plus} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {formatExactDecimal, formatFixed} from '$lib/utils/core/formatFixed';
+    import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
     import {addDays} from '$lib/utils/dateOnly';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {registerPortfolioMutationListener} from '$lib/stores/portfolio/portfolioMutation';
@@ -459,7 +460,7 @@
                         {@const ev = item.event}
                         {@const cfg = getTypeConfig(ev.type)}
                         {@const delta = computeDelta(ev.amount, ev.code)}
-                        {@const fmtAmt = ev.amount && ev.amount !== '0' ? formatExactDecimal(ev.amount) : null}
+                        {@const fmtAmt = ev.amount && ev.amount !== '0' ? formatExactDecimal(ev.amount, {maxFrac: NO_DECIMAL_CAP}) : null}
                         {@const isSelected = value === ev.id}
                         <button type="button" class="w-full px-3 py-2 text-left hover:bg-lf-hover transition-colors {isSelected ? 'bg-lf-selected' : highlightedIndex === idx ? 'bg-lf-hover' : ''}" onclick={() => selectItem(item)} role="option" aria-selected={isSelected}>
                             <div class="flex items-center gap-2 min-w-0">
