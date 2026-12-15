@@ -114,6 +114,14 @@ def schemas_currency_candidates(verbose: bool = False, test_names: list = None) 
     return run_command(cmd, "Currency candidates tests", verbose=verbose)
 
 
+def schemas_tx_contract_fields(verbose: bool = False, test_names: list = None) -> bool:
+    """CF-3: the transaction contract publishes no field nobody reads and keeps the ones the views show."""
+    print_section("Schemas: Transaction Contract Fields (CF-3)")
+    print_info("Testing: schemas/transactions/type_metadata.py, schemas/wac.py, schemas/transactions/event_suggest.py (fields off the wire / kept)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_schemas/test_tx_contract_fields.py", test_names)
+    return run_command(cmd, "Transaction contract fields tests", verbose=verbose)
+
+
 def schemas_transactions(verbose: bool = False, test_names: list = None) -> bool:
     """Test transaction Pydantic schemas."""
     print_section("Schemas: Transactions (TXCreateItem, TXReadItem, etc.)")
@@ -230,6 +238,14 @@ Tests for Pydantic/SQLModel schema validation:
     add_test(cat, "common", schemas_common, name="Common Schemas", desc="Currency, DateRangeModel, OldNew")
     add_test(cat, "assets", schemas_assets, name="Asset Schemas", desc="FAGeographicArea, FAInterestRatePeriod")
     add_test(cat, "transactions", schemas_transactions, name="Transaction Schemas", desc="TXCreateItem, TXReadItem")
+    add_test(
+        cat,
+        "tx-contract-fields",
+        schemas_tx_contract_fields,
+        name="Transaction Contract Fields",
+        desc="CF-3: validation_codes, split rules, pair constraints and the cost preview's asset price is off the wire; distance_days, compatible_tx_types and ranges stay",
+        # Reads app.openapi() like openapi-client-text: no isolation= on purpose, so the category's write-scoped holds.
+    )
     add_test(cat, "brokers", schemas_brokers, name="Broker Schemas", desc="BRCreateItem, BRReadItem")
     add_test(cat, "fx-routes", schemas_fx_routes, name="FX Route Schemas", desc="Request validation and response-only chain/provider membership metadata")
     add_test(cat, "signals", schemas_signals, name="Signal Schemas", desc="Plugin, catalog, canonical output, status and availability contracts")
