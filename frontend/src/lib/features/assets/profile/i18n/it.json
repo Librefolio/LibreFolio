@@ -307,6 +307,13 @@
         "older": "Versione precedente",
         "newer": "Versione successiva",
         "who": "Scritto da"
+      },
+      "coupons": {
+        "title": "Cedole",
+        "missing": "Il calendario non si può contare: manca {voices}.",
+        "amountsMissing": "Gli importi per 100 non sono noti: manca {voices}.",
+        "referenceNote": "Il periodo finisce il {date}: «prossima» e i giorni si contano da lì, come se fosse oggi. Una cedola già pagata resta «pagata».",
+        "loadFailed": "Non è stato possibile leggere il calendario delle cedole."
       }
     }
   }
