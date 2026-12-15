@@ -130,6 +130,7 @@ from backend.app.services.financial_math.lots import histories
 from backend.app.services.financial_math.price_marks import AssetPriceSeries
 from backend.app.services.portfolio import lots_analysis_service
 from backend.app.services.portfolio.lots_analysis_service import get_lots_analysis
+from backend.test_scripts.fixtures.risk.held import held
 from backend.test_scripts.test_services._lots_steps import as_daily_rows, compress_days, expand_steps, order_by_key, rows_by_key, step_values
 from backend.test_scripts.test_services._scope_boundary_books import (
     L1_BUY_DAY,
@@ -237,8 +238,9 @@ async def _as_is_and_every_day(session: AsyncSession, monkeypatch: pytest.Monkey
 
 
 def _dump(result: LotsAnalysisResponse) -> dict:
-    """The answer as its JSON, but the day it was generated on: the wall clock's date, never compared."""
-    payload = result.model_dump(mode="json")
+    """The answer as JSON of every field it holds, but the day it was generated on: the wall clock's date, never compared.
+    Every field, the data quality's lists too: they are off the wire (CF-5a), not out of the comparison."""
+    payload = held(result)
     del payload["calculation_metadata"]["generated_at"]
     return payload
 

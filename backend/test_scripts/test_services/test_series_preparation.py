@@ -18,6 +18,7 @@ from backend.app.services import market_series
 from backend.app.services.assets.manager import AssetSourceManager
 from backend.app.services.market_series import prepare_asset_series_set
 from backend.app.services.platform.data_quality_thresholds import STALE_PRICE_THRESHOLD_DAYS
+from backend.test_scripts.fixtures.risk.held import held
 
 
 def fresh_quote_share(prepared) -> float:
@@ -778,10 +779,11 @@ def dense_asset(asset_id: int, observations: dict[date, str], *, usd: dict[date,
 
 
 def r1_prepare(results: list[FAPriceQueryResult], *, market_holidays: frozenset[date] = frozenset(), requested_range: DateRangeModel = R1_RANGE):
-    """The dense preparation of today and the preparation from readings, both dumped."""
+    """The dense preparation of today and the preparation from readings, both as JSON of every field they hold: the data
+    quality's lists are off the wire (CF-5a), not out of the comparison."""
     dense = prepare_asset_series_set(results, requested_range=requested_range, target_currency="EUR", market_holidays=market_holidays)
     readings = market_series.prepare_asset_series_set_from_readings([DenseReading(result) for result in results], requested_range=requested_range, target_currency="EUR", market_holidays=market_holidays)
-    return dense.model_dump(mode="json"), readings.model_dump(mode="json")
+    return held(dense), held(readings)
 
 
 def weekdays(first: date, last: date) -> list[date]:

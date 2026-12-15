@@ -43,7 +43,7 @@ Le moteur rapporte deux chiffres de P&L latent :
 | Chiffre | Définition | Où il apparaît |
 |--------|-----------|----------------|
 | P&L latent du portefeuille | $\mathrm{UGL}(t) = \mathrm{NAV}(t) - \mathrm{Book}(t)$, titres en transit inclus | `unrealized_gain_loss` du résumé et des points d'historique du rapport de portefeuille (`POST /portfolio/report`) et des résumés de portefeuille et de courtier de l'export IA ; [Valeur comptable — P&L latent](book-value.md) |
-| P&L latent de période | $\mathrm{MV}(t) - \mathrm{OCB}(t)$ à chaque frontière de période, positions détenues uniquement | `period_unrealized_gain_loss_start`, `_end`, `_delta` et leur ventilation par devise ; la **Variation non réalisée** du tableau de bord ; le $\Delta\mathrm{UGL}$ du [P&L période](period-pnl/index.md) et les lignes par position du [§7](period-contribution.md#7-period-contribution) |
+| P&L latent de période | $\mathrm{MV}(t) - \mathrm{OCB}(t)$ à chaque frontière de période, positions détenues uniquement | `period_unrealized_gain_loss_delta` et sa ventilation par devise ; la **Variation non réalisée** du tableau de bord ; le $\Delta\mathrm{UGL}$ du [P&L période](period-pnl/index.md) et les lignes par position du [§7](period-contribution.md#7-period-contribution) |
 
 Ils ne diffèrent que par les titres en transit : un jour où aucun ne circule, ils sont égaux. Un titre en transit à une frontière de période est dans la NAV, donc dans le P&L période, mais dans l'état d'aucune position : sa part du résultat est dans le résidu du [§7](period-contribution.md#7-period-contribution), pas dans $\Delta\mathrm{UGL}$.
 

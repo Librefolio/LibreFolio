@@ -74,6 +74,14 @@ def schemas_portfolio_history(verbose: bool = False, test_names: list = None) ->
     return run_command(cmd, "Portfolio history schema tests", verbose=verbose)
 
 
+def schemas_portfolio_contract_fields(verbose: bool = False, test_names: list = None) -> bool:
+    """CF-5a: the portfolio answers leave out the fields no client reads; the backend still holds them."""
+    print_section("Schemas: Portfolio Contract Fields (CF-5a)")
+    print_info("Testing: backend/app/schemas/portfolio/ (data quality, summary, report, yield on cost: fields off the wire)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_schemas/test_portfolio_contract_fields.py", test_names)
+    return run_command(cmd, "Portfolio contract fields tests", verbose=verbose)
+
+
 def schemas_price_write_point(verbose: bool = False, test_names: list = None) -> bool:
     """N92 (i): the write model of a manual price ("clear" | number | null) and an answer model that checks no sign."""
     print_section("Schemas: Price Write Point (N92)")
@@ -278,6 +286,15 @@ Tests for Pydantic/SQLModel schema validation:
         name="Portfolio History",
         desc="79 STK1-fix: IncomeHistoryPoint.reward is optional on the wire; a point without it validates and the OpenAPI document does not require it",
         # PURE: validates schema models and reads app.openapi(); no row, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "portfolio-contract-fields",
+        schemas_portfolio_contract_fields,
+        name="Portfolio Contract Fields",
+        desc="CF-5a: 36 fields of the data quality, summary, holding, report metadata and Yield on Cost provenance stay on the models and leave the answers, and MissingPriceAsset with them; the OpenAPI document reaches none of them",
+        # PURE: builds schema models in memory and reads app.openapi(); no row, no server, no network.
         isolation="pure",
     )
     add_test(

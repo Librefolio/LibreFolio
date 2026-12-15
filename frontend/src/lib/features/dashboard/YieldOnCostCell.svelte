@@ -16,7 +16,6 @@
 
     interface FxProvenance {
         purpose: 'income' | 'wac';
-        requested_date: string;
         rate_date: string;
         from_currency: string;
         to_currency: string;
@@ -28,9 +27,7 @@
         window_start: string;
         window_end: string;
         first_pair_transaction_date: string | null;
-        gross_income_transaction_count: number;
         gross_income_per_unit: {code: string; amount: string | number} | null;
-        net_zero: boolean;
         fx: FxProvenance[];
         issue_date: string | null;
         issue_pair: string | null;

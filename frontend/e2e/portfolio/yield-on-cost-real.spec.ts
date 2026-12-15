@@ -65,9 +65,7 @@ type YieldOnCost = {
         window_start: string;
         window_end: string;
         first_pair_transaction_date?: string | null;
-        gross_income_transaction_count?: number;
         gross_income_per_unit?: Money | null;
-        net_zero?: boolean;
         fx?: unknown[];
     };
 };
@@ -281,9 +279,7 @@ function yieldOnCostFacts(holding: ReportHolding) {
         window_start: yoc.provenance.window_start,
         window_end: yoc.provenance.window_end,
         first_pair_transaction_date: yoc.provenance.first_pair_transaction_date ?? null,
-        gross_income_transaction_count: yoc.provenance.gross_income_transaction_count ?? 0,
         gross_income_per_unit: perUnit && {code: perUnit.code, amount: Number(perUnit.amount)},
-        net_zero: yoc.provenance.net_zero ?? false,
         fx: yoc.provenance.fx ?? [],
     };
 }
@@ -297,9 +293,7 @@ function availableFacts(oracle: Oracle, period: Period, firstPairDay: string) {
         window_start: daysAgoIso(WINDOW_START_DAYS_BEFORE_END),
         window_end: period.end,
         first_pair_transaction_date: firstPairDay,
-        gross_income_transaction_count: 1,
         gross_income_per_unit: {code: 'EUR', amount: oracle.grossPerUnit},
-        net_zero: false,
         // EUR income over an EUR cost, reported in EUR: no conversion, so no FX provenance.
         fx: [],
     };
@@ -498,20 +492,18 @@ test.describe('Yield on Cost on real data — release 1.2, gap 4', () => {
         const dashboard = page.getByTestId('dashboard-page');
         const row = positionRow(dashboard, assetId, brokerId);
 
-        await test.step('unknown cost: the report says unavailable / missing_wac with the dividend counted, the cell shows the dash and its info icon', async () => {
+        await test.step('unknown cost: the report says unavailable / missing_wac, not «no income», the cell shows the dash and its info icon', async () => {
             const report = await openDashboard(page, period);
             const holding = holdingOf(report, assetId, brokerId);
             expect(costBase(holding), 'precondition: units of unknown cost leave the average cost unknown').toEqual({quantity: 20, wac_per_unit: null});
-            expect(yieldOnCostFacts(holding), 'no cost, no YOC: unavailable for the missing WAC, with the income in the window counted, so not «no income»').toEqual({
+            expect(yieldOnCostFacts(holding), 'no cost, no YOC: unavailable for the missing WAC; with a dividend in the window it is not «no income»').toEqual({
                 status: 'unavailable',
                 reason: 'missing_wac',
                 value: null,
                 window_start: daysAgoIso(WINDOW_START_DAYS_BEFORE_END),
                 window_end: period.end,
                 first_pair_transaction_date: d1,
-                gross_income_transaction_count: 1,
                 gross_income_per_unit: null,
-                net_zero: false,
                 fx: [],
             });
             await showHoldingsTable(dashboard, row);

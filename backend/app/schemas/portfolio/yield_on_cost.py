@@ -37,7 +37,8 @@ class YieldOnCostFxProvenance(StrictModel):
     """One historical FX observation used by the Yield on Cost calculation."""
 
     purpose: Literal["income", "wac"]
-    requested_date: date_type
+    # CF-5a: the fields marked `exclude=True` stay on the model for the backend and the AI Export; no client reads them, so the answers leave them out.
+    requested_date: date_type = Field(..., exclude=True)
     rate_date: date_type
     from_currency: str
     to_currency: str
@@ -57,9 +58,10 @@ class YieldOnCostProvenance(StrictModel):
     window_start: date_type
     window_end: date_type
     first_pair_transaction_date: Optional[date_type] = None
-    gross_income_transaction_count: int = Field(0, ge=0)
+    # CF-5a: the fields marked `exclude=True` stay on the model for the backend and the AI Export; no client reads them, so the answers leave them out.
+    gross_income_transaction_count: int = Field(0, ge=0, exclude=True)
     gross_income_per_unit: Optional[Currency] = None
-    net_zero: bool = False
+    net_zero: bool = Field(False, exclude=True)
     fx: List[YieldOnCostFxProvenance] = Field(default_factory=list)
     issue_date: Optional[date_type] = None
     issue_pair: Optional[str] = None
