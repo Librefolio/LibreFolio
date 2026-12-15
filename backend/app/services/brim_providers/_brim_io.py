@@ -716,9 +716,9 @@ def coded(code: str, message: str, **context: Any) -> BRIMNotice:
     {row_num}: invalid date, skipping", row=row_num))``): without a key the user reads the same text as before. Use ``row`` for a
     1-based line number, ``value`` for a cell as read, ``type`` for a transaction or row type; never the names the wizard formats as
     figures (``amount``, ``cash``, ``charges``, ``price``, ``quantity``, ``delta``), which would be read as money. Values are plain
-    ``int`` or ``str`` (a ``None`` is an empty string), so the context is JSON as it is.
+    ``int`` (a ``bool`` stays a ``bool``) or ``str`` (a ``None`` is an empty string), so the context is JSON as it is.
     """
-    plain = {key: value if isinstance(value, int) and not isinstance(value, bool) else ("" if value is None else str(value)) for key, value in context.items()}
+    plain = {key: value if isinstance(value, int) else ("" if value is None else str(value)) for key, value in context.items()}
     return BRIMNotice(severity="warning", code=code, message=message, context=plain or None)
 
 

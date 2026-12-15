@@ -350,6 +350,25 @@ def test_coded_keeps_an_int_as_an_int():
     assert all(type(value) is int for value in context.values())
 
 
+@pytest.mark.parametrize("flag", [True, False])
+def test_coded_keeps_a_bool_as_a_bool(flag):
+    """Lot L10: the wizard tests ``report_issue === true`` and ``beta === true``, so a bool is not turned into the text ``"True"``; it is not an int either."""
+    context = _brim_io.coded("c", "m", flag=flag, row=3).context
+
+    assert context == {"flag": flag, "row": 3}
+    assert type(context["flag"]) is bool
+    assert type(context["row"]) is int
+
+
+def test_coded_keeps_a_bool_as_a_bool_through_json():
+    notice = _brim_io.coded("c", "m", flag=True, other=False)
+
+    back = BRIMParseOutput.model_validate_json(BRIMParseOutput(warnings=[notice]).model_dump_json()).warnings[0]
+
+    assert back.context == {"flag": True, "other": False}
+    assert json.loads(json.dumps(notice.context)) == {"flag": True, "other": False}
+
+
 @pytest.mark.parametrize(
     "value, expected",
     [
@@ -358,7 +377,6 @@ def test_coded_keeps_an_int_as_an_int():
         (Decimal("1.50"), "1.50"),  # the written figure, not a float
         (TransactionType.DIVIDEND, "DIVIDEND"),
         (None, ""),
-        (True, "True"),  # a bool is not an int here: it is text
         (2.5, "2.5"),
     ],
 )
