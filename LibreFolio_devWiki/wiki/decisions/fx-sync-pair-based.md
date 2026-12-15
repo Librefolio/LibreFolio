@@ -45,5 +45,5 @@ Replace with `POST /api/v1/fx/currencies/sync` accepting explicit **pair list** 
 | `POST /fx/currencies/sync` | `backend/app/api/v1/fx/currencies.py` |
 | FX service (sync logic) | `backend/app/services/fx/sync.py` |
 | FX providers directory | `backend/app/services/fx_providers/` |
-| DB model (FxConversionRoute) | `backend/app/db/models.py` |
+| DB model (FxConversionRoute) | `backend/app/db/models/` |
 | mkdocs | `mkdocs_src/docs/developer/backend/fx/architecture/sync.md` |

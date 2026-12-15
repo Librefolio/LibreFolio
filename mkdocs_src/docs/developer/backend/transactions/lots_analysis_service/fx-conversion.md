@@ -33,7 +33,7 @@ exactly 1.
 
 ---
 
-## 📋 What the service converts
+## 📋 What the service converts {: #what-the-service-converts }
 
 - the lot's opening cost and opening unit price;
 - each selected lot's reference price, from its currency at the lot's opening date (see
@@ -42,6 +42,10 @@ exactly 1.
   currency at the opening date: the opening unit price, and `opening_value`, the lot's original cost (the summary's
   `original_cost`, in the currency of `unit_price`);
 - the closures, through `convert_closure()` only (see [below](#closure-conversion));
+- the lot's state on each event row (`lot_unit_cost_before` / `_after`, `_lot_state_fields()`): the replay's cost ÷ units
+  (`lot_state_unit_cost()`), from the lot's currency at its **opening** date, like every other cost of the lot. A split
+  on a day of another rate leaves the total cost unchanged. A split stored as one row per broker reads, on each of its
+  rows, the state of the whole split (`_whole_split_changes()`), never a state halfway between two brokers;
 - the Gantt fragments' unit prices;
 - the resolver's native marks, each at the date it values;
 - the income, FEE / TAX amounts and the `BUY` / `SELL` amounts that weight the FEE / TAX split;

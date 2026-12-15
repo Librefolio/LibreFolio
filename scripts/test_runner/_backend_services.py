@@ -874,7 +874,7 @@ def services_transfer_pair_order(verbose: bool = False, test_names: list = None)
 def services_transaction_decimal_places(verbose: bool = False, test_names: list = None) -> bool:
     """Test how many decimal places a transaction keeps, where a batch refuses more, and the balances summed exactly (C-97a)."""
     print_section("Services: Transaction Decimal Places")
-    print_info("Testing: transaction_batch_stages.py (check_decimal_limits) + transactions/balances.py + assets/crud.py (held) + BRIMProvider._create_transaction")
+    print_info("Testing: transaction_batch_stages.py (check_decimal_limits) + transactions/balances.py + assets/crud_list.py (held) + BRIMProvider._create_transaction")
     print_info("Tests: quantities read back to 10 decimals; over the limit refused at /validate and /commit on its row, never rounded; exact balances; held set; BRIM parse does not refuse (D2)")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_transaction_decimal_places.py", test_names)
@@ -1569,6 +1569,26 @@ def services_lifo_lot_engine(verbose: bool = False, test_names: list = None) -> 
     return run_command(cmd, "Lot engine LIFO tests", verbose=verbose)
 
 
+def services_fifo_same_day_transfer(verbose: bool = False, test_names: list = None) -> bool:
+    """Test a transfer that leaves on the day its units are bought (LIFO-1, lane K8 of 1.5)."""
+    print_section("Services: Lot Engine, same-day buy and transfer (LIFO-1)")
+    print_info("Testing: backend/app/services/financial_math/fifo/engine.py (_waits_for_the_days_inflows, _run_postponed_departures)")
+    print_info("Tests: the departure waits whole for the day's inflows and follows the method; same-day and later arrival; what still misses; the days that keep today's replay (enough units, shorting, a split day)")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial/test_fifo_same_day_buy_and_transfer.py", test_names)
+    return run_command(cmd, "Lot engine same-day transfer tests", verbose=verbose)
+
+
+def services_lot_event_states(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the lot's state before and after each row of its event history (L4, lane K8 of 1.5)."""
+    print_section("Services: Lot Event States (L4)")
+    print_info("Testing: backend/app/services/financial_math/fifo/engine.py (_apply_recorded, _lot_state), backend/app/services/portfolio/lots_analysis_rows.py (_lot_state_fields)")
+    print_info("Tests: the opening row, a split and a sale on one day in replay order, a sale over two fragments, transfers, the opening rate, a missing rate, a short covered first, a merged reward")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial/test_lot_event_states.py", test_names)
+    return run_command(cmd, "Lot event state tests", verbose=verbose)
+
+
 def services_dust_threshold(verbose: bool = False, test_names: list = None) -> bool:
     """Test that the daily state holds a position only above QUANTITY_DUST_THRESHOLD (MF6-2, backlog MF-A6)."""
     print_section("Services: Daily State Dust Threshold (MF6-2)")
@@ -1614,6 +1634,16 @@ def services_transfer_cost_estimate(verbose: bool = False, test_names: list = No
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial/test_transfer_cost_estimate_grace.py", test_names)
     grace_ok = run_command(cmd, "Transfer cost estimate — data-quality grace", verbose=verbose)
     return engine_ok and grace_ok
+
+
+def services_portfolio_price_anchor(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that the portfolio engine loads each asset's prices from its anchor, with the old whole-history load's results (L10)."""
+    print_section("Services: Portfolio Price Anchor (L10)")
+    print_info("Testing: backend/app/services/financial_math/portfolio/engine.py (_load_price_rows) through calculate and PortfolioService.get_report")
+    print_info("Tests: each asset's rows from its last close before the day before its first movement; daily states, marks and report equal to the old load's on three periods; a quote currency used only before it; the price API keeps the whole history")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_price_anchor_load.py", test_names)
+    return run_command(cmd, "Portfolio price anchor tests", verbose=verbose)
 
 
 def services_engine_shared_run(verbose: bool = False, test_names: list = None) -> bool:
@@ -1934,7 +1964,7 @@ def services_test_only_providers(verbose: bool = False, test_names: list = None)
 def services_market_data_wipe_keeps_splits(verbose: bool = False, test_names: list = None) -> bool:
     """Run N68: the market-data wipe and the currency change keep the SPLIT events."""
     print_section("Services: Market Data Wipe Keeps Splits")
-    print_info("Testing: backend/app/services/assets/currency_change.py (wipe_market_data_for_currency_change), backend/app/services/assets/crud.py (patch_assets_bulk), backend/app/api/v1/assets/market_data.py")
+    print_info("Testing: backend/app/services/assets/currency_change.py (wipe_market_data_for_currency_change), backend/app/services/assets/crud_patch.py (patch_assets_bulk), backend/app/api/v1/assets/market_data.py")
     print_info("Tests: the wipe service and the currency PATCH delete the prices and the non-split events, unlink their transactions and keep every SPLIT with the transactions linked to it, never refusing; summary keys incl. splits_kept")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_market_data_wipe_keeps_splits.py", test_names)
     return run_command(cmd, "Market data wipe keeps splits tests", verbose=verbose)
@@ -4108,6 +4138,28 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "fifo-same-day-transfer",
+        services_fifo_same_day_transfer,
+        name="Lot Engine same-day transfer",
+        desc="LIFO-1 (K8 of 1.5): a departure its broker cannot serve at the start of its day waits whole for the day's inflows, then follows the method (FIFO, LIFO); its same-day arrival runs after it; units still missing are today's FIFO_SOURCE_QUANTITY_MISSING with the true quantity; no wait on a broker with shorting or on a split day",
+        # The file sits in test_financial/, which roi-fifo-utils runs whole: the derived "all" skips this action.
+        in_all=False,
+        # PURE: run_fifo_lot_engine and the lots analysis' event rows on hand-written rows; no DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "lot-event-states",
+        services_lot_event_states,
+        name="Lot event states",
+        desc="L4 (K8 of 1.5): each row of a lot's event history carries the lot's units and unit cost before and after it, in the replay's order (a split before a same-day sale), the whole transaction's state on each of its rows, before None on the opening row, before = after on a transfer, the cost at the lot's opening rate",
+        # The file sits in test_financial/, which roi-fifo-utils runs whole: the derived "all" skips this action.
+        in_all=False,
+        # PURE: run_fifo_lot_engine and the lots analysis' event rows on hand-written rows; no DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "orphan-transfer-numbers",
         services_orphan_transfer_numbers,
         name="Orphan Transfer Numbers",
@@ -4173,6 +4225,18 @@ Note: No backend server required.
         # skips this action so that the file runs once there.
         in_all=False,
         # PURE: DailyStateBuilder over mock transactions, and PortfolioService on a private SQLite file under tmp_path; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "portfolio-price-anchor",
+        services_portfolio_price_anchor,
+        name="Portfolio Price Anchor",
+        desc="L10: the portfolio engine loads each asset's prices from its anchor, the last close on or before the day before its first movement (in the scope or on the outside leg of a transfer), a row without a close skipped; daily states, end state, the marks from that day and the whole report equal, bit for bit, to the old whole-history load on a period, the full history and a period ending on a first buy; a quote currency used only before the first movement leaves the load and reaches nothing; the price API still answers from the first stored price; an asset not yet held makes no day of the P&L, its candle included (bought on a Wednesday or a Monday, the Sunday anchor too): a quiet Saturday carries Friday's candle; a price turns stale on the same day, and a turn before the asset is held makes no day dirty",
+        # The file sits in test_financial/, which roi-fifo-utils runs whole: the derived "all"
+        # skips this action so that the file runs once there.
+        in_all=False,
+        # PURE: PortfolioCalculationEngine and PortfolioService on private SQLite files under tmp_path; no lane DB, no server, no network.
         isolation="pure",
     )
     add_test(

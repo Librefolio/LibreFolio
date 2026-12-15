@@ -100,7 +100,7 @@ with a real key.
 | FX API | `backend/app/api/v1/fx/` |
 | FX service + abstract base | `backend/app/services/fx/` |
 | FX providers | `backend/app/services/fx_providers/` |
-| DB models (FxRate, FxConversionRoute) | `backend/app/db/models.py` |
+| DB models (FxRate, FxConversionRoute) | `backend/app/db/models/` |
 | FX pages | `frontend/src/routes/(app)/fx/` |
 | FX store registry | `frontend/src/lib/features/fx/fxStoreRegistry.ts` |
 | Currency graph store | `frontend/src/lib/stores/currencyGraphStore.ts` |

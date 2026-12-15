@@ -91,7 +91,7 @@ Tests: `backend/test_scripts/test_services/test_provider_wipe_split_guard.py`
 `bulk_remove_providers()` in `assets/provider_management.py`) is what the asset form's **No Provider** calls. It
 deletes the assignments of the listed assets in one `DELETE`, then commits.
 
-- `asset_events.provider_assignment_id` is `ON DELETE CASCADE` (`db/models.py`), so the events each assignment
+- `asset_events.provider_assignment_id` is `ON DELETE CASCADE` (`db/models/market_data.py`), so the events each assignment
   generated go with it, whatever their type: a market provider's dividends and splits, a Scheduled Investment plan's
   coupons (`INTEREST` events).
 - Manual events (`provider_assignment_id IS NULL`) stay, with their links. So do the prices: the removal never

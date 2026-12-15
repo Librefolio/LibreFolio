@@ -35,7 +35,7 @@ least six decimals (`READ_MIN_SCALE = 6`), and `_load_prices()` re-reads the clo
 | Role | Path |
 |------|------|
 | The padding | `backend/app/db/real_decimal.py` |
-| The close column | `backend/app/db/models.py` |
+| The close column | `backend/app/db/models/` |
 | Trade marks | `backend/app/services/financial_math/price_marks.py` |
 | Exact comparison | `backend/app/services/financial_math/lots/change_days.py` |
 | The book that proves it | `backend/test_scripts/test_services/test_financial/test_lots_change_days_parity.py` |

@@ -26,7 +26,7 @@ RANGE_BOUND_CONSUMERS = (
     "backend.app.services.portfolio.allocation",
     "backend.app.services.portfolio.report",
     "backend.app.services.portfolio.summary",
-    "backend.app.services.portfolio.lots_analysis_service",
+    "backend.app.services.portfolio.lots_analysis_inputs",
     "backend.app.services.risk.scope",
     # RN-16: the simulation's window ends at the bound itself, not at the request's end: a far-future suite that runs a
     # simulation freezes the bound (as test_range_ceiling does), it does not lift it.

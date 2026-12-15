@@ -6,7 +6,7 @@ applyTo: "backend/app/db/**,backend/alembic/**"
 
 ## ORM: SQLModel (SQLAlchemy 2.x async)
 
-All models are in `backend/app/db/models.py`. Session management in `session.py`.
+All models are in the package `backend/app/db/models/`, one module per domain (`enums`, `users`, `settings`, `brokers`, `assets`, `transactions`, `market_data`, `listeners`); import every name from the package. A new model goes in the module of its domain and in the package's `__init__.py`. Session management in `session.py`.
 
 ### Models
 
