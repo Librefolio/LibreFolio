@@ -22,7 +22,7 @@ Every AI Export component carries a stable `component_id` and an implementation 
 ([[decisions/ai-export-versioned-snapshot-boundary]]; `ai_export_composition.md`, «ComponentSpec»). The version is
 written in two places — the component's spec and the frozen catalogue placeholder in `components/catalog.py` — and
 their parity is checked at import, when `catalog.py` builds the central tuple. On the frontend, `snapshotDataRenderer.ts` prints a section as a compact table only when
-its component version is listed in `COMPACT_COMPONENT_VERSIONS` (version 1 alone for a component without an entry);
+its component version is listed in `COMPACT_COMPONENT_VERSIONS` (`templates/snapshot/componentVersions.ts`) (version 1 alone for a component without an entry);
 any other version falls back to `PAYLOAD YAML FALLBACK`.
 
 During the 1.2 cycle several components changed, and three questions came up: does a change of values need a bump,
@@ -93,7 +93,7 @@ L10b), `portfolio.fifo_summary` / `portfolio.fifo_lots` 4 and `asset.lot_detail`
 | Role | Path |
 |------|------|
 | Component catalogue (frozen versions, parity checked at import) | `backend/app/services/ai_export/components/catalog.py` |
-| Compact renderer and `COMPACT_COMPONENT_VERSIONS` | `frontend/src/lib/features/ai-export/templates/snapshotDataRenderer.ts` |
+| Compact renderer and `COMPACT_COMPONENT_VERSIONS` | `frontend/src/lib/features/ai-export/templates/snapshot/componentVersions.ts` |
 | The rule for agents («Versions», since 2026-10-12) | `.github/instructions/ai-development.instructions.md` |
 | Composition doc («ComponentSpec» with the rule since 2026-10-12, «Snapshot Data Tables») | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition/index.md` |
 | C-53 analysis and the version rule | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |

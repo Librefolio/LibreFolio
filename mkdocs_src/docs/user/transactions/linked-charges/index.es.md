@@ -39,7 +39,7 @@ los lotes de ese activo que tengas en ese bróker.
 | | |
 |---|---|
 | **Gastos** | **Comisión** e **Impuesto** |
-| **Transacciones que pueden tener gastos** | **Compra**, **Venta**, **Dividendo**, **Interés**, **Depósito**, **Retiro** |
+| **Transacciones que pueden tener gastos** | **Compra**, **Venta**, **Dividendo**, **Interés**, **Depósito**, **Retiro**, **Recompensa** |
 | **Deben coincidir** | El bróker y el activo (o ningún activo, cuando la transacción no tiene ninguno) |
 | **Libres** | La fecha, la moneda, el importe y la nota |
 

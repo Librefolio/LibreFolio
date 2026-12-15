@@ -45,7 +45,7 @@ The views that call it, and what each reloads:
 | Assets list (`assets/+page.svelte`) | The cards' prices and signals, the Δ columns and the compared pairs' rates |
 | Asset page (`assets/[id]/+page.svelte`) | `loadChartData(…, silent)` and the price-view comparisons |
 | FX list (`fx/+page.svelte`) | The rates, the Δ columns, the rolling returns and the compared assets |
-| FX pair page (`fx/[pair]/+page.svelte`) | `loadChartData(…, silent)`, the comparisons and the signal pairs |
+| FX pair page (`fx/[pair]/+page.svelte`) | `loadChartData(…, silent)` (`lib/features/fx/detail/fxDetailChartLoad.svelte.ts`), the comparisons and the signal pairs |
 
 **In silence** means a `silent` argument down the page's own request code: the `loading`, `signalsLoading` and
 calendar `loading` flags stay off, and the risk controller keeps `refreshing` false, so nothing spins and nothing is

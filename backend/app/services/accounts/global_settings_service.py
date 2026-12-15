@@ -32,6 +32,7 @@ from backend.app.config.accounts import default_currency, default_language, defa
 from backend.app.config.backup import MANAGED_CLEANUP_MAX_DAYS, MANAGED_CLEANUP_MAX_MB, storage_limit_override_mb
 from backend.app.db.models import GlobalSetting
 from backend.app.schemas.settings import GLOBAL_SETTINGS_DEFAULTS, SETTINGS_REGISTRY
+from backend.app.utils.switch import switch_on
 
 
 def _managed_value(value: int) -> Callable[[], str | None]:
@@ -129,7 +130,7 @@ def _convert_value(value: str, value_type: str) -> Any:
         except (ValueError, TypeError):
             return 0
     elif value_type == "bool":
-        return value.lower() in ("true", "1", "yes", "on")
+        return switch_on(value)
     elif value_type == "json":
         try:
             return json.loads(value)

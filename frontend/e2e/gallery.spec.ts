@@ -276,7 +276,7 @@ async function walkIndicatorTreeTo(picker: Locator, search: Locator, target: str
  * the row `aria-activedescendant` names, wherever the list stands. A card's `data-signal-type` is the option's value: both
  * are the catalogue's signal type (ChartSignalsSection, `addSignal`).
  *
- * `pickerTestId` names another picker of the panel, the same TreeSelect: `signals-benchmark-select` (92 DOCS). A flat picker
+ * `pickerTestId` names another picker of the panel, the same TreeSelect: `signals-benchmark-select`. A flat picker
  * has no families: `groupKey` null walks straight to the option.
  */
 async function selectIndicatorFromTree(page: Page, groupKey: string | null, optionValue: string, shot: string, pickerTestId = 'signals-indicator-select'): Promise<void> {
@@ -1803,12 +1803,12 @@ test.describe('Gallery Screenshots', () => {
             });
         });
 
-        // User guide, Dashboard › Positions › Return chart (92 DOCS): two positions ticked in the holdings table, their lines
+        // User guide, Dashboard › Positions › Return chart: two positions ticked in the holdings table, their lines
         // drawn against the portfolio's own. On the lane's seeded data, not on the mocked report of the shots above: the chart
         // asks the series of the ticked positions by their ids (POST /portfolio/positions-series), which only the lane's own
         // positions answer. The rows are Apple's and Microsoft's, found by their asset ids, never by their place; unticked
-        // after the shot. `./dev.py mkdocs gallery -f "92 DOCS"` runs it with the other new shots.
-        test('dashboard positions return chart (92 DOCS) - all languages and themes', async ({page}, testInfo) => {
+        // after the shot.
+        test('dashboard positions return chart - all languages and themes', async ({page}, testInfo) => {
             test.setTimeout(300_000);
             const viewport = getViewport(testInfo);
             const assetIds: number[] = [];
@@ -3002,8 +3002,7 @@ test.describe('Gallery Screenshots', () => {
             });
         });
 
-        // ---- 92 DOCS: the admin guide's Users and Backup pages -------------------------------------------------------------
-        // Every test below carries «(92 DOCS)» in its title: `./dev.py mkdocs gallery -f "92 DOCS"` runs them alone.
+        // ---- The admin guide's Users and Backup pages ----------------------------------------------------------------------
 
         /**
          * The Users tab, straight from its address, with the fixed accounts of galleryUsers.ts drawn: `rows` of them, so a route
@@ -3030,7 +3029,7 @@ test.describe('Gallery Screenshots', () => {
         // Admin guide, Settings › Registration: the top of the Users tab, the Registration selector open on its three modes.
         // Only opened, never chosen: a choice saves the global setting at once (UsersTab, `saveRegistrationMode`), and the
         // fixture aborts it if one ever left. The mode shown is the lane's own, `open` (instance-config.ts).
-        test('users registration modes (92 DOCS) - all languages and themes', async ({page}, testInfo) => {
+        test('users registration modes - all languages and themes', async ({page}, testInfo) => {
             const viewport = getViewport(testInfo);
             await login(page, TEST_ADMIN);
             // A read, nothing written: the signed-in admin keeps its own row («You»), told by its id.
@@ -3070,7 +3069,7 @@ test.describe('Gallery Screenshots', () => {
         // stay (the preview of galleryAccount.ts, served by galleryUsers.ts), and «Deactivate instead». Opened and cancelled: nothing is deleted or
         // deactivated, and the fixture aborts either if one ever left. marco, not an administrator: an administrator's Delete
         // asks to demote it first (UserRow, `deleteReason`).
-        test('users delete dialog (92 DOCS) - all languages and themes', async ({page}, testInfo) => {
+        test('users delete dialog - all languages and themes', async ({page}, testInfo) => {
             const viewport = getViewport(testInfo);
             await login(page, TEST_ADMIN);
             const admin = schemas.AuthMeResponse.parse(await (await page.request.get('/api/v1/auth/me')).json()).user;
@@ -3111,7 +3110,7 @@ test.describe('Gallery Screenshots', () => {
         // Admin guide, Users › Reset links: the password-reset link of an account, created and ready to copy. The creation is
         // answered by galleryUsers.ts with a fixed body (an invented token): a real one would retire marco's links on the lane.
         // Its success toast is dismissed before the shot (the dialog is the subject).
-        test('users reset link (92 DOCS) - all languages and themes', async ({page}, testInfo) => {
+        test('users reset link - all languages and themes', async ({page}, testInfo) => {
             const viewport = getViewport(testInfo);
             await login(page, TEST_ADMIN);
             const admin = schemas.AuthMeResponse.parse(await (await page.request.get('/api/v1/auth/me')).json()).user;
@@ -3145,7 +3144,7 @@ test.describe('Gallery Screenshots', () => {
         // Admin guide, Users › Waiting accounts: an account waiting for its email verification and the initial administrator
         // (LIBREFOLIO_ADMIN_EMAIL) waiting for its setup link, each with its badge, beside the usual accounts. Neither state can
         // be reached on the lane without SMTP or a restart: both rows, and the links they wait for, are galleryUsers.ts's.
-        test('users waiting accounts (92 DOCS) - all languages and themes', async ({page}, testInfo) => {
+        test('users waiting accounts - all languages and themes', async ({page}, testInfo) => {
             const viewport = getViewport(testInfo);
             await login(page, TEST_ADMIN);
             const admin = schemas.AuthMeResponse.parse(await (await page.request.get('/api/v1/auth/me')).json()).user;
@@ -3177,7 +3176,7 @@ test.describe('Gallery Screenshots', () => {
 
         // Admin guide, Backup & Restore: the «Restore an archive» card before an archive is chosen. The status and the list of
         // checks waiting are galleryRestoreReport.ts's (none): another test's check left on the lane would draw a list here.
-        test('restore card (92 DOCS) - all languages and themes', async ({page}, testInfo) => {
+        test('restore card - all languages and themes', async ({page}, testInfo) => {
             const viewport = getViewport(testInfo);
             const server = await serveGalleryRestoreScene(page, 'card');
             // The kept backups under the card are the fixture's (galleryFilesBackups.ts), as in the backup-create shot.
@@ -3205,7 +3204,7 @@ test.describe('Gallery Screenshots', () => {
         // finished and waiting for a decision; «Resume» opens its report. The word is the language's list picked at random
         // (RestoreReportModal, `seed`): Math.random answers 0 while the window opens, so every run shows the same word. Closed
         // with ✕ («I'll decide later»): nothing is confirmed, and the fixture refuses a confirmation if one ever left.
-        test('restore report (92 DOCS) - all languages and themes', async ({page}, testInfo) => {
+        test('restore report - all languages and themes', async ({page}, testInfo) => {
             const viewport = getViewport(testInfo);
             const server = await serveGalleryRestoreScene(page, 'report');
             // The kept backups behind the window are the fixture's (galleryFilesBackups.ts), as in the backup-create shot.
@@ -4234,10 +4233,10 @@ test.describe('Gallery Screenshots', () => {
             }
         }
 
-        // Financial theory › Transaction types › Reward (92 DOCS): the Add form with REWARD chosen. A test of its own rather than
+        // Financial theory › Transaction types › Reward: the Add form with REWARD chosen. A test of its own rather than
         // one more entry of TX_FORM_VARIANT_TYPES, which would shoot the eleven variants again with it. Nothing is saved: the
         // form and the bulk window that hosts it are closed, discarded.
-        test('transaction form modal REWARD (92 DOCS) - all languages and themes', async ({page}, testInfo) => {
+        test('transaction form modal REWARD - all languages and themes', async ({page}, testInfo) => {
             const viewport = getViewport(testInfo);
 
             for (const lang of SUPPORTED_LANGUAGES) {
@@ -7607,8 +7606,7 @@ test.describe('Gallery Screenshots', () => {
             }
         });
 
-        // ---- 92 DOCS: the user guide's asset pages -------------------------------------------------------------------------
-        // Every test below carries «(92 DOCS)» in its title: `./dev.py mkdocs gallery -f "92 DOCS"` runs them alone.
+        // ---- The user guide's asset pages -----------------------------------------------------------------------------------
 
         /**
          * Close the asset dialog without saving: its own «Cancel», then «Discard» when the test changed the form. `dirty` is what
@@ -7658,7 +7656,7 @@ test.describe('Gallery Screenshots', () => {
 
         // User guide, Assets › Edit: the Edit Asset form of an existing asset, Apple, opened from its page and cancelled. Opening
         // asks no provider anything (a probe starts only from a search result or «Test»).
-        test('Asset edit modal (92 DOCS)', async ({page}, testInfo) => {
+        test('Asset edit modal', async ({page}, testInfo) => {
             const viewport = getViewport(testInfo);
             // The real enrichers' catalogue (galleryEnrichers.ts): the dialog's enrichers row would otherwise show the lane's mockenrich.
             await serveGalleryEnrichers(page);
@@ -7692,7 +7690,7 @@ test.describe('Gallery Screenshots', () => {
         // User guide, Asset detail › Profile › Realign: the seeded fund with its enrichers (justETF and Borsa Italiana), the
         // real enrichers' catalogue served (galleryEnrichers.ts: a lane serves only mockenrich). The window is opened and
         // closed: «Start» is never pressed, so no enricher is asked.
-        test('Asset realign window (92 DOCS)', async ({page}, testInfo) => {
+        test('Asset realign window', async ({page}, testInfo) => {
             const viewport = getViewport(testInfo);
             await serveGalleryEnrichers(page);
 
@@ -7734,7 +7732,7 @@ test.describe('Gallery Screenshots', () => {
         // Nothing is created or saved: choosing a provider and typing an identifier ask the provider nothing (a probe starts only
         // from a search result or «Test»), the settings are closed unsaved — they are the lane's, shared — and the dialog is
         // discarded.
-        test('Asset provider Borsa Italiana and its Configure (92 DOCS)', async ({page}, testInfo) => {
+        test('Asset provider Borsa Italiana and its Configure', async ({page}, testInfo) => {
             const viewport = getViewport(testInfo);
             const provider = 'borsa_italiana';
             // The real enrichers' catalogue (galleryEnrichers.ts): the dialog's enrichers row would otherwise show the lane's mockenrich.
@@ -7798,7 +7796,7 @@ test.describe('Gallery Screenshots', () => {
         // User guide, Providers › Scheduled Investment: Provider Assignment of the seeded BTP Italia 2028, with its interest
         // schedule (populate_mock_data.py: 3.5 % simple, daily maturation, 2024 → 2028). Opened from the asset's page and
         // cancelled: the schedule is calculated, no website is asked.
-        test('Asset provider Scheduled Investment (92 DOCS)', async ({page}, testInfo) => {
+        test('Asset provider Scheduled Investment', async ({page}, testInfo) => {
             const viewport = getViewport(testInfo);
             // The real enrichers' catalogue (galleryEnrichers.ts): the dialog's enrichers row would otherwise show the lane's mockenrich.
             await serveGalleryEnrichers(page);
@@ -7832,7 +7830,7 @@ test.describe('Gallery Screenshots', () => {
 
         // User guide, Assets › Bulk edit: «Edit selected» over the Assets table, three seeded assets ticked (Apple, Microsoft,
         // Tesla), on its first step. Closed without a check or a save; the rows are unticked again.
-        test('Asset bulk edit window (92 DOCS)', async ({page}, testInfo) => {
+        test('Asset bulk edit window', async ({page}, testInfo) => {
             const viewport = getViewport(testInfo);
             const names = [GALLERY_ASSET, 'Microsoft Corporation', 'Tesla, Inc.'];
             const ids: number[] = [];
@@ -7881,7 +7879,7 @@ test.describe('Gallery Screenshots', () => {
 
         // Financial theory › Technical analysis: a Compound Growth benchmark over Apple's price, added from the signals panel's
         // benchmark picker with its default parameters, over one year.
-        test('Asset detail synthetic benchmark (92 DOCS) - all languages and themes', async ({page}, testInfo) => {
+        test('Asset detail synthetic benchmark - all languages and themes', async ({page}, testInfo) => {
             const viewport = getViewport(testInfo);
 
             for (const lang of SUPPORTED_LANGUAGES) {
@@ -7908,7 +7906,7 @@ test.describe('Gallery Screenshots', () => {
         });
 
         // Financial theory › Indicators: On-Balance Volume in its own pane under Apple's price (the seeded prices carry volume).
-        test('Asset detail signals OBV (92 DOCS) - all languages and themes', async ({page}, testInfo) => {
+        test('Asset detail signals OBV - all languages and themes', async ({page}, testInfo) => {
             const viewport = getViewport(testInfo);
 
             for (const lang of SUPPORTED_LANGUAGES) {

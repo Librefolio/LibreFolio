@@ -102,7 +102,7 @@ Tant que le compteur n'est pas à zéro, rien n'est envoyé au serveur, *valide*
 
 ## 📎 Frais liés {: #linked-charges }
 
-Des **Frais** ou un **Impôt** peuvent être liés à la transaction pour laquelle ils ont été payés. Le formulaire d'un Achat, d'une Vente, d'un Dividende, d'un Intérêt, d'un Dépôt ou d'un Retrait liste ses frais dans **Frais liés**, avec **+ Frais** et **+ Impôt** ; le formulaire de Frais ou d'un Impôt affiche **Liée à**.
+Des **Frais** ou un **Impôt** peuvent être liés à la transaction pour laquelle ils ont été payés. Le formulaire d'un Achat, d'une Vente, d'un Dividende, d'un Intérêt, d'un Dépôt, d'un Retrait ou d'une Récompense liste ses frais dans **Frais liés**, avec **+ Frais** et **+ Impôt** ; le formulaire de Frais ou d'un Impôt affiche **Liée à**.
 
 Comment utiliser les deux : [Frais liés dans le formulaire](linked-charges/form.md).
 

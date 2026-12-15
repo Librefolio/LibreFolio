@@ -806,11 +806,12 @@ describe('TransactionFormModal — exact quantity contract', () => {
         });
     });
 
-    // C-97b guard: the overflow is 11 decimals, past the quantity's 10. It was 7 decimals while the form
-    // allowed 6, a value C-97b makes valid; the limit itself must survive the cure. W-B64 guard, likewise:
-    // the integer overflow is 16 digits, past the 15 W-B64 gives the Form (N63, the backend's limit). It was
-    // 13 digits while the form allowed 12, a value W-B64 makes valid.
-    it.each(['0.12345678912', '1000000000000000.1'])('keeps precision overflow %j visible, invalid, and out of payloads', async (raw) => {
+    // DF-8 guard (15/12/2026, «decimals to the maximum»): no cap on the decimal places any more, so the
+    // overflow is 16 significant digits, past the 15 the backend keeps. It was 11 decimals while the form
+    // allowed 10 (C-97b), a value DF-8 makes valid; the limit itself must survive the cure. W-B64 guard,
+    // likewise: the integer overflow is 16 digits, past the 15 W-B64 gives the Form (N63, the backend's
+    // limit). It was 13 digits while the form allowed 12, a value W-B64 makes valid.
+    it.each(['0.1234567890123456', '1000000000000000.1'])('keeps precision overflow %j visible, invalid, and out of payloads', async (raw) => {
         const onPushDraft = vi.fn();
         mount({
             mode: 'create',
@@ -1010,9 +1011,15 @@ describe('TransactionFormModal — exact quantity contract', () => {
  * `maxFractionDigits={6}`, so a quantity the backend keeps is refused here.
  *
  * Pinned through the field (`tx-form-quantity`): ten decimals are valid in the single form and in
- * the pair form, and reach the pushed draft whole; eleven are flagged, and the message under the
- * field (`tx-form-quantity-digits-error`, its text the cure's choice) carries `data-max="10"`. The
- * guard that eleven decimals stay out of every payload is «keeps precision overflow» above.
+ * the pair form, and reach the pushed draft whole.
+ *
+ * DF-8 (developer decision of 15/12/2026, «decimals to the maximum»): no field limits the decimal places
+ * any more, the quantity's `maxFractionDigits` is `NO_DECIMAL_CAP`; only the 15 significant digits the
+ * backend keeps are a limit. So eleven decimals are valid now, and reach the pushed draft whole; sixteen
+ * significant digits are flagged, and the message under the field is `tx-form-quantity-significant-error`
+ * (`transactions.errors.significantDigitsExceeded`, max 15) — the decimal-places message
+ * (`tx-form-quantity-digits-error`, `data-max="10"`) is gone. The guard that sixteen significant digits
+ * stay out of every payload is «keeps precision overflow» above.
  */
 describe('TransactionFormModal — a quantity keeps ten decimals (C-97b)', () => {
     beforeEach(async () => {
@@ -1031,7 +1038,10 @@ describe('TransactionFormModal — a quantity keeps ten decimals (C-97b)', () =>
     });
 
     const TEN_DECIMALS = '0.1234567891';
+    /** DF-8: refused before (C-97b's budget of ten decimals), valid now: 11 significant digits. */
     const ELEVEN_DECIMALS = '0.12345678912';
+    /** DF-8: past the 15 significant digits the backend keeps. */
+    const SIXTEEN_SIGNIFICANT = '0.1234567890123456';
 
     /** A complete standalone BUY: the single form. */
     function buyItems() {
@@ -1083,24 +1093,51 @@ describe('TransactionFormModal — a quantity keeps ten decimals (C-97b)', () =>
         expectNoQuantityDigitsError();
     });
 
-    // Red today: eleven decimals are already flagged and block Save (that part is the guard: the limit
-    // survives the cure), but no message says why.
-    it.each([
-        ['BUY (single form)', buyItems],
-        ['TRANSFER (pair form)', transferItems],
-    ] as const)('%s: eleven decimals are refused, and the message under the field names the budget of ten', async (_label, items) => {
-        mount({mode: 'create', items: items(), commitOnSave: false, onPushDraft: vi.fn()});
+    // DF-8: eleven decimals were refused against C-97b's budget of ten, with `tx-form-quantity-digits-error`
+    // (`data-max="10"`). No decimal cap now: eleven decimals are valid, survive the blur and reach the draft
+    // whole; the refusal moved to the sixteenth significant digit, said by `tx-form-quantity-significant-error`.
+    it('BUY (single form): eleven decimals are valid now (DF-8), survive the blur, and reach the pushed draft whole', async () => {
+        const onPushDraft = vi.fn();
+        mount({mode: 'create', items: buyItems(), commitOnSave: false, onPushDraft});
         const input = (await screen.findByTestId('tx-form-quantity')) as HTMLInputElement;
 
         await fireEvent.input(input, {target: {value: ELEVEN_DECIMALS}});
+        expect(input, 'DF-8: eleven decimals are within the 15 significant digits').toHaveAttribute('aria-invalid', 'false');
+        await fireEvent.blur(input);
+        expect(input, 'the blur cuts no decimal').toHaveValue(ELEVEN_DECIMALS);
+        expectNoQuantityDigitsError();
+        await waitFor(() => expect(screen.getByTestId('tx-form-save')).toBeEnabled());
 
-        expect(input).toHaveValue(ELEVEN_DECIMALS);
-        expect(input, 'eleven decimals are over the quantity budget').toHaveAttribute('aria-invalid', 'true');
+        await fireEvent.click(screen.getByTestId('tx-form-save'));
+
+        expect(onPushDraft).toHaveBeenCalledTimes(1);
+        expect(onPushDraft.mock.calls[0]?.[0], 'the draft carries the eleven decimals, none cut').toMatchObject({type: 'BUY', quantity: ELEVEN_DECIMALS});
+    });
+
+    it.each([
+        ['BUY (single form)', buyItems],
+        ['TRANSFER (pair form)', transferItems],
+    ] as const)('%s: sixteen significant digits are refused, and the message under the field names the budget of fifteen (DF-8)', async (_label, items) => {
+        mount({mode: 'create', items: items(), commitOnSave: false, onPushDraft: vi.fn()});
+        const input = (await screen.findByTestId('tx-form-quantity')) as HTMLInputElement;
+
+        // Positive control first: the old limit (eleven decimals) is a valid quantity now.
+        await fireEvent.input(input, {target: {value: ELEVEN_DECIMALS}});
+        expect(input, 'DF-8: eleven decimals are valid now').toHaveAttribute('aria-invalid', 'false');
+
+        await fireEvent.input(input, {target: {value: SIXTEEN_SIGNIFICANT}});
+
+        expect(input).toHaveValue(SIXTEEN_SIGNIFICANT);
+        expect(input, 'sixteen significant digits are over the budget').toHaveAttribute('aria-invalid', 'true');
         await waitFor(() => expect(screen.getByTestId('tx-form-save')).toBeDisabled());
-        const message = screen.queryByTestId('tx-form-quantity-digits-error');
-        expect(message, 'tx-form-quantity-digits-error must say why eleven decimals are refused; no such element is rendered').not.toBeNull();
+        const key = 'transactions.errors.significantDigitsExceeded';
+        const expected = get(translate)(key, {values: {max: 15}});
+        expect(expected, `premise: the catalogue has ${key}`).not.toBe(key);
+        const message = await screen.findByTestId('tx-form-quantity-significant-error');
         expect(message).toBeVisible();
-        expect(message, 'the message carries the quantity budget: ten decimals').toHaveAttribute('data-max', '10');
+        expect((message.textContent ?? '').replace(/\s+/g, ' ').trim(), 'the message names the budget: fifteen significant digits').toBe(expected.replace(/\s+/g, ' ').trim());
+        // Absence after the presence barrier above: the decimal-places message no longer exists.
+        expect(screen.queryByTestId('tx-form-quantity-digits-error'), 'DF-8: no decimal-places message any more').toBeNull();
     });
 });
 

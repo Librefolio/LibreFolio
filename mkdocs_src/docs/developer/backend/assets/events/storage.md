@@ -68,18 +68,19 @@ the events it cannot store and writes the others (`_storable_events()`):
    is no number, or whose exponent is past ±100 (`check_decimal_exponent()`) — is dropped. Parsed in one go, one such
    event would make the sync lose every event it fetched.
 2. **Values the column cannot hold.** It drops every event whose value `asset_events.value` cannot hold: not finite,
-   or past 12 digits before the decimal point (`storable_value()`). A value past a double's range would be stored as a
-   REAL inf and break every response of the asset's events, for every user.
-3. **Truncation.** It writes each of the others as the column keeps it: truncated (ROUND_DOWN) to 6 decimals, then to
-   15 significant digits, like a provider's price. A value is changed only when that truncation changes it, so a value
-   that fits keeps its form.
+   past 12 digits before the decimal point, or closer to zero than `1E-100` (`storable_value()`). A value past a
+   double's range would be stored as a REAL inf and break every response of the asset's events, for every user.
+3. **Truncation.** It writes each of the others as the column keeps it: truncated (ROUND_DOWN) to 15 significant
+   digits, every decimal place within them, like a provider's price. A value is changed only when that truncation
+   changes it, so a value that fits keeps its form.
 4. **Invalid split ratios.** Among those, it drops every `SPLIT` whose ratio, as truncated, is not above 0
-   (`is_valid_split_ratio()`; a ratio of `1E-7` truncates to 0).
+   (`is_valid_split_ratio()`).
 
 !!! example "Why truncate before writing"
 
-    A provider sends a dividend of `784.0774475`. The column keeps 6 decimals, so the event is written as
-    `784.077447`, and that is what every read returns. Written whole, it would read back rounded, as `784.077448`.
+    A provider sends a dividend of `12.3456789012345678`, 18 significant digits. The column keeps 15, so the event
+    is written as `12.3456789012345`, and that is what every read returns. Written whole, it would read back rounded
+    half-even, as `12.3456789012346`.
 
 **How a drop is reported.** Only in the log, as a warning: the sync result does not report it, and its
 `events_fetched` still counts it.

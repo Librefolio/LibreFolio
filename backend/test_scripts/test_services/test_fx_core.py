@@ -30,6 +30,11 @@ the refusal (``fx_rate_refusal``, from ``precision.fx_rate_limits_text``) is X-R
 decimal point and 10 decimal places»: the user typed 14 digits and is told 14 is the limit, nothing saying why. The
 contract: the refusal also names the bound the database stores below, the whole number ``100000000000000``. Its rows are
 the X-R38 ones.
+
+DF-8 (the developer's decision, 15/12/2026) changes the limits above: a rate keeps 15 significant digits, every decimal
+place within them, down to ``1E-100`` (the API's exponent bound), and is written as it is cut. The refusal names 14 and
+15 (no 10 decimal places); ``1E-11`` is a rate like any other, ``1E-101`` the one refused; ``99999999999999.995`` is cut
+to ``99999999999999.9``, whose double stays below ``1E+14``, and stored.
 """
 
 import asyncio
@@ -102,7 +107,7 @@ def _clean_fx_rates():
 
 
 # X-R38: the window of this file's X-R38 rows, far from the dates its other tests write (today and the days before it).
-XR38_DAYS = tuple(date(1993, 4, 5) + timedelta(days=offset) for offset in range(4))
+XR38_DAYS = tuple(date(1993, 4, 5) + timedelta(days=offset) for offset in range(5))
 XR38_SOURCE = "X-R38"
 
 
@@ -133,7 +138,7 @@ def _xr38_numbers(message: str) -> set[str]:
     return set(re.findall(r"\d+", re.sub(r"\d{4}-\d{2}-\d{2}", " ", message)))
 
 
-async def _xr38_upsert_refused(rates: list[tuple], story: str, rule: str = "X-R38: at most 14 digits before the decimal point, not 0 at 10 decimal places") -> ValueError:
+async def _xr38_upsert_refused(rates: list[tuple], story: str, rule: str = "X-R38: at most 14 digits before the decimal point, not closer to zero than 1E-100") -> ValueError:
     """``upsert_rates_bulk`` for a call that must be refused: its ValueError, which ``POST /fx/currencies/rate`` turns
     into the item's error. Any other exception fails the test naming it, and so does a call that goes through, naming
     ``rule``, the limit the refusal enforces (X-R50 passes its own)."""
@@ -534,7 +539,9 @@ class TestUpsertRatesBulkEdgeCases:
 class TestUpsertRatesBulkDigitLimits:
     """X-R38 (the FX side of W-B58): a manual rate ``fx_rates.rate`` cannot keep is refused before anything is written.
     X-R50 (E's review R13-SEC5 on X-R38): so is a rate whose double SQLite rounds to ``1E+14``. X-R51: and its refusal
-    names the bound the database stores below, ``100000000000000``."""
+    names the bound the database stores below, ``100000000000000``. DF-8 (15/12/2026): a rate keeps 15 significant digits,
+    every decimal place within them, down to ``1E-100`` (the API's exponent bound); the refusal names 14 and 15, and a
+    rate of 14 digits before the point is cut at its 15th digit, so its double stays below ``1E+14``."""
 
     @pytest.mark.parametrize(
         ("base", "quote", "typed", "normalized"),
@@ -542,23 +549,24 @@ class TestUpsertRatesBulkDigitLimits:
             pytest.param(FX_CORE_BASE, FX_CORE_QUOTE, "1E+15", "1E+15", id="1E+15"),
             pytest.param(FX_CORE_BASE, FX_CORE_QUOTE, "100000000000000", "100000000000000", id="derived-15-integer-digits"),
             pytest.param(FX_CORE_BASE, FX_CORE_QUOTE, "1E+400", "1E+400", id="1E+400"),
-            pytest.param(FX_CORE_BASE, FX_CORE_QUOTE, "1E-11", "1E-11", id="1E-11"),
+            pytest.param(FX_CORE_BASE, FX_CORE_QUOTE, "1E-101", "1E-101", id="1E-101"),
             pytest.param(FX_CORE_BASE, FX_CORE_QUOTE, "NaN", "NaN", id="derived-NaN"),
             pytest.param(FX_CORE_QUOTE, FX_CORE_BASE, "1E-15", "1E+15", id="inverted-1E-15"),
-            pytest.param(FX_CORE_QUOTE, FX_CORE_BASE, "1E+11", "1E-11", id="inverted-1E+11"),
+            pytest.param(FX_CORE_QUOTE, FX_CORE_BASE, "1E+101", "1E-101", id="inverted-1E+101"),
             pytest.param(FX_CORE_QUOTE, FX_CORE_BASE, "1E+400", "1E-400", id="derived-inverted-1E+400"),
             pytest.param(FX_CORE_QUOTE, FX_CORE_BASE, "1E-1000000", "1E+1000000", id="derived-inverted-1E-1000000-the-inverse-overflows"),
         ],
     )
     async def test_xr38_a_rate_no_column_can_keep_is_refused_and_nothing_of_the_call_is_written(self, base, quote, typed, normalized):
         """Red today: accepted, and written with the valid rate of the call — 1E+15 and 15 integer digits as they are,
-        1E+400 as a REAL inf, 1E-11 and the inverse of 1E+11 or 1E+400 as values that read back 0, the inverse of 1E-15 as
+        1E+400 as a REAL inf, 1E-11 and the inverse of 1E+11 or 1E+400 as values that read back 0 (1E-101 and the inverse of
+        1E+101 since DF-8, closer to zero than the API carries), the inverse of 1E-15 as
         1E+15; a NaN makes the ``rate > 0`` check raise ``InvalidOperation``, the inverse of 1E-1000000 ``decimal.Overflow``.
 
         Contract (X-R38): after the normalization (the inverse when base > quote) a rate ``storable_fx_rate`` refuses is a
-        ``ValueError`` naming the pair, the date and the limits (14 digits before the decimal point, 10 decimal places),
-        raised before anything of the call is written: the valid CHF/ISK rate saved first in the same call is not written
-        either. The ``derived-`` cases read the same rule.
+        ``ValueError`` naming the pair, the date and the limits (14 digits before the decimal point, 15 significant digits;
+        10 decimal places before DF-8), raised before anything of the call is written: the valid CHF/ISK rate saved first
+        in the same call is not written either. The ``derived-`` cases read the same rule.
         """
         print_section(f"upsert_rates_bulk: {base}/{quote} {typed} refused")
         story = f"a manual {base}/{quote} rate of {typed} on {XR38_DAYS[1]} ({FX_CORE_BASE}/{FX_CORE_QUOTE} {normalized} once normalized), saved after a valid {FX_CORE_BASE_ALT}/{FX_CORE_QUOTE} rate"
@@ -571,21 +579,22 @@ class TestUpsertRatesBulkDigitLimits:
 
         message = str(refusal)
         assert FX_CORE_BASE in message and FX_CORE_QUOTE in message and XR38_DAYS[1].isoformat() in message, f"the refusal does not name the pair {FX_CORE_BASE}/{FX_CORE_QUOTE} and the date {XR38_DAYS[1]}: {message!r}"
-        assert {"14", "10"} <= _xr38_numbers(message), f"the refusal does not name the limits, 14 digits before the decimal point and 10 decimal places: {message!r}"
+        assert {"14", "15"} <= _xr38_numbers(message), f"the refusal does not name the limits, 14 digits before the decimal point and 15 significant digits: {message!r}"
         stored = await _xr38_stored()
         assert not stored, f"the call was refused, yet rows were written: {stored}"
         print_success("refused, nothing written")
 
     async def test_xr38_guard_rates_at_the_limits_are_stored(self):
-        """Guard: green today and after. 14 digits before the decimal point and 1E-10 are the limits, not past them, typed
-        or reached by the inverse (ISK → BGN 1E-13 is stored BGN/ISK 1E+13, ISK → BGN 1E+10 is 1E-10). Each value is one a
-        double holds exactly, so it reads back as typed."""
+        """Guard. 14 digits before the decimal point and 1E-100 (DF-8; 1E-10 before) are the limits, not past them, typed
+        or reached by the inverse (ISK → BGN 1E-13 is stored BGN/ISK 1E+13, ISK → BGN 1E+10 is 1E-10, ISK → BGN 1E+100 is
+        1E-100). Each value is one a double holds to its 15 digits, so it reads back as typed."""
         print_section("upsert_rates_bulk: rates at the limits stored")
         rates = [
             (XR38_DAYS[0], FX_CORE_BASE, FX_CORE_QUOTE, Decimal("99999999999999"), XR38_SOURCE),
             (XR38_DAYS[1], FX_CORE_BASE, FX_CORE_QUOTE, Decimal("1E-10"), XR38_SOURCE),
             (XR38_DAYS[2], FX_CORE_QUOTE, FX_CORE_BASE, Decimal("1E-13"), XR38_SOURCE),
             (XR38_DAYS[3], FX_CORE_QUOTE, FX_CORE_BASE, Decimal("1E+10"), XR38_SOURCE),
+            (XR38_DAYS[4], FX_CORE_QUOTE, FX_CORE_BASE, Decimal("1E+100"), XR38_SOURCE),
         ]
         async with AsyncSession(get_async_engine()) as session:
             try:
@@ -599,62 +608,56 @@ class TestUpsertRatesBulkDigitLimits:
             (FX_CORE_BASE, FX_CORE_QUOTE, XR38_DAYS[1]): Decimal("1E-10"),
             (FX_CORE_BASE, FX_CORE_QUOTE, XR38_DAYS[2]): Decimal("1E+13"),
             (FX_CORE_BASE, FX_CORE_QUOTE, XR38_DAYS[3]): Decimal("1E-10"),
+            (FX_CORE_BASE, FX_CORE_QUOTE, XR38_DAYS[4]): Decimal("1E-100"),
         }
         assert stored == expected, f"rates at the limits read back as {stored}: expected {expected}"
         print_success("stored at the limits")
 
-    async def test_xr50_a_rate_whose_double_is_1E14_is_refused_and_nothing_of_the_call_is_written(self):
-        """Red today: accepted, its 14 digits before the decimal point being the X-R38 limit, and written with the valid
-        rate of the call; SQLite keeps it as its double, ``1E+14``, which every conversion then skips (``convert_bulk``
-        reads only ``1E-10 <= rate < 1E+14``): the user is told «inserted» for a rate no conversion will use.
-
-        Contract (X-R50): refused like the X-R38 refusals, a ``ValueError`` naming the pair, the date and the limits (14
-        digits before the decimal point, 10 decimal places), raised before anything of the call is written: the valid
-        CHF/ISK rate saved first in the same call is not written either. X-R51 adds to the refusal the bound the database
-        stores below: see the test beside this one.
+    async def test_xr50_a_rate_whose_double_was_1E14_is_cut_at_15_digits_and_stored(self):
+        """DF-8 (15/12/2026) changes X-R50's case. ``99999999999999.995`` has the 14 digits before the decimal point X-R38
+        lets through, and its own double is ``1E+14``, which every conversion skips. X-R50 refused it: cut at 10 decimal
+        places, its double stayed ``1E+14``. Since DF-8 it is cut at its 15th significant digit, ``99999999999999.9``,
+        whose double is below ``1E+14``, and that is the value written (never the one sent, whose double is ``1E+14``):
+        stored with the valid rate of the call, and read back as ``99999999999999.9``.
         """
         typed = "99999999999999.995"
-        print_section(f"upsert_rates_bulk: {FX_CORE_BASE}/{FX_CORE_QUOTE} {typed}, whose double is 1E+14, refused")
+        print_section(f"upsert_rates_bulk: {FX_CORE_BASE}/{FX_CORE_QUOTE} {typed} cut at 15 digits and stored")
         integer_digits, double = Decimal(typed).adjusted() + 1, float(Decimal(typed))
         assert integer_digits == 14 and double >= 1e14, f"barrier: {typed} has {integer_digits} digits before the decimal point and the double {double!r}: expected the 14 X-R38 lets through and a double of 1E+14"
-        story = f"a manual {FX_CORE_BASE}/{FX_CORE_QUOTE} rate of {typed} on {XR38_DAYS[1]} (its double {double!r}), saved after a valid {FX_CORE_BASE_ALT}/{FX_CORE_QUOTE} rate"
         rates = [
             (XR38_DAYS[0], FX_CORE_BASE_ALT, FX_CORE_QUOTE, Decimal("1.5"), XR38_SOURCE),
             (XR38_DAYS[1], FX_CORE_BASE, FX_CORE_QUOTE, Decimal(typed), XR38_SOURCE),
         ]
+        async with AsyncSession(get_async_engine()) as session:
+            try:
+                await upsert_rates_bulk(session, rates)
+            except ValueError as refusal:
+                pytest.fail(f"a manual rate of {typed} was refused: {refusal} (DF-8: cut at 15 digits, 99999999999999.9)")
 
-        refusal = await _xr38_upsert_refused(rates, story, rule="X-R50: not a rate whose double is 1E+14 or more, which every conversion skips")
-
-        message = str(refusal)
-        assert FX_CORE_BASE in message and FX_CORE_QUOTE in message and XR38_DAYS[1].isoformat() in message, f"the refusal does not name the pair {FX_CORE_BASE}/{FX_CORE_QUOTE} and the date {XR38_DAYS[1]}: {message!r}"
-        assert {"14", "10"} <= _xr38_numbers(message), f"the refusal does not name the limits, 14 digits before the decimal point and 10 decimal places: {message!r}"
         stored = await _xr38_stored()
-        assert not stored, f"the call was refused, yet rows were written: {stored}"
-        print_success("refused, nothing written")
+        expected = {(FX_CORE_BASE_ALT, FX_CORE_QUOTE, XR38_DAYS[0]): Decimal("1.5"), (FX_CORE_BASE, FX_CORE_QUOTE, XR38_DAYS[1]): Decimal("99999999999999.9")}
+        assert stored == expected, f"a manual rate of {typed} reads back as {stored}: expected {expected}, the rate cut at its 15th digit, its double below 1E+14"
+        print_success("cut at 15 digits, stored")
 
-    async def test_xr51_the_refusal_of_a_rate_whose_double_is_1E14_names_the_bound_100000000000000(self):
-        """Red today: X-R50 refuses the rate, its double being ``1E+14`` (which every conversion skips), but the refusal is
-        X-R38's text, «at most 14 digits before the decimal point and 10 decimal places»: the user typed 14 digits before
-        the decimal point and is told 14 is the limit, nothing saying why the rate is refused.
-
-        Contract (X-R51): the refusal also names the bound the database stores below, the whole number
-        ``100000000000000``, beside what X-R50's names (the pair, the date, 14 digits and 10 decimal places).
+    async def test_xr51_the_refusal_of_a_rate_past_the_limits_names_the_bound_100000000000000(self):
+        """X-R51: the refusal names the bound the database stores below, the whole number ``100000000000000``, beside the
+        pair, the date, 14 digits and 15 significant digits. DF-8 (15/12/2026): the case was ``99999999999999.995``,
+        refused by X-R50 for its double; cut at 15 digits it is now kept (the test beside this one), so the refusal is
+        read on ``1E+15``, past the 14 digits.
         """
-        typed, bound = "99999999999999.995", "100000000000000"
+        typed, bound = "1E+15", "100000000000000"
         print_section(f"upsert_rates_bulk: {FX_CORE_BASE}/{FX_CORE_QUOTE} {typed} refused, the refusal naming {bound}")
         first_skipped = format(usable_fx_rate_bounds()[1], "f")
         assert first_skipped == bound, f"barrier: the reads skip a stored rate from {first_skipped}, not from {bound}: the bound this test asks the refusal to name is not the database's"
-        integer_digits, double = Decimal(typed).adjusted() + 1, float(Decimal(typed))
-        assert integer_digits == 14 and double >= 1e14, f"barrier: {typed} has {integer_digits} digits before the decimal point and the double {double!r}: expected the 14 X-R38 lets through and a double of 1E+14"
-        story = f"a manual {FX_CORE_BASE}/{FX_CORE_QUOTE} rate of {typed} on {XR38_DAYS[1]} (its double {double!r})"
+        story = f"a manual {FX_CORE_BASE}/{FX_CORE_QUOTE} rate of {typed} on {XR38_DAYS[1]}"
 
-        refusal = await _xr38_upsert_refused([(XR38_DAYS[1], FX_CORE_BASE, FX_CORE_QUOTE, Decimal(typed), XR38_SOURCE)], story, rule="X-R50: not a rate whose double is 1E+14 or more, which every conversion skips")
+        refusal = await _xr38_upsert_refused([(XR38_DAYS[1], FX_CORE_BASE, FX_CORE_QUOTE, Decimal(typed), XR38_SOURCE)], story)
 
         message = str(refusal)
         assert FX_CORE_BASE in message and FX_CORE_QUOTE in message and XR38_DAYS[1].isoformat() in message, f"barrier: the refusal does not name the pair {FX_CORE_BASE}/{FX_CORE_QUOTE} and the date {XR38_DAYS[1]}, as X-R50's does: {message!r}"
         named = _xr38_numbers(message)
-        assert {"14", "10"} <= named, f"barrier: the refusal does not name the limits X-R50's names, 14 digits before the decimal point and 10 decimal places: {message!r}"
-        assert bound in named, f"{story}: the user is told «at most 14 digits before the decimal point» for a rate of 14 digits, and the refusal never names the bound the database stores below, {bound} (X-R51): {message!r}"
+        assert {"14", "15"} <= named, f"barrier: the refusal does not name the limits, 14 digits before the decimal point and 15 significant digits: {message!r}"
+        assert bound in named, f"{story}: the refusal never names the bound the database stores below, {bound} (X-R51): {message!r}"
         print_success(f"refused, the refusal naming {bound}")
 
 
@@ -704,7 +707,8 @@ class TestNormalizeStorableRateUnderflow:
     def test_xr50_guard_normalize_storable_rate_keeps_a_tiny_inverse_above_0(self):
         """Guard: green today and after. ISK → BGN 1E+1000000: its inverse, 1E-1000000, is tiny but above 0 (subnormal and
         exact in the default context), so it comes back, ``("BGN", "ISK", Decimal("1E-1000000"))``: refusing it is
-        ``storable_fx_rate``'s business (0 once cut to 10 decimal places), not the normalization's."""
+        ``storable_fx_rate``'s business (closer to zero than the API carries, below 1E-100; 0 once cut to 10 decimal places
+        before DF-8), not the normalization's."""
         print_section(f"normalize_storable_rate: {FX_CORE_QUOTE} → {FX_CORE_BASE} 1E+1000000, a tiny inverse above 0")
         rate = Decimal("1E+1000000")
         inverse = Decimal(1) / rate
@@ -714,7 +718,7 @@ class TestNormalizeStorableRateUnderflow:
 
         expected = (FX_CORE_BASE, FX_CORE_QUOTE, Decimal("1E-1000000"))
         assert found == expected, f"normalize_storable_rate({FX_CORE_QUOTE!r}, {FX_CORE_BASE!r}, 1E+1000000) = {found!r}: expected {expected}, the inverse is above 0"
-        assert storable_fx_rate(found[2]) is None, f"storable_fx_rate({found[2]!r}) = {storable_fx_rate(found[2])!r}: expected None, the tiny inverse is 0 once cut to 10 decimal places (X-R38)"
+        assert storable_fx_rate(found[2]) is None, f"storable_fx_rate({found[2]!r}) = {storable_fx_rate(found[2])!r}: expected None, the tiny inverse is below 1E-100 (X-R38, DF-8)"
         print_success("the tiny inverse returned, refused by storable_fx_rate")
 
 

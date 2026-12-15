@@ -1,7 +1,7 @@
 {
   "brimPlugins": {
     "broker_cryptocom": {
-      "description": "Best-effort Crypto.com CSV import. Imports clear buys, sells, and rewards; skips internal transfers, swaps, lockups, and ambiguous rows with warnings.",
+      "description": "Best-effort Crypto.com CSV import. Imports clear buys, sells, and rewards; leaves out internal transfers and lockups, and lists swaps and other rows in a warning.",
       "name": "Crypto.com"
     }
   }

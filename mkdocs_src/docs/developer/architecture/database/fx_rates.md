@@ -42,8 +42,8 @@ Daily exchange rates (model `FxRate`): one row per currency pair and date, meani
   when needed.
 - 🔒 **Uniqueness.** `uq_fx_rates_date_base_quote` on `(date, base, quote)` keeps one rate per pair and day; the index
   `idx_fx_rates_base_quote_date` serves lookups by pair and date.
-- 🔢 **Precision.** `rate` is `RealDecimal(24, 10)`: 10 decimal places and 14 digits before the point, never 0
-  ([Exchange rates](column_types.md#exchange-rates)).
+- 🔢 **Precision.** `rate` is `RealDecimal(24, 10)`: 15 significant digits, every decimal place within them, and 14
+  digits before the point, never 0 ([Exchange rates](column_types.md#exchange-rates)).
 - 🏷️ **Provenance.** `source` (default `ECB`) records which provider supplied the rate, and `fetched_at` when.
 
 !!! example "One stored row, both directions"

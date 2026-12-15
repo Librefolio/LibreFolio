@@ -1185,7 +1185,7 @@ class TestWB51QuantityOfADuplicate:
 # POSSIBLE (it stays selected). An incoming BUY never matches a stored REWARD: its cash finds no cash there (deliberate).
 #
 # The stored rows carry the descriptions the 1.0.0 plugins really wrote (``git show`` of the plugins before 1.1.0); the
-# incoming ones are parsed by the 1.1.0 plugins from a sample row. Quantities have at most 10 decimals, what the column keeps.
+# incoming ones are parsed by today's plugins (1.1.0 or later) from a sample row. Quantities have at most 10 decimals, what the column keeps.
 
 REWARD_SAMPLES = {
     "broker_coinbase": "coinbase-export.csv",
@@ -1213,18 +1213,20 @@ def _reward_sample_csv(tmp_path: Path, plugin_folder: str, starts_with: str, rep
 
 
 def _parsed_rewards(plugin_folder: str, csv_path: Path, broker_id: int) -> List[TXCreateItem]:
-    """The transactions the 1.1.0 plugin ``plugin_folder`` parses from ``csv_path``, all REWARDs with a value."""
+    """The transactions the plugin ``plugin_folder``, 1.1.0 or later, parses from ``csv_path``: all REWARDs with a value."""
     from backend.app.services.brim.registry import BRIMProviderRegistry  # noqa: PLC0415 — test setup — imports after sys.path/db config
+    from backend.test_scripts.brim_charge_links import version_tuple  # noqa: PLC0415 — test setup — imports after sys.path/db config
 
     BRIMProviderRegistry.auto_discover()
     plugin = BRIMProviderRegistry.get_provider_instance(plugin_folder)
-    assert plugin is not None and plugin.plugin_version == "1.1.0", f"setup: {plugin_folder} 1.1.0 is registered"
+    # A lower bound, not the exact version: a later change of the plugin moves it, and the REWARDs are checked below.
+    assert plugin is not None and version_tuple(plugin.plugin_version) >= (1, 1, 0), f"setup: {plugin_folder} is registered, 1.1.0 or later (the first that writes REWARD rows)"
     output = plugin.parse(csv_path, broker_id=broker_id)
     assert output.transactions and all(tx.type == TransactionType.REWARD and tx.cost_basis_override is not None for tx in output.transactions), f"setup: {plugin_folder} parses REWARDs with a value: {[(tx.type, tx.cost_basis_override) for tx in output.transactions]}, {output.validation_issues}"
     return output.transactions
 
 
-# The three rewards of the samples, as 1.1.0 parses them and as 1.0.0 stored them.
+# The three rewards of the samples, as they are parsed from 1.1.0 on and as 1.0.0 stored them.
 # Coinbase line 2, its 12-decimal quantity cut to 10 (the column keeps 10): «staking income: ETH» + « (Value: <Total> <currency>)».
 COINBASE_REWARD_LINE = "678a8bdefcb176007bfdbXXX"
 COINBASE_QUANTITY = "0.0000378357"
@@ -1309,7 +1311,7 @@ class TestRewardReimportDuplicates:
         """The old row's text holds the new one: LIKELY with the asset unresolved, LIKELY_WITH_ASSET once it is resolved."""
         (incoming,) = _parsed_rewards(plugin_folder, _reward_sample_csv(tmp_path, plugin_folder, line, replace), test_broker)
         assert (incoming.date, incoming.quantity) == (day, Decimal(quantity)), f"setup: {plugin_folder} parsed {incoming.date} {incoming.quantity}"
-        assert incoming.description and incoming.description in old_text, f"setup: the 1.0.0 text {old_text!r} holds the 1.1.0 one {incoming.description!r}"
+        assert incoming.description and incoming.description in old_text, f"setup: the 1.0.0 text {old_text!r} holds the one parsed now {incoming.description!r}"
 
         saved_ids = await _save_rows(async_session, [_old_row(test_broker, reward_asset, day, old_type, quantity, old_cash, old_text)])
         try:

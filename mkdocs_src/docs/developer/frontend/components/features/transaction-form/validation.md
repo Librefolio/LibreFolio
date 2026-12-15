@@ -34,12 +34,13 @@ draft that is not the one on screen.
 
 ## 🔢 The fields' own checks
 
-- **Quantity** — `ExactQuantityInput` checks the syntax, the type's sign rule and the 15 + 10 digit budget: 15 integer
-  digits, and the 10 decimals the backend keeps for a quantity.
-- Zeros that do not change the value are not counted: `0.10000000000` has one decimal, `007` one integer digit.
+- **Quantity** — `ExactQuantityInput` checks the syntax, the type's sign rule, 15 integer digits and 15 significant
+  digits (`REAL_SIGNIFICANT_DIGITS`). The decimal places have no limit of their own (`NO_DECIMAL_CAP`).
+- Zeros that do not change the value are not counted: `0.10000000000` has one significant digit, `007` one integer
+  digit.
 - It reports its validity (`onvaliditychange`); an invalid quantity disables the footer button.
-- A fraction past those 10 decimals is also said under the field (`tx-form-quantity-digits-error`,
-  `common.decimalPlacesExceeded`), and the value stays as typed.
+- Past 15 significant digits the form says so under the field (`tx-form-quantity-significant-error`,
+  `transactions.errors.significantDigitsExceeded`), and the value stays as typed.
 - **Cash sign** — for a type whose cash rule is `negative` the user types a magnitude and the payload builder negates
   it (`applySignRules`). An amount that still breaks the rule (`computeSignHint`) is a `wrong_sign` format error.
 

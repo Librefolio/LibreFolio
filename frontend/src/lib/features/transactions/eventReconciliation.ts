@@ -13,10 +13,10 @@
  */
 
 import {zodiosApi} from '$lib/api';
-import {normalizeDecimalInput} from '$lib/utils/core/parseDecimalInput';
+import {decimalDigitCounts, NO_DECIMAL_CAP, normalizeDecimalInput, REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatExactDecimal} from '$lib/utils/core/formatFixed';
-import {formatCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
+import {formatExactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
 import {eventTypesForTx} from './events/eventTypes';
 import {commitTransactions, type TxValidationIssue} from './txCommitApi';
 
@@ -104,11 +104,21 @@ export function suggestedEventAmount(row: Pick<ReconciliationRow, 'type' | 'amou
     return /[1-9]/.test(plain) ? plain : '';
 }
 
-/** What a new event holds: a plain unsigned decimal of at most six decimals (``AssetEvent.value`` keeps six), or `null`. */
+/** The digits an event value keeps before the decimal point (``AssetEvent.value``, W-B58). */
+export const EVENT_VALUE_INTEGER_DIGITS = 12;
+
+/** Whether a plain decimal fits an event value: at most 15 significant digits, every decimal place within them (DF-8,
+ *  15/12/2026), and at most 12 before the decimal point; past them the backend refuses it (EVENT_TOO_MANY_DIGITS). */
+export function fitsEventValue(plain: string): boolean {
+    const counts = decimalDigitCounts(plain);
+    return counts !== null && counts.significantDigits <= REAL_SIGNIFICANT_DIGITS && counts.integerDigits <= EVENT_VALUE_INTEGER_DIGITS;
+}
+
+/** What a new event holds: a plain unsigned decimal above 0 that fits an event value (``fitsEventValue``), or `null`. */
 export function plainEventAmount(text: string): string | null {
     const raw = normalizeDecimalInput(text.trim());
     if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw) || !/[1-9]/.test(raw)) return null;
-    return (raw.split('.')[1] ?? '').replace(/0+$/, '').length > 6 ? null : raw;
+    return fitsEventValue(raw) ? raw : null;
 }
 
 /** One event to create: the row it is for, its type, and its value (a plain decimal text) in the asset's currency. */
@@ -171,10 +181,12 @@ export async function linkChosenEvent(row: Pick<ReconciliationRow, 'transactionI
 
 /**
  * The value of an event as the window writes it (77 SEL-C; the designer, 20/11). An event describes the asset, not the
- * portfolio, so its value is public (as in the transactions' event tooltip). Up to six decimals, what `AssetEvent.value`
- * keeps, so two candidates a fraction apart never read the same; a SPLIT's value is a ratio, written as the lots chart does («2:1»), with no currency.
+ * portfolio, so its value is public (as in the transactions' event tooltip). Every digit it has, at least 2 decimals
+ * (DF-8: `AssetEvent.value` keeps 15 significant digits, every decimal place within them), so two candidates a fraction
+ * apart never read the same — `0.1234567` and `0.1234568` both show whole; a SPLIT's value is a ratio, written as the lots
+ * chart does («2:1»), with no currency, every digit of it too.
  */
 export function eventValueHtml(event: Pick<ReconciliationCandidate, 'type' | 'value' | 'currency'>): string {
-    if (event.type === 'SPLIT') return `<span class="currency-amount">${escapeHtml(formatExactDecimal(event.value, {minFrac: 0, maxFrac: 8}))}:1</span>`;
-    return formatCurrencyAmountHtml(Number(event.value), event.currency, {minFraction: 2, maxFraction: 6, sensitivity: 'public'});
+    if (event.type === 'SPLIT') return `<span class="currency-amount">${escapeHtml(formatExactDecimal(event.value, {minFrac: 0, maxFrac: NO_DECIMAL_CAP}))}:1</span>`;
+    return formatExactCurrencyAmountHtml(String(event.value), event.currency, {sensitivity: 'public'});
 }

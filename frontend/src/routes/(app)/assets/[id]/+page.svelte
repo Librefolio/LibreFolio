@@ -152,7 +152,8 @@
     import {AssetDetailLive} from '$lib/features/assets/detail/assetDetailLive.svelte';
     import {buildAssetDetailIssues, buildRequiredFxPairs, type AssetDetailIssuesInput, type RequiredFxPairInfo, type RequiredFxPairsInput} from '$lib/features/assets/detail/assetDetailFxRequirements';
     import {displayCurrencyAfterFxPairCreated, fxPairCreateDefaults} from '$lib/features/assets/detail/assetDetailFxPair';
-    import {CALENDAR_RETURN_PRESETS, DEFAULT_CALENDAR_RETURN_WINDOW, calendarReturnRangeDays, calendarReturnWindowDays, type CalendarReturnPresetKey, type CalendarReturnWindowSelection, type CalendarReturnWindowUnit} from '$lib/components/charts/calendarReturnWindow';
+    import {DEFAULT_CALENDAR_RETURN_WINDOW, calendarReturnRangeDays, calendarReturnWindowDays, type CalendarReturnPresetKey, type CalendarReturnWindowSelection, type CalendarReturnWindowUnit} from '$lib/components/charts/calendarReturnWindow';
+    import {backendRequestFingerprint, customWindowSelection, presetWindowSelection, problemTranslator} from '$lib/features/signals/pageSignalHelpers';
     import {prepareAiExport, type AiExportStep, type PreparedAiExport} from '$lib/features/ai-export/aiExportClipboard';
     import type {AiExportOptionsSelection} from '$lib/features/ai-export/aiExportOptions';
     import {aiExportCatalogLoader, emptyAiExportCompatibility, type AiExportCatalogCompatibilityResult} from '$lib/features/ai-export/catalog/compatibility';
@@ -526,11 +527,7 @@
         return lineData.length > 0 ? 'ready' : error ? 'error' : 'unavailable';
     });
 
-    function translateCalendarProblem(key: string, values?: Record<string, string | number>): string {
-        return values ? $t(key, {values}) : $t(key);
-    }
-
-    let calendarPrimaryProblemMessage = $derived(calendarReturnView.problem ? formatSignalProblem(calendarReturnView.problem, translateCalendarProblem, (field) => $t(`signals.dataFields.${field}`)) : null);
+    let calendarPrimaryProblemMessage = $derived(calendarReturnView.problem ? formatSignalProblem(calendarReturnView.problem, problemTranslator($t), (field) => $t(`signals.dataFields.${field}`)) : null);
     let calendarPrimaryProblemSeverity = $derived(calendarReturnView.problem ? getSignalProblemSeverity(calendarReturnView.problem) : null);
 
     function setPrimaryMode(mode: AssetChartPrimaryMode) {
@@ -576,30 +573,20 @@
     }
 
     function setCalendarPreset(preset: CalendarReturnPresetKey) {
-        if (!CALENDAR_RETURN_PRESETS.some((candidate) => candidate.key === preset)) return;
-        if (calendarWindowSelection.kind === 'preset' && calendarWindowSelection.preset === preset) return;
+        const selection = presetWindowSelection(calendarWindowSelection, preset);
+        if (!selection) return;
         calendarCustomEditing = false;
-        persistCalendarWindow({
-            ...calendarWindowSelection,
-            kind: 'preset',
-            preset,
-        });
+        persistCalendarWindow(selection);
         if (primaryMode === 'calendar-return') {
             void trackChartLoad('asset-calendar-window');
         }
     }
 
     function setCalendarCustom(customAmount: number, customUnit: CalendarReturnWindowUnit): void {
-        const selection: CalendarReturnWindowSelection = {
-            ...calendarWindowSelection,
-            kind: 'custom',
-            customAmount,
-            customUnit,
-        };
-        if (calendarReturnWindowDays(selection) === null) return;
-        const changed = calendarWindowSelection.kind !== 'custom' || calendarWindowSelection.customAmount !== customAmount || calendarWindowSelection.customUnit !== customUnit;
-        persistCalendarWindow(selection);
-        if (changed && primaryMode === 'calendar-return') {
+        const next = customWindowSelection(calendarWindowSelection, customAmount, customUnit);
+        if (!next) return;
+        persistCalendarWindow(next.selection);
+        if (next.changed && primaryMode === 'calendar-return') {
             void trackChartLoad('asset-calendar-window');
         }
     }
@@ -1138,14 +1125,6 @@
                 }
             }
         }
-    }
-
-    function backendRequestFingerprint(configs: SignalConfig[]): string {
-        return JSON.stringify(
-            buildBackendSignalRequestPlan(configs, signalDefinitions)
-                .requests.map((request) => `${request.signal_code}:${JSON.stringify(request.params ?? {})}`)
-                .sort(),
-        );
     }
 
     /** The comparison peers of `configs`, without the asset this page shows. */
@@ -2157,7 +2136,7 @@
     }
 
     function handleSignalsChange(newSignals: SignalConfig[]) {
-        const shouldReloadBackend = backendRequestFingerprint(signals) !== backendRequestFingerprint(newSignals);
+        const shouldReloadBackend = backendRequestFingerprint(signals, signalDefinitions) !== backendRequestFingerprint(newSignals, signalDefinitions);
         const shouldReloadCalendarComparisons = calendarComparisonFingerprint(signals) !== calendarComparisonFingerprint(newSignals);
         const shouldReloadPriceComparisons = priceComparisonLoadFingerprint(signals) !== priceComparisonLoadFingerprint(newSignals);
         const shouldLoadFxPairs = fxPairSlugsOf(signals).join() !== fxPairSlugsOf(newSignals).join();

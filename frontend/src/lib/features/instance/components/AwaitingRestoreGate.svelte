@@ -21,7 +21,7 @@
     }
 
     interface Props {
-        /** The routes; optional, as the root layout is a legacy component that passes its `<slot />` (H-62). */
+        /** The routes; optional, as the root layout passes its own optional `children` through (H-62). */
         children?: Snippet;
         /** Reads the instance's configuration; `instanceConfig.load()` by default. */
         loadConfig?: () => Promise<void>;

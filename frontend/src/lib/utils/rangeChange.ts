@@ -99,3 +99,8 @@ export function fxRangeDeltas(raw: unknown): {direct: RangeDelta; inverse: Range
     if (!fields) return {direct: {abs: null, pct: null}, inverse: {abs: null, pct: null}};
     return {direct: deltaOf(fields.change_abs, fields.change_ratio), inverse: deltaOf(fields.inverse_change_abs, fields.inverse_change_ratio)};
 }
+
+/** The identity of a range for the range-Δ ledger: both its days. */
+export function rangeKey(start: string, end: string): string {
+    return `${start}…${end}`;
+}

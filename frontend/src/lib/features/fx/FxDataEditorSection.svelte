@@ -25,6 +25,7 @@
     import FxDataImportModal from './FxDataImportModal.svelte';
     import DataExportModal from '$lib/components/ui/data-editor/DataExportModal.svelte';
     import {downloadFxRatesBackup} from '$lib/api/backupDownload';
+    import {expandScientificNotation, inverseToSignificantDigits} from '$lib/utils/core/parseDecimalInput';
 
     // =========================================================================
     // Props
@@ -79,6 +80,18 @@
     let prevChartData: FxDataPoint[] | null = null;
     /** How long a save's warning about refused rates stays (X-R46): it names dates to enter again. */
     const REFUSAL_TOAST_MS = 20000;
+
+    /**
+     * `1 / rate` of an imported rate read the other way round, on its decimal text at 15 significant digits half-even
+     * (DF-8), never `1 / Number(rate)`: a float's 17 digits would reach the server and be cut there. NaN when the rate is
+     * no number above 0, as `1 / Number(rate)` gave, so the save filter leaves the row out as before.
+     */
+    function invertedRate(rate: unknown): number {
+        const text = String(rate);
+        const plain = /[eE]/.test(text) ? expandScientificNotation(text) : text;
+        const inverse = plain === null ? null : inverseToSignificantDigits(plain);
+        return inverse === null ? Number.NaN : Number(inverse);
+    }
 
     // =========================================================================
     // Convert FxDataPoint[] → DataRow[]
@@ -181,16 +194,13 @@
             let refused: Rejection[] = [];
 
             if (validUpserts.length > 0) {
-                // Normalize base/quote to alphabetical order (backend convention)
-                const baseNorm = base < quote ? base : quote;
-                const quoteNorm = base < quote ? quote : base;
-                const isInverted = base > quote;
-
+                // The rate as the user reads it, base → quote: the server stores it in alphabetical order and inverts it
+                // itself, on decimals (DF-8), never `1 / rate` on a float, whose 17 digits it would then cut.
                 const rateItems = validUpserts.map((r) => ({
-                    base: baseNorm,
-                    quote: quoteNorm,
+                    base,
+                    quote,
                     date: r.date,
-                    rate: isInverted ? 1 / Number(r.values.rate) : Number(r.values.rate),
+                    rate: Number(r.values.rate),
                 }));
                 // X-R46: the server may leave single rates out (`rejected`); only the answered ones are saved
                 const response = await zodiosApi.upsert_rates_endpoint_api_v1_fx_currencies_rate_post(rateItems);
@@ -321,7 +331,7 @@
                         ...r,
                         values: {
                             ...r.values,
-                            rate: needsInversion ? 1 / Number(r.values.rate) : Number(r.values.rate),
+                            rate: needsInversion ? invertedRate(r.values.rate) : Number(r.values.rate),
                         },
                     }));
                     onimport(mapped);

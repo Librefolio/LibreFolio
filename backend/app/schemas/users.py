@@ -15,7 +15,7 @@ from backend.app.utils.datetime_utils import UTCDateTime
 
 
 class UserSearchItem(StrictModel):
-    """Minimal user info for search results. Does NOT expose email for privacy."""
+    """Minimal user info for search results. Email only with admins=True (ask-admin window)."""
 
     id: int = Field(..., description="User ID")
     username: str = Field(..., description="Username")

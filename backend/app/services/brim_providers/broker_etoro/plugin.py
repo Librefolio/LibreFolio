@@ -19,21 +19,26 @@ This plugin parses CSV exports from eToro (social trading platform).
 - Deposit → DEPOSIT
 - Non-zero Withdraw Fee / Withdrawal Conversion Fee → FEE
 
+**Linked charges:** a FEE or a TAX with the Position ID of one Open Position row is linked to that BUY. A withdrawal fee
+(Withdraw Fee, Withdrawal Conversion Fee) is linked to the Withdraw Request row with exactly the same Date cell (it carries
+the second), when that is the only Withdraw Request of the file with it and the two have the same currency.
+
 **Columns:**
 - Date: Transaction date
 - Type: Transaction type
 - Details: Contains ticker (SYMBOL/CURRENCY)
 - Amount: Cash amount
 - Units: Quantity
+- Position ID: The number of the position a row belongs to
 """
 
 from __future__ import annotations
 
 import csv
 import re
+from collections import Counter
 from datetime import date as date_type
-from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -59,6 +64,7 @@ COL_TYPE = "Type"
 COL_DETAILS = "Details"
 COL_AMOUNT = "Amount"
 COL_UNITS = "Units"
+COL_POSITION_ID = "Position ID"
 
 # Type mapping
 TYPE_MAPPINGS: Dict[str, TransactionType] = {
@@ -77,60 +83,20 @@ FEE_TYPES = ("withdraw fee", "withdrawal conversion fee", "conversion fee", "ove
 
 def _parse_etoro_date(value: str) -> Optional[date_type]:
     """Parse eToro date format (DD/MM/YYYY HH:MM:SS)."""
-    value = value.strip()
-    if not value:
-        return None
-
-    formats = [
-        "%d/%m/%Y %H:%M:%S",
-        "%d/%m/%Y",
-    ]
-
-    for fmt in formats:
-        try:
-            return datetime.strptime(value, fmt).date()
-        except ValueError:
-            continue
-
-    return None
+    return io.read_date(value.strip(), ("%d/%m/%Y %H:%M:%S", "%d/%m/%Y"))
 
 
 def _parse_etoro_number(value: str) -> Optional[Decimal]:
     """Parse eToro number (may have parentheses for negative, spaces, commas)."""
     value = value.strip()
-    if not value or value == "-":
-        return None
-
-    # Handle parentheses for negative
-    is_negative = False
-    if value.startswith("(") and value.endswith(")"):
-        is_negative = True
+    # Parentheses mark a negative value.
+    negative = value.startswith("(") and value.endswith(")")
+    if negative:
         value = value[1:-1]
-
-    # Remove spaces and currency symbols
-    value = re.sub(r"[\s€$£]", "", value)
-
-    # Handle European format (1.234,56) vs US format (1,234.56)
-    if "." in value and "," in value:
-        if value.rfind(",") > value.rfind("."):
-            # European: 1.234,56
-            value = value.replace(".", "").replace(",", ".")
-        else:
-            # US: 1,234.56
-            value = value.replace(",", "")
-    elif "," in value:
-        # Could be decimal or thousands
-        parts = value.split(",")
-        if len(parts) == 2 and len(parts[1]) <= 2:
-            value = value.replace(",", ".")
-        else:
-            value = value.replace(",", "")
-
-    try:
-        result = Decimal(value)
-        return -result if is_negative else result
-    except InvalidOperation:
+    result = io.read_decimal(value, comma="decimal_up_to_two", drop=r"\s€$£")
+    if result is None:
         return None
+    return -result if negative else result
 
 
 def _parse_ticker_from_details(details: str) -> Tuple[Optional[str], str]:
@@ -150,6 +116,12 @@ def _parse_ticker_from_details(details: str) -> Tuple[Optional[str], str]:
         return match.group(1), match.group(2)
 
     return details.strip(), "USD"
+
+
+def _position_id(row: Dict[str, str]) -> str:
+    """The row's position number; ``""`` when the file gives none (no column, empty or ``-``)."""
+    value = (row.get(COL_POSITION_ID) or "").strip()
+    return "" if value == "-" else value
 
 
 # =============================================================================
@@ -188,21 +160,14 @@ class EtoroBrokerProvider(BRIMProvider):
         """eToro logo."""
         return "https://www.etoro.com/favicon.ico"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect eToro format by checking for distinctive headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-
-        try:
-            content = self._read_file_head(file_path, num_lines=3)
-            first_line = content.split("\n")[0].lower() if content else ""
-
-            # eToro specific columns
-            required = ["date", "type", "details", "amount", "units", "realized equity"]
-            return all(col in first_line for col in required)
-
-        except Exception:
-            return False
+        return io.first_line_has(file_path, ("date", "type", "details", "amount", "units", "realized equity"))
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row loop: validation guards and per-type field mapping, no nested logic
         """Parse eToro CSV export file."""
@@ -213,6 +178,13 @@ class EtoroBrokerProvider(BRIMProvider):
         asset_to_fake_id: Dict[str, int] = {}
         next_fake_id = FAKE_ASSET_ID_BASE
         skips = io.RowSkips()
+        # Charges and the position that paid them, matched once every row is read (a fee may come before its opening).
+        opening_rows: Counter[str] = Counter()  # every Open Position row, also one left out below
+        buys: Dict[str, TXCreateItem] = {}
+        charges: List[Tuple[str, TXCreateItem, int]] = []
+        withdrawal_requests: Counter[str] = Counter()  # every Withdraw Request row by its raw Date cell, also one left out
+        withdrawals: Dict[str, TXCreateItem] = {}
+        withdrawal_fees: List[Tuple[str, TXCreateItem, int]] = []
 
         detected_delim = self.detect_csv_delimiter(file_path)
 
@@ -242,13 +214,20 @@ class EtoroBrokerProvider(BRIMProvider):
                                 break
 
                     if tx_type is None:
-                        warnings.append(f"Row {row_num}: unknown type '{tx_type_raw}', skipping")
+                        skips.unknown(row_num, row, f"unknown type: '{tx_type_raw}'")
                         continue
+
+                    position_id = _position_id(row)
+                    raw_date = (row.get(COL_DATE) or "").strip()
+                    if tx_type == TransactionType.WITHDRAWAL:
+                        withdrawal_requests[raw_date] += 1
+                    if tx_type == TransactionType.BUY and position_id:
+                        opening_rows[position_id] += 1
 
                     # Parse date
                     tx_date = _parse_etoro_date(row.get(COL_DATE, ""))
                     if not tx_date:
-                        warnings.append(f"Row {row_num}: invalid date, skipping")
+                        skips.unreadable(row_num, row, "invalid date")
                         continue
 
                     # Get ticker and currency from details
@@ -265,7 +244,7 @@ class EtoroBrokerProvider(BRIMProvider):
 
                     if asset_required or (tx_type == TransactionType.TAX and ticker):
                         if not ticker:
-                            warnings.append(f"Row {row_num}: {tx_type.value} requires asset, skipping")
+                            skips.unreadable(row_num, row, f"{tx_type.value} requires asset identifier")
                             continue
 
                         if ticker in asset_to_fake_id:
@@ -298,7 +277,7 @@ class EtoroBrokerProvider(BRIMProvider):
                         amount = -amount  # money given back: the type decides the sign, as for the fees
 
                     # Create transaction
-                    self._create_transaction(
+                    created = self._create_transaction(
                         row_num=row_num,
                         transactions=transactions,
                         validation_issues=validation_issues,
@@ -312,14 +291,35 @@ class EtoroBrokerProvider(BRIMProvider):
                         description=f"{tx_type_raw}: {details}" if details else tx_type_raw,
                         tags=["import", "etoro"],
                     )
+                    if created is not None and position_id:
+                        if tx_type == TransactionType.BUY:
+                            buys[position_id] = created
+                        elif tx_type in (TransactionType.FEE, TransactionType.TAX):
+                            charges.append((position_id, created, row_num))
+                    if created is not None:
+                        if tx_type == TransactionType.WITHDRAWAL:
+                            withdrawals[raw_date] = created
+                        elif tx_type == TransactionType.FEE and not position_id and "withdraw" in tx_type_raw:
+                            withdrawal_fees.append((raw_date, created, row_num))
 
         except FileNotFoundError:
             raise BRIMParseError(f"File not found: {file_path}", details={"code": "file_not_found", "context": {"file": file_path.name}}) from None
         except Exception as e:
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
+        # One certain parent only: with two openings of a number the charge stays free.
+        for position_id, charge, charge_row in charges:
+            if opening_rows[position_id] == 1 and position_id in buys:
+                self._link_existing_charge(charge, buys[position_id], transactions, row_num=charge_row)
+
+        # The fee of a withdrawal: the one Withdraw Request written at the same second, in the same currency.
+        for raw_date, fee, fee_row in withdrawal_fees:
+            request = withdrawals.get(raw_date)
+            if withdrawal_requests[raw_date] == 1 and request is not None and request.cash and fee.cash and request.cash.code == fee.cash.code:
+                self._link_existing_charge(fee, request, transactions, row_num=fee_row)
+
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         # Convert raw dict to BRIMExtractedAssetInfo
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
@@ -351,10 +351,13 @@ class EtoroBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # 1.5.0 — a fee or a tax is linked to the opening of its Position ID; an overnight fee takes that asset.
+        #         A withdrawal fee is linked to the one Withdraw Request of the same second and currency.
+        #         The rows it leaves out (unknown type, invalid date, missing asset) are the two shared RowSkips notices, not free text.
         # 1.4.0 — overnight refunds become INTEREST (money given back, no asset): nothing is listed in the eToro notice any more (W-B87, D1).
         # 1.3.0 — overnight fees become FEE and SDRT becomes TAX; only the overnight refunds are still listed (W-B87).
         # 1.2.0 — overnight fees, their refunds and SDRT are listed in a notice with the link to open an issue (W-B87).
-        return "1.4.0"
+        return "1.5.0"
 
     @property
     def test_file_pattern(self) -> Optional[str]:

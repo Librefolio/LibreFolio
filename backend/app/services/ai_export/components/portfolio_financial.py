@@ -89,24 +89,15 @@ from backend.app.services.ai_export.components.payloads.portfolio_broker import 
 from backend.app.services.ai_export.components.resources import PORTFOLIO_LOTS_RESULTS_RESOURCE, PORTFOLIO_REPORT_RESOURCE
 from backend.app.services.ai_export.components.spec import ComponentSpec
 from backend.app.services.ai_export.components.types import BuildScope, Domain, PeriodBehavior, ResourceKey
-from backend.app.services.ai_export.dependencies import BuildContext
+from backend.app.services.ai_export.dependencies import BuildContext, require_scope
 from backend.app.services.financial_math.portfolio.period import is_reconciled, period_identity_residual
 from backend.app.services.financial_math.series_steps import value_at
 
 _PORTFOLIO_FIFO_ASSET_METADATA_RESOURCE: ResourceKey[Mapping[int, Asset]] = ResourceKey("portfolio.fifo_asset_metadata", Mapping)
 
 
-class PortfolioComponentScopeError(RuntimeError):
-    """Raised when a Portfolio financial component builder is invoked without a matching `BuildScope`."""
-
-
 def _require_portfolio_scope(context: BuildContext) -> BuildScope:
-    scope = context.scope
-    if scope is None:
-        raise PortfolioComponentScopeError("portfolio financial components require BuildContext.scope")
-    if scope.domain is not Domain.PORTFOLIO:
-        raise PortfolioComponentScopeError(f"expected Domain.PORTFOLIO scope, got {scope.domain!r}")
-    return scope
+    return require_scope(context, Domain.PORTFOLIO, owner="portfolio financial components")
 
 
 async def _load_portfolio_asset_metadata(context: BuildContext, asset_ids: Sequence[int]) -> Mapping[int, Asset]:
@@ -805,7 +796,6 @@ __all__ = [
     "PORTFOLIO_RECONCILIATION_COMPONENT",
     "PORTFOLIO_SUMMARY_COMPONENT",
     "PortfolioAllocationsCashPayload",
-    "PortfolioComponentScopeError",
     "PortfolioFeesTaxesPayload",
     "PortfolioFifoLotsPayload",
     "PortfolioFifoSummaryPayload",

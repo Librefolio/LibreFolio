@@ -29,10 +29,10 @@ flowchart LR
         INTEREST
         DEPOSIT
         WITHDRAWAL
+        REWARD
     end
     subgraph N["charge_role = None"]
         ADJUSTMENT
-        REWARD
         PAIRS["TRANSFER · FX_CONVERSION · CASH_TRANSFER"]
     end
     C -- parent_transaction_id --> P

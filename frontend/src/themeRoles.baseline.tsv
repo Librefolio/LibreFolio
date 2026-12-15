@@ -5,7 +5,6 @@
 # Lines starting with ~ declare a split file (old, new files, its record then) or a file taken as it is (file, reason).
 lib/features/assets/detail/AssetDetailMeasuresSection.svelte	11
 lib/features/brokers/lots/LotCustodyModal.svelte	4
-lib/features/brokers/lots/LotGanttChart.svelte	4
 lib/features/brokers/lots/unifiedLotsCells.ts	12
 lib/features/risk/RiskReturnLevel.svelte	4
 lib/features/settings/tabs/AboutTab.svelte	5
@@ -22,8 +21,7 @@ lib/features/transactions/import/pairCellHtml.ts	2
 lib/stores/app/themeStore.ts	0	#1b4334×2
 lib/utils/providerHelpers.ts	12
 routes/(app)/assets/[id]/+page.svelte	6
-routes/(app)/fx/+page.svelte	4
-routes/(app)/fx/[pair]/+page.svelte	17
+routes/(app)/fx/[pair]/+page.svelte	5
 ~accept	lib/features/support/supportLinks.ts	Official colours of external brands (X, Reddit, Facebook, Instagram, TikTok) kept as they are (developer, 21/10/2026): no theme role applies
 ~accept	lib/stores/app/themeStore.ts	D-T17 (developer, 15/10): theme-color #1b4334 in both themes, the green bars' --lf-surface-bar (N2); pair checked by themeColorMeta
 ~accept	lib/stores/app/themeStore.ts	D3 (developer, 14/10): theme-color meta dark #156534 -> #166534, the sidebar green; pair checked by themeColorMeta
@@ -39,3 +37,4 @@ routes/(app)/fx/[pair]/+page.svelte	17
 ~split	routes/(app)/assets/[id]/+page.svelte	routes/(app)/assets/[id]/+page.svelte,lib/features/assets/detail/AssetDetailMetadataPanel.svelte	312
 ~split	routes/(app)/assets/[id]/+page.svelte	routes/(app)/assets/[id]/+page.svelte,lib/features/assets/detail/AssetDetailSignalsPanel.svelte,lib/features/assets/detail/AssetDetailMeasuresSection.svelte	230
 ~split	routes/(app)/assets/[id]/+page.svelte	routes/(app)/assets/[id]/+page.svelte,lib/features/assets/detail/AssetDetailToolbarActions.svelte	155
+~split	routes/(app)/fx/[pair]/+page.svelte	routes/(app)/fx/[pair]/+page.svelte,lib/features/fx/detail/FxDetailChartSection.svelte	17

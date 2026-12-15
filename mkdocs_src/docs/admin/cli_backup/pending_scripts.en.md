@@ -15,6 +15,13 @@ A script, or a machine that reaches the server over `ssh`, reads the state with 
 
 After a `--recover`, the line describes the state **after** it and adds `recover`, `{"choice": "<word>", "done": true}` or `false`, and, with an exit code other than `0`, `error`, the word of the exit-code table.
 
+**`owner_link`.** A `--recover owner` that sets the owner's account also adds this key, with exit code `0`:
+
+- `sent`: the link to choose the password was emailed;
+- `not_sent`: no email could be sent. The link is in the instance log: give it only to the owner.
+
+The key is absent when the account is set at the next start, and when the recovery fails.
+
 | `state` | It means | `choices` |
 | --- | --- | --- |
 | `none` | No restore confirmed, or the last one dropped | none |

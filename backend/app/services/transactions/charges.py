@@ -86,7 +86,7 @@ def charge_link_issue(charge: Transaction, parent: Optional[Transaction], parent
         )
     if parent.type not in charge_parent_types():
         return (
-            f"a charge cannot be linked to a {parent.type.value}: only to a buy, a sell, a dividend, an interest, a deposit or a withdrawal",
+            f"a charge cannot be linked to a {parent.type.value}: only to a buy, a sell, a dividend, an interest, a deposit, a withdrawal or a reward",
             TXValidationCode.CHARGE_PARENT_TYPE_NOT_ALLOWED.value,
             {"type": parent.type.value},
         )
