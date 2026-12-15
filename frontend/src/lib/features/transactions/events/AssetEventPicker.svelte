@@ -17,6 +17,8 @@
     import {Plus} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {formatExactDecimal, formatFixed} from '$lib/utils/core/formatFixed';
+    import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
+    import {addDays} from '$lib/utils/dateOnly';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {registerPortfolioMutationListener} from '$lib/stores/portfolio/portfolioMutation';
 
@@ -107,13 +109,9 @@
 
     let fetchTimer: ReturnType<typeof setTimeout> | null = null;
 
+    /** The calendar days ± `days` around `date`: shifted in UTC, so a daylight-saving change never moves an end by a day. */
     function computeDateRange(date: string, days: number): {start: string; end: string} {
-        const d = new Date(date);
-        const start = new Date(d);
-        start.setDate(start.getDate() - days);
-        const end = new Date(d);
-        end.setDate(end.getDate() + days);
-        return {start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10)};
+        return {start: addDays(date, -days), end: addDays(date, days)};
     }
 
     async function fetchEvents(aid: number, date: string, days: number) {
@@ -462,7 +460,7 @@
                         {@const ev = item.event}
                         {@const cfg = getTypeConfig(ev.type)}
                         {@const delta = computeDelta(ev.amount, ev.code)}
-                        {@const fmtAmt = ev.amount && ev.amount !== '0' ? formatExactDecimal(ev.amount) : null}
+                        {@const fmtAmt = ev.amount && ev.amount !== '0' ? formatExactDecimal(ev.amount, {maxFrac: NO_DECIMAL_CAP}) : null}
                         {@const isSelected = value === ev.id}
                         <button type="button" class="w-full px-3 py-2 text-left hover:bg-lf-hover transition-colors {isSelected ? 'bg-lf-selected' : highlightedIndex === idx ? 'bg-lf-hover' : ''}" onclick={() => selectItem(item)} role="option" aria-selected={isSelected}>
                             <div class="flex items-center gap-2 min-w-0">

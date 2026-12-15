@@ -54,7 +54,7 @@ from backend.app.services.platform.instance_backup import sealed as sealed_backu
 from backend.app.services.platform.instance_backup.archive import BackupNoSpaceError, build_archive
 from backend.app.services.platform.instance_backup.envelope import FILE_SUFFIX, EncryptedFile, encrypt_file
 from backend.app.services.platform.instance_backup.manifest import BackupManifest, BackupOrigin
-from backend.app.services.platform.instance_backup.paths import STAGE_LOCK_FILE, STATE_FILE, NotRegularFileError, backups_dir, ensure_private_dir, is_job_id, is_kept_name, is_plain_dir, job_dir, jobs_dir, kept_dir, kept_folder_name, lock_path, read_regular_file, stages_dir
+from backend.app.services.platform.instance_backup.paths import STAGE_LOCK_FILE, STATE_FILE, NotRegularFileError, backups_dir, ensure_private_dir, fsync_dir, is_job_id, is_kept_name, is_plain_dir, job_dir, jobs_dir, kept_dir, kept_folder_name, lock_path, read_regular_file, stages_dir
 from backend.app.services.platform.instance_backup.secure import exportable_instance_key, generated_key_unusable
 
 logger = get_logger(__name__)
@@ -258,12 +258,16 @@ def out_of_space(exc: BaseException) -> bool:
 
 
 def _write_state(folder: Path, job: BackupJob) -> None:
-    """Write the state of a job atomically: a reader sees the old state or the new one, never half of one."""
+    """Write the state of a job atomically and durably: a reader, or the next start after a power cut, sees the old
+    state or the new one, never half of one (H-5: the file synced before its rename, the folder after)."""
     partial = folder / (STATE_FILE + ".part")
     fd = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as handle:
         handle.write(job.to_json())
+        handle.flush()
+        os.fsync(handle.fileno())
     os.replace(partial, folder / STATE_FILE)
+    fsync_dir(folder)
 
 
 def _read_state(folder: Path) -> BackupJob:

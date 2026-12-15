@@ -53,6 +53,11 @@
  * fake's), and against the app's catalogue in every language by what the contract fixes and not by the sentence: the
  * label in front, the ceiling date in the text, and nothing of a floor or of a missing `{min}` (reds today: the text
  * still asks for `{min}`, which the issue no longer carries).
+ *
+ * DF-8 (the developer's decision, 15/12/2026): the decimal places are no longer limited, a value keeps every one within
+ * its 15 significant digits. The backend no longer sends `decimalPlacesExceeded` (removed from `TXValidationCode`), so
+ * the code leaves `FIELD_PREFIXED_CODES` and its text leaves the catalogue, in the four languages; the cases above read
+ * `significantDigitsExceeded` alone, and the language controls read its text.
  */
 import {afterEach, beforeAll, describe, expect, it} from 'vitest';
 import {get} from 'svelte/store';
@@ -64,17 +69,15 @@ import {resolveIssueMessage, type ResolvableIssue} from './resolveValidationMess
 /** The translate function the resolver takes: the app passes its own (`$_`, svelte-i18n). */
 type Translate = Parameters<typeof resolveIssueMessage>[1];
 type Language = 'en' | 'it';
-type DecimalCode = 'decimalPlacesExceeded' | 'significantDigitsExceeded';
+type DecimalCode = 'significantDigitsExceeded';
 type DecimalField = 'quantity' | 'cash.amount' | 'cost_basis_override';
 
-const CODES: DecimalCode[] = ['decimalPlacesExceeded', 'significantDigitsExceeded'];
+const CODES: DecimalCode[] = ['significantDigitsExceeded'];
 const FIELDS: DecimalField[] = ['quantity', 'cash.amount', 'cost_basis_override'];
 
-/** The `max` the backend sends: 10 decimals for a quantity, 6 for a cash amount, 12 for a per-unit cost basis (D5), 15 digits for any. */
-function maxOf(code: DecimalCode, field: DecimalField): number {
-    if (code === 'significantDigitsExceeded') return 15;
-    if (field === 'quantity') return 10;
-    return field === 'cash.amount' ? 6 : 12;
+/** The `max` the backend sends: 15 significant digits for any field. */
+function maxOf(_code: DecimalCode, _field: DecimalField): number {
+    return 15;
 }
 
 /** Every code on every field, with its `max`. */
@@ -82,8 +85,8 @@ const CASES = CODES.flatMap((code) => FIELDS.map((field) => ({code, field, max: 
 
 /** The contract's texts of the two codes, `{max}` filled in. */
 const TEXT: Record<Language, Record<DecimalCode, (max: number) => string>> = {
-    en: {decimalPlacesExceeded: (max) => `At most ${max} decimal places`, significantDigitsExceeded: (max) => `At most ${max} significant digits`},
-    it: {decimalPlacesExceeded: (max) => `Al massimo ${max} decimali`, significantDigitsExceeded: (max) => `Al massimo ${max} cifre significative`},
+    en: {significantDigitsExceeded: (max) => `At most ${max} significant digits`},
+    it: {significantDigitsExceeded: (max) => `Al massimo ${max} cifre significative`},
 };
 
 /** The English field labels the contract names. */
@@ -95,8 +98,7 @@ const labelKey = (field: DecimalField): string => `transactions.fields.${field.r
 /** The issue `check_decimal_limits` writes on a create: its English `error` names the field. */
 function decimalIssue(code: DecimalCode, field: DecimalField): ResolvableIssue {
     const max = maxOf(code, field);
-    const what = code === 'decimalPlacesExceeded' ? 'decimal places' : 'significant digits';
-    return {operation: 'create', code, params: {max}, field, error: `${field} has more than ${max} ${what}`};
+    return {operation: 'create', code, params: {max}, field, error: `${field} has more than ${max} significant digits`};
 }
 
 /** The issue the batch writes on a received TRANSFER created without a cost basis (`batch_costs.py`). */
@@ -115,9 +117,8 @@ function makeT(known: Record<string, string>): Translate {
     };
 }
 
-describe('C-97a — the resolver puts the field label in front of the two decimal codes (catalogue faked)', () => {
+describe('C-97a — the resolver puts the field label in front of significantDigitsExceeded (catalogue faked)', () => {
     const t = makeT({
-        'transactions.errors.decimalPlacesExceeded': 'At most {max} decimal places',
         'transactions.errors.significantDigitsExceeded': 'At most {max} significant digits',
         'transactions.errors.costBasisRequired': '{type} with a positive quantity needs a cost basis',
         'transactions.types.TRANSFER': 'Transfer',
@@ -169,6 +170,13 @@ describe('C-97a — the app catalogue: «label: text» in English and in Italian
         expect(resolveIssueMessage(decimalIssue(code, field), t)).toBe(`${label}: ${TEXT.it[code](max)}`);
     });
 
+    it.each(['en', 'it', 'fr', 'es'] as const)('DF-8, %s: decimalPlacesExceeded is no text of the catalogue any more', async (lang) => {
+        const t = await speak(lang as Language);
+        const key = 'transactions.errors.decimalPlacesExceeded';
+
+        expect(t(key, {values: {max: 10}})).toBe(key);
+    });
+
     it.each(['en', 'it'] as const)('guard, %s: costBasisRequired keeps the text of the catalogue, without the label', async (lang) => {
         const t = await speak(lang);
         const key = 'transactions.errors.costBasisRequired';
@@ -200,12 +208,12 @@ const INTEGER_TEXT: Record<Speech, (max: number) => string> = {
     es: (max) => `Como máximo ${max} cifras en la parte entera`,
 };
 
-/** The C-97a text of `decimalPlacesExceeded` with max 10, per language: proves the language switched (that key exists). */
-const DECIMALS_10: Record<Speech, string> = {
-    en: 'At most 10 decimal places',
-    it: 'Al massimo 10 decimali',
-    fr: 'Au maximum 10 décimales',
-    es: 'Como máximo 10 decimales',
+/** The C-97a text of `significantDigitsExceeded` with max 15, per language: proves the language switched (that key exists). */
+const DIGITS_15: Record<Speech, string> = {
+    en: 'At most 15 significant digits',
+    it: 'Al massimo 15 cifre significative',
+    fr: 'Au maximum 15 chiffres significatifs',
+    es: 'Como máximo 15 cifras significativas',
 };
 
 /** The issue `check_decimal_limits` writes past the integer digits: its English `error` names the field, and differs from the catalogue's text. */
@@ -267,7 +275,7 @@ describe('R13-SEC2 — the app catalogue: integerDigitsExceeded reads «label: t
     // Red today: the key is missing in French and Spanish too.
     it.each(['fr', 'es'] as const)('%s: integerDigitsExceeded reads «label: text» on every field', async (lang) => {
         const t = await speak(lang);
-        expect(t('transactions.errors.decimalPlacesExceeded', {values: {max: 10}}), 'control: the language switched (a C-97a text of the catalogue)').toBe(DECIMALS_10[lang]);
+        expect(t('transactions.errors.significantDigitsExceeded', {values: {max: 15}}), 'control: the language switched (a C-97a text of the catalogue)').toBe(DIGITS_15[lang]);
 
         for (const {field, max} of INTEGER_CASES) {
             const label = t(labelKey(field));
@@ -324,7 +332,7 @@ describe('R13-SEC7-3 — the app catalogue: dateOutOfRange reads «label: text»
     /** What the contract fixes of the resolved message in `lang`, whatever the sentence: the date label in front, the ceiling date, no floor, no unfilled `{min}`. */
     async function expectCeilingMessage(lang: Speech): Promise<void> {
         const t = await speak(lang);
-        expect(t('transactions.errors.decimalPlacesExceeded', {values: {max: 10}}), 'control: the language switched (a C-97a text of the catalogue)').toBe(DECIMALS_10[lang]);
+        expect(t('transactions.errors.significantDigitsExceeded', {values: {max: 15}}), 'control: the language switched (a C-97a text of the catalogue)').toBe(DIGITS_15[lang]);
         expect(t('transactions.fields.date'), 'control: the catalogue labels the date field').toBe(DATE_LABEL[lang]);
 
         const message = resolveIssueMessage(DATE_ISSUE, t);

@@ -25,7 +25,9 @@ commission is inside `Summa`. The plugin splits it by itself when the file expla
 
 The todo `danske_trade_charges_included` carries `split_hint: "trade_charges"`, so the
 **Corrections** step owns the row (`isCashSplitWarning`); `compare_nominal: false`; and `cash`,
-`currency`, `row`, `split_suggestions`. The fee the user splits there is born linked to the trade.
+`currency`, `row`, `split_suggestions` with their codes in the same order
+(`split_suggestion_codes`: `price_currency_unknown`, `trade_confirmation`). The fee the user splits there is born
+linked to the trade.
 The suggestions say the price may be quoted in another currency, and point to the trade
 confirmation in eBanking.
 
@@ -66,11 +68,15 @@ the old-line warning has no `split_hint`. The old line is also proof E2 of the h
 
 ---
 
-## 🇫🇮 Finnish notices {: #finnish-notices }
+## 🗣️ Notices {: #danske-notices }
 
-The parse speaks the language of the files: notice messages, todo messages and evidence comments
-are in Finnish. Evidence tables are titled `Arvopaperitapahtumat` (custody columns) and
-`Tilitapahtumat` (cash columns), with the line numbers of the combined file.
+The files are Finnish; the plugin's own words are **English**: notice and todo messages, evidence
+titles and comments, split suggestions. The wizard words a note by its code and context when it has
+the `importWizard.brimNotice.<code>` key; otherwise the English text is what the user reads.
+
+Evidence tables are titled `Securities transactions` (custody columns) and `Cash transactions`
+(cash columns), with the line numbers of the combined file. Their column names and cells stay as
+in the files.
 
 | Notice | Severity | Says |
 |---|---|---|

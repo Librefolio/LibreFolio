@@ -15,6 +15,7 @@ import {
     type ImportGuideStepId,
 } from '$lib/features/onboarding/onboardingGuideCatalog';
 import {registerClientSessionReset} from '$lib/stores/app/clientSession';
+import {safeInternalPath} from '$lib/utils/internalPath';
 import {createReplayStorageListener, onboarding} from '$lib/stores/app/onboarding.svelte';
 import {isOnboardingProgressDue, isOnboardingStepProgressDue, type OnboardingApi, type OnboardingProgressItem} from '$lib/types/onboarding';
 
@@ -46,11 +47,9 @@ interface OnboardingGuideDependencies {
     navigate?: typeof goto;
 }
 
+/** `value` when it is an in-app path (the one rule, `safeInternalPath`), otherwise none: an absent returnTo stays absent. */
 function safeReturnTo(value: string | null | undefined): string | undefined {
-    if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) {
-        return undefined;
-    }
-    return value;
+    return safeInternalPath(value, '') || undefined;
 }
 
 export function createOnboardingGuide(dependencies: OnboardingGuideDependencies = {}) {

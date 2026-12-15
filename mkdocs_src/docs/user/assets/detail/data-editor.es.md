@@ -46,7 +46,7 @@ Se rechaza un guardado, con un mensaje que indica el evento problemático, cuand
 - **el nuevo Tipo de un evento es el que otro de tus eventos tiene en esa fecha**: intercambiar los tipos de dos eventos en un mismo guardado funciona, y también lo hace eliminar ese otro evento en el mismo guardado;
 - **eliminas un evento al que está vinculada una transacción**: el mensaje indica el evento y cuántas transacciones lo usan. Quita primero el vínculo de esas transacciones;
 - **cambias el Tipo de un desdoblamiento cuyos ajustes vinculados no tienen coste de compra**: sin el desdoblamiento, esas unidades contarían como compradas a un precio desconocido. El mensaje cuenta esos ajustes, incluidos los de un bróker que no puedas ver; asígnales primero un coste de compra y luego cambia el Tipo;
-- **un Importe tiene demasiados dígitos**: un evento conserva como máximo 12 dígitos antes del punto decimal, 6 decimales y 15 cifras significativas;
+- **un Importe tiene demasiados dígitos**: un evento conserva como máximo 12 dígitos antes del punto decimal y 15 cifras significativas, con tantos decimales como estas permitan;
 - **la proporción de un desdoblamiento no es mayor que 0**: escribe 2 para un desdoblamiento de 2 por 1, 0,5 para un contrasplit de 1 por 2;
 - **un Tipo no es uno de los cinco**: esto también proviene de una línea de CSV.
 
@@ -84,6 +84,7 @@ Se rechaza un guardado, con un mensaje que indica el evento problemático, cuand
     En ese archivo, una nota que empieza por `=`, `+`, `-` o `@` lleva un apóstrofo delante, para que una hoja de cálculo la muestre como texto en lugar de ejecutarla como fórmula: la importación elimina ese apóstrofo y la nota vuelve tal como era.
 
 - Las fechas son `YYYY-MM-DD`, y los decimales pueden usar `.` o `,`.
+- Un número con más de 15 cifras significativas se redondea a 15, y el contador bajo la tabla indica cuántos antes de importar (*1 valor redondeado a 15 cifras significativas*).
 - Las columnas se separan con `;` o `,`; con `,`, escribe los decimales con `.`.
 - Las demás columnas se ignoran, así que un archivo de precios exportado por LibreFolio se importa tal cual.
 - La columna `currency` nunca se convierte. En una línea de precios tampoco se comprueba: el precio se almacena en la divisa del activo tal cual. Una línea de evento conserva su divisa, y una que esté en una divisa distinta de la del activo se rechaza al guardar; una vacía toma la del activo. Por lo tanto, antes de importar una copia de seguridad tomada antes de un cambio de divisa, convierte sus importes y escribe la nueva divisa del activo.

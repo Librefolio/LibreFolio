@@ -46,7 +46,7 @@ Un salvataggio viene rifiutato, con un messaggio che indica l'evento responsabil
 - **il nuovo Tipo di un evento è quello che un altro dei tuoi eventi ha in quella data**: scambiare i tipi di due eventi in un unico salvataggio funziona, e funziona anche eliminare quell'altro evento nello stesso salvataggio;
 - **elimini un evento a cui è collegata una transazione**: il messaggio indica l'evento e quante transazioni lo utilizzano. Rimuovi prima il collegamento da quelle transazioni;
 - **cambi il Tipo di uno split le cui rettifiche collegate non hanno un valore di acquisto**: senza lo split, quelle unità risulterebbero acquistate a un prezzo sconosciuto. Il messaggio conta quelle rettifiche, comprese quelle presso un broker che non puoi vedere; assegna loro prima un valore di acquisto, poi cambia il Tipo;
-- **un Importo ha troppe cifre**: un evento conserva al massimo 12 cifre prima della virgola, 6 decimali e 15 cifre significative;
+- **un Importo ha troppe cifre**: un evento conserva al massimo 12 cifre prima della virgola e 15 cifre significative, con tutti i decimali che queste consentono;
 - **il rapporto di uno split non è maggiore di 0**: scrivi 2 per uno split 2 a 1, 0,5 per uno split inverso 1 a 2;
 - **un Tipo non è uno dei cinque**: anche questo deriva da una riga CSV.
 
@@ -84,6 +84,7 @@ Un salvataggio viene rifiutato, con un messaggio che indica l'evento responsabil
     In quel file, una nota che inizia con `=`, `+`, `-` o `@` ha un apostrofo davanti, così che un foglio di calcolo la mostri come testo invece di eseguirla come formula: l'importazione rimuove quell'apostrofo e la nota torna com'era.
 
 - Le date sono in formato `YYYY-MM-DD` e i decimali possono usare `.` o `,`.
+- Un numero con più di 15 cifre significative viene arrotondato a 15, e il contatore sotto la tabella dice quanti prima dell'importazione (*1 valore arrotondato a 15 cifre significative*).
 - Le colonne sono separate da `;` o `,`; con `,`, scrivi i decimali con `.`.
 - Le altre colonne vengono ignorate, quindi un file di prezzi esportato da LibreFolio si importa così com'è.
 - La colonna `currency` non viene mai convertita. Su una riga di prezzo non viene nemmeno controllata: il prezzo viene memorizzato così com'è nella valuta dell'asset. Una riga di evento conserva la propria valuta, e una riga in una valuta diversa da quella dell'asset viene rifiutata al salvataggio; una riga con valuta vuota assume quella dell'asset. Quindi, prima di importare un backup risalente a prima di un cambio di valuta, converti i suoi importi e scrivi la nuova valuta dell'asset.

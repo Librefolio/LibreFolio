@@ -84,8 +84,12 @@ const SRC = resolve(process.cwd(), 'src');
  * `formatCurrencyAmountPlain` and `…Html`, which are listed here on their own merits.
  * The redundancy would be worse than noise — deleting one of those entries to expose
  * it to the gate again would then have no effect at all.
+ *
+ * The compact and exact formatters of DF-8 (Q2) are pinned in `utils/currency/currencyFormat.test.ts`, «compact amounts»:
+ * each of the four is asserted masked with privacy on.
  */
-const SAFE_CALL = /formatCurrencyAmountPlain|formatCurrencyAmountHtml|formatCurrencyAmountNumber|formatCurrencyCodeHtml|formatCurrencyCode\b|formatCurrencyAmount\b|maskable\(|maskFormattedNumber\(/;
+const SAFE_CALL =
+    /formatCurrencyAmountPlain|formatCurrencyAmountHtml|formatCurrencyAmountNumber|formatCompactCurrencyAmountPlain|formatCompactCurrencyAmountHtml|formatExactCurrencyAmountPlain|formatExactCurrencyAmountHtml|formatCurrencyCodeHtml|formatCurrencyCode\b|formatCurrencyAmount\b|maskable\(|maskFormattedNumber\(/;
 const FORM_A = /style\s*:\s*['"]currency['"]/;
 const TEMPLATE_LITERAL = /`[^`]*`/g;
 const INTERPOLATION = /\$\{([^}]*)\}/g;
@@ -211,7 +215,7 @@ const REGISTRY: Site[] = [
     },
     {
         file: 'lib/features/transactions/events/EventCreateMiniModal.svelte',
-        snippet: '`${formatExactDecimal(amountText, {minFrac: 2, maxFrac: 6})} ${assetCurrency}`',
+        snippet: '`${formatExactDecimal(amountText, {minFrac: 2, maxFrac: NO_DECIMAL_CAP})} ${assetCurrency}`',
         status: 'public',
         why: "The success toast for a created asset event. Asset events are asset-level, not the user's (backend/app/db/models.py, class AssetEvent: «Events are NOT transactions — they describe what happens to the asset globally, not what happens in a user's portfolio»), so the amount is public under the 2026-09-22 rule. It was registered as unmasked until that rule existed.",
     },

@@ -42,7 +42,8 @@ The fastest way to import data from an unsupported source is to **paste this ent
 - **Flexible Number Parsing**: Handles both US (`1,234.56`) and European (`1.234,56`) formats.
 - **Transaction Type Mapping**: Maps keywords (`buy`, `acquisto`, `compra`, …) to the `TransactionType` enum.
 - **Low Priority**: `detection_priority = 0`, so specific high-confidence plugins are always tried first.
-- **Version**: `plugin_version` `1.1.0`.
+- **Linked charges**: the `fee` / `tax` columns, or rows of their own tied by `ref` / `parent_ref` ([Fees and taxes](#fees-and-taxes)).
+- **Version**: `plugin_version` `1.2.0`.
 
 ---
 
@@ -57,6 +58,8 @@ The fastest way to import data from an unsupported source is to **paste this ent
 | **`currency`** | Optional | ISO 4217 code (`EUR`, `USD`). Defaults to `EUR`. |
 | **`asset`** | Depends on type | Asset identifier. See [Asset Identifier](#asset-identifier). |
 | **`description`** | Optional | Free text. Stored as the transaction description and as the row context; it is never used to resolve the asset (an empty `asset` cell gets the `UNKNOWN_ROW_<n>` placeholder). |
+| **`fee`**, **`tax`** | Optional | A cost of the row's operation. See [Fees and taxes](#fees-and-taxes). |
+| **`ref`**, **`parent_ref`** | Optional | A name for an operation, and the name a `FEE` or `TAX` row points to. |
 
 !!! warning "TRANSFER, FX_CONVERSION and CASH_TRANSFER are rejected"
 
@@ -189,15 +192,35 @@ Record the reversal as the **opposite transaction** of the original:
 
     `ADJUSTMENT` must have an **empty amount** — it is strictly for quantity-only corrections (stock splits, share gifts). Using ADJUSTMENT for a cash reversal will leave the cash balance wrong.
 
-### 💸 Fees and taxes
+### 💸 Fees and taxes {: #fees-and-taxes }
 
-`FEE` and `TAX` are cash-only transactions (no quantity, no asset required):
+`FEE` and `TAX` are cash-only transactions (no quantity, no asset required). Each is a row of its own, and can be
+[linked](architecture/parse_contract.md#linked-charges) to the operation it was paid for. Never put a fee inside
+the operation's `amount`.
+
+**Columns on the operation's row.** A non-zero `fee` or `tax` cell gives one `FEE` or `TAX`, linked to the row:
+same date, currency, asset and description, with the cell's absolute value as money paid.
 
 ```csv
-date,type,amount,currency,description
-2024-06-01,TAX,-26.00,EUR,Withholding tax on interest
-2024-06-01,FEE,-1.50,EUR,Order fee
+date,type,quantity,amount,currency,asset,fee,tax,description
+2025-01-02,BUY,10,-1000.00,EUR,AAPL,2.00,1.00,Buy with its costs
+2025-03-15,DIVIDEND,,20.00,EUR,AAPL,,5.20,Dividend with its withholding
 ```
+
+**Rows of their own**, for a cost with another date or currency. `ref` names the operation; `parent_ref` on the
+`FEE` or `TAX` row repeats the name. The order of the rows does not matter.
+
+```csv
+date,type,quantity,amount,currency,asset,ref,parent_ref,description
+2025-01-02,BUY,5,-500.00,USD,MSFT,order-1,,Buy
+2025-01-03,FEE,,-1.50,EUR,,,order-1,Order fee billed the next day
+```
+
+- A cost with no `asset` takes the operation's.
+- It stays unlinked when its `parent_ref` names no row or several, a row refused or of a type that cannot have
+  charges, or a row of another asset (notice `cost_ref_unlinked`).
+- On a `FEE` or `TAX` row the `fee` and `tax` columns are not read (`cost_column_not_read`). A cell that is not a
+  number gives no charge (`cost_unreadable`).
 
 ---
 
@@ -217,7 +240,8 @@ HEADER_MAPPINGS = {
 ```
 
 Each header is trimmed and lower-cased before the lookup (`csv_col.lower().strip()`). Headers that
-match no synonym are ignored, and when two headers map to the same field the leftmost wins.
+match no synonym are ignored, and when two headers map to the same field the leftmost wins. `fee`, `tax`,
+`ref` and `parent_ref` have no synonym: a column of an existing file is not read by chance.
 
 The same map drives detection: `can_parse` — through `cannot_parse_reason` — accepts a `.csv`
 only when both `date` and `type` are mapped, so the wizard offers the plugin only for such files.
@@ -236,6 +260,8 @@ only when both `date` and `type` are mapped, so the wizard offers the plugin onl
 3. **Parse Type** — looks up lowercase string in `TYPE_MAPPINGS`
 4. **Parse Numbers** — handles US and European decimal formats
 5. **Handle Assets** — classifies identifier as ticker/ISIN/name; assigns consistent fake asset IDs for batch mapping in BRIM review
+6. **Charges** — the `fee` / `tax` cells become linked rows at once; `parent_ref` rows are linked after the last row
+   (`_link_existing_charge`). The user's `ref` is only a matching key, never the row's `ref` in the output
 
 **Errors.**
 
