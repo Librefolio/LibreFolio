@@ -100,7 +100,7 @@ DAY = date(2025, 3, 10)
 # The column every average here becomes: a per-unit cost basis, RealDecimal(24, 12).
 COST_COLUMN = (Transaction, "cost_basis_override")
 # The codes of C-97's input limit (db/precision.decimal_limit_issue), as the batch reports them.
-LIMIT_CODES = ("decimalPlacesExceeded", "significantDigitsExceeded", "integerDigitsExceeded")
+LIMIT_CODES = ("significantDigitsExceeded", "integerDigitsExceeded")  # decimalPlacesExceeded went with DF-8
 AUTO_MODES = ("auto", "auto-detail")
 # The amount an Auto row carries: in the limit, and not any pool's average, so a written cost of 1 would mean the
 # amount sent was kept instead of the average computed.
@@ -122,11 +122,11 @@ class Pool:
         return Decimal(self.cost) / Decimal(self.quantity)
 
 
-# Periodic averages: past the column's 12 decimals as computed. 200 / 3 rounds up (half-even, never a cut); for
-# 1000000 / 3 the 15 significant digits bind before the 12 decimals do.
-HUNDRED_OVER_THREE = Pool(cost="100", quantity="3", column_value="33.333333333333")
+# Periodic averages: past the column's 15 significant digits as computed (DF-8, 15/12/2026: the 12 decimals no longer
+# bind; 33.333333333333 and 66.666666666667 before). 200 / 3 rounds up (half-even, never a cut).
+HUNDRED_OVER_THREE = Pool(cost="100", quantity="3", column_value="33.3333333333333")
 THOUSAND_OVER_THREE = Pool(cost="1000", quantity="3", column_value="333.333333333333")
-TWO_HUNDRED_OVER_THREE = Pool(cost="200", quantity="3", column_value="66.666666666667")
+TWO_HUNDRED_OVER_THREE = Pool(cost="200", quantity="3", column_value="66.6666666666667")
 MILLION_OVER_THREE = Pool(cost="1000000", quantity="3", column_value="333333.333333333")
 PERIODIC_POOLS = [
     pytest.param(HUNDRED_OVER_THREE, id="100-over-3"),

@@ -78,7 +78,9 @@ transazione copia anche le sue spese collegate ([Clona](linked-charges/list.md#c
 ### 📋 Copiare righe
 
 Seleziona le righe e apri **Copia** nella barra di selezione: **Copia N righe** o **Copia N righe con intestazione**. Copia ogni
-riga selezionata, anche quelle in altre pagine, come testo per un foglio di calcolo, con i valori così come li mostra lo schermo.
+riga selezionata, anche quelle in altre pagine, come testo per un foglio di calcolo, con i valori così come li mostra lo schermo, tranne
+i numeri: la tabella li mostra corti (2 decimali, o le prime 2 cifre significative di un numero più piccolo:
+0,026 per 0,02600996), e **Copia** copia ogni cifra.
 
 Su un telefono **Copia** è nella barra in fondo, e anche il menu di una riga selezionata la offre.
 

@@ -76,12 +76,11 @@ async function storeLoadedWith(items: unknown[]) {
 }
 
 // The warm-up imports the very graph the cases import (`$lib/api` mocked the same way, so the real
-// client is never transformed). 60 s is a budget for the cold transform alone, as in GapFixStep and
-// ParseDetailModal. Its mock is never called, and the store it loads is discarded by the first reset.
+// client is never transformed). Its mock is never called, and the store it loads is discarded by the first reset.
 beforeAll(async () => {
     mockListRoutes([]);
     await import('./fxRoutesStore');
-}, 60_000);
+});
 
 beforeEach(() => {
     vi.resetModules();

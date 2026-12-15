@@ -27,14 +27,11 @@
  * is also why the component is mounted with that runtime's own `mount` and not with `render` from
  * `$test/component`: `@testing-library/svelte` is loaded once per file and may hold another runtime.
  *
- * Two modules BrokerIcon imports are replaced, and neither is under test:
- * - `lucide-svelte`, by an inert `Briefcase`. Its barrel loads every icon of the library — some 1,900
- *   modules — and the fresh modules make every case load it again: with it, each case spent its whole
- *   5 s budget on the import. What the cases look at is the briefcase's container,
- *   `broker-icon-fallback`, which is BrokerIcon's own markup and stays real.
- * - the broker store, which BrokerIcon asks for a broker's icon fields only when it is given none: never
- *   with these props, as the cases check. Its real module would bring the lucide barrel back, through
- *   the role helpers.
+ * The briefcase stays real (Vitest loads only the icons a file names, `scripts/vitest-lucide-icons.mjs`); the
+ * cases look at its container, `broker-icon-fallback`, which is BrokerIcon's own markup.
+ *
+ * One module BrokerIcon imports is replaced, and it is not under test: the broker store, which BrokerIcon asks for
+ * a broker's icon fields only when it is given none — never with these props, as the cases check.
  */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
@@ -58,11 +55,6 @@ vi.mock('$lib/i18n', async () => {
     const {readable} = await import('svelte/store');
     return {_: readable((key: string) => key)};
 });
-
-// A Svelte 5 component is a function of (anchor, props): this one draws nothing.
-vi.mock('lucide-svelte', () => ({
-    Briefcase: () => {},
-}));
 
 /** A plugin made for one broker, ranked as the backend ranks those (100). */
 const DEDICATED = {code: 'broker_directa', icon_url: '/plugins/directa.svg', detection_priority: 100};

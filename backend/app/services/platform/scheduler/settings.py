@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.db.session import get_async_engine
 from backend.app.schemas.settings import SETTINGS_REGISTRY
 from backend.app.services.accounts.global_settings_service import get_setting_value
+from backend.app.utils.switch import switch_on
 
 try:
     from zoneinfo import ZoneInfo
@@ -88,7 +89,7 @@ async def load_scheduler_settings() -> SchedulerSettings:
         sync_times = _parse_times("06:00,23:00")
 
     return SchedulerSettings(
-        scheduler_enabled=enabled if isinstance(enabled, bool) else str(enabled).lower() == "true",
+        scheduler_enabled=switch_on(enabled),
         current_price_frequency_minutes=int(freq) if freq else 10,
         history_sync_times=sync_times,
         history_sync_days=_parse_days(str(days_csv)) if days_csv else _parse_days("mon,tue,wed,thu,fri,sat"),

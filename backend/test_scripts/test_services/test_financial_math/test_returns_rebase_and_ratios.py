@@ -978,3 +978,15 @@ class TestADayChangeOfANegativePrice:
         assert house == today == 0
         assert str(today) == today_text, f"precondition: HEAD's text, got {today}"
         assert str(house) == "0.0000", f"HEAD said {today}"
+
+
+class TestIndexBase100:
+    """``index_base_100(base, value)``: ``value / base * 100``; ``None`` without a number or on a zero base."""
+
+    @pytest.mark.parametrize(("base", "value", "expected"), [("80", "100", "125"), ("100", "100", "100"), ("100", "0", "0"), ("-50", "-25", "50")])
+    def test_the_value_on_the_index_of_the_base(self, base, value, expected):
+        assert returns.index_base_100(Decimal(base), Decimal(value)) == Decimal(expected)
+
+    @pytest.mark.parametrize(("base", "value"), [("0", "100"), (None, "100"), ("100", None), (None, None)])
+    def test_no_number_without_a_base(self, base, value):
+        assert returns.index_base_100(_dec(base), _dec(value)) is None

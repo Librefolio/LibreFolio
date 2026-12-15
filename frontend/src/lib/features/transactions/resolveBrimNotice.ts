@@ -13,12 +13,16 @@
  *     `brimNoticeValues` (money, prices and quantities, below)
  *   - miss   → fall back to the plugin's own `message`, never to the raw code.
  *   - the comment under an evidence table follows the same contract with
- *     `importWizard.brimEvidence.<code>` (`resolveBrimEvidenceComment`).
+ *     `importWizard.brimEvidence.<code>` (`resolveBrimEvidenceComment`); under a field todo's tables the
+ *     code is its reason code (`resolveBrimTodoEvidence`).
+ *   - the split suggestions of a todo are worded by `importWizard.brimSuggestion.<code>`
+ *     (`resolveBrimSplitSuggestions`).
  *
  * Only notices worth polishing need a key; everything else keeps working.
  */
-import type {BrimNotice} from '$lib/types';
+import type {BrimEvidence, BrimNotice} from '$lib/types';
 import {formatMessageFigures, formatMoneyFigureAnyCurrency, type MessageFigures} from '$lib/utils/currency/messageFigures';
+import {translateOr} from '$lib/utils/core/translateOr';
 
 type TranslateFn = (key: string, opts?: {values?: Record<string, any>}) => string;
 
@@ -68,9 +72,7 @@ export function resolveBrimNoticeMessage(notice: BrimNotice, t: TranslateFn): st
     // `n` is the conventional count placeholder across the i18n catalogue.
     if (values.n === undefined && typeof values.row_count === 'number') values.n = values.row_count;
 
-    const key = `importWizard.brimNotice.${code}`;
-    const translated = t(key, {values});
-    return translated === key ? notice.message : translated;
+    return translateOr((key) => t(key, {values}), `importWizard.brimNotice.${code}`, notice.message);
 }
 
 /**
@@ -82,9 +84,35 @@ export function resolveBrimNoticeMessage(notice: BrimNotice, t: TranslateFn): st
  */
 export function resolveBrimEvidenceComment<C>(notice: BrimNotice, comment: C, t: TranslateFn): C | string {
     if (typeof comment !== 'string' || !comment || !notice.code) return comment;
-    const key = `importWizard.brimEvidence.${notice.code}`;
-    const translated = t(key, {values: brimNoticeValues(notice.context)});
-    return translated === key ? comment : translated;
+    return translateOr((key) => t(key, {values: brimNoticeValues(notice.context)}), `importWizard.brimEvidence.${notice.code}`, comment);
+}
+
+/**
+ * The title of an evidence table. A title the plugin built carries a stable `title_code` (IP-10): the key
+ * `importWizard.evidenceTitles.<title_code>` words it when it exists, the plugin's own text otherwise. A table with no code
+ * keeps its title as written. The generated client may not type the code yet, so it is read beside the typed fields.
+ */
+export function resolveBrimEvidenceTitle(evidence: {title?: string | null}, t: TranslateFn): string {
+    const title = evidence.title ?? '';
+    const code = (evidence as {title_code?: unknown}).title_code;
+    if (typeof code !== 'string' || !code) return title;
+    return translateOr((key) => t(key), `importWizard.evidenceTitles.${code}`, title);
+}
+
+/**
+ * The columns of an evidence table. The columns of the user's file are never translated: they are the names in his own
+ * export. A column the plugin built has a code in `header_codes` (the list is empty, or as long as `headers` with `""` for a
+ * column of the file): `importWizard.evidenceColumns.<code>` words it when it exists, its text otherwise. A list of another
+ * length is not trusted: every column stays as written.
+ */
+export function resolveBrimEvidenceHeaders(evidence: {headers?: string[] | null}, t: TranslateFn): string[] {
+    const headers = evidence.headers ?? [];
+    const codes = (evidence as {header_codes?: unknown}).header_codes;
+    if (!Array.isArray(codes) || codes.length !== headers.length) return [...headers];
+    return headers.map((header, index) => {
+        const code = codes[index];
+        return typeof code === 'string' && code ? translateOr((key) => t(key), `importWizard.evidenceColumns.${code}`, header) : header;
+    });
 }
 
 /** What the wording of a BRIM field todo depends on: `ImportTodo` fits, and so does the raw schema once mapped. */
@@ -103,7 +131,43 @@ export interface BrimTodoText {
  */
 export function resolveBrimTodoMessage(todo: BrimTodoText, t: TranslateFn): string {
     if (!todo.reasonCode) return todo.message;
-    const key = `importWizard.brimNotice.${todo.reasonCode}`;
-    const translated = t(key, {values: brimNoticeValues(todo.context)});
-    return translated === key ? todo.message : translated;
+    return translateOr((key) => t(key, {values: brimNoticeValues(todo.context)}), `importWizard.brimNotice.${todo.reasonCode}`, todo.message);
+}
+
+/**
+ * The evidence tables of a field todo, each comment worded by the todo's reason code: the key
+ * `importWizard.brimEvidence.<reasonCode>` (with `context` as values) replaces the plugin's comment when it exists.
+ * Without a key, without a reason code, or for a table without a comment, the table is handed back as written. Nothing
+ * else in a table changes and the input is never written to.
+ */
+export function resolveBrimTodoEvidence(todo: {reasonCode: string; context?: unknown; evidence?: BrimEvidence[] | null}, t: TranslateFn): BrimEvidence[] {
+    const tables = todo.evidence ?? [];
+    if (!todo.reasonCode) return [...tables];
+    const key = `importWizard.brimEvidence.${todo.reasonCode}`;
+    const values = brimNoticeValues(todo.context);
+    return tables.map((table) => {
+        const comment: unknown = table.comment;
+        if (typeof comment !== 'string' || !comment) return table;
+        return {...table, comment: translateOr((k) => t(k, {values}), key, comment)};
+    });
+}
+
+/**
+ * The split suggestions of a todo (`context.split_suggestions`, sentences), each worded by the code at the same index of
+ * `context.split_suggestion_codes`: `importWizard.brimSuggestion.<code>` when the code and the key exist, else the
+ * plugin's sentence. Codes of another length than the sentences, or none, leave every sentence as written. Non-string
+ * and empty sentences are dropped, the pairing being by the original index.
+ */
+export function resolveBrimSplitSuggestions(context: unknown, t: TranslateFn): string[] {
+    const ctx = typeof context === 'object' && context !== null ? (context as Record<string, unknown>) : {};
+    const sentences = ctx.split_suggestions;
+    if (!Array.isArray(sentences)) return [];
+    const codes = Array.isArray(ctx.split_suggestion_codes) && ctx.split_suggestion_codes.length === sentences.length ? ctx.split_suggestion_codes : null;
+    const shown: string[] = [];
+    sentences.forEach((sentence, index) => {
+        if (typeof sentence !== 'string' || sentence === '') return;
+        const code = codes?.[index];
+        shown.push(typeof code === 'string' && code ? translateOr(t, `importWizard.brimSuggestion.${code}`, sentence) : sentence);
+    });
+    return shown;
 }

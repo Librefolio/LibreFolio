@@ -11,9 +11,12 @@ from backend.app.services.pac_allocator.issues import field_path
 from backend.app.services.pac_allocator.normalize.base import _NormalizerBase
 from backend.app.services.pac_allocator.numeric import ExactRatio
 
-# Half a unit of the tenth decimal: the rounding error of an FX rate stored as
-# Numeric(24, 10) (``backend/app/db/models/market_data.py``, ``FxRate.rate``).
+# Half a unit of the tenth decimal: the rounding error of an FX rate stored before DF-8, cut to 10 decimal places
+# (``FxRate.rate``); such rows stay in the database.
 _FX_STORED_RATE_HALF_UNIT = ExactRatio(1, 2 * 10**10)
+# The relative error of an FX rate stored since DF-8 (15/12/2026): cut at its 15th significant digit
+# (``db/precision.truncate_fx_rate``), so it is off by less than one unit of the 15th digit, 10**-14 of the rate.
+_FX_STORED_RATE_SIGNIFICANT_UNIT = ExactRatio(1, 10**14)  # REAL_SIGNIFICANT_DIGITS (15) - 1; the planner reads no db module
 
 
 class _FxRules(_NormalizerBase):
@@ -143,7 +146,7 @@ class _FxRules(_NormalizerBase):
                         )
                     ),
                     ExactRatio(0),
-                )
+                ) + _FX_STORED_RATE_SIGNIFICANT_UNIT * ExactRatio(3)
                 if cross * kept * to_valuation > direct * (ExactRatio(1) + band):
                     self.reported_fx_rate_inconsistent.add(pair)
                     self.issue(

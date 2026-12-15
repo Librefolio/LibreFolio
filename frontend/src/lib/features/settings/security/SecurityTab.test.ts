@@ -141,10 +141,9 @@ type TabComponent = Component<{checks?: SecurityChecksStore}>;
 
 // --- The modules under test, loaded once, in a hook with its own budget --------------------------------------------------
 
-// Lazy globs rather than literal imports, as in `GapFixStep.test.ts`. The first transform of the tab is cold: its icons
-// come from the `lucide-svelte` barrel, whose first import was measured at ~27 s on this machine (1-minute load ~31) —
-// far past a test's 5 s, within a hook's budget. A budget for transforming modules, not a wait on the product. A
-// missing module fails each test on its own, naming it; the type check does not depend on the modules landing first.
+// Lazy globs rather than literal imports, as in `GapFixStep.test.ts`. The first transform of the tab is cold, so it runs
+// in a hook: a budget for transforming modules, not a wait on the product, and never part of a case's 5 s. A missing
+// module fails each test on its own, naming it; the type check does not depend on the modules landing first.
 const STORE_MODULES = import.meta.glob<Record<string, unknown>>('./securityChecks.svelte.ts');
 const TAB_MODULES = import.meta.glob<Record<string, unknown>>('./SecurityTab.svelte');
 
@@ -174,7 +173,7 @@ beforeAll(async () => {
     } catch (error) {
         loaded = {error};
     }
-}, 120_000);
+});
 
 function subjects(): Subjects {
     if (loaded === undefined) throw new Error('the Security tab was never loaded: its beforeAll did not run');

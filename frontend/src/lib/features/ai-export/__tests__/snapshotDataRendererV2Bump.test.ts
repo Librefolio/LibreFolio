@@ -5,7 +5,7 @@
  * `broker.concentration_comparison` keep their schema-1 payload shape; v2 only makes a slice percent `null` when the
  * slices sum to zero or less (MF-C2), moves the shares through `percent_of` and splits the `reason_code` of an
  * unavailable comparison (T-U9). A version the compact renderer does not list silently falls back to YAML, so the
- * list in `snapshotDataRenderer.ts` must carry the new number: this file pins that, without freezing any prompt wording.
+ * list in `templates/snapshot/componentVersions.ts` must carry the new number: this file pins that, without freezing any prompt wording.
  */
 import {describe, expect, it} from 'vitest';
 
@@ -82,5 +82,27 @@ describe('AI Export v2 bump — T-U9, MF-C2 and F-AI (b)', () => {
         const [, payload] = V2_SECTIONS[0];
         const content = render('portfolio.allocations_cash', 2, payload);
         expect(content).toContain('null');
+    });
+});
+
+/** AX-4: a ratio that may now be unavailable (a zero total, an incomplete coverage) or a converted amount. */
+const AX4_BUMPS: ReadonlyArray<[string, number]> = [
+    ['portfolio.technical_coverage', 2],
+    ['broker.technical_coverage', 2],
+    ['portfolio.technical_breadth', 2],
+    ['broker.technical_breadth', 2],
+    ['portfolio.technical_indicators', 3],
+    ['broker.technical_indicators', 3],
+    ['asset.performance', 2],
+    ['fx.exposure_base_quote', 2],
+];
+
+describe('AI Export version bumps of AX-4', () => {
+    it.each(AX4_BUMPS)('%s v%i renders compactly, not as YAML', (componentId, version) => {
+        expect(render(componentId, version, {states: [], assets: [], rows: []})).not.toContain(FALLBACK);
+    });
+
+    it.each(AX4_BUMPS)('%s: the version after v%i falls back to YAML', (componentId, version) => {
+        expect(render(componentId, version + 1, {states: [], assets: [], rows: []})).toContain(FALLBACK);
     });
 });

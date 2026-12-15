@@ -1842,3 +1842,78 @@ describe('PriceChartFull — the overlay’s chart type and view mode (85 BTN-3)
         expect(absolute).toHaveAttribute('aria-pressed', 'false');
     });
 });
+
+describe('PriceChartFull — a series that opens at 0, in percentage view (K7a L5, N65)', () => {
+    /*
+     * The one Δ% rule of the charts is `changePct`: a start of 0 has no change, the move is unknown. The percentage view
+     * follows it. It used to draw the absolute values on a % axis (the main series) and a flat 0 % (the ghost of the original
+     * currency); now the main series draws no point, at every resolution, and the ghost draws none but keeps its label.
+     */
+    const OPENING_AT_ZERO = (days: LineDataPoint[]): LineDataPoint[] => days.map((point, index) => ({...point, value: index === 0 ? 0 : point.value}));
+
+    /** The values of every line series that carries the main label, on the last draw. */
+    function mainValues(): unknown[][] {
+        return seriesIn(lastDraw() as ChartOption)
+            .filter((entry) => entry.type === 'line' && entry.name === 'EUR')
+            .map((entry) => entry.data as unknown[]);
+    }
+
+    async function showPercentage(): Promise<void> {
+        await fireEvent.click(screen.getByTestId('chart-view-percentage'));
+        await waitFor(() => expect(screen.getByTestId('chart-view-percentage')).toHaveAttribute('aria-pressed', 'true'));
+    }
+
+    it('draws the absolute values in absolute view, and no point in percentage view', async () => {
+        mountPriceChart({data: OPENING_AT_ZERO(DATA), hideToolbar: true});
+        await waitFor(() =>
+            expect(
+                mainValues()
+                    .flat()
+                    .filter((value) => typeof value === 'number').length,
+                'barrier: the absolute view draws the values',
+            ).toBeGreaterThan(0),
+        );
+
+        await showPercentage();
+        await waitFor(() => expect(mainValues().flat().length, 'barrier: the chart redrew').toBeGreaterThan(0));
+        expect(
+            mainValues()
+                .flat()
+                .filter((value) => value !== null && value !== undefined),
+        ).toEqual([]);
+    });
+
+    it.each([
+        ['weekly', WEEKLY_PLOT_WIDTH, WEEK_ENDS],
+        ['monthly', OPEN_MONTHLY_PLOT_WIDTH, MONTH_ENDS],
+    ] as const)('draws no point at the %s resolution either: a bucket of empty days stays empty', async (resolution, width, ends) => {
+        mountPriceChart({data: OPENING_AT_ZERO(CALENDAR_DAYS), hideToolbar: true}, width);
+        await drawnOver([...ends], resolution);
+
+        await showPercentage();
+        await drawnOver([...ends], resolution);
+        await waitFor(() => expect(mainValues().flat().length).toBeGreaterThan(0));
+        expect(
+            mainValues()
+                .flat()
+                .filter((value) => value !== null && value !== undefined),
+        ).toEqual([]);
+    });
+
+    it('keeps the main row’s «converted» badge when the ghost of the original currency opens at 0', async () => {
+        const converted = DATA.map((point, index) => ({...point, originalValue: index === 0 ? 0 : point.value * 1.1, originalCurrency: 'USD', originalCurrencyFlag: '🇺🇸'}));
+        mountPriceChart({data: converted, displayCurrency: 'EUR', displayCurrencyFlag: '🇪🇺', mainCurrency: 'USD', mainCurrencyFlag: '🇺🇸', hideToolbar: true});
+        await drawnOver(
+            DATA.map((point) => point.date),
+            'daily',
+        );
+        await showPercentage();
+        await drawnOver(
+            DATA.map((point) => point.date),
+            'daily',
+        );
+
+        const row = tooltipLines(axisTooltipHtml('2024-03-04', [{seriesName: 'EUR', value: 5}])).join(' ');
+        expect(row, 'the badge names the display currency, marked as converted: the data is converted even if its ghost draws nothing').toContain('(🇪🇺 EUR) 💱');
+    });
+});

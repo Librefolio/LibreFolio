@@ -71,6 +71,7 @@ except ImportError:  # pragma: no cover - not POSIX: the restores of one process
 from backend.app.config import get_data_dir
 from backend.app.config.platform import instance_blocked
 from backend.app.logging_config import get_logger
+from backend.app.services.platform import data_mark
 from backend.app.services.platform.instance_backup import restart
 from backend.app.services.platform.instance_backup.jobs import _lock_held
 from backend.app.services.platform.instance_backup.outcome import drop_ticket, issue_ticket
@@ -573,6 +574,7 @@ def recover_unreadable_restore(data_dir: Path | None = None, *, now: datetime | 
             _fsync_dir(data_dir)
         except (OSError, BackupPathError) as exc:
             logger.critical("The data of before could not be put back: the data directory may be half restored", error=str(exc), moved_back=moved_back)
+            data_mark.mark_changed(data_dir)  # folders may have moved
             raise RestoreApplyError("The data of before could not be put back: the data directory may be half restored") from exc
         with contextlib.suppress(OSError):
             if is_plain_dir(previous) and not any(previous.iterdir()):
@@ -580,6 +582,8 @@ def recover_unreadable_restore(data_dir: Path | None = None, *, now: datetime | 
         kept = f"{restore_state_path(data_dir).name}.unreadable-{now.astimezone(UTC):%Y%m%dT%H%M%SZ}"
         os.rename(restore_state_path(data_dir), restore_state_path(data_dir).with_name(kept))
         _fsync_dir(restore_dir(data_dir))
+    if moved_back or set_aside:
+        data_mark.mark_changed(data_dir)
     logger.warning("An unreadable restore was recovered: the data of before is back", reason=problem.reason, moved_back=moved_back, set_aside=set_aside)
     return RecoveredRestore(moved_back=tuple(moved_back), set_aside=tuple(set_aside), state_kept_as=kept)
 
@@ -1052,6 +1056,7 @@ def _swap(data_dir: Path, state: RestoreState, boot: Boot, now: datetime) -> Res
         except (OSError, BackupPathError) as exc:
             logger.error("The restore could not move the folders into place: the data of before is put back", error=str(exc))
             return _undo(data_dir, journal, "swap_failed", now)
+        data_mark.mark_changed(data_dir)  # the data is the backup's from here: a copy made before this is another data's
         logger.warning("Restore applied: this start must complete for it to be kept", stage_id=state.stage_id, action=state.action, pid=boot.pid)
         return applied
 
@@ -1126,10 +1131,12 @@ def _undo(data_dir: Path, state: RestoreState, reason: RollbackReason, now: date
         _fsync_dir(data_dir)
     except (OSError, BackupPathError) as exc:
         logger.critical("The data directory is half restored: the restore could not be undone, and LibreFolio does not start on it", reason=reason, error=str(exc))
+        data_mark.mark_changed(data_dir)  # folders may have moved
         raise RestoreApplyError("The data directory is half restored: the undo of the restore failed") from exc
     with contextlib.suppress(OSError):
         if is_plain_dir(previous) and not any(previous.iterdir()):
             previous.rmdir()
+    data_mark.mark_changed(data_dir)
     logger.error("Restore rolled back: the data of before is back", reason=reason, stage_id=state.stage_id)
     return _record(data_dir, state.model_copy(update={"status": "rolled_back", "finished_at": now}))
 
@@ -1164,6 +1171,7 @@ def finish_pending_restore(data_dir: Path | None = None, *, boot: Boot | None = 
                 update["owner_outcome"] = None  # the account no longer fits the rule: treated as B5-1j, the first start gives the link
             state = state.model_copy(update=update)
             _write_state(data_dir, state)
+            data_mark.mark_changed(data_dir)  # accounts and links were rewritten with sqlite3, which no listener sees
             if kept is None:
                 logger.warning("Restore committed: every session ended, the backup's one-time links revoked", stage_id=state.stage_id, session_version=value, links_revoked=revoked)
             else:

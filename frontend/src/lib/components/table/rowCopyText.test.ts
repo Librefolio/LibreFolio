@@ -24,6 +24,11 @@ afterEach(() => {
 });
 
 describe('cellScreenText', () => {
+    it('DF-8 (Q2): an amount shown compact copies the whole value of its data-copy-text, the rest of the cell as shown', () => {
+        const td = cell('<span class="currency-amount" data-copy-text="-0.02600996">-0.026</span> <span>$</span> <span>USD</span>');
+        expect(cellScreenText(td)).toBe('-0.02600996 $ USD');
+    });
+
     it('a plain cell', () => {
         expect(cellScreenText(cell('Apple Inc.'))).toBe('Apple Inc.');
     });

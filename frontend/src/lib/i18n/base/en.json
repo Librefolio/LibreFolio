@@ -158,7 +158,9 @@
     "switchOn": "ON",
     "switchOff": "OFF",
     "clipboardSizeK": "({count}K characters)",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "copyEmail": "Copy email",
+    "emailCopied": "Email copied to clipboard"
   },
   "csvImport": {
     "title": "Import CSV Data",
@@ -197,6 +199,7 @@
     "statusValidRows": "{count, plural, one {# valid row} other {# valid rows}}",
     "statusErrors": "{count, plural, one {# error} other {# errors}}",
     "statusDuplicates": "duplicate {label}s",
+    "statusRounded": "{count, plural, one {# value rounded to 15 significant digits} other {# values rounded to 15 significant digits}}",
     "duplicatesShort": "duplicates"
   },
   "dataEditor": {

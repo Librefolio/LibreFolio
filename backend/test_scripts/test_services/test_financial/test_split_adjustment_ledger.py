@@ -10,15 +10,15 @@ A stock split reaches the ledger as a SPLIT asset event (``value`` = the ratio) 
 - the average cost (``financial_math/average_cost.py``, ``cost_movement_from_transaction`` with ``split_linked``) ADDS the row's QUANTITY to the pool
   and leaves the cost alone.
 
-They agree only when ``row quantity = shares held x (ratio - 1)``. That is what the plugin's new ``rounding_delta`` in the ``possible_split``
-context reports. This file pins the numbers, never a formula: each expectation is written by hand, and the same history is read in a second,
+They agree only when ``row quantity = shares held x (ratio - 1)``. That is the gap the plugin's ``possible_split`` ratio (the exact one the file implies, D4)
+leaves for the user to see: the row is the file's, the event's ratio is the user's. This file pins the numbers, never a formula: each expectation is written by hand, and the same history is read in a second,
 equivalent configuration (the row written without a cost: what the book's own split writes) to prove the two agree.
 
 Cases (the lot W5-2b brief, in its letters):
 - (b) a linked row, 10 shares bought at 100 and a 2:1 split with a row of 10: 20 shares, total cost 1000, average 50, in the lots and in the
   Dashboard, the same with the row at cost 0 as without cost;
 - (c) 0.08215962 shares held and a 3:1 split: a row of 0.16431924 (exact) agrees across the engines; a row rounded to 0.1643 does NOT: it records
-  the difference (this is the case the plugin flags with ``rounding_delta``);
+  the difference (this is the case the plugin's exact ratio, 2.99878…, shows instead of snapping to 3);
 - (d) a sale before the split: 10 bought, 4 sold, a 2:1 split with a row of 6: 12 shares, the cost of the 6 left, average halved;
 - (a) a row NOT linked to an event: the total cost stays, the new shares are a lot at cost 0 and the average falls;
 - (e) one asset at two brokers, each with its own row on the same event;
@@ -299,8 +299,8 @@ ROUNDING_GAP = Decimal("0.00001924")  # 0.1643 - 0.16431924 in absolute value: F
 
 
 class TestRoundingOfTheRow:
-    """(c) The engines agree when the row is ``held x (ratio - 1)`` and differ by the rounding of the row when it is not. The plugin's
-    ``rounding_delta`` is the same gap seen at import time."""
+    """(c) The engines agree when the row is ``held x (ratio - 1)`` and differ by the rounding of the row when it is not. The
+    plugin's exact ratio is the same gap seen at import time (no snapped ratio, no delta: D4)."""
 
     async def _build(self, session: AsyncSession, row: str, how: str = ZERO_COST) -> Book:
         book = await _book(session, "c", {BUY_DAY: "100", READING_DAY: "35"})
@@ -338,7 +338,7 @@ class TestRoundingOfTheRow:
     async def test_a_rounded_row_leaves_fifo_with_the_shares_the_average_cost_does_not_count(self, session):
         """CURRENT BEHAVIOUR, not an endorsement. A row of 0.1643 on a split of ratio 3 over 0.08215962 held: the FIFO lots follow the RATIO
         (0.08215962 x 3 = 0.24647886), the average-cost line follows the ROW (0.08215962 + 0.1643 = 0.24645962). The gap, 0.00001924, is exactly what
-        the plugin now reports as ``rounding_delta`` (held x (suggested ratio - 1) - row)."""
+        a user who types a round ratio over the plugin's exact one creates (held x (ratio - 1) - row)."""
         book = await self._build(session, ROUNDED_ROW)
 
         view = await _read(session, book)

@@ -22,6 +22,7 @@
 import {fillCounts, mapDateToBucket} from '$lib/components/charts/timeSeriesAggregation';
 import type {PortfolioBrokerPnlHistoryPoint, PortfolioCostHistoryPoint, PortfolioDepositHistoryPoint, PortfolioHistoryPoint, PortfolioIncomeHistoryPoint, PortfolioAcquisitionFundingPoint, PortfolioPnlCandlePoint} from '$lib/stores/portfolio/portfolioStore.svelte';
 import {addDays} from '$lib/utils/dateOnly';
+import {ratioToPercent} from '$lib/utils/rangeChange';
 import {alignAt, coveredRange, type LinePoint, type StepSpan} from '$lib/utils/stepSeries';
 import {alignFlowToDates, amountOf, type AggregationInputs, type BrokerPnlSeries, type DailyCandle, type EurStackedData, type PctValues} from './growthChartData';
 import {calendarPeriodOf, countSpannedPeriods, type LadderRung} from './growthLadderBuckets';
@@ -95,12 +96,9 @@ export function witnessDays(sources: StepSources, extra: readonly string[] = [])
 function pctValuesOf(history: StepSources['history'], mwrrLine: StepSources['mwrrLine'], dates: readonly string[]): PctValues {
     const cumulative = new Map(mwrrLine.map((point) => [point.date, point.cumulative]));
     return {
-        mwrrCum: dates.map((date) => {
-            const value = cumulative.get(date);
-            return value != null ? Number(value) * 100 : null;
-        }),
-        twrr: alignAt(history, dates, (point) => (point.twrr != null ? Number(point.twrr) * 100 : null)).map((value) => value ?? null),
-        roi: alignAt(history, dates, (point) => (point.roi != null ? Number(point.roi) * 100 : null)).map((value) => value ?? null),
+        mwrrCum: dates.map((date) => ratioToPercent(cumulative.get(date))),
+        twrr: alignAt(history, dates, (point) => ratioToPercent(point.twrr)).map((value) => value ?? null),
+        roi: alignAt(history, dates, (point) => ratioToPercent(point.roi)).map((value) => value ?? null),
     };
 }
 

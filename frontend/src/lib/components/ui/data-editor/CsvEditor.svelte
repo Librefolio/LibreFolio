@@ -11,6 +11,8 @@
   - Parsed valid points emitted via onvalidchange callback
   - Scroll-to-line API
   - Error messages per line
+  - A number past 15 significant digits is rounded half-even at its 15th, and the status bar counts them (DF-8, Q5: a
+    pasted file is read like an import; a value typed in a cell is refused instead)
 
   Uses Svelte 5 runes ($state, $derived, $props).
 -->
@@ -18,6 +20,7 @@
     import {tick} from 'svelte';
     import {t} from '$lib/i18n';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import {expandScientificNotation, roundToSignificantDigits} from '$lib/utils/core/parseDecimalInput';
 
     // =========================================================================
     // Types (exported for external use)
@@ -79,8 +82,11 @@
      * - Both `.` and `,` present: last one = decimal separator, other = thousands
      * - Only `,`: treated as decimal separator (0,6045 → 0.6045)
      * - Only `.`: standard parseFloat
+     *
+     * A value past 15 significant digits is rounded half-even at its 15th, on its text (DF-8, Q5), and `rounded` says
+     * so: the value saved is the rounded one, and the status bar tells the user how many were.
      */
-    function parseNumber(raw: string): number {
+    function parseNumber(raw: string): {value: number; rounded: boolean} {
         let s = raw.replace(/_/g, '');
         const lastDot = s.lastIndexOf('.');
         const lastComma = s.lastIndexOf(',');
@@ -96,10 +102,13 @@
         }
 
         if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(s)) {
-            return Number.NaN;
+            return {value: Number.NaN, rounded: false};
         }
-        const value = Number(s);
-        return Number.isFinite(value) ? value : Number.NaN;
+        const unsigned = s.startsWith('+') ? s.slice(1) : s;
+        const plain = /[eE]/.test(unsigned) ? expandScientificNotation(unsigned) : unsigned;
+        const fitted = plain === null ? null : roundToSignificantDigits(plain);
+        const value = Number(fitted?.value ?? unsigned);
+        return Number.isFinite(value) ? {value, rounded: fitted?.rounded ?? false} : {value: Number.NaN, rounded: false};
     }
 
     /** Parse one RFC 4180-style record, including quoted separators and escaped quotes. */
@@ -281,6 +290,8 @@
         parsed?: ParsedRow;
         duplicate?: boolean;
         isHeader?: boolean;
+        /** How many of the line's numbers were rounded at their 15th significant digit (DF-8, Q5). */
+        rounded?: number;
     }
 
     let lines = $derived(value.split('\n'));
@@ -371,6 +382,7 @@
             // Parse each declared column by its CSV index (from header map).
             const values: Record<string, unknown> = {};
             let parseError: string | null = null;
+            let rounded = 0;
 
             for (const col of columns) {
                 const csvIdx = hmap.colIndices[col.key];
@@ -386,7 +398,14 @@
                 }
 
                 if (col.type === 'number') {
-                    const num = col.parse ? col.parse(rawVal) : parseNumber(rawVal);
+                    let num: unknown;
+                    if (col.parse) {
+                        num = col.parse(rawVal);
+                    } else {
+                        const parsed = parseNumber(rawVal);
+                        num = parsed.value;
+                        if (parsed.rounded) rounded++;
+                    }
                     if (num === null || typeof num !== 'number' || !Number.isFinite(num)) {
                         parseError = $t('csvImport.errors.invalidNumber', {values: {column: col.label, value: rawVal}});
                         break;
@@ -415,6 +434,7 @@
                 lineNumber,
                 text: line,
                 valid: true,
+                rounded,
                 parsed: identity ? {kind: 'identified', identity: parsedIdentity, values, lineNumber} : {kind: 'dated', date: identityRaw, values, lineNumber},
             };
         });
@@ -449,6 +469,7 @@
     let errorCount = $derived(validations.filter((v) => !v.valid).length);
     let validDataCount = $derived(validations.filter((v) => v.parsed && !v.duplicate).length);
     let hasDuplicates = $derived(validations.some((v) => v.duplicate));
+    let roundedCount = $derived(validations.reduce((sum, v) => sum + (v.parsed && !v.duplicate ? (v.rounded ?? 0) : 0), 0));
 
     // Emit valid parsed rows whenever validations change
     $effect(() => {
@@ -511,6 +532,9 @@
             {/if}
             {#if hasDuplicates}
                 <span class="text-lf-warning ml-2">• {$t('csvImport.statusDuplicates', {values: {label: identityLabel}})}</span>
+            {/if}
+            {#if roundedCount > 0}
+                <span class="text-lf-warning ml-2" data-testid="csv-rounded" data-count={roundedCount}>• {$t('csvImport.statusRounded', {values: {count: roundedCount}})}</span>
             {/if}
         </span>
         <span class="inline-flex items-center gap-1.5 text-lf-muted text-[10px]">

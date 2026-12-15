@@ -54,8 +54,9 @@ from backend.app.services.ai_export.temporal.plan import Bucket, BucketPlan
 from backend.app.services.ai_export.temporal.uniform import uniform_calendar_buckets
 from backend.app.services.financial_math.fifo.models import LotMatchingMethod
 from backend.app.services.financial_math.lots.summary import residual_cost
-from backend.app.services.financial_math.returns import price_return
+from backend.app.services.financial_math.returns import index_base_100, price_return
 from backend.app.services.financial_math.series_steps import points_between
+from backend.app.services.financial_math.weights import sum_or_none
 from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService, analysis_failure_codes
 from backend.app.services.portfolio.portfolio_service import PortfolioService
 
@@ -400,11 +401,7 @@ def build_performance_bucket_rows(
                 net_external_flow=net_external_flow,
                 period_pnl=period_pnl,
                 return_percent=return_percent,
-                normalized_index_base_100=(
-                    (Decimal(1) + Decimal(end_point.twrr)) / (Decimal(1) + Decimal(first_twrr_observation.twrr)) * Decimal("100")
-                    if first_twrr_observation is not None and first_twrr_observation.twrr is not None and end_point.twrr is not None and Decimal(1) + Decimal(first_twrr_observation.twrr) != 0
-                    else None
-                ),
+                normalized_index_base_100=(index_base_100(Decimal(1) + Decimal(first_twrr_observation.twrr), Decimal(1) + Decimal(end_point.twrr)) if first_twrr_observation is not None and first_twrr_observation.twrr is not None and end_point.twrr is not None else None),
                 return_from_first_ratio=(price_return(Decimal(1) + Decimal(first_twrr_observation.twrr), Decimal(1) + Decimal(end_point.twrr)) if first_twrr_observation is not None and first_twrr_observation.twrr is not None and end_point.twrr is not None else None),
                 reconciliation_diff=reconciliation_diff,
             )
@@ -554,9 +551,8 @@ def _fifo_value_coverage_status(open_rows: Sequence[FifoLotRow], valued_open_row
 def _sum_complete_amounts(values: Sequence[Currency | None], currency_code: str | None) -> Currency | None:
     """The sum, or `None` as soon as one part is unknown: a partial sum would read as the total."""
 
-    if any(value is None for value in values):
-        return None
-    return Currency(code=cast(str, currency_code), amount=sum((value.amount for value in values if value is not None), Decimal("0")))
+    total = sum_or_none(None if value is None else value.amount for value in values)
+    return None if total is None else Currency(code=cast(str, currency_code), amount=total)
 
 
 def _sum_known_amounts(values: Sequence[Currency | None], currency_code: str | None) -> Currency | None:
@@ -668,10 +664,7 @@ def count_unavailable_amount_lots(rows: Sequence[FifoLotRow]) -> int:
 def total_fifo_residual_cost_basis(rows: Sequence[FifoAssetSummaryRow], currency_code: str) -> Currency | None:
     """Total residual cost basis across Asset rows: `None` as soon as one Asset's part is unknown."""
 
-    amounts = [row.residual_cost_basis for row in rows]
-    if any(amount is None for amount in amounts):
-        return None
-    return Currency(code=currency_code, amount=sum((amount.amount for amount in amounts), Decimal("0")))
+    return _sum_complete_amounts([row.residual_cost_basis for row in rows], currency_code)
 
 
 def fifo_scope_totals(rows: Sequence[FifoAssetSummaryRow], currency_code: str, *, failed_asset_count: int) -> dict[str, Any]:

@@ -45,24 +45,24 @@ Only a manual write sends `"clear"`. `POST /assets/prices` reads its points as `
 ## 🔢 Values no column keeps {: #values-no-column-keeps }
 
 `open`, `high`, `low` and `close` are written through `truncate_priceHistory()` (`backend/app/db/precision.py`):
-12 decimal places, then 15 significant digits, both rounded down, as a `RealDecimal(24, 12)` column reads back
+15 significant digits, rounded down, every decimal place within them, as a `RealDecimal` column reads back
 ([Decimal Columns](../../../architecture/database/column_types.md#decimal-columns)). That truncation serves a provider's
 long floats.
 
-Some values fit no truncation: not finite, or more digits before the decimal point than the column has (12 for a
-price, 24 for the volume).
+Some values fit no truncation: not finite, more digits before the decimal point than the column has (12 for a price,
+24 for the volume), or a price closer to zero than `1E-100`.
 
 - **Provider call**: `_unstorable_provider_point()` drops every date holding such a value before any slice is written.
-  A price fails when `storable_price()` cannot keep it (not finite, past 12 digits before the point, or a non-zero close
-  truncated to 0); a volume, past 24 digits.
+  A price fails when `storable_price()` cannot keep it (not finite, past 12 digits before the point, or below
+  `1E-100`); a volume, past 24 digits.
 - **What the provider call reports**: it logs a warning, writes the other dates, and names the dropped ones in the
   asset's message (*rejected N date(s) with a value no price column can keep*, the first five with field and value).
   The sync adds it to the item's errors.
 - **Kept values**: an open, high, low or volume the merge keeps from a stored row past its column's digits is written as
   NULL (`_kept_price()`, `_kept_volume()`), instead of failing mid-slices.
 - **Manual call**: `_reject_prices_over_the_limit()` refuses the whole call before any write when a price exceeds any
-  limit (12 digits before the point, 12 decimal places, 15 significant digits) or is not finite, or a volume has more
-  than 24 digits before the point. A fractional volume is accepted. The `ValueError` becomes an HTTP 400 naming the
+  limit (12 digits before the point, 15 significant digits) or is not finite, or a volume has more than 24 digits
+  before the point. A fractional volume is accepted. The `ValueError` becomes an HTTP 400 naming the
   asset, the maxima and the dates.
 
 ## 📅 The last storable date {: #stored-date-bounds }

@@ -70,9 +70,7 @@ id:
 <Button label={$_('fx.actions.addPair')} icon={Plus} variant="primary" bind:element={addPairButton} onclick={handleAddPair} data-testid="fx-add-pair-button" />
 ```
 
-A legacy component (no runes) does the same with `$:` and releases the anchor in `onDestroy`
-(`routes/(app)/brokers/+page.svelte`, `broker.page.add`). `Button` has no `guide` property: `ui/` never imports from
-`features/onboarding`.
+`Button` has no `guide` property: `ui/` never imports from `features/onboarding`.
 
 **The registry** (`lib/features/onboarding/guideAnchors.svelte.ts`) maps each id to one element, the last one
 registered. It forgets elements that left the DOM, accepts several ids on one node (`use:guideAnchor={['a', 'b']}`)
