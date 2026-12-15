@@ -19300,7 +19300,7 @@
     }
   },
   "user/transactions/import/how-to/review.en.md": {
-    "md5": "ce1a43dda6eb08735c39c0f545eab3fc",
+    "md5": "8d3ce86832efd7dab37449399679f184",
     "langs_done": [
       "es",
       "fr",
@@ -19309,15 +19309,15 @@
     "last_translated": "2026-12-11T12:04:15.340462+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-15T12:31:20.190587+00:00",
+        "stamped_at": "2026-12-15T12:49:39.037426+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-15T12:31:20.190587+00:00",
+        "stamped_at": "2026-12-15T12:49:39.037426+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-15T12:31:20.190587+00:00",
+        "stamped_at": "2026-12-15T12:49:39.037426+00:00",
         "stamped_by": "translate-stamp"
       }
     }

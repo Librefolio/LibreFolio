@@ -72,9 +72,11 @@ bank.
 
 The rows arrive in the bulk workspace unsaved. Check or edit them, then click **Save All**: it waits
 for the rows listed in red, and asks before saving the values listed in amber that you have not
-verified (**Save anyway**). Decimals have no limit: a fee of 0.02600996 is saved as written. A row whose
-quantity, cash amount or per-unit cost basis has more than 15 significant digits is refused at **Save All**,
-with the maximum in the message (*Quantity: At most 15 significant digits*): LibreFolio never rounds it.
+verified (**Save anyway**). Decimals have no limit: a fee of 0.02600996 is saved as written. A quantity, cash
+amount or per-unit cost basis with more than 15 significant digits is rounded to the 15th when the file is read, and
+one warning of the review lists each of them, with the value of the file and the one saved. A value with more digits
+before the decimal point than LibreFolio keeps is refused at **Save All**, with the maximum in the message
+(*Quantity: At most 15 digits before the decimal point*).
 Transaction dates can go back as far as the year 1 and up to tomorrow. A row dated before 1900 is marked amber in the review (a note above the table counts them) and the bulk workspace asks once to confirm them, since such a date is usually a typo; once confirmed it is saved like any other. A row dated after tomorrow is refused at **Save All**, with the last allowed day in the message (*Date: Not after 2026-10-18* when today is 17 October 2026).
 
 A row that brings units in — an **Adjustment** that adds units, or the receiving side of an
