@@ -44,6 +44,7 @@ from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.brim_providers.broker_credit_agricole import _report_set
+from backend.app.services.brim_providers.broker_credit_agricole._booking import NO_ACCOUNT_TAG
 from backend.app.services.brim_providers.broker_credit_agricole._combined import COMBINED_MARKERS, CombinedParser, TableBuilder, read_combined
 from backend.app.services.brim_providers.broker_credit_agricole._rows import ROLE_ACCOUNT, ROLE_SECURITIES, detect_role
 from backend.app.services.platform.provider_registry import register_provider
@@ -147,6 +148,10 @@ class CreditAgricoleBrokerProvider(BRIMProvider):
     def pre_checkpoint_policy(self) -> str:
         # The rows before the opening balance are positions (transfers from another dossier), not cash to summarise.
         return "import"
+
+    @property
+    def no_account_tag(self) -> str:
+        return NO_ACCOUNT_TAG
 
     def can_parse(self, file_path: Path) -> bool:
         """A member of the set (so that reading it alone says which export is missing) or a combined file."""
