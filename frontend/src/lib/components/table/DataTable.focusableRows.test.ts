@@ -10,6 +10,9 @@
  * - on: a key that is not Enter or Space calls nothing;
  * - off (absent): no row has a `tabindex`, and Enter on a row calls nothing.
  *
+ * `highlightedRowIds` (PF-C6): the rows the caller passes are highlighted, as many as it likes, and stay so after the
+ * user's next action; the one row of `navigateToRowId` still goes at that action.
+ *
  * Kept in a file of its own, as `DataTable.navigate.test.ts` is, because other workstreams edit `DataTable.test.ts`.
  */
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
@@ -29,14 +32,15 @@ const ROWS: Row[] = [
     {id: 'r3', name: 'Name 3'},
 ];
 
-function mount(key: string, onRowClick: (row: Row) => void, focusableRows?: boolean): void {
-    render(DataTable, {
+function mount(key: string, onRowClick: (row: Row) => void, focusableRows?: boolean, extra: Record<string, unknown> = {}) {
+    return render(DataTable, {
         data: ROWS,
         columns: COLUMNS as ColumnDef<unknown>[],
         getRowId: ((r: Row) => r.id) as (row: unknown) => string,
         storageKey: key,
         onRowClick: onRowClick as (row: unknown) => void,
         ...(focusableRows === undefined ? {} : {focusableRows}),
+        ...extra,
     });
 }
 
@@ -88,6 +92,45 @@ describe('DataTable.focusableRows — off by default', () => {
         mount('focusable-off', onRowClick);
         for (const id of ['r1', 'r2', 'r3']) expect(row(id), `row ${id}`).not.toHaveAttribute('tabindex');
         await fireEvent.keyDown(row('r1'), {key: 'Enter'});
+        expect(onRowClick).not.toHaveBeenCalled();
+    });
+});
+
+describe('DataTable.highlightedRowIds', () => {
+    const highlighted = (id: string) => row(id).getAttribute('data-highlighted');
+
+    it('highlights every row the caller passes, and only those', () => {
+        mount('highlight-many', vi.fn(), undefined, {highlightedRowIds: ['r1', 'r3']});
+        expect(highlighted('r1')).toBe('true');
+        expect(highlighted('r2')).toBe('false');
+        expect(highlighted('r3')).toBe('true');
+    });
+
+    it('keeps them after a click on a row: only the caller takes them away', async () => {
+        const view = mount('highlight-click', vi.fn(), undefined, {highlightedRowIds: ['r1', 'r3']});
+        await fireEvent.click(row('r2'));
+        expect(highlighted('r1')).toBe('true');
+        expect(highlighted('r3')).toBe('true');
+
+        await view.rerender({highlightedRowIds: ['r2']});
+        expect(highlighted('r1')).toBe('false');
+        expect(highlighted('r2')).toBe('true');
+        expect(highlighted('r3')).toBe('false');
+    });
+
+    it('absent: no row is highlighted', () => {
+        mount('highlight-none', vi.fn());
+        for (const id of ['r1', 'r2', 'r3']) expect(highlighted(id), `row ${id}`).toBe('false');
+    });
+});
+
+describe('DataTable.focusableRows — a control inside the row', () => {
+    it("Enter on an element inside a row is not the row's Enter", async () => {
+        const onRowClick = vi.fn();
+        mount('focusable-inner', onRowClick, true);
+        const inner = document.createElement('button');
+        row('r1').querySelector('td')!.appendChild(inner);
+        await fireEvent.keyDown(inner, {key: 'Enter'});
         expect(onRowClick).not.toHaveBeenCalled();
     });
 });
