@@ -16,6 +16,7 @@
     import {userSettings} from '$lib/stores/app/settings';
     import {invalidateUserDirectory} from '$lib/stores/reference/userDirectory';
     import {safeScalar, safeString} from '$lib/types/common';
+    import {safeInternalPath} from '$lib/utils/internalPath';
 
     let language = $state('en');
     let baseCurrency = $state('EUR');
@@ -88,10 +89,9 @@
         return flow.current_version;
     }
 
+    /** The `returnTo` of the URL when it is an in-app path (`safeInternalPath`), otherwise none. */
     function safeReturnTo(): string | undefined {
-        const value = $page.url.searchParams.get('returnTo');
-        if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return undefined;
-        return value;
+        return safeInternalPath($page.url.searchParams.get('returnTo'), '') || undefined;
     }
 
     async function continueAfterWelcome(): Promise<void> {

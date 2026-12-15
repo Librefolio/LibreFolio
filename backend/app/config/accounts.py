@@ -10,19 +10,20 @@ from dataclasses import dataclass
 from pydantic import EmailStr, TypeAdapter, ValidationError
 
 from backend.app.config import env_secret, env_url
+from backend.app.utils.switch import switch_on
 
 
 def donation_popup_disabled() -> bool:
-    """``LIBREFOLIO_DISABLE_DONATION_POPUP``: ``1``, ``true`` or ``yes``, in any case, turns the donation popup off."""
-    return os.environ.get("LIBREFOLIO_DISABLE_DONATION_POPUP", "").lower() in ("1", "true", "yes")
+    """``LIBREFOLIO_DISABLE_DONATION_POPUP``: on (``switch_on``: ``1``, ``true``, ``on``, ``yes``) turns the donation popup off."""
+    return switch_on(os.environ.get("LIBREFOLIO_DISABLE_DONATION_POPUP"))
 
 
 def whats_new_disabled() -> bool:
-    """``LIBREFOLIO_DISABLE_WHATS_NEW``: ``1``, ``true`` or ``yes``, in any case, turns the «What's new» modal off (C-54).
+    """``LIBREFOLIO_DISABLE_WHATS_NEW``: on (``switch_on``: ``1``, ``true``, ``on``, ``yes``) turns the «What's new» modal off (C-54).
 
     Hidden, as the donation popup's (D-A7): ``dev.py server --test`` sets it on every test lane.
     """
-    return os.environ.get("LIBREFOLIO_DISABLE_WHATS_NEW", "").lower() in ("1", "true", "yes")
+    return switch_on(os.environ.get("LIBREFOLIO_DISABLE_WHATS_NEW"))
 
 
 REGISTRATION_MODES: tuple[str, ...] = ("open", "invite", "disabled")

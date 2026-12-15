@@ -7,8 +7,8 @@ row of its own. The rest of Schwab is pinned in ``test_brim_providers.py`` and `
 What is pinned:
 
 - the operation's own cash is the Amount (money out negative) plus the commission's magnitude, for BUY (a «Reinvest
-  Shares» too), SELL, DIVIDEND, INTEREST, DEPOSIT and WITHDRAWAL: operation + FEE = the Amount. The result is rounded to
-  6 decimals (ROUND_HALF_EVEN); the FEE stays as read;
+  Shares» too), SELL, DIVIDEND, INTEREST, DEPOSIT and WITHDRAWAL: operation + FEE = the Amount. The result keeps every decimal place
+  it has (a figure of more than 15 significant digits is rounded at the 15th, ROUND_HALF_EVEN, DF-8); the FEE stays as read;
 - the row stays as it was when the result would change sign or be zero, and for the file's own FEE and TAX rows and the
   corporate actions (ADJUSTMENT);
 - the commission names the operation of its own row, also when the row stays as it was; on an own FEE or TAX row, a
@@ -111,10 +111,12 @@ SPLIT_CASES = [
     _case("split-transfer-out", "MoneyLink Transfer", "-$30.00", "$1.00", "WITHDRAWAL", "0", "-29.00", "-1.00", symbol=""),
     # The commission written negative: its magnitude counts.
     _case("split-fee-written-negative", "Buy", "-$1,005.00", "-$5.00", "BUY", "10", "-1000.00", "-5.00"),
-    # -9.9999985: the 6th decimal is even, so it stays (half-up would give -9.999999).
-    _case("split-tie-stays-even", "Buy", "-$10.00", "$0.0000015", "BUY", "1", "-9.999998", "-0.0000015"),
-    # -9.9999975: the 6th decimal is odd, so it goes to the even one (truncation would give -9.999997).
-    _case("split-tie-rounds-to-even", "Buy", "-$10.00", "$0.0000025", "BUY", "1", "-9.999998", "-0.0000025"),
+    # -9.999999999999985 has 16 significant digits: the 15th is 8, even, so it stays (half-up would give -9.99999999999999).
+    _case("split-tie-stays-even", "Buy", "-$10.00", "$0.000000000000015", "BUY", "1", "-9.99999999999998", "-0.000000000000015"),
+    # -9.999999999999975 has 16 significant digits: the 15th is 7, odd, so it goes to the even one (truncation would give -9.99999999999997).
+    _case("split-tie-rounds-to-even", "Buy", "-$10.00", "$0.000000000000025", "BUY", "1", "-9.99999999999998", "-0.000000000000025"),
+    # DF-8: -1 + 0.9999999 = -0.0000001 is no longer rounded to zero at 6 decimals, so the tiny own cash is kept and split.
+    _case("split-tiny-own-cash-is-kept", "Buy", "-$1.00", "$0.9999999", "BUY", "1", "-0.0000001", "-0.9999999"),
 ]
 #: A dividend without a ticker is read as interest, with no asset.
 DIVIDEND_WITHOUT_SYMBOL = _case("split-dividend-without-symbol", "Cash Dividend", "$10.00", "$1.00", "INTEREST", "0", "11.00", "-1.00", symbol="")
@@ -122,8 +124,6 @@ SIGN_GUARD_CASES = [
     _case("keep-fee-equals-cash", "Buy", "-$1.00", "$1.00", "BUY", "1", "-1.00", "-1.00"),
     _case("keep-fee-above-cash", "Buy", "-$1.00", "$1.50", "BUY", "1", "-1.00", "-1.50"),
     _case("keep-withdrawal-of-the-fee-alone", "Wire Sent", "-$10.00", "$10.00", "WITHDRAWAL", "0", "-10.00", "-10.00", symbol=""),
-    # -0.0000001 rounds to zero.
-    _case("keep-rounds-to-zero", "Buy", "-$1.00", "$0.9999999", "BUY", "1", "-1.00", "-0.9999999"),
 ]
 
 

@@ -7,8 +7,8 @@ of it that was. The plugin gives the courtage its own FEE row. The rest of Avanz
 What is pinned:
 
 - on a BUY, SELL, DIVIDEND, INTEREST, DEPOSIT or WITHDRAWAL whose «Transaktionsvaluta» is SEK and whose courtage is not
-  zero: the operation's own cash is the signed Belopp plus the courtage's magnitude, rounded to 6 decimals
-  (ROUND_HALF_EVEN), and a FEE of ``-|courtage|`` SEK, read as is, names it and takes its asset;
+  zero: the operation's own cash is the signed Belopp plus the courtage's magnitude, kept with every decimal place it has
+  (a figure of more than 15 significant digits is rounded at the 15th, ROUND_HALF_EVEN, DF-8), and a FEE of ``-|courtage|`` SEK, read as is, names it and takes its asset;
 - when that would change sign or give zero the operation keeps the Belopp, and the FEE is emitted and linked all the same;
 - the row stays as it was, with no FEE: an empty or zero courtage, a row in another currency (the courtage is in SEK, it
   cannot be taken out), a FEE or a TAX row (no parent types);
@@ -116,12 +116,14 @@ SPLIT_CASES = [
     _case("split-withdrawal", "Uttag", "-1025", "25", "WITHDRAWAL", "0", "-1000", "-25", isin=""),
     # The courtage written negative: its magnitude counts.
     _case("split-courtage-written-negative", "Köp", "-1005", "-5", "BUY", "10", "-1000", "-5"),
-    # -9.9999985: the 6th decimal is even, so it stays (half-up would give -9.999999).
-    _case("split-tie-stays-even", "Köp", "-10,00", "0,0000015", "BUY", "1", "-9.999998", "-0.0000015"),
-    # -9.9999975: the 6th decimal is odd, so it goes to the even one (truncation would give -9.999997).
-    _case("split-tie-rounds-to-even", "Köp", "-10,00", "0,0000025", "BUY", "1", "-9.999998", "-0.0000025"),
+    # -9.999999999999985 has 16 significant digits: the 15th is 8, even, so it stays (half-up would give -9.99999999999999).
+    _case("split-tie-stays-even", "Köp", "-10,00", "0,000000000000015", "BUY", "1", "-9.99999999999998", "-0.000000000000015"),
+    # -9.999999999999975 has 16 significant digits: the 15th is 7, odd, so it goes to the even one (truncation would give -9.99999999999997).
+    _case("split-tie-rounds-to-even", "Köp", "-10,00", "0,000000000000025", "BUY", "1", "-9.99999999999998", "-0.000000000000025"),
     # The courtage took more than the sale brought in: -5 = 10 - 15. RED: the sign is forced, so it is a sale of 20.
     _case("split-sale-below-its-courtage", "Sälj", "-5,00", "15", "SELL", "-2", "10", "-15"),
+    # DF-8: -1 + 0.9999999 = -0.0000001 is no longer rounded to zero at 6 decimals, so the tiny own cash is kept and split.
+    _case("split-tiny-own-cash-is-kept", "Köp", "-1", "0,9999999", "BUY", "1", "-0.0000001", "-0.9999999"),
     # Guard: a buy written without its sign is money out, as before.
     _case("split-unsigned-buy", "Köp", "1800", "19", "BUY", "2", "-1781", "-19"),
 ]
@@ -130,8 +132,6 @@ SIGN_GUARD_CASES = [
     _case("keep-courtage-equals-cash", "Köp", "-19", "19", "BUY", "1", "-19", "-19"),
     _case("keep-courtage-above-cash", "Köp", "-10", "19", "BUY", "1", "-10", "-19"),
     _case("keep-withdrawal-of-the-courtage-alone", "Uttag", "-25", "25", "WITHDRAWAL", "0", "-25", "-25", isin=""),
-    # -0.0000001 rounds to zero.
-    _case("keep-rounds-to-zero-cash", "Köp", "-1", "0,9999999", "BUY", "1", "-1", "-0.9999999"),
 ]
 
 #: LEFT UNCHANGED, pending a developer decision: a negative sale whose courtage is not larger than the loss. The courtage

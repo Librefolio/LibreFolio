@@ -7,8 +7,9 @@ rest of Bitvavo (staking rewards, statuses) is pinned in ``test_brim_rewards.py`
 What is pinned:
 
 - the operation's own cash of a buy or sell is the broker's cash of the row (money out negative) plus the fee, when the
-  fee is in that currency: operation + FEE = the broker's figure. The result is rounded to 6 decimals (ROUND_HALF_EVEN);
-  the FEE stays as read, never rounded (so with an 8-decimal fee the two add up to the figure only to the 6th decimal);
+  fee is in that currency: operation + FEE = the broker's figure. The result keeps every decimal place it has (a figure of
+  more than 15 significant digits is rounded at the 15th, ROUND_HALF_EVEN, DF-8); the FEE stays as read, never rounded
+  (so with an 8-decimal fee the two add up to the figure exactly);
 - the row stays as it was when the result would change sign or be zero, when the fiat fee is in another currency, on a
   fiat deposit or withdrawal (their cash is the «Amount» column) and for a crypto fee (an ADJUSTMENT);
 - the FEE names the operation of its own row (BUY, SELL, DEPOSIT, WITHDRAWAL) and takes its asset, also when the row
@@ -124,13 +125,15 @@ def _sell(paid: str, fee: str, own: str) -> Case:
 SPLIT_CASES = [
     pytest.param(*_buy("-10.00", "0.026", "-9.974"), id="split-buy"),
     pytest.param(*_sell("995.00", "5.00", "1000.00"), id="split-sell"),
-    pytest.param(*_buy("-10.00", "0.02600996", "-9.973990"), id="split-buy-fee-of-8-decimals"),
-    # -9.9999985: the 6th decimal is even, so it stays (half-up would give -9.999999).
-    pytest.param(*_buy("-10.00", "0.0000015", "-9.999998"), id="split-tie-stays-even"),
-    # -9.9999975: the 6th decimal is odd, so it goes to the even one (truncation would give -9.999997).
-    pytest.param(*_buy("-10.00", "0.0000025", "-9.999998"), id="split-tie-rounds-to-even"),
+    pytest.param(*_buy("-10.00", "0.02600996", "-9.97399004"), id="split-buy-fee-of-8-decimals"),
+    # -9.999999999999985 has 16 significant digits: the 15th is 8, even, so it stays (half-up would give -9.99999999999999).
+    pytest.param(*_buy("-10.00", "0.000000000000015", "-9.99999999999998"), id="split-tie-stays-even"),
+    # -9.999999999999975 has 16 significant digits: the 15th is 7, odd, so it goes to the even one (truncation would give -9.99999999999997).
+    pytest.param(*_buy("-10.00", "0.000000000000025", "-9.99999999999998"), id="split-tie-rounds-to-even"),
     # The fee took more than the sale brought in: -0.50 = 0.25 - 0.75. RED: the sign is forced, so it is a sale of 1.25.
     pytest.param(*_sell("-0.50", "0.75", "0.25"), id="split-sale-below-its-fee"),
+    # DF-8: -1 + 0.9999999 = -0.0000001 is no longer rounded to zero at 6 decimals, so the tiny own cash is kept and split.
+    pytest.param(*_buy("-1.00", "0.9999999", "-0.0000001"), id="split-tiny-own-cash-is-kept"),
     # Guard: a buy written without its sign is money out, as before.
     pytest.param(*_buy("10.00", "0.50", "-9.50"), id="split-unsigned-buy"),
 ]
@@ -144,8 +147,6 @@ KEPT_AND_LINKED_CASES = [
 SIGN_GUARD_CASES = [
     pytest.param(*_buy("-1.00", "1.00", "-1.00"), id="keep-fee-equals-cash"),
     pytest.param(*_buy("-1.00", "1.50", "-1.00"), id="keep-fee-above-cash"),
-    # -0.0000001 rounds to zero.
-    pytest.param(*_buy("-1.00", "0.9999999", "-1.00"), id="keep-rounds-to-zero"),
 ]
 
 
@@ -222,20 +223,20 @@ class TestLinkedFees:
 # =============================================================================
 
 #: The 12 buys and sells of the sample: Transaction ID → (type, day, coin, own cash, fee). The own cash is «Received / Paid
-#: Amount» + «Fee amount» rounded to 6 decimals; on every row it is also «Amount» × «Quote Price».
+#: Amount» + «Fee amount», every decimal place kept; on every row it is also «Amount» × «Quote Price».
 SAMPLE_TRADES: Dict[str, Tuple[str, str, str, str, str]] = {
-    "953ddfc4-3127-4210-9654-4edb61dcc851": ("BUY", "2023-11-30", "ETH", "-9.973990", "-0.02600996"),
-    "1fda028d-726f-4d48-ad18-e814c2dc9d9a": ("BUY", "2023-11-30", "ETH", "-4.822115", "-0.00788532"),
-    "9844e9b6-d22f-4175-b821-56e152dcee9a": ("BUY", "2023-11-30", "ETH", "-5.162913", "-0.01708673"),
-    "c302fd2c-ad10-444a-8d2c-0972d447f350": ("BUY", "2023-11-30", "BTC", "-18.992373", "-0.0376266"),
-    "d905ab8b-b5fb-4ba1-b571-d4a8fa1dc06f": ("BUY", "2023-11-30", "BTC", "-5.946404", "-0.01359584"),
+    "953ddfc4-3127-4210-9654-4edb61dcc851": ("BUY", "2023-11-30", "ETH", "-9.97399004", "-0.02600996"),
+    "1fda028d-726f-4d48-ad18-e814c2dc9d9a": ("BUY", "2023-11-30", "ETH", "-4.82211468", "-0.00788532"),
+    "9844e9b6-d22f-4175-b821-56e152dcee9a": ("BUY", "2023-11-30", "ETH", "-5.16291327", "-0.01708673"),
+    "c302fd2c-ad10-444a-8d2c-0972d447f350": ("BUY", "2023-11-30", "BTC", "-18.9923734", "-0.0376266"),
+    "d905ab8b-b5fb-4ba1-b571-d4a8fa1dc06f": ("BUY", "2023-11-30", "BTC", "-5.94640416", "-0.01359584"),
     "4578d26a-eab0-48b5-bd09-32a2a004f31a": ("BUY", "2023-05-19", "BTC", "-24.937506", "-0.062494"),
-    "cb9eef6f-178f-4593-8b84-1c106bc281ac": ("BUY", "2023-02-20", "BTC", "-12.418802", "-0.03119789"),
-    "59dcec17-45e5-4acc-95ea-ed39cc1b7280": ("SELL", "2023-02-20", "ETH", "12.482881", "-0.032880975"),
-    "3a1270d4-c086-4796-a36e-4c616268f741": ("BUY", "2023-02-20", "ETH", "-12.468816", "-0.031184243"),
-    "d9f54a35-baff-4056-8d89-9718c98792ce": ("BUY", "2023-02-20", "BTC", "-12.468814", "-0.03118634"),
-    "1aadd126-2b25-4257-87f9-57ceafaed70b": ("SELL", "2023-01-30", "XLM", "24.693768", "-0.06376806"),
-    "810752da-c633-41ae-9c61-9fb13ed6e742": ("BUY", "2023-01-09", "USDT", "-29.925187", "-0.0748130556"),
+    "cb9eef6f-178f-4593-8b84-1c106bc281ac": ("BUY", "2023-02-20", "BTC", "-12.41880211", "-0.03119789"),
+    "59dcec17-45e5-4acc-95ea-ed39cc1b7280": ("SELL", "2023-02-20", "ETH", "12.482880975", "-0.032880975"),
+    "3a1270d4-c086-4796-a36e-4c616268f741": ("BUY", "2023-02-20", "ETH", "-12.468815757", "-0.031184243"),
+    "d9f54a35-baff-4056-8d89-9718c98792ce": ("BUY", "2023-02-20", "BTC", "-12.46881366", "-0.03118634"),
+    "1aadd126-2b25-4257-87f9-57ceafaed70b": ("SELL", "2023-01-30", "XLM", "24.69376806", "-0.06376806"),
+    "810752da-c633-41ae-9c61-9fb13ed6e742": ("BUY", "2023-01-09", "USDT", "-29.9251869444", "-0.0748130556"),
 }
 
 

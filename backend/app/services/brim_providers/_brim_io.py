@@ -41,7 +41,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Literal, Mapping, Optional, Sequence, Union
 
-from backend.app.db.models import Transaction, TransactionType
+from backend.app.db.models import AssetEvent, Transaction, TransactionType
 from backend.app.db.precision import round_computed_value
 from backend.app.schemas.brim import BRIMEvidence, BRIMExtractedAssetInfo, BRIMFieldTodo, BRIMNotice
 from backend.app.services.brim import brim_report_set_core as core
@@ -609,7 +609,6 @@ POSSIBLE_SPLIT = "possible_split"
 _ROUND_RATIO_MAX_DENOMINATOR = 5
 _ROUND_RATIO_TOLERANCE = Decimal("0.005")
 _RATIO_EXACT_PLACES = Decimal("0.00000001")  # the ratio shown as implied by the file
-_RATIO_EVENT_PLACES = Decimal("0.000001")  # what an asset event keeps (AssetEvent.value, 6 decimals)
 
 
 def split_ratio_hint(held_before: Decimal, added: Decimal) -> Dict[str, str]:
@@ -617,7 +616,8 @@ def split_ratio_hint(held_before: Decimal, added: Decimal) -> Dict[str, str]:
 
     ``ratio`` is the ratio the file implies, ``(held + added) / held``, to 8 decimals. ``suggested_ratio`` is the ratio the
     user should give the SPLIT event: the round fraction closest to it when one lies within half a percent, else the implied
-    ratio cut to the 6 decimals an event keeps. ``rounding_delta`` is the shares the row differs by from the position times
+    ratio, rounded to the 15 significant digits an event keeps (``round_computed_value``; every decimal place within
+    them since DF-8, where it was cut to 6 decimals). ``rounding_delta`` is the shares the row differs by from the position times
     the suggested ratio, ``held * (suggested - 1) - added`` (0 when they agree): a broker that rounds its quantity leaves a
     gap there, and the average cost follows the row while the FIFO lots follow the event's ratio (MF review of W-B87).
 
@@ -629,9 +629,9 @@ def split_ratio_hint(held_before: Decimal, added: Decimal) -> Dict[str, str]:
     near = Fraction(ratio).limit_denominator(_ROUND_RATIO_MAX_DENOMINATOR)
     candidate = Decimal(near.numerator) / Decimal(near.denominator)
     if abs(candidate - ratio) / ratio <= _ROUND_RATIO_TOLERANCE:
-        suggested = candidate.quantize(_RATIO_EVENT_PLACES)
+        suggested = round_computed_value(candidate, AssetEvent, "value")
     else:
-        suggested = ratio.quantize(_RATIO_EVENT_PLACES)
+        suggested = round_computed_value(ratio, AssetEvent, "value")
     delta = (held_before * (suggested - 1) - added).quantize(_RATIO_EXACT_PLACES)
     return {
         "held_before": core.plain(held_before),

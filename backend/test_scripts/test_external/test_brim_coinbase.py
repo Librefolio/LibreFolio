@@ -7,7 +7,8 @@ as a FEE row of its own. The rest of Coinbase (rewards in kind) is pinned in ``t
 What is pinned:
 
 - the operation's own cash of a buy, sell or convert is the Total (money out negative) plus the fee: operation + FEE =
-  the Total. The result is rounded to 6 decimals (ROUND_HALF_EVEN); the FEE stays as read;
+  the Total. The result keeps every decimal place it has (a figure of more than 15
+  significant digits is rounded at the 15th, ROUND_HALF_EVEN, DF-8); the FEE stays as read;
 - the row stays as it was when the result would change sign or be zero, and when there is no fee above zero;
 - the FEE names the operation of its own row, also when the row stays as it was; the fee of a REWARD (no cash, no
   parent type) or of a refused row stays free. The plugin produces no DIVIDEND, INTEREST, DEPOSIT or WITHDRAWAL, so BUY
@@ -108,16 +109,16 @@ SPLIT_CASES = [
     pytest.param("Buy", "70.00", "2.99", "BUY", "0.5", "-67.01", id="split-buy"),
     pytest.param("Sell", "995.00", "5.00", "SELL", "-0.5", "1000.00", id="split-sell"),
     pytest.param("Convert", "100.00", "1.00", "BUY", "0.5", "-99.00", id="split-convert"),
-    # -9.9999985: the 6th decimal is even, so it stays (half-up would give -9.999999).
-    pytest.param("Buy", "10.00", "0.0000015", "BUY", "0.5", "-9.999998", id="split-tie-stays-even"),
-    # -9.9999975: the 6th decimal is odd, so it goes to the even one (truncation would give -9.999997).
-    pytest.param("Buy", "10.00", "0.0000025", "BUY", "0.5", "-9.999998", id="split-tie-rounds-to-even"),
+    # -9.999999999999985 has 16 significant digits: the 15th is 8, even, so it stays (half-up would give -9.99999999999999).
+    pytest.param("Buy", "10.00", "0.000000000000015", "BUY", "0.5", "-9.99999999999998", id="split-tie-stays-even"),
+    # -9.999999999999975 has 16 significant digits: the 15th is 7, odd, so it goes to the even one (truncation would give -9.99999999999997).
+    pytest.param("Buy", "10.00", "0.000000000000025", "BUY", "0.5", "-9.99999999999998", id="split-tie-rounds-to-even"),
+    # DF-8: -1 + 0.9999999 = -0.0000001 is no longer rounded to zero at 6 decimals, so the tiny own cash is kept and split.
+    pytest.param("Buy", "1.00", "0.9999999", "BUY", "0.5", "-0.0000001", id="split-tiny-own-cash-is-kept"),
 ]
 SIGN_GUARD_CASES = [
     pytest.param("Buy", "1.00", "1.00", "BUY", "0.5", "-1.00", id="keep-fee-equals-cash"),
     pytest.param("Buy", "1.00", "1.50", "BUY", "0.5", "-1.00", id="keep-fee-above-cash"),
-    # -0.0000001 rounds to zero.
-    pytest.param("Buy", "1.00", "0.9999999", "BUY", "0.5", "-1.00", id="keep-rounds-to-zero"),
 ]
 
 
