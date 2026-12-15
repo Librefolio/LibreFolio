@@ -473,7 +473,8 @@
         "account_gap": "Aucun export du compte ne couvre {start} – {end} : les soldes de la banque diffèrent de {amount} sur cette période. Exportez les mouvements du compte si la banque les conserve.",
         "no_balance": "Aucun export du compte n’indique de solde (seul l’export Excel le fait) : la trésorerie n’est pas comparée à la banque.",
         "ambiguous": "{rows, plural, one {# ligne ne peut pas être appariée} other {# lignes ne peuvent pas être appariées}} avec certitude entre l’export des titres et celui du compte : vérifiez-les.",
-        "no_counterpart": "{rows, plural, one {# ligne n’a pas} other {# lignes n’ont pas}} de ligne correspondante dans l’autre export : vérifiez-{rows, plural, one {la} other {les}}."
+        "no_counterpart": "{rows, plural, one {# ligne n’a pas} other {# lignes n’ont pas}} de ligne correspondante dans l’autre export : vérifiez-{rows, plural, one {la} other {les}}.",
+        "covers_no_account_rows": "{count} lignes importées sans export du compte tombent dans la période {start} – {end}. Supprimez les transactions de ce courtier et importez à nouveau tous ses fichiers ensemble."
       },
       "gapFix": {
         "stepTitle": "Aligner avec la banque",
@@ -558,7 +559,9 @@
       "partlySelectedBlocks": "Analyser est désactivé tant qu'un lot n'est sélectionné qu'en partie : sélectionnez tout le lot ou désélectionnez-le.",
       "ungroupedBlocks": "Analyser est désactivé tant qu'un fichier sélectionné ne se lit qu'avec son lot mais n'appartient à aucun lot : {files}. Téléversez de nouveau ensemble, en une seule fois, tous les exports du lot, puis sélectionnez le lot ; ou désélectionnez le fichier.",
       "optionalRole": "Facultatif : {role} ({ext})",
-      "uploadOptional": "Ajouter cet export"
+      "uploadOptional": "Ajouter cet export",
+      "alreadyRepresentedNoAccount": "{count, plural, one {# opération faite sans export du compte tombe un jour déjà importé avec le compte et n’est pas proposée.} many {# opérations faites sans export du compte tombent des jours déjà importés avec le compte et ne sont pas proposées.} other {# opérations faites sans export du compte tombent des jours déjà importés avec le compte et ne sont pas proposées.}} Si vous avez importé avec une version antérieure à la 2.2.0, supprimez les transactions de ce courtier et importez à nouveau.",
+      "representedNoAccountTooltip": "Faite sans export du compte, un jour déjà importé avec le compte : elle est déjà représentée, donc elle n’est pas importée."
     },
     "parseDetail": {
       "sourceRow": "Ligne du fichier",
