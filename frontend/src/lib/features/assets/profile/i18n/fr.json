@@ -303,7 +303,7 @@
       },
       "timeline": {
         "title": "Versions dans le temps",
-        "count": "{count, plural, one {# version} other {# versions}}",
+        "count": "{count, plural, one {# version} many {# de versions} other {# versions}}",
         "older": "Version précédente",
         "newer": "Version suivante",
         "who": "Écrit par"
