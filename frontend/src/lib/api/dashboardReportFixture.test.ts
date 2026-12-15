@@ -34,11 +34,11 @@
  *   with (lot I-M30, plan 54): every allocation list — `summary.allocation_by_*`, each day of
  *   `allocation_history.*` — that is neither empty nor worth zero sums to 100 within 0.005 per item;
  *   every available `yield_on_cost.value` is `gross_income_per_unit.amount / wac_per_unit` within a
- *   millionth; every `price_change_1d` at market price is, times 100, `gain_loss_change_1d_percent`
- *   in magnitude within 0.0101. A failure names the family and counts, never a figure;
+ *   millionth. The report no longer sends `price_change_1d`; the capture still holds it, unscaled, and
+ *   no relation reads it. A failure names the family and counts, never a figure;
  * - one negative control per relation, on a deep copy first rewritten to hold it, so that each check
  *   is also proven green on the real shapes: one summary list scaled by 0.9, one yield on cost
- *   doubled, one price change a point off its percent, and the verdict turns red.
+ *   doubled, and the verdict turns red.
  *
  * ## What it does not
  *
@@ -226,21 +226,6 @@ function yieldOnCostProblems(report: unknown): string[] {
     return off > 0 ? [`summary.holdings[*].yield_on_cost: ${off} of ${available.length} available values differ from gross_income_per_unit / wac_per_unit`] : [];
 }
 
-/** A holding whose price change can be compared with its percent: valued at market price, with both figures. */
-const isComparedPriceChange = (holding: Record<string, unknown>): boolean => holding.valuation_source === 'MARKET_PRICE' && holding.price_change_1d != null && holding.gain_loss_change_1d_percent != null;
-
-/**
- * Market-price changes that are not a hundredth of `gain_loss_change_1d_percent`, compared in magnitude (a short
- * position gains when the price falls) within two roundings of 0.005: one line, with counts, never a figure.
- */
-function priceChange1dProblems(report: unknown): string[] {
-    const holdings = holdingsOf(report);
-    if (!holdings) return ['summary.holdings: missing'];
-    const compared = holdings.filter(isComparedPriceChange);
-    const off = compared.filter((holding) => !(Math.abs(Math.abs(toNumber(holding.price_change_1d) * 100) - Math.abs(toNumber(holding.gain_loss_change_1d_percent))) <= 0.0101)).length;
-    return off > 0 ? [`summary.holdings[*].price_change_1d: ${off} of ${compared.length} market-price changes differ from gain_loss_change_1d_percent / 100`] : [];
-}
-
 /** The failure message of a relation test: the problems, as family and counts, then what to do. */
 function relationMessage(what: string, problems: readonly string[]): string {
     return ['', `e2e/dashboard-report.json: ${what}. As family and count (values left out on purpose: the fixture is a real user snapshot):`, ...problems.map((line) => `    ${line}`), '', ...NOT_MONEY_SCALED, ''].join('\n');
@@ -315,12 +300,6 @@ describe('e2e/dashboard-report.json — anonymized by scaling its money, and not
         expect(problems, relationMessage('available yields on cost that are no longer gross_income_per_unit / wac_per_unit', problems)).toEqual([]);
     });
 
-    it('keeps every market-price change a hundredth of its daily percent: a price change is not money', () => {
-        const problems = priceChange1dProblems(fixture);
-
-        expect(problems, relationMessage('market-price changes that no longer match gain_loss_change_1d_percent', problems)).toEqual([]);
-    });
-
     it('accepts every allocation list rewritten from its amounts, and refuses one summary list scaled by 0.9', () => {
         const copy = structuredClone(fixture);
         for (const list of allocationLists(copy)) {
@@ -358,22 +337,6 @@ describe('e2e/dashboard-report.json — anonymized by scaling its money, and not
         const problems = yieldOnCostProblems(copy);
 
         expect(problems).toEqual([`summary.holdings[*].yield_on_cost: 1 of ${available.length} available values differ from gross_income_per_unit / wac_per_unit`]);
-        expect(problems.filter((line) => /\d\.\d/.test(line))).toEqual([]);
-    });
-
-    it('accepts every market-price change rewritten as a hundredth of its percent, and refuses one a point off', () => {
-        const copy = structuredClone(fixture);
-        const compared = (holdingsOf(copy) ?? []).filter(isComparedPriceChange);
-        for (const holding of compared) holding.price_change_1d = String(toNumber(holding.gain_loss_change_1d_percent) / 100);
-        expect(priceChange1dProblems(copy), 'every compared change rewritten as a hundredth of its percent must pass: the check is wrong on the real shapes').toEqual([]);
-
-        const target = compared[0];
-        // A control that mutates nothing proves nothing.
-        if (target === undefined) throw new Error('negative control: no holding at market price carries both price_change_1d and gain_loss_change_1d_percent, so there is nothing to mutate');
-        target.price_change_1d = String(Math.abs(toNumber(target.gain_loss_change_1d_percent)) / 100 + 0.01);
-        const problems = priceChange1dProblems(copy);
-
-        expect(problems).toEqual([`summary.holdings[*].price_change_1d: 1 of ${compared.length} market-price changes differ from gain_loss_change_1d_percent / 100`]);
         expect(problems.filter((line) => /\d\.\d/.test(line))).toEqual([]);
     });
 });
