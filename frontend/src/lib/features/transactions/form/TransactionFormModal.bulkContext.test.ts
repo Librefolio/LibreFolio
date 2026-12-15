@@ -156,4 +156,24 @@ describe('TransactionFormModal — the answer for a whole batch, read for one ro
         const codes = screen.queryAllByTestId('tx-form-issue').map((item) => item.dataset.code);
         expect(codes).toEqual(['myRowProblem']);
     });
+
+    // A saved row edited from the Bulk: its place is in `updates[]`, and the answer names rows by operation and index, so
+    // a result `create:1` or `update:0` is another row's even though it is the same type and the same index number.
+    it('of an edited row, takes the cost named by its own operation and index', async () => {
+        vi.mocked(validateTransactions).mockResolvedValue({
+            committed: false,
+            issues: [],
+            rawResponse: {wac_results: [wacResult(1, 'USD', '999'), {...wacResult(0, 'USD', '888'), operation: 'update'}, {...wacResult(1, 'EUR', '12.5'), operation: 'update'}]},
+        } as never);
+        const savedRow = {...myRow, id: 5};
+        const otherSaved = {id: 9, type: 'ADJUSTMENT', broker_id: 17, asset_id: 7, date: '2024-03-01', quantity: '4', cost_basis_mode: 'auto'};
+        render(TransactionFormModal, {open: true, mode: 'edit', items: [savedRow] as never, onClose: vi.fn(), getBulkContext: () => ({creates: [otherRow], updates: [otherSaved], deletes: []})});
+        await screen.findByTestId('tx-form-quantity');
+        await fireEvent.click(screen.getByTestId('tx-form-validate-now'));
+        await waitFor(() => expect(screen.getByTestId('tx-form-modal-root')).toHaveAttribute('data-validate-runs', '1'));
+        const payload = vi.mocked(validateTransactions).mock.lastCall![0] as unknown as {updates: Array<{id: number}>};
+        expect(payload.updates.map((u) => u.id)).toEqual([9, 5]);
+        const amount = screen.getByTestId('tx-form-cost-basis-input-amount') as HTMLInputElement;
+        await waitFor(() => expect(amount.value).toBe('12.5'));
+    });
 });
