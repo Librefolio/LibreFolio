@@ -481,7 +481,6 @@
         "volatility": "Volatilidad",
         "beta": "Beta",
         "activeReturn": "Diferencia",
-        "activeReturnOverPeriod": "Diferencia en el periodo",
         "trackingError": "Tracking error",
         "informationRatio": "Ratio de información",
         "activeDocs": "Qué miden la diferencia, el tracking error y el ratio de información",
@@ -525,6 +524,21 @@
           "notHeld": "No está en la cartera: el índice de referencia está aquí para la comparación.",
           "expectedReturnShort": "Rent. anual",
           "namedHelp": "{name}\n{help}"
+        },
+        "active": {
+          "differenceHint": "cartera {portfolio}, referencia {benchmark} en el periodo",
+          "trackingHint": "la diferencia anual con la referencia suele oscilar alrededor de {spread}",
+          "paid": "alejarse de la referencia ha compensado",
+          "notPaid": "alejarse de la referencia no ha compensado",
+          "caption": "Del {start} al {end}, sobre la composición actual"
+        },
+        "bars": {
+          "title": "Rentabilidad por año: la cartera y las referencias",
+          "legend": "Series del gráfico",
+          "portfolio": "Cartera",
+          "note": "Cada grupo es un año natural; un año marcado con * no está completo (empieza más tarde o llega hasta hoy). Las barras de la cartera usan la composición actual, como el resto de esta sección, y compuestas dan la diferencia de arriba. Las referencias son los activos marcados como «Referencia»; la elegida arriba va primero.",
+          "partial": "del {start} al {end}",
+          "unavailable": "No medible en este periodo"
         }
       },
       "l4": {
