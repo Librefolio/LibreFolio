@@ -75,9 +75,8 @@ Depuis l'**instantané de portefeuille** : un **Ajustement** par position (sa qu
   de [Review](how-to/review.md).
 - **Montants tels quels.** Les mouvements conservent la devise de leur colonne **Valuta**, et
   l'instantané est en euros : rien n'est converti.
-- **Messages.** Les deux avertissements pour les lignes laissées de côté sont dans votre langue. Les autres messages sont en
-  italien, comme le rapport : celui qui dit qu'une liste de mouvements ne contient aucun mouvement de titres à importer,
-  et ceux sur l'instantané de portefeuille.
+- **Messages.** Chaque message est dans votre langue : les deux avertissements pour les lignes laissées de côté, celui qui dit
+  qu'une liste de mouvements ne contient aucun mouvement de titres à importer, et ceux sur l'instantané de portefeuille.
 
 ## 🔗 Référence développeur
 

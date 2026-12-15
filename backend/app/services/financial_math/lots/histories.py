@@ -8,7 +8,9 @@ from dataclasses import dataclass, field
 from datetime import date as date_type
 from datetime import timedelta
 from decimal import Decimal
-from typing import Callable, Sequence
+from typing import Callable, Hashable, Sequence
+
+from pydantic import BaseModel
 
 from backend.app.db.models import Transaction
 from backend.app.schemas.portfolio.lots import LotPriceHistoryPoint, LotReturnHistoryPoint, LotValueHistoryPoint, MarketPriceHistoryPoint, PerformanceHistoryPoint
@@ -19,7 +21,7 @@ from backend.app.services.financial_math.lots.prices import opening_reference_pr
 from backend.app.services.financial_math.lots.scope_boundary import BoundaryLeg
 from backend.app.services.financial_math.lots.summary import lot_value, residual_cost
 from backend.app.services.financial_math.price_marks import AssetPriceSeries
-from backend.app.services.financial_math.returns import CashFlowInput, NAVSnapshot, calculate_simple_roi_series, calculate_twrr_series, flows_by_snapshot_date
+from backend.app.services.financial_math.returns import CashFlowInput, NAVSnapshot, calculate_simple_roi_series, calculate_twrr_series, flows_by_snapshot_date, returns_from_first_value
 from backend.app.services.financial_math.valuation import compute_holding_value
 
 
@@ -629,6 +631,29 @@ def build_market_price_history(
         market_price, is_estimated = entry
         points.append(MarketPriceHistoryPoint(date=current_date, through=current_date, market_price=market_price, currency=target_currency, estimated=is_estimated))
     return points
+
+
+def with_change_ratios[P: BaseModel](points: Sequence[P], *, value: Callable[[P], Decimal | None], key: Callable[[P], Hashable]) -> list[P]:
+    """The steps of a chart line with each one's ``change_ratio``: its value as a return from its line's first non-zero
+    value (:func:`returns.returns_from_first_value`), the line being the points of one ``key`` in order.
+
+    Called on the steps as the response sends them, clipped to the range: the base is the first value the chart shows,
+    as its percentage view reads it. ``value`` gives None for a point the line does not draw (an empty WAC pool): it has
+    no ratio, and is never the base.
+    """
+    lines: dict[Hashable, list[int]] = {}
+    for index, point in enumerate(points):
+        lines.setdefault(key(point), []).append(index)
+    ratios: list[Decimal | None] = [None] * len(points)
+    for indexes in lines.values():
+        for index, ratio in zip(indexes, returns_from_first_value([value(points[index]) for index in indexes]), strict=True):
+            ratios[index] = ratio
+    return [point.model_copy(update={"change_ratio": ratio}) for point, ratio in zip(points, ratios, strict=True)]
+
+
+def drawn_average_cost(wac: Decimal, pool_qty: Decimal) -> Decimal | None:
+    """The average cost a WAC line draws: none for an empty pool or a zero cost, which the line leaves out."""
+    return None if wac == 0 or pool_qty == 0 else wac
 
 
 def group_fragments(fragments: Sequence[FragmentInterval]) -> dict[int, list[FragmentInterval]]:

@@ -128,8 +128,7 @@ The current value a refresh adds for today goes, in FETCH and before the shared 
 [live price](current-quotes.md#the-quote-check), `storable_current_value()`. A value no price column can keep, or one
 of 0 or less, is neither cached nor added as a point; the result names it (`unstorable_quote_reason()`):
 
-*Current price 1E+60 not saved: a price is above 0, keeps at most 12 digits before the decimal point, and is never 0
-once cut to 12 decimal places*
+*Current price 1E+60 not saved: a price is above 0 and keeps at most 12 digits before the decimal point*
 
 - With other points, the item is `partial`; the reason follows the errors of the discarded days, and the first error is
   its `message`.

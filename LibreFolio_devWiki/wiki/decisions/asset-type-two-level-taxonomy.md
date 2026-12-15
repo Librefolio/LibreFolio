@@ -11,7 +11,7 @@ related: [features/F-024, features/F-032, entities/db-models, problems/testid-gr
 
 ## Context
 
-`AssetType` (`backend/app/db/models.py`) holds eleven base values — `STOCK`, `ETF`, `BOND`, `CRYPTO`, `FUND`,
+`AssetType` (`backend/app/db/models/`) holds eleven base values — `STOCK`, `ETF`, `BOND`, `CRYPTO`, `FUND`,
 `CROWDFUND`, `HOLD`, `COMMODITY`, `REAL_ESTATE`, `INDEX`, `OTHER` — and seven subtypes:
 
 - six ETF subtypes, `ETF_STOCK`, `ETF_BOND`, `ETF_COMMODITY`, `ETF_REAL_ESTATE`, `ETF_CRYPTO`, `ETF_MONETARY`, added
@@ -73,7 +73,7 @@ K-21, K-22 (AssetModal: reuse prompt over the provider comparison, a wasted cata
 
 | Role | Path |
 |------|------|
-| Enum and its docstring | `backend/app/db/models.py` |
+| Enum and its docstring | `backend/app/db/models/` |
 | Frontend maps (family, content, icons, badges) | `frontend/src/lib/utils/assetTypes.ts` |
 | Generic tree select | `frontend/src/lib/components/ui/select/TreeSelect.svelte` |
 | Tree select logic | `frontend/src/lib/components/ui/select/treeSelect.ts` |

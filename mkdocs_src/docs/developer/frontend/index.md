@@ -79,8 +79,8 @@ frontend/
 
 ## ⚡ Svelte 5 Runes
 
-New components use **Runes**. A minority of older components use none, so Svelte compiles them in **legacy** mode
-(`export let` props, `$:` statements).
+The app's components use **Runes**. Svelte's **legacy** mode (`export let` props, `$:` statements) is left only in
+test hosts that prove a runes child works under a legacy parent: do not write it in new code.
 
 !!! warning "A legacy component does not track runes state read inside a function"
 

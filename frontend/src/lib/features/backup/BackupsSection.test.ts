@@ -150,7 +150,7 @@ async function mount(props: Props = {}) {
 // The first import of the section pulls in the whole DataTable: slower than a case's own 5 s on a loaded machine. It is done once, here.
 beforeAll(async () => {
     await loadSection();
-}, 120_000);
+});
 
 beforeEach(() => {
     storage.store.clear();

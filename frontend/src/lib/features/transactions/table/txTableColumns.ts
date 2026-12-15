@@ -14,12 +14,12 @@ import {getBrokerColor, type BrokerLike} from '$lib/utils/broker/brokerColors';
 import {getBrokerIconCandidates} from '$lib/utils/broker/brokerHelpers';
 import {getStringBadgeStyle, getStringColor} from '$lib/utils/colors';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
-import {formatCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
+import {formatCompactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
 import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
 import TxLinksCell from '../cells/TxLinksCell.svelte';
 import TxTypeIconCell from '../cells/TxTypeIconCell.svelte';
 import {getTransactionTypeIconUrl, getTxTypeDocUrl, TX_TYPES} from '../transactionTypeStore';
-import {formatTxQuantity} from '../txDisplayHelpers';
+import {formatTxQuantityHtml} from '../txDisplayHelpers';
 import type {DisplayRow} from '../txTableRows';
 import type {TXReadItem} from '../types';
 import {unitPriceCellHtml} from '../unitPriceCell';
@@ -92,7 +92,8 @@ export function buildTxColumns({t, locale, mainRows, brokers, isExpanded, charge
             urlKey: 'qty',
             filterable: true,
             getValue: (d) => Number((d.followTx ?? d.tx).quantity),
-            cell: (d) => formatTxQuantity(d.tx.quantity),
+            // DF-8 (Q2): compact, the whole quantity in `data-copy-text` for «Copy cell» and «Copy row».
+            cell: (d) => ({type: 'html', html: formatTxQuantityHtml(d.tx.quantity)}),
         },
         {
             id: 'cash',
@@ -114,8 +115,9 @@ export function buildTxColumns({t, locale, mainRows, brokers, isExpanded, charge
                 watch.currency();
                 if (!d.tx.cash) return '—';
                 const code = d.tx.cash.code;
-                const n = Number(d.tx.cash.amount);
-                const inner = formatCurrencyAmountHtml(n, code, {showSign: true});
+                // DF-8 (Q2): compact (2 decimals, or the first 2 significant digits of a smaller amount); the whole
+                // value is what «Copy cell» and «Copy row» copy.
+                const inner = formatCompactCurrencyAmountHtml(d.tx.cash.amount, code, {showSign: true});
                 return {
                     type: 'html',
                     html: `<span class="tx-cash-cell" data-testid="tx-cash-cell-${d.tx.id}">${inner}</span>`,

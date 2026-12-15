@@ -2,7 +2,9 @@
 
 `snapshotDataRenderer.ts` turns each component envelope of a snapshot into the compact text of the prompt's Snapshot
 Data. This page says when a component prints compactly, how unavailable values and removed columns read, how the lot,
-price and ratio tables print, and how the Additional Data guidance is written.
+price and ratio tables print, and how the Additional Data guidance is written. `snapshotDataRenderer.ts` is the entry; the
+modules under `templates/snapshot/` write the tables, one per concern, and `componentVersions.ts` holds the versions
+that print compactly.
 
 ## 📐 Compact or YAML {: #snapshot-data-tables }
 
@@ -42,7 +44,7 @@ Three kinds of removed column are not named:
 - a column whose `null` means "none for this row".
 
 The backend writes every `None` as `null` (`model_dump(mode="json")`), also where nothing of that kind exists. So the
-renderer reads these columns from one list, `NULL_MEANS_NONE_COLUMNS` in `snapshotDataRenderer.ts`. A name that could
+renderer reads these columns from one list, `NULL_MEANS_NONE_COLUMNS` in `snapshot/tables.ts`. A name that could
 carry a real value elsewhere is bound to its table, its component, or both:
 
 | Column | Table | Component | Its `null` means |

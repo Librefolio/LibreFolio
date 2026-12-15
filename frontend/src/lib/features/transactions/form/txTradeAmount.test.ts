@@ -5,107 +5,126 @@
  *     the unit-price field gives it to `unit_price`; a new quantity or asset is not a write of either, so it keeps
  *     whoever drives and the other value is recalculated from it.
  *   - `amountFromUnitPrice` / `unitPriceFromAmount`: exact decimal arithmetic on BigInt, `amount = quantity /
- *     quote_base_quantity × price`, rounded half-even to the stored scales (amount 6 decimals, unit price 12).
+ *     quote_base_quantity × price`, exact when the result has at most 15 significant digits, else rounded half-even at
+ *     its 15th significant digit.
  *   - `calculateTradeValue(input)`: which of the two to calculate, or `null` for every state with nothing to calculate:
- *     asset not known, a quantity or a driving value that is blank, zero, negative, not a number, or past the limits the
- *     backend keeps (quantity 10 decimals, amount 6, unit price 12, 15 significant digits).
+ *     asset not known, a quantity or a driving value that is blank, zero, negative, not a number, or past the 15
+ *     significant digits the backend keeps.
  *
- * Parity corpus. The calculation used to live in the backend, as Python `Decimal` with `ROUND_HALF_EVEN`:
- * `amount = (quantity × price / base).quantize(1e-6)`, `price = (amount × base / quantity).quantize(1e-12)`. The two
- * tables `AMOUNT_PARITY` and `PRICE_PARITY` hold the answers that code gave (generated once at precision 80 and pasted
- * here as data: the test never calculates its own expectation), so the move to the browser is proved to change no digit.
- * The tables cover both bases (1, 100, and a few more), ties at the 7th decimal of an amount and at the 13th of a price
- * in both directions (down to an even digit, up to an even digit), and products a float already gets wrong.
+ * DF-8 (developer decision of 15/12/2026, «decimals to the maximum»). A stored value no longer has a decimal-places cap
+ * per column (amount 6, unit price 12, quantity 10 were the old ones): only its 15 significant digits count. So an input
+ * with any number of decimal places is accepted, refused only past 15 significant digits, and a result is rounded at its
+ * 15th significant digit instead of a fixed decimal: `2 × 0.0000001` is `0.0000002` (it was `0`), `1 / 3` is
+ * `0.333333333333333`, `1 / 8192` keeps its 13 decimal places `0.0001220703125` (10 significant digits). The ties this file pins sit at the 16th
+ * significant digit, no longer at the 7th or 13th decimal.
+ *
+ * Parity corpus. The same calculation lives in the backend, `financial_math/trade_amount.py` (`amount_from_unit_price`,
+ * `unit_price_from_amount`): Python `Decimal` at precision 80, then `db/precision.round_to_significant` (ROUND_HALF_EVEN
+ * at the 15th significant digit, a value of 15 digits or fewer unchanged). The two tables `AMOUNT_PARITY` and
+ * `PRICE_PARITY` hold the answers that code gives (generated once by a throwaway script, cross-checked against exact
+ * fractions, and pasted here as data: the test never calculates its own expectation), so the browser is proved to
+ * change no digit. The tables cover both bases (1, 100, and a few more), ties at the 16th significant digit in both
+ * directions (down to an even digit, up to an even digit), one digit past a tie, a carry that ends on a round value,
+ * values the old fixed scales cut (a 7th decimal of an amount, a 13th of a price), and products a float already gets
+ * wrong.
  *
  * The inputs arrive canonical (dot decimal, the comma already normalised by the field).
  */
 import {describe, expect, it} from 'vitest';
-import {
-    AMOUNT_DECIMALS,
-    UNIT_PRICE_DECIMALS,
-    amountFromUnitPrice,
-    calculateTradeValue,
-    driverAfterEdit,
-    perUnitFromTotal,
-    rowUnitPrice,
-    totalFromPerUnit,
-    tradeTotalWithCharges,
-    unitPriceFromAmount,
-    type CashLine,
-    type TradeAmountDriver,
-    type TradeAmountEdit,
-    type TradeAmountInput,
-} from './txTradeAmount';
+import {amountFromUnitPrice, calculateTradeValue, driverAfterEdit, perUnitFromTotal, rowUnitPrice, totalFromPerUnit, tradeTotalWithCharges, unitPriceFromAmount, type CashLine, type TradeAmountDriver, type TradeAmountEdit, type TradeAmountInput} from './txTradeAmount';
 
 const DRIVERS: TradeAmountDriver[] = ['amount', 'unit_price'];
 
-// [base, quantity, unit price, amount] — generated once by a throwaway script (Python Decimal, prec 80, ROUND_HALF_EVEN), pasted as data.
+// [base, quantity, unit price, amount] — generated once by a throwaway script (backend `amount_from_unit_price`, DF-8), pasted as data.
 const AMOUNT_PARITY: Array<[number, string, string, string]> = [
     [1, '3', '0.1', '0.3'],
     [1, '12', '83.4', '1000.8'],
     [1, '0.1', '0.2', '0.02'],
-    [1, '1', '0.0000005', '0'],
-    [1, '1', '0.0000015', '0.000002'],
-    [1, '1', '0.0000025', '0.000002'],
-    [1, '1', '0.0000035', '0.000004'],
-    [1, '1', '0.0000045', '0.000004'],
-    [1, '1', '0.0000055', '0.000006'],
+    [1, '1', '0.0000005', '0.0000005'],
+    [1, '1', '0.0000015', '0.0000015'],
+    [1, '1', '0.0000025', '0.0000025'],
+    [1, '1', '0.0000035', '0.0000035'],
+    [1, '1', '0.0000045', '0.0000045'],
+    [1, '1', '0.0000055', '0.0000055'],
     [1, '2', '0.0000025', '0.000005'],
-    [1, '0.5', '0.000001', '0'],
-    [1, '0.5', '0.000003', '0.000002'],
+    [1, '0.5', '0.000001', '0.0000005'],
+    [1, '0.5', '0.000003', '0.0000015'],
     [1, '999999999999999', '1', '999999999999999'],
-    [1, '0.000000001', '1', '0'],
+    [1, '0.000000001', '1', '0.000000001'],
     [1, '123456789.123456', '0.123456789', '15241578.765432'],
     [1, '1000', '0.001', '1'],
     [1, '7', '1.1', '7.7'],
-    [1, '1234567.891', '0.0001', '123.456789'],
+    [1, '1234567.891', '0.0001', '123.4567891'],
     [1, '0.0000000001', '1000000', '0.0001'],
     [1, '333.333333', '3', '999.999999'],
     [100, '1000', '98.5', '985'],
     [100, '10', '101.25', '10.125'],
-    [100, '1', '0.00005', '0'],
-    [100, '1', '0.00015', '0.000002'],
-    [100, '1', '0.00025', '0.000002'],
+    [100, '1', '0.00005', '0.0000005'],
+    [100, '1', '0.00015', '0.0000015'],
+    [100, '1', '0.00025', '0.0000025'],
     [100, '3', '0.0005', '0.000015'],
     [100, '7', '13.3', '0.931'],
-    [100, '12345', '99.999999', '12344.999877'],
+    [100, '12345', '99.999999', '12344.99987655'],
     [100, '0.5', '100', '0.5'],
-    [100, '1', '0.00035', '0.000004'],
+    [100, '1', '0.00035', '0.0000035'],
     [1000, '1', '0.5', '0.0005'],
-    [1000, '1', '0.0005', '0'],
-    [1000, '1', '0.0015', '0.000002'],
-    [1000, '1', '0.0025', '0.000002'],
-    [7, '1', '0.0000105', '0.000002'],
-    [7, '100', '3.3333', '47.618571'],
+    [1000, '1', '0.0005', '0.0000005'],
+    [1000, '1', '0.0015', '0.0000015'],
+    [1000, '1', '0.0025', '0.0000025'],
+    [7, '1', '0.0000105', '0.0000015'],
+    [7, '100', '3.3333', '47.6185714285714'],
     [1, '684', '826.811967', '565539.385428'],
     [1, '976', '742.908884', '725079.070784'],
-    [1000, '23687.164402', '914.870753', '21670.693933'],
-    [1000, '194045.1676', '838.898229', '162784.147446'],
+    [1000, '23687.164402', '914.870753', '21670.6939328925'],
+    [1000, '194045.1676', '838.898229', '162784.147445648'],
     [1, '16', '155.496081', '2487.937296'],
-    [1, '62116.8960', '556.1288', '34544994.832205'],
-    [1, '93.28', '102.376629', '9549.691953'],
-    [1000, '68', '689.646994', '46.895996'],
-    [100, '39737', '594.345056', '236174.894903'],
-    [10, '71', '464.909269', '3300.85581'],
-    [100, '670901797.6', '268.82847', '1803575037.690577'],
+    [1, '62116.8960', '556.1288', '34544994.8322048'],
+    [1, '93.28', '102.376629', '9549.69195312'],
+    [1000, '68', '689.646994', '46.895995592'],
+    [100, '39737', '594.345056', '236174.89490272'],
+    [10, '71', '464.909269', '3300.8558099'],
+    [100, '670901797.6', '268.82847', '1803575037.69058'],
     [1, '221421', '516.513011', '114366827.408631'],
+    // ties at the 16th significant digit, both directions, and a 27-digit product
+    [1, '5', '0.200000000000001', '1'],
+    [1, '5', '0.200000000000003', '1.00000000000002'],
+    [1, '5', '0.200000000000005', '1.00000000000002'],
+    [1, '5', '0.200000000000007', '1.00000000000004'],
+    [1, '3', '33.3333333333335', '100'],
+    [1, '0.5', '2.00000000000001', '1'],
+    [1, '0.5', '2.00000000000003', '1.00000000000002'],
+    [100, '5', '20.0000000000001', '1'],
+    [100, '5', '20.0000000000003', '1.00000000000002'],
+    [1000, '5', '200.000000000001', '1'],
+    [8, '1', '8.00000000000004', '1'],
+    [8, '1', '8.00000000000012', '1.00000000000002'],
+    [16, '1', '16.0000000000004', '1.00000000000002'],
+    [1, '2.5', '0.400000000000001', '1'],
+    [1, '2.5', '0.400000000000003', '1.00000000000001'],
+    [1, '2.5', '0.400000000000005', '1.00000000000001'],
+    [1, '1.5', '0.666666666666667', '1'],
+    [1, '11', '0.909090909090909', '10'],
+    [1, '13', '0.769230769230769', '10'],
+    [1, '7', '0.142857142857143', '1'],
+    [1, '999999999999999', '999999999999', '999999999998999000000000000'],
+    [1, '2', '0.0000001', '0.0000002'],
 ];
-// [base, quantity, amount, unit price] — same generator.
+// [base, quantity, amount, unit price] — same generator (backend `unit_price_from_amount`).
 const PRICE_PARITY: Array<[number, string, string, string]> = [
     [1, '12', '1000.8', '83.4'],
-    [1, '12', '1000.9', '83.408333333333'],
-    [1, '3', '1', '0.333333333333'],
-    [1, '7', '1', '0.142857142857'],
+    [1, '12', '1000.9', '83.4083333333333'],
+    [1, '3', '1', '0.333333333333333'],
+    [1, '7', '1', '0.142857142857143'],
     [1, '1', '1', '1'],
-    [1, '8192', '1', '0.000122070312'],
-    [1, '8192', '3', '0.000366210938'],
-    [1, '8192', '5', '0.000610351562'],
-    [1, '8192', '7', '0.000854492188'],
-    [1, '16384', '1', '0.000061035156'],
-    [1, '16384', '3', '0.000183105469'],
+    [1, '8192', '1', '0.0001220703125'],
+    [1, '8192', '3', '0.0003662109375'],
+    [1, '8192', '5', '0.0006103515625'],
+    [1, '8192', '7', '0.0008544921875'],
+    [1, '16384', '1', '0.00006103515625'],
+    [1, '16384', '3', '0.00018310546875'],
     [1, '0.5', '1000.8', '2001.6'],
     [1, '0.0000000001', '1', '10000000000'],
-    [1, '999999999999999', '1', '0'],
+    [1, '999999999999999', '1', '0.000000000000001'],
     [1, '1', '999999999.999999', '999999999.999999'],
     [1, '123456.789', '98765.4321', '0.80000000729'],
     [1, '333.333333', '1000', '3.000000003'],
@@ -115,26 +134,40 @@ const PRICE_PARITY: Array<[number, string, string, string]> = [
     [100, '8192', '1', '0.01220703125'],
     [100, '8192', '3', '0.03662109375'],
     [100, '3', '7', '233.333333333333'],
-    [100, '7', '1', '14.285714285714'],
+    [100, '7', '1', '14.2857142857143'],
     [100, '12345', '1234500', '10000'],
     [100, '1', '0.000001', '0.0001'],
-    [100, '99999', '1', '0.00100001'],
+    [100, '99999', '1', '0.0010000100001'],
     [1000, '8192', '1', '0.1220703125'],
     [1000, '8192', '3', '0.3662109375'],
-    [7, '9', '1', '0.777777777778'],
-    [7, '13', '5', '2.692307692308'],
-    [1, '42179', '7943.639997', '0.188331634154'],
+    [7, '9', '1', '0.777777777777778'],
+    [7, '13', '5', '2.69230769230769'],
+    [1, '42179', '7943.639997', '0.188331634154437'],
     [100, '5', '8432.580964', '168651.61928'],
-    [1000, '803', '96132.304587', '119716.444068493151'],
+    [1000, '803', '96132.304587', '119716.444068493'],
     [10, '3572', '69378.178873', '194.227824392497'],
     [1, '88', '87504.258182', '994.36657025'],
     [10, '3762', '81164.965757', '215.749510252525'],
-    [1, '56631', '11471.926038', '0.202573255602'],
-    [10, '61250', '89710.302216', '14.646579953633'],
-    [1, '99743', '12212.47088', '0.122439378001'],
+    [1, '56631', '11471.926038', '0.202573255602055'],
+    [10, '61250', '89710.302216', '14.6465799536327'],
+    [1, '99743', '12212.47088', '0.122439378001464'],
     [10, '2323', '28995.875947', '124.820817679724'],
-    [1, '766', '54539.380413', '71.20023552611'],
-    [1000, '323', '7907.924034', '24482.736947368421'],
+    [1, '766', '54539.380413', '71.2002355261097'],
+    [1000, '323', '7907.924034', '24482.7369473684'],
+    // ties at the 16th significant digit (3, 5, 7, 9 over 2^21), one digit past them (over 2^23), and the base
+    [1, '2097152', '3', '0.00000143051147460938'],
+    [1, '2097152', '5', '0.00000238418579101562'],
+    [1, '2097152', '7', '0.00000333786010742188'],
+    [1, '2097152', '9', '0.00000429153442382812'],
+    [1, '8388608', '1', '0.000000119209289550781'],
+    [1, '8388608', '3', '0.000000357627868652344'],
+    [100, '2097152', '3', '0.000143051147460938'],
+    [100, '2097152', '5', '0.000238418579101562'],
+    [1000, '2097152', '3', '0.00143051147460938'],
+    [1000, '2097152', '5', '0.00238418579101562'],
+    [1, '2', '2.00000000000001', '1'],
+    [1, '2', '2.00000000000003', '1.00000000000002'],
+    [7, '7', '1', '1'],
 ];
 
 describe('driverAfterEdit — the driver is the value written last', () => {
@@ -180,14 +213,7 @@ describe('driverAfterEdit — the driver is the value written last', () => {
 // The arithmetic
 // ---------------------------------------------------------------------------------------------------------------------
 
-describe('the scales are the backend columns', () => {
-    it('an amount keeps 6 decimals and a unit price 12', () => {
-        expect(AMOUNT_DECIMALS).toBe(6);
-        expect(UNIT_PRICE_DECIMALS).toBe(12);
-    });
-});
-
-describe('amountFromUnitPrice — amount = quantity / base × price, half-even at 6 decimals', () => {
+describe('amountFromUnitPrice — amount = quantity / base × price, exact or half-even at the 15th significant digit', () => {
     // base, quantity, unit price, amount. Written by hand: each row is a sum a person can do on paper.
     const TABLE: Array<[number, string, string, string]> = [
         [1, '12', '83.4', '1000.8'], // the float says 1000.8000000000001
@@ -200,8 +226,9 @@ describe('amountFromUnitPrice — amount = quantity / base × price, half-even a
         [1000, '1', '0.5', '0.0005'],
         [1, '10', '5', '50'], // an integer has no point
         [1, '0.5', '2', '1'],
-        [1, '2', '0.0000001', '0'], // zero is `0`, not `0.000000`
-        [1, '999999999999999', '999999999999', '999999999998999000000000001'], // no exponent, ever
+        [1, '2', '0.0000001', '0.0000002'], // a 7th decimal is kept: no decimal places cap (DF-8)
+        [1, '3', '0.333333333333', '0.999999999999'], // exact, 12 significant digits: no longer rounded to 1
+        [1, '999999999999999', '999999999999', '999999999998999000000000000'], // 27 digits, half-even at the 15th: no exponent, ever
     ];
 
     it.each(TABLE)('base %s, quantity %s × price %s → %s', (base, quantity, price, expected) => {
@@ -221,46 +248,53 @@ describe('amountFromUnitPrice — amount = quantity / base × price, half-even a
         }
     });
 
-    describe('half-even at the 7th decimal', () => {
-        // quantity 1, base 1: the amount is the price itself, rounded.
+    describe('half-even at the 16th significant digit', () => {
+        // quantity 5, base 1: 5 × 0.2000000000000XY = 1 + 5 × XY × 10^-15, for an odd XY 16 significant digits ending on a 5: true ties.
         it.each([
-            ['0.0000005', '0'], // tie, 0 is even → down
-            ['0.0000015', '0.000002'], // tie, 1 is odd → up
-            ['0.0000025', '0.000002'], // tie, 2 is even → down
-            ['0.0000035', '0.000004'], // tie, 3 is odd → up
-            ['0.0000045', '0.000004'],
-            ['0.0000055', '0.000006'],
-            ['0.0000065', '0.000006'],
-            ['0.0000075', '0.000008'],
-            ['0.0000085', '0.000008'],
-            ['0.0000095', '0.00001'], // tie, 9 is odd → up, and the carry drops the trailing zero
-        ])('price %s → %s', (price, expected) => {
-            expect(amountFromUnitPrice('1', price, 1)).toBe(expected);
+            ['0.200000000000001', '1'], // 1.00000000000000|5, 0 is even → down
+            ['0.200000000000003', '1.00000000000002'], // …01|5, 1 is odd → up
+            ['0.200000000000005', '1.00000000000002'], // …02|5, 2 is even → down
+            ['0.200000000000007', '1.00000000000004'], // …03|5, 3 is odd → up
+            ['0.200000000000009', '1.00000000000004'],
+            ['0.200000000000011', '1.00000000000006'],
+            ['0.200000000000013', '1.00000000000006'],
+            ['0.200000000000015', '1.00000000000008'],
+            ['0.200000000000017', '1.00000000000008'],
+            ['0.200000000000019', '1.0000000000001'], // …09|5, 9 is odd → up, and the carry drops the trailing zero
+        ])('quantity 5 × price %s → %s', (price, expected) => {
+            expect(amountFromUnitPrice('5', price, 1)).toBe(expected);
         });
 
         it('one digit past a tie is no tie: above rounds up, below rounds down, whatever the parity', () => {
-            expect(amountFromUnitPrice('1', '0.00000050000001', 1)).toBe('0.000001');
-            expect(amountFromUnitPrice('1', '0.00000049999999', 1)).toBe('0');
-            expect(amountFromUnitPrice('1', '0.00000250000001', 1)).toBe('0.000003');
-            expect(amountFromUnitPrice('1', '0.00000149999999', 1)).toBe('0.000001');
+            // quantity 2.5: 17 significant digits, the 16th and 17th decide.
+            expect(amountFromUnitPrice('2.5', '0.400000000000003', 1)).toBe('1.00000000000001'); // 1.00000000000000|75, 0 even, above → up
+            expect(amountFromUnitPrice('2.5', '0.400000000000001', 1)).toBe('1'); // 1.00000000000000|25 → down
+            expect(amountFromUnitPrice('2.5', '0.400000000000005', 1)).toBe('1.00000000000001'); // 1.00000000000001|25, 1 odd, below → down
+            expect(amountFromUnitPrice('2.5', '0.400000000000007', 1)).toBe('1.00000000000002'); // 1.00000000000001|75 → up
+        });
+
+        it('a carry that reaches a new digit ends on a round value', () => {
+            expect(amountFromUnitPrice('11', '0.909090909090909', 1)).toBe('10'); // 9.999999999999999 → 10
+            expect(amountFromUnitPrice('13', '0.769230769230769', 1)).toBe('10'); // 9.999999999999997 → 10
         });
 
         it('a tie made by the quantity and by the base, not by the price alone', () => {
-            expect(amountFromUnitPrice('0.5', '0.000003', 1)).toBe('0.000002'); // 0.0000015 → up to even 2
-            expect(amountFromUnitPrice('0.5', '0.000001', 1)).toBe('0'); // 0.0000005 → down to even 0
-            expect(amountFromUnitPrice('1', '0.00005', 100)).toBe('0'); // 0.0000005
-            expect(amountFromUnitPrice('1', '0.00015', 100)).toBe('0.000002'); // 0.0000015
-            expect(amountFromUnitPrice('1', '0.00025', 100)).toBe('0.000002'); // 0.0000025
-            expect(amountFromUnitPrice('1', '0.00035', 100)).toBe('0.000004'); // 0.0000035
+            expect(amountFromUnitPrice('0.5', '2.00000000000003', 1)).toBe('1.00000000000002'); // 1.000000000000015 → up to even 2
+            expect(amountFromUnitPrice('0.5', '2.00000000000001', 1)).toBe('1'); // 1.000000000000005 → down to even 0
+            expect(amountFromUnitPrice('5', '20.0000000000001', 100)).toBe('1'); // 1.000000000000005
+            expect(amountFromUnitPrice('5', '20.0000000000003', 100)).toBe('1.00000000000002'); // 1.000000000000015
+            expect(amountFromUnitPrice('5', '20.0000000000005', 100)).toBe('1.00000000000002'); // 1.000000000000025
+            expect(amountFromUnitPrice('5', '20.0000000000007', 100)).toBe('1.00000000000004'); // 1.000000000000035
+            expect(amountFromUnitPrice('1', '8.00000000000004', 8)).toBe('1'); // 1.000000000000005, the base alone
         });
     });
 });
 
-describe('unitPriceFromAmount — price = amount × base / quantity, half-even at 12 decimals', () => {
+describe('unitPriceFromAmount — price = amount × base / quantity, exact or half-even at the 15th significant digit', () => {
     const TABLE: Array<[number, string, string, string]> = [
         [1, '12', '1000.8', '83.4'],
-        [1, '12', '1000.9', '83.408333333333'], // 12 decimals, the rest is dropped
-        [1, '3', '1', '0.333333333333'],
+        [1, '12', '1000.9', '83.4083333333333'], // 15 significant digits, the rest is rounded
+        [1, '3', '1', '0.333333333333333'],
         [1, '2', '1', '0.5'],
         [1, '0.5', '1000.8', '2001.6'],
         [1, '1', '1', '1'], // an integer has no point
@@ -270,7 +304,7 @@ describe('unitPriceFromAmount — price = amount × base / quantity, half-even a
         [100, '3', '7', '233.333333333333'],
         [1000, '8192', '1', '0.1220703125'],
         [1, '0.0000000001', '1', '10000000000'],
-        [1, '999999999999999', '1', '0'], // below the last decimal: zero is `0`
+        [1, '999999999999999', '1', '0.000000000000001'], // a tiny price keeps its digits: no decimal places cap (DF-8)
     ];
 
     it.each(TABLE)('base %s, quantity %s, amount %s → %s', (base, quantity, amount, expected) => {
@@ -289,30 +323,32 @@ describe('unitPriceFromAmount — price = amount × base / quantity, half-even a
         }
     });
 
-    describe('half-even at the 13th decimal', () => {
-        // 1/8192 = 0.0001220703125 and 3/8192 = 0.0003662109375 end exactly on a 5 at the 13th decimal: true ties.
-        it.each([
-            ['1', '0.000122070312'], // …312|5, 2 is even → down
-            ['3', '0.000366210938'], // …937|5, 7 is odd → up
-            ['5', '0.000610351562'], // …562|5 → down
-            ['7', '0.000854492188'], // …187|5, 7 is odd → up
-        ])('amount %s over quantity 8192 → %s', (amount, expected) => {
-            expect(unitPriceFromAmount('8192', amount, 1)).toBe(expected);
-        });
+    it('an exact quotient is kept whole, however many decimal places it has (DF-8)', () => {
+        expect(unitPriceFromAmount('8192', '1', 1)).toBe('0.0001220703125'); // 13 decimal places, 10 significant digits
+        expect(unitPriceFromAmount('8192', '3', 1)).toBe('0.0003662109375');
+        expect(unitPriceFromAmount('16384', '1', 1)).toBe('0.00006103515625');
+        expect(unitPriceFromAmount('2097152', '1', 1)).toBe('0.000000476837158203125'); // 1/2^21: exactly 15
+    });
 
-        it('quantity 16384: ties in both directions too', () => {
-            expect(unitPriceFromAmount('16384', '1', 1)).toBe('0.000061035156'); // …156|25, below the tie
-            expect(unitPriceFromAmount('16384', '3', 1)).toBe('0.000183105469'); // …468|75, above the tie
+    describe('half-even at the 16th significant digit', () => {
+        // n/2^21 = n × 5^21 × 10^-21 and 5^21 = 476837158203125: for n = 3, 5, 7, 9 the digits are 16, the last a 5: true ties.
+        it.each([
+            ['3', '0.00000143051147460938'], // …937|5, 7 is odd → up
+            ['5', '0.00000238418579101562'], // …562|5, 2 is even → down
+            ['7', '0.00000333786010742188'], // …187|5, 7 is odd → up
+            ['9', '0.00000429153442382812'], // …812|5, 2 is even → down
+        ])('amount %s over quantity 2097152 → %s', (amount, expected) => {
+            expect(unitPriceFromAmount('2097152', amount, 1)).toBe(expected);
         });
 
         it('a base shifts the point, not the rounding rule', () => {
-            expect(unitPriceFromAmount('8192', '1', 100)).toBe('0.01220703125');
-            expect(unitPriceFromAmount('8192', '3', 100)).toBe('0.03662109375');
+            expect(unitPriceFromAmount('2097152', '3', 100)).toBe('0.000143051147460938');
+            expect(unitPriceFromAmount('2097152', '5', 100)).toBe('0.000238418579101562');
         });
 
-        it('one digit past a tie is no tie: 1/81920 ends …031|25 (down), 3/81920 ends …093|75 (up)', () => {
-            expect(unitPriceFromAmount('81920', '1', 1)).toBe('0.000012207031');
-            expect(unitPriceFromAmount('81920', '3', 1)).toBe('0.000036621094');
+        it('one digit past a tie is no tie: 1/2^23 ends …781|25 (down), 3/2^23 ends …343|75 (up)', () => {
+            expect(unitPriceFromAmount('8388608', '1', 1)).toBe('0.000000119209289550781');
+            expect(unitPriceFromAmount('8388608', '3', 1)).toBe('0.000000357627868652344');
         });
     });
 });
@@ -334,26 +370,37 @@ describe('the round trip', () => {
         }
     });
 
-    it('amount → unit price → amount gives the amount back when the quantity is small against the base (the 12-decimal price is finer than the 6-decimal amount)', () => {
-        // quantity / base below 1e5 → the price's rounding error (5e-13) times it stays under half an amount step (5e-7).
-        const rows = PRICE_PARITY.filter(([base, quantity]) => Number(quantity) / base < 1e5);
-        expect(rows.length, 'the corpus has rows for this').toBeGreaterThan(20);
-        for (const [base, quantity, amount] of rows) {
-            const price = unitPriceFromAmount(quantity, amount, base);
-            expect(amountFromUnitPrice(quantity, price, base), `${amount} over ${quantity} on base ${base} → ${price}`).toBe(amount);
+    it('amount → unit price → amount: the amount comes back when the price is exact; a rounded price can move its 15th digit', () => {
+        // [base, quantity, amount, unit price, amount back] — same generator as the parity tables, pasted as data. Both
+        // values keep 15 significant digits, so the price is no longer finer than the amount (DF-8): its rounding error,
+        // times quantity / base, can reach the amount's own 15th digit.
+        const ROUND_TRIP: Array<[number, string, string, string, string]> = [
+            [1, '12', '1000.8', '83.4', '1000.8'], // exact price
+            [1, '8192', '3', '0.0003662109375', '3'], // exact price, 13 decimal places
+            [100, '5', '8432.580964', '168651.61928', '8432.580964'], // exact price
+            [1, '12', '1000.9', '83.4083333333333', '1000.9'], // rounded price, the error stays under half a step of the amount
+            [1, '7', '1', '0.142857142857143', '1'], // 1.000000000000001 → 1
+            [7, '13', '5', '2.69230769230769', '5'],
+            [1, '3', '1', '0.333333333333333', '0.999999999999999'], // the price is short of a third by 3.3e-16, the amount back short of 1 by 1e-15: below 1 the 15th digit is finer
+            [100, '3', '7', '233.333333333333', '6.99999999999999'],
+            [1000, '803', '96132.304587', '119716.444068493', '96132.3045869999'], // amount's leading 9 against the price's 1
+        ];
+        for (const [base, quantity, amount, price, back] of ROUND_TRIP) {
+            expect(unitPriceFromAmount(quantity, amount, base), `${amount} over ${quantity} on base ${base}`).toBe(price);
+            expect(amountFromUnitPrice(quantity, price, base), `${quantity} × ${price} / ${base}`).toBe(back);
         }
     });
 });
 
-describe('parity with the backend this replaces (Python Decimal, ROUND_HALF_EVEN)', () => {
-    // [base, quantity, unit price, amount]: (quantity × price / base).quantize(1e-6), precision 80. Generated once, pasted as data.
+describe('parity with the backend (financial_math/trade_amount.py, Python Decimal, ROUND_HALF_EVEN at 15 significant digits)', () => {
+    // [base, quantity, unit price, amount]: amount_from_unit_price, precision 80, then round_to_significant. Generated once, pasted as data.
     it.each(AMOUNT_PARITY)('base %s, quantity %s × price %s → %s', (base, quantity, price, expected) => {
         expect(amountFromUnitPrice(quantity, price, base)).toBe(expected);
     });
 });
 
-describe('parity with the backend this replaces: the unit price', () => {
-    // [base, quantity, amount, unit price]: (amount × base / quantity).quantize(1e-12), precision 80. Generated once, pasted as data.
+describe('parity with the backend: the unit price', () => {
+    // [base, quantity, amount, unit price]: unit_price_from_amount, precision 80, then round_to_significant. Generated once, pasted as data.
     it.each(PRICE_PARITY)('base %s, quantity %s, amount %s → %s', (base, quantity, amount, expected) => {
         expect(unitPriceFromAmount(quantity, amount, base)).toBe(expected);
     });
@@ -388,8 +435,9 @@ describe('calculateTradeValue', () => {
             expect(calculateTradeValue(input({driver: 'unit_price', amount: ''}))?.result).toBe('1000.8');
         });
 
-        it('a result that rounds to nothing is the text `0`, not null: the sum was done', () => {
-            expect(calculateTradeValue(input({driver: 'unit_price', quantity: '1', unitPrice: '0.0000001'}))).toEqual({mode: 'price_to_amount', result: '0'});
+        it('a tiny result is kept whole, never cut to `0`: no decimal places cap (DF-8)', () => {
+            expect(calculateTradeValue(input({driver: 'unit_price', quantity: '1', unitPrice: '0.0000001'}))).toEqual({mode: 'price_to_amount', result: '0.0000001'});
+            expect(calculateTradeValue(input({driver: 'amount', quantity: '999999999999999', amount: '1'}))).toEqual({mode: 'amount_to_price', result: '0.000000000000001'});
         });
 
         it('every parity row that is inside the limits gives the corpus answer through the full entry point', () => {
@@ -450,22 +498,26 @@ describe('calculateTradeValue', () => {
     });
 
     describe('past the limits the backend keeps → null; at the limit → calculated', () => {
-        it('quantity: 10 decimals pass, 11 do not', () => {
+        it('quantity: any number of decimal places passes (DF-8), 16 significant digits do not', () => {
             for (const driver of DRIVERS) {
-                expect(calculateTradeValue(input({driver, quantity: '0.0000000001'})), `10 decimals, ${driver}`).not.toBeNull();
-                expect(calculateTradeValue(input({driver, quantity: '0.00000000001'})), `11 decimals, ${driver}`).toBeNull();
+                expect(calculateTradeValue(input({driver, quantity: '0.00000000001'})), `11 decimals, ${driver}`).not.toBeNull();
+                expect(calculateTradeValue(input({driver, quantity: '0.000000000000000000001'})), `21 decimals, 1 digit, ${driver}`).not.toBeNull();
+                expect(calculateTradeValue(input({driver, quantity: '0.1234567891234567'})), `16 significant digits, ${driver}`).toBeNull();
             }
         });
 
-        it('amount: 6 decimals pass, 7 do not (trailing zeros past the 6th are not decimals)', () => {
+        it('amount: 7 decimals pass, 16 significant digits do not (trailing zeros are no digits)', () => {
             expect(calculateTradeValue(input({driver: 'amount', amount: '1000.123456'}))).not.toBeNull();
-            expect(calculateTradeValue(input({driver: 'amount', amount: '1000.1234567'}))).toBeNull();
-            expect(calculateTradeValue(input({driver: 'amount', amount: '1000.1234560'}))).not.toBeNull();
+            expect(calculateTradeValue(input({driver: 'amount', amount: '1000.1234567'}))).not.toBeNull();
+            expect(calculateTradeValue(input({driver: 'amount', amount: '1000.12345678901'}))).not.toBeNull();
+            expect(calculateTradeValue(input({driver: 'amount', amount: '1000.123456789012'}))).toBeNull();
+            expect(calculateTradeValue(input({driver: 'amount', amount: '1000.123456789010'}))).not.toBeNull();
         });
 
-        it('unit price: 12 decimals pass, 13 do not', () => {
+        it('unit price: 13 decimals pass, 16 significant digits do not', () => {
             expect(calculateTradeValue(input({driver: 'unit_price', unitPrice: '0.123456789012'}))).not.toBeNull();
-            expect(calculateTradeValue(input({driver: 'unit_price', unitPrice: '0.1234567890123'}))).toBeNull();
+            expect(calculateTradeValue(input({driver: 'unit_price', unitPrice: '0.1234567890123'}))).not.toBeNull();
+            expect(calculateTradeValue(input({driver: 'unit_price', unitPrice: '0.1234567890123456'}))).toBeNull();
         });
 
         it('15 significant digits pass, 16 do not — for the quantity, the amount and the price', () => {
@@ -479,7 +531,7 @@ describe('calculateTradeValue', () => {
 
         it('the limit is on the value that drives: a long unit price is ignored while the amount drives', () => {
             expect(calculateTradeValue(input({driver: 'amount', unitPrice: '0.1234567890123456789'}))).not.toBeNull();
-            expect(calculateTradeValue(input({driver: 'unit_price', amount: '1000.1234567'}))).not.toBeNull();
+            expect(calculateTradeValue(input({driver: 'unit_price', amount: '1000.123456789012'}))).not.toBeNull();
         });
     });
 });
@@ -515,17 +567,22 @@ describe('rowUnitPrice — the price a row shows, from its own quantity and cash
             expect(answers).toEqual(['100', '100', '100', '100']);
         });
 
-        it('rounds half-even to 12 decimals: a third, two thirds', () => {
-            expect(row('3', '1')).toBe('0.333333333333');
-            expect(row('3', '2')).toBe('0.666666666667');
-            expect(row('-3', '-2')).toBe('0.666666666667');
+        it('rounds half-even at the 15th significant digit: a third, two thirds', () => {
+            expect(row('3', '1')).toBe('0.333333333333333');
+            expect(row('3', '2')).toBe('0.666666666666667');
+            expect(row('-3', '-2')).toBe('0.666666666666667');
         });
 
         it('rounds a tie half-even: down to an even digit, up to an even digit', () => {
-            // 1/8192 = 0.0001220703125 → ...312 (the 12th digit, 2, is even); 3/8192 = 0.0003662109375 → ...938 (7 is odd, goes up).
-            expect(row('8192', '1')).toBe('0.000122070312');
-            expect(row('8192', '3')).toBe('0.000366210938');
-            expect(row('-8192', '3')).toBe('0.000366210938');
+            // 5/2^21 = 0.000002384185791015625 → ...562 (the 15th digit, 2, is even); 3/2^21 = 0.000001430511474609375 → ...938 (7 is odd, goes up).
+            expect(row('2097152', '5')).toBe('0.00000238418579101562');
+            expect(row('2097152', '3')).toBe('0.00000143051147460938');
+            expect(row('-2097152', '3')).toBe('0.00000143051147460938');
+        });
+
+        it('an exact price is kept whole: 1/8192 has 13 decimal places, 10 significant digits (DF-8)', () => {
+            expect(row('8192', '1')).toBe('0.0001220703125');
+            expect(row('-8192', '3')).toBe('0.0003662109375');
         });
 
         it('plain decimal text: no exponent, no trailing zeros in the fraction', () => {
@@ -567,16 +624,20 @@ describe('rowUnitPrice — the price a row shows, from its own quantity and cash
     });
 
     describe('past the limits the form refuses → null; at the limit → a price', () => {
-        it('quantity: 10 decimals pass, 11 do not', () => {
+        it('quantity: 11 decimals pass (DF-8), 16 significant digits do not', () => {
             expect(row('0.1234567891', '100')).not.toBeNull();
-            expect(row('0.12345678911', '100')).toBeNull();
-            expect(row('-0.12345678911', '100')).toBeNull();
+            expect(row('0.12345678911', '100')).not.toBeNull();
+            expect(row('-0.12345678911', '100')).not.toBeNull();
+            expect(row('0.1234567891123456', '100')).toBeNull();
+            expect(row('-0.1234567891123456', '100')).toBeNull();
         });
 
-        it('amount: 6 decimals pass, 7 do not', () => {
+        it('amount: 7 decimals pass (DF-8), 16 significant digits do not', () => {
             expect(row('10', '1000.123456')).not.toBeNull();
-            expect(row('10', '1000.1234567')).toBeNull();
-            expect(row('10', '-1000.1234567')).toBeNull();
+            expect(row('10', '1000.1234567')).not.toBeNull();
+            expect(row('10', '-1000.1234567')).not.toBeNull();
+            expect(row('10', '1000.123456789012')).toBeNull();
+            expect(row('10', '-1000.123456789012')).toBeNull();
         });
 
         it('15 significant digits pass, 16 do not — for the quantity and the amount', () => {
@@ -705,6 +766,12 @@ describe('tradeTotalWithCharges: the total of a parent and its linked charges, p
             expect(tradeTotalWithCharges('in', eur('0.000003'), [eur('0.000002')])).toEqual([{currency: 'EUR', amount: '0.000001'}]);
         });
 
+        it('more than 6 decimals are summed exactly: no decimal places cap (DF-8)', () => {
+            expect(tradeTotalWithCharges('out', eur('0.0000001'), [])).toEqual([{currency: 'EUR', amount: '0.0000001'}]);
+            expect(tradeTotalWithCharges('out', eur('100'), [eur('0.0000001')])).toEqual([{currency: 'EUR', amount: '100.0000001'}]);
+            expect(tradeTotalWithCharges('in', eur('100'), [eur('0.0000001')])).toEqual([{currency: 'EUR', amount: '99.9999999'}]);
+        });
+
         it('15 significant digits are exact', () => {
             expect(tradeTotalWithCharges('out', eur('123456789.123456'), [eur('0.000001')])).toEqual([{currency: 'EUR', amount: '123456789.123457'}]);
             expect(tradeTotalWithCharges('in', eur('999999999999999'), [eur('1')])).toEqual([{currency: 'EUR', amount: '999999999999998'}]);
@@ -749,11 +816,6 @@ describe('tradeTotalWithCharges: the total of a parent and its linked charges, p
             expect(tradeTotalWithCharges('in', eur('100'), [eur('5'), eur('1.2.3')])).toBeNull();
         });
 
-        it('an amount has more than 6 decimals', () => {
-            expect(tradeTotalWithCharges('out', eur('0.0000001'), [])).toBeNull();
-            expect(tradeTotalWithCharges('out', eur('100'), [eur('0.0000001')])).toBeNull();
-        });
-
         it('an amount has more than 15 significant digits', () => {
             expect(tradeTotalWithCharges('out', eur('1234567890123456'), [])).toBeNull();
             expect(tradeTotalWithCharges('out', eur('100'), [eur('1234567890.123456')])).toBeNull();
@@ -774,23 +836,23 @@ describe('tradeTotalWithCharges: the total of a parent and its linked charges, p
 
 describe('cost basis typed as a total (perUnitFromTotal / totalFromPerUnit)', () => {
     it.each([
-        ['3', '100', '33.333333333333'],
+        ['3', '100', '33.3333333333333'],
         ['3', '10000', '3333.33333333333'],
         ['7', '123456789.123456', '17636684.1604937'],
         ['8', '0.000001', '0.000000125'],
         ['3', '0', '0'],
         ['-4', '-100', '-25'],
         ['3', '2999999999999999', '1000000000000000'],
-    ])('%s units for %s: %s per unit, at most 12 decimals and 15 significant digits', (quantity, total, expected) => {
+    ])('%s units for %s: %s per unit, at 15 significant digits', (quantity, total, expected) => {
         expect(perUnitFromTotal(quantity, total)).toBe(expected);
     });
 
     it.each([
-        ['3', '3333.33333333333', '10000'],
+        ['3', '3333.33333333333', '9999.99999999999'],
         ['7', '17636684.1604937', '123456789.123456'],
-        ['3', '33.333333333333', '100'],
+        ['3', '33.3333333333333', '99.9999999999999'],
         ['-3', '-2.5', '-7.5'],
-    ])('%s units at %s each: a total of %s, at the 6 decimals of an amount', (quantity, perUnit, expected) => {
+    ])('%s units at %s each: a total of %s, at 15 significant digits', (quantity, perUnit, expected) => {
         expect(totalFromPerUnit(quantity, perUnit)).toBe(expected);
     });
 

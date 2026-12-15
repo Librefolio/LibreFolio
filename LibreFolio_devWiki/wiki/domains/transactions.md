@@ -14,7 +14,7 @@ mkdocs: "developer/architecture/database/brokers_transactions.md"
 
 Transactions are the financial heart of LibreFolio. A transaction records a financial event: a BUY (quantity purchased, price paid, fees), a SELL (quantity sold, proceeds), a DIVIDEND (cash received), an INTEREST payment, a FEE, a TAX, a TRANSFER (in or out), a SPLIT (quantity adjustment), or OTHER. Each transaction belongs to a broker and references an asset. The combination of transaction history, price history, and FX rates is what makes portfolio analytics (cost basis, realized gain, unrealized gain, ROI) possible.
 
-> 2026-11-07 lint: the real `TransactionType` (`backend/app/db/models.py`) has twelve values — BUY, SELL, DIVIDEND,
+> 2026-11-07 lint: the real `TransactionType` (`backend/app/db/models/`) has twelve values — BUY, SELL, DIVIDEND,
 > INTEREST, DEPOSIT, WITHDRAWAL, FEE, TAX, ADJUSTMENT, TRANSFER, FX_CONVERSION, CASH_TRANSFER; there is no SPLIT or
 > OTHER type. The bulk API below is now `POST /transactions/validate` + `POST /transactions/commit`
 > ([[decisions/unified-batch-pipeline]]), and the staging, matching wizard and modals have shipped ([[F-048]], [[F-049]]
@@ -112,6 +112,6 @@ have been filed:
 | Primary mkdocs | `mkdocs_src/docs/developer/architecture/database/brokers_transactions.md` |
 | Transaction API | `backend/app/api/v1/transactions.py` |
 | Transaction service | `backend/app/services/transactions/transaction_service.py` |
-| DB model (Transaction) | `backend/app/db/models.py` |
+| DB model (Transaction) | `backend/app/db/models/` |
 | Transaction pages | `frontend/src/routes/(app)/transactions/` |
 | BRIM abstract base | `backend/app/services/brim/brim_provider.py` |

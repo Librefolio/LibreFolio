@@ -40,6 +40,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 import backend.app.services.ai_export.components.fx_core as fx_core_module
 import backend.app.services.ai_export.components.technical_shared as technical_shared_module
+import backend.app.services.ai_export.components.technical_shared.fx_series as technical_fx_series_module
 import backend.app.services.portfolio.portfolio_service as portfolio_service_module
 from backend.app.db.models import Asset, AssetType, Broker, BrokerUserAccess, FxRate, PriceHistory, Transaction, TransactionType, User
 from backend.app.db.session import get_async_engine
@@ -399,8 +400,8 @@ class TestConversionProvenance:
         # `fx.current_rate`/`fx.conversion_provenance` delegate to the technical
         # sibling wave's `load_fx_rate_series` (parent integration gate,
         # requirement 4), so the batched `convert_bulk` call happens under
-        # `technical_shared`'s own module binding, not `fx_core`'s.
-        monkeypatch.setattr(technical_shared_module, "convert_bulk", _counting_convert_bulk)
+        # `technical_shared.fx_series`'s own module binding, not `fx_core`'s.
+        monkeypatch.setattr(technical_fx_series_module, "convert_bulk", _counting_convert_bulk)
 
         context = _context(session, scope)
         await context.resolve("fx.current_rate", required=True)
@@ -484,6 +485,19 @@ class TestExposureCashAndPositions:
         assert position_rows[0].linked_currency == "USD"
         assert position_rows[0].linkage is FxExposureLinkage.TRADING_CURRENCY
         assert position_rows[0].asset_id == usd_asset.id
+
+    @pytest.mark.asyncio
+    async def test_a_cash_balance_is_converted_as_an_amount_not_through_a_rate_per_unit(self, session, test_user):
+        """3 units of a currency at 3 per target unit are exactly 1: 3 x (1 / 3) would give 0.999...9."""
+        broker = await _make_broker(session, test_user, name="ReversedPairBroker")
+        await _deposit(session, broker, amount="3", currency="USD", day=date(2025, 1, 1))
+        await _seed_rate(session, base="EUR", quote="USD", rate="3", day=date(2025, 1, 1))
+        scope = _scope(user_id=test_user.id, owned=await _owned_ids(session, test_user.id), base="EUR", quote="USD", target="EUR", start=date(2025, 1, 1), end=date(2025, 1, 1))
+
+        payload = FxExposureBaseQuotePayload.model_validate((await _context(session, scope).resolve("fx.exposure_base_quote", required=True)).payload)
+
+        cash = next(row for row in payload.rows if row.kind is FxExposureKind.CASH and row.broker_id == broker.id)
+        assert cash.target_amount == Decimal("1")
 
     @pytest.mark.asyncio
     async def test_position_native_and_target_amounts_are_not_double_converted(self, session, test_user, scenario):
@@ -747,10 +761,12 @@ class TestExposureConversionProvenance:
         scope = _scope(user_id=test_user.id, owned=await _owned_ids(session, test_user.id), base="EUR", quote="USD", target="GBP", start=date(2025, 1, 1), end=date(2025, 1, 1))
         context = _context(session, scope)
         await context.resolve("fx.exposure_base_quote", required=True)
+        # One batch of rates and one of cash amounts.
+        assert convert_calls["n"] == 2
         await context.resolve("fx.exposure_provenance", required=True)
 
         assert report_calls["n"] == 1
-        assert convert_calls["n"] == 1
+        assert convert_calls["n"] == 2, "the provenance component adds no conversion of its own"
 
 
 # =============================================================================

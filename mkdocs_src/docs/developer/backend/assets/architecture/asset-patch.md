@@ -42,7 +42,7 @@ Two rules shape the checks:
 - **The type is projected item after item**, so a batch that patches the same asset twice judges the second change
   against the first.
 
-The family and the `INDEX` rule live in `type_rules.py`, not in `crud.py`. `services/transactions/batch_creates.py`
+The family and the `INDEX` rule live in `type_rules.py`, not in `crud_patch.py`. `services/transactions/batch_creates.py`
 imports them too (the refusal *Cannot create transactions for INDEX assets*), so the rule is written once.
 
 !!! example "Swapping two names"

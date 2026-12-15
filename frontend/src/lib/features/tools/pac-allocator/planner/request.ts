@@ -296,7 +296,7 @@ export function localProblems(draft: PlannerDraft): LocalProblem[] {
         if (cash.selected.trim() === '') problems.add('liquidity', 'selectedMissing', "'Amount to use' is empty.", label);
         else if (selected === null) problems.add('liquidity', 'selectedInvalid', "'Amount to use' is not a number.", label);
         else if (isNegative(selected)) problems.add('liquidity', 'selectedNegative', "'Amount to use' cannot be negative.", label);
-        // As in the backend (normalize.py, validate_cash): against a negative balance, «exceeds» adds nothing to the negative.
+        // As in the backend (normalize/funding.py, validate_cash): against a negative balance, «exceeds» adds nothing to the negative.
         else if (!isNegative(available) && selectionExceedsAvailable(cash)) problems.add('liquidity', 'selectedExceedsAvailable', "'Amount to use' exceeds the available amount in the same currency.", label);
     }
     for (const item of data.contributions) {

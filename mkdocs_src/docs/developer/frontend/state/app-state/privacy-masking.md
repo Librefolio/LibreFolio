@@ -46,6 +46,7 @@ value: no magnitude, no digit count, no sign.
 | Primitive | File | Use it for |
 |:----------|:-----|:-----------|
 | `formatCurrencyAmountPlain`, `formatCurrencyAmountHtml` | `lib/utils/currency/currencyFormat.ts` | Every money amount: the **money primitives**. Option `sensitivity`: `'personal'` or `'public'`; omitted means `personal`, i.e. masked. |
+| `formatCompactCurrencyAmountHtml`, `formatCompactCurrencyAmountPlain`, `formatExactCurrencyAmountHtml`, `formatExactCurrencyAmountPlain` | `lib/utils/currency/currencyFormat.ts` | An amount from its decimal string: compact in a transactions table, every digit in a detail ([Compact table numbers](../../i18n/numbers-and-dates.md#compact-table-numbers)). Same `sensitivity` and masking as the money primitives. |
 | `maskable(formatted, sensitivity?)` | `lib/utils/privacy/maskable.ts` | A formatted amount *without its sign*, replaced whole. |
 | `maskCurrencyParts(parts, sensitivity?)` | `lib/utils/privacy/maskable.ts` | An `Intl.NumberFormat` with `style: 'currency'`: pass its `formatToParts(…)`. |
 | `maskFormattedNumber(formatted, sensitivity?)` | `lib/utils/privacy/maskable.ts` | A number with no currency, such as an axis tick. |
@@ -82,12 +83,16 @@ value: no magnitude, no digit count, no sign.
   masked.
 - **A quantity's class is decided at the call site.** The same number is masked in positions and lots, where quantity
   × public price rebuilds what the user owns, and stays visible in the Transactions list. So `maskableQuantity` is a
-  separate, searchable name with no `sensitivity`, and a site that must stay visible (`formatTxQuantity` in
-  `lib/features/transactions/txDisplayHelpers.ts`) does not call it.
+  separate, searchable name with no `sensitivity`, and a site that must stay visible (`formatTxQuantity` and
+  `formatTxQuantityHtml` in `lib/features/transactions/txDisplayHelpers.ts`) does not call it.
+- **A copy is never clearer than the cell.** `formatCompactCurrencyAmountHtml` writes the whole value in
+  `data-copy-text`, which the table's copies read, only when privacy does not mask the amount: a masked cell has no
+  attribute, so its copy stays `•••`. `formatTxQuantityHtml` writes it whatever the toggle, as a transaction quantity
+  stays visible.
 - **Its callers**: `ExposureTable.svelte`, `unifiedLotsTableHelpers.ts`, `LotCustodyModal.svelte`,
-  `LotGanttChart.svelte`, `LotWacPriceChart.svelte`, `LotAnalysisFailedNotice.svelte` and `GapFixStep.svelte`. Units
-  and tickers stay outside the argument, as the currency does for money; a partially closed lot keeps its open share
-  (`formatLotQuantityCell` renders `••• (60%)`).
+  `lotGanttSeries.ts` and `lotGanttTooltips.ts` (the Gantt), `lotWacTooltips.ts` (the WAC chart),
+  `LotAnalysisFailedNotice.svelte` and `GapFixStep.svelte`. Units and tickers stay outside the argument, as the currency
+  does for money; a partially closed lot keeps its open share (`formatLotQuantityCell` renders `••• (60%)`).
 
 ??? info "Known limit: `pt-CV`"
 
@@ -122,8 +127,10 @@ so an unrelated edit above a site does not turn the gate red. Each entry carries
 - It carries a positive control (hits ≥ entries, both forms found, the risk helper found), because "no unregistered
   site" is also true of a scanner that reads nothing. It runs in `./dev.py test front-utility core-unit`.
 - A line that matches `SAFE_CALL` is not scanned for Form B: it names a formatter of `currencyFormat.ts`
-  (`formatCurrencyAmountPlain`, `formatCurrencyAmountHtml`, `formatCurrencyAmountNumber`, the currency-code
-  formatters), the risk helpers' `formatCurrencyAmount`, or calls `maskable(` or `maskFormattedNumber(`.
+  (`formatCurrencyAmountPlain`, `formatCurrencyAmountHtml`, `formatCurrencyAmountNumber`, the compact and exact
+  formatters `formatCompactCurrencyAmountPlain`, `formatCompactCurrencyAmountHtml`, `formatExactCurrencyAmountPlain`,
+  `formatExactCurrencyAmountHtml`, the currency-code formatters), the risk helpers' `formatCurrencyAmount`, or calls
+  `maskable(` or `maskFormattedNumber(`.
 - The skip is **line-granular**: a masked call on a line also hides an unmasked fallback written on the same line.
   Entry to `SAFE_CALL` has a price: the name must be an export pinned by unit tests that would break if its masking
   were removed.
@@ -169,7 +176,8 @@ The remedy:
 - `CurrencyAmount.test.ts` mounts the child under `__tests__/harness/CurrencyAmountLegacyHost.svelte`, legacy by
   construction (`export let`), which also renders the same call inline as a control that must stay frozen.
 
-The legacy parent that renders money is `lib/features/brokers/BrokerCard.svelte`, through `CurrencyAmount`.
+`lib/features/brokers/BrokerCard.svelte`, the legacy parent this was found on, renders money through `CurrencyAmount`
+and uses runes since 1.5.
 
 ---
 
@@ -183,7 +191,8 @@ called again:
 
 - `lib/features/brokers/lots/LotComparisonChart.svelte`: axis formatters; each render replaces `xAxis`, `yAxis` and
   `series` (`replaceMerge`);
-- `lib/features/brokers/lots/LotGanttChart.svelte`: the lot quantity on each bar is built in `renderItem`.
+- `lib/features/brokers/lots/LotGanttChart.svelte`: the lot quantity on each bar is built in `renderItem`
+  (`lotGanttSeries.ts`).
 
 Both effects also read `void uiLocale();`, so a language switch redraws the chart as a toggle does
 ([Numbers, amounts and dates](../../i18n/numbers-and-dates.md#ui-locale-reactivity)).

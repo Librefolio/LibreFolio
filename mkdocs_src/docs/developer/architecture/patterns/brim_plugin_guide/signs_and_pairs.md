@@ -7,7 +7,7 @@ how it emits the two legs of a currency conversion as one linked pair.
 
 ## ➕ Sign conventions (enforced by the test suite) {: #sign-conventions }
 
-`TransactionType` (in `backend/app/db/models.py`) fixes the sign of `quantity` and of the cash `amount`.
+`TransactionType` (in `backend/app/db/models/enums.py`) fixes the sign of `quantity` and of the cash `amount`.
 `test_all_transactions_are_schema_valid` fails the plugin if any emitted transaction breaks these rules, so flip
 source signs as needed:
 
@@ -65,7 +65,7 @@ source signs as needed:
     blows the cost basis up by a factor of `quantity`.
 
 If your source reports only a **total** (e.g. Intesa's *"Controvalore di carico fiscale €"*), divide it by the
-quantity first, and round the quotient to the column ([Decimal places](import_rules.md#decimal-places)):
+quantity first, and round the quotient to the column ([Digits of a figure](import_rules.md#decimal-places)):
 
 ```python
 unit_cost = round_computed_value(total_cost / qty, Transaction, "cost_basis_override")

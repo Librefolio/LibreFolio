@@ -341,6 +341,21 @@ describe('CsvEditor — resilient CSV and complete finite numbers', () => {
         expect(errors).toBe(1);
     });
 
+    it('DF-8 (Q5): a number past 15 significant digits is rounded half-even at its 15th, and the status bar counts it', async () => {
+        const [rows, errors] = await parsedCsv('date;note;amount\n2024-01-02;long;1.000000000000000001\n2024-01-03;short;0.02600996');
+
+        expect(errors).toBe(0);
+        expect(rows.map((row) => row.values.amount)).toEqual([1, 0.02600996]);
+        const badge = screen.getByTestId('csv-rounded');
+        expect(badge.dataset.count).toBe('1');
+    });
+
+    it('DF-8 (Q5): no badge when every number fits its 15 significant digits', async () => {
+        await parsedCsv('date;note;amount\n2024-01-02;short;0.000000000123456789012345');
+
+        expect(screen.queryByTestId('csv-rounded')).toBeNull();
+    });
+
     it('keeps the legacy dated identity when no explicit identity is supplied', async () => {
         const [rows, errors] = await parsedCsv('date;note;amount\n2024-02-29;legacy;2');
 

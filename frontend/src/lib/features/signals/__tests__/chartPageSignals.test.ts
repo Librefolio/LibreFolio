@@ -657,6 +657,12 @@ const DETAIL_PAGES = [
     ['FX detail', new URL('../../../../routes/(app)/fx/[pair]/+page.svelte', import.meta.url)],
 ] as const;
 
+/** The modules the FX detail page's chart load, comparison loads and syncs live in: read with the page, as one text. */
+const FX_PAGE_MODULES = [new URL('../../fx/detail/fxDetailChartLoad.svelte.ts', import.meta.url), new URL('../../fx/detail/fxDetailComparisons.svelte.ts', import.meta.url), new URL('../../fx/detail/fxDetailSync.svelte.ts', import.meta.url)];
+
+/** A detail page's text for the loads and syncs: the FX page is read with the modules that hold them. */
+const detailPageSource = (path: URL): string => [readFileSync(path, 'utf8'), ...(path === DETAIL_PAGES[1][1] ? FX_PAGE_MODULES.map((module) => readFileSync(module, 'utf8')) : [])].join('\n');
+
 /** Where the pages get the one renderer, as an import names it. */
 const MODULE_IMPORT = /import\s+(type\s+)?([^;'"]*?)\s*\bfrom\s*['"]\$lib\/features\/signals\/chartSignalRendering['"]/g;
 
@@ -854,7 +860,7 @@ const listedN64 = (page: string, what: string, problems: readonly string[]): str
 
 describe('N64 wiring, read from the two detail pages’ sources', () => {
     it.each(N64_PAGES)('the $page page asks its cache of signal answers, fills it, and reads a store generation', ({page, path, cache, functions}) => {
-        const problems = cacheWiringProblems(readFileSync(path, 'utf8'), cache, functions);
+        const problems = cacheWiringProblems(detailPageSource(path), cache, functions);
 
         expect(problems, listedN64(page, `does not use the cache of signal answers: ask ${cache}.get( before the request, fill it with ${cache}.set( after, and file the answer under the generations of the price stores it was drawn over`, problems)).toEqual([]);
     });
@@ -1001,7 +1007,7 @@ const listedY41 = (page: string, problems: readonly string[]): string => ['', `T
 
 describe('Y-41 wiring, read from the two detail pages’ sources', () => {
     it.each(Y41_PAGES)('the $page page loads the pairs of its fx-pair signals when it opens, when the period changes and when the signals change', ({page, path, triggers}) => {
-        const problems = signalFxPairProblems(readFileSync(path, 'utf8'), triggers);
+        const problems = signalFxPairProblems(detailPageSource(path), triggers);
 
         expect(problems, listedY41(page, problems)).toEqual([]);
     });
@@ -1087,19 +1093,20 @@ const listedN64b = (page: string, what: string, problems: readonly string[]): st
 
 describe('N64b wiring, the comparison series cache read from the two detail pages’ sources', () => {
     it.each(N64B_PAGES)('the $page page asks the comparison cache unless the load is forced, and fills it with answers that may be kept', ({page, path}) => {
-        const problems = comparisonCacheProblems(readFileSync(path, 'utf8'));
+        const problems = comparisonCacheProblems(detailPageSource(path));
 
         expect(problems, listedN64b(page, 'does not cache its comparison series: in maybeLoadComparison key the request, read the store generations, ask comparisonSeriesAnswers.get( only when not forced, and file with .set( what comparisonAnswerIsCacheable( accepts', problems)).toEqual([]);
     });
 
     it('the asset detail page empties both of its caches at its sync and refresh points', () => {
-        const problems = assetPageClearProblems(readFileSync(DETAIL_PAGES[0][1], 'utf8'));
+        // The asset page's sync points live in its sync module: the page and the module are one source here.
+        const problems = assetPageClearProblems([readFileSync(DETAIL_PAGES[0][1], 'utf8'), readFileSync(new URL('../../assets/detail/assetDetailSync.svelte.ts', import.meta.url), 'utf8')].join('\n'));
 
         expect(problems, listedN64b('asset detail', 'leaves a cached comparison series after a sync or a refresh: replace each assetChartAnswers.clear( by clearAssetPageAnswers(', problems)).toEqual([]);
     });
 
     it('the FX detail page empties the comparison cache when it syncs an asset', () => {
-        const problems = fxSyncClearProblems(readFileSync(DETAIL_PAGES[1][1], 'utf8'));
+        const problems = fxSyncClearProblems(detailPageSource(DETAIL_PAGES[1][1]));
 
         expect(problems, listedN64b('FX detail', 'keeps a cached comparison series after a sync: runSyncAsset must call comparisonSeriesAnswers.clear(', problems)).toEqual([]);
     });

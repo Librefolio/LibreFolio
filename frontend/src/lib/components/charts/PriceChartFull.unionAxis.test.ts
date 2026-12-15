@@ -95,7 +95,7 @@ beforeAll(async () => {
     expect(existsSync(GENERATED_TS), 'src/lib/api/generated.ts is absent: run `./dev.py api sync`.').toBe(true);
     await setupI18n('en');
     PriceChartFull = (await import('./PriceChartFull.svelte')).default;
-}, 60_000);
+});
 
 beforeEach(() => {
     chartInstances.length = 0;
@@ -159,7 +159,7 @@ async function mount(props: Partial<PriceChartProps>) {
 }
 
 describe('a comparison older than the main series', () => {
-    it('starts the axis on the comparison\'s first day, and keeps the main series\' days after it', async () => {
+    it("starts the axis on the comparison's first day, and keeps the main series' days after it", async () => {
         await mount({overlaySignals: [peer(OLDER_DAYS)]});
         expect(axisDays()).toEqual(['2024-01-03', '2024-01-04', '2024-01-05', ...MAIN_DAYS]);
     });
@@ -179,7 +179,7 @@ describe('a comparison older than the main series', () => {
         expect(lineOf(MAIN_LABEL)).toEqual([null, null, null, 0, 10, 20, 30, 40]);
     });
 
-    it('draws the same axis again when the comparison is taken off: the axis goes back to the main series\' days', async () => {
+    it("draws the same axis again when the comparison is taken off: the axis goes back to the main series' days", async () => {
         const view = await mount({overlaySignals: [peer(OLDER_DAYS)]});
         expect(axisDays().length).toBe(8);
         await view.rerender({overlaySignals: []} as Partial<PriceChartProps>);
@@ -189,7 +189,7 @@ describe('a comparison older than the main series', () => {
 });
 
 describe('a comparison younger than the main series (the other way)', () => {
-    it('keeps the main series\' axis and starts the comparison on its own first day', async () => {
+    it("keeps the main series' axis and starts the comparison on its own first day", async () => {
         await mount({overlaySignals: [peer(LATER_DAYS)]});
         expect(axisDays()).toEqual(MAIN_DAYS);
         expect(lineOf(PEER_LABEL)).toEqual([null, null, 50, 51, 52]);
@@ -198,7 +198,7 @@ describe('a comparison younger than the main series (the other way)', () => {
 });
 
 describe('a signal that does not ask for the days', () => {
-    it('does not lengthen the axis: an indicator follows the main series\' days', async () => {
+    it("does not lengthen the axis: an indicator follows the main series' days", async () => {
         await mount({overlaySignals: [peer(OLDER_DAYS, false)]});
         expect(axisDays()).toEqual(MAIN_DAYS);
     });

@@ -49,7 +49,7 @@ from backend.app.services.ai_export.components.payloads.portfolio_broker import 
 from backend.app.services.ai_export.components.resources import PORTFOLIO_REPORT_RESOURCE
 from backend.app.services.ai_export.components.spec import ComponentSpec
 from backend.app.services.ai_export.components.types import BuildScope, Domain, PeriodBehavior, ResourceKey
-from backend.app.services.ai_export.dependencies import BuildContext, ResourceLoadError
+from backend.app.services.ai_export.dependencies import BuildContext, ResourceLoadError, require_scope
 from backend.app.services.financial_math.weights import share_of
 from backend.app.services.risk.service import RiskService
 from backend.app.utils.datetime_utils import months_before
@@ -271,10 +271,7 @@ class PortfolioCorrelatedPairsPayload(_RiskEvidenceWindow):
 
 
 def _require_portfolio_scope(context: BuildContext) -> BuildScope:
-    scope = context.scope
-    if scope is None or scope.domain is not Domain.PORTFOLIO:
-        raise ValueError("the risk evidence components require a Portfolio BuildScope")
-    return scope
+    return require_scope(context, Domain.PORTFOLIO, owner="the risk evidence components")
 
 
 def risk_evidence_window(scope: BuildScope) -> DateRangeModel:

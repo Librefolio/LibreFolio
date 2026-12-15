@@ -13,7 +13,7 @@
  *   - A: maximum 3050 — above the 3000 held, so the check «maximum below current» passes; one more unit (100) breaks it;
  *   - B: minimum 1000 and maximum 2020 — the minimum below what is held, the maximum above it; one more unit (50) breaks it;
  *   - the broker's cash: maximum 2 % (125) — far below the 1250 held; cash is spent only by buying, which A and B forbid.
- * None of the three checks before the calculation (normalize.py, `check_limits`) applies — no minimum above its maximum,
+ * None of the three checks before the calculation (normalize/targets.py, `check_limits`) applies — no minimum above its maximum,
  * the minimums (1000) below F, no Asset maximum below what is held — so the engine is reached, and «Invest only» cannot
  * sell: no plan meets every limit, and the do-nothing plan breaks the cash maximum.
  *
@@ -21,7 +21,7 @@
  *   1. the request, captured on the wire: the limits typed, per entry and side, as an amount in the valuation currency or
  *      as a share of one;
  *   2. the answer first (if not, the seed must be revised): `ready_infeasible`, with one `allocation.bounds_unsatisfiable`
- *      per entry of the request carrying a limit (planner.py, M20);
+ *      per entry of the request carrying a limit (planner_composition.py, M20);
  *   3. the screen: the state notice `data-state="infeasible"` with `data-limits="true"`; one `state-limit` per limited entry
  *      of the request (`data-kind`, `data-entity`) and no other; on each, the minimum and maximum spans exactly where the
  *      request has them; the per-entry notes the banner already says are not listed again (`notesBesideLimitsBanner`); its
@@ -317,7 +317,7 @@ test.describe('Portfolio rebalancer — «No solution with these limits» (S8)',
                 throw new Error(`The seed must be revised: the limits must leave no plan (ready_infeasible); the answer is ${result.result_state} (stop ${result.stop_reason}), issues ${JSON.stringify(result.issues)}`);
             }
             const unsatisfiable = result.issues.filter((issue) => issue.code === 'allocation.bounds_unsatisfiable');
-            expect(unsatisfiable.map((issue) => `${issue.path.entity_kind}:${issue.path.entity_id}`).sort(), 'a proven «no solution» with limits names every entry that carries one (planner.py, M20)').toEqual(limited.map((entry) => `${entry.kind}:${entry.entity}`).sort());
+            expect(unsatisfiable.map((issue) => `${issue.path.entity_kind}:${issue.path.entity_id}`).sort(), 'a proven «no solution» with limits names every entry that carries one (planner_composition.py, M20)').toEqual(limited.map((entry) => `${entry.kind}:${entry.entity}`).sort());
             return {...run, limited};
         });
 

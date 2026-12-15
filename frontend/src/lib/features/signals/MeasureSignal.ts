@@ -15,7 +15,7 @@
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import {ChartSignal, type SignalParamDescriptor, type SignalStyle} from './ChartSignal';
 import {SIGNAL_COLORS} from '$lib/theme/chartTheme';
-import {changePct} from '$lib/components/charts/priceChartHelpers';
+import {changePct} from '$lib/utils/core/changePct';
 
 /** The charts' one Δ% rule lives with the chart helpers (`priceChartHelpers.ts`); the ruler reads it, and this re-export keeps it reachable from here. */
 export {changePct};

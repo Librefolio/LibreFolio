@@ -3,7 +3,7 @@
  *
  * The table itself is markup plus a `DataTable` wiring; the parts that are pure
  * functions of their input — deriving a lot's primary/secondary state, formatting
- * a quantity, resolving a broker, and the footer's numeric aggregation
+ * a quantity, and the footer's numeric aggregation
  * (sum-ignoring-holes and value-weighted average) — are lifted here so they can be
  * unit tested without a DOM or the `DataTable` component.
  *
@@ -19,12 +19,12 @@
  * @financial-math-exception The lots table footer (D-MF6(b)): sums, value-weighted averages and the total and net
  * return over the summed opening value, of the rows the user selects, else of every row the filters keep (on every
  * page). It aggregates what the user chooses, which no backend field can hold; the fixed total of every lot is the
- * backend's (`LotSummarySchema`).
+ * backend's (`LotSummarySchema`). The same sums and returns make the group row of a broker's reward lots
+ * (`groupHeadRow`, project 79): it adds the lots the «Open | Closed» choice leaves in view, and follows it at once.
  *
  * @module brokers/lots/unifiedLotsTableHelpers
  */
 
-import type {BrokerLike} from '$lib/utils/broker/brokerColors';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {maskableQuantity, PRIVACY_PLACEHOLDER, shouldMaskAmount} from '$lib/utils/privacy/maskable';
 import {uiLocale} from '$lib/stores/app/uiLocale';
@@ -95,12 +95,6 @@ export function formatLotQuantityCell(open: number | null, original: number | nu
     if (!shouldMaskAmount()) return `${formatLotQuantity(open, locale)} / ${formatLotQuantity(original, locale)}`;
     const share = ratioOrNull(open, original);
     return share == null ? PRIVACY_PLACEHOLDER : `${PRIVACY_PLACEHOLDER} (${formatPercent(share, {scale: 100, signed: false, digits: 0})})`;
-}
-
-/** Find a broker by id, or `null` when the id is absent or not in the list. */
-export function findBroker(brokerId: number | null | undefined, brokers: ReadonlyArray<BrokerLike>): BrokerLike | null {
-    if (brokerId == null) return null;
-    return brokers.find((broker) => broker.id === brokerId) ?? null;
 }
 
 /** Whether two id lists hold the same set (order-independent, no duplicates assumed). */

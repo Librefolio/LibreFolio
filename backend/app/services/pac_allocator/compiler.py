@@ -98,7 +98,7 @@ class PolicyProgramContractError(ValueError):
     """Raised only if the internal all-decisions probe candidate is somehow
     rejected by ``evaluate_exact_candidate`` — meaning ``view`` itself is not
     well-formed against its own ``DecisionAccess`` invariants. Should never
-    trigger for a policy view ``normalize.py`` actually produced; kept as a
+    trigger for a policy view ``normalize`` actually produced; kept as a
     defensive, explicit failure rather than a silent wrong answer.
     """
 

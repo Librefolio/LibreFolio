@@ -42,7 +42,8 @@ function toParts(iso: string): {year: number; month: number; day: number} | null
     return {year: Number(match[1]), month: Number(match[2]), day: Number(match[3])};
 }
 
-function toIso(year: number, month: number, day: number): string {
+/** `yyyy-mm-dd` of a year, a month (1-12) and a day, taken as they are. */
+export function toIso(year: number, month: number, day: number): string {
     return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 

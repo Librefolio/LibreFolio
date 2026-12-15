@@ -5,7 +5,8 @@ Until now ``broker_etoro``, ``broker_swissquote``, ``broker_revolut`` and ``brok
 ``rows_not_recognized`` (with ``report_issue``) and imported nothing from them. The developer decided (no data cleaning, the plugins stay
 in beta, a plugin never creates an asset event) that these rows become real transactions:
 
-- A. eToro: an ``Overnight fee`` is one FEE (cash negative, no asset, quantity 0); an ``SDRT`` row is one TAX on the asset of the ticker in
+- A. eToro: an ``Overnight fee`` is one FEE (cash negative, quantity 0, no asset of its own: since plugin 1.5.0 it takes the one of its
+  ``Open Position``, ``test_brim_etoro.py``); an ``SDRT`` row is one TAX on the asset of the ticker in
   ``Details`` (the same fake asset id a dividend of that ticker has); an ``Overnight refund`` is one INTEREST (money given back: cash is the
   absolute amount, positive, no asset, quantity 0; developer decision D1, 24/10/2026, lot W5-2c), so the sample has no notice at all;
 - B. Swissquote: a ``Forex credit`` + ``Forex debit`` pair (same ``Order #`` and timestamp, nothing in ``Costs``) is two FX_CONVERSION legs
@@ -42,6 +43,7 @@ from backend.app.schemas.brim import BRIMFieldTodo, BRIMNotice, BRIMParseOutput,
 from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers import _brim_io
 from backend.app.services.transactions.validation import TransactionValidationMixin
 from backend.test_scripts.brim_samples import SampleDir
 
@@ -189,7 +191,7 @@ def _assert_possible_split(out: BRIMParseOutput, tx_index: int, context: Mapping
     _assert_evidence_holds(todo, *evidence_texts)
 
 
-RATIO_KEYS = ("held_before", "ratio", "suggested_ratio", "rounding_delta")
+RATIO_KEYS = ("held_before", "ratio", "suggested_ratio")
 
 
 def _split_context(out: BRIMParseOutput, tx_index: int) -> Mapping[str, str]:
@@ -200,18 +202,22 @@ def _split_context(out: BRIMParseOutput, tx_index: int) -> Mapping[str, str]:
     return todos[0].context
 
 
-def _assert_ratio_context(out: BRIMParseOutput, tx_index: int, *, held_before: str, ratio: str, suggested_ratio: str, rounding_delta: str) -> None:
-    """The four decimal strings of the split's ``context`` (W5-2b): the shares held before, the exact ratio (8 decimals), the round ratio
-    (6 decimals) and what the round ratio leaves over in the shares added. The expected strings are written by hand in each test."""
+def _assert_ratio_context(out: BRIMParseOutput, tx_index: int, *, held_before: str, ratio: str, suggested_ratio: str) -> None:
+    """The three decimal strings of the split's ``context`` (W5-2b, IP-6 / D4): the shares held before, the exact ratio the file implies
+    (15 significant digits, half-even) and the suggested ratio, which is that same ratio, never snapped to a round fraction. ``rounding_delta``
+    no longer exists. The expected strings are written by hand in each test."""
     context = _split_context(out, tx_index)
     got = {key: context.get(key) for key in RATIO_KEYS}
-    assert got == {"held_before": held_before, "ratio": ratio, "suggested_ratio": suggested_ratio, "rounding_delta": rounding_delta}, f"context {dict(context)}"
+    assert got == {"held_before": held_before, "ratio": ratio, "suggested_ratio": suggested_ratio}, f"context {dict(context)}"
+    assert ratio == suggested_ratio, "fixture guard: the ratio and the suggested ratio are the same string (D4)"
+    assert "rounding_delta" not in context, f"rounding_delta was removed (D4), the context is {dict(context)}"
 
 
 def _assert_no_ratio_context(out: BRIMParseOutput, tx_index: int) -> None:
-    """The shares held before the split are unknown (or not positive): none of the four keys is there, the rest of the todo is."""
+    """The shares held before the split are unknown (or not positive): none of the ratio keys is there, nor ``rounding_delta``, the rest of the todo is."""
     context = _split_context(out, tx_index)
-    assert not set(RATIO_KEYS) & set(context), f"the keys {sorted(set(RATIO_KEYS) & set(context))} must be absent, the context is {dict(context)}"
+    gone = set(RATIO_KEYS) | {"rounding_delta"}
+    assert not gone & set(context), f"the keys {sorted(gone & set(context))} must be absent, the context is {dict(context)}"
     assert "ticker" in context and "added_quantity" in context
 
 
@@ -239,14 +245,16 @@ class TestEtoroOvernightFee:
         assert len(fees) == 1, "presence barrier: the withdrawal conversion fee of the sample is one FEE in USD"
 
     @pytest.mark.parametrize(("day", "amount"), [(date(2020, 4, 15), "-0.10"), (date(2020, 5, 19), "-0.31")], ids=["15-04-2020 (0,10)", "19-05-2020 (0,31)"])
-    def test_an_overnight_fee_row_is_one_fee_without_an_asset(self, day: date, amount: str):
+    def test_an_overnight_fee_row_is_one_fee_on_the_asset_of_its_position(self, day: date, amount: str):
         out = _sample(ETORO, ETORO_SAMPLE)
 
         fees = _find(out, TransactionType.FEE, code=ETORO_FILE_CURRENCY, amount=Decimal(amount), day=day)
 
         assert len(fees) == 1, f"the overnight fee of {day} ({amount} {ETORO_FILE_CURRENCY}) gives {len(fees)} FEE transaction(s)"
         fee = fees[0]
-        assert (fee.quantity, fee.asset_id, fee.broker_id) == (Decimal("0"), None, BROKER_ID)
+        assert (fee.quantity, fee.broker_id) == (Decimal("0"), BROKER_ID)
+        assert fee.asset_id is not None, "the file has the Open Position of this fee: the fee takes its asset"
+        assert out.extracted_assets[fee.asset_id].extracted_symbol == "NKE"
         assert fee.cash == Currency(code=ETORO_FILE_CURRENCY, amount=Decimal(amount))
 
     def test_a_positive_overnight_fee_amount_is_still_a_cost(self, tmp_path: Path):
@@ -613,12 +621,13 @@ def _revolut_the_split(out: BRIMParseOutput, quantity: str) -> Tuple[int, TXCrea
 
 class TestRevolutSplitRatio:
     """C (W5-2b) — the ``possible_split`` context says how many shares were held before the split and the ratio they imply, so the Bulk editor can
-    check the row against the SPLIT event: ``held_before``, ``ratio``, ``suggested_ratio``, ``rounding_delta`` (decimal strings, normalised).
+    check the row against the SPLIT event: ``held_before``, ``ratio``, ``suggested_ratio`` (decimal strings, normalised; the ratio is the exact one the
+    file implies at 15 significant digits, the suggestion is the same string, IP-6 / D4).
     The shares held are the signed sum of the ticker's rows ABOVE the split row in the file's order."""
 
     def test_the_sample_split_is_the_first_row_of_tsla_so_the_holding_is_unknown(self):
         """Guard (green today and after): in the SAMPLE the split is line 9 and the TSLA rows of lines 10 and 11 come AFTER it in the file, so no
-        holding is known and none of the four keys may be invented."""
+        holding is known and none of the ratio keys may be invented."""
         out = _sample(REVOLUT, REVOLUT_SAMPLE)
         lines = _physical_lines(REVOLUT_SAMPLE)
         assert [index + 1 for index, line in enumerate(lines) if ",TSLA," in line][0] == REVOLUT_SPLIT_LINE, "fixture guard: the split is the first TSLA row"
@@ -632,16 +641,16 @@ class TestRevolutSplitRatio:
 
         index, _ = _revolut_the_split(out, "0.16431924")
 
-        _assert_ratio_context(out, index, held_before="0.08215962", ratio="3", suggested_ratio="3", rounding_delta="0")
+        _assert_ratio_context(out, index, held_before="0.08215962", ratio="3", suggested_ratio="3")
         _assert_possible_split(out, index, {"ticker": "TSLA", "added_quantity": "0.16431924"}, "STOCK SPLIT")
 
-    def test_a_rounded_row_has_a_round_ratio_and_a_rounding_delta(self, tmp_path: Path):
-        """10 shares held, 19.99 added: ratio 2.999, the round ratio is 3, which would add 20: 0.01 more than the row."""
+    def test_a_rounded_row_keeps_its_exact_ratio_and_is_not_snapped(self, tmp_path: Path):
+        """10 shares held, 19.99 added: ratio 2.999, and the suggestion is 2.999 as well: no snap to 3 (D4); the user types 3 in the Bulk editor if the company announced it."""
         out, _ = _revolut_parse(tmp_path, [_revolut_trade("BUY", "10"), _revolut_split_row("19.99")])
 
         index, _ = _revolut_the_split(out, "19.99")
 
-        _assert_ratio_context(out, index, held_before="10", ratio="2.999", suggested_ratio="3", rounding_delta="0.01")
+        _assert_ratio_context(out, index, held_before="10", ratio="2.999", suggested_ratio="2.999")
 
     def test_the_holding_is_the_signed_sum_of_the_rows_above(self, tmp_path: Path):
         """12 bought, 2 sold = 10 held; a buy of ANOTHER ticker does not count. 10 held, 10 added: ratio 2."""
@@ -650,18 +659,18 @@ class TestRevolutSplitRatio:
         out, _ = _revolut_parse(tmp_path, rows)
 
         index, _ = _revolut_the_split(out, "10")
-        _assert_ratio_context(out, index, held_before="10", ratio="2", suggested_ratio="2", rounding_delta="0")
+        _assert_ratio_context(out, index, held_before="10", ratio="2", suggested_ratio="2")
 
-    def test_a_ratio_without_a_round_fraction_stays_as_it_is_at_six_decimals(self, tmp_path: Path):
-        """7 held, 10.3 added: ratio 2.47142857; no p/q with q <= 5 is within 0.5 % of it (5/2 is 1.2 % off), so the suggestion is the ratio to 6
-        decimals, 2.471429, and the delta is 7 x 1.471429 - 10.3 = 0.000003."""
+    def test_a_ratio_keeps_15_significant_digits(self, tmp_path: Path):
+        """7 held, 10.3 added: 17.3 / 7 = 2.47142857142857142857…, which is 2.47142857142857 at 15 significant digits (half-even); the ratio and the
+        suggestion are that same string, not the 8 decimals the ratio was shown to before IP-6."""
         out, _ = _revolut_parse(tmp_path, [_revolut_trade("BUY", "7"), _revolut_split_row("10.3")])
 
         index, _ = _revolut_the_split(out, "10.3")
 
-        _assert_ratio_context(out, index, held_before="7", ratio="2.47142857", suggested_ratio="2.471429", rounding_delta="0.000003")
+        _assert_ratio_context(out, index, held_before="7", ratio="2.47142857142857", suggested_ratio="2.47142857142857")
 
-    def test_a_split_without_history_has_none_of_the_four_keys(self, tmp_path: Path):
+    def test_a_split_without_history_has_no_ratio_keys(self, tmp_path: Path):
         """The split is the first row of its ticker (a buy of another ticker above it does not help): the todo stays, with the old context only."""
         out, _ = _revolut_parse(tmp_path, [_revolut_trade("BUY", "7", ticker="MSFT"), _revolut_split_row("10", ticker="AAPL")])
 
@@ -670,7 +679,7 @@ class TestRevolutSplitRatio:
         _assert_no_ratio_context(out, index)
         _assert_possible_split(out, index, {"ticker": "AAPL", "added_quantity": "10"}, "STOCK SPLIT")
 
-    def test_a_holding_that_is_not_positive_has_none_of_the_four_keys(self, tmp_path: Path):
+    def test_a_holding_that_is_not_positive_has_no_ratio_keys(self, tmp_path: Path):
         """Bought 5, sold 5: nothing held above the split, so no ratio can be told."""
         out, _ = _revolut_parse(tmp_path, [_revolut_trade("BUY", "5"), _revolut_trade("SELL", "5"), _revolut_split_row("10")])
 
@@ -881,27 +890,26 @@ class TestTrading212SplitRatio:
 
         index, _ = _t212_split_adjustment(out)
 
-        _assert_ratio_context(out, index, held_before="10", ratio="3", suggested_ratio="3", rounding_delta="0")
+        _assert_ratio_context(out, index, held_before="10", ratio="3", suggested_ratio="3")
         _assert_possible_split(out, index, {"ticker": T212_TICKER, "added_quantity": "20", "isin": T212_ISIN}, "Stock split open")
 
-    def test_a_ratio_with_no_round_fraction_within_the_threshold_keeps_six_decimals(self, tmp_path: Path):
-        """3 close, 7.1 open: 4.1 added, ratio 2.36666667. The round fractions with q <= 5 nearest to it, 7/3 and 12/5, are 1.4 % away, outside the
-        0.5 % threshold (19/8 would be inside, but q = 8 is not a round ratio: the developer set the limit at 5), so the suggestion is 2.366667
-        and the delta is 3 x 1.366667 - 4.1 = 0.000001."""
+    def test_a_ratio_keeps_15_significant_digits(self, tmp_path: Path):
+        """3 close, 7.1 open: 4.1 added, 7.1 / 3 = 2.3666666666666666…, which is 2.36666666666667 at 15 significant digits (half-even): the ratio and
+        the suggestion are that same string (IP-6 / D4), no 8-decimal ratio and no fraction picked for the user."""
         out, _ = _t212_parse(tmp_path, [_t212_split("close", "3"), _t212_split("open", "7.1")])
 
         index, adjustment = _t212_split_adjustment(out)
 
         assert adjustment.quantity == Decimal("4.1")
-        _assert_ratio_context(out, index, held_before="3", ratio="2.36666667", suggested_ratio="2.366667", rounding_delta="0.000001")
+        _assert_ratio_context(out, index, held_before="3", ratio="2.36666666666667", suggested_ratio="2.36666666666667")
 
-    def test_a_ratio_without_a_round_fraction_stays_as_it_is_at_six_decimals(self, tmp_path: Path):
-        """7 close, 17.3 open: 10.3 added, ratio 2.47142857, no fraction with q <= 5 within 0.5 %: suggestion 2.471429, delta 0.000003."""
+    def test_a_second_ratio_keeps_15_significant_digits(self, tmp_path: Path):
+        """7 close, 17.3 open: 10.3 added, 17.3 / 7 = 2.47142857142857142857…: ratio and suggestion 2.47142857142857 (15 significant digits)."""
         out, _ = _t212_parse(tmp_path, [_t212_split("close", "7"), _t212_split("open", "17.3")])
 
         index, _ = _t212_split_adjustment(out)
 
-        _assert_ratio_context(out, index, held_before="7", ratio="2.47142857", suggested_ratio="2.471429", rounding_delta="0.000003")
+        _assert_ratio_context(out, index, held_before="7", ratio="2.47142857142857", suggested_ratio="2.47142857142857")
 
     def test_two_pairs_of_two_isins_each_have_their_own_ratio(self, tmp_path: Path):
         other = {"isin": "US0000000002", "ticker": "OTHR", "name": "Other Corp"}
@@ -911,8 +919,69 @@ class TestTrading212SplitRatio:
 
         index_a, _ = _t212_split_adjustment(out, T212_ISIN)
         index_b, _ = _t212_split_adjustment(out, "US0000000002")
-        _assert_ratio_context(out, index_a, held_before="10", ratio="3", suggested_ratio="3", rounding_delta="0")
-        _assert_ratio_context(out, index_b, held_before="5", ratio="2", suggested_ratio="2", rounding_delta="0")
+        _assert_ratio_context(out, index_a, held_before="10", ratio="3", suggested_ratio="3")
+        _assert_ratio_context(out, index_b, held_before="5", ratio="2", suggested_ratio="2")
+
+
+class TestPossibleSplitTodoRatio:
+    """IP-6 / D4 — ``possible_split_todo`` itself, with invented numbers: ``held_before`` given and positive gives ``ratio`` and ``suggested_ratio``,
+    the SAME plain decimal string (the exact ratio at 15 significant digits, half-even), and no ``rounding_delta``; the snapping helpers are gone."""
+
+    @staticmethod
+    def _context(held_before: Optional[str], added: str) -> Mapping[str, str]:
+        todo = _brim_io.possible_split_todo(
+            0,
+            2,
+            ["Ticker", "Quantity"],
+            ["ABCD", added],
+            ticker="ABCD",
+            added_quantity=Decimal(added),
+            held_before=None if held_before is None else Decimal(held_before),
+        )
+        assert todo.context is not None
+        return todo.context
+
+    def test_the_snapping_helpers_are_removed(self):
+        assert hasattr(_brim_io, "possible_split_todo")
+        assert not hasattr(_brim_io, "split_ratio_hint"), "split_ratio_hint was removed (D4)"
+        for name in ("_ROUND_RATIO_MAX_DENOMINATOR", "_ROUND_RATIO_TOLERANCE", "_RATIO_EXACT_PLACES"):
+            assert not hasattr(_brim_io, name), f"{name} was removed (D4)"
+
+    def test_the_context_is_exactly_the_five_keys_with_a_ratio(self):
+        context = self._context("0.0822", "0.1643")
+        assert dict(context) == {
+            "ticker": "ABCD",
+            "added_quantity": "0.1643",
+            "held_before": "0.0822",
+            "ratio": "2.99878345498783",
+            "suggested_ratio": "2.99878345498783",
+        }
+
+    def test_the_isin_stays_when_the_file_has_one(self):
+        todo = _brim_io.possible_split_todo(0, 2, ["Ticker"], ["ABCD"], ticker="ABCD", added_quantity=Decimal("20"), isin="XX0000000001", held_before=Decimal("10"))
+        assert todo.context is not None
+        assert dict(todo.context) == {"ticker": "ABCD", "added_quantity": "20", "isin": "XX0000000001", "held_before": "10", "ratio": "3", "suggested_ratio": "3"}
+
+    def test_a_ratio_of_one_exact_value_has_no_trailing_zeros(self):
+        """100 held, 7 added: 1.07, written plain, not 1.07000000000000."""
+        context = self._context("100", "7")
+        assert (context["ratio"], context["suggested_ratio"]) == ("1.07", "1.07")
+
+    def test_a_repeating_ratio_is_cut_at_15_significant_digits_in_both_keys(self):
+        context = self._context("7", "1")
+        assert (context["ratio"], context["suggested_ratio"]) == ("1.14285714285714", "1.14285714285714")
+
+    def test_held_before_is_written_as_given_in_plain_form(self):
+        assert self._context("10.50", "10.50")["held_before"] == "10.5"
+
+    @pytest.mark.parametrize("held_before", [None, "0", "-3"])
+    def test_without_a_positive_holding_there_is_no_ratio_key(self, held_before: Optional[str]):
+        context = self._context(held_before, "10")
+        assert dict(context) == {"ticker": "ABCD", "added_quantity": "10"}
+
+    def test_nothing_added_gives_no_ratio_key(self):
+        context = self._context("10", "0")
+        assert not {"held_before", "ratio", "suggested_ratio", "rounding_delta"} & set(context)
 
 
 class TestTrading212SplitsLeftOut:

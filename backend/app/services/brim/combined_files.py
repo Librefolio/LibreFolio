@@ -19,6 +19,7 @@ from backend.app.schemas.brim import (
     BRIMFileStatus,
 )
 from backend.app.services.brim import storage
+from backend.app.services.platform import data_mark
 from backend.app.utils.datetime_utils import utcnow
 
 logger = structlog.get_logger(__name__)
@@ -67,7 +68,7 @@ def save_combined_file(
     original gains the new file in ``combined_into``. The whole write holds the broker lock.
     """
     with storage._broker_metadata_lock(broker_id):
-        return _save_combined_file_locked(
+        info = _save_combined_file_locked(
             broker_id=broker_id,
             plugin_code=plugin_code,
             plugin_version=plugin_version,
@@ -76,6 +77,8 @@ def save_combined_file(
             filename=filename,
             user_id=user_id,
         )
+    data_mark.mark_changed()
+    return info
 
 
 def _save_combined_file_locked(

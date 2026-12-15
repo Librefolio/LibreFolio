@@ -29,7 +29,8 @@ codes already on a ❌ line (``restore_nothing_to_recover``, ``restore_in_use``,
     moved; a move that fails, or an ``OSError``: exit 5, nothing claimed done. It never asks anything.
 (e) With ``--json``, one line again: the state AFTER the action, ``recover`` = ``{"choice", "done"}``, and ``error``
     (``nothing_to_recover``, ``choice_not_valid``, ``restore_in_use``, ``restore_apply_failed``, ``failed``) when the exit
-    code is not 0. (f) Without ``--json`` the same codes, today's human text (a ✅ line when done, a ❌ line when not).
+    code is not 0. One more key, ``owner_link``, belongs to ``--recover owner`` alone (see (g)). (f) Without ``--json`` the
+    same codes, today's human text (a ✅ line when done, a ❌ line when not).
 
 (g) Lot B5-1b (interface ``B-b51-interface.md`` §9.2; written RED before it): ``--recover owner``, the way out of an
     ``owner_outcome`` of ``error:<CODE>`` (a committed restore confirmed from the app, an owner named). The snapshot of
@@ -47,6 +48,12 @@ codes already on a ❌ line (``restore_nothing_to_recover``, ``restore_in_use``,
     exit 5 ``owner_assignment_failed`` and a ❌ line with the code; nothing recorded (A missing, a transient failure) ->
     exit 0 and a ⏳ line. With ``--json`` one line that names no code, name, address, id or link, and the log lines of the
     modules never reach standard output.
+    Lot CL-12 (agreed with the cloud team; written RED before it): the line also has a top-level ``owner_link``, ``sent``
+    when the outcome recorded is ``sent`` and ``not_sent`` when it is ``link_only`` (that word never reaches the line),
+    present only when this very command set the owner's account, exit 0 either way. Absent, not null, everywhere else: a
+    server serving, A refusing again, nothing recorded, the account set by someone else meanwhile, exit 3 or 4, ``--recover
+    previous`` and ``cancel``, ``pending --json`` alone, a state that already records an outcome included. No reason key
+    beside it, and ``recover`` stays ``{"choice", "done"}``.
 
 Pure, as ``test_backup_cli_restore.py``, whose fixtures and helpers are imported: data directories under ``tmp_path`` seen
 through ``LIBREFOLIO_DATA_DIR`` (production mode, checked); the commands run in this process through the parser
@@ -316,7 +323,7 @@ def test_pending_json_is_one_line_with_the_state_and_writes_nothing(tmp_path, mo
     assert ran.code == 0, f"exit 0 whenever the line was printed, an unreadable state included: exit {ran.code}: {ran.out}"
     assert KEYS <= set(line), f"the keys are always present: missing {sorted(KEYS - set(line))}: {line}"
     assert (line["state"], line["reason"], line["choices"], line["waiting"]) == (state, reason, CHOICES[state], None), f"state, reason, choices, waiting: {line}"
-    assert "recover" not in line and "error" not in line, f"a read has no recover object and no error: {line}"
+    assert "recover" not in line and "error" not in line and "owner_link" not in line, f"a read has no recover object, no error and no owner_link: {line}"
     if has_backup:
         assert instant(line["backup_created_at"]) == BACKUP_AT, f"the backup's moment, in UTC: {line}"
     else:
@@ -720,6 +727,7 @@ def test_recover_exits_with_the_code_of_the_interface_with_or_without_json(tmp_p
         assert line["state"] == case.after and line["choices"] == CHOICES[case.after], f"the state after the action is {case.after}: {line}"
         assert line["recover"] == {"choice": case.choice, "done": case.code == 0}, f"recover says what was asked and whether it was done: {line}"
         assert line.get("error") == case.error, f"error {case.error!r} (absent when the exit code is 0): {line}"
+        assert "owner_link" not in line, f"previous and cancel never set the owner's account: no owner_link: {line}"
         if case.code == 0:
             assert "error" not in line, f"no error when done: {line}"
     else:
@@ -832,6 +840,10 @@ class Outcome(StrEnum):
 
     SENT = "sent"
     LINK_ONLY = "link_only"
+
+
+#: What the line's ``owner_link`` says of each outcome ``--recover owner`` records (lot CL-12).
+OWNER_LINK = {Outcome.SENT: "sent", Outcome.LINK_ONLY: "not_sent"}
 
 
 class FakeOwnerAssignmentError(Exception):
@@ -976,6 +988,7 @@ def test_pending_json_offers_owner_only_for_a_failed_owner_assignment(tmp_path, 
     line = the_line(ran)
     assert ran.code == 0, f"exit 0: {ran.out}"
     assert (line["state"], line["reason"], line["choices"]) == (state, reason, choices), f"state, reason, choices: {line}"
+    assert set(line) == KEYS, f"a read has the usual keys only, no owner_link even where an outcome is recorded: {line}"
     assert base.everything(root) == before, "a read writes nothing"
     print_success(f"{state}/{reason}: {choices}")
 
@@ -1047,6 +1060,7 @@ def test_recover_owner_where_the_state_does_not_offer_it_changes_nothing(tmp_pat
         line = the_line(ran)
         assert line["state"] == after and "owner" not in line["choices"], f"the state after is {after}, owner not offered: {line}"
         assert (line["recover"], line["error"]) == ({"choice": "owner", "done": False}, error), f"recover not done, error {error}: {line}"
+        assert set(line) == KEYS | {"recover", "error"}, f"no owner_link: this command set nothing, whatever the state records: {line}"
     else:
         assert ran.refused and not any(line.startswith("✅") for line in ran.lines), f"not done: a ❌ line, no ✅: {ran.out}"
     assert base.everything(root) == before, "a refused --recover owner changes nothing"
@@ -1068,6 +1082,20 @@ def test_the_other_choices_are_not_valid_while_the_owner_assignment_failed(tmp_p
     print_success(f"{choice}: exit 4, owner still offered")
 
 
+@pytest.mark.parametrize("choice", ["previous", "cancel"])
+@pytest.mark.parametrize("outcome", [Outcome.SENT, Outcome.LINK_ONLY])
+def test_the_other_choices_have_no_owner_link_where_an_outcome_is_recorded(tmp_path, monkeypatch, capsys, outcome, choice):
+    """(g) CL-12: ``--recover previous`` and ``--recover cancel`` on a state that records ``sent`` or ``link_only``: exit 4,
+    and no ``owner_link``: the key is about what this command did, not about what the state records."""
+    root = instance(tmp_path, monkeypatch)
+    owner_state(outcome=outcome.value)(monkeypatch, root)
+    ran = go(capsys, "pending", "--json", "--recover", choice)
+    line = the_line(ran)
+    assert (ran.code, line["error"]) == (4, NOT_VALID), f"{choice}: not valid there: exit {ran.code}: {line}"
+    assert set(line) == KEYS | {"recover", "error"}, f"no owner_link: {line}"
+    print_success(f"{choice} on {outcome.value}: no owner_link")
+
+
 # --- --recover owner, offered -------------------------------------------------------
 
 
@@ -1086,7 +1114,8 @@ def test_recover_owner_clears_the_outcome_and_assigns_the_owner_at_once_when_nob
     """(g) §9.2: nobody serves the data directory: the outcome is cleared, A's function called once for the chosen account,
     its outcome recorded, exit 0 and the lines ``_print_owner_outcome`` prints for it — for ``link_only`` the ⚠️ line that
     says the link is in the instance log, never a link: the stray ``reset_path`` of A's result is in no stream, no log
-    line and no state file. A ``--json`` line: committed, no reason, no choice left, ``recover`` done."""
+    line and no state file. A ``--json`` line: committed, no reason, no choice left, ``recover`` done, and ``owner_link``
+    ``sent`` or ``not_sent`` (CL-12; exit 0 also when no email went). The human text does not say the key."""
     print_section(f"(g) B5-1b --recover owner: {outcome.value}")
     root = instance(tmp_path, monkeypatch)
     owner_state()(monkeypatch, root)
@@ -1111,7 +1140,11 @@ def test_recover_owner_clears_the_outcome_and_assigns_the_owner_at_once_when_nob
         line = the_line(ran)
         assert (line["state"], line["reason"], line["choices"], line["recover"]) == ("committed", None, [], {"choice": "owner", "done": True}), f"the line: {line}"
         assert "error" not in line, f"no error when done: {line}"
-        never_in(ran, LINK_CANARY, str(OWNER_ID), FAILED_CODE, OWNER_EMAIL, "reset-password")
+        assert line.get("owner_link") == OWNER_LINK[outcome], f"[new] CL-12: owner_link {OWNER_LINK[outcome]!r} for a recorded {outcome.value}: {line}"
+        assert set(line) == KEYS | {"recover", "owner_link"}, f"the usual keys, recover and owner_link, no reason key: {line}"
+        never_in(ran, LINK_CANARY, str(OWNER_ID), FAILED_CODE, OWNER_EMAIL, "reset-password", "link_only")
+    else:
+        assert "owner_link" not in both and "not_sent" not in both, f"the human text is unchanged: it does not say the key: {both}"
     print_success(f"{outcome.value}: exit 0")
 
 
@@ -1137,6 +1170,10 @@ def test_recover_owner_clears_the_failed_outcome_of_a_command_line_or_panel_rest
     said_lines = text_of(ran, as_json).splitlines()
     assert [line for line in expected if line not in said_lines] == [], f"the lines of the new outcome are said: {text_of(ran, as_json)}"
     assert LINK_CANARY not in ran.out + ran.err + caplog.text and "reset-password" not in ran.out + ran.err, "no link in any stream or log"
+    if as_json:
+        line = the_line(ran)
+        assert line.get("owner_link") == "not_sent", f"[new] CL-12: exit 0 with owner_link not_sent for a restore via {via}: {line}"
+        assert set(line) == KEYS | {"recover", "owner_link"}, f"the usual keys, recover and owner_link: {line}"
     print_success(f"via {via}: recovered")
 
 
@@ -1196,6 +1233,7 @@ def test_recover_owner_says_the_new_error_and_exits_5_when_a_refuses_again(tmp_p
     if as_json:
         line = the_line(ran)
         assert (line["state"], line["reason"], line["choices"], line["recover"], line["error"]) == ("committed", "owner_assignment", ["owner"], {"choice": "owner", "done": False}, "owner_assignment_failed"), f"the line: {line}"
+        assert set(line) == KEYS | {"recover", "error"}, f"no owner_link when the assignment fails again: {line}"
         never_in(ran, OTHER_CODE, FAILED_CODE, str(OWNER_ID), OWNER_EMAIL)
     print_success("refused again: exit 5")
 
@@ -1213,6 +1251,9 @@ def test_recover_owner_can_be_run_again_after_a_new_failure(tmp_path, monkeypatc
     ran = run_owner(capsys, as_json)
     assert ran.code == 0 and fake.calls == [OWNER_ID], f"the second run assigns the owner: exit {ran.code}, {fake.calls}\n{ran.out}{ran.err}"
     assert recorded_owner(root) == (OWNER_ID, "sent"), f"sent: {recorded_owner(root)}"
+    if as_json:
+        line = the_line(ran)
+        assert line.get("owner_link") == "sent", f"[new] CL-12: the run that set the account says owner_link sent: {line}"
     print_success("fail then succeed")
 
 
@@ -1238,6 +1279,7 @@ def test_recover_owner_says_it_is_set_at_the_next_start_when_nothing_is_recorded
         line = the_line(ran)
         assert (line["state"], line["reason"], line["choices"], line["recover"]) == ("committed", None, [], {"choice": "owner", "done": True}), f"the line: {line}"
         assert "error" not in line, f"no error: {line}"
+        assert set(line) == KEYS | {"recover"}, f"no owner_link when nothing was recorded: {line}"
     print_success(f"{missing}: exit 0, pending")
 
 
@@ -1264,6 +1306,7 @@ def test_recover_owner_while_a_server_serves_clears_the_outcome_and_calls_nothin
     if as_json:
         line = the_line(ran)
         assert (line["state"], line["reason"], line["choices"], line["recover"]) == ("committed", None, [], {"choice": "owner", "done": True}), f"the line: {line}"
+        assert set(line) == KEYS | {"recover"}, f"no owner_link: the running server sets the account at its next start: {line}"
         never_in(ran, LINK_CANARY, str(OWNER_ID), FAILED_CODE)
     print_success("served: cleared, A not called")
 
@@ -1288,6 +1331,7 @@ def test_recover_owner_while_the_owner_lock_is_held_is_exit_5_restore_in_use(tmp
     if as_json:
         line = the_line(ran)
         assert (line["state"], line["reason"], line["choices"], line["recover"], line["error"]) == ("committed", "owner_assignment", ["owner"], {"choice": "owner", "done": False}, "restore_in_use"), f"the line: {line}"
+        assert set(line) == KEYS | {"recover", "error"}, f"no owner_link: {line}"
     print_success("owner lock held: exit 5")
 
 
@@ -1330,6 +1374,7 @@ def test_recover_owner_maps_what_the_reset_raises(tmp_path, monkeypatch, capsys,
     if as_json:
         line = the_line(ran)
         assert (line["recover"], line["error"]) == ({"choice": "owner", "done": False}, error), f"recover not done, error {error}: {line}"
+        assert set(line) == KEYS | {"recover", "error"}, f"no owner_link: {line}"
     print_success(f"{raised}: exit {code}")
 
 
@@ -1343,7 +1388,8 @@ def test_a_second_recover_owner_finds_a_state_that_does_not_offer_it(tmp_path, m
     fake = FakeA(outcome=Outcome.SENT)
     wire(monkeypatch, fake)
     with serving(root) if path == "served" else nullcontext():
-        assert run_owner(capsys, as_json).code == 0, "precondition: the first run is done"
+        first = run_owner(capsys, as_json)
+    assert first.code == 0, "precondition: the first run is done"
     calls = list(fake.calls)
     after_first = base.everything(root)
     second = run_owner(capsys, as_json)
@@ -1351,27 +1397,57 @@ def test_a_second_recover_owner_finds_a_state_that_does_not_offer_it(tmp_path, m
     assert base.everything(root) == after_first and fake.calls == calls, "the second run changed nothing and called nothing"
     if as_json:
         assert the_line(second)["error"] == NOT_VALID, f"choice_not_valid: {second.out}"
+        assert set(the_line(second)) == KEYS | {"recover", "error"}, f"the second run set nothing: no owner_link: {second.out}"
+        said_link = the_line(first).get("owner_link", "<absent>")
+        expected_link = "<absent>" if path == "served" else "sent"
+        assert said_link == expected_link, f"[new] CL-12: the first run's owner_link is {expected_link}: {first.out}"
     print_success(f"{path}: second run exit 4")
+
+
+def test_recover_owner_has_no_owner_link_when_another_start_set_the_account_meanwhile(tmp_path, monkeypatch, capsys):
+    """(g) CL-12: ``owner_link`` is there only when this very command set the account. A server that starts right after the
+    error is cleared, and sets it first (``sent`` recorded before this command's own step runs, which then finds nothing
+    pending): exit 0, the state records ``sent``, A not reached from here, and no ``owner_link``."""
+    apply = importlib.import_module(APPLY_MODULE)
+    root = instance(tmp_path, monkeypatch)
+    owner_state()(monkeypatch, root)
+    wired = wire(monkeypatch, FakeA(outcome=Outcome.LINK_ONLY))
+    reset = apply.reset_owner_assignment
+
+    def reset_then_another_start_sets_it(*args: Any, **kwargs: Any) -> bool:
+        served = reset(*args, **kwargs)
+        stage_id = json.loads(base.state_path(root).read_text(encoding="utf-8"))["stage_id"]
+        apply.record_owner_outcome(root, stage_id, "sent")
+        return served
+
+    monkeypatch.setattr(apply, "reset_owner_assignment", reset_then_another_start_sets_it)
+    ran = run_owner(capsys, True)
+    line = the_line(ran)
+    assert ran.code == 0 and recorded_owner(root) == (OWNER_ID, "sent"), f"precondition: done, the other start's outcome recorded: exit {ran.code}, {recorded_owner(root)}"
+    assert (wired.lookups, wired.fake.calls) == ([], []), f"precondition: this command did not set the account: {wired.lookups}"
+    assert set(line) == KEYS | {"recover"}, f"no owner_link: this command did not set the account: {line}"
+    print_success("set by someone else: no owner_link")
 
 
 # --- --json: one line that names nothing, no log line on standard output -----------
 
 #: How each scenario of ``--recover owner --json`` is set up: the fake, whether a server serves or the lock is held, and
-#: what the line must say happened (barrier: the recovery really ran, so that "names nothing" is not true of a refusal).
+#: what the line must say happened (barrier: the recovery really ran, so that "names nothing" is not true of a refusal),
+#: ``owner_link`` last (``None``: the key is absent).
 SCENARIOS = [
-    pytest.param(FakeA(outcome=Outcome.SENT), "free", True, None, id="sent"),
-    pytest.param(FakeA(outcome=Outcome.LINK_ONLY), "free", True, None, id="link_only"),
-    pytest.param(FakeA(raises=FakeOwnerAssignmentError(OTHER_CODE)), "free", False, "owner_assignment_failed", id="refused-again"),
-    pytest.param(FakeA(outcome=Outcome.SENT), "served", True, None, id="served"),
-    pytest.param(FakeA(outcome=Outcome.SENT), "locked", False, "restore_in_use", id="locked"),
+    pytest.param(FakeA(outcome=Outcome.SENT), "free", True, None, "sent", id="sent"),
+    pytest.param(FakeA(outcome=Outcome.LINK_ONLY), "free", True, None, "not_sent", id="link_only"),
+    pytest.param(FakeA(raises=FakeOwnerAssignmentError(OTHER_CODE)), "free", False, "owner_assignment_failed", None, id="refused-again"),
+    pytest.param(FakeA(outcome=Outcome.SENT), "served", True, None, None, id="served"),
+    pytest.param(FakeA(outcome=Outcome.SENT), "locked", False, "restore_in_use", None, id="locked"),
 ]
 
 
-@pytest.mark.parametrize(("fake", "where", "done", "error"), SCENARIOS)
-def test_recover_owner_json_is_one_line_that_names_nothing(tmp_path, monkeypatch, capsys, fake, where, done, error):
-    """(g) §9.2: whatever happened, standard output is the one line, whose keys are the usual ones plus ``recover`` (and
-    ``error``), and it holds none of the owner's id, address, link, either code, the administrator, the stage or the data
-    directory."""
+@pytest.mark.parametrize(("fake", "where", "done", "error", "link"), SCENARIOS)
+def test_recover_owner_json_is_one_line_that_names_nothing(tmp_path, monkeypatch, capsys, fake, where, done, error, link):
+    """(g) §9.2, CL-12: whatever happened, standard output is the one line, whose keys are the usual ones plus ``recover``
+    (and ``error``, and ``owner_link``), and it holds none of the owner's id, address, link, either code, the word
+    ``link_only``, the administrator, the stage or the data directory."""
     monkeypatch.setenv("LIBREFOLIO_ADMIN_EMAIL", OWNER_EMAIL)
     root = instance(tmp_path, monkeypatch, CANARY_FOLDER)
     owner_state(confirmed_by=CANARY_USER, stage_id=CANARY_STAGE)(monkeypatch, root)
@@ -1381,8 +1457,10 @@ def test_recover_owner_json_is_one_line_that_names_nothing(tmp_path, monkeypatch
         ran = run_owner(capsys, True)
     line = the_line(ran)
     assert line.get("recover") == {"choice": "owner", "done": done} and line.get("error") == error, f"barrier: the recovery ran as the scenario says (done {done}, error {error}): {line}"
-    assert set(line) <= KEYS | {"recover", "error"} and KEYS <= set(line), f"the usual keys, recover and error: {line}"
-    never_in(ran, *CANARIES, str(OWNER_ID), OWNER_EMAIL, LINK_CANARY, "reset-password", FAILED_CODE, OTHER_CODE, "owner_user_id", "owner_reset_path")
+    assert line.get("owner_link", "<absent>") == (link or "<absent>"), f"[new] CL-12: owner_link {link or 'absent'}: {line}"
+    extra = {"recover"} | ({"error"} if error else set()) | ({"owner_link"} if link else set())
+    assert set(line) == KEYS | extra, f"the usual keys and {sorted(extra)}, no other: {line}"
+    never_in(ran, *CANARIES, str(OWNER_ID), OWNER_EMAIL, "@", LINK_CANARY, "reset-password", "#token=", "link_only", FAILED_CODE, OTHER_CODE, "owner_user_id", "owner_reset_path")
     assert os.fspath(root) not in ran.out, "no path on standard output"
     print_success(f"{where}: one line, names nothing")
 

@@ -28,7 +28,7 @@ Cualquier valor no vacío, `0` incluido, desactiva las sincronizaciones programa
 
 ## `LIBREFOLIO_TEST_MODE` {: #librefolio-test-mode }
 
-`1`, `true` o `yes`, sin distinguir mayúsculas de minúsculas, cambia a la carpeta de datos de prueba. Solo para las ejecuciones de prueba de LibreFolio: `./dev.py server --test` y los ejecutores de pruebas la establecen, y `./dev.py server` la desactiva.
+`1`, `true`, `on` o `yes`, sin distinguir mayúsculas de minúsculas y sin contar los espacios alrededor, cambia a la carpeta de datos de prueba. Solo para las ejecuciones de prueba de LibreFolio: `./dev.py server --test` y los ejecutores de pruebas la establecen, y `./dev.py server` la desactiva.
 
 **Valor predeterminado**: no establecida: la carpeta de datos de producción.
 

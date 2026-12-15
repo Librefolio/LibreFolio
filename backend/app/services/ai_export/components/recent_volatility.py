@@ -65,7 +65,7 @@ from backend.app.services.ai_export.components.risk_evidence import (
 )
 from backend.app.services.ai_export.components.spec import ComponentSpec
 from backend.app.services.ai_export.components.types import BuildScope, Domain, PeriodBehavior, ResourceKey
-from backend.app.services.ai_export.dependencies import BuildContext, ResourceLoadError
+from backend.app.services.ai_export.dependencies import BuildContext, ResourceLoadError, require_scope
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS
 from backend.app.services.risk.service import RiskService
 from backend.app.utils.runtime.errors import traceback_reported, traceback_reporting_request
@@ -240,10 +240,7 @@ def recent_volatility_window(scope: BuildScope) -> DateRangeModel:
 
 
 def _require_portfolio_scope(context: BuildContext) -> BuildScope:
-    scope = context.scope
-    if scope is None or scope.domain is not Domain.PORTFOLIO:
-        raise ValueError("the recent volatility component requires a Portfolio BuildScope")
-    return scope
+    return require_scope(context, Domain.PORTFOLIO, owner="the recent volatility component")
 
 
 async def _memoized(context: BuildContext, key: ResourceKey, loader, *, subject: str):

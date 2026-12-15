@@ -6,15 +6,16 @@ the answer of the manual-rate endpoint.
 
 ## 📏 The limits {: #what-the-column-keeps }
 
-`fx_rates.rate` is `RealDecimal(24, 10)` (the DDL says `NUMERIC(24, 10)`): 10 decimal places and 14 digits before the
-decimal point (`max_integer_digits()`, precision − scale).
+`fx_rates.rate` is `RealDecimal(24, 10)` (the DDL says `NUMERIC(24, 10)`): 15 significant digits, every decimal place
+within them, and 14 digits before the decimal point (`max_integer_digits()`, precision − scale). The scale limits
+nothing.
 
 `storable_fx_rate()` (`backend/app/db/precision.py`) answers the rate as the column keeps it (`truncate_fx_rate()`:
-10 decimal places, rounded down), or `None` when the rate:
+15 significant digits, rounded down), or `None` when the rate:
 
 - is not finite;
 - has more than 14 digits before the point;
-- is 0 once truncated (below `1E-10`): a rate is never 0, since its inverse and the conversions divide by it;
+- is 0, or closer to zero than `1E-100`: a rate is never 0, since its inverse and the conversions divide by it;
 - has a truncated value whose double reaches `1E+14` (`float(stored) >= 1E+14`).
 
 The last rule exists because SQLite keeps the rate as a double. A rate within about 0.008 of `1E+14` with more digits
@@ -34,7 +35,7 @@ every leg of that provider fail.
 
 - A rate `storable_fx_rate()` refuses once normalized is skipped when stored.
 - For a chain (`_storable_chain_rates()`), a date whose leg is present but unusable, or whose chain rate the column
-  cannot keep (`1E+20`, or 0 once truncated), is skipped.
+  cannot keep (`1E+20`, or below `1E-100`), is skipped.
 - A skipped rate is never stored and never fails the pair: its other dates are stored.
 
 One warning per pair and per sync (`_warn_unusable_rates()`), *FX rates skipped: the column cannot keep them*, covers
@@ -53,14 +54,14 @@ The unwired `ensure_rates_multi_source()` follows the same rules.
 A rate that is not finite, whose inverse overflows (`1 / 1E-1000000`) or underflows to 0 (`1 / 1E+1000027`), or that
 `storable_fx_rate()` refuses, raises `FXRateNotStorableError`, a `ValueError`. Its text (`fx_rate_refusal()`) names
 the pair in stored order, the date and the limits. Nothing of the call is written. A valid rate is written as
-normalized, not truncated.
+normalized, then truncated at its 15th significant digit, as a sync writes it.
 
-!!! example "A tiny rate that is stored"
+!!! example "A rate judged as stored"
 
-    MMK → KHR `1E-13` would be 0 once truncated, but it is stored as KHR/MMK `1E+13`, which the column keeps: accepted.
-    KHR/MMK `1E+15` instead is refused: *The rate of KHR/MMK on 2024-01-02 cannot be stored: an exchange rate keeps at
-    most 14 digits before the decimal point and 10 decimal places, stays below 100000000000000 (as the database stores
-    it), and must stay above 0 once cut to them*.
+    MMK → KHR `1E-13` is stored as KHR/MMK `1E+13`, which the column keeps: accepted. MMK → KHR `1E-15` becomes
+    KHR/MMK `1E+15`, 16 digits before the point: refused, *The rate of KHR/MMK on 2024-01-02 cannot be stored: an
+    exchange rate keeps at most 14 digits before the decimal point and 15 significant digits, stays below
+    100000000000000 (as the database stores it), and must be above 0*.
 
 ## 📝 The manual-rate endpoint {: #manual-rate-endpoint }
 

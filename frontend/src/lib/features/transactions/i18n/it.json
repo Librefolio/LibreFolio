@@ -221,7 +221,7 @@
         "ratioLabel": "Rapporto dello split (azioni nuove per azione vecchia)",
         "ratioHint": "Scrivi 3 per uno split 3 per 1, 0.25 per uno split inverso 1 a 4. Le azioni che possiedi si moltiplicano per questo numero.",
         "ratio": "Rapporto {ratio} (dalle {held} azioni che tenevi)",
-        "rounding": "Il broker ha arrotondato la quantità: con rapporto {ratio} questa riga differisce di {delta} azioni da quelle che tenevi per il rapporto. Lotti e Dashboard possono mostrare un piccolo scarto."
+        "ratioShared": "Questo rapporto vale per tutti quelli che hanno l'asset: se la società ha annunciato un rapporto tondo (es. 3:1), scrivi quello."
       },
       "preFloorDate": {
         "message": "{n} righe hanno una data anteriore al 1° gennaio 1900. Controlla l'anno: spesso è un errore di battitura.",
@@ -376,7 +376,6 @@
       "wacFxUnavailableSplit": "Le unità che escono sono valutate al loro costo medio, che richiede il cambio {pairs}: sincronizza i tassi FX, poi scollega di nuovo la coppia.",
       "pairBrokerMismatch": "I due lati di un cambio valuta devono essere sullo stesso broker",
       "cashNonzero": "{type} richiede un importo diverso da zero",
-      "decimalPlacesExceeded": "Al massimo {max} decimali",
       "significantDigitsExceeded": "Al massimo {max} cifre significative",
       "integerDigitsExceeded": "Al massimo {max} cifre prima della virgola",
       "dateOutOfRange": "Non oltre il {max}",
@@ -396,7 +395,7 @@
       "chargeNotACharge": "Solo una Commissione o un'Imposta si può collegare a una transazione (questa è {type}).",
       "chargeRowIsPaired": "Un lato di una coppia collegata non può avere spese collegate né esserlo: prima dividi la coppia.",
       "chargeParentNotFound": "La transazione a cui è collegata questa spesa non esiste.",
-      "chargeParentTypeNotAllowed": "Una spesa si collega solo a un Acquisto, Vendita, Dividendo, Interesse, Deposito o Prelievo (non a {type}).",
+      "chargeParentTypeNotAllowed": "Una spesa si collega solo a un Acquisto, Vendita, Dividendo, Interesse, Deposito, Prelievo o Premio (non a {type}).",
       "chargeBrokerMismatch": "Una spesa collegata deve stare sullo stesso broker della sua transazione.",
       "chargeAssetMissing": "Questa spesa non ha asset e la sua transazione sì: clona la spesa con quell'asset e collega la copia.",
       "chargeAssetMismatch": "Una spesa collegata deve avere lo stesso asset della sua transazione (o nessuno, se la transazione non ne ha).",
@@ -494,7 +493,7 @@
       "createIntro": "Controlla il tipo e inserisci il valore di ogni evento, nella valuta dell’asset. Gli eventi sono creati nel giorno della transazione e le transazioni vengono collegate subito.",
       "createValue": "Valore",
       "createServes": "{n} transazioni",
-      "createHint": "Inserisci per ogni evento un valore maggiore di 0, con al massimo 6 decimali.",
+      "createHint": "Inserisci per ogni evento un valore maggiore di 0, con al massimo 15 cifre significative.",
       "createConfirm": "{n, plural, one {Crea # evento} other {Crea # eventi}}",
       "introShort": "Transazioni senza il loro evento dell'asset. Si propone solo un evento dello stesso asset, dello stesso giorno e del tipo giusto; gli altri li scegli tu.",
       "group": {

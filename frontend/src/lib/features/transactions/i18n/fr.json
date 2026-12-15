@@ -221,7 +221,7 @@
         "ratioLabel": "Ratio du split (actions nouvelles par action ancienne)",
         "ratioHint": "Saisissez 3 pour un split 3 pour 1, 0.25 pour un split inversé 1 pour 4. Les actions détenues sont multipliées par ce nombre.",
         "ratio": "Ratio {ratio} (d'après vos {held} actions détenues)",
-        "rounding": "Le courtier a arrondi la quantité : avec le ratio {ratio}, cette ligne diffère de {delta} actions de votre détention multipliée par le ratio. Les Lots et le Tableau de bord peuvent montrer un petit écart."
+        "ratioShared": "Ce ratio vaut pour tous ceux qui détiennent l'actif : si la société a annoncé un ratio rond (par ex. 3:1), saisissez celui-là."
       },
       "preFloorDate": {
         "message": "{n} lignes ont une date antérieure au 1er janvier 1900. Vérifiez l'année : c'est souvent une faute de frappe.",
@@ -376,7 +376,6 @@
       "wacFxUnavailableSplit": "Les unités qui sortent sont évaluées à leur coût moyen, qui demande le taux {pairs} : synchronisez les taux FX, puis séparez de nouveau la paire.",
       "pairBrokerMismatch": "Les deux côtés d'un change de devises doivent être sur le même courtier",
       "cashNonzero": "{type} nécessite un montant non nul",
-      "decimalPlacesExceeded": "Au maximum {max} décimales",
       "significantDigitsExceeded": "Au maximum {max} chiffres significatifs",
       "integerDigitsExceeded": "Au maximum {max} chiffres avant la virgule",
       "dateOutOfRange": "Pas après le {max}",
@@ -396,7 +395,7 @@
       "chargeNotACharge": "Seuls des Frais ou un Impôt peuvent être liés à une transaction (ceci est {type}).",
       "chargeRowIsPaired": "Un côté d'une paire liée ne peut pas avoir de frais liés ni en être un : séparez d'abord la paire.",
       "chargeParentNotFound": "La transaction à laquelle ce frais est lié n'existe pas.",
-      "chargeParentTypeNotAllowed": "Un frais ne peut être lié qu'à un Achat, une Vente, un Dividende, un Intérêt, un Dépôt ou un Retrait (pas à {type}).",
+      "chargeParentTypeNotAllowed": "Un frais ne peut être lié qu'à un Achat, une Vente, un Dividende, un Intérêt, un Dépôt, un Retrait ou une Récompense (pas à {type}).",
       "chargeBrokerMismatch": "Un frais lié doit être chez le même courtier que sa transaction.",
       "chargeAssetMissing": "Ce frais n'a pas d'actif et sa transaction en a un : clonez le frais avec cet actif, puis liez la copie.",
       "chargeAssetMismatch": "Un frais lié doit avoir le même actif que sa transaction (ou aucun, si la transaction n'en a pas).",
@@ -494,7 +493,7 @@
       "createIntro": "Vérifiez le type et saisissez la valeur de chaque événement, dans la devise de l’actif. Les événements sont créés le jour de la transaction et les transactions leur sont reliées aussitôt.",
       "createValue": "Valeur",
       "createServes": "{n} transactions",
-      "createHint": "Saisissez pour chaque événement une valeur supérieure à 0, avec 6 décimales au plus.",
+      "createHint": "Saisissez pour chaque événement une valeur supérieure à 0, avec 15 chiffres significatifs au plus.",
       "createConfirm": "{n, plural, one {Créer # événement} many {Créer # événements} other {Créer # événements}}",
       "introShort": "Transactions sans leur événement de l'actif. Seul un événement du même actif, du même jour et du bon type est proposé ; les autres, vous les choisissez.",
       "group": {

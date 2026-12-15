@@ -1,7 +1,7 @@
 {
   "brimPlugins": {
     "broker_cryptocom": {
-      "description": "Importación CSV de Crypto.com en la medida de lo posible. Importa compras, ventas y recompensas claras; omite con un aviso las transferencias internas, los swaps, los bloqueos (lockups) y las filas ambiguas.",
+      "description": "Importación CSV de Crypto.com en la medida de lo posible. Importa compras, ventas y recompensas claras; omite los traspasos internos y los bloqueos (lockups), y enumera los swaps y las demás filas en un aviso.",
       "name": "Crypto.com"
     }
   }

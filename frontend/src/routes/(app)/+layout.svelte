@@ -1,5 +1,5 @@
 <script lang="ts">
-    import {onMount} from 'svelte';
+    import {onMount, untrack, type Snippet} from 'svelte';
     import {browser} from '$app/environment';
     import {page} from '$app/stores';
     import {afterNavigate, beforeNavigate, goto, onNavigate, preloadCode} from '$app/navigation';
@@ -20,7 +20,7 @@
     import {updateAvailable} from '$lib/features/update-check/updateCheckStore.svelte';
     import {checkForNewerRelease} from '$lib/features/update-check/updateCheck';
     import {zodiosApi} from '$lib/api';
-    import {get, toStore} from 'svelte/store';
+    import {get} from 'svelte/store';
     import OnboardingBootstrapBlock from '$lib/features/onboarding/components/OnboardingBootstrapBlock.svelte';
     import OnboardingBootstrapBanner from '$lib/features/onboarding/components/OnboardingBootstrapBanner.svelte';
     import OnboardingOverlayHost from '$lib/features/onboarding/components/OnboardingOverlayHost.svelte';
@@ -35,18 +35,16 @@
     import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
     import {instanceBlock} from '$lib/features/instance/instanceBlock.svelte';
 
+    let {children}: {children?: Snippet} = $props();
+
     // Sidebar state for mobile
-    let sidebarOpen = false;
+    let sidebarOpen = $state(false);
 
     // Sidebar collapsed state
-    let sidebarCollapsed = false;
+    let sidebarCollapsed = $state(false);
 
     // Running app version, fetched for the admin-only update prompt (F14)
-    let appVersion = '';
-    let isWelcomeRoute = false;
-    let requestedPath = '';
-    let onboardingDestination = '';
-    let onboardingRouteReady = false;
+    let appVersion = $state('');
     // Intentionally non-reactive: releasing ownership must not replay the snapshot just settled.
     const onboardingRouteSettlement = createOnboardingRouteSettlementCoordinator();
 
@@ -55,8 +53,10 @@
 
     // As in the root layout: only the first dictionary shows the loading screen. A later
     // language switch keeps the app mounted, so no page is rebuilt and no draft is lost.
-    let i18nBooted = false;
-    $: if (!$i18nLoading) i18nBooted = true;
+    let i18nBooted = $state(false);
+    $effect.pre(() => {
+        if (!$i18nLoading) i18nBooted = true;
+    });
 
     // The Refresh button waits for the big requests of its own page only (Y11): a new route drops the old page's
     // tokens before the new page mounts. A change of parameter on the same route (asset 1 → asset 2) keeps them.
@@ -121,9 +121,9 @@
      */
     const AUTH_SLOW_MS = 5000;
     // The retry panel is on screen: the server was slow, down or answering 5xx.
-    let authUnreachable = false;
+    let authUnreachable = $state(false);
     // A check younger than AUTH_SLOW_MS is in flight: Retry stays disabled, the panel busy.
-    let authCheckBusy = false;
+    let authCheckBusy = $state(false);
 
     function currentPath(): string {
         const {pathname, search} = get(page).url;
@@ -181,40 +181,52 @@
         }
     }
 
-    // Reactive redirect when the session ends after initialization. A sign-out the user asked for goes to a
-    // plain login; a session that ended on its own (a 401 seen by the store) keeps the page to come back to.
-    $: if (browser && $isAuthInitialized && !$isAuthenticated) {
-        debug.log('AppLayout', 'Reactive redirect triggered');
-        goto(isSignOutRequested() ? '/' : loginUrl($page.url.pathname + $page.url.search));
-    }
+    // Redirect when the session ends after initialization. A sign-out the user asked for goes to a plain login; a
+    // session that ended on its own (a 401 seen by the store) keeps the page to come back to.
+    $effect.pre(() => {
+        if (!browser || !$isAuthInitialized || $isAuthenticated) return;
+        const {pathname, search} = $page.url;
+        untrack(() => {
+            debug.log('AppLayout', 'Reactive redirect triggered');
+            goto(isSignOutRequested() ? '/' : loginUrl(pathname + search));
+        });
+    });
 
-    // This layout is a legacy component: its `$:` statements do not track runes state such as
-    // `appBootstrap.ready`. Through a store, the route gate re-runs when the bootstrap settles,
-    // so a due redirect shows `onboarding-redirecting` instead of painting the requested page.
-    const bootstrapReady = toStore(() => appBootstrap.ready);
+    // The route gate follows the bootstrap when it settles. Everything else the destination reads (the guide, the
+    // bootstrap's own resolver) is read untracked: it is asked again when the path, the welcome route or `ready` change,
+    // not whenever its inner state moves under a page the user is already on.
+    const bootstrapReady = $derived(appBootstrap.ready);
+    const isWelcomeRoute = $derived($page.route.id === '/(app)/welcome');
+    const requestedPath = $derived($page.url.pathname + $page.url.search);
+    const onboardingDestination = $derived.by(() => {
+        const ready = bootstrapReady;
+        const welcome = isWelcomeRoute;
+        const path = requestedPath;
+        return untrack(() => {
+            if (ready && welcome && onboardingGuide.active?.flow === 'intro_tour') return '/dashboard';
+            return ready ? appBootstrap.resolveDestination(path) : path;
+        });
+    });
+    const onboardingRouteReady = $derived(isWelcomeRoute || !bootstrapReady || onboardingDestination === requestedPath);
 
-    $: isWelcomeRoute = $page.route.id === '/(app)/welcome';
-    $: requestedPath = $page.url.pathname + $page.url.search;
-    $: onboardingDestination = $bootstrapReady && isWelcomeRoute && onboardingGuide.active?.flow === 'intro_tour' ? '/dashboard' : $bootstrapReady ? appBootstrap.resolveDestination(requestedPath) : requestedPath;
-    $: onboardingRouteReady = isWelcomeRoute || !$bootstrapReady || onboardingDestination === requestedPath;
-    $: if (
-        browser &&
-        $isAuthenticated &&
-        appBootstrap.ready &&
-        !isWelcomeRoute &&
-        onboardingRouteSettlement.claimReactive({
-            state: appBootstrap.state,
-            currentPath: requestedPath,
-            isWelcomeRoute,
-            destination: onboardingDestination,
-        })
-    ) {
-        if (!onboardingRouteReady) {
-            void goto(onboardingDestination, {replaceState: true});
-        } else {
-            onboardingGuide.maybeStartIntro();
-        }
-    }
+    // A navigation after the first settlement: claim it, then redirect or offer the intro tour. Only the values read
+    // here are dependencies; what they lead to (the claim, `ready`, `state`) is read untracked.
+    $effect.pre(() => {
+        const authenticated = $isAuthenticated;
+        const welcome = isWelcomeRoute;
+        const path = requestedPath;
+        const destination = onboardingDestination;
+        const routeReady = onboardingRouteReady;
+        untrack(() => {
+            if (!browser || !authenticated || !appBootstrap.ready || welcome) return;
+            if (!onboardingRouteSettlement.claimReactive({state: appBootstrap.state, currentPath: path, isWelcomeRoute: welcome, destination})) return;
+            if (!routeReady) {
+                void goto(destination, {replaceState: true});
+            } else {
+                onboardingGuide.maybeStartIntro();
+            }
+        });
+    });
 
     function toggleSidebar() {
         sidebarOpen = !sidebarOpen;
@@ -271,7 +283,7 @@
     </div>
 {:else if $isAuthenticated && isWelcomeRoute}
     <div class="min-h-screen bg-lf-app" data-testid="welcome-shell">
-        <slot />
+        {@render children?.()}
     </div>
 {:else if $isAuthenticated}
     <div class="min-h-screen bg-lf-app" inert={onboardingGuide.active?.flow === 'intro_tour'} data-guide-inert={onboardingGuide.active?.flow === 'intro_tour' ? 'true' : 'false'} data-testid="app-shell">
@@ -289,7 +301,7 @@
                     <OnboardingBootstrapBanner error={appBootstrap.error} onretry={retryBootstrap} />
                 {/if}
                 <InstanceNotices />
-                <slot />
+                {@render children?.()}
             </main>
             <!-- Room for the floating selection bar of the tables (DataTableToolbar, `--lf-selbar-space`): the last row is never hidden behind it. -->
             <div class="shrink-0" aria-hidden="true" style="height: var(--lf-selbar-space, 0px)"></div>

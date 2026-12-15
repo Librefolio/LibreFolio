@@ -32,6 +32,7 @@
     import {aggregateLineSeries, chooseCompactResolution, compactPlotWidth, downsampleRenderedSignal, mapDateToBucket, type ChartResolution} from './timeSeriesAggregation';
     import {truncateName} from '$lib/utils/text';
     import {buildResponsiveXAxisPolicy, categoryAxisLabelPatch, visiblePointCountFromZoom, ZOOM_LABEL_SETTLE_MS} from './responsiveXAxis';
+    import {respaceCategoryLabels} from './zoomedAxisLabels';
     import {clearTimer} from '$lib/utils/core/clearTimer';
     import {formatFixed, formatPrice} from '$lib/utils/core/formatFixed';
     import {formatPercent} from '$lib/utils/core/formatPercent';
@@ -196,15 +197,7 @@
         if (!chartInstance || compact || currentRenderedData.length === 0) return;
         const visibleCount = zoomedCategoryCount();
         if (visibleCount === undefined) return;
-        const policy = buildResponsiveXAxisPolicy({
-            width: chartContainer.clientWidth,
-            values: currentRenderedData.map((point) => point.date),
-            locale: uiLocale(),
-            axisType: 'category',
-            visibleCount,
-        });
-        responsiveXAxisCompact = policy.compact;
-        chartInstance.setOption({xAxis: {axisLabel: categoryAxisLabelPatch(policy)}}, {lazyUpdate: true});
+        responsiveXAxisCompact = respaceCategoryLabels(chartInstance, {width: chartContainer.clientWidth, dates: currentRenderedData.map((point) => point.date), visibleCount});
     }
 
     const COMPACT_RESIZE_EPSILON_PX = 4;

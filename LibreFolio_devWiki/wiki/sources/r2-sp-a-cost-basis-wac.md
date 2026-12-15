@@ -53,7 +53,7 @@ Backend implementation plan (✅ completed, commit `5441cf544`) covering the fun
 ## Source files touched
 | Role | Path |
 |------|------|
-| DB model | `backend/app/db/models.py` |
+| DB model | `backend/app/db/models/` |
 | Alembic migration | `backend/alembic/versions/001_initial.py` |
 | TX schemas | `backend/app/schemas/transactions/transactions.py` |
 | Common schemas (Currency) | `backend/app/schemas/common.py` |
