@@ -17,7 +17,7 @@
     import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
     import {formatAxisDate} from '$lib/utils/core/formatAxisDate';
     import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
-    import {resolveBrokerName, type LotTranslate} from './lotChartShared';
+    import {lotNameLabel, resolveBrokerName, type LotTranslate} from './lotChartShared';
     import {applySharedZoomWindow as sharedApplyZoomWindow} from './lotGanttChartHelpers';
     import {
         buildGanttLotModels,
@@ -41,7 +41,7 @@
     import {buildExplicitEventMarkers, buildInferredEventMarkers} from './lotGanttMarkers';
     import {computeMarkerOverlayRects, computeOverlayRects, type MarkerOverlayRect, type OverlayRect} from './lotGanttOverlays';
     import {buildEventMarkerSeries, buildLaneHighlightSeries, buildSegmentSeries, type LotGanttRenderView} from './lotGanttSeries';
-    import {buildMarkerTooltip, buildSegmentTooltip, lotLabel as lotLabelText, markerTooltipBlocks, type LotGanttTooltipView} from './lotGanttTooltips';
+    import {buildMarkerTooltip, buildSegmentTooltip, markerTooltipBlocks, type LotGanttTooltipView} from './lotGanttTooltips';
     import {isPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {chartNeutrals} from '$lib/theme/chartTheme';
@@ -166,7 +166,7 @@
     /** The translator of the moment, for the modules: ECharts calls some of them outside any Svelte effect. */
     const translate: LotTranslate = (key, options) => $t(key, options);
 
-    const lotLabel = (openingDate: string): string => lotLabelText(openingDate, translate);
+    const lotLabel = (lot: {opening_date: string; direction: 'LONG' | 'SHORT'} | undefined): string => (lot ? lotNameLabel(lot.opening_date, lot.direction, translate) : '');
 
     const brokerName = (brokerId: number | null): string => resolveBrokerName(brokerId, brokers);
 
@@ -776,7 +776,7 @@
                             class="absolute cursor-pointer bg-transparent opacity-0"
                             style={`left:${rect.left}px; top:${rect.top}px; width:${rect.width}px; height:${rect.height}px;`}
                             data-testid={`lot-gantt-segment-${rect.lotId}`}
-                            aria-label={lotLabel(lots.find((lot) => lot.lot_id === rect.lotId)?.opening_date ?? '')}
+                            aria-label={lotLabel(lots.find((lot) => lot.lot_id === rect.lotId))}
                             onclick={(event) => {
                                 if (event.detail !== 1) return;
                                 toggleLotSelection(rect.lotId);

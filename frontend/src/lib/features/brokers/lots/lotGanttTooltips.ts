@@ -57,10 +57,6 @@ function formatSignedPercentField(value: unknown): string {
     return formatPercent(parsed, {scale: 100});
 }
 
-export function lotLabel(openingDate: string, t: LotTranslate): string {
-    return lotNameLabel(openingDate, t, {withYear: false});
-}
-
 function compactStateLabel(lot: LotModel | undefined, openQuantity: number, originalQuantity: number, t: LotTranslate): string {
     if (openQuantity <= 0) return translateOr(t, 'brokers.lots.modal.state.closed', 'Closed');
     if (lot?.states.includes('PARTIALLY_CLOSED') || openQuantity < originalQuantity) return translateOr(t, 'brokers.lots.modal.state.partially_closed', 'Partially closed');
@@ -105,7 +101,7 @@ export function buildSegmentTooltip(meta: RenderedSegment, themeDark: boolean, v
     });
     const closeDate = isClosedLot ? (latestLotEndDate(meta.lotId, segmentModelsByLot) ?? meta.endDate) : null;
     const footer = isClosedLot ? `${formatAxisDate(undefined, openingDate, true)} → ${closeDate ? formatAxisDate(undefined, closeDate, true) : '…'}` : `${translateOr(t, 'brokers.lots.tooltip.since', 'Since')} ${formatAxisDate(undefined, openingDate, true)}`;
-    let html = buildTooltipHeader(escapeHtml(lotLabel(openingDate, t)), theme.textColor);
+    let html = buildTooltipHeader(escapeHtml(lotNameLabel(openingDate, meta.direction, t)), theme.textColor);
     html += `<div style="margin-top:6px;font-weight:700;color:${theme.textColor}">${escapeHtml(brokerLabel)} · ${escapeHtml(meta.direction)} · ${escapeHtml(stateLabel)}</div>`;
     html += `<div style="margin-top:2px;color:${theme.mutedColor}">${escapeHtml(quantityLine)}</div>`;
     html += buildTooltipDivider(theme.border);

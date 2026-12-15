@@ -2,9 +2,9 @@
  * The income markers of the lot charts: the short vertical «|» on the day a distribution was paid, and its tooltip.
  *
  * The WAC chart and the comparison chart each drew them; the event, the datum, the series and the tooltip's rows were
- * written twice. What they still do differently is an option here (where the marker sits, and when, stays with each
- * chart's data): the colour of a marker, the year in the tooltip's date, the sign of its amount, the series' own colour,
- * its layer.
+ * written twice. They read alike in both (developer's decision, 15/12/2026): a colour per type, the one the growth chart
+ * gives it; the date with its year; the amount with its sign. Where a marker sits, and when, stays with each chart's
+ * data, and so does the layer of its series.
  *
  * @module brokers/lots/lotIncomeMarkers
  */
@@ -16,7 +16,7 @@ import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatAxisDate} from '$lib/utils/core/formatAxisDate';
 import {translateOr, type Translate} from '$lib/utils/core/translateOr';
 import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
-import type {LotIncomeKind} from './lotComparisonChartHelpers';
+import {incomeEventColor, type LotIncomeKind} from './lotComparisonChartHelpers';
 
 /** One distribution: shape of the `LotIncomeEventSchema` DTO. */
 export type LotIncomeEvent = {
@@ -56,25 +56,19 @@ export interface IncomeTooltipView {
     isDark: boolean;
     currency: string;
     brokerName: (brokerId: number | null) => string;
-    /** The colour of the type's swatch. */
-    colorOf: (type: LotIncomeKind) => string;
-    /** The date with its year (the comparison chart) or as day and month (the WAC chart). */
-    dateWithYear: boolean;
-    /** The amount written with its sign (the comparison chart) or without (the WAC chart). */
-    signedAmount: boolean;
 }
 
 /** The tooltip of one income marker; empty when the point carries no event. «—» for an amount with no rate to the target currency. */
 export function buildIncomeEventTooltip(event: LotIncomeEvent | null, view: IncomeTooltipView): string {
     if (!event) return '';
-    const {labels, isDark, currency, brokerName, colorOf, dateWithYear, signedAmount} = view;
+    const {labels, isDark, currency, brokerName} = view;
     const theme = buildTooltipTheme(isDark);
     const amount = safeDecimal(event.amount);
     const rows = [
-        buildTooltipRow(escapeHtml(labels.type), escapeHtml(incomeTypeLabel(event.type, labels)), colorOf(event.type)),
-        buildTooltipRow(escapeHtml(labels.date), escapeHtml(formatAxisDate(undefined, event.date, dateWithYear))),
+        buildTooltipRow(escapeHtml(labels.type), escapeHtml(incomeTypeLabel(event.type, labels)), incomeEventColor(event.type, isDark)),
+        buildTooltipRow(escapeHtml(labels.date), escapeHtml(formatAxisDate(undefined, event.date, true))),
         buildTooltipRow(escapeHtml(labels.broker), escapeHtml(brokerName(event.broker_id))),
-        buildTooltipRow(escapeHtml(labels.amount), escapeHtml(amount == null ? '—' : formatCurrencyAmountPlain(amount, currency, signedAmount ? {showSign: true} : {}))),
+        buildTooltipRow(escapeHtml(labels.amount), escapeHtml(amount == null ? '—' : formatCurrencyAmountPlain(amount, currency, {showSign: true}))),
         buildTooltipRow(escapeHtml(labels.lotCount), escapeHtml(String(event.lot_ids?.length ?? 0))),
     ];
     return `<div style="font-size:11px;color:${theme.textColor}">${buildTooltipHeader(escapeHtml(incomeTypeLabel(event.type, labels)), theme.textColor)}${buildTooltipDivider(theme.border)}${rows.join('')}</div>`;
@@ -86,9 +80,9 @@ export interface IncomeMarkerDatum {
     itemStyle: {color: string; opacity: number};
 }
 
-/** One marker: on the event's day, at height `y`, in `color`. */
-export function incomeMarkerDatum(event: LotIncomeEvent, y: number, color: string): IncomeMarkerDatum {
-    return {value: [event.date, y], incomeEvent: event, itemStyle: {color, opacity: 0.95}};
+/** One marker: on the event's day, at height `y`, in the colour of its type. */
+export function incomeMarkerDatum(event: LotIncomeEvent, y: number, isDark: boolean): IncomeMarkerDatum {
+    return {value: [event.date, y], incomeEvent: event, itemStyle: {color: incomeEventColor(event.type, isDark), opacity: 0.95}};
 }
 
 export interface IncomeMarkerSeriesInput {
@@ -97,25 +91,22 @@ export interface IncomeMarkerSeriesInput {
     data: IncomeMarkerDatum[];
     /** The tooltip of the event a marker carries. */
     incomeTooltip: (event: LotIncomeEvent | null) => string;
+    isDark: boolean;
     /** Drawing order of the chart. */
     z: number;
-    /** The series' own colour, when the chart gives it one beside each marker's. */
-    seriesColor?: string;
-    zlevel?: number;
 }
 
-/** The scatter series of «|» markers (2×16 px rects). */
-export function buildIncomeMarkerScatter({name, data, incomeTooltip, z, seriesColor, zlevel}: IncomeMarkerSeriesInput): echarts.SeriesOption {
+/** The scatter series of «|» markers (2×16 px rects). Its own colour, which a legend draws, is the dividend's. */
+export function buildIncomeMarkerScatter({name, data, incomeTooltip, isDark, z}: IncomeMarkerSeriesInput): echarts.SeriesOption {
     return {
         id: LOT_INCOME_MARKER_SERIES_ID,
         name,
         type: 'scatter',
         symbol: 'rect',
         symbolSize: [2, 16],
-        ...(seriesColor == null ? {} : {itemStyle: {color: seriesColor, opacity: 0.95}}),
+        itemStyle: {color: incomeEventColor('DIVIDEND', isDark), opacity: 0.95},
         clip: true,
         z,
-        ...(zlevel == null ? {} : {zlevel}),
         data,
         emphasis: {scale: 1.4},
         tooltip: {

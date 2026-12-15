@@ -9,8 +9,6 @@
 import {buildTooltipDivider, buildTooltipHeader, buildTooltipRow, buildTooltipTheme} from '$lib/components/charts/echartsTooltipHelpers';
 import {safeDecimal, safeNumber} from '$lib/types';
 import {uiLocale} from '$lib/stores/app/uiLocale';
-import {themed} from '$lib/theme/themePair';
-import {LOT_WAC_COLORS} from '$lib/theme/chartTheme';
 import {formatAxisDate, formatDayWithWeekday} from '$lib/utils/core/formatAxisDate';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatExactDecimal, priceFractionDigits} from '$lib/utils/core/formatFixed';
@@ -90,10 +88,6 @@ function eventQuantityText(event: LotTimelineEventSchema): string | null {
     return quantity == null ? null : formatQuantityValue(quantity);
 }
 
-export function incomeMarkerColor(isDark: boolean): string {
-    return themed(LOT_WAC_COLORS.incomeMarker, isDark);
-}
-
 export function buildIncomeEventTooltip(event: LotIncomeEvent | null, view: LotWacTooltipView): string {
     const {t, isDark, currency, brokerName} = view;
     return buildSharedIncomeEventTooltip(event, {
@@ -101,9 +95,6 @@ export function buildIncomeEventTooltip(event: LotIncomeEvent | null, view: LotW
         isDark,
         currency,
         brokerName,
-        colorOf: () => incomeMarkerColor(isDark),
-        dateWithYear: false,
-        signedAmount: false,
     });
 }
 

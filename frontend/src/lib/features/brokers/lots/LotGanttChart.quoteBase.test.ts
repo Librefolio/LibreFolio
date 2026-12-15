@@ -54,7 +54,7 @@ vi.mock('$lib/api', () => ({
     ),
 }));
 
-import {render, setupI18n, waitFor} from '$test/component';
+import {cleanup, render, setupI18n, waitFor} from '$test/component';
 import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import LotGanttChart from './LotGanttChart.svelte';
 
@@ -117,5 +117,15 @@ describe('the Gantt segment tooltip', () => {
 
     it('writes the price as it arrives for an asset quoted per unit', async () => {
         expect(await segmentTooltip({opening_unit_price: '12.5'}, 1)).toContain(formatCurrencyAmountPlain(12.5, 'EUR'));
+    });
+
+    it('names the lot in the header with its year, and a short lot «Short» (as the comparison chart does)', async () => {
+        const long = await segmentTooltip({opening_unit_price: '0.987'}, 100);
+        expect(long).toContain('Lot 01/05/26');
+        chartInstances.length = 0;
+        cleanup();
+        render(LotGanttChart, {props: {lots: [{...lot, direction: 'SHORT'}], segments: [{...segment, direction: 'SHORT'}], events: [], brokers, currency: 'EUR', xAxisRange: {min: '2026-01-02', max: '2026-01-31'}, quoteBaseQuantity: 100} as never});
+        await waitFor(() => expect(fullOption()).toBeDefined(), {timeout: 5_000});
+        expect(fullOption()!.tooltip.formatter({seriesName: '__segments', dataIndex: 0})).toContain('Short 01/05/26');
     });
 });
