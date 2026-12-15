@@ -55,7 +55,7 @@ vi.mock('$lib/api', () => ({
 }));
 
 import {render, setupI18n, waitFor} from '$test/component';
-import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+import {formatExactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import LotWacPriceChart from './LotWacPriceChart.svelte';
 
 interface Drawn {
@@ -83,8 +83,8 @@ beforeEach(() => {
 });
 
 describe('the WAC chart marker tooltips', () => {
-    /** A price per quote base as the marker tooltip writes it (a public figure). */
-    const price = (amount: number) => formatCurrencyAmountPlain(amount, 'EUR', {sensitivity: 'public'});
+    /** A price per quote base as the marker tooltip writes it: a detail, every digit of its decimal text, public (DF-8h-3). */
+    const price = (amount: string) => formatExactCurrencyAmountPlain(amount, 'EUR', {sensitivity: 'public'});
     const events = [
         {lot_id: 1, transaction_id: 1, date: '2026-01-05', kind: 'BUY', broker_id: 1, quantity: '10000', unit_price: '0.987', opening_value: '9870'},
         {lot_id: 1, transaction_id: 2, date: '2026-01-12', kind: 'SPLIT', broker_id: 1, quantity: '20000', ratio: '2'},
@@ -117,20 +117,20 @@ describe('the WAC chart marker tooltips', () => {
     }
 
     it('writes the purchase price per 100 for a bond quoted per 100', async () => {
-        expect(await markerTooltip('BUY', 100)).toContain(price(98.7));
+        expect(await markerTooltip('BUY', 100)).toContain(price('98.7'));
     });
 
     it('writes the sale price per 100 for a bond quoted per 100', async () => {
-        expect(await markerTooltip('SELL', 100)).toContain(price(125));
+        expect(await markerTooltip('SELL', 100)).toContain(price('125'));
     });
 
     it('writes both sides of a split per 100 for a bond quoted per 100', async () => {
         const html = await markerTooltip('SPLIT', 100);
-        expect(html).toContain(price(98.7));
-        expect(html).toContain(price(49.35));
+        expect(html).toContain(price('98.7'));
+        expect(html).toContain(price('49.35'));
     });
 
     it('writes the price as it arrives for an asset quoted per unit', async () => {
-        expect(await markerTooltip('SELL', 1)).toContain(price(1.25));
+        expect(await markerTooltip('SELL', 1)).toContain(price('1.25'));
     });
 });

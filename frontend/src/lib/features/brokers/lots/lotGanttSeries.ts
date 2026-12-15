@@ -14,9 +14,10 @@ import {themed} from '$lib/theme/themePair';
 import type {BrokerLike} from '$lib/utils/broker/brokerColors';
 import {formatAxisDate} from '$lib/utils/core/formatAxisDate';
 import {maskableQuantity} from '$lib/utils/privacy/maskable';
-import {estimateTextWidthPx, eventMarkerSymbol, formatQuantity, segmentBaseColor, segmentOpacity} from './lotGanttChartHelpers';
+import {estimateTextWidthPx, eventMarkerSymbol, segmentBaseColor, segmentOpacity} from './lotGanttChartHelpers';
 import {LANE_ROW_HEIGHT, type EventMarkerDatum, type LaneHighlightDatum, type RenderedSegment, type SegmentDatum, type SegmentModel} from './lotGanttData';
 import type {LotTranslate} from './lotChartShared';
+import {formatLotQuantity} from './unifiedLotsTableHelpers';
 
 const LANE_GAP_PX = 4;
 
@@ -66,7 +67,8 @@ function buildSegmentLabel(meta: RenderedSegment, availableWidthPx: number, view
     }
 
     const brokerText = brokerName(meta.brokerId);
-    const qtyText = maskableQuantity(formatQuantity(meta.quantity));
+    // The segment's label is narrow: its quantity is compact, as a table's (DF-8h-4); the tooltip has every digit.
+    const qtyText = maskableQuantity(formatLotQuantity(meta.quantity, 'table'));
     const variants = [`${lotWordText(t)} ${dateText} · ${brokerText} · ${qtyText}`, `${dateText} · ${brokerText} · ${qtyText}`, `${dateText} · ${brokerText}`, dateText];
     for (const variant of variants) {
         if (estimateTextWidthPx(variant) <= availableWidthPx) return variant;
