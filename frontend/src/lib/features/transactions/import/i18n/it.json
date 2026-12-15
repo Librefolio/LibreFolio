@@ -639,6 +639,7 @@
     "betaImporter": {
       "help": "Questo importer è in beta: aiutaci a renderlo stabile.",
       "totals": "I totali del broker potrebbero non tornare finché quella riga manca."
-    }
+    },
+    "previewFailedFallback": "Anteprima non riuscita"
   }
 }

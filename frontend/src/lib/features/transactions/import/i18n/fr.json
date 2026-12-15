@@ -639,6 +639,7 @@
     "betaImporter": {
       "help": "Cet importeur est en bêta : aidez-nous à le stabiliser.",
       "totals": "Les totaux du courtier peuvent ne pas concorder tant que cette ligne manque."
-    }
+    },
+    "previewFailedFallback": "Échec de l’aperçu"
   }
 }

@@ -37,7 +37,7 @@ export function buildAnalyzeColumns({t, heldImportPlugins}: {t: Translate; heldI
         },
         {
             id: 'brokerName',
-            header: () => 'Broker',
+            header: () => t('common.broker'),
             cell: (row) =>
                 ({
                     type: 'custom',
@@ -57,7 +57,7 @@ export function buildAnalyzeColumns({t, heldImportPlugins}: {t: Translate; heldI
         },
         {
             id: 'pluginName',
-            header: () => 'Plugin',
+            header: () => t('importWizard.pluginLabel'),
             cell: (row) => {
                 const plugin = heldImportPlugins().find((p) => p.code === row.pluginUsed);
                 const iconUrl = (plugin as {icon_url?: string | null} | undefined)?.icon_url;
@@ -75,7 +75,7 @@ export function buildAnalyzeColumns({t, heldImportPlugins}: {t: Translate; heldI
         },
         {
             id: 'status',
-            header: () => 'Status',
+            header: () => t('common.status'),
             cell: (row) => {
                 if (row.status === 'parsing') {
                     return {type: 'badge', text: t('importWizard.fileParsing'), variant: 'info'} as const;

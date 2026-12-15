@@ -639,6 +639,7 @@
     "betaImporter": {
       "help": "This importer is in beta: help us make it stable.",
       "totals": "The broker's totals may not add up while that row is missing."
-    }
+    },
+    "previewFailedFallback": "Preview failed"
   }
 }
