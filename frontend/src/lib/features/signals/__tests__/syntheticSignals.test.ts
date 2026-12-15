@@ -114,15 +114,20 @@ describe('ChartSignal base contract', () => {
         expect(values(signal.render(YEAR, 'absolute').data)).toEqual([110, 121]);
     });
 
-    it('leaves values alone when the chart starts at zero', () => {
-        // Dividing by that baseline would produce Infinity for every point.
+    it('draws no point when the chart starts at zero: the % of a move from 0 is unknown (N65), not the raw values on a % axis', () => {
         const signal = new FixedSignal('probe', style, {points});
         const flat: LineDataPoint[] = [
             {date: '2026-01-01', value: 0},
             {date: '2026-01-02', value: 0},
         ];
+        const {data} = signal.render(flat, 'percentage');
 
-        expect(values(signal.render(flat, 'percentage').data)).toEqual([110, 121]);
+        expect(data, 'every point keeps its date').toHaveLength(2);
+        expect(data.every((point) => point.missing === true)).toBe(true);
+        expect(
+            data.some((point) => !Number.isFinite(point.value)),
+            'and no value is Infinity or NaN',
+        ).toBe(false);
     });
 
     it('leaves a secondary-axis signal in its own scale', () => {

@@ -305,6 +305,16 @@ def returns_from_first_value(values: Sequence[Decimal | None]) -> list[Decimal |
     return [price_return(base, value) for value in values] if base is not None else [None] * len(values)
 
 
+def index_base_100(base: Decimal | None, value: Decimal | None) -> Decimal | None:
+    """``value`` on an index where ``base`` is 100: ``value / base * 100``, unrounded.
+
+    None when either is missing or ``base`` is 0, as :func:`price_return`.
+    """
+    if base is None or value is None or base == 0:
+        return None
+    return value / base * 100
+
+
 def float_price_return(start: Decimal, end: Decimal) -> float:
     """``price_return`` as a float, for the return series that the risk and signal statistics read.
 

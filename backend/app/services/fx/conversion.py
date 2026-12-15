@@ -36,7 +36,7 @@ FX_PAIRS_PER_QUERY = OR_TERMS_PER_QUERY
 
 def _usable_rate(rate: Decimal | None) -> bool:
     """A leg rate a chain may use (X-R38): one ``fx_rates.rate`` can keep (finite, at most 14 digits before the decimal
-    point, not 0 at 10 decimal places), above 0."""
+    point, 15 significant digits, not 0), above 0."""
     return rate is not None and storable_fx_rate(rate) is not None and rate > 0
 
 

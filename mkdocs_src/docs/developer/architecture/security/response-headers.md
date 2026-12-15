@@ -9,6 +9,7 @@ not, errors included. The module's docstring is the reference.
 |--------|-------|----------|-----|
 | `X-Content-Type-Options` | `nosniff` | Every response (`ALWAYS_HEADERS`) | The browser uses the type the server sends and never guesses another: no file, an upload included, is sniffed into a script or a page |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` | Every response (`ALWAYS_HEADERS`) | Another site learns at most the origin of a page, never its path or query |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), payment=(), usb=()` | Every response (`ALWAYS_HEADERS`) | No page, nor a frame in it, can use the camera, microphone, location, payment or USB. A file input, such as a photo upload from a phone, does not depend on it; fullscreen and copying are not restricted |
 | `Content-Security-Policy` | Depends on the response | Every document, every script of the build, every response with frame protection on | Blocks scripts the app did not send, plugin content, a foreign `<base>` or form target: [The Content-Security-Policy](#managed-headers) |
 | `X-Frame-Options` | `SAMEORIGIN` | Every response, with `LIBREFOLIO_FRAME_PROTECTION` on | Only the app's own pages may frame it |
 | `Content-Security-Policy-Report-Only` | `CSP_REPORT_ONLY_POLICY` | The web app's pages, with `LIBREFOLIO_CSP_REPORT_ONLY` on | Lists in the console what the full policy would block: [The Report-Only Policy](#csp-report-only-policy) |
@@ -158,8 +159,8 @@ legitimate self-hosted use, controlled by frame protection alone.
   response it cached with the header fields of a `304` (RFC 9111 §4.3.4), and Starlette's `NotModifiedResponse`
   (`StaticFiles`, the `/_app` mount) has no `Content-Type`: a policy on it would replace the cached document's
   (checked in Chromium 149).
-- **The `304` keeps the rest**: `X-Frame-Options`, `nosniff` and `Referrer-Policy`. `FileResponse` (the pages, the
-  documentation) never answers `304`, so the guard is latent there.
+- **The `304` keeps the rest**: `X-Frame-Options`, `nosniff`, `Referrer-Policy` and `Permissions-Policy`.
+  `FileResponse` (the pages, the documentation) never answers `304`, so the guard is latent there.
 
 ### 👷 The Policy of a Worker Script {: #csp-worker-scripts }
 
@@ -288,7 +289,7 @@ and a page reads an image's size from any origin without CORS.
 | Command | What it checks |
 |---------|----------------|
 | `./dev.py test services managed-headers` | `backend/test_scripts/test_services/test_managed_headers.py` (list below) |
-| `./dev.py test services security-headers` | `nosniff` and `Referrer-Policy` once on every response, a route's own header kept, the 500 of an exception |
+| `./dev.py test services security-headers` | `nosniff`, `Referrer-Policy` and `Permissions-Policy` once on every response, a route's own header kept, the 500 of an exception |
 | `./dev.py test api address-probe-image` | `backend/test_scripts/test_api/test_address_probe_image.py` |
 | `./dev.py test utils nosniff-content-types` | The type of every extension of `frontend/build/` and `mkdocs_src/site/` |
 | `./dev.py test front-utility csp-collector` | `frontend/e2e/layout/csp-collector.spec.ts`: the real app under the enforced policy |

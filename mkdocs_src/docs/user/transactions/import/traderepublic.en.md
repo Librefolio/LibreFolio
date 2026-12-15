@@ -49,6 +49,7 @@ them into its own transaction, with the value written in the file:
 | A dividend or a distribution | **Dividend** (gross), plus a **Tax** for the tax withheld |
 | Stamp duty (*TAX_OPTIMIZATION*) | **Tax** |
 | A tax given back (a positive tax) | **Interest** named «Tax refund»: it is part of your investment's return |
+| Coins received for free (a staking reward) | **Reward**: the coins you received, with no cash, each valued at the price written in the file. Its tax (the row *Staking Reward for*) is [linked to it](../form.md#linked-charges), when it is the only reward of that day |
 | A transfer in, a transfer out, a card payment | **Deposit**, **Withdrawal** |
 
 - **The fee and the tax of a row** are [linked](../form.md#linked-charges) to the transaction of that row: a buy, a

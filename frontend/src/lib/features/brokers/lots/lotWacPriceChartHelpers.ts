@@ -24,7 +24,7 @@
  * @module brokers/lots/lotWacPriceChartHelpers
  */
 
-import {utcMs} from '$lib/utils/dateOnly';
+import {isoToUtcMs, utcMsToIso} from '$lib/utils/dateOnly';
 import {safeDecimal} from '$lib/types';
 import {mapDateToBucket} from '$lib/components/charts/timeSeriesAggregation';
 import {themed} from '$lib/theme/themePair';
@@ -72,26 +72,6 @@ export interface LotEventState {
 /** Lexicographic compare of two `YYYY-MM-DD` strings (which sorts chronologically). */
 export function sortDates(a: string, b: string): number {
     return a.localeCompare(b);
-}
-
-/**
- * `YYYY-MM-DD` → the UTC-midnight epoch millisecond of that calendar day. Any
- * component that is not a finite number yields `NaN`, which callers test for
- * before using the result (a malformed date must not silently become epoch 0).
- */
-export function isoDateToUtcMs(date: string): number {
-    const [year, month, day] = date.split('-').map(Number);
-    if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return Number.NaN;
-    return utcMs(year, month - 1, day);
-}
-
-/** UTC-midnight epoch millisecond → `YYYY-MM-DD`, the inverse of {@link isoDateToUtcMs}. */
-export function utcMsToIsoDate(ms: number): string {
-    const date = new Date(ms);
-    const year = String(date.getUTCFullYear()).padStart(4, '0');
-    const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-    const day = String(date.getUTCDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -216,8 +196,8 @@ export function readZoomPercent(zoom: {start?: unknown; end?: unknown} | null | 
  * linearly across the UTC span.
  */
 export function computeVisibleLogicalRange(axisRange: LogicalRange, zoom: ZoomPercent): LogicalRange {
-    const minMs = isoDateToUtcMs(axisRange.startDate);
-    const maxMs = isoDateToUtcMs(axisRange.endDate);
+    const minMs = isoToUtcMs(axisRange.startDate);
+    const maxMs = isoToUtcMs(axisRange.endDate);
     if (!Number.isFinite(minMs) || !Number.isFinite(maxMs) || maxMs <= minMs) return axisRange;
 
     const startPercent = Math.min(zoom.start, zoom.end);
@@ -225,8 +205,8 @@ export function computeVisibleLogicalRange(axisRange: LogicalRange, zoom: ZoomPe
     const spanMs = maxMs - minMs;
 
     return {
-        startDate: utcMsToIsoDate(minMs + spanMs * (startPercent / 100)),
-        endDate: utcMsToIsoDate(minMs + spanMs * (endPercent / 100)),
+        startDate: utcMsToIso(minMs + spanMs * (startPercent / 100)),
+        endDate: utcMsToIso(minMs + spanMs * (endPercent / 100)),
     };
 }
 
@@ -462,9 +442,9 @@ export function valueOnDrawnLine(points: ReadonlyArray<{date: string; value: num
     const before = drawn[after - 1];
     const next = drawn[after];
     if (next.date === date) return next.value;
-    const start = isoDateToUtcMs(before.date);
-    const end = isoDateToUtcMs(next.date);
-    const at = isoDateToUtcMs(date);
+    const start = isoToUtcMs(before.date);
+    const end = isoToUtcMs(next.date);
+    const at = isoToUtcMs(date);
     if (!Number.isFinite(start) || !Number.isFinite(end) || !Number.isFinite(at) || end === start) return next.value;
     return before.value + ((next.value - before.value) * (at - start)) / (end - start);
 }

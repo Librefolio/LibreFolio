@@ -158,7 +158,9 @@
     "switchOn": "SÌ",
     "switchOff": "NO",
     "clipboardSizeK": "({count}K caratteri)",
-    "tryAgain": "Riprova"
+    "tryAgain": "Riprova",
+    "copyEmail": "Copia email",
+    "emailCopied": "Email copiata negli appunti"
   },
   "csvImport": {
     "title": "Importa dati CSV",
@@ -197,6 +199,7 @@
     "statusValidRows": "{count, plural, one {# riga valida} other {# righe valide}}",
     "statusErrors": "{count, plural, one {# errore} other {# errori}}",
     "statusDuplicates": "{label} duplicato",
+    "statusRounded": "{count, plural, one {# valore arrotondato a 15 cifre significative} other {# valori arrotondati a 15 cifre significative}}",
     "duplicatesShort": "duplicati"
   },
   "dataEditor": {

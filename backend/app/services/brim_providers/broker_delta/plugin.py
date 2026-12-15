@@ -5,36 +5,37 @@ Parses Delta CSV exports on a best-effort basis.
 
 Supported mappings:
 - BUY/SELL with fiat quote currency → BUY/SELL with cash
-- BUY/SELL with crypto quote currency → ADJUSTMENT on the base asset so the
-  position still updates; quote leg is only recorded in the description
+- BUY/SELL with crypto quote currency (crypto-to-crypto) → left out whole, with
+  its fee, and listed in a warning (D1): LibreFolio cannot express both crypto
+  legs as one trade
 - WITHDRAW/DEPOSIT crypto → ADJUSTMENT quantity +/-; fiat → WITHDRAWAL/DEPOSIT
-- TRANSFER rows are skipped
+- TRANSFER rows are left out and listed in a warning
 - DIVIDEND rows are supported when the sample contains stock + fiat proceeds
 
 Known limits:
 - Crypto-to-crypto trades cannot be represented as complete two-leg trades in
-  LibreFolio BRIM, so only the base asset quantity is imported.
+  LibreFolio BRIM, so they are not imported.
 - Crypto-denominated fees are modeled as cashless negative ADJUSTMENT rows when
-  possible; ambiguous fees are skipped with a warning.
+  possible, with a coded note; ambiguous fees are skipped.
 """
 
 from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
 import structlog
 
 from backend.app.db.models import TransactionType
-from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMParseOutput, BRIMValidationIssue
+from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMNotice, BRIMParseOutput, BRIMValidationIssue
 from backend.app.schemas.common import Currency, is_fiat_currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -69,29 +70,12 @@ REQUIRED_COLUMNS = [
 def _parse_delta_date(value: str) -> Optional[date_type]:
     """Parse Delta ISO date/time, including timezone offsets."""
     value = value.strip()
-    if not value:
-        return None
-    try:
-        return datetime.fromisoformat(value).date()
-    except ValueError:
-        pass
-    for fmt in ("%Y-%m-%d %H:%M:%S%z", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
-        try:
-            return datetime.strptime(value, fmt).date()
-        except ValueError:
-            continue
-    return None
+    return io.read_iso_date(value) or io.read_date(value, ("%Y-%m-%d %H:%M:%S%z", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"))
 
 
 def _parse_delta_number(value: str) -> Optional[Decimal]:
     """Parse Delta decimal numbers."""
-    value = value.strip()
-    if not value:
-        return None
-    try:
-        return Decimal(value.replace(",", ""))
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="groups")
 
 
 def _parse_delta_asset(value: str) -> Dict[str, Optional[str]]:
@@ -119,7 +103,7 @@ class DeltaBrokerProvider(BRIMProvider):
 
     @property
     def description(self) -> str:
-        return "Import transactions from Delta CSV exports. Best-effort support for fiat-backed trades, crypto transfers, dividends, and crypto-to-crypto adjustments."
+        return "Import transactions from Delta CSV exports. Best-effort support for fiat-backed trades, crypto transfers and dividends; crypto-to-crypto trades are listed in a warning, not imported."
 
     @property
     def supported_extensions(self) -> List[str]:
@@ -140,36 +124,34 @@ class DeltaBrokerProvider(BRIMProvider):
     @property
     def plugin_version(self) -> str:
         # 1.1.0 — the fiat fee of a row is linked to that row's booking (project 66, P4).
-        return "1.1.0"
+        # 1.2.0 — a crypto-to-crypto BUY/SELL is left out whole, no longer half-imported as an ADJUSTMENT of its base leg (D1); so is a
+        #   BUY/SELL without a quote currency, or with a fiat quote but no positive quote amount (unreadable, it was an ADJUSTMENT too);
+        #   the rows it leaves out are in the shared notices (``RowSkips``), with the invitation to open an issue (beta);
+        #   the crypto fee note is coded; the «Summary» lines are gone.
+        return "1.2.0"
 
     @property
     def test_file_pattern(self) -> Optional[str]:
         return "delta"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Delta format by its distinctive first-line header."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-        try:
-            content = self._read_file_head(file_path, num_lines=2)
-            first_line = content.splitlines()[0] if content else ""
-            header = next(csv.reader([first_line]))
-            return all(col in header for col in REQUIRED_COLUMNS)
-        except Exception:
-            return False
+        return io.header_has(file_path, REQUIRED_COLUMNS)
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row-variant dispatch (if/elif over ways), no nested decisions
         """Parse Delta CSV export file."""
         transactions: List[TXCreateItem] = []
-        warnings: List[str] = []
+        warnings: List[str | BRIMNotice] = []
+        skips = io.RowSkips()
         validation_issues: List[BRIMValidationIssue] = []
         extracted_assets_raw: Dict[int, Dict[str, Optional[str]]] = {}
         asset_to_fake_id: Dict[str, int] = {}
         next_fake_id = FAKE_ASSET_ID_BASE
-        skipped_transfer_rows = 0
-        skipped_unknown_rows = 0
-        skipped_invalid_rows = 0
-        crypto_trade_adjustments = 0
 
         def get_asset_id(symbol: str, name: Optional[str] = None, asset_type: Optional[str] = None) -> int:
             nonlocal next_fake_id
@@ -214,7 +196,7 @@ class DeltaBrokerProvider(BRIMProvider):
                 )
                 return
             fee_asset_id = get_asset_id(fee_symbol, fee_asset["name"], "CRYPTO")
-            warnings.append(f"Row {row_num}: crypto-denominated fee {fee} {fee_symbol} modeled as ADJUSTMENT")
+            warnings.append(io.coded("crypto_fee_as_adjustment", f"Row {row_num}: crypto-denominated fee {fee} {fee_symbol} modeled as ADJUSTMENT", row=row_num, amount=fee, currency=fee_symbol))
             self._create_transaction(
                 row_num=row_num,
                 transactions=transactions,
@@ -237,6 +219,7 @@ class DeltaBrokerProvider(BRIMProvider):
                 reader = csv.DictReader(f, delimiter=detected_delim)
                 if not reader.fieldnames or not all(col in reader.fieldnames for col in REQUIRED_COLUMNS):
                     raise BRIMParseError("Unexpected Delta header", details={"code": "header_mismatch"})
+                skips.set_headers(reader.fieldnames)
 
                 row_num = 1
                 for row in reader:
@@ -244,8 +227,7 @@ class DeltaBrokerProvider(BRIMProvider):
                     way = (row.get(COL_WAY) or "").strip().upper()
                     tx_date = _parse_delta_date(row.get(COL_DATE, ""))
                     if not tx_date:
-                        skipped_invalid_rows += 1
-                        warnings.append(f"Row {row_num}: invalid date '{row.get(COL_DATE, '')}', skipping")
+                        skips.unreadable(row_num, row, "invalid date")
                         continue
 
                     base_amount = _parse_delta_number(row.get(COL_BASE_AMOUNT, ""))
@@ -264,58 +246,47 @@ class DeltaBrokerProvider(BRIMProvider):
 
                     parent: Optional[TXCreateItem] = None  # the row's booking, which its fee is linked to
                     if way == "TRANSFER":
-                        skipped_transfer_rows += 1
-                        warnings.append(f"Row {row_num}: TRANSFER rows are not imported, skipping")
+                        skips.unknown(row_num, row, "TRANSFER: not imported yet")
                         continue
 
                     if way in ("BUY", "SELL"):
                         if base_amount is None or base_amount <= 0 or not base_symbol:
-                            skipped_invalid_rows += 1
-                            warnings.append(f"Row {row_num}: invalid {way} base asset/amount, skipping")
+                            skips.unreadable(row_num, row, f"invalid {way} base asset/amount")
+                            continue
+                        if not quote_symbol:
+                            skips.unreadable(row_num, row, f"{way} without a quote currency")
+                            continue
+                        if not is_fiat_currency(quote_symbol):
+                            # Two crypto legs and no cash: one trade cannot hold them, and half of it would leave a balance wrong.
+                            # The row is left out whole, with its fee (D1, 15/12/2026).
+                            skips.unknown(row_num, row, f"crypto-to-crypto {way} ({base_symbol}/{quote_symbol}): not imported yet")
+                            continue
+                        if quote_amount is None or quote_amount <= 0:
+                            skips.unreadable(row_num, row, f"{way} without a positive quote amount")
                             continue
                         asset_id = get_asset_id(base_symbol, base_asset["name"], base_type)
-                        if quote_symbol and is_fiat_currency(quote_symbol) and quote_amount is not None and quote_amount > 0:
-                            tx_type = TransactionType.BUY if way == "BUY" else TransactionType.SELL
-                            quantity = abs(base_amount) if way == "BUY" else -abs(base_amount)
-                            cash_amount = -abs(quote_amount) if way == "BUY" else abs(quote_amount)
-                            parent = self._create_transaction(
-                                row_num=row_num,
-                                transactions=transactions,
-                                validation_issues=validation_issues,
-                                context=context,
-                                broker_id=broker_id,
-                                asset_id=asset_id,
-                                type=tx_type,
-                                date=tx_date,
-                                quantity=quantity,
-                                cash=Currency(code=quote_symbol, amount=cash_amount),
-                                description=notes or f"Delta {way.lower()} {base_symbol}",
-                                tags=["import", "delta"],
-                            )
-                        else:
-                            crypto_trade_adjustments += 1
-                            quantity = abs(base_amount) if way == "BUY" else -abs(base_amount)
-                            quote_text = f" for {quote_amount} {quote_symbol}" if quote_amount and quote_symbol else ""
-                            parent = self._create_transaction(
-                                row_num=row_num,
-                                transactions=transactions,
-                                validation_issues=validation_issues,
-                                context=context,
-                                broker_id=broker_id,
-                                asset_id=asset_id,
-                                type=TransactionType.ADJUSTMENT,
-                                date=tx_date,
-                                quantity=quantity,
-                                cash=None,
-                                description=notes or f"Delta crypto-to-crypto {way.lower()} {base_symbol}{quote_text}; quote leg not imported",
-                                tags=["import", "delta"],
-                            )
+                        tx_type = TransactionType.BUY if way == "BUY" else TransactionType.SELL
+                        quantity = abs(base_amount) if way == "BUY" else -abs(base_amount)
+                        cash_amount = -abs(quote_amount) if way == "BUY" else abs(quote_amount)
+                        parent = self._create_transaction(
+                            row_num=row_num,
+                            transactions=transactions,
+                            validation_issues=validation_issues,
+                            context=context,
+                            broker_id=broker_id,
+                            asset_id=asset_id,
+                            type=tx_type,
+                            date=tx_date,
+                            quantity=quantity,
+                            cash=Currency(code=quote_symbol, amount=cash_amount),
+                            description=notes or f"Delta {way.lower()} {base_symbol}",
+                            tags=["import", "delta"],
+                        )
                         create_fee(row_num, tx_date, fee_amount, row.get(COL_FEE_CURRENCY, ""), asset_id, context, parent)
 
                     elif way in ("WITHDRAW", "DEPOSIT"):
                         if base_amount is None or base_amount <= 0 or not base_symbol:
-                            skipped_invalid_rows += 1
-                            warnings.append(f"Row {row_num}: invalid {way} base asset/amount, skipping")
+                            skips.unreadable(row_num, row, f"invalid {way} base asset/amount")
                             continue
                         if base_type == "FIAT" or is_fiat_currency(base_symbol):
                             tx_type = TransactionType.DEPOSIT if way == "DEPOSIT" else TransactionType.WITHDRAWAL
@@ -356,8 +327,7 @@ class DeltaBrokerProvider(BRIMProvider):
 
                     elif way == "DIVIDEND":
                         if not base_symbol or quote_amount is None or quote_amount <= 0 or not quote_symbol or not is_fiat_currency(quote_symbol):
-                            skipped_invalid_rows += 1
-                            warnings.append(f"Row {row_num}: invalid dividend, skipping")
+                            skips.unreadable(row_num, row, "invalid dividend")
                             continue
                         asset_id = get_asset_id(base_symbol, base_asset["name"], base_type)
                         parent = self._create_transaction(
@@ -377,8 +347,7 @@ class DeltaBrokerProvider(BRIMProvider):
                         create_fee(row_num, tx_date, fee_amount, row.get(COL_FEE_CURRENCY, ""), asset_id, context, parent)
 
                     else:
-                        skipped_unknown_rows += 1
-                        warnings.append(f"Row {row_num}: unknown way '{way}', skipping")
+                        skips.unknown(row_num, row, f"unknown way: '{way}'")
 
         except FileNotFoundError:
             raise BRIMParseError(f"File not found: {file_path}", details={"code": "file_not_found", "context": {"file": file_path.name}}) from None
@@ -387,16 +356,8 @@ class DeltaBrokerProvider(BRIMProvider):
         except Exception as e:
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
-        if crypto_trade_adjustments:
-            warnings.append(f"Summary: modeled {crypto_trade_adjustments} crypto-to-crypto BUY/SELL rows as ADJUSTMENT")
-        if skipped_transfer_rows:
-            warnings.append(f"Summary: skipped {skipped_transfer_rows} TRANSFER rows")
-        if skipped_unknown_rows:
-            warnings.append(f"Summary: skipped {skipped_unknown_rows} unknown way rows")
-        if skipped_invalid_rows:
-            warnings.append(f"Summary: skipped {skipped_invalid_rows} invalid rows")
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
             fake_id: BRIMExtractedAssetInfo(
@@ -414,4 +375,4 @@ class DeltaBrokerProvider(BRIMProvider):
             asset_count=len(extracted_assets_typed),
         )
 
-        return BRIMParseOutput(transactions=transactions, warnings=warnings, validation_issues=validation_issues, extracted_assets=extracted_assets_typed)
+        return BRIMParseOutput(transactions=transactions, warnings=[*warnings, *skips.notices()], validation_issues=validation_issues, extracted_assets=extracted_assets_typed)

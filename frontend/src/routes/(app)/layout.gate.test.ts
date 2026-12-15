@@ -2,16 +2,11 @@
 /**
  * `(app)` layout — the onboarding route gate of workstream J follows the bootstrap when it settles.
  *
- * The layout is a legacy component, and it reads `appBootstrap` in two ways that do not react
- * alike. Its template tracks it: the compiler wraps each `{#if}` condition in
- * `$.deep_read_state(appBootstrap)`, which calls the object's enumerable getters inside the
- * block's effect. Its `$:` statements do not: a `$:` re-runs only on the identifiers it names,
- * and an imported object is not a signal. Before the fix, `onboardingDestination` and
- * `onboardingRouteReady` read `appBootstrap.ready` directly, so when `ready` flipped the template
- * left `app-bootstrap-loading` while `onboardingRouteReady` kept the `true` it had computed during
- * loading, and the requested page's `app-shell` painted until the owned settlement's redirect
- * landed (measured live: `onboarding-redirecting` mounted in 0 of 40 runs). The fix reads `ready`
- * through `toStore`, and `$bootstrapReady` is a dependency a `$:` does track.
+ * The layout reads `appBootstrap` from the template and from `$derived` state. Before the runes migration it was a
+ * legacy component whose `$:` statements did not track the bootstrap: when `ready` flipped the template left
+ * `app-bootstrap-loading` while `onboardingRouteReady` kept the `true` it had computed during loading, and the requested
+ * page's `app-shell` painted until the owned settlement's redirect landed (measured live: `onboarding-redirecting` mounted
+ * in 0 of 40 runs). Now `ready` is a `$derived` the route gate depends on.
  *
  * The window-title reset this file also tested is dead code under the rule that no page changes
  * the browser tab title (K, step 12c); that rule is guarded by `src/routes/documentTitle.guard.test.ts`
@@ -23,7 +18,7 @@
  *     flushes with `tick()`; `resolveDestination` is scripted per test.
  *   - `$app/environment` reports `browser: false`. The gate reads nothing from it, and it keeps
  *     both navigation paths inert: `onMount`'s auth race (a real 5 s timer) and the owned
- *     settlement never start, and the reactive redirect `$:` is guarded by `browser`. `goto` and
+ *     settlement never start, and the reactive redirect effect is guarded by `browser`. `goto` and
  *     the settlement are mocks too, and every gate test asserts that neither ran, so a branch
  *     change can only have come from the template gate.
  *   - every child component is a no-op, and every store or API the layout touches is a stub. None
@@ -73,7 +68,7 @@ vi.mock('$lib/stores/app/auth', async () => {
         auth: {checkAuth: vi.fn(() => new Promise<boolean>(() => {})), logout: mocks.authLogout},
         isAuthenticated: readable(true),
         isAuthInitialized: readable(true),
-        // The reactive redirect's `$:` reads every identifier it names at mount, so this must exist; `browser: false` keeps it from being called.
+        // The redirect effect names it, so this must exist; `browser: false` keeps it from being called.
         isSignOutRequested: () => false,
     };
 });

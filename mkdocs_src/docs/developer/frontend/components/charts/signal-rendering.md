@@ -91,7 +91,7 @@ Neither the price stores nor the FX stores trigger a redraw. A page that loads s
 `SignalDataSources` and bumps it after the load:
 
 - the FX list's `comparisonSeriesVersion`, bumped by `fetchComparisonSeries()`, which runs one load at a time and asks
-  the assets of the cards plus the one the open settings window draws;
+  the assets of the cards plus the one the open settings window draws (both in `lib/features/fx/list/fxListSignals.svelte.ts`);
 - the Assets list's `fxRatesVersion`, bumped by `loadFxRateData()`, which follows a change of period.
 
 Both lists already load every pair's rates, so they do not need `ensureSignalFxPairs()`: it is for a chart that loads
@@ -100,7 +100,8 @@ only the pairs its signals name.
 ### 🔍 The detail pages
 
 Each detail page has a `loadSignalFxPairs()` that calls
-`ensureSignalFxPairs(signals, ownSlug, {start, end}, activePreset === 'MAX')`, then bumps its `overlayDataVersion`.
+`ensureSignalFxPairs(signals, ownSlug, {start, end}, activePreset === 'MAX')`, then bumps its `overlayDataVersion`. The FX page's is
+in `lib/features/fx/detail/fxDetailComparisons.svelte.ts`, which the page calls by the same name.
 
 - It runs on load, with the chart load (`trackChartAndComparison()`) and when a pair is chosen
   (`handleSignalsChange()`), so a saved `fx-pair` comparison draws on a clean load too. The asset page also runs it on

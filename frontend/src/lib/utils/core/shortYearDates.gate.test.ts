@@ -13,7 +13,7 @@ import {describe, expect, it} from 'vitest';
 const LIB = new URL('../../', import.meta.url);
 const read = (relative: string): string => readFileSync(new URL(relative, LIB), 'utf8');
 
-const GUARDED = ['utils/core/parseTypedDate.ts', 'utils/core/dateArrowStep.ts', 'features/transactions/import/importReportSets.ts', 'features/transactions/import/ImportWizardModal.svelte', 'components/ui/date/CalendarMonth.svelte'];
+const GUARDED = ['utils/core/parseTypedDate.ts', 'utils/core/dateArrowStep.ts', 'features/transactions/import/importReportSets.ts', 'features/transactions/import/reportSetFlow.svelte.ts', 'features/transactions/import/ImportWizardModal.svelte', 'components/ui/date/CalendarMonth.svelte'];
 
 /** `new Date(year, …)`, `new Date(y, …)`, `new Date(parts.year, …)`: a numeric year as the first of several arguments. */
 const YEAR_CONSTRUCTORS = [/new Date\(\s*[a-zA-Z_.]*[yY]ear?\s*,/, /new Date\(\s*y\s*,/];

@@ -1,7 +1,7 @@
 {
   "brimPlugins": {
     "broker_delta": {
-      "description": "Import transactions from Delta CSV exports. Best-effort support for fiat-backed trades, crypto transfers, dividends, and crypto-to-crypto adjustments.",
+      "description": "Import transactions from Delta CSV exports. Best-effort support for fiat-backed trades, crypto transfers and dividends; crypto-to-crypto trades are listed in a warning, not imported.",
       "name": "Delta"
     }
   }

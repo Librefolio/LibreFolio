@@ -2,12 +2,11 @@
 /**
  * AssetPickerModal — component test (Vitest + jsdom).
  *
- * The picker's whole job is to hand its parent one thing — a URL — through a
- * `select` event, or to back out through `cancel`; the file upload path hands back
- * a `File` through `upload`. Those three payloads are the contract, and they are
+ * The picker's whole job is to hand its parent one thing — a URL — through
+ * `onselect`, or to back out through `oncancel`; the file upload path hands back
+ * a `File` through `onupload`. Those three payloads are the contract, and they are
  * what every test here asserts on, never a tab's active class or a translated
- * label. Events are captured with mount's `events` option (the component still
- * dispatches through the legacy `createEventDispatcher`).
+ * label. The three are callback props, so each test reads the payload as it arrives.
  *
  * Apart from the scope boundaries below, the only thing mocked is the file list
  * endpoint, which would otherwise reach the network; `ModalBase`, `FileGrid`,
@@ -55,9 +54,9 @@ function file(id: string, name: string, mime = 'image/png', extra: Partial<Uploa
 }
 
 interface Handlers {
-    select?: (e: CustomEvent) => void;
-    cancel?: (e: CustomEvent) => void;
-    upload?: (e: CustomEvent) => void;
+    select?: (detail: {url: string}) => void;
+    cancel?: () => void;
+    upload?: (detail: {file: File}) => void;
 }
 
 function mount(props: Record<string, unknown> = {}, handlers: Handlers = {}) {
@@ -65,19 +64,20 @@ function mount(props: Record<string, unknown> = {}, handlers: Handlers = {}) {
     const cancel = vi.fn();
     const upload = vi.fn();
     const utils = render(AssetPickerModal, {
-        props: {open: true, ...props},
-        events: {
-            select: (e: CustomEvent) => (handlers.select ?? select)(e),
-            cancel: (e: CustomEvent) => (handlers.cancel ?? cancel)(e),
-            upload: (e: CustomEvent) => (handlers.upload ?? upload)(e),
+        props: {
+            open: true,
+            ...props,
+            onselect: (detail: {url: string}) => (handlers.select ?? select)(detail),
+            oncancel: () => (handlers.cancel ?? cancel)(),
+            onupload: (detail: {file: File}) => (handlers.upload ?? upload)(detail),
         },
     });
     return {select, cancel, upload, ...utils};
 }
 
-/** The url the picker handed back through its `select` event. */
+/** The url the picker handed back through `onselect`. */
 function selectedUrl(select: ReturnType<typeof vi.fn>): string {
-    return select.mock.calls.at(-1)?.[0]?.detail?.url;
+    return select.mock.calls.at(-1)?.[0]?.url;
 }
 
 /** A promise the test settles when it chooses: the PATCH still in flight is a state the test can hold. */
@@ -219,7 +219,7 @@ describe('AssetPickerModal', () => {
             await fireEvent.change(input, {target: {files: [picked]}});
 
             expect(upload).toHaveBeenCalledTimes(1);
-            expect(upload.mock.calls[0][0].detail.file).toBe(picked);
+            expect(upload.mock.calls[0][0].file).toBe(picked);
             // Upload is a handoff, not a selection: neither of the other two fires.
             expect(select).not.toHaveBeenCalled();
             expect(cancel).not.toHaveBeenCalled();

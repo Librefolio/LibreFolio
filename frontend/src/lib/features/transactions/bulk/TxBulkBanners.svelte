@@ -10,7 +10,7 @@
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import BrimEvidenceTable from '$lib/features/transactions/import/BrimEvidenceTable.svelte';
-    import {resolveBrimTodoMessage} from '$lib/features/transactions/resolveBrimNotice';
+    import {resolveBrimTodoEvidence, resolveBrimTodoMessage} from '$lib/features/transactions/resolveBrimNotice';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import TransactionResultBanner from './TransactionResultBanner.svelte';
     import PossibleSplitRow from './PossibleSplitRow.svelte';
@@ -267,7 +267,7 @@
                                 <span class="font-mono opacity-70">#{entry.rowNumber}</span>
                                 {resolveBrimTodoMessage(entry.todo, $t)}
                             </Button>
-                            {#each entry.todo.evidence ?? [] as evidence}
+                            {#each resolveBrimTodoEvidence(entry.todo, $t) as evidence}
                                 <BrimEvidenceTable {evidence} tone="blocker" collapsible />
                             {/each}
                         </li>

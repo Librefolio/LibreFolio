@@ -296,7 +296,7 @@
                     </label>
                     <div class="space-y-1">
                         <label class="block text-xs font-medium text-lf-secondary" for="restore-verify-password">{$_('backup.restore.verify.password')}</label>
-                        <PasswordInput neverSaved bind:value={verifyPassword} id="restore-verify-password" name="restore-verify-password" testId="restore-verify-password" on:input={() => (verifyState = 'idle')} />
+                        <PasswordInput neverSaved bind:value={verifyPassword} id="restore-verify-password" name="restore-verify-password" testId="restore-verify-password" oninput={() => (verifyState = 'idle')} />
                     </div>
                     <Button label={$_('backup.restore.verify.button')} disabled={verifyPassword === '' || busy} busy={verifyState === 'checking'} onclick={() => void verify()} data-testid="restore-verify-button" />
                 </div>

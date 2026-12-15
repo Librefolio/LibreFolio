@@ -7,31 +7,34 @@
   (`pressed`), the name to the left (the overlay hugs the right edge).
 -->
 <script lang="ts">
-    import {createEventDispatcher, onDestroy, onMount, tick} from 'svelte';
+    import {onDestroy, onMount, tick, untrack} from 'svelte';
     import Cropper from 'cropperjs';
     // Note: cropperjs v2 uses Web Components, CSS is built-in
     import {_} from '$lib/i18n';
     import {FlipHorizontal, FlipVertical, RotateCcw, RotateCw, ZoomIn, ZoomOut} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
 
-    // Props
-    export let imageSrc: string;
-    export let aspectRatio: number = 1; // NaN or 0 = free, 1 = square, 16/9, etc.
-    export let showZoomSlider: boolean = true;
-    export let showRotateControls: boolean = true;
+    interface Props {
+        imageSrc: string;
+        /** NaN or 0 = free, 1 = square, 16/9, etc. */
+        aspectRatio?: number;
+        showZoomSlider?: boolean;
+        showRotateControls?: boolean;
+        /** Preview ellipse over the selection */
+        showPreviewEllipse?: boolean;
+        /** The selection changed. */
+        onchange?: (detail: {selection: {x: number; y: number; width: number; height: number}}) => void;
+    }
 
-    type _DispatchEvents = {
-        change: {selection: {x: number; y: number; width: number; height: number}};
-    };
-    const dispatch = createEventDispatcher();
+    let {imageSrc, aspectRatio = 1, showZoomSlider = true, showRotateControls = true, showPreviewEllipse = false, onchange}: Props = $props();
 
-    /** Helper to emit current selection state as a 'change' event */
-    function dispatchCurrentChange() {
+    /** Report the current selection through `onchange` */
+    function reportCurrentSelection() {
         const sel = cropper?.getCropperSelection();
         if (sel) {
             cropWidth = Math.round(sel.width || 0);
             cropHeight = Math.round(sel.height || 0);
-            dispatch('change', {
+            onchange?.({
                 selection: {
                     x: sel.x || 0,
                     y: sel.y || 0,
@@ -43,20 +46,21 @@
     }
 
     // Internal state
-    let containerElement: HTMLDivElement;
-    let cropWrapperElement: HTMLDivElement;
+    let containerElement = $state<HTMLDivElement>();
+    let cropWrapperElement = $state<HTMLDivElement>();
     let cropper: Cropper | null = null;
-    let currentAspect = aspectRatio;
+    // The aspect in use: the prop's, until `selectAspect` chooses another (a writable derived)
+    let currentAspect = $derived(aspectRatio);
     let currentZoom = 1;
     let currentRotation = 0;
-    let scaleX = 1;
-    let scaleY = 1;
+    let scaleX = $state(1);
+    let scaleY = $state(1);
 
     // Image dimensions for info display
     let imageWidth = 0;
     let imageHeight = 0;
-    let cropWidth = 0;
-    let cropHeight = 0;
+    let cropWidth = $state(0);
+    let cropHeight = $state(0);
 
     // Track last initialized src to avoid re-init loops
     let lastInitializedSrc: string | null = null;
@@ -65,16 +69,15 @@
     let isClamping = false;
 
     // Ready flag — true when cropper is fully initialized
-    let cropperReady = false;
+    let cropperReady = $state(false);
 
-    // Update aspect when prop changes
-    $: currentAspect = aspectRatio;
-
-    // Reactive: when imageSrc changes, recreate cropper (but only if src actually changed)
-    $: if (imageSrc && containerElement && imageSrc !== lastInitializedSrc) {
-        lastInitializedSrc = imageSrc;
-        initCropper();
-    }
+    // When imageSrc changes, recreate the cropper (but only if the src actually changed)
+    $effect(() => {
+        if (imageSrc && containerElement && imageSrc !== lastInitializedSrc) {
+            lastInitializedSrc = imageSrc;
+            untrack(initCropper);
+        }
+    });
 
     // Middle mouse button drag state
     let isMiddleDragging = false;
@@ -351,7 +354,7 @@
 
                 cropWidth = Math.round(cropperSelection.width || 0);
                 cropHeight = Math.round(cropperSelection.height || 0);
-                dispatch('change', {
+                onchange?.({
                     selection: {
                         x: cropperSelection.x || 0,
                         y: cropperSelection.y || 0,
@@ -584,7 +587,7 @@
         if (currentRotation < -180) currentRotation += 360;
 
         // Notify parent of change
-        dispatchCurrentChange();
+        reportCurrentSelection();
     }
 
     function flipH() {
@@ -592,7 +595,7 @@
         if (img) {
             scaleX = scaleX === 1 ? -1 : 1;
             img.$scale(scaleX, scaleY);
-            dispatchCurrentChange();
+            reportCurrentSelection();
         }
     }
 
@@ -601,7 +604,7 @@
         if (img) {
             scaleY = scaleY === 1 ? -1 : 1;
             img.$scale(scaleX, scaleY);
-            dispatchCurrentChange();
+            reportCurrentSelection();
         }
     }
 
@@ -725,11 +728,8 @@
         return {width: imageWidth, height: imageHeight};
     }
 
-    // Preview ellipse overlay
-    export let showPreviewEllipse: boolean = false;
-
     // Ellipse overlay position (tracks selection in crop-container coordinates)
-    let ellipseStyle = '';
+    let ellipseStyle = $state('');
 
     // Update ellipse overlay position to match selection
     function updateEllipseOverlay() {
@@ -746,14 +746,20 @@
     }
 
     // React to showPreviewEllipse changes + selection changes
-    $: if (showPreviewEllipse) updateEllipseOverlay();
-    $: if (cropWidth || cropHeight) updateEllipseOverlay();
+    $effect(() => {
+        if (showPreviewEllipse) untrack(updateEllipseOverlay);
+    });
+    $effect(() => {
+        const width = cropWidth;
+        const height = cropHeight;
+        if (width || height) untrack(updateEllipseOverlay);
+    });
 </script>
 
 <div class="image-cropper" data-cropper-ready={cropperReady || undefined} data-testid="image-cropper">
     <!-- Crop Area with controls overlay -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div bind:this={cropWrapperElement} class="crop-wrapper" on:contextmenu|preventDefault on:mousedown={handleMiddleMouseDown}>
+    <div bind:this={cropWrapperElement} class="crop-wrapper" oncontextmenu={(event) => event.preventDefault()} onmousedown={handleMiddleMouseDown}>
         <div bind:this={containerElement} class="crop-container">
             <!-- Cropper v2 creates its own DOM structure here -->
         </div>

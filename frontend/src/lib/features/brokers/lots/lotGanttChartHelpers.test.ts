@@ -265,7 +265,7 @@ describe('formatQuantity — without a locale, the interface language (M-18)', (
 // O-16 — the tooltip's quantity line, in the plural its digits read
 // ---------------------------------------------------------------------------
 //
-// The Gantt tooltip glued a fixed word to the formatted quantity (`LotGanttChart.svelte`, `buildTooltip`): «1 shares»,
+// The Gantt tooltip (today `buildSegmentTooltip`, `lotGanttTooltips.ts`) glued a fixed word to the quantity: «1 shares»,
 // «0,5 shares». After the fix a pure helper, `lotQuantityLine(t, input)`, builds the line from two ICU plural keys,
 // `brokers.lots.tooltip.quantityClosed` (count 0) and `brokers.lots.tooltip.quantityOpen`, and takes the open line's
 // `count` from the digits shown, never from the double (i18n rule 6): `quantityPluralCount(value, locale?)`, beside

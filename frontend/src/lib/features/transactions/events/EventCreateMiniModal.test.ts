@@ -12,6 +12,10 @@
  * why (`event-create-amount-digits-error`, `data-max="6"`, its text the cure's choice) and nothing
  * is sent; within six it is valid and sent with its decimals; a suggestion is prefilled whole.
  *
+ * DF-8 (the developer's decision, 15/12/2026): an event value keeps every decimal place within 15 significant digits
+ * and 12 before the decimal point. The refusal moves there: 16 significant digits get the message with `data-max="15"`,
+ * 13 before the decimal point `data-max="12"`, and nothing is sent; seven or nine decimals are valid and sent as typed.
+ *
  * The network is the `$lib/api` Proxy the transaction component tests use: every endpoint a local
  * spy, the upsert answering one saved event. Nothing is owned in a database. Only `data-testid` /
  * `data-*` / values are asserted, never a translated text.
@@ -88,7 +92,7 @@ function digitsError(): HTMLElement | null {
 /** Within the budget: no message — absent, or rendered hidden. */
 function expectNoDigitsError() {
     const message = digitsError();
-    if (message) expect(message, 'event-create-amount-digits-error shows for an amount within six decimals').not.toBeVisible();
+    if (message) expect(message, 'event-create-amount-digits-error shows for an amount within the digits an event keeps').not.toBeVisible();
 }
 
 describe('EventCreateMiniModal — the amount keeps its decimals (C-97b)', () => {
@@ -105,10 +109,11 @@ describe('EventCreateMiniModal — the amount keeps its decimals (C-97b)', () =>
         cleanup();
     });
 
-    // Red today, two ways. 0.1234567 survives the blur (toFixed(7) writes it back unchanged — that part
-    // is green), but no message says why it is refused, and the create is sent for the backend to
-    // refuse. 0.123456789 is also rounded on blur, to 0.12345679.
-    it.each(['0.1234567', '0.123456789'])('%j stays as typed, is explained with data-max="6", and is never sent', async (typed) => {
+    // DF-8: past 15 significant digits, or 12 before the decimal point, the value is refused (six decimals before).
+    it.each([
+        {typed: '0.1234567890123456', max: '15'},
+        {typed: '1234567890123.25', max: '12'},
+    ])('$typed stays as typed, is explained with data-max="$max", and is never sent', async ({typed, max}) => {
         // Whether the create is SENT is the question, not what comes back: the server never answers
         // here, so nothing of the save runs on after the test.
         upsert.mockReturnValue(new Promise<never>(() => {}));
@@ -127,20 +132,20 @@ describe('EventCreateMiniModal — the amount keeps its decimals (C-97b)', () =>
             value: amount.value,
             digitsMax: message?.getAttribute('data-max') ?? null,
             sent: upsert.mock.calls.length,
-        }).toEqual({value: typed, digitsMax: '6', sent: 0});
+        }).toEqual({value: typed, digitsMax: max, sent: 0});
         expect(message).toBeVisible();
     });
 
-    // Guard: green today — six decimals survive the blur (toFixed(6)), nothing explains them, and the
-    // create carries them. After the cure the same must hold: the refusal of seven is not a refusal of six.
-    it('0.123456 stays as typed, is valid, and is sent with its six decimals', async () => {
+    // DF-8: decimals are no limit within 15 significant digits: six, seven or nine survive the blur, nothing explains
+    // them, and the create carries them as typed.
+    it.each(['0.123456', '0.1234567', '0.123456789'])('%s stays as typed, is valid, and is sent with its decimals', async (typed) => {
         const {oncreated} = mount();
         const amount = await seededAmount();
 
-        await fireEvent.input(amount, {target: {value: '0.123456'}});
+        await fireEvent.input(amount, {target: {value: typed}});
         await fireEvent.blur(amount);
 
-        expect(amount).toHaveValue('0.123456');
+        expect(amount).toHaveValue(typed);
         expectNoDigitsError();
         const submit = screen.getByTestId('event-create-submit');
         expect(submit).toBeEnabled();
@@ -152,7 +157,7 @@ describe('EventCreateMiniModal — the amount keeps its decimals (C-97b)', () =>
         expect(items?.[0]).toMatchObject({asset_id: ASSET_ID, mode: 'create'});
         const point = items?.[0]?.events?.[0];
         expect(point?.value.code).toBe('USD');
-        expect(String(point?.value.amount), 'the six decimals are sent as typed').toBe('0.123456');
+        expect(String(point?.value.amount), 'the decimals are sent as typed').toBe(typed);
         await waitFor(() => expect(oncreated).toHaveBeenCalledWith(SAVED_EVENT_ID));
     });
 
@@ -226,6 +231,21 @@ describe('EventCreateMiniModal — the save toast shows the value exactly, two t
         expect(uiLocale(), 'control: the English UI on jsdom’s en-US browser is written en-US').toBe('en-US');
 
         expect(await savedToast('1.5')).toMatch(numberToken('1.50'));
+    });
+
+    // DF-8e2: the detail shows the full value (the developer, 15/12/2026)
+    // A toast shows every digit of the value saved, never cut at 6 decimals: 0.12345678, not 0.123456.
+    it('0.12345678 is announced 0.12345678 — all 8 decimals, not 6 (DF-8e2)', async () => {
+        expect(uiLocale(), 'control: the English UI on jsdom’s en-US browser is written en-US').toBe('en-US');
+
+        expect(await savedToast('0.12345678')).toMatch(numberToken('0.12345678'));
+    });
+
+    // DF-8e2: the detail shows the full value (the developer, 15/12/2026)
+    it('1234.123456789 is announced 1,234.123456789 — all 9 decimals, grouped (DF-8e2)', async () => {
+        expect(uiLocale(), 'control: the English UI on jsdom’s en-US browser is written en-US').toBe('en-US');
+
+        expect(await savedToast('1234.123456789')).toMatch(numberToken('1,234.123456789'));
     });
 });
 

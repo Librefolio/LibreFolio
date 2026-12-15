@@ -9,7 +9,7 @@
  */
 
 import type {RenderedSignal} from '$lib/components/charts/chartSignalContract';
-import {daysBetween, utcMs} from '$lib/utils/dateOnly';
+import {daysBetween, isoToUtcMs, utcMs, utcMsToIso} from '$lib/utils/dateOnly';
 
 import type {LineDataPoint} from './LineChart.svelte';
 
@@ -95,16 +95,12 @@ function utcMidnight(year: number, monthIndex: number, day: number): Date {
 
 /** Parse ISO YYYY-MM-DD into UTC Date at midnight. */
 function parseDate(iso: string): Date {
-    const [year, month, day] = iso.split('-').map(Number);
-    return utcMidnight(year, month - 1, day);
+    return new Date(isoToUtcMs(iso));
 }
 
 /** Format UTC Date back to ISO YYYY-MM-DD. */
 function formatDate(date: Date): string {
-    const year = String(date.getUTCFullYear()).padStart(4, '0');
-    const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-    const day = String(date.getUTCDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+    return utcMsToIso(date.getTime());
 }
 
 /** Return new UTC Date shifted by N calendar days. */

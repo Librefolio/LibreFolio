@@ -18,18 +18,18 @@
 
     // Auth view state (modals)
     type AuthView = 'login' | 'register' | 'forgot-password';
-    let currentView: AuthView = 'login';
+    let currentView: AuthView = $state('login');
 
     // Success message: from the registration card, or left by a link page (invitation, password reset)
-    let successMessage = takeAuthFlash();
+    let successMessage = $state(takeAuthFlash());
     // and how it is drawn: a warning when the account was created but its activation email was held
-    let successTone: 'success' | 'warning' = takeAuthFlashTone();
+    let successTone: 'success' | 'warning' = $state(takeAuthFlashTone());
 
     // Loading state while checking auth
-    let checkingAuth = true;
+    let checkingAuth = $state(true);
 
     // Where to go after signing in: the page the user was on (`?redirect=`), when it is an in-app path.
-    $: redirectTo = safeInternalPath($page.url.searchParams.get('redirect'));
+    const redirectTo = $derived(safeInternalPath($page.url.searchParams.get('redirect')));
 
     async function routeAuthenticated(requestedPath: string): Promise<void> {
         checkingAuth = true;
@@ -72,10 +72,10 @@
         currentView = 'forgot-password';
     }
 
-    function handleGotoLogin(event: CustomEvent<{message?: string; tone?: 'warning'}>) {
+    function handleGotoLogin(data: {message?: string; tone?: 'warning'}) {
         auth.clearError();
-        successMessage = event.detail?.message || '';
-        successTone = event.detail?.tone ?? 'success';
+        successMessage = data.message || '';
+        successTone = data.tone ?? 'success';
         currentView = 'login';
     }
 
@@ -117,11 +117,11 @@
     <AuthPageFrame testId="login-page">
         <!-- Card Container - instant swap, no transition -->
         {#if currentView === 'login'}
-            <LoginCard {redirectTo} {successMessage} {successTone} onAuthenticated={routeAuthenticated} on:gotoRegister={handleGotoRegister} on:gotoForgot={handleGotoForgot} />
+            <LoginCard {redirectTo} {successMessage} {successTone} onAuthenticated={routeAuthenticated} ongotoRegister={handleGotoRegister} ongotoForgot={handleGotoForgot} />
         {:else if currentView === 'register'}
-            <RegisterCard on:gotoLogin={handleGotoLogin} />
+            <RegisterCard ongotoLogin={handleGotoLogin} />
         {:else if currentView === 'forgot-password'}
-            <ForgotPasswordCard on:gotoLogin={handleGotoLoginSimple} />
+            <ForgotPasswordCard ongotoLogin={handleGotoLoginSimple} />
         {/if}
     </AuthPageFrame>
 {/if}

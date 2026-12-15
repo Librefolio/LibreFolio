@@ -51,13 +51,14 @@ import structlog
 
 from backend.app.db.models import Transaction, TransactionType
 from backend.app.db.precision import round_computed_value
-from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMParseOutput, BRIMValidationIssue
+from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMNotice, BRIMParseOutput, BRIMValidationIssue
 from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.brim_providers._brim_output import attach_maturity_notices
+from backend.app.services.financial_math.trade_amount import unit_price_on_quote_axis
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -139,7 +140,9 @@ class IntesaSanpaoloBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
-        return "1.1.0"
+        # 1.1.1 — the notes of the movements list and of the snapshot carry a code, with an English fallback instead of
+        #   the Italian text: the wizard words them in the user's language (D6, 15/12/2026).
+        return "1.1.1"
 
     @property
     def test_file_patterns(self) -> List[str]:
@@ -183,7 +186,7 @@ class IntesaSanpaoloBrokerProvider(BRIMProvider):
 
     def _parse_movements(self, rows: List[List], broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row loop: validation guards and per-type sign rules, no nested logic
         transactions: List[TXCreateItem] = []
-        warnings: List[str] = []
+        warnings: List[str | BRIMNotice] = []
         validation_issues: List[BRIMValidationIssue] = []
         extracted_assets: Dict[int, BRIMExtractedAssetInfo] = {}
         asset_to_fake_id: Dict[str, int] = {}
@@ -263,7 +266,7 @@ class IntesaSanpaoloBrokerProvider(BRIMProvider):
             )
 
         if not transactions:
-            warnings.append("Nessun movimento titoli importabile trovato (solo righe di conto corrente?)")
+            warnings.append(io.coded("intesa_no_securities_movements", "No importable securities movement found (only current-account rows?)"))
 
         attach_maturity_notices(
             transactions,
@@ -280,7 +283,7 @@ class IntesaSanpaoloBrokerProvider(BRIMProvider):
 
     def _parse_patrimonio(self, rows: List[List], broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat section/row scan with break sentinels, no nested decisions
         transactions: List[TXCreateItem] = []
-        warnings: List[str] = []
+        warnings: List[str | BRIMNotice] = []
         validation_issues: List[BRIMValidationIssue] = []
         extracted_assets: Dict[int, BRIMExtractedAssetInfo] = {}
         asset_to_fake_id: Dict[str, int] = {}
@@ -335,7 +338,7 @@ class IntesaSanpaoloBrokerProvider(BRIMProvider):
 
         snapshot_date = max(quote_dates) if quote_dates else date_type.today()
         if not quote_dates:
-            warnings.append("Nessuna data di quotazione trovata nello snapshot; uso la data odierna come data seme")
+            warnings.append(io.coded("intesa_snapshot_no_date", "No quote date found in the snapshot; today's date is used as the seed date"))
 
         # Cash balance (Liquidità section): the "Saldo totale" row carries the amount.
         cash_amount = self._extract_liquidity(rows)
@@ -355,7 +358,7 @@ class IntesaSanpaoloBrokerProvider(BRIMProvider):
                 tags=["import", "intesa", "snapshot-seed"],
             )
         else:
-            warnings.append("Nessuna liquidità trovata nello snapshot; deposito seme non creato")
+            warnings.append(io.coded("intesa_snapshot_no_cash", "No cash found in the snapshot; no seed deposit created"))
 
         for idx, asset in enumerate(pending_assets):
             key = f"isin:{asset['isin'].upper()}"
@@ -374,10 +377,10 @@ class IntesaSanpaoloBrokerProvider(BRIMProvider):
             # basis. The snapshot instead reports a TOTAL ``Controvalore di carico
             # fiscale €`` → divide by quantity to store the per-unit value, rounded explicitly to what the column
             # keeps (C-97, decision D6): a quotient such as 1000 / 3 has no end, and the batch refuses more digits.
-            unit_cost = round_computed_value(cost / qty, Transaction, "cost_basis_override") if (cost is not None and qty and qty > 0) else None
+            unit_cost = round_computed_value(unit_price_on_quote_axis(qty, cost, None), Transaction, "cost_basis_override") if (cost is not None and qty and qty > 0) else None
             cost_override = Currency(code="EUR", amount=unit_cost) if unit_cost is not None else None
             if cost_override is None:
-                warnings.append(f"Titolo '{asset['name']}': nessun costo fiscale nello snapshot; rettifica creata senza override del costo")
+                warnings.append(io.coded("intesa_snapshot_no_cost", f"Security '{asset['name']}': no tax cost in the snapshot; adjustment created without a cost override", name=asset["name"]))
 
             self._create_transaction(
                 row_num=idx + 1,
@@ -397,7 +400,7 @@ class IntesaSanpaoloBrokerProvider(BRIMProvider):
             )
 
         if not transactions:
-            warnings.append("Nessuna posizione o liquidità trovata nello snapshot patrimonio")
+            warnings.append(io.coded("intesa_snapshot_empty", "No position or cash found in the holdings snapshot"))
 
         logger.info("Intesa patrimonio parsed", transaction_count=len(transactions), warning_count=len(warnings), asset_count=len(extracted_assets), snapshot_date=str(snapshot_date))
         return BRIMParseOutput(transactions=transactions, warnings=warnings, validation_issues=validation_issues, extracted_assets=extracted_assets)

@@ -54,7 +54,7 @@ from backend.app.services.ai_export.components.payloads.portfolio_broker import 
 from backend.app.services.ai_export.components.resources import BROKER_REPORT_RESOURCE
 from backend.app.services.ai_export.components.spec import ComponentSpec
 from backend.app.services.ai_export.components.types import BrokerScopeSource, BuildScope, Domain, PeriodBehavior, ResourceKey
-from backend.app.services.ai_export.dependencies import BuildContext, ResourceLoadError
+from backend.app.services.ai_export.dependencies import BuildContext, BuildContextScopeError, ResourceLoadError, require_scope
 from backend.app.services.financial_math.weights import concentration, percent_of, slice_percents
 
 # Whole-portfolio (unfiltered) report resource used only by the comparator. It is
@@ -72,18 +72,10 @@ REASON_BROKER_NOT_OWNED = "broker_not_owned"
 """78 L10b (D13 (c1)): the user does not own this broker, so it is no part of the user's portfolio to compare with."""
 
 
-class BrokerConcentrationContextScopeError(RuntimeError):
-    """Raised when a broker concentration context builder is invoked without a matching `BuildScope`."""
-
-
 def _require_broker_scope(context: BuildContext) -> BuildScope:
-    scope = context.scope
-    if scope is None:
-        raise BrokerConcentrationContextScopeError("broker concentration components require BuildContext.scope")
-    if scope.domain is not Domain.BROKER:
-        raise BrokerConcentrationContextScopeError(f"expected Domain.BROKER scope, got {scope.domain!r}")
+    scope = require_scope(context, Domain.BROKER, owner="broker concentration components")
     if scope.broker_id is None:
-        raise BrokerConcentrationContextScopeError("broker concentration components require BuildScope.broker_id")
+        raise BuildContextScopeError("broker concentration components require BuildScope.broker_id")
     return scope
 
 
@@ -486,7 +478,6 @@ __all__ = [
     "REASON_PORTFOLIO_NO_POSITIONS",
     "BrokerConcentrationComparisonPayload",
     "BrokerConcentrationContextPayload",
-    "BrokerConcentrationContextScopeError",
     "ConcentrationComparisonStatus",
     "ConcentrationCoverage",
     "CurrencyAllocationSlice",

@@ -28,7 +28,7 @@ Any non-empty value, `0` included, turns the scheduled price and FX rate syncs o
 
 ## `LIBREFOLIO_TEST_MODE` {: #librefolio-test-mode }
 
-`1`, `true` or `yes`, in any case, switches to the test data folder. For LibreFolio's test runs only: `./dev.py server --test` and the test runners set it, `./dev.py server` turns it off.
+`1`, `true`, `on` or `yes`, in any case, spaces around ignored, switches to the test data folder. For LibreFolio's test runs only: `./dev.py server --test` and the test runners set it, `./dev.py server` turns it off.
 
 **Default**: not set: the production data folder.
 

@@ -9,11 +9,9 @@
  * min/max, bucketing dates and turning a zoom window into a logical date range —
  * is lifted here so it can be unit tested without an ECharts canvas.
  *
- * What is deliberately NOT here: `formatShortDate` / `formatLongDate`. Those
- * build a `new Date(dateOnlyString)` (UTC midnight) and render it in the local
- * zone, so a date-only value shows a day early west of UTC — a product defect
- * reported separately. Extracting them would enshrine the bug behind a green
- * test, so they stay in the component until the parse is fixed.
+ * The long date and the month label are the app's own (`formatAxisDate`,
+ * `formatMonthLabel`); the numeric `dd/mm/yy` of the category axis stays in the
+ * component.
  *
  * @financial-math-exception The lot comparison chart's aggregate (D-MF6(b)): the value and the return of the lots the
  * user selects, summed per day from each lot's backend series (return = Σ P&L with income ÷ Σ original cost). The

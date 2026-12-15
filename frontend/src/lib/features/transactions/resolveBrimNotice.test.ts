@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import type {BrimNotice} from '$lib/types';
+import type {BrimEvidence, BrimNotice} from '$lib/types';
 import * as resolveBrimNotice from './resolveBrimNotice';
 import {resolveBrimEvidenceComment, resolveBrimNoticeMessage} from './resolveBrimNotice';
 
@@ -208,5 +208,169 @@ describe('resolveBrimEvidenceComment — the comment under a notice’s evidence
         expect(resolveBrimEvidenceComment(notice({code: 'scalable_reversal', context: {count: 2}}), lines, t)).toBe(lines);
         expect(lines, 'and unchanged').toEqual(['first line', 'second line']);
         expect(asked).toEqual([]);
+    });
+});
+
+/**
+ * ─── resolveBrimTodoEvidence: the comments under a field todo's evidence tables ──────────────────
+ *
+ * A todo's evidence follows the notices' evidence contract, keyed by its reason code:
+ *   - key    `importWizard.brimEvidence.<reasonCode>`, values `todo.context`
+ *   - miss, empty code → the plugin's comment; a table without a comment stays without
+ *   - nothing else in a table changes, and the input is never written to
+ *   - no evidence → `[]`.
+ */
+type TodoEvidenceLike = {reasonCode: string; context?: unknown; evidence?: BrimEvidence[] | null};
+
+function resolveBrimTodoEvidence(todo: TodoEvidenceLike, t: TranslateFn): BrimEvidence[] {
+    const rule = (resolveBrimNotice as unknown as Record<string, unknown>).resolveBrimTodoEvidence;
+    expect(typeof rule, 'resolveBrimNotice exports no resolveBrimTodoEvidence(): a todo’s evidence comments have no rule').toBe('function');
+    return (rule as (todo: TodoEvidenceLike, t: TranslateFn) => BrimEvidence[])(todo, t);
+}
+
+function deepFreeze<T>(value: T): T {
+    if (value !== null && typeof value === 'object') {
+        for (const child of Object.values(value)) deepFreeze(child);
+        Object.freeze(value);
+    }
+    return value;
+}
+
+const evidenceTable = (comment?: unknown, title = 'Probe table'): BrimEvidence => ({title, headers: ['A', 'B'], rows: [['a1', 'b1']], row_numbers: [4], ...(comment === undefined ? {} : {comment})}) as unknown as BrimEvidence;
+
+describe('resolveBrimTodoEvidence — the comments of a field todo’s evidence', () => {
+    const KEY = 'importWizard.brimEvidence.probe_reason';
+
+    it.each([
+        ['left out', undefined],
+        ['null', null],
+        ['empty', [] as BrimEvidence[]],
+    ])('is [] when the evidence is %s', (_label, evidence) => {
+        expect(resolveBrimTodoEvidence({reasonCode: 'probe_reason', evidence}, makeT({[KEY]: 'never shown'}))).toEqual([]);
+    });
+
+    it('replaces each comment with importWizard.brimEvidence.<reasonCode>, the context as its values', () => {
+        const {t, asked} = recordingT({[KEY]: 'Catalogue comment for row {row}', 'importWizard.brimNotice.probe_reason': 'the message, not the comment'});
+        const result = resolveBrimTodoEvidence({reasonCode: 'probe_reason', context: {row: 4}, evidence: [evidenceTable('plugin one', 'T1'), evidenceTable('plugin two', 'T2')]}, t);
+
+        expect(result.map((table) => table.comment)).toEqual(['Catalogue comment for row 4', 'Catalogue comment for row 4']);
+        const lookups = asked.filter((call) => call.key === KEY);
+        expect(lookups.length, `the keys looked up: ${JSON.stringify(asked.map((call) => call.key))}`).toBeGreaterThan(0);
+        for (const lookup of lookups) expect(lookup.values).toEqual(expect.objectContaining({row: 4}));
+    });
+
+    it('changes nothing else in a table, keeps their order, and leaves the input as it was', () => {
+        const todo = deepFreeze({reasonCode: 'probe_reason', context: {row: 4}, evidence: [evidenceTable('plugin one', 'T1'), evidenceTable('plugin two', 'T2')]});
+        const before = structuredClone(todo);
+
+        const result = resolveBrimTodoEvidence(todo, makeT({[KEY]: 'Catalogue comment'}));
+
+        expect(result).toEqual([
+            {...before.evidence[0], comment: 'Catalogue comment'},
+            {...before.evidence[1], comment: 'Catalogue comment'},
+        ]);
+        expect(todo, 'the input is not mutated').toEqual(before);
+    });
+
+    it('keeps the plugin’s comment when the reason code has no evidence key — never the raw key', () => {
+        const todo = {reasonCode: 'probe_reason', context: {row: 4}, evidence: [evidenceTable('plugin comment')]};
+        expect(resolveBrimTodoEvidence(todo, makeT({'importWizard.brimNotice.probe_reason': 'the message, not the comment'}))).toEqual([evidenceTable('plugin comment')]);
+    });
+
+    it('keeps the plugin’s comment for an empty reason code, never the entry of the bare namespace', () => {
+        const todo = {reasonCode: '', evidence: [evidenceTable('plugin comment')]};
+        expect(resolveBrimTodoEvidence(todo, makeT({'importWizard.brimEvidence.': 'never shown'}))).toEqual([evidenceTable('plugin comment')]);
+    });
+
+    it.each([
+        ['left out', undefined],
+        ['null', null],
+        ['empty', ''],
+    ])('a table whose comment is %s stays without one: the key never invents a comment', (_label, comment) => {
+        const table = evidenceTable(comment);
+        const result = resolveBrimTodoEvidence({reasonCode: 'probe_reason', evidence: [table]}, makeT({[KEY]: 'never shown'}));
+
+        expect(result).toEqual([table]);
+        expect(result[0].comment || undefined).toBeUndefined();
+    });
+});
+
+/**
+ * ─── resolveBrimSplitSuggestions: the sentences under a todo, worded by code ─────────────────────
+ *
+ * `context.split_suggestions` (sentences) and `context.split_suggestion_codes` (codes, same order):
+ *   - a sentence gives way to `importWizard.brimSuggestion.<code>` when the code and the key exist
+ *   - different lengths, or no codes → the sentences as they are
+ *   - non-strings and empty sentences are dropped, the pairing being by the ORIGINAL index
+ *   - no `split_suggestions` array → [].
+ */
+function resolveBrimSplitSuggestions(context: unknown, t: TranslateFn): string[] {
+    const rule = (resolveBrimNotice as unknown as Record<string, unknown>).resolveBrimSplitSuggestions;
+    expect(typeof rule, 'resolveBrimNotice exports no resolveBrimSplitSuggestions(): a suggestion has no rule from its code to a wording').toBe('function');
+    return (rule as (context: unknown, t: TranslateFn) => string[])(context, t);
+}
+
+describe('resolveBrimSplitSuggestions — the sentences under a todo', () => {
+    const WORDED = {
+        'importWizard.brimSuggestion.probe_a': 'Catalogue A',
+        'importWizard.brimSuggestion.probe_b': 'Catalogue B',
+        'importWizard.brimSuggestion.': 'never shown',
+    };
+
+    it.each([
+        ['a null context', null],
+        ['no context', undefined],
+        ['a string context', 'probe'],
+        ['an empty context', {}],
+        ['split_suggestions that is not an array', {split_suggestions: 'One sentence.', split_suggestion_codes: ['probe_a']}],
+    ])('is [] for %s', (_label, context) => {
+        expect(resolveBrimSplitSuggestions(context, makeT(WORDED))).toEqual([]);
+    });
+
+    it('words each sentence by the code at the same index', () => {
+        const context = {split_suggestions: ['Plugin one.', 'Plugin two.'], split_suggestion_codes: ['probe_b', 'probe_a']};
+        expect(resolveBrimSplitSuggestions(context, makeT(WORDED))).toEqual(['Catalogue B', 'Catalogue A']);
+    });
+
+    it('keeps the sentence whose code has no key — never the raw key', () => {
+        const context = {split_suggestions: ['Plugin one.', 'Plugin two.'], split_suggestion_codes: ['probe_unworded', 'probe_a']};
+        expect(resolveBrimSplitSuggestions(context, makeT(WORDED))).toEqual(['Plugin one.', 'Catalogue A']);
+    });
+
+    it.each([
+        ['null', null],
+        ['empty', ''],
+        ['a number', 7],
+    ])('keeps the sentence whose code is %s', (_label, code) => {
+        const context = {split_suggestions: ['Plugin one.', 'Plugin two.'], split_suggestion_codes: [code, 'probe_a']};
+        expect(resolveBrimSplitSuggestions(context, makeT(WORDED))).toEqual(['Plugin one.', 'Catalogue A']);
+    });
+
+    it.each([
+        ['left out', undefined],
+        ['null', null],
+        ['not an array', 'probe_a'],
+        ['empty', []],
+        ['shorter than the sentences', ['probe_a']],
+        ['longer than the sentences', ['probe_a', 'probe_b', 'probe_a']],
+    ])('shows the sentences as they are when the codes are %s', (_label, codes) => {
+        const context = {split_suggestions: ['Plugin one.', 'Plugin two.'], split_suggestion_codes: codes};
+        expect(resolveBrimSplitSuggestions(context, makeT(WORDED))).toEqual(['Plugin one.', 'Plugin two.']);
+    });
+
+    it('drops non-strings and empty sentences, each kept sentence still paired with the code of its original index', () => {
+        const context = {split_suggestions: ['', 'Plugin one.', 5, null, 'Plugin two.'], split_suggestion_codes: ['probe_unworded', 'probe_a', 'probe_unworded', 'probe_unworded', 'probe_b']};
+        expect(resolveBrimSplitSuggestions(context, makeT(WORDED))).toEqual(['Catalogue A', 'Catalogue B']);
+    });
+
+    it('compares the lengths of the arrays as received, not after dropping', () => {
+        const context = {split_suggestions: ['', 'Plugin one.'], split_suggestion_codes: ['probe_a']};
+        expect(resolveBrimSplitSuggestions(context, makeT(WORDED))).toEqual(['Plugin one.']);
+    });
+
+    it('leaves the context as the plugin wrote it', () => {
+        const context = deepFreeze({split_suggestions: ['', 'Plugin one.'], split_suggestion_codes: ['probe_b', 'probe_a']});
+        expect(resolveBrimSplitSuggestions(context, makeT(WORDED))).toEqual(['Catalogue A']);
+        expect(context).toEqual({split_suggestions: ['', 'Plugin one.'], split_suggestion_codes: ['probe_b', 'probe_a']});
     });
 });
