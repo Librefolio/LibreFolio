@@ -403,7 +403,7 @@
     });
 
     function tooltipView(): LotWacTooltipView {
-        return {t: $_, labels, currency, isDark, displayMode, brokerName, eventStateSnapshots};
+        return {t: $_, labels, currency, isDark, displayMode, brokerName, scaleUnitPrice, eventStateSnapshots};
     }
 
     const lotSelectionSet = $derived.by(() => new Set(selectedLotIds));
