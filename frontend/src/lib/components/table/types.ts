@@ -602,6 +602,18 @@ export interface DataTableProps<T> {
     onSelectionChange?: (selectedIds: string[]) => void;
     selectedRowId?: string | null;
     onRowClick?: (row: T) => void;
+    /**
+     * Rows reached by the keyboard (PF-C4, PF-D24): every row takes `tabindex="0"`, and Enter or Space on the row itself
+     * does what a click does (`onRowClick`, and the single selection). Off by default: a table's rows stay out of the tab
+     * order unless the page reads them as choices.
+     */
+    focusableRows?: boolean;
+    /**
+     * Rows the caller marks as highlighted (PF-C6: the coupons of a month chosen on a chart), as many as it likes, for as
+     * long as it passes them. Drawn and published (`data-highlighted="true"`) as the one row `navigateToRowId` marks; that
+     * one is still cleared at the user's next action, these only by the caller.
+     */
+    highlightedRowIds?: readonly string[];
     onRowDoubleClick?: (row: T) => void;
     enableActions?: boolean;
     actionsColumnWidth?: string;
