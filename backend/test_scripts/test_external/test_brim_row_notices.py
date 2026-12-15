@@ -1,18 +1,28 @@
 """
-Test Suite: the warnings of a BRIM plugin carry a stable code and their values (``io.coded``)
+Test Suite: the warnings of a BRIM plugin that are NOT a skipped row carry a stable code and their values (``io.coded``)
 
-A free-text warning (``warnings.append("Row 5: invalid date, skipping")``) reaches the wizard as the code ``legacy`` and cannot be
-translated. A plugin that wraps its text in ``io.coded(code, message, **context)`` gives the wizard a code
-(``importWizard.brimNotice.<code>``) and the values to put in the wording, and keeps the same English text as the fallback.
+A free-text warning (``warnings.append("...")``) reaches the wizard as the code ``legacy`` and cannot be translated. A plugin that wraps its
+text in ``io.coded(code, message, **context)`` gives the wizard a code (``importWizard.brimNotice.<code>``) and the values to put in the
+wording, and keeps the same English text as the fallback.
+
+Lot L10 (developer decision 15/12/2026): a beta plugin leaves a row it cannot import safely out through ``RowSkips`` (one notice per
+reason, ``rows_not_recognized`` / ``rows_unreadable``, with a link to open an issue), exactly as the stable plugins do. So ``io.coded`` stays
+for the two warnings of Avanza, Bux and Disnat that are not a row left out:
+
+- ``no_valid_transactions``: a file level notice, no row, no link;
+- ``row_discarded_quantity``: the row IS imported, only a quantity it had is dropped, no link.
 
 Two parts:
 
-- A. BEHAVIOUR. Each converted plugin parses a tiny invented file with one row for every skip situation it has; the matching
-  warning has the expected ``code``, the exact ``context`` and the exact old English ``message``.
+- A. BEHAVIOUR. Each converted plugin parses a tiny invented file with one row for each of these two situations; the warning has the
+  expected ``code``, the exact ``context`` (no ``report_issue``, no ``beta``) and the exact English ``message``. The skipped rows of these
+  plugins are tested in ``test_brim_beta_importers.py`` and ``test_brim_row_skips.py``.
 - B. GATE over the source of every ``broker_*`` plugin (AST, nothing is run): the code of a call is a string literal, one code has one
   set of context keys and one message template everywhere, the catalogue ``EXPECTED`` below is what the code says, no context key is a
-  name the wizard formats as money, and a converted plugin has no bare-string warning left. The gate is data driven: converting another
-  plugin is a line in ``CONVERTED`` (and, for a new code, in ``EXPECTED``).
+  name the wizard formats as money, a converted plugin has no bare-string warning left, no ``io.coded`` call uses a ``row_`` code other
+  than ``row_discarded_quantity`` (a row left out goes through ``RowSkips``), and no ``io.coded`` call passes ``report_issue`` or ``beta``
+  (those two keys belong to ``RowSkips`` and to ``parse_file``). The gate is data driven: converting another plugin is a line in
+  ``CONVERTED`` (and, for a new code, in ``EXPECTED``).
 
 Every input is written in ``tmp_path`` with invented values. PURE: no server, no database.
 """
@@ -44,14 +54,7 @@ CONVERTED = ("avanza", "bux", "disnat")
 #: The text is the fallback the wizard shows when a translation is missing. Written out, never read from the plugins.
 EXPECTED: Dict[str, Tuple[frozenset, str, Tuple[str, ...]]] = {
     "no_valid_transactions": (frozenset(), "No valid transactions found in file", ("avanza", "bux", "disnat")),
-    "row_empty_type": (frozenset({"row"}), "Row {row}: empty transaction type, skipping", ("avanza", "bux", "disnat")),
-    "row_unknown_type": (frozenset({"row", "type"}), "Row {row}: unknown type '{type}', skipping", ("avanza", "bux", "disnat")),
-    "row_invalid_date_value": (frozenset({"row", "value"}), "Row {row}: invalid date '{value}', skipping", ("avanza", "bux")),
-    "row_invalid_date": (frozenset({"row"}), "Row {row}: invalid date, skipping", ("disnat",)),
-    "row_missing_cash_amount": (frozenset({"row", "type"}), "Row {row}: missing cash amount for '{type}', skipping", ("avanza", "bux", "disnat")),
     "row_discarded_quantity": (frozenset({"row", "type"}), "Row {row}: discarded quantity for {type}", ("avanza", "bux", "disnat")),
-    "row_requires_asset_identifier": (frozenset({"row", "type"}), "Row {row}: {type} requires asset identifier, skipping", ("avanza", "bux")),
-    "row_requires_asset_symbol": (frozenset({"row", "type"}), "Row {row}: {type} requires asset symbol, skipping", ("disnat",)),
 }
 
 #: The wizard formats a context key with one of these names as money, so it must come with a ``currency`` key.
@@ -141,19 +144,10 @@ SITUATIONS: Dict[str, Tuple[Layout, Dict[str, Tuple[Optional[Dict[str, str]], Op
         AVANZA,
         {
             "no_valid_transactions": (None, None, "No valid transactions found in file"),
-            "row_empty_type": ({"Typ av transaktion": ""}, {"row": BAD_ROW}, "Row 3: empty transaction type, skipping"),
-            "row_unknown_type": ({"Typ av transaktion": "Mystery"}, {"row": BAD_ROW, "type": "Mystery"}, "Row 3: unknown type 'Mystery', skipping"),
-            "row_invalid_date_value": ({"Datum": "not-a-date"}, {"row": BAD_ROW, "value": "not-a-date"}, "Row 3: invalid date 'not-a-date', skipping"),
-            "row_missing_cash_amount": ({"Belopp": ""}, {"row": BAD_ROW, "type": "Insättning"}, "Row 3: missing cash amount for 'Insättning', skipping"),
             "row_discarded_quantity": (
                 {"Typ av transaktion": "Utdelning", "Antal": "5", "ISIN": ISIN},
                 {"row": BAD_ROW, "type": "DIVIDEND"},
                 "Row 3: discarded quantity for DIVIDEND",
-            ),
-            "row_requires_asset_identifier": (
-                {"Typ av transaktion": "Köp", "Antal": "1", "Belopp": "-100"},
-                {"row": BAD_ROW, "type": "BUY"},
-                "Row 3: BUY requires asset identifier, skipping",
             ),
         },
     ),
@@ -161,10 +155,6 @@ SITUATIONS: Dict[str, Tuple[Layout, Dict[str, Tuple[Optional[Dict[str, str]], Op
         BUX,
         {
             "no_valid_transactions": (None, None, "No valid transactions found in file"),
-            "row_empty_type": ({"Transaction Type": ""}, {"row": BAD_ROW}, "Row 3: empty transaction type, skipping"),
-            "row_unknown_type": ({"Transaction Type": "Mystery", "Transaction Category": "other"}, {"row": BAD_ROW, "type": "Mystery"}, "Row 3: unknown type 'Mystery', skipping"),
-            "row_invalid_date_value": ({"Transaction Time (CET)": "not-a-date"}, {"row": BAD_ROW, "value": "not-a-date"}, "Row 3: invalid date 'not-a-date', skipping"),
-            "row_missing_cash_amount": ({"Transaction Amount": ""}, {"row": BAD_ROW, "type": "SEPA Deposit"}, "Row 3: missing cash amount for 'SEPA Deposit', skipping"),
             "row_discarded_quantity": (
                 {
                     "Transaction Category": "dividends",
@@ -178,30 +168,16 @@ SITUATIONS: Dict[str, Tuple[Layout, Dict[str, Tuple[Optional[Dict[str, str]], Op
                 {"row": BAD_ROW, "type": "DIVIDEND"},
                 "Row 3: discarded quantity for DIVIDEND",
             ),
-            "row_requires_asset_identifier": (
-                {"Transaction Category": "trades", "Transaction Type": "Buy Trade", "Asset Quantity": "1", "Transaction Amount": "-100"},
-                {"row": BAD_ROW, "type": "BUY"},
-                "Row 3: BUY requires asset identifier, skipping",
-            ),
         },
     ),
     "disnat": (
         DISNAT,
         {
             "no_valid_transactions": (None, None, "No valid transactions found in file"),
-            "row_empty_type": ({"Type de transaction": ""}, {"row": BAD_ROW}, "Row 3: empty transaction type, skipping"),
-            "row_unknown_type": ({"Type de transaction": "MYSTERY"}, {"row": BAD_ROW, "type": "MYSTERY"}, "Row 3: unknown type 'MYSTERY', skipping"),
-            "row_invalid_date": ({"Date de transaction": "-", "Date de règlement": "-"}, {"row": BAD_ROW}, "Row 3: invalid date, skipping"),
-            "row_missing_cash_amount": ({"Montant de l'opération": ""}, {"row": BAD_ROW, "type": "DEPOT"}, "Row 3: missing cash amount for 'DEPOT', skipping"),
             "row_discarded_quantity": (
                 {"Type de transaction": "DIVIDENDE SOCIÉTÉ FIDUCIE", "Symbole": "SYN", "Quantité": "5"},
                 {"row": BAD_ROW, "type": "DIVIDEND"},
                 "Row 3: discarded quantity for DIVIDEND",
-            ),
-            "row_requires_asset_symbol": (
-                {"Type de transaction": "ACHAT", "Quantité": "1", "Montant de l'opération": "-100"},
-                {"row": BAD_ROW, "type": "BUY"},
-                "Row 3: BUY requires asset symbol, skipping",
             ),
         },
     ),
@@ -211,7 +187,7 @@ CASES = [pytest.param(plugin, code, id=f"{plugin}-{code}") for plugin, (_, situa
 
 
 @pytest.mark.parametrize("plugin, code", CASES)
-def test_a_skip_situation_gives_a_coded_warning(tmp_path: Path, plugin: str, code: str):
+def test_a_coded_situation_gives_a_coded_warning(tmp_path: Path, plugin: str, code: str):
     layout, situations = SITUATIONS[plugin]
     changes, context, message = situations[code]
     rows = [] if changes is None else [layout.good, {**layout.good, **changes}]
@@ -221,7 +197,8 @@ def test_a_skip_situation_gives_a_coded_warning(tmp_path: Path, plugin: str, cod
     # The file is the test's own: its one situation is the only notice it can give.
     assert [(w.code, w.severity) for w in out.warnings] == [(code, "warning")]
     notice = out.warnings[0]
-    assert notice.context == context
+    assert notice.context == context  # exact: no ``count``, no ``report_issue`` (a link to GitHub), no ``beta``
+    assert notice.evidence == []
     assert notice.message == message
     assert notice.code != "legacy"
 
@@ -398,6 +375,23 @@ def test_a_converted_plugin_has_no_bare_warning_left(plugin: str):
     assert bare == []
 
 
+def forbidden_coded_calls(sites: List[Site]) -> List[str]:
+    """The ``io.coded`` calls the lot L10 rules forbid: a ``row_`` code other than ``row_discarded_quantity``, or a ``report_issue`` / ``beta`` key."""
+    found = []
+    for site in sites:
+        if site.code is not None and site.code.startswith("row_") and site.code != "row_discarded_quantity":
+            found.append(f"{site.plugin} ({site.where}): the code {site.code!r} is a row left out: use RowSkips")
+        if site.keys & {"report_issue", "beta"}:
+            found.append(f"{site.plugin} ({site.where}): io.coded passes {sorted(site.keys & {'report_issue', 'beta'})}: those belong to RowSkips and parse_file")
+    return found
+
+
+def test_no_io_coded_call_reports_a_row_left_out_or_sets_the_issue_flags():
+    """(vi) Lot L10: a row a plugin leaves out goes through ``RowSkips`` (grouped, with the link to open an issue). ``io.coded`` keeps ``row_discarded_quantity``
+    (the row is imported) and the file level codes; and it never passes ``report_issue`` (the link) or ``beta`` (set by ``parse_file`` from ``is_beta``)."""
+    assert forbidden_coded_calls(_all_sites()) == []
+
+
 # --- The gate has teeth: it reads source it is given, so it is tried on invented source --------------------------------------------------
 
 BAD_SOURCE = """
@@ -437,3 +431,28 @@ def test_the_scanner_lets_good_source_pass():
         ("c2", frozenset(), "No rows", ()),
     ]
     assert bare_warnings(GOOD_SOURCE, "invented.py") == []
+
+
+FORBIDDEN_SOURCE = """
+def parse():
+    warnings.append(io.coded("row_unknown_type", f"Row {n}: unknown type", row=n))
+    warnings.append(io.coded("row_requires_asset_symbol", "m", row=n, type=kind))
+    warnings.append(io.coded("something_else", "m", count=2, report_issue=True))
+    warnings.append(io.coded("something_else", "m", beta=True))
+    warnings.append(io.coded("row_discarded_quantity", f"Row {n}: discarded quantity for {kind}", row=n, type=kind))
+    warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
+"""
+
+
+def test_the_gate_finds_a_row_code_and_the_issue_flags_in_invented_source():
+    found = forbidden_coded_calls(scan_sites(FORBIDDEN_SOURCE, "invented", "invented.py"))
+
+    assert len(found) == 4
+    assert sum("is a row left out" in line for line in found) == 2
+    assert sum("report_issue" in line for line in found) == 1
+    assert sum("'beta'" in line for line in found) == 1
+
+
+def test_the_gate_lets_row_discarded_quantity_and_a_file_level_code_pass():
+    assert forbidden_coded_calls(scan_sites(GOOD_SOURCE, "invented", "invented.py")) == []
+    assert forbidden_coded_calls([site for site in scan_sites(FORBIDDEN_SOURCE, "invented", "invented.py") if site.code in ("row_discarded_quantity", "no_valid_transactions")]) == []
