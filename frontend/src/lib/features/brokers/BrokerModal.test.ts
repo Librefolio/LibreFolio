@@ -6,8 +6,8 @@
  * HTTP errors and HTTP-success/per-item failures deliberately remain different
  * contracts.
  */
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {_, addMessages, dictionary} from 'svelte-i18n';
 import {get} from 'svelte/store';
 import {getClientSessionUserId, transitionClientSession} from '$lib/stores/app/clientSession';
@@ -750,6 +750,41 @@ describe('BrokerForm — the help icons of the trading options (85 BTN-9)', () =
         // Barrier: the other option's icon is there.
         await screen.findByRole('button', {name: get(_)('common.aboutLabel', {values: {label: get(_)('brokers.allowShorting')}})});
         expect(screen.queryByRole('button', {name: get(_)('common.aboutLabel', {values: {label: get(_)('brokers.allowOverdraft')}})})).toBeNull();
+    });
+});
+
+/** «Today» is the user's calendar day: just after midnight east of Greenwich, the UTC day is still yesterday. */
+describe('BrokerForm — create mode proposes the local day as «opened at»', () => {
+    let previousTimeZone: string | undefined;
+
+    beforeAll(() => {
+        previousTimeZone = process.env.TZ;
+        process.env.TZ = 'Europe/Rome';
+    });
+
+    afterAll(() => {
+        if (previousTimeZone === undefined) delete process.env.TZ;
+        else process.env.TZ = previousTimeZone;
+    });
+
+    beforeEach(() => {
+        vi.useFakeTimers({toFake: ['Date']});
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it.each([
+        ['just after local midnight, still the day before in UTC', '2024-06-10T22:30:00Z', '2024-06-11'],
+        ['mid-day, the same day everywhere (control)', '2024-06-10T10:00:00Z', '2024-06-10'],
+    ])('%s', (_label, now, expected) => {
+        vi.setSystemTime(new Date(now));
+        expect(new Date().getDate(), 'premise: the clock reads in Europe/Rome').toBe(Number(expected.slice(-2)));
+
+        mountModal({initialData: {}});
+
+        expect(within(screen.getByTestId('single-date-picker-root')).getByRole('textbox')).toHaveValue(expected);
     });
 });
 

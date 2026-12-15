@@ -204,7 +204,6 @@
       "stateDel": "suppr.",
       "suggestLightbulb": "Afficher suggestion",
       "partnerInaccessible": "Partenaire sur courtier inaccessible",
-      "eventTooltipAmount": "Montant",
       "splitHint": "Pour supprimer un seul côté, utilisez d'abord Scinder pour dissocier la paire.",
       "workspaceRows": "Lignes de l’espace de travail : {rows}",
       "dateSortHint": "La date est le critère principal. Les paires restent groupées : date de l’opération la plus ancienne, puis la plus récente et identifiant stable de la ligne.",
@@ -225,7 +224,7 @@
         "ratioLabel": "Ratio du split (actions nouvelles par action ancienne)",
         "ratioHint": "Saisissez 3 pour un split 3 pour 1, 0.25 pour un split inversé 1 pour 4. Les actions détenues sont multipliées par ce nombre.",
         "ratio": "Ratio {ratio} (d'après vos {held} actions détenues)",
-        "rounding": "Le courtier a arrondi la quantité : avec le ratio {ratio}, cette ligne diffère de {delta} actions de votre détention multipliée par le ratio. Les Lots et le Tableau de bord peuvent montrer un petit écart."
+        "ratioShared": "Ce ratio vaut pour tous ceux qui détiennent l'actif : si la société a annoncé un ratio rond (par ex. 3:1), saisissez celui-là."
       },
       "preFloorDate": {
         "message": "{n} lignes ont une date antérieure au 1er janvier 1900. Vérifiez l'année : c'est souvent une faute de frappe.",

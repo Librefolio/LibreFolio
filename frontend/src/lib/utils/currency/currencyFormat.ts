@@ -248,7 +248,7 @@ function slugCodes(slug: string): [string, string] | null {
 }
 
 /** The symbol (none when it is the code itself) and the flag (none for the white flag) of a currency. */
-function currencyParts(code: string): {symbol: string; flag: string} {
+export function currencyParts(code: string): {symbol: string; flag: string} {
     const info = getCurrencyInfo(code);
     const symbol = info.symbol ?? '';
     return {symbol: symbol !== '' && symbol !== code ? symbol : '', flag: info.flag_emoji && info.flag_emoji !== '🏳️' ? info.flag_emoji : ''};
