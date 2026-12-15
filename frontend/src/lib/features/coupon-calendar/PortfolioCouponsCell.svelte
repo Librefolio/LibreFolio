@@ -1,0 +1,90 @@
+<!--
+  PortfolioCouponsCell — one cell of the holder's coupon table (plan PF, PF-C6): the date with the «next» pill, the days from
+  «a», the bond, the amount per 100 (each part of the day with its own amount, never a sum), your nominal, the expected gross,
+  the collected (the net under it when taxes are linked) and the state. Every cell publishes what it shows on a stable handle
+  (`data-days`, `data-state`, `data-parts`, `data-known`, `data-net`), so a test never reads the translated text.
+
+  - The amounts «per te» and the nominal are personal: `CurrencyAmount` (`personal`) and `maskableQuantity`; per 100 is public.
+
+  Pattern: Svelte 5 Runes, Tailwind CSS 4, colour roles only.
+-->
+<script lang="ts">
+    import {_ as t} from '$lib/i18n';
+    import CurrencyAmount from '$lib/components/ui/display/CurrencyAmount.svelte';
+    import {isPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
+    import {uiLocale} from '$lib/stores/app/uiLocale';
+    import {formatDay} from '$lib/utils/core/formatAxisDate';
+    import {maskableQuantity} from '$lib/utils/privacy/maskable';
+    import {daysWords} from './couponCalendar';
+    import {formatPer100} from './couponFormat';
+    import type {MineRow} from './portfolioCoupons';
+
+    export type PortfolioCouponsColumn = 'date' | 'days' | 'bond' | 'per100' | 'nominal' | 'expected' | 'collected' | 'state';
+
+    interface Props {
+        row: MineRow;
+        column: PortfolioCouponsColumn;
+        referenceIsToday: boolean;
+    }
+
+    let {row, column, referenceIsToday}: Props = $props();
+
+    const days = $derived(daysWords(row.daysFromReference, referenceIsToday));
+    const single = $derived(row.parts.length === 1 && row.parts[0].kind === 'coupon');
+    const nominalText = $derived.by(() => {
+        void isPrivacyEnabled();
+        if (row.nominal === null) return '—';
+        return maskableQuantity(Number(row.nominal).toLocaleString(uiLocale(), {maximumFractionDigits: 2}));
+    });
+    const STATE_TONE: Record<MineRow['state'], string> = {
+        collected: 'text-lf-primary',
+        notRecorded: 'text-lf-warning',
+        expected: 'text-lf-secondary',
+        dateOnly: 'text-lf-muted',
+    };
+</script>
+
+{#if column === 'date'}
+    <span class="inline-flex items-center gap-2 whitespace-nowrap">
+        <span>{formatDay(row.payDate)}</span>
+        {#if row.isNext}
+            <span class="rounded-full border border-lf-info-line bg-lf-info-soft px-2 py-px text-xs font-medium text-lf-info-on-soft" data-testid="portfolio-coupons-next-pill-{row.id}">{$t('couponCalendar.nextPill')}</span>
+        {/if}
+    </span>
+{:else if column === 'days'}
+    <span class="whitespace-nowrap text-lf-secondary" data-testid="portfolio-coupons-days-{row.id}" data-days={row.daysFromReference}>{$t(days.key, {values: {count: days.count}})}</span>
+{:else if column === 'bond'}
+    <span class="whitespace-nowrap">{row.bondName}</span>
+{:else if column === 'per100'}
+    <span class="inline-flex flex-col tabular-nums" data-testid="portfolio-coupons-per100-{row.id}" data-known={row.per100Known ? 'true' : 'false'} data-parts={row.parts.map((part) => part.kind).join(',')}>
+        {#each row.parts as part (part.kind)}
+            <span class="whitespace-nowrap {single ? '' : 'text-xs'}">
+                {#if !single}<span class="text-lf-muted">{$t(`couponCalendar.parts.${part.kind}`)}</span>{/if}
+                {#if part.per100 === null}
+                    <span class="italic text-lf-muted">{$t('couponCalendar.toBeFixed')}</span>
+                {:else}
+                    {formatPer100(part.per100)}
+                {/if}
+            </span>
+        {/each}
+    </span>
+{:else if column === 'nominal'}
+    <span class="whitespace-nowrap text-sm tabular-nums text-lf-secondary" data-testid="portfolio-coupons-nominal-{row.id}">{nominalText}</span>
+{:else if column === 'expected'}
+    <span class="whitespace-nowrap tabular-nums" data-testid="portfolio-coupons-expected-{row.id}">
+        {#if row.expected === null}—{:else}<CurrencyAmount amount={Number(row.expected)} code={row.currency} options={{sensitivity: 'personal'}} />{/if}
+    </span>
+{:else if column === 'collected'}
+    <span class="inline-flex flex-col items-end tabular-nums" data-testid="portfolio-coupons-collected-{row.id}" data-net={row.collected !== null && row.collectedNet !== null ? 'true' : 'false'}>
+        {#if row.collected === null}
+            <span>—</span>
+        {:else}
+            <span class="whitespace-nowrap"><CurrencyAmount amount={Number(row.collected)} code={row.currency} options={{sensitivity: 'personal'}} /></span>
+            {#if row.collectedNet !== null}
+                <span class="whitespace-nowrap text-xs text-lf-muted">{$t('couponCalendar.mine.net')} <CurrencyAmount amount={Number(row.collectedNet)} code={row.currency} options={{sensitivity: 'personal'}} /></span>
+            {/if}
+        {/if}
+    </span>
+{:else}
+    <span class="whitespace-nowrap {STATE_TONE[row.state]}" data-testid="portfolio-coupons-state-{row.id}" data-state={row.state}>{$t(`couponCalendar.mine.state.${row.state}`)}</span>
+{/if}
