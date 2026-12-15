@@ -94,7 +94,7 @@
                     <Button label={$t('transactions.form.charges.open')} icon={Eye} display="icon" size="sm" data-testid="tx-form-parent-open" onclick={() => open()} />
                 {/if}
                 {#if onUnlink}
-                    <Button label={$t('transactions.form.parent.unlink')} icon={Link2Off} display="icon" size="sm" data-testid="tx-form-parent-unlink" onclick={() => onUnlink?.()} />
+                    <Button label={$t('transactions.form.charges.unlink')} icon={Link2Off} display="icon" size="sm" data-testid="tx-form-parent-unlink" onclick={() => onUnlink?.()} />
                 {/if}
             </span>
         </div>

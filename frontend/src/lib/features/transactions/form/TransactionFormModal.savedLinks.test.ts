@@ -1082,7 +1082,7 @@ describe('TransactionFormModal — the window before a saved transaction is unli
         const capFirst = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
         const listOf = (names: string[]) => new Intl.ListFormat('en', {type: 'conjunction'}).format(names);
         const named = (type: string, form: 'saved' | 'new' | 'none', ref = '') => links('rowName', {type, form, ref});
-        const UNLINK = () => get(_)('transactions.form.roleBreak.unlink');
+        const UNLINK = () => get(_)('transactions.form.charges.unlink');
         const dialogOf = () => unlinkWindow()!.closest<HTMLElement>('[role="dialog"]')!;
 
         /** «The group», one line per row: role, handle (`#id` saved, the key new, `self` for this row), its badges. */
