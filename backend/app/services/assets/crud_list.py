@@ -129,11 +129,13 @@ class AssetListMixin:
         result = await session.execute(stmt)
         rows = result.all()
 
-        # F15 usage counters: per-asset transaction totals (global) and "own"
-        # totals (brokers the current user OWNs with a positive share; a NULL
-        # share is the legacy unset value and counts as full ownership).
+        # F15 usage counters: per-asset transaction totals (global), "own" totals
+        # (brokers the current user OWNs with a positive share; a NULL share is
+        # the legacy unset value and counts as full ownership), and "visible"
+        # totals (every broker the user has access to, Seg.2).
         tx_total_by_asset: dict[int, int] = {}
         tx_own_by_asset: dict[int, int] = {}
+        tx_visible_by_asset: dict[int, int] = {}
         if rows:
             total_stmt = select(Transaction.asset_id, func.count()).group_by(Transaction.asset_id)
             tx_total_by_asset = {asset_id: count for asset_id, count in (await session.execute(total_stmt)).all() if asset_id is not None}
@@ -149,6 +151,10 @@ class AssetListMixin:
             )
             own_stmt = select(Transaction.asset_id, func.count()).where(Transaction.broker_id.in_(own_brokers_sq)).group_by(Transaction.asset_id)
             tx_own_by_asset = {asset_id: count for asset_id, count in (await session.execute(own_stmt)).all() if asset_id is not None}
+            # The transactions the user can see: every broker with an access row, as the transaction list reads them (Seg.2).
+            visible_brokers_sq = select(BrokerUserAccess.broker_id).where(BrokerUserAccess.user_id == user_id).scalar_subquery()
+            visible_stmt = select(Transaction.asset_id, func.count()).where(Transaction.broker_id.in_(visible_brokers_sq)).group_by(Transaction.asset_id)
+            tx_visible_by_asset = {asset_id: count for asset_id, count in (await session.execute(visible_stmt)).all() if asset_id is not None}
 
         # Open positions now: the signed quantities summed per broker and asset, the same reading
         # as the broker balances, through the portfolio's dust threshold, so a position closed but
@@ -194,6 +200,7 @@ class AssetListMixin:
                     provider_code=provider_code,
                     tx_count=tx_total_by_asset.get(asset.id, 0),
                     tx_count_own=tx_own_by_asset.get(asset.id, 0),
+                    tx_count_visible=tx_visible_by_asset.get(asset.id, 0),
                     held_by_me=asset.id in held_own,
                     held_by_others=asset.id in held_others,
                     # Identifier columns from Asset

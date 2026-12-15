@@ -1099,7 +1099,8 @@ describe('N64b wiring, the comparison series cache read from the two detail page
     });
 
     it('the asset detail page empties both of its caches at its sync and refresh points', () => {
-        const problems = assetPageClearProblems(readFileSync(DETAIL_PAGES[0][1], 'utf8'));
+        // The asset page's sync points live in its sync module: the page and the module are one source here.
+        const problems = assetPageClearProblems([readFileSync(DETAIL_PAGES[0][1], 'utf8'), readFileSync(new URL('../../assets/detail/assetDetailSync.svelte.ts', import.meta.url), 'utf8')].join('\n'));
 
         expect(problems, listedN64b('asset detail', 'leaves a cached comparison series after a sync or a refresh: replace each assetChartAnswers.clear( by clearAssetPageAnswers(', problems)).toEqual([]);
     });
