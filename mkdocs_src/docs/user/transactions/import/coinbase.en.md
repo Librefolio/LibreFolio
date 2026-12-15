@@ -37,7 +37,7 @@ To export your transaction statement from Coinbase:
 - **Staking income, rewards income and learning rewards** are imported as **Reward** transactions: the units you received,
   with no cash, at the value Coinbase gives them in the `Subtotal` column (the value of one unit is `Subtotal` ÷ quantity).
   That value is both their purchase cost and your income.
-- The currency of each row is the one in the `Price Currency` column (EUR if it is empty); the symbols €, $ and £ are
+- The currency of each row is the one in the `Price Currency` column; a row with an amount and no currency is left out, with a warning. The symbols €, $ and £ are
   removed from the amounts.
 
 ??? info "Data from an earlier version"

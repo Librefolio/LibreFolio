@@ -13,6 +13,7 @@ Export your transaction history as **CSV** from BUX and upload it in LibreFolio.
 - A dividend whose row gives the gross amount and the tax, and they add up to the net amount, is imported gross, with
   a **Tax** row [linked to it](../form.md#linked-charges), also when the tax takes all of it.
 - Any other dividend is the net amount, with no Tax row.
+- A row with an amount and no currency is left out, with a warning: the currency is never guessed.
 - Built from sample exports — some edge cases may not be covered yet.
 - Found an issue or want to document the export steps? [Open a report](../../../community/contribute.md) — contributions welcome!
 
