@@ -252,7 +252,7 @@
       "intesa_snapshot_no_cost": "« {name} » : l’instantané n’indique pas de coût fiscal ; l’Ajustement est donc créé sans coût.",
       "intesa_snapshot_empty": "L’instantané du patrimoine n’indique ni position ni liquidité.",
       "ca_no_account_neutral": "{count, plural, one {# opération est antérieure} other {# opérations sont antérieures}} au relevé de compte : {count, plural, one {elle est importée} other {elles sont importées}} avec des espèces neutres (un dépôt pour chaque achat, un retrait pour chaque remboursement).",
-      "crypto_fee_as_adjustment": "Ligne {row} : des frais payés en {currency} sont enregistrés comme un Ajustement.",
+      "crypto_fee_as_adjustment": "Ligne {row} : des frais de {amount} sont enregistrés comme un Ajustement.",
       "fee_refunds_as_interest": "{count, plural, one {# remboursement de frais a été importé} other {# remboursements de frais ont été importés}} comme intérêts (« Fee refund ») : c’est de l’argent rendu sur des frais, il compte donc dans les profits et pertes.",
       "ca_no_account_export": "Aucun export du compte : les espèces sont celles du seul dossier (coupons et remboursements), non comparées à la banque.",
       "ca_securities_empty": "Aucune transaction valide n’a été trouvée dans le fichier.",

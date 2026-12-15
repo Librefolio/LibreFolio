@@ -4,18 +4,21 @@
  * A backend message (a BRIM import notice, a data-quality issue) carries its figures as plain decimals in its params
  * (`"5.000000"`), and its wording used to interpolate them as sent. A caller states which params are figures, by NAME,
  * in a `MessageFigures` map — never guessed from a value's look — and `formatMessageFigures` writes each of them:
- *   - `money`: an amount in the currency named by the param `currency` of its entry → the shared money formatter with
- *     its default digits (two, as the app writes money), `personal`: masked under privacy, the currency kept;
- *   - `price`: a unit price in that currency → the same formatter with the price digits, `public` (never masked);
- *   - `quantity`: units of an asset in a transaction → the locale number without trailing zeros, never masked;
+ *   - `money`: an amount in the currency named by the param `currency` of its entry → the shared exact money formatter
+ *     on its text, every digit (2 at least: a message is a detail, DF-8h-5b), `personal`: masked under privacy, the
+ *     currency kept;
+ *   - `price`: a unit price in that currency → the same formatter, `public` (never masked);
+ *   - `quantity`: units of an asset in a transaction → the locale number, every digit, never masked;
  *   - `heldQuantity`: units of a lot or a position → the same number, masked under privacy (`maskableQuantity`).
  * The wording then names the currency once, through the amount: a template never writes `{currency}` after a money
  * or price param.
  *
- * Fallbacks, so a figure never loses its currency nor leaks under privacy: a currency that is not an ISO code (a
- * crypto ticker, a non-ISO value an older version stored) writes the locale number, masked as its kind, then the
- * currency as sent; a value that is not a plain decimal is written as sent (masked as its kind) with its currency; a
- * figure with no currency at all is written as a number only. A param the map does not name passes as sent.
+ * A currency is any code of the contract's shape (`isCurrencyCode`, three capital letters): a crypto ticker (BTC) is
+ * written like an ISO currency, with its symbol when the catalogue has one. Fallbacks, so a figure never loses its
+ * currency nor leaks under privacy: a code of another shape (lower case, a word) writes the locale number, every digit,
+ * masked as its kind, then the code as sent; a value that is not a plain decimal is written as sent (masked as its kind)
+ * with its currency; a figure with no currency at all is written as a number only. A param the map does not name passes
+ * as sent.
  * Formatting only: no figure is computed here.
  *
  * Call it where the message is rendered, inside a runes template: the privacy flag is read during the call, so the
@@ -23,8 +26,10 @@
  *
  * @module utils/currency/messageFigures
  */
-import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
-import {formatExactDecimal, priceFractionDigits} from '$lib/utils/core/formatFixed';
+import {formatExactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+import {isCurrencyCode} from '$lib/utils/currency/currencyCode';
+import {formatExactDecimal} from '$lib/utils/core/formatFixed';
+import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
 import {maskable, maskableQuantity, maskFormattedNumber, type AmountSensitivity} from '$lib/utils/privacy/maskable';
 
 /** What a param is, and for money and prices the param that names its currency. */
@@ -34,9 +39,6 @@ export type MessageFigure = {kind: 'money'; currency: string} | {kind: 'price'; 
 export type MessageFigures = Readonly<Record<string, MessageFigure>>;
 
 const PLAIN_DECIMAL = /^-?\d+(\.\d+)?$/;
-const CURRENCY_CODE = /^[A-Z]{3}$/;
-/** The digits a decimal keeps when it is written without a currency to size it. */
-const EXACT_DIGITS = 10;
 
 /** The value as a plain decimal string, or null when it is not one (a word, an exponent, a non-finite number). */
 function plainDecimal(value: unknown): string | null {
@@ -44,20 +46,16 @@ function plainDecimal(value: unknown): string | null {
     return PLAIN_DECIMAL.test(text) ? text : null;
 }
 
-function isoCurrency(code: unknown): code is string {
-    return typeof code === 'string' && CURRENCY_CODE.test(code);
-}
-
 /** A currency as sent, when there is one to name; null for an absent or blank one. */
 function namedCurrency(code: unknown): string | null {
     return typeof code === 'string' && code.trim() !== '' ? code.trim() : null;
 }
 
-/** An amount written with its ISO currency as the app writes money, masked under privacy; null when it cannot be. */
+/** An amount written with its currency, every digit (DF-8h-5b), masked under privacy; null when it cannot be. */
 export function formatMoneyFigure(value: unknown, currency: unknown): string | null {
     const decimal = plainDecimal(value);
-    if (decimal === null || !isoCurrency(currency)) return null;
-    return formatCurrencyAmountPlain(Number(decimal), currency, {sensitivity: 'personal'});
+    if (decimal === null || !isCurrencyCode(currency)) return null;
+    return formatExactCurrencyAmountPlain(decimal, currency, {sensitivity: 'personal'});
 }
 
 /**
@@ -72,9 +70,8 @@ export function formatMoneyFigureAnyCurrency(value: unknown, currency: unknown):
 
 function formatPriceFigure(value: unknown, currency: unknown): string | null {
     const decimal = plainDecimal(value);
-    if (decimal === null || !isoCurrency(currency)) return null;
-    const {min, max} = priceFractionDigits(decimal);
-    return formatCurrencyAmountPlain(Number(decimal), currency, {minFraction: min, maxFraction: max, sensitivity: 'public'});
+    if (decimal === null || !isCurrencyCode(currency)) return null;
+    return formatExactCurrencyAmountPlain(decimal, currency, {sensitivity: 'public'});
 }
 
 /**
@@ -84,7 +81,7 @@ function formatPriceFigure(value: unknown, currency: unknown): string | null {
 function formatFigureFallback(value: unknown, currency: unknown, sensitivity: AmountSensitivity): string | null {
     const decimal = plainDecimal(value);
     const code = namedCurrency(currency);
-    const number = decimal !== null ? maskFormattedNumber(formatExactDecimal(decimal, {minFrac: 2, maxFrac: EXACT_DIGITS}), sensitivity) : null;
+    const number = decimal !== null ? maskFormattedNumber(formatExactDecimal(decimal, {minFrac: 2, maxFrac: NO_DECIMAL_CAP}), sensitivity) : null;
     if (code === null) return number;
     const text = number ?? (typeof value === 'string' && value.trim() !== '' ? maskable(value.trim(), sensitivity) : null);
     return text === null ? null : `${text} ${code}`;
@@ -93,7 +90,7 @@ function formatFigureFallback(value: unknown, currency: unknown, sensitivity: Am
 function formatQuantityFigure(value: unknown, held: boolean): string | null {
     const decimal = plainDecimal(value);
     if (decimal === null) return null;
-    const written = formatExactDecimal(decimal, {maxFrac: EXACT_DIGITS});
+    const written = formatExactDecimal(decimal, {maxFrac: NO_DECIMAL_CAP});
     return held ? maskableQuantity(written) : written;
 }
 

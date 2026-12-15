@@ -49,8 +49,8 @@ const BRIM_FIGURES: MessageFigures = {
 };
 
 /**
- * A money figure of a todo, shown on its own: written with its ISO currency, a non-ISO one (a crypto ticker) after the
- * number, masked under privacy; null without a plain decimal or a currency.
+ * A money figure of a todo, shown on its own: every digit, with its currency (a crypto ticker too, DF-8h-5b); a code of
+ * another shape after the number; masked under privacy; null without a plain decimal or a currency.
  */
 export function formatBrimMoney(value: unknown, currency: unknown): string | null {
     return formatMoneyFigureAnyCurrency(value, currency);

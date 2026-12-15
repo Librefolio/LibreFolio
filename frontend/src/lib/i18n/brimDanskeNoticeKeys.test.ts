@@ -56,7 +56,7 @@ const WORDINGS: readonly Wording[] = [
     {namespace: 'brimNotice', code: 'balance_chain_broken', contexts: [{}]},
     // The notes K3c gave a code (L10b). Money rides as `amount` + `currency`, so the wizard masks it under privacy; Intesa's are the
     // ones written in free text before; Investimental's name an order; the Crédit Agricole notes count rows or take no value.
-    // `crypto_fee_as_adjustment` names no amount: its fee is in a crypto ticker, which the money figure writes with two decimals.
+    // `crypto_fee_as_adjustment` names its fee as `{amount}` (DF-8h-5b): every digit, in its crypto ticker.
     {namespace: 'brimNotice', code: 'crypto_fee_as_adjustment', contexts: [{row: 3, amount: '0.0001', currency: 'BTC'}]},
     {namespace: 'brimNotice', code: 'dividend_without_ticker_as_interest', contexts: [{row: 4, name: 'Probe Corp'}]},
     {namespace: 'brimNotice', code: 'reward_without_units', contexts: [{row: 5, name: 'Probe reward', date: '2026-01-02', amount: '1.50', currency: 'EUR'}]},

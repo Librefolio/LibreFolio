@@ -12,6 +12,7 @@
  * No calculation: the checks are the shape refusals the backend makes (D4), said before sending.
  */
 import {canonicalInput, compareDecimal, decimalSign, fractionToPercent, isWholeDecimal, percentToFraction} from '$lib/utils/core/exactDecimal';
+import {isCurrencyCode} from '$lib/utils/currency/currencyCode';
 
 export type ProfileGroup = 'orderMode' | 'buyFee' | 'sellFee' | 'conversion' | 'taxRegime';
 export const PROFILE_GROUPS: readonly ProfileGroup[] = ['orderMode', 'buyFee', 'sellFee', 'conversion', 'taxRegime'];
@@ -201,7 +202,7 @@ export function profileProblems(draft: ProfileDraft): ProfileProblem[] {
     const problems: ProfileProblem[] = [];
     for (const rule of draft.rules) {
         const add = (field: ProfileField, key: ProfileProblemKey) => problems.push({ruleKey: rule.key, field, key});
-        if (!/^[A-Z]{3}$/.test(rule.currency)) add('currency', 'currencyMissing');
+        if (!isCurrencyCode(rule.currency)) add('currency', 'currencyMissing');
         const step = canonicalInput(rule.step);
         if (step === null) add('step', 'notANumber');
         else if (decimalSign(step) !== 1) add('step', 'stepNotPositive');

@@ -6,9 +6,8 @@
  *   - `reward_without_units` rides its money as `amount` + `currency` in the context, so `brimNoticeValues` formats it as
  *     money and the wizard hides it under privacy; the currency stays. The amount's digits are in the text with privacy off
  *     and gone with it on, the placeholder is there;
- *   - `crypto_fee_as_adjustment` names no amount: its currency is a crypto ticker, and the money figure takes a three-letter
- *     ticker for an ISO code and writes two decimals (0.0001234 BTC would read «0.00 BTC»). The wording keeps the row and the
- *     ticker; the figure is on the row it names.
+ *   - `crypto_fee_as_adjustment` names its fee (DF-8h-5b): every digit, in the crypto ticker it was paid in, masked under
+ *     privacy with the ticker kept.
  * Proved on the real wordings of the catalogue source (never frozen here).
  *
  * Registered in `scripts/test_runner/_frontend_utility.py`, in the Vitest list of `front_utility_unit` (action `core-unit`).
@@ -76,11 +75,25 @@ describe('crypto_fee_as_adjustment', () => {
         expect(resolveBrimNoticeMessage(notice('crypto_fee_as_adjustment', context), t)).not.toBe('plugin fallback text');
     });
 
-    it.each([false, true])('writes no figure of the fee, privacy %s, and keeps the ticker', (privacy) => {
-        setPrivacyEnabled(privacy);
+    it('shows the fee, every digit, with its ticker (DF-8h-5b)', () => {
+        const shown = resolveBrimNoticeMessage(notice('crypto_fee_as_adjustment', context), t);
+        expect(shown).toContain('0.0001234');
+        expect(shown).not.toContain('0.00 ');
+        expect(shown).toContain('BTC');
+    });
+
+    it.each(['en', 'it', 'fr', 'es'])('the %s wording names the fee as {amount}, and no {currency} after it', (lang) => {
+        const source = JSON.parse(readFileSync(new URL(`./import/i18n/${lang}.json`, import.meta.url), 'utf8'));
+        const text = String(source?.importWizard?.brimNotice?.crypto_fee_as_adjustment ?? '');
+        expect(text).toContain('{amount}');
+        expect(text).not.toContain('{currency}');
+    });
+
+    it('hides the fee under privacy and keeps its ticker', () => {
+        setPrivacyEnabled(true);
         const shown = resolveBrimNoticeMessage(notice('crypto_fee_as_adjustment', context), t);
         expect(shown).not.toContain('0.0001234');
-        expect(shown).not.toContain('0.00 ');
+        expect(shown).toContain(PRIVACY_PLACEHOLDER);
         expect(shown).toContain('BTC');
     });
 });
