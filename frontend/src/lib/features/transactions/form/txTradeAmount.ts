@@ -7,14 +7,16 @@
  * own). The backend never sees the unit price: it receives the amount, which it validates like any other.
  *
  * The convention is the whole app's, the market quote's (`financial_math/valuation.py`): `amount = quantity /
- * quote_base_quantity × price`. A bond quoted on base 100 is entered the way its quote is read. The result is rounded
- * half-even to the scale of the column that keeps it (an amount 6 decimals, a unit price 12), so what the form shows is
- * what is stored.
+ * quote_base_quantity × price`. A bond quoted on base 100 is entered the way its quote is read. The result is exact when
+ * it has at most 15 significant digits, and rounded half-even at its 15th otherwise (DF-8, the backend's
+ * `round_to_significant`): a value keeps every decimal place within its 15 digits, so what the form shows is what is
+ * stored.
  *
  * ## Arithmetic
  *
  * Exact, on integers: every decimal is read as `coefficient × 10^-scale` (a `BigInt` and a count of fraction digits),
- * the product or the quotient is formed as one fraction, and that fraction is rounded once at the end. A `number` is
+ * the product or the quotient is formed as one fraction, and that fraction is rounded once at the end, at its 15th
+ * significant digit. A `number` is
  * never used: with 15 significant digits a float already gets the decimals wrong. There is no library behind it.
  *
  * ## Who drives
@@ -29,9 +31,9 @@
  * trade amount plus or minus the charges, per currency. A read-only line, never a field: every voice is only itself, so
  * the trade amount never holds its charges (developer decisions of 12/11/2026), and there is no sum across currencies.
  *
- * @financial-math-exception W5-9 (#47), the transaction form: the amount of a trade from the unit price the user types, or the unit price from the amount (quantity / quote_base_quantity × price), exact decimal arithmetic rounded half-even to the stored scales; and (project 66, F1) the total of a parent with its linked charges, «Addebito totale» / «Netto incassato», one exact sum per currency of the amounts the user types
+ * @financial-math-exception W5-9 (#47), the transaction form: the amount of a trade from the unit price the user types, or the unit price from the amount (quantity / quote_base_quantity × price), exact decimal arithmetic rounded half-even at the 15th significant digit (DF-8); and (project 66, F1) the total of a parent with its linked charges, «Addebito totale» / «Netto incassato», one exact sum per currency of the amounts the user types
  */
-import {decimalDigitCounts, REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
+import {decimalDigitCounts, ratioToSignificantDigits as ratio, REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
 
 /** The two values that can be typed. */
 export type TradeAmountDriver = 'amount' | 'unit_price';
@@ -63,30 +65,18 @@ export function driverAfterEdit(current: TradeAmountDriver, edit: TradeAmountEdi
     return current;
 }
 
-/** The decimals each value keeps in the backend (`db/precision.py`): quantity 10, amount 6, unit price 12. */
-const QUANTITY_DECIMALS = 10;
-export const AMOUNT_DECIMALS = 6;
-export const UNIT_PRICE_DECIMALS = 12;
-
-/** A value to calculate from: a canonical positive decimal inside its column's limits. */
-function isAskable(text: string, maxDecimals: number): boolean {
+/** A value to calculate from: a canonical positive decimal of at most 15 significant digits, every decimal place within
+ *  them (DF-8: no column limits the decimals). */
+function isAskable(text: string): boolean {
     const counts = decimalDigitCounts(text);
     if (counts === null || counts.stripped === '0' || counts.stripped.startsWith('-')) return false;
-    return counts.fractionDigits <= maxDecimals && counts.significantDigits <= REAL_SIGNIFICANT_DIGITS;
+    return counts.significantDigits <= REAL_SIGNIFICANT_DIGITS;
 }
 
 /** A positive decimal text as `coefficient × 10^-scale`. Only called on text `isAskable` accepted: no sign, no exponent. */
 function scaled(text: string): {coefficient: bigint; scale: number} {
     const [integer, fraction = ''] = text.split('.');
     return {coefficient: BigInt(`${integer || '0'}${fraction}`), scale: fraction.length};
-}
-
-/** `numerator / denominator` rounded half-even to an integer; both positive. */
-function divideHalfEven(numerator: bigint, denominator: bigint): bigint {
-    const quotient = numerator / denominator;
-    const twiceRemainder = (numerator % denominator) * 2n;
-    if (twiceRemainder > denominator || (twiceRemainder === denominator && quotient % 2n === 1n)) return quotient + 1n;
-    return quotient;
 }
 
 /** An integer `coefficient × 10^-scale` as plain text: no exponent, no trailing zeros in the fraction, `0` for zero. */
@@ -98,42 +88,36 @@ function plain(coefficient: bigint, scale: number): string {
     return fraction === '' ? integer : `${integer}.${fraction}`;
 }
 
-/** `numerator / denominator` rounded half-even to `scale` decimals, as plain text. */
-function ratio(numerator: bigint, denominator: bigint, scale: number): string {
-    return plain(divideHalfEven(numerator * 10n ** BigInt(scale), denominator), scale);
-}
-
 /** The base the asset's quote refers to, as the backend reads it (`normalize_quote_base_quantity`): a missing or non-positive one is 1. */
 function quoteBase(value: number): bigint {
     return Number.isInteger(value) && value > 0 ? BigInt(value) : 1n;
 }
 
-/** The amount of `quantity` units at `unitPrice` per `quoteBaseQuantity` units, rounded half-even to the amount's 6 decimals. */
+/** The amount of `quantity` units at `unitPrice` per `quoteBaseQuantity` units, exact or rounded half-even at its 15th significant digit. */
 export function amountFromUnitPrice(quantity: string, unitPrice: string, quoteBaseQuantity: number): string {
     const q = scaled(quantity);
     const p = scaled(unitPrice);
-    return ratio(q.coefficient * p.coefficient, 10n ** BigInt(q.scale + p.scale) * quoteBase(quoteBaseQuantity), AMOUNT_DECIMALS);
+    return ratio(q.coefficient * p.coefficient, 10n ** BigInt(q.scale + p.scale) * quoteBase(quoteBaseQuantity));
 }
 
-/** The unit price (per `quoteBaseQuantity` units) that `amount` paid for `quantity` units, rounded half-even to the price's 12 decimals. */
+/** The unit price (per `quoteBaseQuantity` units) that `amount` paid for `quantity` units, exact or rounded half-even at its 15th significant digit. */
 export function unitPriceFromAmount(quantity: string, amount: string, quoteBaseQuantity: number): string {
     const q = scaled(quantity);
     const a = scaled(amount);
-    return ratio(a.coefficient * 10n ** BigInt(q.scale) * quoteBase(quoteBaseQuantity), q.coefficient * 10n ** BigInt(a.scale), UNIT_PRICE_DECIMALS);
+    return ratio(a.coefficient * 10n ** BigInt(q.scale) * quoteBase(quoteBaseQuantity), q.coefficient * 10n ** BigInt(a.scale));
 }
 
 /**
  * The value that follows from the form's state, or `null` when there is nothing to calculate: the asset is not known
- * yet, or the quantity or the driving value is blank, zero, not positive, not a number, or past the limits the backend
- * keeps (quantity 10 decimals, amount 6, unit price 12, 15 significant digits). A refused value is already red in its
- * own field.
+ * yet, or the quantity or the driving value is blank, zero, not positive, not a number, or past the 15 significant
+ * digits the backend keeps. A refused value is already red in its own field.
  */
 export function calculateTradeValue(input: TradeAmountInput): TradeAmountResult | null {
-    if (input.quoteBaseQuantity === undefined || input.quoteBaseQuantity === null || !isAskable(input.quantity, QUANTITY_DECIMALS)) return null;
+    if (input.quoteBaseQuantity === undefined || input.quoteBaseQuantity === null || !isAskable(input.quantity)) return null;
     if (input.driver === 'unit_price') {
-        return isAskable(input.unitPrice, UNIT_PRICE_DECIMALS) ? {mode: 'price_to_amount', result: amountFromUnitPrice(input.quantity, input.unitPrice, input.quoteBaseQuantity)} : null;
+        return isAskable(input.unitPrice) ? {mode: 'price_to_amount', result: amountFromUnitPrice(input.quantity, input.unitPrice, input.quoteBaseQuantity)} : null;
     }
-    return isAskable(input.amount, AMOUNT_DECIMALS) ? {mode: 'amount_to_price', result: unitPriceFromAmount(input.quantity, input.amount, input.quoteBaseQuantity)} : null;
+    return isAskable(input.amount) ? {mode: 'amount_to_price', result: unitPriceFromAmount(input.quantity, input.amount, input.quoteBaseQuantity)} : null;
 }
 
 /**
@@ -189,11 +173,11 @@ function signedAmount(text: string): {coefficient: bigint; scale: number} | null
     return scaled(magnitude);
 }
 
-/** A magnitude inside an amount's limits (6 decimals, 15 significant digits); zero is allowed here. */
+/** A magnitude inside an amount's limit (15 significant digits, every decimal place within them); zero is allowed here. */
 function isAmount(text: string): boolean {
     const counts = decimalDigitCounts(text);
     if (counts === null || counts.stripped.startsWith('-')) return false;
-    return counts.fractionDigits <= AMOUNT_DECIMALS && counts.significantDigits <= REAL_SIGNIFICANT_DIGITS;
+    return counts.significantDigits <= REAL_SIGNIFICANT_DIGITS;
 }
 
 /**
