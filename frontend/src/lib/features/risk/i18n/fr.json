@@ -481,7 +481,6 @@
         "volatility": "Volatilité",
         "beta": "Bêta",
         "activeReturn": "Écart",
-        "activeReturnOverPeriod": "Écart sur la période",
         "trackingError": "Tracking error",
         "informationRatio": "Ratio d'information",
         "activeDocs": "Ce que mesurent l'écart, la tracking error et le ratio d'information",
@@ -525,6 +524,21 @@
           "notHeld": "Pas dans le portefeuille : l'indice de référence est là pour la comparaison.",
           "expectedReturnShort": "Rend. annuel",
           "namedHelp": "{name}\n{help}"
+        },
+        "active": {
+          "differenceHint": "portefeuille {portfolio}, référence {benchmark} sur la période",
+          "trackingHint": "l'écart annuel avec la référence varie en général d'environ {spread}",
+          "paid": "s'écarter de la référence a été payant",
+          "notPaid": "s'écarter de la référence n'a pas été payant",
+          "caption": "Du {start} au {end}, sur la composition actuelle"
+        },
+        "bars": {
+          "title": "Rendement par année : le portefeuille et les références",
+          "legend": "Séries du graphique",
+          "portfolio": "Portefeuille",
+          "note": "Chaque groupe est une année civile ; une année marquée * n'est pas entière (elle commence plus tard, ou va jusqu'à aujourd'hui). Les barres du portefeuille utilisent la composition actuelle, comme le reste de cette section, et composées elles donnent l'écart ci-dessus. Les références sont les actifs marqués « Référence » ; celle choisie en haut vient en premier.",
+          "partial": "du {start} au {end}",
+          "unavailable": "Non mesurable sur cette période"
         }
       },
       "l4": {

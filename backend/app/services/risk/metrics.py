@@ -154,6 +154,63 @@ def compounded_return(returns: Sequence[float]) -> float:
     return wealth - 1.0
 
 
+@dataclass(frozen=True, slots=True)
+class CalendarYearReturn:
+    """One calendar year of one or more return series on the same dates.
+
+    ``start`` is the date the year's first return runs from (the last observation before it,
+    or the baseline), ``end`` the year's last observation. ``complete`` says the year is
+    measured from its first day to its last: entered from the year before, and either
+    followed by a later observation or closed by a window that reaches 31 December.
+    """
+
+    year: int
+    start: date
+    end: date
+    returns: tuple[float, ...]
+    complete: bool
+
+
+def calendar_year_returns(
+    baseline: date,
+    dates: Sequence[date],
+    series: Sequence[Sequence[float]],
+    *,
+    window_end: date,
+) -> list[CalendarYearReturn]:
+    """Compound each series' simple returns year by year (CF-6c, the yearly bars of risk level 3).
+
+    Every series holds one simple return per date, each running from the date before it (the
+    baseline for the first). A return is counted in the year of its date, so one spanning New
+    Year (29 December → 3 January) belongs to the year it ends in. Compounded, a series' yearly
+    returns give back its return over the whole window.
+    """
+    if any(len(values) != len(dates) for values in series):
+        raise ValueError("every series needs one return per date")
+    if any(later <= earlier for earlier, later in zip([baseline, *dates], dates, strict=False)):
+        raise ValueError("dates must be strictly increasing and after the baseline")
+    years: list[CalendarYearReturn] = []
+    first = 0
+    while first < len(dates):
+        year = dates[first].year
+        last = first
+        while last + 1 < len(dates) and dates[last + 1].year == year:
+            last += 1
+        start = dates[first - 1] if first > 0 else baseline
+        followed = last + 1 < len(dates) or window_end >= date(year, 12, 31)
+        years.append(
+            CalendarYearReturn(
+                year=year,
+                start=start,
+                end=dates[last],
+                returns=tuple(compounded_return(values[first : last + 1]) for values in series),
+                complete=start < date(year, 1, 1) and followed,
+            )
+        )
+        first = last + 1
+    return years
+
+
 def sample_variance(values: Sequence[float]) -> float:
     """Return unbiased sample variance (ddof=1)."""
     values = _finite_values(values)
@@ -1251,6 +1308,7 @@ def _bars_between_the_cuts(pinned: float, green: float | None, width: float, spa
 __all__ = [
     "NORMAL_PEARSON_KURTOSIS",
     "ZERO_TOLERANCE",
+    "CalendarYearReturn",
     "ComparisonSummary",
     "ContributionSummary",
     "DrawdownSummary",
@@ -1267,6 +1325,7 @@ __all__ = [
     "annualized_volatility",
     "best_horizon_window",
     "beta",
+    "calendar_year_returns",
     "comparison_summary",
     "compounded_return",
     "correlation_matrix",
