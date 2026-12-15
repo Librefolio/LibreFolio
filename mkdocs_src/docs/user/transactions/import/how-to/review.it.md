@@ -67,9 +67,10 @@ Per una banca i cui file riportano i saldi, come un set di Danske Bank o Crédit
 ## 💾 Salva nel workspace bulk {: #save }
 
 Le righe arrivano nel workspace bulk non ancora salvate. Controllale o modificale, quindi fai clic su **Salva tutto**: attende
-le righe elencate in rosso e chiede prima di salvare i valori elencati in ambra che non hai verificato (**Salva comunque**). I decimali non hanno limite: una commissione di 0,02600996 viene salvata come è scritta. Una riga la cui quantità,
-il cui importo in liquidità o il cui costo di carico per unità ha più di 15 cifre significative viene rifiutata in **Salva tutto**, con il
-valore massimo nel messaggio (*Quantità: Al massimo 15 cifre significative*): LibreFolio non arrotonda mai questi valori.
+le righe elencate in rosso e chiede prima di salvare i valori elencati in ambra che non hai verificato (**Salva comunque**). I decimali non hanno limite: una commissione di 0,02600996 viene salvata come è scritta. Una quantità,
+un importo in liquidità o un costo di carico per unità con più di 15 cifre significative viene arrotondato alla 15ª quando il file viene letto, e
+un avviso della revisione li elenca uno per uno, con il valore del file e quello salvato. Un valore con più cifre prima della virgola di quante
+LibreFolio ne conservi viene rifiutato in **Salva tutto**, con il valore massimo nel messaggio (*Quantità: Al massimo 15 cifre prima della virgola*).
 Le date delle transazioni possono risalire fino all'anno 1 e arrivare fino a domani. Una riga datata prima del 1900 è contrassegnata in ambra nella revisione (una nota sopra la tabella ne conta il numero) e il workspace bulk chiede una volta di confermarle, poiché una data del genere è di solito un errore di battitura; una volta confermata, viene salvata come qualsiasi altra. Una riga datata dopo domani viene rifiutata in **Salva tutto**, con l'ultimo giorno consentito nel messaggio (*Data: Non successiva al 2026-10-18* quando oggi è il 17 ottobre 2026).
 
 Una riga che introduce unità — una **Rettifica** che aggiunge unità, o il lato ricevente di un
