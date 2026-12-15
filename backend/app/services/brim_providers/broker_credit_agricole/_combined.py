@@ -352,7 +352,7 @@ class CombinedParser:
                 excluded[entry.reason or "invalid"].append(entry)
         booking.link_charges()
         booking.attach_maturity_notices()
-        notices = [*self._excluded_notices(excluded), *self._no_account_notices(), *self._computed_opening_notices(), *self._mismatch_notices(mismatched), *booking.warnings, *booking.notices()]
+        notices = [*self._excluded_notices(excluded), *self._no_account_export_notices(), *self._no_account_notices(), *self._computed_opening_notices(), *self._mismatch_notices(mismatched), *booking.warnings, *booking.notices()]
         if not booking.transactions and not notices:
             notices.append(BRIMNotice(severity="warning", code="ca_securities_empty", message="Nessuna transazione valida trovata nel file"))
         logger.info("Crédit Agricole combined file parsed", transaction_count=len(booking.transactions), warning_count=len(notices), asset_count=len(booking.extracted_assets), field_todo_count=len(booking.field_todos))
@@ -453,6 +453,13 @@ class CombinedParser:
             comment = EXCLUDED_COMMENTS.get(reason, "Queste righe non vengono importate. Se una di loro è un movimento vero, inseriscilo a mano.")
             notices.append(BRIMNotice(severity=EXCLUDED_SEVERITY.get(reason, "warning"), code=f"excluded_{reason}", message=message, evidence=self._row_evidence(entries, comment), context={"count": len(entries), "reason": reason}))
         return notices
+
+    def _no_account_export_notices(self) -> List[BRIMNotice]:
+        """One info note when the set holds no account row at all (a securities export imported alone): the cash is the dossier's own."""
+        if any(entry.account is not None for entry in self.entries) or self.truth_cash or self.verifications:
+            return []  # an account export that states its balances is there, even with no movement row
+        message = "Nessun export del conto: la cassa è quella del solo dossier (cedole e rimborsi), non confrontata con la banca."
+        return [BRIMNotice(severity="info", code="ca_no_account_export", message=message, context=None)]
 
     def _no_account_notices(self) -> List[BRIMNotice]:
         """One info note for the rows imported with no account export: each has its neutral cash leg."""
