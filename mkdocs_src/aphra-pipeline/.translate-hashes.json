@@ -1142,7 +1142,7 @@
     }
   },
   "admin/filesystem.en.md": {
-    "md5": "9c869c7c894040be4c0523f5a4da4707",
+    "md5": "d9a207404a52092cafc6aba52a52ffd0",
     "langs_done": [
       "es",
       "fr",
@@ -1162,7 +1162,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 207.9,
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-15T19:24:16.121882+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1175,7 +1175,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 241.2,
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-15T19:24:16.121882+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1188,7 +1188,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 233.2,
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-15T19:24:16.121882+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -4947,7 +4947,7 @@
     }
   },
   "user/transactions/import/etoro.en.md": {
-    "md5": "feaf97a385dc2a43a785e28b06500d3b",
+    "md5": "a74b83c5816166704f6fe3fd22619bb1",
     "langs_done": [
       "es",
       "fr",
@@ -4967,7 +4967,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 905.2,
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T19:24:28.046273+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -4980,7 +4980,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 966.0,
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T19:24:28.046273+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -4993,7 +4993,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 520.1,
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T19:24:28.046273+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -5259,7 +5259,7 @@
     }
   },
   "user/transactions/import/generic-csv.en.md": {
-    "md5": "5d58efb29abe44c0134bb650011b4045",
+    "md5": "329961bb92a1a3895706fad05381bfab",
     "langs_done": [
       "es",
       "fr",
@@ -5279,7 +5279,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 800.0,
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T19:24:19.761205+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -5292,7 +5292,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 943.5,
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T19:24:19.761205+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -5307,7 +5307,7 @@
         "elapsed_s": 971.5,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 8\n\n1. HEADING_COUNT: '##' headings — source=5, translated=8 (Δ+3)\n2. HEADING_COUNT: '###' headings — source=3, translated=4 (Δ+1)\n3. HEADING_STRUCTURE: heading level sequence differs.\n  Source:     [1, 2, 2, 3, 3, 2, 2, 3, 2]\n  Translated: [1, 2, 2, 3, 3, 2, 2, 3, 3, 2, 2, 2, 2]\n4. LINK_URLS: URL set differs.\n5. LINK_COUNT: source=9, translated=11 (Δ+2)\n  L124: src=1 trn=0\n    EN: - 🧙 **[How to Import](how-to.md)** — the Import Wizard, step by step\n    TR: ---\n  L125: src=1 trn=0\n    EN: - 🏦 **[Supported Brokers](index.md)** — check first whether your broker has its own importer\n    TR: \n  L126: src=1 trn=0\n    EN: - 🛠️ **[Generic CSV technical specification](../../../developer/backend/brim/generic_csv.md)** — the full format, for sc\n    TR: ## 🔄 Convertir un informe personalizado\n  L129: src=0 trn=1\n    EN: \n    TR: **[especificación técnica de CSV genérico](../../../developer/backend/brim/generic_csv.md)** describe\n  L138: src=0 trn=1\n    EN: \n    TR: **[especificación técnica de CSV genérico](../../../developer/backend/brim/generic_csv.md)** describe\n  L154: src=0 trn=1\n    EN: \n    TR: - 🧙 **[Cómo importar](how-to.md)** — el Asistente de importación, paso a paso\n  L155: src=0 trn=1\n    EN: \n    TR: - 🏦 **[Brókers compatibles](index.md)** — comprueba primero si tu bróker tiene su propio importador\n  L156: src=0 trn=1\n    EN: \n    TR: - 🛠️ **[Especificación técnica de CSV genérico](../../../developer/backend/brim/generic_csv.md)** — el formato completo,\n  … and more (showing first 8 mismatches)\n6. HORIZONTAL_RULES: source=3, translated=6 (Δ+3)\n7. BOLD_MARKERS: source=43, translated=46 (Δ+3)\n  L124: src=1 trn=0\n    EN: - 🧙 **[How to Import](how-to.md)** — the Import Wizard, step by step\n    TR: ---\n  L125: src=1 trn=0\n    EN: - 🏦 **[Supported Brokers](index.md)** — check first whether your broker has its own importer\n    TR: \n  L126: src=1 trn=0\n    EN: - 🛠️ **[Generic CSV technical specification](../../../developer/backend/brim/generic_csv.md)** — the full format, for sc\n    TR: ## 🔄 Convertir un informe personalizado\n  L129: src=0 trn=1\n    EN: \n    TR: **[especificación técnica de CSV genérico](../../../developer/backend/brim/generic_csv.md)** describe\n  L138: src=0 trn=1\n    EN: \n    TR: **[especificación técnica de CSV genérico](../../../developer/backend/brim/generic_csv.md)** describe\n  L146: src=0 trn=1\n    EN: \n    TR: Los formatos admitidos son `YYYY-MM-DD`, `DD/MM/YYYY` y `MM/DD/YYYY`. Los valores `settlement_date` y `transaction_date`\n  L154: src=0 trn=1\n    EN: \n    TR: - 🧙 **[Cómo importar](how-to.md)** — el Asistente de importación, paso a paso\n  L155: src=0 trn=1\n    EN: \n    TR: - 🏦 **[Brókers compatibles](index.md)** — comprueba primero si tu bróker tiene su propio importador\n  … and more (showing first 8 mismatches)\n8. LINE_COUNT: source=35 blocks (127 lines), translated=47 blocks (157 lines) (Δ+12 blocks, >15% difference)\n\nSOURCE_OUTLINE (for reference):\n  # <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path fill=\"currentColor\" d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6m1.8 18H14v-2h1.8v2m0-3H14v-2h1.8v2m0-3H14V9.8h1.8v4.2M13 9V3.5L18.5 9H13M6 20V4h5v7h7v9H6z\"/></svg> Generic CSV\n    ## 🎯 When to Use\n    ## ⚙️ How to Import It\n      ### 🧯 If Something Goes Wrong\n      ### 📅 Date format {: #day-month-order }\n    ## 🔄 Converting a Custom Report\n    ## 📋 Column Reference {: #column-reference }\n      ### 🏷️ Valid `type` values\n    ## 🔗 Related",
         "final_structural_issues": 8,
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T19:24:19.761205+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -5727,7 +5727,7 @@
     }
   },
   "user/transactions/import/freetrade.en.md": {
-    "md5": "b61029edc31237e0331c25ce468d6f75",
+    "md5": "32f55b379828eda13ca904fb596affb6",
     "langs_done": [
       "es",
       "fr",
@@ -5747,7 +5747,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. ADMONITION_EMPTY_LINE: 1 admonition(s) missing empty line after directive (lines [4]). Add a blank line between the !!! directive and the indented body — without it Prettier will strip the indentation and break the box.\n\nSOURCE_OUTLINE (for reference):\n  # 🏦 Freetrade\n    ## How to Export\n    ## Notes\n    ## 🔗 Developer Reference",
         "structural_issues": 1,
         "elapsed_s": 36.6,
-        "stamped_at": "2026-12-15T10:16:30.142310+00:00",
+        "stamped_at": "2026-12-15T19:24:23.816412+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -5760,7 +5760,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. ADMONITION_EMPTY_LINE: 1 admonition(s) missing empty line after directive (lines [4]). Add a blank line between the !!! directive and the indented body — without it Prettier will strip the indentation and break the box.\n\nSOURCE_OUTLINE (for reference):\n  # 🏦 Freetrade\n    ## How to Export\n    ## Notes\n    ## 🔗 Developer Reference",
         "structural_issues": 1,
         "elapsed_s": 32.7,
-        "stamped_at": "2026-12-15T10:16:30.142310+00:00",
+        "stamped_at": "2026-12-15T19:24:23.816412+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -5773,7 +5773,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. ADMONITION_EMPTY_LINE: 1 admonition(s) missing empty line after directive (lines [4]). Add a blank line between the !!! directive and the indented body — without it Prettier will strip the indentation and break the box.\n\nSOURCE_OUTLINE (for reference):\n  # 🏦 Freetrade\n    ## How to Export\n    ## Notes\n    ## 🔗 Developer Reference",
         "structural_issues": 1,
         "elapsed_s": 32.5,
-        "stamped_at": "2026-12-15T10:16:30.142310+00:00",
+        "stamped_at": "2026-12-15T19:24:23.816412+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -7581,7 +7581,7 @@
     }
   },
   "user/transactions/import/avanza.en.md": {
-    "md5": "120ab438a1ce4926405063048474aa66",
+    "md5": "87e2d355faab98fb4c0669356a719905",
     "langs_done": [
       "es",
       "fr",
@@ -7590,15 +7590,15 @@
     "last_translated": "2026-07-22T10:06:25.975277+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-15T10:16:20.143705+00:00",
+        "stamped_at": "2026-12-15T19:24:35.419911+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-15T10:16:20.143705+00:00",
+        "stamped_at": "2026-12-15T19:24:35.419911+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-15T10:16:20.143705+00:00",
+        "stamped_at": "2026-12-15T19:24:35.419911+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -7656,7 +7656,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
   },
   "user/transactions/import/bux.en.md": {
-    "md5": "9e5f5a1bf8099d947e55986196031c42",
+    "md5": "fff3fa6b728586688379b3a5472d2082",
     "langs_done": [
       "es",
       "fr",
@@ -7665,15 +7665,15 @@
     "last_translated": "2026-07-22T10:06:25.975277+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-15T10:16:25.738786+00:00",
+        "stamped_at": "2026-12-15T19:24:31.695863+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-15T10:16:25.738786+00:00",
+        "stamped_at": "2026-12-15T19:24:31.695863+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-15T10:16:25.738786+00:00",
+        "stamped_at": "2026-12-15T19:24:31.695863+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -7961,7 +7961,7 @@
     }
   },
   "user/transactions/import/swissquote.en.md": {
-    "md5": "c59e80933f61430e9c11f2fc69178f40",
+    "md5": "621e2da5de8153a7398f960c4f8064ff",
     "langs_done": [
       "es",
       "fr",
@@ -7979,7 +7979,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 739.8,
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-15T19:24:38.929955+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -7992,7 +7992,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 853.4,
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-15T19:24:38.929955+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -8005,7 +8005,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 395.7,
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-15T19:24:38.929955+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -17800,7 +17800,7 @@
     }
   },
   "admin/connection_proxy/index.en.md": {
-    "md5": "26370c2910752271fb6d94c076f007b6",
+    "md5": "a6e9eb69cd4cf05b1ef4928427e2d943",
     "langs_done": [
       "es",
       "fr",
@@ -17809,15 +17809,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-15T19:19:04.572012+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-15T19:19:04.572012+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-15T19:19:04.572012+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17846,7 +17846,7 @@
     }
   },
   "admin/connection_proxy/per_proxy.en.md": {
-    "md5": "77fb2686620ff4a334bfdf6d0691fe85",
+    "md5": "c2b4c9d4d29289af7d92dc79decac4d5",
     "langs_done": [
       "es",
       "fr",
@@ -17855,15 +17855,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-15T19:19:07.779690+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-15T19:19:07.779690+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-15T19:19:07.779690+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -18513,7 +18513,7 @@
     }
   },
   "admin/configuration_security/index.en.md": {
-    "md5": "87ab3f81c3e7fd8fcc7b90a3b38caca2",
+    "md5": "5bc0a5e0873dd5dcc9958b2ac6b6c50c",
     "langs_done": [
       "es",
       "fr",
@@ -18522,15 +18522,15 @@
     "last_translated": "2026-12-11T12:00:37.512629+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-15T19:19:01.333365+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-15T19:19:01.333365+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-15T19:19:01.333365+00:00",
         "stamped_by": "translate-stamp"
       }
     }

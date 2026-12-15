@@ -31,13 +31,25 @@ LibreFolio lee la hoja **Account Activity** del extracto de cuenta de eToro, gua
 | Deposit | **Depósito** |
 | Withdraw Request | **Retiro** |
 | Withdraw Fee, Withdrawal Conversion Fee, Conversion Fee | **Comisión**, cuando el importe no es cero; una comisión de retiro se [vincula a su retiro](#withdrawal-fee) |
-| Overnight fee (CFD financing) | **Comisión**, cuando el importe no es cero: un coste del dinero, sin activo |
+| Overnight fee (CFD financing) | **Comisión**, cuando el importe no es cero, [vinculada a su posición](#position-charges) |
 | Overnight refund (CFD financing given back) | **Interés**: dinero devuelto (importe positivo), sin activo y con una descripción que empieza por *overnight refund* |
-| SDRT (impuesto de timbre del Reino Unido) | **Impuesto**, sobre el instrumento de la fila |
+| SDRT (impuesto de timbre del Reino Unido) | **Impuesto**, sobre el instrumento de la fila, [vinculado a su posición](#position-charges) |
 
 El instrumento proviene de **Details** (por ejemplo, `NKE/USD`) y la cantidad procede de **Units**.
 
 Cualquier otro tipo se omite con una advertencia.
+
+### 📎 Comisiones e impuestos en su posición {: #position-charges }
+
+eToro numera cada posición en la columna **Position ID**. Una comisión o un impuesto con el número de una fila
+**Open Position** se [vincula](../form.md#linked-charges) a esa compra y toma su instrumento.
+Conserva la columna en tu CSV.
+
+??? info "Una comisión o un impuesto que queda solo"
+
+    Queda sin vincular cuando el archivo no contiene la apertura de su posición, o contiene dos con el mismo
+    número. Una comisión overnight entonces no tiene instrumento. Para que se vincule, empieza el extracto antes de que
+    se abriera la posición.
 
 ### 📎 La comisión de un retiro {: #withdrawal-fee }
 
@@ -59,11 +71,11 @@ están en la misma moneda. Si no, la comisión queda sola. Los importes no cambi
   **solicitud de retiro** completa, a la que se vincula cuando es posible. Compara ambas con tu extracto: si la comisión ya se descontó del
   dinero retirado, desactívala en [Revisión](how-to/review.md).
 - **CFDs**: se convierten en compras y ventas ordinarias del instrumento, como si fueran acciones reales. Sus **comisiones
-  overnight** se importan como transacciones independientes de tipo **Comisión**, sin activo: contrasta esas posiciones y
+  overnight** son transacciones independientes de tipo **Comisión**: contrasta esas posiciones y
   sus costes con tu extracto.
 - **Comisiones y devoluciones overnight.** Las comisiones se importan como **Comisión** y las devoluciones como **Interés**: el
   coste overnight que realmente pagaste, neto de devoluciones, es la diferencia entre las comisiones y las devoluciones. Una devolución aparece
-  como ingreso, por lo que un informe de tus ingresos la incluye.
+  como ingreso, por lo que un informe de tus ingresos la incluye. Una devolución no tiene instrumento, aunque su comisión sí lo tenga.
 
 ## 🚧 Limitaciones conocidas {: #known-limitations }
 
