@@ -1877,6 +1877,15 @@ def services_asset_profile_store(verbose: bool = False, test_names: list = None)
     return run_command(cmd, "Asset profile store tests", verbose=verbose)
 
 
+def services_asset_coupon_calendar(verbose: bool = False, test_names: list = None) -> bool:
+    """Run the coupon calendar of a list of assets: the profile's rule read once, the calendar counted (PF-C2)."""
+    print_section("Services: Asset Coupon Calendar")
+    print_info("Testing: backend/app/services/assets/coupons.py")
+    print_info("Tests: three assets in one call in order (calendar, missing voice, Asset not found); profile read once for the list; rule changed by hand, nothing stored; floating from the history; reference and today; known_since; step-up; corrupt value absent")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_asset_coupon_calendar.py", test_names)
+    return run_command(cmd, "Asset coupon calendar tests", verbose=verbose)
+
+
 def services_asset_profile_freshness(verbose: bool = False, test_names: list = None) -> bool:
     """Run «now» not up to date for the volatile voices of the asset profile (project 68, lot D1d)."""
     print_section("Services: Asset Profile Freshness")
@@ -4418,6 +4427,16 @@ Note: No backend server required.
         desc="Project 68 A3: profile_today is the date in scheduler_timezone (UTC when not set or not a zone); current_rows is each voice's last row in (read_on, id) order; write_values writes only when the stored form differs from now whoever wrote either (spelling, map key order and rounding, a row with non-canonical JSON text: the same value), force_source writes the source's row unless now is that value from that source, None is a NULL row only over a value, writes of one call apply in order, one refused value or unknown voice raises ProfileValueError and writes nothing, read_on never before now's, user_id only on user rows, source_date stored, two connections writing the same new value make one row (write lock before the comparison); read_steps: one step per stretch, carry_back per voice, min per asset among the voices asked, nothing for no rows or a first row after end, one day without end, the last row of a day holds it, same value and source merge, keys None all voices, an unknown key refused, value_at and points_between on the steps; forget_updates: now and steps follow, all or nothing (ProfileUpdatesNotFound, ProfileUpdatesNewer), the count; recent_changes newest first 20 a page with total and the value before, the panel hides a volatile voice's source rows but those by hand and the first after one",
         # PURE: every database is a private SQLite file under tmp_path built with create_all (two engines on it for the
         # lock case); no session on the lane DB, no server; every day and moment passed in.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "asset-coupon-calendar",
+        services_asset_coupon_calendar,
+        name="Asset Coupon Calendar",
+        desc="PF-C2: coupon_calendars answers a list in the order asked (a calendar, the voices missing for a profile without maturity, Asset not found), reads the profile once for the whole list (the same number of statements for 1 bond and for 3), counts the rule the profile holds today (a rule changed by hand changes the next calendar, a read stores nothing, a fixed rate read after a past coupon still applies), a floating coupon takes its amount from the coupon_period_rate history inside its period (else a date only), reference decides the next payment and the days while today decides what is past, known_since per asset starts the coupons without an interest start date, a step-up schedule gives each coupon its step, a corrupt stored value is absent (amounts_missing, no exception)",
+        # PURE: every database is a private SQLite file under tmp_path built with create_all; no session on the lane DB,
+        # no server; every day passed in.
         isolation="pure",
     )
     add_test(

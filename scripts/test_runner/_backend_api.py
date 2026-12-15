@@ -559,6 +559,16 @@ def api_assets_profile(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "Assets profile tests", verbose=verbose)
 
 
+def api_assets_coupons(verbose: bool = False, test_names: list = None) -> bool:
+    """Run the coupon calendar of a list of assets through the route (PF-C2)."""
+    print_section("Assets Coupons (PF-C2) API Tests")
+    print_info("Testing POST /assets/coupons/query")
+    print_info("Note: Server will be automatically started and stopped by test")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_assets_coupons.py", test_names)
+    return run_command(cmd, "Assets coupons tests", verbose=verbose)
+
+
 def api_assets_validate(verbose: bool = False, test_names: list = None) -> bool:
     """Run POST /assets/validate (dry run of the asset PATCH) tests."""
     print_section("Assets Validate (lane 65 B4) API Tests")
@@ -1623,6 +1633,13 @@ Tests for REST API endpoints (server auto-started):
         api_assets_profile,
         name="Assets Profile",
         desc="Project 68 D1: GET /assets/profile/catalogue (every catalogue voice once, in order, every field); POST /assets/profile/query (steps date/through/value/source/update_id in a range, start min, one day; keys restricts, absent is every voice with rows; results in request order, a missing asset answers no voice; as_of aware UTC; unknown voice in keys or changes.key 422 PROFILE_VOICE_UNKNOWN; over MAX_BULK_ITEMS 422 bulk_too_many_items; changes: the panel keeps of a volatile voice the user row and the first source row after it, one voice lists every row, newest first with previous/has_previous, never filtered by the range); DELETE /assets/profile (forget the last row, the previous value holds; a row of another asset 404 PROFILE_UPDATES_NOT_FOUND, a row created after as_of 409 PROFILE_UPDATES_NEWER, all or nothing over the request, as_of required); rows seeded on the lane DB for the test's own assets, no enricher bound",
+    )
+    add_test(
+        api,
+        "assets-coupons",
+        api_assets_coupons,
+        name="Assets Coupons",
+        desc="PF-C2: POST /assets/coupons/query (one call answers a calendar, the voices missing and Asset not found, in request order; reference is the last day of date_range (end, or start) else today, next_payment and days_from_reference counted from it, is_past judged on today; Decimals of the occurrences are JSON strings; empty asset_ids and over MAX_BULK_ITEMS 422); rows seeded on the lane DB for the test's own assets, no enricher bound",
     )
     add_test(api, "assets-validate", api_assets_validate, name="Assets Validate", desc="POST /assets/validate dry run of the all-or-nothing asset PATCH: never writes, a currency change keeps prices and events, same issues and warnings as PATCH")
     add_test(api, "ohlc-sentinel", api_ohlc_sentinel, name="OHLC Sentinel", desc="F.4 merge on POST /assets/prices (N92): null or absent keeps the stored value, 'clear' empties it, a number writes it; -1, any other text and a close not above 0 refused with 422, nothing written")
