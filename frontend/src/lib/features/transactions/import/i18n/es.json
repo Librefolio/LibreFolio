@@ -642,6 +642,7 @@
       "help": "Este importador está en beta: ayúdanos a estabilizarlo.",
       "totals": "Los totales del bróker pueden no cuadrar mientras falte esa fila."
     },
-    "previewFailedFallback": "Error en la vista previa"
+    "previewFailedFallback": "Error en la vista previa",
+    "importDisabledBeforeOpening": "Nada que importar: {n, plural, one {# fila tiene} other {# filas tienen}} fecha anterior a la apertura del bróker"
   }
 }

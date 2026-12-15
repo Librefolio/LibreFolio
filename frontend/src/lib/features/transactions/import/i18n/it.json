@@ -642,6 +642,7 @@
       "help": "Questo importer è in beta: aiutaci a renderlo stabile.",
       "totals": "I totali del broker potrebbero non tornare finché quella riga manca."
     },
-    "previewFailedFallback": "Anteprima non riuscita"
+    "previewFailedFallback": "Anteprima non riuscita",
+    "importDisabledBeforeOpening": "Niente da importare: {n, plural, one {# riga è datata} other {# righe sono datate}} prima dell'apertura del broker"
   }
 }
