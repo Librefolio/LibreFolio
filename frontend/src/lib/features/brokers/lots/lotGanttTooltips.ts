@@ -24,6 +24,8 @@ export type Translate = (key: string, options?: {values?: Record<string, string 
 export interface LotGanttTooltipView {
     t: Translate;
     currency: string;
+    /** Lifts a price per single unit (as lots and segments carry it) to the asset's quote scale. */
+    scaleUnitPrice: (value: number | null) => number | null;
     brokerName: (brokerId: number | null) => string;
     renderedLanes: RenderedLane[];
     segmentModelsByLot: Map<number, SegmentModel[]>;
@@ -80,7 +82,7 @@ function segmentBrokerLabel(meta: RenderedSegment, lot: LotModel | undefined, br
 }
 
 export function buildSegmentTooltip(meta: RenderedSegment, themeDark: boolean, view: LotGanttTooltipView): string {
-    const {t, currency, brokerName, renderedLanes, segmentModelsByLot} = view;
+    const {t, currency, scaleUnitPrice, brokerName, renderedLanes, segmentModelsByLot} = view;
     const formatMoneyField = (value: unknown): string => moneyField(value, currency);
     const formatSignedMoneyField = (value: unknown): string => signedMoneyField(value, currency);
     const theme = buildTooltipTheme(themeDark);
@@ -111,7 +113,7 @@ export function buildSegmentTooltip(meta: RenderedSegment, themeDark: boolean, v
     html += `<div style="margin-top:6px;font-weight:700;color:${theme.textColor}">${escapeHtml(brokerLabel)} · ${escapeHtml(meta.direction)} · ${escapeHtml(stateLabel)}</div>`;
     html += `<div style="margin-top:2px;color:${theme.mutedColor}">${escapeHtml(quantityLine)}</div>`;
     html += buildTooltipDivider(theme.border);
-    html += buildTooltipRow(escapeHtml(translateOr(t, 'brokers.lots.openingPriceReference', 'Opening price')), escapeHtml(formatMoneyField(firstPresentUnknown(lotDto?.opening_unit_price, meta.unitPrice))));
+    html += buildTooltipRow(escapeHtml(translateOr(t, 'brokers.lots.openingPriceReference', 'Opening price')), escapeHtml(formatMoneyField(scaleUnitPrice(parseUnknownNumber(firstPresentUnknown(lotDto?.opening_unit_price, meta.unitPrice))))));
     if (isEstimatedAtCost && !isClosedLot) {
         const estimatedColor = themed(LOT_GANTT_COLORS.estimatedValue, themeDark);
         const estLabel = `<span style="color:${estimatedColor};font-weight:600">⚠ ${escapeHtml(translateOr(t, 'brokers.lots.estimatedCurrentValue', 'Estimated current value'))}</span>`;
