@@ -76,6 +76,7 @@ const FX_SOURCE = [
     readFileSync(new URL('../../fx/detail/fxDetailCalendarStates.ts', import.meta.url), 'utf8'),
     readFileSync(new URL('../../fx/detail/fxDetailRollingReturn.svelte.ts', import.meta.url), 'utf8'),
     readFileSync(new URL('../../fx/detail/fxDetailComparisons.svelte.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../fx/detail/fxDetailSync.svelte.ts', import.meta.url), 'utf8'),
 ].join('\n');
 
 const SOURCES: Record<Page, string> = {asset: ASSET_SOURCE, fx: FX_SOURCE};
