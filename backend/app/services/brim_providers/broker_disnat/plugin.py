@@ -9,8 +9,7 @@ from __future__ import annotations
 import csv
 import unicodedata
 from datetime import date as date_type
-from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -22,6 +21,7 @@ from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -49,23 +49,11 @@ def _normalize_text(value: str) -> str:
 
 
 def _parse_disnat_date(value: str) -> Optional[date_type]:
-    value = _clean_cell(value)
-    if not value:
-        return None
-    try:
-        return datetime.strptime(value, "%Y-%m-%d").date()
-    except ValueError:
-        return None
+    return io.read_date(_clean_cell(value), ("%Y-%m-%d",))
 
 
 def _parse_disnat_number(value: str) -> Optional[Decimal]:
-    value = _clean_cell(value).replace(" ", "")
-    if not value:
-        return None
-    try:
-        return Decimal(value.replace(",", "."))
-    except InvalidOperation:
-        return None
+    return io.read_decimal(_clean_cell(value), comma="decimal", drop=" ")
 
 
 def _map_transaction_type(value: str) -> Optional[TransactionType]:
@@ -89,27 +77,9 @@ def _map_transaction_type(value: str) -> Optional[TransactionType]:
     return None
 
 
-def _normalize_cash_sign(tx_type: TransactionType, amount: Optional[Decimal]) -> Optional[Decimal]:
-    if amount is None or amount == 0:
-        return amount
-    if tx_type in (TransactionType.BUY, TransactionType.WITHDRAWAL, TransactionType.FEE, TransactionType.TAX):
-        return -abs(amount)
-    if tx_type in (TransactionType.SELL, TransactionType.DIVIDEND, TransactionType.INTEREST, TransactionType.DEPOSIT):
-        return abs(amount)
-    return amount
-
-
 def _normalize_currency(value: str) -> str:
     code = _clean_cell(value).upper() or "CAD"
     return CURRENCY_ALIASES.get(code, code)
-
-
-def _requires_asset(tx_type: TransactionType) -> bool:
-    return tx_type in (TransactionType.BUY, TransactionType.SELL, TransactionType.DIVIDEND)
-
-
-def _may_link_asset(tx_type: TransactionType) -> bool:
-    return tx_type in (TransactionType.INTEREST, TransactionType.FEE, TransactionType.TAX)
 
 
 @register_provider(BRIMProviderRegistry)
@@ -144,29 +114,26 @@ class DisnatBrokerProvider(BRIMProvider):
     def docs_url(self) -> Optional[str]:
         return "/mkdocs/user/transactions/import/disnat/"
 
+    @property
+    def plugin_version(self) -> str:
+        # 1.0.2 — the rows it leaves out are reported with the shared notices (``RowSkips``), grouped by reason, with the invitation to open an issue (beta).
+        # 1.0.1 — the warnings carry a code and their values (``io.coded``), their text unchanged.
+        return "1.0.2"
+
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Disnat format by checking distinctive French/Canadian CSV headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-        try:
-            content = self._read_file_head(file_path, num_lines=2)
-            first_line = content.split("\n")[0].lower() if content else ""
-            required = [
-                "date de transaction",
-                "date de règlement",
-                "type de transaction",
-                "classe d'actif",
-                "montant de l'opération",
-                "devise du compte",
-            ]
-            return all(col in first_line for col in required)
-        except Exception:
-            return False
+        return io.first_line_has(file_path, ("date de transaction", "date de règlement", "type de transaction", "classe d'actif", "montant de l'opération", "devise du compte"))
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row loop: validation guards and per-type field mapping, no nested logic
         """Parse Disnat CSV export file."""
         transactions: List[TXCreateItem] = []
         warnings: List[str] = []
+        skips = io.RowSkips()
         validation_issues: List[BRIMValidationIssue] = []
         extracted_assets_raw: Dict[int, Dict[str, Optional[str]]] = {}
         asset_to_fake_id: Dict[str, int] = {}
@@ -177,28 +144,29 @@ class DisnatBrokerProvider(BRIMProvider):
         try:
             with self._open_text(file_path) as f:
                 reader = csv.DictReader(f, delimiter=detected_delim)
+                skips.set_headers(reader.fieldnames)
                 row_num = 1
                 for row in reader:
                     row_num += 1
 
                     tx_type_raw = _clean_cell(row.get(COL_TYPE))
                     if not tx_type_raw:
-                        warnings.append(f"Row {row_num}: empty transaction type, skipping")
+                        skips.unreadable(row_num, row, "empty transaction type")
                         continue
 
                     tx_type = _map_transaction_type(tx_type_raw)
                     if tx_type is None:
-                        warnings.append(f"Row {row_num}: unknown type '{tx_type_raw}', skipping")
+                        skips.unknown(row_num, row, f"unknown type: '{tx_type_raw}'")
                         continue
 
                     tx_date = _parse_disnat_date(row.get(COL_TRADE_DATE) or "") or _parse_disnat_date(row.get(COL_SETTLEMENT_DATE) or "")
                     if not tx_date:
-                        warnings.append(f"Row {row_num}: invalid date, skipping")
+                        skips.unreadable(row_num, row, "invalid date")
                         continue
 
-                    amount = _normalize_cash_sign(tx_type, _parse_disnat_number(row.get(COL_AMOUNT) or ""))
+                    amount = io.normalize_cash_sign(tx_type, _parse_disnat_number(row.get(COL_AMOUNT) or ""))
                     if amount is None or amount == 0:
-                        warnings.append(f"Row {row_num}: missing cash amount for '{tx_type_raw}', skipping")
+                        skips.unreadable(row_num, row, f"missing cash amount for '{tx_type_raw}'")
                         continue
 
                     quantity = _parse_disnat_number(row.get(COL_QUANTITY) or "") or Decimal("0")
@@ -206,7 +174,7 @@ class DisnatBrokerProvider(BRIMProvider):
                         quantity = -quantity
                     if tx_type not in (TransactionType.BUY, TransactionType.SELL):
                         if tx_type in (TransactionType.DIVIDEND, TransactionType.INTEREST) and quantity != 0:
-                            warnings.append(f"Row {row_num}: discarded quantity for {tx_type.value}")
+                            warnings.append(io.coded("row_discarded_quantity", f"Row {row_num}: discarded quantity for {tx_type.value}", row=row_num, type=tx_type.value))
                         quantity = Decimal("0")
 
                     currency = _normalize_currency(row.get(COL_CURRENCY) or "")
@@ -214,9 +182,9 @@ class DisnatBrokerProvider(BRIMProvider):
                     description_text = _clean_cell(row.get(COL_DESCRIPTION))
 
                     asset_id = None
-                    if _requires_asset(tx_type) or (_may_link_asset(tx_type) and symbol):
+                    if io.requires_asset(tx_type) or (io.may_link_asset(tx_type) and symbol):
                         if not symbol:
-                            warnings.append(f"Row {row_num}: {tx_type.value} requires asset symbol, skipping")
+                            skips.unreadable(row_num, row, f"{tx_type.value} requires asset symbol")
                             continue
                         if symbol in asset_to_fake_id:
                             asset_id = asset_to_fake_id[symbol]
@@ -251,7 +219,7 @@ class DisnatBrokerProvider(BRIMProvider):
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         extracted_assets = {
             fake_id: BRIMExtractedAssetInfo(
@@ -263,7 +231,7 @@ class DisnatBrokerProvider(BRIMProvider):
         }
 
         logger.info("Disnat file parsed", transaction_count=len(transactions), warning_count=len(warnings), asset_count=len(extracted_assets))
-        return BRIMParseOutput(transactions=transactions, warnings=warnings, validation_issues=validation_issues, extracted_assets=extracted_assets)
+        return BRIMParseOutput(transactions=transactions, warnings=[*warnings, *skips.notices()], validation_issues=validation_issues, extracted_assets=extracted_assets)
 
     @property
     def test_file_pattern(self) -> Optional[str]:

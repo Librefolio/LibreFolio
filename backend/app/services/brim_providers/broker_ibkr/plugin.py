@@ -30,8 +30,7 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -64,24 +63,12 @@ COL_COMMISSION_CURRENCY = "IBCommissionCurrency"
 
 def _parse_ibkr_date(value: str) -> Optional[date_type]:
     """Parse IBKR date format (YYYYMMDD)."""
-    value = value.strip().replace('"', "")
-    if not value:
-        return None
-    try:
-        return datetime.strptime(value, "%Y%m%d").date()
-    except ValueError:
-        return None
+    return io.read_date(value.strip().replace('"', ""), ("%Y%m%d",))
 
 
 def _parse_ibkr_number(value: str) -> Optional[Decimal]:
     """Parse IBKR number (quoted, US format)."""
-    value = value.strip().replace('"', "")
-    if not value:
-        return None
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="unreadable", drop='"')
 
 
 # =============================================================================
@@ -120,21 +107,15 @@ class IBKRBrokerProvider(BRIMProvider):
         """Interactive Brokers logo."""
         return "https://www.interactivebrokers.com/favicon.ico"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect IBKR format by checking for distinctive quoted headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-
-        try:
-            content = self._read_file_head(file_path, num_lines=3)
-            first_line = content.split("\n")[0].lower() if content else ""
-
-            # IBKR specific: quoted headers
-            required = ['"buy/sell"', '"tradedate"', '"isin"', '"ibcommission"']
-            return all(col in first_line for col in required)
-
-        except Exception:
-            return False
+        # IBKR quotes its headers: the quotes are part of what is looked for.
+        return io.first_line_has(file_path, ('"buy/sell"', '"tradedate"', '"isin"', '"ibcommission"'))
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row loop: validation guards and per-type field mapping, no nested logic
         """Parse IBKR CSV export file."""

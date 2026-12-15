@@ -527,23 +527,31 @@ describe('TransactionFormModal — «Total / Unit price» selector (FB-16)', () 
             expect((derived() as HTMLElement).textContent, 'on base 100 the sentence names the base').toContain('100');
         });
 
-        it('the unit price keeps up to 12 decimals: 1000.9 over 12 units', async () => {
+        // DF-8 (15/12/2026): the unit price is rounded half-even at its 15th significant digit, no longer at 12 decimals
+        // (it was 83.408333333333).
+        it('the unit price keeps 15 significant digits: 1000.9 over 12 units', async () => {
             mount(seededSingle('BUY'));
             await screen.findByTestId('tx-form-quantity');
             await typeQuantity('12');
             await typeNumber('1000.9');
-            await expectDerived('unit_price', '83.408333333333');
+            await expectDerived('unit_price', '83.4083333333333');
         });
 
-        it('a tie rounds half-even, end to end: 1 over 8192 units ends on …312|5, so it stays on 2; 3 ends on …937|5, the odd 7 goes up', async () => {
+        // DF-8: 1 and 3 over 8192 units (the old ties at the 12th decimal) are exact now, 0.0001220703125 and
+        // 0.0003662109375, so the tie moves to the 15th significant digit: a total of 15 digits over 2 units.
+        it('a tie rounds half-even at the 15th significant digit, end to end: …0123445 over 2 stays on the even 4; …0123455, the odd 5 goes up', async () => {
             mount(seededSingle('BUY'));
             await screen.findByTestId('tx-form-quantity');
             await typeQuantity('8192');
             await typeNumber('1');
-            await expectDerived('unit_price', '0.000122070312');
+            await expectDerived('unit_price', '0.0001220703125'); // DF-8: exact, no rounding any more
 
-            await typeNumber('3');
-            await expectDerived('unit_price', '0.000366210938');
+            await typeQuantity('2');
+            await typeNumber('0.246913578024689'); // / 2 = 0.123456789012344|5
+            await expectDerived('unit_price', '0.123456789012344');
+
+            await typeNumber('0.246913578024691'); // / 2 = 0.123456789012345|5
+            await expectDerived('unit_price', '0.123456789012346');
         });
 
         it('an integer price carries no decimal point, and nothing trails', async () => {
@@ -608,7 +616,9 @@ describe('TransactionFormModal — «Total / Unit price» selector (FB-16)', () 
             await expectDerived('total', '985');
         });
 
-        it('the total is rounded half-even to its 6 decimals: 0.0000025 for one unit is 0.000002, 0.0000035 is 0.000004', async () => {
+        // DF-8 (15/12/2026): the total is rounded half-even at its 15th significant digit, no longer at 6 decimals
+        // (0.0000025 for one unit was 0.000002; it is exact now). Three units make the product pass 15 digits.
+        it('the total is rounded half-even at its 15th significant digit: 3 × 0.333333333333335 is 1, 3 × 0.333333333333345 is 1.00000000000004', async () => {
             mount();
             await screen.findByTestId('tx-form-quantity');
             await pickAsset(ASSET);
@@ -616,9 +626,13 @@ describe('TransactionFormModal — «Total / Unit price» selector (FB-16)', () 
             await fireEvent.click(unitPriceButton());
 
             await typeNumber('0.0000025');
-            await expectDerived('total', '0.000002');
-            await typeNumber('0.0000035');
-            await expectDerived('total', '0.000004');
+            await expectDerived('total', '0.0000025'); // DF-8: exact, no cut at 6 decimals
+
+            await typeQuantity('3');
+            await typeNumber('0.333333333333335'); // × 3 = 1.00000000000000|5: the even 0 stays
+            await expectDerived('total', '1');
+            await typeNumber('0.333333333333345'); // × 3 = 1.00000000000003|5: the odd 3 goes up
+            await expectDerived('total', '1.00000000000004');
         });
 
         it('a zero or negative price calculates nothing; the next price that makes it calculable shows the total', async () => {
@@ -773,15 +787,23 @@ describe('TransactionFormModal — «Total / Unit price» selector (FB-16)', () 
             await expectNoDerived();
         });
 
-        it('a total past six decimals calculates nothing: it is outside the limits; one decimal less does', async () => {
+        // DF-8 (15/12/2026): no cap on a total's decimal places any more. Seven decimals (refused before) calculate;
+        // only a sixteenth significant digit is outside the limits.
+        it('a total past 15 significant digits calculates nothing: it is outside the limits; seven decimals and fifteen digits do', async () => {
             mount(seededSingle('BUY'));
             await screen.findByTestId('tx-form-quantity');
             await typeQuantity('12');
 
-            await typeNumber('1000.1234567');
-            expect(derived()).toBeNull();
-            await typeNumber('1000.8');
-            await expectDerived('unit_price', '83.4');
+            await typeNumber('1000.1234567'); // DF-8: seven decimals calculate now
+            await expectDerived('unit_price', '83.3436213916667');
+
+            await typeNumber('1000.123456789012'); // 16 significant digits
+            await expectNoDerived();
+            expect(screen.getByTestId('tx-form-cash-significant-error'), 'the amount field is red on its own').toBeInTheDocument();
+
+            await typeNumber('1000.12345678901'); // 15
+            await expectDerived('unit_price', '83.3436213990842');
+            expect(cashAmount(), 'DF-8: the blur cuts no decimal of the total (it used to keep 8)').toHaveValue('1000.12345678901');
         });
 
         it('15 significant digits are the limit: a total of fifteen 9s over 3 units calculates, sixteen 9s do not (and the field says why)', async () => {
@@ -822,7 +844,7 @@ describe('TransactionFormModal — «Total / Unit price» selector (FB-16)', () 
             await expectDerived('total', '83.4');
         });
 
-        it('Unit price keeps its 12 decimals, as the calculation reads them: 1 000 000 units at 0.000000123456 are 0.123456, the input keeps the price', async () => {
+        it('Unit price keeps every decimal, as the calculation reads them (DF-8): 1 000 000 units at 0.000000123456 are 0.123456, the input keeps the price', async () => {
             // On 8 decimals (what a plain amount display keeps) the same price would read 0.00000012 and the total 0.12.
             mount();
             await screen.findByTestId('tx-form-quantity');
@@ -833,21 +855,27 @@ describe('TransactionFormModal — «Total / Unit price» selector (FB-16)', () 
             await typeNumber('0.000000123456');
 
             await expectDerived('total', '0.123456');
-            expect(cashAmount(), 'the 12 decimals are still in the input after it was left').toHaveValue('0.000000123456');
+            expect(cashAmount(), 'every decimal is still in the input after it was left').toHaveValue('0.000000123456');
         });
 
-        it('Unit price past 12 decimals calculates nothing: it is outside the limits; the 12th decimal does', async () => {
+        // DF-8 (15/12/2026): no cap on a unit price's decimal places any more. Thirteen decimals (refused before)
+        // calculate; only a sixteenth significant digit is outside the limits.
+        it('Unit price past 15 significant digits calculates nothing: it is outside the limits; thirteen decimals and fifteen digits do', async () => {
             mount();
             await screen.findByTestId('tx-form-quantity');
             await pickAsset(ASSET);
             await typeQuantity('1000000');
             await fireEvent.click(unitPriceButton());
 
-            await typeNumber('0.0000001234567'); // 13 decimals
-            await expectNoDerived();
+            await typeNumber('0.0000001234567'); // 13 decimals: DF-8, they calculate now
+            await expectDerived('total', '0.1234567');
 
-            await typeNumber('0.000000123456');
-            await expectDerived('total', '0.123456');
+            await typeNumber('0.0000001234567890123456'); // 16 significant digits
+            await expectNoDerived();
+            expect(screen.getByTestId('tx-form-cash-significant-error'), 'the amount field is red on its own').toBeInTheDocument();
+
+            await typeNumber('0.000000123456789012345'); // 15
+            await expectDerived('total', '0.123456789012345');
         });
 
         it('an asset the store does not know calculates nothing in Total; once the store has it the unit price appears', async () => {

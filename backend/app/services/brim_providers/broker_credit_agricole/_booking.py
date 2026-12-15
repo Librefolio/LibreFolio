@@ -72,6 +72,7 @@ from backend.app.services.brim_providers.broker_credit_agricole._classify import
 )
 from backend.app.services.brim_providers.broker_credit_agricole._report_set import account_withholding
 from backend.app.services.brim_providers.broker_credit_agricole._rows import AccountRow, SecuritiesRow
+from backend.app.services.financial_math.trade_amount import unit_price_on_quote_axis
 
 logger = structlog.get_logger(__name__)
 
@@ -823,9 +824,9 @@ class Booking:
         cost_override: Optional[Currency] = None
         cost_basis_mode: Optional[str] = None
         if row.price is not None and quantity > 0:
-            # A bond's price is a percentage of its nominal: the per-unit cost is computed, so it is rounded explicitly to what
+            # A bond's price is what 100 of nominal cost: the per-unit cost is computed, so it is rounded explicitly to what
             # the column keeps (C-97, decision D6); another price is the file's, as read.
-            unit_cost = round_computed_value(row.price / Decimal(100), Transaction, "cost_basis_override") if is_bond(name) else row.price
+            unit_cost = round_computed_value(unit_price_on_quote_axis(Decimal(100), row.price, None), Transaction, "cost_basis_override") if is_bond(name) else row.price
             cost_override = Currency(code=row.currency, amount=unit_cost)
             cost_basis_mode = "manual"
         description = f"[{row.causale} — successione / transfer-in] {name} (price {row.price}, qty {quantity})"
@@ -955,7 +956,7 @@ class Booking:
         """Link the charges a description ties to another row, once every row is booked; the output order never changes.
 
         A charge names its parent only through a date in its description, and the combined file may book it before that
-        parent (``_data_key`` sorts by day, then keeps the account's order), so the matching runs on the whole output.
+        parent (``core.data_key`` sorts by day, then keeps the account's order), so the matching runs on the whole output.
         A charge is linked only to exactly one candidate; with none or several it stays free, as before.
 
         - «SPESE STACCO CEDOLA DEL <date> … TIT: <ISIN>» → the one coupon (INTEREST or DIVIDEND) of that security dated

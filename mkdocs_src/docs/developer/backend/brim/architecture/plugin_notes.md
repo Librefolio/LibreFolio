@@ -95,6 +95,12 @@ itself downloads the statement as XLS.
 - **`overnight refund`** (money given back for an overnight fee) is an `INTEREST` with no asset: a `FEE` or `TAX` is a
   cost and a `DEPOSIT` is capital, so income is the honest type. Its cash is the absolute amount whatever sign the file
   gives, and its description keeps the type (`overnight refund: daily`).
+- **Linked charges** ([rules](parse_contract.md#linked-charges)). Once the file is read, a `FEE` or `TAX` whose
+  `Position ID` names exactly one `open position` row is linked to that `BUY` (`_link_existing_charge`), so a fee
+  listed before its opening links too. An overnight fee has no symbol of its own and takes the buy's asset.
+    - The charge stays free with no opening, two openings with the same ID, `-` or no column, or an `SDRT` on another
+      symbol than its buy.
+    - An `overnight refund` is an `INTEREST`: never linked.
 - **Unknown types.** No eToro type goes to the shared notice `rows_not_recognized`; any other type → a warning.
 - **Asset and currency** come from `Details` (`SYMBOL/CCY`, such as `NKE/USD`): the symbol is the fake asset's
   `extracted_symbol` (no ISIN, no name), and the three letters after the slash are the currency of the row's `Amount`.

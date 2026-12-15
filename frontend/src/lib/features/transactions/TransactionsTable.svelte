@@ -37,8 +37,8 @@
     import {getBrokerColor, type BrokerLike} from '$lib/utils/broker/brokerColors';
     import {getBrokerIconCandidates} from '$lib/utils/broker/brokerHelpers';
     import {getStringBadgeStyle, getStringColor} from '$lib/utils/colors';
-    import {formatCurrencyAmountHtml, formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
-    import {formatTxQuantity} from './txDisplayHelpers';
+    import {formatCompactCurrencyAmountHtml, formatCompactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+    import {formatTxQuantityHtml} from './txDisplayHelpers';
     import {getTransactionTypeIconUrl, getTxTypeDocUrl, TX_TYPES, getEventTypeEmoji, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import {unitPriceCellHtml} from './unitPriceCell';
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
@@ -521,8 +521,9 @@
         return `--broker-bg:${c.bg};--broker-text:${c.text};--broker-dark-bg:${c.darkBg};--broker-dark-text:${c.darkText};--broker-vivid:${c.vivid};--broker-vivid-light:${c.vividLight};`;
     }
 
-    function formatQty(q: string): string {
-        return formatTxQuantity(q);
+    /** DF-8 (Q2): compact, the whole quantity in `data-copy-text` for «Copy cell» and «Copy row». */
+    function formatQty(q: string): {type: 'html'; html: string} {
+        return {type: 'html', html: formatTxQuantityHtml(q)};
     }
 
     function eventTooltipText(eventId: number): string {
@@ -531,8 +532,9 @@
         const emoji = getEventTypeEmoji(ev.type);
         const typeName = $t(`assetDetail.eventType.${ev.type}`) || ev.type;
         const amount = Number(ev.value);
-        // An asset event describes the asset, not this portfolio: its value is public (D5′-c).
-        const currText = Number.isFinite(amount) ? formatCurrencyAmountPlain(amount, ev.currency, {sensitivity: 'public'}) : `${ev.value} ${ev.currency}`;
+        // An asset event describes the asset, not this portfolio: its value is public (D5′-c). Compact, as every number
+        // of the table (DF-8, Q2).
+        const currText = Number.isFinite(amount) ? formatCompactCurrencyAmountPlain(String(ev.value), ev.currency, {sensitivity: 'public'}) : `${ev.value} ${ev.currency}`;
         // Line 1: emoji + translated type name + date
         const line1 = `${emoji} ${typeName} · ${ev.date}`;
         // Line 2: formatted amount
@@ -565,10 +567,11 @@
         const currency = d.tx.cash?.code ?? '?';
 
         /** Format a cash amount as plain text for tooltips. */
+        // DF-8 (Q2): compact, as the cash cell shows it.
         const fmtCash = (code: string, amount: string | undefined): string => {
             const n = Number(amount ?? 0);
             if (!Number.isFinite(n)) return `${amount} ${code}`;
-            return formatCurrencyAmountPlain(Math.abs(n), code);
+            return formatCompactCurrencyAmountPlain(String(amount ?? '0').replace(/^[-+]/, ''), code);
         };
 
         if (type === 'TRANSFER') {
@@ -723,8 +726,9 @@
                 void $currencyStoreVersion;
                 if (!d.tx.cash) return '—';
                 const code = d.tx.cash.code;
-                const n = Number(d.tx.cash.amount);
-                const inner = formatCurrencyAmountHtml(n, code, {showSign: true});
+                // DF-8 (Q2): compact (2 decimals, or the first 2 significant digits of a smaller amount); the whole
+                // value is what «Copy cell» and «Copy row» copy.
+                const inner = formatCompactCurrencyAmountHtml(d.tx.cash.amount, code, {showSign: true});
                 return {
                     type: 'html',
                     html: `<span class="tx-cash-cell" data-testid="tx-cash-cell-${d.tx.id}">${inner}</span>`,

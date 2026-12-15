@@ -59,7 +59,8 @@ FAR_AWAY_ASSET_ID = 987_654_321  # an id no row of the private database carries
 
 
 class TestRewardUnitValueFromClose:
-    """The value of one unit from a day's close: close ÷ quote base, rounded to the cost-basis column."""
+    """The value of one unit from a day's close: close ÷ quote base, rounded to the cost-basis column: 15 significant digits,
+    half-even, every decimal place within them (DF-8, 15/12/2026; 12 decimal places before)."""
 
     @pytest.mark.parametrize(
         ("close", "base", "expected"),
@@ -67,10 +68,11 @@ class TestRewardUnitValueFromClose:
             pytest.param("61.25", 1, "61.25", id="base-1-the-close-itself"),
             pytest.param("98.5", 100, "0.985", id="base-100-a-bond-per-100"),
             pytest.param("101.25", 100, "1.0125", id="base-100-above-par"),
-            pytest.param("100", 3, "33.333333333333", id="rounded-to-12-decimals"),
-            pytest.param("5", 3, "1.666666666667", id="rounded-half-even-up-at-12-decimals"),
+            pytest.param("100", 3, "33.3333333333333", id="rounded-to-15-significant-digits"),
+            pytest.param("5", 3, "1.66666666666667", id="rounded-half-even-up-at-15-significant-digits"),
             pytest.param("123456789.123456789", 1, "123456789.123457", id="capped-at-15-significant-digits"),
-            pytest.param("0.000000000001", 1, "0.000000000001", id="the-smallest-value-the-column-keeps"),
+            pytest.param("0.000000000001", 1, "0.000000000001", id="12-decimals"),
+            pytest.param("0.00000000000012345", 1, "0.00000000000012345", id="17-decimals-kept"),
             pytest.param("98.5", None, "98.5", id="no-base-is-base-1"),
             pytest.param("98.5", 0, "98.5", id="base-0-is-base-1"),
             pytest.param("98.5", -100, "98.5", id="negative-base-is-base-1"),

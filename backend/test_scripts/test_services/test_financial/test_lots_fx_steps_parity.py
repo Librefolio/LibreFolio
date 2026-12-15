@@ -45,7 +45,7 @@ a window is one ``need()`` per day on it; the product's resolver is asked ``need
 needs while it has not (today: so the cases are green today and exercise ``need_days`` after the cure — its absence is the pure
 file's red). The rates (1 Jan – 31 Mar 1960, EUR/USD daily with a gap of six days, CHF/EUR direct, EUR/HUF, nothing for EUR/GBP):
 EUR/USD stored with the house rule (base < quote), so USD→EUR reads it inverted (``amount / rate``) and EUR→USD direct; legacy
-rows outside ``usable_fx_rate_bounds()`` (0, ``1E-19``, ``1E+19``, infinity) planted with raw SQL past the model inside the test's
+rows outside ``usable_fx_rate_bounds()`` (0, ``1E-119``, ``1E+19``, infinity; ``1E-19`` before DF-8 moved the floor to ``1E-100``) planted with raw SQL past the model inside the test's
 transaction — the table accepts them (no CHECK on the rate), so that case is run.
 
 ISOLATION. Every row is written into the test's session and flushed, never committed: the ``session`` fixture rolls it back.
@@ -574,7 +574,7 @@ LEGACY_ROWS: tuple[tuple[str, str, date, float], ...] = (
     (CHF, EUR, date(1960, 1, 10), float("inf")),  # before CHF's first usable row
     (CHF, EUR, date(1960, 2, 5), 1e19),  # in the gap between two usable rows
     (CHF, EUR, date(1960, 3, 20), 0.0),  # after the last usable row
-    (EUR, USD, date(1960, 2, 12), 1e-19),  # inside the gap, on a would-be anchor
+    (EUR, USD, date(1960, 2, 12), 1e-119),  # inside the gap, on a would-be anchor
 )
 
 
@@ -811,7 +811,7 @@ async def test_the_resolver_two_loads_accumulate_and_a_need_asked_again_is_not_r
 @pytest.mark.asyncio
 async def test_the_resolver_a_legacy_unusable_rate_is_a_missing_rate(session):
     """PARITY (green today and after). Rows an older release left outside ``usable_fx_rate_bounds()`` — an infinite CHF rate
-    before CHF's first usable row (10 Jan), 1E+19 in its gap (5 Feb), 0 after its last (20 Mar), 1E-19 inside EUR/USD's gap on
+    before CHF's first usable row (10 Jan), 1E+19 in its gap (5 Feb), 0 after its last (20 Mar), 1E-119 inside EUR/USD's gap on
     12 Feb —, planted with raw SQL in the test's transaction (the table has no CHECK on the rate: it accepts them): windows
     and single days across each, USD→EUR and CHF→EUR, a window starting on the unusable row's day (its anchor is the usable row
     before it). Both resolvers skip them alike.

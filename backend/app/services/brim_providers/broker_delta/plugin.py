@@ -22,8 +22,7 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -35,6 +34,7 @@ from backend.app.schemas.common import Currency, is_fiat_currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -69,29 +69,12 @@ REQUIRED_COLUMNS = [
 def _parse_delta_date(value: str) -> Optional[date_type]:
     """Parse Delta ISO date/time, including timezone offsets."""
     value = value.strip()
-    if not value:
-        return None
-    try:
-        return datetime.fromisoformat(value).date()
-    except ValueError:
-        pass
-    for fmt in ("%Y-%m-%d %H:%M:%S%z", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
-        try:
-            return datetime.strptime(value, fmt).date()
-        except ValueError:
-            continue
-    return None
+    return io.read_iso_date(value) or io.read_date(value, ("%Y-%m-%d %H:%M:%S%z", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"))
 
 
 def _parse_delta_number(value: str) -> Optional[Decimal]:
     """Parse Delta decimal numbers."""
-    value = value.strip()
-    if not value:
-        return None
-    try:
-        return Decimal(value.replace(",", ""))
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="groups")
 
 
 def _parse_delta_asset(value: str) -> Dict[str, Optional[str]]:
@@ -146,17 +129,14 @@ class DeltaBrokerProvider(BRIMProvider):
     def test_file_pattern(self) -> Optional[str]:
         return "delta"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Delta format by its distinctive first-line header."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-        try:
-            content = self._read_file_head(file_path, num_lines=2)
-            first_line = content.splitlines()[0] if content else ""
-            header = next(csv.reader([first_line]))
-            return all(col in header for col in REQUIRED_COLUMNS)
-        except Exception:
-            return False
+        return io.header_has(file_path, REQUIRED_COLUMNS)
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row-variant dispatch (if/elif over ways), no nested decisions
         """Parse Delta CSV export file."""

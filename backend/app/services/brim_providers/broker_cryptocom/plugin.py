@@ -16,10 +16,8 @@ reward with no crypto units to credit is not imported: a warning names it.
 from __future__ import annotations
 
 import csv
-import re
 from datetime import date as date_type
-from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -31,6 +29,7 @@ from backend.app.schemas.common import Currency, is_fiat_currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.brim_providers._brim_io import reward_unit_value, reward_value_todo
 from backend.app.services.platform.provider_registry import register_provider
 
@@ -62,32 +61,12 @@ REWARD_KIND_PARTS = ["reward", "interest", "cashback"]
 
 def _parse_cryptocom_datetime(value: str) -> Optional[date_type]:
     """Parse Crypto.com UTC timestamp."""
-    value = value.strip()
-    if not value:
-        return None
-    formats = ["%Y-%m-%d %H:%M:%S", "%Y-%m-%d"]
-    for fmt in formats:
-        try:
-            return datetime.strptime(value, fmt).date()
-        except ValueError:
-            continue
-    return None
+    return io.read_date(value.strip(), ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"))
 
 
 def _parse_decimal(value: str) -> Optional[Decimal]:
     """Parse Crypto.com decimal."""
-    value = value.strip()
-    if not value:
-        return None
-    value = re.sub(r"[€$£\s]", "", value)
-    if "," in value and "." not in value:
-        value = value.replace(",", ".")
-    else:
-        value = value.replace(",", "")
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="decimal", drop=r"€$£\s")
 
 
 @register_provider(BRIMProviderRegistry)
@@ -128,31 +107,14 @@ class CryptoComBrokerProvider(BRIMProvider):
     def docs_url(self) -> Optional[str]:
         return "/mkdocs/user/transactions/import/cryptocom/"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Crypto.com format by distinctive headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-        try:
-            content = self._read_file_head(file_path, num_lines=3)
-            first_line = content.split("\n")[0].lower() if content else ""
-            required = [
-                "timestamp (utc)",
-                "transaction description",
-                "native currency",
-                "transaction kind",
-            ]
-            return all(col in first_line for col in required)
-        except Exception:
-            return False
-
-    @staticmethod
-    def _get_asset_id(symbol: str, asset_to_fake_id: Dict[str, int], extracted_assets: Dict[int, BRIMExtractedAssetInfo], next_fake_id: int) -> tuple[int, int]:
-        if symbol in asset_to_fake_id:
-            return asset_to_fake_id[symbol], next_fake_id
-        asset_id = next_fake_id
-        asset_to_fake_id[symbol] = asset_id
-        extracted_assets[asset_id] = BRIMExtractedAssetInfo(extracted_symbol=symbol, extracted_isin=None, extracted_name=f"{symbol} (Crypto)")
-        return asset_id, next_fake_id - 1
+        return io.first_line_has(file_path, ("timestamp (utc)", "transaction description", "native currency", "transaction kind"))
 
     @staticmethod
     def _should_skip_kind(kind: str) -> bool:
@@ -205,7 +167,7 @@ class CryptoComBrokerProvider(BRIMProvider):
                         if native_amount == 0 or not native_currency:
                             warnings.append(f"Row {row_num}: buy missing native fiat amount, skipping")
                             continue
-                        asset_id, next_fake_id = self._get_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
+                        asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                         self._create_transaction(
                             row_num=row_num,
                             transactions=transactions,
@@ -227,7 +189,7 @@ class CryptoComBrokerProvider(BRIMProvider):
                         if native_amount == 0 or not native_currency:
                             warnings.append(f"Row {row_num}: sell missing native fiat amount, skipping")
                             continue
-                        asset_id, next_fake_id = self._get_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
+                        asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                         self._create_transaction(
                             row_num=row_num,
                             transactions=transactions,
@@ -248,7 +210,7 @@ class CryptoComBrokerProvider(BRIMProvider):
                             # blank Native Amount or Currency leaves the value to the user, with a blocking todo.
                             raw_native = _parse_decimal(row.get(COL_NATIVE_AMOUNT, ""))
                             unit_value = reward_unit_value(raw_native, amount) if native_currency else None
-                            asset_id, next_fake_id = self._get_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
+                            asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                             created = self._create_transaction(
                                 row_num=row_num,
                                 transactions=transactions,
@@ -268,7 +230,7 @@ class CryptoComBrokerProvider(BRIMProvider):
                                 field_todos.append(reward_value_todo(len(transactions) - 1, row_num, symbol))
                         elif symbol and not is_fiat_currency(symbol) and amount < 0:
                             # Units taken back from a reward (a reversal): an outgoing ADJUSTMENT, as before 1.1.0
-                            asset_id, next_fake_id = self._get_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
+                            asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                             self._create_transaction(
                                 row_num=row_num,
                                 transactions=transactions,

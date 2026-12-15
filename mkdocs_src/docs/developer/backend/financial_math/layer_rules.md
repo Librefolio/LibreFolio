@@ -81,7 +81,9 @@ flowchart LR
 ## 🖥️ The Frontend's Exceptions {: #frontend-exceptions }
 
 **Where the line is.** A small sum or product on the numbers the user types stays in the browser; anything with a
-series, a date, a rate or a rule is the backend's.
+series, a date, a rate or a rule is the backend's. In one sentence (DEC-4 of release 1.5): a calculation stays in the
+frontend only if the user sees it change in real time as they type or choose; if it waits for the backend's data
+anyway, it belongs to the backend.
 
 **How an exception is declared.** The tag `@financial-math-exception` in the file's leading JSDoc block, followed by
 what the exception computes and why it stays in the browser. The
@@ -99,6 +101,9 @@ list of declared files: adding an exception means extending that list on purpose
 | The trade amount of the transaction form | `frontend/src/lib/features/transactions/form/txTradeAmount.ts` | the amount from the unit price the user types, or the reverse, `quantity / quote_base_quantity × price`; and the total of a parent with its linked charges, «Addebito totale» / «Netto incassato» |
 | The Rebalancer's table «Maximum acceptable cost» | `frontend/src/lib/features/tools/pac-allocator/planner/acceptableCost.ts` | `2·λ·d²/F` per fidelity level, and the «Custom» `λ` from the euros the user types |
 | The summary row of the Targets step | `frontend/src/lib/features/tools/pac-allocator/planner/limitSums.ts` | the minimums typed together and the maximums typed together |
+| The info tooltip of an FX_CONVERSION pair | `frontend/src/lib/features/fx/fxConversionHelper.ts` | the implied rate, the amount received ÷ the amount given, and its spread from the market rate already on the page; «—» without a usable market rate |
+| The split of an imported row into a trade and its charges | `frontend/src/lib/features/transactions/import/splitRowCharges.ts` | the trade leg, the row's amount less the charges the user types, so the legs add back up to the row |
+| The reward lots group of the Lots table | `frontend/src/lib/features/brokers/lots/unifiedLotsRows.ts` (`groupHeadRow`) | the group row's column sums of the backend's lots, D-MF6(b) as the totals row |
 
 ??? info "Details of the exceptions"
 
@@ -109,8 +114,9 @@ list of declared files: adding an exception means extending that list on purpose
     - **One Δ% rule.** `changePct` (null on a zero start: the move is then unknown, not 0 %) is defined in
       `frontend/src/lib/components/charts/priceChartHelpers.ts`. The measuring tool imports it, and the chart
       tooltip's `buildDeltaHtml` in the same file reads it: neither keeps a copy.
-    - **Trade amount.** Exact decimals (`BigInt`), half-even to the stored 6 (amount) and 12 (unit price) decimals, no
-      float and no library: one product or quotient does not deserve a route. The linked-charges total is one exact
+    - **Trade amount.** Exact decimals (`BigInt`), the result exact or rounded half-even at its 15th significant
+      digit, as the backend's `trade_amount.py`; no float and no library: one product or quotient does not deserve a
+      route. The linked-charges total is one exact
       sum per currency, never across currencies.
     - **Maximum acceptable cost.** The rows are misplaced money at 1/5, 1/2, 1 and 2 times a reference, the
       `base unit × 10^x` nearest to 5 % of the plan's total, from 10 to 10 000 base units. The base unit is 100 times
@@ -122,6 +128,9 @@ list of declared files: adding an exception means extending that list on purpose
     - **Targets summary.** An amount counts as typed, a percentage as its share of the preview's total, on exact
       rationals. It is drawn only: whether the minimums are too many is the backend's verdict (`limit_problems`), which
       counts a cash entry's trapped cash.
+    - **FX conversion tooltip.** The spread reads a market rate, but one the page already holds, and changes as the user
+      types the two amounts. With a market rate of 0, missing or not a number there is no spread (`computeSpread` gives
+      null and the tooltip writes «—»): a spread of 0 % would read as «converted at the market rate».
 
 ---
 

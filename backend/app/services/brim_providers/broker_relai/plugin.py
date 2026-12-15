@@ -8,10 +8,8 @@ sells with fiat cash and a separate fee column.
 from __future__ import annotations
 
 import csv
-import re
 from datetime import date as date_type
-from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -23,6 +21,7 @@ from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -40,30 +39,12 @@ COL_OPERATION_ID = "Operation ID"
 
 def _parse_relai_datetime(value: str) -> Optional[date_type]:
     """Parse Relai ISO-Z datetime."""
-    value = value.strip()
-    if not value:
-        return None
-    value = value.replace("Z", "+00:00")
-    try:
-        return datetime.fromisoformat(value).date()
-    except ValueError:
-        return None
+    return io.read_iso_date(value.strip().replace("Z", "+00:00"))
 
 
 def _parse_decimal(value: str) -> Optional[Decimal]:
     """Parse Relai decimal."""
-    value = value.strip()
-    if not value:
-        return None
-    value = re.sub(r"[€$£\s]", "", value)
-    if "," in value and "." not in value:
-        value = value.replace(",", ".")
-    else:
-        value = value.replace(",", "")
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="decimal", drop=r"€$£\s")
 
 
 @register_provider(BRIMProviderRegistry)
@@ -103,23 +84,14 @@ class RelaiBrokerProvider(BRIMProvider):
     def docs_url(self) -> Optional[str]:
         return "/mkdocs/user/transactions/import/relai/"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Relai format by distinctive headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-        try:
-            content = self._read_file_head(file_path, num_lines=3)
-            first_line = content.split("\n")[0].lower() if content else ""
-            required = [
-                "transaction type",
-                "btc amount",
-                "currency pair",
-                "fiat amount (excl. fees)",
-                "fiat currency",
-            ]
-            return all(col in first_line for col in required)
-        except Exception:
-            return False
+        return io.first_line_has(file_path, ("transaction type", "btc amount", "currency pair", "fiat amount (excl. fees)", "fiat currency"))
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row loop: validation guards and fee handling, no nested logic
         """Parse Relai CSV export file."""

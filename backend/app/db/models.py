@@ -5,7 +5,8 @@ All models use SQLModel (SQLAlchemy 2.x) with the following conventions:
 - Decimal columns: RealDecimal(18, 6) for amounts and event values (W-B60), RealDecimal(22, 10) for quantities,
   RealDecimal(24, 12) for prices and the per-unit cost basis, RealDecimal(24, 0) for the volume and RealDecimal(24, 10)
   for the FX rate (W-B63), read back as the decimal written (C-97, db/real_decimal.py); the one plain Numeric left is
-  the owner's share of a broker (Numeric(7, 6))
+  the owner's share of a broker (Numeric(7, 6)). The scale of a RealDecimal is its SQL declaration only, no limit
+  (DF-8, 15/12/2026): a value keeps every decimal place it has, within 15 significant digits (db/precision.py)
 - Timestamps in UTC (created_at, updated_at, fetched_at), written by utcnow() and stored without an offset:
   every datetime field declares sa_type=UtcDateTime (db/utc_datetime.py, D-UTC, 1.4): the text the plain DateTime
   column always stored, read back as an aware UTC datetime, a naive value refused on write. SQLModel >= 0.0.48 would

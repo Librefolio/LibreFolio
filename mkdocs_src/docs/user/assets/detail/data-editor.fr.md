@@ -46,7 +46,7 @@ Un enregistrement est refusé, avec un message qui nomme l’événement en caus
 - **le nouveau Type d’un événement est celui qu’un autre de vos événements possède à cette date** : échanger les types de deux événements au cours d’un même enregistrement fonctionne, tout comme supprimer cet autre événement dans le même enregistrement ;
 - **vous supprimez un événement auquel une transaction est liée** : le message nomme l’événement et le nombre de transactions qui l’utilisent. Supprimez d’abord le lien dans ces transactions ;
 - **vous modifiez le Type d’une division dont les ajustements liés n’ont pas de coût d’achat** : sans la division, ces unités compteraient comme achetées à un prix inconnu. Le message compte ces ajustements, y compris ceux chez un courtier que vous ne pouvez pas voir ; attribuez-leur d’abord un coût d’achat, puis modifiez le Type ;
-- **un Montant a trop de chiffres** : un événement conserve au plus 12 chiffres avant la virgule, 6 décimales et 15 chiffres significatifs ;
+- **un Montant a trop de chiffres** : un événement conserve au plus 12 chiffres avant la virgule et 15 chiffres significatifs, avec autant de décimales que ceux-ci le permettent ;
 - **le ratio d’une division n’est pas supérieur à 0** : écrivez 2 pour une division 2 pour 1, 0,5 pour un regroupement 1 pour 2 ;
 - **un Type ne fait pas partie des cinq** : cela vient aussi d’une ligne CSV.
 
@@ -84,6 +84,7 @@ Un enregistrement est refusé, avec un message qui nomme l’événement en caus
     Dans ce fichier, une note qui commence par `=`, `+`, `-` ou `@` est précédée d’une apostrophe, afin qu’un tableur l’affiche comme du texte au lieu de l’exécuter comme une formule : l’importation supprime cette apostrophe et la note revient telle qu’elle était.
 
 - Les dates sont au format `YYYY-MM-DD`, et les décimales peuvent utiliser `.` ou `,`.
+- Un nombre de plus de 15 chiffres significatifs est arrondi à 15, et le compteur sous le tableau indique combien avant l'importation (*1 valeur arrondie à 15 chiffres significatifs*).
 - Les colonnes sont séparées par `;` ou `,` ; avec `,`, écrivez les décimales avec `.`.
 - Les autres colonnes sont ignorées, de sorte qu’un fichier de cours exporté par LibreFolio s’importe tel quel.
 - La colonne `currency` n’est jamais convertie. Sur une ligne de cours, elle n’est pas vérifiée non plus : le cours est stocké tel quel dans la devise de l’actif. Une ligne d’événement conserve sa devise, et une ligne dans une autre devise que celle de l’actif est refusée lors de l’enregistrement ; une devise vide prend celle de l’actif. Ainsi, avant d’importer une sauvegarde effectuée avant un changement de devise, convertissez ses montants et indiquez la nouvelle devise de l’actif.

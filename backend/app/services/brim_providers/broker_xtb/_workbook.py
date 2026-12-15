@@ -22,11 +22,13 @@ from __future__ import annotations
 import warnings
 from dataclasses import dataclass, field
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
 import openpyxl
+
+from backend.app.services.brim_providers import _brim_io as io
 
 CASH_SHEET = "Cash Operations"
 OPEN_SHEET = "Open Positions"
@@ -59,28 +61,14 @@ def cell_decimal(value: Any) -> Optional[Decimal]:
         return Decimal(value)
     if isinstance(value, float):
         return Decimal(repr(value))
-    text = str(value).strip().replace(",", ".")
-    if not text:
-        return None
-    try:
-        return Decimal(text)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(str(value), comma="decimal")
 
 
 def cell_datetime(value: Any) -> Optional[datetime]:
     """A time cell: a native datetime, or text in one of XTB's formats."""
     if isinstance(value, datetime):
         return value
-    text = cell_text(value)
-    if not text:
-        return None
-    for fmt in TIME_FORMATS:
-        try:
-            return datetime.strptime(text, fmt)
-        except ValueError:
-            continue
-    return None
+    return io.read_datetime(cell_text(value), TIME_FORMATS)
 
 
 @dataclass
@@ -133,13 +121,6 @@ def column_index(header: Sequence[Any]) -> Dict[str, int]:
     return index
 
 
-def get(row: Sequence[Any], columns: Dict[str, int], label: str) -> Any:
-    position = columns.get(label)
-    if position is None or position >= len(row):
-        return None
-    return row[position]
-
-
 def is_xtb_workbook(book: Workbook) -> bool:
     """The three sheets' names, and a Cash Operations table whose header carries the identifying columns."""
     if CASH_SHEET not in book.sheets or OPEN_SHEET not in book.sheets:
@@ -158,7 +139,7 @@ def account_currencies(book: Workbook) -> List[str]:
     for row in rows[start + 1 :]:
         if not any(cell not in (None, "") for cell in row):
             break  # the summary ends at the first blank row
-        code = cell_text(get(row, columns, "Currency")).upper()
+        code = cell_text(io.row_get(row, columns, "Currency")).upper()
         if code and code not in found:
             found.append(code)
     return found
@@ -187,11 +168,11 @@ def open_positions(book: Workbook) -> List[OpenPosition]:
     headers = [cell_text(cell) for cell in rows[start]]
     result: List[OpenPosition] = []
     for offset, row in enumerate(rows[start + 1 :], start=start + 2):
-        category = cell_text(get(row, columns, "Category"))
-        ticker = cell_text(get(row, columns, "Ticker"))
-        volume = cell_decimal(get(row, columns, "Volume"))
+        category = cell_text(io.row_get(row, columns, "Category"))
+        ticker = cell_text(io.row_get(row, columns, "Ticker"))
+        volume = cell_decimal(io.row_get(row, columns, "Volume"))
         if not category or not ticker or volume is None:
             continue
-        name = cell_text(get(row, columns, "Instrument/Position")) or cell_text(get(row, columns, "Instrument")) or ticker
+        name = cell_text(io.row_get(row, columns, "Instrument/Position")) or cell_text(io.row_get(row, columns, "Instrument")) or ticker
         result.append(OpenPosition(line=offset, ticker=ticker, name=name, category=category, volume=volume, cells=[cell_text(c) for c in row], headers=headers))
     return result

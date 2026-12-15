@@ -3028,7 +3028,7 @@ class TestN88AutoCostWithNothingToAverage:
 # The cure's TXValidationCode.COST_BASIS_NEGATIVE, as a literal: the member does not exist before it.
 COST_BASIS_NEGATIVE = "costBasisNegative"
 # The codes of the other refusals a row at a negative cost gets beside it (TestJ60ANegativeCostDoesNotStopTheBatch).
-DECIMAL_PLACES_EXCEEDED = TXValidationCode.DECIMAL_PLACES_EXCEEDED.value
+SIGNIFICANT_DIGITS_EXCEEDED = TXValidationCode.SIGNIFICANT_DIGITS_EXCEEDED.value
 BALANCE_ASSET_NEGATIVE = TXValidationCode.BALANCE_ASSET_NEGATIVE.value
 # The manual cost basis every J-60 red sends, per unit: below 0, within every digit limit, in the asset's currency.
 J60_NEGATIVE_COST = Currency(code=EUR, amount=Decimal("-1"))
@@ -3041,10 +3041,11 @@ J60_SHAPE_LABELS = {"transfer_in": f"TRANSFER receiving leg +{TRANSFER_QUANTITY}
 # The Auto rows whose payload carries J60_NEGATIVE_COST (_j60_auto_batch).
 J60_AUTO_CASES = ("adjustment-create", "transfer-create", "transfer-update")
 # The other refusal of a row at a negative cost: one a stage before the sign's check finds, one only the batch's last finds.
-J60_BESIDE_CASES = ("decimal-places", "short-balance")
-# 11 decimal places, past the 10 a quantity keeps (test_transaction_decimal_places.py's "quantity-11-decimals"):
-# decimalPlacesExceeded, a refusal that does not stop the batch, unlike the integer digits.
-J60_QUANTITY_11_DECIMALS = Decimal("0.12345678901")
+J60_BESIDE_CASES = ("significant-digits", "short-balance")
+# 16 significant digits, past the 15 a quantity keeps: significantDigitsExceeded, a refusal that does not stop the batch,
+# unlike the integer digits. Before DF-8 (15/12/2026) the case was 11 decimal places, decimalPlacesExceeded, a code
+# removed with the decimal places' limit.
+J60_QUANTITY_16_DIGITS = Decimal("0.1234567890123456")
 # The per-unit cost an older version stored on 10 units of source, for the guard over a pool averaging below 0: with the
 # world's BUY, (1 000 − 3 000) / 20 = −100 EUR.
 J60_LEGACY_NEGATIVE_COST = Currency(code=EUR, amount=Decimal("-300"))
@@ -3194,9 +3195,10 @@ class TestJ60ANegativeManualCostOnACreate:
         response = await _j60_as_the_endpoint(world, commit=commit, creates=[created])
 
         views = [(issue.operation, issue.index, issue.code) for issue in response.issues]
-        assert (response.committed, views) == (False, [("create", 0, COST_BASIS_NOT_ALLOWED)]), (
-            f"N78-1: an ADJUSTMENT -{ADJUSTMENT_QUANTITY} on source created at a cost of {J60_NEGATIVE_COST.amount} {EUR} (no mode) takes no cost, so it must be refused with exactly {COST_BASIS_NOT_ALLOWED} on create 0 ({_endpoint(commit)}); today {await _j60_today(world, response, 'create', 0)}"
-        )
+        assert (response.committed, views) == (
+            False,
+            [("create", 0, COST_BASIS_NOT_ALLOWED)],
+        ), f"N78-1: an ADJUSTMENT -{ADJUSTMENT_QUANTITY} on source created at a cost of {J60_NEGATIVE_COST.amount} {EUR} (no mode) takes no cost, so it must be refused with exactly {COST_BASIS_NOT_ALLOWED} on create 0 ({_endpoint(commit)}); today {await _j60_today(world, response, 'create', 0)}"
         changed = _changed(before, await _raw_rows(world, brokers))
         assert changed == {}, f"N78-1: the refused batch changed rows of the test's brokers (before, after): {changed}"
 
@@ -3291,8 +3293,8 @@ class TestJ60ANegativeCostDoesNotStopTheBatch:
         """A row at −1 EUR, no mode, also refused for something else — on itself or on its pair's other leg — gets both
         issues in one answer; not committed, nothing written.
 
-        ``decimal-places``: an ADJUSTMENT +0.12345678901 on ``dest``, 11 decimal places where a quantity keeps 10 —
-        ``decimalPlacesExceeded`` on ``quantity``, from ``check_decimal_limits``, which does not stop the batch either; both
+        ``significant-digits``: an ADJUSTMENT +0.1234567890123456 on ``dest``, 16 significant digits where a quantity
+        keeps 15 — ``significantDigitsExceeded`` on ``quantity``, from ``check_decimal_limits``, which does not stop the batch either; both
         issues on create 0. ``short-balance``: a TRANSFER pair source → dest of 15 units, its receiving leg (create 1) at −1
         EUR; ``source`` holds 10 and refuses shorting — ``balanceAssetNegative`` on the giving leg (create 0), from the
         balance replay, the batch's last stage: the case that tells a check that runs on from one that stops.
@@ -3303,16 +3305,16 @@ class TestJ60ANegativeCostDoesNotStopTheBatch:
         (``test_adjustment_out_at_a_negative_cost_is_refused_as_any_cost_on_its_side``): the subject — a negative cost
         beside a refusal only the last stage finds — moved to a TRANSFER's receiving leg, a side that takes a cost.
         """
-        if beside == "decimal-places":
-            limit = decimal_limit_issue(J60_QUANTITY_11_DECIMALS, Transaction, "quantity")
-            digits = integer_digits_issue(J60_QUANTITY_11_DECIMALS, Transaction, "quantity")
+        if beside == "significant-digits":
+            limit = decimal_limit_issue(J60_QUANTITY_16_DIGITS, Transaction, "quantity")
+            digits = integer_digits_issue(J60_QUANTITY_16_DIGITS, Transaction, "quantity")
             assert (limit[0] if limit else None, digits) == (
-                DECIMAL_PLACES_EXCEEDED,
+                SIGNIFICANT_DIGITS_EXCEEDED,
                 None,
-            ), f"precondition broken: {J60_QUANTITY_11_DECIMALS} must be refused for its decimal places, its integer digits within the limit (past it the batch stops early); decimal_limit_issue gives {limit}, integer_digits_issue {digits}"
-            other = {"operation": "create", "index": 0, "ref_id": None, "code": DECIMAL_PLACES_EXCEEDED, "field": "quantity"}
-            creates = [{**_created_adjustment(world, broker=world.dest, quantity=J60_QUANTITY_11_DECIMALS), "cost_basis_override": _cost_sent(J60_NEGATIVE_COST)}]
-            row, what = ("create", 0, None), f"an ADJUSTMENT +{J60_QUANTITY_11_DECIMALS} on dest at a manual cost of {J60_NEGATIVE_COST.amount} {EUR}"
+            ), f"precondition broken: {J60_QUANTITY_16_DIGITS} must be refused for its significant digits, its integer digits within the limit (past it the batch stops early); decimal_limit_issue gives {limit}, integer_digits_issue {digits}"
+            other = {"operation": "create", "index": 0, "ref_id": None, "code": SIGNIFICANT_DIGITS_EXCEEDED, "field": "quantity"}
+            creates = [{**_created_adjustment(world, broker=world.dest, quantity=J60_QUANTITY_16_DIGITS), "cost_basis_override": _cost_sent(J60_NEGATIVE_COST)}]
+            row, what = ("create", 0, None), f"an ADJUSTMENT +{J60_QUANTITY_16_DIGITS} on dest at a manual cost of {J60_NEGATIVE_COST.amount} {EUR}"
         else:
             moved = BUY_QUANTITY + ADJUSTMENT_QUANTITY
             assert world.source.allow_asset_shorting is False, "precondition broken: source must refuse shorting, or moving more than it holds is no refusal"

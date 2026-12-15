@@ -10,5 +10,6 @@ Exportez l'historique de vos transactions au format **CSV** depuis BUX et import
 
 ## 📝 Notes
 
+- Une ligne avec un montant et sans devise est laissée de côté, avec un avertissement : la devise n'est jamais devinée.
 - Écrit à partir des fichiers d'exemple — certains cas limites peuvent ne pas encore être couverts.
 - Vous avez trouvé un problème ou souhaitez documenter les étapes d'export ? [Ouvrez un rapport](../../../community/contribute.md) — les contributions sont les bienvenues !
