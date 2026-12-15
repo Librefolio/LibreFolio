@@ -16,6 +16,8 @@
     import Button from '$lib/components/ui/button/Button.svelte';
     import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
     import PageBackButton from '$lib/components/layout/PageBackButton.svelte';
+    import {createFxListPeriodChanges} from '$lib/features/fx/list/fxListPeriodChanges.svelte';
+    import {createFxListRates, type FxPairState} from '$lib/features/fx/list/fxListRates.svelte';
     import {createFxListSignals} from '$lib/features/fx/list/fxListSignals.svelte';
     import {createFxListCalendar} from '$lib/features/fx/list/fxListCalendar.svelte';
     import FxCard from '$lib/features/fx/FxCard.svelte';
@@ -33,19 +35,16 @@
     import {type ChartPrimaryView, type ChartSettings, getGlobalSettings, getSettingsForPair, getSettingsVersion, setGlobalSettings, setPairSettings} from '$lib/stores/chartSettingsStore.svelte';
     import {calendarReturnRangeDays} from '$lib/components/charts/calendarReturnWindow';
     import {backendRequestFingerprint} from '$lib/features/signals/pageSignalHelpers';
-    import {MIN_START} from '$lib/api/bulkBatches';
     import {forgetCalendarConversions, forgetComparedAssetReturns} from '$lib/features/signals/calendarReturnAnswers';
     import {firstDateOf, forgetFirstDate, isFirstDateKnown, rememberFirstDate, rememberNoSeries} from '$lib/stores/firstSeriesDates';
     import {onPricesCaughtUp} from '$lib/features/price-refresh/onPricesCaughtUp';
     import {comparisonTargetIds} from '$lib/utils/reducedPriceQuery';
-    import {buildBackendSignalRequestPlan, getLocalSignalDefinitions, mapSignalInstanceResults, SignalResultState, type SignalConfig, type SignalDefinition, type SignalInstanceResult} from '$lib/features/signals';
+    import {getLocalSignalDefinitions, type SignalDefinition} from '$lib/features/signals';
     import {fxPointToLineDataPoint} from '$lib/features/signals/chartSignalRendering';
     import {asFxSyncBusy, fxSyncBusyFor, fxSyncBusyText, guardedFxSync} from '$lib/features/fx/fxSyncGuard.svelte';
-    import {type FxDataPoint, type FxPairConfig, getFxStore, invalidateAllFxStores, loadFxRatesAndSignalsBulk, removeFxStore} from '$lib/features/fx/fxStoreRegistry';
-    import {bulkRefusalMessage} from '$lib/api/bulkRefusal';
+    import {getFxStore, invalidateAllFxStores, removeFxStore} from '$lib/features/fx/fxStoreRegistry';
     import {hasStoredPointInRange} from '$lib/utils/sync/syncHelpers';
-    import {fetchFxPeriodChanges, PeriodChangesLedger, visiblePeriodColumns, type PeriodDeltas, type PeriodSpec} from '$lib/utils/periodChanges';
-    import {rangeKey, type RangeDelta} from '$lib/utils/rangeChange';
+    import type {PeriodDeltas} from '$lib/utils/periodChanges';
     import {isCardInverted} from '$lib/features/fx/fxCardInversionStore';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
@@ -70,12 +69,6 @@
     // =========================================================================
     // Types
     // =========================================================================
-
-    interface FxPairState {
-        config: FxPairConfig;
-        data: FxDataPoint[];
-        loading: boolean;
-    }
 
     // =========================================================================
     // State
@@ -186,14 +179,33 @@
         return isCardInverted(settingsTargetSlug) ? `${pair.config.quote}/${pair.config.base}` : `${pair.config.base}/${pair.config.quote}`;
     });
     let signalDefinitions = $state<SignalDefinition[]>([]);
-    let signalResultsByPair = $state(new Map<string, SignalInstanceResult[]>());
     let signalCatalogFailed = $state(false);
-    let signalRequestFailed = $state(false);
-    const signalResultStates = new Map<string, SignalResultState>();
-    let signalBackendError = $derived(signalCatalogFailed ? $_('chartSettings.signalCatalogUnavailable') : signalRequestFailed ? $_('chartSettings.signalResultsUnavailable') : null);
 
     // Asset list for cross-domain signal selection (loaded lazily)
     let availableAssetsList = $state<Array<{id: number; display_name: string; icon_url?: string | null; asset_type?: string | null; currency?: string | null; is_benchmark?: boolean}>>([]);
+
+    // The Δ columns and the Δ over the range, from the backend (X-R53, X-R59).
+    const periodChanges = createFxListPeriodChanges({
+        pairs: () => pairs,
+        period: () => ({start: dateStart, end: dateEnd}),
+        alive: () => pageAlive,
+    });
+    const {loadPeriodChanges, loadPairPeriodChanges} = periodChanges;
+
+    // The rates and signals of the cards: one bulk read for the list, one pair's after its sync.
+    const rates = createFxListRates({
+        pairs: () => pairs,
+        setPairs: (next) => (pairs = next),
+        period: () => ({start: dateStart, end: dateEnd, maxPending: isMaxPending}),
+        alive: () => pageAlive,
+        t: () => $_,
+        definitions: () => signalDefinitions,
+        adoptKnownFirstDays: () => adoptKnownFirstDays(),
+        resolveMaxStart: () => resolveMaxStartFromPairs(),
+        loadPairPeriodChanges: (index) => loadPairPeriodChanges(index),
+    });
+    const {fetchAllPairSeries, fetchPairData, sayRatesNotReloaded} = rates;
+    let signalBackendError = $derived(signalCatalogFailed ? $_('chartSettings.signalCatalogUnavailable') : rates.requestFailed ? $_('chartSettings.signalResultsUnavailable') : null);
 
     // The rolling return of the cards (Y-40): what each card shows in that view, and the one the settings preview draws.
     const calendar = createFxListCalendar({
@@ -215,7 +227,7 @@
         settingsTarget: () => settingsTargetSlug,
         definitions: () => signalDefinitions,
         definitionsByType: () => signalDefinitionsByType,
-        results: (slug) => signalResultsByPair.get(slug) ?? [],
+        results: (slug) => rates.resultsOf(slug),
     });
     const {fetchComparisonSeries, getRenderedSignals, resolveGlobalBackendPreview, resolveSettingsBackendPreview, settingsSignalSources} = signals;
     const {cardPrimaryView, handleListPrimaryView, handleCardPrimaryView, fetchCalendarReturns, cardCalendarReturn, cardCalendarOverlays, resolveCalendarPreview} = calendar;
@@ -236,21 +248,8 @@
 
     let signalDefinitionsByType = $derived(new Map(signalDefinitions.map((definition) => [definition.type, definition])));
 
-    // The Δ columns (1D … 5Y): the backend computes them up to the end of the range, both ways, and lists the
-    // periods (X-R53). Kept apart from the rate flow. Which answer is kept while several are in flight, the ledger says
-    // (X-R60); `periodChangesLoading` copies its `busy`, one-pair requests included.
-    let periodSpecs = $state<PeriodSpec[]>([]);
-    let periodDeltas = $state<Map<string, {direct: PeriodDeltas; inverse: PeriodDeltas}>>(new Map());
-    let periodChangesLoading = $state(false);
-    const periodChangesLedger = new PeriodChangesLedger<string>();
-    // The Δ over the whole range (the table's Δ Abs and Δ %, the card's), both ways, comes in the same answer (X-R59),
-    // kept by a ledger of its own: it belongs to the range's first day too, so a failed request keeps only the values
-    // of the same range (`rangeKey`).
-    let rangeDeltas = $state<Map<string, {direct: RangeDelta; inverse: RangeDelta}>>(new Map());
-    const rangeDeltaLedger = new PeriodChangesLedger<string>();
-
     // Which delta periods are visible for the selected date range
-    let visiblePeriods = $derived(visiblePeriodColumns(periodSpecs, dateStart, dateEnd));
+    let visiblePeriods = $derived(periodChanges.visiblePeriods);
 
     // Extract unique currencies from configured pairs for filter dropdown
     let configuredCurrencies = $derived([...new Set(pairs.flatMap((p) => [p.config.base, p.config.quote]))].sort());
@@ -279,7 +278,7 @@
     // Map to FxRow for table view
     let fxTableRows = $derived<FxRow[]>(
         filteredPairs.map((p) => {
-            const changes = periodDeltas.get(`${p.config.base}/${p.config.quote}`);
+            const changes = periodChanges.deltasOf(p.config.base, p.config.quote);
             const deltas: PeriodDeltas = (isCardInverted(p.config.slug) ? changes?.inverse : changes?.direct) ?? {};
             return {
                 slug: p.config.slug,
@@ -289,7 +288,7 @@
                 manualOnly: isManualOnlyPair(p.config.providers),
                 providers: p.config.providers,
                 deltas,
-                rangeDeltas: rangeDeltas.get(`${p.config.base}/${p.config.quote}`) ?? null,
+                rangeDeltas: periodChanges.rangeDeltasOf(p.config.base, p.config.quote) ?? null,
             };
         }),
     );
@@ -307,15 +306,6 @@
             signalDefinitions = getLocalSignalDefinitions();
             signalCatalogFailed = true;
         }
-    }
-
-    function resultStateForPair(slug: string): SignalResultState {
-        let state = signalResultStates.get(slug);
-        if (!state) {
-            state = new SignalResultState();
-            signalResultStates.set(slug, state);
-        }
-        return state;
     }
 
     async function retryBackendSignals() {
@@ -479,289 +469,6 @@
     // screen are asked again, in silence — the cards keep their lines, nothing says the page is busy — and outside `pageBusy`: it is not the
     // user's Refresh.
     onMount(() => onPricesCaughtUp(() => (pageAlive ? fetchAllPairData(false, true) : undefined)));
-
-    /** The Δ columns of every configured pair up to the end of the range, and each pair's Δ over the range, both ways, from the backend (X-R53, X-R59). */
-    async function loadPeriodChanges(silent = false) {
-        const sessionGeneration = getClientSessionGeneration();
-        const current = () => pageAlive && isClientSessionCurrent(sessionGeneration);
-        if (!current() || pairs.length === 0) return;
-        const ticket = periodChangesLedger.begin(dateEnd, true);
-        const rangeStart = dateStart;
-        const rangeTicket = rangeDeltaLedger.begin(rangeKey(rangeStart, ticket.asOf), true);
-        if (!silent) periodChangesLoading = periodChangesLedger.busy || rangeDeltaLedger.busy;
-        try {
-            const result = await fetchFxPeriodChanges(
-                pairs.map((pair) => ({base: pair.config.base, quote: pair.config.quote})),
-                ticket.asOf,
-                rangeStart,
-            );
-            if (!current()) return;
-            const nextRange = rangeDeltaLedger.settle(rangeTicket, rangeDeltas, result.rangeDeltasByPair);
-            if (nextRange !== null) rangeDeltas = nextRange;
-            const next = periodChangesLedger.settle(ticket, periodDeltas, result.deltasByPair);
-            if (next === null) return;
-            if (result.periods.length > 0) periodSpecs = result.periods;
-            periodDeltas = next;
-        } catch (requestError) {
-            if (!current()) return;
-            // The Δ computed up to the same day stay: only those of another range go (X-R60); the range's Δ, only for the same range.
-            const nextRange = rangeDeltaLedger.fail(rangeTicket, rangeDeltas);
-            if (nextRange !== null) rangeDeltas = nextRange;
-            const next = periodChangesLedger.fail(ticket, periodDeltas);
-            if (next === null) return;
-            console.error('Failed to fetch FX period changes:', requestError);
-            periodDeltas = next;
-        } finally {
-            periodChangesLedger.end(ticket);
-            rangeDeltaLedger.end(rangeTicket);
-            periodChangesLoading = periodChangesLedger.busy || rangeDeltaLedger.busy;
-        }
-    }
-
-    /**
-     * One pair's Δ columns and Δ over the range from the backend, merged into the others' (after its sync, or once
-     * added). The page stays busy while it is in flight, and a full answer asked before it can no longer overwrite the
-     * pair (X-R60).
-     */
-    async function loadPairPeriodChanges(index: number) {
-        const pair = pairs[index];
-        if (!pair) return;
-        const sessionGeneration = getClientSessionGeneration();
-        const current = () => pageAlive && isClientSessionCurrent(sessionGeneration);
-        const ticket = periodChangesLedger.begin(dateEnd, false);
-        const rangeStart = dateStart;
-        const rangeTicket = rangeDeltaLedger.begin(rangeKey(rangeStart, ticket.asOf), false);
-        periodChangesLoading = periodChangesLedger.busy || rangeDeltaLedger.busy;
-        try {
-            const result = await fetchFxPeriodChanges([{base: pair.config.base, quote: pair.config.quote}], ticket.asOf, rangeStart);
-            if (!current()) return;
-            const nextRange = rangeDeltaLedger.settle(rangeTicket, rangeDeltas, result.rangeDeltasByPair);
-            if (nextRange !== null) rangeDeltas = nextRange;
-            const next = periodChangesLedger.settle(ticket, periodDeltas, result.deltasByPair);
-            if (next === null) return;
-            if (result.periods.length > 0) periodSpecs = result.periods;
-            periodDeltas = next;
-        } catch (requestError) {
-            if (current()) console.error(`Failed to fetch the period changes of ${pair.config.slug}:`, requestError);
-        } finally {
-            periodChangesLedger.end(ticket);
-            rangeDeltaLedger.end(rangeTicket);
-            periodChangesLoading = periodChangesLedger.busy || rangeDeltaLedger.busy;
-        }
-    }
-
-    /** `unread` is told a failure of the read that nothing else says: a 404 is an answer, a refusal has its own message. */
-    async function fetchAllPairSeries(propagateError = false, silent = false, unread?: (failure: unknown) => void) {
-        const sessionGeneration = getClientSessionGeneration();
-        const current = () => pageAlive && isClientSessionCurrent(sessionGeneration);
-        if (!current() || pairs.length === 0) return;
-        void getSettingsVersion();
-        adoptKnownFirstDays();
-        // FB-7b: «All» pending, the first days unknown: the rates are asked from the sentinel `min` (the server answers each pair's first
-        // stored day, whatever its year), never from a made-up start; the stores are marked from the first rate that came
-        const askedFromMin = isMaxPending;
-
-        const bulkRequests: Array<{
-            slug: string;
-            start: string;
-            end: string;
-            signals: ReturnType<typeof buildBackendSignalRequestPlan>['requests'];
-            displayedInverted: boolean;
-        }> = [];
-        const needFetch: Array<{index: number; slug: string}> = [];
-        const requestContexts = new Map<
-            string,
-            {
-                configs: SignalConfig[];
-                plan: ReturnType<typeof buildBackendSignalRequestPlan>;
-                requestVersion: number;
-            }
-        >();
-        const nextSignalResults = new Map(signalResultsByPair);
-
-        for (let i = 0; i < pairs.length; i++) {
-            const pair = pairs[i];
-            const store = getFxStore(pair.config.slug);
-            const configs = getSettingsForPair(pair.config.slug, 'fx').signals;
-            const plan = buildBackendSignalRequestPlan(configs, signalDefinitions);
-            const state = resultStateForPair(pair.config.slug);
-            const requestVersion = state.beginRequest();
-            requestContexts.set(pair.config.slug, {
-                configs,
-                plan,
-                requestVersion,
-            });
-
-            // FB-7c: «All» pending, only a pair this session has no first day for is asked from `min` (a pair known to have no rate
-            // too: never the 2000 placeholder); a pair with a first day starts from it, and from its store when that holds it. One
-            // newcomer (a pair added meanwhile) never sends every pair back
-            const knownFirstDay = askedFromMin ? firstDateOf('fx', pair.config.slug) : undefined;
-            const pairFromMin = askedFromMin && knownFirstDay === undefined;
-            const pairStart = knownFirstDay ?? dateStart;
-            const needsRates = pairFromMin || store.getMissingIntervals(pairStart, dateEnd).length > 0;
-            if (!needsRates) {
-                // Fast path: already cached — nothing to wait for, so clear the
-                // per-card skeleton here too (this branch never reaches the bulk
-                // call below, which is the only other place that clears it).
-                pairs[i] = {...pair, data: store.getRange(pairStart, dateEnd).data, loading: false};
-            } else {
-                needFetch.push({index: i, slug: pair.config.slug});
-                // A store a catch-up marked stale that still holds points for the range (Y5-1, D3): they go on screen at once and the rates
-                // are asked in background, with no skeleton. A silent reload of the range already on screen leaves the card as it is.
-                const staleHeld = store.isStale ? store.getRange(dateStart, dateEnd).data : [];
-                pairs[i] = staleHeld.length > 0 ? {...pair, data: silent && pair.data.length > 0 ? pair.data : staleHeld, loading: false} : silent ? pair : {...pair, loading: true};
-            }
-
-            if (needsRates || plan.requests.length > 0) {
-                bulkRequests.push({
-                    slug: pair.config.slug,
-                    start: pairFromMin ? MIN_START : pairStart,
-                    end: dateEnd,
-                    signals: plan.requests,
-                    displayedInverted: isCardInverted(pair.config.slug),
-                });
-            } else {
-                const mapped = mapSignalInstanceResults(configs, plan, []);
-                if (state.apply(requestVersion, mapped)) {
-                    nextSignalResults.set(pair.config.slug, [...state.values()]);
-                }
-            }
-        }
-
-        if (bulkRequests.length === 0) {
-            signalResultsByPair = nextSignalResults;
-            signalRequestFailed = false;
-            resolveMaxStartFromPairs();
-            return;
-        }
-
-        // One bulk call for every pair needing rates and/or signals, in batches under the backend's caps (Z-27).
-        signalRequestFailed = false;
-        try {
-            const bulkResult = await loadFxRatesAndSignalsBulk(bulkRequests);
-            if (!current()) return;
-            for (const [slug, context] of requestContexts) {
-                const state = resultStateForPair(slug);
-                const mapped = mapSignalInstanceResults(context.configs, context.plan, bulkResult.signalsBySlug.get(slug) ?? []);
-                if (state.apply(context.requestVersion, mapped)) {
-                    nextSignalResults.set(slug, [...state.values()]);
-                }
-            }
-            signalResultsByPair = nextSignalResults;
-            pairs = pairs.map((pair) => ({
-                ...pair,
-                data: bulkResult.dataBySlug.get(pair.config.slug) ?? getFxStore(pair.config.slug).getRange(dateStart, dateEnd).data,
-                loading: false,
-            }));
-            resolveMaxStartFromPairs();
-        } catch (requestError) {
-            if (!current()) return;
-            console.error('Failed to fetch FX rates/signals bulk:', requestError);
-            // FB-7b: asked from `min`, the list goes in more batches than from a made-up start, and a batch whose pairs all have no
-            // rate is answered 404, `All conversions failed`: the pairs of the batches that answered are already in their stores. A 404
-            // is «no rates here», not a failure: those pairs stay without data, and «All» settles on the others'.
-            if (askedFromMin && (requestError as {response?: {status?: number}})?.response?.status === 404) {
-                for (const nf of needFetch) {
-                    const stored = getFxStore(nf.slug);
-                    pairs[nf.index] = {...pairs[nf.index], data: stored.getRange(firstDateOf('fx', nf.slug) ?? dateEnd, dateEnd).data, loading: false};
-                }
-                resolveMaxStartFromPairs();
-                return;
-            }
-            // X-R58: a request the backend refused as too large is said, not left as cards without rates.
-            const refusal = bulkRefusalMessage(requestError, $_);
-            if (refusal !== null) toasts.error(refusal);
-            signalRequestFailed = [...requestContexts.values()].some((context) => context.plan.requests.length > 0);
-            // Fallback: whatever is cached, else what the card shows
-            for (const nf of needFetch) {
-                pairs[nf.index] = {...pairs[nf.index], data: ratesAfterFailure(nf.slug, pairs[nf.index].data, requestError), loading: false};
-            }
-            if (propagateError) throw requestError;
-            if (refusal === null && !isNoRatesAnswer(requestError)) unread?.(requestError);
-        }
-    }
-
-    /** The server answers 404 when a call holds no rate at all: an answer, not a failed read. */
-    function isNoRatesAnswer(failure: unknown): boolean {
-        return (failure as {response?: {status?: number}})?.response?.status === 404;
-    }
-
-    /**
-     * The rates a card keeps when its read fails: those the store holds for the range asked, else what the card already shows of it.
-     * A reload empties the store first, and what is on screen is not thrown away. «All» still pending has no first day yet.
-     */
-    function ratesAfterFailure(slug: string, shown: FxDataPoint[], failure: unknown): FxDataPoint[] {
-        const stored = getFxStore(slug).getRange(dateStart, dateEnd).data;
-        if (stored.length > 0 || isNoRatesAnswer(failure)) return stored;
-        return shown.filter((point) => (isMaxPending || point.date >= dateStart) && point.date <= dateEnd);
-    }
-
-    /** A reload the user asked for could not read the rates: the cards keep theirs, and the page says it. */
-    function sayRatesNotReloaded(failure: unknown) {
-        if (pageAlive) notify({name: 'fx.rates.reload-failed', detail: {}, toast: {variant: 'error', message: withRequestId($_, $_('fxDetail.loadFailed'), failure)}});
-    }
-
-    /** One pair's rates and signals, and its Δ columns, together. */
-    async function fetchPairData(index: number, unread?: (failure: unknown) => void) {
-        await Promise.all([fetchPairSeries(index, unread), loadPairPeriodChanges(index)]);
-    }
-
-    async function fetchPairSeries(index: number, unread?: (failure: unknown) => void) {
-        const pair = pairs[index];
-        if (!pair) return;
-        const store = getFxStore(pair.config.slug);
-        const configs = getSettingsForPair(pair.config.slug, 'fx').signals;
-        const plan = buildBackendSignalRequestPlan(configs, signalDefinitions);
-        const state = resultStateForPair(pair.config.slug);
-        const requestVersion = state.beginRequest();
-        // FB-7c: as in the bulk read, only a pair with no first day remembered this session is asked from `min`
-        const knownFirstDay = isMaxPending ? firstDateOf('fx', pair.config.slug) : undefined;
-        const askedFromMin = isMaxPending && knownFirstDay === undefined;
-        const pairStart = knownFirstDay ?? dateStart;
-        const needsRates = askedFromMin || store.getMissingIntervals(pairStart, dateEnd).length > 0;
-
-        if (!needsRates && plan.requests.length === 0) {
-            pairs[index] = {...pair, data: store.getRange(pairStart, dateEnd).data};
-            const mapped = mapSignalInstanceResults(configs, plan, []);
-            if (state.apply(requestVersion, mapped)) {
-                signalResultsByPair = new Map(signalResultsByPair).set(pair.config.slug, [...state.values()]);
-            }
-            return;
-        }
-
-        pairs[index] = {...pair, loading: needsRates};
-
-        try {
-            const result = await loadFxRatesAndSignalsBulk([
-                {
-                    slug: pair.config.slug,
-                    start: askedFromMin ? MIN_START : pairStart,
-                    end: dateEnd,
-                    signals: plan.requests,
-                    displayedInverted: isCardInverted(pair.config.slug),
-                },
-            ]);
-            const mapped = mapSignalInstanceResults(configs, plan, result.signalsBySlug.get(pair.config.slug) ?? []);
-            if (state.apply(requestVersion, mapped)) {
-                signalResultsByPair = new Map(signalResultsByPair).set(pair.config.slug, [...state.values()]);
-            }
-            pairs[index] = {
-                ...pair,
-                data: result.dataBySlug.get(pair.config.slug) ?? store.getRange(dateStart, dateEnd).data,
-                loading: false,
-            };
-            signalRequestFailed = false;
-        } catch (e: any) {
-            signalRequestFailed = plan.requests.length > 0;
-            pairs[index] = {...pair, data: ratesAfterFailure(pair.config.slug, pair.data, e), loading: false};
-            if (!isNoRatesAnswer(e)) {
-                console.error(`Failed to fetch data for ${pair.config.slug}:`, e);
-            }
-            const refusal = bulkRefusalMessage(e, $_);
-            if (refusal !== null) toasts.error(refusal);
-            else if (!isNoRatesAnswer(e)) unread?.(e);
-        }
-    }
 
     // =========================================================================
     // Chart Settings Helpers
@@ -1117,7 +824,7 @@
      */
     // The cards' rolling returns are a load wave too (Y-40): `data-busy` holds until they are in.
     // The assets the cards compare are one too (Y-41), and the asset list that lets them be asked (FB-7d).
-    let busy = $derived(loading || assetListLoading || periodChangesLoading || signals.loading || pairs.some((p) => p.loading) || calendar.loading);
+    let busy = $derived(loading || assetListLoading || periodChanges.loading || signals.loading || pairs.some((p) => p.loading) || calendar.loading);
 </script>
 
 <div class="space-y-6 text-lf-primary" aria-busy={busy} data-busy={busy ? 'true' : 'false'} data-testid="fx-page">
@@ -1349,7 +1056,7 @@
                     quote={pair.config.quote}
                     slug={pair.config.slug}
                     data={pair.data}
-                    rangeDeltas={rangeDeltas.get(`${pair.config.base}/${pair.config.quote}`) ?? null}
+                    rangeDeltas={periodChanges.rangeDeltasOf(pair.config.base, pair.config.quote) ?? null}
                     loading={pair.loading}
                     dateStart={urlDateStart}
                     dateEnd={urlDateEnd}
