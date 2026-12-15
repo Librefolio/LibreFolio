@@ -13,6 +13,7 @@ import {formatAxisDate, parseDisplayDate} from '$lib/utils/core/formatAxisDate';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {translateOr} from '$lib/utils/core/translateOr';
 import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+import {priceFractionDigits} from '$lib/utils/core/formatFixed';
 import {maskableQuantity, shouldMaskAmount} from '$lib/utils/privacy/maskable';
 import {isUnknownOrNonZero} from './lotChartShared';
 import {firstPresentUnknown, formatQuantity, ganttMarkerTooltipBlocks, lotQuantityLine, markerTooltipHtml, parseUnknownNumber, safeUnknownString, signedColorField} from './lotGanttChartHelpers';
@@ -47,6 +48,18 @@ function formatDateShort(value: string): string {
 function moneyField(value: unknown, currency: string): string {
     const parsed = parseUnknownNumber(value);
     return parsed == null ? '—' : formatCurrencyAmountPlain(parsed, currency);
+}
+
+/**
+ * A price per unit — here the lot's opening price. Public, as the price chart, the lots table and the custody modal write
+ * it: a price does not say what the user holds (product owner, 22/09/2026). The lot's value and cost stay in
+ * `moneyField`, which masks. A price under a cent keeps 4 significant digits instead of reading 0.00 (C-97c).
+ */
+function unitPriceField(value: unknown, currency: string): string {
+    const parsed = parseUnknownNumber(value);
+    if (parsed == null) return '—';
+    const {min, max} = priceFractionDigits(parsed);
+    return formatCurrencyAmountPlain(parsed, currency, {minFraction: min, maxFraction: max, sensitivity: 'public'});
 }
 
 function signedMoneyField(value: unknown, currency: string): string {
@@ -113,7 +126,7 @@ export function buildSegmentTooltip(meta: RenderedSegment, themeDark: boolean, v
     html += `<div style="margin-top:6px;font-weight:700;color:${theme.textColor}">${escapeHtml(brokerLabel)} · ${escapeHtml(meta.direction)} · ${escapeHtml(stateLabel)}</div>`;
     html += `<div style="margin-top:2px;color:${theme.mutedColor}">${escapeHtml(quantityLine)}</div>`;
     html += buildTooltipDivider(theme.border);
-    html += buildTooltipRow(escapeHtml(translateOr(t, 'brokers.lots.openingPriceReference', 'Opening price')), escapeHtml(formatMoneyField(scaleUnitPrice(parseUnknownNumber(firstPresentUnknown(lotDto?.opening_unit_price, meta.unitPrice))))));
+    html += buildTooltipRow(escapeHtml(translateOr(t, 'brokers.lots.openingPriceReference', 'Opening price')), escapeHtml(unitPriceField(scaleUnitPrice(parseUnknownNumber(firstPresentUnknown(lotDto?.opening_unit_price, meta.unitPrice))), currency)));
     if (isEstimatedAtCost && !isClosedLot) {
         const estimatedColor = themed(LOT_GANTT_COLORS.estimatedValue, themeDark);
         const estLabel = `<span style="color:${estimatedColor};font-weight:600">⚠ ${escapeHtml(translateOr(t, 'brokers.lots.estimatedCurrentValue', 'Estimated current value'))}</span>`;
