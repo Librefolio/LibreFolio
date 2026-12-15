@@ -654,6 +654,10 @@ class BRIMVerification(StrictModel):
     as_of: date = Field(..., description="End of the day the truth refers to")
     cash: List[BRIMTruthCash] = Field(default_factory=list, description="Cash balances stated by the bank")
     evidence: List[BRIMEvidence] = Field(default_factory=list, description="Source rows backing the verification")
+    corrects_if_opening_dropped: bool = Field(
+        default=False,
+        description="The bank's balance of a day the plugin works the opening back from: on a later import that drops the opening (it falls before the history already in LibreFolio) this balance becomes a gap checkpoint of cash only (no positions)",
+    )
 
 
 class BRIMSetRequest(StrictModel):

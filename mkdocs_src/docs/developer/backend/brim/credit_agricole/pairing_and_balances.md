@@ -138,8 +138,8 @@ missing inside it.
 
 An account export without balances (a CSV) may start **before** the first stated balance. Its rows would run on the ledger
 with no cash behind them until the correction of the stated day, so the cash would go below zero and Save All would
-refuse. When the first covered stretch starts before the opening statement and reaches it with no break (`first ≤
-opening day ≤ last`), the opening truth point **moves to the eve `E` of the first covered day** and its cash is worked out:
+refuse. When the first covered day comes before the opening statement's day (`first ≤ opening day`), the opening truth
+point **moves to the eve `E` of the first covered day** and its cash is worked out:
 
 > `stated(E)` = the stated opening balance − the sum of the kept account rows with `E < date ≤ opening day`, in the
 > statement's currency. [Cash in flight](#in-flight) at `E` is added as for any truth point.
@@ -149,12 +149,22 @@ opening day ≤ last`), the opening truth point **moves to the eve `E` of the fi
   (or sits in another currency than the statement's, which the sum leaves out).
 - The truth line carries `lf_proof = computed:<day of the stated balance>:<the bank's balance at E>`, and `lf_value` that
   balance plus the cash in flight. The parse says it with the warning `opening_balance_computed` (`context`: `date`,
-  `amount` = the bank's balance at E, the figure to compare with the bank's statement, `currency`, `statement_date`): the
+  `amount` = the bank's balance at E, the figure to compare with the bank's statement, `currency`, `statement_date`,
+  `uncovered_from`, `uncovered_to`, `uncovered_days`): the
   figure is worked out from the rows, so an export that was incomplete makes it wrong.
+- **Days no file covers** between `E` and the stated day (a weekend after the CSV's last row, a hole between two downloads) are
+  days with no movement, like an empty day inside a file. The warning says which: `uncovered_from`, `uncovered_to` (the first
+  and the last such day, empty when there are none) and `uncovered_days` (how many). The stated day's verification then flags
+  a movement the files did not show.
 - **Not computed**, everything as before: no account export states a balance; the stated opening is the first covered day;
-  the first covered stretch ends before it (a stretch needs a row on the opening day or after, or an Excel that starts the day
-  after); an account row in between has no readable amount; another balance the bank states lies inside the stretch (a file
-  that does not add up: the bank's own figure is never replaced by a computed one).
+  an account row in between has no readable amount; another balance the bank states lies inside the stretch (a file that does
+  not add up: the bank's own figure is never replaced by a computed one); a securities row that has money and no account row
+  has its operation or value day on an uncovered day of the stretch (the bank moved that money where the files show nothing,
+  so "no movement on the uncovered days" would be false).
+- **A later import older than the history** (`E` before the day LibreFolio's history already starts): the opening is dropped
+  as every opening before the history is, and the stated opening day's verification (`lf_proof = replaces_opening`,
+  `BRIMVerification.corrects_if_opening_dropped`) becomes a `gap` checkpoint there, as the stated opening was before it was
+  computed.
 - A securities row dated on `E` is a [row with no account export](#outcomes) unless an account file declares a period
   that contains `E`.
 
