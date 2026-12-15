@@ -21,7 +21,7 @@ import {dayOfAxisValue} from '$lib/utils/stepSeries';
 import {eventLabelKind, floatDecimalText, normalizeZero, scopeBoundaryOf} from './lotChartShared';
 import {buildIncomeEventTooltip as buildSharedIncomeEventTooltip, buildIncomeMarkerLabels, type LotIncomeEvent} from './lotIncomeMarkers';
 import {formatLotQuantity} from './unifiedLotsTableHelpers';
-import type {DisplayMode, EventMarkerDatum, EventStateSnapshot, LotTimelineEventSchema} from './lotWacChartData';
+import {eventStateOf, type DisplayMode, type EventMarkerDatum, type EventStateSnapshot, type LotTimelineEventSchema} from './lotWacChartData';
 import {eventOpeningValue, LOT_BUBBLE_ZERO_EPS} from './lotWacPriceChartHelpers';
 import type {LotWacLabels} from './lotWacLabels';
 
@@ -35,7 +35,6 @@ export interface LotWacTooltipView {
     brokerName: (brokerId: number | null) => string;
     /** Lifts a price per single unit (as events and their snapshots carry it) to the asset's quote scale, the axis' one. */
     scaleUnitPrice: (value: number | null) => number | null;
-    eventStateSnapshots: ReadonlyMap<string, EventStateSnapshot>;
 }
 
 /** The chart's date labels are exactly the shared axis formatter's with-year
@@ -111,13 +110,13 @@ function splitRatioText(event: LotTimelineEventSchema): string | null {
     return text == null ? null : `${formatExactDecimal(text, {minFrac: 0, maxFrac: NO_DECIMAL_CAP})}:1`;
 }
 
-function saleHeaderLabel(snapshot: EventStateSnapshot | null, labels: LotWacLabels): string {
-    if (snapshot?.quantityAfter == null) return labels.eventType.SELL;
+function saleHeaderLabel(snapshot: EventStateSnapshot, labels: LotWacLabels): string {
+    if (snapshot.quantityAfter == null) return labels.eventType.SELL;
     return Math.abs(snapshot.quantityAfter) <= LOT_BUBBLE_ZERO_EPS ? labels.completeSale : labels.partialSale;
 }
 
-function quantityEffectText(event: LotTimelineEventSchema, snapshot: EventStateSnapshot | null): string {
-    if (snapshot?.quantityBefore != null && snapshot.quantityAfter != null) {
+function quantityEffectText(event: LotTimelineEventSchema, snapshot: EventStateSnapshot): string {
+    if (snapshot.quantityBefore != null && snapshot.quantityAfter != null) {
         const delta = snapshot.quantityAfter - snapshot.quantityBefore;
         return `${formatSignedQuantityValue(delta)} (${formatQuantityValue(snapshot.quantityBefore)} → ${formatQuantityValue(snapshot.quantityAfter)})`;
     }
@@ -137,7 +136,7 @@ function transferIntervalText(datum: EventMarkerDatum): string {
     return formatLotDate(datum.date);
 }
 
-function markerHeaderLabel(event: LotTimelineEventSchema, snapshot: EventStateSnapshot | null, labels: LotWacLabels): string {
+function markerHeaderLabel(event: LotTimelineEventSchema, snapshot: EventStateSnapshot, labels: LotWacLabels): string {
     if (event.kind === 'SELL') return saleHeaderLabel(snapshot, labels);
     if (event.kind === 'SPLIT') {
         const ratio = splitRatioText(event);
@@ -149,10 +148,11 @@ function markerHeaderLabel(event: LotTimelineEventSchema, snapshot: EventStateSn
 export function buildMarkerTooltip(datum: EventMarkerDatum | null, view: LotWacTooltipView): string {
     if (!datum) return '';
 
-    const {labels, currency, isDark, brokerName, scaleUnitPrice, eventStateSnapshots} = view;
+    const {labels, currency, isDark, brokerName, scaleUnitPrice} = view;
     const theme = buildTooltipTheme(isDark);
     const event = datum.event;
-    const snapshot = eventStateSnapshots.get(datum.id) ?? null;
+    // The state of the lot around the event is the row's own (K7a L8): nothing is replayed here
+    const snapshot = eventStateOf(event);
     const rows: string[] = [];
 
     if (event.kind === 'BUY') {
@@ -169,7 +169,7 @@ export function buildMarkerTooltip(datum: EventMarkerDatum | null, view: LotWacT
         const salePrice = safeDecimal(event.close_unit_price ?? event.unit_price);
         const proceeds = safeDecimal(event.proceeds);
         const realizedPnl = safeDecimal(event.realized_pnl);
-        const residualQuantity = snapshot?.quantityAfter ?? null;
+        const residualQuantity = snapshot.quantityAfter ?? null;
         rows.push(markerTooltipRow(labels.quantitySold, quantity == null ? '—' : formatQuantityValue(quantity)));
         if (residualQuantity != null && Math.abs(residualQuantity) > LOT_BUBBLE_ZERO_EPS) {
             rows.push(markerTooltipRow(labels.residualQuantity, formatQuantityValue(residualQuantity)));
@@ -191,12 +191,10 @@ export function buildMarkerTooltip(datum: EventMarkerDatum | null, view: LotWacT
         rows.push(markerTooltipRow(labels.quantity, eventQuantityText(event) ?? '—'));
         rows.push(markerTooltipRow(labels.quantityEffect, quantityEffectText(event, snapshot)));
     } else if (event.kind === 'SPLIT') {
-        const ratio = safeDecimal(event.ratio);
-        const fallbackAfterQuantity = safeDecimal(event.quantity);
-        const previousQuantity = snapshot?.quantityBefore ?? (ratio != null && ratio !== 0 && fallbackAfterQuantity != null ? Math.abs(fallbackAfterQuantity) / ratio : null);
-        const nextQuantity = snapshot?.quantityAfter ?? (previousQuantity != null && ratio != null ? previousQuantity * ratio : fallbackAfterQuantity == null ? null : Math.abs(fallbackAfterQuantity));
-        const previousPrice = snapshot?.unitPriceBefore ?? null;
-        const nextPrice = snapshot?.unitPriceAfter ?? (previousPrice != null && ratio != null && ratio !== 0 ? previousPrice / ratio : null);
+        const previousQuantity = snapshot.quantityBefore;
+        const nextQuantity = snapshot.quantityAfter;
+        const previousPrice = snapshot.unitPriceBefore;
+        const nextPrice = snapshot.unitPriceAfter;
         rows.push(markerTooltipRow(labels.previousQuantity, formatMaybeQuantity(previousQuantity)));
         rows.push(markerTooltipRow(labels.nextQuantity, formatMaybeQuantity(nextQuantity)));
         rows.push(markerTooltipRow(labels.previousPrice, formatMaybePrice(scaleUnitPrice(previousPrice), currency)));
