@@ -63,13 +63,11 @@ OWN_CODE_DANSKE = "broker_danske_bank"
 
 # The plugins the beta decision of 19/10/2026 left out («only the stable plugins»): their rows left out are not classified yet.
 # Lot L10 (developer decision 15/12/2026) reverses it plugin by plugin: a beta plugin leaves its rows out through RowSkips as the stable ones do
-# (and ``parse_file`` marks its notices ``beta``, see test_brim_beta_importers.py). Avanza, Bux and Disnat have moved to ROW_SKIPS_BY_PLUGIN; lot L11 moves Freetrade and Coinbase.
+# (and ``parse_file`` marks its notices ``beta``, see test_brim_beta_importers.py). Avanza, Bux and Disnat have moved to ROW_SKIPS_BY_PLUGIN; lot L11 moves Freetrade and Coinbase;
+# lane K3c G5 moves Crypto.com, CoinTracking and Delta.
 ROW_SKIPS_PENDING = frozenset(
     {
         "broker_bitvavo",
-        "broker_cointracking",
-        "broker_cryptocom",
-        "broker_delta",
         "broker_generic_csv",
         "broker_investimental",
     }
@@ -101,6 +99,9 @@ NEW_VERSIONS = {
     "broker_parqet": "1.1.1",  # lane K3c G3: the same
     "broker_saxo": "1.2.0",  # lane K3c G4: a MINOR bump, a row stops being imported (a trade whose event currency differs from the instrument currency, D2); the rows it leaves out are RowSkips notices
     "broker_schwab": "1.2.0",  # lane K3c G3: the same; not bumped again: one bump per release, P5a (it was bumped to 1.2.0 for the linked fee)
+    "broker_cryptocom": "1.1.1",  # lane K3c G5: RowSkips for the rows it leaves out; internal transfers and lockups silent (D3); the reward without units is coded (D5)
+    "broker_cointracking": "1.2.1",  # lane K3c G5: RowSkips for the rows it leaves out, the crypto fee note coded, the «Summary» lines gone
+    "broker_delta": "1.2.0",  # lane K3c G5: a MINOR bump, a row stops being imported (a crypto-to-crypto BUY/SELL, D1); RowSkips, the crypto fee note coded, no «Summary» lines
 }
 
 
@@ -517,6 +518,24 @@ _PARQET = "parqet-export.csv"
 _SCHWAB_ROW = {"Date": "04/01/2025", "Action": "Buy", "Symbol": "SYN", "Description": "Synthetic fund", "Quantity": "1", "Price": "$10.00", "Amount": "-$10.00"}
 _SCHWAB = "schwab-export.csv"
 
+# Crypto.com, CoinTracking and Delta (lane K3c G5, beta). Crypto.com and Delta laid out by column name under the header of the sample: a buy each,
+# which imports as it is. CoinTracking reads its columns by index and repeats «Cur.» three times, so its row is a list (Type, Buy, Cur., Sell,
+# Cur., Fee, Cur., Exchange, Group, Comment, Date, Tx-ID): a buy of BTC paid in EUR, no fee.
+_CRYPTOCOM_ROW = {
+    "Timestamp (UTC)": "2025-04-01 10:00:00",
+    "Transaction Description": "Synthetic buy",
+    "Currency": "BTC",
+    "Amount": "0.001",
+    "Native Currency": "EUR",
+    "Native Amount": "50.00",
+    "Transaction Kind": "crypto_purchase",
+}
+_CRYPTOCOM = "cryptocom-export.csv"
+_COINTRACKING_ROW = ["Trade", "0.001", "BTC", "50.00", "EUR", "", "", "Kraken", "", "", "2025-04-01 10:00:00", ""]
+_COINTRACKING = "cointracking-export.csv"
+_DELTA_ROW = {"Date": "2025-04-01 15:00:00-04:00", "Way": "BUY", "Base amount": "1", "Base currency (name)": "AAPL", "Base type": "STOCK", "Quote amount": "100", "Quote currency": "USD", "Exchange": "Nasdaq", "Notes": "Synthetic buy"}
+_DELTA = "delta-export.csv"
+
 _SCALABLE_ROW = {"date": "2026-05-04", "time": "10:00:00", "reference": "SCALROWSKIP1", "description": "Synthetic movement", "assetType": "Cash", "type": "Deposit", "amount": "100", "currency": "EUR", "lf_id": "synthSKIP000000001", "lf_account_index": "1"}
 
 SKIP_CASES: Tuple[SkipCase, ...] = (
@@ -702,6 +721,81 @@ SKIP_CASES: Tuple[SkipCase, ...] = (
     SkipCase("saxo-missing-currency", "broker_saxo", _SAXO, {**_SAXO_ROW, "Instrument currency": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="missing instrument currency"),
     SkipCase("saxo-requires-identifier", "broker_saxo", _SAXO, {**_SAXO_ROW, "Instrument ISIN": "", "Instrument Symbol": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="buy requires isin or ticker"),
     SkipCase("schwab-corporate-action-no-quantity", "broker_schwab", _SCHWAB, {**_SCHWAB_ROW, "Action": "Stock Split", "Quantity": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="corporate action 'stock split' has no quantity"),
+    # --- Crypto.com (beta, lane K3c G5, D3): a kind nobody maps is unknown, and so is a transfer with a side outside Crypto.com (only the App wallet <->
+    # Exchange transfers and the lockups are silent, below); a swap, an exchange, a deposit and a card top-up are kinds it knows but does not import yet;
+    # a timestamp, a crypto currency, a native amount or a reward amount that is missing is unreadable
+    SkipCase("cryptocom-unknown-kind", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "zorglub"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="unknown kind: 'zorglub'"),
+    SkipCase("cryptocom-external-transfer", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "crypto_transfer", "Amount": "-0.001"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="unknown kind: 'crypto_transfer'"),
+    SkipCase("cryptocom-withdrawal", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "crypto_withdrawal", "Amount": "-0.001"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="unknown kind: 'crypto_withdrawal'"),
+    # A lockup swap changes the coin (MCO -> CRO): it is no internal lockup, so it is never silent (D3)
+    SkipCase("cryptocom-lockup-swap", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "lockup_swap_debited", "Amount": "-1"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="unknown kind: 'lockup_swap_debited'"),
+    SkipCase("cryptocom-swap", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "crypto_wallet_swap_debited", "Amount": "-0.001"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="not imported yet: 'crypto_wallet_swap_debited'"),
+    SkipCase("cryptocom-exchange", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "crypto_exchange"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="not imported yet: 'crypto_exchange'"),
+    SkipCase("cryptocom-deposit", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "crypto_deposit"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="not imported yet: 'crypto_deposit'"),
+    SkipCase("cryptocom-card-top-up", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "card_top_up", "Amount": "-0.001"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="not imported yet: 'card_top_up'"),
+    SkipCase("cryptocom-invalid-timestamp", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Timestamp (UTC)": "not-a-date"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid timestamp"),
+    SkipCase("cryptocom-buy-without-crypto-currency", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Currency": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="buy without a crypto currency"),
+    SkipCase("cryptocom-buy-without-native-amount", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Native Amount": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="buy without a native amount"),
+    SkipCase("cryptocom-sell-without-crypto-currency", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "crypto_sale", "Amount": "-0.001", "Currency": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="sell without a crypto currency"),
+    SkipCase("cryptocom-sell-without-native-amount", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "crypto_sale", "Amount": "-0.001", "Native Amount": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="sell without a native amount"),
+    SkipCase(
+        "cryptocom-reward-without-an-amount",
+        "broker_cryptocom",
+        _CRYPTOCOM,
+        {**_CRYPTOCOM_ROW, "Transaction Kind": "referral_card_cashback", "Currency": "", "Amount": "", "Native Currency": "", "Native Amount": ""},
+        ROWS_UNREADABLE,
+        kind="unreadable",
+        delimiter=",",
+        reason_has="reward without an amount",
+    ),
+    # --- CoinTracking (beta, lane K3c G5): a type nobody maps, and a trade with two crypto (or two fiat) legs, are unknown; a row too short, a date, a trade,
+    # a deposit, a withdrawal or a staking reward that cannot be read is unreadable
+    SkipCase("cointracking-unknown-type", "broker_cointracking", _COINTRACKING, _with(_COINTRACKING_ROW, c0="Zorglub"), ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="unknown type: 'zorglub'"),
+    SkipCase("cointracking-crypto-to-crypto-trade", "broker_cointracking", _COINTRACKING, _with(_COINTRACKING_ROW, c2="ETH", c3="0.05", c4="BTC"), ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="crypto-to-crypto or fiat-to-fiat trade (eth/btc): not imported yet"),
+    SkipCase("cointracking-fiat-to-fiat-trade", "broker_cointracking", _COINTRACKING, _with(_COINTRACKING_ROW, c1="110.00", c2="USD", c3="100.00", c4="EUR"), ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="crypto-to-crypto or fiat-to-fiat trade (usd/eur): not imported yet"),
+    SkipCase("cointracking-insufficient-columns", "broker_cointracking", _COINTRACKING, _COINTRACKING_ROW[:5], ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="insufficient columns"),
+    SkipCase("cointracking-invalid-date", "broker_cointracking", _COINTRACKING, _with(_COINTRACKING_ROW, c10="not-a-date"), ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid date"),
+    SkipCase("cointracking-incomplete-trade", "broker_cointracking", _COINTRACKING, _with(_COINTRACKING_ROW, c1=""), ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="incomplete trade"),
+    SkipCase("cointracking-invalid-deposit", "broker_cointracking", _COINTRACKING, _with(_COINTRACKING_ROW, c0="Deposit", c1="", c3="", c4=""), ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid deposit"),
+    SkipCase("cointracking-invalid-withdrawal", "broker_cointracking", _COINTRACKING, _with(_COINTRACKING_ROW, c0="Withdrawal", c1="", c2="", c3=""), ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid withdrawal"),
+    SkipCase("cointracking-invalid-staking-reward", "broker_cointracking", _COINTRACKING, _with(_COINTRACKING_ROW, c0="Staking", c1="", c3="", c4=""), ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid staking reward"),
+    # --- Delta (beta, lane K3c G5): a way nobody maps, a TRANSFER and (D1, 1.2.0) a crypto-to-crypto BUY or SELL are unknown — the last left out whole, it
+    # was an ADJUSTMENT of its base leg; a date, a base asset or amount, a quote currency, a positive fiat quote amount or a dividend that cannot be read is unreadable
+    SkipCase("delta-unknown-way", "broker_delta", _DELTA, {**_DELTA_ROW, "Way": "ZORGLUB"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="unknown way: 'zorglub'"),
+    SkipCase("delta-transfer", "broker_delta", _DELTA, {**_DELTA_ROW, "Way": "TRANSFER"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="transfer: not imported yet"),
+    SkipCase(
+        "delta-crypto-to-crypto-buy",
+        "broker_delta",
+        _DELTA,
+        {**_DELTA_ROW, "Base currency (name)": "ETH", "Base type": "CRYPTO", "Quote amount": "0.05", "Quote currency": "BTC", "Exchange": "Binance"},
+        ROWS_NOT_RECOGNIZED,
+        delimiter=",",
+        reason_has="crypto-to-crypto buy (eth/btc): not imported yet",
+    ),
+    SkipCase(
+        "delta-crypto-to-crypto-sell",
+        "broker_delta",
+        _DELTA,
+        {**_DELTA_ROW, "Way": "SELL", "Base currency (name)": "ETH", "Base type": "CRYPTO", "Quote amount": "0.05", "Quote currency": "BTC", "Exchange": "Binance"},
+        ROWS_NOT_RECOGNIZED,
+        delimiter=",",
+        reason_has="crypto-to-crypto sell (eth/btc): not imported yet",
+    ),
+    SkipCase("delta-invalid-date", "broker_delta", _DELTA, {**_DELTA_ROW, "Date": "not-a-date"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid date"),
+    SkipCase("delta-invalid-base-amount", "broker_delta", _DELTA, {**_DELTA_ROW, "Base amount": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid buy base asset/amount"),
+    SkipCase(
+        "delta-invalid-deposit",
+        "broker_delta",
+        _DELTA,
+        {**_DELTA_ROW, "Way": "DEPOSIT", "Base amount": "", "Base currency (name)": "USD", "Base type": "FIAT", "Quote amount": "", "Quote currency": ""},
+        ROWS_UNREADABLE,
+        kind="unreadable",
+        delimiter=",",
+        reason_has="invalid deposit base asset/amount",
+    ),
+    SkipCase("delta-buy-without-quote-currency", "broker_delta", _DELTA, {**_DELTA_ROW, "Quote currency": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="buy without a quote currency"),
+    SkipCase("delta-buy-without-positive-quote-amount", "broker_delta", _DELTA, {**_DELTA_ROW, "Quote amount": "0"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="buy without a positive quote amount"),
+    SkipCase("delta-invalid-dividend", "broker_delta", _DELTA, {**_DELTA_ROW, "Way": "DIVIDEND", "Base amount": "", "Quote currency": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid dividend"),
 )
 CASES_BY_ID: Dict[str, SkipCase] = {case.id: case for case in SKIP_CASES}
 
@@ -717,6 +811,12 @@ SILENT_CASES: Tuple[SilentCase, ...] = (
     SilentCase("intesa-footer-without-operazione", "broker_intesa", _INTESA, ["Saldo contabile al 25/07/2026", "", "", "", "", "", "EUR", "1.234,56", "", ""], delimiter=";"),
     SilentCase("intesa-dated-row-without-operazione", "broker_intesa", _INTESA, _with(_INTESA_ROW, c1="", c2=""), delimiter=";"),
     SilentCase("intesa-blank-row", "broker_intesa", _INTESA, [""] * 10, delimiter=";"),
+    # Lane K3c G5, D3: the user's own coins moving inside Crypto.com (App wallet <-> Exchange, a lock or an unlock) have no economic effect: left
+    # out in silence, a log line only (they used to be plain strings)
+    SilentCase("cryptocom-app-to-exchange-transfer", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "crypto_to_exchange_transfer", "Amount": "-0.001"}),
+    SilentCase("cryptocom-exchange-to-app-transfer", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "exchange_to_crypto_transfer"}),
+    SilentCase("cryptocom-lockup-lock", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "finance.lockup.dpos_lock.crypto_wallet", "Amount": "-0.001"}),
+    SilentCase("cryptocom-lockup-unlock", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "lockup_unlock"}),
 )
 
 # A plain string warning that is none of the rows above stays a string (code ``legacy``, no ``report_issue``): the sample or the one-row file that gives it, and a text of its message.
@@ -738,6 +838,10 @@ ONLY_ROW_CASES: Tuple[OnlyRowCase, ...] = (
     OnlyRowCase("revolut-no-valid-transactions", "broker_revolut", _REVOLUT_INVEST, {**_REVOLUT_INVEST_ROW, "Type": "Zorglub"}, 1, ",", "No valid transactions found", "no_valid_transactions"),
     OnlyRowCase("revolut-crypto-no-valid-transactions", "broker_revolut", _REVOLUT_CRYPTO, {**_REVOLUT_CRYPTO_ROW, "Type": "Airdrop"}, 1, ",", "No valid transactions found", "no_valid_transactions"),
     OnlyRowCase("saxo-no-valid-transactions", "broker_saxo", _SAXO, {**_SAXO_ROW, "Event": "Zorglub 2 @ 10.00 EUR"}, 1, ",", "No valid transactions found", "no_valid_transactions"),
+    # Lane K3c G5: header only + one unknown row: the whole-file warning is coded
+    OnlyRowCase("cryptocom-no-valid-transactions", "broker_cryptocom", _CRYPTOCOM, {**_CRYPTOCOM_ROW, "Transaction Kind": "zorglub"}, 1, ",", "No valid transactions found", "no_valid_transactions"),
+    OnlyRowCase("cointracking-no-valid-transactions", "broker_cointracking", _COINTRACKING, _with(_COINTRACKING_ROW, c0="Zorglub"), 1, ",", "No valid transactions found", "no_valid_transactions"),
+    OnlyRowCase("delta-no-valid-transactions", "broker_delta", _DELTA, {**_DELTA_ROW, "Way": "ZORGLUB"}, 1, ",", "No valid transactions found", "no_valid_transactions"),
     # Intesa: the preamble and the header (9 lines) and one unknown operation: «no securities movement» stays a plain string, not a row skip
     OnlyRowCase("intesa-no-valid-transactions", "broker_intesa", _INTESA, _with(_INTESA_ROW, c1="Zorglub"), 9, ";", "Nessun movimento titoli importabile"),
 )
@@ -926,6 +1030,41 @@ class TestRowsLeftOut:
         assert [(number, cells[-1]) for number, cells in zip(notice.evidence[0].row_numbers, notice.evidence[0].rows, strict=True)] == [(3, "event currency 'USD' differs from instrument currency 'EUR'")]
         assert [n.code for n in out.warnings] == [ROWS_NOT_RECOGNIZED], "no plain string «using 'EUR'» is left"
 
+    def test_cryptocom_the_sample_lists_the_kinds_it_does_not_import_with_their_reason(self):
+        """Lane K3c G5, D3 (plugin 1.1.1): the swaps (3, 4), the exchanges (5, 6, 7, 65, 66), the card top-up (24) and the deposits (28, 29) are ONE
+        ``rows_not_recognized`` notice of count 10, each with its kind; the App wallet <-> Exchange transfers (2, 26, 27) and the lockups (8, 60, 61)
+        are silent; no plain string is left."""
+        out = _parse_sample("broker_cryptocom", _CRYPTOCOM)
+
+        assert [notice.code for notice in out.warnings] == [ROWS_NOT_RECOGNIZED], [(notice.code, notice.message) for notice in out.warnings]
+        (skipped,) = out.warnings
+        assert (skipped.severity, skipped.context) == ("warning", {"count": 10, "report_issue": True})
+        assert [(number, cells[-1]) for number, cells in zip(skipped.evidence[0].row_numbers, skipped.evidence[0].rows, strict=True)] == [
+            (3, "not imported yet: 'crypto_wallet_swap_credited'"),
+            (4, "not imported yet: 'crypto_wallet_swap_debited'"),
+            (5, "not imported yet: 'crypto_exchange'"),
+            (6, "not imported yet: 'crypto_exchange'"),
+            (7, "not imported yet: 'crypto_exchange'"),
+            (24, "not imported yet: 'card_top_up'"),
+            (28, "not imported yet: 'crypto_deposit'"),
+            (29, "not imported yet: 'crypto_deposit'"),
+            (65, "not imported yet: 'crypto_exchange'"),
+            (66, "not imported yet: 'crypto_exchange'"),
+        ]
+
+    def test_delta_the_sample_lists_its_two_crypto_to_crypto_trades(self):
+        """Lane K3c G5, D1 (plugin 1.2.0): line 2 (BUY ETH for BTC) and line 3 (SELL SOL for ETH) are left out whole, one ``rows_not_recognized`` notice
+        of count 2; the only other notice is the coded crypto fee of line 4 (the BNB fee of line 2 goes with its row); no «Summary» line."""
+        out = _parse_sample("broker_delta", _DELTA)
+
+        assert sorted(notice.code for notice in out.warnings) == ["crypto_fee_as_adjustment", ROWS_NOT_RECOGNIZED], [(notice.code, notice.message) for notice in out.warnings]
+        (skipped,) = [notice for notice in out.warnings if notice.code == ROWS_NOT_RECOGNIZED]
+        assert (skipped.severity, skipped.context) == ("warning", {"count": 2, "report_issue": True})
+        assert [(number, cells[-1]) for number, cells in zip(skipped.evidence[0].row_numbers, skipped.evidence[0].rows, strict=True)] == [
+            (2, "crypto-to-crypto BUY (ETH/BTC): not imported yet"),
+            (3, "crypto-to-crypto SELL (SOL/ETH): not imported yet"),
+        ]
+
     def test_the_swissquote_dividend_quantity_note_stays_a_plain_string(self):
         """Guard (green today and after): «DIVIDEND source quantity … discarded» describes a row that is imported: three plain strings in the sample."""
         out = _parse_sample("broker_swissquote", "swissquote-export.csv")
@@ -995,6 +1134,27 @@ SAMPLE_LISTINGS: Tuple[SampleListing, ...] = (
     SampleListing("broker_intesa", "intesa-patrimonio.csv"),
     # Saxo (lane K3c G4): every trade of the sample names the instrument currency in its event, so none is left out by D2
     SampleListing("broker_saxo", _SAXO),
+    # Crypto.com (lane K3c G5, D3): the swaps, exchanges, card top-up and deposits it does not import yet; the internal transfers and lockups (2, 8, 26, 27, 60, 61) are silent
+    SampleListing(
+        "broker_cryptocom",
+        _CRYPTOCOM,
+        not_recognized={
+            3: "crypto_wallet_swap_credited",
+            4: "crypto_wallet_swap_debited",
+            5: "crypto_exchange",
+            6: "crypto_exchange",
+            7: "crypto_exchange",
+            24: "card_top_up",
+            28: "crypto_deposit",
+            29: "crypto_deposit",
+            65: "crypto_exchange",
+            66: "crypto_exchange",
+        },
+    ),
+    # CoinTracking (lane K3c G5): its sample holds only rows it imports
+    SampleListing("broker_cointracking", _COINTRACKING),
+    # Delta (lane K3c G5, D1): the two crypto-to-crypto trades
+    SampleListing("broker_delta", _DELTA, not_recognized={2: "BUY,10,ETH,CRYPTO,0.6,BTC", 3: "SELL,100,SOL (Solana),CRYPTO,0.88,ETH"}),
 )
 
 # What each sample imported before the cure and must keep importing: a normal row of the sample still gives its transaction.
@@ -1035,6 +1195,11 @@ SAMPLE_TRANSACTIONS = {
     ("broker_freetrade", "freetrade-export-sell.csv"): 1,
     ("broker_coinbase", _COINBASE): 6,
     ("broker_coinbase", "coinbase-export-sell.csv"): 2,
+    # Lane K3c G5: Crypto.com and CoinTracking import what they imported before (guards); Delta loses the 3 rows of its crypto-to-crypto lines (D1, 1.2.0):
+    # the two ADJUSTMENTs of their base leg and the 0.1 BNB fee ADJUSTMENT of line 2 (10 before)
+    ("broker_cryptocom", _CRYPTOCOM): 49,
+    ("broker_cointracking", _COINTRACKING): 10,
+    ("broker_delta", _DELTA): 7,
 }
 # The first 16 hex digits of the SHA-256 of the sample's transactions as ``(type, date, quantity, cash amount, cash currency)`` in order, taken BEFORE lot L11:
 # a guessed currency cannot hide in a sample that keeps the same count.
@@ -1098,6 +1263,13 @@ class TestSamples:
     def test_the_directa_sample_has_no_plain_string_warning_left(self):
         """The two string warnings of the sample (an unknown type, a missing type) are the two shared codes now."""
         out = _parse_sample("broker_directa", "directa-export.csv")
+
+        assert [(notice.code, notice.message) for notice in out.warnings if notice.code == "legacy"] == []
+
+    @pytest.mark.parametrize(("plugin", "sample"), [("broker_cryptocom", _CRYPTOCOM), ("broker_cointracking", _COINTRACKING), ("broker_delta", _DELTA)], ids=["cryptocom", "cointracking", "delta"])
+    def test_the_lane_k3c_g5_samples_have_no_plain_string_warning_left(self, plugin: str, sample: str):
+        """Lane K3c G5: every warning of the three samples carries a code (Delta's «Summary» lines and crypto fee strings are gone)."""
+        out = _parse_sample(plugin, sample)
 
         assert [(notice.code, notice.message) for notice in out.warnings if notice.code == "legacy"] == []
 
@@ -1182,6 +1354,9 @@ ROW_SKIPS_BY_PLUGIN: Dict[str, PluginSkips] = {
     "broker_parqet": PluginSkips("parqet-unknown-type", "parqet-invalid-date", "beta, RowSkips since lane K3c G3"),
     "broker_saxo": PluginSkips("saxo-unknown-trade-event", "saxo-invalid-date", "beta, RowSkips since lane K3c G4; a trade whose event currency differs from the instrument currency is not imported (D2)"),
     "broker_schwab": PluginSkips("schwab-unknown-action", "schwab-invalid-date", "beta, RowSkips since lane K3c G3"),
+    "broker_cryptocom": PluginSkips("cryptocom-unknown-kind", "cryptocom-invalid-timestamp", "beta, RowSkips since lane K3c G5; internal transfers and lockups are silent (D3); a reward without units is a coded warning (D5)"),
+    "broker_cointracking": PluginSkips("cointracking-unknown-type", "cointracking-invalid-date", "beta, RowSkips since lane K3c G5; a list-based layout (three «Cur.» columns)"),
+    "broker_delta": PluginSkips("delta-unknown-way", "delta-invalid-date", "beta, RowSkips since lane K3c G5; a crypto-to-crypto BUY/SELL is left out whole (D1)"),
     "broker_intesa": PluginSkips("intesa-unknown-operation", "intesa-unreadable-date", "left the beta in lane 82 LABELS: an unreadable Importo is rows_unreadable too; the patrimonio snapshot keeps its plain strings"),
     "broker_deblock": PluginSkips(
         "deblock-unknown-type",
