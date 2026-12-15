@@ -23,19 +23,19 @@ vi.hoisted(() => {
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import type {BrimNotice} from '$lib/types';
-import {resolveBrimNoticeMessage, resolveBrimTodoMessage} from './resolveBrimNotice';
+import {resolveBrimNoticeMessage, resolveBrimTodoEvidence, resolveBrimTodoMessage} from './resolveBrimNotice';
 
-/** The wording of `importWizard.brimNotice.<code>` in the English source, read from disk. */
-function wording(code: string): string | undefined {
+/** The wording of `importWizard.brimNotice.<code>` or `importWizard.brimEvidence.<code>` in the English source, read from disk. */
+function wording(namespace: string, code: string): string | undefined {
     const source = JSON.parse(readFileSync(new URL('./import/i18n/en.json', import.meta.url), 'utf8'));
-    const text = source?.importWizard?.brimNotice?.[code];
+    const text = source?.importWizard?.[namespace]?.[code];
     return typeof text === 'string' ? text : undefined;
 }
 
 /** A translator that knows only the catalogue's English wordings, formatted the way the runtime formats them. */
 function t(key: string, options?: {values?: Record<string, unknown>}): string {
-    const code = key.replace('importWizard.brimNotice.', '');
-    const text = wording(code);
+    const [, namespace, code] = /^importWizard\.(brimNotice|brimEvidence)\.(.+)$/.exec(key) ?? [];
+    const text = namespace ? wording(namespace, code) : undefined;
     if (text === undefined) return key;
     return String(getMessageFormatter(text, 'en').format((options?.values ?? {}) as Record<string, string | number>));
 }
@@ -50,7 +50,7 @@ describe.each([
     {code: 'reward_without_units', context: {row: 5, name: 'Probe reward', date: '2026-01-02', amount: '1234.56', currency: 'EUR'}, digits: '1,234.56', ticker: 'EUR'},
 ])('$code', ({code, context, digits, ticker}) => {
     it('has a wording, so the plugin fallback is not shown', () => {
-        expect(wording(code), `importWizard.brimNotice.${code} in en.json`).toBeDefined();
+        expect(wording('brimNotice', code), `importWizard.brimNotice.${code} in en.json`).toBeDefined();
         expect(resolveBrimNoticeMessage(notice(code, context), t)).not.toBe('plugin fallback text');
     });
 
@@ -71,7 +71,7 @@ describe('crypto_fee_as_adjustment', () => {
     const context = {row: 3, amount: '0.0001234', currency: 'BTC'};
 
     it('has a wording, so the plugin fallback is not shown', () => {
-        expect(wording('crypto_fee_as_adjustment'), 'importWizard.brimNotice.crypto_fee_as_adjustment in en.json').toBeDefined();
+        expect(wording('brimNotice', 'crypto_fee_as_adjustment'), 'importWizard.brimNotice.crypto_fee_as_adjustment in en.json').toBeDefined();
         expect(resolveBrimNoticeMessage(notice('crypto_fee_as_adjustment', context), t)).not.toBe('plugin fallback text');
     });
 
@@ -116,7 +116,7 @@ describe('opening_balance_computed: the days no account file covers', () => {
 });
 
 describe('ca_account_trade_sell_quantity_presumed (a field todo): the nominal value follows privacy', () => {
-    const todo = {reasonCode: 'ca_account_trade_sell_quantity_presumed', message: 'plugin fallback text', context: {causale: 'PROBE', row: 3, isin: 'IT0000000000', nominale: '12345.5'}};
+    const todo = {reasonCode: 'ca_account_trade_sell_quantity_presumed', message: 'plugin fallback text', context: {causale: 'PROBE', row: 3, name: 'Probe Bond 2031', isin: 'IT0000000000', nominale: '12345.5'}};
 
     it('shows it with privacy off', () => {
         expect(resolveBrimTodoMessage(todo, t)).toContain('12,345.5');
@@ -128,5 +128,56 @@ describe('ca_account_trade_sell_quantity_presumed (a field todo): the nominal va
         expect(shown).not.toContain('12,345.5');
         expect(shown).toContain(PRIVACY_PLACEHOLDER);
         expect(shown).toContain('IT0000000000');
+    });
+});
+
+describe.each([
+    {code: 'ca_account_maturity_unlinked', context: {causale: 'PROBE', row: 3, name: 'Probe Bond 2031'}},
+    {code: 'ca_account_trade_sell_quantity_presumed', context: {causale: 'PROBE', row: 3, name: 'Probe Bond 2031', isin: 'IT0000000000', nominale: '1000'}},
+    {code: 'ca_account_trade_bundled_amount', context: {causale: 'PROBE', row: 3, name: 'Probe Bond 2031', isin: 'IT0000000000', cash: '100.00', nominale: '100.00', delta: '0', currency: 'EUR'}},
+    {code: 'derived_quantity', context: {causale: 'PROBE', name: 'Probe Bond 2031', ctv: '1000.00', price: '100'}},
+])('$code names the security', ({code, context}) => {
+    it('shows the name the plugin sent', () => {
+        const shown = resolveBrimTodoMessage({reasonCode: code, message: 'plugin fallback text', context}, t);
+        expect(shown).toContain('Probe Bond 2031');
+    });
+});
+
+describe('ca_account_trade_unresolved names the security and its candidates where the reason has them', () => {
+    const base = {causale: 'PROBE', row: 3, name: 'Probe Bond 2031', candidates: 'Probe Bond A, Probe Bond B', cash: '100.00', currency: 'EUR'};
+    const shownFor = (reason: string) => resolveBrimTodoMessage({reasonCode: 'ca_account_trade_unresolved', message: 'plugin fallback text', context: {...base, reason}}, t);
+
+    it.each(['ambiguous_name', 'ambiguous_nominal', 'no_quantity', 'fund_redemption'])('%s: the name', (reason) => {
+        expect(shownFor(reason)).toContain('Probe Bond 2031');
+    });
+
+    it('ambiguous_name: the candidates too', () => {
+        expect(shownFor('ambiguous_name')).toContain('Probe Bond A, Probe Bond B');
+    });
+
+    it.each(['sign_mismatch', 'no_name', 'no_keyword'])('%s: no name, the row stands for it', (reason) => {
+        expect(shownFor(reason)).not.toContain('Probe Bond 2031');
+    });
+});
+
+describe('the bundled-amount comments (picked by comment_code) follow privacy', () => {
+    const todo = {
+        reasonCode: 'ca_account_trade_bundled_amount',
+        context: {causale: 'PROBE', row: 3, name: 'Probe Bond', isin: 'IT0000000000', cash: '1234.56', nominale: '1000', delta: '-234.56', currency: 'EUR', nominale_row: 7},
+        evidence: [{title: 'Riga di acquisto', headers: [], rows: [], comment: 'plugin text', comment_code: 'bundled_buy_difference'}],
+    } as unknown as Parameters<typeof resolveBrimTodoEvidence>[0];
+
+    it('shows the figures with privacy off', () => {
+        const comment = String(resolveBrimTodoEvidence(todo, t)[0].comment);
+        expect(comment).toContain('1,234.56');
+        expect(comment).toContain('row 7');
+    });
+
+    it('hides them with privacy on, and keeps the row number', () => {
+        setPrivacyEnabled(true);
+        const comment = String(resolveBrimTodoEvidence(todo, t)[0].comment);
+        expect(comment).not.toContain('1,234.56');
+        expect(comment).not.toContain('234.56');
+        expect(comment).toContain('row 7');
     });
 });

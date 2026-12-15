@@ -158,11 +158,25 @@ At parse time `apply_history()`:
   cannot know H0);
 - returns H0 as `BRIMParseResponse.history_start`: the wizard never selects a row dated strictly before it.
 
+A plugin that imports rows with no account export tags them (`BRIMProvider.no_account_tag`). On a later import
+`represented_indexes()` lists, in `BRIMParseResponse.represented_indexes`, the tagged rows dated up to **L**, the last
+saved day the account backed (the most recent saved transaction of the plugin without that tag, a gap-fix correction
+included). The wizard shows them and never selects them; they stay in the output so the indexes of todos and links do not
+move. With no such day, or no tag, nothing is listed: the duplicate search decides. A plugin that writes a neutral cash
+leg beside a row also fills `BRIMParseOutput.neutral_leg_of` (leg index → row index), so the wizard selects the two
+together.
+
 The preview reads the same history:
 
 - `before_history_segment` warns about a segment older than the history (it will not be imported);
 - `covers_gap_fix` warns about an earlier `gap_fix` correction inside a segment of the set (remove it by hand, or the
-  cash counts twice).
+  cash counts twice);
+- `covers_no_account_rows` warns when saved rows made with no account export fall inside a period one cash file covers (the
+  trade-axis coverage items of the roles with `must_cover`, each file on its own: a day between two files is not covered, and
+  a re-import of the same set must not warn). The advice is to delete this broker's transactions and import all its files again
+  together: a gap-fix correction saved later sums up the cash of the days before it, so deleting only the `no_account` rows leaves
+  that cash counted twice. `count` is operations, never the legs; `start` and `end` are the periods of the files that hold a
+  counted day.
 
 The days around H0 and around a role's coverage (H0's eve, the day after a correction, the eve of the period a role
 must cover) move with `shift_date()` (`backend/app/utils/datetime_utils.py`), which holds them at the calendar's ends.

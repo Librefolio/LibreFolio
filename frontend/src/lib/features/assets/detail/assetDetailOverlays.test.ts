@@ -116,6 +116,27 @@ describe('buildChartEventMarkers', () => {
     });
 });
 
+describe('buildChartEventMarkers — what the event tooltip reads (L10)', () => {
+    const event = (type: string) => ({date: '2026-03-02', type, value: {code: 'EUR', amount: '1'}});
+
+    it('gives each marker the emoji of its type and the quote base of its own asset', () => {
+        const markers = buildChartEventMarkers(page({events: [event('DIVIDEND'), event('SPLIT')], assetQuoteBase: 100, eventTypeEmoji: (type: string) => `<${type}>`}));
+
+        expect(markers.map((marker) => [marker.type, marker.emoji, marker.quoteBase])).toEqual([
+            ['DIVIDEND', '<DIVIDEND>', 100],
+            ['SPLIT', '<SPLIT>', 100],
+        ]);
+    });
+
+    it("takes a compared asset's quote base from that asset, not from the page's", () => {
+        const comparisonEvents = new Map([[2, [event('INTEREST')]]]);
+        const markers = buildChartEventMarkers(page({comparisonEvents, assetQuoteBase: 100, assets: [{id: 2, display_name: 'Beta', quote_base_quantity: 1}], eventTypeEmoji: () => '📈'}));
+
+        expect(markers).toMatchObject([{assetLabel: 'Beta', quoteBase: 1, emoji: '📈'}]);
+        expect(buildChartEventMarkers(page({comparisonEvents, assets: [{id: 2, display_name: 'Beta'}]}))[0].quoteBase, 'an asset without a base has none').toBeUndefined();
+    });
+});
+
 describe('buildSignalSummaries', () => {
     const resolved = {id: 'cmp', signalType: 'asset-comparison', params: {assetId: 2, _resolvedData: [{date: '2026-03-02', value: 1}]}};
 

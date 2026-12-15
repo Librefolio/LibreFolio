@@ -30,6 +30,7 @@
     import type {DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBanner.svelte';
     import type {EventMarker} from '$lib/components/charts/PriceChartFull.svelte';
     import ChartSignalsSection from '$lib/features/signals/components/ChartSignalsSection.svelte';
+    import {ensureTypesLoaded, getEventTypeEmoji, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import type {SignalDataSummary} from '$lib/features/signals/components/ChartSignalsSection.svelte';
     import MeasurePanel from '$lib/features/signals/components/MeasurePanel.svelte';
     import FxDataEditorSection from '$lib/features/fx/FxDataEditorSection.svelte';
@@ -249,7 +250,7 @@
     let allConfiguredSlugs: string[] = $state([]);
 
     // All assets (for asset comparison signals in ChartSignalsSection)
-    let allAssets: Array<{id: number; display_name: string; icon_url?: string | null; asset_type?: string | null; currency?: string; is_benchmark?: boolean}> = $state([]);
+    let allAssets: Array<{id: number; display_name: string; icon_url?: string | null; asset_type?: string | null; currency?: string; is_benchmark?: boolean; quote_base_quantity?: number | null}> = $state([]);
 
     // What the pair is compared with: asset-comparison events and fx-pair rates. Bare names, so the page's triggers read as before.
     const comparisons = createFxDetailComparisons({
@@ -461,7 +462,8 @@
     let calendarOverlaySignalInfoMap = $derived(buildOverlaySignalInfoMap(calendarOverlaySignals));
 
     // Event markers for the chart (comparison asset events — FX pairs don't have own events)
-    let chartEventMarkers: EventMarker[] = $derived(fxDetailEventMarkers(comparisons.events, allAssets, overlaySignals, (assetId) => $t('chartSettings.signals.assetFallback', {values: {id: String(assetId)}})));
+    // The emoji of an event's type is the backend's table: the markers are drawn again when it arrives.
+    let chartEventMarkers: EventMarker[] = $derived((void $typesVersion, fxDetailEventMarkers(comparisons.events, allAssets, overlaySignals, (assetId) => $t('chartSettings.signals.assetFallback', {values: {id: String(assetId)}}), getEventTypeEmoji)));
 
     // Summary data per signal (point count, event counts, first date) — for ChartSignalsSection
     let signalSummaries: Map<string, SignalDataSummary> = $derived.by(() => {
@@ -530,6 +532,7 @@
                 rearmMaxPendingBeforeReload();
                 completionWhileInitializing = false;
             }
+            void ensureTypesLoaded().catch(() => undefined); // the emoji of an event's type is the backend's table
             const initialChartLoad = loadChartData();
             initialLoadVersion = chartLoad.version;
             await Promise.all([ensureCurrenciesLoaded(get(currentLanguage)), initialChartLoad, loadProviders(), loadAssetList()]);
@@ -707,6 +710,7 @@
                     currency: a.currency ?? undefined,
                     // The comparison picker lists the benchmarks first (Y5-F4, X5-F4b).
                     is_benchmark: a.is_benchmark === true,
+                    quote_base_quantity: a.quote_base_quantity ?? null,
                 }));
         } catch (e) {
             console.error('Failed to load asset list:', e);

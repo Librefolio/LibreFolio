@@ -179,8 +179,6 @@ function ok(instanceId: string, analyticCode: string, output: VarCvarOutput | Dr
 const DAILY_VAR = ok('invented-daily-var', 'asset_set_var', {
     kind: 'var_cvar_set',
     confidence_level: 0.95,
-    horizon_days: 1,
-    horizon_observations: 1,
     observations: 752,
     items: [
         {asset_id: OPEN_ASSET, value_at_risk: 0.031, conditional_value_at_risk: 0.046},
@@ -190,8 +188,6 @@ const DAILY_VAR = ok('invented-daily-var', 'asset_set_var', {
 const MONTHLY_VAR = ok('invented-monthly-var', 'asset_set_var', {
     kind: 'var_cvar_set',
     confidence_level: 0.95,
-    horizon_days: 30,
-    horizon_observations: 21,
     observations: 732,
     items: [
         {asset_id: OPEN_ASSET, value_at_risk: 0.118, conditional_value_at_risk: 0.171},
@@ -201,9 +197,6 @@ const MONTHLY_VAR = ok('invented-monthly-var', 'asset_set_var', {
 // Listed against the selection's order, so a row can only find its episode by `asset_id`.
 const DRAWDOWN = ok('invented-drawdown', 'asset_set_drawdown', {
     kind: 'drawdown_set',
-    available_start: WINDOW_START,
-    available_end: WINDOW_END,
-    calculation_basis: 'price_only_close',
     return_basis: 'price_only',
     items: [RECOVERED_EPISODE, OPEN_EPISODE],
 });
@@ -355,8 +348,6 @@ const SORT_ICONS: ReadonlyMap<number, string> = new Map([
 const SORT_DAILY_VAR = ok('invented-sort-daily-var', 'asset_set_var', {
     kind: 'var_cvar_set',
     confidence_level: 0.95,
-    horizon_days: 1,
-    horizon_observations: 1,
     observations: 752,
     items: [
         {asset_id: 61, value_at_risk: 0.007, conditional_value_at_risk: 0.01},
@@ -367,8 +358,6 @@ const SORT_DAILY_VAR = ok('invented-sort-daily-var', 'asset_set_var', {
 const SORT_MONTHLY_VAR = ok('invented-sort-monthly-var', 'asset_set_var', {
     kind: 'var_cvar_set',
     confidence_level: 0.95,
-    horizon_days: 30,
-    horizon_observations: 21,
     observations: 732,
     items: [
         {asset_id: 61, value_at_risk: 0.083, conditional_value_at_risk: 0.12},
@@ -439,9 +428,6 @@ const SORT_SHALLOW_RECOVERED: DrawdownItem = {
 // Listed against the selection's order, so a row can only find its episode by `asset_id`.
 const SORT_DRAWDOWN = ok('invented-sort-drawdown', 'asset_set_drawdown', {
     kind: 'drawdown_set',
-    available_start: WINDOW_START,
-    available_end: WINDOW_END,
-    calculation_basis: 'price_only_close',
     return_basis: 'price_only',
     items: [SORT_SHALLOW_RECOVERED, SORT_DEEP_OPEN, SORT_MIDDLE_OPEN],
 });
@@ -852,8 +838,6 @@ describe('AssetSetLossComparisonSection — which stretch the figure is about (F
     const WITH_WINDOW = ok('invented-monthly-var-window', 'asset_set_var', {
         kind: 'var_cvar_set',
         confidence_level: 0.95,
-        horizon_days: 30,
-        horizon_observations: 21,
         observations: 732,
         items: [
             {asset_id: OPEN_ASSET, value_at_risk: 0.118, conditional_value_at_risk: 0.171, worst_horizon: {compounded_return: -0.213, start_date: '2025-03-03', end_date: '2025-04-01'}},

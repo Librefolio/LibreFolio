@@ -76,7 +76,8 @@ The three views use them for the label and the marker category only:
 - `LotWacPriceChart` puts it in the transfer marker series (`eventCategory(kind, boundary)`,
   `lotWacPriceChartHelpers.ts`); its tooltip header reads the transfer label, without the «Adjustment type» row.
 
-The economics stay on `kind`: `applyLotEvent()`, the modal's detail chips and every quantity and price branch read it.
+The economics stay on `kind`: the modal's detail chips and every quantity and price branch read it. The lot's quantity and unit cost
+around the row are the backend's, on the row itself (`lot_quantity_*`, `lot_unit_cost_*`); the chart replays nothing.
 No view names the partner broker.
 
 ## 🔢 Quantities and prices {: #quantities-and-prices }

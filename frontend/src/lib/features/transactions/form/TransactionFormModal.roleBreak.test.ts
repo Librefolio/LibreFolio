@@ -981,13 +981,12 @@ describe('TransactionFormModal — the window before a change of type ends a lin
             ['chargeMessage', {type: 'Deposit', row: 'row 2'}],
             ['parentMessage', {type: 'Tax', named: 'no', ref: ''}],
             ['noAssetMessage', {type: 'Deposit', row: 'row 2'}],
-            ['unlink', {}],
             ['deleteOne', {type: 'BUY'}],
             ['deleteOneRow', {type: 'BUY', ref: 'row 1'}],
             ['deleteMany', {n: 2}],
         ];
 
-        it('every key of transactions.form.roleBreak is in en, it, fr and es; it, fr and es are not English', async () => {
+        it('every key of transactions.form.roleBreak, and charges.unlink, is in en, it, fr and es; it, fr and es are not English', async () => {
             const english = new Map<string, string>();
             try {
                 for (const lang of ['en', 'it', 'fr', 'es']) {
@@ -996,8 +995,13 @@ describe('TransactionFormModal — the window before a change of type ends a lin
                     for (const [key, values] of KEYS) {
                         const text = catalogue(key, values);
                         if (lang === 'en') english.set(key, text);
-                        else if (key.startsWith('delete') || key === 'unlink') expect.soft(text, `${lang}: ${key} is not the English text`).not.toBe(english.get(key));
+                        else if (key.startsWith('delete')) expect.soft(text, `${lang}: ${key} is not the English text`).not.toBe(english.get(key));
                     }
+                    // The window's «Unlink» is the word of the linked rows' own button: one key for both.
+                    const unlink = get(_)('transactions.form.charges.unlink');
+                    expect(unlink, 'premise: the catalogue has transactions.form.charges.unlink').not.toBe('transactions.form.charges.unlink');
+                    if (lang === 'en') english.set('unlink', unlink);
+                    else expect.soft(unlink, `${lang}: charges.unlink is not the English text`).not.toBe(english.get('unlink'));
                 }
             } finally {
                 locale.set('en');
@@ -1010,12 +1014,12 @@ describe('TransactionFormModal — the window before a change of type ends a lin
             expect(catalogue('deleteOne', {type: 'FEE'})).not.toBe(catalogue('deleteOne', {type: 'BUY'}));
         });
 
-        it('TL-12’s window proceeds with the same word: its confirm button reads as roleBreak.unlink', async () => {
+        it('TL-12’s window proceeds with the same word: its confirm button reads as charges.unlink', async () => {
             await buyWith([savedDraft(21)]);
             await chooseType('DEPOSIT');
             await waitFor(() => expect(unlinkSavedWindow()).not.toBeNull());
             const dialog = unlinkSavedWindow()!.closest<HTMLElement>('[role="dialog"]')!;
-            expect(within(dialog).getByTestId('confirm-modal-confirm')).toHaveAccessibleName(catalogue('unlink', {}));
+            expect(within(dialog).getByTestId('confirm-modal-confirm')).toHaveAccessibleName(get(_)('transactions.form.charges.unlink'));
         });
     });
 
@@ -1298,7 +1302,7 @@ describe('TransactionFormModal — the window before a change of type ends a lin
     // -----------------------------------------------------------------------------------------------------------
 
     describe('66 DLG-4: the window’s shapes', () => {
-        const UNLINK = () => catalogue('unlink', {});
+        const UNLINK = () => get(_)('transactions.form.charges.unlink');
         const BUY_ROW1 = () => links('rowName', {type: 'BUY', form: 'new', ref: 'row 1'});
         const SAVED_BUY10 = () => links('rowName', {type: 'BUY', form: 'saved', ref: '#10'});
         const SELF = () => links('selfName', {named: 'no', ref: ''});

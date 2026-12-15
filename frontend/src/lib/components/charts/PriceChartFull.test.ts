@@ -494,7 +494,7 @@ function eventSeries(): EventSeries[] {
     return series.filter((entry) => entry.type === 'scatter' && String(entry.name).startsWith('Events: '));
 }
 
-/** A tooltip's lines — what `<br>` separates — as text, the spaces of the markup collapsed. */
+/** A tooltip's lines — what `<br>` and a block row (`<div>`) separate — as text, the spaces of the markup collapsed. */
 function tooltipLines(html: string): string[] {
     const template = document.createElement('template');
     template.innerHTML = html;
@@ -502,7 +502,9 @@ function tooltipLines(html: string): string[] {
     const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         if (node.nodeName === 'BR') lines.push('');
-        else if (node.nodeType === Node.TEXT_NODE) lines[lines.length - 1] += node.textContent ?? '';
+        else if (node.nodeName === 'DIV') {
+            if (lines[lines.length - 1].trim() !== '') lines.push('');
+        } else if (node.nodeType === Node.TEXT_NODE) lines[lines.length - 1] += node.textContent ?? '';
     }
     // Only the markup's own spaces: a no-break space Intl writes inside a figure is part of the contract.
     return lines.map((line) => line.replace(/[ \t\r\n]+/g, ' ').trim());
@@ -580,9 +582,9 @@ function conversionLines(marker: EventMarker, locale: string): string[] {
     return [original, `${rateDate}${lag}`];
 }
 
-/** The conversion lines of `marker`'s tooltip as the chart wrote them — its last two — with the rate's day set aside. */
+/** The conversion lines of `marker`'s tooltip as the chart wrote them — the two above the line's own row, the last (L10) — with the rate's day set aside. */
 function writtenConversionLines(lines: string[], marker: EventMarker): string[] {
-    return lines.slice(-2).map((line) => sansDay(line, marker.fxRateDate!));
+    return lines.slice(-3, -1).map((line) => sansDay(line, marker.fxRateDate!));
 }
 
 /** Lines with their no-break spaces spelled out, so a failure tells U+00A0 and U+202F from a space. */
@@ -738,7 +740,9 @@ async function periodTooltipOf(markers: EventMarker[]): Promise<string[]> {
 
 /** The day each listed event is dated by: the line before each line that names an event of `type`. */
 function eventDaysIn(lines: string[], type: string): string[] {
-    return lines.flatMap((line, index) => (index > 0 && line === type ? [lines[index - 1]] : []));
+    // The line that names an event is its type's badge: the emoji of the type, when the marker has one, then its translated name.
+    const badge = get(_)(`assetDetail.eventType.${type}`);
+    return lines.flatMap((line, index) => (index > 0 && line === badge ? [lines[index - 1]] : []));
 }
 
 /** PriceChartFull over `props` (DATA in euros by default), in the current interface language, on a plot `width` px wide. */
@@ -839,7 +843,7 @@ describe('PriceChartFull — every day its tooltips write, in the house notation
 
         const lines = await tooltipOf(BACKFILLED);
 
-        expect({heading: lines[0], fx: lines.at(-1)}, `the event’s days are not in the ${lang} interface’s notation: its heading and fxRateDate write ISO days`).toEqual({
+        expect({heading: lines[0], fx: lines.at(-2)}, `the event’s days are not in the ${lang} interface’s notation: its heading and fxRateDate write ISO days`).toEqual({
             heading: houseDayWithWeekday(BACKFILLED.date, locale),
             fx: `${catalogue('chart.tooltip.fxRateDate', {date: houseDay(BACKFILLED.fxRateDate!, locale)})} ${catalogue('chart.tooltip.fxDaysBack', {days: fixed(BACKFILLED.fxDaysBack!, 0, locale)})}`,
         });
@@ -906,13 +910,12 @@ describe('PriceChartFull — a price in its tooltips keeps its significant digit
         return new RegExp(`(?<![\\d.,+\\-\\u2212])${digits.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![.,]?\\d)`);
     }
 
-    /** The price lines of `marker`'s tooltip: the bucket value (💰 alone), the event's value (💰 and the 🇪🇺 EUR badge), the original value (closed by the 🇺🇸 USD badge). */
+    /** The price lines of `marker`'s tooltip: the line's value (the row named after the main series, `EUR`), the event's value (with the 🇪🇺 EUR badge), the original value (closed by the 🇺🇸 USD badge). */
     async function eventPriceLines(marker: EventMarker): Promise<{bucket: string; value: string; original: string}> {
         const lines = await tooltipOf(marker);
-        const values = lines.filter((line) => line.startsWith('💰'));
         const found = {
-            bucket: values.filter((line) => !line.includes('(')),
-            value: values.filter((line) => line.includes('(🇪🇺 EUR)')),
+            bucket: lines.filter((line) => line.startsWith('EUR') && /\d/.test(line)),
+            value: lines.filter((line) => line.includes('(🇪🇺 EUR)')),
             original: lines.filter((line) => line.endsWith('(🇺🇸 USD)')),
         };
         expect(Object.fromEntries(Object.entries(found).map(([name, matches]) => [name, matches.length])), 'barrier: the tooltip holds one bucket value, one event value with its badge, one original value with its own').toEqual({bucket: 1, value: 1, original: 1});
@@ -1915,5 +1918,32 @@ describe('PriceChartFull — a series that opens at 0, in percentage view (K7a L
 
         const row = tooltipLines(axisTooltipHtml('2024-03-04', [{seriesName: 'EUR', value: 5}])).join(' ');
         expect(row, 'the badge names the display currency, marked as converted: the data is converted even if its ghost draws nothing').toContain('(🇪🇺 EUR) 💱');
+    });
+});
+
+// =========================================================================
+// L10 — the events of one day share one tooltip
+// =========================================================================
+
+/**
+ * One series per event type, and the events of one day sit on the same spot: the item tooltip of that spot is the one of
+ * whichever series is on top, and showed only its own event. Now every point carries the whole day, so the tooltip of either
+ * marker lists both, one compact row each with the backend's emoji, the base said once under them, and the line last.
+ */
+describe('PriceChartFull — the events of one day share one tooltip (L10)', () => {
+    const PAY_DAY = '2024-03-04';
+    const DIVIDEND: EventMarker = {date: PAY_DAY, type: 'DIVIDEND', emoji: '💰', value: 0.4, currency: 'EUR', quoteBase: 1};
+    const INTEREST: EventMarker = {date: PAY_DAY, type: 'INTEREST', emoji: '📈', value: 1.25, currency: 'EUR', quoteBase: 1};
+
+    it.each([DIVIDEND, INTEREST])('the tooltip of the $type marker lists the dividend and the interest of that day, each with its emoji', async (marker) => {
+        mountPriceChart({eventMarkers: [DIVIDEND, INTEREST]});
+
+        const lines = await tooltipOf(marker);
+        const written = lines.join('\n');
+
+        expect(written, 'the dividend row').toContain('💰 Dividend');
+        expect(written, 'the interest row').toContain('📈 Interest');
+        expect(written, 'the base is said once, under the rows').toContain('Amounts per unit');
+        expect(lines.at(-1), 'the line it sits on is the last row').toMatch(/^EUR/);
     });
 });

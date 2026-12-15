@@ -86,8 +86,8 @@ describe('the WAC chart marker tooltips', () => {
     /** A price per quote base as the marker tooltip writes it: a detail, every digit of its decimal text, public (DF-8h-3). */
     const price = (amount: string) => formatExactCurrencyAmountPlain(amount, 'EUR', {sensitivity: 'public'});
     const events = [
-        {lot_id: 1, transaction_id: 1, date: '2026-01-05', kind: 'BUY', broker_id: 1, quantity: '10000', unit_price: '0.987', opening_value: '9870'},
-        {lot_id: 1, transaction_id: 2, date: '2026-01-12', kind: 'SPLIT', broker_id: 1, quantity: '20000', ratio: '2'},
+        {lot_id: 1, transaction_id: 1, date: '2026-01-05', kind: 'BUY', broker_id: 1, quantity: '10000', unit_price: '0.987', opening_value: '9870', lot_quantity_after: '10000', lot_unit_cost_after: '0.987'},
+        {lot_id: 1, transaction_id: 2, date: '2026-01-12', kind: 'SPLIT', broker_id: 1, quantity: '20000', ratio: '2', lot_quantity_before: '10000', lot_quantity_after: '20000', lot_unit_cost_before: '0.987', lot_unit_cost_after: '0.4935'},
         {lot_id: 1, transaction_id: 3, date: '2026-01-20', kind: 'SELL', broker_id: 1, quantity: '500', unit_price: '1.25', close_unit_price: '1.25', proceeds: '625', realized_pnl: '12'},
     ];
 

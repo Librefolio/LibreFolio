@@ -70,6 +70,9 @@ TRUTH_KINDS = ("truth_cash", "truth_position", "verification")
 #: ``lf_proof`` of a ``truth_cash`` line worked out from the account rows: this, the day of the stated balance it comes from, and
 #: the bank's balance at the opening (the figure to compare with the bank, ``lf_value`` being it plus the cash in flight).
 COMPUTED_PROOF = "computed:"
+#: Codes of the table the plugin builds for a balance the bank states (the wizard translates them: ``importWizard.evidenceTitles`` / ``evidenceColumns``).
+BANK_BALANCE_CODE = "bank_balance"
+BANK_BALANCE_HEADER_CODES = ("source", "date", "balance")
 #: ``lf_reason`` of a computed ``truth_cash`` line over days no account file covers: this, the first day, the last day, how many.
 UNCOVERED_REASON = "uncovered:"
 #: ``lf_proof`` of the ``verification`` line of the stated opening day when the opening is computed: see ``BRIMVerification.corrects_if_opening_dropped``.
@@ -370,6 +373,7 @@ class CombinedParser:
             extracted_assets=booking.extracted_assets,
             checkpoints=self._checkpoints(booking),
             verifications=self._verifications(),
+            neutral_leg_of=booking.neutral_leg_of(),
         )
 
     def _book_pair(self, booking: Booking, entry: Entry, mismatched: List[Entry]) -> None:
@@ -401,6 +405,7 @@ class CombinedParser:
     def _securities_table(entries: Sequence[Entry], comment: str) -> BRIMEvidence:
         return BRIMEvidence(
             title="Titoli",
+            title_code="securities",
             headers=list(SECURITIES_EVIDENCE_HEADERS),
             rows=[[entry.securities.cells.get(label, "") if entry.securities else "" for label in SECURITIES_EVIDENCE_HEADERS] for entry in entries],
             row_numbers=[entry.number for entry in entries],
@@ -412,6 +417,7 @@ class CombinedParser:
         labels = {"Data Op.": "Data Op.", "Causale": "Causale", "Descrizione": "Descrizione", "Importo": "Importo", "Divisa": "Divisa"}
         return BRIMEvidence(
             title="Conto",
+            title_code="account",
             headers=list(ACCOUNT_SHEET_HEADER),
             rows=[[entry.account.cells.get(labels[label], "") if entry.account else "" for label in ACCOUNT_SHEET_HEADER] for entry in entries],
             row_numbers=[entry.number for entry in entries],
@@ -487,7 +493,7 @@ class CombinedParser:
 
     @staticmethod
     def _statement_evidence(number: int, source: str, day: date, amount: Decimal, currency: str, comment: str) -> BRIMEvidence:
-        return BRIMEvidence(title="Saldo della banca", headers=["Fonte", "Data", "Saldo"], rows=[[source, day.isoformat(), f"{core.money(amount)} {currency}"]], row_numbers=[number], comment=comment)
+        return BRIMEvidence(title="Saldo della banca", title_code=BANK_BALANCE_CODE, headers=["Fonte", "Data", "Saldo"], header_codes=list(BANK_BALANCE_HEADER_CODES), rows=[[source, day.isoformat(), f"{core.money(amount)} {currency}"]], row_numbers=[number], comment=comment)
 
     def _computed_opening_notices(self) -> List[BRIMNotice]:
         """One warning for an opening balance worked out from the account rows instead of stated by the bank."""
@@ -516,7 +522,7 @@ class CombinedParser:
             message = f"Il saldo del {day.isoformat()} ({amount} {truth.currency}) è calcolato dai movimenti del conto, non scritto dalla banca: se un export era incompleto può essere sbagliato. Confrontalo con l'estratto conto di quel giorno."
             if uncovered_days:
                 message += f" Nessun file del conto copre {uncovered_days} giorni tra il {uncovered_from} e il {uncovered_to}: si contano come giorni senza movimenti. Se la banca ha movimentato il conto in quei giorni, il saldo è sbagliato: scarica l'export del conto per quel periodo."
-            evidence = [BRIMEvidence(title="Saldo della banca", headers=["Fonte", "Data", "Saldo"], rows=rows, row_numbers=numbers, comment=comment)]
+            evidence = [BRIMEvidence(title="Saldo della banca", title_code=BANK_BALANCE_CODE, headers=["Fonte", "Data", "Saldo"], header_codes=list(BANK_BALANCE_HEADER_CODES), rows=rows, row_numbers=numbers, comment=comment)]
             notices.append(
                 BRIMNotice(
                     severity="warning",

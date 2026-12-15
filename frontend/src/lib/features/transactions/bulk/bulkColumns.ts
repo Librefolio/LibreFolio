@@ -6,8 +6,8 @@
  */
 import type {CellContent, ColumnDef} from '$lib/components/table/types';
 import {autoCostCellState} from '$lib/features/transactions/bulk/costCellState';
+import {totalFromPerUnit} from '$lib/features/transactions/form/txTradeAmount';
 import {getEventTypeEmoji, getTypeRule} from '$lib/features/transactions/transactionTypeStore';
-import {calculateTradeValue} from '$lib/features/transactions/form/txTradeAmount';
 import {applySign} from '$lib/features/transactions/txPayloadHelpers';
 import {txStoreGet} from '$lib/features/transactions/txStore.svelte';
 import type {createValidateScheduler} from '$lib/features/transactions/useValidateScheduler.svelte';
@@ -22,7 +22,7 @@ import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {parseDisplayDate} from '$lib/utils/core/formatAxisDate';
 import {formatFixed} from '$lib/utils/core/formatFixed';
 import {currencyParts, formatCompactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
-import {normalizeDecimalInput, roundToSignificantDigits} from '$lib/utils/core/parseDecimalInput';
+import {normalizeDecimalInput} from '$lib/utils/core/parseDecimalInput';
 import {getUserStorage} from '$lib/utils/storage';
 import {opTxId, quantityText} from './bulkRowModel';
 import {SPLIT_TYPE_MAP, postSplitType} from './splitTypes';
@@ -372,15 +372,14 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
                 // Read-only mirror of WacPreviewSection's Total/Per-unit toggle (same
                 // 'wacPreviewUnitMode' localStorage key) so this cell stays consistent with
                 // whatever the row's own FormModal last showed. `cbo.amount` is always
-                // per-unit at rest — only the display here gets multiplied.
+                // per-unit at rest — only the display here becomes a total, by the same function the preview
+                // uses: where it refuses (no quantity, a zero one, a text that is not a canonical decimal) the
+                // per-unit cost is shown, and labelled as such.
                 const unitModeStored = getUserStorage('wacPreviewUnitMode', 'unit');
-                const qtyAbs = Math.abs(Number(source.fields.quantity ?? '0'));
-                const showAsTotal = unitModeStored === 'total' && qtyAbs > 0;
-                // DF-8 (Q2): the total is the exact product on the decimal text (the form's own, `txTradeAmount`),
-                // and the cell shows it compact, the whole value in `data-copy-text`.
-                const quantityDecimalText = String(source.fields.quantity ?? '0').replace(/^[-+]/, '');
-                const displayAmount = (amount: string): string =>
-                    showAsTotal ? (calculateTradeValue({driver: 'unit_price', quoteBaseQuantity: 1, quantity: quantityDecimalText, amount: '', unitPrice: roundToSignificantDigits(normalizeDecimalInput(amount))?.value ?? amount})?.result ?? amount) : amount;
+                const quantityDecimal = normalizeDecimalInput(source.fields.quantity ?? '');
+                const showAsTotal = unitModeStored === 'total' && totalFromPerUnit(quantityDecimal, '1') !== null;
+                const displayAmount = (amount: string) => (showAsTotal ? (totalFromPerUnit(quantityDecimal, normalizeDecimalInput(amount)) ?? amount) : amount);
+                // DF-8 (Q2): the cell shows the total compact, the whole value in `data-copy-text`.
                 const modeSuffix = `<span class="text-[9px] text-lf-muted ml-1">${showAsTotal ? ($t('transactions.wacPreview.unitModeTotal') ?? 'Total') : ($t('transactions.wacPreview.unitModePerUnit') ?? 'Per unit')}</span>`;
 
                 // mode 'auto'

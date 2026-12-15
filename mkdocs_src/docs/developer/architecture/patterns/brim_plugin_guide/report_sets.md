@@ -271,8 +271,8 @@ answers 422 `set_incomplete`, with `missing_roles`.
   the plugin becomes a 422 `combine_failed`; the members stay as they are.
 
 **`POST /files/{file_id}/parse`** on a member alone answers 422 (`code: "set_required"`, with `missing_roles`) and does
-**not** move the file to `failed`. On the combined file it adds `checkpoints`, `verifications` and `history_start` to
-`BRIMParseResponse`.
+**not** move the file to `failed`. On the combined file it adds `checkpoints`, `verifications`, `history_start`, `represented_indexes` and
+`neutral_leg_of` to `BRIMParseResponse` (the last two: [report-set history](report_set_zones.md#report-set-history)).
 
 ### 🚦 `complete` and the warning codes {: #complete-and-the-warning-codes }
 
@@ -282,7 +282,7 @@ blocks. The wizard localises `importWizard.reportSet.warning.<code>` and falls b
 
 | Source | Codes |
 |---|---|
-| Core | `unknown_role`, `excess_files`, `coverage_starts_late`, `coverage_ends_early`, `mixed_accounts`, `before_history_segment`, `covers_gap_fix` |
+| Core | `unknown_role`, `excess_files`, `coverage_starts_late`, `coverage_ends_early`, `mixed_accounts`, `before_history_segment`, `covers_gap_fix`, `covers_no_account_rows` |
 | Danske (`describe_set`) | `empty_member`, `mixed_accounts_in_file`, `overlap_mismatch`, `gap`, `balance_chain_broken` |
 | Crédit Agricole (`describe_set`) | `empty_member`, `overlap_mismatch`, `account_gap`, `balance_chain_broken`, `ambiguous`, `no_counterpart`, `no_balance` |
 
