@@ -2,17 +2,22 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
 
 from backend.app.schemas.common import BackwardFillInfo, DateRangeModel
+from backend.app.schemas.portfolio.data_quality import DataQualityReport, DataQualityStatus
+from backend.app.schemas.risk.results import RiskResultMetadata
+from backend.app.schemas.risk.vocabulary import RiskMode, RiskReturnBasis
 from backend.app.schemas.signals.annotations import SignalLineCrossoverRequest, SignalThresholdCrossingRequest
 from backend.app.schemas.signals.inputs import SignalBandValueSource, SignalExecutionContext, SignalOutputValueSource, SignalPricePoint, SignalPriceValueSource
 from backend.app.schemas.signals.outputs import SignalAxisSpec, SignalBandPoint, SignalBandSeries, SignalLineSeries, SignalValuePoint
-from backend.app.schemas.signals.vocabulary import SignalAnnotationDirection, SignalAnnotationSampling, SignalAxisRole, SignalBandComponent, SignalDomain, SignalPriceField, SignalThresholdDirection, SignalUnit, SignalWarningCode
-from backend.app.services.signals.annotations import SignalAnnotationService
+from backend.app.schemas.signals.result import SignalError, SignalResult
+from backend.app.schemas.signals.vocabulary import SignalAnnotationDirection, SignalAnnotationSampling, SignalAxisRole, SignalBandComponent, SignalDomain, SignalPriceField, SignalStatus, SignalThresholdDirection, SignalUnit, SignalWarningCode
+from backend.app.schemas.wac import WACMissingPairInfo
+from backend.app.services.signals.annotations import SignalAnnotationService, attach_annotations
 
 START = date(2026, 1, 1)
 
@@ -764,3 +769,43 @@ def test_missing_or_non_scalar_source_returns_structured_warning():
     warnings = result.warnings_by_target["target"]
     assert len(warnings) == 2
     assert all(warning.code == SignalWarningCode.ANNOTATION_UNAVAILABLE for warning in warnings)
+
+
+def test_attaching_annotations_keeps_the_result_s_data_quality_whole():
+    """CF-5a: the lists of a DataQualityReport left the wire (`exclude=True`), not the backend. Attaching the crossings
+    rebuilds the result, whatever its status (here a failed one, which only gains a warning): its data quality must keep
+    them, and the status they give (PARTIAL), not turn OK."""
+
+    quality = DataQualityReport(missing_fx_pairs=[WACMissingPairInfo(pair="EUR/USD", dates=[START])], unresolved_fx_pairs=["EUR/USD"], stale_prices=[])
+    assert quality.data_quality_status == DataQualityStatus.PARTIAL
+    points = price_points([1, 2, 3, 2, 1])
+    series = {"baseline": (line_series([2.5, 2.5, 2.5, 2.5, 2.5], key="baseline"),)}
+    # A risk-based signal carries its data quality beside the risk metadata.
+    risk = RiskResultMetadata(
+        analyzed_range=DateRangeModel(start=START, end=START + timedelta(days=4)),
+        n_observations=4,
+        calendar_days=4,
+        annualization_factor=365.0,
+        coverage=1.0,
+        currency="EUR",
+        mode=RiskMode.HISTORICAL,
+        return_basis=RiskReturnBasis.TWRR,
+        algorithm_version="risk-test@1.0.0",
+        computed_at=datetime(2026, 1, 5, tzinfo=UTC),
+    )
+    failed = SignalResult(instance_id="baseline", signal_code="sma", status=SignalStatus.FAILED, error=SignalError(code="unknown_signal", message="test"), risk_metadata=risk, data_quality=quality)
+    results = {"baseline": failed}
+    request = SignalLineCrossoverRequest(
+        key="price-vs-baseline",
+        attach_to_instance_id="baseline",
+        left=SignalPriceValueSource(field=SignalPriceField.CLOSE),
+        right=SignalOutputValueSource(instance_id="baseline", series_key="baseline"),
+    )
+
+    attach_annotations(SignalAnnotationService(), results, (request,), points, series, context(end=START + timedelta(days=4)))
+
+    attached = results["baseline"]
+    assert [warning.code for warning in attached.warnings] == [SignalWarningCode.ANNOTATION_UNAVAILABLE]
+    assert attached.data_quality is not None
+    assert (attached.data_quality.unresolved_fx_pairs, [item.pair for item in attached.data_quality.missing_fx_pairs]) == (["EUR/USD"], ["EUR/USD"])
+    assert attached.data_quality.data_quality_status == DataQualityStatus.PARTIAL
