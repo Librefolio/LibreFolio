@@ -7,6 +7,7 @@ import hashlib
 from dataclasses import dataclass
 from datetime import date as date_type
 from decimal import Decimal
+from typing import Iterable
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,16 +22,24 @@ from backend.app.services.financial_math.average_cost import (
     CostEffect,
     CostPosition,
     CostStep,
+    MissingConversion,
     compute_average_costs,
     cost_movement_from_transaction,
     determine_target_currency,
     movement_unit_costs,
 )
+from backend.app.services.financial_math.fx_rates import missing_pair_infos
 from backend.app.services.financial_math.splits import split_linked_ids
 from backend.app.utils.runtime.cache import get_ttl_cache
 
 # WAC computation cache: avoid re-querying DB for unchanged (broker, asset) pairs
 _wac_cache = get_ttl_cache("portfolio_wac", maxsize=200, ttl=3600)  # 1h
+
+
+def report_missing_pairs(missing: Iterable[MissingConversion]) -> list[WACMissingPairInfo]:
+    """The report-currency conversions a preview could not make: the days of the movements, and the same days as ranges
+    (consecutive days merged), so the message can say «from 03/03 to 05/03»."""
+    return [info for item in missing if item.leg == "report" for info in missing_pair_infos({item.pair: item.dates}, {item.pair: [(day, day) for day in item.dates]})]
 
 
 async def compute_wac_iterative(
@@ -107,7 +116,7 @@ async def compute_wac_iterative(
         return WACPreviewResultItem(
             wac=None,
             wac_qualifying_txs=[],
-            wac_missing_pairs=[WACMissingPairInfo(pair=item.pair, dates=list(item.dates)) for item in average_cost.missing if item.leg == "report"],
+            wac_missing_pairs=report_missing_pairs(average_cost.missing),
         )
 
     # The average stays exact in the house; here it leaves the calculation to become an input — a preview the user

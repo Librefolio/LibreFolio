@@ -698,6 +698,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/transactions/links/TxGroupTree.test.ts",
             "src/lib/features/transactions/links/TxChangeBlock.test.ts",
             "src/lib/features/transactions/wac/WacPreviewSection.test.ts",
+            "src/lib/features/transactions/wac/missingPairDays.test.ts",
             "src/lib/features/transactions/wac/WacPreviewSection.unitToggle.test.ts",
             "src/lib/features/transactions/events/EventExistsPanel.test.ts",
             "src/lib/features/transactions/events/EventCreateMiniModal.test.ts",
