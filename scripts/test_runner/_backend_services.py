@@ -1611,6 +1611,16 @@ def services_dust_threshold(verbose: bool = False, test_names: list = None) -> b
     return run_command(cmd, "Daily state dust threshold tests", verbose=verbose)
 
 
+def services_portfolio_coupon_calendar(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the bonds' coupon calendar, a section of the portfolio report (PF-C5 of release 1.5)."""
+    print_section("Services: Portfolio Coupon Calendar (PF-C5)")
+    print_info("Testing: backend/app/services/portfolio/coupon_calendar.py (build_coupon_calendar, linked_event_days) and PortfolioService.get_report(include_coupon_calendar)")
+    print_info("Tests: owner share, payment days and states, held stretches, FX at the day of each income, quote base, loyalty bonus, redemption apart, the report cache, one engine run, the day after")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial/test_portfolio_coupon_calendar.py", test_names)
+    return run_command(cmd, "Portfolio coupon calendar tests", verbose=verbose)
+
+
 def services_classification_from_profile(verbose: bool = False, test_names: list = None) -> bool:
     """Test that the portfolio engine reads each asset's countries and sectors from the asset profile, per day (project 68, lot D2)."""
     print_section("Services: Classification From Profile (project 68, D2)")
@@ -4256,6 +4266,18 @@ Note: No backend server required.
         # skips this action so that the file runs once there.
         in_all=False,
         # PURE: DailyStateBuilder over mock transactions; no DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "portfolio-coupon-calendar",
+        services_portfolio_coupon_calendar,
+        name="Portfolio Coupon Calendar",
+        desc="PF-C5: the report's coupon_calendar section: payment days (state, expected «per te», collected, days from «a»), owner share, held stretches, dollar bond at the rate of each day and a missing rate, quote base other than 100, loyalty bonus at maturity, redemption apart, the two totals, linked events, the report cache (income after «a», profile voices, links, the day after), one engine run",
+        # The file sits in test_financial/, which roi-fifo-utils runs whole: the derived "all"
+        # skips this action so that the file runs once there.
+        in_all=False,
+        # PURE: a private SQLite file under tmp_path per test; no lane database, no server, no network.
         isolation="pure",
     )
     add_test(
