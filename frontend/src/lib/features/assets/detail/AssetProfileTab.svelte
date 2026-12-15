@@ -154,7 +154,7 @@
             </section>
         {/if}
         <section class="rounded-xl border border-lf-subtle bg-lf-card p-4 shadow-sm shadow-lf-shadow-card">
-            <ProfileClassification {voices} {onhistory} />
+            <ProfileClassification {voices} {period} {onhistory} />
         </section>
 
         <section class="rounded-xl border border-lf-subtle bg-lf-card p-4 shadow-sm shadow-lf-shadow-card" data-testid="asset-profile-description" data-state={description?.state ?? 'unavailable'}>
