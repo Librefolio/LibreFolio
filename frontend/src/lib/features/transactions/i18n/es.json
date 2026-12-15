@@ -204,7 +204,6 @@
       "stateDel": "eliminar",
       "suggestLightbulb": "Mostrar sugerencia",
       "partnerInaccessible": "Contraparte en bróker inaccesible",
-      "eventTooltipAmount": "Importe",
       "splitHint": "Para eliminar solo un lado, primero usa Dividir para desenlazar el par.",
       "workspaceRows": "Filas del espacio de trabajo: {rows}",
       "dateSortHint": "La fecha es el criterio principal. Los pares se mantienen unidos: primero la fecha más antigua de las dos operaciones, después la más reciente y el ID estable de la fila.",
@@ -225,7 +224,7 @@
         "ratioLabel": "Proporción del split (acciones nuevas por acción antigua)",
         "ratioHint": "Escribe 3 para un split 3 por 1, 0.25 para un split inverso 1 por 4. Las acciones que tienes se multiplican por este número.",
         "ratio": "Proporción {ratio} (según tus {held} acciones)",
-        "rounding": "El bróker redondeó la cantidad: con la proporción {ratio} esta fila difiere en {delta} acciones de tu posición por la proporción. Lotes y Panel pueden mostrar una pequeña diferencia."
+        "ratioShared": "Esta proporción vale para todos los que tienen el activo: si la empresa anunció una proporción redonda (p. ej. 3:1), escribe esa."
       },
       "preFloorDate": {
         "message": "{n} filas tienen una fecha anterior al 1 de enero de 1900. Comprueba el año: suele ser un error de escritura.",

@@ -143,7 +143,7 @@ export interface ChargesBatch {
     deletes: number[];
 }
 
-function isChargeType(type: string): type is ChargeType {
+export function isChargeType(type: string): type is ChargeType {
     return type === 'FEE' || type === 'TAX';
 }
 

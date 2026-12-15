@@ -11,9 +11,10 @@ lib/features/settings/tabs/AboutTab.svelte	5
 lib/features/support/supportLinks.ts	14
 lib/features/tools/pac-allocator/planner/result/BackendTimingBar.svelte	12
 lib/features/transactions/bulk/PromoteMergeModal.svelte	40
-lib/features/transactions/bulk/TransactionBulkModal.svelte	9
+lib/features/transactions/bulk/TransactionBulkModal.svelte	2
 lib/features/transactions/bulk/TxBulkBanners.svelte	2
 lib/features/transactions/bulk/TxBulkToolbar.svelte	4
+lib/features/transactions/bulk/bulkColumns.ts	7
 lib/features/transactions/events/AssetEventPicker.svelte	2
 lib/features/transactions/form/TxFormOptionalSection.svelte	6
 lib/features/transactions/form/TxFormPairSection.svelte	4
@@ -32,6 +33,7 @@ routes/(app)/fx/[pair]/+page.svelte	5
 ~split	lib/components/transactions/modals/TransactionFormModal.svelte	lib/components/transactions/form/TxFormBanners.svelte,lib/components/transactions/form/TxFormPairSection.svelte,lib/components/transactions/form/TxFormSingleSection.svelte,lib/components/transactions/form/TxFormOptionalSection.svelte	218
 ~split	lib/features/assets/AssetModal.svelte	lib/features/assets/AssetModal.svelte,lib/features/assets/AssetModalImportNotices.svelte,lib/features/assets/AssetModalDetails.svelte,lib/features/assets/AssetModalIdentifiers.svelte,lib/features/assets/AssetModalProvider.svelte,lib/features/assets/AssetModalFooter.svelte,lib/features/assets/AssetModalSelectionPrompts.svelte	214
 ~split	lib/features/brokers/lots/UnifiedLotsTable.svelte	lib/features/brokers/lots/unifiedLotsCells.ts	12
+~split	lib/features/transactions/bulk/TransactionBulkModal.svelte	lib/features/transactions/bulk/TransactionBulkModal.svelte,lib/features/transactions/bulk/bulkColumns.ts	9
 ~split	routes/(app)/assets/[id]/+page.svelte	routes/(app)/assets/[id]/+page.svelte,lib/features/assets/detail/AssetChartModeToggle.svelte,lib/features/assets/detail/AssetCalendarWindowControls.svelte	198
 ~split	routes/(app)/assets/[id]/+page.svelte	routes/(app)/assets/[id]/+page.svelte,lib/features/assets/detail/AssetDetailHeader.svelte	258
 ~split	routes/(app)/assets/[id]/+page.svelte	routes/(app)/assets/[id]/+page.svelte,lib/features/assets/detail/AssetDetailMetadataPanel.svelte	312

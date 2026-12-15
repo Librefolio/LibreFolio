@@ -326,6 +326,7 @@
                     </div>
                     {#if isRatio}
                         <p class="text-xs text-lf-muted" data-testid="event-create-ratio-hint">{$t('transactions.bulk.possibleSplit.ratioHint')}</p>
+                        <p class="text-xs text-lf-muted" data-testid="event-create-ratio-shared">{$t('transactions.bulk.possibleSplit.ratioShared')}</p>
                     {/if}
                     {#if amountDigitsError}
                         <p class="text-xs text-lf-danger" data-testid="event-create-amount-digits-error" data-max={amountDigitsError.max}>

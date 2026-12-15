@@ -5,6 +5,7 @@
     import {onMount, untrack} from 'svelte';
     import {_} from '$lib/i18n';
     import {userSettings} from '$lib/stores/app/settings';
+    import {todayIso} from '$lib/utils/dateOnly';
     import {CurrencySearchSelect, ImportPluginSelect} from '$lib/components/ui/select';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
@@ -16,7 +17,6 @@
     import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import Switch from '$lib/components/ui/input/Switch.svelte';
-    import {todayIso} from '$lib/utils/dateOnly';
     import BrokerOperatingProfileBox from './profile/BrokerOperatingProfileBox.svelte';
     import {draftsEqual, fromDraft, profileProblems, type OperatingProfileDocument, type ProfileDraft} from './profile/brokerOperatingProfile';
     interface SubmitData {
