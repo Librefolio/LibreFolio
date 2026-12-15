@@ -108,7 +108,7 @@ Los solapamientos no son problema: lo que LibreFolio ya tiene se oculta en la **
 
 ### 🧾 Filas que se quedan fuera y advertencias
 
-**Todas las filas están contabilizadas.** Una fila que se queda fuera, como una operación pagada después de que termine el extracto, se cuenta en el detalle del conjunto con su motivo. Los avisos del importador la enumeran, en **finés** igual que los archivos.
+**Todas las filas están contabilizadas.** Una fila que se queda fuera, como una operación pagada después de que termine el extracto, se cuenta en el detalle del conjunto con su motivo. Los avisos del importador la enumeran.
 
 Una fila con un estado que LibreFolio no conoce llega con una **advertencia** y un enlace para abrir una incidencia en GitHub: abre una. Si la fila es un movimiento real, añádela a mano mientras tanto. La [referencia para desarrolladores](../../../../developer/backend/brim/danske_bank/index.md) enumera cada motivo y aviso.
 

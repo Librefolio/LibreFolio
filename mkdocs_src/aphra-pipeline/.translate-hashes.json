@@ -24134,7 +24134,7 @@
     }
   },
   "user/transactions/import/danske-bank/index.en.md": {
-    "md5": "81cbe0577f3e3527672bd9aad52d872a",
+    "md5": "d7c84a3088ae55dda858ef2fd7885c82",
     "langs_done": [
       "es",
       "fr",
@@ -24143,15 +24143,15 @@
     "last_translated": "2026-12-11T15:03:50.035848+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T15:03:50.035848+00:00",
+        "stamped_at": "2026-12-15T08:24:36.313026+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T15:03:50.035848+00:00",
+        "stamped_at": "2026-12-15T08:24:36.313026+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T15:03:50.035848+00:00",
+        "stamped_at": "2026-12-15T08:24:36.313026+00:00",
         "stamped_by": "translate-stamp"
       }
     }
