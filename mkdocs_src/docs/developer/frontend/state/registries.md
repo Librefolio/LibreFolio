@@ -201,7 +201,7 @@ invalidations that go through the store (an editor save of the peer, a price cat
 the peer or of a pair is the explicit clear above.
 
 `maybeLoadComparison()` of both pages keeps its fingerprint memo (`comparisonAppliedFingerprint`: the same request twice
-in a row); past it, a load not forced by a refresh or a sync asks `comparisonSeriesAnswers.get(key, generations)`, and
+in a row; the FX page's lives in `lib/features/fx/detail/fxDetailComparisons.svelte.ts`); past it, a load not forced by a refresh or a sync asks `comparisonSeriesAnswers.get(key, generations)`, and
 a period seen before comes back in the same tick. A miss loads, and `comparisonAnswerIsCacheable(loaded)` refuses to keep an answer with a price
 the backend could not convert (`_conversionFailed`).
 
@@ -210,8 +210,8 @@ the backend could not convert (`_conversionFailed`).
 A load the cache answers shows no spinner and leaves the Refresh button still ([Page busy](app-state/page-busy.md#page-busy)): on
 both detail pages the `pageBusy` token is taken **only when a load asks the server**.
 
-- `loadChartData()` and `maybeLoadComparison()` set `lastChartLoadAskedServer` and `lastComparisonLoadAskedServer` as
-  soon as they know: `true` when a request goes out or joins one in flight, `false` when the cache, the memo or a
+- `loadChartData()` and `maybeLoadComparison()` set `lastChartLoadAskedServer` and `lastComparisonLoadAskedServer` (on the FX page, the module's
+  `lastLoadAskedServer`) as soon as they know: `true` when a request goes out or joins one in flight, `false` when the cache, the memo or a
   store answers.
 - `trackChartLoad()`, `trackComparisonLoad()` and `trackChartAndComparison()` start the load, read the flag right
   after the call, and wrap the promise in `pageBusy.track()` only if it is `true`. `trackChartAndComparison()` holds one

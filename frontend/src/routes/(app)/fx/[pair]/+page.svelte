@@ -61,9 +61,10 @@
     import {replaceHistoryDateRange} from '$lib/utils/url/dateRangeUrl';
     import type {SignalLabelInfo} from '$lib/components/charts/signalLabel';
     import {buildOverlaySignalInfoMap} from '$lib/components/charts/signalLabel';
+    import {createFxDetailComparisons} from '$lib/features/fx/detail/fxDetailComparisons.svelte';
     import {fxDetailEventMarkers, fxDetailSignalSummaries, fxDetailSyncAssets, fxDetailSyncPairs} from '$lib/features/fx/detail/fxDetailSignalViews';
-    import {ensureSignalFxPairs, fxPairSlugsOf} from '$lib/features/signals/comparisonSeries';
-    import {applyComparisonAssetsData, clearComparisonAssetsData, earliestComparisonDate, type ComparisonAssetsLoadResult, comparisonAnswerGenerations, comparisonAnswerIsCacheable, comparisonAnswerKey, loadComparisonAssetsData} from '$lib/features/signals/loadComparisonData';
+    import {fxPairSlugsOf} from '$lib/features/signals/comparisonSeries';
+    import {earliestComparisonDate, type ComparisonAssetsLoadResult} from '$lib/features/signals/loadComparisonData';
     import {comparisonAssetIds, detailPageSignalSources, parseBackendSignalResults, signalDataContextFingerprint} from '$lib/features/signals/chartPageSignals';
     import {fxPointToLineDataPoint, renderBackendResults, renderCalendarComparisons, renderCalendarPairComparisons, renderLocalSignals, type SignalDataSources} from '$lib/features/signals/chartSignalRendering';
     import {fxPairTargets} from '$lib/features/fx/detail/fxDetailCalendarStates';
@@ -175,7 +176,6 @@
      * Where the comparisons are asked from (Y2-CMP). With «All» a comparison starts on its own first price — the server resolves `min` per asset —
      * and not on the day this pair starts: a comparison older than the page's own series is drawn from where it begins.
      */
-    let comparisonStart = $derived(activePreset === 'MAX' ? 'min' : dateStart);
 
     // View mode is parent-owned so chart, signals, tooltips, and measures stay aligned.
     let viewMode: ViewMode = $state('percentage');
@@ -243,19 +243,29 @@
     // All assets (for asset comparison signals in ChartSignalsSection)
     let allAssets: Array<{id: number; display_name: string; icon_url?: string | null; asset_type?: string | null; currency?: string; is_benchmark?: boolean}> = $state([]);
 
-    // Comparison events (asset-comparison signals)
-    let comparisonEvents = $state<Map<number, any[]>>(new Map());
-    let comparisonRequestGeneration = 0;
+    // What the pair is compared with: asset-comparison events and fx-pair rates. Bare names, so the page's triggers read as before.
+    const comparisons = createFxDetailComparisons({
+        pair: () => ({canonicalSlug: data.canonicalSlug, urlBase: data.urlBase, urlQuote: data.urlQuote}),
+        signals: () => signals,
+        period: () => ({start: dateStart, end: dateEnd, isMax: activePreset === 'MAX'}),
+        assets: () => allAssets,
+        mounted: () => pageMounted,
+        hasChartData: () => lineData.length > 0,
+        showEarliestStart,
+        refreshOverlays: () => {
+            overlayDataVersion++;
+        },
+    });
+    const {comparisonLoadFingerprint, invalidateComparisonState, maybeLoadComparison, loadSignalFxPairs} = comparisons;
+
     let refreshRequestGeneration = 0;
-    let comparisonAppliedFingerprint: string | null = null;
-    let comparisonInFlight: {fingerprint: string; promise: Promise<void>} | null = null;
     /**
      * N64 (Q1): whether the last call of `loadChartData` / `maybeLoadComparison` asked the server. Set before their first
-     * await, so the trigger reads it right after the call: the busy token goes with a request, never with a load the
-     * caches answered whole (`trackChartLoad`, `trackComparisonLoad`, `trackChartAndComparison`).
+     * await (the comparisons keep theirs in the module), so the trigger reads it right after the call: the busy token goes
+     * with a request, never with a load the caches answered whole (`trackChartLoad`, `trackComparisonLoad`,
+     * `trackChartAndComparison`).
      */
     let lastChartLoadAskedServer = false;
-    let lastComparisonLoadAskedServer = false;
     const assetSyncRequestGenerations = new Map<number, number>();
     const activeAssetSyncRequests = new Map<number, number>();
     let syncingComparisonAssetIds = $state<Set<number>>(new Set());
@@ -438,12 +448,12 @@
     let calendarOverlaySignalInfoMap = $derived(buildOverlaySignalInfoMap(calendarOverlaySignals));
 
     // Event markers for the chart (comparison asset events — FX pairs don't have own events)
-    let chartEventMarkers: EventMarker[] = $derived(fxDetailEventMarkers(comparisonEvents, allAssets, overlaySignals, (assetId) => $t('chartSettings.signals.assetFallback', {values: {id: String(assetId)}})));
+    let chartEventMarkers: EventMarker[] = $derived(fxDetailEventMarkers(comparisons.events, allAssets, overlaySignals, (assetId) => $t('chartSettings.signals.assetFallback', {values: {id: String(assetId)}})));
 
     // Summary data per signal (point count, event counts, first date) — for ChartSignalsSection
     let signalSummaries: Map<string, SignalDataSummary> = $derived.by(() => {
         void overlayDataVersion; // recompute when overlay data changes (e.g. after sync)
-        return fxDetailSignalSummaries({signals, definitionsByType: signalDefinitionsByType, instanceResults: signalInstanceResults, backendSignals: backendOverlaySignals, comparisonEvents, pairPoints: (pairSlug) => getFxStore(pairSlug).getAllSorted()});
+        return fxDetailSignalSummaries({signals, definitionsByType: signalDefinitionsByType, instanceResults: signalInstanceResults, backendSignals: backendOverlaySignals, comparisonEvents: comparisons.events, pairPoints: (pairSlug) => getFxStore(pairSlug).getAllSorted()});
     });
 
     // Provider config: build editRoutes for the modal
@@ -480,26 +490,6 @@
         if (signalResultState.apply(requestVersion, mapped)) {
             signalInstanceResults = [...signalResultState.values()];
         }
-    }
-
-    function comparisonLoadFingerprint(configs: SignalConfig[]): string {
-        return JSON.stringify({
-            peers: configs
-                .filter((config) => config.signalType === 'asset-comparison')
-                .map((config) => ({configId: config.id, assetId: Number(config.params.assetId)}))
-                .filter((peer) => Number.isSafeInteger(peer.assetId) && peer.assetId > 0)
-                .sort((left, right) => left.configId.localeCompare(right.configId)),
-            start: comparisonStart,
-            end: dateEnd,
-        });
-    }
-
-    function invalidateComparisonState() {
-        comparisonRequestGeneration += 1;
-        comparisonAppliedFingerprint = null;
-        comparisonInFlight = null;
-        comparisonEvents = clearComparisonAssetsData(signals.filter((signal) => signal.signalType === 'asset-comparison'));
-        overlayDataVersion++;
     }
 
     async function retryBackendSignals() {
@@ -603,8 +593,7 @@
         return () => {
             pageMounted = false;
             chartLoadVersion += 1;
-            comparisonRequestGeneration += 1;
-            comparisonInFlight = null;
+            comparisons.cancel();
             unsubscribeCreationCompletion();
             unsubscribeSession();
         };
@@ -908,97 +897,6 @@
         displayDateStart = oldest !== null && oldest < dateStart ? oldest : dateStart;
     }
 
-    /**
-     * Load comparison asset data if any comparison signals are configured.
-     * Called explicitly from onMount, handleRefresh, handleDateRangeChange, handleSignalsChange.
-     */
-    function maybeLoadComparison(requestedSignalConfigs: SignalConfig[] = signals, force = false): Promise<void> {
-        const slug = data.canonicalSlug;
-        const base = data.urlBase;
-        const quote = data.urlQuote;
-        const sessionGeneration = getClientSessionGeneration();
-        lastComparisonLoadAskedServer = false;
-        const requestedFingerprint = comparisonLoadFingerprint(requestedSignalConfigs);
-        if (!force && comparisonInFlight?.fingerprint === requestedFingerprint) {
-            lastComparisonLoadAskedServer = true;
-            return comparisonInFlight.promise;
-        }
-        if (!force && comparisonAppliedFingerprint === requestedFingerprint) {
-            return Promise.resolve();
-        }
-        comparisonInFlight = null;
-        const requestVersion = ++comparisonRequestGeneration;
-        const current = () => pageMounted && isClientSessionCurrent(sessionGeneration) && data.canonicalSlug === slug && data.urlBase === base && data.urlQuote === quote && requestVersion === comparisonRequestGeneration && comparisonLoadFingerprint(signals) === requestedFingerprint;
-        if (!current()) return Promise.resolve();
-        if (requestedFingerprint !== comparisonAppliedFingerprint) {
-            comparisonEvents = clearComparisonAssetsData(signals.filter((signal) => signal.signalType === 'asset-comparison'));
-            overlayDataVersion++;
-        }
-        const requestedAssetIds = comparisonAssetIds(requestedSignalConfigs);
-        if (requestedAssetIds.length === 0) {
-            comparisonAppliedFingerprint = requestedFingerprint;
-            showEarliestStart(null);
-            return Promise.resolve();
-        }
-        if (lineData.length === 0) return Promise.resolve();
-        // N64b: the same request over the same price data comes back from the cache, in this very tick: nothing is asked, no
-        // busy token opens (`lastComparisonLoadAskedServer` stays false). A peer's invalidated store, a sync of a peer, a
-        // refresh (forced) miss.
-        const answerKey = comparisonAnswerKey(requestedAssetIds, {start: comparisonStart, end: dateEnd});
-        const answerGenerations = comparisonAnswerGenerations(requestedAssetIds, allAssets);
-        const cachedLoad = !force && answerGenerations !== null ? comparisonSeriesAnswers.get(answerKey, answerGenerations) : null;
-        if (cachedLoad !== null) {
-            comparisonEvents = applyComparisonAssetsData(
-                signals.filter((signal) => signal.signalType === 'asset-comparison'),
-                cachedLoad,
-            );
-            comparisonAppliedFingerprint = requestedFingerprint;
-            showEarliestStart(cachedLoad);
-            overlayDataVersion++;
-            return Promise.resolve();
-        }
-        lastComparisonLoadAskedServer = true;
-        const promise = (async () => {
-            try {
-                const loaded = await loadComparisonAssetsData(requestedAssetIds, {start: comparisonStart, end: dateEnd}, allAssets);
-                if (!current()) return;
-                if (answerGenerations !== null && comparisonAnswerIsCacheable(loaded)) comparisonSeriesAnswers.set(answerKey, answerGenerations, loaded);
-                comparisonEvents = applyComparisonAssetsData(
-                    signals.filter((signal) => signal.signalType === 'asset-comparison'),
-                    loaded,
-                );
-                comparisonAppliedFingerprint = requestedFingerprint;
-                showEarliestStart(loaded);
-                overlayDataVersion++;
-            } catch (error) {
-                if (!current()) return;
-                console.error('Failed to load comparison asset data:', error);
-            }
-        })();
-        comparisonInFlight = {fingerprint: requestedFingerprint, promise};
-        const clearInFlight = () => {
-            if (comparisonInFlight?.promise === promise) comparisonInFlight = null;
-        };
-        void promise.then(clearInFlight, clearInFlight);
-        return promise;
-    }
-
-    /**
-     * Y-41: load into the FX store the rates of the other pairs the saved `fx-pair` signals name, over the period on screen,
-     * then redraw. A signal draws from the store, which only a sync or a refresh filled before: on a clean load, or on a pair
-     * just chosen, it said «no data». The store finds its own gaps, so a pair it already holds asks nothing; the page's own
-     * pair is loaded by the chart. Never throws (`ensureSignalFxPairs`).
-     */
-    async function loadSignalFxPairs(requestedSignalConfigs: SignalConfig[] = signals): Promise<void> {
-        if (fxPairSlugsOf(requestedSignalConfigs, data.canonicalSlug).length === 0) return;
-        const slug = data.canonicalSlug;
-        const sessionGeneration = getClientSessionGeneration();
-        const range = {start: dateStart, end: dateEnd};
-        await ensureSignalFxPairs(requestedSignalConfigs, slug, range, activePreset === 'MAX');
-        if (!pageMounted || data.canonicalSlug !== slug || !isClientSessionCurrent(sessionGeneration) || dateStart !== range.start || dateEnd !== range.end) return;
-        overlayDataVersion++;
-    }
-
     /** N64 (Q1): the chart load under the page's busy token only when it asks the server; one the caches answer runs without. */
     function trackChartLoad(label: string, requestedSignalConfigs: SignalConfig[] = signals): Promise<void> {
         const running = loadChartData(requestedSignalConfigs);
@@ -1008,7 +906,7 @@
     /** N64 (Q1): the comparisons under the busy token only when they ask the server; their memo answers without. */
     function trackComparisonLoad(label: string, requestedSignalConfigs: SignalConfig[] = signals): Promise<void> {
         const running = maybeLoadComparison(requestedSignalConfigs);
-        return lastComparisonLoadAskedServer ? pageBusy.track(label, () => running) : running;
+        return comparisons.lastLoadAskedServer ? pageBusy.track(label, () => running) : running;
     }
 
     /**
