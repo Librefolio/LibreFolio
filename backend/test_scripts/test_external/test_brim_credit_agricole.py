@@ -51,7 +51,7 @@ import json
 import re
 from collections import Counter
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
@@ -64,7 +64,7 @@ from sqlmodel import SQLModel
 
 import backend.app.db.models  # noqa: F401 — registers the app tables on SQLModel.metadata (the end-to-end proofs of step 6)
 from backend.app.db.models import TransactionType
-from backend.app.schemas.brim import BRIMCheckpoint, BRIMCombinedTable, BRIMCoverage, BRIMGapFixRequest, BRIMParseOutput, BRIMTruthCash, is_fake_asset_id
+from backend.app.schemas.brim import BRIMCheckpoint, BRIMCombinedTable, BRIMCoverage, BRIMFileInfo, BRIMFileStatus, BRIMGapFixRequest, BRIMParseOutput, BRIMTruthCash, is_fake_asset_id
 from backend.app.schemas.common import Currency, DateRangeModel
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim import brim_report_set_core as core
@@ -2620,7 +2620,7 @@ def truths(records: Sequence[Dict[str, str]], kind: str) -> List[Dict[str, str]]
 
 
 class TestPluginContract:
-    """The plugin is a report-set plugin: 2.1.0, history tag, ``import`` policy, the two required roles, sample sets."""
+    """The plugin is a report-set plugin: 2.1.0, history tag, ``import`` policy, its two roles (the securities one required), sample sets."""
 
     def test_version_history_tag_and_policy(self):
         plugin = ca_plugin()
@@ -2629,19 +2629,21 @@ class TestPluginContract:
         assert plugin.pre_checkpoint_policy == "import"  # every row is imported, nothing is summarised before a checkpoint
         assert plugin.is_report_set_plugin is True
 
-    def test_the_two_required_roles(self):
+    def test_the_securities_role_is_required_and_the_account_role_is_not(self):
+        """IP-3 (15/12/2026): a securities export alone is a set (``no_account`` rows, neutral cash); an account export alone is not."""
         roles = {role.code: role for role in ca_plugin().report_roles}
         assert [role.code for role in ca_plugin().report_roles][:2] == [ROLE_SECURITIES, ROLE_ACCOUNT]
         securities, account = roles[ROLE_SECURITIES], roles[ROLE_ACCOUNT]
         assert (securities.required, securities.multiple, sorted(securities.extensions)) == (True, True, [".csv", ".xlsx"])
-        assert (account.required, account.multiple, sorted(account.extensions)) == (True, True, [".csv", ".xlsx"])
+        assert (account.required, account.multiple, sorted(account.extensions)) == (False, True, [".csv", ".xlsx"])
         assert (securities.must_cover, account.must_cover, account.max_history) == (None, ROLE_SECURITIES, "P2Y")
 
-    def test_the_sample_sets_are_synthetic_sets_of_both_roles(self):
+    def test_the_sample_sets_are_synthetic_sets_of_the_two_roles(self):
+        """Every set holds securities; the account role is there too, except in the securities-alone set (IP-3, checked below)."""
         sample_sets = ca_plugin().test_sample_sets
         assert sample_sets, "a report-set plugin declares its sample sets"
         for sample_set in sample_sets:
-            assert set(sample_set) == {ROLE_SECURITIES, ROLE_ACCOUNT}
+            assert {ROLE_SECURITIES} <= set(sample_set) <= {ROLE_SECURITIES, ROLE_ACCOUNT}
             for role, names in sample_set.items():
                 assert names, f"a sample set has no {role} file"
                 for name in names:
@@ -2700,10 +2702,12 @@ class TestAnOriginalIsNeverImportedAlone:
     """An export is imported through the combined file only: the original is refused with the role that is missing."""
 
     @pytest.mark.parametrize("kind", ["csv", "xlsx"])
-    def test_a_securities_export_asks_for_the_account(self, work, kind):
+    def test_a_securities_export_is_refused_but_names_no_missing_role(self, work, kind):
+        """IP-3: the securities export alone is a valid set, so the original still raises (a member is never imported outside its set)
+        but nothing is missing: the error asks for the set to be imported, not for another export."""
         with pytest.raises(BRIMSetRequiredError) as raised:
             ca_plugin().parse(work.sec([coupon_sec("2026-02-05", "93.75")], kind), broker_id=BROKER_ID)
-        assert raised.value.missing_roles == [ROLE_ACCOUNT]
+        assert raised.value.missing_roles == []
 
     @pytest.mark.parametrize("kind", ["csv", "xlsx"])
     def test_an_account_export_asks_for_the_securities(self, work, kind):
@@ -5151,7 +5155,7 @@ class TestTheOldSampleSetsKeepTheirOpening:
     def test_the_early_set_is_the_one_that_is_computed(self):
         """Presence barrier of the three above: the fourth declared set is the one the rule applies to."""
         sets = ca_plugin().test_sample_sets
-        assert len(sets) == 4 and sets[3] == {ROLE_SECURITIES: [EARLY_SECURITIES.name], ROLE_ACCOUNT: [EARLY_ACCOUNT_CSV.name, EARLY_ACCOUNT_XLSX.name]}
+        assert sets[3] == {ROLE_SECURITIES: [EARLY_SECURITIES.name], ROLE_ACCOUNT: [EARLY_ACCOUNT_CSV.name, EARLY_ACCOUNT_XLSX.name]}
 
 
 # =============================================================================
@@ -5231,3 +5235,209 @@ class TestTheCurrencyCodeOfARowIsNotCaseSensitive:
         assert [row.currency for row in analysis.account if row.op == d("2026-01-10")] == ["Eur"], "premise: the code is read as written"
         (opening,) = analysis_openings(analysis)
         assert (opening.cash.as_of, opening.cash.stated, opening.cash.currency) == (EARLY_EVE, Decimal("950.00"), "EUR")
+
+
+# =============================================================================
+# IP-3 (15/12/2026, developer decision D2) — A SECURITIES EXPORT ALONE IS A REPORT SET
+# =============================================================================
+#
+# The account role is optional, the securities role is required. The original of either export still raises BRIMSetRequiredError (a
+# member is never imported outside its set), but its ``missing_roles`` names only the REQUIRED roles other than its own: a securities
+# original -> [], an account original -> ["securities"]. The preview of a set of securities only is complete and shows the account
+# role as missing and not required; a set of the account only is incomplete. A set with no account row at all says so once
+# (``ca_no_account_export``, info), next to ``ca_no_account_neutral``.
+#
+# Hand figures, from the securities rows of the history sample (read with the module's reader): the transfer in of 2025-02-03 and SIX rows
+# with a Controvalore and no account export (the 2026-04-15 coupon, 87.50, is no longer paired with the account's: it is a ``no_account``
+# row of its own, net, no TAX): 03-10 purchase 5000.00, 06-20 fund subscription 4000.00, 09-15 coupon 100.00, 2026-02-02 redemption
+# 4400.00, 03-15 coupon 100.00, 04-15 coupon 87.50. Cash at the end of each day: 03-10 0, 06-20 0, 09-15 100.00, 2026-02-02 100.00,
+# 03-15 200.00, 04-15 287.50 (the neutral legs are the two DEPOSITs and the WITHDRAWAL).
+
+NO_ACCOUNT_EXPORT = "ca_no_account_export"
+NO_ACCOUNT_NEUTRAL = "ca_no_account_neutral"
+SECURITIES_ALONE_CASH = {"2025-03-10": "0", "2025-06-20": "0", "2025-09-15": "100.00", "2026-02-02": "100.00", "2026-03-15": "200.00", "2026-04-15": "287.50"}
+
+
+@builder("securities_alone")
+def _securities_alone(work: Work) -> Dict[str, List[Path]]:
+    """The securities export of the history sample set and nothing else: the account role is absent."""
+    return set_of([HISTORY_SECURITIES], [])
+
+
+@builder("securities_and_an_account_with_a_period_only")
+def _securities_and_an_account_with_a_period_only(work: Work) -> Dict[str, List[Path]]:
+    """The same securities, and an account export that declares a period (May 2026) and states NO balance and NO row: nothing of it
+    reaches the combined table (no account row, no truth line)."""
+    return set_of([HISTORY_SECURITIES], [work.acc([], "xlsx", date_from="2026-05-01", date_to="2026-05-31")])
+
+
+@builder("securities_and_an_account_with_balances_only")
+def _securities_and_an_account_with_balances_only(work: Work) -> Dict[str, List[Path]]:
+    """The same securities, and an account export with a period (May 2026), its opening and closing balance (1000.00 both) and no row:
+    no account row in the table, but the bank's balances are in it as truth lines (an opening checkpoint, a verification)."""
+    return set_of([HISTORY_SECURITIES], [work.acc([], "xlsx", opening="1000.00", closing="1000.00", date_from="2026-05-01", date_to="2026-05-31")])
+
+
+def preview_of(work: Work, monkeypatch: pytest.MonkeyPatch, files: Sequence[Path]) -> Any:
+    """``build_preview`` of the files uploaded together (the real storage, in a temporary folder)."""
+    return TestAccountMayStartLate._preview(work, monkeypatch, files)
+
+
+def account_rows_of(records: Sequence[Dict[str, str]]) -> List[Dict[str, str]]:
+    """The data rows of a combined table that come from an account export (``account:13``, ``account#2:5``, alone or in a pair)."""
+    return [record for record in by_kind(records, *DATA_KINDS) if any(part.startswith("account") for part in record["lf_source"].split(" + "))]
+
+
+def notices_of(output: BRIMParseOutput, code: str) -> List[Any]:
+    return [notice for notice in output.warnings if notice.code == code]
+
+
+class TestTheRolesOfAnOriginalAndOfTheSet:
+    def test_the_fifth_sample_set_is_the_history_securities_alone(self):
+        sets = ca_plugin().test_sample_sets
+        assert len(sets) == 5, "four sets with an account export, then one without"
+        assert sets[4] == {ROLE_SECURITIES: [HISTORY_SECURITIES.name]}
+        assert ca_plugin().detect_role(SAMPLE_DIR / sets[4][ROLE_SECURITIES][0]) == ROLE_SECURITIES
+
+    @pytest.mark.parametrize("kind", ["csv", "xlsx"])
+    def test_guard_an_account_export_alone_is_refused_and_asks_for_the_securities(self, work, kind):
+        with pytest.raises(BRIMSetRequiredError) as raised:
+            ca_plugin().parse(work.acc([pos_acc("2026-02-05", "-1.00")], kind), broker_id=BROKER_ID)
+        assert raised.value.missing_roles == [ROLE_SECURITIES]
+
+    def test_the_original_of_the_securities_history_sample_is_refused_with_nothing_missing(self):
+        with pytest.raises(BRIMSetRequiredError) as raised:
+            ca_plugin().parse(HISTORY_SECURITIES, broker_id=BROKER_ID)
+        assert raised.value.missing_roles == []
+
+    def test_the_core_guard_still_names_every_required_role(self):
+        """``ensure_parseable`` is unchanged: with the real plugin the required roles are the securities one only."""
+        info = BRIMFileInfo(file_id="f-1", filename="securities.xlsx", size_bytes=10, status=BRIMFileStatus.UPLOADED, uploaded_at=datetime(2026, 9, 30, 12, 0, tzinfo=UTC), compatible_plugins=[PLUGIN_CODE], target_broker_id=BROKER_ID, kind="original")
+        with pytest.raises(BRIMSetRequiredError) as raised:
+            brim_report_sets.ensure_parseable(ca_plugin(), info)
+        assert raised.value.missing_roles == [ROLE_SECURITIES]
+
+
+class TestThePreviewOfASetWithoutAnAccountExport:
+    def test_a_securities_export_alone_is_a_complete_set(self, work, monkeypatch):
+        preview = preview_of(work, monkeypatch, [HISTORY_SECURITIES])
+        roles = {role.code: role for role in preview.roles}
+        assert preview.complete is True
+        assert preview.missing == []
+        assert (roles[ROLE_SECURITIES].status, roles[ROLE_SECURITIES].required) == ("present", True)
+        assert (roles[ROLE_ACCOUNT].status, roles[ROLE_ACCOUNT].required, roles[ROLE_ACCOUNT].file_ids) == ("missing", False, [])
+        assert not [notice.code for notice in preview.warnings if notice.code.startswith("coverage_")], "no coverage warning for an export that is not there"
+        assert not [notice.code for notice in preview.warnings if (notice.context or {}).get("role") == ROLE_ACCOUNT]
+        assert [(segment.start, segment.end) for segment in preview.segments] == [(d("2025-02-03"), d("2026-04-15"))], "the set is described like any other"
+        assert preview.gaps == []
+
+    def test_guard_an_account_export_alone_is_incomplete_and_names_the_securities(self, work, monkeypatch):
+        preview = preview_of(work, monkeypatch, [HISTORY_ACCOUNT])
+        roles = {role.code: role for role in preview.roles}
+        assert preview.complete is False
+        assert [item.role for item in preview.missing] == [ROLE_SECURITIES]
+        assert (roles[ROLE_SECURITIES].status, roles[ROLE_SECURITIES].required) == ("missing", True)
+        assert roles[ROLE_ACCOUNT].status == "present"
+
+    def test_no_file_at_all_misses_the_securities_only(self, work, monkeypatch):
+        preview = preview_of(work, monkeypatch, [])
+        assert preview.complete is False
+        assert [item.role for item in preview.missing] == [ROLE_SECURITIES]
+
+    def test_guard_the_two_exports_together_are_still_complete(self, work, monkeypatch):
+        preview = preview_of(work, monkeypatch, [HISTORY_SECURITIES, HISTORY_ACCOUNT])
+        assert (preview.complete, preview.missing) == (True, [])
+        assert {role.code: role.status for role in preview.roles} == {ROLE_SECURITIES: "present", ROLE_ACCOUNT: "present"}
+
+
+class TestASecuritiesOnlySetImports:
+    def test_the_rows_are_standalone_no_account_rows(self, tmp_path_factory):
+        run = run_of("securities_alone", tmp_path_factory)
+        data = by_kind(run.records, *DATA_KINDS)
+        assert [record["lf_row_kind"] for record in data] == ["standalone"] * 7
+        assert sorted(record["lf_reason"] for record in data) == ["", *["no_account"] * 6], "the transfer in has no reason; the six rows with a Controvalore are no_account"
+        assert [record for record in run.records if record["lf_row_kind"] not in DATA_KINDS] == [], "no truth line of any kind"
+
+    def test_the_transactions_are_the_hand_figures(self, tmp_path_factory):
+        assert tx_tuples(run_of("securities_alone", tmp_path_factory).output) == expected(
+            ("ADJUSTMENT", "2025-02-03", "1000", None, BOND_B),
+            ("DEPOSIT", "2025-03-10", "0", "5000.00", None),
+            ("BUY", "2025-03-10", "5000", "-5000.00", BOND_B),
+            ("DEPOSIT", "2025-06-20", "0", "4000.00", None),
+            ("BUY", "2025-06-20", "1867.178", "-4000.00", FUND_X),
+            ("INTEREST", "2025-09-15", "0", "100.00", BOND_B),
+            ("SELL", "2026-02-02", "-100", "4400.00", FUND_X),
+            ("WITHDRAWAL", "2026-02-02", "0", "-4400.00", None),
+            ("INTEREST", "2026-03-15", "0", "100.00", BOND_B),
+            ("INTEREST", "2026-04-15", "0", "87.50", BOND_B),
+        )
+
+    def test_the_legs_are_the_neutral_legs_of_the_no_account_rows(self, tmp_path_factory):
+        output = run_of("securities_alone", tmp_path_factory).output
+        legs = legs_of(output)
+        assert sorted((leg.type.value, leg.date.isoformat()) for leg in legs) == [("DEPOSIT", "2025-03-10"), ("DEPOSIT", "2025-06-20"), ("WITHDRAWAL", "2026-02-02")]
+        assert all("no_account_cover" in (leg.tags or []) for leg in legs)
+
+    def test_there_is_no_checkpoint_no_verification_and_no_computed_opening(self, tmp_path_factory):
+        output = run_of("securities_alone", tmp_path_factory).output
+        assert output.checkpoints == [] and output.verifications == []
+        assert computed_notices(output) == []
+
+    def test_the_neutral_notice_counts_the_six_rows(self, tmp_path_factory):
+        (notice,) = notices_of(run_of("securities_alone", tmp_path_factory).output, NO_ACCOUNT_NEUTRAL)
+        assert notice.severity == "info" and notice.context == {"count": 6} and notice.evidence
+
+    @pytest.mark.asyncio
+    async def test_the_cash_never_goes_below_zero_and_the_balances_are_the_hand_figures(self, tmp_path_factory):
+        """The real path: ``apply_history`` and the gap-fix have nothing to correct (no checkpoint), the ledger is the parse itself."""
+        flow = await first_import(run_of("securities_alone", tmp_path_factory).output)
+        assert flow.kept == [] and flow.response.checkpoints == [] and flow.response.verifications == []
+        movements = TestNoAccountCashNeverGoesNegative._movements(flow.selection)
+
+        assert first_negative_cash(movements) is None
+        assert {day: native_balances(movements, as_of=d(day))[BROKER_ID]["EUR"] for day in SECURITIES_ALONE_CASH} == {day: Decimal(amount) for day, amount in SECURITIES_ALONE_CASH.items()}
+
+    @pytest.mark.asyncio
+    async def test_negative_control_without_the_legs_the_first_purchase_goes_below_zero(self, tmp_path_factory):
+        flow = await first_import(run_of("securities_alone", tmp_path_factory).output)
+        legless = [tx for tx in flow.selection if not (tx.description or "").startswith("Cassa neutra")]
+        assert len(legless) == len(flow.selection) - 3, "premise: three legs"
+        hit = first_negative_cash(TestNoAccountCashNeverGoesNegative._movements(legless))
+        assert hit is not None and (hit.day, hit.balance) == (d("2025-03-10"), Decimal("-5000.00"))
+
+
+class TestTheNoAccountExportNotice:
+    """``ca_no_account_export``: info, no parameters, once, when the combined table holds no account row at all."""
+
+    def test_a_securities_only_set_gets_it_once_next_to_the_neutral_one(self, tmp_path_factory):
+        output = run_of("securities_alone", tmp_path_factory).output
+        (notice,) = notices_of(output, NO_ACCOUNT_EXPORT)
+        assert notice.severity == "info"
+        assert not notice.context, "no parameters"
+        assert len(notices_of(output, NO_ACCOUNT_NEUTRAL)) == 1
+
+    def test_an_account_export_with_a_period_only_gets_it_too(self, tmp_path_factory):
+        """No rows and no balances: the table is the same as with no account export (no account row, no truth line), so the notice stays.
+        It is a statement about the table."""
+        run = run_of("securities_and_an_account_with_a_period_only", tmp_path_factory)
+        assert account_rows_of(run.records) == [], "premise: no account row in the table"
+        assert [record for record in run.records if record["lf_row_kind"] not in DATA_KINDS] == [], "premise: no truth line either"
+        (notice,) = notices_of(run.output, NO_ACCOUNT_EXPORT)
+        assert notice.severity == "info" and not notice.context
+
+    def test_an_account_export_that_states_its_balances_does_not_get_it(self, tmp_path_factory):
+        """The export has no row, but it is there and the bank's balances are compared with the ledger (truth lines): saying that no
+        account export was given would be false. The table holds no account row (premise) and does hold truth lines."""
+        run = run_of("securities_and_an_account_with_balances_only", tmp_path_factory)
+        assert account_rows_of(run.records) == [], "premise: no account row in the table"
+        assert {record["lf_row_kind"] for record in run.records} >= {"truth_cash", "verification"}, "premise: the balances are truth lines"
+        assert [checkpoint.as_of for checkpoint in run.output.checkpoints] == [d("2026-04-30")], "premise: an opening checkpoint on the eve of the period"
+        assert [verification.as_of for verification in run.output.verifications] == [d("2026-05-31")], "premise: a verification on its last day"
+        assert notices_of(run.output, NO_ACCOUNT_EXPORT) == []
+        assert len(notices_of(run.output, NO_ACCOUNT_NEUTRAL)) == 1, "the rows before the account are still no_account rows"
+
+    @pytest.mark.parametrize("name", ["sample_set_0", "sample_set_1", "sample_set_2", "early", "kinds"])
+    def test_a_set_with_account_rows_never_gets_it(self, tmp_path_factory, name):
+        run = run_of("no_account_kinds" if name == "kinds" else name, tmp_path_factory)
+        assert account_rows_of(run.records), "premise: the table holds account rows"
+        assert notices_of(run.output, NO_ACCOUNT_EXPORT) == []
