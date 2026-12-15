@@ -7713,7 +7713,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
   },
   "user/transactions/import/cryptocom.en.md": {
-    "md5": "3476da5d7703fe9b547d0721b863bec1",
+    "md5": "1ac0d8024908aaa58771e82788e5e2d6",
     "langs_done": [
       "es",
       "fr",
@@ -7722,25 +7722,25 @@
     "last_translated": "2026-07-22T10:06:25.975277+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T12:34:05.365000+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T12:34:05.365000+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-15T12:34:05.365000+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "user/transactions/import/delta.en.md": {
-    "md5": "54e867d14004965163c972213d9dd715",
+    "md5": "25d4aee2ffd945cc38e38b3a420854bc",
     "langs_done": [
-      "it",
       "es",
-      "fr"
+      "fr",
+      "it"
     ],
     "last_translated": "2026-12-11T14:58:47.309424+00:00",
     "langs": {
@@ -7753,7 +7753,9 @@
         "critique": "<translation_critique>\n<improvements>\nNessuna violazione obbligatoria del glossario e nessun problema strutturale rilevato: titoli, admonition, link, immagine HTML, grassetti, emoji e blocchi Markdown sono preservati correttamente.\n\nRifiniture puntuali:\n\n- «caricala in LibreFolio» → «caricala su LibreFolio»: per una piattaforma web l’italiano usa più naturalmente «su». Il resto della frase resta invariato.\n- «o in un trasferimento di monete» → «o in un trasferimento di una moneta»: il sorgente ha «a coin transfer» al singolare; la forma plurale allarga leggermente il senso. In alternativa, «un trasferimento di moneta» mantiene il valore generico con maggiore precisione.\n- «e un avviso te lo segnala» → «e un avviso lo segnala»: formula più neutra e adatta alla documentazione. Se il registro informale con «tu» è intenzionale in tutta la pagina, la forma attuale è comunque accettabile.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 239.4
+        "elapsed_s": 239.4,
+        "stamped_at": "2026-12-15T12:34:10.076129+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:58:47.309424+00:00",
@@ -7764,7 +7766,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Inconsistent translation of “report”**: “any report” is rendered as `tout signalement`, but “Open a report” becomes `Ouvrez un rapport`. Both refer to an issue/bug report in this context, so use one term consistently. Suggested: `[Ouvrez un signalement](../../../community/contribute.md)` or `[Ouvrez un ticket](../../../community/contribute.md)` instead of `[Ouvrez un rapport](...)`.\n- **“of its row” is ambiguous as “de leur ligne”**: `... au dividende de leur ligne` uses a plural possessive and can be read as the fees’ own line. To match `of its row`, use `... au dividende de la ligne correspondante`. A clearer full version would be: `... liés à l'achat, à la vente, au dépôt, au retrait ou au dividende de la ligne correspondante.`\n- **“way” translated as “mode”**: `dont le mode est **TRANSFER**` / `dont le mode est inconnu` is understandable, but `type` is more precise for Delta’s transaction “way” and avoids the idea of an operating mode. Suggested: `Les lignes de type **TRANSFER** sont ignorées. ... ou dont le type est inconnu ...`\n- **Agreement/clarity in the invalid-fields sentence**: `dont la date, le montant ou l'actif est invalide` is acceptable with “ou”, but `sont invalides` is clearer when any of the three may be invalid. Suggested: `Les lignes dont la date, le montant ou l'actif sont invalides, ou dont le type est inconnu, sont également ignorées.`\n- **“stays a Fee of its own”**: `ils restent des **Frais** à part, non liés` is slightly awkward. `ils restent des **Frais** distincts, non liés` or `ils constituent des **Frais** autonomes, non liés` better conveys “of its own”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 218.8
+        "elapsed_s": 218.8,
+        "stamped_at": "2026-12-15T12:34:10.076129+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:04:48.442722+00:00",
@@ -7775,7 +7779,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Obligatorio — término del glosario `fee`:** se ha dejado `**Fee**` en inglés en dos ocasiones: «es una **Fee** [vinculada]...» y «sigue siendo una **Fee** propia». Según el glosario, debe ser `**Comisión**`: «es una **Comisión** [vinculada]...» y «sigue siendo una **Comisión** propia».\n- **Obligatorio — término del glosario `adjustment`:** se ha dejado `**Adjustment**` en inglés: «se importa como un **Adjustment** que resta esa moneda» y «se importa como un único **Adjustment**». Debe ser `**Ajuste**`: «se importa como un **Ajuste** que resta esa moneda» y «se importa como un único **Ajuste**».\n- **Obligatorio — término del glosario `withdrawal`:** «la retirada» debe ser «el retiro»: «a la compra, la venta, el depósito, el retiro o el dividendo de su fila».\n- **Término sin traducir y sintaxis híbrida:** «Las filas con un way **TRANSFER** se omiten» y «con un way desconocido» dejan `way` en inglés. Debe traducirse como «modo», manteniendo `TRANSFER` intacto: «Las filas con un modo **TRANSFER** se omiten» y «o con un modo desconocido».\n- **Gramática:** «Cada omisión se informa en los avisos de importación» suena poco natural. Mejor: «Cada omisión se notifica en los avisos de importación» o «Se informa de cada omisión en los avisos de importación».\n- **Precisión semántica/estilo:** «Beta — se agradece la opinión de la comunidad» no refleja del todo «community feedback welcome». Mejor: «Beta — los comentarios de la comunidad son bienvenidos».\n- **Precisión semántica:** «que resta esa moneda» es una traducción muy literal de «takes that coin away». En contexto de importación es más claro «que descuenta esa moneda» o «que retira esa moneda».\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 301.3
+        "elapsed_s": 301.3,
+        "stamped_at": "2026-12-15T12:34:10.076129+00:00",
+        "stamped_by": "translate-stamp"
       }
     },
     "analysis": "[{\"name\": \"Delta\", \"keywords\": [\"Delta app crypto exchange CSV export brand name\"]}, {\"name\": \"LibreFolio\", \"keywords\": [\"LibreFolio financial portfolio tracker brand name self-hosted\"]}, {\"name\": \"plugin\", \"keywords\": [\"LibreFolio plugin extension software translation\"]}, {\"name\": \"Beta\", \"keywords\": [\"software beta release status translation\"]}, {\"name\": \"sample export files\", \"keywords\": [\"Delta sample export files example CSV plugin beta\"]}, {\"name\": \"community feedback welcome\", \"keywords\": [\"open source documentation beta community feedback welcome phrase\"]}, {\"name\": \"transaction history\", \"keywords\": [\"Delta export transaction history crypto portfolio CSV\"]}, {\"name\": \"CSV\", \"keywords\": [\"CSV comma-separated values file format acronym\"]}, {\"name\": \"import flow\", \"keywords\": [\"LibreFolio import flow step-by-step CSV upload UX\"]}, {\"name\": \"Import Guide\", \"keywords\": [\"LibreFolio Import Guide documentation page title\"]}, {\"name\": \"edge cases\", \"keywords\": [\"edge cases software testing translation QA\"]}, {\"name\": \"Fee\", \"keywords\": [\"LibreFolio fee transaction type linked charges buy sell\"]}, {\"name\": \"linked / not linked\", \"keywords\": [\"LibreFolio linked charges fee transaction relationship\"]}, {\"name\": \"buy, sell, deposit, withdrawal, dividend\", \"keywords\": [\"financial transaction types buy sell deposit withdrawal dividend\"]}, {\"name\": \"money / coin (fee paid in money / fee paid in a coin)\", \"keywords\": [\"fiat money coin crypto fee Delta CSV translation\"]}, {\"name\": \"trade of one coin for another\", \"keywords\": [\"crypto trade coin swap exchange CSV import\"]}, {\"name\": \"coin transfer\", \"keywords\": [\"crypto coin transfer blockchain transaction import\"]}, {\"name\": \"Adjustment\", \"keywords\": [\"LibreFolio Adjustment transaction type crypto import fee paid in coin\"]}, {\"name\": \"leg\", \"keywords\": [\"trade leg finance one side of transaction translation\"]}, {\"name\": \"row\", \"keywords\": [\"CSV row record line data table translation\"]}, {\"name\": \"way (TRANSFER way / unknown way)\", \"keywords\": [\"Delta CSV export way transaction type column TRANSFER unknown way\"]}, {\"name\": \"asset\", \"keywords\": [\"financial asset crypto instrument import validation LibreFolio\"]}, {\"name\": \"invalid date, amount or asset\", \"keywords\": [\"CSV import validation invalid date amount asset warning\"]}, {\"name\": \"skipped\", \"keywords\": [\"import skipped rows warning CSV translation\"]}, {\"name\": \"warnings\", \"keywords\": [\"LibreFolio import warnings UI messages translation\"]}, {\"name\": \"Open a report\", \"keywords\": [\"open source report issue GitHub contribute translation\"]}, {\"name\": \"contributions welcome\", \"keywords\": [\"open source contributions welcome phrase translation\"]}]",

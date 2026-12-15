@@ -14,8 +14,9 @@ Exportez l'historique de vos transactions au format **CSV** depuis Crypto.com et
 - Les **récompenses versées dans un actif crypto** (récompenses de staking, intérêts Crypto Earn, cashback de la carte) sont importées comme des transactions **Récompense** :
   les unités que vous avez reçues, sans trésorerie, à la valeur de la colonne `Native Amount`, dans la `Native Currency`.
   Cette valeur est à la fois leur coût d'achat et votre revenu. Une récompense versée en monnaie fiat est importée comme des intérêts.
-- Seuls les achats, les ventes et les récompenses sont importés. Toute autre ligne (swaps, transferts, lockups, recharges de la carte…) est ignorée,
-  et un avertissement la nomme.
+- Seuls les achats, les ventes et les récompenses sont importés. Un transfert entre votre App wallet et l'Exchange, et un lockup, déplacent
+  vos propres cryptomonnaies à l'intérieur de Crypto.com : ils sont laissés de côté sans avertissement. Toute autre ligne (swaps, échanges, dépôts,
+  recharges de la carte…) n'est pas importée et figure dans un avertissement avec un lien pour ouvrir une issue sur GitHub.
 - Une récompense qui indique une valeur mais aucun montant de crypto à créditer n'est **pas importée** : un avertissement nomme sa ligne, sa date et sa valeur,
   pour que vous puissiez l'ajouter à la main si vous l'avez reçue.
 - Vous avez trouvé un problème ou souhaitez documenter les étapes d'export ? [Ouvrez un rapport](../../../community/contribute.md) — les contributions sont les bienvenues !
