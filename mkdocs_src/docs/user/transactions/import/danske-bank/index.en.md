@@ -136,7 +136,7 @@ arrives deselected as a [duplicate](../index.md#duplicate-detection).
 ### 🧾 Rows left out and warnings
 
 **Every row is accounted for.** A row left out, such as a trade paid after the statement ends, is counted in the
-set's detail with its reason. The importer's notices list it, in **Finnish** like the files.
+set's detail with its reason. The importer's notices list it.
 
 A row with a status LibreFolio does not know comes with a **warning** and a link to open an issue on GitHub: please
 open one. If the row is a real movement, add it by hand meanwhile. The

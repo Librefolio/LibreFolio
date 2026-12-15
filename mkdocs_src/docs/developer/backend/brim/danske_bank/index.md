@@ -5,7 +5,7 @@ Finland from two exports that only make sense together: the custody transactions
 cash statement (CSV). It is LibreFolio's reference **report-set plugin**.
 
 - **Code** — `backend/app/services/brim_providers/broker_danske_bank/plugin.py`, `plugin_version`
-  1.2.0, 🔬 Alpha: built from the exports of one account, shared in
+  1.2.1, 🔬 Alpha: built from the exports of one account, shared in
   [issue #26](https://github.com/Librefolio/LibreFolio/issues/26).
 - **Shared core** — `backend/app/services/brim/brim_report_set_core.py` (`core` in this guide):
   merging, pairing, segments and zones, shared with Crédit Agricole.
@@ -37,7 +37,7 @@ custody or cash file parsed alone raises `BRIMSetRequiredError`, naming the othe
 - 🔗 **[Pairing, zones and the combined file](pairing_and_zones.md)** — pairs, segments, outcomes.
 - 📍 **[Truth points](truth_points.md)** — checkpoints, trades in flight, the `gap_fix` corrections.
 - 💶 **[Charges, demergers and notices](charges_and_notices.md)** — commission split, linked tax,
-  demergers, Finnish notices.
+  demergers, notices.
 
 ---
 
