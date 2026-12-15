@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_EVEN, Decimal
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
@@ -409,7 +409,8 @@ def _trade_split(tx_type: TransactionType, quantity: Decimal, row: Row, amount: 
     if tx_type == TransactionType.DIVIDEND:
         return None
     price = _to_decimal(row["custody:Kurssi"]) or ZERO
-    gross = amount_from_unit_price(abs(quantity), price, None, scale=2)
+    # The bank's Summa is in cents: the gross it is compared with is quantity × price to the cent, half to even.
+    gross = amount_from_unit_price(abs(quantity), price, None).quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN)
     if gross <= ZERO:
         return None
     charges = abs(amount) - gross if tx_type == TransactionType.BUY else gross - abs(amount)

@@ -83,6 +83,7 @@ from sqlmodel import SQLModel
 from structlog.testing import capture_logs
 
 import backend.app.db.models  # noqa: F401 — registers the app tables on SQLModel.metadata (the B-52 end-to-end proofs)
+from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import COMBINED_REQUIRED_HEADERS, BRIMCombinedTable, BRIMCoverage, BRIMGapFixRequest, BRIMParseOutput, BRIMReportRole, BRIMSetShape, is_fake_asset_id
 from backend.app.schemas.common import DateRangeModel
 from backend.app.services.brim import brim_report_sets
@@ -1699,6 +1700,41 @@ def _one_notice(output: BRIMParseOutput, code: str) -> Any:
     notices = [notice for notice in output.warnings if notice.code == code]
     assert len(notices) == 1, f"premise: one {code} notice expected, the parse noted {_codes(output.warnings)}"
     return notices[0]
+
+
+class TestTradeGrossToTheCent:
+    """The gross a trade is compared with is quantity × price to the cent, half to even: the bank's Summa is in cents, so a
+    gross with sub-cent digits would invent a sub-cent fee, or no split at all.
+
+    Without the ``quantize`` of ``_trade_split`` the first case gives ``None`` (3 × 10.337 = 31.011 is above the 31.01 paid,
+    a negative commission, so the trade is not explained and stays a todo).
+    """
+
+    @staticmethod
+    def _split(tx_type: TransactionType, quantity: str, price: str, amount: str):
+        trade_split = importlib.import_module("backend.app.services.brim_providers.broker_danske_bank._parse")._trade_split
+        return trade_split(tx_type, Decimal(quantity), {"custody:Kurssi": price}, Decimal(amount))
+
+    @pytest.mark.parametrize(
+        ("tx_type", "quantity", "price", "amount", "gross", "charges"),
+        [
+            # 3 × 10.337 = 31.011 -> 31.01: the cent paid is the gross, a gross of 31.011 would make the fee -0.001.
+            pytest.param(TransactionType.BUY, "3", "10.337", "-31.01", "31.01", "0.00", id="buy-gross-rounds-down-to-the-cent-no-fee"),
+            # 3 × 10.333 = 30.999 -> 31.00.
+            pytest.param(TransactionType.BUY, "3", "10.333", "-31.00", "31.00", "0.00", id="buy-gross-rounds-up-to-the-cent-no-fee"),
+            # The fee is a whole cent: 31.02 paid for a gross of 31.01.
+            pytest.param(TransactionType.BUY, "3", "10.337", "-31.02", "31.01", "0.01", id="buy-one-cent-fee"),
+            # A sale: the fee is the gross less what came in, 31.01 - 31.00.
+            pytest.param(TransactionType.SELL, "3", "10.337", "31.00", "31.01", "0.01", id="sell-one-cent-fee"),
+        ],
+    )
+    def test_the_gross_is_to_the_cent_and_the_fee_a_whole_number_of_cents(self, tx_type: TransactionType, quantity: str, price: str, amount: str, gross: str, charges: str):
+        split = self._split(tx_type, quantity, price, amount)
+
+        assert split is not None, "quantity × price to the cent explains the sum: it is a split, not a todo"
+        assert (split.gross, split.charges) == (Decimal(gross), Decimal(charges))
+        assert split.gross == split.gross.quantize(Decimal("0.01")), "the gross has no sub-cent digits"
+        assert split.charges == split.charges.quantize(Decimal("0.01")), "the fee has no sub-cent digits"
 
 
 class TestKnownAndUnknownRows:

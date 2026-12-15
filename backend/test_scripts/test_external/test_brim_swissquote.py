@@ -8,7 +8,8 @@ and no longer writes them in the operation's description. The rest of Swissquote
 What is pinned:
 
 - on a BUY, SELL, DEPOSIT (``Credit``) or WITHDRAWAL (``Debit``) with costs that are not zero: the operation's own cash is
-  the Net Amount without them, rounded to 6 decimals (ROUND_HALF_EVEN), and a FEE of ``-|costs|`` in the row's currency,
+  the Net Amount without them, every decimal place kept (a figure of more than 15 significant digits is rounded at the 15th,
+  ROUND_HALF_EVEN, DF-8), and a FEE of ``-|costs|`` in the row's currency,
   read as is, names it and takes its asset. The accrued interest stays in the operation;
 - when that would change sign or give zero the operation keeps the Net Amount, and the FEE is emitted and linked all the
   same;
@@ -128,10 +129,12 @@ SPLIT_CASES = [
     _case("split-buy-with-accrued-interest", "Buy", "-1006.50", "5.00", "BUY", "10", "-1001.50", "-5.00", accrued="1.50"),
     # The costs written negative: their magnitude counts.
     _case("split-costs-written-negative", "Buy", "-1005.00", "-5.00", "BUY", "10", "-1000.00", "-5.00"),
-    # -9.9999985: the 6th decimal is even, so it stays (half-up would give -9.999999).
-    _case("split-tie-stays-even", "Buy", "-10.00", "0.0000015", "BUY", "1", "-9.999998", "-0.0000015"),
-    # -9.9999975: the 6th decimal is odd, so it goes to the even one (truncation would give -9.999997).
-    _case("split-tie-rounds-to-even", "Buy", "-10.00", "0.0000025", "BUY", "1", "-9.999998", "-0.0000025"),
+    # -9.999999999999985 has 16 significant digits: the 15th is 8, even, so it stays (half-up would give -9.99999999999999).
+    _case("split-tie-stays-even", "Buy", "-10.00", "0.000000000000015", "BUY", "1", "-9.99999999999998", "-0.000000000000015"),
+    # -9.999999999999975 has 16 significant digits: the 15th is 7, odd, so it goes to the even one (truncation would give -9.99999999999997).
+    _case("split-tie-rounds-to-even", "Buy", "-10.00", "0.000000000000025", "BUY", "1", "-9.99999999999998", "-0.000000000000025"),
+    # DF-8: -1 + 0.9999999 = -0.0000001 is no longer rounded to zero at 6 decimals, so the tiny own cash is kept and split.
+    _case("split-tiny-own-cash-is-kept", "Buy", "-1.00", "0.9999999", "BUY", "1", "-0.0000001", "-0.9999999"),
     # The costs took more than came in: -5 = 10 - 15, -2 = 3 - 5. RED: the sign is forced before the costs come out.
     _case("split-sale-below-its-costs", "Sell", "-5.00", "15.00", "SELL", "-2", "10.00", "-15.00"),
     _case("split-deposit-below-its-costs", "Credit", "-2.00", "5.00", "DEPOSIT", "0", "3.00", "-5.00"),
@@ -143,8 +146,6 @@ SIGN_GUARD_CASES = [
     _case("keep-costs-equal-cash", "Buy", "-5.00", "5.00", "BUY", "1", "-5.00", "-5.00"),
     _case("keep-costs-above-cash", "Buy", "-5.00", "7.00", "BUY", "1", "-5.00", "-7.00"),
     _case("keep-withdrawal-of-the-costs-alone", "Debit", "-2.00", "2.00", "WITHDRAWAL", "0", "-2.00", "-2.00"),
-    # -0.0000001 rounds to zero.
-    _case("keep-rounds-to-zero-cash", "Buy", "-1.00", "0.9999999", "BUY", "1", "-1.00", "-0.9999999"),
 ]
 
 #: Rows that stay as they were, with no new row: the row, its one output row and its description.

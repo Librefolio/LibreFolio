@@ -101,11 +101,14 @@ layer — its boundaries, imports and guards — are in `financial-math.instruct
 | Risk simulation and optimization | `services/risk/quant/` |
 | A broker's fee on an order: `fixed + clamp(rate × notional, floor, cap)`, nothing for a zero notional (the fees of both planner Tools, A0 of project 67) | `services/financial_math/fees.py` (`calculate_fee`) |
 | The tax on a sale in the planner: the taxable gain `max(proceeds − fee − sold cost, 0)` and the reserve set aside for it | `services/pac_allocator/numeric.py` (`calculate_taxable_gain`, `calculate_tax_reserve`), read by `evaluation/economics.py`: modelled but unreachable while both Tools only buy. Not yet in its home: it moves into `financial_math/`, beside `realized_gain`, when the sales arrive (C2 of project 67; no exception, X11) |
+| The implied rate of an FX_CONVERSION pair (one quotient of the two amounts typed) and its spread from the market rate, in the transaction's tooltip | the page, `frontend/src/lib/features/fx/fxConversionHelper.ts`: a declared frontend exception (DEC-4 of release 1.5), on the amounts the user types and the market rate already on the page; null, «—», without a usable market rate |
 | The planner of the PAC allocator and the Portfolio rebalancer: the SCIP model and the exact replay, which call the formulas above | `services/pac_allocator/` |
 
 Risk, signals and the planner stay where they are, but take the common math — returns, annualization, conversions, average
 cost, valuation — from `financial_math/`. The frontend computes none of these (`.github/copilot-instructions.md`,
-decision 1).
+decision 1), but for its declared exceptions (`financial-math.instructions.md`, rule 6). The line, in one sentence
+(DEC-4 of release 1.5): a calculation stays in the frontend only if the user sees it change in real time as they type
+or choose; if it waits for the backend's data anyway, it belongs to the backend.
 
 A calculation moves into `financial_math/` when it is a general financial formula or when something outside its
 subsystem needs it; until then a statistic of a return series stays in `risk/metrics.py`. This split can change as the
