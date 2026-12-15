@@ -474,7 +474,7 @@
         "no_balance": "Ningún export de la cuenta indica un saldo (solo lo hace el export de Excel): el efectivo no se compara con el banco.",
         "ambiguous": "{rows, plural, one {# fila no se puede emparejar} other {# filas no se pueden emparejar}} con certeza entre el export de valores y el de la cuenta: revísalas.",
         "no_counterpart": "{rows, plural, one {# fila no tiene} other {# filas no tienen}} la fila correspondiente en el otro export: revísa{rows, plural, one {la} other {las}}.",
-        "covers_no_account_rows": "{count} filas importadas sin extracto de cuenta caen en el periodo {start} – {end}. Elimina las transacciones de este bróker y vuelve a importar todos sus archivos juntos."
+        "covers_no_account_rows": "{count, plural, one {Una fila importada sin extracto de cuenta cae en el periodo {start} – {end}.} other {# filas importadas sin extracto de cuenta caen en el periodo {start} – {end}.}} Elimina las transacciones de este bróker y vuelve a importar todos sus archivos juntos."
       },
       "gapFix": {
         "stepTitle": "Alinear con el banco",
@@ -560,7 +560,7 @@
       "ungroupedBlocks": "Analizar está desactivado mientras haya seleccionado un archivo que solo se lee con su conjunto pero no está en ninguno: {files}. Vuelve a subir juntas, de una sola vez, todas las exportaciones del conjunto y selecciona el conjunto, o deselecciona el archivo.",
       "optionalRole": "Opcional: {role} ({ext})",
       "uploadOptional": "Añadir este export",
-      "alreadyRepresentedNoAccount": "{count, plural, one {# operación hecha sin extracto de cuenta cae en un día ya importado con la cuenta y no se ofrece.} other {# operaciones hechas sin extracto de cuenta caen en días ya importados con la cuenta y no se ofrecen.}} Si importaste con una versión anterior a la 2.2.0, elimina las transacciones de este bróker y vuelve a importar.",
+      "alreadyRepresentedNoAccount": "{count, plural, one {Una operación hecha sin extracto de cuenta cae en un día ya importado con la cuenta y no se ofrece.} other {# operaciones hechas sin extracto de cuenta caen en días ya importados con la cuenta y no se ofrecen.}} Si importaste con una versión anterior a la 2.2.0, elimina las transacciones de este bróker y vuelve a importar.",
       "representedNoAccountTooltip": "Hecha sin extracto de cuenta, en un día ya importado con la cuenta: ya está representada, por lo que no se importa."
     },
     "parseDetail": {

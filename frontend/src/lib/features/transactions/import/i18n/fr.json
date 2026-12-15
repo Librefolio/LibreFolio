@@ -474,7 +474,7 @@
         "no_balance": "Aucun export du compte n’indique de solde (seul l’export Excel le fait) : la trésorerie n’est pas comparée à la banque.",
         "ambiguous": "{rows, plural, one {# ligne ne peut pas être appariée} other {# lignes ne peuvent pas être appariées}} avec certitude entre l’export des titres et celui du compte : vérifiez-les.",
         "no_counterpart": "{rows, plural, one {# ligne n’a pas} other {# lignes n’ont pas}} de ligne correspondante dans l’autre export : vérifiez-{rows, plural, one {la} other {les}}.",
-        "covers_no_account_rows": "{count} lignes importées sans export du compte tombent dans la période {start} – {end}. Supprimez les transactions de ce courtier et importez à nouveau tous ses fichiers ensemble."
+        "covers_no_account_rows": "{count, plural, one {# ligne importée sans export du compte tombe dans la période {start} – {end}.} many {# lignes importées sans export du compte tombent dans la période {start} – {end}.} other {# lignes importées sans export du compte tombent dans la période {start} – {end}.}} Supprimez les transactions de ce courtier et importez à nouveau tous ses fichiers ensemble."
       },
       "gapFix": {
         "stepTitle": "Aligner avec la banque",
