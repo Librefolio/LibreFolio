@@ -18,6 +18,7 @@
  */
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {formatDecimalForDisplay} from './formatDecimal';
+import {decimalDigitCounts, roundToDecimalPlaces} from './parseDecimalInput';
 
 export interface FormatFixedOptions {
     /** Prefix positive values with `+`. */
@@ -110,4 +111,69 @@ export function formatPrice(value: number | string | null | undefined, {signed =
     const {min, max} = priceFractionDigits(number, digits);
     const literal = number === 0 ? 0 : typeof value === 'string' ? (value.trim() as Intl.StringNumericLiteral) : number;
     return new Intl.NumberFormat(locale, {minimumFractionDigits: min, maximumFractionDigits: max, signDisplay: signed ? 'exceptZero' : 'auto'}).format(literal);
+}
+
+// ─── compact numbers of a table (DF-8, Q2) ───────────────────────────────────────────────────────────────────────────
+
+/** The most fraction digits Intl writes. */
+const INTL_MAX_FRACTION = 100;
+
+/**
+ * The text a number of a table shows (DF-8, Q2: the developer's decision of 15/12/2026, for every number a table shows;
+ * the detail and the copies keep the whole value): decimals = 2 when the integer part is not zero, else as many as the
+ * first 2 significant digits need; rounded half-up on the text (`halfExpand`, as Intl rounds every other number shown —
+ * the stored value is half-even at its 15th digit, the backend's); then trailing zeros dropped down to `minFraction`
+ * (2 for an amount or a price, 0 for a quantity). `12.345` → `12.35`, `0.02600996` → `0.026`, `0.0995` → `0.10`,
+ * `0.995` → `1.00`, `0.020000` → `0.02`; with `minFraction` 0, `10` → `10` and `1.5` → `1.5`. Null for a text that is no
+ * canonical decimal.
+ */
+export function compactDecimalText(text: string, minFraction = 2): string | null {
+    const counts = decimalDigitCounts(text.trim());
+    if (counts === null) return null;
+    const fraction = counts.stripped.split('.')[1] ?? '';
+    const leadingZeros = fraction.length - fraction.replace(/^0+/, '').length;
+    const places = counts.integerDigits > 0 || fraction === '' ? 2 : leadingZeros + 2;
+    const rounded = roundToDecimalPlaces(counts.stripped, places, 'halfExpand');
+    if (rounded === null) return null;
+    return padDecimalFraction(decimalDigitCounts(rounded)?.stripped ?? rounded, minFraction);
+}
+
+/** A canonical decimal with at least `min` fraction digits, padded with zeros. */
+export function padDecimalFraction(text: string, min: number): string {
+    const [integer, fraction = ''] = text.split('.');
+    const padded = fraction.padEnd(min, '0');
+    return padded === '' ? integer : `${integer}.${padded}`;
+}
+
+/** A canonical decimal without its sign, written in `locale` with exactly its own fraction digits, handed to Intl as a
+ *  string so no digit is lost to a float. */
+export function localeDecimalText(text: string, locale = uiLocale()): string {
+    const digits = Math.min(text.split('.')[1]?.length ?? 0, INTL_MAX_FRACTION);
+    return new Intl.NumberFormat(locale, {minimumFractionDigits: digits, maximumFractionDigits: digits}).format(text as Intl.StringNumericLiteral);
+}
+
+/** A number of a table, compact: its sign, the compact magnitude and, when that drops digits, the whole magnitude (what
+ *  «Copy cell» and «Copy row» copy), both written in `locale`. Null for a text that is no canonical decimal. */
+export interface CompactDecimalParts {
+    negative: boolean;
+    shown: string;
+    whole: string | null;
+}
+
+export function compactDecimalParts(text: string, {minFraction = 2, locale = uiLocale()}: {minFraction?: number; locale?: string} = {}): CompactDecimalParts | null {
+    const compact = compactDecimalText(text, minFraction);
+    const counts = decimalDigitCounts(text.trim());
+    if (compact === null || counts === null) return null;
+    const negative = compact.startsWith('-');
+    const shownText = negative ? compact.slice(1) : compact;
+    const wholeText = padDecimalFraction(counts.stripped.replace(/^-/, ''), minFraction);
+    return {negative, shown: localeDecimalText(shownText, locale), whole: wholeText === shownText ? null : localeDecimalText(wholeText, locale)};
+}
+
+/** A number of a table as plain text, compact (`compactDecimalText`), signed `-` below zero; a text that is no decimal
+ *  comes back as `formatExactDecimal` writes it. For a quantity (`minFraction` 0) or a number without a currency. */
+export function formatCompactDecimal(text: string, {minFraction = 2, locale = uiLocale()}: {minFraction?: number; locale?: string} = {}): string {
+    const parts = compactDecimalParts(text, {minFraction, locale});
+    if (parts === null) return formatExactDecimal(text, {minFrac: minFraction, locale});
+    return `${parts.negative ? '-' : ''}${parts.shown}`;
 }

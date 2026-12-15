@@ -197,6 +197,7 @@
     "statusValidRows": "{count, plural, one {# riga valida} other {# righe valide}}",
     "statusErrors": "{count, plural, one {# errore} other {# errori}}",
     "statusDuplicates": "{label} duplicato",
+    "statusRounded": "{count, plural, one {# valore arrotondato a 15 cifre significative} other {# valori arrotondati a 15 cifre significative}}",
     "duplicatesShort": "duplicati"
   },
   "dataEditor": {

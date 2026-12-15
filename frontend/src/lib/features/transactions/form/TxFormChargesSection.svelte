@@ -10,7 +10,7 @@
     import {Eye, Link2Off, Trash2} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
-    import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+    import {formatExactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
     import CompactCashCell from './CompactCashCell.svelte';
     import {bulkRowOf, chargesTotal, linkedCharges, newCharge, type ChargeCash, type ChargeDraft, type ChargeType} from './txCharges';
@@ -85,7 +85,8 @@
     }
 
     function totalText(amount: string, code: string): string {
-        return formatCurrencyAmountPlain(Number(amount), code, {maxFraction: 6, sensitivity: 'personal'});
+        // DF-8: the form shows every digit (an exact sum of the amounts typed), never cut at 6 decimals.
+        return formatExactCurrencyAmountPlain(amount, code, {sensitivity: 'personal'});
     }
 </script>
 

@@ -31,7 +31,7 @@ from backend.test_scripts.test_db_config import setup_test_database
 
 setup_test_database()
 
-from sqlalchemy import text
+from sqlalchemy import or_, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import delete, select
 
@@ -54,6 +54,9 @@ from backend.test_scripts.test_utils import print_section, print_success
 #
 # Scoping the rates by MOCKFX is enough because that provider only ever runs in
 # tests: a real ECB or SNB row is never touched. The routes are scoped by pair.
+# A chain of mock steps stores its rates as `CHAIN:MOCKFX+MOCKFX`, never as `MOCKFX`:
+# the purge takes every source that begins with `CHAIN:MOCKFX` too, or a second run
+# against the same database finds the first run's chain rates and counts them.
 FX_SYNC_PAIRS = (("EUR", "USD"), ("GBP", "JPY"))
 
 
@@ -64,7 +67,7 @@ def _clean_fx_tables():
     async def _purge():
         engine = get_async_engine()
         async with AsyncSession(engine) as session:
-            await session.execute(delete(FxRate).where(FxRate.source == "MOCKFX"))
+            await session.execute(delete(FxRate).where(or_(FxRate.source == "MOCKFX", FxRate.source.startswith("CHAIN:MOCKFX"))))
             for base, quote in FX_SYNC_PAIRS:
                 await session.execute(delete(FxConversionRoute).where(FxConversionRoute.base == base, FxConversionRoute.quote == quote))
             await session.commit()
