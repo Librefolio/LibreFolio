@@ -34,14 +34,16 @@ in one currency, the one they are summed in: converting is the caller's.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
 
 from backend.app.schemas.assets.scheduled_investment import DayCountConvention
+from backend.app.services.financial_math.holding_window import QuantityMove, quantity_at_start_of
 from backend.app.services.financial_math.interest import COUPONS_PER_YEAR, act_act_icma_fraction, anchored_coupon_date, calculate_day_count_fraction
+from backend.app.services.platform.data_quality_thresholds import QUANTITY_DUST_THRESHOLD
 
 #: An income counts for a payment from this many days before it …
 MATCH_DAYS_BEFORE = 3
@@ -70,6 +72,8 @@ class CouponStatus(StrEnum):
     COLLECTED = "collected"
     NOT_RECORDED = "not_recorded"
     EXPECTED = "expected"
+    #: the holder did not own the bond at the start of that day (PF-C5): no amount for him
+    NOT_HELD = "not_held"
 
 
 @dataclass(frozen=True)
@@ -469,3 +473,192 @@ def expected_next_12_months(lines: Iterable[PaymentLine], reference: date) -> Ne
         else:
             unknown += 1
     return NextTwelveMonths(expected=expected, collected=collected, unknown=unknown)
+
+
+# =============================================================================
+# THE HOLDER'S CALENDAR (PF-C5)
+# =============================================================================
+
+
+@dataclass(frozen=True)
+class RatePeriod:
+    """A stretch of coupon periods paid at one annual rate: from the start of the first to the end of the last."""
+
+    start: date
+    end: date
+    annual_rate: Decimal
+
+
+def rate_periods(calendar: CouponCalendar) -> tuple[RatePeriod, ...]:
+    """The rate stretches of the calendar's coupons, in date order: neighbouring periods at the same annual rate make
+    one stretch; a coupon whose rate is not known (None) ends a stretch and starts none."""
+    periods: list[RatePeriod] = []
+    current: RatePeriod | None = None
+    for occurrence in calendar.occurrences:
+        if occurrence.kind is not PaymentKind.COUPON:
+            continue
+        rate, start = occurrence.annual_rate, occurrence.period_start
+        if rate is None or start is None:
+            if current is not None:
+                periods.append(current)
+            current = None
+        elif current is not None and current.annual_rate == rate:
+            current = RatePeriod(start=current.start, end=occurrence.pay_date, annual_rate=rate)
+        else:
+            if current is not None:
+                periods.append(current)
+            current = RatePeriod(start=start, end=occurrence.pay_date, annual_rate=rate)
+    if current is not None:
+        periods.append(current)
+    return tuple(periods)
+
+
+@dataclass(frozen=True)
+class HolderPart:
+    """One income of a payment day for its holder (a coupon, or the loyalty bonus): the occurrence and its expected
+    amount for the day's nominal (None when not known, the nominal is not known, or the bond is not held)."""
+
+    occurrence: CouponOccurrence
+    expected: Decimal | None
+
+
+@dataclass(frozen=True)
+class HolderPaymentDay:
+    """A payment day for the holder (PF-D55): the unit of the dashboard's calendar, its coupon and bonus together.
+
+    ``nominal`` is what the holder owns for it — at the start of its day when the day is today or past (PF-D50), today's
+    when it is future (PF-D38) — None when the quantity is not a nominal (PF-D54). ``expected`` is the sum of its parts,
+    None when any is None; ``certainty`` is ``certain`` only when every part's amount per 100 is known. ``status`` is
+    ``coupon_status``'s, ``not_held`` where it has none. ``income_ids`` are the incomes matched to the day. ``is_next``
+    marks the first day on or after the reference, collected or not (PF-D40).
+    """
+
+    pay_date: date
+    parts: tuple[HolderPart, ...]
+    status: CouponStatus
+    certainty: CouponCertainty
+    nominal: Decimal | None
+    expected: Decimal | None
+    income_ids: tuple[int, ...]
+    is_past: bool
+    is_next: bool
+    days_from_reference: int
+
+
+@dataclass(frozen=True)
+class HolderRedemption:
+    """The redemption for the holder (PF-D55): never a payment day, never matched, in no total. ``expected`` is its
+    amount per 100 for the nominal at the start of the maturity day (today's when it is future); None when not known
+    (PF-D52), when the nominal is not known, or when the bond is not held then."""
+
+    pay_date: date
+    amount_per_100: Decimal | None
+    expected: Decimal | None
+    is_past: bool
+
+
+@dataclass(frozen=True)
+class HolderCalendar:
+    """The holder's payment days in date order, the redemption, and the positive incomes no day took (PF-D34)."""
+
+    days: tuple[HolderPaymentDay, ...]
+    redemption: HolderRedemption | None
+    unmatched: tuple[int, ...]
+
+
+def holder_calendar(calendar: CouponCalendar, moves: Sequence[QuantityMove], incomes: Iterable[IncomeRecord], *, today: date, nominal_known: bool = True) -> HolderCalendar:
+    """The calendar seen by the holder of ``moves`` (his quantity stream of the bond, at his share, every broker of the
+    scope together), with ``incomes`` matched to its payment days (``match_incomes``: the days of the coupons and of the
+    bonus, never the redemption).
+
+    Held on a day when the quantity at its start is above the dust threshold (PF-D50); a future day reads today's
+    quantity (PF-D38). ``nominal_known`` False (a quote base other than 100, PF-D54): the states and the incomes as usual,
+    no nominal and no expected amount.
+    """
+    after_today = today + timedelta(days=1)
+
+    def quantity_for(day: date) -> Decimal:
+        # PF-D50: a day that has come reads its start; PF-D38: a future day reads today's (every move up to today)
+        return quantity_at_start_of(moves, day if day <= today else after_today)
+
+    def expected_for(amount_per_100: Decimal | None, quantity: Decimal) -> Decimal | None:
+        held = quantity > QUANTITY_DUST_THRESHOLD
+        return holder_amount(amount_per_100, quantity) if held and nominal_known and amount_per_100 is not None else None
+
+    by_day: dict[date, list[CouponOccurrence]] = {}
+    redemption_occurrence: CouponOccurrence | None = None
+    for occurrence in calendar.occurrences:
+        if occurrence.kind is PaymentKind.REDEMPTION:
+            redemption_occurrence = occurrence
+        else:
+            by_day.setdefault(occurrence.pay_date, []).append(occurrence)
+    match = match_incomes(list(by_day), incomes)
+    next_day = next((day for day in sorted(by_day) if by_day[day][0].days_from_reference >= 0), None)
+
+    days: list[HolderPaymentDay] = []
+    for pay_date in sorted(by_day):
+        occurrences = by_day[pay_date]
+        quantity = quantity_for(pay_date)
+        parts = tuple(HolderPart(occurrence=occurrence, expected=expected_for(occurrence.amount_per_100, quantity)) for occurrence in occurrences)
+        income_ids = match.by_payment.get(pay_date, ())
+        status = coupon_status(pay_date, today=today, owned=quantity > QUANTITY_DUST_THRESHOLD, collected=bool(income_ids)) or CouponStatus.NOT_HELD
+        known = all(occurrence.amount_per_100 is not None for occurrence in occurrences)
+        days.append(
+            HolderPaymentDay(
+                pay_date=pay_date,
+                parts=parts,
+                status=status,
+                certainty=CouponCertainty.CERTAIN if known else CouponCertainty.DATE_ONLY,
+                nominal=quantity if nominal_known else None,
+                expected=None if any(part.expected is None for part in parts) else sum((part.expected for part in parts if part.expected is not None), Decimal(0)),
+                income_ids=income_ids,
+                is_past=pay_date < today,
+                is_next=pay_date == next_day,
+                days_from_reference=occurrences[0].days_from_reference,
+            )
+        )
+    redemption = None
+    if redemption_occurrence is not None:
+        amount = redemption_occurrence.amount_per_100
+        redemption = HolderRedemption(
+            pay_date=redemption_occurrence.pay_date,
+            amount_per_100=amount,
+            expected=expected_for(amount, quantity_for(redemption_occurrence.pay_date)),
+            is_past=redemption_occurrence.is_past,
+        )
+    return HolderCalendar(days=tuple(days), redemption=redemption, unmatched=match.unmatched)
+
+
+@dataclass(frozen=True)
+class LineAmounts:
+    """The amounts of one income, in the currency of the sums: gross and net of its linked taxes."""
+
+    gross: Decimal
+    net: Decimal
+
+
+def payment_lines(holder: HolderCalendar, *, expected: Sequence[Decimal | None], unconverted: Collection[int], incomes: Mapping[int, LineAmounts | None]) -> tuple[list[PaymentLine], tuple[date, ...]]:
+    """The holder's payment days as ``PaymentLine`` in the currency of the sums, and the days left out for a missing
+    conversion.
+
+    ``expected`` holds each day's expected amount already converted (aligned with ``holder.days``; None: not known),
+    ``unconverted`` the indexes of the days whose conversion failed; ``incomes`` each income's converted amounts (None:
+    its conversion failed). One line per day held (never a ``not_held`` day); the redemption is never a line (PF-D48).
+    The collected gross and net are the sums of the day's incomes; the net is None when no tax is linked to them. A day
+    with any failed conversion is no line: it is returned among the days left out, never summed as unknown or as
+    uncollected.
+    """
+    lines: list[PaymentLine] = []
+    left_out: list[date] = []
+    for index, day in enumerate(holder.days):
+        if day.status is CouponStatus.NOT_HELD:
+            continue
+        amounts = [incomes.get(income_id) for income_id in day.income_ids]
+        if index in unconverted or any(amount is None for amount in amounts):
+            left_out.append(day.pay_date)
+            continue
+        known = [amount for amount in amounts if amount is not None]
+        gross = sum((amount.gross for amount in known), Decimal(0)) if known else None
+        net = sum((amount.net for amount in known), Decimal(0)) if known else None
+        lines.append(PaymentLine(pay_date=day.pay_date, expected=expected[index], collected=gross, collected_net=net if net != gross else None))
+    return lines, tuple(left_out)
