@@ -397,12 +397,12 @@ class TestBuildContext:
         def _empty_builder(context, deps):
             return _ListPayload(items=[])
 
-        registry = ComponentRegistry([ComponentSpec(component_id="fx.direct_exposure", version=1, domains=frozenset({Domain.FX}), output_model=_ListPayload, builder=_empty_builder)])
+        registry = ComponentRegistry([ComponentSpec(component_id="fx.exposure_base_quote", version=1, domains=frozenset({Domain.FX}), output_model=_ListPayload, builder=_empty_builder)])
         context = BuildContext(registry, request_id="req-1")
-        envelope = await context.resolve("fx.direct_exposure", required=True)
+        envelope = await context.resolve("fx.exposure_base_quote", required=True)
         assert envelope is not None
         assert envelope.payload == {"items": []}
-        assert context.build_count("fx.direct_exposure") == 1
+        assert context.build_count("fx.exposure_base_quote") == 1
         assert context.diagnostics == []
 
     @pytest.mark.asyncio
@@ -412,10 +412,10 @@ class TestBuildContext:
         def _raising_builder(context, deps):
             raise RuntimeError("provider unavailable")
 
-        registry = ComponentRegistry([ComponentSpec(component_id="fx.direct_exposure", version=1, domains=frozenset({Domain.FX}), output_model=_ListPayload, builder=_raising_builder)])
+        registry = ComponentRegistry([ComponentSpec(component_id="fx.exposure_base_quote", version=1, domains=frozenset({Domain.FX}), output_model=_ListPayload, builder=_raising_builder)])
         context = BuildContext(registry, request_id="req-1")
         with pytest.raises(RequiredComponentBuildError) as exc_info:
-            await context.resolve("fx.direct_exposure", required=True)
+            await context.resolve("fx.exposure_base_quote", required=True)
         assert isinstance(exc_info.value.cause, RuntimeError)
 
     @pytest.mark.asyncio

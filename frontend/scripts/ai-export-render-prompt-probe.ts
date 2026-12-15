@@ -240,7 +240,6 @@ function measureBlock(block: AiExportPromptDiagnosticTextBlock): MeasuredBlock {
 function componentCategory(componentId: string): string {
     if (componentId.includes('technical_coverage')) return 'technical_coverage';
     if (componentId.includes('asset_market_context') || componentId.includes('position_market_context') || componentId.endsWith('.market_summary')) return 'technical_context';
-    if (componentId.includes('context_events') || componentId.includes('event_digest')) return 'technical_events';
     if (componentId.includes('technical_prices') || componentId.includes('ohlc_returns') || componentId.includes('rate_ohlc')) return 'technical_prices';
     if (componentId.includes('technical_indicators') || componentId.endsWith('.indicators') || componentId.includes('returns_volatility')) return 'technical_indicators';
     if (componentId.includes('technical_events') || componentId.includes('states_events')) return 'technical_events';
