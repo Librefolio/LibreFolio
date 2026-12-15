@@ -232,6 +232,63 @@ class TestWrongSign:
         assert_left_out(out, {3: "SELL with an unexpected sign"})
 
 
+FEE_REFUND = "fee_refunds_as_interest"
+REFUND_TEXT = "Återbetalning Total avgift 2024 Synthetic Fund"
+
+
+def _refund_row(description: str, amount: str, *, kind: str = "Övrigt", isin: str = "") -> Dict[str, str]:
+    """An «Övrigt» row (Avanza's «other»), as the export writes a fee it gives back."""
+    return {**_row(kind, amount, "", isin=isin), "Värdepapper/beskrivning": description}
+
+
+def _refund_notice(out: BRIMParseOutput):
+    notices = [notice for notice in out.warnings if getattr(notice, "code", None) == FEE_REFUND]
+    assert len(notices) <= 1, notices
+    return notices[0] if notices else None
+
+
+class TestFeeRefund:
+    """IP-8: a fee the file declares given back («Återbetalning … avgift») is income, an INTEREST «Fee refund»."""
+
+    def test_a_declared_fee_refund_is_an_interest(self, tmp_path: Path):
+        """RED before the change: the row was left out as an unknown type."""
+        out = _parse(_file(tmp_path, _refund_row(REFUND_TEXT, "1,24")))
+
+        _assert_rows(out, [("INTEREST", "0", "1.24", "SEK")])
+        assert out.transactions[0].description == f"Fee refund: {REFUND_TEXT}"
+        assert out.transactions[0].asset_id is None
+        assert not [notice for notice in out.warnings if getattr(notice, "code", None) == "rows_not_recognized"]
+        notice = _refund_notice(out)
+        assert notice is not None and notice.severity == "info"
+        assert notice.context == {"count": 1}
+        assert notice.evidence[0].row_numbers == [2]
+
+    def test_the_refund_takes_the_security_the_row_names(self, tmp_path: Path):
+        """RED before the change."""
+        out = _parse(_file(tmp_path, _refund_row(REFUND_TEXT, "3,10", isin=ISIN)))
+
+        _assert_rows(out, [("INTEREST", "0", "3.10", "SEK")])
+        assert [info.extracted_isin for info in out.extracted_assets.values()] == [ISIN]
+        assert out.transactions[0].asset_id in out.extracted_assets
+
+    @pytest.mark.parametrize(
+        ("row", "reason"),
+        [
+            pytest.param(_refund_row("Avkastningsskatt", "-26"), "unknown type: 'Övrigt'", id="other-without-the-sign"),
+            pytest.param(_refund_row(REFUND_TEXT, "-1,24"), "unknown type: 'Övrigt'", id="refund-of-money-out"),
+            pytest.param(_refund_row("Återbetalning Synthetic", "5"), "unknown type: 'Övrigt'", id="refund-of-no-fee"),
+            pytest.param(_row("Avgift", "1,24", "", isin=""), "FEE with an unexpected sign", id="positive-fee-without-the-sign"),
+        ],
+    )
+    def test_a_row_without_the_declared_refund_stays_out(self, tmp_path: Path, row: Dict[str, str], reason: str):
+        """Guard: only the row the file declares a refund becomes one; a correction or a reversal stays for a report."""
+        out = _parse(_file(tmp_path, row))
+
+        assert out.transactions == [], _shape(out)
+        assert _refund_notice(out) is None
+        assert_left_out(out, {2: reason})
+
+
 class TestInterestCharged:
     def test_interest_charged_is_a_fee_not_an_income(self, tmp_path: Path):
         """RED before the change: it is imported as an INTEREST of +12.50."""
@@ -256,6 +313,15 @@ class TestSamples:
         free: List[RowKey] = [("TAX", "2023-09-13", "-16.49", "SEK", "US78409V1044")]
         assert_expected_charge_links(out, PLUGIN_CODE, linked=linked, free=free)
         assert_charge_link_structure(out, PLUGIN_CODE)
+
+    def test_the_two_fee_refunds_of_the_sample_are_interest(self):
+        """RED before the change: lines 13 and 14 («Återbetalning Total avgift …») were left out."""
+        out = _parse(SAMPLE)
+
+        refunds = sorted((tx.date.isoformat(), tx.cash.amount) for tx in out.transactions if tx.type.value == "INTEREST" and tx.description.startswith("Fee refund: "))
+        assert refunds == [("2023-03-29", Decimal("85.97")), ("2024-02-27", Decimal("1.24"))]
+        notice = _refund_notice(out)
+        assert notice is not None and sorted(notice.evidence[0].row_numbers) == [13, 14]
 
     def test_the_trades_of_the_sample_without_a_courtage_keep_their_belopp(self):
         """Guard: courtage 0."""

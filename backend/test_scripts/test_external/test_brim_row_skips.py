@@ -847,7 +847,7 @@ SAMPLE_TRANSACTIONS = {
     ("broker_intesa", "intesa-patrimonio.csv"): 8,  # the snapshot seed: one DEPOSIT for the cash and one ADJUSTMENT per holding
     ("broker_intesa", "intesa-patrimonio.xlsx"): 8,
     # Lot L11 (guards, green before and after): the samples of the four plugins that stop guessing a currency import exactly what they imported before
-    ("broker_avanza", _AVANZA): 16,
+    ("broker_avanza", _AVANZA): 18,  # IP-8 (K3b): its two fee refunds are INTEREST «Fee refund»
     ("broker_bux", _BUX): 17,  # 18 up to lane K3b: the «Sell Trade» of -7.08 (line 20) is a sign that does not fit, left out
     ("broker_freetrade", _FREETRADE): 12,  # 10 up to lane K3b (P5c): the Stamp Duty and the FX Fee of two orders are a TAX and a FEE
     ("broker_freetrade", "freetrade-export-sell.csv"): 1,
@@ -856,9 +856,9 @@ SAMPLE_TRANSACTIONS = {
 }
 # The first 16 hex digits of the SHA-256 of the sample's transactions as ``(type, date, quantity, cash amount, cash currency)`` in order, taken BEFORE lot L11:
 # a guessed currency cannot hide in a sample that keeps the same count. Retaken in lane K3b (15/12/2026) for Bux (wrong sign), Freetrade (P5c) and Coinbase
-# (Convert), after their own tests pinned what changes.
+# (Convert), and for Avanza (IP-8, its two fee refunds), after their own tests pinned what changes.
 SAMPLE_DIGESTS = {
-    ("broker_avanza", _AVANZA): "7c4d8f8a6b860cb8",
+    ("broker_avanza", _AVANZA): "f068bdd5ec712e55",
     ("broker_bux", _BUX): "9ccabf4842f96e2c",
     ("broker_freetrade", _FREETRADE): "30c45fa530d69457",
     ("broker_freetrade", "freetrade-export-sell.csv"): "a8ac177dc8b02989",
