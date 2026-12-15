@@ -288,9 +288,10 @@ def test_at_maturity_frequency_has_only_the_redemption(cc):
 # =============================================================================
 
 
-@pytest.mark.parametrize("coupon_type", ["inflation_linked", "structured"])
+@pytest.mark.parametrize("coupon_type", ["inflation_linked", "structured", None])
 def test_redemption_of_an_indexed_or_structured_bond_is_a_date_only(cc, coupon_type):
-    """The capital such a bond returns is not 100 for certain (revalued, or by formula): no amount is guessed."""
+    """The capital such a bond returns is not 100 for certain (revalued, or by formula), nor is it for a bond whose type
+    the profile does not say (PF-D52): no amount is guessed."""
     rule = cc.CouponRule(maturity=date(2029, 4, 15), frequency="semiannual", coupon_type=coupon_type, interest_start=date(2026, 4, 15))
     redemption = _of(_build(cc, rule, date(2027, 6, 1)), date(2029, 4, 15), cc.PaymentKind.REDEMPTION)
     assert redemption.amount_per_100 is None
