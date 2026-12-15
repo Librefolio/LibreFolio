@@ -61,6 +61,8 @@ export interface AssetInfo {
     tx_count?: number;
     /** F15 — transactions in brokers the current user owns (share > 0). */
     tx_count_own?: number;
+    /** Seg.2 — transactions in the brokers the current user can see (any role): the number the detail badge, the Tx column and the card show. `tx_count` stays the total of everyone. */
+    tx_count_visible?: number;
     /** A positive quantity is held now in a broker the current user owns; and by other users. The asset list's usage panels, and the asset picker's groups, read them. */
     held_by_me?: boolean;
     held_by_others?: boolean;
@@ -108,6 +110,7 @@ function normalize(raw: Record<string, unknown>): AssetInfo {
     copyFlat('user_url');
     copyDirect('tx_count');
     copyDirect('tx_count_own');
+    copyDirect('tx_count_visible');
     copyDirect('held_by_me');
     copyDirect('held_by_others');
     copyFlat('identifier_isin');

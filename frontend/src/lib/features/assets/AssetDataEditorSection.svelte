@@ -304,6 +304,9 @@
     // =========================================================================
 
     async function handleSave() {
+        // The asset this save started on: `assetId` is a prop, and the page can move to another asset while a request is out
+        // (a compared asset's «Detail» keeps the page). Every request of the save goes under the asset its rows belong to.
+        const targetAssetId = assetId;
         const dirtyPrices = priceRows.filter((r) => r.status !== 'original');
         const dirtyEvents = eventRows.filter((r) => r.status !== 'original');
         if (dirtyPrices.length === 0 && dirtyEvents.length === 0) return;
@@ -359,11 +362,11 @@
                     // with the stored row); only `count` prices are saved
                     const response = await zodiosApi.upsert_prices_bulk_api_v1_assets_prices_post([
                         {
-                            asset_id: assetId,
+                            asset_id: targetAssetId,
                             prices: priceItems,
                         },
                     ]);
-                    const result = response.results.find((item) => item.asset_id === assetId);
+                    const result = response.results.find((item) => item.asset_id === targetAssetId);
                     counts.pricesSaved = result?.count ?? 0;
                     refusedPrices = (result?.rejected ?? []).map(({date, reason}) => ({date: String(date), reason}));
                     counts.pricesRefused = refusedPrices.length;
@@ -393,7 +396,7 @@
 
                     await zodiosApi.delete_prices_bulk_api_v1_assets_prices_delete([
                         {
-                            asset_id: assetId,
+                            asset_id: targetAssetId,
                             date_ranges: ranges,
                         },
                     ]);
@@ -436,7 +439,7 @@
                     // One request, one transaction (decision 22): the server deletes first, so an edit can take the
                     // date and type of an event deleted in the same save (I-10), and a refusal keeps nothing — the
                     // deletions included — and says which row stopped it.
-                    const resp = await zodiosApi.upsert_events_bulk_api_v1_assets_events_post([{asset_id: assetId, delete_ids: idsToDelete, events: eventItems}]).catch((err: unknown) => {
+                    const resp = await zodiosApi.upsert_events_bulk_api_v1_assets_events_post([{asset_id: targetAssetId, delete_ids: idsToDelete, events: eventItems}]).catch((err: unknown) => {
                         throw new Error(
                             eventSaveErrorMessage(
                                 err,
