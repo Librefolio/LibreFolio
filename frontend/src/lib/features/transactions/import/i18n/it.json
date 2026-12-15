@@ -237,7 +237,9 @@
       "balance_chain_broken": "I saldi indicati non quadrano con i movimenti: servono solo al confronto, mai per correggere.",
       "demerger": "Riga {row}: {name} ricevuto in una scissione — inserisci il costo per unità.",
       "demerger_old_leg": "Riga {row}: {name} esce in una scissione — il capitale investito non scende da solo.",
-      "values_rounded": "{count, plural, one {# valore ha} other {# valori hanno}} più di 15 cifre significative ed {count, plural, one {è stato arrotondato} other {sono stati arrotondati}} alla 15ª cifra."
+      "values_rounded": "{count, plural, one {# valore ha} other {# valori hanno}} più di 15 cifre significative ed {count, plural, one {è stato arrotondato} other {sono stati arrotondati}} alla 15ª cifra.",
+      "no_valid_transactions": "Nessuna transazione valida trovata nel file",
+      "row_discarded_quantity": "Riga {row}: quantità scartata per {type}"
     },
     "evidenceRowsTitle": "Righe del file",
     "evidenceRowCount": "{n} righe",
