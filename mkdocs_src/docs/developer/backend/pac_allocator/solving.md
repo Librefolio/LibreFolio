@@ -170,7 +170,7 @@ production never reaches it.
 ## 9️⃣ Report {: #report }
 
 The projection computes no economics: every figure already exists, exact, on the evaluation. Both Tools assemble one
-common solution form (`planner._solution_parts`):
+common solution form (`planner_composition._solution_parts`):
 
 - **`planner_report.py`** builds the rows both Tools share: deposits, conversions, buy orders, ledger, rounding
   top-ups, accounting, costs, plan accounts, objectives, solver evidence, stop reason.
