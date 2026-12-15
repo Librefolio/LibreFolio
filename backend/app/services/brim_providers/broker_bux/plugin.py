@@ -134,6 +134,7 @@ class BUXBrokerProvider(BRIMProvider):
     @property
     def plugin_version(self) -> str:
         # 1.3.0 — a row with an amount and no currency is left out with a notice, never read in a guessed currency. A currency that is not a code is left out the same way.
+        #         An amount whose sign does not fit its type is left out too (``rows_not_recognized``), never turned round.
         # 1.2.2 — the rows it leaves out are reported with the shared notices (``RowSkips``), grouped by reason, with the invitation to open an issue (beta).
         # 1.2.1 — the warnings carry a code and their values (``io.coded``), their text unchanged.
         # 1.2.0 — a dividend withheld in full (net 0) is imported, gross and tax.
@@ -194,6 +195,7 @@ class BUXBrokerProvider(BRIMProvider):
                         continue
 
                     amount, currency = _row_amount_currency(row, tx_type)
+                    file_amount = amount  # as the file signs it; the type sets the sign of ``amount``
                     amount = io.normalize_cash_sign(tx_type, amount)
                     # Before the empty-amount check: a dividend withheld in full has a net of zero and still has two rows.
                     split = _gross_and_tax(row) if tx_type == TransactionType.DIVIDEND else None
@@ -204,6 +206,10 @@ class BUXBrokerProvider(BRIMProvider):
                         continue
                     if currency is None:
                         skips.unreadable(row_num, row, "unreadable currency" if (row.get(COL_CURRENCY) or "").strip() else "missing currency")
+                        continue
+                    # A sign that does not fit the type is never turned round (question 8, 15/12/2026): BUX writes no charge on the row.
+                    if not io.cash_sign_fits(tx_type, file_amount):
+                        skips.unknown(row_num, row, f"{tx_type.value} with an unexpected sign")
                         continue
 
                     quantity = _parse_bux_number(row.get(COL_QUANTITY) or "") or Decimal("0")
