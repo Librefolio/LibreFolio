@@ -73,8 +73,6 @@ from backend.test_scripts.diagnostics.ai_export_real_prompt_probe import (
     sqlite_backup,
     sqlite_primary_unchanged,
     stable_metric_key_text,
-    tuning_v2_cases,
-    tuning_v2_exclusions,
     validate_manifest_checks,
     validate_reconciled_breakdown,
 )
@@ -147,7 +145,7 @@ def _public_metric(
 def test_catalog_discovery_is_dynamic_and_filterable():
     catalog = {
         "datasets": [
-            {"id": "portfolio.overview", "domain": "portfolio", "version": 1},
+            {"id": "portfolio.overview_and_history", "domain": "portfolio", "version": 1},
             {"id": "asset.technical", "domain": "asset", "version": 3},
         ],
         "analyses": [
@@ -160,7 +158,7 @@ def test_catalog_discovery_is_dynamic_and_filterable():
     filtered = discover_catalog(catalog, mode="analysis", domain="portfolio")
 
     assert {(item["kind"], item["id"]) for item in discovered} == {
-        ("dataset", "portfolio.overview"),
+        ("dataset", "portfolio.overview_and_history"),
         ("dataset", "asset.technical"),
         ("analysis", "portfolio.review"),
         ("analysis", "fx.trend"),
@@ -171,8 +169,8 @@ def test_catalog_discovery_is_dynamic_and_filterable():
 def test_catalog_discovery_rejects_duplicate_runtime_ids():
     catalog = {
         "datasets": [
-            {"id": "portfolio.overview", "domain": "portfolio"},
-            {"id": "portfolio.overview", "domain": "portfolio"},
+            {"id": "portfolio.overview_and_history", "domain": "portfolio"},
+            {"id": "portfolio.overview_and_history", "domain": "portfolio"},
         ],
         "analyses": [],
     }
@@ -184,8 +182,8 @@ def test_catalog_discovery_rejects_duplicate_runtime_ids():
 def test_filename_sanitation_and_deterministic_prompt_name():
     assert sanitize_filename_part(" À/Broker: One? ") == "a_broker_one"
     assert sanitize_filename_part("../") == "unknown"
-    filename = build_prompt_filename("Alfy", "Data", "Portfolio", "portfolio.all data", "Broker #1", "1Y", "Full")
-    assert filename == "alfy__data__portfolio__portfolio.all_data__broker_1__1y__full.md"
+    filename = build_prompt_filename("Alfy", "Data", "Portfolio", "portfolio.overview and history", "Broker #1", "1Y", "Full")
+    assert filename == "alfy__data__portfolio__portfolio.overview_and_history__broker_1__1y__full.md"
     assert "/" not in filename
 
 
@@ -372,13 +370,13 @@ def test_period_detail_matrix_adds_exact_custom_days_only_beyond_one_year():
 def test_representative_profile_keeps_all_base_prompts_and_only_density_anchors():
     technical = {
         "kind": "dataset",
-        "id": "portfolio.technical",
+        "id": "portfolio.asset_history",
         "required_component_ids": ["portfolio.technical_indicators"],
         "optional_component_ids": [],
     }
-    all_data = {
+    overview = {
         "kind": "dataset",
-        "id": "portfolio.all_data",
+        "id": "portfolio.overview_and_history",
         "required_component_ids": ["portfolio.summary"],
         "optional_component_ids": [],
     }
@@ -395,28 +393,17 @@ def test_representative_profile_keeps_all_base_prompts_and_only_density_anchors(
         ("1Y", "standard"),
         ("1Y", "full"),
     }
-    assert {(case["period_label"], case["detail_level"]) for case in representative_cases(all_data)} == {
-        ("1Y", "standard"),
-        ("1Y", "full"),
-    }
+    assert is_technical_dataset(overview) is False
+    assert [(case["period_label"], case["detail_level"]) for case in representative_cases(overview)] == [("1Y", "standard")]
     assert [(case["period_label"], case["detail_level"]) for case in representative_cases(analysis)] == [("1Y", "standard")]
 
 
-def test_representative_catalog_profile_has_54_cases():
+def test_representative_catalog_profile_has_46_cases():
     selections = [
         *[
             {
                 "kind": "dataset",
-                "id": f"{domain}.technical",
-                "required_component_ids": [f"{domain}.technical_indicators"],
-                "optional_component_ids": [],
-            }
-            for domain in ("portfolio", "broker", "asset", "fx")
-        ],
-        *[
-            {
-                "kind": "dataset",
-                "id": f"{domain}.all_data",
+                "id": f"{domain}.history",
                 "required_component_ids": [f"{domain}.technical_indicators"],
                 "optional_component_ids": [],
             }
@@ -440,81 +427,7 @@ def test_representative_catalog_profile_has_54_cases():
         ],
     ]
 
-    assert sum(len(representative_cases(selection)) for selection in selections) == 54
-
-
-def test_tuning_v2_excludes_only_all_data_and_builds_approved_matrices():
-    catalog = {
-        "datasets": [
-            {
-                "kind": "dataset",
-                "id": "portfolio.overview",
-                "domain": "portfolio",
-                "period_semantics": "as_of",
-            },
-            {
-                "kind": "dataset",
-                "id": "portfolio.performance_flows",
-                "domain": "portfolio",
-                "period_semantics": "windowed",
-            },
-            {
-                "kind": "dataset",
-                "id": "portfolio.technical_summary",
-                "domain": "portfolio",
-                "period_semantics": "windowed",
-            },
-            {
-                "kind": "dataset",
-                "id": "portfolio.all_data",
-                "domain": "portfolio",
-                "period_semantics": "aggregated",
-            },
-        ]
-    }
-    exclusions = tuning_v2_exclusions(catalog)
-    data_cases = tuning_v2_cases(
-        {
-            "kind": "dataset",
-            "id": "portfolio.overview",
-        },
-        catalog,
-    )
-    temporal_analysis_cases = tuning_v2_cases(
-        {
-            "kind": "analysis",
-            "id": "portfolio.performance_market_drivers",
-            "required_dataset_ids": [
-                "portfolio.performance_flows",
-            ],
-            "optional_dataset_ids": [],
-        },
-        catalog,
-    )
-    as_of_analysis_cases = tuning_v2_cases(
-        {
-            "kind": "analysis",
-            "id": "portfolio.summary_only",
-            "required_dataset_ids": ["portfolio.overview"],
-            "optional_dataset_ids": [],
-        },
-        catalog,
-    )
-
-    assert exclusions == [
-        {
-            "dataset_id": "portfolio.all_data",
-            "reason": "pure deduplicated composition already covered by domain base datasets",
-            "composed_from": [
-                "portfolio.overview",
-                "portfolio.performance_flows",
-            ],
-            "excluded_semantic_projections": ["portfolio.technical_summary"],
-        }
-    ]
-    assert len(data_cases) == 9
-    assert {(case["period_label"], case["detail_level"]) for case in temporal_analysis_cases} == {(period, detail) for period in ("3M", "1Y") for detail in ("compact", "standard", "full")}
-    assert [(case["period_label"], case["detail_level"]) for case in as_of_analysis_cases] == [("1Y", "standard")]
+    assert sum(len(representative_cases(selection)) for selection in selections) == 46
 
 
 def test_public_catalog_v1_profile_is_exact_21_by_6_without_6m():
@@ -532,6 +445,10 @@ def test_public_catalog_v1_profile_is_exact_21_by_6_without_6m():
     cases = [case for selection in selected for case in public_catalog_v1_cases(selection)]
 
     assert _parse_args(["--profile", PUBLIC_CATALOG_V1_PROFILE]).profile == PUBLIC_CATALOG_V1_PROFILE
+    # EX-P1: the public catalog is the default, and the internal tuning matrix is gone.
+    assert _parse_args([]).profile == PUBLIC_CATALOG_V1_PROFILE
+    with pytest.raises(SystemExit):
+        _parse_args(["--profile", "tuning-v2"])
     assert [selection["id"] for selection in selected] == [*PUBLIC_CATALOG_V1_DATASETS, *PUBLIC_CATALOG_V1_ANALYSES]
     assert len(selected) == 21
     assert len(cases) == PUBLIC_CATALOG_V1_EXPECTED_CASE_COUNT == 126
@@ -1137,8 +1054,6 @@ def test_technical_diagnostics_count_runtime_payload_without_values():
         "context_event_rows": 0,
         "latest_event_rows": 0,
         "latest_event_category_count": 0,
-        "event_digest_group_count": 0,
-        "event_digest_underlying_event_count": 0,
         "signal_ok_count": 0,
         "signal_partial_count": 0,
         "signal_unavailable_count": 0,
@@ -1200,7 +1115,7 @@ def test_technical_diagnostics_include_context_signal_and_fx_history_coverage():
     assert diagnostics["latest_event_category_count"] == 0
 
 
-def test_technical_diagnostics_split_detailed_context_latest_and_digest_event_rows():
+def test_technical_diagnostics_split_detailed_context_and_latest_event_rows():
     snapshot = {
         "sections": [
             {
@@ -1220,27 +1135,11 @@ def test_technical_diagnostics_split_detailed_context_latest_and_digest_event_ro
                 "component_version": 1,
                 "payload": {
                     "entities": [{"entity_id": "asset:1"}],
+                    "events": [{}] * 5,
                     "latest_events": [
                         {"entity_id": "asset:1", "signal_code": "EMA", "signal_category": "trend"},
                         {"entity_id": "asset:1", "signal_code": "RSI", "signal_category": "momentum"},
                         {"entity_id": "asset:2", "signal_code": "EMA", "signal_category": "trend"},
-                    ],
-                },
-            },
-            {
-                "component_id": "portfolio.context_events",
-                "component_version": 1,
-                "payload": {"detected_event_count": 20, "exported_event_count": 5, "events": [{}] * 5},
-            },
-            {
-                "component_id": "portfolio.event_digest",
-                "component_version": 1,
-                "payload": {
-                    "detected_event_count": 40,
-                    "included_event_count": 9,
-                    "rows": [
-                        {"signal_code": "EMA", "signal_category": "trend", "key": "ema_50_ema_200", "event_count": 4},
-                        {"signal_code": "RSI", "signal_category": "momentum", "key": "rsi_14_oversold_30", "event_count": 5},
                     ],
                 },
             },
@@ -1253,17 +1152,14 @@ def test_technical_diagnostics_split_detailed_context_latest_and_digest_event_ro
     # Full technical rendered event rows are counted separately from the exported total.
     assert diagnostics["detailed_event_rows"] == 6
     assert diagnostics["exported_event_count"] == 6
-    # Market-context detailed events plus dedicated context_events rows (never latest_events).
+    # Market-context detailed events (never latest_events).
     assert diagnostics["context_event_rows"] == 5
     assert diagnostics["context_event_count"] == 5
     # Latest-per-category rows and the distinct set of categories present in the prompt.
     assert diagnostics["latest_event_rows"] == 3
     assert diagnostics["latest_event_category_count"] == 2
-    # Digest group count and underlying reconcile to the digest's own included_event_count.
-    assert diagnostics["event_digest_group_count"] == 2
-    assert diagnostics["event_digest_underlying_event_count"] == 9
-    included = snapshot["sections"][3]["payload"]["included_event_count"]
-    assert diagnostics["event_digest_underlying_event_count"] == included
+    # EX-P1: the event digest and the context events are gone, and so are their counters.
+    assert "event_digest_group_count" not in diagnostics
 
 
 def test_prompt_size_categories_use_approved_thresholds():
