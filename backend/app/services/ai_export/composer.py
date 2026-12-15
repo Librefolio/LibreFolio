@@ -19,7 +19,7 @@ datasets) into concrete, ordered, deduplicated section envelopes for a single
 Binding "failure" vs "empty" semantics (per architecture review): "buildable" above
 means the builder ran without raising - it does NOT mean the resulting payload is
 non-empty. A required component/dataset that legitimately has no data (e.g.
-`fx.direct_exposure` for a portfolio holding no foreign-currency positions) still
+`fx.exposure_base_quote` for a portfolio holding no foreign-currency positions) still
 succeeds and is included with its (empty) payload; the catalog statically declares
 the capability regardless of whether any given request happens to have exposure,
 so composing it never raises/503s for that reason. Genuine build failures (a
