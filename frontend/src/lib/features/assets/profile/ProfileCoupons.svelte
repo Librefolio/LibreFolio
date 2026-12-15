@@ -21,6 +21,7 @@
     import {formatDay} from '$lib/utils/core/formatAxisDate';
     import CouponCalendar from '$lib/features/coupon-calendar/CouponCalendar.svelte';
     import {queryCouponCalendars, type CouponCalendarData} from '$lib/features/coupon-calendar/couponCalendarApi';
+    import {one} from '$lib/features/coupon-calendar/widened';
     import {profileReadRange, type PagePeriod} from './profileTabState';
 
     interface Props {
@@ -65,8 +66,9 @@
                     status = 'failed';
                     return;
                 }
-                loaded = {calendar: item.calendar ?? null, missing: [...(item.missing ?? [])], from, today: response.today, reference: response.reference};
-                status = item.calendar ? 'ready' : 'missing';
+                const calendar = one(item.calendar);
+                loaded = {calendar, missing: [...(item.missing ?? [])], from, today: response.today, reference: response.reference};
+                status = calendar ? 'ready' : 'missing';
             },
             () => {
                 if (mine !== ticket) return;
