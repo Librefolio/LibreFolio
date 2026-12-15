@@ -2828,8 +2828,20 @@ class TestBrokerParserCoverageHelpers:
 
         notice = next(n for n in info.notices if n.kind == MATURITY_NOTICE_KIND)
         assert notice.transaction_indexes == [coupon_index]
-        # Contract only: a reason must be present, its wording is not part of the contract.
-        assert notice.reason and notice.reason.strip()
+        # The stable code is the contract a client translates; the plugin-language text stays as the fallback, unchanged.
+        assert notice.reason_code == "maturity_detected"
+        assert notice.reason == "Rilevata almeno una transazione di scadenza/rimborso."
+
+    def test_intesa_without_a_maturity_row_has_no_asset_notice(self):
+        """The shipped sample holds no maturity or redemption row: no asset carries a notice."""
+        out = IntesaSanpaoloBrokerProvider()._parse_movements(read_rows(INTESA_LISTA_SAMPLE), broker_id=1)
+        assert out.extracted_assets, "premise: the sample names securities"
+        assert [info.notices for info in out.extracted_assets.values()] == [[]] * len(out.extracted_assets)
+
+    def test_the_maturity_reason_code_is_a_constant_next_to_the_kind(self):
+        from backend.app.services.brim_providers import _brim_io  # noqa: PLC0415
+
+        assert (_brim_io.MATURITY_NOTICE_KIND, _brim_io.MATURITY_REASON_CODE) == ("maturity_suspected", "maturity_detected")
 
 
 # =============================================================================
@@ -3828,6 +3840,7 @@ class TestPluginFrontendContract:
     ]
 
     KNOWN_ASSET_NOTICE_KINDS = {MATURITY_NOTICE_KIND}
+    KNOWN_ASSET_NOTICE_REASON_CODES = {"maturity_detected"}
 
     # Every correction reason the frontend has a panel heading for.
     KNOWN_REASON_CODES = {
@@ -4030,6 +4043,7 @@ class TestPluginFrontendContract:
         for aid, notice in noticed:
             assert notice.kind in self.KNOWN_ASSET_NOTICE_KINDS, f"asset {aid}: unknown notice kind {notice.kind!r}"
             assert notice.reason and notice.reason.strip(), f"asset {aid}: notice with no reason"
+            assert notice.reason_code in self.KNOWN_ASSET_NOTICE_REASON_CODES, f"asset {aid}: notice reason_code {notice.reason_code!r}"
             assert all(0 <= i < len(out.transactions) for i in notice.transaction_indexes), f"asset {aid}: notice points outside the transaction list"
 
     def test_an_unknown_causale_never_escalates_past_information(self, tmp_path):
@@ -5591,6 +5605,7 @@ class TestCreditAgricoleCanonicalCharacterization:
                             "kind": "maturity_suspected",
                             "reason": "Rilevata almeno una transazione di scadenza/rimborso (es. «TITOLI SCADUTI» o «FONDI: RIMBORSO»).",
                             "transaction_indexes": [0],
+                            "reason_code": "maturity_detected",
                         },
                     ],
                 },
