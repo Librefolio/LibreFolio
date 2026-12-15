@@ -33,11 +33,13 @@ Para exportar tu historial de transacciones desde Charles Schwab:
 - **Advisor Fee** y **ADR Mgmt Fee** se convierten en comisiones; **Foreign Tax Paid** se convierte en un impuesto.
 - Una fila de dividendo sin ticker (por ejemplo, de un fondo del mercado monetario) se importa como interés, con una advertencia.
 - Las operaciones corporativas (Stock Split, Reverse Split, Stock Merger, Name Change, Spin-Off, Journaled Shares, Conversion, Stock Div Dist) se importan como ajustes con la etiqueta `corporate-action`; una fila con cantidad 0 se deja fuera y se lista en el mismo tipo de advertencia.
-- Un valor distinto de cero del campo **Fees & Comm** se importa como una fila de comisión independiente.
+- Un valor distinto de cero del campo **Fees & Comm** es una fila **Comisión** [vinculada a su operación](../form.md#linked-charges).
+  El importe de la operación es sin la comisión: junto con la comisión da el campo **Amount** del archivo.
 
-## ⚠️ Límites {: #limits }
+??? info "Datos de una versión anterior"
 
-- **La comisión se cuenta dos veces.** El campo **Amount** de una compra o de una venta ya incluye el valor de **Fees & Comm**, y ese valor también se importa como una fila **Comisión** independiente. Hasta que LibreFolio vincule ambos, tu saldo de efectivo termina siendo inferior al de Schwab en la suma de esas comisiones. Después de la importación, o bien elimina las filas **Comisión**, o bien resta la comisión del importe de cada operación y conserva la comisión, [vinculada a la operación](../form.md#linked-charges).
+    Una compra o una venta puede incluir la comisión en el importe y tener también una fila **Comisión** para la misma
+    comisión, que así se cuenta dos veces. Elimina esas transacciones e importa de nuevo el archivo.
 
 ## 🔗 Referencia para desarrolladores
 
