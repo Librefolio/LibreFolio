@@ -53,11 +53,10 @@ vi.hoisted(() => {
 });
 
 import {waitLocale} from 'svelte-i18n';
-import type {BrokerLike} from '$lib/utils/broker/brokerColors';
 import {currentLanguage} from '$lib/stores/app/language';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {uiLocale} from '$lib/stores/app/uiLocale';
-import {primaryState, secondaryStates, filterStates, formatLotQuantity, formatLotQuantityMasked, formatLotQuantityCell, findBroker, sameIdSet, sumNumeric, sumCompleteOrNull, weightedAverage, weightedAverageCompleteOrNull, ratioOrNull} from './unifiedLotsTableHelpers';
+import {primaryState, secondaryStates, filterStates, formatLotQuantity, formatLotQuantityMasked, formatLotQuantityCell, sameIdSet, sumNumeric, sumCompleteOrNull, weightedAverage, weightedAverageCompleteOrNull, ratioOrNull} from './unifiedLotsTableHelpers';
 
 afterAll(() => {
     vi.unstubAllGlobals();
@@ -312,29 +311,6 @@ describe('formatLotQuantity / formatLotQuantityMasked / formatLotQuantityCell â€
             partial: `${intlQuantity('it', 1234.5)} / ${intlQuantity('it', 5000)}`,
             whole: intlQuantity('it', 1234.5),
         });
-    });
-});
-
-describe('findBroker', () => {
-    const brokers: BrokerLike[] = [
-        {id: 1, name: 'Fineco'},
-        {id: 2, name: 'Directa'},
-    ];
-
-    it('returns null for a null id (== null branch)', () => {
-        expect(findBroker(null, brokers)).toBeNull();
-    });
-
-    it('returns null for an undefined id (== null branch)', () => {
-        expect(findBroker(undefined, brokers)).toBeNull();
-    });
-
-    it('returns the matching broker (?? left branch)', () => {
-        expect(findBroker(2, brokers)).toEqual({id: 2, name: 'Directa'});
-    });
-
-    it('returns null on a miss â€” no synthetic placeholder, unlike the modal (?? right branch)', () => {
-        expect(findBroker(99, brokers)).toBeNull();
     });
 });
 

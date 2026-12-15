@@ -59,6 +59,14 @@ export async function setUploadScope(fileId: string, scope: UploadScope): Promis
     return (await zodiosApi.update_file_api_v1_uploads__file_id__patch({scope}, {params: {file_id: fileId}})) as UploadedFile;
 }
 
+/** The unit a size is written in, with its divisor: the same thresholds for the text and for the size filter. */
+export function byteUnit(bytes: number): {unit: 'B' | 'KB' | 'MB' | 'GB'; divisor: number} {
+    if (bytes >= 1024 * 1024 * 1024) return {unit: 'GB', divisor: 1024 * 1024 * 1024};
+    if (bytes >= 1024 * 1024) return {unit: 'MB', divisor: 1024 * 1024};
+    if (bytes >= 1024) return {unit: 'KB', divisor: 1024};
+    return {unit: 'B', divisor: 1};
+}
+
 /**
  * Format byte sizes into human-readable strings with i18n-translated units.
  *
@@ -75,14 +83,10 @@ export async function setUploadScope(fileId: string, scope: UploadScope): Promis
  */
 export function formatBytes(bytes: number, translate: (key: string) => string = get(_), locale: string = uiLocale()): string {
     const t = translate;
-    const b = t('common.bytes') || 'B';
-    const kb = t('common.kilobytes') || 'KB';
-    const mb = t('common.megabytes') || 'MB';
-    const gb = t('common.gigabytes') || 'GB';
+    const labels = {B: t('common.bytes') || 'B', KB: t('common.kilobytes') || 'KB', MB: t('common.megabytes') || 'MB', GB: t('common.gigabytes') || 'GB'};
 
-    if (bytes === 0) return `0 ${b}`;
-    if (bytes >= 1024 * 1024 * 1024) return `${formatFixed(bytes / (1024 * 1024 * 1024), 1, {locale})} ${gb}`;
-    if (bytes >= 1024 * 1024) return `${formatFixed(bytes / (1024 * 1024), 1, {locale})} ${mb}`;
-    if (bytes >= 1024) return `${formatFixed(bytes / 1024, 1, {locale})} ${kb}`;
-    return `${bytes} ${b}`;
+    if (bytes === 0) return `0 ${labels.B}`;
+    const {unit, divisor} = byteUnit(bytes);
+    if (unit === 'B') return `${bytes} ${labels.B}`;
+    return `${formatFixed(bytes / divisor, 1, {locale})} ${labels[unit]}`;
 }
