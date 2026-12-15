@@ -152,6 +152,7 @@ at `max_history` `P2Y` and `must_cover` `securities`.
 | `description` | English description of the export; the UI falls back to it when `importWizard.reportSet.roleName.<code>` has no translation | `"Custody transactions (Sijoitukset → Tapahtumat), …"` | `"Cash account statement of the equity savings account, …"` |
 | `max_history` | How far back the bank exports this role, as an ISO 8601 duration | `P1Y` | `P5Y` |
 | `must_cover` | The role whose period this role must cover: it gives the period of a missing export and drives the `coverage_starts_late` / `coverage_ends_early` warnings | — | `custody` |
+| `may_start_late` | The role may start after the period it must cover without a warning: `coverage_starts_late` is not raised, `coverage_ends_early` still is (default `False`) | `False` | `False` |
 
 The rest of the contract lives on `BRIMProvider`. `members` is always `Dict[str, List[Path]]`, role code → the files of
 that role:
@@ -316,7 +317,7 @@ Danske's combined file has one line per source row (a pair is one line) plus the
 |---|---|
 | `lf_row_kind` | `pair`, `standalone`, `excluded`, `summarized`, `deferred`, `truth_cash`, `truth_position` or `verification` |
 | `lf_zone` | `before`, `window`, `gap` or `after` |
-| `lf_reason` | Why a row is excluded: `no_counterpart`, `ambiguous`, `not_yet_settled`, `outside_cash_coverage`, `status`, `reservation`, `unknown_type`, `invalid` or `superseded` |
+| `lf_reason` | Why a row is excluded: `no_counterpart`, `ambiguous`, `not_yet_settled`, `outside_cash_coverage`, `status`, `reservation`, `unknown_type`, `invalid` or `superseded`; a `standalone` row may carry `in_gap` or `no_account` (Crédit Agricole) |
 | `lf_checkpoint` | The checkpoint that absorbs the row, or the date of a truth row |
 | `lf_source` | Role and line of the source row: `custody:12`, `custody#2:12` when the role has several files, `custody:12 + cash:40` for a pair |
 | `lf_match_key` | The pairing key: value date, amount, currency |

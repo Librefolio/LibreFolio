@@ -347,7 +347,7 @@ class CombinedParser:
                 excluded[entry.reason or "invalid"].append(entry)
         booking.link_charges()
         booking.attach_maturity_notices()
-        notices = [*self._excluded_notices(excluded), *self._mismatch_notices(mismatched), *booking.warnings, *booking.notices()]
+        notices = [*self._excluded_notices(excluded), *self._no_account_notices(), *self._mismatch_notices(mismatched), *booking.warnings, *booking.notices()]
         if not booking.transactions and not notices:
             notices.append(BRIMNotice(severity="warning", code="ca_securities_empty", message="Nessuna transazione valida trovata nel file"))
         logger.info("Crédit Agricole combined file parsed", transaction_count=len(booking.transactions), warning_count=len(notices), asset_count=len(booking.extracted_assets), field_todo_count=len(booking.field_todos))
@@ -380,7 +380,7 @@ class CombinedParser:
         if securities.klass == "transfer_in":
             booking.book_transfer_in(securities, entry.number)
         elif securities.klass in PAIRED_SECURITIES and securities.ctv is not None:
-            booking.book_movement(securities, entry.number, securities.ctv)
+            booking.book_movement(securities, entry.number, securities.ctv, no_account=entry.reason == "no_account")
         else:
             raise _incomplete(entry.number, entry.row)
 
@@ -448,6 +448,15 @@ class CombinedParser:
             comment = EXCLUDED_COMMENTS.get(reason, "Queste righe non vengono importate. Se una di loro è un movimento vero, inseriscilo a mano.")
             notices.append(BRIMNotice(severity=EXCLUDED_SEVERITY.get(reason, "warning"), code=f"excluded_{reason}", message=message, evidence=self._row_evidence(entries, comment), context={"count": len(entries), "reason": reason}))
         return notices
+
+    def _no_account_notices(self) -> List[BRIMNotice]:
+        """One info note for the rows imported with no account export: each has its neutral cash leg."""
+        entries = [entry for entry in self.entries if entry.kind == "standalone" and entry.reason == "no_account"]
+        if not entries:
+            return []
+        message = f"{len(entries)} operazioni sono precedenti all'estratto conto: importate con cassa neutra (un deposito per ogni acquisto, un prelievo per ogni rimborso)."
+        comment = "Nessun file del conto copre questi giorni, quindi i soldi di ogni riga non si vedono. Ogni acquisto ha un deposito uguale e ogni rimborso un prelievo uguale, nello stesso giorno: la cassa non scende sotto zero e il saldo iniziale del conto corregge il resto. Le cedole sono importate nette."
+        return [BRIMNotice(severity="info", code="ca_no_account_neutral", message=message, evidence=[self._securities_table(entries, comment)], context={"count": len(entries)})]
 
     def _mismatch_notices(self, mismatched: List[Entry]) -> List[BRIMNotice]:
         if not mismatched:

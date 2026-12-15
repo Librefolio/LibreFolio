@@ -801,7 +801,11 @@ SAMPLE_LISTINGS: Tuple[SampleListing, ...] = (
 SAMPLE_TRANSACTIONS = {
     ("broker_degiro", "degiro-export.csv"): 57,
     ("broker_degiro", "degiro-account-en.csv"): 17,
-    ("broker_credit_agricole", "credit_agricole-export.csv"): 36,  # 156 up to 1.5.0 (with the automatic cash legs); a securities export alone imports its 36 transfers in, the other rows need the account export that states their cash
+    # 156 up to 1.5.0 (with the automatic cash legs); 36 (the transfers in alone) from 2.0.0 to IP-1; 103 from IP-1 (15/12/2026): a securities export alone
+    # now imports its rows with no account export (reason no_account) with their own cash and a neutral leg. By hand from the file: 36 transfers in
+    # + 51 coupons (one INTEREST each) + 4 purchases (BUY + DEPOSIT) + 1 fund redemption (SELL + WITHDRAWAL) + 2 maturities (SELL + premium INTEREST +
+    # WITHDRAWAL) = 36 + 51 + 8 + 2 + 6.
+    ("broker_credit_agricole", "credit_agricole-export.csv"): 103,
     ("broker_credit_agricole", "credit_agricole-conti.csv"): 24,
     ("broker_scalable", "scalable-prime-export.csv"): 17,
     ("broker_scalable", "scalable-broker-export.csv"): 19,

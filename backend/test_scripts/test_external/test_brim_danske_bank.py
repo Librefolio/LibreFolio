@@ -1154,6 +1154,14 @@ class TestIdentity:
         assert [(role.code, role.required, role.multiple, role.extensions, role.max_history, role.must_cover) for role in roles] == [("custody", True, True, [".xlsx"], "P1Y", None), ("cash", True, True, [".csv"], "P5Y", "custody")]
         assert all(role.description.strip() for role in roles)
 
+    def test_no_role_may_start_late(self) -> None:
+        """IP-1 (15/12/2026): ``may_start_late`` is the Crédit Agricole account's alone. Danske's cash export must cover the custody period
+        from its first day: a late start keeps raising ``coverage_starts_late``."""
+        roles = _danske().report_roles
+
+        assert [role.code for role in roles] == ["custody", "cash"]
+        assert [role.may_start_late for role in roles] == [False, False]
+
     def test_plugin_catalogue_shows_the_roles(self) -> None:
         """The catalogue entry: identity, version 1.2.1 and the two roles."""
         plugin = _danske()

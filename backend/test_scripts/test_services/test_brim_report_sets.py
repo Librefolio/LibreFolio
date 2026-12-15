@@ -466,10 +466,16 @@ class TestReportRoleSchema:
         assert role.max_history is None
         assert role.must_cover is None
 
+    def test_may_start_late_defaults_to_false(self) -> None:
+        """IP-1 (15/12/2026): a role may start after the period it must cover only when its plugin says so; the default says no."""
+        role = _schema("BRIMReportRole")(code="cash", extensions=[".csv"], description="Cash export", must_cover="custody")
+
+        assert role.may_start_late is False
+
     def test_every_field_round_trips(self) -> None:
-        """All seven fields survive ``model_dump`` and JSON unchanged."""
+        """All eight fields survive ``model_dump`` and JSON unchanged (``may_start_late`` joined the seven of A1 in IP-1)."""
         report_role = _schema("BRIMReportRole")
-        payload = {"code": "cash", "required": False, "multiple": True, "extensions": [".csv"], "description": "Cash export", "max_history": "P5Y", "must_cover": "custody"}
+        payload = {"code": "cash", "required": False, "multiple": True, "extensions": [".csv"], "description": "Cash export", "max_history": "P5Y", "must_cover": "custody", "may_start_late": True}
 
         role = report_role.model_validate(payload)
 
@@ -1379,6 +1385,18 @@ class _FakeSingleCustodyProvider(_FakeTwoRoleProvider):
         ]
 
 
+class _FakeStartsLateProvider(_FakeTwoRoleProvider):
+    """The fake whose cash role may start after the custody period (``may_start_late``, IP-1): a bank whose cash export is not needed from the first trade."""
+
+    @property
+    def report_roles(self) -> List[Any]:
+        role = _schema("BRIMReportRole")
+        return [
+            role(code="custody", required=True, multiple=True, extensions=[".csv"], description="Fake custody export: one row per trade, dated by trade date"),
+            role(code="cash", required=True, multiple=True, extensions=[".csv"], description="Fake cash export", must_cover="custody", may_start_late=True),
+        ]
+
+
 class _FakeOptionalRoleProvider(_FakeTwoRoleProvider):
     """The fake plus an optional third role that no file ever fills."""
 
@@ -2010,6 +2028,36 @@ class TestBuildPreview:
             assert (notice.context["role"], notice.context["covered_role"]) == ("cash", "custody")
             assert notice.context["date"] is not None
         assert preview.complete is True
+
+    @pytest.mark.parametrize(
+        ("cash_dates", "expected"),
+        [
+            pytest.param(("2025-01-01", "2025-01-15"), set(), id="from-the-eve-to-the-last-trade"),
+            pytest.param(("2024-12-01", "2025-02-28"), set(), id="wider"),
+            pytest.param(("2025-01-02", "2025-01-17"), set(), id="starts-on-the-first-trade-day"),
+            pytest.param(("2025-01-06", "2025-01-17"), set(), id="starts-late"),
+            pytest.param(("2025-01-01", "2025-01-14"), {"coverage_ends_early"}, id="ends-the-day-before-the-last-trade"),
+            pytest.param(("2025-01-05", "2025-01-10"), {"coverage_ends_early"}, id="starts-late-and-ends-early"),
+        ],
+    )
+    def test_a_role_that_may_start_late_never_warns_of_it(self, set_storage: Path, cash_dates: Tuple[str, str], expected: set) -> None:
+        """IP-1 (15/12/2026). The same shortfalls as ``test_cash_coverage_against_custody``, for a role with ``may_start_late``:
+        ``coverage_starts_late`` is never raised for it, ``coverage_ends_early`` still is, with the same context. The set stays complete."""
+        preview = _preview(_FakeStartsLateProvider(), [_member(CUSTODY_JAN, CUSTODY_NAME), _member(_cash_csv(*cash_dates), CASH_NAME)])
+
+        found = [notice for notice in preview.warnings if notice.code in COVERAGE_CODES]
+        assert {notice.code for notice in found} == expected
+        for notice in found:
+            assert notice.context is not None and {"role", "covered_role", "date"} <= set(notice.context), notice.context
+            assert (notice.context["role"], notice.context["covered_role"]) == ("cash", "custody")
+        assert preview.complete is True
+
+    def test_a_role_that_may_start_late_still_asks_for_the_period_of_a_missing_export(self, set_storage: Path) -> None:
+        """``may_start_late`` only silences the warning: a missing cash export is still asked for, from the eve of the first trade to the last one."""
+        preview = _preview(_FakeStartsLateProvider(), [_member(CUSTODY_JAN, CUSTODY_NAME)])
+
+        assert preview.missing == [_schema("BRIMSetMissing", A2)(role="cash", start=date(2025, 1, 1), end=date(2025, 1, 15))]
+        assert preview.complete is False
 
     def test_two_custody_accounts_are_mixed(self, set_storage: Path, fake_plugin: BRIMProvider) -> None:
         """Two deposit accounts in one set: not complete, and neither account number leaves memory (§3.3)."""

@@ -112,6 +112,7 @@ class CreditAgricoleBrokerProvider(BRIMProvider):
         return [
             {ROLE_SECURITIES: ["credit_agricole-securities.csv"], ROLE_ACCOUNT: ["credit_agricole-account.xlsx"]},
             {ROLE_SECURITIES: ["credit_agricole-gap-securities.xlsx"], ROLE_ACCOUNT: ["credit_agricole-gap-account-1.xlsx", "credit_agricole-gap-account-2.xlsx"]},
+            {ROLE_SECURITIES: ["credit_agricole-history-securities.xlsx"], ROLE_ACCOUNT: ["credit_agricole-history-account.xlsx"]},
         ]
 
     # ----------------------------------------------------------------- report set contract
@@ -134,6 +135,7 @@ class CreditAgricoleBrokerProvider(BRIMProvider):
                 description="Account movements (Lista Movimenti Conto): every cash movement; the Excel export also states the opening and closing balance",
                 max_history="P2Y",
                 must_cover=ROLE_SECURITIES,
+                may_start_late=True,
             ),
         ]
 
