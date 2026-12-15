@@ -43,7 +43,7 @@ from backend.test_scripts.brim_charge_links import RowKey, assert_charge_link_st
 from backend.test_scripts.brim_samples import SampleDir
 
 PLUGIN_CODE = "broker_freetrade"
-PLUGIN_VERSION = "1.3.0"
+PLUGIN_VERSION = "1.4.0"
 SAMPLE = SampleDir() / "freetrade-export.csv"
 # Not 1: every row must carry the broker parse was given.
 BROKER_ID = 7

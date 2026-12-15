@@ -133,10 +133,11 @@ class FreetradeBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # 1.4.0 — a row with an amount and no currency is left out with a notice, never read in a guessed currency. The rows it leaves out are reported with the shared notices (``RowSkips``).
         # 1.3.0 — a dividend withheld in full is imported; a negative one is never split.
         # 1.2.0 — a dividend in the account currency with tax withheld is gross, with a TAX linked to it.
         # 1.1.0 — a free share is a REWARD at its price per share, with no cash (project 79, STK-4a).
-        return "1.3.0"
+        return "1.4.0"
 
     @property
     def icon_url(self) -> str:
@@ -155,6 +156,7 @@ class FreetradeBrokerProvider(BRIMProvider):
         """Parse Freetrade CSV export file."""
         transactions: List[TXCreateItem] = []
         warnings: List[str] = []
+        skips = io.RowSkips()
         validation_issues: List[BRIMValidationIssue] = []
         field_todos: List[BRIMFieldTodo] = []
         extracted_assets: Dict[int, Dict[str, Optional[str]]] = {}
@@ -166,6 +168,7 @@ class FreetradeBrokerProvider(BRIMProvider):
         try:
             with self._open_text(file_path) as f:
                 reader = csv.DictReader(f, delimiter=detected_delim)
+                skips.set_headers(reader.fieldnames)
                 row_num = 1
 
                 for row in reader:
@@ -190,17 +193,17 @@ class FreetradeBrokerProvider(BRIMProvider):
                         elif direction == "SELL":
                             tx_type = TransactionType.SELL
                         else:
-                            warnings.append(f"Row {row_num}: unknown order direction '{direction}', skipping")
+                            skips.unknown(row_num, row, f"unknown order direction: '{direction}'")
                             continue
 
                     if tx_type is None:
-                        warnings.append(f"Row {row_num}: unknown type '{tx_type_raw}', skipping")
+                        skips.unknown(row_num, row, f"unknown type: '{tx_type_raw}'")
                         continue
 
                     # Parse date
                     tx_date = _parse_freetrade_datetime(row.get(COL_TIMESTAMP, ""))
                     if not tx_date:
-                        warnings.append(f"Row {row_num}: invalid date, skipping")
+                        skips.unreadable(row_num, row, "invalid date")
                         continue
 
                     # Get asset info
@@ -219,7 +222,7 @@ class FreetradeBrokerProvider(BRIMProvider):
 
                     if asset_required:
                         if not isin and not ticker:
-                            warnings.append(f"Row {row_num}: {tx_type.value} requires asset, skipping")
+                            skips.unreadable(row_num, row, f"{tx_type.value} requires asset identifier")
                             continue
 
                         asset_key = isin if isin else ticker
@@ -240,7 +243,10 @@ class FreetradeBrokerProvider(BRIMProvider):
 
                     # Parse amount
                     amount = _parse_freetrade_number(row.get(COL_AMOUNT, ""))
-                    currency = row.get(COL_CURRENCY, "GBP").strip().upper() or "GBP"
+                    currency = row.get(COL_CURRENCY, "").strip().upper()
+                    if not currency and (amount is not None or (tx_type == TransactionType.REWARD and _parse_freetrade_number(row.get(COL_PRICE_ACCOUNT, "")) is not None)):
+                        skips.unreadable(row_num, row, "missing currency")  # a money figure without its currency: the account's is never guessed
+                        continue
 
                     # Parse quantity
                     quantity = _parse_freetrade_number(row.get(COL_QUANTITY, ""))
@@ -329,7 +335,7 @@ class FreetradeBrokerProvider(BRIMProvider):
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         # Convert raw dict to BRIMExtractedAssetInfo
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
@@ -350,7 +356,7 @@ class FreetradeBrokerProvider(BRIMProvider):
 
         return BRIMParseOutput(
             transactions=transactions,
-            warnings=warnings,
+            warnings=[*warnings, *skips.notices()],
             validation_issues=validation_issues,
             extracted_assets=extracted_assets_typed,
             field_todos=field_todos,
