@@ -12,7 +12,7 @@ Elige tu bróker para ver qué archivo exportar y a qué prestar atención. Los 
 en desarrollo llevan una etiqueta:
 
 - 🔬 **Alpha** — una primera versión, construida con un usuario que comparte exportaciones reales y ayuda a pulirla: revisa cada fila;
-- 🧪 **Beta** — construido con archivos de ejemplo encontrados en internet, sin un usuario que los confirme: los casos inusuales pueden pasar desapercibidos.
+- 🧪 **Beta** — construido con archivos de ejemplo encontrados en internet, sin un usuario que los confirme: los casos inusuales pueden pasar desapercibidos. Una fila que no sabe leer con seguridad se deja fuera de la importación, y el aviso enlaza a un formulario de informe: avisarnos ayuda a que el importador se vuelva estable.
 
 Los importadores sin etiqueta se basan en exportaciones reales de usuarios y cubren sus casos sin dudas.
 

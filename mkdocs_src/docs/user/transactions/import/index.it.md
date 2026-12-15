@@ -9,7 +9,7 @@
 Scegli il tuo broker per vedere quale file esportare e a cosa fare attenzione. Gli importatori ancora in fase di maturazione hanno un'etichetta:
 
 - 🔬 **Alpha** — una prima versione, costruita con un utente che condivide export veri e aiuta a rifinirla: controlla ogni riga;
-- 🧪 **Beta** — costruito con file di esempio trovati online, senza un utente che li confermi: i casi insoliti potrebbero sfuggire.
+- 🧪 **Beta** — costruito con file di esempio trovati online, senza un utente che li confermi: i casi insoliti potrebbero sfuggire. Una riga che non sa leggere in sicurezza viene lasciata fuori dall'importazione, e l'avviso rimanda a un modulo di segnalazione: dircelo aiuta l'importatore a diventare stabile.
 
 Gli importatori senza etichetta sono costruiti su export veri di utenti e ne coprono i casi senza dubbi.
 

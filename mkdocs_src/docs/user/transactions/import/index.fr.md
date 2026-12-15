@@ -9,7 +9,7 @@
 Choisissez votre courtier pour voir quel fichier exporter et à quoi faire attention. Les importateurs encore en cours de maturation portent une étiquette :
 
 - 🔬 **Alpha** — une première version, construite avec un utilisateur qui partage de vrais exports et aide à l'affiner : vérifiez chaque ligne ;
-- 🧪 **Bêta** — construit à partir de fichiers d'exemple trouvés en ligne, sans utilisateur pour les confirmer : des cas inhabituels peuvent ne pas être détectés.
+- 🧪 **Bêta** — construit à partir de fichiers d'exemple trouvés en ligne, sans utilisateur pour les confirmer : des cas inhabituels peuvent ne pas être détectés. Une ligne qu'il ne sait pas lire sans risque est laissée hors de l'import, et l'avertissement renvoie à un formulaire de signalement : nous le dire aide l'importateur à devenir stable.
 
 Les importateurs sans étiquette sont construits sur de vrais exports d'utilisateurs et couvrent leurs cas sans doute.
 
