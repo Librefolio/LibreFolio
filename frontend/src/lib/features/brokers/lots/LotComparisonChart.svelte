@@ -15,7 +15,7 @@
     import {cascadeResolution, chooseInitialResolution, computeDensity, type ChartResolution} from '$lib/components/charts/timeSeriesAggregation';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
-    import {axisLabelMeasure, buildResponsiveXAxisPolicy, timeAxisGridRight} from '$lib/components/charts/responsiveXAxis';
+    import {axisLabelMeasure, timeAxisGridRight} from '$lib/components/charts/responsiveXAxis';
     import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import {resolveBrokerName} from './lotChartShared';
     import {
@@ -49,8 +49,7 @@
     import {themed} from '$lib/theme/themePair';
     import {chartNeutrals, LOT_COMPARISON_COLORS} from '$lib/theme/chartTheme';
     import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
-    import {applyLineShape, drawsSteps} from '$lib/components/charts/lineShape';
-    import {getGlobalLineShape} from '$lib/stores/chartSettingsStore.svelte';
+    import {applyLotLineShape, buildLotTimeAxisPolicy, createResolutionSyncTimer, lotDrawsSteps} from './lotChartResolution';
 
     export type LotIncomeEvent = ComparisonIncomeEvent;
 
@@ -128,7 +127,7 @@
             } else if (wasCompact) {
                 renderChart();
             }
-            scheduleResolutionSync();
+            resolutionSync.schedule();
         });
     });
     let darkModeObserver: MutationObserver | null = null;
@@ -145,7 +144,7 @@
     let needsInitialLayoutStabilityPass = false;
     let lastHoverDotAxisValue: number | null = null;
     let zoomWindow = $state<{start: number; end: number} | null>(null);
-    let resolutionDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+    const resolutionSync = createResolutionSyncTimer(() => syncResolutionToViewport());
     let lastResolutionSourceSignature: string | null = null;
 
     function syncTheme() {
@@ -221,17 +220,9 @@
         renderChart();
     }
 
-    function scheduleResolutionSync(): void {
-        if (resolutionDebounceTimer) clearTimeout(resolutionDebounceTimer);
-        resolutionDebounceTimer = setTimeout(() => {
-            resolutionDebounceTimer = null;
-            syncResolutionToViewport();
-        }, 200);
-    }
-
     function handleDataZoom(): void {
         applyCurrentZoomWindow();
-        scheduleResolutionSync();
+        resolutionSync.schedule();
     }
 
     const modeLabels = $derived.by(() => buildLotComparisonLabels($_, matchingMethod));
@@ -379,7 +370,7 @@
 
     /** The user's line shape (FB-3); the steps themselves are the daily resolution, a coarser one joins its buckets. */
     function withLineShape(series: echarts.SeriesOption[]): echarts.SeriesOption[] {
-        return applyLineShape(series, getGlobalLineShape(), {holdsValue: currentResolution === 'daily'});
+        return applyLotLineShape(series, currentResolution);
     }
 
     const plottedBaseSeries = $derived.by(() => ensureAxisTriggerAnchor(withLineShape(mode === 'value' ? buildValueSeries(chartView()) : buildReturnSeries(chartView())), xAxisRange));
@@ -469,7 +460,7 @@
                 },
                 formatter: (params: any) => {
                     // The steps themselves: each line says what it says on the pointed day, not at the drawn point nearest to it.
-                    const items = Array.isArray(params) ? paramsAtDay(params, drawsSteps(getGlobalLineShape(), currentResolution === 'daily') ? pointedDay : null, baseSeries as Array<{id?: unknown; data?: unknown}>) : [params];
+                    const items = Array.isArray(params) ? paramsAtDay(params, lotDrawsSteps(currentResolution) ? pointedDay : null, baseSeries as Array<{id?: unknown; data?: unknown}>) : [params];
                     if (mode === 'value') return buildValueTooltip(items, chartView());
                     return buildReturnTooltip(items, chartView());
                 },
@@ -512,14 +503,8 @@
         };
     }
 
-    function buildLotXAxisPolicy(range: {min: number | string; max: number | string} | null = xAxisRange): ReturnType<typeof buildResponsiveXAxisPolicy> {
-        return buildResponsiveXAxisPolicy({
-            width: chartContainer?.clientWidth ?? 0,
-            values: range ? [range.min, range.max] : [],
-            locale: uiLocale(),
-            axisType: 'time',
-            horizontalPadding: 42,
-        });
+    function buildLotXAxisPolicy(range: {min: number | string; max: number | string} | null = xAxisRange): ReturnType<typeof buildLotTimeAxisPolicy> {
+        return buildLotTimeAxisPolicy({width: chartContainer?.clientWidth ?? 0, range});
     }
 
     function resetResizeObserverState() {
@@ -602,8 +587,7 @@
             resetResizeObserverState();
             dataZoomTouchPanHandle?.dispose();
             dataZoomTouchPanHandle = null;
-            if (resolutionDebounceTimer) clearTimeout(resolutionDebounceTimer);
-            resolutionDebounceTimer = null;
+            resolutionSync.cancel();
             chartInstance?.off('datazoom', handleDataZoom);
             chartInstance?.off('updateAxisPointer', handleUpdateAxisPointer);
             chartInstance?.getZr()?.off('globalout', handleChartGlobalOut);

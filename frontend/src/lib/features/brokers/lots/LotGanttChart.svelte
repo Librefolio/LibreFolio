@@ -16,7 +16,6 @@
     import Button from '$lib/components/ui/button/Button.svelte';
     import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
     import {formatAxisDate} from '$lib/utils/core/formatAxisDate';
-    import {buildResponsiveXAxisPolicy} from '$lib/components/charts/responsiveXAxis';
     import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import {resolveBrokerName} from './lotChartShared';
     import {applySharedZoomWindow as sharedApplyZoomWindow} from './lotGanttChartHelpers';
@@ -37,6 +36,7 @@
         type RenderedSegment,
         type SegmentDatum,
     } from './lotGanttData';
+    import {buildLotTimeAxisPolicy} from './lotChartResolution';
     import {resolveQbqScale, scaleUnitPrice} from './lotWacPriceChartHelpers';
     import {buildExplicitEventMarkers, buildInferredEventMarkers} from './lotGanttMarkers';
     import {computeMarkerOverlayRects, computeOverlayRects, type MarkerOverlayRect, type OverlayRect} from './lotGanttOverlays';
@@ -443,14 +443,8 @@
         };
     }
 
-    function buildLotXAxisPolicy(range: {min: number | string; max: number | string} | null = xAxisRange): ReturnType<typeof buildResponsiveXAxisPolicy> {
-        return buildResponsiveXAxisPolicy({
-            width: axisContainer?.clientWidth ?? chartContainer?.clientWidth ?? 0,
-            values: range ? [range.min, range.max] : [],
-            locale: uiLocale(),
-            axisType: 'time',
-            horizontalPadding: GRID_LEFT_PX + GRID_RIGHT_PX,
-        });
+    function buildLotXAxisPolicy(range: {min: number | string; max: number | string} | null = xAxisRange): ReturnType<typeof buildLotTimeAxisPolicy> {
+        return buildLotTimeAxisPolicy({width: axisContainer?.clientWidth ?? chartContainer?.clientWidth ?? 0, range, horizontalPadding: GRID_LEFT_PX + GRID_RIGHT_PX});
     }
 
     function setupResizeObserver() {

@@ -2796,9 +2796,19 @@ describe('canonical overlay axis and reference helpers', () => {
         it.each(RESPONSIVE_X_AXIS_CHARTS)('%s imports and applies the shared policy to initial and resized options', (name, path) => {
             const source = readFileSync(path, 'utf8');
 
-            // Why (re-pin, plan 52 C1): the import now carries the inset helpers too (`timeAxisGridRight`, `axisLabelMeasure`), so the pin asks for the policy among the names, not alone.
-            expect(source).toMatch(/import\s+\{[^}]*\bbuildResponsiveXAxisPolicy\b[^}]*\}\s+from\s+['"][^'"]*responsiveXAxis['"]/);
-            expect(source).toMatch(/\bbuildResponsiveXAxisPolicy\s*\(/);
+            if (name.startsWith('Lot')) {
+                // Why (re-pin, K7a L3f): the three lot charts plan their time axis through `buildLotTimeAxisPolicy` of lotChartResolution.ts,
+                // which is the one call of the shared policy for them (axisType 'time'); the chart still owns the width and the padding it passes.
+                expect(source).toMatch(/import\s+\{[^}]*\bbuildLotTimeAxisPolicy\b[^}]*\}\s+from\s+['"]\.\/lotChartResolution['"]/);
+                expect(source).toMatch(/\bbuildLotTimeAxisPolicy\s*\(/);
+                const shared = readFileSync(new URL('../../features/brokers/lots/lotChartResolution.ts', import.meta.url), 'utf8');
+                expect(shared).toMatch(/import\s+\{[^}]*\bbuildResponsiveXAxisPolicy\b[^}]*\}\s+from\s+['"][^'"]*responsiveXAxis['"]/);
+                expect(shared).toMatch(/\bbuildResponsiveXAxisPolicy\(\{[^}]*axisType:\s*'time'/);
+            } else {
+                // Why (re-pin, plan 52 C1): the import now carries the inset helpers too (`timeAxisGridRight`, `axisLabelMeasure`), so the pin asks for the policy among the names, not alone.
+                expect(source).toMatch(/import\s+\{[^}]*\bbuildResponsiveXAxisPolicy\b[^}]*\}\s+from\s+['"][^'"]*responsiveXAxis['"]/);
+                expect(source).toMatch(/\bbuildResponsiveXAxisPolicy\s*\(/);
+            }
             // Why (re-pin, Y8 47-1): the three zoomable category charts merge `categoryAxisLabelPatch(policy)` on resize: it always sets
             // `interval` (the window's step, or 'auto'), so a step left by a previous window or width cannot survive the merge.
             if (ZOOM_RELABEL_CHARTS.has(name)) {
