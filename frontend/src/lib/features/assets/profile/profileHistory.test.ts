@@ -5,7 +5,7 @@
  */
 import {describe, expect, it} from 'vitest';
 import type {ProfileStep, ProfileVoice} from './profileStore';
-import {buildHistoryOption, historyPoints, historyCharted} from './profileHistory';
+import {buildHistoryOption, compositionAxis, compositionLanes, historyPoints, historyCharted} from './profileHistory';
 
 function voice(shape: string, extra: Partial<ProfileVoice> = {}): ProfileVoice {
     return {key: 'yield_gross', shape, groups: ['bond'], volatile: true, ...extra} as unknown as ProfileVoice;
@@ -71,5 +71,69 @@ describe('buildHistoryOption', () => {
         const option = buildHistoryOption(historyPoints(voice('percentage'), STEPS), {...colors, formatDay: (iso: string) => `[${iso}]`}) as unknown as {xAxis: {minInterval: number; axisLabel: {formatter: (value: number) => string}}};
         expect(option.xAxis.minInterval).toBe(24 * 3600 * 1000);
         expect(option.xAxis.axisLabel.formatter(Date.UTC(2026, 10, 8))).toBe('[2026-11-08]');
+    });
+});
+
+// PF-T2: the versions of the classification, as the lanes of the timeline (plan PF, lot PF-T2)
+describe('compositionLanes', () => {
+    const text = {geography: 'Geo', sector: 'Sec', whoLabel: 'Who', day: (iso: string) => `d:${iso}`, who: (source: string) => `w:${source}`};
+    const VOICES = {
+        geography: [step('2025-11-17', '2026-03-31', {USA: '1'}, 'justetf'), step('2026-04-01', '2026-11-17', {USA: '0.6'}, 'user')],
+        sector: [step('2025-11-17', '2026-11-17', {Tech: '1'}, 'legacy')],
+    };
+    const DAYS = ['2026-04-01', '2025-11-17'];
+
+    it('makes one lane for the countries and one for the sectors, each version a pickable mark from oldest to newest', () => {
+        const lanes = compositionLanes(VOICES, DAYS, text);
+        expect(lanes.map((lane) => [lane.id, lane.label])).toEqual([
+            ['geography', 'Geo'],
+            ['sector', 'Sec'],
+        ]);
+        expect(lanes[0].marks?.map((mark) => [mark.day, mark.pickable])).toEqual([
+            ['2025-11-17', true],
+            ['2026-04-01', true],
+        ]);
+    });
+
+    it('says who wrote a version: a source, a hand, or the value from before the profile', () => {
+        const [geography, sector] = compositionLanes(VOICES, DAYS, text);
+        expect(geography.marks?.map((mark) => mark.who)).toEqual(['source', 'hand']);
+        expect(sector.marks?.map((mark) => mark.who)).toEqual(['before']);
+    });
+
+    it('gives each mark a tooltip with its day and who wrote it, in the words the caller supplies', () => {
+        const [geography] = compositionLanes(VOICES, DAYS, text);
+        expect(geography.marks?.[1].tip).toEqual({title: 'd:2026-04-01', rows: [['Who', 'w:user']]});
+    });
+
+    it('draws only the days the stepper offers: a day merged into a newer one has no mark of its own', () => {
+        const [geography] = compositionLanes(VOICES, ['2026-04-01'], text);
+        expect(geography.marks?.map((mark) => mark.day)).toEqual(['2026-04-01']);
+    });
+
+    it('keeps both lanes when a voice has no version, with no marks', () => {
+        const lanes = compositionLanes({geography: VOICES.geography}, DAYS, text);
+        expect(lanes).toHaveLength(2);
+        expect(lanes[1].marks).toEqual([]);
+    });
+});
+
+describe('compositionAxis', () => {
+    const DAYS = ['2026-04-01', '2025-11-17'];
+
+    it('runs from the period’s first day to its last', () => {
+        expect(compositionAxis(DAYS, {start: '2025-01-01', end: '2026-11-17', all: false})).toEqual({start: '2025-01-01', end: '2026-11-17'});
+    });
+
+    it('opens on the oldest version for «Tutti»', () => {
+        expect(compositionAxis(DAYS, {start: '2000-01-01', end: '2026-11-17', all: true})).toEqual({start: '2025-11-17', end: '2026-11-17'});
+    });
+
+    it('never cuts a version off, whatever the period says', () => {
+        expect(compositionAxis(DAYS, {start: '2026-01-01', end: '2026-02-01', all: false})).toEqual({start: '2025-11-17', end: '2026-04-01'});
+    });
+
+    it('stands on the versions alone when the page gives no period', () => {
+        expect(compositionAxis(DAYS)).toEqual({start: '2025-11-17', end: '2026-04-01'});
     });
 });
