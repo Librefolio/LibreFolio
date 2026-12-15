@@ -1309,11 +1309,10 @@ def test_comparison_bars_of_each_calendar_year_compound_back_to_the_difference()
     assert primary_bars - comparison_bars == pytest.approx(output.active_return, rel=1e-12)
 
 
-def test_comparison_year_is_complete_only_when_the_window_reaches_its_end():
-    """A window that reaches 31 December closes the year; one that stops before leaves it open, starred in the chart."""
+def test_comparison_year_is_whole_only_when_its_points_reach_both_ends():
+    """CF-6c2: a window that reaches 31 December does not make a year whole whose quotes stop in February."""
     closed = ComparisonAnalytic().compute(ComparisonParams(comparison_asset_id=COMPARISON_BENCHMARK_ID), years_context(date(2026, 12, 31))).output
-    assert closed.calendar_years[-1].complete is True
-    assert closed.calendar_years[0].complete is False  # still entered late
+    assert [year.complete for year in closed.calendar_years] == [False, False]  # entered on 28 November; quotes to 26 February
 
 
 # --------------------------------------------------------------------------- #
