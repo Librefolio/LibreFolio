@@ -218,7 +218,13 @@
       "revolut_staking_moves": "{count, plural, one {# fila Stake o Unstake no se ha importado} other {# filas Stake o Unstake no se han importado}}: las monedas que pones en staking o retiras del staking siguen siendo tuyas, así que tus posiciones no cambian. Las recompensas de staking se importan en sus propias filas.",
       "revolut_local_time": "{count, plural, one {# fila tiene} other {# filas tienen}} una hora a menos de dos horas de la medianoche. Revolut escribe la hora en tu zona horaria sin decir cuál, y LibreFolio usa el día escrito en el archivo: si tu cuenta de Revolut usa otra zona horaria, {count, plural, one {revísala} other {revísalas}}.",
       "danske_trade_charges_split": "{count, plural, one {# operación: la comisión incluida en su importe se ha convertido en una Comisión aparte, enlazada a la operación.} other {# operaciones: la comisión incluida en su importe se ha convertido en una Comisión aparte, enlazada a cada operación.}} Tu efectivo no cambia.",
-      "danske_trade_charges_included": "Fila {row}: {type, select, SELL {venta} other {compra}} de {name} — el importe incluye la comisión."
+      "danske_trade_charges_included": "Fila {row}: {type, select, SELL {venta} other {compra}} de {name} — el importe incluye la comisión.",
+      "generic_pair_between_brokers": "Fila {row}: un {type} es un par entre dos brókeres, que el CSV genérico no lee. Impórtalo como dos filas sueltas (ADJUSTMENT, o WITHDRAWAL y DEPOSIT), una en cada bróker, y vincúlalas después con las sugerencias de las transacciones en bloque.",
+      "generic_fx_link_missing": "Fila {row}: una fila FX_CONVERSION necesita un link. Escribe el mismo link en sus dos filas.",
+      "generic_fx_link_not_a_pair": "Filas {rows}: el link “{link}” no indica exactamente dos filas FX_CONVERSION, así que no se importa ninguna. Da el mismo link a las dos filas de un mismo cambio.",
+      "generic_link_ignored": "Fila {row}: la columna link solo se lee en una fila FX_CONVERSION, no en una fila {type}; se ignora.",
+      "generic_cost_basis_mode_unknown": "Fila {row}: el cost_basis_mode “{value}” no es auto, auto-detail ni manual, así que la fila no se importa.",
+      "generic_cost_basis_unreadable": "Fila {row}: el cost_basis “{value}” no es un número, así que la fila no se importa."
     },
     "evidenceRowsTitle": "Filas del archivo",
     "evidenceRowCount": "{n} filas",
