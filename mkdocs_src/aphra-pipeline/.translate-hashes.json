@@ -4843,7 +4843,7 @@
     }
   },
   "user/transactions/import/coinbase.en.md": {
-    "md5": "7cd017ec1a4a621de487dea7bde488b1",
+    "md5": "c9a2045bf7533435ab07656160c5617e",
     "langs_done": [
       "es",
       "fr",
@@ -4863,7 +4863,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 210.6,
-        "stamped_at": "2026-12-15T10:16:34.917307+00:00",
+        "stamped_at": "2026-12-15T14:08:17.870362+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -4876,7 +4876,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 209.2,
-        "stamped_at": "2026-12-15T10:16:34.917307+00:00",
+        "stamped_at": "2026-12-15T14:08:17.870362+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -4889,7 +4889,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 140.4,
-        "stamped_at": "2026-12-15T10:16:34.917307+00:00",
+        "stamped_at": "2026-12-15T14:08:17.870362+00:00",
         "stamped_by": "translate-stamp"
       }
     }
