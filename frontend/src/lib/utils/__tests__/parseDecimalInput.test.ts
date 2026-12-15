@@ -597,3 +597,54 @@ describe('decimalDigitCounts — significant digits, as the backend counts them 
         expect(counts?.significantDigits, `B-48: decimalDigitCounts(${JSON.stringify(text)}) publishes no significantDigits, or the wrong count`).toBe(significantDigits);
     });
 });
+
+/**
+ * DF-8 (the developer's decision of 15/12/2026): no column limits the decimal places, only the 15 significant digits a
+ * double keeps. A value read from a file past them is rounded half-even at its 15th (the backend's `round_to_significant`),
+ * an inverted rate is computed on its text at 15 digits, and the arrow keys step a long decimal without a float.
+ */
+describe('DF-8 — 15 significant digits, half-even, on the decimal text', () => {
+    it.each([
+        ['0.02600996', '0.02600996', false],
+        ['0.000000000123456789012345', '0.000000000123456789012345', false],
+        ['1.000000000000000001', '1', true],
+        ['123456789012345.67', '123456789012346', true],
+        ['-0.12345678901234565', '-0.123456789012346', true],
+        ['0.1234567890123445', '0.123456789012344', true],
+        ['0.1234567890123455', '0.123456789012346', true],
+        ['99999999999999999', '100000000000000000', true],
+    ])('roundToSignificantDigits(%s) → %s (rounded: %s)', (value, expected, rounded) => {
+        expect(decimalInput.roundToSignificantDigits(value)).toEqual({value: expected, rounded});
+    });
+
+    it('roundToSignificantDigits: null for a text that is no canonical decimal', () => {
+        expect(decimalInput.roundToSignificantDigits('1e5')).toBeNull();
+        expect(decimalInput.roundToSignificantDigits('abc')).toBeNull();
+    });
+
+    it.each([
+        ['3', '0.333333333333333'],
+        ['7', '0.142857142857143'],
+        ['8', '0.125'],
+        ['0.0001', '10000'],
+    ])('inverseToSignificantDigits(%s) → %s', (value, expected) => {
+        expect(decimalInput.inverseToSignificantDigits(value)).toBe(expected);
+    });
+
+    it.each(['0', '-2', 'abc', ''])('inverseToSignificantDigits(%j) → null', (value) => {
+        expect(decimalInput.inverseToSignificantDigits(value)).toBeNull();
+    });
+
+    it('ratioToSignificantDigits: exact within 15 digits, half-even past them, a carry ends on a round value', () => {
+        expect(decimalInput.ratioToSignificantDigits(2n, 3n)).toBe('0.666666666666667');
+        expect(decimalInput.ratioToSignificantDigits(1n, 8n)).toBe('0.125');
+        expect(decimalInput.ratioToSignificantDigits(99999999999999999n, 10000000000000000n)).toBe('10');
+        expect(decimalInput.ratioToSignificantDigits(0n, 7n)).toBe('0');
+    });
+
+    it('stepDecimalValue keeps every decimal of a long value: no float past 2^53', () => {
+        expect(stepDecimalValue('0.0000000001234567', 1)).toBe('1.0000000001234567');
+        expect(stepDecimalValue('123456789.123456789', -1)).toBe('123456788.123456789');
+        expect(stepDecimalValue('0.0000001', 1, 0.0000001)).toBe('0.0000002');
+    });
+});
