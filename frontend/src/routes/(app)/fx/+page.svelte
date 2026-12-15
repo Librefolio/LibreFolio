@@ -16,6 +16,7 @@
     import Button from '$lib/components/ui/button/Button.svelte';
     import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
     import PageBackButton from '$lib/components/layout/PageBackButton.svelte';
+    import {createFxListSignals} from '$lib/features/fx/list/fxListSignals.svelte';
     import {createFxListCalendar} from '$lib/features/fx/list/fxListCalendar.svelte';
     import FxCard from '$lib/features/fx/FxCard.svelte';
     import type {FxRow} from '$lib/features/fx/FxTable.svelte';
@@ -36,12 +37,9 @@
     import {forgetCalendarConversions, forgetComparedAssetReturns} from '$lib/features/signals/calendarReturnAnswers';
     import {firstDateOf, forgetFirstDate, isFirstDateKnown, rememberFirstDate, rememberNoSeries} from '$lib/stores/firstSeriesDates';
     import {onPricesCaughtUp} from '$lib/features/price-refresh/onPricesCaughtUp';
-    import {comparisonTargetFromStore, ensureComparisonSeries} from '$lib/features/signals/comparisonSeries';
-    import {countedQueue} from '$lib/features/signals/countedQueue';
     import {comparisonTargetIds} from '$lib/utils/reducedPriceQuery';
-    import {buildBackendSignalRequestPlan, getLocalSignalDefinitions, mapSignalInstanceResults, SignalResultState, type RenderedSignal, type SignalConfig, type SignalDefinition, type SignalInstanceResult} from '$lib/features/signals';
-    import {fxPointToLineDataPoint, renderBackendResults, renderLocalSignals, type SignalDataSources} from '$lib/features/signals/chartSignalRendering';
-    import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
+    import {buildBackendSignalRequestPlan, getLocalSignalDefinitions, mapSignalInstanceResults, SignalResultState, type SignalConfig, type SignalDefinition, type SignalInstanceResult} from '$lib/features/signals';
+    import {fxPointToLineDataPoint} from '$lib/features/signals/chartSignalRendering';
     import {asFxSyncBusy, fxSyncBusyFor, fxSyncBusyText, guardedFxSync} from '$lib/features/fx/fxSyncGuard.svelte';
     import {type FxDataPoint, type FxPairConfig, getFxStore, invalidateAllFxStores, loadFxRatesAndSignalsBulk, removeFxStore} from '$lib/features/fx/fxStoreRegistry';
     import {bulkRefusalMessage} from '$lib/api/bulkRefusal';
@@ -207,6 +205,19 @@
         settingsTarget: () => settingsTargetSlug,
         track: (label, load) => pageBusy.track(label, load),
     });
+    // What the cards and their settings window draw from the signals (Y-39a, Y-41): the compared assets' series, the sources, the rendering.
+    const signals = createFxListSignals({
+        pairs: () => pairs,
+        period: () => ({start: dateStart, end: dateEnd}),
+        alive: () => pageAlive,
+        t: () => $_,
+        assets: () => availableAssetsList,
+        settingsTarget: () => settingsTargetSlug,
+        definitions: () => signalDefinitions,
+        definitionsByType: () => signalDefinitionsByType,
+        results: (slug) => signalResultsByPair.get(slug) ?? [],
+    });
+    const {fetchComparisonSeries, getRenderedSignals, resolveGlobalBackendPreview, resolveSettingsBackendPreview, settingsSignalSources} = signals;
     const {cardPrimaryView, handleListPrimaryView, handleCardPrimaryView, fetchCalendarReturns, cardCalendarReturn, cardCalendarOverlays, resolveCalendarPreview} = calendar;
 
     // Filter bar adaptive layout is now owned by PageToolbar (shared with dashboard/broker-detail/
@@ -814,119 +825,6 @@
     }
 
     // =========================================================================
-    // The comparisons with an asset (Y-41)
-    // =========================================================================
-
-    /**
-     * Bumped when asset series reach the cache: the price stores are not reactive, so what reads them (the cards' signals)
-     * reads this too, and draws again.
-     */
-    let comparisonSeriesVersion = $state(0);
-    let comparisonSeriesLoading = $state(0);
-    /** One load at a time; a load that is not silent counts from its call (FB-7e): queued behind a silent one (a price
-     * catch-up), the page says busy for the whole wait — a settings save and its preview start such loads. */
-    const comparisonSeriesQueue = countedQueue((delta) => (comparisonSeriesLoading += delta));
-
-    /**
-     * The daily series of the assets the cards compare (`comparisonSeries.ts`): one request for all of them, only for the
-     * cards that have such a comparison, and only for what the cache does not cover (the asset detail page fills the same
-     * cache). `extraIds` adds assets the settings window is about to draw. Never throws.
-     */
-    function fetchComparisonSeries(extraIds: readonly number[] = [], silent = false): Promise<void> {
-        // One at a time: a call that follows another finds what it loaded in the cache, and asks nothing twice.
-        return comparisonSeriesQueue.run(() => loadComparisonSeries(extraIds), !silent);
-    }
-
-    async function loadComparisonSeries(extraIds: readonly number[]) {
-        const sessionGeneration = getClientSessionGeneration();
-        const ids = new Set(extraIds);
-        for (const pair of pairs) {
-            for (const id of comparisonTargetIds(getSettingsForPair(pair.config.slug, 'fx').signals, 0)) ids.add(id);
-        }
-        const assets = [...ids].flatMap((id) => {
-            const asset = availableAssetsList.find((candidate) => candidate.id === id);
-            return asset?.currency ? [{id, currency: asset.currency}] : [];
-        });
-        if (assets.length === 0) return;
-        const range = {start: dateStart, end: dateEnd};
-        await ensureComparisonSeries(assets, range);
-        if (pageAlive && isClientSessionCurrent(sessionGeneration)) comparisonSeriesVersion++;
-    }
-
-    /** An asset the settings window draws and the cache lacks is asked once per range, as the list of assets asks a target (Z-29d). */
-    const wantedForPreview = new Set<string>();
-    function wantComparisonSeries(assetId: number) {
-        const key = `${assetId}|${dateStart}|${dateEnd}`;
-        if (wantedForPreview.has(key)) return;
-        wantedForPreview.add(key);
-        // Read from a derived: the load starts after it, never inside it.
-        queueMicrotask(() => void fetchComparisonSeries([assetId]));
-    }
-
-    /**
-     * Where the cards — and their settings preview — get the series their saved comparisons read (Y-39a, Y-41): an FX
-     * pair from the FX stores, straight, each signal turning its pair by its own `_inverted`; an asset from the price
-     * cache, its daily series in its own currency (`comparisonSeries.ts`, as the FX detail page draws it). With `readMissing`
-     * (the settings window) an asset the cache lacks is asked.
-     */
-    function signalSourcesFor(readMissing: boolean): SignalDataSources {
-        return {
-            fxPairData: (pairSlug) =>
-                getFxStore(pairSlug)
-                    .getAllSorted()
-                    .map((point) => fxPointToLineDataPoint(point, false)),
-            comparisonTarget: (assetId) => {
-                void comparisonSeriesVersion;
-                const asset = availableAssetsList.find((candidate) => candidate.id === assetId);
-                if (!asset?.currency) return null;
-                const target = comparisonTargetFromStore({id: asset.id, currency: asset.currency, display_name: asset.display_name, icon_url: asset.icon_url, asset_type: asset.asset_type});
-                if (!target && readMissing) wantComparisonSeries(assetId);
-                return target;
-            },
-        };
-    }
-    const fxListSignalSources = signalSourcesFor(false);
-    const settingsSignalSources = signalSourcesFor(true);
-
-    /**
-     * Render overlay signals for a pair. Called by FxCard reactively whenever
-     * cardViewMode or inverted changes. Receives absolute chart data (post-inversion).
-     */
-    function getRenderedSignals(slug: string, absoluteData: LineDataPoint[], vm: 'absolute' | 'percentage'): RenderedSignal[] {
-        // Access version to trigger reactivity
-        void getSettingsVersion();
-        const settings = getSettingsForPair(slug, 'fx');
-        if (!settings.signals.length) return [];
-        return [...renderLocalSignals(settings.signals, signalDefinitionsByType, absoluteData, vm, fxListSignalSources), ...renderBackendResults(settings.signals, signalResultsByPair.get(slug) ?? [], signalDefinitionsByType, absoluteData, vm, (key) => $_(key))];
-    }
-
-    /**
-     * Global (filter-bar) mode: compute backend overlay signals live on the
-     * modal's synthetic preview curve, so indicators like SMA render in the
-     * preview without a real pair. Backend indicators can't run in the browser.
-     */
-    async function resolveGlobalBackendPreview(configs: SignalConfig[], points: LineDataPoint[], viewMode: 'absolute' | 'percentage'): Promise<RenderedSignal[]> {
-        const plan = buildBackendSignalRequestPlan(configs, signalDefinitions);
-        if (plan.requests.length === 0 || points.length === 0) return [];
-        const response = await zodiosApi.compute_signal_preview_api_v1_signals_preview_post({
-            domain: 'fx',
-            points: points.map((point) => ({date: point.date, value: point.value})),
-            signals: plan.requests,
-        });
-        const mapped = mapSignalInstanceResults(configs, plan, response.signals ?? []);
-        return renderBackendResults(configs, mapped, signalDefinitionsByType, points, viewMode, (key) => $_(key));
-    }
-
-    function resolveSettingsBackendPreview(viewMode: 'absolute' | 'percentage'): RenderedSignal[] {
-        if (!settingsTargetSlug) return [];
-        const pair = pairs.find((item) => item.config.slug === settingsTargetSlug);
-        if (!pair?.data.length) return [];
-        const inverted = isCardInverted(settingsTargetSlug);
-        const absoluteData = pair.data.map((point) => fxPointToLineDataPoint(point, inverted));
-        return getRenderedSignals(settingsTargetSlug, absoluteData, viewMode);
-    }
-
-    // =========================================================================
     // Actions
     // =========================================================================
 
@@ -1219,7 +1117,7 @@
      */
     // The cards' rolling returns are a load wave too (Y-40): `data-busy` holds until they are in.
     // The assets the cards compare are one too (Y-41), and the asset list that lets them be asked (FB-7d).
-    let busy = $derived(loading || assetListLoading || periodChangesLoading || comparisonSeriesLoading > 0 || pairs.some((p) => p.loading) || calendar.loading);
+    let busy = $derived(loading || assetListLoading || periodChangesLoading || signals.loading || pairs.some((p) => p.loading) || calendar.loading);
 </script>
 
 <div class="space-y-6 text-lf-primary" aria-busy={busy} data-busy={busy ? 'true' : 'false'} data-testid="fx-page">
