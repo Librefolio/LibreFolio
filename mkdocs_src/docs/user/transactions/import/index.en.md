@@ -12,7 +12,7 @@ Pick your broker to see which file to export and what to watch out for. Importer
 maturing carry a label:
 
 - 🔬 **Alpha** — a first version, built with a user who shares real exports and helps refine it: check every row;
-- 🧪 **Beta** — built from sample files found online, with no user to confirm them: unusual cases may be missed.
+- 🧪 **Beta** — built from sample files found online, with no user to confirm them: unusual cases may be missed. A row it cannot read safely is left out of the import, and the warning links to a report form: telling us helps the importer become stable.
 
 Importers without a label are built on real exports from users and cover their cases without doubts.
 
