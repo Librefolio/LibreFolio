@@ -242,7 +242,7 @@ class IBKRBrokerProvider(BRIMProvider):
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         # Convert raw dict to BRIMExtractedAssetInfo
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
@@ -272,7 +272,8 @@ class IBKRBrokerProvider(BRIMProvider):
     def plugin_version(self) -> str:
         # 1.1.0 — the rows left out (no ISIN, unknown direction, unreadable date) are listed in shared notices with the link to open an issue (W-B87).
         # 1.2.0 — project 66, P4: a fee or a tax is linked to the booking of its own row.
-        return "1.2.0"
+        # 1.2.1 — «no valid transactions» carries a code (``io.coded``), its text unchanged.
+        return "1.2.1"
 
     @property
     def docs_url(self) -> Optional[str]:

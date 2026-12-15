@@ -169,7 +169,8 @@ class DeblockBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
-        return "1.0.0"
+        # 1.0.1 — «no valid transactions» carries a code (``io.coded``), its text unchanged.
+        return "1.0.1"
 
     @property
     def docs_url(self) -> Optional[str]:
@@ -318,7 +319,7 @@ class DeblockBrokerProvider(BRIMProvider):
 
         warnings.extend(skips.notices())
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
         extracted_assets = {fake_id: BRIMExtractedAssetInfo(extracted_symbol=symbol, extracted_isin=None, extracted_name=None) for symbol, fake_id in extracted.items()}
         logger.info("Deblock file parsed", transaction_count=len(transactions), warning_count=len(warnings), asset_count=len(extracted_assets))
         return BRIMParseOutput(transactions=transactions, warnings=warnings, validation_issues=validation_issues, extracted_assets=extracted_assets)

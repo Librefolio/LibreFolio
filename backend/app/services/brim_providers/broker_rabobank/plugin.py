@@ -123,6 +123,11 @@ class RabobankBrokerProvider(BRIMProvider):
         return "/mkdocs/user/transactions/import/rabobank/"
 
     @property
+    def plugin_version(self) -> str:
+        # 1.0.1 — the rows it leaves out are reported with the shared notices (``RowSkips``), grouped by reason, with the invitation to open an issue (beta); «no valid transactions» carries a code (``io.coded``).
+        return "1.0.1"
+
+    @property
     def is_beta(self) -> bool:
         """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
         return True
@@ -142,6 +147,7 @@ class RabobankBrokerProvider(BRIMProvider):
         """Parse Rabobank CSV export file."""
         transactions: List[TXCreateItem] = []
         warnings: List[str] = []
+        skips = io.RowSkips()
         validation_issues: List[BRIMValidationIssue] = []
         extracted_assets: Dict[int, Dict[str, Optional[str]]] = {}
         asset_to_fake_id: Dict[str, int] = {}
@@ -150,6 +156,7 @@ class RabobankBrokerProvider(BRIMProvider):
         try:
             with self._open_text(file_path, newline="") as f:
                 reader = csv.DictReader(f, delimiter=";")
+                skips.set_headers(reader.fieldnames)
                 row_num = 1
 
                 if reader.fieldnames != EXPECTED_HEADER:
@@ -160,18 +167,18 @@ class RabobankBrokerProvider(BRIMProvider):
 
                     amount = _parse_rabobank_number(row.get(COL_AMOUNT, ""))
                     if amount is None:
-                        warnings.append(f"Row {row_num}: invalid amount, skipping")
+                        skips.unreadable(row_num, row, "invalid amount")
                         continue
 
                     tx_type_raw = row.get(COL_TYPE, "").strip()
                     tx_type = _map_rabobank_type(tx_type_raw, amount)
                     if not tx_type:
-                        warnings.append(f"Row {row_num}: unknown type '{tx_type_raw}', skipping")
+                        skips.unknown(row_num, row, f"unknown type: '{tx_type_raw}'")
                         continue
 
                     tx_date = _parse_rabobank_date(row.get(COL_DATE, ""))
                     if not tx_date:
-                        warnings.append(f"Row {row_num}: invalid date, skipping")
+                        skips.unreadable(row_num, row, "invalid date")
                         continue
 
                     name = row.get(COL_NAME, "").strip()
@@ -182,7 +189,7 @@ class RabobankBrokerProvider(BRIMProvider):
                     asset_id = None
                     if tx_type in (TransactionType.BUY, TransactionType.SELL, TransactionType.DIVIDEND):
                         if not isin:
-                            warnings.append(f"Row {row_num}: {tx_type.value} requires ISIN, skipping")
+                            skips.unreadable(row_num, row, f"{tx_type.value} requires ISIN")
                             continue
 
                         if isin in asset_to_fake_id:
@@ -241,7 +248,7 @@ class RabobankBrokerProvider(BRIMProvider):
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
             fake_id: BRIMExtractedAssetInfo(
@@ -261,7 +268,7 @@ class RabobankBrokerProvider(BRIMProvider):
 
         return BRIMParseOutput(
             transactions=transactions,
-            warnings=warnings,
+            warnings=[*warnings, *skips.notices()],
             validation_issues=validation_issues,
             extracted_assets=extracted_assets_typed,
         )
