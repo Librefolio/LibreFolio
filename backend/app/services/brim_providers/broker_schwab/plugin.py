@@ -25,13 +25,16 @@ This plugin parses CSV exports from Charles Schwab.
 - Stock Split / Reverse Split / Stock Merger / Name Change / Spin-Off
 - Journaled Shares / Conversion / Internal Transfer / Stock Div Dist
 
+**Fees:** a non-zero ``Fees & Comm`` is a ``FEE`` row linked to its operation. ``Amount`` is net of it, so the
+operation's cash is ``Amount`` without the fee.
+
 **Columns:**
 - Date: MM/DD/YYYY
 - Action: Transaction type
 - Symbol: Asset ticker
 - Description: Asset name
 - Quantity: Number of shares
-- Amount: Total value (with $)
+- Amount: Cash that moved, net of fees (with $)
 - Fees & Comm: Commission
 """
 
@@ -39,8 +42,7 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -55,8 +57,11 @@ from backend.app.schemas.brim import (
 )
 from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
+from backend.app.schemas.transactions.type_metadata import charge_parent_types
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers import _brim_io as io
+from backend.app.services.brim_providers._brim_io import cash_without_charge
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -131,35 +136,15 @@ def _parse_schwab_date(value: str) -> Optional[date_type]:
     date (first date) is used.
     """
     value = value.strip()
-    if not value:
-        return None
-
     # Strip " as of MM/DD/YYYY" suffix if present (corporate action settlement date)
     if " as of " in value:
         value = value.split(" as of ")[0].strip()
-
-    try:
-        return datetime.strptime(value, "%m/%d/%Y").date()
-    except ValueError:
-        return None
+    return io.read_date(value, ("%m/%d/%Y",))
 
 
 def _parse_schwab_amount(value: str) -> Optional[Decimal]:
     """Parse Schwab amount ($1,234.56 format)."""
-    value = value.strip()
-    if not value:
-        return None
-
-    # Remove $ and quotes
-    value = value.replace("$", "").replace('"', "")
-
-    # Remove thousands separator (but keep decimal point)
-    value = value.replace(",", "")
-
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="groups", drop='$"')
 
 
 # =============================================================================
@@ -192,32 +177,23 @@ class SchwabBrokerProvider(BRIMProvider):
         return 100
 
     @property
+    def plugin_version(self) -> str:
+        # 1.2.0 — a dividend with no ticker, read as interest, has no asset (it got one with an empty symbol).
+        # 1.1.0 — an operation's cash is «Amount» without «Fees & Comm», and the fee is linked to the operation.
+        return "1.2.0"
+
+    @property
     def icon_url(self) -> str:
         return "https://www.schwab.com/favicon.ico"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Schwab format by checking for distinctive headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-
-        try:
-            content = self._read_file_head(file_path, num_lines=3)
-            first_line = content.split("\n")[0].lower() if content else ""
-
-            # Schwab specific columns
-            required = [
-                "date",
-                "action",
-                "symbol",
-                "description",
-                "quantity",
-                "fees & comm",
-                "amount",
-            ]
-            return all(col in first_line for col in required)
-
-        except Exception:
-            return False
+        return io.first_line_has(file_path, ("date", "action", "symbol", "description", "quantity", "fees & comm", "amount"))
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row loop: validation guards and per-type field mapping, no nested logic
         """Parse Charles Schwab CSV export file."""
@@ -294,6 +270,7 @@ class SchwabBrokerProvider(BRIMProvider):
                                 warnings.append(f"Row {row_num}: {tx_type.value} requires asset, skipping")
                                 continue
 
+                    if symbol and (asset_required or asset_optional):
                         if symbol in asset_to_fake_id:
                             asset_id = asset_to_fake_id[symbol]
                         else:
@@ -338,7 +315,12 @@ class SchwabBrokerProvider(BRIMProvider):
                     if is_corporate:
                         tx_tags.append("corporate-action")
 
-                    self._create_transaction(
+                    # «Amount» is net of «Fees & Comm», which has its own row below.
+                    fees = _parse_schwab_amount(row.get(COL_FEES, ""))
+                    if fees and amount and tx_type in charge_parent_types():
+                        amount = cash_without_charge(amount, fees) or amount
+
+                    operation = self._create_transaction(
                         row_num=row_num,
                         transactions=transactions,
                         validation_issues=validation_issues,
@@ -354,9 +336,9 @@ class SchwabBrokerProvider(BRIMProvider):
                     )
 
                     # Handle fees as separate transaction
-                    fees = _parse_schwab_amount(row.get(COL_FEES, ""))
                     if fees and fees != 0:
-                        self._create_transaction(
+                        self._create_charge_of(
+                            operation,
                             row_num=row_num,
                             transactions=transactions,
                             validation_issues=validation_issues,

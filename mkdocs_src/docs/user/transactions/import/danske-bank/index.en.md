@@ -1,8 +1,10 @@
 # 📥 <img src="https://danskebank.fi/favicon.ico" alt=""> Danske Bank
 
-This guide comes from the exports of a single account, shared in
-[issue #26](https://github.com/Librefolio/LibreFolio/issues/26). If your files look different, or a row is imported
-in a way that looks wrong, please open a new issue and mention #26.
+!!! warning "Alpha — built with a user, being refined"
+
+    This plugin is a **first version**, built on the exports of a single account, shared in
+    [issue #26](https://github.com/Librefolio/LibreFolio/issues/26). Check every imported row. If your files look
+    different, or a row is imported in a way that looks wrong, please open a new issue and mention #26.
 
 LibreFolio imports the **equity savings account** (*osakesäästötili*) of **Danske Bank Finland**. The bank splits it
 into **two exports**, and neither is enough on its own:
@@ -136,7 +138,7 @@ arrives deselected as a [duplicate](../index.md#duplicate-detection).
 ### 🧾 Rows left out and warnings
 
 **Every row is accounted for.** A row left out, such as a trade paid after the statement ends, is counted in the
-set's detail with its reason. The importer's notices list it, in **Finnish** like the files.
+set's detail with its reason. The importer's notices list it.
 
 A row with a status LibreFolio does not know comes with a **warning** and a link to open an issue on GitHub: please
 open one. If the row is a real movement, add it by hand meanwhile. The

@@ -1,0 +1,680 @@
+{
+  "format": "lf-brim-previous-output/1",
+  "comment": "Output of the plugin BEFORE its project-66 lot changed it (P2 contract §2.1). Never re-take it after the code change.",
+  "plugin_code": "broker_etoro",
+  "plugin_version": "1.4.0",
+  "source_head": "381bdc5b6",
+  "captured_on": "2026-12-14",
+  "sample": "broker_etoro/sample_reports/etoro-export.csv",
+  "sample_sha256": "4a51fa46b37e5a6b7bd97102ae88f5e84f3943f5460348890d2eb2f19d33c4ab",
+  "extracted_assets": {
+    "2147483647": {
+      "extracted_symbol": "NKE",
+      "extracted_isin": null,
+      "extracted_name": null,
+      "notices": []
+    },
+    "2147483646": {
+      "extracted_symbol": "LRCX",
+      "extracted_isin": null,
+      "extracted_name": null,
+      "notices": []
+    },
+    "2147483645": {
+      "extracted_symbol": "NXPI",
+      "extracted_isin": null,
+      "extracted_name": null,
+      "notices": []
+    },
+    "2147483644": {
+      "extracted_symbol": "OLED",
+      "extracted_isin": null,
+      "extracted_name": null,
+      "notices": []
+    },
+    "2147483643": {
+      "extracted_symbol": "AMAT",
+      "extracted_isin": null,
+      "extracted_name": null,
+      "notices": []
+    },
+    "2147483642": {
+      "extracted_symbol": "AMD",
+      "extracted_isin": null,
+      "extracted_name": null,
+      "notices": []
+    },
+    "2147483641": {
+      "extracted_symbol": "SLAB",
+      "extracted_isin": null,
+      "extracted_name": null,
+      "notices": []
+    },
+    "2147483640": {
+      "extracted_symbol": "SWKS",
+      "extracted_isin": null,
+      "extracted_name": null,
+      "notices": []
+    },
+    "2147483639": {
+      "extracted_symbol": "DIS",
+      "extracted_isin": null,
+      "extracted_name": null,
+      "notices": []
+    },
+    "2147483638": {
+      "extracted_symbol": "HST",
+      "extracted_isin": null,
+      "extracted_name": null,
+      "notices": []
+    },
+    "2147483637": {
+      "extracted_symbol": "KER",
+      "extracted_isin": null,
+      "extracted_name": null,
+      "notices": []
+    },
+    "2147483636": {
+      "extracted_symbol": "HNKE",
+      "extracted_isin": null,
+      "extracted_name": null,
+      "notices": []
+    }
+  },
+  "transactions": [
+    {
+      "asset_id": null,
+      "type": "INTEREST",
+      "date": "2024-01-01",
+      "quantity": "0",
+      "cash": {
+        "code": "USD",
+        "amount": "0.08"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "interest payment",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483647,
+      "type": "DIVIDEND",
+      "date": "2024-01-02",
+      "quantity": "0",
+      "cash": {
+        "code": "USD",
+        "amount": "0.17"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "dividend: NKE/USD",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483647,
+      "type": "DIVIDEND",
+      "date": "2024-01-02",
+      "quantity": "0",
+      "cash": {
+        "code": "USD",
+        "amount": "0.16"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "dividend: NKE/USD",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483646,
+      "type": "DIVIDEND",
+      "date": "2024-01-03",
+      "quantity": "0",
+      "cash": {
+        "code": "USD",
+        "amount": "0.51"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "dividend: LRCX/USD",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": null,
+      "type": "FEE",
+      "date": "2024-01-03",
+      "quantity": "0",
+      "cash": {
+        "code": "USD",
+        "amount": "-1.36"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "withdrawal conversion fee: -",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": null,
+      "type": "WITHDRAWAL",
+      "date": "2024-01-03",
+      "quantity": "0",
+      "cash": {
+        "code": "USD",
+        "amount": "-100.11"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "withdraw request: -",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483645,
+      "type": "DIVIDEND",
+      "date": "2024-01-07",
+      "quantity": "0",
+      "cash": {
+        "code": "USD",
+        "amount": "0.28"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "dividend: NXPI/USD",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483645,
+      "type": "DIVIDEND",
+      "date": "2024-01-07",
+      "quantity": "0",
+      "cash": {
+        "code": "USD",
+        "amount": "0.04"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "dividend: NXPI/USD",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483644,
+      "type": "SELL",
+      "date": "2024-01-09",
+      "quantity": "-0.102626",
+      "cash": {
+        "code": "USD",
+        "amount": "18.43"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "position closed: OLED/USD",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483643,
+      "type": "SELL",
+      "date": "2024-01-09",
+      "quantity": "-0.002556",
+      "cash": {
+        "code": "USD",
+        "amount": "0.38"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "position closed: AMAT/USD",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483642,
+      "type": "BUY",
+      "date": "2024-01-09",
+      "quantity": "0.337209",
+      "cash": {
+        "code": "USD",
+        "amount": "-49.88"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "open position: AMD/USD",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483641,
+      "type": "BUY",
+      "date": "2024-01-09",
+      "quantity": "0.219575",
+      "cash": {
+        "code": "USD",
+        "amount": "-27.37"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "open position: SLAB/USD",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483640,
+      "type": "BUY",
+      "date": "2024-01-09",
+      "quantity": "0.888488",
+      "cash": {
+        "code": "USD",
+        "amount": "-93.62"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "open position: SWKS/USD",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483639,
+      "type": "DIVIDEND",
+      "date": "2024-01-10",
+      "quantity": "0",
+      "cash": {
+        "code": "USD",
+        "amount": "0.14"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "dividend: DIS/USD",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483639,
+      "type": "DIVIDEND",
+      "date": "2024-01-10",
+      "quantity": "0",
+      "cash": {
+        "code": "USD",
+        "amount": "0.29"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "dividend: DIS/USD",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483638,
+      "type": "DIVIDEND",
+      "date": "2024-01-16",
+      "quantity": "0",
+      "cash": {
+        "code": "USD",
+        "amount": "0.07"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "dividend: HST/USD",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483642,
+      "type": "SELL",
+      "date": "2024-01-16",
+      "quantity": "-0.388423",
+      "cash": {
+        "code": "USD",
+        "amount": "61.27"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "position closed: AMD/USD",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483637,
+      "type": "DIVIDEND",
+      "date": "2024-01-17",
+      "quantity": "0",
+      "cash": {
+        "code": "EUR",
+        "amount": "0.03"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "dividend: KER/EUR",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483637,
+      "type": "DIVIDEND",
+      "date": "2024-01-17",
+      "quantity": "0",
+      "cash": {
+        "code": "EUR",
+        "amount": "0.01"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "dividend: KER/EUR",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483637,
+      "type": "DIVIDEND",
+      "date": "2024-01-17",
+      "quantity": "0",
+      "cash": {
+        "code": "EUR",
+        "amount": "0.01"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "dividend: KER/EUR",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483647,
+      "type": "BUY",
+      "date": "2020-04-14",
+      "quantity": "0.398451",
+      "cash": {
+        "code": "USD",
+        "amount": "-100.00"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "open position: NKE/USD",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": null,
+      "type": "FEE",
+      "date": "2020-04-15",
+      "quantity": "0",
+      "cash": {
+        "code": "USD",
+        "amount": "-0.10"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "overnight fee: Daily",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483647,
+      "type": "BUY",
+      "date": "2020-05-18",
+      "quantity": "65.359477",
+      "cash": {
+        "code": "USD",
+        "amount": "-200.00"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "open position: NKE/USD",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": null,
+      "type": "FEE",
+      "date": "2020-05-19",
+      "quantity": "0",
+      "cash": {
+        "code": "USD",
+        "amount": "-0.31"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "overnight fee: Daily",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": null,
+      "type": "INTEREST",
+      "date": "2020-05-20",
+      "quantity": "0",
+      "cash": {
+        "code": "USD",
+        "amount": "0.21"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "overnight refund: Daily",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483647,
+      "type": "SELL",
+      "date": "2020-05-20",
+      "quantity": "-65.359477",
+      "cash": {
+        "code": "USD",
+        "amount": "392.16"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "position closed: NKE/USD",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    },
+    {
+      "asset_id": 2147483636,
+      "type": "TAX",
+      "date": "2025-07-10",
+      "quantity": "0",
+      "cash": {
+        "code": "USD",
+        "amount": "-6.97"
+      },
+      "link_uuid": null,
+      "ref": null,
+      "parent_ref": null,
+      "parent_transaction_id": null,
+      "tags": [
+        "import",
+        "etoro"
+      ],
+      "description": "sdrt: HNKE/USD",
+      "cost_basis_override": null,
+      "cost_basis_mode": null,
+      "asset_event_id": null
+    }
+  ]
+}

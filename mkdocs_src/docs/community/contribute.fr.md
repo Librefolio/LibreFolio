@@ -33,7 +33,7 @@ LibreFolio utilise un [Système de Registre & Plugins](../developer/architecture
 | 💱 **FX** | [Guide Plugin FX](../developer/architecture/patterns/fx_plugin_guide.md) | Ajouter un nouveau fournisseur de taux de change |
 | 📊 **Signaux Techniques** | [Guide Plugin Signaux](../developer/architecture/patterns/signal_plugin_guide/index.md) | Ajouter des indicateurs backend avec des paramètres pilotés par schéma, des sorties, des seuils et un style de graphique |
 
-* **Si vous n'êtes pas développeur** : vous pouvez demander un nouveau plugin en remplissant notre [Formulaire de Demande de Plugin](https://github.com/Librefolio/LibreFolio/issues/new?template=plugin_request.yml). En plus des détails de la demande, il est nécessaire de fournir des exemples réels et anonymisés (par exemple, des fichiers CSV ou Excel) du rapport de votre courtier.
+* **Si vous n'êtes pas développeur** : vous pouvez demander un nouveau plugin en remplissant notre [Formulaire de Demande de Plugin](https://github.com/Librefolio/LibreFolio/issues/new?template=plugin_request.yml). En plus des détails de la demande, il nous faut un exemple masqué (par exemple, un fichier CSV ou Excel) du rapport de votre courtier pour en comprendre le format : le formulaire explique comment le masquer et à qui l'envoyer par e-mail, sans jamais le joindre en public.
 * **Si vous êtes développeur** : vous pouvez procéder directement de votre côté à leur implémentation. Consultez le [Guide du Registry & Plugin System](../developer/architecture/patterns/registry_pattern.md), puis suivez le guide pertinent ci-dessus — y compris le [Guide Plugin Signaux](../developer/architecture/patterns/signal_plugin_guide/index.md) pour les nouveaux indicateurs techniques.
 
 ### :art: Idées UI/UX

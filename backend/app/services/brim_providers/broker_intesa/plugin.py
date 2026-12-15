@@ -58,6 +58,7 @@ from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.brim_providers._brim_output import attach_maturity_notices
+from backend.app.services.financial_math.trade_amount import unit_price_on_quote_axis
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -374,7 +375,7 @@ class IntesaSanpaoloBrokerProvider(BRIMProvider):
             # basis. The snapshot instead reports a TOTAL ``Controvalore di carico
             # fiscale €`` → divide by quantity to store the per-unit value, rounded explicitly to what the column
             # keeps (C-97, decision D6): a quotient such as 1000 / 3 has no end, and the batch refuses more digits.
-            unit_cost = round_computed_value(cost / qty, Transaction, "cost_basis_override") if (cost is not None and qty and qty > 0) else None
+            unit_cost = round_computed_value(unit_price_on_quote_axis(qty, cost, None), Transaction, "cost_basis_override") if (cost is not None and qty and qty > 0) else None
             cost_override = Currency(code="EUR", amount=unit_cost) if unit_cost is not None else None
             if cost_override is None:
                 warnings.append(f"Titolo '{asset['name']}': nessun costo fiscale nello snapshot; rettifica creata senza override del costo")

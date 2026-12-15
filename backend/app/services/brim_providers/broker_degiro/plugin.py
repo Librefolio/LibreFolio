@@ -54,7 +54,6 @@ import unicodedata
 import uuid
 from dataclasses import dataclass
 from datetime import date as date_type
-from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -68,7 +67,7 @@ from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
-from backend.app.services.brim_providers._brim_io import read_rows, to_decimal_it, to_decimal_plain
+from backend.app.services.brim_providers._brim_io import read_date, read_rows, to_decimal_it, to_decimal_plain
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -252,13 +251,7 @@ def _fold(text: str) -> str:
 
 def _parse_degiro_date(value: str) -> Optional[date_type]:
     """Parse DEGIRO's date (DD-MM-YYYY)."""
-    value = (value or "").strip()
-    if not value:
-        return None
-    try:
-        return datetime.strptime(value, DATE_FORMAT).date()
-    except ValueError:
-        return None
+    return read_date((value or "").strip(), (DATE_FORMAT,))
 
 
 def _certain_mark(text: str) -> Optional[str]:

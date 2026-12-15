@@ -28,6 +28,9 @@
  *   - the summary row of the Targets step (TL-4 of project 67, `limitSums.ts`): the limits the user types, summed — an
  *     amount as typed, a percentage as its share of the preview's total. Drawn only: the verdict on the minimums is the
  *     backend's `limit_problems`.
+ *   - the info tooltip of an FX_CONVERSION pair (DEC-4 of release 1.5, `fxConversionHelper.ts`): the implied rate, one
+ *     quotient of the two amounts the user types, and its spread from the market rate already on the page — null, «—»,
+ *     without a usable market rate.
  *
  * Each exception must be declared where it lives. The documentation named the four files while the code declared none
  * of them (plan 43, `plan-phase00FinancialMathHome.prompt.md:1494`): this gate was written red against that state, and
@@ -74,8 +77,11 @@
  *
  * ## Adding an exception
  *
- * Only an interactive measure qualifies: a value the user shapes on a chart or a table (the points picked, the
- * parameters set, the lots chosen), which no backend field can hold. Anything else shows the backend's field. To add
+ * Only an interactive measure qualifies: a value the user shapes on a chart, a table or a form (the points picked, the
+ * parameters set, the lots chosen, the figures typed), which no backend field can hold. The line, in one sentence
+ * (DEC-4 of release 1.5): a calculation stays in the frontend only if the user sees it change in real time as they type
+ * or choose; if it waits for the backend's data anyway, it belongs to the backend. Anything else shows the backend's
+ * field. To add
  * one, in the same change: the tag and its description in the module's leading JSDoc block, the file in
  * DECLARED_EXCEPTIONS below, and the file named in rule 6 of `financial_math/layer_rules.md`. A tag without an entry fails (B); an
  * entry without a tag fails (A), and so does an entry whose file is gone. Every entry also says whether its measure
@@ -124,6 +130,7 @@ const POSITIONS_SERIES = 'src/lib/features/dashboard/positionsSeries.ts';
 const TRADE_AMOUNT = 'src/lib/features/transactions/form/txTradeAmount.ts';
 const ACCEPTABLE_COST = 'src/lib/features/tools/pac-allocator/planner/acceptableCost.ts';
 const LIMIT_SUMS = 'src/lib/features/tools/pac-allocator/planner/limitSums.ts';
+const FX_CONVERSION = 'src/lib/features/fx/fxConversionHelper.ts';
 
 interface DeclaredException {
     /** Relative to `frontend/`. */
@@ -154,6 +161,7 @@ const DECLARED_EXCEPTIONS: readonly DeclaredException[] = [
     {file: TRADE_AMOUNT, annualizes: false, measure: "W5-9 (#47), the transaction form: the trade's amount from the unit price the user types, or the unit price from the amount — one product or one quotient, exact decimals"},
     {file: ACCEPTABLE_COST, annualizes: false, measure: "R1-F (b) of project 67, the Rebalancer's Strategy step: the table «Maximum acceptable cost» (2·λ·d²/F on the preview's total and the levels' λ) and the «Custom» λ from the euros the user types"},
     {file: LIMIT_SUMS, annualizes: false, measure: "TL-4 of project 67, the Targets step's summary row: the minimums typed together and the maximums typed together, an amount as typed and a percentage as share × the preview's total"},
+    {file: FX_CONVERSION, annualizes: false, measure: "DEC-4 of release 1.5, the FX_CONVERSION pair's tooltip: the implied rate from the two amounts the user types, and its spread from the market rate on the page"},
 ];
 
 const DECLARED_FILES: ReadonlySet<string> = new Set(DECLARED_EXCEPTIONS.map((entry) => entry.file));

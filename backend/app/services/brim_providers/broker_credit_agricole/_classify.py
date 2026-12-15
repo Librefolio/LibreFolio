@@ -73,6 +73,7 @@ def resolve_currency(row: Sequence, divisa_cols: Sequence[int], default: str = "
 # ISIN pattern used to decide whether an income row names a security. Both bond
 # coupons (``CEDOLA:… ISIN …``) and dividends reference their security by ISIN and
 # are linked to it; bank credit interest carries no ISIN and stays unallocated.
+# A search inside the description, without the check digit of ``isin_shaped``: the sample exports carry placeholder ISINs.
 ISIN_RE = re.compile(r"\b[A-Z]{2}[A-Z0-9]{9}[0-9]\b")
 
 # Causali whose rows are coupon/dividend income (cash in, unless clawed back).

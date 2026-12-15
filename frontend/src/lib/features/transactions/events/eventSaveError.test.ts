@@ -130,7 +130,7 @@ describe('existingEvents', () => {
         ['EVENT_IN_USE', refusal(409, 'EVENT_IN_USE', {asset_id: 7, item_index: 0, events: [{id: 41, date: '2026-03-16', type: 'DIVIDEND', linked_transactions: 2}]})],
         ['EVENT_NOT_DELETABLE', refusal(400, 'EVENT_NOT_DELETABLE', {asset_id: 7, item_index: 0, ids: [41]})],
         // C-97b guard: a 400 listing events too, the ones whose value has too many digits.
-        ['EVENT_TOO_MANY_DIGITS', refusal(400, 'EVENT_TOO_MANY_DIGITS', {asset_id: 7, item_index: 0, max_decimal_places: 6, max_significant_digits: 15, events: [{event_index: 0, date: '2026-01-15', type: 'DIVIDEND'}]})],
+        ['EVENT_TOO_MANY_DIGITS', refusal(400, 'EVENT_TOO_MANY_DIGITS', {asset_id: 7, item_index: 0, max_significant_digits: 15, max_integer_digits: 12, events: [{event_index: 0, date: '2026-01-15', type: 'DIVIDEND'}]})],
         ['a string detail', apiError(409, 'Conflict')],
         ['an error with no response', new Error('Network Error')],
     ])('is null for %s', (_label, err) => {
@@ -338,26 +338,25 @@ describe('eventSaveErrorMessage — the refusals of the deletions (E1b)', () => 
 
 /**
  * C-97b — a value with more digits than an event keeps. C-97a refuses an event value over what
- * `AssetEvent.value` keeps — 6 decimal places, 15 significant digits — with 400
- * EVENT_TOO_MANY_DIGITS and rounds nothing (`event_store._reject_too_many_digits`):
- * `params = {asset_id, item_index, max_decimal_places, max_significant_digits, events: [{event_index,
- * date, type}, …]}`.
+ * `AssetEvent.value` keeps — 15 significant digits, 12 before the decimal point; no limit on the
+ * decimal places since DF-8 — with 400 EVENT_TOO_MANY_DIGITS and rounds nothing
+ * (`event_store._reject_too_many_digits`): `params = {asset_id, item_index, max_significant_digits,
+ * max_integer_digits, events: [{event_index, date, type}, …]}`.
  *
  * The sentence has a key of its own, `events.saveError.tooManyDigits`, and names — like the file's
  * other per-event refusals — the first event at fault by its date and type label and how many more
- * (`more`), plus the decimal places a value keeps (`max`, the name
- * `transactions.errors.decimalPlacesExceeded` already gives the same maximum), read from the params.
- * The values are matched, not equated: the sentence may name `max_significant_digits` too.
+ * (`more`), plus the significant digits and the digits before the point a value keeps
+ * (`significant`, `integer`), read from the params. DF-8: no `max` any more.
  *
  * Red today: the code has no branch, so the user reads `events.saveError.generic` carrying the
  * server's English sentence.
  */
 describe('eventSaveErrorMessage — a value with more digits than an event keeps (C-97b)', () => {
-    function tooManyDigits(events: Array<Record<string, unknown>>, maxDecimalPlaces = 6) {
-        return refusal(400, 'EVENT_TOO_MANY_DIGITS', {asset_id: 7, item_index: 0, max_decimal_places: maxDecimalPlaces, max_significant_digits: 15, events});
+    function tooManyDigits(events: Array<Record<string, unknown>>, maxSignificantDigits = 15) {
+        return refusal(400, 'EVENT_TOO_MANY_DIGITS', {asset_id: 7, item_index: 0, max_significant_digits: maxSignificantDigits, max_integer_digits: 12, events});
     }
 
-    it('EVENT_TOO_MANY_DIGITS has its own sentence: the first event at fault, how many more, and the decimal places a value keeps', () => {
+    it('EVENT_TOO_MANY_DIGITS has its own sentence: the first event at fault, how many more, and the digits a value keeps', () => {
         const {t, calls} = fakeT();
         const events = [
             {event_index: 0, date: '2026-01-15', type: 'DIVIDEND'},
@@ -369,7 +368,9 @@ describe('eventSaveErrorMessage — a value with more digits than an event keeps
         const call = onlyCall(calls);
         expect(call.key, 'a sentence of its own, not the generic one carrying the server text').toBe('events.saveError.tooManyDigits');
         expect(call.values, 'the first event at fault, by its labels, and how many more').toMatchObject({date: 'D<2026-01-15>', type: 'T<DIVIDEND>', more: 2});
-        expect(String(call.values?.max), 'the sentence names the decimal places an event value keeps').toBe('6');
+        expect(String(call.values?.significant), 'the sentence names the significant digits an event value keeps').toBe('15');
+        expect(String(call.values?.integer), 'and the digits before the decimal point').toBe('12');
+        expect(call.values, 'DF-8: an event value has no limit on its decimal places, so no max').not.toHaveProperty('max');
         expectReadable(message, 'EVENT_TOO_MANY_DIGITS');
     });
 
@@ -384,11 +385,11 @@ describe('eventSaveErrorMessage — a value with more digits than an event keeps
 
     it('EVENT_TOO_MANY_DIGITS names the maximum the server sends, not a constant', () => {
         const {t, calls} = fakeT();
-        eventSaveErrorMessage(tooManyDigits([{event_index: 0, date: '2026-01-15', type: 'DIVIDEND'}], 4), t, [], typeLabel, dateLabel);
+        eventSaveErrorMessage(tooManyDigits([{event_index: 0, date: '2026-01-15', type: 'DIVIDEND'}], 14), t, [], typeLabel, dateLabel);
 
         const call = onlyCall(calls);
         expect(call.key).toBe('events.saveError.tooManyDigits');
-        expect(String(call.values?.max), 'max is read from params.max_decimal_places').toBe('4');
+        expect(String(call.values?.significant), 'significant is read from params.max_significant_digits').toBe('14');
     });
 });
 
@@ -644,8 +645,8 @@ describe('eventSaveErrorMessage — never [object Object]', () => {
         ['EVENT_IN_USE with no events', refusal(409, 'EVENT_IN_USE', {asset_id: 7, item_index: 0})],
         ['EVENT_NOT_DELETABLE', refusal(400, 'EVENT_NOT_DELETABLE', {asset_id: 7, item_index: 0, ids: [41]})],
         // C-97b guard: green today (the generic sentence carries a string), and after the cure too.
-        ['EVENT_TOO_MANY_DIGITS', refusal(400, 'EVENT_TOO_MANY_DIGITS', {asset_id: 7, item_index: 0, max_decimal_places: 6, max_significant_digits: 15, events: [{event_index: 0, date: '2026-01-15', type: 'DIVIDEND'}]})],
-        ['EVENT_TOO_MANY_DIGITS with no events', refusal(400, 'EVENT_TOO_MANY_DIGITS', {asset_id: 7, item_index: 0, max_decimal_places: 6, max_significant_digits: 15})],
+        ['EVENT_TOO_MANY_DIGITS', refusal(400, 'EVENT_TOO_MANY_DIGITS', {asset_id: 7, item_index: 0, max_significant_digits: 15, max_integer_digits: 12, events: [{event_index: 0, date: '2026-01-15', type: 'DIVIDEND'}]})],
+        ['EVENT_TOO_MANY_DIGITS with no events', refusal(400, 'EVENT_TOO_MANY_DIGITS', {asset_id: 7, item_index: 0, max_significant_digits: 15, max_integer_digits: 12})],
         ['a refusal whose message is not a string', apiError(400, {error_code: 'EVENT_SOMETHING_NEW', message: {nested: true}, params: {}})],
         ['a 422 on the type', apiError(422, [{loc: ['body', 0, 'events', 0, 'type'], msg: 'unknown', input: 'bonus'}])],
         ['a 422 on the type of a row that was not sent', apiError(422, [{loc: ['body', 0, 'events', 5, 'type'], msg: 'unknown', input: 'bonus'}])],
