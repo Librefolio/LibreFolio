@@ -97,12 +97,13 @@ class AvanzaBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # 1.4.0 — a row with an amount and no currency is left out with a notice, never read in a guessed currency.
         # 1.3.2 — the rows it leaves out are reported with the shared notices (``RowSkips``), grouped by reason, with the invitation to open an issue (beta).
         # 1.3.1 — the warnings carry a code and their values (``io.coded``), their text unchanged.
         # 1.3.0 — a sale whose courtage exceeds its proceeds keeps its own figure: the two rows sum to ``Belopp``.
         # 1.2.0 — interest charged (a negative ``Ränta``) is a FEE, not an INTEREST received.
         # 1.1.0 — the courtage of a SEK row is a FEE linked to its operation, and the operation's cash is without it.
-        return "1.3.2"
+        return "1.4.0"
 
     @property
     def icon_url(self) -> Optional[str]:
@@ -174,7 +175,10 @@ class AvanzaBrokerProvider(BRIMProvider):
                             warnings.append(io.coded("row_discarded_quantity", f"Row {row_num}: discarded quantity for {tx_type.value}", row=row_num, type=tx_type.value))
                         quantity = Decimal("0")
 
-                    currency = (row.get(COL_CURRENCY) or "SEK").strip().upper() or "SEK"
+                    currency = (row.get(COL_CURRENCY) or "").strip().upper()
+                    if not currency:
+                        skips.unreadable(row_num, row, "missing currency")  # the file's own currency is never guessed
+                        continue
                     isin = (row.get(COL_ISIN) or "").strip()
                     name = (row.get(COL_NAME) or "").strip()
 
