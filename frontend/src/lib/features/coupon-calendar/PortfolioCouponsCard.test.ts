@@ -236,13 +236,12 @@ describe('PortfolioCouponsCard — one selection', () => {
 
         clickMonth(bars, calendar, '2026-12');
 
-        // The table marks one row at most today: the several rows are the card's choice (and, with DataTable's several
-        // highlighted rows, the table's too — the test below).
+        // The several rows are the card's choice; the table draws them as highlighted rows (the test below).
         await waitFor(() => expect(root()).toHaveAttribute('data-selected', `${id(BETA, '2026-12-20')},${id(ALPHA, '2026-12-28')}`), WAIT);
         expect(root()).toHaveAttribute('data-month', '2026-12');
     });
 
-    it('a month with two coupons highlights both rows in the table (red until DataTable has several highlighted rows)', async () => {
+    it('a month with two coupons highlights both rows in the table', async () => {
         const calendar = long();
         mount(calendar);
         const bars = await barsDrawn();
@@ -255,6 +254,75 @@ describe('PortfolioCouponsCard — one selection', () => {
         await waitFor(() => expect(rowEl(one)).not.toBeNull(), WAIT);
         expect(rowEl(one), 'the first coupon of the month').toHaveAttribute('data-highlighted', 'true');
         expect(rowEl(other), 'the second coupon of the month').toHaveAttribute('data-highlighted', 'true');
+    });
+
+    it('a row chosen with Enter chooses its month, as a click does (PF-D24)', async () => {
+        mount();
+        const target = id(ALPHA, '2026-12-28');
+        await waitFor(() => expect(rowEl(target)).not.toBeNull(), WAIT);
+        const entry = rowEl(target)!;
+
+        expect(entry.tabIndex, 'a row is reached with Tab').toBe(0);
+        entry.focus();
+        await fireEvent.keyDown(entry, {key: 'Enter'});
+
+        await waitFor(() => expect(root()).toHaveAttribute('data-selected', target), WAIT);
+        expect(root()).toHaveAttribute('data-month', '2026-12');
+    });
+
+    /** Rows of the table marked selected, and rows marked highlighted: the table must agree with the card's choice. */
+    const marked = (state: 'selected' | 'highlighted') => Array.from(document.querySelectorAll(`[data-testid="portfolio-coupons-table"] tbody tr[data-${state}="true"]`)).map((tr) => tr.getAttribute('data-row-id'));
+
+    for (const how of ['click', 'Enter'] as const) {
+        it(`a month of two coupons chosen, then one of its rows by ${how}: only that row stays, selected and not highlighted`, async () => {
+            const calendar = long();
+            mount(calendar);
+            const bars = await barsDrawn();
+            const one = id(ALPHA, '2026-11-28');
+            const other = id(BETA, '2026-11-28');
+            clickMonth(bars, calendar, '2026-11');
+            await waitFor(() => expect(marked('highlighted').sort()).toEqual([one, other].sort()), WAIT);
+            expect(marked('selected'), 'no single selection while a month is chosen').toEqual([]);
+
+            if (how === 'click') await fireEvent.click(rowEl(one)!);
+            else await fireEvent.keyDown(rowEl(one)!, {key: 'Enter'});
+
+            await waitFor(() => expect(root()).toHaveAttribute('data-selected', one), WAIT);
+            expect(root()).toHaveAttribute('data-month', '2026-11');
+            await waitFor(() => expect(marked('selected')).toEqual([one]), WAIT);
+            expect(marked('highlighted')).toEqual([]);
+        });
+    }
+
+    it('a row chosen, then another month on the bars: its two rows highlighted, none left selected', async () => {
+        // The row's own month is already the chosen bar, and a second click on it chooses nothing (the bars' rule).
+        const calendar = long();
+        mount(calendar);
+        const bars = await barsDrawn();
+        const chosen = id(ALPHA, '2026-12-28');
+        const one = id(ALPHA, '2026-11-28');
+        const other = id(BETA, '2026-11-28');
+        await waitFor(() => expect(rowEl(chosen)).not.toBeNull(), WAIT);
+        await fireEvent.click(rowEl(chosen)!);
+        await waitFor(() => expect(marked('selected')).toEqual([chosen]), WAIT);
+
+        clickMonth(bars, calendar, '2026-11');
+
+        await waitFor(() => expect(root()).toHaveAttribute('data-month', '2026-11'), WAIT);
+        expect(root().getAttribute('data-selected')?.split(',').sort()).toEqual([one, other].sort());
+        await waitFor(() => expect(marked('selected')).toEqual([]), WAIT);
+        expect(marked('highlighted').sort()).toEqual([one, other].sort());
+    });
+
+    it('a single chosen row is selected, not highlighted', async () => {
+        mount();
+        const target = id(ALPHA, '2026-12-28');
+        await waitFor(() => expect(rowEl(target)).not.toBeNull(), WAIT);
+
+        await fireEvent.click(rowEl(target)!);
+
+        await waitFor(() => expect(rowEl(target)).toHaveAttribute('data-selected', 'true'), WAIT);
+        expect(rowEl(target)).toHaveAttribute('data-highlighted', 'false');
     });
 
     it('on the lanes a row chosen in the table is the chosen tick', async () => {

@@ -213,7 +213,7 @@ describe('CouponCalendar — one selection', () => {
         expect(chartRoot()).toHaveAttribute('data-selected', other);
     });
 
-    it('Enter on a focused row chooses it (PF-D24); today the table rows are not focusable, so this is red until they are', async () => {
+    it('Enter on a focused row chooses it (PF-D24)', async () => {
         mount();
         await firstDraw();
         const target = id('2026-12-28');

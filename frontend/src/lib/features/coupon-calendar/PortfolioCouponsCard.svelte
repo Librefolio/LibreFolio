@@ -257,6 +257,8 @@
                 selectionMode="single"
                 selectedRowId={chosen}
                 onRowClick={(row) => pickRow(row.id)}
+                focusableRows
+                highlightedRowIds={selected.length > 1 ? selected : undefined}
                 enableSorting={false}
                 enableColumnFilters={false}
                 enableColumnVisibility={false}
