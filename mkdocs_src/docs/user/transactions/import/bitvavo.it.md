@@ -11,6 +11,8 @@ Esporta lo storico delle tue transazioni in **CSV** da Bitvavo e caricalo in Lib
 ## 📝 Note
 
 - Realizzato a partire da export di esempio — alcuni casi limite potrebbero non essere ancora coperti.
+- Una commissione in euro è una riga **Commissione** [collegata alla sua operazione](../form.md#linked-charges). L'importo di un acquisto
+  o di una vendita è la sola operazione: insieme alla commissione dà il `Received / Paid Amount` del file.
 - I **premi di staking** (stato `Distributed`) vengono importati come transazioni **Premio**: le unità ricevute, senza movimenti di cassa.
   Il file non ne fornisce il valore: nel workspace bulk, **Riempi dallo storico prezzi** scrive, per unità, il prezzo di chiusura
   dell'asset in quello stesso giorno, nella valuta del prezzo. Un giorno per cui non è memorizzato alcun prezzo resta da compilare; i valori
@@ -18,6 +20,7 @@ Esporta lo storico delle tue transazioni in **CSV** da Bitvavo e caricalo in Lib
 - Una riga il cui importo ha il segno sbagliato per il suo tipo (una vendita o un dividendo che tolgono denaro, un acquisto che ne porta) viene lasciata fuori, con un avviso: il segno non viene mai girato. Inseriscila a mano.
 - Hai trovato un problema o vuoi documentare i passaggi dell'export? [Apri una segnalazione](../../../community/contribute.md) — i contributi sono benvenuti!
 
-## ⚠️ Limiti {: #limits }
+??? info "Dati da una versione precedente"
 
-- **Una commissione in euro viene conteggiata due volte.** L'importo di un acquisto o di una vendita (`Received / Paid Amount`) include già la commissione, e la commissione (`Fee amount`) viene importata anche come riga **Commissione** separata. Finché LibreFolio non collega le due voci, la tua liquidità risulta inferiore a quella di Bitvavo per un importo pari alla somma di tali commissioni. Dopo l'importazione, elimina le righe **Commissione**, oppure sottrai la commissione dall'importo di ciascuna operazione e conservala, [collegata all'operazione](../form.md#linked-charges).
+    Un acquisto o una vendita può includere la commissione nell'importo e avere anche una riga **Commissione** per la
+    stessa commissione, che così viene contata due volte. Elimina quelle transazioni e importa di nuovo il file.
