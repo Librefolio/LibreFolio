@@ -7,7 +7,6 @@
      * global abs/% slider toggle, Sync All, Refresh All, Add Pair.
      */
     import {onDestroy, onMount} from 'svelte';
-    import {goto} from '$app/navigation';
     import {_} from '$lib/i18n';
     import {get} from 'svelte/store';
     import {zodiosApi} from '$lib/api';
@@ -932,8 +931,8 @@
         </div>
     {:else if filteredPairs.length === 0}
         <div class="bg-lf-card rounded-xl shadow-sm shadow-lf-shadow-card p-12 text-center border border-lf-subtle">
-            <div class="inline-flex items-center justify-center w-16 h-16 bg-amber-100 dark:bg-amber-900/30 rounded-full mb-4">
-                <Coins class="text-amber-600 dark:text-amber-400" size={32} />
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-lf-selected rounded-full mb-4">
+                <Coins class="text-lf-link" size={32} />
             </div>
             {#if pairs.length === 0}
                 <h3 class="text-lg font-semibold text-lf-secondary mb-2">{$_('fx.empty.noPairsTitle')}</h3>
