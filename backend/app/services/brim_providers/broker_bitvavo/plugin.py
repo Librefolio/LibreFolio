@@ -294,7 +294,8 @@ class BitvavoBrokerProvider(BRIMProvider):
 
                     if fee_amount and fee_amount > 0 and fee_currency:
                         if is_fiat_currency(fee_currency):
-                            # A staking or a crypto movement cannot have charges: its fee stays free.
+                            # A crypto movement (ADJUSTMENT) cannot have charges: its fee stays free. A staking reward can since
+                            # IP-7a (15/12/2026): its fee is linked to it, as to a buy.
                             self._create_charge_of(
                                 operation,
                                 row_num=row_num,
