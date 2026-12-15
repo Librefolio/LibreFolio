@@ -503,6 +503,16 @@ def external_brim_row_notices(verbose: bool = False, test_names: list = None) ->
     return run_command(cmd, "BRIM row notices tests", verbose=verbose)
 
 
+def external_brim_beta_importers(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a beta BRIM plugin leaves out the rows it cannot import safely with a notice that invites an issue (lot L10)."""
+    print_section("External: BRIM Beta Importers Tests")
+    print_info("Testing: BRIMProvider.is_beta, the beta mark set by parse_file, Avanza / Bux / Disnat rows grouped through RowSkips, the beta issue form")
+    print_info("Tests: the 21 beta plugins against the cards of the import page; real and stub plugins through parse_file; the YAML issue form")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_beta_importers.py", test_names or None)
+    return run_command(cmd, "BRIM beta importers tests", verbose=verbose)
+
+
 def external_brim_operation_date(verbose: bool = False, test_names: list = None) -> bool:
     """Test that BRIM plugins record the operation date, never the value / settlement date (W-B88)."""
     print_section("External: BRIM Operation Date Tests")
@@ -896,6 +906,17 @@ These tests verify external API integrations:
         prereq="None",
         tests="Per plugin and skip situation: code, context, message; gate over the source: literal codes, one code one context and one wording, the catalogue, no money names without a currency, no bare-string warning left",
         # PURE: files of tmp_path and the plugins' source; no server, no database, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-beta-importers",
+        external_brim_beta_importers,
+        name="BRIM Beta Importers",
+        desc="Test that a beta BRIM plugin leaves out a row it cannot import safely and asks the user to open an issue (is_beta, the beta mark of parse_file, RowSkips in Avanza / Bux / Disnat, the issue form)",
+        prereq="None",
+        tests="is_beta against the cards of the import page, the beta flag on report_issue notices only, grouped skipped rows with their reasons, io.coded kept for two codes, the beta_importer_problem issue form",
+        # PURE: files of tmp_path, the plugins and one YAML file; no server, no database, no network.
         isolation="pure",
     )
     add_test(

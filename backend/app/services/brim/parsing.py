@@ -130,6 +130,20 @@ def parse_file(file_id: str, plugin_code: str, broker_id: int, settings: Optiona
             raise
 
 
+def _mark_beta(plugin: BRIMProvider, output: BRIMParseOutput) -> None:
+    """A 🧪 Beta plugin invites the user to report what it could not read: add ``beta: True`` to every notice that asks for a report.
+
+    The one place that sets the flag: a plugin declares ``is_beta`` and writes its notices as a stable plugin does
+    (``RowSkips``, ``context.report_issue``); the wizard words the invitation from ``context.beta``. A notice without
+    ``report_issue`` (an info note, a whole-file warning) is left alone, and so is every notice of a plugin that is not beta.
+    """
+    if not getattr(plugin, "is_beta", False):
+        return
+    for notice in output.warnings:
+        if notice.context is not None and notice.context.get("report_issue") is True:
+            notice.context["beta"] = True
+
+
 def _parse_file(file_id: str, plugin_code: str, broker_id: int, settings: Optional[BoundSettings]) -> BRIMParseOutput:
     """
     The parse of ``parse_file``, with the plugin's settings bound.
@@ -212,4 +226,5 @@ def _parse_file(file_id: str, plugin_code: str, broker_id: int, settings: Option
         extracted_asset_count=len(output.extracted_assets),
     )
 
+    _mark_beta(plugin, output)
     return output
