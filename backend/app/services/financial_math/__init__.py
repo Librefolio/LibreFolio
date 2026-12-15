@@ -57,7 +57,11 @@ Modules:
   notional, generic on the number type (``Decimal``, ``Fraction``, the PAC's exact rational).
 * ``interest`` — the time fraction between two dates under a day count convention (ACT/365, ACT/360, ACT/ACT,
   30/360), simple interest and daily compounding over a span in closed form: the primitives the Scheduled
-  Investment provider builds its accrual on.
+  Investment provider builds its accrual on; a bond's annual coupon from its period coupon, ACT/ACT ICMA on its
+  coupon periods, and a date whole months from a coupon date (the end-of-month rule).
+* ``coupon_calendar`` — a bond's coupon calendar from the rule of its profile: the payments counted back from the
+  maturity, their amount per 100 of nominal and how certain it is, the next one from a reference day; and the
+  holder's figures (the amount for a nominal, how an income finds its payment, its state, the totals by month).
 * ``price_marks`` — the daily mark of an asset for valuation: the market quote, the
   same-day trade average (for an asset with nothing else yet, an incoming transfer's cost, as an
   estimate), or the last observation carried forward.
