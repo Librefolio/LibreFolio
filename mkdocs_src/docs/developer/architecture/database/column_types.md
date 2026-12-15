@@ -82,7 +82,7 @@ A `SUM` adds the stored doubles, not the decimals. Sum the values read back in P
 ## 🚧 Decimal Input Limits {: #decimal-input-limits }
 
 A value sent in is refused, never rounded, when it has more than 15 significant digits or more digits before the point
-than its column takes. Its decimal places are not limited. This covers a transaction's quantity, cash amount and
+than its column takes (a broker file's figures reach this check already rounded to 15 significant digits, below). Its decimal places are not limited. This covers a transaction's quantity, cash amount and
 per-unit cost basis (manual, or resolved by a promotion), and a manual price or event value.
 
 `decimal_limit_issue()` (`backend/app/db/precision.py`) answers the first limit failed, with its maximum. Trailing
@@ -134,8 +134,10 @@ plugins' derived figures, the WAC and the value of a reward on receipt. The trad
     significant digits cut down. A per-unit cost of `1000 / 3` is computed as `333.333333333333`, rounded half-even
     at the 15th digit.
 
-A **BRIM import** never rounds a figure it reads from the file: past 15 significant digits, the batch refuses its row
-at Save All, as for a typed value (see [Digits of a figure](../patterns/brim_plugin_guide/import_rules.md#decimal-places)).
+A **BRIM import** rounds a figure it reads from the file past 15 significant digits to the 15th, half to even, once for
+every plugin when the file is parsed, and says so with one `values_rounded` warning; a figure past the digits before the
+point is refused at Save All, as for a typed value (see
+[Digits of a figure](../patterns/brim_plugin_guide/import_rules.md#decimal-places)).
 
 ### 📐 Exponent bound
 
