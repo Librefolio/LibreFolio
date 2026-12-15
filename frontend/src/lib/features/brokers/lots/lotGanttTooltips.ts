@@ -11,10 +11,9 @@ import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatAxisDate} from '$lib/utils/core/formatAxisDate';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {translateOr} from '$lib/utils/core/translateOr';
-import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
-import {priceFractionDigits} from '$lib/utils/core/formatFixed';
+import {formatCompactCurrencyAmountPlain, formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {maskableQuantity, shouldMaskAmount} from '$lib/utils/privacy/maskable';
-import {isUnknownOrNonZero, lotNameLabel, type LotTranslate} from './lotChartShared';
+import {floatDecimalText, isUnknownOrNonZero, lotNameLabel, type LotTranslate} from './lotChartShared';
 import {firstPresentUnknown, formatQuantity, ganttMarkerTooltipBlocks, lotQuantityLine, markerTooltipHtml, parseUnknownNumber, safeUnknownString, signedColorField} from './lotGanttChartHelpers';
 import type {EventMarkerDatum, LotModel, RenderedLane, RenderedSegment, SegmentModel} from './lotGanttData';
 
@@ -37,13 +36,13 @@ function moneyField(value: unknown, currency: string): string {
 /**
  * A price per unit — here the lot's opening price. Public, as the price chart, the lots table and the custody modal write
  * it: a price does not say what the user holds (product owner, 22/09/2026). The lot's value and cost stay in
- * `moneyField`, which masks. A price under a cent keeps 4 significant digits instead of reading 0.00 (C-97c).
+ * `moneyField`, which masks. Written compact, as every table writes a price (DF-8): two decimals, or as many as its first
+ * two significant digits need under 1, so a price under a cent never reads 0.00 (C-97c).
  */
 function unitPriceField(value: unknown, currency: string): string {
     const parsed = parseUnknownNumber(value);
-    if (parsed == null) return '—';
-    const {min, max} = priceFractionDigits(parsed);
-    return formatCurrencyAmountPlain(parsed, currency, {minFraction: min, maxFraction: max, sensitivity: 'public'});
+    const text = parsed == null ? null : floatDecimalText(parsed);
+    return text == null ? '—' : formatCompactCurrencyAmountPlain(text, currency, {sensitivity: 'public'});
 }
 
 function signedMoneyField(value: unknown, currency: string): string {

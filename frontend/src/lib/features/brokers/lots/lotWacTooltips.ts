@@ -12,12 +12,13 @@ import {uiLocale} from '$lib/stores/app/uiLocale';
 import {formatAxisDate, formatDayWithWeekday} from '$lib/utils/core/formatAxisDate';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatExactDecimal, priceFractionDigits} from '$lib/utils/core/formatFixed';
+import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
 import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
 import type {Translate} from '$lib/utils/core/translateOr';
 import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {maskableQuantity} from '$lib/utils/privacy/maskable';
 import {dayOfAxisValue} from '$lib/utils/stepSeries';
-import {eventLabelKind, normalizeZero, scopeBoundaryOf} from './lotChartShared';
+import {eventLabelKind, floatDecimalText, normalizeZero, scopeBoundaryOf} from './lotChartShared';
 import {buildIncomeEventTooltip as buildSharedIncomeEventTooltip, buildIncomeMarkerLabels, type LotIncomeEvent} from './lotIncomeMarkers';
 import {formatLotQuantity} from './unifiedLotsTableHelpers';
 import type {DisplayMode, EventMarkerDatum, EventStateSnapshot, LotTimelineEventSchema} from './lotWacChartData';
@@ -102,9 +103,12 @@ function markerTooltipRow(label: string, value: string, color?: string): string 
     return buildTooltipRow(escapeHtml(label), escapeHtml(value), color);
 }
 
+/** The split ratio, with every digit the backend keeps (DF-8: a tooltip is a detail): the decimal text as it arrived. */
 function splitRatioText(event: LotTimelineEventSchema): string | null {
     const ratio = safeDecimal(event.ratio);
-    return ratio == null ? null : `${formatExactDecimal(ratio, {minFrac: 0, maxFrac: 8})}:1`;
+    if (ratio == null) return null;
+    const text = typeof event.ratio === 'string' ? event.ratio : floatDecimalText(ratio);
+    return text == null ? null : `${formatExactDecimal(text, {minFrac: 0, maxFrac: NO_DECIMAL_CAP})}:1`;
 }
 
 function saleHeaderLabel(snapshot: EventStateSnapshot | null, labels: LotWacLabels): string {

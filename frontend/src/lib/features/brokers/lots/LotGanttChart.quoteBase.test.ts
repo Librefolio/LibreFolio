@@ -55,7 +55,7 @@ vi.mock('$lib/api', () => ({
 }));
 
 import {cleanup, render, setupI18n, waitFor} from '$test/component';
-import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+import {formatCompactCurrencyAmountPlain, formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import LotGanttChart from './LotGanttChart.svelte';
 
 interface Drawn {
@@ -117,6 +117,20 @@ describe('the Gantt segment tooltip', () => {
 
     it('writes the price as it arrives for an asset quoted per unit', async () => {
         expect(await segmentTooltip({opening_unit_price: '12.5'}, 1)).toContain(formatCurrencyAmountPlain(12.5, 'EUR'));
+    });
+
+    // DF-8 (15/12): the opening price is a unit price, public, and written as a table writes it: two decimals, or as many as its
+    // first two significant digits need under 1, trailing zeros dropped down to two.
+    it('writes the opening price compact, as the tables do: 0.026009 reads 0.026, 123.456789 reads 123.46', async () => {
+        expect(await segmentTooltip({opening_unit_price: '0.026009'}, 1)).toContain(formatCompactCurrencyAmountPlain('0.026009', 'EUR', {sensitivity: 'public'}));
+        expect(formatCompactCurrencyAmountPlain('0.026009', 'EUR', {sensitivity: 'public'}), 'control: the compact text has 3 decimals').toMatch(/0[.,]026(?!\d)/);
+        chartInstances.length = 0;
+        cleanup();
+        expect(await segmentTooltip({opening_unit_price: '123.456789'}, 1)).toContain(formatCompactCurrencyAmountPlain('123.456789', 'EUR', {sensitivity: 'public'}));
+    });
+
+    it('writes a scaled opening price without the noise of the product: 0.29 per unit is 29.00 per 100', async () => {
+        expect(await segmentTooltip({opening_unit_price: '0.29'}, 100)).toContain(formatCompactCurrencyAmountPlain('29', 'EUR', {sensitivity: 'public'}));
     });
 
     it('names the lot in the header with its year, and a short lot «Short» (as the comparison chart does)', async () => {

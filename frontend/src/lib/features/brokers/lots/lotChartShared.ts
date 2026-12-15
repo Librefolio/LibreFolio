@@ -35,12 +35,26 @@ import type {BrokerLike} from '$lib/utils/broker/brokerColors';
 import {clamp} from '$lib/utils/layout/dropdownPosition';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {parseDisplayDate} from '$lib/utils/core/formatAxisDate';
+import {expandScientificNotation, roundToSignificantDigits} from '$lib/utils/core/parseDecimalInput';
 
 /**
  * The fraction digits a lot quantity shows: the 10 decimals its column keeps (C-97a), so no lot view drops a digit
  * the database holds (C-97c). The Gantt's plural count reads the same digits, so a tooltip's noun follows its figure.
  */
 export const LOT_QUANTITY_FRACTION_DIGITS = 10;
+
+/**
+ * A double as the plain decimal text it stands for: no exponent (`1e-7` → `0.0000001`) and none of the noise a double
+ * carries past its 15th significant digit (`0.1 + 0.2` → `0.3`, `0.987 * 100` → `98.7`). The lot charts hold prices and
+ * quantities as doubles (`safeDecimal`); this is the text the decimal helpers of `formatFixed` read them from. Null for a
+ * value that is not finite.
+ */
+export function floatDecimalText(value: number): string | null {
+    if (!Number.isFinite(value)) return null;
+    if (value === 0) return '0';
+    const text = String(value);
+    return roundToSignificantDigits(expandScientificNotation(text) ?? text)?.value ?? null;
+}
 
 /**
  * `-0` survives arithmetic and prints as "-0.00" / "-0%", which reads as a loss
