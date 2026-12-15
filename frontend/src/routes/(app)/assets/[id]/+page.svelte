@@ -58,15 +58,14 @@
     import {riskFreeRate} from '$lib/features/risk/riskFreeRateStore.svelte';
     import DateRangePicker from '$lib/components/ui/date/DateRangePicker.svelte';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
+    import {buildCalendarChartData, buildCalendarComparisonSignals, buildChartEventMarkers, buildSignalSummaries, groupCalendarComparisonStates, groupCalendarPairStates, hasFactualPeerData, toLineData, type AssetDetailOverlaysInput} from '$lib/features/assets/detail/assetDetailOverlays';
     import {
         buildBackendSignalRequestPlan,
         readsRiskFreeRate,
         getSignalProblem,
-        getSignalInputFirstDate,
         getSignalProblemSeverity,
         getLocalSignalDefinitions,
         mapSignalInstanceResults,
-        renderedSignalPointCount,
         SignalResultState,
         type BackendSignalResult,
         type RenderedSignal,
@@ -479,40 +478,63 @@
      *  like `dateEnd`: the UTC date is already tomorrow in the evening west of Greenwich (Z-3). */
     let isHeadToday = $derived(dateEnd >= todayIso());
 
-    let lineData: LineDataPoint[] = $derived(
-        chartData.map((p: any) => ({
-            date: p.date,
-            value: Number(p.close ?? 0),
-            staleDays: Math.max(p.backward_fill_info?.days_back ?? 0, p.backward_fill_info?.fx_days_back ?? 0),
-            fxStaleDays: p.backward_fill_info?.fx_days_back ?? 0,
-            originalCurrency: p.original_currency ?? undefined,
-            originalCurrencyFlag: p.original_currency ? getCurrencyInfo(p.original_currency).flag_emoji : undefined,
-            originalValue: p.original_close != null ? Number(p.original_close) : undefined,
-            open: p.open != null ? Number(p.open) : null,
-            high: p.high != null ? Number(p.high) : null,
-            low: p.low != null ? Number(p.low) : null,
-            close: Number(p.close ?? 0),
-            volume: p.volume != null ? Number(p.volume) : null,
-        })),
-    );
-    let calendarChartData = $derived.by(() => {
-        if (!calendarSnapshotIsCurrent) return [];
-        const primaryByDate = new Map(calendarReturnView.points.map((point) => [point.date, point]));
-        const dates = new Set(primaryByDate.keys());
-        for (const assetId of comparisonAssetIds(signals)) {
-            const view = calendarComparisonViews.get(assetId);
-            if (!view || !['ready', 'partial'].includes(view.state)) continue;
-            for (const point of view.points) dates.add(point.date);
-        }
-        return [...dates].sort((left, right) => left.localeCompare(right)).map((date) => primaryByDate.get(date) ?? {date, value: 0, missing: true});
-    });
-    let calendarHasFactualPeerData = $derived(
-        calendarSnapshotIsCurrent &&
-            comparisonAssetIds(signals).some((assetId) => {
-                const view = calendarComparisonViews.get(assetId);
-                return !!view && ['ready', 'partial'].includes(view.state) && view.points.some((point) => !point.missing);
-            }),
-    );
+    /** The page state the chart’s overlay builders read, through getters: the same reads as the former derived blocks. */
+    const overlaysState: AssetDetailOverlaysInput = {
+        get signals() {
+            return signals;
+        },
+        get assets() {
+            return allAssets;
+        },
+        get events() {
+            return events;
+        },
+        get comparisonEvents() {
+            return comparisonEvents;
+        },
+        get displayCurrency() {
+            return displayCurrency;
+        },
+        get assetCurrency() {
+            return assetInfo?.currency;
+        },
+        get primaryMode() {
+            return primaryMode;
+        },
+        get calendarSnapshotIsCurrent() {
+            return calendarSnapshotIsCurrent;
+        },
+        get calendarReturnView() {
+            return calendarReturnView;
+        },
+        get calendarComparisonViews() {
+            return calendarComparisonViews;
+        },
+        get calendarComparisonProblems() {
+            return calendarComparisonProblems;
+        },
+        get calendarPairViews() {
+            return calendarPairViews;
+        },
+        get signalDefinitionsByType() {
+            return signalDefinitionsByType;
+        },
+        get signalInstanceResults() {
+            return signalInstanceResults;
+        },
+        get backendOverlaySignals() {
+            return backendOverlaySignals;
+        },
+        get overlaySignals() {
+            return overlaySignals;
+        },
+        comparisonAssetIds: (configs) => comparisonAssetIds(configs),
+        assetFallbackLabel: (assetId) => fxRequirementsState.assetFallbackLabel(assetId),
+    };
+
+    let lineData: LineDataPoint[] = $derived(toLineData(chartData));
+    let calendarChartData = $derived.by(() => buildCalendarChartData(overlaysState));
+    let calendarHasFactualPeerData = $derived(hasFactualPeerData(overlaysState));
     let calendarChartState = $derived.by((): CalendarReturnViewState => {
         if (primaryMode === 'calendar-return' && !calendarSnapshotIsCurrent) return 'loading';
         if (calendarReturnView.state === 'loading') return 'loading';
@@ -845,63 +867,12 @@
     });
 
     let allOverlaySignals: RenderedSignal[] = $derived([...overlaySignals, ...measureSignals, ...(pendingPreviewSignal ? [pendingPreviewSignal] : [])]);
-    let calendarComparisonSignals: RenderedSignal[] = $derived.by(() => {
-        const rendered: RenderedSignal[] = [];
-        if (!calendarSnapshotIsCurrent) return rendered;
-        for (const config of signals) {
-            if (config.signalType !== 'asset-comparison') continue;
-            const assetId = Number(config.params.assetId);
-            const view = calendarComparisonViews.get(assetId);
-            if (!assetId || !view || !['ready', 'partial'].includes(view.state)) continue;
-            const target = allAssets.find((asset) => asset.id === assetId);
-            rendered.push({
-                id: `${config.id}:calendar-return`,
-                label: target?.display_name ?? String(config.params._assetDisplayName ?? $t('chartSettings.signals.assetFallback', {values: {id: String(assetId)}})),
-                data: view.points,
-                color: config.style.color,
-                lineWidth: config.style.lineWidth,
-                lineType: config.style.lineType,
-                markerStart: config.style.markerStart,
-                markerEnd: config.style.markerEnd,
-                yAxisIndex: 0,
-                axisRole: 'price',
-                unit: 'percentage',
-                connectNulls: false,
-                aggregationProfile: 'last_with_range',
-                iconUrl: target?.icon_url ?? null,
-                assetType: target?.asset_type ?? null,
-            });
-        }
-        return rendered;
-    });
+    let calendarComparisonSignals: RenderedSignal[] = $derived(buildCalendarComparisonSignals(overlaysState));
     let calendarPairSignals: RenderedSignal[] = $derived(renderCalendarPairComparisons(signals, calendarPairViews));
     let calendarOverlaySignals = $derived([...calendarComparisonSignals, ...calendarPairSignals, ...calendarMeasureSignals]);
     /** The `fx-pair` signals compared in the rolling return by the state of their view (signal ids). */
-    let calendarPairComparisonState = $derived.by(() => {
-        const byState: Record<'ready' | 'partial' | 'unavailable' | 'error', string[]> = {ready: [], partial: [], unavailable: [], error: []};
-        for (const [configId, view] of calendarPairViews) {
-            if (view.state === 'ready' || view.state === 'partial' || view.state === 'unavailable' || view.state === 'error') byState[view.state].push(configId);
-        }
-        return byState;
-    });
-    let calendarComparisonState = $derived.by(() => {
-        const state: Record<CalendarReturnViewState, number[]> = {
-            idle: [],
-            loading: [],
-            ready: [],
-            partial: [],
-            unavailable: [],
-            error: [],
-        };
-        if (!calendarSnapshotIsCurrent) return state;
-        for (const [assetId, view] of calendarComparisonViews) {
-            state[view.state].push(assetId);
-        }
-        for (const ids of Object.values(state)) {
-            ids.sort((left, right) => left - right);
-        }
-        return state;
-    });
+    let calendarPairComparisonState = $derived(groupCalendarPairStates(overlaysState));
+    let calendarComparisonState = $derived(groupCalendarComparisonStates(overlaysState));
     let activePrimaryAxisKind = $derived<'absolute' | 'percentage'>(primaryMode === 'calendar-return' || viewMode === 'percentage' ? 'percentage' : 'absolute');
     let activePrimaryAxisScale = $derived(settings.axisScales[activePrimaryAxisKind]);
     let activeSecondaryAxes = $derived(primaryMode === 'price' ? collectConfigurableSecondaryAxes(allOverlaySignals) : collectConfigurableSecondaryAxes(calendarOverlaySignals));
@@ -941,131 +912,12 @@
     // E.8 — events whose FX conversion failed (conversion requested but original_value
     // stays undefined) are HIDDEN from the chart. The FX pair issue is surfaced by
     // the existing `requiredFxPairs` banner (extended below to include event currencies).
-    let chartEventMarkers: EventMarker[] = $derived.by(() => {
-        const markers: EventMarker[] = [];
-        const wantConversion = displayCurrency && assetInfo?.currency && displayCurrency !== assetInfo.currency;
-
-        // Own asset events
-        for (const ev of events) {
-            const evCurrency = ev.value?.code ?? assetInfo?.currency ?? '';
-            const originalValueRaw = ev.original_value?.amount;
-            const originalCurrency = ev.original_value?.code;
-            // Hide event if conversion was requested but did not apply.
-            // Heuristic: asset native currency ≠ displayCurrency AND event currency stays
-            // ≠ displayCurrency AND no original_* populated → FX missing.
-            if (wantConversion && evCurrency !== displayCurrency && !originalCurrency) {
-                continue;
-            }
-            markers.push({
-                date: ev.date,
-                type: ev.type ?? 'OTHER',
-                value: ev.value?.amount != null ? Number(ev.value.amount) : undefined,
-                currency: evCurrency,
-                currencyFlag: evCurrency ? getCurrencyInfo(evCurrency).flag_emoji : undefined,
-                notes: ev.notes ?? undefined,
-                originalValue: originalValueRaw != null ? Number(originalValueRaw) : undefined,
-                originalCurrency: originalCurrency ?? undefined,
-                originalCurrencyFlag: originalCurrency ? getCurrencyInfo(originalCurrency).flag_emoji : undefined,
-                fxRateDate: ev.fx_info?.fx_rate_date ?? undefined,
-                fxDaysBack: ev.fx_info?.fx_days_back ?? undefined,
-            });
-        }
-
-        // Comparison asset events
-        for (const [aid, evts] of comparisonEvents) {
-            const targetAsset = allAssets.find((a) => a.id === aid);
-            const label = targetAsset?.display_name ?? $t('chartSettings.signals.assetFallback', {values: {id: String(aid)}});
-            // Find signal color for this comparison asset
-            const sigColor = overlaySignals.find((s) => s.label === label)?.color;
-            for (const ev of evts) {
-                const evCurrency = ev.value?.code ?? '';
-                const originalValueRaw = ev.original_value?.amount;
-                const originalCurrency = ev.original_value?.code;
-                if (wantConversion && evCurrency && evCurrency !== displayCurrency && !originalCurrency) {
-                    continue;
-                }
-                markers.push({
-                    date: ev.date,
-                    type: ev.type ?? 'OTHER',
-                    value: ev.value?.amount != null ? Number(ev.value.amount) : undefined,
-                    currency: evCurrency,
-                    currencyFlag: evCurrency ? getCurrencyInfo(evCurrency).flag_emoji : undefined,
-                    notes: ev.notes ?? undefined,
-                    assetLabel: label,
-                    signalColor: sigColor,
-                    originalValue: originalValueRaw != null ? Number(originalValueRaw) : undefined,
-                    originalCurrency: originalCurrency ?? undefined,
-                    originalCurrencyFlag: originalCurrency ? getCurrencyInfo(originalCurrency).flag_emoji : undefined,
-                    fxRateDate: ev.fx_info?.fx_rate_date ?? undefined,
-                    fxDaysBack: ev.fx_info?.fx_days_back ?? undefined,
-                });
-            }
-        }
-
-        return markers;
-    });
+    let chartEventMarkers: EventMarker[] = $derived(buildChartEventMarkers(overlaysState));
 
     // Summary data per signal (point count, event counts, first date) — for ChartSignalsSection
     let signalSummaries: Map<string, SignalDataSummary> = $derived.by(() => {
         void overlayDataVersion; // recompute when overlay data changes (e.g. after sync)
-        const result = new Map<string, SignalDataSummary>();
-        const instanceById = new Map(signalInstanceResults.map((item) => [item.config.id, item]));
-        for (const cfg of signals) {
-            const definition = signalDefinitionsByType.get(cfg.signalType);
-            if (definition?.source === 'backend') {
-                const rendered = backendOverlaySignals.filter((signal) => signal.id === cfg.id || signal.id.startsWith(`${cfg.id}:`));
-                const dates = rendered.flatMap((signal) => signal.data.map((point) => point.date)).sort();
-                result.set(cfg.id, {
-                    pointCount: renderedSignalPointCount(rendered),
-                    eventCounts: {},
-                    firstDate: dates[0] ?? null,
-                    inputFirstDate: getSignalInputFirstDate(instanceById.get(cfg.id)),
-                    problem: getSignalProblem(instanceById.get(cfg.id)) ?? undefined,
-                });
-            } else if (cfg.signalType === 'asset-comparison') {
-                const targetId = Number(cfg.params.assetId);
-                if (!targetId) continue;
-                if (primaryMode === 'calendar-return') {
-                    const calendarView = calendarComparisonViews.get(targetId);
-                    const availablePoints = calendarView?.points.filter((point) => !point.missing) ?? [];
-                    result.set(cfg.id, {
-                        pointCount: availablePoints.length,
-                        eventCounts: {},
-                        firstDate: null,
-                        problem: calendarComparisonProblems.get(targetId) ?? undefined,
-                        comparisonStatusAuthoritative: true,
-                    });
-                    continue;
-                }
-                const resolvedData = cfg.params._resolvedData as Array<{date: string; value: number}> | undefined;
-                const evts = comparisonEvents.get(targetId) ?? [];
-                const eventCounts: Record<string, number> = {};
-                for (const ev of evts) {
-                    const t = ev.type ?? 'OTHER';
-                    eventCounts[t] = (eventCounts[t] ?? 0) + 1;
-                }
-                result.set(cfg.id, {
-                    pointCount: resolvedData?.length ?? 0,
-                    eventCounts,
-                    firstDate: resolvedData && resolvedData.length > 0 ? resolvedData[0].date : null,
-                });
-            } else if (cfg.signalType === 'fx-pair') {
-                const pairSlug = String(cfg.params.pairSlug || '');
-                if (!pairSlug) continue;
-                try {
-                    const store = getFxStore(pairSlug);
-                    const storeData = store.getAllSorted();
-                    result.set(cfg.id, {
-                        pointCount: storeData.length,
-                        eventCounts: {},
-                        firstDate: storeData.length > 0 ? storeData[0].date : null,
-                    });
-                } catch {
-                    result.set(cfg.id, {pointCount: 0, eventCounts: {}, firstDate: null});
-                }
-            }
-        }
-        return result;
+        return buildSignalSummaries(overlaysState);
     });
 
     // =========================================================================
