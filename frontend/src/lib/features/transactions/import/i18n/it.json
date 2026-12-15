@@ -473,7 +473,8 @@
         "account_gap": "Nessun export del conto copre {start} – {end}: i saldi della banca differiscono di {amount} in quel periodo. Se la banca ha ancora i movimenti, esportali.",
         "no_balance": "Nessun export del conto riporta un saldo (lo fa solo l’export Excel): la cassa non viene confrontata con la banca.",
         "ambiguous": "{rows, plural, one {# riga non si può} other {# righe non si possono}} abbinare con certezza tra l’export dei titoli e quello del conto: controllale.",
-        "no_counterpart": "{rows, plural, one {# riga non ha} other {# righe non hanno}} la riga corrispondente nell’altro export: controll{rows, plural, one {ala} other {ale}}."
+        "no_counterpart": "{rows, plural, one {# riga non ha} other {# righe non hanno}} la riga corrispondente nell’altro export: controll{rows, plural, one {ala} other {ale}}.",
+        "covers_no_account_rows": "{count} righe importate senza estratto conto cadono nel periodo {start} – {end}. Cancella le transazioni di questo broker e importa di nuovo tutti i suoi file insieme."
       },
       "gapFix": {
         "stepTitle": "Allinea con la banca",
@@ -558,7 +559,9 @@
       "partlySelectedBlocks": "Analizza è disattivato finché un set è spuntato solo in parte: spunta tutto il set o togli la spunta.",
       "ungroupedBlocks": "Analizza è disattivato finché è spuntato un file che si legge solo con il suo set ma non è in nessun set: {files}. Ricarica insieme, in un solo invio, tutti gli export del set, poi spunta il set; oppure togli la spunta al file.",
       "optionalRole": "Facoltativo: {role} ({ext})",
-      "uploadOptional": "Aggiungi questo export"
+      "uploadOptional": "Aggiungi questo export",
+      "alreadyRepresentedNoAccount": "{count, plural, one {# operazione fatta senza estratto conto cade in un giorno già importato con il conto e non viene proposta.} other {# operazioni fatte senza estratto conto cadono in giorni già importati con il conto e non vengono proposte.}} Se hai importato con una versione precedente alla 2.2.0, cancella le transazioni di questo broker e importa di nuovo.",
+      "representedNoAccountTooltip": "Fatta senza estratto conto, in un giorno già importato con il conto: è già rappresentata, quindi non viene importata."
     },
     "parseDetail": {
       "sourceRow": "Riga del file",

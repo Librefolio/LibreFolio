@@ -473,7 +473,8 @@
         "account_gap": "No account export covers {start} – {end}: the bank’s balances differ by {amount} over that period. Export the account movements for it if the bank still has them.",
         "no_balance": "No account export states a balance (only the Excel export does): the cash is not compared with the bank.",
         "ambiguous": "{rows, plural, one {# row} other {# rows}} could not be matched with certainty between the securities and the account export: check them.",
-        "no_counterpart": "{rows, plural, one {# row has} other {# rows have}} no matching row in the other export: check {rows, plural, one {it} other {them}}."
+        "no_counterpart": "{rows, plural, one {# row has} other {# rows have}} no matching row in the other export: check {rows, plural, one {it} other {them}}.",
+        "covers_no_account_rows": "{count} rows imported without an account export fall in the period {start} – {end}. Delete this broker's transactions and import all its files again together."
       },
       "gapFix": {
         "stepTitle": "Align with the bank",
@@ -558,7 +559,9 @@
       "partlySelectedBlocks": "Parse is disabled while a set is only partly selected: select the whole set or deselect it.",
       "ungroupedBlocks": "Parse is disabled while a selected file can be read only with its set but is not in one: {files}. Upload all the exports of the set again together, in one go, then select the set — or deselect the file.",
       "optionalRole": "Optional: {role} ({ext})",
-      "uploadOptional": "Add this export"
+      "uploadOptional": "Add this export",
+      "alreadyRepresentedNoAccount": "{count, plural, one {# operation made without an account export falls on a day already imported with the account, and is not offered.} other {# operations made without an account export fall on days already imported with the account, and are not offered.}} If you imported with a version before 2.2.0, delete this broker's transactions and import again.",
+      "representedNoAccountTooltip": "Made without an account export, on a day already imported with the account: already represented, so it is not imported."
     },
     "parseDetail": {
       "sourceRow": "File line",
