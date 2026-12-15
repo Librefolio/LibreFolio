@@ -400,7 +400,7 @@
       "chargeNotACharge": "Seuls des Frais ou un Impôt peuvent être liés à une transaction (ceci est {type}).",
       "chargeRowIsPaired": "Un côté d'une paire liée ne peut pas avoir de frais liés ni en être un : séparez d'abord la paire.",
       "chargeParentNotFound": "La transaction à laquelle ce frais est lié n'existe pas.",
-      "chargeParentTypeNotAllowed": "Un frais ne peut être lié qu'à un Achat, une Vente, un Dividende, un Intérêt, un Dépôt ou un Retrait (pas à {type}).",
+      "chargeParentTypeNotAllowed": "Un frais ne peut être lié qu'à un Achat, une Vente, un Dividende, un Intérêt, un Dépôt, un Retrait ou une Récompense (pas à {type}).",
       "chargeBrokerMismatch": "Un frais lié doit être chez le même courtier que sa transaction.",
       "chargeAssetMissing": "Ce frais n'a pas d'actif et sa transaction en a un : clonez le frais avec cet actif, puis liez la copie.",
       "chargeAssetMismatch": "Un frais lié doit avoir le même actif que sa transaction (ou aucun, si la transaction n'en a pas).",

@@ -400,7 +400,7 @@
       "chargeNotACharge": "Solo una Comisión o un Impuesto se puede enlazar a una transacción (esta es {type}).",
       "chargeRowIsPaired": "Un lado de un par enlazado no puede tener gastos enlazados ni serlo: separa primero el par.",
       "chargeParentNotFound": "La transacción a la que está enlazado este gasto no existe.",
-      "chargeParentTypeNotAllowed": "Un gasto solo se puede enlazar a una Compra, Venta, Dividendo, Interés, Depósito o Retiro (no a {type}).",
+      "chargeParentTypeNotAllowed": "Un gasto solo se puede enlazar a una Compra, Venta, Dividendo, Interés, Depósito, Retiro o Recompensa (no a {type}).",
       "chargeBrokerMismatch": "Un gasto enlazado debe estar en el mismo bróker que su transacción.",
       "chargeAssetMissing": "Este gasto no tiene activo y su transacción sí: clona el gasto con ese activo y enlaza la copia.",
       "chargeAssetMismatch": "Un gasto enlazado debe tener el mismo activo que su transacción (o ninguno, si la transacción no lo tiene).",
