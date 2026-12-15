@@ -30,6 +30,7 @@
     import {currentLanguage} from '$lib/stores/app/language';
     import {ensureSectorsLoaded} from '$lib/stores/reference/sectorStore';
     import {axisLabelMeasure, buildResponsiveXAxisPolicy, timeAxisGridRight} from '$lib/components/charts/responsiveXAxis';
+    import {createResolutionSyncTimer} from '$lib/components/charts/resolutionSyncTimer';
     import {stepHasShares} from './allocationHistorySteps';
     import {dayOfAxisValue} from '$lib/utils/stepSeries';
     import {attachDaySnap} from '$lib/components/charts/dayPointerSnap';
@@ -93,7 +94,8 @@
     const aggregatedDataCache = new Map<ChartResolution, AggregatedAllocationDataset>();
     let lastDataRef: AllocationHistoryPoint[] | null = null;
     let lastRenderedResolution: ChartResolution | null = null;
-    let resolutionCheckTimer: ReturnType<typeof setTimeout> | null = null;
+    /** The wait after a zoom or a resize: the resolution is looked at again once the gesture has settled. */
+    const resolutionCheckTimer = createResolutionSyncTimer(checkResolution);
     let shouldPickInitialResolution = true;
     let suppressDataZoomHandling = false;
     let needsInitialLayoutStabilityPass = false;
@@ -112,7 +114,7 @@
         loadRefs();
 
         return () => {
-            if (resolutionCheckTimer) clearTimeout(resolutionCheckTimer);
+            resolutionCheckTimer.cancel();
             tooltipCleanup?.();
             disconnectVisibilityObservers();
             darkModeObserver?.disconnect();
@@ -166,7 +168,7 @@
                                 chartInstance.setOption({grid: {right: gridRight}}, {lazyUpdate: true});
                             }
                         }
-                        scheduleResolutionCheck();
+                        resolutionCheckTimer.schedule();
                     });
                     resizeObserver.observe(chartContainer);
                 }
@@ -230,10 +232,7 @@
         logicalRange = getFullLogicalRangeFromData();
         lastRenderedResolution = null;
         shouldPickInitialResolution = true;
-        if (resolutionCheckTimer) {
-            clearTimeout(resolutionCheckTimer);
-            resolutionCheckTimer = null;
-        }
+        resolutionCheckTimer.cancel();
     }
 
     /** The steps in date order, sorted once per array of data. */
@@ -323,7 +322,7 @@
         chartInstance.off('dataZoom');
         chartInstance.on('dataZoom', () => {
             if (suppressDataZoomHandling) return;
-            scheduleResolutionCheck();
+            resolutionCheckTimer.schedule();
         });
         // The day the pointer is on, exact because the time axis sets `snap: false`; the tooltip of a step line reads it.
         chartInstance.off('updateAxisPointer');
@@ -337,27 +336,22 @@
     // NOTE: getCurrentVisibleLogicalRange() internally calls chartInstance.getOption(),
     // which deep-clones the entire chart option (documented ECharts behavior) — expensive
     // on charts with years of daily data. It must only run ONCE, inside the debounced
-    // timeout body below (after the zoom/resize gesture settles for 200ms), never on every
+    // function below (after the zoom/resize gesture settles for 200ms), never on every
     // raw dataZoom/resize tick — otherwise it runs at interaction frequency (~60/sec) and
     // causes visible stutter.
-    function scheduleResolutionCheck() {
-        if (resolutionCheckTimer) clearTimeout(resolutionCheckTimer);
+    function checkResolution() {
+        if (!chartInstance) return;
 
-        resolutionCheckTimer = setTimeout(() => {
-            resolutionCheckTimer = null;
-            if (!chartInstance) return;
+        const range = getCurrentVisibleLogicalRange() ?? logicalRange ?? getFullLogicalRangeFromData();
+        if (!range) return;
 
-            const range = getCurrentVisibleLogicalRange() ?? logicalRange ?? getFullLogicalRangeFromData();
-            if (!range) return;
+        logicalRange = range;
 
-            logicalRange = range;
+        const nextResolution = drawableResolution(cascadeResolution(currentResolution, getBucketCountsForRange(range), Math.max(chartInstance.getWidth(), 1)));
+        if (nextResolution === currentResolution) return;
 
-            const nextResolution = drawableResolution(cascadeResolution(currentResolution, getBucketCountsForRange(range), Math.max(chartInstance.getWidth(), 1)));
-            if (nextResolution === currentResolution) return;
-
-            currentResolution = nextResolution;
-            renderChart({skipAnimation: true});
-        }, 200);
+        currentResolution = nextResolution;
+        renderChart({skipAnimation: true});
     }
 
     function renderChart(options: {skipAnimation?: boolean} = {}) {
