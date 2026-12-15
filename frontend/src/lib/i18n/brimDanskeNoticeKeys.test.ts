@@ -1,0 +1,122 @@
+// @vitest-environment node
+/**
+ * importWizard.brimNotice / brimEvidence / brimSuggestion — the keys of the report-set plugins' notices, todo evidence
+ * and split suggestions (Vitest, node).
+ *
+ * Why. A BRIM plugin writes in the language of the bank's files; the frontend words a notice, an evidence comment or a
+ * suggestion by its code, and a missing key silently falls back to the plugin's text. The catalogue build fills a missing
+ * it, fr or es entry from English, so a forgotten key would never show. This file reads the SOURCES,
+ * `lib/features/transactions/import/i18n/<lang>.json`, never the generated catalogue.
+ *
+ * Contract (structure and behaviour, never the words).
+ *   - every key exists and is not empty, in the four sources;
+ *   - its ICU placeholders are only names of the context listed for it (`balance_chain_broken` and the suggestions: none);
+ *   - formatted with that context, written as the resolvers write it (`brimNoticeValues`), it is one string with no
+ *     brace left. A list value (`proofs`) used as a placeholder formats to an array, not a string.
+ *
+ * Control. The reader is proven on a key that exists today, an invented key is reported missing, and the placeholder
+ * reader walks plural and select bodies.
+ *
+ * Registered in `scripts/test_runner/_frontend_utility.py`, in the Vitest list of `front_utility_unit` (action `core-unit`).
+ */
+import {readFileSync} from 'node:fs';
+import {getMessageFormatter} from 'svelte-i18n';
+import {describe, expect, it} from 'vitest';
+import {brimNoticeValues} from '$lib/features/transactions/resolveBrimNotice';
+
+const LANGUAGES = ['en', 'it', 'fr', 'es'] as const;
+type Lang = (typeof LANGUAGES)[number];
+type Namespace = 'brimNotice' | 'brimEvidence' | 'brimSuggestion';
+
+/** A code and the contexts its plugin may send: the placeholder names allowed are the keys of those contexts. */
+interface Wording {
+    namespace: Namespace;
+    code: string;
+    contexts: ReadonlyArray<Record<string, unknown>>;
+}
+
+const EXCLUDED = ['no_counterpart', 'ambiguous', 'not_yet_settled', 'outside_cash_coverage', 'superseded', 'status', 'unknown_type', 'invalid'] as const;
+
+const counted = (extra: Record<string, unknown> = {}) => [
+    {count: 1, ...extra},
+    {count: 5, ...extra},
+];
+const excluded = (namespace: Namespace): Wording[] => EXCLUDED.map((reason) => ({namespace, code: `excluded_${reason}`, contexts: counted({reason})}));
+/** The codes a notice and its evidence comment share. */
+const shared = (namespace: Namespace): Wording[] => [
+    ...excluded(namespace),
+    ...['deferred_rows', 'name_mismatch', 'deposit_assumed'].map((code) => ({namespace, code, contexts: counted()})),
+    {namespace, code: 'proof_discarded', contexts: counted({proofs: ['E1', 'E2']})},
+    ...['demerger', 'demerger_old_leg'].map((code) => ({namespace, code, contexts: [{row: 12, name: 'Probe Holding'}]})),
+];
+
+const WORDINGS: readonly Wording[] = [
+    ...shared('brimNotice'),
+    // The list of days is not for the wording: no placeholder at all.
+    {namespace: 'brimNotice', code: 'balance_chain_broken', contexts: [{}]},
+    ...shared('brimEvidence'),
+    {
+        namespace: 'brimEvidence',
+        code: 'danske_trade_charges_included',
+        contexts: [
+            {row: 12, name: 'Probe Holding', type: 'BUY'},
+            {row: 12, name: 'Probe Holding', type: 'SELL'},
+        ],
+    },
+    ...['price_currency_unknown', 'trade_confirmation'].map((code) => ({namespace: 'brimSuggestion' as const, code, contexts: [{}]})),
+];
+
+/** `lib/features/transactions/import/i18n/<lang>.json`, read from disk. */
+function sourceText(lang: Lang, namespace: Namespace | string, code: string): string | undefined {
+    let current: unknown = JSON.parse(readFileSync(new URL(`../features/transactions/import/i18n/${lang}.json`, import.meta.url), 'utf8'));
+    for (const step of ['importWizard', namespace, code]) {
+        if (typeof current !== 'object' || current === null || !Object.hasOwn(current, step)) return undefined;
+        current = (current as Record<string, unknown>)[step];
+    }
+    return typeof current === 'string' ? current : undefined;
+}
+
+/** The nodes of the runtime formatter's ICU AST that name a value: argument 1, number 2, date 3, time 4, select 5, plural 6. */
+type IcuNode = {type: number; value?: unknown; options?: Record<string, {value: IcuNode[]}>; children?: IcuNode[]};
+
+function placeholdersOf(message: string, lang: Lang): string[] {
+    const names = new Set<string>();
+    const walk = (nodes: IcuNode[]) => {
+        for (const node of nodes) {
+            if (node.type >= 1 && node.type <= 6) names.add(String(node.value));
+            for (const option of Object.values(node.options ?? {})) walk(option.value);
+            walk(node.children ?? []);
+        }
+    };
+    walk(getMessageFormatter(message, lang).getAst() as unknown as IcuNode[]);
+    return [...names].sort();
+}
+
+describe('importWizard — notices, evidence comments and suggestions of the report sets, in the four languages', () => {
+    it('Control: the reader finds an existing key, reports an invented one, and reads the placeholders inside plural and select', () => {
+        for (const lang of LANGUAGES) expect(sourceText(lang, 'brimNotice', 'corporate_action')?.trim().length ?? 0, `corporate_action in ${lang}.json`).toBeGreaterThan(0);
+        expect(sourceText('en', 'brimNotice', 'noSuchKey')).toBeUndefined();
+        expect(placeholdersOf('{count, plural, one {# of {name}} other {{type, select, BUY {a {row}} other {b}}}}', 'en')).toEqual(['count', 'name', 'row', 'type']);
+        expect(placeholdersOf('No value at all', 'en')).toEqual([]);
+    });
+
+    for (const lang of LANGUAGES) {
+        describe(lang, () => {
+            it.each(WORDINGS)('$namespace / $code exists, names only its context, and formats to plain text', ({namespace, code, contexts}) => {
+                const key = `importWizard.${namespace}.${code}`;
+                const message = sourceText(lang, namespace, code);
+                expect(message?.trim().length ?? 0, `${key} in ${lang}.json`).toBeGreaterThan(0);
+
+                const allowed = Object.keys(contexts[0]);
+                const unknown = placeholdersOf(message!, lang).filter((name) => !allowed.includes(name));
+                expect(unknown, `${key} (${lang}) names values its context does not carry`).toEqual([]);
+
+                for (const context of contexts) {
+                    const shown: unknown = getMessageFormatter(message!, lang).format(brimNoticeValues(context) as Record<string, string | number>);
+                    expect(typeof shown, `${key} (${lang}) formats to one string (a list value cannot be a placeholder as it is)`).toBe('string');
+                    expect(shown, `${key} (${lang}) leaves a brace`).not.toMatch(/[{}]/);
+                }
+            });
+        });
+    }
+});

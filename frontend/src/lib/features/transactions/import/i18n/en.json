@@ -221,7 +221,22 @@
       "danske_trade_charges_included": "Row {row}: {type, select, SELL {sale} other {purchase}} of {name} — the amount includes the commission.",
       "cost_ref_unlinked": "Row {row}: parent_ref «{value}» does not link this cost. The name must be on exactly one operation, of the same instrument. The cost is imported on its own.",
       "cost_unreadable": "Row {row}: «{value}» in the {column} column is not a number, so no cost is imported from it.",
-      "cost_column_not_read": "Row {row}: the {column} column is not read on a fee or tax row, to avoid counting the cost twice."
+      "cost_column_not_read": "Row {row}: the {column} column is not read on a fee or tax row, to avoid counting the cost twice.",
+      "excluded_no_counterpart": "Rows with no counterpart in the other file, not imported: {count}.",
+      "excluded_ambiguous": "Rows that match no single row of the other file, not imported: {count}.",
+      "excluded_not_yet_settled": "Trades whose money moves after the last day of the account file: {count}. They come with the next import.",
+      "excluded_outside_cash_coverage": "Trades the account file does not cover, not imported: {count}.",
+      "excluded_superseded": "Rows replaced by another file that covers the same days: {count}.",
+      "excluded_status": "Rows with a status the importer does not know, not imported: {count}. If they are real movements, you can help us read them:",
+      "excluded_unknown_type": "Rows of an unknown type, not imported: {count}.",
+      "excluded_invalid": "Invalid rows, not imported: {count}.",
+      "deferred_rows": "Cash movements after the last day of the securities file: {count}. They come with the next import.",
+      "name_mismatch": "Matched trades whose names differ: {count}. Check them.",
+      "proof_discarded": "Holding quantities the files cannot prove reliably, not used to check the holdings: {count}.",
+      "deposit_assumed": "Credits recorded as deposits, because only money can be paid into an equity savings account: {count}. Check them.",
+      "balance_chain_broken": "The stated balances do not add up with the movements: they are only compared, never used for a correction.",
+      "demerger": "Row {row}: {name} received in a demerger — enter the cost per unit.",
+      "demerger_old_leg": "Row {row}: {name} leaves in a demerger — the invested capital does not go down by itself."
     },
     "evidenceRowsTitle": "Source rows",
     "evidenceRowCount": "{n} rows",
@@ -586,7 +601,22 @@
       "xtb_tax_refund": "A positive tax is money given back.",
       "revolut_staking_moves": "Stake and Unstake move coins into and out of staking: no coin is bought, sold or received.",
       "revolut_local_time": "In another time zone these rows could fall on the day before or after.",
-      "danske_trade_charges_split": "Quantity × price explains the amount: the trade is recorded at quantity × price, and the difference is its commission."
+      "danske_trade_charges_split": "Quantity × price explains the amount: the trade is recorded at quantity × price, and the difference is its commission.",
+      "excluded_no_counterpart": "These rows should also appear in the other file and do not: importing them alone would count the money twice or leave it without cash. If one is a real movement, add it by hand.",
+      "excluded_ambiguous": "More than one row of the other file could be the same movement, and choosing would be guessing. If they are real movements, add them by hand.",
+      "excluded_not_yet_settled": "Their money moves after the last day of the account file: they come with the next import, so do not add them by hand.",
+      "excluded_outside_cash_coverage": "The account file has no rows for the day their money moved. Download the account for that period, or add them by hand.",
+      "excluded_superseded": "Another file covering the same days is used in their place.",
+      "excluded_status": "These rows are not imported. If one of them is a real movement, add it by hand.",
+      "excluded_unknown_type": "These rows are not imported. If one of them is a real movement, add it by hand.",
+      "excluded_invalid": "These rows are not imported. If one of them is a real movement, add it by hand.",
+      "deferred_rows": "The securities rows of these trades are in the next securities file.",
+      "name_mismatch": "Date, amount and direction match, so the rows were matched. The names differ, though: check that it is the same trade.",
+      "proof_discarded": "The row would have stated the quantity held, but the same security has other trades, or rows left out, close by.",
+      "deposit_assumed": "The payer's name is not a known kind of movement, so the row was read as a deposit.",
+      "demerger": "A demerger is tax neutral: the cost of the old share is divided among the new ones in the ratio the tax administration announces. The file does not state the cost.",
+      "demerger_old_leg": "The old row removes the whole holding. LibreFolio does not move its cost to the new rows: enter the cost of the new rows.",
+      "danske_trade_charges_included": "The bank states only the total: the fee column is always 0, so the commission is inside the amount. The cash is right; to track fees separately, split the row."
     },
     "notesCount": "{n, plural, one {# note} other {# notes}}",
     "noNotices": "No warnings or notes",
@@ -599,6 +629,10 @@
     "reviewPossibleSplitNote": "{n, plural, one {# row looks like a stock split: the new shares come in at no cost.} other {# rows look like stock splits: the new shares come in at no cost.}} In the editor you can link or create the SPLIT event.",
     "reviewPreFloorNote": "{n} selected rows are dated before 1 January 1900. Check the year: it is often a typo. You will be asked to confirm them when you save.",
     "viewDetailReading": "The file is still being read",
-    "dupLoadFailed": "Could not load transaction #{id}"
+    "dupLoadFailed": "Could not load transaction #{id}",
+    "brimSuggestion": {
+      "price_currency_unknown": "The price may be in a currency other than the euro, so the commission cannot be computed from the file.",
+      "trade_confirmation": "The exact figures are on the trade confirmation: open the transaction in your online bank."
+    }
   }
 }

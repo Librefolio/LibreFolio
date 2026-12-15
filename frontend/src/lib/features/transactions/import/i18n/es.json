@@ -221,7 +221,22 @@
       "danske_trade_charges_included": "Fila {row}: {type, select, SELL {venta} other {compra}} de {name} — el importe incluye la comisión.",
       "cost_ref_unlinked": "Fila {row}: parent_ref «{value}» no vincula este coste. El nombre debe estar en una sola operación, del mismo instrumento. El coste se importa solo.",
       "cost_unreadable": "Fila {row}: «{value}» en la columna {column} no es un número, así que no se importa ningún coste.",
-      "cost_column_not_read": "Fila {row}: la columna {column} no se lee en una fila fee o tax, para no contar el coste dos veces."
+      "cost_column_not_read": "Fila {row}: la columna {column} no se lee en una fila fee o tax, para no contar el coste dos veces.",
+      "excluded_no_counterpart": "Filas sin contrapartida en el otro archivo, no importadas: {count}.",
+      "excluded_ambiguous": "Filas que no coinciden con una única fila del otro archivo, no importadas: {count}.",
+      "excluded_not_yet_settled": "Operaciones cuyo dinero se mueve después del último día del archivo de la cuenta: {count}. Llegarán con la próxima importación.",
+      "excluded_outside_cash_coverage": "Operaciones que el archivo de la cuenta no cubre, no importadas: {count}.",
+      "excluded_superseded": "Filas sustituidas por otro archivo que cubre los mismos días: {count}.",
+      "excluded_status": "Filas con un estado que el importador no conoce, no importadas: {count}. Si son movimientos reales, puedes ayudarnos a leerlas:",
+      "excluded_unknown_type": "Filas de un tipo desconocido, no importadas: {count}.",
+      "excluded_invalid": "Filas no válidas, no importadas: {count}.",
+      "deferred_rows": "Movimientos de dinero después del último día del archivo de valores: {count}. Llegarán con la próxima importación.",
+      "name_mismatch": "Operaciones emparejadas con nombre distinto: {count}. Revísalas.",
+      "proof_discarded": "Cantidades en cartera que los archivos no prueban de forma fiable, no usadas para comprobar las posiciones: {count}.",
+      "deposit_assumed": "Abonos registrados como ingresos, porque en una cuenta de ahorro en acciones solo se puede ingresar dinero: {count}. Revísalos.",
+      "balance_chain_broken": "Los saldos indicados no cuadran con los movimientos: solo sirven para comparar, nunca para corregir.",
+      "demerger": "Fila {row}: {name} recibido en una escisión — introduce el coste por unidad.",
+      "demerger_old_leg": "Fila {row}: {name} sale en una escisión — el capital invertido no baja por sí solo."
     },
     "evidenceRowsTitle": "Filas del archivo",
     "evidenceRowCount": "{n} filas",
@@ -586,7 +601,22 @@
       "xtb_tax_refund": "Un impuesto positivo es dinero devuelto.",
       "revolut_staking_moves": "Stake y Unstake mueven las monedas dentro y fuera del staking: ninguna moneda se compra, se vende ni se recibe.",
       "revolut_local_time": "En otra zona horaria estas filas podrían caer el día anterior o el siguiente.",
-      "danske_trade_charges_split": "Cantidad × precio explica el importe: la operación se registra a cantidad × precio, y la diferencia es su comisión."
+      "danske_trade_charges_split": "Cantidad × precio explica el importe: la operación se registra a cantidad × precio, y la diferencia es su comisión.",
+      "excluded_no_counterpart": "Estas filas deberían aparecer también en el otro archivo y no están: importarlas solas contaría el dinero dos veces o lo dejaría sin efectivo. Si una es un movimiento real, añádela a mano.",
+      "excluded_ambiguous": "Varias filas del otro archivo podrían ser la misma operación y elegir sería adivinar. Si son movimientos reales, añádelas a mano.",
+      "excluded_not_yet_settled": "Su dinero se mueve después del último día del archivo de la cuenta: llegarán con la próxima importación, así que no las añadas a mano.",
+      "excluded_outside_cash_coverage": "El archivo de la cuenta no tiene filas para el día en que se movió su dinero. Descarga la cuenta de ese periodo o añádelas a mano.",
+      "excluded_superseded": "En su lugar se usa otro archivo que cubre los mismos días.",
+      "excluded_status": "Estas filas no se importan. Si una de ellas es un movimiento real, añádela a mano.",
+      "excluded_unknown_type": "Estas filas no se importan. Si una de ellas es un movimiento real, añádela a mano.",
+      "excluded_invalid": "Estas filas no se importan. Si una de ellas es un movimiento real, añádela a mano.",
+      "deferred_rows": "Las filas de valores de estas operaciones están en el próximo archivo de valores.",
+      "name_mismatch": "La fecha, el importe y el sentido coinciden, así que las filas se emparejaron. El nombre, sin embargo, es distinto: comprueba que sea la misma operación.",
+      "proof_discarded": "La fila habría indicado la cantidad en cartera, pero el mismo valor tiene otras operaciones, o filas excluidas, cerca.",
+      "deposit_assumed": "El nombre del pagador no es un tipo de movimiento conocido, así que la fila se leyó como ingreso.",
+      "demerger": "Una escisión es fiscalmente neutra: el coste de la acción antigua se reparte entre las nuevas en la proporción que anuncia la administración tributaria. El archivo no indica el coste.",
+      "demerger_old_leg": "La fila antigua retira toda la posición. LibreFolio no traslada su coste a las filas nuevas: introduce el coste de las filas nuevas.",
+      "danske_trade_charges_included": "El banco indica solo el total: la columna de comisiones es siempre 0, así que la comisión está dentro del importe. El efectivo es correcto; para registrar las comisiones aparte, divide la fila."
     },
     "notesCount": "{n, plural, one {# nota} other {# notas}}",
     "noNotices": "Sin advertencias ni notas",
@@ -599,6 +629,10 @@
     "reviewPossibleSplitNote": "{n, plural, one {# fila parece un split: las acciones nuevas entran a coste cero.} other {# filas parecen splits: las acciones nuevas entran a coste cero.}} En el editor puedes enlazar o crear el evento SPLIT.",
     "reviewPreFloorNote": "{n} filas seleccionadas tienen una fecha anterior al 1 de enero de 1900. Comprueba el año: suele ser un error de escritura. Se te pedirá confirmarlas al guardar.",
     "viewDetailReading": "El archivo todavía se está leyendo",
-    "dupLoadFailed": "No se pudo cargar la transacción n.º {id}"
+    "dupLoadFailed": "No se pudo cargar la transacción n.º {id}",
+    "brimSuggestion": {
+      "price_currency_unknown": "El precio puede estar en una moneda distinta del euro, así que la comisión no se puede calcular a partir del archivo.",
+      "trade_confirmation": "Las cifras exactas están en la confirmación de la operación: abre la operación en tu banca online."
+    }
   }
 }
