@@ -77,7 +77,7 @@ export interface AssetResolution {
     selectionOrigin?: 'automatic' | 'manual';
     txCount: number;
     sourceFiles: string[];
-    notices: Array<{kind: string; reason: string}>;
+    notices: Array<{kind: string; reason: string; reason_code?: string}>;
     /** Every code the group carries, representative included. */
     groupIsins: string[];
     groupSymbols: string[];
