@@ -444,6 +444,39 @@ grafici relativi e le funzioni accessorie, come il calcolatore per l'auto.
 - Uno **script di migrazione** da un file HomeBank a LibreFolio, una tabella alla volta.
 - Categorie per le transazioni di cassa, con grafici dedicati.
 
+### Un import «globale»: una tabella sola, più broker, coppie comprese (analisi del 15/12/2026)
+
+Nata dal progetto Privacy della 1.5 (export «Scarica i miei dati», journal `Release_2/Phase_1.5/07_privacy/`). Un
+programma come HomeBank ha giroconti fra conti: per migrarlo servono transazioni **collegate fra due conti**, cioè fra
+due broker. Lo stesso serve per reimportare un export di LibreFolio mantenendo bonifici e trasferimenti di titoli.
+
+**Cosa regge già.** Un batch delle transazioni può contenere righe di più broker: ogni riga porta il suo `broker_id`, e
+l'accesso si controlla broker per broker (`services/transactions/access.py:62`). Nello stesso batch una coppia fra due
+broker si lega con `link_uuid`, e una spesa con `ref` / `parent_ref`.
+
+**Cosa è legato a un broker solo.**
+- Il contratto dei plugin BRIM: `parse(file_path, broker_id)` (`services/brim/brim_provider.py:346`).
+- La rotta del parse: il file appartiene a un broker e la richiesta ne nomina uno (`api/v1/brokers/parse.py:63-102`).
+- I report salvati, i loro insiemi, i punti di verità e la correzione dei buchi (`_report_set_truth`).
+- I duplicati.
+- Il wizard (`frontend/src/lib/features/transactions/import/`: circa 150 riferimenti al broker nei componenti, più la
+  finestra del broker sbagliato).
+
+**Due strade.**
+
+| | A. dentro BRIM: un plugin «globale» | B. un flusso a parte: «Importa una tabella globale» |
+|---|---|---|
+| Cosa | il contratto dei plugin accetta più broker; il wizard ragiona per broker | carichi un CSV con la colonna `broker`; scegli a quali broker corrispondono i nomi (o li crei); gli asset si risolvono come oggi (ISIN, simbolo); anteprima con i duplicati per broker; un solo batch |
+| Tocca | tutti i plugin, la rotta del parse, i report, il wizard | una rotta nuova, il lettore del CSV generico con la colonna `broker`, una finestra nuova |
+| Non serve | — | punti di verità, buchi, insiemi di report: non è il report di una banca |
+| Taglia (stima) | 6–10 giornate di corsia, rischio alto di regressioni nell'import di oggi | 3–5 giornate, più ½ giornata per scrivere `global.csv` nell'export |
+
+**Proposta: B**, quando arriva la gestione delle spese ordinarie: è il primo passo per importare da programmi esterni
+gruppi di transazioni collegate (HomeBank). Nell'export di LibreFolio diventa un `global.csv` accanto ai CSV per broker.
+Fino ad allora (decisione del developer, 15/12/2026): il CSV generico importa tutto ciò che riguarda **un** broker,
+cambio valuta compreso; bonifici e trasferimenti fra due broker si collegano dopo, con i suggerimenti delle transazioni
+in blocco.
+
 ## Approfondire protocollo Enable Banking europeo
 
 Ascoltando online ho trovato di https://enablebanking.com/ come protocollo open per accedere alle banche europee, sarebbe interessante approfondire e capire se si esce a usare per creare un importatore "automatico" delle transazioni nel sistema BRIM
