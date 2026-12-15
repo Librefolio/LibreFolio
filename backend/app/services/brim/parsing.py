@@ -148,6 +148,7 @@ def _mark_beta(plugin: BRIMProvider, output: BRIMParseOutput) -> None:
 
 
 _ROUNDED_HEADERS = ["Position", "Date", "Type", "Asset", "Field", "File value", "Stored value"]
+_ROUNDED_HEADER_CODES = ["position", "date", "type", "asset", "field", "file_value", "stored_value"]
 _ROUNDED_COMMENT = "The file value has more than 15 significant digits: the stored value is rounded to the 15th, half to even."
 
 
@@ -181,7 +182,7 @@ def _round_significant_values(output: BRIMParseOutput) -> None:
             code="values_rounded",
             message=f"{count} values had more than 15 significant digits and were rounded to the 15th digit",
             context={"count": count},
-            evidence=[BRIMEvidence(title="Rounded values", headers=list(_ROUNDED_HEADERS), rows=rows, comment=_ROUNDED_COMMENT)],
+            evidence=[BRIMEvidence(title="Rounded values", title_code="rounded_values", headers=list(_ROUNDED_HEADERS), header_codes=list(_ROUNDED_HEADER_CODES), rows=rows, comment=_ROUNDED_COMMENT)],
         )
     )
 
