@@ -11,7 +11,6 @@
     import {onDestroy} from 'svelte';
     import {_ as t} from '$lib/i18n';
     import {Upload, Trash2, Check} from 'lucide-svelte';
-    import {zodiosApi} from '$lib/api';
     import {extractErrorMessage} from '$lib/utils/trySave';
     import {isOutsideClick} from '$lib/utils/core/clickOutside';
     import {getBrokerInfo} from '$lib/stores/reference/brokerStore';
@@ -38,7 +37,7 @@
     import DataTable from '$lib/components/table/DataTable.svelte';
     import {attachOverflowMarqueeToDescendants} from '$lib/actions/scrollOnOverflow';
     import type {ColumnDef, RowAction} from '$lib/components/table/types';
-    import type {BrimDuplicateMatch, BrimNotice} from '$lib/types/files';
+    import type {BrimNotice} from '$lib/types/files';
     import {noticeCounts, noticeSeverity} from '$lib/features/transactions/import/importNotices';
     import FixFlaggedStep, {type FixPatch} from '$lib/features/transactions/import/FixFlaggedStep.svelte';
     import AssetGroupStep from '$lib/features/transactions/import/AssetGroupStep.svelte';
@@ -46,10 +45,9 @@
     import AssetMergeModal from '$lib/features/assets/AssetMergeModal.svelte';
     import TransactionCompareModal from '$lib/features/transactions/import/TransactionCompareModal.svelte';
     import {applySignRules, type ImportTodo} from '$lib/features/transactions/txPayloadHelpers';
-    import {buildDuplicateRecheckPayload} from '$lib/features/transactions/import/duplicateRecheckPayload';
     import {isFixStepTodo, rowStaysInFixStep, todosAfterSettle, todosAfterReopen} from '$lib/features/transactions/import/fixRowLifecycle';
-    import {type DuplicateStatus, type DuplicateTier, type DedupKey, type DuplicateGroup, type MergedTx, type AssetResolution} from '$lib/features/transactions/import/importTypes';
-    import {buildDedupKey, buildDuplicateGroups, dedupKeysMatch, duplicateStatusIsSelectedWarning, isResolvedAwayDuplicate, pendingDuplicateStatusFor, rowAfterRecheck} from '$lib/features/transactions/import/importDedup';
+    import {type DuplicateTier, type DuplicateGroup, type MergedTx, type AssetResolution} from '$lib/features/transactions/import/importTypes';
+    import {duplicateStatusIsSelectedWarning, isResolvedAwayDuplicate} from '$lib/features/transactions/import/importDedup';
     import {buildMergedTransactions, mergeCandidates, uniqueCandidateId} from '$lib/features/transactions/import/importMerge';
     import {createNamesFor, createOtherFor, resolutionLabel as resolutionLabelPure} from '$lib/features/transactions/import/importResolutionHelpers';
     import {brokerIdForTx, beforeOpeningInfo, isBeforeHistory as isBeforeHistoryPure, isBeforeOpening as isBeforeOpeningPure, isRowAssetResolved as isRowAssetResolvedPure, shouldAutoSelectOnRecheck} from '$lib/features/transactions/import/importRowState';
@@ -57,7 +55,6 @@
     import {completePairsOnly, freshLinkFor, linkedPairs, setPairSelected} from '$lib/features/transactions/import/importPairs';
     import {chargeParents, chargesUnderParents, completeChargeNames, MAX_SPLIT_LEGS, SPLIT_LEG_INDEX_BASE, splitLegRows} from '$lib/features/transactions/import/importChargeNames';
     import {defaultGapFixSelection, gapFixHasSomethingToShow, truthSourcesOf} from '$lib/features/transactions/import/gapFixModel';
-    import {groupPartitions as groupPartitionsPure, defaultKeeperIndices as defaultKeeperIndicesPure, resolverSelectionFor as resolverSelectionForPure, carryResolverChoices, type ResolverChoices} from '$lib/features/transactions/import/importDuplicateResolver';
     import {resolveBrokerName} from '$lib/features/brokers/lots/lotChartShared';
     import {onboardingGuide, type ImportGuideStepId} from '$lib/features/onboarding/onboardingGuide.svelte';
 
@@ -73,6 +70,7 @@
     import {createAssetResolution} from './assetResolution.svelte';
     import {createCompareFlow} from './compareFlow.svelte';
     import {createGapFixFlow} from './gapFixFlow.svelte';
+    import {createDuplicatesState} from './duplicatesState.svelte';
     import {createIdentifierPrompt} from './identifierPrompt.svelte';
     import {createReportSetFlow} from './reportSetFlow.svelte';
     import {createParseEngine} from './parseEngine.svelte';
@@ -291,7 +289,7 @@
         mergedTransactions: () => mergedTransactions,
         assetResolutions: () => assetResolutions,
         clearReview: clearReviewForFreshParse,
-        syncDuplicateFilePriority,
+        syncDuplicateFilePriority: () => duplicates.syncDuplicateFilePriority(),
         mergeAllTransactions,
     });
     const {initParseResults, doParseAll, handleReparse, openParseDetail, closeParseDetail, reparseSingleFile, heldImportPlugins} = parse;
@@ -318,117 +316,9 @@
     // dedup tolerances live in `$lib/features/transactions/import/importTypes`, so the pure Step-4
     // logic can be extracted and unit-tested. See the import at the top of this script.
 
-    function syncDuplicateFilePriority() {
-        const ids = parseResults.filter((r) => r.status === 'done').map((r) => r.fileId);
-        const known = new Set(ids);
-        duplicateFilePriorityIds = [...duplicateFilePriorityIds.filter((id) => known.has(id)), ...ids.filter((id) => !duplicateFilePriorityIds.includes(id))];
-    }
-
-    interface GroupPartition {
-        primaryIndex: number;
-        memberIndices: number[];
-        crossFile: boolean;
-    }
-
     // Duplicate-resolver logic lives in $lib/features/transactions/import/importDuplicateResolver.ts; these
     // thin wrappers inject the reactive wizard state (duplicateFilePriorityIds, the manual-choice
     // set, the per-row selections) so all call sites and the markup stay unchanged.
-    function groupPartitions(group: DuplicateGroup, txArr: MergedTx[] = mergedTransactions): GroupPartition[] {
-        return groupPartitionsPure(group, txArr, duplicateFilePriorityIds);
-    }
-
-    function defaultKeeperIndices(group: DuplicateGroup, txArr: MergedTx[] = mergedTransactions): Set<number> {
-        return defaultKeeperIndicesPure(group, txArr, duplicateFilePriorityIds);
-    }
-
-    function resolverHasManualChoice(group: DuplicateGroup): boolean {
-        return duplicateResolverTouchedKeys.has(group.key);
-    }
-
-    function resolverSelectionFor(group: DuplicateGroup, rowIndex: number, txArr: MergedTx[] = mergedTransactions): boolean {
-        return resolverSelectionForPure(group, rowIndex, txArr, duplicateFilePriorityIds, resolverHasManualChoice(group), duplicateResolverSelections);
-    }
-
-    function applyDuplicateResolverChoice(group: DuplicateGroup, rowIndex: number, selected: boolean) {
-        const next = {...duplicateResolverSelections};
-        for (const idx of group.memberIndices) {
-            next[idx] = resolverSelectionFor(group, idx);
-        }
-        next[rowIndex] = selected;
-        duplicateResolverSelections = next;
-        duplicateResolverTouchedKeys = new Set(duplicateResolverTouchedKeys).add(group.key);
-        reapplyResolverGroups();
-    }
-
-    function resetDuplicateResolverChoice(group: DuplicateGroup) {
-        const next = {...duplicateResolverSelections};
-        for (const idx of group.memberIndices) delete next[idx];
-        duplicateResolverSelections = next;
-        const touched = new Set(duplicateResolverTouchedKeys);
-        touched.delete(group.key);
-        duplicateResolverTouchedKeys = touched;
-        reapplyResolverGroups();
-    }
-
-    /**
-     * Re-apply in-batch duplicate resolution to the already-merged rows after a resolver change
-     * (checkbox, reset, priority reorder) so step 3 (member table) and step 4 stay live. Mutates
-     * MergedTx in place, then reassigns the array to trigger Svelte reactivity.
-     */
-    function reapplyResolverGroups() {
-        if (mergedTransactions.length === 0 || duplicateGroups.length === 0) return;
-        applyPendingDuplicateGroups(mergedTransactions, duplicateGroups);
-        mergedTransactions = [...mergedTransactions];
-    }
-
-    function applyPendingDuplicateGroups(txArr: MergedTx[], groups: DuplicateGroup[]) {
-        for (const group of groups) {
-            const partitions = groupPartitions(group, txArr);
-            const primaryIndices = new Set(partitions.map((p) => p.primaryIndex));
-            for (const idx of group.memberIndices) {
-                const mt = txArr.find((row) => row.index === idx);
-                if (!mt) continue;
-                const isPrimary = primaryIndices.has(idx);
-                mt.selected = resolverSelectionFor(group, idx, txArr);
-                mt.dupGroupKey = group.key;
-                mt.dupTier = group.tier;
-                mt.isDupKeeper = isPrimary;
-                // The primary keeps its own vs-existing status; every secondary shares its
-                // partition's description+key, so it is an exact in-batch duplicate.
-                if (!isPrimary) mt.duplicateStatus = 'pending_duplicate';
-            }
-        }
-    }
-
-    /**
-     * Record which rows match one of the bulk editor's unsaved rows. Runs before the cross-file
-     * resolver, which must know that verdict: a copy the editor already holds is never the one a
-     * group keeps by default. `markPendingBulkDuplicates` then shows the verdict on the row.
-     */
-    function detectPendingBulkDuplicates(txArr: MergedTx[], assetMap: Map<number, AssetResolution>) {
-        const pending = pendingCreateTransactions.map((tx) => ({tx, key: buildDedupKey(tx, assetMap)})).filter((entry): entry is {tx: TransactionCreateItem; key: DedupKey} => entry.key !== null);
-        for (const mt of txArr) {
-            const key = buildDedupKey(mt.tx, assetMap);
-            if (!key) continue;
-            const match = pending.find((entry) => dedupKeysMatch(key, entry.key));
-            if (!match) continue;
-            mt.pendingMatchStatus = pendingDuplicateStatusFor(mt.tx, match.tx);
-            mt.dupPendingMatch = match.tx;
-        }
-    }
-
-    function markPendingBulkDuplicates(txArr: MergedTx[]) {
-        for (const mt of txArr) {
-            if (!mt.pendingMatchStatus || !mt.dupPendingMatch) continue;
-            mt.duplicateStatus = mt.pendingMatchStatus;
-            // Inside a cross-file group the resolver has already chosen knowing this verdict: a
-            // firm match was never kept, and the copy it shows stays listed, as with a database
-            // twin. Only the badge changes here, so a first pass and a re-apply agree.
-            if (mt.dupGroupKey != null) continue;
-            mt.selected = mt.duplicateStatus === 'pending_possible_duplicate';
-            mt.isDupKeeper = false;
-        }
-    }
 
     let mergedTransactions = $state<MergedTx[]>([]);
     // Asset resolution and the questions about its codes (assetResolution.svelte.ts, identifierPrompt.svelte.ts)
@@ -436,7 +326,7 @@
         t: (key, options) => $t(key, options),
         open: () => open,
         wizardDataEpoch: () => wizardDataEpoch,
-        onBindingChanged: () => (duplicateRecheckDone = false),
+        onBindingChanged: () => (duplicates.duplicateRecheckDone = false),
         reselectImportableRows,
     });
     const {resolveAsset, clearResolution, openMergeFromCard, onCardMerged, closeMerge, refreshCandidates, manualAssetSelections} = resolution;
@@ -461,7 +351,6 @@
     const identifierPromptLabels = $derived(identifierPrompt.identifierPromptLabels);
     let wizardDataEpoch = 0;
     let navigationEpoch = 0;
-    let duplicateRequestEpoch = 0;
     let importPreparing = $state(false);
     /** The per-file remap of the last merge: the gap-fix maps the truth positions through it. */
     let mergeFakeRemapByFile = new Map<string, Map<number, number>>();
@@ -487,8 +376,7 @@
         wizardDataEpoch += 1;
         resolution.invalidate();
         navigationEpoch += 1;
-        duplicateRequestEpoch += 1;
-        duplicateRecheckRunning = false;
+        duplicates.invalidate();
     }
 
     onDestroy(invalidateCandidateRequests);
@@ -511,32 +399,44 @@
      * reaches the creation form and the search hints without any of them learning a new concept.
      */
     let assetGroupPrimary = $state<PrimaryMap>({});
-    let duplicateGroups = $state<DuplicateGroup[]>([]);
-    let duplicateFilePriorityIds = $state<string[]>([]);
-    let duplicateResolverTouchedKeys = $state<Set<string>>(new Set());
-    let duplicateResolverSelections = $state<Record<number, boolean>>({});
-    let expandedDuplicateGroupKeys = $state<Set<string>>(new Set());
-    let duplicateResolverCollapsed = $state(false);
-    /** The database-collision recap is informational — it opens folded. */
-    /** Width of the file-priority column, dragged by the user (desktop only). */
-    let duplicatePriorityWidth = $state(280);
+    /** The duplicates: the groups, the resolver and the recheck against the database (duplicatesState.svelte.ts). */
+    const duplicates = createDuplicatesState({
+        open: () => open,
+        wizardDataEpoch: () => wizardDataEpoch,
+        mergedTransactions: () => mergedTransactions,
+        setMergedTransactions: (rows) => (mergedTransactions = rows),
+        parseResults: () => parseResults,
+        assetResolutions: () => assetResolutions,
+        brokers: () => brokers,
+        pendingCreateTransactions: () => pendingCreateTransactions,
+        pendingDeleteTxIds: () => pendingDeleteTxIds,
+        isBeforeHistory: (mt) => isBeforeHistory(mt),
+    });
+    const {
+        syncDuplicateFilePriority,
+        defaultKeeperIndices,
+        resolverHasManualChoice,
+        resolverSelectionFor,
+        applyDuplicateResolverChoice,
+        resetDuplicateResolverChoice,
+        reapplyResolverGroups,
+        rebuildDuplicateGroups,
+        refreshDuplicateReport,
+        startPriorityResize,
+        toggleDuplicateGroup,
+        toggleDuplicateTier,
+        recalcResolverDefaults,
+        resolverGroupMembers,
+        applyLotCompareKeep,
+    } = duplicates;
+    const duplicateGroups = $derived(duplicates.duplicateGroups);
+    const duplicatePriorityWidth = $derived(duplicates.duplicatePriorityWidth);
+    const expandedDuplicateGroupKeys = $derived(duplicates.expandedDuplicateGroupKeys);
+    const expandedDuplicateTiers = $derived(duplicates.expandedDuplicateTiers);
+    const duplicateRecheckRunning = $derived(duplicates.duplicateRecheckRunning);
+    const duplicateRecheckError = $derived(duplicates.duplicateRecheckError);
+    const duplicateRecheckDone = $derived(duplicates.duplicateRecheckDone);
 
-    function startPriorityResize(ev: PointerEvent) {
-        ev.preventDefault();
-        const startX = ev.clientX;
-        const startWidth = duplicatePriorityWidth;
-        const onMove = (m: PointerEvent) => {
-            duplicatePriorityWidth = Math.min(560, Math.max(180, startWidth + (m.clientX - startX)));
-        };
-        const onUp = () => {
-            window.removeEventListener('pointermove', onMove);
-            window.removeEventListener('pointerup', onUp);
-        };
-        window.addEventListener('pointermove', onMove);
-        window.addEventListener('pointerup', onUp);
-    }
-    /** Tier sub-panels inside the resolver — both start folded (see `resolverTierPanels`). */
-    let expandedDuplicateTiers = $state<Set<DuplicateTier>>(new Set());
     /**
      * How the user settled each flagged row in the `fix` step: by correcting it, or by
      * accepting the plugin's fallback. Kept apart from the todos themselves so a re-parse
@@ -549,10 +449,6 @@
     /** The transaction as the plugin read it, so a correction can always be undone. */
     let fixTxSnapshot = $state<Record<number, TransactionCreateItem>>({});
     let fixExpandedIndices = $state<Set<number>>(new Set());
-    let duplicateRecheckRunning = $state(false);
-    let duplicateRecheckError = $state<string | null>(null);
-    /** True once the duplicate report has been recomputed on the corrected transactions. */
-    let duplicateRecheckDone = $state(false);
     let step4ShowResolveSection = $state(true);
     let step4TableRef = $state<DataTable<MergedTx> | undefined>(undefined);
     const brokerEditing = createBrokerEditing({
@@ -830,133 +726,6 @@
     }
 
     /** Union of two candidate lists, keeping the strongest confidence seen for each asset. */
-    /**
-     * Turns a per-row duplicate verdict into resolver groups and folds the panel sensibly.
-     *
-     * With the previous report, the user's resolver choices are carried over to the groups they
-     * already arbitrated in the same form; the groups they have not are returned as changed.
-     */
-    function rebuildDuplicateGroups(txArr: MergedTx[], assetMap: Map<number, AssetResolution>, previous?: {groups: DuplicateGroup[]; rows: MergedTx[]; choices: ResolverChoices}): DuplicateGroup[] {
-        // The editor verdict first: the resolver below reads it to choose the keepers.
-        detectPendingBulkDuplicates(txArr, assetMap);
-        const groups = buildDuplicateGroups(
-            txArr.filter((mt) => !isBeforeHistory(mt)),
-            assetMap,
-        );
-        duplicateGroups = groups;
-        let changed: DuplicateGroup[] = [];
-        if (previous) {
-            // Before the resolver runs below: it reads these choices for every group member.
-            const carried = carryResolverChoices(previous.groups, previous.choices, groups, {previousRows: previous.rows, nextRows: txArr});
-            duplicateResolverTouchedKeys = carried.touchedKeys;
-            duplicateResolverSelections = carried.selections;
-            changed = carried.changed;
-        }
-        // Nothing partial to arbitrate ⇒ every group is a total overlap, which the resolver
-        // already keeps one copy of. The panel stays available but folded, with a badge that
-        // says so — showing an open resolver full of decisions that need no decision buries
-        // the cases that do.
-        duplicateResolverCollapsed = !groups.some((g) => g.tier === 'probable');
-        expandedDuplicateTiers = new Set<DuplicateTier>();
-        applyPendingDuplicateGroups(txArr, groups);
-        markPendingBulkDuplicates(txArr);
-        return changed;
-    }
-
-    /**
-     * Recomputes the duplicate verdict against the database using the transactions as they
-     * stand now — corrections applied, fake asset ids replaced by the user's choices.
-     *
-     * The report returned by `/parse` answers the question "does the plugin's raw reading of
-     * this file already exist?". After the user fixes a row that the plugin misread, that is
-     * no longer the question being asked, so the answer is re-requested rather than reused.
-     *
-     * The resolver choices survive the recheck on the groups the user already arbitrated in
-     * the same form. Returns the groups they have not — new, or changed — which is empty when
-     * the recheck did not complete.
-     */
-    async function refreshDuplicateReport(preserveSelection = false): Promise<DuplicateGroup[]> {
-        const request = ++duplicateRequestEpoch;
-        const context = wizardDataEpoch;
-        const session = getClientSessionGeneration();
-        const mappingKey = JSON.stringify(assetResolutions.map((resolution) => [resolution.fakeAssetId, resolution.resolvedAssetId]));
-        const current = () => open && request === duplicateRequestEpoch && context === wizardDataEpoch && isClientSessionCurrent(session) && mappingKey === JSON.stringify(assetResolutions.map((resolution) => [resolution.fakeAssetId, resolution.resolvedAssetId]));
-        duplicateRecheckError = null;
-        if (mergedTransactions.length === 0) {
-            duplicateGroups = [];
-            return [];
-        }
-
-        // Duplicate detection is scoped to one broker, and an import can span several.
-        const byBroker = new Map<number, MergedTx[]>();
-        for (const m of mergedTransactions) {
-            const brokerId = parseResults.find((r) => r.fileId === m.sourceFileId)?.brokerId;
-            if (typeof brokerId !== 'number') continue;
-            const list = byBroker.get(brokerId) ?? [];
-            list.push(m);
-            byBroker.set(brokerId, list);
-        }
-        if (byBroker.size === 0) return [];
-
-        const resolvedByFakeId = new Map<number, number>();
-        for (const res of assetResolutions) {
-            if (typeof res.resolvedAssetId === 'number') resolvedByFakeId.set(res.fakeAssetId, res.resolvedAssetId);
-        }
-
-        duplicateRecheckRunning = true;
-        const verdict = new Map<number, {status: DuplicateStatus; matches: BrimDuplicateMatch[]}>();
-        try {
-            for (const [brokerId, rows] of byBroker) {
-                // A row whose instrument is still unresolved is left out of the question
-                // entirely — see `buildDuplicateRecheckPayload` for why.
-                const asked = buildDuplicateRecheckPayload(rows, resolvedByFakeId, (t) => getTypeRule(t).assetField);
-                if (asked.length === 0) continue;
-                const report = await zodiosApi.check_duplicates_api_v1_brokers_import_duplicates_post({
-                    broker_id: brokerId,
-                    transactions: asked.map(({clone}) => clone) as never,
-                });
-                if (!current()) return [];
-                const pendingDeleteSet = new Set(pendingDeleteTxIds);
-                const record = (entries: unknown[], status: DuplicateStatus) => {
-                    for (const raw of entries as Array<{tx_row_index: number; tx_existing_matches?: BrimDuplicateMatch[]}>) {
-                        const all = raw.tx_existing_matches ?? [];
-                        const surviving = all.filter((mm) => !pendingDeleteSet.has(mm.existing_tx_id));
-                        // Every DB match is queued for deletion ⇒ nothing left to collide with.
-                        if (all.length > 0 && surviving.length === 0) continue;
-                        const row = asked[raw.tx_row_index]?.row;
-                        if (row) verdict.set(row.index, {status, matches: surviving});
-                    }
-                };
-                record(report.tx_likely_duplicates ?? [], 'likely');
-                record(report.tx_possible_duplicates ?? [], 'possible');
-            }
-        } catch (e) {
-            if (!current()) return [];
-            // A failed re-check must not silently fall back to the stale verdict: say so and
-            // keep what we have, so the user can still arbitrate manually.
-            duplicateRecheckError = extractErrorMessage(e);
-            duplicateRecheckRunning = false;
-            return [];
-        } finally {
-            if (request === duplicateRequestEpoch) duplicateRecheckRunning = false;
-        }
-        if (!current()) return [];
-
-        const assetMap = new Map<number, AssetResolution>(assetResolutions.map((r) => [r.fakeAssetId, r]));
-        const txArr = mergedTransactions.map((m) => {
-            // Rows predating the broker's opening date stay out either way.
-            const openedAt = brokers.find((b) => b.id === parseResults.find((r) => r.fileId === m.sourceFileId)?.brokerId)?.opened_at ?? null;
-            const beforeOpening = openedAt != null && String(m.tx.date ?? '') !== '' && String(m.tx.date ?? '') < openedAt;
-            return rowAfterRecheck(m, verdict.get(m.index), {beforeOpening, preserveSelection});
-        });
-
-        const previous = {groups: duplicateGroups, rows: mergedTransactions, choices: {touchedKeys: duplicateResolverTouchedKeys, selections: duplicateResolverSelections}};
-        expandedDuplicateGroupKeys = new Set();
-        const changed = rebuildDuplicateGroups(txArr, assetMap, previous);
-        mergedTransactions = txArr;
-        duplicateRecheckDone = true;
-        return changed;
-    }
 
     function buildFinalTxList(): Array<{tx: TransactionCreateItem; todos: ImportTodo[]}> {
         // Whole pairs only, each under a fresh link_uuid: a plugin's ids repeat in every upload of one statement.
@@ -998,7 +767,7 @@
                 const context = wizardDataEpoch;
                 const previousSelection = new Set(mergedTransactions.filter((row) => row.selected && !beforeOpeningIndices.has(row.index)).map((row) => row.index));
                 const changedGroups = await refreshDuplicateReport(true);
-                if (!open || context !== wizardDataEpoch || !isClientSessionCurrent(session) || duplicateRecheckError || !duplicateRecheckDone) return;
+                if (!open || context !== wizardDataEpoch || !isClientSessionCurrent(session) || duplicates.duplicateRecheckError || !duplicates.duplicateRecheckDone) return;
                 // The groups already arbitrated kept their choices through the recheck: only one the
                 // user has not seen in its current form is a reason to go back to that step.
                 if (changedGroups.length > 0) {
@@ -1087,13 +856,6 @@
         return tier === 'sure' ? 'bg-lf-success-soft text-lf-success-on-soft ring-lf-success-line' : 'bg-lf-warning-soft text-lf-warning-on-soft ring-lf-warning-line';
     }
 
-    function toggleDuplicateGroup(groupKey: string) {
-        const next = new Set(expandedDuplicateGroupKeys);
-        if (next.has(groupKey)) next.delete(groupKey);
-        else next.add(groupKey);
-        expandedDuplicateGroupKeys = next;
-    }
-
     /**
      * Svelte action: attach the auto-scrolling marquee to overflowing text cells (file name,
      * description) rendered as raw HTML inside a member DataTable — mirrors the asset-name
@@ -1110,28 +872,6 @@
         return tier === 'sure' ? $t('importWizard.resolver.similarityTotal') : $t('importWizard.resolver.similarityPartial');
     }
 
-    function toggleDuplicateTier(tier: DuplicateTier) {
-        const next = new Set(expandedDuplicateTiers);
-        if (next.has(tier)) next.delete(tier);
-        else next.add(tier);
-        expandedDuplicateTiers = next;
-    }
-
-    /**
-     * Drop every manual resolver choice so keepers recompute from the current file priority.
-     * Step-3 member checkboxes read `resolverSelectionFor` live; step-4 recomputes on entry.
-     */
-    function recalcResolverDefaults() {
-        duplicateResolverTouchedKeys = new Set();
-        duplicateResolverSelections = {};
-        reapplyResolverGroups();
-    }
-
-    /** Members of a duplicate group as MergedTx rows, in group order. */
-    function resolverGroupMembers(group: DuplicateGroup): MergedTx[] {
-        return group.memberIndices.map((idx) => mergedTransactions.find((mt) => mt.index === idx)).filter((mt): mt is MergedTx => mt !== undefined);
-    }
-
     /**
      * Transaction-style columns for the in-group member table (DataTable), mirroring the main
      * transactions page (type icon, cash formatting) plus a keeper checkbox and a File column.
@@ -1146,18 +886,6 @@
         if (conf === 'high') return 'bg-lf-info-soft text-lf-info-on-soft';
         if (conf === 'medium') return 'bg-lf-warning-soft text-lf-warning-on-soft';
         return 'bg-lf-panel text-lf-secondary';
-    }
-
-    /** Apply a "keep which" choice from the compare modal back to the resolver selection. */
-    function applyLotCompareKeep(group: DuplicateGroup, keptIds: string[]) {
-        const keep = new Set(keptIds);
-        const next = {...duplicateResolverSelections};
-        for (const idx of group.memberIndices) {
-            next[idx] = keep.has(String(idx));
-        }
-        duplicateResolverSelections = next;
-        duplicateResolverTouchedKeys = new Set(duplicateResolverTouchedKeys).add(group.key);
-        reapplyResolverGroups();
     }
 
     async function openBrokerOpeningEdit(mt: MergedTx) {
@@ -1347,11 +1075,7 @@
         assetGroupOverride = null;
         assetGroupConfirmed = new Set();
         assetGroupPrimary = {};
-        duplicateGroups = [];
-        duplicateFilePriorityIds = [];
-        duplicateResolverTouchedKeys = new Set();
-        duplicateResolverSelections = {};
-        expandedDuplicateGroupKeys = new Set();
+        duplicates.clearReview();
         fixDecisions = {};
         fixTodoSnapshot = {};
         fixTxSnapshot = {};
@@ -1359,9 +1083,7 @@
         fixCreateAssetIndex = null;
         fixCreateAssetQuery = '';
         fixCreatedAssets = {};
-        duplicateRecheckRunning = false;
-        duplicateRecheckDone = false;
-        duplicateRecheckError = null;
+        duplicates.clearRecheck({running: true});
         step4ShowResolveSection = true;
         identifierPrompt.reset();
         brokerEditing.reset();
@@ -1801,11 +1523,7 @@
         mergedTransactions = [];
         resolution.assetResolutions = [];
         assetGroups = [];
-        duplicateGroups = [];
-        duplicateFilePriorityIds = [];
-        duplicateResolverTouchedKeys = new Set();
-        duplicateResolverSelections = {};
-        expandedDuplicateGroupKeys = new Set();
+        duplicates.clearReview();
     }
 
     function resetDownstreamState() {
@@ -1813,19 +1531,14 @@
         mergedTransactions = [];
         resolution.assetResolutions = [];
         assetGroups = [];
-        duplicateGroups = [];
-        duplicateFilePriorityIds = [];
-        duplicateResolverTouchedKeys = new Set();
-        duplicateResolverSelections = {};
-        expandedDuplicateGroupKeys = new Set();
+        duplicates.clearReview();
         fixDecisions = {};
         fixTodoSnapshot = {};
         fixExpandedIndices = new Set();
         fixCreateAssetIndex = null;
         fixCreateAssetQuery = '';
         fixCreatedAssets = {};
-        duplicateRecheckDone = false;
-        duplicateRecheckError = null;
+        duplicates.clearRecheck();
         clearGapFix();
     }
 
@@ -2227,11 +1940,11 @@
             <!-- ============================================================ -->
         {:else if currentStepId === 'duplicates'}
             <DuplicatesStep
-                bind:duplicateFilePriorityIds
+                bind:duplicateFilePriorityIds={duplicates.duplicateFilePriorityIds}
                 {duplicateGroups}
                 {duplicatePriorityWidth}
                 {duplicateRecheckError}
-                bind:duplicateResolverCollapsed
+                bind:duplicateResolverCollapsed={duplicates.duplicateResolverCollapsed}
                 {expandedDuplicateGroupKeys}
                 {expandedDuplicateTiers}
                 {resolverPartialCount}
