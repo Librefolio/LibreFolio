@@ -9,9 +9,9 @@ import {safeString} from '$lib/types';
 import {translateOr} from '$lib/utils/core/translateOr';
 import {eventMarkerLabelKey, ganttMarkerEvent, groupMarkerEvents, inferredTransitionKind, isTransferFragment, laneKeyForFragmentId, parseDateToUtcMs, type EventMarkerKind, type GanttMarkerEvent} from './lotGanttChartHelpers';
 import type {EventMarkerDatum, EventMarkerEntry, LotTimelineEventSchema, RenderedLane, RenderedSegment} from './lotGanttData';
-import type {Translate} from './lotGanttTooltips';
+import type {LotTranslate} from './lotChartShared';
 
-function eventMarkerLabel(kind: EventMarkerKind, labelKind: string | null, t: Translate): string {
+function eventMarkerLabel(kind: EventMarkerKind, labelKind: string | null, t: LotTranslate): string {
     const fallback =
         labelKind === 'TRANSFER_IN'
             ? 'Transfer In'
@@ -50,7 +50,7 @@ function inferredMarkerEvent(kind: EventMarkerKind, segment: RenderedSegment, da
 }
 
 /** The markers to draw (one per kind, lane and day, the glyphs as before), each with every event of its point. */
-function toMarkerData(entries: EventMarkerEntry[], t: Translate): EventMarkerDatum[] {
+function toMarkerData(entries: EventMarkerEntry[], t: LotTranslate): EventMarkerDatum[] {
     return groupMarkerEvents(entries)
         .map(({first, events}) => {
             const key = `${first.kind}:${first.segment.lotId}:${first.laneIndex}:${first.dateMs}`;
@@ -72,7 +72,7 @@ function toMarkerData(entries: EventMarkerEntry[], t: Translate): EventMarkerDat
         .sort((a, b) => a.value[0] - b.value[0] || a.value[1] - b.value[1] || a.name.localeCompare(b.name));
 }
 
-export function buildExplicitEventMarkers(renderedLanes: RenderedLane[], events: ReadonlyArray<LotTimelineEventSchema>, t: Translate): EventMarkerDatum[] {
+export function buildExplicitEventMarkers(renderedLanes: RenderedLane[], events: ReadonlyArray<LotTimelineEventSchema>, t: LotTranslate): EventMarkerDatum[] {
     const byLaneKey = new Map(renderedLanes.map((lane) => [lane.laneKey, lane]));
     const firstByLot = new Map<number, RenderedLane>();
     for (const lane of renderedLanes) {
@@ -96,7 +96,7 @@ export function buildExplicitEventMarkers(renderedLanes: RenderedLane[], events:
     return toMarkerData(out, t);
 }
 
-export function buildInferredEventMarkers(renderedLanes: RenderedLane[], t: Translate): EventMarkerDatum[] {
+export function buildInferredEventMarkers(renderedLanes: RenderedLane[], t: LotTranslate): EventMarkerDatum[] {
     const out: EventMarkerEntry[] = [];
     const transferStartsByLot = new Map<number, Set<number>>();
     for (const lane of renderedLanes) {

@@ -5,44 +5,28 @@
  */
 
 import {buildTooltipDivider, buildTooltipHeader, buildTooltipRow, buildTooltipTheme} from '$lib/components/charts/echartsTooltipHelpers';
-import {uiLocale} from '$lib/stores/app/uiLocale';
 import {LOT_GANTT_COLORS} from '$lib/theme/chartTheme';
 import {themed} from '$lib/theme/themePair';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
-import {formatAxisDate, parseDisplayDate} from '$lib/utils/core/formatAxisDate';
+import {formatAxisDate} from '$lib/utils/core/formatAxisDate';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {translateOr} from '$lib/utils/core/translateOr';
 import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {priceFractionDigits} from '$lib/utils/core/formatFixed';
 import {maskableQuantity, shouldMaskAmount} from '$lib/utils/privacy/maskable';
-import {isUnknownOrNonZero} from './lotChartShared';
+import {isUnknownOrNonZero, lotNameLabel, type LotTranslate} from './lotChartShared';
 import {firstPresentUnknown, formatQuantity, ganttMarkerTooltipBlocks, lotQuantityLine, markerTooltipHtml, parseUnknownNumber, safeUnknownString, signedColorField} from './lotGanttChartHelpers';
 import type {EventMarkerDatum, LotModel, RenderedLane, RenderedSegment, SegmentModel} from './lotGanttData';
 
-export type Translate = (key: string, options?: {values?: Record<string, string | number>}) => string;
-
 /** What a tooltip reads of the chart at the moment it is shown. */
 export interface LotGanttTooltipView {
-    t: Translate;
+    t: LotTranslate;
     currency: string;
     /** Lifts a price per single unit (as lots and segments carry it) to the asset's quote scale. */
     scaleUnitPrice: (value: number | null) => number | null;
     brokerName: (brokerId: number | null) => string;
     renderedLanes: RenderedLane[];
     segmentModelsByLot: Map<number, SegmentModel[]>;
-}
-
-// `parseDisplayDate` rather than `new Date`: these are bare `YYYY-MM-DD`
-// days, and the plain constructor reads them as midnight UTC — a whole day
-// early for anyone west of Greenwich.
-function formatDate(value: string, opts: Intl.DateTimeFormatOptions): string {
-    const date = parseDisplayDate(value);
-    if (!date) return value;
-    return date.toLocaleDateString(uiLocale(), opts);
-}
-
-function formatDateShort(value: string): string {
-    return formatDate(value, {day: '2-digit', month: '2-digit'});
 }
 
 function moneyField(value: unknown, currency: string): string {
@@ -73,12 +57,11 @@ function formatSignedPercentField(value: unknown): string {
     return formatPercent(parsed, {scale: 100});
 }
 
-export function lotLabel(openingDate: string, t: Translate): string {
-    const translated = t('brokers.lots.lotLabel', {values: {date: formatDateShort(openingDate)}});
-    return !translated || translated === 'brokers.lots.lotLabel' ? `Lot ${formatDateShort(openingDate)}` : translated;
+export function lotLabel(openingDate: string, t: LotTranslate): string {
+    return lotNameLabel(openingDate, t, {withYear: false});
 }
 
-function compactStateLabel(lot: LotModel | undefined, openQuantity: number, originalQuantity: number, t: Translate): string {
+function compactStateLabel(lot: LotModel | undefined, openQuantity: number, originalQuantity: number, t: LotTranslate): string {
     if (openQuantity <= 0) return translateOr(t, 'brokers.lots.modal.state.closed', 'Closed');
     if (lot?.states.includes('PARTIALLY_CLOSED') || openQuantity < originalQuantity) return translateOr(t, 'brokers.lots.modal.state.partially_closed', 'Partially closed');
     return translateOr(t, 'brokers.lots.modal.state.open', 'Open');

@@ -15,9 +15,10 @@ import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercen
 import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {dayOfAxisValue} from '$lib/utils/stepSeries';
 import {findPointAtOrBefore, incomeEventColor as sharedIncomeEventColor, lotColor as sharedLotColor, lotIdFromSeriesId, parseTimeMs, pointKey, seriesValue, tooltipBucketInfo, tooltipRawDate, tooltipTimestamp, tooltipXValue} from './lotComparisonChartHelpers';
-import {returnValueForLotAt, type LotComparisonView, type LotIncomeEvent} from './lotComparisonData';
-import type {Translate} from './lotComparisonLabels';
-import {aggregateReturnColor, AXIS_TRIGGER_ANCHOR_ID, LOT_INCOME_MARKER_SERIES_ID, PER_LOT_HOVER_DOTS_ID, returnSeriesName} from './lotComparisonSeries';
+import {returnValueForLotAt, type LotComparisonView} from './lotComparisonData';
+import {buildIncomeEventTooltip as buildSharedIncomeEventTooltip, LOT_INCOME_MARKER_SERIES_ID, type LotIncomeEvent} from './lotIncomeMarkers';
+import type {LotTranslate} from './lotChartShared';
+import {aggregateReturnColor, AXIS_TRIGGER_ANCHOR_ID, PER_LOT_HOVER_DOTS_ID, returnSeriesName} from './lotComparisonSeries';
 
 /** This chart's numbers are already percentages, hence scale 1 (the default). */
 const formatPercent = (value: number): string => sharedFormatPercent(value);
@@ -35,7 +36,7 @@ function isInternalTooltipSeries(param: any): boolean {
     return id === AXIS_TRIGGER_ANCHOR_ID || id === PER_LOT_HOVER_DOTS_ID || id === LOT_INCOME_MARKER_SERIES_ID;
 }
 
-function buildTooltipBucketHeader(params: any[], fallbackDate: number | string, theme: ReturnType<typeof buildTooltipTheme>, t: Translate): string {
+function buildTooltipBucketHeader(params: any[], fallbackDate: number | string, theme: ReturnType<typeof buildTooltipTheme>, t: LotTranslate): string {
     const bucket = tooltipBucketInfo(params);
     if (!bucket || bucket.resolution === 'daily') {
         const day = typeof fallbackDate === 'number' ? dayOfAxisValue(fallbackDate) : fallbackDate.slice(0, 10);
@@ -55,30 +56,17 @@ function buildTooltipBucketHeader(params: any[], fallbackDate: number | string, 
     return `${buildTooltipHeader(escapeHtml(label), theme.textColor, {from: span.bucketStart, to: span.bucketEnd})}${contextLine}`;
 }
 
-function incomeEventTypeLabel(type: LotIncomeEvent['type'], view: LotComparisonView): string {
-    const {labels: modeLabels} = view;
-    return type === 'DIVIDEND' ? modeLabels.incomeDividend : type === 'REWARD' ? modeLabels.incomeReward : modeLabels.incomeInterest;
-}
-
-/** A distribution's total; «—» when it has no rate to the target currency. */
-function formatIncomeEventAmount(amount: string | null, currency: string): string {
-    const parsed = safeDecimal(amount);
-    return parsed == null ? '—' : formatCurrencyAmountPlain(parsed, currency, {showSign: true});
-}
-
 export function buildIncomeEventTooltip(event: LotIncomeEvent | null, view: LotComparisonView): string {
-    const {labels: modeLabels, isDark, currency, brokerName} = view;
-    const incomeEventColor = (type: LotIncomeEvent['type']): string => sharedIncomeEventColor(type, isDark);
-    if (!event) return '';
-    const theme = buildTooltipTheme(isDark);
-    const rows = [
-        buildTooltipRow(escapeHtml(modeLabels.incomeType), escapeHtml(incomeEventTypeLabel(event.type, view)), incomeEventColor(event.type)),
-        buildTooltipRow(escapeHtml(modeLabels.incomeDate), escapeHtml(formatAxisDate(undefined, event.date, true))),
-        buildTooltipRow(escapeHtml(modeLabels.incomeBroker), escapeHtml(brokerName(event.broker_id))),
-        buildTooltipRow(escapeHtml(modeLabels.incomeAmount), escapeHtml(formatIncomeEventAmount(event.amount, currency))),
-        buildTooltipRow(escapeHtml(modeLabels.incomeLotCount), escapeHtml(String(event.lot_ids?.length ?? 0))),
-    ];
-    return `<div style="font-size:11px;color:${theme.textColor}">${buildTooltipHeader(escapeHtml(incomeEventTypeLabel(event.type, view)), theme.textColor)}${buildTooltipDivider(theme.border)}${rows.join('')}</div>`;
+    const {labels, isDark, currency, brokerName} = view;
+    return buildSharedIncomeEventTooltip(event, {
+        labels: labels.income,
+        isDark,
+        currency,
+        brokerName,
+        colorOf: (type) => sharedIncomeEventColor(type, isDark),
+        dateWithYear: true,
+        signedAmount: true,
+    });
 }
 
 function returnDisplayValue(value: number, view: LotComparisonView): string {
