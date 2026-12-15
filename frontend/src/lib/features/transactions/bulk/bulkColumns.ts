@@ -474,7 +474,7 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
                 if (row.fields.tags.length === 0) return {type: 'html', html: '<span class="text-lf-muted">—</span>'};
                 const html = row.fields.tags
                     .map((tag) => {
-                        const escaped = tag.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                        const escaped = escapeHtml(tag);
                         const c = getStringColor(tag);
                         return `<span class="inline-block px-1.5 py-0.5 text-[10px] rounded mr-0.5 mb-0.5" style="background:${c.bg};color:${c.text}">${escaped}</span>`;
                     })
