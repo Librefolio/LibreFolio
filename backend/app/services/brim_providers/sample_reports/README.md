@@ -32,6 +32,7 @@ never the user's file edited.
 | `generic_with_warnings.csv` | Some invalid rows                                  | Valid rows parsed, warnings for invalid         |
 | `generic_with_assets.csv`   | Transactions with asset identifiers                | Fake IDs assigned, assets classified            |
 | `generic_no_asset.csv`      | No asset column - requires manual mapping          | UNKNOWN_ROW_* fake IDs for asset-required types |
+| `generic_fx_tags_cost.csv`  | Currency exchange in two rows, tags, cost basis, asset in three columns | Pair with one `link_uuid`, tags, costs set, no todo |
 
 ### Fineco Plugin (`broker_fineco`)
 
