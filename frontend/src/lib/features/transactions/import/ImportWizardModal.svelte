@@ -1284,6 +1284,7 @@
                     .map((r) => ({
                         fileName: r.fileName,
                         fileId: r.fileId,
+                        pluginCode: r.pluginUsed,
                         warnings: (r.response!.warnings as BrimNotice[]).filter((w) => noticeSeverity(w) === severity),
                     }))
                     .filter((f) => f.warnings.length > 0),

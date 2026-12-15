@@ -806,3 +806,29 @@ describe('ParseDetailModal — suggestions and evidence comment worded by code',
         expect(text(comment)).toBe(WORDED_COMMENT);
     });
 });
+
+describe('ParseDetailModal — the beta issue link carries the plugin that read the file', () => {
+    const BETA_SKIP = {severity: 'warning', code: 'probe_beta_skip', message: 'Probe beta: a row was skipped', evidence: [], context: {count: 2, report_issue: true, beta: true}} as const;
+
+    function brokerOf(href: string | null): string | null {
+        return new URL(href ?? '').searchParams.get('broker');
+    }
+
+    it('names the plugin of the one file on show', async () => {
+        render(modal(), {open: true, parseResult: parsedFileWithNotices('probe-file-1', 'probe-beta.csv', [BETA_SKIP]), onClose: vi.fn()});
+        const root = await screen.findByTestId('parse-detail-modal');
+
+        expect(brokerOf(the('brim-notice-beta-issue', {}, root).getAttribute('href'))).toBe('broker_probe');
+    });
+
+    it('names, in the summary of several files, the plugin of the file each notice belongs to', async () => {
+        const second = {...parsedFileWithNotices('probe-file-2', 'probe-beta-2.csv', [{...BETA_SKIP, code: 'probe_beta_skip_2', message: 'Probe beta: another row was skipped'}]), pluginUsed: 'broker_other'};
+        render(modal(), {open: true, parseResult: null, allResults: [parsedFileWithNotices('probe-file-1', 'probe-beta-1.csv', [BETA_SKIP]), second], onClose: vi.fn()});
+        const root = await screen.findByTestId('parse-detail-modal');
+
+        const items = all('brim-notice', root);
+        const hrefOf = (needle: string) => the('brim-notice-beta-issue', {}, items.find((item) => text(item).includes(needle))!).getAttribute('href');
+        expect(brokerOf(hrefOf('a row was skipped'))).toBe('broker_probe');
+        expect(brokerOf(hrefOf('another row was skipped'))).toBe('broker_other');
+    });
+});
