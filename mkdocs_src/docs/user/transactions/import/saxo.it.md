@@ -11,4 +11,5 @@ Esporta lo storico delle transazioni in formato **CSV** da Saxo e caricalo in Li
 ## 📝 Note
 
 - Scritto sui file di esempio — alcuni casi limite potrebbero non essere ancora coperti.
+- Una compravendita con il prezzo in una valuta diversa da quella dello strumento viene lasciata fuori, con un avviso: la valuta non viene mai indovinata.
 - Hai trovato un problema o vuoi documentare i passaggi di export? [Apri una segnalazione](../../../community/contribute.md) — ogni contributo è benvenuto!

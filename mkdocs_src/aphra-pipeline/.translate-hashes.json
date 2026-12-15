@@ -4895,7 +4895,7 @@
     }
   },
   "user/transactions/import/revolut.en.md": {
-    "md5": "559879b8e2ded4935ac6a8e02cca406a",
+    "md5": "64ba5becab694679a38e5f5a66ec51f7",
     "langs_done": [
       "es",
       "fr",
@@ -4915,7 +4915,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 604.6,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T12:16:08.692266+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -4928,7 +4928,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 591.8,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T12:16:08.692266+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -4941,7 +4941,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 387.5,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T12:16:08.692266+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -7920,7 +7920,7 @@
     }
   },
   "user/transactions/import/saxo.en.md": {
-    "md5": "90d9b41f63bf6cdf2091c341393e1249",
+    "md5": "95cbf14dfc6fd1fe823f106d48ed8539",
     "langs_done": [
       "es",
       "fr",
@@ -7929,15 +7929,15 @@
     "last_translated": "2026-07-22T10:06:25.975277+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-15T12:16:08.692266+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-15T12:16:08.692266+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-15T12:16:08.692266+00:00",
         "stamped_by": "translate-stamp"
       }
     }
