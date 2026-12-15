@@ -391,13 +391,14 @@
             {#snippet l3Actions()}
                 <ColumnVisibilityToggle tableRef={l3Table} />
             {/snippet}
+            <!-- CF-6c: the yearly bars, between the table and the scatter; they ask the engine, so the panel owns them.
+                 Declared outside the section: a snippet among a component's children becomes one of its props. -->
+            {#snippet l3Bars()}
+                <L3BenchmarkBars {controller} />
+            {/snippet}
 
             <RiskLevelSection level={3} title={$t('risk.levels.l3.title')} testId="risk-level-3" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l3Health)} errorCodes={l3Errors} metadata={l3Metadata} actions={l3Table ? l3Actions : undefined}>
                 <L3Benchmark {controller} riskFreePercent={appliedRiskFreePercent} period={{start: dateStart, end: dateEnd}} currency={targetCurrency} />
-                <!-- CF-6c: the yearly bars, between the table and the scatter; they ask the engine, so the panel owns them. -->
-                {#snippet l3Bars()}
-                    <L3BenchmarkBars {controller} />
-                {/snippet}
                 <L3RiskAdjusted bind:tableRef={l3Table} {historicalResults} {currentResults} {assetNames} {assetIcons} comparisonResult={controller.comparisonResult} {benchmarkName} loading={initialLoading} afterTable={l3Bars} />
             </RiskLevelSection>
         {/if}
