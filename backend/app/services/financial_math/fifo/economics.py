@@ -9,7 +9,7 @@ module, bodies unchanged): it reads the replay's lots, fragment intervals and cl
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal
 from typing import Sequence
@@ -29,7 +29,7 @@ from backend.app.services.financial_math.fifo.models import (
     RewardAllocation,
     TargetOperationAllocation,
 )
-from backend.app.services.financial_math.income import IN_KIND_INCOME_TYPES, INCOME_TYPES
+from backend.app.services.financial_math.income import CASH_INCOME_TYPES, IN_KIND_INCOME_TYPES, INCOME_TYPES, is_in_kind_income
 from backend.app.utils.datetime_utils import day_before
 
 # The income types the economic stage allocates to the lots held the day before (D-1): cash income, and a REWARD's value
@@ -309,6 +309,7 @@ class FifoEconomicsMixin:
                 native_pool=native_pool,
                 target_pool=target_pool,
                 fragments_by_lot=fragments_by_lot,
+                groups=groups,
             )
             if operations is None:
                 orphan_total += target_pool
@@ -462,7 +463,7 @@ class FifoEconomicsMixin:
             return None
         if parent_type in ("BUY", "SELL"):
             return parent_date, "LINKED_TRADE"
-        if parent_type in ("DIVIDEND", "INTEREST", "REWARD"):
+        if parent_type in INCOME_TYPES:
             return parent_date, "LINKED_INCOME"
         return None
 
@@ -630,7 +631,7 @@ class FifoEconomicsMixin:
         income = self._income_by_id.get(event.parent_transaction_id)
         if income is not None:
             parent = _IncomeParent(income.transaction_id, income.broker_id, income.date)
-        elif event.parent is not None and event.parent.type in ("DIVIDEND", "INTEREST"):
+        elif event.parent is not None and event.parent.type in CASH_INCOME_TYPES:
             parent = _IncomeParent(event.parent_transaction_id, event.parent.broker_id, event.parent.date)
         else:
             return None
@@ -649,6 +650,7 @@ class FifoEconomicsMixin:
         native_pool: Decimal,
         target_pool: Decimal,
         fragments_by_lot: dict[int, list[FragmentInterval]],
+        groups: Sequence[EconomicAllocationGroup],
     ) -> tuple[list[TargetOperationAllocation] | None, AllocationRule]:
         """Resolve a pool to target operations following the matching order (§4.3).
 
@@ -659,19 +661,20 @@ class FifoEconomicsMixin:
         # MF-SEC8-2b: None on date.min (no day before): every D-1 rule finds nothing, the same-day ones still apply.
         previous_day = day_before(event_date)
         if economic_type == "TAX":
-            if self._income_on(broker_id, event_date):
-                # TAX follows the income it taxes: same D-1 holding weights (§4.2). If that income
-                # was orphan (no eligible lot) the whole TAX pool is orphan -> stop here.
-                ops = self._holding_operations(broker_id, previous_day, native_pool, target_pool, fragments_by_lot, "INCOME")
+            # TAX follows the income it taxes, a reward's included (_income_day_operations). If that income was orphan
+            # (no eligible lot) the whole TAX pool is orphan -> stop here.
+            is_income_day, ops = self._income_day_operations(broker_id, event_date, native_pool, target_pool, fragments_by_lot, groups)
+            if is_income_day:
                 return ops, "SAME_DAY_INCOME"
             same_day_trades = self._trades_on(broker_id, event_date)
             if same_day_trades:
                 ops = self._trade_operations(same_day_trades, native_pool, target_pool)
                 if ops is not None:
                     return ops, self._trade_rule(same_day_trades)
-            if previous_day is not None and self._income_on(broker_id, previous_day):
-                ops = self._holding_operations(broker_id, day_before(previous_day), native_pool, target_pool, fragments_by_lot, "INCOME")
-                return ops, "PREVIOUS_DAY_INCOME"
+            if previous_day is not None:
+                is_income_day, ops = self._income_day_operations(broker_id, previous_day, native_pool, target_pool, fragments_by_lot, groups)
+                if is_income_day:
+                    return ops, "PREVIOUS_DAY_INCOME"
             previous_day_trades = self._trades_on(broker_id, previous_day) if previous_day is not None else []
             if previous_day_trades:
                 ops = self._trade_operations(previous_day_trades, native_pool, target_pool)
@@ -694,8 +697,64 @@ class FifoEconomicsMixin:
         ops = self._holding_operations(broker_id, previous_day, native_pool, target_pool, fragments_by_lot, "HOLDING")
         return ops, "OPEN_LOTS_FALLBACK"
 
-    def _income_on(self, broker_id: int, on_date: date) -> bool:
-        return any(event.economic_type in ("DIVIDEND", "INTEREST") and event.broker_id == broker_id and event.date == on_date for event in self.economic_events)
+    def _income_day_operations(
+        self,
+        broker_id: int,
+        income_day: date,
+        native_pool: Decimal,
+        target_pool: Decimal,
+        fragments_by_lot: dict[int, list[FragmentInterval]],
+        groups: Sequence[EconomicAllocationGroup],
+    ) -> tuple[bool, list[TargetOperationAllocation] | None]:
+        """Whether ``broker_id`` earned income on ``income_day`` (``financial_math.income``: cash, or a REWARD in kind),
+        and where a TAX pool taxing it goes (``None``: that income is orphan, and the pool with it).
+
+        - Cash income (an engine event): the lots held the day before, the income's own eligibility (§4.2).
+        - A REWARD the engine replayed, in either view and of known value or not: where its income goes, as a charge
+          linked to it (``_rewards_operations``). Read from the replayed rows: in the MERGED view, and with an unknown
+          value, a reward has no income event. A day of both keeps the cash rule, the rewards' only with no lot held."""
+        rewards = self._rewards_on(broker_id, income_day)
+        if any(event.economic_type in CASH_INCOME_TYPES and event.broker_id == broker_id and event.date == income_day for event in self.economic_events):
+            operations = self._holding_operations(broker_id, day_before(income_day), native_pool, target_pool, fragments_by_lot, "INCOME")
+            if operations is not None or not rewards:
+                return True, operations
+        elif not rewards:
+            return False, None
+        return True, self._rewards_operations(rewards, native_pool, target_pool, fragments_by_lot, groups)
+
+    def _rewards_on(self, broker_id: int, on_date: date) -> list[FifoInputTransaction]:
+        return sorted((tx for tx in self._tx_by_id.values() if is_in_kind_income(tx) and tx.broker_id == broker_id and tx.date == on_date), key=lambda tx: tx.id)
+
+    def _rewards_operations(
+        self,
+        rewards: Sequence[FifoInputTransaction],
+        native_pool: Decimal,
+        target_pool: Decimal,
+        fragments_by_lot: dict[int, list[FragmentInterval]],
+        groups: Sequence[EconomicAllocationGroup],
+    ) -> list[TargetOperationAllocation] | None:
+        """A TAX pool on the day of rewards: each reward's share, by the units it brought (one asset, one day: one unit
+        value), goes where its income goes (``_reward_charge_operations``). A reward whose income is orphan takes no
+        share; with all of them orphan, ``None``: the pool is orphan too."""
+        placed = [reward for reward in rewards if self._reward_charge_operations(reward, Decimal("1"), Decimal("1"), fragments_by_lot, groups) is not None]
+        if not placed:
+            return None
+        units = [abs(reward.quantity) for reward in placed]
+        if not any(units):
+            units = [Decimal("1")] * len(placed)
+        total_units = sum(units, Decimal("0"))
+        operations: list[TargetOperationAllocation] = []
+        remaining_native, remaining_target = native_pool, target_pool
+        for index, (reward, reward_units) in enumerate(zip(placed, units, strict=True)):
+            if index == len(placed) - 1:
+                native, target = remaining_native, remaining_target
+            else:
+                native, target = native_pool * reward_units / total_units, target_pool * reward_units / total_units
+                remaining_native -= native
+                remaining_target -= target
+            weight = (target / target_pool) if target_pool else Decimal("1")
+            operations.extend(replace(operation, weight=operation.weight * weight) for operation in self._reward_charge_operations(reward, native, target, fragments_by_lot, groups) or ())
+        return operations
 
     def _trades_on(self, broker_id: int, on_date: date) -> list[FifoInputTransaction]:
         """BUY/SELL of the broker on ``on_date`` (ADJUSTMENT/TRANSFER excluded), sorted by id."""

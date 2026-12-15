@@ -36,6 +36,7 @@ from backend.app.services.financial_math.fifo.models import (
     _require_decimal,
     _require_id,
 )
+from backend.app.services.financial_math.income import CASH_INCOME_TYPES
 from backend.app.utils.datetime_utils import day_before
 
 # Tolerance for the split cost invariant (q*p0 = const). Division by a ratio that
@@ -128,7 +129,7 @@ class FifoLotEngine(FifoEventsMixin, FifoEconomicsMixin):
         # Project 66 (M2): the cash income events by id, the parents a linked charge can follow onto the lots that earned
         # them. A REWARD parent is read from the replayed transactions instead (``_linked_reward``): in the MERGED view, or
         # with an unknown value, it has no income event.
-        self._income_by_id = {event.transaction_id: event for event in self.economic_events if event.economic_type in ("DIVIDEND", "INTEREST")}
+        self._income_by_id = {event.transaction_id: event for event in self.economic_events if event.economic_type in CASH_INCOME_TYPES}
         self._issues: list[FifoDataQualityIssue] = []
         self._lots: dict[int, FifoLot] = {}
         self._intervals: list[FragmentInterval] = []
