@@ -664,7 +664,7 @@ class TestRowsLeftOut:
         out = _parse(_write(tmp_path, [_row(type="SAVEBACK")]))
         assert out.transactions == []
         assert ROWS_NOT_RECOGNIZED in _codes(out)
-        assert any("No valid transactions" in notice.message for notice in out.warnings)
+        assert [(n.code, n.message) for n in out.warnings if n.code == "no_valid_transactions"] == [("no_valid_transactions", "No valid transactions found in file")]  # lane K3c G1
 
 
 class TestExtractedAssets:

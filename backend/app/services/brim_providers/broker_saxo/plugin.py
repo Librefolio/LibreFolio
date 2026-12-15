@@ -36,7 +36,7 @@ from typing import Dict, List, Optional
 import structlog
 
 from backend.app.db.models import TransactionType
-from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMParseOutput, BRIMValidationIssue
+from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMNotice, BRIMParseOutput, BRIMValidationIssue
 from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
@@ -144,7 +144,9 @@ class SaxoBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
-        return "1.1.0"
+        # 1.2.0 — the rows it leaves out are reported with the shared notices (``RowSkips``), with the invitation to open an issue (beta);
+        #   a trade whose event currency differs from the instrument currency is left out, no longer booked in the instrument currency (D2).
+        return "1.2.0"
 
     @property
     def is_beta(self) -> bool:
@@ -167,7 +169,8 @@ class SaxoBrokerProvider(BRIMProvider):
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row-variant dispatch (if/elif over type/event), no nested decisions
         """Parse Saxo CSV export file."""
         transactions: List[TXCreateItem] = []
-        warnings: List[str] = []
+        warnings: List[str | BRIMNotice] = []
+        skips = io.RowSkips()
         validation_issues: List[BRIMValidationIssue] = []
         extracted_assets_raw: Dict[int, Dict[str, Optional[str]]] = {}
         asset_to_fake_id: Dict[str, int] = {}
@@ -178,6 +181,7 @@ class SaxoBrokerProvider(BRIMProvider):
         try:
             with self._open_text(file_path, newline="") as f:
                 reader = csv.DictReader(f, delimiter=detected_delim)
+                skips.set_headers(reader.fieldnames)
                 if reader.fieldnames != SAXO_HEADER:
                     raise BRIMParseError("Unexpected Saxo CSV header", details={"code": "header_mismatch"})
 
@@ -190,17 +194,17 @@ class SaxoBrokerProvider(BRIMProvider):
 
                     tx_date = _parse_saxo_date(row.get(COL_TRADE_DATE, ""))
                     if not tx_date:
-                        warnings.append(f"Row {row_num}: invalid trade date '{row.get(COL_TRADE_DATE, '')}', skipping")
+                        skips.unreadable(row_num, row, "invalid trade date")
                         continue
 
                     amount = _parse_saxo_number(row.get(COL_AMOUNT, ""))
                     if amount is None or amount == 0:
-                        warnings.append(f"Row {row_num}: missing or zero amount for '{context}', skipping")
+                        skips.unreadable(row_num, row, "missing or zero amount")
                         continue
 
                     currency = row.get(COL_CURRENCY, "").strip().upper()
                     if not currency:
-                        warnings.append(f"Row {row_num}: missing instrument currency for '{context}', skipping")
+                        skips.unreadable(row_num, row, "missing instrument currency")
                         continue
 
                     tx_type: Optional[TransactionType] = None
@@ -211,12 +215,14 @@ class SaxoBrokerProvider(BRIMProvider):
                     if row_type in ("Trade", "Transactie"):
                         trade = _parse_trade_event(event)
                         if trade is None:
-                            warnings.append(f"Row {row_num}: unsupported Saxo trade event '{event}', skipping")
+                            skips.unknown(row_num, row, f"unknown trade event: '{event}'")
                             continue
                         tx_type, quantity, price, event_currency = trade
                         asset_required = True
                         if event_currency != currency:
-                            warnings.append(f"Row {row_num}: event currency '{event_currency}' differs from instrument currency '{currency}', using '{currency}'")
+                            # The price is written in one currency and the row would be booked in another: the currency is never guessed (D2, 15/12/2026)
+                            skips.unknown(row_num, row, f"event currency '{event_currency}' differs from instrument currency '{currency}'")
+                            continue
                         if tx_type == TransactionType.BUY:
                             quantity = abs(quantity)
                             amount = -abs(amount)
@@ -236,14 +242,14 @@ class SaxoBrokerProvider(BRIMProvider):
                             tx_type = TransactionType.WITHDRAWAL
                             amount = -abs(amount)
                         else:
-                            warnings.append(f"Row {row_num}: unsupported Saxo cash transfer event '{event}', skipping")
+                            skips.unknown(row_num, row, f"unknown cash transfer event: '{event}'")
                             continue
                     elif row_type == "Cash amount":
                         # Cash-account charges such as 'Custody Fee' (always a debit).
                         tx_type = TransactionType.FEE
                         amount = -abs(amount)
                     else:
-                        warnings.append(f"Row {row_num}: unsupported Saxo type/event '{context}', skipping")
+                        skips.unknown(row_num, row, f"unknown type: '{context}'")
                         continue
 
                     asset_id: Optional[int] = None
@@ -253,7 +259,7 @@ class SaxoBrokerProvider(BRIMProvider):
                         name = row.get(COL_INSTRUMENT, "").strip()
                         asset_key = isin or ticker
                         if not asset_key:
-                            warnings.append(f"Row {row_num}: {tx_type.value} requires ISIN or ticker, skipping")
+                            skips.unreadable(row_num, row, f"{tx_type.value} requires ISIN or ticker")
                             continue
 
                         if asset_key in asset_to_fake_id:
@@ -295,7 +301,7 @@ class SaxoBrokerProvider(BRIMProvider):
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
             fake_id: BRIMExtractedAssetInfo(
@@ -315,7 +321,7 @@ class SaxoBrokerProvider(BRIMProvider):
 
         return BRIMParseOutput(
             transactions=transactions,
-            warnings=warnings,
+            warnings=[*warnings, *skips.notices()],
             validation_issues=validation_issues,
             extracted_assets=extracted_assets_typed,
         )

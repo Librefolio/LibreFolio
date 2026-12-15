@@ -213,7 +213,7 @@ class TransactionsExportParser:
         self._link_staking_taxes()
         warnings: List[BRIMNotice] = []
         if not self.transactions:
-            warnings.append(BRIMNotice(severity="warning", code="legacy", message="No valid transactions found in file"))
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
         for reason, count in self.quiet.items():
             logger.info("Trade Republic rows left out without a notice", reason=reason, count=count)
         logger.info("Trade Republic transaction export parsed", transaction_count=len(self.transactions), asset_count=len(self.extracted_assets))
