@@ -3991,6 +3991,80 @@ class TestRepresentedIndexes:
 
         assert await self._call(db_session, output, plugin=_real_plugin("broker_danske_bank")) == []
 
+    # --- IP-4b: L is the newest saved row that MOVES CASH: a succession (a transfer in, amount 0) is no row of the account ---
+
+    @pytest.mark.asyncio
+    async def test_a_succession_never_moves_l(self, db_session: AsyncSession) -> None:
+        """Saved: untagged rows with cash up to 2026-06-30; rows tagged no_account (each with its leg) from 07-01 to 12-15; a succession
+        (ADJUSTMENT, amount 0, untagged, history tag) on 10-10. L is 06-30, not 10-10: the rows of July to October are NOT represented.
+        The new parse has tagged rows in every month; listed are only the two of June (the 15th and L itself)."""
+        no_account = FAKE_BANK_NO_ACCOUNT_TAGS
+        rows = [
+            (BROKER_ID, date(2026, 1, 10), "buy", FAKE_BANK_TAGS),
+            (BROKER_ID, date(2026, 1, 10), "deposit", FAKE_BANK_TAGS),
+            (BROKER_ID, date(2026, 6, 30), "withdrawal", FAKE_BANK_TAGS),
+            (BROKER_ID, date(2026, 7, 1), "buy", no_account),
+            (BROKER_ID, date(2026, 7, 1), "leg_in", no_account),
+            (BROKER_ID, date(2026, 12, 15), "buy", no_account),
+            (BROKER_ID, date(2026, 12, 15), "leg_in", no_account),
+            (BROKER_ID, date(2026, 10, 10), "succession", FAKE_BANK_TAGS),
+        ]
+        await _seed_rows(db_session, rows)
+        tagged = ["import", "fake_bank", FAKE_NO_ACCOUNT_TAG]
+        output = _tagged_output(
+            ("2026-12-15", tagged),  # 0
+            ("2026-08-15", tagged),  # 1
+            ("2026-06-15", tagged),  # 2: listed
+            ("2026-10-15", tagged),  # 3
+            ("2026-07-15", tagged),  # 4
+            ("2026-06-30", tagged),  # 5: listed, exactly L
+            ("2026-09-15", tagged),  # 6
+            ("2026-10-10", tagged),  # 7: the day of the succession
+            ("2026-11-15", tagged),  # 8
+        )
+
+        assert await self._call(db_session, output) == [2, 5]
+
+    @pytest.mark.asyncio
+    async def test_a_succession_alone_gives_no_l(self, db_session: AsyncSession) -> None:
+        """The only saved row of the plugin's history is a succession (no cash): there is no L, nothing is represented."""
+        await _seed_rows(db_session, [(BROKER_ID, date(2026, 10, 10), "succession", FAKE_BANK_TAGS)])
+        output = _tagged_output(("2026-03-10", [FAKE_NO_ACCOUNT_TAG]), ("2026-10-10", [FAKE_NO_ACCOUNT_TAG]), ("2026-01-01", [FAKE_NO_ACCOUNT_TAG]))
+
+        assert await self._call(db_session, output) == []
+
+    @pytest.mark.asyncio
+    async def test_a_succession_after_a_cash_row_does_not_move_l(self, db_session: AsyncSession) -> None:
+        await _seed_rows(db_session, [(BROKER_ID, date(2026, 3, 10), "deposit", FAKE_BANK_TAGS), (BROKER_ID, date(2026, 9, 1), "succession", FAKE_BANK_TAGS)])
+        output = _tagged_output(("2026-03-10", [FAKE_NO_ACCOUNT_TAG]), ("2026-04-01", [FAKE_NO_ACCOUNT_TAG]), ("2026-09-01", [FAKE_NO_ACCOUNT_TAG]))
+
+        assert await self._call(db_session, output) == [0]
+
+    @pytest.mark.asyncio
+    async def test_a_succession_before_a_cash_row_changes_nothing(self, db_session: AsyncSession) -> None:
+        await _seed_rows(db_session, [(BROKER_ID, date(2026, 1, 5), "succession", FAKE_BANK_TAGS), (BROKER_ID, date(2026, 3, 10), "deposit", FAKE_BANK_TAGS)])
+        output = _tagged_output(("2026-03-10", [FAKE_NO_ACCOUNT_TAG]), ("2026-03-11", [FAKE_NO_ACCOUNT_TAG]), ("2026-01-05", [FAKE_NO_ACCOUNT_TAG]))
+
+        assert await self._call(db_session, output) == [0, 2]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("kind", ["deposit", "withdrawal", "tiny_deposit", "buy"])
+    async def test_any_untagged_row_that_moves_cash_makes_l_on_its_day(self, db_session: AsyncSession, kind: str) -> None:
+        """Whatever its sign or size (a withdrawal, one cent, a purchase), a saved row with an amount other than zero is the account's row: its
+        day is L, boundary included; the day after is not listed."""
+        await _seed_rows(db_session, [(BROKER_ID, date(2026, 3, 10), kind, FAKE_BANK_TAGS), (BROKER_ID, date(2026, 5, 1), "succession", FAKE_BANK_TAGS)])
+        output = _tagged_output(("2026-03-10", [FAKE_NO_ACCOUNT_TAG]), ("2026-03-11", [FAKE_NO_ACCOUNT_TAG]))
+
+        assert await self._call(db_session, output) == [0]
+
+    @pytest.mark.asyncio
+    async def test_a_gap_fix_correction_moves_cash_so_it_still_counts_beside_a_later_succession(self, db_session: AsyncSession) -> None:
+        """The gap-fix of 05-01 (a DEPOSIT of the correction, tagged ``gap_fix``) is L; the succession of 10-10 is not."""
+        await _seed_rows(db_session, [(BROKER_ID, date(2026, 5, 1), "deposit", FAKE_BANK_GAP_FIX_TAGS), (BROKER_ID, date(2026, 10, 10), "succession", FAKE_BANK_TAGS)])
+        output = _tagged_output(("2026-05-01", [FAKE_NO_ACCOUNT_TAG]), ("2026-05-02", [FAKE_NO_ACCOUNT_TAG]), ("2026-04-30", [FAKE_NO_ACCOUNT_TAG]))
+
+        assert await self._call(db_session, output) == [0, 2]
+
     @pytest.mark.asyncio
     async def test_credit_agricole_reads_its_own_tag_and_its_own_history(self, db_session: AsyncSession) -> None:
         """The real plugin: its history tag is ``credit_agricole``, its no_account tag ``no_account_cover``. L is 2026-02-02."""
@@ -4017,6 +4091,11 @@ SAVED_KINDS: Dict[str, Tuple[TransactionType, bool, str, str]] = {
     "leg_out": (TransactionType.WITHDRAWAL, False, "0", "-100"),
     "deposit_with_asset": (TransactionType.DEPOSIT, True, "0", "100"),
     "withdrawal_with_asset": (TransactionType.WITHDRAWAL, True, "0", "-100"),
+    # rows that stand for what an account export holds (IP-4b): each of the first three moves cash; ``succession`` moves none
+    "deposit": (TransactionType.DEPOSIT, False, "0", "100"),
+    "withdrawal": (TransactionType.WITHDRAWAL, False, "0", "-50"),
+    "tiny_deposit": (TransactionType.DEPOSIT, False, "0", "0.01"),
+    "succession": (TransactionType.ADJUSTMENT, True, "1000", "0"),  # a transfer in: a position arrives, no cash moves
 }
 
 
@@ -4156,7 +4235,7 @@ class TestThePreviewSaysWhenAnAccountExportCoversRowsWithNone:
         (notice,) = _covers(preview)
         assert (notice.severity, notice.code) == ("warning", COVERS_NO_ACCOUNT)
         assert notice.context == {"count": 4, "start": "2025-02-03", "end": "2025-02-28"}
-        assert "4" in notice.message
+        assert notice.message == "4 rows imported without an account export fall in the period 2025-02-03 \u2013 2025-02-28. Delete this broker's transactions and import all its files again together."
 
     def test_saved_rows_in_the_hole_between_two_cash_files_give_no_warning(self, set_storage: Path) -> None:
         """Re-importing the same set: the rows it left with no account export in the hole between its two cash files are still written
