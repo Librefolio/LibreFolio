@@ -6,7 +6,7 @@ as a FEE row of its own. The rest of Coinbase (rewards in kind) is pinned in ``t
 
 What is pinned:
 
-- the operation's own cash of a buy, sell or convert is the Total (money out negative) plus the fee: operation + FEE =
+- the operation's own cash of a buy or sell is the Total (money out negative) plus the fee: operation + FEE =
   the Total. The result keeps every decimal place it has (a figure of more than 15
   significant digits is rounded at the 15th, ROUND_HALF_EVEN, DF-8); the FEE stays as read;
 - the row stays as it was when the result would change sign or be zero, and when there is no fee above zero;
@@ -44,6 +44,7 @@ SELL_SAMPLE = SampleDir() / "coinbase-export-sell.csv"
 # Not 1: every row must carry the broker parse was given.
 BROKER_ID = 7
 DAY = "2025-04-01"
+CONVERT_REASON = "convert between assets not imported"
 
 HEADER = ["ID", "Timestamp", "Transaction Type", "Asset", "Quantity Transacted", "Price Currency", "Price at Transaction", "Subtotal", "Total (inclusive of fees and/or spread)", "Fees and/or Spread", "Notes"]
 
@@ -108,7 +109,6 @@ def _assert_rows(out: BRIMParseOutput, expected: Sequence[Tuple[str, str, Option
 SPLIT_CASES = [
     pytest.param("Buy", "70.00", "2.99", "BUY", "0.5", "-67.01", id="split-buy"),
     pytest.param("Sell", "995.00", "5.00", "SELL", "-0.5", "1000.00", id="split-sell"),
-    pytest.param("Convert", "100.00", "1.00", "BUY", "0.5", "-99.00", id="split-convert"),
     # -9.999999999999985 has 16 significant digits: the 15th is 8, even, so it stays (half-up would give -9.99999999999999).
     pytest.param("Buy", "10.00", "0.000000000000015", "BUY", "0.5", "-9.99999999999998", id="split-tie-stays-even"),
     # -9.999999999999975 has 16 significant digits: the 15th is 7, odd, so it goes to the even one (truncation would give -9.99999999999997).
@@ -144,6 +144,18 @@ class TestOwnCash:
         _assert_rows(out, [("BUY", "0.5", "-70.00", "EUR")])
 
 
+class TestConvert:
+    def test_a_convert_is_left_out_and_its_coin_is_not_extracted(self, tmp_path: Path):
+        """L13: the Buy imports; the Convert (XRP received, no cash) does not, and a coin seen only in it is no extracted asset."""
+        out = _parse(_file(tmp_path, _row("Buy", "0.5", "70.00", ""), _row("Convert", "300", "0.00", "", asset="XRP")))
+
+        _assert_rows(out, [("BUY", "0.5", "-70.00", "EUR")])
+        assert sorted(info.extracted_symbol for info in out.extracted_assets.values()) == ["BTC"]
+        notice = next(n for n in out.warnings if getattr(n, "code", None) == "rows_not_recognized")
+        assert notice.context["count"] == 1 and notice.evidence[0].row_numbers == [3]
+        assert notice.evidence[0].rows[0][-1] == CONVERT_REASON
+
+
 class TestLinkedFees:
     @pytest.mark.parametrize(("kind", "total", "fee", "tx_type", "quantity", "own"), [*SPLIT_CASES, *SIGN_GUARD_CASES])
     def test_the_fee_names_the_operation_of_its_row(self, tmp_path: Path, kind: str, total: str, fee: str, tx_type: str, quantity: str, own: str):
@@ -172,13 +184,17 @@ class TestLinkedFees:
         assert [tx.type.value for tx in out.transactions] == ["BUY", "FEE", "FEE"]
         assert_expected_charge_links(out, PLUGIN_CODE, linked=[], free=[("FEE", DAY, "-0.11", "EUR", "BTC")], exhaustive=False)
 
-    def test_a_reward_keeps_its_value_and_leaves_its_fee_free(self, tmp_path: Path):
-        """Guard: a REWARD moves no cash, so nothing comes out of it, and it is no parent."""
+    def test_a_reward_keeps_its_value_and_its_fee_is_linked_to_it(self, tmp_path: Path):
+        """IP-7a (RED before): a REWARD moves no cash, so nothing comes out of it; it is a parent, so the fee of its row
+        names it and carries its asset."""
         out = _parse(_file(tmp_path, _row("Staking Income", "0.5", "10.25", "€0.25", asset="ETH", subtotal="10.00")))
 
         _assert_rows(out, [("REWARD", "0.5", None, None), ("FEE", "0", "-0.25", "EUR")])
-        assert out.transactions[0].cost_basis_override.amount == Decimal("20"), "Subtotal ÷ quantity, untouched by the fee"
-        assert_expected_charge_links(out, PLUGIN_CODE, linked=[], free=[("FEE", DAY, "-0.25", "EUR", "ETH")])
+        reward, fee = out.transactions
+        assert reward.cost_basis_override.amount == Decimal("20"), "Subtotal ÷ quantity, untouched by the fee"
+        assert reward.ref is not None and fee.parent_ref == reward.ref, (fee.parent_ref, reward.ref)
+        assert fee.asset_id == reward.asset_id
+        assert_charge_link_structure(out, PLUGIN_CODE)
 
 
 class TestSamples:
@@ -189,12 +205,15 @@ class TestSamples:
         buys = {(tx.date.isoformat(), tx.cash.amount) for tx in out.transactions if tx.type.value == "BUY" and tx.date.year == 2022}
         assert buys == {("2022-03-25", Decimal("-67.01"))}
 
-    def test_the_converts_without_a_fee_keep_their_total(self):
-        """Guard: the sample's two Convert rows have an empty fee cell."""
+    def test_the_converts_of_the_sample_are_left_out_with_their_reason(self):
+        """L13: the sample's two Convert rows are no transaction; each is a row of the ``rows_not_recognized`` notice."""
         out = _parse(SAMPLE)
 
-        converts = sorted(tx.cash.amount for tx in out.transactions if tx.type.value == "BUY" and (tx.description or "").startswith("convert"))
-        assert converts == [Decimal("-351.66322"), Decimal("-298.21913")]
+        assert not [tx for tx in out.transactions if (tx.description or "").startswith("convert")]
+        notice = next(n for n in out.warnings if getattr(n, "code", None) == "rows_not_recognized")
+        evidence = notice.evidence[0]
+        assert len(evidence.rows) == 2 and notice.context["count"] == 2
+        assert [row[-1] for row in evidence.rows] == [CONVERT_REASON, CONVERT_REASON]
 
     def test_the_fee_of_the_buy_names_it(self):
         """RED before the change."""

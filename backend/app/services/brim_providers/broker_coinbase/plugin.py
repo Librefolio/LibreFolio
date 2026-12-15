@@ -14,9 +14,9 @@ This plugin parses CSV exports from Coinbase (crypto exchange).
 - Buy → BUY
 - Sell → SELL
 - Staking Income / Rewards Income / Learning Reward → REWARD (income in kind, at the Subtotal's value)
-- Convert → BUY (of target asset)
 
-**Skipped rows:** Send and Receive (internal crypto transfers) are skipped, not imported (``SKIP_TYPES``).
+**Skipped rows:** Send and Receive (internal crypto transfers) are skipped, not imported (``SKIP_TYPES``). Convert (one
+coin swapped for another, no cash) is not imported either: it is reported as a row not recognized.
 
 **Fees:** a ``FEE`` row linked to its buy or sell. The total includes it, so the trade's cash is the total without
 the fee.
@@ -75,7 +75,6 @@ TYPE_MAPPINGS: Dict[str, TransactionType] = {
     "staking income": TransactionType.REWARD,
     "rewards income": TransactionType.REWARD,
     "learning reward": TransactionType.REWARD,
-    "convert": TransactionType.BUY,  # Treat as buy of target
 }
 
 # Types to skip
@@ -127,6 +126,8 @@ class CoinbaseBrokerProvider(BRIMProvider):
     @property
     def plugin_version(self) -> str:
         # 1.3.0 — a row with an amount, a fee or a reward value and no currency is left out with a notice, never read in a guessed currency. The rows it leaves out are reported with the shared notices (``RowSkips``).
+        #         A Convert row (one coin swapped for another, no cash) is left out too, no longer imported as a buy that takes cash.
+        #         The fee of a staking or rewards row is linked to its REWARD, as to a trade (IP-7a).
         # 1.1.0 — staking, rewards and learning income are REWARD rows at the Subtotal's value (project 79, STK-4a).
         # 1.2.0 — a trade's cash is the total without its fee, and the fee is linked to the trade.
         return "1.3.0"
@@ -172,6 +173,11 @@ class CoinbaseBrokerProvider(BRIMProvider):
 
                     # Skip certain types
                     if any(skip in tx_type_raw for skip in SKIP_TYPES):
+                        continue
+
+                    # A swap of one coin for another moves no cash: left out, before its coin becomes an extracted asset.
+                    if "convert" in tx_type_raw:
+                        skips.unknown(row_num, row, "convert between assets not imported")
                         continue
 
                     # Map transaction type
@@ -237,7 +243,6 @@ class CoinbaseBrokerProvider(BRIMProvider):
 
                     # A reward in kind (REWARD): units with no cash, its value on receipt per unit from the Subtotal (decision
                     # S4-Q1), in the Price Currency. An empty Subtotal leaves the row to the user, with a blocking todo.
-                    desc_extra = ""
                     reward_value = None
                     if tx_type == TransactionType.REWARD:
                         unit_value = reward_unit_value(_parse_coinbase_amount(row.get(COL_SUBTOTAL, "")), quantity)
@@ -249,18 +254,7 @@ class CoinbaseBrokerProvider(BRIMProvider):
                     if fees and fees > 0 and amount:
                         amount = cash_without_charge(amount, fees) or amount
 
-                    # INTEREST/DIVIDEND are pure cash — no quantity.
-                    orig_quantity = quantity
-                    if tx_type in (TransactionType.INTEREST, TransactionType.DIVIDEND):
-                        if quantity != Decimal("0"):
-                            warnings.append(f"Row {row_num}: {tx_type_raw} had quantity={quantity} {asset} — recorded as cash-only INTEREST (token qty discarded, cash preserved)")
-                        quantity = Decimal("0")
-
-                    if tx_type in (TransactionType.INTEREST, TransactionType.DIVIDEND) and orig_quantity and orig_quantity != Decimal("0"):
-                        desc_extra = f" (Original quantity: {orig_quantity} {asset})"
-
-                    desc_str = f"{tx_type_raw}: {asset}" if asset else tx_type_raw
-                    tx_desc = f"{desc_str}{desc_extra}"
+                    tx_desc = f"{tx_type_raw}: {asset}" if asset else tx_type_raw
 
                     # Create transaction
                     created = self._create_transaction(

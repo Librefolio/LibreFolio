@@ -23,6 +23,10 @@ A BRIM plugin is a **faithful transcriber, not a re-calculator**. These rules ar
   line offset ([several export formats](#one-plugin-several-export-formats)).
 - **Sign conventions.** Set signs per `TransactionType` ([the table](signs_and_pairs.md#sign-conventions)), but take
   the **magnitudes** verbatim from the report.
+  A figure the broker signs, whose sign neither its type nor the charge inside it explains (a sale or a dividend of money
+  out, a buy or a fee of money in), is never turned round: the row is left out under `rows_not_recognized`, with the
+  reason `<TYPE> with an unexpected sign` (the developer, 15/12/2026). `cash_sign_fits` in `_brim_io.py` answers the
+  question from `TX_TYPE_METADATA`; Avanza, Bux, Swissquote, Bitvavo, XTB and Trade Republic follow it.
 - **One source row may emit several transactions.** Keep economic legs explicit: securities-only buys can be
   `DEPOSIT + BUY`, sells `SELL + WITHDRAWAL`, maturities `SELL at par + INTEREST`, snapshots `DEPOSIT + ADJUSTMENT`
   seeds.

@@ -399,7 +399,7 @@
       "chargeNotACharge": "Only a Fee or a Tax can be linked to a transaction (this is a {type}).",
       "chargeRowIsPaired": "A side of a linked pair cannot have linked charges or be one: split the pair first.",
       "chargeParentNotFound": "The transaction this charge is linked to does not exist.",
-      "chargeParentTypeNotAllowed": "A charge can be linked only to a Buy, Sell, Dividend, Interest, Deposit or Withdrawal (not to a {type}).",
+      "chargeParentTypeNotAllowed": "A charge can be linked only to a Buy, Sell, Dividend, Interest, Deposit, Withdrawal or Reward (not to a {type}).",
       "chargeBrokerMismatch": "A linked charge must be on the same broker as its transaction.",
       "chargeAssetMissing": "This charge has no asset and its transaction has one: clone the charge with that asset, then link the copy.",
       "chargeAssetMismatch": "A linked charge must have the same asset as its transaction (or none, when the transaction has none).",

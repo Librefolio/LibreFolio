@@ -31,6 +31,7 @@ valuta e il denaro in entrata nell'altra. Ogni gamba mantiene la propria data e 
 - Sviluppato a partire da export di esempio — alcuni casi limite potrebbero non essere ancora coperti.
 - I costi e gli interessi maturati di un'operazione sono riportati nella sua descrizione, non importati come transazioni separate.
 - Le righe che LibreFolio non conosce sono elencate in un avviso ambra, con un link per aprire una segnalazione su GitHub; un secondo avviso elenca le righe che LibreFolio non riesce a leggere.
+- Una riga il cui importo ha il segno sbagliato per il suo tipo (una vendita o un dividendo che tolgono denaro, un acquisto che ne porta) viene lasciata fuori, con un avviso: il segno non viene mai girato. Inseriscila a mano.
 - Hai trovato un problema o vuoi documentare i passaggi dell'export? [Apri una segnalazione](../../../community/contribute.md) — i contributi sono benvenuti!
 
 ## 🚧 Limitazioni note

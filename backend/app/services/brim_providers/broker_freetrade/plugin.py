@@ -21,6 +21,11 @@ This plugin parses CSV exports from Freetrade (UK broker).
 **Dividend tax:** a dividend paid in the account currency, with tax withheld that the gross and ``Total Amount``
 prove, is the gross amount with a ``TAX`` row linked to it. Any other dividend is its ``Total Amount``.
 
+**Order charges:** on a buy or sell, ``Total Amount`` is the shares (in the account currency) plus ``Stamp Duty`` plus
+``FX Fee Amount``. A charge above zero is its own row linked to the trade: ``Stamp Duty`` a ``TAX``, ``FX Fee Amount`` a
+``FEE``, both in the account currency; the trade's cash is ``Total Amount`` without them. A zero, empty or unreadable cell
+gives no row, and a total that cannot hold the charges leaves the trade as the file writes it.
+
 **Columns:**
 - Title: Asset name
 - Type: Transaction type
@@ -71,6 +76,8 @@ COL_ISIN = "ISIN"
 COL_QUANTITY = "Quantity"
 COL_PRICE_ACCOUNT = "Price per Share in Account Currency"
 COL_INSTRUMENT_CURRENCY = "Instrument Currency"
+COL_STAMP_DUTY = "Stamp Duty"
+COL_FX_FEE = "FX Fee Amount"
 COL_DIVIDEND_GROSS = "Dividend Gross Distribution Amount"
 COL_DIVIDEND_TAX = "Dividend Withheld Tax Amount"
 
@@ -134,6 +141,7 @@ class FreetradeBrokerProvider(BRIMProvider):
     @property
     def plugin_version(self) -> str:
         # 1.4.0 — a row with an amount and no currency is left out with a notice, never read in a guessed currency. The rows it leaves out are reported with the shared notices (``RowSkips``).
+        #         On a buy or sell, the Stamp Duty is a TAX and the FX Fee Amount a FEE, each linked to the trade; the trade no longer holds them.
         # 1.3.0 — a dividend withheld in full is imported; a negative one is never split.
         # 1.2.0 — a dividend in the account currency with tax withheld is gross, with a TAX linked to it.
         # 1.1.0 — a free share is a REWARD at its price per share, with no cash (project 79, STK-4a).
@@ -277,6 +285,22 @@ class FreetradeBrokerProvider(BRIMProvider):
                         if gross is not None and tax is not None and tax > 0 and charge_adds_up(gross, tax, amount):
                             amount, withheld = gross, tax
 
+                    # A buy or sell: «Total Amount» holds the stamp duty and the FX fee (shares + both = total). Each one above zero
+                    # is a row of its own, in the account currency; the trade keeps the rest. A figure that cannot hold them
+                    # (``None``), or a cell that is empty, zero or unreadable, leaves the row as the file writes it.
+                    order_charges: List[tuple] = []
+                    if tx_type_raw == "order" and amount:
+                        for column, charge_type, label, tag in ((COL_STAMP_DUTY, TransactionType.TAX, "Stamp Duty", "tax"), (COL_FX_FEE, TransactionType.FEE, "FX Fee", "fee")):
+                            charge = _parse_freetrade_number(row.get(column, ""))
+                            if charge is not None and charge > 0:
+                                order_charges.append((charge, charge_type, label, tag))
+                        if order_charges:
+                            own = io.cash_without_charge(amount, sum((c[0] for c in order_charges), Decimal("0")))
+                            if own is None:
+                                order_charges = []
+                            else:
+                                amount = own
+
                     # DIVIDEND/INTEREST are pure cash — CSV may include a residual quantity
                     orig_quantity = quantity
                     if tx_type in (TransactionType.DIVIDEND, TransactionType.INTEREST):
@@ -311,6 +335,23 @@ class FreetradeBrokerProvider(BRIMProvider):
                     )
                     if created is not None and tx_type == TransactionType.REWARD and reward_value is None:
                         field_todos.append(reward_value_todo(len(transactions) - 1, row_num, ticker or isin))
+                    for charge, charge_type, label, tag in order_charges:
+                        charge_description = f"{label}: {title}" if title else label
+                        self._create_charge_of(
+                            created,
+                            row_num=row_num,
+                            transactions=transactions,
+                            validation_issues=validation_issues,
+                            context=charge_description,
+                            broker_id=broker_id,
+                            asset_id=asset_id,
+                            type=charge_type,
+                            date=tx_date,
+                            quantity=Decimal("0"),
+                            cash=Currency(code=currency, amount=-charge),
+                            description=charge_description,
+                            tags=["import", "freetrade", tag],
+                        )
                     if withheld is not None:
                         tax_description = f"Dividend tax: {title}" if title else "Dividend tax"
                         self._create_charge_of(

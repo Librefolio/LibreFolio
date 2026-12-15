@@ -15,7 +15,13 @@ What is pinned:
 - the FEE names the operation of its own row (BUY, SELL, DEPOSIT, WITHDRAWAL) and takes its asset, also when the row
   stays as it was; the fee of a row whose operation is no parent (REWARD, ADJUSTMENT) or was refused stays free;
 - a sale whose fee exceeds its proceeds has a negative «Received / Paid Amount»: the sale is still that figure plus the
-  fee, so the two rows sum to it. A buy written without its sign is read as money out all the same.
+  fee, so the two rows sum to it;
+- a cash figure whose sign is not its type's, and that the fee cannot explain, is never turned round (question 8, the
+  developer, 15/12/2026): a buy of money in, a sale of money out (its fee no larger than the loss), a fiat deposit of
+  money out, a fiat withdrawal of money in. The row is left out under ``rows_not_recognized`` («<TYPE> with an unexpected
+  sign»), with no asset and no fee of its own. Crypto quantities keep today's reading;
+- the rows it leaves out are in the shared notices (``RowSkips``): a type or a status it does not know is not recognised,
+  a row without its date, coin, cash or quantity is unreadable; an empty file has the coded ``no_valid_transactions``.
 
 RED before the code change: the version, the ``split-*`` amounts, the sample's trade amounts and links, every case of
 ``test_the_fee_names_the_operation_of_its_row``. Guards, green before and after: the ``keep-*`` amounts, the free fees,
@@ -38,6 +44,7 @@ from backend.app.schemas.brim import BRIMParseOutput
 from backend.app.services.brim.brim_provider import BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.test_scripts.brim_charge_links import RowKey, assert_charge_link_structure, assert_expected_charge_links
+from backend.test_scripts.brim_left_out import assert_left_out
 from backend.test_scripts.brim_samples import SampleDir
 
 PLUGIN_CODE = "broker_bitvavo"
@@ -134,8 +141,31 @@ SPLIT_CASES = [
     pytest.param(*_sell("-0.50", "0.75", "0.25"), id="split-sale-below-its-fee"),
     # DF-8: -1 + 0.9999999 = -0.0000001 is no longer rounded to zero at 6 decimals, so the tiny own cash is kept and split.
     pytest.param(*_buy("-1.00", "0.9999999", "-0.0000001"), id="split-tiny-own-cash-is-kept"),
-    # Guard: a buy written without its sign is money out, as before.
-    pytest.param(*_buy("10.00", "0.50", "-9.50"), id="split-unsigned-buy"),
+]
+
+#: A cash figure whose sign is not its type's, and that the fee cannot explain: left out, never turned round (question 8,
+#: 15/12/2026). RED before the change: each was imported with its sign forced. The row and its type.
+WRONG_SIGN_CASES = [
+    pytest.param(_row("buy", "ETH", "0.005", paid="10.00", fee="0.50"), "BUY", id="buy-of-money-in"),
+    pytest.param(_row("sell", "BTC", "-0.5", paid="-0.50"), "SELL", id="sale-of-money-out"),
+    pytest.param(_row("sell", "BTC", "-0.5", paid="-0.50", fee="0.50"), "SELL", id="sale-loss-equal-to-fee"),
+    pytest.param(_row("sell", "BTC", "-0.5", paid="-0.50", fee="0.75", fee_currency="USD"), "SELL", id="sale-fee-in-another-currency"),
+    pytest.param(_row("deposit", "EUR", "-100"), "DEPOSIT", id="fiat-deposit-of-money-out"),
+    pytest.param(_row("withdrawal", "EUR", "50", fee="1.00"), "WITHDRAWAL", id="fiat-withdrawal-of-money-in"),
+]
+
+#: Rows left out, by shared code: (row, code, reason). RED before the change: they were «Row N: … skipping» strings.
+SKIP_CASES = [
+    pytest.param(_row("airdrop", "ETH", "1"), "rows_not_recognized", "unknown type: 'airdrop'", id="unknown-type"),
+    pytest.param(_row("buy", "ETH", "0.005", paid="-10.00", status="Canceled"), "rows_not_recognized", "status not settled: 'Canceled'", id="status-not-settled"),
+    pytest.param({**_row("buy", "ETH", "0.005", paid="-10.00"), "Date": "not a date"}, "rows_unreadable", "invalid date", id="invalid-date"),
+    pytest.param(_row("buy", "", "0.005", paid="-10.00"), "rows_unreadable", "buy without a coin", id="buy-without-a-coin"),
+    pytest.param(_row("buy", "ETH", "0.005"), "rows_unreadable", "buy without its cash amount", id="buy-without-cash"),
+    pytest.param(_row("deposit", "", "10"), "rows_unreadable", "deposit without a currency", id="deposit-without-a-currency"),
+    pytest.param(_row("deposit", "EUR", "0"), "rows_unreadable", "deposit of zero", id="fiat-deposit-of-zero"),
+    pytest.param(_row("withdrawal", "ETH", "0"), "rows_unreadable", "withdrawal of zero", id="crypto-withdrawal-of-zero"),
+    pytest.param(_row("staking", "", "0.1", status="Distributed"), "rows_unreadable", "staking without a coin", id="staking-without-a-coin"),
+    pytest.param(_row("staking", "ETH", "0", status="Distributed"), "rows_unreadable", "staking of zero", id="staking-of-zero"),
 ]
 #: The operation keeps the broker's cash; the FEE names it all the same.
 KEPT_AND_LINKED_CASES = [
@@ -216,6 +246,42 @@ class TestLinkedFees:
 
         _assert_rows(out, [("BUY", "0.005", "-10.00", "EUR"), ("ADJUSTMENT", "-0.001", None, None)])
         assert [tx.parent_ref for tx in out.transactions] == [None, None]
+
+
+class TestWrongSign:
+    @pytest.mark.parametrize(("row", "tx_type"), WRONG_SIGN_CASES)
+    def test_a_sign_nothing_explains_leaves_the_row_out(self, tmp_path: Path, row: Dict[str, str], tx_type: str):
+        """RED before the change: the row was imported with its sign forced. Its fee, if any, goes with it."""
+        out = _parse(_file(tmp_path, row))
+
+        assert out.transactions == [], _shape(out)
+        assert out.extracted_assets == {}
+        assert_left_out(out, {2: f"{tx_type} with an unexpected sign"})
+
+    def test_the_other_rows_are_imported(self, tmp_path: Path):
+        """RED before the change. The good buy is imported; the wrong sale has no asset of its own."""
+        out = _parse(_file(tmp_path, _row("buy", "ETH", "0.005", paid="-10.00"), _row("sell", "BTC", "-0.5", paid="-0.50")))
+
+        _assert_rows(out, [("BUY", "0.005", "-10.00", "EUR")])
+        assert [info.extracted_symbol for info in out.extracted_assets.values()] == ["ETH"]
+        assert_left_out(out, {3: "SELL with an unexpected sign"})
+
+
+class TestRowsLeftOut:
+    @pytest.mark.parametrize(("row", "code", "reason"), SKIP_CASES)
+    def test_a_row_left_out_is_in_its_shared_notice(self, tmp_path: Path, row: Dict[str, str], code: str, reason: str):
+        """RED before the change: one shared notice lists the row, its reason in the last column; no string warning."""
+        out = _parse(_file(tmp_path, row))
+
+        assert out.transactions == []
+        assert_left_out(out, {2: reason}, code)
+        assert [notice.message for notice in out.warnings if notice.code == "generic"] == []
+
+    def test_an_empty_file_has_the_coded_notice(self, tmp_path: Path):
+        """RED before the change: a plain string."""
+        out = _parse(_file(tmp_path))
+
+        assert [(notice.code, notice.message) for notice in out.warnings] == [("no_valid_transactions", "No valid transactions found in file")]
 
 
 # =============================================================================

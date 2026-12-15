@@ -21,6 +21,7 @@ import pytest
 
 from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import BRIMNotice, BRIMParseOutput
+from backend.app.schemas.transactions.type_metadata import TX_TYPE_METADATA
 from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMParseError
 from backend.app.services.brim_providers import _brim_io
@@ -410,3 +411,44 @@ def test_coded_round_trips_through_the_parse_output_unchanged():
     assert "legacy" not in {w.code for w in out.warnings}  # a bare string is the only thing coerced to ``legacy``
     assert BRIMParseOutput.model_validate_json(out.model_dump_json()).warnings == notices  # context is JSON as it is
     json.dumps(out.warnings[0].context)
+
+
+# -- cash_sign_fits (K3b, question 8 of 15/12/2026): a sign the type and the charge do not explain is never turned round ---------
+
+
+@pytest.mark.parametrize(
+    ("tx_type", "file_cash", "charge", "expected"),
+    [
+        pytest.param(TransactionType.BUY, Decimal("-10"), None, True, id="buy-out"),
+        pytest.param(TransactionType.BUY, Decimal("10"), None, False, id="buy-in"),
+        pytest.param(TransactionType.BUY, Decimal("10"), Decimal("15"), False, id="buy-in-a-charge-never-explains"),
+        pytest.param(TransactionType.SELL, Decimal("5"), None, True, id="sell-in"),
+        pytest.param(TransactionType.SELL, Decimal("-5"), None, False, id="sell-out"),
+        pytest.param(TransactionType.SELL, Decimal("-5"), Decimal("15"), True, id="sell-out-charge-above-it"),
+        pytest.param(TransactionType.SELL, Decimal("-5"), Decimal("5"), False, id="sell-out-charge-equal"),
+        pytest.param(TransactionType.SELL, Decimal("-5"), Decimal("3"), False, id="sell-out-charge-below"),
+        pytest.param(TransactionType.DIVIDEND, Decimal("-8"), None, False, id="dividend-out"),
+        pytest.param(TransactionType.INTEREST, Decimal("-1"), None, False, id="interest-out"),
+        pytest.param(TransactionType.DEPOSIT, Decimal("-100"), None, False, id="deposit-out"),
+        pytest.param(TransactionType.WITHDRAWAL, Decimal("100"), None, False, id="withdrawal-in"),
+        pytest.param(TransactionType.FEE, Decimal("1.24"), None, False, id="fee-refund"),
+        pytest.param(TransactionType.TAX, Decimal("2"), None, False, id="tax-refund"),
+        pytest.param(TransactionType.TAX, Decimal("-2"), None, True, id="tax-out"),
+        pytest.param(TransactionType.ADJUSTMENT, None, None, True, id="no-cash"),
+        pytest.param(TransactionType.SELL, Decimal("0"), None, True, id="zero"),
+        pytest.param(TransactionType.SELL, None, None, True, id="no-figure"),
+    ],
+)
+def test_cash_sign_fits(tx_type: TransactionType, file_cash, charge, expected: bool):
+    assert _brim_io.cash_sign_fits(tx_type, file_cash, charge) is expected
+
+
+def test_cash_sign_fits_reads_the_sign_from_the_type_metadata():
+    """Every type whose cash has one sign is judged; any other type fits whatever its figure (no table of its own)."""
+    for tx_type, meta in TX_TYPE_METADATA.items():
+        if meta.cash_sign == "positive":
+            assert _brim_io.cash_sign_fits(tx_type, Decimal("1")) and not _brim_io.cash_sign_fits(tx_type, Decimal("-1")), tx_type
+        elif meta.cash_sign == "negative":
+            assert _brim_io.cash_sign_fits(tx_type, Decimal("-1")) and not _brim_io.cash_sign_fits(tx_type, Decimal("1")), tx_type
+        else:
+            assert _brim_io.cash_sign_fits(tx_type, Decimal("1")) and _brim_io.cash_sign_fits(tx_type, Decimal("-1")), tx_type
