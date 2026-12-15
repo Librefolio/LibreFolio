@@ -395,18 +395,18 @@
         setSplitLines(row, lines.length > 0 ? lines : [{kind: 'fee', amount: ''}]);
     }
 
-    function rowCash(row: FlaggedRow): {amount: number; code: string} | null {
+    function rowCash(row: FlaggedRow): {amount: number; text: string; code: string} | null {
         const cash = row.tx.cash as {amount?: string | number; code?: string} | null | undefined;
         if (!cash || cash.amount === undefined) return null;
         const amount = Number(cash.amount);
         if (!Number.isFinite(amount)) return null;
-        return {amount, code: String(cash.code ?? '')};
+        return {amount, text: String(cash.amount), code: String(cash.code ?? '')};
     }
 
     function splitPreview(row: FlaggedRow) {
         const cash = rowCash(row);
         if (!cash) return null;
-        const split = splitRowCharges(String(cash.amount), cash.amount < 0 ? 'out' : 'in', splitLines(row));
+        const split = splitRowCharges(cash.text, cash.amount < 0 ? 'out' : 'in', splitLines(row));
         return split && {...split, code: cash.code, outgoing: cash.amount < 0};
     }
 

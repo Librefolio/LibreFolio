@@ -151,4 +151,64 @@ describe('splitRowCharges', () => {
         expect(asDebit!.total).toBe('500.00');
         expect(asNumber!.main).toBe('490.00');
     });
+
+    describe('exact decimal text, never a float', () => {
+        it('keeps every digit of a row beyond what a double holds', () => {
+            // 16 significant digits: 9007199254740993 passes 2^53, where a double can no longer tell it from its neighbour.
+            const split = splitRowCharges('-90071992547409.93', 'out', [fee('0.01')]);
+
+            expect(split!.total).toBe('90071992547409.93');
+            expect(split!.chargesTotal).toBe('0.01');
+            expect(split!.main).toBe('90071992547409.92');
+        });
+
+        it('keeps a row with 18 decimals and a charge at its last one', () => {
+            const split = splitRowCharges('-0.123456789012345678', 'out', [fee('0.000000000000000001')]);
+
+            expect(split!.total).toBe('0.123456789012345678');
+            expect(split!.chargesTotal).toBe('0.000000000000000001');
+            expect(split!.main).toBe('0.123456789012345677');
+        });
+
+        it('keeps a small amount as the text it was', () => {
+            const split = splitRowCharges('-0.02600996', 'out', [fee('0.00000001')]);
+
+            expect(split!.total).toBe('0.02600996');
+            expect(split!.main).toBe('0.02600995');
+        });
+
+        it('adds the charges of a sale to a large credit without rounding', () => {
+            const split = splitRowCharges('90071992547409.93', 'in', [fee('0.07'), fee('0.01')]);
+
+            expect(split!.chargesTotal).toBe('0.08');
+            expect(split!.main).toBe('90071992547410.01');
+        });
+
+        it('reads an amount written in scientific notation exactly', () => {
+            const split = splitRowCharges('-1e-7', 'out', [fee('0.00000001')]);
+
+            expect(split!.total).toBe('0.0000001');
+            expect(split!.main).toBe('0.00000009');
+        });
+
+        it('takes a number as the shortest text it prints', () => {
+            const split = splitRowCharges(-100.5, 'out', [fee('0.5')]);
+
+            expect(split!.total).toBe('100.50');
+            expect(split!.main).toBe('100.00');
+        });
+
+        it('reads a charge in scientific notation exactly', () => {
+            const split = splitRowCharges('-1.00', 'out', [fee('1e-8')]);
+
+            expect(split!.chargesTotal).toBe('0.00000001');
+            expect(split!.main).toBe('0.99999999');
+        });
+
+        it('refuses a row amount that is not a plain decimal', () => {
+            expect(splitRowCharges('Infinity', 'out', [fee('1')])).toBeNull();
+            expect(splitRowCharges('12,50', 'out', [fee('1')])).toBeNull();
+            expect(splitRowCharges('1.2.3', 'out', [fee('1')])).toBeNull();
+        });
+    });
 });
