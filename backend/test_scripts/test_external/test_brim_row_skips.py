@@ -307,7 +307,7 @@ class SilentCase:
 
 @dataclass(frozen=True)
 class OnlyRowCase:
-    """A file with the sample's first ``keep_lines`` lines and one row: no transaction at all, so a plain string warning is left that is none of the rows' business."""
+    """A file with the sample's first ``keep_lines`` lines and one row: no transaction at all, so a file level notice is left that is none of the rows' business."""
 
     id: str
     plugin: str
@@ -316,8 +316,9 @@ class OnlyRowCase:
     keep_lines: int
     delimiter: str
     message_has: str
-    #: The code the whole-file warning has: ``legacy`` for a plain string, ``no_valid_transactions`` once the plugin codes it (lane K3c G1).
-    code: str = "legacy"
+    #: The code of the whole-file notice: ``no_valid_transactions`` (lane K3c G1), or a plugin's own (Intesa). No plugin writes it as a plain string
+    #: (``legacy``) since lane K3b-L, so the code has no default.
+    code: str
 
 
 def _first_line_cells(sample: str, delimiter: str) -> List[str]:
@@ -905,7 +906,7 @@ SILENT_CASES: Tuple[SilentCase, ...] = (
     SilentCase("investimental-never-executed", "broker_investimental", _INVESTIMENTAL, _INVESTIMENTAL_OPEN),
 )
 
-# A plain string warning that is none of the rows above stays a string (code ``legacy``, no ``report_issue``): the sample or the one-row file that gives it, and a text of its message.
+# A file level notice that is none of the rows above (a file with no valid row): coded, no ``report_issue``; the sample or the one-row file that gives it, a text of its message and its code.
 ONLY_ROW_CASES: Tuple[OnlyRowCase, ...] = (
     OnlyRowCase("directa-no-valid-transactions", "broker_directa", "directa-export.csv", _with(_DIRECTA_ROW, c2="Zorglub"), 10, ",", "No valid transactions found", "no_valid_transactions"),  # lane K3c G1: the shared English text, was Italian
     OnlyRowCase("traderepublic-no-valid-transactions", "broker_traderepublic", "traderepublic-export.csv", _with(_TR_ROW, c1="Zorglub"), 1, ";", "No valid transactions found", "no_valid_transactions"),
@@ -996,15 +997,15 @@ class TestRowsLeftOut:
         assert [notice.model_dump() for notice in out.warnings] == [notice.model_dump() for notice in base.warnings], f"{case.id}: the row changed the notices"
 
     @pytest.mark.parametrize("case", ONLY_ROW_CASES, ids=_case_ids(ONLY_ROW_CASES))
-    def test_a_plain_string_warning_that_is_not_one_of_the_rows_is_unchanged(self, case: OnlyRowCase, tmp_path: Path):
-        """Guard (green today and after): a file with no valid row still says so in a plain string (code ``legacy``, no ``report_issue``)."""
+    def test_the_file_level_notice_that_is_not_one_of_the_rows_keeps_its_code(self, case: OnlyRowCase, tmp_path: Path):
+        """A file with no valid row says so once, in the case's coded notice (``no_valid_transactions``, or the plugin's own), with no ``report_issue``."""
         path, _ = _write_with_row(tmp_path, case.sample, case.row, case.delimiter, keep_lines=case.keep_lines)
 
         out = _plugin(case.plugin).parse(path, broker_id=BROKER_ID)
 
-        legacy = [notice for notice in out.warnings if notice.code == case.code and case.message_has in notice.message]
-        assert out.transactions == [] and len(legacy) == 1, f"{case.id}: {[(n.code, n.message) for n in out.warnings]}"
-        assert not (legacy[0].context or {}).get("report_issue")
+        found = [notice for notice in out.warnings if notice.code == case.code and case.message_has in notice.message]
+        assert out.transactions == [] and len(found) == 1, f"{case.id}: {[(n.code, n.message) for n in out.warnings]}"
+        assert not (found[0].context or {}).get("report_issue")
 
     def test_fineco_the_four_rows_it_cannot_import_are_grouped_into_the_two_shared_notices(self, tmp_path: Path):
         """Fineco (W-B92): an unknown operation is one ``rows_not_recognized`` row; an unreadable date, an empty description and a row with too
@@ -1458,7 +1459,7 @@ ROW_SKIPS_BY_PLUGIN: Dict[str, PluginSkips] = {
     "broker_xtb": PluginSkips(
         None,
         None,
-        "still beta, but uses the shared notices since lane 83; 2.0.0 reads only the History report workbook (.xlsx), which this file cannot build from a text sample: its unknown, unreadable and unpaired-transfer rows are tested in test_brim_xtb.py",
+        "🔬 Alpha (no longer beta since 1.4.0), it uses the shared notices since lane 83; 2.0.0 reads only the History report workbook (.xlsx), which this file cannot build from a text sample: its unknown, unreadable and unpaired-transfer rows are tested in test_brim_xtb.py",
         own_test="test_brim_xtb.py",
     ),
     "broker_avanza": PluginSkips("avanza-unknown-type", "avanza-invalid-date", "beta since lane K3 L10: the other rows it cannot import are tested in test_brim_beta_importers.py"),
