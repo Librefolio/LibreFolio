@@ -64,10 +64,9 @@ OWN_CODE_DANSKE = "broker_danske_bank"
 # The plugins the beta decision of 19/10/2026 left out («only the stable plugins»): their rows left out are not classified yet.
 # Lot L10 (developer decision 15/12/2026) reverses it plugin by plugin: a beta plugin leaves its rows out through RowSkips as the stable ones do
 # (and ``parse_file`` marks its notices ``beta``, see test_brim_beta_importers.py). Avanza, Bux and Disnat have moved to ROW_SKIPS_BY_PLUGIN; lot L11 moves Freetrade and Coinbase;
-# lane K3c G5 moves Crypto.com, CoinTracking and Delta; lane K3c G6 moves Investimental.
+# lane K3b moves Bitvavo and eToro; lane K3c G5 moves Crypto.com, CoinTracking and Delta; lane K3c G6 moves Investimental.
 ROW_SKIPS_PENDING = frozenset(
     {
-        "broker_bitvavo",
         "broker_generic_csv",
     }
 )
@@ -433,6 +432,12 @@ _COINBASE_ROW = {
 }
 _COINBASE = "coinbase-export.csv"
 
+# Bitvavo and eToro (lane K3b, 15/12/2026), laid out by column name under the header of the sample: a fiat deposit each, which imports as it is.
+_BITVAVO_ROW = {"Timezone": "Europe/Amsterdam", "Date": "2025-04-01", "Time": "10:00:00", "Type": "deposit", "Currency": "EUR", "Amount": "100", "Status": "Completed"}
+_BITVAVO = "bitvavo-export.csv"
+_ETORO_ROW = {"Date": "01/04/2025 10:00:00", "Type": "Deposit", "Details": "-", "Amount": "100.00", "Units": "-", "Position ID": "-"}
+_ETORO = "etoro-export.csv"
+
 # Finpension, InvestEngine and Rabobank (lane K3c G2), laid out by column name under the header of the sample: a buy each, which imports as it is.
 _FINPENSION_ROW = {"Date": "2025-02-03", "Category": "Buy", "Asset Name": "Synthetic fund", "ISIN": "CH0000000001", "Number of Shares": "1.000000", "Asset Currency": "CHF", "Cash Flow": "-10.00"}
 _FINPENSION = "finpension-export.csv"
@@ -691,6 +696,18 @@ SKIP_CASES: Tuple[SkipCase, ...] = (
     SkipCase("coinbase-unknown-type", "broker_coinbase", _COINBASE, {**_COINBASE_ROW, "Transaction Type": "Zorglub"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="zorglub"),
     SkipCase("coinbase-invalid-date", "broker_coinbase", _COINBASE, {**_COINBASE_ROW, "Timestamp": "not-a-date"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid date"),
     SkipCase("coinbase-missing-currency", "broker_coinbase", _COINBASE, {**_COINBASE_ROW, "Price Currency": ""}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="missing currency"),
+    # --- Lane K3b (15/12/2026): a Coinbase Convert (one coin for another) is not imported; a sign that does not fit the type is never turned round
+    SkipCase("coinbase-convert", "broker_coinbase", _COINBASE, {**_COINBASE_ROW, "Transaction Type": "Convert"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="convert between assets"),
+    SkipCase("avanza-wrong-sign", "broker_avanza", _AVANZA, {**_AVANZA_ROW, "Belopp": "-100"}, ROWS_NOT_RECOGNIZED, reason_has="deposit with an unexpected sign"),
+    SkipCase("bux-wrong-sign", "broker_bux", _BUX, {**_BUX_ROW, "Transaction Amount": "-100"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="deposit with an unexpected sign"),
+    SkipCase("swissquote-wrong-sign", "broker_swissquote", "swissquote-export.csv", _with(_SWISSQUOTE_ROW, c2="Sell", c10="-100.00"), ROWS_NOT_RECOGNIZED, reason_has="sell with an unexpected sign"),
+    # --- Bitvavo and eToro (beta, RowSkips since lane K3b): a type or a status it does not know is unknown; a date, a coin, a cash amount is unreadable
+    SkipCase("bitvavo-unknown-type", "broker_bitvavo", _BITVAVO, {**_BITVAVO_ROW, "Type": "airdrop"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="airdrop"),
+    SkipCase("bitvavo-unknown-status", "broker_bitvavo", _BITVAVO, {**_BITVAVO_ROW, "Status": "Zorglub"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="status not settled: 'zorglub'"),
+    SkipCase("bitvavo-invalid-date", "broker_bitvavo", _BITVAVO, {**_BITVAVO_ROW, "Date": "not-a-date"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid date"),
+    SkipCase("bitvavo-wrong-sign", "broker_bitvavo", _BITVAVO, {**_BITVAVO_ROW, "Amount": "-100"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="deposit with an unexpected sign"),
+    SkipCase("etoro-unknown-type", "broker_etoro", _ETORO, {**_ETORO_ROW, "Type": "Zorglub"}, ROWS_NOT_RECOGNIZED, delimiter=",", reason_has="zorglub"),
+    SkipCase("etoro-invalid-date", "broker_etoro", _ETORO, {**_ETORO_ROW, "Date": "not-a-date"}, ROWS_UNREADABLE, kind="unreadable", delimiter=",", reason_has="invalid date"),
     # --- Intesa Sanpaolo (lane 82 LABELS, leaves the beta): an Operazione it does not map is unknown (the reason names it); an Operazione without a
     # readable Data, or a mapped one without a readable Importo, is unreadable (the reason names the field). One defect per row: the date is read first.
     SkipCase("intesa-unknown-operation", "broker_intesa", _INTESA, _with(_INTESA_ROW, c1="Zorglub", c2="Zorglub prova"), ROWS_NOT_RECOGNIZED, reason_has="zorglub"),
@@ -892,7 +909,7 @@ SILENT_CASES: Tuple[SilentCase, ...] = (
 ONLY_ROW_CASES: Tuple[OnlyRowCase, ...] = (
     OnlyRowCase("directa-no-valid-transactions", "broker_directa", "directa-export.csv", _with(_DIRECTA_ROW, c2="Zorglub"), 10, ",", "No valid transactions found", "no_valid_transactions"),  # lane K3c G1: the shared English text, was Italian
     OnlyRowCase("traderepublic-no-valid-transactions", "broker_traderepublic", "traderepublic-export.csv", _with(_TR_ROW, c1="Zorglub"), 1, ";", "No valid transactions found", "no_valid_transactions"),
-    OnlyRowCase("swissquote-no-valid-transactions", "broker_swissquote", "swissquote-export.csv", _with(_SWISSQUOTE_ROW, c2="Zorglub"), 1, ";", "No valid transactions found"),
+    OnlyRowCase("swissquote-no-valid-transactions", "broker_swissquote", "swissquote-export.csv", _with(_SWISSQUOTE_ROW, c2="Zorglub"), 1, ";", "No valid transactions found", "no_valid_transactions"),  # lane K3b: Swissquote codes it
     OnlyRowCase("fineco-no-valid-transactions", "broker_fineco", "fineco-export.csv", _with(_FINECO_ROW, c2="Zorglub"), 6, ",", "No valid transactions found", "no_valid_transactions"),
     OnlyRowCase("ibkr-no-valid-transactions", "broker_ibkr", "ibkr-trades-export.csv", _with(_IBKR_ROW, c2=""), 1, ",", "No valid transactions found", "no_valid_transactions"),
     # Lane K3c G2: header only + one unknown row (the one-row file has no transaction): the whole-file warning is coded
@@ -1140,12 +1157,14 @@ class TestRowsLeftOut:
             (3, "crypto-to-crypto SELL (SOL/ETH): not imported yet"),
         ]
 
-    def test_the_swissquote_dividend_quantity_note_stays_a_plain_string(self):
-        """Guard (green today and after): «DIVIDEND source quantity … discarded» describes a row that is imported: three plain strings in the sample."""
+    def test_the_swissquote_dividend_quantity_note_is_a_coded_note(self):
+        """Since lane K3b the note on the dividend's discarded quantity describes a row that is imported: three ``row_discarded_quantity``
+        notices in the sample (the code and the text of Avanza and Bux), never a shared code."""
         out = _parse_sample("broker_swissquote", "swissquote-export.csv")
 
-        notes = [notice for notice in out.warnings if notice.code == "legacy" and "DIVIDEND source quantity" in notice.message]
-        assert len(notes) == 3, [(notice.code, notice.message) for notice in out.warnings]
+        notes = [notice for notice in out.warnings if notice.code == "row_discarded_quantity"]
+        assert len(notes) == 3 and all(notice.message.endswith("discarded quantity for DIVIDEND") and not (notice.context or {}).get("report_issue") for notice in notes), [(notice.code, notice.message) for notice in out.warnings]
+        assert [notice for notice in out.warnings if notice.code == "legacy"] == []
 
 
 # --- the samples ----------------------------------------------------------------------------------------------------------------------------------
@@ -1201,7 +1220,8 @@ SAMPLE_LISTINGS: Tuple[SampleListing, ...] = (
     # Freetrade and Coinbase (lot L11): the samples hold only rows they know, can read and import; the rows they drop on purpose are silent
     SampleListing("broker_freetrade", _FREETRADE),
     SampleListing("broker_freetrade", "freetrade-export-sell.csv"),
-    SampleListing("broker_coinbase", _COINBASE),
+    # Lane K3b: the sample's two Convert rows (lines 6 and 7) are left out
+    SampleListing("broker_coinbase", _COINBASE, not_recognized={6: "Convert", 7: "Convert"}),
     SampleListing("broker_coinbase", "coinbase-export-sell.csv"),
     # Intesa's movements sample holds only coupons and custody fees, every one imported; the snapshot is not a list of movements
     # (the .xlsx twin cannot be read line by line here: TestSamples.test_intesa_the_xlsx_samples_list_no_row_left_out covers it)
@@ -1270,11 +1290,11 @@ SAMPLE_TRANSACTIONS = {
     ("broker_intesa", "intesa-patrimonio.csv"): 8,  # the snapshot seed: one DEPOSIT for the cash and one ADJUSTMENT per holding
     ("broker_intesa", "intesa-patrimonio.xlsx"): 8,
     # Lot L11 (guards, green before and after): the samples of the four plugins that stop guessing a currency import exactly what they imported before
-    ("broker_avanza", _AVANZA): 16,
-    ("broker_bux", _BUX): 18,
-    ("broker_freetrade", _FREETRADE): 10,
+    ("broker_avanza", _AVANZA): 18,  # IP-8 (K3b): its two fee refunds are INTEREST «Fee refund»
+    ("broker_bux", _BUX): 17,  # 18 up to lane K3b: the «Sell Trade» of -7.08 (line 20) is a sign that does not fit, left out
+    ("broker_freetrade", _FREETRADE): 12,  # 10 up to lane K3b (P5c): the Stamp Duty and the FX Fee of two orders are a TAX and a FEE
     ("broker_freetrade", "freetrade-export-sell.csv"): 1,
-    ("broker_coinbase", _COINBASE): 6,
+    ("broker_coinbase", _COINBASE): 4,  # 6 up to lane K3b: the two Convert rows are left out
     ("broker_coinbase", "coinbase-export-sell.csv"): 2,
     # Lane K3c G5: Crypto.com and CoinTracking import what they imported before (guards); Delta loses the 3 rows of its crypto-to-crypto lines (D1, 1.2.0):
     # the two ADJUSTMENTs of their base leg and the 0.1 BNB fee ADJUSTMENT of line 2 (10 before)
@@ -1285,13 +1305,14 @@ SAMPLE_TRANSACTIONS = {
     ("broker_investimental", _INVESTIMENTAL): 14,
 }
 # The first 16 hex digits of the SHA-256 of the sample's transactions as ``(type, date, quantity, cash amount, cash currency)`` in order, taken BEFORE lot L11:
-# a guessed currency cannot hide in a sample that keeps the same count.
+# a guessed currency cannot hide in a sample that keeps the same count. Retaken in lane K3b (15/12/2026) for Bux (wrong sign), Freetrade (P5c) and Coinbase
+# (Convert), and for Avanza (IP-8, its two fee refunds), after their own tests pinned what changes.
 SAMPLE_DIGESTS = {
-    ("broker_avanza", _AVANZA): "7c4d8f8a6b860cb8",
-    ("broker_bux", _BUX): "ba02614e134a13a8",
-    ("broker_freetrade", _FREETRADE): "e99bc2eba01a36a8",
+    ("broker_avanza", _AVANZA): "f068bdd5ec712e55",
+    ("broker_bux", _BUX): "9ccabf4842f96e2c",
+    ("broker_freetrade", _FREETRADE): "30c45fa530d69457",
     ("broker_freetrade", "freetrade-export-sell.csv"): "a8ac177dc8b02989",
-    ("broker_coinbase", _COINBASE): "76da909a448b174a",
+    ("broker_coinbase", _COINBASE): "b6e9e9f6c42c5552",
     ("broker_coinbase", "coinbase-export-sell.csv"): "abbcc141bb21e27e",
 }
 CA_CODES = ("ca_securities_unknown_causale", "ca_unknown_causale", "ca_account_invalid_amount")
@@ -1428,7 +1449,7 @@ ROW_SKIPS_BY_PLUGIN: Dict[str, PluginSkips] = {
     "broker_directa": PluginSkips("directa-unknown-type", "directa-unreadable-date"),
     "broker_revolut": PluginSkips("revolut-stock-split", "revolut-invalid-date", "lane K3c G4, D4: RowSkips replaces D-W85-4, no plain strings left (the Invest and the Crypto layout both)"),
     "broker_trading212": PluginSkips("trading212-stock-split", "trading212-invalid-date", "lane K3c G1: it no longer keeps plain strings, an unknown action, an invalid date and a missing asset are RowSkips notices"),
-    "broker_etoro": PluginSkips(None, None, "no row type is left out any more (the overnight refund is an INTEREST since lot W5-2c); its other warnings stay plain strings", own_test="test_brim_economic_rows.py"),
+    "broker_etoro": PluginSkips("etoro-unknown-type", "etoro-invalid-date", "beta, RowSkips since lane K3b: an unknown type, an invalid date, a row without its asset", own_test="test_brim_etoro.py"),
     "broker_traderepublic": PluginSkips("traderepublic-unknown-type", "traderepublic-invalid-date"),
     "broker_swissquote": PluginSkips("swissquote-unknown-transaction", "swissquote-invalid-date"),
     "broker_ibkr": PluginSkips("ibkr-unknown-direction", "ibkr-invalid-date"),
@@ -1445,6 +1466,7 @@ ROW_SKIPS_BY_PLUGIN: Dict[str, PluginSkips] = {
     "broker_disnat": PluginSkips("disnat-unknown-type", "disnat-invalid-date", "beta since lane K3 L10: the other rows it cannot import are tested in test_brim_beta_importers.py"),
     "broker_freetrade": PluginSkips("freetrade-unknown-type", "freetrade-invalid-date", "beta, RowSkips since lane K3 L11: the other rows it cannot import are tested in test_brim_beta_importers.py"),
     "broker_coinbase": PluginSkips("coinbase-unknown-type", "coinbase-invalid-date", "beta, RowSkips since lane K3 L11: the other rows it cannot import are tested in test_brim_beta_importers.py"),
+    "broker_bitvavo": PluginSkips("bitvavo-unknown-type", "bitvavo-invalid-date", "beta, RowSkips since lane K3b: its wrong signs and the other rows it leaves out are tested in test_brim_bitvavo.py", own_test="test_brim_bitvavo.py"),
     "broker_finpension": PluginSkips("finpension-unknown-category", "finpension-invalid-date", "beta, RowSkips since lane K3c G2"),
     "broker_investengine": PluginSkips("investengine-unknown-type", "investengine-invalid-date", "beta, RowSkips since lane K3c G2"),
     "broker_rabobank": PluginSkips("rabobank-unknown-type", "rabobank-invalid-date", "beta, RowSkips since lane K3c G2"),

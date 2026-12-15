@@ -4843,7 +4843,7 @@
     }
   },
   "user/transactions/import/coinbase.en.md": {
-    "md5": "7cd017ec1a4a621de487dea7bde488b1",
+    "md5": "c9a2045bf7533435ab07656160c5617e",
     "langs_done": [
       "es",
       "fr",
@@ -4863,7 +4863,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 210.6,
-        "stamped_at": "2026-12-15T10:16:34.917307+00:00",
+        "stamped_at": "2026-12-15T14:08:17.870362+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -4876,7 +4876,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 209.2,
-        "stamped_at": "2026-12-15T10:16:34.917307+00:00",
+        "stamped_at": "2026-12-15T14:08:17.870362+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -4889,7 +4889,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 140.4,
-        "stamped_at": "2026-12-15T10:16:34.917307+00:00",
+        "stamped_at": "2026-12-15T14:08:17.870362+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -5667,7 +5667,7 @@
     }
   },
   "user/transactions/form.en.md": {
-    "md5": "2f668fba2e0229be4913573ffedcf8b7",
+    "md5": "2af8b9d161ea2b3cbd5f0c278177de19",
     "langs_done": [
       "es",
       "fr",
@@ -5687,7 +5687,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1257.7,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T13:33:20.830367+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -5700,7 +5700,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1339.2,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T13:33:20.830367+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -5715,7 +5715,7 @@
         "elapsed_s": 1285.4,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=76, translated=75 (Δ-1)\n  L44: src=9 trn=8\n    EN: In **Auto**, the average is taken at the sending broker of a transfer, or at the adjustment's own broker. If that broker\n    TR: En **Automático**, el PMC se calcula en el bróker de origen de una transferencia, o en el bróker del propio ajuste. Si e\n\nSOURCE_OUTLINE (for reference):\n  # 📝 Transaction Form\n    ## ✍️ Fill in the form\n    ## 🧮 Total or unit price {: #unit-price }\n    ## ⚡ Validate now {: #validate-now }\n    ## 🏷️ Transaction types\n      ### 🧾 Single transactions\n      ### 🔗 Paired transactions {: #composite-transactions }\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T13:33:20.830367+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -7598,10 +7598,10 @@
     }
   },
   "user/transactions/import/bitvavo.en.md": {
-    "md5": "53ae9fb2c8a4d0c28505e0187d77703f",
+    "md5": "a2d09fca8d80c3e25b5fb5d5dadb1392",
     "langs_done": [
-      "fr",
       "es",
+      "fr",
       "it"
     ],
     "last_translated": "2026-12-11T14:56:25.250205+00:00",
@@ -7615,7 +7615,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Mandatory glossary term — “bulk workspace”**: The translation uses “area di lavoro bulk”, but the glossary requires “workspace bulk”. Change “nell'area di lavoro bulk” to “nel workspace bulk”.\n- **Mandatory glossary term — “fee” as a row type**: The generic term is correctly translated as “commissione”, but the bold row type “**Fee**” is left in English in “riga **Fee** separata” and “elimina le righe **Fee**”. Per the fee → commissione mapping, use “riga **Commissione** separata” and “elimina le righe **Commissione**”. Keep `Fee amount` unchanged because it is code/UI field text.\n- **Untranslated UI label**: “**Fill from price history**” remains in English. Since it is a human-readable action label in bold, not code, translate it, e.g. “**Compila dallo storico dei prezzi**”: “nel workspace bulk, **Compila dallo storico dei prezzi** scrive...”.\n- **Awkward comparative construction**: “la tua liquidità risulta inferiore a quella di Bitvavo della somma di tali commissioni” is not idiomatic. Use “la tua liquidità risulta inferiore a quella di Bitvavo per un importo pari alla somma di tali commissioni.”\n- **Clarity of “the two”**: “Finché LibreFolio non collega le due” lacks a clear referent in Italian. Say “Finché LibreFolio non collega le due voci” (or “i due importi”) to make explicit what is being linked.\n- **Unnatural sentence**: “Un giorno senza prezzo memorizzato viene lasciato a te da compilare” is clunky. Prefer “Un giorno per cui non è memorizzato alcun prezzo resta da compilare” or “I giorni senza un prezzo memorizzato restano da compilare da parte tua.”\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 76.0
+        "elapsed_s": 76.0,
+        "stamped_at": "2026-12-15T12:33:23.340737+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:07:51.752469+00:00",
@@ -7626,7 +7628,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Terminologie obligatoire (glossaire)** : les libellés en gras **Reward** et **Fee** sont du texte lisible, pas du code. Le glossaire impose `fee → frais` ; il faut donc écrire **Frais** dans « une ligne **Fee** distincte » et « supprimez les lignes **Fee** ». De même, **Reward** doit être rendu par **Récompense** (ou le libellé exact de l’interface française) : « sont importées comme transactions **Récompense** ». Conserver impérativement `Fee amount`, `Received / Paid Amount` et `Distributed` entre accents graves.\n\n- **Erreur de construction / sens** : « votre trésorerie se retrouve inférieure à celle de Bitvavo du total de ces frais » est incorrect. La source signifie que l’écart est égal à la somme des frais. Correction proposée : « votre trésorerie se retrouve inférieure à celle de Bitvavo à hauteur de la somme de ces frais » ou « d’un montant égal à la somme de ces frais ». Pour la cohérence avec « sans liquidités », on peut aussi écrire « vos liquidités se retrouvent inférieures… ».\n\n- **Précision sémantique** : « Un jour sans prix enregistré est laissé à votre charge » affaiblit « left for you to fill in ». Il faut expliciter l’action attendue : « Un jour sans prix enregistré est laissé à compléter » ou « vous reste à compléter ».\n\n- **Formulation** : « Un problème rencontré ou l’envie de documenter les étapes d’export ? » peut être rendu plus fidèlement et naturellement par « Vous avez trouvé un problème ou vous souhaitez documenter les étapes d’export ? ». De même, « conservez-les, [liés à la transaction] » gagnerait en clarté sous la forme « conservez-les en les liant à la transaction ».\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 310.0
+        "elapsed_s": 310.0,
+        "stamped_at": "2026-12-15T12:33:23.340737+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:07:51.752487+00:00",
@@ -7637,7 +7641,9 @@
         "critique": "<translation_critique>\n<improvements>\nNo se detectan problemas estructurales ni desviaciones de los términos obligatorios del glosario: se conservan encabezados, enlaces, anclas, bloques de código, HTML, admonición e ID. Las siguientes mejoras son de claridad y naturalidad:\n\n- «Hasta que LibreFolio vincule ambas»: el antecedente de «ambas» es ambiguo y puede referirse a «la operación y la comisión», «el importe y la fila», etc. Para reflejar con claridad «links the two», usar: «Hasta que LibreFolio vincule la operación y la comisión» o «Hasta que LibreFolio vincule ambos conceptos».\n- «Abre un informe»: en español no es habitual «abrir un informe» para enviar una incidencia. Mejor: «Envía un informe» o, si se trata de un error, «Abre una incidencia».\n- «súbelo en LibreFolio»: para archivos o contenido que se sube a una plataforma, la preposición más natural es «a»: «súbelo a LibreFolio».\n- «Beta — comentarios de la comunidad bienvenidos»: suena a calco del inglés. Una opción más natural para el título de la admonición: «Beta — se agradecen los comentarios de la comunidad» o «Beta — comentarios de la comunidad son bienvenidos».\n- «inferior al de Bitvavo en la suma de esas comisiones»: para expresar «by the sum», es más natural «inferior al de Bitvavo por la suma de esas comisiones».\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 425.1
+        "elapsed_s": 425.1,
+        "stamped_at": "2026-12-15T12:33:23.340737+00:00",
+        "stamped_by": "translate-stamp"
       }
     },
     "analysis": "[{\"name\": \"Beta\", \"keywords\": [\"beta software release definition\", \"software beta localization\", \"beta version meaning\"]}, {\"name\": \"community feedback welcome\", \"keywords\": [\"community feedback welcome message\", \"beta feedback request\", \"open source community feedback\"]}, {\"name\": \"plugin\", \"keywords\": [\"plugin software definition\", \"plugin vs extension localization\", \"LibreFolio plugin\"]}, {\"name\": \"sample export files\", \"keywords\": [\"sample export files meaning\", \"CSV export sample\", \"exchange export sample data\"]}, {\"name\": \"transaction history\", \"keywords\": [\"transaction history finance\", \"crypto transaction history CSV\", \"portfolio transaction history\"]}, {\"name\": \"CSV\", \"keywords\": [\"CSV comma-separated values\", \"CSV file format\", \"CSV localization acronym\"]}, {\"name\": \"upload\", \"keywords\": [\"upload file UI translation\", \"upload vs import\", \"file upload localization\"]}, {\"name\": \"import flow\", \"keywords\": [\"import flow UX\", \"import wizard flow\", \"step-by-step import process\"]}, {\"name\": \"Import Guide\", \"keywords\": [\"Import Guide documentation\", \"import guide title translation\", \"MkDocs guide\"]}, {\"name\": \"edge cases\", \"keywords\": [\"edge case software testing\", \"edge cases meaning\", \"boundary cases localization\"]}, {\"name\": \"Staking rewards\", \"keywords\": [\"staking rewards crypto\", \"staking rewards transaction\", \"crypto staking income\"]}, {\"name\": \"Distributed\", \"keywords\": [\"Bitvavo staking status Distributed\", \"staking reward status Distributed\", \"crypto transaction status\"]}, {\"name\": \"Reward transactions\", \"keywords\": [\"Reward transaction LibreFolio\", \"crypto reward transaction\", \"staking reward transaction type\"]}, {\"name\": \"units\", \"keywords\": [\"units crypto asset quantity\", \"transaction units meaning\", \"asset units finance\"]}, {\"name\": \"cash\", \"keywords\": [\"cash balance portfolio\", \"cash account finance\", \"fiat cash meaning\"]}, {\"name\": \"bulk workspace\", \"keywords\": [\"bulk workspace UI\", \"bulk edit workspace\", \"LibreFolio bulk workspace\"]}, {\"name\": \"Fill from price history\", \"keywords\": [\"fill from price history UI\", \"populate price from history\", \"LibreFolio price history action\"]}, {\"name\": \"close\", \"keywords\": [\"closing price finance\", \"market close price\", \"close price definition\"]}, {\"name\": \"asset\", \"keywords\": [\"asset financial instrument\", \"asset vs security\", \"crypto asset definition\"]}, {\"name\": \"per unit\", \"keywords\": [\"price per unit finance\", \"per unit meaning\", \"unit price vs total\"]}, {\"name\": \"price's currency\", \"keywords\": [\"price currency denomination\", \"quote currency\", \"price currency meaning\"]}, {\"name\": \"stored price\", \"keywords\": [\"stored price database\", \"cached price history\", \"saved market price\"]}, {\"name\": \"issue\", \"keywords\": [\"issue bug tracker\", \"software issue meaning\", \"report an issue\"]}, {\"name\": \"Open a report\", \"keywords\": [\"open a report issue\", \"submit bug report\", \"open issue tracker\"]}, {\"name\": \"contributions welcome\", \"keywords\": [\"contributions welcome open source\", \"open source contribution invitation\", \"community contributions\"]}, {\"name\": \"Limits\", \"keywords\": [\"limits documentation meaning\", \"plugin limitations\", \"constraints section\"]}, {\"name\": \"A fee in euro counts twice\", \"keywords\": [\"fee counted twice accounting\", \"double counting fees\", \"fee in euro transaction\"]}, {\"name\": \"Received / Paid Amount\", \"keywords\": [\"Received Paid Amount transaction field\", \"Bitvavo received amount\", \"paid amount field\"]}, {\"name\": \"Fee amount\", \"keywords\": [\"fee amount field transaction\", \"Bitvavo fee amount\", \"transaction fee value\"]}, {\"name\": \"Fee row\", \"keywords\": [\"Fee row table\", \"separate fee transaction row\", \"fee record import\"]}, {\"name\": \"links the two\", \"keywords\": [\"link two transactions\", \"linked records accounting\", \"associate fee with trade\"]}, {\"name\": \"cash ends up lower\", \"keywords\": [\"cash balance lower\", \"end up meaning result\", \"cash balance accounting\"]}, {\"name\": \"take the fee out of each trade's amount\", \"keywords\": [\"take fee out of amount\", \"net of fees\", \"deduct fee from trade amount\"]}, {\"name\": \"linked to the trade\", \"keywords\": [\"linked to the trade\", \"linked charges\", \"associate fee with trade\"]}, {\"name\": \"trade\", \"keywords\": [\"trade buy sell transaction\", \"trade vs transaction finance\", \"crypto trade meaning\"]}, {\"name\": \"Bitvavo\", \"keywords\": [\"Bitvavo crypto exchange\", \"Bitvavo export CSV\", \"Bitvavo API\"]}, {\"name\": \"LibreFolio\", \"keywords\": [\"LibreFolio portfolio tracker\", \"LibreFolio documentation\", \"self-hosted finance app\"]}]",
@@ -8001,7 +8007,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
   },
   "user/transactions/import/traderepublic.en.md": {
-    "md5": "db857c6cf9df8f48e20ded22ca27e898",
+    "md5": "837e5b520b5d30accc2765279975e8d4",
     "langs_done": [
       "es",
       "fr",
@@ -8021,7 +8027,7 @@
         "elapsed_s": 396.1,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=48, translated=50 (Δ+2)\n  L82: src=1 trn=3\n    EN: In the Dutch CSV, LibreFolio imports each Buy or Sell with the column **`Waarde (netto)`** (\"net value\") as its\n    TR: Nel CSV olandese, LibreFolio importa ogni acquisto o vendita con la colonna **`Waarde (netto)`** (\"valore netto\") come l\n  L83: src=2 trn=1\n    EN: cash. We **do not know** whether that value already contains the fee (**`Kosten`**) and the tax\n    TR: (**`Belasting`**) della riga.\n  L84: src=1 trn=0\n    EN: (**`Belasting`**) of the row.\n    TR: \n  L87: src=0 trn=1\n    EN: \n    TR: - **Se il valore netto include già la commissione** (per esempio 101,00 EUR, di cui 1,00 è la commissione),\n  L88: src=1 trn=0\n    EN: - **If the net value already includes the fee** (for example 101.00 EUR, of which 1.00 is the fee),\n    TR: l'acquisto è già corretto. Aggiungere a mano la commissione di 1,00, come suggerisce l'avviso ambra,\n  L89: src=0 trn=1\n    EN: the Buy is already right. Adding the 1.00 fee by hand, as the amber warning suggests, would\n    TR: significherebbe contarla **due volte**.\n  L91: src=1 trn=0\n    EN: - **If the net value does not include the fee** (it shows 100.00 EUR), the cash of the Buy is too\n    TR: \n  L94: src=0 trn=1\n    EN: The same reasoning applies to a Sell and to the tax.\n    TR: **Cosa verificare, prima di aggiungere qualsiasi cosa:**\n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # <img src=\"https://traderepublic.com/favicon.ico\" alt=\"\"> Trade Republic\n    ## 📥 How to Export\n      ### Step 1 — Open your profile\n      ### Step 2 — Open the account statements\n      ### Step 3 — Choose the transaction export\n      ### Step 4 — Pick the period and create the file\n    ## 📝 What LibreFolio imports\n    ## 🗂️ The older Dutch CSV\n      ### 🔍 Check the net amount {: #check-the-net-amount }",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-15T09:22:48.016340+00:00",
+        "stamped_at": "2026-12-15T13:33:17.586897+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -8034,7 +8040,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=48, translated=50 (Δ+2)\n  L3: src=1 trn=0\n    EN: LibreFolio imports Trade Republic's **Transaction export** (*Esportazione transazioni*), the CSV file Trade Republic\n    TR: \n  L4: src=0 trn=1\n    EN: offers since April 2026 for portfolio trackers. This guide comes from a real export shared by [valeriomicacchi-cpu](http\n    TR: LibreFolio importe l'**Export des transactions** (*Esportazione transazioni*) de Trade Republic, le fichier CSV que Trad\n  L30: src=3 trn=4\n    EN: Set **Inizio periodo** (*start*) and **Fine periodo** (*end*), then click **Crea** (*Create*). Trade Republic downloads\n    TR: Définissez **Inizio periodo** (*début*) et **Fine periodo** (*fin*), puis cliquez sur **Crea** (*Créer*). Trade Republic\n  L31: src=1 trn=0\n    EN: the CSV file: import it into LibreFolio as it is, following the **[Import Guide](how-to/index.md)**.\n    TR: \n  L41: src=0 trn=3\n    EN: \n    TR: Chaque ligne du fichier indique son **montant**, ses **frais** et sa **taxe** dans des colonnes distinctes. LibreFolio t\n  L42: src=3 trn=0\n    EN: Each row of the file states its **amount**, its **fee** and its **tax** in separate columns. LibreFolio turns each of\n    TR: \n  L45: src=0 trn=4\n    EN: | In the file | In LibreFolio |\n    TR: | Un achat ou une vente (fonds, actions, crypto) | **Achat** ou **Vente**, plus des **Frais** et une **Taxe** sur le mêm\n  L46: src=0 trn=2\n    EN: |---|---|\n    TR: | Un paiement d'intérêts | **Intérêts** (bruts), plus une **Taxe** pour la retenue à la source |\n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # <img src=\"https://traderepublic.com/favicon.ico\" alt=\"\"> Trade Republic\n    ## 📥 How to Export\n      ### Step 1 — Open your profile\n      ### Step 2 — Open the account statements\n      ### Step 3 — Choose the transaction export\n      ### Step 4 — Pick the period and create the file\n    ## 📝 What LibreFolio imports\n    ## 🗂️ The older Dutch CSV\n      ### 🔍 Check the net amount {: #check-the-net-amount }",
         "structural_issues": 1,
         "elapsed_s": 492.0,
-        "stamped_at": "2026-12-15T09:22:48.016340+00:00",
+        "stamped_at": "2026-12-15T13:33:17.586897+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -8047,7 +8053,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 508.7,
-        "stamped_at": "2026-12-15T09:22:48.016340+00:00",
+        "stamped_at": "2026-12-15T13:33:17.586897+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -20824,10 +20830,10 @@
     }
   },
   "user/transactions/linked-charges/index.en.md": {
-    "md5": "21a274da85c4c84833ab676d5d5176e1",
+    "md5": "8e7354573870f9dfd30a6252e3007c20",
     "langs_done": [
-      "fr",
       "es",
+      "fr",
       "it"
     ],
     "last_translated": "2026-12-11T14:59:04.772614+00:00",
@@ -20845,7 +20851,9 @@
         "structural_issues": 0,
         "elapsed_s": 186.9,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=34, translated=35 (Δ+1)\n  L31: src=1 trn=2\n    EN: - **Linked** to the Buy: the 2.00 EUR goes on the lot of 3 March. Its net P&L is the gain minus 2.00 EUR.\n    TR: - **Collegato** all'**acquisto**: i 2,00 EUR vanno sul lotto del 3 marzo. Il suo P&L netto è il guadagno meno 2,00 EUR.\n  L73: src=1 trn=0\n    EN: - 📝 **[In the form](form.md)** — add, link and unlink the charges of one transaction, and read its total.\n    TR: \n  L76: src=0 trn=1\n    EN: without its transaction.\n    TR: - ⚠️ **[Quando una modifica rompe un collegamento](changes.md)** — le finestre che chiedono conferma prima che una modif\n\nSOURCE_OUTLINE (for reference):\n  # 📎 Linked Charges\n    ## 🎯 Why link a charge {: #why }\n    ## 🧩 What can be linked to what {: #what-fits }\n    ## 📥 Charges from an import {: #import }\n    ## 📚 In this section",
-        "final_structural_issues": 1
+        "final_structural_issues": 1,
+        "stamped_at": "2026-12-15T13:33:23.911592+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:09:22.750094+00:00",
@@ -20856,7 +20864,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Terminologie obligatoire — tax/taxes → impôt/impôts.** La traduction emploie « Taxe »/« Taxes », alors que le glossaire impose « impôt »/« impôts ». À corriger partout :\n  - « une **Taxe** ou des **Frais** » → « des **Frais** ou un **Impôt** » ;\n  - alt de l’image : « les Frais et la Taxe » → « les Frais et l’**Impôt** » ;\n  - « **Frais**, **Taxes** et **P&L net** » → « **Frais**, **Impôts** et **P&L net** » ;\n  - tableau : « **Frais** et **Taxe** » → « **Frais** et **Impôt** » ;\n  - « chaque frais et chaque taxe » → « chaque frais et chaque **impôt** » ou, plus naturel, « tous les frais et impôts ».\n- **Grammaire/accord — dépôt et retrait.** « Sur un **Dépôt** ou un **Retrait**, qui ne portent aucun actif » est peu naturel et l’accord est douteux. Préférer : « Sur un **Dépôt** ou un **Retrait**, qui n’ont aucun actif » ou « qui ne comportent aucun actif ».\n- **Précision — fenêtres de confirmation.** « les fenêtres qui demandent confirmation lorsqu’une modification laisserait une charge sans sa transaction » rend imparfaitement le « before a change would leave ». Corriger en : « les fenêtres qui demandent confirmation avant qu’une modification ne laisse une charge sans sa transaction. »\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 239.8
+        "elapsed_s": 239.8,
+        "stamped_at": "2026-12-15T13:33:23.911592+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:09:22.750115+00:00",
@@ -20867,7 +20877,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Corrección obligatoria de glosario — “Withdrawal” → “Retiro”:** La traducción usa **Retirada** en dos lugares: “En un **Depósito** o una **Retirada**...” y la fila de tabla “**Depósito**, **Retirada**”. El glosario exige `withdrawal → retiro`. Debe corregirse a “En un **Depósito** o un **Retiro**...” y “**Depósito**, **Retiro**”.\n- **Precisión semántica — “que lo generaron”:** “en los lotes que lo generaron” convierte “the lots that earned it” en “los lotes que lo generaron”. Para dividendos/intereses, es más exacto “en los lotes que lo devengaron” (o “que lo percibieron” si se quiere enfatizar la recepción).\n- **Consistencia — “Lee el total”:** Más adelante se traduce “read its total” como “consulta su total”, así que el enlace no debería cambiar a “Lee el total”. Es preferible “([Consulta el total](form.md#total))”.\n- **Redacción/oración — frase de reimportación:** “Si vuelves a importar un archivo, sus filas guardadas se encuentran como ya importadas y no se les añade ningún vínculo...” resulta pasivo/reflexivo y cambia el sujeto de la frase original. Mejor: “Al volver a importar un archivo, el importador reconoce sus filas guardadas como ya importadas y no les añade ningún vínculo: vincula esos cargos desde la lista de la misma forma.”\n- **Etiqueta de interfaz — “el **Vincular** atenuado”:** Usar un infinitivo con artículo como sustantivo suena forzado. Conviene aclarar el elemento de interfaz: “el botón **Vincular** atenuado indica por qué” (o “la opción **Vincular**, atenuada, indica por qué”).\n- **Precisión — “se ubica por su fecha”:** “se ubica” es menos preciso para la asignación de un cargo. Mejor: “Un cargo sin vínculo se asigna según su fecha: en las operaciones de ese día o del día anterior; si no, se reparte entre los lotes de ese activo que tengas en ese bróker.” Esto también mejora la puntuación de “o ... o, si no”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 576.5
+        "elapsed_s": 576.5,
+        "stamped_at": "2026-12-15T13:33:23.911592+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },

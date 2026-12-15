@@ -34,6 +34,7 @@ currency and the money in in the other. Each leg keeps its own date and its own 
 - The **Costs** of a dividend or an interest stay inside its amount and are written in its description, as the accrued
   interest of a trade is.
 - Rows LibreFolio does not know are listed in an amber warning, with a link to open an issue on GitHub; a second warning lists the rows it cannot read.
+- A row whose amount has the wrong sign for its type (a sale or a dividend that takes money out, a buy that brings money in) is left out, with a warning: the sign is never turned round. Enter it by hand.
 - Found an issue or want to document the export steps? [Open a report](../../../community/contribute.md) — contributions welcome!
 
 ??? info "Data from an earlier version"

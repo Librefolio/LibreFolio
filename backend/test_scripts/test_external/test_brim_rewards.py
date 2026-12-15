@@ -24,10 +24,10 @@ one carries the ``reward_value`` todo (decision S4-Q4; the wizard's bulk workspa
 
 - Bitvavo 1.1.0: ``staking`` with Amount > 0 → REWARD (no cash, no value) + the todo; a negative Amount → an outgoing
   ADJUSTMENT, no todo. The status ``Distributed`` is settled for a staking row ONLY (every staking row of the sample has
-  it, and 1.0.0 skipped them all); a ``Distributed`` buy or withdrawal is still skipped with its warning, and a staking
-  row with another status (``Pending``) too.
-- CoinTracking 1.2.0 (1.2.1 since lane K3c G5): ``Staking`` in a crypto → REWARD + the todo, and its fiat fee a FREE FEE (``parent_ref`` None: a REWARD
-  is no parent, decision S4-Q3 (a)); ``Staking`` in a fiat currency stays a cash INTEREST whose fee names it.
+  it, and 1.0.0 skipped them all); a ``Distributed`` buy or withdrawal is still left out, and a staking row with another
+  status (``Pending``) too: since K3b (15/12/2026) in the shared notice ``rows_not_recognized``, with its status as reason.
+- CoinTracking 1.2.0 (1.2.1 since lane K3c G5): ``Staking`` in a crypto → REWARD + the todo, and its fiat fee a FREE FEE (``parent_ref`` None: the plugin
+  passes no parent, decision S4-Q3 (a)); ``Staking`` in a fiat currency stays a cash INTEREST whose fee names it.
 
 Every synthetic file is written in ``tmp_path`` and owned by its test, so its whole output is asserted exactly; a row is
 found by its file line, never by position in an unowned list. The real samples are only read, never edited.
@@ -51,12 +51,14 @@ from backend.app.schemas.brim import BRIMParseOutput
 from backend.app.schemas.common import is_fiat_currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim_providers import _brim_io as brim_io
+from backend.app.services.brim_providers._brim_io import ROWS_UNREADABLE
 from backend.app.services.brim_providers.broker_bitvavo.plugin import BitvavoBrokerProvider
 from backend.app.services.brim_providers.broker_coinbase.plugin import CoinbaseBrokerProvider
 from backend.app.services.brim_providers.broker_cointracking.plugin import CoinTrackingBrokerProvider
 from backend.app.services.brim_providers.broker_cryptocom.plugin import CryptoComBrokerProvider
 from backend.app.services.brim_providers.broker_freetrade.plugin import FreetradeBrokerProvider
 from backend.app.services.brim_providers.broker_generic_csv.plugin import GenericCSVBrokerProvider
+from backend.test_scripts.brim_left_out import assert_left_out
 from backend.test_scripts.brim_samples import plugin_samples_dir
 
 # =============================================================================
@@ -67,7 +69,6 @@ BROKER_ID = 1
 # Crypto.com moved on: 1.1.1 (lane K3c G5) reports the rows it leaves out through RowSkips and codes the reward without units (D5).
 CRYPTOCOM_VERSION = "1.1.1"
 REWARD_WITHOUT_UNITS = "reward_without_units"
-ROWS_UNREADABLE = "rows_unreadable"
 # The generic CSV moved on: 1.2.0 links the charges of its fee, tax, ref and parent_ref columns (test_brim_generic_csv.py).
 GENERIC_NEW_VERSION = "1.2.0"
 REWARD_VALUE = "reward_value"
@@ -666,15 +667,19 @@ class TestBitvavoRewards:
         assert (taken_back.type, taken_back.quantity, taken_back.cash, taken_back.cost_basis_override) == (TransactionType.ADJUSTMENT, Decimal(quantity), None, None), f"line {line}: {taken_back}"
         assert index not in {todo.tx_index for todo in output.field_todos}, f"line {line}: an outgoing ADJUSTMENT asks for no value"
 
-    @pytest.mark.parametrize("line", [LINE_BUY_DISTRIBUTED, LINE_WITHDRAWAL_DISTRIBUTED, LINE_STAKING_PENDING], ids=["buy-distributed", "withdrawal-distributed", "staking-pending"])
-    def test_distributed_is_settled_for_staking_only(self, output: BRIMParseOutput, line: int):
-        """A Distributed buy or withdrawal is still not a settled row, nor is a Pending staking reward: skipped with a warning."""
-        messages = _warning_of_line(output, line)
-        assert len(messages) == 1 and "is not Completed" in messages[0], f"line {line}: one «not settled» warning, got {messages}"
+    def test_distributed_is_settled_for_staking_only(self, output: BRIMParseOutput):
+        """A Distributed buy or withdrawal is still not a settled row, nor is a Pending staking reward: left out, listed as not recognised."""
+        assert_left_out(
+            output,
+            {
+                self.LINE_BUY_DISTRIBUTED: "status not settled: 'Distributed'",
+                self.LINE_STAKING_PENDING: "status not settled: 'Pending'",
+                self.LINE_WITHDRAWAL_DISTRIBUTED: "status not settled: 'Distributed'",
+            },
+        )
 
     def test_a_zero_staking_is_skipped(self, output: BRIMParseOutput):
-        messages = _warning_of_line(output, self.LINE_STAKING_ZERO)
-        assert len(messages) == 1 and "zero staking" in messages[0], f"line {self.LINE_STAKING_ZERO}: {messages}"
+        assert_left_out(output, {self.LINE_STAKING_ZERO: "staking of zero"}, ROWS_UNREADABLE)
 
     def test_imported_rows_have_no_warning(self, output: BRIMParseOutput):
         for line in (2, self.LINE_STAKING_DISTRIBUTED, self.LINE_STAKING_NEGATIVE, self.LINE_STAKING_COMPLETED, self.LINE_STAKING_NEGATIVE_DISTRIBUTED):
@@ -706,7 +711,7 @@ class TestBitvavoRewards:
             assert todo is not None, f"sample line {line}: the REWARD at index {index} has no reward_value todo"
             assert (todo.field, todo.severity) == (COST_FIELD, "blocker"), todo
             assert todo.message.startswith(f"Line {line}:") and row["Currency"] in todo.message, f"sample line {line}: {todo.message!r}"
-        assert not [notice.message for notice in output.warnings if "is not Completed" in notice.message], "no sample row is skipped for its status any more"
+        assert not [notice for notice in output.warnings if any("status not settled" in cells[-1] for evidence in notice.evidence for cells in evidence.rows)], "no sample row is skipped for its status any more"
 
 
 # =============================================================================
@@ -759,7 +764,7 @@ class TestCoinTrackingRewards:
         assert output.extracted_assets[output.transactions[2].asset_id].extracted_symbol == "ETH"
 
     def test_the_fee_of_a_reward_is_a_free_fee(self, output: BRIMParseOutput):
-        """A REWARD is no parent (S4-Q3 (a)): its fiat fee is imported as a FEE that names nothing."""
+        """The plugin passes no parent for a REWARD (S4-Q3 (a)): its fiat fee is imported as a FEE that names nothing."""
         reward, fee = output.transactions[2], output.transactions[3]
         assert fee.type == TransactionType.FEE and fee.date == reward.date, f"the fee of line 3 follows its reward: {fee}"
         assert fee.cash is not None and (fee.cash.amount, fee.cash.code) == (Decimal("-0.10"), "EUR"), fee.cash

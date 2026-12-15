@@ -25,7 +25,8 @@ settled yet: left out whole, with an info note (D4).
 
 **A reward in coins.** A ``DELIVERY``/``FREE_RECEIPT`` row of a CRYPTO asset is units received for free (staking): a REWARD of ``shares``, valued
 per unit at the file's ``price`` (no cash; without a price, the blocking todo ``reward_value``). The row of its tax (``CASH``/``TAX``, «Staking Reward
-for : <id>») is a TAX of its own: a REWARD cannot be the parent of a charge, and no id of the pair is shared.
+for : <id>») names no id of the file, so it is linked by its day: to the one REWARD of that day, once every row is read, and it takes the reward's
+asset (IP-7a: a REWARD is a parent since 15/12/2026). With no reward that day, or with two, it stays a TAX of its own.
 
 **What is not imported.** Any (category, type) the table below does not hold: corporate actions, maturities, crypto transfers,
 private markets, Saveback, gifts, the German tax types… They may move a position, and no real export shows their columns yet:
@@ -77,6 +78,7 @@ INCOME = "income"  # interest or dividend: amount > 0, tax withheld beside it
 CHARGE = "charge"  # a fee or a tax as the booking itself: amount < 0
 TAX_ONLY = "tax_only"  # the tax column is the booking (stamp duty, tax optimisation); amount is 0
 REWARD_IN_KIND = "reward_in_kind"  # coins received for free (a staking reward): shares, and the value of one unit in ``price``
+STAKING_TAX_PREFIX = "Staking Reward for"  # the description of the CASH/TAX row of a staking reward (IP-7a)
 
 TRADE_TYPES: Dict[str, TransactionType] = {"BUY": TransactionType.BUY, "SELL": TransactionType.SELL}
 CASH_TYPES: Dict[str, Tuple[str, Optional[TransactionType]]] = {
@@ -187,6 +189,7 @@ class TransactionsExportParser:
         self.not_settled: List[_Row] = []
         self.tax_refunds: List[_Row] = []
         self.other_account: List[_Row] = []
+        self.staking_taxes: List[Tuple[int, TXCreateItem]] = []  # (line, TAX) of the «Staking Reward for» rows, linked once every row is read
         self.quiet: Dict[str, int] = {}
 
     # --- entry -------------------------------------------------------------------------------------------------------------------------------
@@ -207,6 +210,7 @@ class TransactionsExportParser:
                 seen_ids.add(tid)
             self._row(row, today)
 
+        self._link_staking_taxes()
         warnings: List[BRIMNotice] = []
         if not self.transactions:
             warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
@@ -315,10 +319,24 @@ class TransactionsExportParser:
         if fee < 0:
             self._emit(row, TransactionType.FEE, day, Decimal("0"), Currency(code=currency, amount=fee), asset_id, f"Fee: {description}", parent=booking)
         if tax < 0:
-            self._emit(row, TransactionType.TAX, day, Decimal("0"), Currency(code=currency, amount=tax), asset_id, f"Tax: {description}", parent=booking)
+            charge = self._emit(row, TransactionType.TAX, day, Decimal("0"), Currency(code=currency, amount=tax), asset_id, f"Tax: {description}", parent=booking)
+            if charge is not None and main is None and description.startswith(STAKING_TAX_PREFIX):
+                self.staking_taxes.append((row.line, charge))
         elif tax > 0:
             self.tax_refunds.append(row)
             self._emit(row, TransactionType.INTEREST, day, Decimal("0"), Currency(code=currency, amount=tax), asset_id, f"Tax refund: {description}")
+
+    def _link_staking_taxes(self) -> None:
+        """Link each «Staking Reward for» TAX to the one REWARD of its day (IP-7a). The file shares no id between the two rows,
+        so the day is the proof, and only with a single candidate; the TAX takes the reward's asset, its figures stay as read."""
+        rewards: Dict[date_type, List[TXCreateItem]] = {}
+        for tx in self.transactions:
+            if tx.type == TransactionType.REWARD:
+                rewards.setdefault(tx.date, []).append(tx)
+        for line, tax in self.staking_taxes:
+            candidates = rewards.get(tax.date, [])
+            if len(candidates) == 1:
+                self.provider._link_existing_charge(tax, candidates[0], self.transactions, row_num=line)
 
     def _asset(self, row: _Row, *, required: bool):
         """The fake asset id of the row's security (None without a symbol), or False when one is required and missing."""

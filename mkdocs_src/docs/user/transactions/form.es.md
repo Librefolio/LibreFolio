@@ -102,7 +102,7 @@ Mientras el contador no se despeje, no se envía nada al servidor, no aparece *v
 
 ## 📎 Gastos enlazados {: #linked-charges }
 
-Una **Comisión** o un **Impuesto** puede enlazarse a la transacción por la que se pagó. El formulario de una Compra, una Venta, un Dividendo, un Interés, un Depósito o un Retiro enumera sus gastos en **Gastos enlazados**, con **+ Comisión** y **+ Impuesto**; el formulario de una Comisión o de un Impuesto muestra **Enlazada a**.
+Una **Comisión** o un **Impuesto** puede enlazarse a la transacción por la que se pagó. El formulario de una Compra, una Venta, un Dividendo, un Interés, un Depósito, un Retiro o una Recompensa enumera sus gastos en **Gastos enlazados**, con **+ Comisión** y **+ Impuesto**; el formulario de una Comisión o de un Impuesto muestra **Enlazada a**.
 
 Cómo usar ambos: [Gastos enlazados en el formulario](linked-charges/form.md).
 

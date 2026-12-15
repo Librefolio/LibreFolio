@@ -16,8 +16,9 @@ What is pinned:
 - otherwise the row stays as it was, with no note: another instrument currency, nothing withheld, no gross, figures that
   do not add up.
 
-Nothing is said here about the ORDER rows (their stamp duty and FX fee are a decision still to take): no file parsed by
-this suite holds one, and of the sample only its dividend lines are parsed.
+ORDER rows (decision of 15/12/2026, new imports only): the «Stamp Duty» of a buy or sell is a TAX and its «FX Fee Amount» a
+FEE, each linked to the trade, in the account currency, named in its description; the trade's own cash is «Total Amount»
+without them (``Total Amount`` = shares + stamp duty + FX fee). A zero, empty or unreadable cell gives no row.
 
 RED before the code change: the version, the ``split-*`` amounts, links and «per share» figures. Guards, green before and
 after: the rows that stay as they were and the sample's dividends.
@@ -238,6 +239,106 @@ class TestLinkedTaxes:
         ]
         assert_expected_charge_links(out, PLUGIN_CODE, linked=linked, free=[])
         assert_charge_link_structure(out, PLUGIN_CODE)
+
+
+def _order(total: str, side: str = "BUY", *, stamp: str = "", fx_fee: str = "") -> Dict[str, str]:
+    """A Freetrade order on 10 shares."""
+    return {
+        "Title": "Synthetic plc",
+        "Type": "ORDER",
+        "Timestamp": f"{DAY}T10:00:00.000Z",
+        "Account Currency": "GBP",
+        "Total Amount": total,
+        "Buy / Sell": side,
+        "Ticker": "SYN",
+        "ISIN": ISIN,
+        "Quantity": "10.00000000",
+        "Stamp Duty": stamp,
+        "FX Fee Amount": fx_fee,
+    }
+
+
+def _by_type(out: BRIMParseOutput, kind: str):
+    return [tx for tx in out.transactions if tx.type.value == kind]
+
+
+class TestOrderCharges:
+    def test_a_buy_with_both_charges(self, tmp_path: Path):
+        """RED before the change: the trade held 1000.00 + 5.00 + 7.76 in one row."""
+        out = _parse(_file(tmp_path, _order("1012.76", stamp="5.00", fx_fee="7.76")))
+
+        _assert_rows(out, [("BUY", "10.00000000", "-1000.00", "GBP"), ("TAX", "0", "-5.00", "GBP"), ("FEE", "0", "-7.76", "GBP")])
+        assert_expected_charge_links(
+            out,
+            PLUGIN_CODE,
+            linked=[
+                (("TAX", DAY, "-5.00", "GBP", ISIN), ("BUY", DAY, "-1000.00", "GBP", ISIN)),
+                (("FEE", DAY, "-7.76", "GBP", ISIN), ("BUY", DAY, "-1000.00", "GBP", ISIN)),
+            ],
+            free=[],
+        )
+        assert_charge_link_structure(out, PLUGIN_CODE)
+        assert [tx.description for tx in _by_type(out, "TAX") + _by_type(out, "FEE")] == ["Stamp Duty: Synthetic plc", "FX Fee: Synthetic plc"]
+        assert [tx.tags for tx in _by_type(out, "TAX") + _by_type(out, "FEE")] == [["import", "freetrade", "tax"], ["import", "freetrade", "fee"]]
+
+    def test_a_sell_with_a_charge_is_larger_than_its_total(self, tmp_path: Path):
+        """RED before the change: the money in is the total plus the charge, the charge takes the difference back."""
+        out = _parse(_file(tmp_path, _order("995.00", "SELL", stamp="5.00")))
+
+        _assert_rows(out, [("SELL", "-10.00000000", "1000.00", "GBP"), ("TAX", "0", "-5.00", "GBP")])
+        assert_expected_charge_links(out, PLUGIN_CODE, linked=[(("TAX", DAY, "-5.00", "GBP", ISIN), ("SELL", DAY, "1000.00", "GBP", ISIN))], free=[])
+
+    def test_only_the_fx_fee(self, tmp_path: Path):
+        out = _parse(_file(tmp_path, _order("107.76", fx_fee="7.76")))
+
+        _assert_rows(out, [("BUY", "10.00000000", "-100.00", "GBP"), ("FEE", "0", "-7.76", "GBP")])
+
+    @pytest.mark.parametrize("stamp", ["0.00", "", "0"], ids=["zero", "empty", "plain-zero"])
+    def test_no_charge_no_row(self, tmp_path: Path, stamp: str):
+        """Guard: a zero or empty cell gives no row."""
+        out = _parse(_file(tmp_path, _order("100.00", stamp=stamp, fx_fee=stamp)))
+
+        _assert_rows(out, [("BUY", "10.00000000", "-100.00", "GBP")])
+
+    def test_an_unreadable_charge_leaves_the_row_as_it_was(self, tmp_path: Path):
+        """Guard: nothing to split on a figure that cannot be read."""
+        out = _parse(_file(tmp_path, _order("100.00", stamp="n/a")))
+
+        _assert_rows(out, [("BUY", "10.00000000", "-100.00", "GBP")])
+
+    def test_a_charge_the_total_cannot_hold_leaves_the_row_as_it_was(self, tmp_path: Path):
+        """Guard: a total smaller than its charges is not split."""
+        out = _parse(_file(tmp_path, _order("5.00", stamp="9.00")))
+
+        _assert_rows(out, [("BUY", "10.00000000", "-5.00", "GBP")])
+
+    def test_the_orders_of_the_sample_add_up_to_their_total(self):
+        """RED before the change: operation + charges is the file's Total Amount on every order, the FX one too."""
+        with SAMPLE.open(encoding="utf-8", newline="") as handle:
+            totals = [(row["Title"], Decimal(row["Total Amount"])) for row in csv.DictReader(handle) if row["Type"] == "ORDER"]
+        out = _parse(SAMPLE)
+        assert out.validation_issues == [], out.validation_issues
+        by_ref = {tx.ref: tx for tx in out.transactions if tx.ref}
+        sums: Dict[str, Decimal] = {}
+        for tx in out.transactions:
+            if tx.type.value in ("BUY", "SELL"):
+                assert tx.cash is not None
+                sums[tx.description.split(": ", 1)[1]] = tx.cash.amount
+        for tx in out.transactions:
+            if tx.type.value in ("TAX", "FEE") and tx.parent_ref:
+                parent = by_ref[tx.parent_ref]
+                sums[parent.description.split(": ", 1)[1]] += tx.cash.amount
+        for title, total in totals:
+            assert abs(sums[title]) == total, (title, sums[title], total)
+        # The two charged orders of the sample.
+        assert sorted((tx.type.value, tx.cash.amount) for tx in out.transactions if tx.type.value in ("TAX", "FEE")) == [("FEE", Decimal("-7.76")), ("TAX", Decimal("-25.22"))]
+
+    def test_the_sell_sample_has_no_empty_charge_rows(self):
+        """Guard: a zero stamp duty and a zero FX fee give no row."""
+        out = _parse(SampleDir() / "freetrade-export-sell.csv")
+
+        assert [tx.type.value for tx in out.transactions] == ["SELL"]
+        assert out.transactions[0].cash.amount == Decimal("250.50")
 
 
 class TestSamples:

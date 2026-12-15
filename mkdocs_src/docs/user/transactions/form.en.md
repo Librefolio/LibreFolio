@@ -124,7 +124,7 @@ rows.
 ## 📎 Linked charges {: #linked-charges }
 
 A **Fee** or a **Tax** can be linked to the transaction it was paid for. The form of a Buy, a Sell, a Dividend, an
-Interest, a Deposit or a Withdrawal lists its charges in **Linked charges**, with **+ Fee** and **+ Tax**; the form of a
+Interest, a Deposit, a Withdrawal or a Reward lists its charges in **Linked charges**, with **+ Fee** and **+ Tax**; the form of a
 Fee or a Tax shows **Linked to**.
 
 How to use both: [Linked charges in the form](linked-charges/form.md).
