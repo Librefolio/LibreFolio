@@ -70,6 +70,8 @@ function footer(over: Record<string, unknown> = {}) {
         step4SelectedDuplicateCount: 0,
         step4BeforeOpeningCount: 0,
         step4AllBeforeOpening: false,
+        step4BeforeHistoryCount: 0,
+        step4AllBeforeHistory: false,
         ungroupedFiles: [],
         clearAllPendingFiles: () => {},
         goBack: () => {},
@@ -92,6 +94,19 @@ describe('WizardFooter — the reason beside «Import»', () => {
 
         expect(hint().getAttribute('data-reason')).toBe('before-opening');
         expect(hint().textContent).toContain('importWizard.importDisabledBeforeOpening(n=4)');
+    });
+
+    it('every row is before the start of the broker’s history (already represented): it says so, with how many', () => {
+        footer({step4BeforeHistoryCount: 6, step4AllBeforeHistory: true});
+
+        expect(hint().getAttribute('data-reason')).toBe('before-history');
+        expect(hint().textContent).toContain('importWizard.importDisabledBeforeHistory(n=6)');
+    });
+
+    it('rows before the opening and before the history, none else: the opening is the reason shown', () => {
+        footer({step4BeforeOpeningCount: 2, step4AllBeforeOpening: true, step4BeforeHistoryCount: 4, step4AllBeforeHistory: true});
+
+        expect(hint().getAttribute('data-reason')).toBe('before-opening');
     });
 
     it('some rows before the opening but others importable, none selected: the old «select at least one», not a false reason', () => {

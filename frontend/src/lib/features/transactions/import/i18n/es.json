@@ -643,6 +643,7 @@
       "totals": "Los totales del bróker pueden no cuadrar mientras falte esa fila."
     },
     "previewFailedFallback": "Error en la vista previa",
-    "importDisabledBeforeOpening": "Nada que importar: {n, plural, one {# fila tiene} other {# filas tienen}} fecha anterior a la apertura del bróker"
+    "importDisabledBeforeOpening": "Nada que importar: {n, plural, one {# fila tiene} other {# filas tienen}} fecha anterior a la apertura del bróker",
+    "importDisabledBeforeHistory": "Nada que importar: {n, plural, one {# fila es anterior} other {# filas son anteriores}} al inicio del historial de este bróker, que ya las contiene"
   }
 }

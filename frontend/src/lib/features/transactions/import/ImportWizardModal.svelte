@@ -599,6 +599,8 @@
     /** Every candidate row is dated before its broker's opening (a new broker, an older file): the reason «Import» is off. */
     let step4AllBeforeOpening = $derived(step4BeforeOpeningCount > 0 && step4TotalCount === 0);
     let step4BeforeHistoryCount = $derived(beforeHistoryIndices.size);
+    /** Every candidate row is before the start of its broker's history (already represented) and none is before the opening. */
+    let step4AllBeforeHistory = $derived(step4BeforeHistoryCount > 0 && step4TotalCount === 0 && step4BeforeOpeningCount === 0);
     // Reasons a visible step-4 row is pre-deselected (for the explanatory banner)
     let step4DeselectPendingDup = $derived(step4LegRows.filter((t) => !t.selected && !beforeOpeningIndices.has(t.index) && !beforeHistoryIndices.has(t.index) && t.duplicateStatus === 'pending_duplicate').length);
     let step4DeselectDbDup = $derived(step4LegRows.filter((t) => !t.selected && !beforeOpeningIndices.has(t.index) && !beforeHistoryIndices.has(t.index) && t.duplicateStatus === 'likely').length);
@@ -1826,6 +1828,8 @@
         {step4SelectedDuplicateCount}
         {step4BeforeOpeningCount}
         {step4AllBeforeOpening}
+        {step4BeforeHistoryCount}
+        {step4AllBeforeHistory}
         {ungroupedFiles}
         {clearAllPendingFiles}
         {goBack}

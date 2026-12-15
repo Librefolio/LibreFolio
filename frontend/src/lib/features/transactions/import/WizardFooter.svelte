@@ -51,6 +51,9 @@
         step4BeforeOpeningCount: number;
         /** Every row of the step is dated before its broker's opening: none can be selected, and that is the reason. */
         step4AllBeforeOpening: boolean;
+        /** The rows before the start of their broker's history (already represented): shown, and the reason when every row is one. */
+        step4BeforeHistoryCount: number;
+        step4AllBeforeHistory: boolean;
         ungroupedFiles: SelectedFileLike[];
         clearAllPendingFiles: () => void;
         goBack: () => void;
@@ -95,6 +98,8 @@
         step4SelectedDuplicateCount,
         step4BeforeOpeningCount,
         step4AllBeforeOpening,
+        step4BeforeHistoryCount,
+        step4AllBeforeHistory,
         ungroupedFiles,
         clearAllPendingFiles,
         goBack,
@@ -323,6 +328,10 @@
                 <span class="flex items-center gap-1 text-xs text-lf-warning" data-testid="import-wizard-import-hint" data-reason="before-opening">
                     <AlertTriangle size={14} />
                     {$t('importWizard.importDisabledBeforeOpening', {values: {n: step4BeforeOpeningCount}})}
+                </span>
+            {:else if step4SelectedCount === 0 && step4AllBeforeHistory}
+                <span class="flex items-center gap-1 text-xs text-lf-muted" data-testid="import-wizard-import-hint" data-reason="before-history">
+                    {$t('importWizard.importDisabledBeforeHistory', {values: {n: step4BeforeHistoryCount}})}
                 </span>
             {:else if step4SelectedCount === 0}
                 <span class="flex items-center gap-1 text-xs text-lf-muted" data-testid="import-wizard-import-hint" data-reason="empty">
