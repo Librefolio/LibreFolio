@@ -1144,8 +1144,8 @@
 
         <!-- Abs / % / P&L segmented toggle -->
         <ButtonGroup label={$_('chart.viewGroup')} class="ml-auto">
-            <Button label={$_('dashboard.abs')} size="sm" compact pressed={viewMode === 'eur'} onclick={() => selectMode('eur')} data-testid="growth-toggle-eur" />
-            <Button label={$_('dashboard.pct')} size="sm" compact pressed={viewMode === 'pct'} reason={hasPctData ? undefined : $_('common.noData')} reasonCode="no-pct-data" onclick={() => hasPctData && selectMode('pct')} data-testid="growth-toggle-pct" />
+            <Button label={$_('chart.viewAbsoluteShort')} size="sm" compact pressed={viewMode === 'eur'} onclick={() => selectMode('eur')} data-testid="growth-toggle-eur" />
+            <Button label={$_('chart.viewPercentageShort')} size="sm" compact pressed={viewMode === 'pct'} reason={hasPctData ? undefined : $_('common.noData')} reasonCode="no-pct-data" onclick={() => hasPctData && selectMode('pct')} data-testid="growth-toggle-pct" />
             <Button label={$_('dashboard.pnl')} size="sm" compact pressed={viewMode === 'pnl'} onclick={() => selectMode('pnl')} data-testid="growth-toggle-pnl" />
         </ButtonGroup>
         <DocsLink path="user/dashboard/charts/growth/" label={$_('dashboard.docsHelp.growth')} icon="book" size={16} testId="growth-chart-docs" />
@@ -1169,9 +1169,9 @@
                      width would make every E2E selector viewport-dependent. -->
                 <div class="rounded-lg shadow-sm opacity-75 hover:opacity-100 transition-opacity">
                     <ButtonGroup label={$_('chart.typeGroup')}>
-                        <Button label={$_('dashboard.pnlSubmodeLine')} icon={ChartLine} display={ladderTight ? 'icon' : 'auto'} hideWord={controlsCompact} size="sm" compact pressed={pnlSubmode === 'line'} onclick={() => selectSubmode('line')} data-testid="growth-pnl-submode-line" />
+                        <Button label={$_('chart.typeLineShort')} icon={ChartLine} display={ladderTight ? 'icon' : 'auto'} hideWord={controlsCompact} size="sm" compact pressed={pnlSubmode === 'line'} onclick={() => selectSubmode('line')} data-testid="growth-pnl-submode-line" />
                         <Button
-                            label={$_('dashboard.pnlSubmodeCandles')}
+                            label={$_('chart.typeCandlestickShort')}
                             icon={ChartCandlestick}
                             display={ladderTight ? 'icon' : 'auto'}
                             hideWord={controlsCompact}
