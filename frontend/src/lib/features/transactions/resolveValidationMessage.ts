@@ -12,10 +12,11 @@
  * @module utils/resolveValidationMessage
  */
 
-import {formatCurrencyAmountPlain, formatCurrencyCodeHtml} from '$lib/utils/currency/currencyFormat';
+import {formatCurrencyCodeHtml, formatExactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatExactDecimal} from '$lib/utils/core/formatFixed';
+import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
 import {formatMessageFigures, type MessageFigures} from '$lib/utils/currency/messageFigures';
 
 /**
@@ -210,13 +211,14 @@ export function resolveIssueMessage(issue: ResolvableIssue, t: (key: string, opt
 
     // Format balance with currency if both present
     if (rawParams.balance != null && rawParams.currency) {
-        enriched.formattedBalance = escapeHtml(formatCurrencyAmountPlain(parseFloat(rawParams.balance), rawParams.currency, {showSign: true, minFraction: 2, maxFraction: 2}));
+        // Every digit of the balance, at least 2 decimals (DF-8): a message is read, not scanned.
+        enriched.formattedBalance = escapeHtml(formatExactCurrencyAmountPlain(String(rawParams.balance), rawParams.currency, {showSign: true}));
     } else if (rawParams.balance != null) {
         const num = parseFloat(rawParams.balance);
-        // Asset balances: no forced decimals (show "5" not "5.00"), exact and up to the 10 decimals a quantity keeps (C-97c),
+        // Asset balances: no forced decimals (show "5" not "5.00"), exact, every decimal (C-97c, DF-8),
         // emoji 📈/📉 after number
         const emoji = num >= 0 ? '📈' : '📉';
-        enriched.balance = `${escapeHtml(formatExactDecimal(rawParams.balance, {maxFrac: 10}))} ${emoji}`;
+        enriched.balance = `${escapeHtml(formatExactDecimal(rawParams.balance, {maxFrac: NO_DECIMAL_CAP}))} ${emoji}`;
     }
 
     // 66 IMP-AMT: the quantities and amounts of a refused pair, sent as plain decimals, written as the app writes them.
