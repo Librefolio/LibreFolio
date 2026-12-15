@@ -31,8 +31,7 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -44,6 +43,7 @@ from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -77,26 +77,12 @@ TYPE_MAPPINGS: Dict[str, TransactionType] = {
 
 def _parse_finpension_date(value: str) -> Optional[date_type]:
     """Parse Finpension date format (YYYY-MM-DD)."""
-    value = value.strip()
-    if not value:
-        return None
-
-    try:
-        return datetime.strptime(value, "%Y-%m-%d").date()
-    except ValueError:
-        return None
+    return io.read_date(value.strip(), ("%Y-%m-%d",))
 
 
 def _parse_finpension_number(value: str) -> Optional[Decimal]:
     """Parse Finpension number."""
-    value = value.strip()
-    if not value:
-        return None
-
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="unreadable")
 
 
 # =============================================================================
@@ -136,24 +122,15 @@ class FinpensionBrokerProvider(BRIMProvider):
     def plugin_version(self) -> str:
         return "1.1.0"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Finpension format by checking for distinctive headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-
-        try:
-            content = self._read_file_head(file_path, num_lines=3)
-            first_line = content.split("\n")[0].lower() if content else ""
-
-            # Finpension uses semicolon and has specific columns
-            if ";" not in first_line:
-                return False
-
-            required = ["date", "category", "asset name", "isin", "number of shares", "cash flow"]
-            return all(col in first_line for col in required)
-
-        except Exception:
-            return False
+        # The semicolon is part of the recognition: the export is semicolon-separated.
+        return io.first_line_has(file_path, (";", "date", "category", "asset name", "isin", "number of shares", "cash flow"))
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row loop: validation guards and per-type field mapping, no nested logic
         """Parse Finpension CSV export file."""

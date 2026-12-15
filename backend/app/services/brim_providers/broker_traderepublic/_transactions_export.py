@@ -23,6 +23,10 @@ positive fee are unknown rows, listed for a report.
 which falls on the day before for an evening booking. A row dated after the server's today, or whose ``value_date`` is, is not
 settled yet: left out whole, with an info note (D4).
 
+**A reward in coins.** A ``DELIVERY``/``FREE_RECEIPT`` row of a CRYPTO asset is units received for free (staking): a REWARD of ``shares``, valued
+per unit at the file's ``price`` (no cash; without a price, the blocking todo ``reward_value``). The row of its tax (``CASH``/``TAX``, «Staking Reward
+for : <id>») is a TAX of its own: a REWARD cannot be the parent of a charge, and no id of the pair is shared.
+
 **What is not imported.** Any (category, type) the table below does not hold: corporate actions, maturities, crypto transfers,
 private markets, Saveback, gifts, the German tax types… They may move a position, and no real export shows their columns yet:
 ``RowSkips.unknown``, never «deposit or withdrawal by the sign». A repeated ``transaction_id`` is the same booking: dropped quietly.
@@ -41,17 +45,18 @@ import re
 from dataclasses import dataclass
 from datetime import date as date_type
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import TYPE_CHECKING, Dict, List, Optional, Sequence, Tuple
 
 import structlog
 
 from backend.app.db.models import TransactionType
-from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMEvidence, BRIMExtractedAssetInfo, BRIMNotice, BRIMParseOutput, BRIMValidationIssue
+from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMEvidence, BRIMExtractedAssetInfo, BRIMFieldTodo, BRIMNotice, BRIMParseOutput, BRIMValidationIssue
 from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim_providers import _brim_io as io
+from backend.app.utils.asset.identifier_shape import isin_shaped
 from backend.app.utils.datetime_utils import server_today
 
 if TYPE_CHECKING:
@@ -63,7 +68,6 @@ REQUIRED_COLUMNS = frozenset({"datetime", "date", "category", "type", "symbol", 
 DELIMITERS = (",", ";")
 DEFAULT_ACCOUNT = "DEFAULT"
 TAGS = ["import", "traderepublic"]
-ISIN = re.compile(r"^[A-Z]{2}[A-Z0-9]{9}\d$")
 
 # --- (category, type) → how the row is read ---------------------------------------------------------------------------------------------
 TRADE = "trade"
@@ -72,6 +76,7 @@ CASH_OUT = "cash_out"  # money that leaves it: amount < 0
 INCOME = "income"  # interest or dividend: amount > 0, tax withheld beside it
 CHARGE = "charge"  # a fee or a tax as the booking itself: amount < 0
 TAX_ONLY = "tax_only"  # the tax column is the booking (stamp duty, tax optimisation); amount is 0
+REWARD_IN_KIND = "reward_in_kind"  # coins received for free (a staking reward): shares, and the value of one unit in ``price``
 
 TRADE_TYPES: Dict[str, TransactionType] = {"BUY": TransactionType.BUY, "SELL": TransactionType.SELL}
 CASH_TYPES: Dict[str, Tuple[str, Optional[TransactionType]]] = {
@@ -93,7 +98,7 @@ CASH_TYPES: Dict[str, Tuple[str, Optional[TransactionType]]] = {
     "TAX": (CHARGE, TransactionType.TAX),
 }
 # The types whose transaction names a security (its symbol is required).
-ASSET_REQUIRED = frozenset({TransactionType.BUY, TransactionType.SELL, TransactionType.DIVIDEND})
+ASSET_REQUIRED = frozenset({TransactionType.BUY, TransactionType.SELL, TransactionType.DIVIDEND, TransactionType.REWARD})
 
 # --- the two info notes (English: the file is English) -------------------------------------------------------------------------------------
 NOT_SETTLED_CODE = "traderepublic_not_yet_settled"
@@ -148,12 +153,10 @@ def _number(value: str) -> Optional[Decimal]:
     value = value.strip()
     if not value:
         return None
-    if "," in value and "." not in value and value.count(",") == 1:
-        value = value.replace(",", ".")
-    try:
-        return Decimal(value)
-    except InvalidOperation as e:
-        raise ValueError(value) from e
+    result = io.read_decimal(value, comma="decimal")
+    if result is None:
+        raise ValueError(value)
+    return result
 
 
 def _day(value: str) -> date_type:
@@ -175,6 +178,7 @@ class TransactionsExportParser:
         self.broker_id = broker_id
         self.transactions: List[TXCreateItem] = []
         self.validation_issues: List[BRIMValidationIssue] = []
+        self.field_todos: List[BRIMFieldTodo] = []
         self.extracted_assets: Dict[int, BRIMExtractedAssetInfo] = {}
         self.asset_ids: Dict[str, int] = {}
         self.next_fake_id = FAKE_ASSET_ID_BASE
@@ -214,6 +218,7 @@ class TransactionsExportParser:
             warnings=[*warnings, *self._notes(), *self.skips.notices()],
             validation_issues=self.validation_issues,
             extracted_assets=self.extracted_assets,
+            field_todos=self.field_todos,
         )
 
     # --- one row -----------------------------------------------------------------------------------------------------------------------------
@@ -228,6 +233,8 @@ class TransactionsExportParser:
             kind, tx_type = TRADE, TRADE_TYPES[raw_type]
         elif category == "CASH" and raw_type in CASH_TYPES:
             kind, tx_type = CASH_TYPES[raw_type]
+        elif category == "DELIVERY" and raw_type == "FREE_RECEIPT" and get.get("asset_class", "").upper() == "CRYPTO":
+            kind, tx_type = REWARD_IN_KIND, TransactionType.REWARD
         else:
             self.skips.unknown(row.line, row.cells, f"unknown type: '{category}/{raw_type}'")
             return
@@ -238,7 +245,7 @@ class TransactionsExportParser:
             self.skips.unreadable(row.line, row.cells, "invalid date")
             return
         try:
-            amount, fee, tax, shares = (_number(get.get(name, "")) for name in ("amount", "fee", "tax", "shares"))
+            amount, fee, tax, shares, price = (_number(get.get(name, "")) for name in ("amount", "fee", "tax", "shares", "price"))
             value_date = _day(get["value_date"]) if get.get("value_date") else None
         except ValueError as e:
             self.skips.unreadable(row.line, row.cells, f"invalid number or date: '{e}'")
@@ -267,6 +274,14 @@ class TransactionsExportParser:
                 self.skips.unknown(row.line, row.cells, f"{raw_type} with unexpected signs")
                 return
             main = (tx_type, shares, amount)
+        elif kind == REWARD_IN_KIND:
+            if shares is None:
+                self.skips.unreadable(row.line, row.cells, f"{raw_type} without shares")
+                return
+            if shares <= 0:
+                self.skips.unknown(row.line, row.cells, f"{raw_type} with unexpected signs")
+                return
+            main = (tx_type, shares, Decimal("0"))
         elif kind == TAX_ONLY:
             if amount != 0:
                 self.skips.unknown(row.line, row.cells, f"{raw_type} with an amount")
@@ -288,7 +303,15 @@ class TransactionsExportParser:
         description = get.get("description") or raw_type
         # The fee and tax of a row are linked to the booking of that row (project 66); a row without one, or whose booking
         # was refused, leaves them free. The helper also leaves free a tax on a fee (not a parent type).
-        booking = self._emit(row, main[0], day, main[1], Currency(code=currency, amount=main[2]), asset_id, description) if main is not None else None
+        booking = None
+        if main is not None and main[0] == TransactionType.REWARD:
+            # A reward in coins moves no cash: the unit's value on receipt is the file's ``price``, written as it is (rule 7).
+            unit_value = Currency(code=currency, amount=price) if price is not None else None
+            booking = self._emit(row, main[0], day, main[1], None, asset_id, description, cost_basis_override=unit_value)
+            if booking is not None and unit_value is None:
+                self.field_todos.append(io.reward_value_todo(len(self.transactions) - 1, row.line, get.get("symbol") or None))
+        elif main is not None:
+            booking = self._emit(row, main[0], day, main[1], Currency(code=currency, amount=main[2]), asset_id, description)
         if fee < 0:
             self._emit(row, TransactionType.FEE, day, Decimal("0"), Currency(code=currency, amount=fee), asset_id, f"Fee: {description}", parent=booking)
         if tax < 0:
@@ -310,7 +333,7 @@ class TransactionsExportParser:
         asset_id = self.next_fake_id
         self.next_fake_id -= 1
         self.asset_ids[symbol] = asset_id
-        is_isin = row.get.get("asset_class", "").upper() != "CRYPTO" and ISIN.match(symbol) is not None
+        is_isin = row.get.get("asset_class", "").upper() != "CRYPTO" and symbol == symbol.strip().upper() and isin_shaped(symbol)
         self.extracted_assets[asset_id] = BRIMExtractedAssetInfo(
             extracted_symbol=None if is_isin else symbol,
             extracted_isin=symbol if is_isin else None,
@@ -318,7 +341,7 @@ class TransactionsExportParser:
         )
         return asset_id
 
-    def _emit(self, row: _Row, tx_type: TransactionType, day: date_type, quantity: Decimal, cash: Currency, asset_id: Optional[int], description: str, *, parent: Optional[TXCreateItem] = None) -> Optional[TXCreateItem]:
+    def _emit(self, row: _Row, tx_type: TransactionType, day: date_type, quantity: Decimal, cash: Optional[Currency], asset_id: Optional[int], description: str, *, parent: Optional[TXCreateItem] = None, cost_basis_override: Optional[Currency] = None) -> Optional[TXCreateItem]:
         """One row of the output, or ``None`` when it is refused; a charge given a ``parent`` is linked to it."""
         fields = {
             "row_num": row.line,
@@ -331,6 +354,7 @@ class TransactionsExportParser:
             "date": day,
             "quantity": quantity,
             "cash": cash,
+            "cost_basis_override": cost_basis_override,
             "description": description,
             "tags": list(TAGS),
         }

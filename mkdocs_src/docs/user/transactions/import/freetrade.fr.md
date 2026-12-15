@@ -33,4 +33,5 @@ Pour exporter votre relevé de transactions depuis Freetrade :
   `Price per Share in Account Currency` du fichier. Cette valeur est à la fois son coût d'achat et votre revenu. Si ce
   prix est vide, la valeur vous revient : la ligne reçoit une tâche bloquante demandant la valeur d'une seule unité le jour où
   elle a été reçue, et elle n'est pas importée tant que vous ne l'avez pas saisie.
+- Une ligne avec un montant et sans devise est laissée de côté, avec un avertissement : la devise n'est jamais devinée.
 - Prise en charge complète multi-devises pour les actifs en GBP, EUR et USD.

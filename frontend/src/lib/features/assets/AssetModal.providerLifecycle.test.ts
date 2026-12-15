@@ -2048,7 +2048,7 @@ function scheduledParams(amount: string): Record<string, unknown> {
         initial_value: {code: 'EUR', amount},
         interest_type: 'SIMPLE',
         day_count: 'ACT/365',
-        schedule: [{start_date: '2025-01-01', end_date: '2025-12-31', annual_rate: '0.0500', maturation_frequency: 'MONTHLY', generate_interest: false}],
+        schedule: [{start_date: '2025-01-01', end_date: '2025-12-31', annual_rate: '0.05', maturation_frequency: 'MONTHLY', generate_interest: false}],
         late_interest: null,
         asset_events: [],
     };

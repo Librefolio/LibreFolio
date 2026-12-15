@@ -7,10 +7,8 @@ Parses CSV exports from InvestEngine (UK broker).
 from __future__ import annotations
 
 import csv
-import re
 from datetime import date as date_type
-from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -22,6 +20,7 @@ from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -55,26 +54,12 @@ TYPE_MAPPINGS: Dict[str, TransactionType] = {
 
 def _parse_investengine_date(value: str) -> Optional[date_type]:
     """Parse InvestEngine date/time (DD/MM/YY HH:MM:SS)."""
-    value = value.strip()
-    if not value:
-        return None
-    for fmt in ("%d/%m/%y %H:%M:%S", "%d/%m/%y", "%d/%m/%Y %H:%M:%S", "%d/%m/%Y"):
-        try:
-            return datetime.strptime(value, fmt).date()
-        except ValueError:
-            continue
-    return None
+    return io.read_date(value.strip(), ("%d/%m/%y %H:%M:%S", "%d/%m/%y", "%d/%m/%Y %H:%M:%S", "%d/%m/%Y"))
 
 
 def _parse_investengine_number(value: str) -> Optional[Decimal]:
     """Parse InvestEngine GBP amount/quantity."""
-    value = re.sub(r"[£€$]", "", value.strip()).replace(",", "")
-    if not value:
-        return None
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="groups", drop="£€$")
 
 
 def _parse_security(value: str) -> tuple[str, str]:
@@ -116,6 +101,11 @@ class InvestEngineBrokerProvider(BRIMProvider):
     @property
     def docs_url(self) -> Optional[str]:
         return "/mkdocs/user/transactions/import/investengine/"
+
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
 
     def can_parse(self, file_path: Path) -> bool:
         """Detect InvestEngine export via exact header."""
