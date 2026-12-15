@@ -44,6 +44,8 @@ export interface LotWacTooltipView {
     isDark: boolean;
     displayMode: DisplayMode;
     brokerName: (brokerId: number | null) => string;
+    /** Lifts a price per single unit (as events and their snapshots carry it) to the asset's quote scale, the axis' one. */
+    scaleUnitPrice: (value: number | null) => number | null;
     eventStateSnapshots: ReadonlyMap<string, EventStateSnapshot>;
 }
 
@@ -168,7 +170,7 @@ function markerHeaderLabel(event: LotTimelineEventSchema, snapshot: EventStateSn
 export function buildMarkerTooltip(datum: EventMarkerDatum | null, view: LotWacTooltipView): string {
     if (!datum) return '';
 
-    const {labels, currency, isDark, brokerName, eventStateSnapshots} = view;
+    const {labels, currency, isDark, brokerName, scaleUnitPrice, eventStateSnapshots} = view;
     const theme = buildTooltipTheme(isDark);
     const event = datum.event;
     const snapshot = eventStateSnapshots.get(datum.id) ?? null;
@@ -180,7 +182,7 @@ export function buildMarkerTooltip(datum: EventMarkerDatum | null, view: LotWacT
         // The backend's opening value, never quantity × price (V11).
         const openingValue = eventOpeningValue(event);
         rows.push(markerTooltipRow(labels.quantity, quantity == null ? '—' : formatQuantityValue(quantity)));
-        rows.push(markerTooltipRow(labels.unitPrice, formatMaybePrice(unitPrice, currency)));
+        rows.push(markerTooltipRow(labels.unitPrice, formatMaybePrice(scaleUnitPrice(unitPrice), currency)));
         rows.push(markerTooltipRow(labels.openingValue, formatMaybeMoney(openingValue, currency)));
         rows.push(markerTooltipRow(labels.broker, brokerName(safeNumber(event.broker_id))));
     } else if (event.kind === 'SELL') {
@@ -193,7 +195,7 @@ export function buildMarkerTooltip(datum: EventMarkerDatum | null, view: LotWacT
         if (residualQuantity != null && Math.abs(residualQuantity) > LOT_BUBBLE_ZERO_EPS) {
             rows.push(markerTooltipRow(labels.residualQuantity, formatQuantityValue(residualQuantity)));
         }
-        rows.push(markerTooltipRow(labels.salePrice, formatMaybePrice(salePrice, currency)));
+        rows.push(markerTooltipRow(labels.salePrice, formatMaybePrice(scaleUnitPrice(salePrice), currency)));
         rows.push(markerTooltipRow(labels.proceeds, formatMaybeMoney(proceeds, currency)));
         rows.push(markerTooltipRow(labels.realizedPnl, formatMaybeMoney(realizedPnl, currency)));
     } else if (event.kind === 'TRANSFER_DEPART' || event.kind === 'TRANSFER_ARRIVE') {
@@ -218,8 +220,8 @@ export function buildMarkerTooltip(datum: EventMarkerDatum | null, view: LotWacT
         const nextPrice = snapshot?.unitPriceAfter ?? (previousPrice != null && ratio != null && ratio !== 0 ? previousPrice / ratio : null);
         rows.push(markerTooltipRow(labels.previousQuantity, formatMaybeQuantity(previousQuantity)));
         rows.push(markerTooltipRow(labels.nextQuantity, formatMaybeQuantity(nextQuantity)));
-        rows.push(markerTooltipRow(labels.previousPrice, formatMaybePrice(previousPrice, currency)));
-        rows.push(markerTooltipRow(labels.nextPrice, formatMaybePrice(nextPrice, currency)));
+        rows.push(markerTooltipRow(labels.previousPrice, formatMaybePrice(scaleUnitPrice(previousPrice), currency)));
+        rows.push(markerTooltipRow(labels.nextPrice, formatMaybePrice(scaleUnitPrice(nextPrice), currency)));
         rows.push(markerTooltipRow(labels.totalCost, labels.unchanged));
     }
 
