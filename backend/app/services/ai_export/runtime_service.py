@@ -98,6 +98,7 @@ from backend.app.services.ai_export.temporal.policy import (
     EventSelectionPolicy,
     indicator_history_row_limit,
 )
+from backend.app.services.financial_math.valuation import normalize_quote_base_quantity
 from backend.app.utils.date_range_limits import BulkTooManyDaysError
 from backend.app.utils.datetime_utils import latest_range_end
 
@@ -214,7 +215,7 @@ def _api_detail(detail_level: DetailLevel) -> AiExportDetailLevel:
     return AiExportDetailLevel(detail_level.value)
 
 
-def _target_reference(request: AiExportSnapshotRequest) -> AiExportTargetReference:
+def target_reference(request: AiExportSnapshotRequest) -> AiExportTargetReference:
     if isinstance(request, AiExportPortfolioSnapshotRequest):
         return AiExportPortfolioTargetReference(kind="portfolio")
     if isinstance(request, AiExportBrokerSnapshotRequest):
@@ -699,7 +700,7 @@ class AiExportSnapshotService:
                     other_identifiers=_other_identifiers(by_id[asset_id].identifier_other),
                     currency=by_id[asset_id].currency,
                     asset_type=by_id[asset_id].asset_type.value,
-                    quote_base_quantity=by_id[asset_id].quote_base_quantity or 1,
+                    quote_base_quantity=normalize_quote_base_quantity(by_id[asset_id].quote_base_quantity),
                 )
                 for asset_id in sorted(asset_ids)
                 if asset_id in by_id
@@ -941,7 +942,7 @@ class AiExportSnapshotService:
             domain=AiExportDomain(request.domain),
             selection=request.selection,
             detail_level=request.detail_level,
-            target=_target_reference(request),
+            target=target_reference(request),
             entity_directory=entity_directory,
             export_scope=export_scope,
             unavailable_dataset_ids=unavailable_dataset_ids,

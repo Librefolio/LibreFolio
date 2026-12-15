@@ -305,7 +305,7 @@ def no_market_holidays(monkeypatch: pytest.MonkeyPatch) -> None:
     """
     monkeypatch.setattr(price_query, "ensure_market_holidays", _no_market_holidays)
     monkeypatch.setattr(risk_service_module, "ensure_market_holidays", _no_market_holidays)
-    monkeypatch.setattr(technical_shared, "ensure_market_holidays", _no_market_holidays, raising=False)
+    monkeypatch.setattr(technical_shared.price_series, "ensure_market_holidays", _no_market_holidays)
 
 
 @pytest_asyncio.fixture

@@ -277,7 +277,7 @@ together before proposing any removal. See
   coverage cross-check) must run on the whole codebase first and filter findings
   afterwards — otherwise a symbol used only by the excluded area reads as dead. It
   happened twice with `resolve_ai_export_temporal_class` (`signals/base.py`,
-  called only from `ai_export/components/technical_shared.py`): both audits excluded
+  called only from `ai_export/components/technical_shared/indicator_tables.py`): both audits excluded
   ai_export up front and both reported the same false positive. Collect wide, report
   narrow.
 
