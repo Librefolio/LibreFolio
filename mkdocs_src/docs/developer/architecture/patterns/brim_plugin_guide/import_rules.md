@@ -155,14 +155,16 @@ Leave a row out only for a reason the plugin can name.
 
 ### 🧪 Stable and beta plugins
 
-- **A stable plugin follows the rule**: it uses `RowSkips`, or its own codes with `context.report_issue`.
-- **A plugin in beta may not yet.** The plugins in the *pending* set of the contract test (the beta plugins, the
-  Generic CSV) may still write one plain string per skipped row (a `legacy` warning, no link): with no reliable
-  reports there is no way yet to tell the safe rows from the unknown ones.
-- **Leaving the beta means adopting `RowSkips`** (or own codes with `report_issue`), in the same change that removes
-  the Beta label. The contract test (`test_brim_row_skips.py`) says what to do: take the plugin out of
-  `ROW_SKIPS_PENDING`, list it in `ROW_SKIPS_BY_PLUGIN` with an unknown and an unreadable row, bump `plugin_version`.
-  The plugins that use the helper are listed in [Rows left out](wizard.md#row-skips).
+- **Every plugin follows the rule**: it uses `RowSkips`, or its own codes with `context.report_issue`.
+- **A beta plugin also invites the user to help.** A row it cannot import safely is left out (the other rows are
+  imported) and its warning carries `beta: true` beside `report_issue`: the wizard words the invitation and links the
+  *🧪 Beta importer problem* form, so the users become the canaries that get the importer out of the beta. The flag is
+  set in one place: the plugin overrides `is_beta`, and `parsing.py` copies `beta` into every notice with
+  `report_issue` ([Rows left out](wizard.md#row-skips)). A row that is still imported and a whole-file «no valid
+  transactions» carry no link.
+- **Leaving the beta** removes `is_beta` in the same change that removes the 🧪 label: a test compares the plugins
+  that declare it with the cards of the user guide. A plugin that has not adopted `RowSkips` yet is in
+  `ROW_SKIPS_PENDING` of `test_brim_row_skips.py`.
 
 ---
 
