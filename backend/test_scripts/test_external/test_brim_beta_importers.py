@@ -46,7 +46,7 @@ from backend.app.services.brim.brim_provider import BRIMProvider
 from backend.app.services.brim.parsing import parse_file
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.test_scripts.brim_samples import SampleDir
-from backend.test_scripts.test_external.test_brim_row_notices import AVANZA, BUX, COINBASE, DISNAT, FREETRADE, SITUATIONS, Layout
+from backend.test_scripts.test_external.test_brim_row_notices import AVANZA, BUX, COINBASE, DISNAT, FINPENSION, FREETRADE, INVESTENGINE, RABOBANK, SITUATIONS, Layout
 from backend.test_scripts.test_external.test_brim_row_notices import _write as write_layout
 from backend.test_scripts.test_external.test_brim_row_skips import _SWISSQUOTE_ROW, _with, _write_with_row
 
@@ -245,6 +245,22 @@ class TestTheMarking:
         out = _through_parse_file(monkeypatch, write_layout(tmp_path, layout), code)
 
         assert [(w.code, w.context) for w in out.warnings] == [("no_valid_transactions", None)]
+
+    @pytest.mark.parametrize(
+        ("code", "layout", "unknown"),
+        [
+            ("broker_finpension", FINPENSION, {"Category": "Zorglub"}),
+            ("broker_investengine", INVESTENGINE, {"Transaction Type": "Zorglub"}),
+            ("broker_rabobank", RABOBANK, {"Type mutatie": "Zorglub"}),
+        ],
+        ids=["finpension", "investengine", "rabobank"],
+    )
+    def test_lane_k3c_g2_the_skip_notice_of_a_beta_plugin_is_marked_beta_by_parse_file(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, code: str, layout: Layout, unknown: Dict[str, str]):
+        path = write_layout(tmp_path, layout, layout.good, {**layout.good, **unknown})
+
+        out = _through_parse_file(monkeypatch, path, code)
+
+        assert [(w.code, w.severity, w.context) for w in out.warnings] == [(ROWS_NOT_RECOGNIZED, "warning", {"count": 1, "report_issue": True, "beta": True})]
 
 
 class _StubPlugin:
