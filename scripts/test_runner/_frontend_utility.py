@@ -147,6 +147,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/transactions/form/txCharges.test.ts",
             "src/lib/features/transactions/preFloorDate.test.ts",
             "src/lib/components/charts/echartsTooltipHelpers.test.ts",
+            "src/lib/components/charts/resolutionSyncTimer.test.ts",
             "src/lib/components/charts/echartsAnimationConfig.test.ts",
             "src/lib/components/charts/echartsZoomPan.test.ts",
             "src/lib/components/charts/geographyMapHelpers.test.ts",

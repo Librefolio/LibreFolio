@@ -2831,8 +2831,12 @@ describe('canonical overlay axis and reference helpers', () => {
                 // set right before the compact-only keys so a compact policy still overrides it.
                 expect(source).toMatch(/formatter: xAxisPolicy\?\.formatter,\s*\.\.\.\(xAxisPolicy\?\.axisLabel \?\? \{\}\)/);
             } else {
-                expect(source).toContain('...(xAxisPolicy.axisLabel ?? {})');
-                expect(source).toMatch(/formatter: xAxisPolicy\.formatter,\s*\.\.\.\(xAxisPolicy\.axisLabel \?\? \{\}\)/);
+                // Why (re-pin, K7a L4a): AllocationHistoryChart measures the policy and hands it to `buildAllocationOption`; the axis it labels is built in
+                // allocationHistoryOption.ts, which spreads the policy's `axisLabel` after its `formatter`.
+                const axisSource = name === 'AllocationHistoryChart' ? readFileSync(new URL('../../features/dashboard/allocationHistoryOption.ts', import.meta.url), 'utf8') : source;
+                if (name === 'AllocationHistoryChart') expect(source).toMatch(/buildAllocationOption\(dataset, \{[\s\S]*?\bxAxisPolicy,/);
+                expect(axisSource).toContain('...(xAxisPolicy.axisLabel ?? {})');
+                expect(axisSource).toMatch(/formatter: xAxisPolicy\.formatter,\s*\.\.\.\(xAxisPolicy\.axisLabel \?\? \{\}\)/);
             }
         });
 
@@ -3674,8 +3678,10 @@ describe('canonical overlay axis and reference helpers', () => {
                     chart: 'AllocationHistoryChart',
                     path: new URL('../../features/dashboard/AllocationHistoryChart.svelte', import.meta.url),
                     body: (source: string) => blockAfter(source, 'function buildChartOption(', '): echarts.EChartsOption {'),
+                    // Re-pin (K7a L4a): the inset is computed and recorded here, and handed to the option, whose grid is laid out by this module.
+                    gridModule: new URL('../../features/dashboard/allocationHistoryOption.ts', import.meta.url),
                 },
-            ])('$chart lays its full option out on the computed gridRight and records it as the applied inset (E2)', ({chart, path, body}) => {
+            ])('$chart lays its full option out on the computed gridRight and records it as the applied inset (E2)', ({chart, path, body, gridModule}) => {
                 // Why: the grid must carry the computed inset, not the literal 4%, and the resize guard compares against the inset the full option applied.
                 const source = readFileSync(path, 'utf8');
                 const fullOption = body(source);
@@ -3683,8 +3689,10 @@ describe('canonical overlay axis and reference helpers', () => {
 
                 expect(source, `${chart}: declares the applied inset`).toMatch(APPLIED_GRID_RIGHT_DECLARATION);
                 expect(fullOption, `${chart}: the inset is computed and recorded`).toMatch(/const gridRight = (?:xAxisPolicy\s*\?\s*)?timeAxisGridRight\(\{[^;]*;\s*appliedGridRight = gridRight;/);
-                expect(fullOption, `${chart}: grid.right is the computed inset`).toMatch(/\bgrid:\s*\{[^{}]*\bright:\s*gridRight\b/);
-                expect(fullOption, `${chart}: grid.right is no longer the 4% literal`).not.toMatch(/\bgrid:\s*\{[^{}]*\bright:\s*'4%'/);
+                const gridSource = gridModule ? readFileSync(gridModule, 'utf8') : fullOption;
+                if (gridModule) expect(fullOption, `${chart}: the computed inset is handed to the option builder`).toMatch(/buildAllocationOption\(dataset, \{[\s\S]*?\bgridRight,/);
+                expect(gridSource, `${chart}: grid.right is the computed inset`).toMatch(/\bgrid:\s*\{[^{}]*\bright:\s*gridRight\b/);
+                expect(gridSource, `${chart}: grid.right is no longer the 4% literal`).not.toMatch(/\bgrid:\s*\{[^{}]*\bright:\s*'4%'/);
             });
 
             it('LotComparisonChart computes its grid right in buildOption in place of the 18 px literal (E2)', () => {

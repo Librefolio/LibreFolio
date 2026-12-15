@@ -50,7 +50,8 @@
     import {themed} from '$lib/theme/themePair';
     import {chartNeutrals, LOT_COMPARISON_COLORS} from '$lib/theme/chartTheme';
     import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
-    import {applyLotLineShape, buildLotTimeAxisPolicy, createResolutionSyncTimer, lotDrawsSteps} from './lotChartResolution';
+    import {createResolutionSyncTimer} from '$lib/components/charts/resolutionSyncTimer';
+    import {applyLotLineShape, buildLotTimeAxisPolicy, lotDrawsSteps} from './lotChartResolution';
 
     interface Props {
         selectedLots: ReadonlyArray<LotSummarySchema>;

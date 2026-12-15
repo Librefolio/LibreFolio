@@ -86,6 +86,19 @@ see the component only through their arguments:
 | `growthChartSeries.ts` | What each view draws: `buildGrowthUpdateSeries` (the `{name, data}` of the partial update) and `buildGrowthFullSeries` (every series with its type and style, for the full option), with `splitBySign`, `toCandlestickPoint` (the `'-'` gap), `findReferenceTotalPnl` and `PNL_REFERENCE_SERIES_NAME`. |
 | `growthChartTooltip.ts` | `buildGrowthTooltip`, the HTML ECharts shows on hover, built from a `GrowthTooltipView` the formatter assembles on every hover (entry on screen, mode, labels, translator, currency); amounts are masked under privacy. |
 
+## 🗂️ Where AllocationHistoryChart's code lives
+
+The same split: the component keeps the state (the caches of the datasets, the sorted steps, the zoom, the observers) and the
+ECharts lifecycle; two modules of the folder hold what it computes.
+
+| File | Holds |
+|---|---|
+| `allocationHistoryData.ts` | The rows per resolution (`buildDailyDataset`, `buildAggregatedDataset`), the range a zoom shows (`visibleRangeFromDataZoom`, `bucketCountsForRange`) and the dataZoom of a range (`buildDataZoomOption`). The steps come in as arguments. |
+| `allocationHistoryOption.ts` | The option: one stacked area per category (per family on the type dimension), colours, labels, the tooltip of a day, the axes. It reads a view the component builds at each render; what a tooltip reads when it is shown (the resolution, the line shape, the pointed day) is a getter in it. The colour roles are read on the chart's own element (`scope`). |
+
+The zoom debounce all the charts use is `components/charts/resolutionSyncTimer.ts`; the sum of a tooltip's members and the
+«Remaining (N)» row are `sumOf` and `buildRemainderRow` of `echartsTooltipHelpers.ts`.
+
 **The one rule: an aggregation reads its data only through `AggregationInputs`.**
 
 - Each memo (`resolutionCache`, `ladderCache`) is keyed on the identity of the `aggregationInputs` `$derived` object,

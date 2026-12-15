@@ -388,6 +388,7 @@ def front_portfolio_allocation_unit(verbose: bool = False, ui: bool = False, hea
             "src/lib/features/dashboard/AllocationHistoryChart.negativeCash.test.ts",
             "src/lib/features/dashboard/AllocationHistoryChart.steps.test.ts",
             "src/lib/features/dashboard/allocationHistorySteps.test.ts",
+            "src/lib/features/dashboard/allocationHistoryData.test.ts",
             "src/lib/features/dashboard/AllocationPanel.negativeCash.test.ts",
             "src/lib/features/dashboard/AllocationPanel.noShares.test.ts",
         ],

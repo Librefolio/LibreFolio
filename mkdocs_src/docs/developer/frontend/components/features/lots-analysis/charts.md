@@ -5,8 +5,8 @@ life and custody) and `LotComparisonChart` (Block 3, value and return of the sel
 panel's zoom.
 
 Each component keeps its state, its ECharts instances and its axis; data, series and tooltips sit in modules beside it
-(`lotWac*.ts`, `lotGantt*.ts`, `lotComparison*.ts`). What the three do the same way (the debounce after a zoom, the line shape the
-user chose, the time axis' plan) is in `lotChartResolution.ts`; a price per unit is written on the asset's quote scale
+(`lotWac*.ts`, `lotGantt*.ts`, `lotComparison*.ts`). What the three do the same way (the line shape the user chose, the time axis' plan) is in
+`lotChartResolution.ts`, and the debounce after a zoom is `components/charts/resolutionSyncTimer.ts`; a price per unit is written on the asset's quote scale
 through `resolveQbqScale` and `scaleUnitPrice` (`lotWacPriceChartHelpers.ts`).
 The income markers (the «|» on the day a distribution was paid, its tooltip and its event type) are in `lotIncomeMarkers.ts`:
 the WAC chart and the comparison chart give it their own options (the marker's colour, the date's year, the amount's sign)
