@@ -15,6 +15,7 @@ import * as levelHelpers from './levelHelpers';
 import {
     BACKTEST_RETURN_BASIS,
     backtestDeclared,
+    buildActiveMeasures,
     buildConcentration,
     buildCurrentDrawdown,
     buildDivergenceRows,
@@ -344,6 +345,45 @@ describe('buildRiskAdjusted', () => {
 
     it('survives a wave with no KPI at all', () => {
         expect(buildRiskAdjusted([], null)).toEqual({sortino: null, sharpe: null, volatility: null, beta: null});
+    });
+});
+
+describe('buildActiveMeasures', () => {
+    // Invented figures. The difference is over the period and not annualized; tracking error and information ratio are
+    // annualized, so the ratio of the first two is in general not the third, and nothing here derives one from the others.
+    it('reads the three measures of the comparison as the engine sent them', () => {
+        expect(buildActiveMeasures(ok('comparison', {beta: 0.9, active_return: -0.02, tracking_error: 0.04, information_ratio: -0.5}))).toEqual({activeReturn: -0.02, trackingError: 0.04, informationRatio: -0.5});
+    });
+
+    it('keeps an information ratio the engine could not measure as null, and never derives one', () => {
+        const measures = buildActiveMeasures(ok('comparison', {active_return: 0.013, tracking_error: 0, information_ratio: null}));
+        expect(measures?.informationRatio, 'a zero tracking error has no ratio: the frontend must not divide the two figures it has').toBeNull();
+        expect(measures?.trackingError).toBe(0);
+    });
+
+    it('is null without a comparison that answered, or with none of the three figures', () => {
+        expect(buildActiveMeasures(null)).toBeNull();
+        expect(buildActiveMeasures(unavailable('comparison'))).toBeNull();
+        expect(buildActiveMeasures(ok('comparison', {beta: 0.9}))).toBeNull();
+    });
+});
+
+describe('buildHurtRows: the recovery date of the worst fall', () => {
+    const episode = {maximum_drawdown: -0.2, maximum_drawdown_peak_date: '2024-02-01', maximum_drawdown_trough_date: '2024-05-10'};
+
+    it('names the day a recovered fall got back to its peak', () => {
+        const rows = buildHurtRows([ok('drawdown_summary', {...episode, maximum_drawdown_recovery_status: 'recovered', maximum_drawdown_recovery_date: '2024-09-12'})]);
+        expect(rows.find((row) => row.id === 'worst')?.recoveryDate).toBe('2024-09-12');
+    });
+
+    it('has no recovery date while the fall is still open', () => {
+        const rows = buildHurtRows([ok('drawdown_summary', {...episode, maximum_drawdown_recovery_status: 'open', maximum_drawdown_recovery_date: null})]);
+        expect(rows.find((row) => row.id === 'worst')?.recoveryDate).toBeNull();
+    });
+
+    it('has none when the depth came from the KPI, which names no episode, nor on the VaR rows', () => {
+        const rows = buildHurtRows([varResult(DAILY_VAR_INSTANCE, 0.018, 0.024), ok('historical_kpi', {max_drawdown: -0.4})]);
+        expect(rows.map((row) => row.recoveryDate)).toEqual([null, null]);
     });
 });
 
