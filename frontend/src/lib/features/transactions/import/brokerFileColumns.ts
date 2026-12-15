@@ -62,7 +62,7 @@ export function buildBrokerFileColumns({t, selectedFiles, updateFilePlugin, getF
         },
         {
             id: 'status',
-            header: () => 'Status',
+            header: () => t('common.status'),
             cell: (row) => {
                 const status = getFileStatus(row);
                 const variant = status === 'parsed' ? 'success' : status === 'stale' ? 'warning' : status === 'error' ? 'error' : 'default';
@@ -83,7 +83,7 @@ export function buildBrokerFileColumns({t, selectedFiles, updateFilePlugin, getF
         },
         {
             id: 'size',
-            header: () => 'Size',
+            header: () => t('uploads.fileSize'),
             cell: (row) => ({type: 'size', bytes: row.size_bytes}) as const,
             type: 'size',
             sortable: true,

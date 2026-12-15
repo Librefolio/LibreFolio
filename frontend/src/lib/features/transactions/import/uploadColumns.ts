@@ -33,7 +33,7 @@ export function buildPendingFileColumns({t, brokers, renamePendingFile, onFileBr
         },
         {
             id: 'size',
-            header: () => 'Size',
+            header: () => t('uploads.fileSize'),
             cell: (row) => formatBytes(row.file.size),
             type: 'text',
             sortable: false,
@@ -67,7 +67,7 @@ export function buildPendingFileColumns({t, brokers, renamePendingFile, onFileBr
         },
         {
             id: 'status',
-            header: () => 'Status',
+            header: () => t('common.status'),
             cell: (row) => {
                 if (row.status === 'error') return {type: 'badge', text: row.errorMessage ?? 'Error', variant: 'error'} as const;
                 if (row.status === 'uploading') return {type: 'badge', text: t('common.loading'), variant: 'warning'} as const;

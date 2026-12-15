@@ -406,7 +406,7 @@ export function createReportSetFlow({t, brokers, pendingFiles}: ReportSetFlowDep
             formData.append('file', file);
             formData.append('broker_id', String(set.brokerId));
             formData.append('batch_id', set.batchId);
-            const result = await trySave(() => axiosInstance.post(`/api/v1/brokers/import/upload`, formData), {toast: false, fallback: 'Upload failed', prefix: file.name});
+            const result = await trySave(() => axiosInstance.post(`/api/v1/brokers/import/upload`, formData), {toast: false, fallback: t('uploads.uploadFailed'), prefix: file.name});
             if (result.status === 'error') {
                 notify({name: 'tx.import.set.upload_failed', detail: {set: set.key, role: roleCode}, toast: {variant: 'error', message: result.message}});
                 return;

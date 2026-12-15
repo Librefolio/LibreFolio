@@ -114,7 +114,7 @@ export function createUploadFlow({t, brokers, open, ensureImportPlugins}: Upload
             }
             const result = await trySave(() => axiosInstance.post(`/api/v1/brokers/import/upload`, formData), {
                 toast: false,
-                fallback: 'Upload failed',
+                fallback: t('uploads.uploadFailed'),
                 prefix: entry.fileName,
                 onError: (error) => {
                     uploadRefusal = storageLimitNumbersOfError(error) ?? uploadRefusal;

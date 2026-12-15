@@ -639,6 +639,7 @@
     "betaImporter": {
       "help": "Este importador está en beta: ayúdanos a estabilizarlo.",
       "totals": "Los totales del bróker pueden no cuadrar mientras falte esa fila."
-    }
+    },
+    "previewFailedFallback": "Error en la vista previa"
   }
 }

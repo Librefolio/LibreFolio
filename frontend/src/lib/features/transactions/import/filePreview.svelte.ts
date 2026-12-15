@@ -43,7 +43,7 @@ export function createFilePreview({zIndex, t}: FilePreviewDeps) {
         } catch (error) {
             if (token === previewRequestToken) {
                 previewData = null;
-                previewError = resolveParseFailureMessage(error, t, 'Preview failed');
+                previewError = resolveParseFailureMessage(error, t, t('importWizard.previewFailedFallback'));
             }
         } finally {
             if (token === previewRequestToken) previewLoading = false;
