@@ -357,11 +357,17 @@ describe('linkChosenEvent', () => {
 
 /**
  * 77 SEL-C: the value of an event, as the window writes it (the designer, 20/11). An event describes the asset, not the
- * portfolio: its value is public, never masked. Up to six decimals (what `AssetEvent.value` keeps), so two candidates a
+ * portfolio: its value is public, never masked. Every digit it has (DF-8: `AssetEvent.value` keeps 15 significant digits), so two candidates a
  * fraction apart never read the same where the user chooses; a SPLIT's value is a ratio, with no currency.
  */
 describe('eventValueHtml', () => {
-    it('a dividend: the value with its currency, up to six decimals', () => {
+    it('DF-8: two candidates apart in the 7th decimal read apart, and a split keeps every digit of its ratio', () => {
+        expect(eventValueHtml({type: 'DIVIDEND', value: '0.1234567', currency: 'USD'})).toMatch(/0[.,]1234567</);
+        expect(eventValueHtml({type: 'DIVIDEND', value: '0.1234568', currency: 'USD'})).toMatch(/0[.,]1234568</);
+        expect(eventValueHtml({type: 'SPLIT', value: '1.123456789', currency: 'USD'})).toMatch(/1[.,]123456789:1/);
+    });
+
+    it('a dividend: the value with its currency, every decimal it has', () => {
         const html = eventValueHtml({type: 'DIVIDEND', value: '0.2449', currency: 'USD'});
         expect(html).toContain('USD');
         expect(html).toMatch(/0[.,]2449/);
