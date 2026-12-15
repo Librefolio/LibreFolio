@@ -327,7 +327,8 @@
       "late": "Late",
       "graceSummary": "(+{days}d grace → ∞)",
       "gracePeriodTitle": "Late Interest — Grace Period",
-      "graceTotalDays": "Total days:"
+      "graceTotalDays": "Total days:",
+      "eventValueSignificantDigits": "At most {max} significant digits"
     },
     "probe": {
       "history": "History",
