@@ -1021,16 +1021,21 @@ Row = Dict[str, str]
 Line = Tuple[int, Row]
 
 _EXCLUDED_MESSAGES = {
-    "no_counterpart": "{n} riviä ilman vastinetta toisessa tiedostossa: niitä ei tuoda.",
-    "ambiguous": "{n} riviä, joita ei voitu yhdistää yksiselitteisesti: niitä ei tuoda.",
-    "not_yet_settled": "{n} kauppaa maksetaan tilitiedoston viimeisen päivän jälkeen: ne tulevat seuraavassa tuonnissa.",
-    "outside_cash_coverage": "{n} kauppaa maksettiin ennen tilitiedoston ensimmäistä päivää: niitä ei tuoda.",
-    "status": "{n} riviä ei ole toteutunut tai kirjattu, eikä niiden tilaa tunneta: niitä ei tuoda. Jos ne ovat oikeita tapahtumia, avaa issue GitHubissa, jotta tapaus voidaan käsitellä:",
-    "unknown_type": "{n} riviä on tuntematonta tyyppiä: niitä ei tuoda.",
-    "invalid": "{n} riviä on virheellisiä: niitä ei tuoda.",
-    "superseded": "{n} riviä korvattiin uudemmalla tiedostolla, joka kattaa samat päivät.",
+    "no_counterpart": "Rows with no counterpart in the other file, not imported: {n}.",
+    "ambiguous": "Rows that match no single row of the other file, not imported: {n}.",
+    "not_yet_settled": "Trades paid after the last day of the cash statement: {n}. They come with the next import.",
+    "outside_cash_coverage": "Trades paid before the first day of the cash statement, not imported: {n}.",
+    "status": "Rows that are not executed or booked, with a status the importer does not know, not imported: {n}. If they are real movements, open an issue on GitHub so that the case can be handled:",
+    "unknown_type": "Rows of an unknown type, not imported: {n}.",
+    "invalid": "Invalid rows, not imported: {n}.",
+    "superseded": "Rows replaced by a newer file that covers the same days: {n}.",
 }
-_EXCLUDED_COMMENT = "Nämä rivit eivät tule tuontiin. Jos jokin niistä pitää paikkansa, lisää se käsin."
+_EXCLUDED_COMMENT = "These rows are not imported. If one of them is a real movement, add it by hand."
+# Where adding a row by hand would double it: it comes with a later import, or another file already holds its days.
+_EXCLUDED_COMMENTS = {
+    "not_yet_settled": "These trades come with the next import, once the cash statement shows their payment. Do not add them by hand.",
+    "superseded": "A newer file covers the same days and is used instead. There is nothing to add.",
+}
 
 
 def _evidence(title: str, comment: str, lines: Sequence[Line], columns: Sequence[Tuple[str, str]]) -> BRIMEvidence:
@@ -1049,9 +1054,9 @@ def _row_evidence(lines: Sequence[Line], comment: str) -> List[BRIMEvidence]:
     cash = [line for line in lines if line[1].get("cash:Saaja/Maksaja")]
     tables = []
     if custody:
-        tables.append(_evidence("Arvopaperitapahtumat", comment, custody, _CUSTODY_EVIDENCE))
+        tables.append(_evidence("Securities transactions", comment, custody, _CUSTODY_EVIDENCE))
     if cash:
-        tables.append(_evidence("Tilitapahtumat", comment, cash, _CASH_EVIDENCE))
+        tables.append(_evidence("Cash transactions", comment, cash, _CASH_EVIDENCE))
     return tables
 
 
@@ -1193,7 +1198,7 @@ class _CombinedParser:
                 self.transactions,
                 self.issues,
                 created,
-                context=f"Palkkio: {label}",
+                context=f"Fee: {label}",
                 broker_id=self.broker_id,
                 asset_id=asset_id,
                 type=TransactionType.FEE,
@@ -1262,7 +1267,7 @@ class _CombinedParser:
 
     def _truth_cash(self, line: int, row: Row) -> None:
         amount = _to_decimal(row["lf_value"]) if row["lf_value"] else None
-        comment = "Pankin ilmoittama saldo päivän lopussa, ennen arvopaperitiedoston jaksoa."
+        comment = "The balance the bank states at the end of the day, before the period of the securities file."
         evidence = _row_evidence([(line, row)], comment) if row["cash:Saaja/Maksaja"] else []
         self.truth_cash[date.fromisoformat(row["lf_checkpoint"])] = _TruthCash(zone=row["lf_zone"], amount=amount, reason=row["lf_reason"], evidence=evidence)
 
@@ -1280,7 +1285,7 @@ class _CombinedParser:
     def _verification(self, line: int, row: Row) -> None:
         amount = _to_decimal(row["lf_value"])
         self._required(line, amount)
-        comment = "Pankin ilmoittama saldo päivän lopussa: sitä verrataan LibreFolioon, mutta sen perusteella ei korjata."
+        comment = "The balance the bank states at the end of the day: it is compared with LibreFolio, and nothing is corrected from it."
         evidence = _row_evidence([(line, row)], comment) if row["cash:Saaja/Maksaja"] else []
         self.verifications.append(BRIMVerification(as_of=date.fromisoformat(row["lf_checkpoint"]), cash=[BRIMTruthCash(currency=row["lf_currency"] or CURRENCY, amount=amount)], evidence=evidence))
 
@@ -1327,7 +1332,7 @@ class _CombinedParser:
                 # Known and safe to leave out (W-B85): no notice, a log line; the rows stay in the set's accounting.
                 logger.info("Danske Bank rows left out without a notice", reason=reason, count=len(lines))
                 continue
-            message = _EXCLUDED_MESSAGES.get(reason, "{n} riviä jätettiin pois.").format(n=len(lines))
+            message = _EXCLUDED_MESSAGES.get(reason, "Rows left out: {n}.").format(n=len(lines))
             # A trade not settled yet is no problem: it arrives with the next import (only settled rows, N74): a note. The other
             # reasons ask the user to look.
             severity = "info" if reason == "not_yet_settled" else "warning"
@@ -1335,35 +1340,36 @@ class _CombinedParser:
             if reason in _REPORTED_EXCLUSIONS:
                 # Unknown (W-B85): the wizard shows the link «open an issue on GitHub» under this warning.
                 context["report_issue"] = True
-            notices.append(BRIMNotice(severity=severity, code=f"excluded_{reason}", message=message, evidence=_row_evidence(lines, _EXCLUDED_COMMENT), context=context))
+            notices.append(BRIMNotice(severity=severity, code=f"excluded_{reason}", message=message, evidence=_row_evidence(lines, _EXCLUDED_COMMENTS.get(reason, _EXCLUDED_COMMENT)), context=context))
         notices.extend(self._info_notices())
         return notices
 
     def _info_notices(self) -> List[BRIMNotice]:
         notices = []
         if self.deferred:
-            message = f"{len(self.deferred)} tilitapahtumaa on arvopaperitiedoston viimeisen päivän jälkeen: ne tulevat seuraavassa tuonnissa."
-            notices.append(BRIMNotice(severity="info", code="deferred_rows", message=message, evidence=_row_evidence(self.deferred, "Näiden kauppojen arvopaperirivit ovat seuraavassa arvopaperitiedostossa."), context={"count": len(self.deferred)}))
+            message = f"Cash movements after the last day of the securities file: {len(self.deferred)}. They come with the next import."
+            notices.append(BRIMNotice(severity="info", code="deferred_rows", message=message, evidence=_row_evidence(self.deferred, "The securities rows of these trades are in the next securities file."), context={"count": len(self.deferred)}))
         if self.mismatched:
-            message = f"{len(self.mismatched)} yhdistetyssä kaupassa nimi ei täsmää tilitapahtuman nimeen: tarkista ne."
-            comment = "Päivä, summa ja suunta täsmäävät, joten rivit yhdistettiin. Nimi on kuitenkin eri, joten tarkista, että kyse on samasta kaupasta."
+            message = f"Matched trades whose names differ: {len(self.mismatched)}. Check them."
+            comment = "Date, amount and direction match, so the rows were matched. The names differ, though: check that it is the same trade."
             notices.append(BRIMNotice(severity="warning", code="name_mismatch", message=message, evidence=_row_evidence(self.mismatched, comment), context={"count": len(self.mismatched)}))
         if self.discarded:
-            message = f"{len(self.discarded)} omistusmäärää ei voitu päätellä luotettavasti tiedostoista: niitä ei käytetä täsmäytyksessä."
-            comment = "Rivi olisi kertonut omistuksen määrän, mutta lähellä on muita kauppoja tai pois jätettyjä rivejä samalla arvopaperilla."
+            message = f"Holding quantities the files cannot prove reliably, not used to check the holdings: {len(self.discarded)}."
+            comment = "The row would have stated the quantity held, but the same security has other trades, or rows left out, close by."
             proofs = sorted({row["lf_proof"] for _, row in self.discarded})
             notices.append(BRIMNotice(severity="info", code="proof_discarded", message=message, evidence=_row_evidence(self.discarded, comment), context={"count": len(self.discarded), "proofs": proofs}))
         broken = sorted(day for day, truth in self.truth_cash.items() if truth.reason == "balance_chain_broken")
         if broken:
-            message = "Tilitiedoston saldot eivät täsmää tapahtumien kanssa: saldoja käytetään vain vertailuun, ei korjauksiin."
+            message = "The balances of the cash statement do not add up with its movements: they are only compared, never used for a correction."
             notices.append(BRIMNotice(severity="warning", code="balance_chain_broken", message=message, context={"dates": [day.isoformat() for day in broken]}))
         if self.split_trades:
-            message = f"{len(self.split_trades)} kaupan summasta erotettiin palkkio omaksi kulukseen, joka on liitetty kauppaan."
-            comment = "Määrä × kurssi selittää summan: kauppa kirjattiin määrä × kurssi -arvoon ja erotus palkkioksi. Kassa ei muutu."
-            notices.append(BRIMNotice(severity="info", code="danske_trade_charges_split", message=message, evidence=_row_evidence(self.split_trades, comment), context={"count": len(self.split_trades)}))
+            count = len(self.split_trades)
+            subject = "1 trade: the commission inside its amount became a Fee of its own, linked to the trade." if count == 1 else f"{count} trades: the commission inside their amount became a Fee of its own, linked to each trade."
+            comment = "Quantity × price explains the amount: the trade is recorded at quantity × price, and the difference is its commission."
+            notices.append(BRIMNotice(severity="info", code="danske_trade_charges_split", message=f"{subject} Your cash does not change.", evidence=_row_evidence(self.split_trades, comment), context={"count": count}))
         if self.deposits:
-            message = f"{len(self.deposits)} hyvitystä kirjattiin talletuksiksi, koska osakesäästötilille voi tallettaa vain rahaa: tarkista ne."
-            notices.append(BRIMNotice(severity="info", code="deposit_assumed", message=message, evidence=_row_evidence(self.deposits, "Maksajan nimi ei ole tunnettu tapahtumatyyppi, joten rivi on tulkittu talletukseksi."), context={"count": len(self.deposits)}))
+            message = f"Credits recorded as deposits, because only money can be paid into an equity savings account: {len(self.deposits)}. Check them."
+            notices.append(BRIMNotice(severity="info", code="deposit_assumed", message=message, evidence=_row_evidence(self.deposits, "The payer's name is not a known kind of movement, so the row was read as a deposit."), context={"count": len(self.deposits)}))
         return notices
 
 
@@ -1399,8 +1405,8 @@ def _charges_todo(tx_index: int, line: int, row: Row, tx_type: TransactionType, 
     # Quantity × price does not explain the sum (``_trade_split``): the price is not in euros, or it is zero. The file
     # cannot say the commission, so the todo proposes no amount (project 66, P2c).
     suggestions = [
-        "Kurssi voi olla muussa valuutassa kuin euroissa, joten palkkiota ei voi laskea tiedostosta.",
-        "Tarkat luvut ovat kauppavahvistuksessa: avaa tapahtuma verkkopankissa.",
+        "The price may be in a currency other than the euro, so the file cannot say the commission.",
+        "The exact figures are on the trade confirmation: open the transaction in your online bank.",
     ]
     context: Dict[str, Any] = {
         "row": line,
@@ -1409,19 +1415,20 @@ def _charges_todo(tx_index: int, line: int, row: Row, tx_type: TransactionType, 
         "compare_nominal": False,
         "split_hint": "trade_charges",
         "split_suggestions": suggestions,
+        "split_suggestion_codes": ["price_currency_unknown", "trade_confirmation"],
         # What the UI's wording reads (``importWizard.brimNotice.danske_trade_charges_included``, project 66): the
-        # security and the direction of the trade, so the note shows in the user's language instead of Finnish.
+        # security and the direction of the trade, so the note shows in the user's language.
         "name": name,
         "type": tx_type.value,
     }
-    verb = "osto" if tx_type == TransactionType.BUY else "myynti"
-    comment = "Pankki ilmoittaa vain kokonaissumman: palkkiosarake on aina 0, joten palkkio sisältyy summaan. Kassa on oikein; jos haluat seurata palkkioita erikseen, jaa rivi."
+    subject = "purchase" if tx_type == TransactionType.BUY else "sale"
+    comment = "The bank states only the total: the fee column is always 0, so the commission is inside the amount. The cash is right; to track fees separately, split the row."
     return BRIMFieldTodo(
         tx_index=tx_index,
         field="cash",
         severity="warning",
         reason_code="danske_trade_charges_included",
-        message=f"Rivi {line}: {verb} {name} — summa sisältää palkkion.",
+        message=f"Row {line}: {subject} of {name} — the amount includes the commission.",
         context=context,
         evidence=_row_evidence([(line, row)], comment),
     )
@@ -1430,24 +1437,24 @@ def _charges_todo(tx_index: int, line: int, row: Row, tx_type: TransactionType, 
 def _demerger_todo(tx_index: int, line: int, row: Row, *, new_line: bool) -> BRIMFieldTodo:
     name = row["custody:Sijoituskohde"]
     if new_line:
-        comment = "Jakautuminen on verotuksessa neutraali: vanhan osakkeen hankintameno jaetaan uusille osakkeille Verohallinnon ilmoittamassa suhteessa. Tiedosto ei kerro hankintamenoa."
+        comment = "A demerger is tax neutral: the cost of the old share is divided among the new ones in the ratio the Finnish Tax Administration announces. The file does not state the cost."
         return BRIMFieldTodo(
             tx_index=tx_index,
             field="cost_basis_override",
             severity="blocker",
             reason_code="demerger",
-            message=f"Rivi {line}: jakautumisessa saatu {name} — anna hankintameno kappaletta kohden.",
-            context={"row": line},
+            message=f"Row {line}: {name} received in a demerger — enter the cost per unit.",
+            context={"row": line, "name": name},
             evidence=_row_evidence([(line, row)], comment),
         )
-    comment = "Vanha rivi poistaa koko omistuksen. LibreFolio ei siirrä sen hankintamenoa uusille riveille: anna uusien rivien hankintameno."
+    comment = "The old row removes the whole holding. LibreFolio does not move its cost to the new rows: enter the cost of the new rows."
     return BRIMFieldTodo(
         tx_index=tx_index,
         field="quantity",
         severity="warning",
         reason_code="demerger_old_leg",
-        message=f"Rivi {line}: {name} poistuu jakautumisessa — sijoitettu pääoma ei pienene automaattisesti.",
-        context={"row": line},
+        message=f"Row {line}: {name} leaves in a demerger — the invested capital does not go down by itself.",
+        context={"row": line, "name": name},
         evidence=_row_evidence([(line, row)], comment),
     )
 
@@ -1496,7 +1503,8 @@ class DanskeBankBrokerProvider(BRIMProvider):
         # 1.1.0 — trades dated with the trade date, Kauppapäivä; truths in operation-date terms (B-52).
         # 1.2.0 — a trade whose sum quantity × price explains is booked at quantity × price with its commission as a linked FEE;
         #         the tax of a withdrawal is linked to it (project 66, P2c).
-        return "1.2.0"
+        # 1.2.1 — the notes of the plugin are in English, worded by their codes; the demerger todos name their security.
+        return "1.2.1"
 
     @property
     def test_file_pattern(self) -> Optional[str]:
