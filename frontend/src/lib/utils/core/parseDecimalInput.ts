@@ -183,6 +183,10 @@ export interface DecimalDigitCounts {
  *  (`backend/app/db/real_decimal.py`), past which it refuses the value with `significantDigitsExceeded` (B-48). */
 export const REAL_SIGNIFICANT_DIGITS = 15;
 
+/** «No cap on the decimal places» for a field's `maxFractionDigits` (DF-8, 15/12/2026): a quantity, an amount, a price
+ *  or an event value keeps every decimal place within its 15 significant digits, so only those are limited. */
+export const NO_DECIMAL_CAP = Number.POSITIVE_INFINITY;
+
 /**
  * The digits of a canonical decimal (the form `normalizeDecimalInput` returns) as the backend counts them
  * (`backend/app/db/precision.py`, `_digit_counts`): leading integer zeros and trailing fraction zeros are no digits of the
@@ -218,6 +222,99 @@ export function decimalDigitCounts(value: string): DecimalDigitCounts | null {
     return {integerDigits, fractionDigits: end, stripped: negative && !zero ? `-${magnitude}` : magnitude, significantDigits};
 }
 
+// ─── 15 significant digits, half-even (DF-8) ─────────────────────────────────────────────────────────────────────────
+
+/** `numerator / denominator` rounded half-even to an integer; both positive. */
+function divideHalfEven(numerator: bigint, denominator: bigint): bigint {
+    const quotient = numerator / denominator;
+    const twiceRemainder = (numerator % denominator) * 2n;
+    if (twiceRemainder > denominator || (twiceRemainder === denominator && quotient % 2n === 1n)) return quotient + 1n;
+    return quotient;
+}
+
+/** An integer `coefficient × 10^-scale` as plain text: no exponent, no trailing zeros in the fraction, `0` for zero. */
+function plainDecimal(coefficient: bigint, scale: number): string {
+    if (coefficient === 0n) return '0';
+    const digits = coefficient.toString().padStart(scale + 1, '0');
+    const integer = digits.slice(0, digits.length - scale);
+    const fraction = digits.slice(digits.length - scale).replace(/0+$/, '');
+    return fraction === '' ? integer : `${integer}.${fraction}`;
+}
+
+/**
+ * `numerator / denominator` (both positive) as plain decimal text: exact when it has at most 15 significant digits, else
+ * rounded half-even at its 15th (DF-8, the developer's decision of 15/12/2026; the backend's `round_to_significant`).
+ * `1 / 3` is `0.333333333333333`, `1 / 8` stays `0.125`, and a carry ends on a round value (`9.9999999999999999` → `10`).
+ * The one home of that rounding in the frontend: a computed value (the form's amount from a unit price), an inverted
+ * rate and a pasted value past 15 digits all go through it.
+ */
+export function ratioToSignificantDigits(numerator: bigint, denominator: bigint): string {
+    if (numerator === 0n) return '0';
+    // The quotient lies in [10^(power-1), 10^(power+1)) for the difference of the digit counts: one comparison picks it.
+    let power = numerator.toString().length - denominator.toString().length;
+    const atLeast = power >= 0 ? numerator >= denominator * 10n ** BigInt(power) : numerator * 10n ** BigInt(-power) >= denominator;
+    if (!atLeast) power -= 1;
+    const scale = REAL_SIGNIFICANT_DIGITS - 1 - power;
+    if (scale >= 0) return plainDecimal(divideHalfEven(numerator * 10n ** BigInt(scale), denominator), scale);
+    return plainDecimal(divideHalfEven(numerator, denominator * 10n ** BigInt(-scale)) * 10n ** BigInt(-scale), 0);
+}
+
+/** A canonical decimal (`decimalDigitCounts` reads it) as a sign and `coefficient × 10^-scale`, or null. */
+function scaledDecimal(value: string): {negative: boolean; coefficient: bigint; scale: number} | null {
+    const counts = decimalDigitCounts(value);
+    if (counts === null) return null;
+    const negative = counts.stripped.startsWith('-');
+    const [integer, fraction = ''] = (negative ? counts.stripped.slice(1) : counts.stripped).split('.');
+    return {negative, coefficient: BigInt(`${integer}${fraction}`), scale: fraction.length};
+}
+
+/**
+ * A canonical decimal rounded half-even at its 15th significant digit (DF-8, the backend's `round_to_significant`):
+ * `{value, rounded}`. A value of 15 significant digits or fewer comes back as it is, `rounded` false
+ * (`0.02600996`); one of more is rounded (`1.000000000000000001` → `1`, `rounded` true). Null for any other text. For
+ * a value read from a file, never for one the user types (D2: that one is refused, not rounded).
+ */
+export function roundToSignificantDigits(value: string): {value: string; rounded: boolean} | null {
+    const counts = decimalDigitCounts(value);
+    if (counts === null) return null;
+    if (counts.significantDigits <= REAL_SIGNIFICANT_DIGITS) return {value, rounded: false};
+    const scaled = scaledDecimal(value)!;
+    const magnitude = ratioToSignificantDigits(scaled.coefficient, 10n ** BigInt(scaled.scale));
+    return {value: scaled.negative ? `-${magnitude}` : magnitude, rounded: true};
+}
+
+/** How a cut value rounds a tie, by Intl's names: `halfEven` (to the even digit, the backend's rounding of a stored value)
+ *  or `halfExpand` (away from zero, what `toLocaleString` and every amount the app shows do). */
+export type DecimalRounding = 'halfEven' | 'halfExpand';
+
+/**
+ * A canonical decimal rounded to `places` decimals, on its text, padded to exactly `places`, never through a float. A tie
+ * goes as `rounding` says: `12.345`, 2 → `12.34` half-even, `12.35` half-expand; `0.995`, 2 → `1.00` either way. Null for
+ * any other text or a bad count of places.
+ */
+export function roundToDecimalPlaces(value: string, places: number, rounding: DecimalRounding): string | null {
+    const scaled = scaledDecimal(value);
+    if (scaled === null || !Number.isInteger(places) || places < 0) return null;
+    let coefficient = scaled.coefficient;
+    if (scaled.scale <= places) {
+        coefficient *= 10n ** BigInt(places - scaled.scale);
+    } else {
+        const divisor = 10n ** BigInt(scaled.scale - places);
+        coefficient = rounding === 'halfEven' ? divideHalfEven(coefficient, divisor) : (coefficient * 2n + divisor) / (divisor * 2n);
+    }
+    const digits = coefficient.toString().padStart(places + 1, '0');
+    const text = places === 0 ? digits : `${digits.slice(0, digits.length - places)}.${digits.slice(digits.length - places)}`;
+    return scaled.negative && coefficient !== 0n ? `-${text}` : text;
+}
+
+/** `1 / value` of a canonical decimal above 0, at 15 significant digits half-even (an FX rate read the other way round),
+ *  or null for zero, a negative value or any other text. */
+export function inverseToSignificantDigits(value: string): string | null {
+    const scaled = scaledDecimal(value);
+    if (scaled === null || scaled.negative || scaled.coefficient === 0n) return null;
+    return ratioToSignificantDigits(10n ** BigInt(scaled.scale), scaled.coefficient);
+}
+
 /** Whether `value`, as typed (locale separators accepted), has more than `max` significant digits; false for a blank or
  *  a text that is no decimal: other checks own those (B-48). */
 export function exceedsSignificantDigits(value: string | null | undefined, max: number): boolean {
@@ -241,13 +338,16 @@ function decimalPlaces(value: string): number {
  */
 export function stepDecimalValue(value: string, delta: number, step = 1): string {
     const normalized = normalizeDecimalInput(value);
-    const current = Number(normalized);
-    const base = Number.isFinite(current) ? normalized : '0';
-    const places = Math.max(decimalPlaces(base), decimalPlaces(String(step)));
-    const scale = 10 ** places;
-    const scaled = Math.round(Number(base) * scale) + Math.round(delta * step * scale);
-    const next = scaled / scale;
-    return places === 0 ? String(next) : next.toFixed(places);
+    const base = Number.isFinite(Number(normalized)) ? normalized : '0';
+    // DF-8: the value is read on its text, never through a float — `0.0000000001234567` stepped by 1 keeps its 16
+    // decimals, which `Math.round(Number(base) * 10^16)` (past 2^53) did not. The step is a float the caller gives
+    // (±1 × 10^k, or 0.5): its shortest text is the step itself.
+    const moveText = String(Math.abs(delta * step));
+    const move = /[eE]/.test(moveText) ? (expandScientificNotation(moveText) ?? '0') : moveText;
+    const places = Math.max(decimalPlaces(base), decimalPlaces(move));
+    const current = exactScaledInteger(base, places) ?? 0n;
+    const magnitude = exactScaledInteger(move, places) ?? 0n;
+    return formatScaledInteger(delta * step < 0 ? current - magnitude : current + magnitude, places);
 }
 
 function exactScaledInteger(value: string, places: number): bigint | null {
