@@ -239,7 +239,22 @@
       "demerger_old_leg": "Row {row}: {name} leaves in a demerger — the invested capital does not go down by itself.",
       "values_rounded": "{count, plural, one {# value} other {# values}} had more than 15 significant digits and {count, plural, one {was} other {were}} rounded to the 15th digit.",
       "no_valid_transactions": "No valid transactions found in file",
-      "row_discarded_quantity": "Row {row}: discarded quantity for {type}"
+      "row_discarded_quantity": "Row {row}: discarded quantity for {type}",
+      "dividend_without_ticker_as_interest": "Row {row}: the dividend «{name}» has no ticker, so it is recorded as Interest.",
+      "reward_without_units": "Row {row}: the reward «{name}» of {date}, worth {amount}, has no crypto amount to credit, so it is not imported. If you received it, add it by hand as a Reward.",
+      "investimental_cash_estimated": "Order {order}: the last fill has a zero value, so the cash is estimated as price times volume.",
+      "investimental_fill_mismatch": "Order {order}: the executed quantity times the price does not give the executed amount. Check this trade against your statement.",
+      "investimental_several_days": "Order {order}: filled on several days ({days}). It is imported as one trade on {date}.",
+      "investimental_fee_unreadable": "Order {order}: the fee cannot be read from the order log, because it rises on a fill. No fee is imported: check it against your statement.",
+      "intesa_no_securities_movements": "No securities movement to import was found. Is this a current-account file?",
+      "intesa_snapshot_no_date": "The snapshot has no quote date, so today’s date is used for the opening rows.",
+      "intesa_snapshot_no_cash": "The snapshot shows no cash, so no opening deposit is created.",
+      "intesa_snapshot_no_cost": "«{name}»: the snapshot gives no tax cost, so the Adjustment is created without a cost.",
+      "intesa_snapshot_empty": "The holdings snapshot shows no position and no cash.",
+      "ca_no_account_neutral": "{count, plural, one {# operation precedes} other {# operations precede}} the account statement: {count, plural, one {it is} other {they are}} imported with neutral cash (a deposit for each purchase, a withdrawal for each redemption).",
+      "crypto_fee_as_adjustment": "Row {row}: a fee paid in {currency} is recorded as an Adjustment.",
+      "fee_refunds_as_interest": "{count, plural, one {# fee refund was} other {# fee refunds were}} imported as interest («Fee refund»): money given back from a fee, so it counts in the profit and loss.",
+      "ca_no_account_export": "No account export: the cash is the dossier’s own (coupons and redemptions), not compared with the bank."
     },
     "evidenceRowsTitle": "Source rows",
     "evidenceRowCount": "{n} rows",
@@ -416,7 +431,9 @@
         "not_yet_settled": "not settled yet",
         "outside_cash_coverage": "settled before the cash statement starts",
         "superseded": "replaced by another file that covers the same days",
-        "reservation": "reserved, not booked"
+        "reservation": "reserved, not booked",
+        "no_account": "before the account statement starts",
+        "in_gap": "in a gap of the account statement"
       },
       "downloadCombined": "Download the combined file",
       "warning": {
@@ -518,7 +535,9 @@
       "defaultPluginNote": "Read as the {plugin} set, not with the broker's default plugin ({defaultPlugin}). To change it, use “Read as” or a file's ⋮ menu.",
       "alsoRecognisedBy": "{file} is also recognised by: {plugins}",
       "partlySelectedBlocks": "Parse is disabled while a set is only partly selected: select the whole set or deselect it.",
-      "ungroupedBlocks": "Parse is disabled while a selected file can be read only with its set but is not in one: {files}. Upload all the exports of the set again together, in one go, then select the set — or deselect the file."
+      "ungroupedBlocks": "Parse is disabled while a selected file can be read only with its set but is not in one: {files}. Upload all the exports of the set again together, in one go, then select the set — or deselect the file.",
+      "optionalRole": "Optional: {role} ({ext})",
+      "uploadOptional": "Add this export"
     },
     "parseDetail": {
       "sourceRow": "File line",
@@ -620,7 +639,10 @@
       "demerger": "A demerger is tax neutral: the cost of the old share is divided among the new ones in the ratio the tax administration announces. The file does not state the cost.",
       "demerger_old_leg": "The old row removes the whole holding. LibreFolio does not move its cost to the new rows: enter the cost of the new rows.",
       "danske_trade_charges_included": "The bank states only the total: the fee column is always 0, so the commission is inside the amount. The cash is right; to track fees separately, split the row.",
-      "values_rounded": "The file value has more than 15 significant digits: the stored value is rounded to the 15th digit, half to even."
+      "values_rounded": "The file value has more than 15 significant digits: the stored value is rounded to the 15th digit, half to even.",
+      "ca_no_account_neutral": "No account file covers these days, so the money of each row cannot be seen. Each purchase has an equal deposit and each redemption an equal withdrawal, on the same day: the cash never goes below zero and the account’s opening balance corrects the rest. Coupons are imported net.",
+      "fee_refunds_as_interest": "The file declares these fees as given back («Återbetalning … avgift»): each one is an interest of type «Fee refund».",
+      "ca_no_account_export": "Only the securities export is loaded. Add the account export to compare the cash with the bank."
     },
     "notesCount": "{n, plural, one {# note} other {# notes}}",
     "noNotices": "No warnings or notes",

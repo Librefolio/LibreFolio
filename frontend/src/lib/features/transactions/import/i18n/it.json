@@ -239,7 +239,22 @@
       "demerger_old_leg": "Riga {row}: {name} esce in una scissione — il capitale investito non scende da solo.",
       "values_rounded": "{count, plural, one {# valore ha} other {# valori hanno}} più di 15 cifre significative ed {count, plural, one {è stato arrotondato} other {sono stati arrotondati}} alla 15ª cifra.",
       "no_valid_transactions": "Nessuna transazione valida trovata nel file",
-      "row_discarded_quantity": "Riga {row}: quantità scartata per {type}"
+      "row_discarded_quantity": "Riga {row}: quantità scartata per {type}",
+      "dividend_without_ticker_as_interest": "Riga {row}: il dividendo «{name}» non ha un ticker, quindi è registrato come Interesse.",
+      "reward_without_units": "Riga {row}: il premio «{name}» del {date}, del valore di {amount}, non ha una quantità di cripto da accreditare, quindi non è importato. Se l’hai ricevuto, aggiungilo a mano come Premio.",
+      "investimental_cash_estimated": "Ordine {order}: l’ultimo eseguito ha valore zero, quindi la cassa è stimata come prezzo per volume.",
+      "investimental_fill_mismatch": "Ordine {order}: la quantità eseguita per il prezzo non dà l’importo eseguito. Controlla questa operazione sul tuo estratto.",
+      "investimental_several_days": "Ordine {order}: eseguito in più giorni ({days}). È importato come un’unica operazione del {date}.",
+      "investimental_fee_unreadable": "Ordine {order}: la commissione non si legge dal registro degli ordini, perché sale a un eseguito. Nessuna commissione è importata: controllala sul tuo estratto.",
+      "intesa_no_securities_movements": "Non è stato trovato nessun movimento di titoli da importare. È un file del conto corrente?",
+      "intesa_snapshot_no_date": "Nella situazione patrimoniale non c’è la data delle quotazioni, quindi per le righe di apertura si usa la data di oggi.",
+      "intesa_snapshot_no_cash": "Nella situazione patrimoniale non c’è liquidità, quindi non si crea nessun deposito di apertura.",
+      "intesa_snapshot_no_cost": "«{name}»: nella situazione patrimoniale non c’è il costo fiscale, quindi la Rettifica si crea senza costo.",
+      "intesa_snapshot_empty": "La situazione patrimoniale non mostra né posizioni né liquidità.",
+      "ca_no_account_neutral": "{count, plural, one {# operazione è precedente} other {# operazioni sono precedenti}} all’estratto conto: {count, plural, one {è importata} other {sono importate}} con cassa neutra (un deposito per ogni acquisto, un prelievo per ogni rimborso).",
+      "crypto_fee_as_adjustment": "Riga {row}: una commissione pagata in {currency} è registrata come Rettifica.",
+      "fee_refunds_as_interest": "{count, plural, one {# rimborso di commissioni è stato importato} other {# rimborsi di commissioni sono stati importati}} come interesse («Fee refund»): sono soldi restituiti da una commissione, quindi contano nel profitto e perdita.",
+      "ca_no_account_export": "Nessun export del conto: la cassa è quella del solo dossier (cedole e rimborsi), non confrontata con la banca."
     },
     "evidenceRowsTitle": "Righe del file",
     "evidenceRowCount": "{n} righe",
@@ -416,7 +431,9 @@
         "not_yet_settled": "non ancora regolate",
         "outside_cash_coverage": "regolate prima dell'inizio dell'estratto",
         "superseded": "sostituite da un altro file che copre gli stessi giorni",
-        "reservation": "prenotate, non contabilizzate"
+        "reservation": "prenotate, non contabilizzate",
+        "no_account": "precedente all’inizio dell’estratto conto",
+        "in_gap": "in un buco dell’estratto conto"
       },
       "downloadCombined": "Scarica il combinato",
       "warning": {
@@ -518,7 +535,9 @@
       "defaultPluginNote": "Letto come set {plugin}, non col plugin predefinito del broker ({defaultPlugin}). Per cambiarlo usa «Letto come» o il menu ⋮ di un file.",
       "alsoRecognisedBy": "{file} è riconosciuto anche da: {plugins}",
       "partlySelectedBlocks": "Analizza è disattivato finché un set è spuntato solo in parte: spunta tutto il set o togli la spunta.",
-      "ungroupedBlocks": "Analizza è disattivato finché è spuntato un file che si legge solo con il suo set ma non è in nessun set: {files}. Ricarica insieme, in un solo invio, tutti gli export del set, poi spunta il set; oppure togli la spunta al file."
+      "ungroupedBlocks": "Analizza è disattivato finché è spuntato un file che si legge solo con il suo set ma non è in nessun set: {files}. Ricarica insieme, in un solo invio, tutti gli export del set, poi spunta il set; oppure togli la spunta al file.",
+      "optionalRole": "Facoltativo: {role} ({ext})",
+      "uploadOptional": "Aggiungi questo export"
     },
     "parseDetail": {
       "sourceRow": "Riga del file",
@@ -620,7 +639,10 @@
       "demerger": "Una scissione è fiscalmente neutra: il costo della vecchia azione si ripartisce tra le nuove nel rapporto comunicato dall'amministrazione fiscale. Il file non indica il costo.",
       "demerger_old_leg": "La vecchia riga toglie l'intera posizione. LibreFolio non sposta il suo costo sulle nuove righe: inserisci il costo delle nuove righe.",
       "danske_trade_charges_included": "La banca indica solo il totale: la colonna delle spese è sempre 0, quindi la commissione è dentro l'importo. La cassa è giusta; per tracciare le spese a parte, dividi la riga.",
-      "values_rounded": "Il valore del file ha più di 15 cifre significative: il valore salvato è arrotondato alla 15ª cifra, al pari più vicino in caso di parità."
+      "values_rounded": "Il valore del file ha più di 15 cifre significative: il valore salvato è arrotondato alla 15ª cifra, al pari più vicino in caso di parità.",
+      "ca_no_account_neutral": "Nessun file del conto copre questi giorni, quindi i soldi di ogni riga non si vedono. Ogni acquisto ha un deposito uguale e ogni rimborso un prelievo uguale, nello stesso giorno: la cassa non scende sotto zero e il saldo iniziale del conto corregge il resto. Le cedole sono importate nette.",
+      "fee_refunds_as_interest": "Il file dichiara queste commissioni come restituite («Återbetalning … avgift»): ognuna è un interesse di tipo «Fee refund».",
+      "ca_no_account_export": "È caricato solo l’export dei titoli. Aggiungi l’export del conto per confrontare la cassa con la banca."
     },
     "notesCount": "{n, plural, one {# nota} other {# note}}",
     "noNotices": "Nessun avviso né nota",

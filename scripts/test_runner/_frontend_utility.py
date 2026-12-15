@@ -365,6 +365,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/i18n/csvImportStatusKeys.test.ts",
             "src/lib/i18n/brimDateUnreadableKeys.test.ts",
             "src/lib/i18n/brimDanskeNoticeKeys.test.ts",
+            "src/lib/features/transactions/brimMaskedAmountNotices.test.ts",
             "src/lib/i18n/frameKeys.test.ts",
             "src/lib/features/support/supportLinks.test.ts",
             "src/lib/features/settings/settingsTabs.test.ts",
