@@ -32,7 +32,7 @@ One call of `calculate()`:
    the requested start and ends on the requested end date.
 4. **Inputs.** It loads the prices, `quote_base_quantity`, currencies, types and classifications of the held assets,
    and preloads the FX rates in one `unit_rate_steps()` call (`_preload_fx_rates()`: each currency's windows of days,
-   read as steps; the map answers on the asked days only).
+   read as steps; the map answers on the asked days only). The prices load [from each asset's anchor](#price-anchor).
 5. **Costs and cash.** It computes the average cost of every position (`compute_average_costs()` over
    `build_cost_positions()`), one `AssetPriceSeries` per held asset (`build_asset_price_series()`) and the native cash
    (`compute_native_cash()`).
@@ -59,6 +59,29 @@ turns it into `INVALID_SPLIT_RATIO`.
   while the daily states run from `date_from` (t=0 for the Dashboard) — or of `date_from` when it is not named.
 - `internal_asset_transfers` lists each linked TRANSFER of a security between two brokers of the scope, with its value
   on arrival and the cost the sender moved: the Performance table's transfer split (`contributions.py`).
+
+### ⚓ The Price Anchor {: #price-anchor }
+
+`_load_price_rows()` reads an asset's prices from its anchor up to the end of
+the range: the last close on or before the day before the asset's first movement, in the scope or on the outside leg of
+a transfer. No reading of the replay is older. An asset is valued from its first movement on, and the oldest reading is
+the day before a position's day (the one-day change of the summary). A row without a close is no observation, so the
+anchor is the close behind it. An asset with no close before that day loads from that day.
+
+- One query per `OR_TERMS_PER_QUERY` assets, each with its anchor as a scalar subquery on the `(asset_id, date)` index,
+  plain columns (open, high and low only with the candles).
+- The cache fingerprint of the prices still reads every row (`_compute_price_fingerprint()`): an edit to an old price
+  is a new key.
+- The price API (`assets/price_query.py`: charts, exports, «MAX») reads its own rows and keeps the whole history.
+- `AssetMarks` answers an asset's price from the day before its first movement: an earlier day may have none, and no
+  position is held then.
+- The anchor's row makes no day dirty: an asset's quotes count from its first movement on
+  ([Dirty Days](recomputed_days.md#dirty-days)).
+
+!!! example "An asset bought years after its first quote"
+
+    An ETF is quoted every working day from 2015, and the user buys it on 5 March 2024. The engine reads its rows from
+    4 March 2024, the anchor, whatever period the page asks: the nine years of quotes before the purchase are never read.
 
 ### 🪟 Views over a Window {: #views-window }
 

@@ -29,25 +29,14 @@ from backend.app.services.financial_math.portfolio.contributions import (
     period_return_on_start,
     window_start,
 )
-from backend.app.services.financial_math.returns import change_ratio, cumulative_to_annualized, gain_loss_ratio, net_holding_return
+from backend.app.services.financial_math.returns import cumulative_to_annualized, gain_loss_ratio, holding_day_change_percent, net_holding_return
+from backend.app.services.financial_math.weights import sum_or_none
 
 _ZERO = Decimal("0")
-_HUNDRED = Decimal("100")
-_CENT = Decimal("0.01")
 
 # From the most to the least reliable way a holding is valued: a group takes its least reliable member's, so the row
 # keeps the warning one of its brokers carries.
 _VALUATION_ORDER = ("MARKET_PRICE", "LAST_TRADE_PRICE", "ESTIMATED_AT_COST", "MISSING")
-
-
-def _sum_known(values: Iterable[Decimal | None]) -> Decimal | None:
-    """Σ of the values; None when any is None (a sum with an unknown part is unknown)."""
-    total = _ZERO
-    for value in values:
-        if value is None:
-            return None
-        total += value
-    return total
 
 
 def _sum_present(values: Iterable[Decimal | None]) -> Decimal | None:
@@ -121,7 +110,7 @@ def group_holdings(members: Sequence[HoldingFacts], *, valuation_date: date_type
 
     Quantity, value, cost, unrealized result and the day's change are summed. The result's ratio is Σ result ÷ Σ cost
     (:func:`returns.gain_loss_ratio`, as a row's); the day's change percent Σ change ÷ Σ value the day before
-    (:func:`returns.change_ratio`, with a row's 0.01 floor on the base, in percent to 2 decimals); the average price
+    (:func:`returns.holding_day_change_percent`, a row's own rule); the average price
     Σ(price × quantity) ÷ Σ quantity, total cost over total quantity in the rows' own unit; the net annualized return
     :func:`returns.net_holding_return` on the sums, from the first transaction of the first broker. The price is the
     asset's when the brokers agree, unknown otherwise; the valuation source the least reliable of the members'.
@@ -129,11 +118,11 @@ def group_holdings(members: Sequence[HoldingFacts], *, valuation_date: date_type
     if not members:
         raise ValueError("a group needs at least one holding")
     quantity = sum((member.quantity for member in members), _ZERO)
-    market_value = _sum_known(member.market_value for member in members)
-    cost_basis = _sum_known(member.cost_basis for member in members)
-    gain_loss = _sum_known(member.gain_loss for member in members)
+    market_value = sum_or_none(member.market_value for member in members)
+    cost_basis = sum_or_none(member.cost_basis for member in members)
+    gain_loss = sum_or_none(member.gain_loss for member in members)
 
-    wac_parts = _sum_known(None if member.wac_per_unit is None else member.wac_per_unit * member.quantity for member in members)
+    wac_parts = sum_or_none(None if member.wac_per_unit is None else member.wac_per_unit * member.quantity for member in members)
     wac_per_unit = wac_parts / quantity if wac_parts is not None and quantity != 0 else None
 
     prices = {member.current_price for member in members}
@@ -141,12 +130,9 @@ def group_holdings(members: Sequence[HoldingFacts], *, valuation_date: date_type
     sources = [member.valuation_source for member in members]
     valuation_source = max(sources, key=lambda source: _VALUATION_ORDER.index(source) if source in _VALUATION_ORDER else len(_VALUATION_ORDER))
 
-    change_1d = _sum_known(member.change_1d for member in members)
-    previous_value = _sum_known(member.previous_value for member in members)
-    change_1d_percent = None
-    if change_1d is not None and previous_value is not None and abs(previous_value) > _CENT:
-        ratio = change_ratio(change_1d, previous_value)
-        change_1d_percent = (ratio * _HUNDRED).quantize(_CENT) if ratio is not None else None
+    change_1d = sum_or_none(member.change_1d for member in members)
+    previous_value = sum_or_none(member.previous_value for member in members)
+    change_1d_percent = holding_day_change_percent(change_1d, previous_value)
 
     first_transaction = _earliest(member.first_transaction for member in members)
     annualized = None
@@ -292,15 +278,15 @@ def group_contributions(members: Sequence[ContributionFacts], *, date_from: date
     """
     if not members:
         raise ValueError("a group needs at least one contribution")
-    start_value = _sum_known(member.start_value for member in members)
-    end_value = _sum_known(member.end_value for member in members)
-    unrealized_delta = _sum_known(member.unrealized_delta for member in members)
-    period_pnl = _sum_known(member.period_pnl for member in members)
+    start_value = sum_or_none(member.start_value for member in members)
+    end_value = sum_or_none(member.end_value for member in members)
+    unrealized_delta = sum_or_none(member.unrealized_delta for member in members)
+    period_pnl = sum_or_none(member.period_pnl for member in members)
     realized = _sum_present(member.realized for member in members)
     income = _sum_present(member.income for member in members)
     fees = _sum_present(member.fees for member in members)
     held_at_end = [member for member in members if member.held_at_end]
-    end_cost = _sum_known(member.end_cost for member in held_at_end) if held_at_end else None
+    end_cost = sum_or_none(member.end_cost for member in held_at_end) if held_at_end else None
     is_fully_sold = all(member.is_fully_sold for member in members)
 
     # The general rule, as a row's: on the start value (or the end cost), from the oldest lot still open

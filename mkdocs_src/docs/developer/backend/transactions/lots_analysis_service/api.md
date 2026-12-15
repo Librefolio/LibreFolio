@@ -55,7 +55,7 @@ async def get_lots_analysis(body: LotsAnalysisQuery, ...):
 | `LOT_SUMMARY` | `lots` | One row per lot: scalar metrics, states, custody, current valuation |
 | `GANTT_TOPOLOGY` | `gantt_segments` | Custody fragments for the Gantt lanes |
 | `CUSTODY_HISTORY` | `custody_history` | The custody events only |
-| `EVENT_HISTORY` | `lot_events` | The full lot chronology: openings, splits, transfers, closures |
+| `EVENT_HISTORY` | `lot_events` | The full lot chronology: openings, splits, transfers, closures; each row with the lot's units and unit cost before and after it (`lot_quantity_before` … `lot_unit_cost_after`, see [FX Conversion](fx-conversion.md#what-the-service-converts)) |
 | `VALUE_HISTORY` | `value_history` | Per lot: `open_value`, `proceeds`, `total_value`, `pnl`, `income` |
 | `RETURN_HISTORY` | `return_history` | Per lot: `total_return`, `relative_return`, `income` |
 | `PRICE_HISTORY` | `price_history` | Per lot, the market price over the lot's life; the app does not request it |

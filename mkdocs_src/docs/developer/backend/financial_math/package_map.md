@@ -57,9 +57,10 @@ backend/app/services/financial_math/
 │                            clipped (points_between), the steps of a list of change rows
 │                            (steps_from_rows, Decimals compared with their exponent)
 ├── yield_on_cost.py         Yield on Cost of holdings, replayed from the transaction ledger
-├── weights.py               a share of a total (none on a total ≤ 0), allocation slices (none on a
-│                            sum ≤ 0), gross weights, concentration (largest weight, HHI), N_eff, the
-│                            largest deviation from targets
+├── weights.py               a sum of parts that may be unknown (none if one is), a share of a total
+│                            (none on a total ≤ 0), allocation slices (none on a sum ≤ 0), gross
+│                            weights, concentration (largest weight, HHI), N_eff, the largest
+│                            deviation from targets
 ├── splits.py                stock splits in the ledger: the ADJUSTMENT rows linked to a SPLIT asset
 │                            event (one query), the ids an average-cost replay rescales, the usable-ratio
 │                            rule, the incoming adjustments without a cost that a SPLIT retype must not
@@ -72,16 +73,27 @@ backend/app/services/financial_math/
 │   │                        LotMatchingMethod (FIFO, LIFO)
 │   ├── eligibility.py       eligible_income_quantity(): the quantity held at the end of the cutoff day
 │   │                        (D-1 eligibility), shared with Yield on Cost
-│   └── engine.py            FifoLotEngine, run_fifo_lot_engine(matching_method=…): one queue per
-│                            broker, inflows before outflows within a day
+│   ├── engine.py            FifoLotEngine, run_fifo_lot_engine(matching_method=…): one queue per
+│   │                        broker, inflows before outflows within a day
+│   ├── events.py            FifoEventsMixin: the transactions classified into events, transfer pairs
+│   │                        resolved, and the order of a day's events (_EVENT_PHASES)
+│   └── economics.py         FifoEconomicsMixin: the economic stage after the replay, income and
+│                            asset-linked costs allocated to the lots
 ├── portfolio/               daily portfolio state and the views derived from it
 │   ├── __init__.py          docstring only
 │   ├── models.py            classified transactions, daily states, contributions, results
 │   │                        (PortfolioCalculationResult.marks: the result's AssetMarks)
 │   ├── classifier.py        ScopeAwareTransactionClassifier: internal, external, in transit
 │   ├── daily_state.py       DailyStateBuilder: the daily state vector, without I/O; a position held
-│   │                        only above the dust threshold (_is_held); an asset's mark on a day
-│   │                        (marked_price, MarkedPrice) and the result's price reader (AssetMarks)
+│   │                        only above the dust threshold (_is_held)
+│   ├── daily_state_valuation.py  its valuation half (a mixin): rates and their change days, the days
+│   │                        to recompute, positions and foreign cash valued, the quantity in transit
+│   ├── daily_state_transfers.py  its internal transfers (a mixin): pairs, flows, value, leg capital
+│   ├── marks.py             an asset's mark on a day (marked_price, MarkedPrice) and the result's
+│   │                        price reader (AssetMarks)
+│   ├── allocation_parts.py  an asset's classification by country and sector as steps
+│   │                        (AssetClassification), the share of a day's value each voice gets
+│   ├── cash_pools.py        the pools a deposit, withdrawal or cash transfer draws on
 │   ├── derived_views.py     DerivedViewsBuilder (history, P&L, allocation…, the flows of the period's
 │   │                        simple ROI: build_roi_cash_flows), cost positions
 │   ├── data_quality.py      FX pair slug, configured pair sets, build_data_quality_report()

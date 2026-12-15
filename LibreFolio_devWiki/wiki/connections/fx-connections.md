@@ -76,7 +76,7 @@ graph TD
 | FX API | `backend/app/api/v1/fx/` |
 | FX service / abstract base | `backend/app/services/fx/` |
 | FX providers | `backend/app/services/fx_providers/` |
-| DB model (FxRate, FxConversionRoute) | `backend/app/db/models.py` |
+| DB model (FxRate, FxConversionRoute) | `backend/app/db/models/` |
 | FX pages | `frontend/src/routes/(app)/fx/` |
 | FX components | `frontend/src/lib/features/fx/` |
 | mkdocs | `mkdocs_src/docs/developer/backend/fx/architecture/index.md` |
