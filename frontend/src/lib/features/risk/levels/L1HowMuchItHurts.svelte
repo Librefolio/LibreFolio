@@ -199,6 +199,10 @@
                             {#if row.durationDays != null}
                                 {@render measure($t('risk.levels.l1.duration'), $t('risk.levels.l1.daysCount', {values: {days: row.durationDays}}), `risk-l1-duration-${row.id}`)}
                             {/if}
+                            {#if row.recoveryDate}
+                                <!-- CF-6b: the day the worst fall got back to its peak; no line while it is still open. -->
+                                {@render measure($t('risk.levels.l1.recoveredOn'), formatDay(row.recoveryDate), `risk-l1-recovered-${row.id}`)}
+                            {/if}
                             {#if row.requiredRecovery != null}
                                 <!-- The number that teaches the asymmetry: a 50% fall needs a +100% rise, not a +50% one. -->
                                 {@render measure($t('risk.levels.l1.requiredRecovery'), gainPercent(row.requiredRecovery), `risk-l1-recovery-${row.id}`)}
