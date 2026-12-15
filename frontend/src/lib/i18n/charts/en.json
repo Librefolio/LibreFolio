@@ -34,7 +34,13 @@
     "viewGroup": "Values",
     "viewAbsoluteShort": "Abs",
     "viewPercentageShort": "%",
-    "previewAverage": "Average"
+    "previewAverage": "Average",
+    "timeline": {
+      "today": "today",
+      "zoomOut": "Zoom out",
+      "zoomIn": "Zoom in",
+      "zoomAll": "All"
+    }
   },
   "chartSettings": {
     "title": "Chart Settings",
