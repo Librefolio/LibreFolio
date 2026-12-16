@@ -263,7 +263,7 @@ def legacy_collect_fx_needs(  # noqa: C901 — independent per-analysis fx-need 
                 lot = lots_by_id[fragment.lot_id]
                 fx_resolver.need(lot.currency, fragment.start_date)
 
-    if LotAnalysisType.CUSTODY_HISTORY in analyses or LotAnalysisType.EVENT_HISTORY in analyses:
+    if LotAnalysisType.EVENT_HISTORY in analyses:
         for event in events:
             tx = tx_by_id.get(event.transaction_id)
             if tx is not None:

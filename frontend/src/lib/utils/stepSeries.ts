@@ -31,7 +31,6 @@ export interface StepSpan {
 /** A point of a line of true values, such as the history's MWRR (`mwrr_line`): no steps, the points as they arrive. */
 export interface LinePoint {
     date: string;
-    annualized?: string | null;
     cumulative?: string | null;
 }
 

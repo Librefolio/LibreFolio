@@ -40,7 +40,7 @@ The pure math lives in the [financial math layer](../../financial_math/index.md)
 | `prices.py` | `opening_reference_price()`, a lot's reference price at its opening (see [Reference Price](prices.md#reference-price)); `last_day_without_observation()`, the last day valued at cost, found by bisection (see [Estimated-at-Cost Fallback](estimated-at-cost.md)) |
 | `conversions.py` | `FxRateResolver` and its `read_only_copy()`; `convert_closure()` → `ConvertedClosure` and `need_closure_rates()`; the needs of each view: `collect_fx_needs()`, `collect_performance_fx_needs()`, `needs_market_series()`, `unconvertible_ids()` (see [FX Conversion](fx-conversion.md)) |
 | `economic_events.py` | The engine's income and FEE / TAX inputs (`build_income_economic_events()`, `build_cost_economic_events()`, `build_engine_transactions()`), their outputs (`extract_income_outputs()`, `extract_cost_outputs()`), `WithheldEconomics` / `withheld_economics()`, `map_economic_groups()` (see [Economic Stage](economics.md)) |
-| `histories.py` | The value, return, price, market price and performance histories, their per-day snapshot helpers, `lot_history_end_date()`, `known_realized_pnl()`, `known_cumulative_proceeds()` (see [History Builders](histories.md)) |
+| `histories.py` | The value, return and market price histories, the performance history no analysis calls, their per-day snapshot helpers, `lot_history_end_date()`, `known_realized_pnl()`, `known_cumulative_proceeds()` (see [History Builders](histories.md)) |
 | `change_days.py` | `lot_change_days()`, `analysis_event_dates()`, `history_steps()`, `DayRange`, `price_candidate_days()` (see [Change Days](change-days.md)) |
 | `summary.py` | A lot's figures: `residual_cost()` (also the AI Export's `lot_residual_cost_basis()`), `lot_value()`, `lot_summary_figures()` → `LotSummaryFigures`, which `_build_lot_summaries()` maps |
 | `average_cost_lines.py` | `ALL_BROKERS`, `build_broker_wac_history()`, `build_cumulative_wac_history()`, `average_cost_points()` (see [WAC Lines](histories.md#wac-lines)) |
@@ -64,7 +64,7 @@ The pure math lives in the [financial math layer](../../financial_math/index.md)
 - 🧭 **[Unified Price Resolver](prices.md)** — daily marks, reference price, the `quote_base_quantity` scale
 - 🧮 **[Estimated-at-Cost Fallback](estimated-at-cost.md)** — the days before the first observation
 - 💸 **[Economic Stage](economics.md)** — income, FEE / TAX, net metrics, orphans, degraded pools
-- 🕰️ **[History Builders](histories.md)** — the builders, the performance history, the WAC lines
+- 🕰️ **[History Builders](histories.md)** — the builders, the WAC lines, the performance history
 - 📆 **[Change Days](change-days.md)** — the days a daily series can change on, and the steps
 
 ---

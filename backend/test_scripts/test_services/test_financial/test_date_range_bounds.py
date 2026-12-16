@@ -200,7 +200,7 @@ async def _lots(session: AsyncSession, book: OwnedBook, *, date_to: date | None)
         date_to=date_to,
         target_currency="EUR",
         selected_lot_ids=None,
-        requested_analyses=["VALUE_HISTORY", "PRICE_HISTORY"],
+        requested_analyses=["VALUE_HISTORY", "MARKET_PRICE_HISTORY"],
     )
 
 
@@ -463,8 +463,8 @@ class TestLotsBoundTheRange:
         result = await _lots(session, book, date_to=before + AHEAD)
         after = date.today()
 
-        assert result.value_history and result.price_history, "an open lot must have a value and a price history"
-        last_value, last_price = _last_day(result.value_history), _last_day(result.price_history)
+        assert result.value_history and result.market_price_history, "an open lot must have a value and a price history"
+        last_value, last_price = _last_day(result.value_history), _last_day(result.market_price_history)
         assert last_value <= after + ONE_DAY, f"the value history runs to {last_value}, past tomorrow ({after + ONE_DAY})"
         assert last_price <= after + ONE_DAY, f"the price history runs to {last_price}, past tomorrow ({after + ONE_DAY})"
         assert result.calculation_metadata.computed_date_to in _tomorrows(before, after), f"computed_date_to is {result.calculation_metadata.computed_date_to}, expected tomorrow ({before + ONE_DAY})"
@@ -481,7 +481,7 @@ class TestLotsRangesWithinBoundsAreUnchanged:
         computed_to = result.calculation_metadata.computed_date_to
         assert computed_to in {before, after}, f"computed_date_to is {computed_to}, expected today ({before})"
         assert _last_day(result.value_history) == computed_to
-        assert _last_day(result.price_history) == computed_to
+        assert _last_day(result.market_price_history) == computed_to
 
     @pytest.mark.asyncio
     async def test_past_date_to_is_kept(self, session, book):
@@ -490,7 +490,7 @@ class TestLotsRangesWithinBoundsAreUnchanged:
 
         assert result.calculation_metadata.computed_date_to == book.last_quote
         assert _last_day(result.value_history) == book.last_quote
-        assert _last_day(result.price_history) == book.last_quote
+        assert _last_day(result.market_price_history) == book.last_quote
 
     @pytest.mark.asyncio
     async def test_date_to_tomorrow_is_kept(self, session, book):

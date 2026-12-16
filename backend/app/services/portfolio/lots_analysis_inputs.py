@@ -43,16 +43,6 @@ from backend.app.utils.datetime_utils import latest_range_end
 
 
 @dataclass(frozen=True, slots=True)
-class PerformanceScopeInputs:
-    """The rows of every broker the user can see, for the performance history of a broker filter (read at their edge)."""
-
-    boundary: ScopeBoundaryReading
-    late_legs: list[FifoInputTransaction]
-    split_ratios_by_tx_id: dict[int, Decimal]
-    broker_shorting: dict[int, bool]
-
-
-@dataclass(frozen=True, slots=True)
 class LotsAnalysisInputs:
     """What ``LotsAnalysisService._load_inputs`` reads once, for every replay ``_derive`` makes of it.
 
@@ -91,7 +81,6 @@ class LotsAnalysisInputs:
     unconvertible_event_ids: set[int]
     unconvertible_trade_ids: set[int]
     average_cost_lines: dict[int | str, AverageCost]
-    performance_scope: PerformanceScopeInputs | None
     #: STK-3: where the REWARD units go in every replay of this answer
     reward_allocation: RewardAllocation = RewardAllocation.OWN_LOT
     #: 78 Q: the share each scope broker counts (``native_cash.broker_shares``) when the answer is at the owner's share;
@@ -128,8 +117,7 @@ class LotsAnalysisLoadingMixin:
         """Step 1, «load once»: every input of the analysis that the replay's matching method does not change.
 
         The transactions in the scope (read at its edge), the splits, the prices and the asset's price series, the
-        income and cost rows with the rates they are converted at, the average-cost lines and, for the performance
-        history, the rows of every broker the user can see. A scope with no broker or no transaction answers at once
+        income and cost rows with the rates they are converted at and the average-cost lines. A scope with no broker or no transaction answers at once
         with the empty response, one empty block per matching method asked.
         """
         target_currency = target_currency or await get_effective_base_currency(self.db, user_id)
@@ -284,26 +272,6 @@ class LotsAnalysisLoadingMixin:
                 target_currency=target_currency,
             )
 
-        # The performance history of a broker filter is the position's, over every broker the user can see: its rows are
-        # loaded here, and replayed beside the scope's (``_replay``). A FAILED replay of the scope then does
-        # not draw it, but its rows were read: the load does not wait for the replay.
-        performance_scope: PerformanceScopeInputs | None = None
-        if LotAnalysisType.PERFORMANCE_HISTORY in normalized_analyses and broker_ids is not None:
-            accessible_broker_ids = await self._get_scope_broker_ids(user_id=user_id, broker_ids=None)
-            if accessible_broker_ids != scope_broker_ids:
-                accessible_transactions = await self._load_transactions(asset_id=asset_id, scope_broker_ids=accessible_broker_ids, date_to=actual_to)
-                performance_split_ratios = await self._load_split_ratios(accessible_transactions)
-                # The brokers the user can see have an edge too, for a partner at a broker the user cannot see.
-                performance_boundary = await self._read_at_scope_boundary(accessible_transactions, scope_broker_ids=accessible_broker_ids, price_series=price_series, quote_base_quantity=quote_base_quantity)
-                performance_late_legs = await self._load_late_transfer_legs(performance_boundary.transactions, asset_id=asset_id, scope_broker_ids=accessible_broker_ids, date_to=actual_to)
-                performance_broker_shorting = await self._load_broker_shorting(accessible_broker_ids)
-                performance_scope = PerformanceScopeInputs(
-                    boundary=performance_boundary,
-                    late_legs=performance_late_legs,
-                    split_ratios_by_tx_id=performance_split_ratios,
-                    broker_shorting=performance_broker_shorting,
-                )
-
         return LotsAnalysisInputs(
             asset_id=asset_id,
             asset=asset,
@@ -333,7 +301,6 @@ class LotsAnalysisLoadingMixin:
             unconvertible_event_ids=unconvertible_event_ids,
             unconvertible_trade_ids=unconvertible_trade_ids,
             average_cost_lines=average_cost_lines,
-            performance_scope=performance_scope,
             reward_allocation=reward_allocation,
             ownership_shares=await self._get_ownership_shares(user_id, scope_broker_ids) if apply_ownership_share else None,
         )
