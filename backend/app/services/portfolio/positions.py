@@ -33,6 +33,7 @@ from backend.app.services.financial_math.portfolio.contributions import (
 )
 from backend.app.services.financial_math.portfolio.position_series import acquisitions_from_average_costs, build_position_series
 from backend.app.services.financial_math.returns import (
+    base_100_of_return,
     realized_gain,
 )
 from backend.app.services.financial_math.splits import split_linked_ids
@@ -552,6 +553,7 @@ class PortfolioPositionsMixin:
                             pnl=point.pnl,
                             base=point.base,
                             pnl_percent=point.pnl_percent,
+                            base100=base_100_of_return(point.pnl_percent),
                             valuation_source=getattr(point.valuation_source, "value", point.valuation_source),
                             complete=point.complete,
                         )

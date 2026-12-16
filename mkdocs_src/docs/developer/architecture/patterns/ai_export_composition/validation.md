@@ -17,12 +17,11 @@ login
 → filesystem measurements
 ```
 
-Run the standard tuning audit from the repository root:
+Run the standard audit, the public catalog, from the repository root:
 
 ```bash
 LIBREFOLIO_AI_EXPORT_PROBE_PASSWORD='<local probe password>' \
 pipenv run python backend/test_scripts/diagnostics/ai_export_real_prompt_probe.py \
-  --profile tuning-v2 \
   --manifest-shape slim \
   --normalize-copy-credentials
 ```
@@ -34,14 +33,13 @@ For smoke, targeted, comparison, partial-history, and Task Adequacy workflows, s
 [Probe Workflow & Review](../ai_export_probe_workflow.md) and the project `ai-export-probe-tuning` skill. Always inspect
 the current `--help`; do not copy historical flags without verification.
 
-### 🎛️ The `tuning-v2` Profile
+### 🎛️ The Default Profile, `public-catalog-v1`
 
 - **Scope.** One data-rich user, the full Dashboard scope, one deterministic Broker, one deterministic Asset, and one
   deterministic FX pair.
-- **Periods.** Every non-`all_data` dataset is measured at 3M/6M/1Y across all detail levels; temporal analyses use
-  3M/1Y across all detail levels.
-- **Cohorts.** New semantic datasets are tagged as a separate comparison cohort, so stable V1-to-V2 prompt keys remain
-  honest.
+- **Selections.** The public catalog only: its datasets and analyses, so every measured prompt is one the UI can copy.
+  The internal datasets are pieces of an analysis and are never measured on their own.
+- **Periods.** 3M and 1Y across all detail levels.
 
 ### 🗄️ Data and Output
 

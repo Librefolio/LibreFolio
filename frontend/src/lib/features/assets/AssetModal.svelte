@@ -162,7 +162,7 @@
          * won't be found by the online search). Rendered as amber banners grouped by `kind`;
          * purely informational — never changes behaviour (the user decides via the active toggle).
          */
-        importNotices?: Array<{kind: string; reason: string}>;
+        importNotices?: Array<{kind: string; reason: string; reason_code?: string | null}>;
         /** Asset-global only; contextual creation keeps its existing plain success toast. */
         linkCreatedAsset?: boolean;
         /**

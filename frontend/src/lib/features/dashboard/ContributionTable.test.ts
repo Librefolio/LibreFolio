@@ -224,3 +224,12 @@ describe('ContributionTable — after a new answer the figures move (86 ANIM ste
         await waitFor(() => expect(read(IDS)).toEqual(after), {timeout: 3000});
     });
 });
+
+describe('ContributionTable — compact amounts, whole copies (DF-8h-5)', () => {
+    it('a P&L of 0.0034567 reads its first 2 significant digits; «Copy» takes the whole value', async () => {
+        render(ContributionTable, {positions: [{...position(11, 1), period_pnl: '0.0034567'}]});
+        const cell = rowEl(11, 1).querySelector<HTMLElement>('td[data-column-id="pnl"]')!;
+        await waitFor(() => expect(cell.textContent ?? '').toMatch(/^\s*\+0\.0035\b/));
+        expect(cell.querySelector('[data-copy-text]')?.getAttribute('data-copy-text')).toBe('+0.0034567');
+    });
+});

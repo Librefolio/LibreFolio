@@ -1611,6 +1611,16 @@ def services_dust_threshold(verbose: bool = False, test_names: list = None) -> b
     return run_command(cmd, "Daily state dust threshold tests", verbose=verbose)
 
 
+def services_portfolio_coupon_calendar(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the bonds' coupon calendar, a section of the portfolio report (PF-C5 of release 1.5)."""
+    print_section("Services: Portfolio Coupon Calendar (PF-C5)")
+    print_info("Testing: backend/app/services/portfolio/coupon_calendar.py (build_coupon_calendar, linked_event_days) and PortfolioService.get_report(include_coupon_calendar)")
+    print_info("Tests: owner share, payment days and states, held stretches, FX at the day of each income, quote base, loyalty bonus, redemption apart, the report cache, one engine run, the day after")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial/test_portfolio_coupon_calendar.py", test_names)
+    return run_command(cmd, "Portfolio coupon calendar tests", verbose=verbose)
+
+
 def services_classification_from_profile(verbose: bool = False, test_names: list = None) -> bool:
     """Test that the portfolio engine reads each asset's countries and sectors from the asset profile, per day (project 68, lot D2)."""
     print_section("Services: Classification From Profile (project 68, D2)")
@@ -1646,6 +1656,16 @@ def services_transfer_cost_estimate(verbose: bool = False, test_names: list = No
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial/test_transfer_cost_estimate_grace.py", test_names)
     grace_ok = run_command(cmd, "Transfer cost estimate — data-quality grace", verbose=verbose)
     return engine_ok and grace_ok
+
+
+def services_fifo_income_after_close(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a cash income paid after its broker's position closed goes to the lots of the last day held, within 90 days."""
+    print_section("Services: FIFO Income After Close")
+    print_info("Testing: backend/app/services/financial_math/fifo/eligibility.py (income_cutoff), economics.py (_cash_income_cutoff)")
+    print_info("Tests: lots of the last day held, by the method; units in transit; 90 days in, 91 orphan; linked charges and the free TAX of its day follow it; a FEE, a REWARD and a broker that never held unchanged")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial/test_fifo_income_after_close.py", test_names)
+    return run_command(cmd, "FIFO income after close tests", verbose=verbose)
 
 
 def services_fifo_reward_linked_charge(verbose: bool = False, test_names: list = None) -> bool:
@@ -4271,6 +4291,18 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "portfolio-coupon-calendar",
+        services_portfolio_coupon_calendar,
+        name="Portfolio Coupon Calendar",
+        desc="PF-C5: the report's coupon_calendar section: payment days (state, expected «per te», collected, days from «a»), owner share, held stretches, dollar bond at the rate of each day and a missing rate, quote base other than 100, loyalty bonus at maturity, redemption apart, the two totals, linked events, the report cache (income after «a», profile voices, links, the day after), one engine run",
+        # The file sits in test_financial/, which roi-fifo-utils runs whole: the derived "all"
+        # skips this action so that the file runs once there.
+        in_all=False,
+        # PURE: a private SQLite file under tmp_path per test; no lane database, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "classification-from-profile",
         services_classification_from_profile,
         name="Classification From Profile",
@@ -4315,6 +4347,18 @@ Note: No backend server required.
         # skips this action so that the file runs once there.
         in_all=False,
         # PURE: PortfolioCalculationEngine and PortfolioService on private SQLite files under tmp_path; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "fifo-income-after-close",
+        services_fifo_income_after_close,
+        name="FIFO Income After Close",
+        desc="A DIVIDEND or INTEREST paid when its broker held no lot the day before goes to the lots it held at the end of the last day it held any (ASSET_INCOME_LAST_HOLDINGS), by quantity and by the method (FIFO, LIFO), in both reward views, units in transit counting for the broker they left, when the payment is at most 90 days after that day; at 91 days orphan with ASSET_INCOME_NO_ELIGIBLE_LOTS. The charges linked to it and a free TAX of its day or the day after follow it. Unchanged: lots held the day before, a broker that never held the asset, a lot opened and closed within one day, a free FEE or TAX with no income, a REWARD (its own lot)",
+        # The file sits in test_financial/, which roi-fifo-utils runs whole: the derived "all"
+        # skips this action so that the file runs once there.
+        in_all=False,
+        # PURE: run_fifo_lot_engine on hand-written inputs; no DB, no server, no network.
         isolation="pure",
     )
     add_test(

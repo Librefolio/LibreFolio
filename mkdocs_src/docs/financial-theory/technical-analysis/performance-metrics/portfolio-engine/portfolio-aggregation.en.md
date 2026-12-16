@@ -43,7 +43,7 @@ The engine reports two unrealized figures:
 | Figure | Definition | Where it shows |
 |--------|-----------|----------------|
 | Portfolio unrealized | $\mathrm{UGL}(t) = \mathrm{NAV}(t) - \mathrm{Book}(t)$, securities in transit included | `unrealized_gain_loss` of the portfolio report's summary and history points (`POST /portfolio/report`) and of the AI Export portfolio and broker summaries; [Book Value — Unrealized](book-value.md) |
-| Period unrealized | $\mathrm{MV}(t) - \mathrm{OCB}(t)$ at each period boundary, positions held only | `period_unrealized_gain_loss_start`, `_end`, `_delta` and their split by currency; the Dashboard's **Unrealized change**; the $\Delta\mathrm{UGL}$ of [Period P&L](period-pnl/index.md) and the per-position rows of [§7](period-contribution.md#7-period-contribution) |
+| Period unrealized | $\mathrm{MV}(t) - \mathrm{OCB}(t)$ at each period boundary, positions held only | `period_unrealized_gain_loss_delta` and its split by currency; the Dashboard's **Unrealized change**; the $\Delta\mathrm{UGL}$ of [Period P&L](period-pnl/index.md) and the per-position rows of [§7](period-contribution.md#7-period-contribution) |
 
 They differ only by the securities in transit: on a day when none is travelling, they are equal. A security in transit on a period boundary is in NAV, so in the period P&L, but in no position's state: its part of the result is in the residual of [§7](period-contribution.md#7-period-contribution), not in $\Delta\mathrm{UGL}$.
 

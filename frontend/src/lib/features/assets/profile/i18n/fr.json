@@ -323,6 +323,13 @@
         "failed": "La correction n’a pas été enregistrée",
         "sinceInvalid": "Ce jour ne peut pas être utilisé : il est postérieur à aujourd’hui",
         "valueInvalid": "Cette valeur ne peut pas être enregistrée"
+      },
+      "coupons": {
+        "title": "Coupons",
+        "missing": "Le calendrier ne peut pas être calculé : il manque {voices}.",
+        "amountsMissing": "Les montants pour 100 ne sont pas connus : il manque {voices}.",
+        "referenceNote": "La période se termine le {date} : « prochain » et les jours se comptent à partir de là, comme si c'était aujourd'hui. Un coupon déjà payé reste « payé ».",
+        "loadFailed": "Le calendrier des coupons n'a pas pu être lu."
       }
     }
   }

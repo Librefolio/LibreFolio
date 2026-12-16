@@ -270,6 +270,12 @@ export interface EnumOption {
  *
  * @typeParam T - The row data type
  */
+/** What `DataTable` tells a cell about its column on the visible page (DF-8h-4b). */
+export interface CellContext {
+    /** The decimals the column's numbers of 1 or more show on this page: 0, 1 or 2 (`alignedFractionDigits`). */
+    fractionDigits: number;
+}
+
 export interface ColumnDef<T> {
     /** Unique column identifier */
     id: string;
@@ -277,8 +283,17 @@ export interface ColumnDef<T> {
     /** Column header - string or function for i18n */
     header: string | (() => string);
 
-    /** Cell content renderer */
-    cell: (row: T) => CellContent;
+    /** Cell content renderer. `ctx` is given only to a column with `alignDecimals` (DF-8h-4b). */
+    cell: (row: T, ctx?: CellContext) => CellContent;
+
+    /**
+     * DF-8h-4b (the developer's decision, 15/12/2026): the decimal text of a row's number, for a column whose numbers
+     * line up on the visible page — a quantity, a large amount of a profile. `DataTable` counts once per column on the
+     * rows of the page (`alignedFractionDigits`) and hands the count to `cell` as `ctx.fractionDigits`; the cell pads
+     * each number with `alignedMinFraction`. A list when the cell shows more than one number (a partial lot's `open /
+     * original`); null for a row without a number, or with one privacy masks.
+     */
+    alignDecimals?: (row: T) => string | readonly string[] | null | undefined;
 
     /** Data type for sorting and filtering */
     type: ColumnType;
@@ -591,6 +606,18 @@ export interface DataTableProps<T> {
     onSelectionChange?: (selectedIds: string[]) => void;
     selectedRowId?: string | null;
     onRowClick?: (row: T) => void;
+    /**
+     * Rows reached by the keyboard (PF-C4, PF-D24): every row takes `tabindex="0"`, and Enter or Space on the row itself
+     * does what a click does (`onRowClick`, and the single selection). Off by default: a table's rows stay out of the tab
+     * order unless the page reads them as choices.
+     */
+    focusableRows?: boolean;
+    /**
+     * Rows the caller marks as highlighted (PF-C6: the coupons of a month chosen on a chart), as many as it likes, for as
+     * long as it passes them. Drawn and published (`data-highlighted="true"`) as the one row `navigateToRowId` marks; that
+     * one is still cleared at the user's next action, these only by the caller.
+     */
+    highlightedRowIds?: readonly string[];
     onRowDoubleClick?: (row: T) => void;
     enableActions?: boolean;
     actionsColumnWidth?: string;

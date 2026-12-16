@@ -25,7 +25,8 @@
     import DataTableCellContent from './DataTableCellContent.svelte';
     import DataTableConfirms from './DataTableConfirms.svelte';
     import ContextMenu from '$lib/components/ui/ContextMenu.svelte';
-    import type {BulkAction, ColumnDef, DataTableProps, FilterValue, FooterCellContent, PaginationState, RowAction, SelectionState, SortState} from './types';
+    import {alignedFractionDigits} from '$lib/utils/core/formatFixed';
+    import type {BulkAction, CellContext, ColumnDef, DataTableProps, FilterValue, FooterCellContent, PaginationState, RowAction, SelectionState, SortState} from './types';
     import {compareRowsByColumn, holdRowOrder, matchesColumnFilter, paginateFlat, uniqueRowKeys} from './dataTableLogic';
     import {setTableMotion, TABLE_MOTION_MAX_ROWS} from './TweenedCell.svelte';
     import {createColumnPreferences} from './columnPreferences.svelte';
@@ -45,6 +46,8 @@
         onSelectionChange,
         selectedRowId = null,
         onRowClick,
+        focusableRows = false,
+        highlightedRowIds,
         onRowDoubleClick,
         enableActions = true,
         actionsColumnWidth = '64px',
@@ -157,6 +160,8 @@
 
     // Highlighted row (set by navigateToRowId, cleared on user interaction)
     let highlightedRowId = $state<string | null>(null);
+    /** The rows the caller highlights (`highlightedRowIds`), beside the one of `navigateToRowId`. */
+    const callerHighlighted = $derived(new Set(highlightedRowIds ?? []));
 
     /** Bound on the root `.datatable-container` so `navigateToRowId` can scope
      *  its DOM lookup to this instance only (Bugfix-4 §C15). */
@@ -238,6 +243,24 @@
         const start = pagination.pageIndex * pagination.pageSize;
         return sortedData.slice(start, start + pagination.pageSize);
     });
+    /**
+     * DF-8h-4b: per column with `alignDecimals`, the decimals its numbers show on this page — counted once on the rows of
+     * the page, after the filter, the order and the paging, so it is counted again when any of them changes.
+     */
+    let alignedDigits = $derived.by(() => {
+        const digits = new Map<string, number>();
+        for (const column of columns) {
+            const read = column.alignDecimals;
+            if (read) digits.set(column.id, alignedFractionDigits(paginatedData.flatMap((row) => read(row) ?? [])));
+        }
+        return digits;
+    });
+    /** The context a cell of `column` gets: only a column with `alignDecimals` has one. */
+    function cellContextOf(column: ColumnDef<T>): CellContext | undefined {
+        const digits = alignedDigits.get(column.id);
+        return digits === undefined ? undefined : {fractionDigits: digits};
+    }
+
     /** The rows drawn with their keys: the row's id, or the id with its rank for a second row with the same id. */
     let keyedRows = $derived.by(() => {
         const keys = uniqueRowKeys(paginatedData.map((row) => String(getRowId(row))));
@@ -778,13 +801,24 @@
                             {@const rowId = getRowId(row)}
                             {@const isSelected = rowSelection[rowId]}
                             {@const visibleRowActions = getVisibleRowActions(row)}
+                            {@const isHighlighted = rowId === highlightedRowId || callerHighlighted.has(rowId)}
+                            <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (focusableRows: the row is a choice, PF-D24) -->
                             <tr
                                 data-row-id={rowId}
                                 data-selected={isSelected ? 'true' : 'false'}
-                                data-highlighted={rowId === highlightedRowId ? 'true' : 'false'}
-                                class="{isSelected ? 'selected' : ''} {effectiveSelectionMode === 'single' || onRowClick ? 'clickable' : ''} {rowId === highlightedRowId ? 'highlighted' : ''} {getRowClass?.(row) ?? ''}"
+                                data-highlighted={isHighlighted ? 'true' : 'false'}
+                                class="{isSelected ? 'selected' : ''} {effectiveSelectionMode === 'single' || onRowClick ? 'clickable' : ''} {isHighlighted ? 'highlighted' : ''} {getRowClass?.(row) ?? ''}"
                                 style={getRowStyle?.(row) ?? ''}
+                                tabindex={focusableRows ? 0 : undefined}
                                 onclick={() => {
+                                    if (isRowSelectable && !isRowSelectable(row)) return;
+                                    highlightedRowId = null;
+                                    handleRowClick(row);
+                                }}
+                                onkeydown={(e) => {
+                                    // Only on the row itself: Enter on a button inside it is that button's.
+                                    if (!focusableRows || e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+                                    e.preventDefault();
                                     if (isRowSelectable && !isRowSelectable(row)) return;
                                     highlightedRowId = null;
                                     handleRowClick(row);
@@ -851,7 +885,7 @@
 
                                 <!-- Data cells, keyed by the column: a hidden or moved column takes its cells with it. -->
                                 {#each visibleColumns as column (column.id)}
-                                    {@const cellContent = column.cell(row)}
+                                    {@const cellContent = column.cell(row, cellContextOf(column))}
                                     <td
                                         class="td-data"
                                         class:td-fixed={column.pinned != null}
@@ -1163,6 +1197,13 @@
 
     tbody :global(tr.highlighted) {
         animation: pulse-highlight 0.6s ease-in-out 3;
+    }
+
+    /* A row reached by the keyboard (focusableRows): the focus ring drawn inside the row, meant to stay clear of a fixed
+       cell (not checked by eye yet: the coupon tables, its first users, have none). */
+    tbody tr:focus-visible {
+        outline: 2px solid var(--lf-focus);
+        outline-offset: -2px;
     }
 
     :global(tr.highlighted) td {

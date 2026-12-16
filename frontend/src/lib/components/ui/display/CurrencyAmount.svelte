@@ -18,17 +18,28 @@
 -->
 <script lang="ts">
     import TweenedValue from '$lib/components/ui/TweenedValue.svelte';
-    import {formatCurrencyAmountHtml, formatCurrencyAmountNumber, formatCurrencyCodeHtml, type CurrencyAmountFormatOptions} from '$lib/utils/currency/currencyFormat';
+    import {formatCompactCurrencyAmountHtml, formatCurrencyAmountHtml, formatCurrencyAmountNumber, formatCurrencyCodeHtml, formatExactCurrencyAmountHtml, type CurrencyAmountFormatOptions} from '$lib/utils/currency/currencyFormat';
 
     interface Props {
-        amount: number;
+        /** The amount as a number: the rounded form, or `tweened`. Ignored when `text` is given. */
+        amount?: number;
+        /**
+         * DF-8h-0: the amount as the decimal text the backend sends, drawn from the text, never through a double —
+         * `form` says how: `'compact'` in a table (the whole value in `data-copy-text` when digits were dropped),
+         * `'exact'` in a detail (every digit).
+         */
+        text?: string;
+        form?: 'compact' | 'exact';
         code: string;
         options?: CurrencyAmountFormatOptions;
         /** The amount moves to a new value instead of jumping. */
         tweened?: boolean;
     }
 
-    let {amount, code, options = {}, tweened = false}: Props = $props();
+    let {amount = 0, text, form = 'compact', code, options = {}, tweened = false}: Props = $props();
 </script>
 
-{#if tweened}<span class="currency-amount"><TweenedValue value={amount} format={(v) => formatCurrencyAmountNumber(v, options)} /></span> {@html formatCurrencyCodeHtml(code)}{:else}{@html formatCurrencyAmountHtml(amount, code, options)}{/if}
+{#if text !== undefined && form === 'exact'}{@html formatExactCurrencyAmountHtml(text, code, options)}{:else if text !== undefined}{@html formatCompactCurrencyAmountHtml(text, code, options)}{:else if tweened}<span class="currency-amount"
+        ><TweenedValue value={amount} format={(v) => formatCurrencyAmountNumber(v, options)} /></span
+    >
+    {@html formatCurrencyCodeHtml(code)}{:else}{@html formatCurrencyAmountHtml(amount, code, options)}{/if}

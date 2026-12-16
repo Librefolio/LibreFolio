@@ -17,6 +17,7 @@
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
     import {getTransactionTypeIconUrl} from '../transactionTypeStore';
+    import {transactionTypeName} from '../transactionTypeName';
 
     interface Props {
         change: TxChange;
@@ -26,7 +27,7 @@
 
     let {change, rowRef}: Props = $props();
 
-    const typeLabel = (type: string): string => $t(`transactions.types.${type}`) || type;
+    const typeLabel = (type: string): string => transactionTypeName($t, type);
     const none = $derived($t('transactions.links.none') || 'none');
 </script>
 

@@ -5,7 +5,7 @@
  * translated wording interpolated them as sent, so the import wizard showed «15114.05 EUR». The contract pinned here:
  * every notice wording goes through `brimNoticeValues(context)` (exported by `resolveBrimNotice.ts`), whose params are
  * classified by NAME, never by the string's look:
- *   - money (`amount`, `cash`, `charges`, `nominale`, `delta`) with the context's `currency` → the shared
+ *   - money (`amount`, `cash`, `charges`, `nominale`, `delta`, `delta_abs`) with the context's `currency` → the shared
  *     `formatCurrencyAmountPlain` with its default digits (two, as the app writes money), `personal` (masked under privacy);
  *   - a unit price (`price`) with `currency` → the same formatter, the price digits, `public` (never masked);
  *   - a quantity (`quantity`, `added_quantity`) → the locale number without trailing zeros, never masked
@@ -83,13 +83,14 @@ describe('brimNoticeValues — money params', () => {
     });
 
     it('formats every money name of the contract', () => {
-        const out = values({amount: '1', cash: '2', charges: '3', nominale: '4', delta: '5', currency: 'EUR'});
+        const out = values({amount: '1', cash: '2', charges: '3', nominale: '4', delta: '5', delta_abs: '6', currency: 'EUR'});
         for (const [name, n] of [
             ['amount', 1],
             ['cash', 2],
             ['charges', 3],
             ['nominale', 4],
             ['delta', 5],
+            ['delta_abs', 6],
         ] as const)
             expect(out[name], name).toBe(`${en(n)} € 🇪🇺 EUR`);
     });
@@ -124,10 +125,10 @@ describe('brimNoticeValues — money params', () => {
 });
 
 describe('brimNoticeValues — prices and quantities', () => {
-    it('writes a unit price with the price digits and leaves it visible under privacy (public)', () => {
+    it('writes a unit price with every digit (DF-8h-5b) and leaves it visible under privacy (public)', () => {
         setPrivacyEnabled(true);
         const out = values({price: '0.0034573', currency: 'EUR'});
-        expect(out.price).toBe(`${en(0.0034573, 2, 6)} € 🇪🇺 EUR`);
+        expect(out.price).toBe(`${en(0.0034573, 2, 7)} € 🇪🇺 EUR`);
         expect(out.price).not.toContain(PRIVACY_PLACEHOLDER);
     });
 

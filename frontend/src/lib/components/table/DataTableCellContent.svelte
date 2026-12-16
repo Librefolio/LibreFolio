@@ -9,6 +9,7 @@
     import {t} from '$lib/i18n';
     import {formatBytes} from '$lib/utils/files/upload';
     import {decimalArrowStep, normalizeDecimalInput} from '$lib/utils/core/parseDecimalInput';
+    import {floatDecimalText} from '$lib/utils/core/formatFixed';
     import {ExternalLink, ImageIcon} from 'lucide-svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -100,7 +101,7 @@
             inputmode="decimal"
             autocomplete="off"
             class="cell-editable-number"
-            value={cellContent.value ?? ''}
+            value={cellContent.value == null ? '' : (floatDecimalText(cellContent.value) ?? '')}
             placeholder={cellContent.placeholder ?? ''}
             oninput={(e) => {
                 const typed = e.currentTarget.value;
@@ -128,7 +129,7 @@
                 if (!Number.isFinite(num)) return;
                 if (cellContent.min !== undefined && num < cellContent.min) num = cellContent.min;
                 if (cellContent.max !== undefined && num > cellContent.max) num = cellContent.max;
-                e.currentTarget.value = String(num);
+                e.currentTarget.value = floatDecimalText(num) ?? '';
                 cellContent.onchange(num);
             }}
             onkeydown={(e) => {
@@ -142,7 +143,7 @@
                 if (!Number.isFinite(num)) return;
                 if (cellContent.min !== undefined && num < cellContent.min) num = cellContent.min;
                 if (cellContent.max !== undefined && num > cellContent.max) num = cellContent.max;
-                e.currentTarget.value = String(num);
+                e.currentTarget.value = floatDecimalText(num) ?? '';
                 cellContent.onchange(num);
             }}
             onclick={(e) => e.stopPropagation()}

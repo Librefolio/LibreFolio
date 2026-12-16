@@ -82,7 +82,8 @@ class RiskScenarioLocalizedText(RootModel[Dict[str, str]]):
 class RiskHistoricalReplayDefaults(StrictModel):
     start: Optional[date] = None
     end: Optional[date] = None
-    missing_history_policy: RiskScenarioMissingHistoryPolicy = RiskScenarioMissingHistoryPolicy.MANUAL_PROXY_OR_EXCLUDE
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    missing_history_policy: RiskScenarioMissingHistoryPolicy = Field(RiskScenarioMissingHistoryPolicy.MANUAL_PROXY_OR_EXCLUDE, exclude=True)
     composition_policy: Literal["current_buy_and_hold"] = "current_buy_and_hold"
 
     @model_validator(mode="after")
@@ -151,10 +152,11 @@ class RiskHypotheticalShockLimits(StrictModel):
 
 
 class RiskScenarioBase(StrictModel):
-    schema_version: Literal[RISK_SCENARIO_SCHEMA_VERSION]
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    schema_version: Literal[RISK_SCENARIO_SCHEMA_VERSION] = Field(exclude=True)
     id: str = Field(..., min_length=1, max_length=80)
     kind: RiskScenarioKind
-    tags: List[str] = Field(default_factory=list, max_length=12)
+    tags: List[str] = Field(default_factory=list, max_length=12, exclude=True)
     name: RiskScenarioLocalizedText
     description: RiskScenarioLocalizedText
 
@@ -187,16 +189,18 @@ class RiskScenarioBase(StrictModel):
 class RiskHistoricalReplayScenario(RiskScenarioBase):
     kind: Literal[RiskScenarioKind.HISTORICAL_REPLAY] = Field(json_schema_extra={"enum": ["historical_replay"]})
     defaults: RiskHistoricalReplayDefaults
-    editable: RiskHistoricalReplayEditable = Field(default_factory=RiskHistoricalReplayEditable)
-    limits: RiskHistoricalReplayLimits = Field(default_factory=RiskHistoricalReplayLimits)
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    editable: RiskHistoricalReplayEditable = Field(default_factory=RiskHistoricalReplayEditable, exclude=True)
+    limits: RiskHistoricalReplayLimits = Field(default_factory=RiskHistoricalReplayLimits, exclude=True)
 
 
 class RiskHypotheticalShockScenario(RiskScenarioBase):
     kind: Literal[RiskScenarioKind.HYPOTHETICAL_SHOCK] = Field(json_schema_extra={"enum": ["hypothetical_shock"]})
-    allowed_dimensions: List[RiskScenarioDimension] = Field(..., min_length=1, max_length=3)
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    allowed_dimensions: List[RiskScenarioDimension] = Field(..., min_length=1, max_length=3, exclude=True)
     defaults: RiskHypotheticalShockDefaults
-    editable: RiskHypotheticalShockEditable = Field(default_factory=RiskHypotheticalShockEditable)
-    limits: RiskHypotheticalShockLimits = Field(default_factory=RiskHypotheticalShockLimits)
+    editable: RiskHypotheticalShockEditable = Field(default_factory=RiskHypotheticalShockEditable, exclude=True)
+    limits: RiskHypotheticalShockLimits = Field(default_factory=RiskHypotheticalShockLimits, exclude=True)
 
     @field_validator("allowed_dimensions")
     @classmethod
@@ -232,21 +236,24 @@ RiskScenarioDefinition = Annotated[
 
 class RiskScenarioCatalogEntry(StrictModel):
     source: RiskScenarioSource
-    source_file: str
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    source_file: str = Field(exclude=True)
     scenario: RiskScenarioDefinition
 
 
 class RiskScenarioCatalogWarning(StrictModel):
     code: str = Field(..., min_length=1, max_length=80, pattern=r"^[a-z][a-z0-9_]*$")
-    source_file: str
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    source_file: str = Field(exclude=True)
     message: str
 
 
 class RiskGeographyGroupDefinition(StrictModel):
-    schema_version: Literal[RISK_SCENARIO_SCHEMA_VERSION]
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    schema_version: Literal[RISK_SCENARIO_SCHEMA_VERSION] = Field(exclude=True)
     id: str = Field(..., min_length=1, max_length=80)
     name: RiskScenarioLocalizedText
-    members: List[str] = Field(..., min_length=1, max_length=300)
+    members: List[str] = Field(..., min_length=1, max_length=300, exclude=True)
 
     @field_validator("id")
     @classmethod
@@ -284,7 +291,8 @@ class RiskScenarioCatalogStatus(StrictModel):
 class RiskScenarioCatalogResponse(StrictModel):
     items: List[RiskScenarioCatalogEntry] = Field(default_factory=list)
     geography_groups: List[RiskGeographyGroupDefinition] = Field(default_factory=list)
-    status: RiskScenarioCatalogStatus
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    status: RiskScenarioCatalogStatus = Field(exclude=True)
     warnings: List[RiskScenarioCatalogWarning] = Field(default_factory=list)
 
 

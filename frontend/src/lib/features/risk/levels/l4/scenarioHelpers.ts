@@ -23,6 +23,8 @@ type ScenarioCatalog = {items?: unknown[]; geography_groups?: {id: string}[] | n
 export interface ScenarioOption {
     value: string;
     label: string;
+    /** What the scenario is about, in the reader's language (CF-6b); empty when the catalogue says nothing. */
+    description: string;
     /** Defaults the preset carries, already flattened to scalars. */
     start?: string;
     end?: string;
@@ -77,6 +79,7 @@ export function replayOptions(catalog: ScenarioCatalog, language: string): Scena
             {
                 value: scenario.id,
                 label: localized(scenario.name, language) || scenario.id,
+                description: localized(scenario.description, language),
                 start: scalar(scenario.defaults?.start),
                 end: scalar(scenario.defaults?.end),
             },
@@ -88,7 +91,7 @@ export function shockOptions(catalog: ScenarioCatalog, language: string): Scenar
     return (catalog?.items ?? []).flatMap((entry) => {
         const parsed = schemas.RiskHypotheticalShockScenario.safeParse((entry as {scenario?: unknown})?.scenario);
         if (!parsed.success) return [];
-        return [{value: parsed.data.id, label: localized(parsed.data.name, language) || parsed.data.id}];
+        return [{value: parsed.data.id, label: localized(parsed.data.name, language) || parsed.data.id, description: localized(parsed.data.description, language)}];
     });
 }
 

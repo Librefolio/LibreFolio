@@ -76,6 +76,13 @@ async function commitChargedBuy(page: Page, brokerId: number, assetId: number, m
     return {brokerId, buyId, feeId, taxId};
 }
 
+/** The height at which an element's middle is drawn. */
+async function centreY(element: Locator): Promise<number> {
+    const box = await element.boundingBox();
+    if (box === null) throw new Error('centreY: the element is not drawn');
+    return box.y + box.height / 2;
+}
+
 /** Open /transactions at `query` and wait until every load wave is in. */
 async function openTable(page: Page, query: string): Promise<void> {
     await navigateTo(page, `/transactions${query}`);
@@ -121,6 +128,10 @@ test.describe('Transactions table — linked charges folded under their parent',
         await expectFolded(page, c);
 
         const badge = txRow(page, c.buyId).getByTestId(`tx-charges-badge-${c.buyId}`);
+        // The badge sits level with the type icon beside it, not on the icon's baseline.
+        const icon = txRow(page, c.buyId).getByTestId(`tx-type-icon-${c.buyId}`);
+        await expect.poll(async () => Math.abs((await centreY(badge)) - (await centreY(icon)))).toBeLessThanOrEqual(1.5);
+
         await badge.click();
 
         await expect(badge).toHaveAttribute('data-expanded', 'true');

@@ -14,7 +14,7 @@
     import {_} from '$lib/i18n';
     import {onMount, untrack} from 'svelte';
     import {assetRowActions} from './assetActions';
-    import type {ColumnDef} from '$lib/components/table/types';
+    import type {CellContext, ColumnDef} from '$lib/components/table/types';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
     import YieldOnCostCell from './YieldOnCostCell.svelte';
@@ -23,16 +23,17 @@
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
     import {makePositionKey} from '$lib/features/dashboard/positionKey';
     import BrokerBadgeStack from '$lib/components/ui/display/BrokerBadgeStack.svelte';
-    import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
-    import {priceFractionDigits} from '$lib/utils/core/formatFixed';
-    import {maskableQuantity} from '$lib/utils/privacy/maskable';
+    import type {CurrencyAmountFormatOptions} from '$lib/utils/currency/currencyFormat';
+    import {tweenedAmountCell} from '$lib/components/table/tweenedCells';
+    import {alignedMinFraction, floatDecimalText} from '$lib/utils/core/formatFixed';
+    import {formatCompactQuantityHtml} from '$lib/utils/core/quantityHtml';
+    import {shouldMaskAmount} from '$lib/utils/privacy/maskable';
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
     import {attachOverflowMarqueeToDescendants} from '$lib/actions/scrollOnOverflow';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {safeDecimal, safeNumber, safeScalar, safeString} from '$lib/types';
     import {formatPercent} from '$lib/utils/core/formatPercent';
-    import {uiLocale} from '$lib/stores/app/uiLocale';
     import {SIGN_TEXT} from '$lib/theme/toneClasses';
 
     interface Holding {
@@ -66,12 +67,9 @@
             window_start: string;
             window_end: string;
             first_pair_transaction_date?: string | (string | null)[] | null;
-            gross_income_transaction_count?: number;
             gross_income_per_unit?: {code: string; amount: string} | ({code: string; amount: string} | null)[] | null;
-            net_zero?: boolean;
             fx?: Array<{
                 purpose: 'income' | 'wac';
-                requested_date: string;
                 rate_date: string;
                 from_currency: string;
                 to_currency: string;
@@ -176,11 +174,15 @@
         return {type: 'custom' as const, component: TweenedCell, props: {value, format, jumpKey: displayCurrency, class: `tabular-nums ${classes}`}};
     }
 
+    /** An amount of the table, animated and compact, its whole value to copy (DF-8h-3/5, `tweenedAmountCell`). */
+    function amountCell(value: number, opts: CurrencyAmountFormatOptions = {}, classes = '') {
+        return tweenedAmountCell(value, displayCurrency, opts, classes);
+    }
+
     function signedAmountCell(value: number | null) {
         if (value == null) return '—';
         const classes = value > 0 ? SIGN_TEXT.portfolio.gain : value < 0 ? SIGN_TEXT.portfolio.loss : SIGN_TEXT.portfolio.zero;
-        const showSign = value !== 0;
-        return figureCell(value, (shown) => formatCurrencyAmountPlain(shown, displayCurrency, {showSign}), `font-medium ${classes}`);
+        return amountCell(value, {showSign: value !== 0}, `font-medium ${classes}`);
     }
 
     function percentChangeCell(value: number | null) {
@@ -189,15 +191,25 @@
         return figureCell(value, (shown) => formatPercent(shown, {scale: 100}), `font-medium ${classes}`);
     }
 
-    /** A position quantity, up to the 10 decimals a quantity keeps (C-97c); masked under privacy (D5′), an em dash when absent. */
-    function formatQuantity(value: number | null): string {
-        return value == null ? '—' : maskableQuantity(value.toLocaleString(uiLocale(), {minimumFractionDigits: 0, maximumFractionDigits: 10}));
+    /**
+     * A position quantity, compact, its whole value to copy, its decimals lined up with the page (DF-8h-4b, `ctx`);
+     * masked under privacy (D5′), with its 📈 marker; an em dash when absent.
+     */
+    function quantityCell(value: number | null, ctx?: CellContext) {
+        const text = value == null ? null : floatDecimalText(value);
+        if (text === null) return '—';
+        const minFraction = ctx === undefined ? 0 : alignedMinFraction(text, ctx.fractionDigits);
+        return {type: 'html' as const, html: `${formatCompactQuantityHtml(text, {masked: true, minFraction})} 📈`};
     }
 
-    /** A price per unit, public: the decimals its first 4 significant digits need, at least 2, so a price under a cent is not 0.00 (C-97c). The decimals are the new price's, kept while it moves. */
+    /** What the quantity column lines up (DF-8h-4b): nothing while privacy masks it. */
+    function quantityAlignText(value: number | null): string | null {
+        return value == null || shouldMaskAmount() ? null : floatDecimalText(value);
+    }
+
+    /** A price per unit, public, compact: 2 decimals, or the first 2 significant digits of a price under 1 (DF-8h-3). */
     function unitPriceCell(value: number) {
-        const {min, max} = priceFractionDigits(value);
-        return figureCell(value, (shown) => formatCurrencyAmountPlain(shown, displayCurrency, {minFraction: min, maxFraction: max, sensitivity: 'public'}));
+        return amountCell(value, {sensitivity: 'public'});
     }
 
     function label(key: string, fallback: string): string {
@@ -451,7 +463,7 @@
                 resizable: true,
                 sortable: true,
                 getValue: (row) => row.currentValue ?? 0,
-                cell: (row) => (row.currentValue == null ? '—' : figureCell(row.currentValue, (shown) => formatCurrencyAmountPlain(shown, displayCurrency))),
+                cell: (row) => (row.currentValue == null ? '—' : amountCell(row.currentValue)),
             },
             {
                 id: 'weight',
@@ -477,7 +489,8 @@
                 resizable: true,
                 sortable: true,
                 getValue: (row) => row.quantity ?? 0,
-                cell: (row) => `${formatQuantity(row.quantity)} 📈`,
+                cell: (row, ctx) => quantityCell(row.quantity, ctx),
+                alignDecimals: (row) => quantityAlignText(row.quantity),
             },
             {
                 id: 'price',

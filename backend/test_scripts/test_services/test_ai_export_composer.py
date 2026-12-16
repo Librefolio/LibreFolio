@@ -32,7 +32,7 @@ from backend.app.services.ai_export.composer import (
     UnsupportedDetailLevelError,
 )
 from backend.app.services.ai_export.datasets.catalog import build_dataset_registry
-from backend.app.services.ai_export.datasets.spec import DatasetRegistry, DatasetSpec, build_all_data_dataset
+from backend.app.services.ai_export.datasets.spec import DatasetRegistry, DatasetSpec
 from backend.app.services.ai_export.dependencies import BuildContext, RequiredComponentBuildError
 
 
@@ -112,18 +112,18 @@ class TestComposeDataset:
     @pytest.mark.asyncio
     async def test_required_component_returning_empty_payload_stays_included_as_success(self):
         # Binding semantics: a required component with genuinely empty (but
-        # successfully built) data - e.g. fx.direct_exposure with no foreign
+        # successfully built) data - e.g. fx.exposure_base_quote with no foreign
         # currency positions - is a valid success and remains a section; it is
         # not "not-applicable" at this layer (that decision belongs to a future,
         # higher-level applicability check, not the composer).
         def _empty(context, deps):
             return _ListPayload(items=[])
 
-        registry = ComponentRegistry([_component("fx.direct_exposure", builder=_empty, domain=Domain.FX, output_model=_ListPayload)])
-        dataset = _dataset("fx.ds", required=("fx.direct_exposure",), domain=Domain.FX)
+        registry = ComponentRegistry([_component("fx.exposure_base_quote", builder=_empty, domain=Domain.FX, output_model=_ListPayload)])
+        dataset = _dataset("fx.ds", required=("fx.exposure_base_quote",), domain=Domain.FX)
         context = BuildContext(registry, request_id="req-1")
         composition = await Composer().compose_dataset(dataset, context, detail_level=DetailLevel.STANDARD)
-        assert [section.component_id for section in composition.sections] == ["fx.direct_exposure"]
+        assert [section.component_id for section in composition.sections] == ["fx.exposure_base_quote"]
         assert composition.sections[0].payload == {"items": []}
         assert context.diagnostics == []
 
@@ -334,7 +334,7 @@ class TestFoundationCatalogComposition:
         foundation_dataset_registry: DatasetRegistry,
         foundation_analysis_registry,
     ):
-        assert len(foundation_dataset_registry) == 42
+        assert len(foundation_dataset_registry) == 12
         assert len(foundation_analysis_registry) == 13
 
 
@@ -342,85 +342,9 @@ def test_production_component_registry_contains_only_real_specs():
     registry = build_component_registry()
 
     # D5 (plan 68): asset.profile is the 68th component (before D5: 67)
-    assert len(registry) == 72
+    assert len(registry) == 69
     assert registry.canonical_order == tuple(spec.component_id for spec in ALL_FOUNDATION_COMPONENTS)
     assert all(registry.get(component_id).output_model is not FoundationComponentPayload for component_id in registry.canonical_order)
-
-
-class TestAllDataRequirednessPreservationEndToEnd:
-    """Item 2 (architecture review round 2): `all_data` composition preserves
-    per-component requiredness end-to-end through the composer - an optional
-    component that fails to build is omitted without failing the whole
-    `all_data` export, while a required component that fails still fails
-    closed."""
-
-    @pytest.mark.asyncio
-    async def test_optional_component_failure_within_all_data_is_omitted_not_fatal(self):
-        def _ok(context, deps):
-            return _Payload(value=1)
-
-        def _failing(context, deps):
-            raise RuntimeError("optional source unavailable")
-
-        registry = ComponentRegistry(
-            [
-                _component("portfolio.required_a", builder=_ok),
-                _component("portfolio.required_b", builder=_ok),
-                _component("portfolio.optional_only", builder=_failing),
-            ]
-        )
-        source_required_only = _dataset("portfolio.required_ds", required=("portfolio.required_a",))
-        source_mixed = _dataset("portfolio.mixed_ds", required=("portfolio.required_b",), optional=("portfolio.optional_only",))
-        all_data = build_all_data_dataset(
-            dataset_id="portfolio.all_data",
-            version=1,
-            domain=Domain.PORTFOLIO,
-            display_i18n_key="k.display",
-            description_i18n_key="k.description",
-            icon="icon",
-            applicability_code="test.always_applicable",
-            applicable_pages=("dashboard",),
-            technical_requirements=(),
-            period_semantics=PeriodBehavior.AS_OF,
-            supported_detail_levels=ALL_DETAIL_LEVELS,
-            source_specs=(source_required_only, source_mixed),
-            component_registry=registry,
-        )
-        assert all_data.required_component_ids == ("portfolio.required_a", "portfolio.required_b")
-        assert all_data.optional_component_ids == ("portfolio.optional_only",)
-        context = BuildContext(registry, request_id="req-1")
-        composition = await Composer().compose_dataset(all_data, context, detail_level=DetailLevel.STANDARD)
-        # the whole all_data export still succeeds; only the failing optional
-        # component is omitted, with a diagnostic recorded (not a fatal error)
-        component_ids = {section.component_id for section in composition.sections}
-        assert component_ids == {"portfolio.required_a", "portfolio.required_b"}
-        assert any(diag.component_id == "portfolio.optional_only" for diag in context.diagnostics)
-
-    @pytest.mark.asyncio
-    async def test_required_component_failure_within_all_data_fails_the_whole_export(self):
-        def _failing(context, deps):
-            raise RuntimeError("required source unavailable")
-
-        registry = ComponentRegistry([_component("portfolio.required_broken", builder=_failing)])
-        source = _dataset("portfolio.required_ds", required=("portfolio.required_broken",))
-        all_data = build_all_data_dataset(
-            dataset_id="portfolio.all_data",
-            version=1,
-            domain=Domain.PORTFOLIO,
-            display_i18n_key="k.display",
-            description_i18n_key="k.description",
-            icon="icon",
-            applicability_code="test.always_applicable",
-            applicable_pages=("dashboard",),
-            technical_requirements=(),
-            period_semantics=PeriodBehavior.AS_OF,
-            supported_detail_levels=ALL_DETAIL_LEVELS,
-            source_specs=(source,),
-            component_registry=registry,
-        )
-        context = BuildContext(registry, request_id="req-1")
-        with pytest.raises(RequiredComponentBuildError):
-            await Composer().compose_dataset(all_data, context, detail_level=DetailLevel.STANDARD)
 
 
 class TestOptionalDiagnosticDedupAcrossDatasets:

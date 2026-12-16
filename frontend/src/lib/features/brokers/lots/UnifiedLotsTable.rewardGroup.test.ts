@@ -28,7 +28,7 @@ import type {z} from 'zod';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import {schemas} from '$lib/api';
 import {_} from '$lib/i18n';
-import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+import {formatCompactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import UnifiedLotsTable from './UnifiedLotsTable.svelte';
 
 type LotSummary = z.infer<typeof schemas.LotSummarySchema>;
@@ -107,12 +107,14 @@ function lastSelection(spy: ReturnType<typeof vi.fn>): number[] | undefined {
     return ids ? [...ids].sort((a, b) => a - b) : undefined;
 }
 
-/** A signed amount as `signedAmountCell` writes it. */
+/** A signed amount as `signedAmountCell` writes it: a table cell, compact, on the amount's decimal text (DF-8h-5). */
 function signed(value: number): string {
-    return formatCurrencyAmountPlain(value, CURRENCY, {showSign: value !== 0});
+    return formatCompactCurrencyAmountPlain(String(value), CURRENCY, {showSign: value !== 0});
 }
 
-const footerText = (columnId: string) => (screen.getByTestId(`dt-footer-${columnId}`).textContent ?? '').trim();
+/** A footer cell as the screen and «Copy» read it: whitespace runs collapsed (the HTML amount leaves two spaces before a
+ *  currency without a flag). */
+const footerText = (columnId: string) => (screen.getByTestId(`dt-footer-${columnId}`).textContent ?? '').replace(/\s+/g, ' ').trim();
 
 async function openGroup() {
     await fireEvent.click(head());
@@ -362,7 +364,7 @@ describe('UnifiedLotsTable — the reward lots group: totals', () => {
         // Closed: the group's own unit price is empty, so a total over the head would be «—». Over the lots it is the mean
         // of 10, 20, 20, 10 (every lot is worth 100 now).
         expect(head()).toHaveAttribute('data-state', 'closed');
-        expect(footerText('opening-price')).toBe(formatCurrencyAmountPlain(15, CURRENCY, {sensitivity: 'public'}));
+        expect(footerText('opening-price')).toBe(formatCompactCurrencyAmountPlain('15', CURRENCY, {sensitivity: 'public'}));
     });
 });
 

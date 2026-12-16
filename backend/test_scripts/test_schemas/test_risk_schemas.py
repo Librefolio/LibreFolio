@@ -70,6 +70,7 @@ from backend.app.schemas.risk.vocabulary import (
     RiskStressMethod,
 )
 from backend.app.services.financial_math import returns as financial_math_returns
+from backend.test_scripts.fixtures.risk.held import held
 from scripts.i18n_catalog import load_catalog
 
 
@@ -386,10 +387,9 @@ def test_historical_replay_audit_is_strict_and_serializable():
         composition_policy=RiskCompositionPolicy.CURRENT_BUY_AND_HOLD,
     )
 
+    # CF-6a: the counts, the policy and the proxy usage stay on the audit, off the wire.
     assert audit.model_dump(mode="json") == {
-        "proxy_count": 1,
         "proxy_assets": [{"asset_id": 7, "proxy_asset_id": 9}],
-        "excluded_count": 1,
         "excluded_assets": [
             {
                 "asset_id": 11,
@@ -399,9 +399,7 @@ def test_historical_replay_audit_is_strict_and_serializable():
             }
         ],
         "excluded_weight_total": 0.2,
-        "missing_history_policy": "manual_proxy_or_exclude",
         "composition_policy": "current_buy_and_hold",
-        "proxy_series_usage": "returns_only",
         # No proposal (K3): both fields present, empty.
         "suggested_range": None,
         "suggested_range_recovers": [],
@@ -410,7 +408,7 @@ def test_historical_replay_audit_is_strict_and_serializable():
     with pytest.raises(ValidationError, match="proxy_count"):
         RiskHistoricalReplayAudit.model_validate(
             {
-                **audit.model_dump(mode="json"),
+                **held(audit),
                 "proxy_count": 0,
             }
         )
@@ -443,9 +441,7 @@ def test_historical_replay_audit_with_a_proposal_round_trips_through_json():
 
     dumped = audit.model_dump(mode="json")
     assert dumped == {
-        "proxy_count": 0,
         "proxy_assets": [],
-        "excluded_count": 1,
         "excluded_assets": [
             {
                 "asset_id": 12,
@@ -455,14 +451,12 @@ def test_historical_replay_audit_with_a_proposal_round_trips_through_json():
             }
         ],
         "excluded_weight_total": 0.3,
-        "missing_history_policy": "manual_proxy_or_exclude",
         "composition_policy": "current_buy_and_hold",
-        "proxy_series_usage": "returns_only",
         "suggested_range": {"start": "2020-03-10", "end": "2020-04-30"},
         "suggested_range_recovers": [12],
     }
     # Through JSON text and back: the ISO dates parse into the same range and nothing moves.
-    restored = RiskHistoricalReplayAudit.model_validate(json.loads(json.dumps(dumped)))
+    restored = RiskHistoricalReplayAudit.model_validate(json.loads(json.dumps(held(audit))))
     assert restored == audit
     assert restored.model_dump(mode="json") == dumped
 
@@ -1710,7 +1704,7 @@ def test_var_cvar_chart_fields_are_omissible_because_the_additive_design_rests_o
     payload = output.model_dump(mode="json")
     assert payload["return_bins"] == []
     assert payload["var_bin_edge"] is None
-    assert RiskVarCvarOutput.model_validate(payload) == output
+    assert RiskVarCvarOutput.model_validate(held(output)) == output
 
 
 def _i18n_catalogue(language: str) -> dict:
@@ -2060,10 +2054,10 @@ def test_excluded_weight_is_a_finite_non_negative_share(model, payload, value, e
 
 @pytest.mark.parametrize(("model", "payload"), WEIGHTED_OUTPUTS)
 def test_excluded_weight_survives_the_discriminated_output_union(model, payload):
-    wire = model(**payload(excluded_weight=0.1)).model_dump(mode="json")
-    assert wire["excluded_weight"] == pytest.approx(0.1)
+    output = model(**payload(excluded_weight=0.1))
+    assert output.model_dump(mode="json")["excluded_weight"] == pytest.approx(0.1)
 
-    restored = TypeAdapter(RiskAnalyticOutput).validate_python(wire)
+    restored = TypeAdapter(RiskAnalyticOutput).validate_python(held(output))
 
     assert isinstance(restored, model)
     assert restored.excluded_weight == pytest.approx(0.1)
@@ -2086,7 +2080,8 @@ def test_a_weightless_asset_set_output_has_no_excluded_weight_to_state():
 # `horizon_days` echoes the request's calendar horizon; `horizon_observations` states how many
 # observations it compounded — 21 for a month of a weekday series, 30 for one quoted every day. It is
 # required, at least one, and it must survive the discriminated union, or a client would read a
-# calendar month as if it were 30 trading days.
+# calendar month as if it were 30 trading days. Since CF-6a (15/12/2026) no client reads the echo or the per-asset
+# count: both stay on the output, off the wire; the single VaR still publishes `horizon_observations` (AI Export).
 # =============================================================================
 
 
@@ -2104,10 +2099,14 @@ def test_var_outputs_state_the_observations_their_calendar_horizon_compounded(mo
     output = model(**payload)
 
     assert (output.horizon_days, output.horizon_observations) == (30, 21)
-    restored = TypeAdapter(RiskAnalyticOutput).validate_python(output.model_dump(mode="json"))
+    restored = TypeAdapter(RiskAnalyticOutput).validate_python(held(output))
     assert isinstance(restored, model)
     assert restored.horizon_observations == 21
     assert restored.model_dump(mode="json") == output.model_dump(mode="json")
+    # CF-6a: the echo of the horizon is off the wire; the single VaR keeps the observations, which AI Export reads.
+    wire = output.model_dump(mode="json")
+    assert "horizon_days" not in wire
+    assert ("horizon_observations" in wire) == (model is RiskVarCvarOutput)
 
 
 @pytest.mark.parametrize(("model", "payload"), _var_outputs())
@@ -2266,7 +2265,7 @@ def test_the_green_tail_threshold_and_its_edge_are_optional_and_never_below_the_
     """RN-14: the mirror of the VaR (a gain, never negative) and the edge its whole bars start on."""
     assert RiskVarCvarOutput(**_var_output()).gain_threshold is None
     output = RiskVarCvarOutput(**_var_output(gain_threshold=0.015, gain_bin_edge=0.015))
-    assert RiskVarCvarOutput.model_validate(output.model_dump(mode="json")) == output
+    assert RiskVarCvarOutput.model_validate(held(output)) == output
 
     with pytest.raises(ValidationError):
         RiskVarCvarOutput(**_var_output(gain_threshold=-0.001))

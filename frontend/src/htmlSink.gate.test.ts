@@ -64,6 +64,8 @@ const REVIEWED_SINKS: readonly ReviewedSink[] = [
     {file: 'src/lib/components/table/DataTableColumnHeader.svelte', expr: 'getColumnHeaderHtml(column)', why: COLUMN_DEFS},
     {file: 'src/lib/components/ui/display/CurrencyAmount.svelte', expr: 'formatCurrencyAmountHtml(…)', why: CURRENCY_HTML},
     {file: 'src/lib/components/ui/display/CurrencyAmount.svelte', expr: 'formatCurrencyCodeHtml(…)', why: CURRENCY_HTML},
+    {file: 'src/lib/components/ui/display/CurrencyAmount.svelte', expr: 'formatCompactCurrencyAmountHtml(…)', why: CURRENCY_HTML},
+    {file: 'src/lib/components/ui/display/CurrencyAmount.svelte', expr: 'formatExactCurrencyAmountHtml(…)', why: CURRENCY_HTML},
     {file: 'src/lib/features/transactions/wac/WacPreviewSection.svelte', expr: 'formatPairSlugHtml(…)', why: CURRENCY_HTML},
     {file: 'src/lib/features/transactions/wac/WacPreviewSection.svelte', expr: 'formatCurrencyPairHtml(…)', why: CURRENCY_HTML},
     {file: 'src/lib/features/transactions/bulk/TxBulkBanners.svelte', expr: 'formatCurrencyPairHtml(…)', why: CURRENCY_HTML},
@@ -79,7 +81,6 @@ const REVIEWED_SINKS: readonly ReviewedSink[] = [
         expr: `$t('import.csv.separatorHint', {values: {sep: '<code class="bg-lf-neutral/50 px-1 rounded">;</code>'}})`,
         why: 'A static i18n message with a static <code> value: nothing in it comes from a user, a file or a provider.',
     },
-    {file: 'src/lib/features/transactions/cells/TxTooltipCell.svelte', expr: 'html', why: TX_CELL_BUILDERS},
     // 66 TL-14: the Bulk's Type cell, moved into a custom cell to carry the standard Button of «was under»; the same HTML DataTableCellContent rendered.
     {file: 'src/lib/features/transactions/bulk/TxBulkTypeCell.svelte', expr: 'html', why: COLUMN_DEFS},
     // 85 BTN-3: the lost-charges chips under the type (`lostChargesHtml`), moved with the type into this cell when its charges chip became a Button.

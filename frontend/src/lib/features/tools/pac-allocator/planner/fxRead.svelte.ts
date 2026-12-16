@@ -11,6 +11,7 @@ import {forgetFxPairIssues, fxPairIssues, rememberFxPairIssues} from './fxIssues
 import {loadCopyScope, selectableIds} from './scope';
 import type {SourceIssue} from './source';
 import {SourceLoad, type SourceLoadError} from './sourceLoad.svelte';
+import {isCurrencyCode} from '$lib/utils/currency/currencyCode';
 
 const SCOPE_ERROR: SourceLoadError = {key: 'tools.pacAllocator.planner.copy.scopeError', fallback: 'The Broker list could not be loaded. Nothing was copied.'};
 
@@ -100,7 +101,7 @@ export class FxRateReader {
         if (sequence !== this.#sequence) return;
         const needed = new Set(draft.requiredPairs);
         const wanted = this.waiting.filter((pair) => needed.has(pair) && awaits(draft, pair));
-        if (wanted.length === 0 || !/^[A-Z]{3}$/.test(draft.data.valuationCurrency)) {
+        if (wanted.length === 0 || !isCurrencyCode(draft.data.valuationCurrency)) {
             this.#finish(null, []);
             return;
         }

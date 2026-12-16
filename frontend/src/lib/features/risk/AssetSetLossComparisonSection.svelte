@@ -46,7 +46,7 @@
     import {attachOverflowMarqueeToDescendants} from '$lib/actions/scrollOnOverflow';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {formatPercent} from '$lib/utils/core/formatPercent';
-    import {formatDayRange} from '$lib/utils/core/formatAxisDate';
+    import {formatDay, formatDayRange} from '$lib/utils/core/formatAxisDate';
     import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
     import {SIGN_TEXT} from '$lib/theme/toneClasses';
 
@@ -219,8 +219,11 @@
                     row.worstFall !== null && row.worstFallDays !== null ? `<span class="block text-[10px] font-normal text-lf-muted" data-testid="risk-asset-set-l1-worstFall-days">${escapeHtml($t('risk.assetSet.levels.l1.lastedDays', {values: {days: row.worstFallDays}}))}</span>` : '';
                 // From the peak it fell from to the trough it reached (F-6).
                 const periodHtml = row.worstFall !== null && row.worstFallPeriod ? `<span class="block text-[10px] font-normal text-lf-muted" data-testid="risk-asset-set-l1-worstFall-period">${escapeHtml(formatDayRange(row.worstFallPeriod.from, row.worstFallPeriod.to))}</span>` : '';
+                // CF-6b: the day it got back to its peak, when it did; no line while the fall is still open.
+                const recoveredHtml =
+                    row.worstFall !== null && row.recoveryDate ? `<span class="block text-[10px] font-normal text-lf-muted" data-testid="risk-asset-set-l1-worstFall-recovered">${escapeHtml($t('risk.assetSet.levels.l1.recoveredOn', {values: {day: formatDay(row.recoveryDate)}}))}</span>` : '';
                 const text = row.worstFall === null ? '\u2014' : fall(row.worstFall);
-                return figureCell(cellHtml('worstFall', row.worstFall !== null, `${text}${periodHtml}${lastedHtml}`, LOSS_CLASS, ` data-recovery="${escapeHtml(row.recovery ?? '')}"`), row.worstFall !== null, blankExplanation);
+                return figureCell(cellHtml('worstFall', row.worstFall !== null, `${text}${periodHtml}${lastedHtml}${recoveredHtml}`, LOSS_CLASS, ` data-recovery="${escapeHtml(row.recovery ?? '')}"`), row.worstFall !== null, blankExplanation);
             },
         },
         lossColumn('currentFall', (row) => row.currentFall),

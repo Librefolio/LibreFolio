@@ -14,21 +14,18 @@
  * price line is the asset's own `market_price_history`, read by
  * `marketPriceLine`, and the source is read to pin that the component reads it.
  * The last pins J-48: a TRANSFER leg crossing the analysis scope is drawn in the
- * transfer series, and replayed as the adjustment it is.
+ * transfer series.
  */
 
 import {readFileSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
 import {
-    applyLotEvent,
     bubbleEdgePadding,
-    cloneLotEventState,
     computeLineBucketCounts,
     computePaddedValueBounds,
     computeVisibleLogicalRange,
     eventCategory,
     eventKey,
-    eventTimelineOrder,
     findTransferArriveEvent,
     findTransferDepartEvent,
     LOT_BUBBLE_MAX_RADIUS,
@@ -45,9 +42,7 @@ import {
     resolveQbqScale,
     scaleUnitPrice,
     sortDates,
-    toPercentSeries,
     valueOnDrawnLine,
-    type LotEventInput,
     type LotEventKind,
 } from './lotWacPriceChartHelpers';
 
@@ -88,30 +83,6 @@ describe('nullifyZeroWac', () => {
         expect(nullifyZeroWac(null, 3)).toBeNull();
         expect(nullifyZeroWac(0, 3)).toBeNull();
         expect(nullifyZeroWac(12.5, 0)).toBeNull();
-    });
-});
-
-describe('toPercentSeries', () => {
-    it('rebases on the first non-null, non-zero value', () => {
-        const out = toPercentSeries([
-            {date: '2024-01-01', value: null},
-            {date: '2024-01-02', value: 0},
-            {date: '2024-01-03', value: 100},
-            {date: '2024-01-04', value: 110},
-        ]);
-        expect(out[0].percent).toBeNull(); // value null → percent null
-        expect(out[1].percent).toBe(-100); // value 0, baseline 100 → (0-100)/100*100
-        expect(out[2].percent).toBe(0); // baseline itself
-        expect(out[3].percent).toBeCloseTo(10);
-        expect(out.map((p) => p.absolute)).toEqual([null, 0, 100, 110]);
-    });
-
-    it('leaves every percent null when there is no usable baseline', () => {
-        const out = toPercentSeries([
-            {date: '2024-01-01', value: null},
-            {date: '2024-01-02', value: 0},
-        ]);
-        expect(out.every((p) => p.percent === null)).toBe(true);
     });
 });
 
@@ -329,33 +300,6 @@ describe('eventCategory', () => {
     });
 });
 
-describe('eventTimelineOrder', () => {
-    it('ranks intra-day replay order', () => {
-        expect(eventTimelineOrder('TRANSFER_DEPART')).toBe(0);
-        expect(eventTimelineOrder('TRANSFER_ARRIVE')).toBe(1);
-        expect(eventTimelineOrder('SPLIT')).toBe(2);
-        expect(eventTimelineOrder('BUY')).toBe(3);
-        expect(eventTimelineOrder('ADJUSTMENT_IN')).toBe(3);
-        expect(eventTimelineOrder('SELL')).toBe(4);
-        expect(eventTimelineOrder('ADJUSTMENT_OUT')).toBe(4);
-    });
-
-    it('replays a reward in kind among the inflows, with BUY and ADJUSTMENT_IN (the engine phase 3, project 79)', () => {
-        expect(eventTimelineOrder('REWARD')).toBe(3);
-        expect(eventTimelineOrder('REWARD')).toBe(eventTimelineOrder('BUY'));
-        expect(eventTimelineOrder('REWARD')).toBeGreaterThan(eventTimelineOrder('SPLIT'));
-        expect(eventTimelineOrder('REWARD')).toBeLessThan(eventTimelineOrder('SELL'));
-    });
-
-    it('replays a reward merged into the lots after the splits and before the inflows (the engine phase 3, STK-3)', () => {
-        expect(eventTimelineOrder('REWARD_MERGE')).toBe(2.5);
-        expect(eventTimelineOrder('REWARD_MERGE')).toBeGreaterThan(eventTimelineOrder('SPLIT'));
-        expect(eventTimelineOrder('REWARD_MERGE')).toBeLessThan(eventTimelineOrder('BUY'));
-        expect(eventTimelineOrder('REWARD_MERGE')).toBeLessThan(eventTimelineOrder('REWARD'));
-        expect(eventTimelineOrder('REWARD_MERGE')).toBeLessThan(eventTimelineOrder('SELL'));
-    });
-});
-
 describe('resolveMarketPriceAtOrBefore', () => {
     const points = [
         {date: '2024-01-01', absolute: 10},
@@ -452,117 +396,6 @@ describe('findTransferDepartEvent / findTransferArriveEvent', () => {
     });
 });
 
-describe('cloneLotEventState', () => {
-    it('reads a missing state as all-null and copies a present one', () => {
-        expect(cloneLotEventState(undefined)).toEqual({quantity: null, unitPrice: null});
-        expect(cloneLotEventState({quantity: 5, unitPrice: 2})).toEqual({quantity: 5, unitPrice: 2});
-    });
-});
-
-describe('applyLotEvent', () => {
-    const start = {quantity: null, unitPrice: null};
-    const ev = (kind: LotEventKind, extra: Partial<LotEventInput> = {}): LotEventInput => ({kind, ...extra});
-
-    it('BUY adds absolute quantity onto the base and adopts the price', () => {
-        expect(applyLotEvent(start, ev('BUY', {quantity: '10', unit_price: '3'}))).toEqual({quantity: 10, unitPrice: 3});
-        expect(applyLotEvent({quantity: 4, unitPrice: 2}, ev('BUY', {quantity: '-6'}))).toEqual({quantity: 10, unitPrice: 2});
-    });
-
-    it('REWARD opens like a BUY: absolute quantity onto the base, the event price adopted, never blended (project 79)', () => {
-        expect(applyLotEvent(start, ev('REWARD', {quantity: '10', unit_price: '3'}))).toEqual({quantity: 10, unitPrice: 3});
-        // A base of 10 @ 2 and a reward of 10 @ 4: a BUY gives 20 @ 4, an ADJUSTMENT_IN would blend to 20 @ 3.
-        const base = {quantity: 10, unitPrice: 2};
-        expect(applyLotEvent(base, ev('REWARD', {quantity: '10', unit_price: '4'}))).toEqual({quantity: 20, unitPrice: 4});
-        expect(applyLotEvent(base, ev('REWARD', {quantity: '10', unit_price: '4'}))).toEqual(applyLotEvent(base, ev('BUY', {quantity: '10', unit_price: '4'})));
-        expect(applyLotEvent(base, ev('ADJUSTMENT_IN', {quantity: '10', unit_price: '4'}))).toEqual({quantity: 20, unitPrice: 3});
-        expect(applyLotEvent({quantity: 4, unitPrice: 2}, ev('REWARD', {quantity: '-6'}))).toEqual({quantity: 10, unitPrice: 2});
-        expect(applyLotEvent({quantity: 4, unitPrice: 2}, ev('REWARD', {}))).toEqual({quantity: 4, unitPrice: 2});
-    });
-
-    it('BUY with a null quantity leaves the running quantity unchanged', () => {
-        expect(applyLotEvent({quantity: 4, unitPrice: 2}, ev('BUY', {}))).toEqual({quantity: 4, unitPrice: 2});
-    });
-
-    it('ADJUSTMENT_IN blends the unit price by quantity weight when it can', () => {
-        // base 10 @ 2, add 10 @ 4 → 20 @ 3
-        expect(applyLotEvent({quantity: 10, unitPrice: 2}, ev('ADJUSTMENT_IN', {quantity: '10', unit_price: '4'}))).toEqual({quantity: 20, unitPrice: 3});
-    });
-
-    it('ADJUSTMENT_IN adopts the event price when there is no base to blend', () => {
-        expect(applyLotEvent(start, ev('ADJUSTMENT_IN', {quantity: '5', unit_price: '9'}))).toEqual({quantity: 5, unitPrice: 9});
-    });
-
-    it('ADJUSTMENT_IN keeps the prior unit price when the event carries none', () => {
-        // base 0 → no weighting; event has no price → afterUnitPrice = null ?? beforeUnitPrice
-        expect(applyLotEvent({quantity: 0, unitPrice: 5}, ev('ADJUSTMENT_IN', {quantity: '3'}))).toEqual({quantity: 3, unitPrice: 5});
-    });
-
-    it('ADJUSTMENT_IN with a null quantity is inert', () => {
-        expect(applyLotEvent({quantity: 3, unitPrice: 1}, ev('ADJUSTMENT_IN', {}))).toEqual({quantity: 3, unitPrice: 1});
-    });
-
-    it('SELL / ADJUSTMENT_OUT subtract, floored at zero, and keep the price', () => {
-        expect(applyLotEvent({quantity: 10, unitPrice: 2}, ev('SELL', {quantity: '4'}))).toEqual({quantity: 6, unitPrice: 2});
-        expect(applyLotEvent({quantity: 3, unitPrice: 2}, ev('ADJUSTMENT_OUT', {quantity: '10'}))).toEqual({quantity: 0, unitPrice: 2});
-    });
-
-    it('SELL with a null running quantity or null event quantity carries state through', () => {
-        expect(applyLotEvent(start, ev('SELL', {quantity: '4'}))).toEqual({quantity: null, unitPrice: null});
-        expect(applyLotEvent({quantity: 5, unitPrice: 2}, ev('SELL', {}))).toEqual({quantity: 5, unitPrice: 2});
-    });
-
-    it('SPLIT multiplies quantity and divides price by the ratio', () => {
-        expect(applyLotEvent({quantity: 10, unitPrice: 8}, ev('SPLIT', {ratio: '2'}))).toEqual({quantity: 20, unitPrice: 4});
-    });
-
-    it('SPLIT derives a missing base quantity from quantity / ratio', () => {
-        // no running quantity, event quantity 20 (after), ratio 2 → before 10 → after 20
-        expect(applyLotEvent(start, ev('SPLIT', {quantity: '20', ratio: '2'})).quantity).toBe(20);
-    });
-
-    it('SPLIT with a null ratio leaves quantity as the base and price untouched', () => {
-        expect(applyLotEvent({quantity: 10, unitPrice: 8}, ev('SPLIT', {}))).toEqual({quantity: 10, unitPrice: 8});
-    });
-
-    it('REWARD_MERGE adds the row quantity to the base and divides the price by the ratio, cost unchanged (STK-3)', () => {
-        // 10 @ 8 and a merge of 10 units at ratio 2: 20 @ 4, the 80 of cost kept
-        expect(applyLotEvent({quantity: 10, unitPrice: 8}, ev('REWARD_MERGE', {quantity: '10', ratio: '2'}))).toEqual({quantity: 20, unitPrice: 4});
-        // The quantity is before + added, never before × ratio: 10 + 3 = 13, where a split would give 20
-        expect(applyLotEvent({quantity: 10, unitPrice: 4}, ev('REWARD_MERGE', {quantity: '3', ratio: '2'}))).toEqual({quantity: 13, unitPrice: 2});
-        // A negative row quantity is read as its size, as an inflow's
-        expect(applyLotEvent({quantity: 10, unitPrice: 8}, ev('REWARD_MERGE', {quantity: '-10', ratio: '2'}))).toEqual({quantity: 20, unitPrice: 4});
-    });
-
-    it('REWARD_MERGE never adopts a row price: the merged units come at no cost', () => {
-        expect(applyLotEvent({quantity: 10, unitPrice: 8}, ev('REWARD_MERGE', {quantity: '10', ratio: '2', unit_price: '99'}))).toEqual({quantity: 20, unitPrice: 4});
-    });
-
-    it('REWARD_MERGE with a missing part carries what it cannot compute', () => {
-        // No ratio: the quantity still grows, the price stays
-        expect(applyLotEvent({quantity: 10, unitPrice: 8}, ev('REWARD_MERGE', {quantity: '10'}))).toEqual({quantity: 20, unitPrice: 8});
-        // No quantity: the quantity stays, the price follows the ratio
-        expect(applyLotEvent({quantity: 10, unitPrice: 8}, ev('REWARD_MERGE', {ratio: '2'}))).toEqual({quantity: 10, unitPrice: 4});
-        // A ratio of 0 divides nothing
-        expect(applyLotEvent({quantity: 10, unitPrice: 8}, ev('REWARD_MERGE', {quantity: '10', ratio: '0'}))).toEqual({quantity: 20, unitPrice: 8});
-        // No running state: a merge opens nothing (it is not an opening row)
-        expect(applyLotEvent(start, ev('REWARD_MERGE', {quantity: '10', ratio: '2'}))).toEqual({quantity: null, unitPrice: null});
-    });
-
-    it('TRANSFER seeds from the event only while the running state is null', () => {
-        expect(applyLotEvent(start, ev('TRANSFER_ARRIVE', {quantity: '7', unit_price: '3'}))).toEqual({quantity: 7, unitPrice: 3});
-        expect(applyLotEvent({quantity: 5, unitPrice: 2}, ev('TRANSFER_DEPART', {quantity: '7', unit_price: '3'}))).toEqual({quantity: 5, unitPrice: 2});
-    });
-
-    it('TRANSFER with a null running quantity and a null event quantity stays null', () => {
-        expect(applyLotEvent(start, ev('TRANSFER_ARRIVE', {}))).toEqual({quantity: null, unitPrice: null});
-    });
-
-    it('falls back to open_unit_price / close_unit_price for the price', () => {
-        expect(applyLotEvent(start, ev('BUY', {quantity: '1', open_unit_price: '11'})).unitPrice).toBe(11);
-        expect(applyLotEvent(start, ev('BUY', {quantity: '1', close_unit_price: '13'})).unitPrice).toBe(13);
-    });
-});
-
 /*
  * V11 (workstream Y, lot Y12b) — the opening value of a BUY marker is the backend's.
  *
@@ -587,7 +420,7 @@ describe('applyLotEvent', () => {
  */
 
 /** The reader V11 adds, as these cases call it: on whole timeline events, so each fixture reads as the backend sends it. */
-type EventOpeningValue = (event: Partial<LotEventInput> & {opening_value?: unknown}) => number | null;
+type EventOpeningValue = (event: {opening_value?: unknown; quantity?: unknown; unit_price?: unknown}) => number | null;
 
 /** `eventOpeningValue` off the helper module, through `unknown`; fails on the V11 barrier while the export is missing. */
 async function loadEventOpeningValue(): Promise<EventOpeningValue> {
@@ -596,35 +429,34 @@ async function loadEventOpeningValue(): Promise<EventOpeningValue> {
     expect(eventOpeningValue, 'V11 barrier: lotWacPriceChartHelpers.ts exports no eventOpeningValue(event), so the WAC chart has no reader for the backend’s opening_value and its BUY tooltip rebuilds the figure as |quantity| × unit price').toBeTypeOf('function');
     return eventOpeningValue as EventOpeningValue;
 }
-
 describe('eventOpeningValue — a BUY’s opening value is the backend’s opening_value (Y12b, V11)', () => {
     // Red on 1255f60b4, on the barrier: the export is missing.
     it('reads a decimal string as its number, zero included', async () => {
         const eventOpeningValue = await loadEventOpeningValue();
-        expect(eventOpeningValue({kind: 'BUY', opening_value: '1234.56'}), 'V11: the opening_value "1234.56" is the number 1234.56').toBe(1234.56);
+        expect(eventOpeningValue({opening_value: '1234.56'}), 'V11: the opening_value "1234.56" is the number 1234.56').toBe(1234.56);
         // J's edge case (Y12a, U8): a lot opened without cost is worth zero — a value, not a missing one.
-        expect(eventOpeningValue({kind: 'BUY', quantity: '5', unit_price: '0', opening_value: '0'}), 'V11: an opening value of zero is 0, not null').toBe(0);
+        expect(eventOpeningValue({quantity: '5', unit_price: '0', opening_value: '0'}), 'V11: an opening value of zero is 0, not null').toBe(0);
     });
 
     // Red on 1255f60b4, on the barrier. Today the tooltip shows 30 for this event.
     it('takes the backend’s figure where it differs from |quantity| × unit price: 29.97, never 3 × 10 = 30', async () => {
         const eventOpeningValue = await loadEventOpeningValue();
-        expect(eventOpeningValue({kind: 'BUY', quantity: '3', unit_price: '10', opening_value: '29.97'}), 'V11: the opening value is the backend’s opening_value, 29.97, not the event’s |quantity| × unit price, 30').toBe(29.97);
+        expect(eventOpeningValue({quantity: '3', unit_price: '10', opening_value: '29.97'}), 'V11: the opening value is the backend’s opening_value, 29.97, not the event’s |quantity| × unit price, 30').toBe(29.97);
     });
 
     // Red on 1255f60b4, on the barrier. Today the tooltip shows 30 for both events: it has their quantity and price.
     it('is null when the backend sends none, null or absent, though quantity and unit price are there', async () => {
         const eventOpeningValue = await loadEventOpeningValue();
-        expect(eventOpeningValue({kind: 'BUY', quantity: '3', unit_price: '10', opening_value: null}), 'V11: no conversion at the opening date is no opening value (null, «—»), not a product rebuilt in the browser').toBeNull();
-        expect(eventOpeningValue({kind: 'BUY', quantity: '3', unit_price: '10'}), 'V11: an event without opening_value has no opening value, not |quantity| × unit price').toBeNull();
+        expect(eventOpeningValue({quantity: '3', unit_price: '10', opening_value: null}), 'V11: no conversion at the opening date is no opening value (null, «—»), not a product rebuilt in the browser').toBeNull();
+        expect(eventOpeningValue({quantity: '3', unit_price: '10'}), 'V11: an event without opening_value has no opening value, not |quantity| × unit price').toBeNull();
     });
 
     // Red on 1255f60b4, on the barrier.
     it('is null for a value that is not a finite number', async () => {
         const eventOpeningValue = await loadEventOpeningValue();
-        expect(eventOpeningValue({kind: 'BUY', opening_value: 'n/a'}), 'V11: a non-numeric opening_value is null').toBeNull();
+        expect(eventOpeningValue({opening_value: 'n/a'}), 'V11: a non-numeric opening_value is null').toBeNull();
         // safeDecimal's own guard: the backend's SafeDecimal serialises an overflowed Decimal as "Infinity", which is no amount.
-        expect(eventOpeningValue({kind: 'BUY', opening_value: 'Infinity'}), 'V11: an opening_value of "Infinity" is null, not an amount').toBeNull();
+        expect(eventOpeningValue({opening_value: 'Infinity'}), 'V11: an opening_value of "Infinity" is null, not an amount').toBeNull();
     });
 });
 
@@ -746,10 +578,10 @@ describe('marketPriceLine — the market price line is the asset’s market_pric
             {date: '2023-12-31', market_price: '102.125', currency: 'EUR', estimated: false},
         ];
         expect(marketPriceLine(series), 'Y-30: the line is the series in date order, one point per date, each price read as its number').toEqual([
-            {date: '2023-12-29', value: 101, estimated: false},
-            {date: '2023-12-31', value: 102.125, estimated: false},
-            {date: '2024-01-02', value: 103.5, estimated: false},
-            {date: '2024-01-10', value: 104.25, estimated: false},
+            {date: '2023-12-29', value: 101, estimated: false, changeRatio: null},
+            {date: '2023-12-31', value: 102.125, estimated: false, changeRatio: null},
+            {date: '2024-01-02', value: 103.5, estimated: false, changeRatio: null},
+            {date: '2024-01-10', value: 104.25, estimated: false, changeRatio: null},
         ]);
     });
 
@@ -762,10 +594,10 @@ describe('marketPriceLine — the market price line is the asset’s market_pric
             {date: '2024-03-04', market_price: '104', currency: 'EUR'},
         ];
         expect(marketPriceLine(series), 'Y-30: estimated is true for true only; false, null and an absent flag read false').toEqual([
-            {date: '2024-03-01', value: 101, estimated: true},
-            {date: '2024-03-02', value: 102, estimated: false},
-            {date: '2024-03-03', value: 103, estimated: false},
-            {date: '2024-03-04', value: 104, estimated: false},
+            {date: '2024-03-01', value: 101, estimated: true, changeRatio: null},
+            {date: '2024-03-02', value: 102, estimated: false, changeRatio: null},
+            {date: '2024-03-03', value: 103, estimated: false, changeRatio: null},
+            {date: '2024-03-04', value: 104, estimated: false, changeRatio: null},
         ]);
     });
 
@@ -782,12 +614,12 @@ describe('marketPriceLine — the market price line is the asset’s market_pric
             {date: '2024-03-06', market_price: '0', currency: 'EUR', estimated: false},
         ];
         expect(marketPriceLine(series), 'Y-30: a day without a readable price keeps its date, valued null; zero stays a value').toEqual([
-            {date: '2024-03-01', value: 101, estimated: false},
-            {date: '2024-03-02', value: null, estimated: false},
-            {date: '2024-03-03', value: null, estimated: false},
-            {date: '2024-03-04', value: null, estimated: false},
-            {date: '2024-03-05', value: null, estimated: false},
-            {date: '2024-03-06', value: 0, estimated: false},
+            {date: '2024-03-01', value: 101, estimated: false, changeRatio: null},
+            {date: '2024-03-02', value: null, estimated: false, changeRatio: null},
+            {date: '2024-03-03', value: null, estimated: false, changeRatio: null},
+            {date: '2024-03-04', value: null, estimated: false, changeRatio: null},
+            {date: '2024-03-05', value: null, estimated: false, changeRatio: null},
+            {date: '2024-03-06', value: 0, estimated: false, changeRatio: null},
         ]);
     });
 
@@ -799,19 +631,29 @@ describe('marketPriceLine — the market price line is the asset’s market_pric
             {date: '2024-03-02', market_price: '109', currency: 'EUR', estimated: true},
         ];
         expect(marketPriceLine(series), 'Y-30: 2024-03-02 is drawn once, with its first point (102, a real quote), not the later one (109, estimated)').toEqual([
-            {date: '2024-03-01', value: 101, estimated: false},
-            {date: '2024-03-02', value: 102, estimated: false},
+            {date: '2024-03-01', value: 101, estimated: false, changeRatio: null},
+            {date: '2024-03-02', value: 102, estimated: false, changeRatio: null},
         ]);
         const unreadableFirst: WireMarketPricePoint[] = [
             {date: '2024-03-01', market_price: 'n/a', currency: 'EUR', estimated: true},
             {date: '2024-03-01', market_price: '101', currency: 'EUR', estimated: false},
         ];
-        expect(marketPriceLine(unreadableFirst), 'Y-30: the first point is kept even without a readable price: the per-lot union’s preference for a later value is gone').toEqual([{date: '2024-03-01', value: null, estimated: true}]);
+        expect(marketPriceLine(unreadableFirst), 'Y-30: the first point is kept even without a readable price: the per-lot union’s preference for a later value is gone').toEqual([{date: '2024-03-01', value: null, estimated: true, changeRatio: null}]);
     });
 
     // Red today: marketPriceLine is not a function.
     it('draws no point from an empty series', () => {
         expect(marketPriceLine([]), 'Y-30: an empty market_price_history is an empty line').toEqual([]);
+    });
+    it('carries the backend’s change_ratio of each day as its text, and none where it sends none (K7a L8)', () => {
+        const line = marketPriceLine([
+            {date: '2024-03-01', market_price: '100', change_ratio: '0'},
+            {date: '2024-03-02', market_price: '110', change_ratio: '0.1'},
+            {date: '2024-03-03', market_price: '120', change_ratio: null},
+            {date: '2024-03-04', market_price: '130'},
+            {date: '2024-03-05', market_price: '140', change_ratio: 7},
+        ]);
+        expect(line.map((point) => point.changeRatio)).toEqual(['0', '0.1', null, null, null]);
     });
 });
 
@@ -851,7 +693,7 @@ describe('LotWacPriceChart market price line — the glue on the source (Y-30)',
     // wrong slice, or with a pattern that matches nothing.
     it('sees a helper import, and slices the props the component takes', () => {
         const code = componentCode();
-        expect(helperImports(code), 'the import pin sees a name the component imports from ./lotWacPriceChartHelpers today').toMatch(importFromHelpers('applyLotEvent'));
+        expect(helperImports(code), 'the import pin sees a name the component imports from ./lotWacPriceChartHelpers today').toMatch(importFromHelpers('computeVisibleLogicalRange'));
         const props = propsPattern(code);
         for (const name of ['brokerWacHistory', 'cumulativeWacHistory', 'lotEvents', 'onSelectionChange']) {
             expect(props, `the slice is the props’ pattern: it takes ${name}`).toMatch(new RegExp(`\\b${name}\\b`));
@@ -872,7 +714,7 @@ describe('LotWacPriceChart market price line — the glue on the source (Y-30)',
 });
 
 /*
- * J-48 (workstream J) — a TRANSFER leg crossing the analysis scope is a transfer marker, replayed as the adjustment it is.
+ * J-48 (workstream J) — a TRANSFER leg crossing the analysis scope is a transfer marker.
  *
  * The contract. The backend reads a TRANSFER leg whose partner sits at a broker outside the lots' scope as an
  * ADJUSTMENT_IN (entering, at its own cost basis) or an ADJUSTMENT_OUT (leaving, at the market value of its day) row
@@ -882,14 +724,12 @@ describe('LotWacPriceChart market price line — the glue on the source (Y-30)',
  * - `eventCategory(kind, scopeBoundary?)` answers 'transfer' for an IN or OUT boundary, ADJUSTMENT_IN and ADJUSTMENT_OUT
  *   alike, and maps the kind as before without one: 'adjustment' for an adjustment, null for a departure, which draws
  *   no marker;
- * - the replay keeps reading `kind`: `applyLotEvent` moves a boundary row's quantity and unit price as the adjustment it
- *   is. A cure that replayed it as a transfer would carry the running state across unchanged, which the controls below
- *   tell apart.
+ *
+ * (The quantity and unit cost of such a row, before and after, are the backend's own `lot_quantity_*` / `lot_unit_cost_*`
+ * since K7a L8: the browser replays nothing, so there is no replay left to pin here.)
  *
  * Red, before the cure: the two boundary cases of `eventCategory`, on their assertion — today the second argument is
  * ignored, so a boundary row stays in the adjustment series. The cases named «control» hold today and after the cure.
- * An event carrying the new field reaches `applyLotEvent` as a variable, not as a literal: `LotEventInput` need not
- * declare a field the replay does not read.
  */
 describe('J-48 — scope boundary', () => {
     /** The two directions a leg crosses the scope, each with the adjustment kind the backend reads it as (J-10). */
@@ -914,31 +754,6 @@ describe('J-48 — scope boundary', () => {
     it('control: eventCategory — every other kind keeps its series under a null boundary, a departure none', () => {
         const kinds: LotEventKind[] = ['BUY', 'SELL', 'SPLIT', 'TRANSFER_ARRIVE', 'TRANSFER_DEPART'];
         expect(kinds.map((kind) => eventCategory(kind, null))).toEqual(['buy', 'sell', 'split', 'transfer', null]);
-    });
-
-    describe('applyLotEvent replays a boundary row as the adjustment it is', () => {
-        const ev = (kind: LotEventKind, extra: Partial<LotEventInput> = {}): LotEventInput => ({kind, ...extra});
-        /** `event` carrying J-48's field as sent: the scalar, or the array shape of the generated client. */
-        const withBoundary = (event: LotEventInput, scopeBoundary: unknown): LotEventInput & {scope_boundary: unknown} => ({...event, scope_boundary: scopeBoundary});
-
-        // Control, green before and after the cure. Why: replayed as a transfer, 10 @ 2 would cross unchanged.
-        it('control: an ADJUSTMENT_IN blends its units in the same with or without an IN boundary — 10 @ 2 plus 10 @ 4 is 20 @ 3', () => {
-            const before = {quantity: 10, unitPrice: 2};
-            const entering = ev('ADJUSTMENT_IN', {quantity: '10', unit_price: '4'});
-            expect(applyLotEvent(before, entering), 'barrier: without a boundary, the quantity-weighted blend').toEqual({quantity: 20, unitPrice: 3});
-            expect(applyLotEvent(before, withBoundary(entering, 'IN')), 'IN').toEqual({quantity: 20, unitPrice: 3});
-            expect(applyLotEvent(before, withBoundary(entering, ['IN'])), '[IN]').toEqual({quantity: 20, unitPrice: 3});
-        });
-
-        // Control, green before and after the cure. Why: replayed as a transfer, the 10 units would all stay.
-        it('control: an ADJUSTMENT_OUT hands its units over the same with or without an OUT boundary — 10 less 4 is 6, the unit price kept', () => {
-            const before = {quantity: 10, unitPrice: 2};
-            // A leg leaving the scope at the market value of its day (J-10): its close price is not the lot's unit price.
-            const leaving = ev('ADJUSTMENT_OUT', {quantity: '4', close_unit_price: '5'});
-            expect(applyLotEvent(before, leaving), 'barrier: without a boundary, the units leave and the unit price stays').toEqual({quantity: 6, unitPrice: 2});
-            expect(applyLotEvent(before, withBoundary(leaving, 'OUT')), 'OUT').toEqual({quantity: 6, unitPrice: 2});
-            expect(applyLotEvent(before, withBoundary(leaving, ['OUT'])), '[OUT]').toEqual({quantity: 6, unitPrice: 2});
-        });
     });
 });
 
