@@ -28,7 +28,7 @@ Open **Tool diagnostics** to load a snapshot of the server process that answered
 - the **Snapshot scope** and the **API process identifier**;
 - the **Execution pool snapshot**: whether the pool is available, the active, queued, pending,
   completed, and failed jobs, and the degraded lanes;
-- the **Tools loaded in this API process**, each with its name, code, and contract version, and
+- the **Tools loaded in this API process**, each with its name, code, and contract version, and, in a collapsible **Operations**, each operation: whether it is deterministic, its engine time limit and its memory limit, in the units of the platform limits; and
   any **Discovery failures**;
 - the **Effective platform limits**, in a collapsible of their own.
 
