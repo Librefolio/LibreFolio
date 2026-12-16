@@ -109,7 +109,6 @@
     "invalidRates": "{n, plural, one {# row has an invalid rate} other {# rows have an invalid rate}}: a rate must be strictly greater than zero (0 is not allowed).",
     "savedSummary": "FX rates: {details}",
     "savedCount": "{n} saved",
-    "deletedCount": "{n} deleted",
     "skippedCount": "{n} skipped (invalid)",
     "saveFailed": "FX save failed: {error}",
     "refusedCount": "{n} refused"

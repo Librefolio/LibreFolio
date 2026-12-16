@@ -100,6 +100,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A very small manual exchange rate (down to 1E-100) can be saved; before, anything under 1E-10 was refused. After the update, the first sync rewrites once the stored rates that had more than 10 decimals; restoring an older backup may show that the control totals changed.
 - The empty exchange-rate list now uses the same sage colours as the empty assets list.
+- FX pair page: the event markers of a compared asset show the flag beside the currency, as on the asset page.
 
 #### 🧮 Lots analysis
 
@@ -177,6 +178,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Deleting several exchange-rate pairs at once: when one of them failed, the list could drop the wrong pair until the next reload; it now drops exactly the ones that were deleted.
 - The FX conversion tooltip shows «—» instead of a 0 % spread when no market rate is available.
 - **The implied rate of a currency conversion keeps every digit.** In the transaction form and the bulk editor it is computed exactly from the two amounts (a rate of 0.0000412 no longer reads 0.0000), and the import preview shows the rate the import itself computed, or the rate of the new amounts once you change one.
+- FX pair page: when a newly added pair is opened before its rates arrive, the comparisons now appear once the first sync ends, without «Reload».
 
 #### 🧮 Lots analysis
 

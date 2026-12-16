@@ -100,6 +100,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Si può salvare un tasso di cambio manuale molto piccolo (fino a 1E-100); prima, tutto ciò che stava sotto 1E-10 veniva rifiutato. Dopo l'aggiornamento, la prima sincronizzazione riscrive una volta i tassi salvati che avevano più di 10 decimali; ripristinando un backup più vecchio i totali di controllo potrebbero risultare cambiati.
 - L'elenco dei tassi di cambio vuoto ora usa gli stessi colori salvia dell'elenco degli asset vuoto.
+- Pagina della coppia di valute: i marcatori degli eventi di un asset confrontato mostrano la bandierina accanto alla valuta, come nella pagina dell'asset.
 
 #### 🧮 Analisi dei lotti
 
@@ -177,6 +178,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Eliminazione di più coppie di cambio insieme: quando una falliva, l'elenco poteva togliere la coppia sbagliata fino al ricaricamento successivo; ora toglie esattamente quelle eliminate.
 - Il tooltip della conversione FX mostra «—» invece di uno spread dello 0 % quando non c'è un tasso di mercato disponibile.
 - **Il tasso implicito di un cambio di valuta conserva tutte le cifre.** Nel modulo della transazione e nell'editor bulk è calcolato in modo esatto dai due importi (un tasso di 0.0000412 non si legge più 0.0000), e l'anteprima dell'importazione mostra il tasso calcolato dall'importazione stessa, o quello dei nuovi importi quando ne modifichi uno.
+- Pagina della coppia di valute: se apri una coppia appena aggiunta prima che arrivino i tassi, ora i confronti compaiono alla fine della prima sincronizzazione, senza «Ricarica».
 
 #### 🧮 Analisi dei lotti
 

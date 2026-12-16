@@ -71,6 +71,19 @@ describe('the rolling return of the compared assets', () => {
         expect(known.map((line) => line.label)).toEqual(['Beta']);
     });
 
+    it('names a compared asset the page does not know with the name saved with the comparison, before the fallback label', () => {
+        const saved = [{...comparison('cmp', 2), params: {assetId: 2, _assetDisplayName: 'Saved Beta'}}];
+
+        const unknown = buildCalendarComparisonSignals(page({signals: saved, calendarComparisonViews}));
+        const known = buildCalendarComparisonSignals(page({signals: saved, calendarComparisonViews, assets: [{id: 2, display_name: 'Beta'}]}));
+
+        expect(unknown.map((line) => line.label)).toEqual(['Saved Beta']);
+        expect(
+            known.map((line) => line.label),
+            'the page’s own name wins',
+        ).toEqual(['Beta']);
+    });
+
     it('groups the compared pairs and assets by the state of their view', () => {
         expect(
             groupCalendarPairStates(

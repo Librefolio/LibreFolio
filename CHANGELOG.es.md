@@ -100,6 +100,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - Se puede guardar un tipo de cambio manual muy pequeño (hasta 1E-100); antes se rechazaba todo lo inferior a 1E-10. Tras la actualización, la primera sincronización reescribe una vez los tipos guardados que tenían más de 10 decimales; al restaurar una copia más antigua, los totales de control pueden haber cambiado.
 - La lista vacía de tipos de cambio ahora usa los mismos colores salvia que la lista vacía de activos.
+- Página de un par de divisas: los marcadores de eventos de un activo comparado muestran la bandera junto a la divisa, como en la página del activo.
 
 #### 🧮 Análisis de lotes
 
@@ -177,6 +178,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Eliminación de varios pares de cambio a la vez: cuando uno fallaba, la lista podía quitar el par equivocado hasta la siguiente recarga; ahora quita exactamente los que se eliminaron.
 - El tooltip de la conversión FX muestra «—» en lugar de un diferencial del 0 % cuando no hay un tipo de mercado disponible.
 - **El tipo implícito de un cambio de divisa conserva todas sus cifras.** En el formulario de la transacción y el editor masivo se calcula de forma exacta a partir de los dos importes (un tipo de 0.0000412 ya no se lee 0.0000), y la vista previa de la importación muestra el tipo calculado por la propia importación, o el de los nuevos importes cuando cambias uno.
+- Página de un par de divisas: si abres un par recién añadido antes de que lleguen sus tipos, ahora las comparaciones aparecen al terminar la primera sincronización, sin «Recargar».
 
 #### 🧮 Análisis de lotes
 
