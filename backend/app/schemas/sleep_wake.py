@@ -46,8 +46,8 @@ class PriceRefreshResponse(StrictModel):
     """Whether the prices are catching up now (``GET /api/v1/system/price-refresh``)."""
 
     state: Literal["idle", "starting", "running"] = Field(description="`starting` from the moment a catch-up (startup, return after a silence, scheduled wake-up) is announced, `running` while one of its jobs runs, `idle` otherwise")
-    reason: Literal["startup", "return", "wake"] | None = Field(default=None, description="Why the pending catch-up runs; null when idle")
-    job: str | None = Field(default=None, description="The job running now (`current_price` or `history_sync`); only while `running`")
-    since: datetime | None = Field(default=None, description="When the pending catch-up began, in UTC; null when idle")
-    last_finished_at: datetime | None = Field(default=None, description="When the last catch-up that ran a job ended, in UTC; null before the first")
+    reason: Literal["startup", "return", "wake"] | None = Field(default=None, exclude=True)  # CF-7b: off the wire, read by nobody
+    job: str | None = Field(default=None, exclude=True)  # CF-7b: off the wire, read by nobody
+    since: datetime | None = Field(default=None, exclude=True)  # CF-7b: off the wire, read by nobody
+    last_finished_at: datetime | None = Field(default=None, exclude=True)  # CF-7b: off the wire, read by nobody
     last_refreshed: bool = Field(default=False, description="Whether that catch-up updated at least one item")

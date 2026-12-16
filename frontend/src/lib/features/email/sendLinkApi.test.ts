@@ -114,10 +114,10 @@ describe('tokenFromLink — the token of the fragment', () => {
 describe('sendByEmailVisible — only when emails with a link can go out', () => {
     it.each<{label: string; email: unknown; visible: boolean}>([
         {label: 'no email part (an older server)', email: undefined, visible: false},
-        {label: 'email unavailable', email: {available: false, links: false}, visible: false},
-        {label: 'email available, links not', email: {available: true, links: false}, visible: false},
-        {label: 'links ready', email: {available: true, links: true}, visible: true},
-        {label: 'links said as text', email: {available: true, links: 'true'}, visible: false},
+        {label: 'links absent', email: {}, visible: false},
+        {label: 'links false', email: {links: false}, visible: false},
+        {label: 'links ready', email: {links: true}, visible: true},
+        {label: 'links said as text', email: {links: 'true'}, visible: false},
         {label: 'an email part that is not an object', email: null, visible: false},
     ])('SLA-02: $label → $visible', ({email, visible}) => {
         fake.config = email === undefined ? {...BASE_CONFIG} : {...BASE_CONFIG, email};

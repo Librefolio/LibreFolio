@@ -16,11 +16,13 @@
     import {replaceAddress} from '$lib/features/auth/addressBar';
     import {setAuthFlash} from '$lib/features/auth/authFlash';
     import {inspectLinkToken, takeLinkToken, type LinkPageStatus} from '$lib/features/auth/linkToken';
+    import LinkExpiry from '$lib/features/auth/LinkExpiry.svelte';
     import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
 
     let token = $state<string | null>(null);
     let status = $state<LinkPageStatus | 'form'>('checking');
     let username = $state<string | null>(null);
+    let expiresAt = $state<string | null>(null);
 
     async function check(): Promise<void> {
         if (!token) {
@@ -35,6 +37,7 @@
                 return;
             }
             username = inspection.username ?? null;
+            expiresAt = inspection.expires_at ?? null;
             status = 'form';
         } catch {
             status = 'error';
@@ -73,6 +76,7 @@
 <AuthPageFrame testId="reset-password-page">
     {#if status === 'form' && token}
         <ResetPasswordCard ondone={handleDone} oninvalid={() => (status = 'unknown')} {token} {username} />
+        <LinkExpiry {expiresAt} />
     {:else}
         <LinkStatusCard onretry={check} status={status === 'form' ? 'checking' : status} />
     {/if}

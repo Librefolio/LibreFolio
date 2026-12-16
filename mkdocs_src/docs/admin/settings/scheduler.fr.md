@@ -44,7 +44,7 @@ Conservez au moins une heure et un jour, pour la synchronisation de l'historique
 
 La ligne affiche le dernier rafraîchissement des prix courants, avec un point pour son résultat.
 
-Tant qu'une nouvelle tentative est en attente, une ligne supplémentaire en donne l'heure : **Échec : prochaine tentative à …** après un rafraîchissement qui n'a pas pu aboutir, sinon **Éléments en pause : nouvelle tentative à …** pour les prix différés parce que leur fournisseur était en pause.
+Tant qu'une nouvelle tentative est en attente, une ligne supplémentaire en donne l'heure : **Échec : prochaine tentative à …** après un rafraîchissement qui n'a pas pu aboutir, sinon **Éléments en pause : nouvelle tentative à …** pour les prix différés parce que leur fournisseur était en pause. Après plusieurs rafraîchissements d’affilée qui n'ont pas abouti, une ligne rouge dit combien : **3 exécutions échouées d’affilée**.
 Cliquez sur la ligne (ou sur **Détails…**) : le **Journal d'exécution du planificateur** s'ouvre.
 
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
@@ -53,5 +53,5 @@ Cliquez sur la ligne (ou sur **Détails…**) : le **Journal d'exécution du pla
 
 - Chaque entrée correspond à une exécution : tâche (la lecture hebdomadaire est **Lecture des profils**), heure, durée et nombre d'éléments réussis. 🟢 **OK** : tous, ou rien à faire ; 🟡 **Partiel** : certains ont échoué, ou ont été différés parce que leur fournisseur s'est mis en pause après trop de requêtes ; 🔴 **Erreur** : aucun n'a réussi et aucun n'a été différé.
 - Cliquez sur une entrée : chaque actif ou paire FX, son fournisseur et les prix modifiés (**Delta**). Survolez une erreur pour la lire en entier ; double-cliquez (appui long sur un téléphone) pour la copier.
-- Un élément différé affiche une icône de pause et **Différé : fournisseur en pause** : survolez le libellé pour lire le message du fournisseur. L'entrée compte les éléments différés avec ⏸, à côté de ✓ et ✗ (par exemple `3/5 ✓ · 1 ⏸ · 1 ✗`), et **Nouvelle tentative à** dans l'en-tête donne l'heure de la nouvelle tentative.
+- Un élément différé affiche une icône de pause et **Différé : fournisseur en pause** : survolez le libellé pour lire le message du fournisseur. L'entrée compte les éléments différés avec ⏸, à côté de ✓ et ✗ (par exemple `3/5 ✓ · 1 ⏸ · 1 ✗`), et **Nouvel essai à** dans l'en-tête donne l'heure de la nouvelle tentative. Un élément différé dont le fournisseur a indiqué combien attendre donne aussi sa propre heure, **Nouvel essai à …**, à côté de **Différé**.
 - Filtrez par tâche, statut ou période, de la dernière heure aux 30 derniers jours. Seules les exécutions les plus récentes sont conservées.

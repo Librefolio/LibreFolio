@@ -325,7 +325,8 @@
       "kind": {
         "clear": "Semplice",
         "password": "Con password",
-        "sealed": "Sigillato"
+        "sealed": "Sigillato",
+        "sealedFor": "Sigillato · apribile da {count, plural, one {# persona} other {# persone}}"
       },
       "actions": {
         "download": "Scarica",

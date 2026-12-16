@@ -347,6 +347,25 @@ describe('/invite — a valid invitation opens the registration form', () => {
         expect(mocks.register.mock.calls[0][0]).toStrictEqual({username: 'eve', email: 'eve@example.com', password: GOOD_PASSWORD, invite_token: TOKEN});
     });
 
+    it('says when the link stops working: the expires_at of the check, under the card (CF-7b)', async () => {
+        openAt(`/invite#token=${TOKEN}`);
+
+        render(InvitePage);
+
+        await formShown();
+        expect(screen.getByTestId('link-expires-at')).toHaveAttribute('data-expires-at', '2026-10-22T08:00:00Z');
+    });
+
+    it('says nothing of an expiry while the link is dead', async () => {
+        mocks.inspect.mockResolvedValue({status: 'expired', purpose: 'invite'});
+        openAt(`/invite#token=${TOKEN}`);
+
+        render(InvitePage);
+
+        await expectStatus('expired');
+        expect(screen.queryByTestId('link-expires-at')).toBeNull();
+    });
+
     it('leaves the address empty and the administrator notice out when the invitation names neither', async () => {
         mocks.inspect.mockResolvedValue(validInvitation({email: null, grants_admin: null}));
         openAt(`/invite#token=${TOKEN}`);

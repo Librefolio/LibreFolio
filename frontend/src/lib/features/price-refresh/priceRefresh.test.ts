@@ -117,10 +117,6 @@ function fakePolling() {
 function status(state: PriceRefreshState, extra: Partial<PriceRefreshStatus> = {}): PriceRefreshStatus {
     return {
         state,
-        reason: state === 'idle' ? null : 'return',
-        job: state === 'running' ? 'current_price' : null,
-        since: state === 'idle' ? null : '2026-10-16T06:00:00+00:00',
-        last_finished_at: null,
         last_refreshed: false,
         ...extra,
     };
@@ -358,7 +354,7 @@ describe('check: idle', () => {
     it('after a running status, a refreshed catch-up stops the tracking, hides the notice and refreshes the portfolio once', async () => {
         const {tracker, polling, notices, refreshPortfolio, answers} = setup();
         tracker.observe(startingHeader);
-        answers.push(status('running'), status('idle', {last_finished_at: '2026-10-16T06:01:00+00:00', last_refreshed: true}));
+        answers.push(status('running'), status('idle', {last_refreshed: true}));
 
         await polling.run();
         await polling.run();
@@ -718,7 +714,7 @@ describe('the default fetchStatus (rule 6)', () => {
 
     it('a 200 idle body after a running header ends the tracking and refreshes once', async () => {
         const {fetchMock, tracker, polling, refreshPortfolio} = withFetch();
-        fetchMock.mockResolvedValueOnce(jsonResponse(200, status('idle', {last_finished_at: '2026-10-16T06:01:00+00:00', last_refreshed: true})));
+        fetchMock.mockResolvedValueOnce(jsonResponse(200, status('idle', {last_refreshed: true})));
         tracker.observe(runningHeader);
 
         await polling.run();
@@ -797,7 +793,7 @@ describe('the app instance', () => {
 
     it('a tracker without refreshPortfolio refreshes through notifyPricesCaughtUp, never through requestPortfolioRefresh (Z-13)', async () => {
         const {module, polling, notifyPricesCaughtUp, requestPortfolioRefresh} = await freshGraph();
-        const fetchStatus = vi.fn(async () => status('idle', {last_finished_at: '2026-10-16T06:01:00+00:00', last_refreshed: true}));
+        const fetchStatus = vi.fn(async () => status('idle', {last_refreshed: true}));
         const tracker = module.createPriceRefresh({fetchStatus, startPolling: polling.start});
 
         tracker.observe(runningHeader);
@@ -810,7 +806,7 @@ describe('the app instance', () => {
 
     it('the app’s priceRefresh, with its default fetch, refreshes through notifyPricesCaughtUp once a catch-up that updated something is over (Z-13)', async () => {
         const {module, polling, notifyPricesCaughtUp, requestPortfolioRefresh, instanceNotices} = await freshGraph();
-        const fetchMock = vi.fn(async () => jsonResponse(200, status('idle', {last_finished_at: '2026-10-16T06:01:00+00:00', last_refreshed: true})));
+        const fetchMock = vi.fn(async () => jsonResponse(200, status('idle', {last_refreshed: true})));
         vi.stubGlobal('fetch', fetchMock);
         module.priceRefresh.observe(runningHeader);
         await vi.waitFor(() => {
@@ -838,8 +834,8 @@ describe('the app instance', () => {
         const {module, polling, notifyPricesCaughtUp, requestPortfolioRefresh} = await freshGraph();
         const fetchMock = vi
             .fn<() => Promise<Response>>()
-            .mockResolvedValueOnce(jsonResponse(200, status('idle', {last_finished_at: '2026-10-16T06:01:00+00:00', last_refreshed: false})))
-            .mockResolvedValueOnce(jsonResponse(200, status('idle', {last_finished_at: '2026-10-16T06:02:00+00:00', last_refreshed: true})));
+            .mockResolvedValueOnce(jsonResponse(200, status('idle', {last_refreshed: false})))
+            .mockResolvedValueOnce(jsonResponse(200, status('idle', {last_refreshed: true})));
         vi.stubGlobal('fetch', fetchMock);
 
         module.priceRefresh.observe(runningHeader);
@@ -953,7 +949,7 @@ describe('the default notices, loaded by the first notice (Z-20, N-Z20-1)', () =
         tracker.observe(runningHeader);
         await vi.waitFor(() => expect(show, 'the running header’s notice never reached instanceNotices').toHaveBeenCalledTimes(1));
         expect(hide).not.toHaveBeenCalled();
-        answers.push(status('idle', {last_finished_at: '2026-10-16T06:01:00+00:00', last_refreshed: false}));
+        answers.push(status('idle', {last_refreshed: false}));
         await polling.run();
         await vi.waitFor(() => expect(hide, 'the idle answer’s hide never reached instanceNotices').toHaveBeenCalledTimes(1));
 

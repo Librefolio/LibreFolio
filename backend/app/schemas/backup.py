@@ -286,7 +286,7 @@ class RestoreOwnerChoice(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    required: bool
+    required: bool = Field(exclude=True)  # CF-7b: off the wire, kept in the process
     owner_email: str
     forced_user_id: int | None
     candidates: list[RestoreOwnerCandidate]
@@ -299,16 +299,18 @@ class RestoreStageReport(BaseModel):
 
     backup_created_at: datetime
     backup_app_version: str
-    backup_origin: Literal["ui", "cli", "panel"]
-    backup_revision: str
+    # CF-7b: off the admin's wire, kept in the process for the hosting panel's view (`PanelRestoreStageReport.of`).
+    backup_origin: Literal["ui", "cli", "panel"] = Field(exclude=True)
+    backup_revision: str = Field(exclude=True)
     app_version: str
-    head_revision: str
+    head_revision: str = Field(exclude=True)
     action: Literal["same", "upgrade"]
     migrations: list[RestoreMigration]
     post_migration_fixes: list[str]
     tables: dict[str, RestoreTableRows]
-    foreign_key_violations_before: int = Field(ge=0)
-    foreign_key_violations_after: int = Field(ge=0)
+    # CF-7b: off the wire, the warnings `foreign_key_violations`/`_added` already say it.
+    foreign_key_violations_before: int = Field(ge=0, exclude=True)
+    foreign_key_violations_after: int = Field(ge=0, exclude=True)
     files: int = Field(ge=0)
     files_size: int = Field(ge=0)
     database_size: int = Field(ge=0)
@@ -428,7 +430,7 @@ class RestoreStatus(BaseModel):
     stage_id: str | None = None
     confirmed_at: datetime | None = None
     confirmed_by: str | None = None
-    confirmed_via: Literal["admin", "cli", "panel"] | None = None
+    confirmed_via: Literal["admin", "cli", "panel"] | None = Field(default=None, exclude=True)  # CF-7b: the panel's own status carries it
     backup_created_at: datetime | None = None
     backup_app_version: str | None = None
     action: Literal["same", "upgrade"] | None = None
