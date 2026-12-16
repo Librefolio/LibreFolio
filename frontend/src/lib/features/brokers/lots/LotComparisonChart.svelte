@@ -25,7 +25,6 @@
         buildZoomWindowForRange as sharedBuildZoomWindowForRange,
         computeAutoYAxisRange,
         computeBucketCounts as sharedComputeBucketCounts,
-        formatAxisAmount,
         formatAxisCurrency as sharedFormatAxisCurrency,
         formatAxisPercent,
         isLotIncomeKind,
@@ -52,6 +51,7 @@
     import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
     import {createResolutionSyncTimer} from '$lib/components/charts/resolutionSyncTimer';
     import {applyLotLineShape, buildLotTimeAxisPolicy, lotDrawsSteps} from './lotChartResolution';
+    import {formatAxisAmount, hideRawEdgeLabels, type AxisBound} from '$lib/components/charts/valueAxisTicks';
 
     interface Props {
         selectedLots: ReadonlyArray<LotSummarySchema>;
@@ -410,6 +410,17 @@
         const axisDateRange = xAxisRange ?? (axisFallbackRange ? {min: axisFallbackRange[0], max: axisFallbackRange[1]} : null);
         const xAxisPolicy = buildLotXAxisPolicy(axisDateRange);
         responsiveXAxisCompact = xAxisPolicy.compact;
+        const yBounds: {min?: Exclude<AxisBound, null>; max?: Exclude<AxisBound, null>; scale: boolean} =
+            mode === 'value' && valueYFromZero
+                ? {min: 0, scale: false}
+                : mode === 'return' && returnYFromZero
+                  ? {min: (v: {min: number}) => Math.min(0, v.min), max: (v: {max: number}) => Math.max(0, v.max), scale: true}
+                  : autoYAxisRange
+                    ? {min: autoYAxisRange.min, max: autoYAxisRange.max, scale: true}
+                    : {scale: true};
+        // Money: D18 and D25 (`valueAxisTicks`), a bound taken from the data gets a blank label. A `%` axis keeps its own.
+        const moneyTicks = hideRawEdgeLabels(yBounds, (value) => (mode === 'return' ? formatAxisCurrency(value) : formatAxisAmount(value)));
+        const yTicks = mode === 'return' && returnUnit === 'pct' ? {bounds: yBounds, formatter: (value: number) => formatAxisPercent(value)} : moneyTicks;
         return {
             ...CHART_ANIMATION_CONFIG,
             // With `containLabel: true`, `left` is only the empty inset BEFORE the y labels
@@ -483,19 +494,13 @@
             },
             yAxis: {
                 type: 'value',
-                ...(mode === 'value' && valueYFromZero
-                    ? {min: 0, scale: false}
-                    : mode === 'return' && returnYFromZero
-                      ? {min: (v: {min: number}) => Math.min(0, v.min), max: (v: {max: number}) => Math.max(0, v.max), scale: true}
-                      : autoYAxisRange
-                        ? {min: autoYAxisRange.min, max: autoYAxisRange.max, scale: true}
-                        : {scale: true}),
+                ...yTicks.bounds,
                 axisLine: {show: false},
                 axisTick: {show: false},
                 splitLine: {lineStyle: {color: gridColors.gridColor}},
                 axisLabel: {
                     color: gridColors.textColor,
-                    formatter: (value: number) => (mode === 'return' ? (returnUnit === 'pct' ? formatAxisPercent(value) : formatAxisCurrency(value)) : formatAxisAmount(value)),
+                    formatter: yTicks.formatter,
                 },
             },
             series: [...baseSeries, emptyHoverDotsSeries(neutrals.lots.markerRing)],

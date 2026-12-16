@@ -7,7 +7,7 @@ import {CHART_GAIN_LOSS, chartNeutrals, PERFORMANCE_COLORS} from '$lib/theme/cha
 import {themed} from '$lib/theme/themePair';
 import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
 import {uiLocale} from '$lib/stores/app/uiLocale';
-import {maskable, maskFormattedNumber} from '$lib/utils/privacy/maskable';
+import {maskable} from '$lib/utils/privacy/maskable';
 import {truncateName} from '$lib/utils/text';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {translateOr, type Translate} from '$lib/utils/core/translateOr';
@@ -45,14 +45,6 @@ export function shortMoney(amount: number, currency: string, showSign = true): s
     // D8: sign, symbol and currency stay readable. The compact suffix goes inside the
     // mask: `€•••K` would still disclose the order of magnitude.
     return symbol ? `${sign}${symbol}${maskable(compact)}` : `${sign}${maskable(compact)} ${currency}`;
-}
-
-export function axisTickAmount(amount: number): string {
-    // D18: exact digits, so two ticks never share a label (`1.5K`, `12.5K`) and a whole
-    // amount has none (`2K`). D23: the signed amount goes in, so the minus is the locale's;
-    // a negative zero prints `0`. D8: the sign stays outside the mask, the compact suffix
-    // inside it, zero included (D12).
-    return maskFormattedNumber(new Intl.NumberFormat(uiLocale(), {notation: 'compact', maximumSignificantDigits: 15}).format(amount === 0 ? 0 : amount));
 }
 
 function formatSignedPercent(value: number): string {

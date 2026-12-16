@@ -43,6 +43,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/api/bulkBatchesGroups.test.ts",
             "src/lib/components/charts/__tests__/compactDensity.test.ts",
             "src/lib/components/charts/__tests__/stepTooltip.test.ts",
+            "src/lib/components/charts/__tests__/valueAxisTicks.test.ts",
             "src/lib/components/charts/__tests__/timeSeriesAggregation.yearly.test.ts",
             "src/lib/utils/chartReady.test.ts",
             "src/lib/components/charts/PriceChartFull.unionAxis.test.ts",

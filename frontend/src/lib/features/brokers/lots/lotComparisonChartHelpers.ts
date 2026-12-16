@@ -23,7 +23,8 @@
 import {safeDecimal, safeString} from '$lib/types';
 import {finiteNumber} from '$lib/utils/core/finiteNumber';
 import {mapDateToBucket, type ChartResolution, countDateBuckets} from '$lib/components/charts/timeSeriesAggregation';
-import {normalizeZero, formatAxisNumber, addOrNull} from './lotChartShared';
+import {normalizeZero, addOrNull} from './lotChartShared';
+import {formatAxisNumber} from '$lib/components/charts/valueAxisTicks';
 import {maskCurrencyParts, maskFormattedNumber} from '$lib/utils/privacy/maskable';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {themed} from '$lib/theme/themePair';
@@ -221,7 +222,7 @@ export function formatAxisPercent(value: number, locale: string = uiLocale()): s
 }
 
 /**
- * Format an axis tick of the absolute-return mode as compact money in `currency`.
+ * Format an axis tick of the absolute-return mode as compact money in `currency`, with exact digits (D18).
  *
  * Two exits, each masked on its own. The `Intl` path keeps the symbol through
  * `maskCurrencyParts`; the fallback, taken when `Intl` rejects the currency code, masks
@@ -238,26 +239,12 @@ export function formatAxisCurrency(value: number, currency: string, locale: stri
             currency,
             currencyDisplay: 'narrowSymbol',
             notation: 'compact',
-            maximumFractionDigits: 1,
+            maximumSignificantDigits: 15,
         });
         return maskCurrencyParts(formatter.formatToParts(normalized));
     } catch (_) {
         return `${maskFormattedNumber(formatAxisNumber(normalized, locale))} ${currency}`;
     }
-}
-
-/**
- * Format an axis tick of the value mode: the value of the selected lots, which is money
- * with no currency on the tick.
- *
- * Masked under privacy: a position's value is what the user owns, and an axis is readable
- * without hovering anything. It went unmasked through Round 1 because it carries no
- * currency marker, so neither the classification rule nor the §1.8 gate could see it.
- * Unmasked, the output is exactly the shared `formatAxisNumber`; masked, the locale's own
- * sign stays outside the placeholder, as in D8.
- */
-export function formatAxisAmount(value: number, locale: string = uiLocale()): string {
-    return maskFormattedNumber(formatAxisNumber(normalizeZero(value), locale));
 }
 
 /**

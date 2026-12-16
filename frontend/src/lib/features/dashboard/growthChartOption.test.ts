@@ -75,10 +75,10 @@ describe('buildGrowthFullOption', () => {
         expect(label(buildGrowthFullOption(view({viewMode: 'pnl', pnlSubmode: 'income'})))(0, 0)).toBe('0');
     });
 
-    it('writes the value ticks scaled and the % ticks as a percent', () => {
+    it('writes the value ticks compact and the % ticks as a percent', () => {
         const eurTick = axis(buildGrowthFullOption(view()), 'yAxis').axisLabel.formatter as (value: number, index: number) => string;
         expect(eurTick(2_500_000, 1)).toBe('2.5M');
-        expect(eurTick(-1_500, 1)).toBe('-1.5k');
+        expect(eurTick(-1_500, 1)).toBe('-1.5K');
         const pctTick = axis(buildGrowthFullOption(view({viewMode: 'pct'})), 'yAxis').axisLabel.formatter as (value: number, index: number) => string;
         expect(pctTick(0.05, 1)).toContain('%');
     });
