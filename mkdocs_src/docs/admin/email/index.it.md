@@ -52,7 +52,7 @@ Docker Compose (`env_file: .env`) le passano al server. La password anche in un 
   [Impostazioni › Amministrazione › Email](email_tab.md#email-tab) dice se l'email funziona e, se no, quale variabile
   correggere; dei valori `LIBREFOLIO_SMTP_*` mostra solo il limite orario.
 - **Pubblico: solo se l'email è pronta.** `/api/v1/system/instance`, leggibile da chiunque raggiunga il server,
-  dice `"available": true` quando lo stato è **Pronto** e `"links": true` quando, in più, le email possono
+  dice `"links": true` quando lo stato è **Pronto** e, in più, le email possono
   portare un link ([Email con un link](../email_flows/public_url.md#public-url)). Nient'altro.
 - **Riavvia dopo una modifica.** Con Docker Compose, esegui `docker compose up -d`.
 
