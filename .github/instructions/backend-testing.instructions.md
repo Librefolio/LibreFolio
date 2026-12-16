@@ -27,14 +27,15 @@ backend/test_scripts/
 
 ## Run Commands
 
-> **Scope of a run (developer decision, 11/11/2026).** A workstream runs only the suites of the files it touched and
-> their direct neighbours: the runner actions for those files, Vitest of those files, the E2E of the pages it changed,
-> `front check` after a move. Never `all-backend`, `all-frontend` or a whole category for a checkpoint: the coordinator
-> runs the full suites on the merged result, and only once enough changes have piled up across several subsystems
-> since the previous full run. A red found after a merge is fixed then: testing everything every time costs hours
-> and rarely finds a bug that the targeted suites missed. Only runs that start the shared backend or Playwright take
-> `flock /tmp/librefolio-heavy.lock`; pure pytest and Vitest do not. Docs runs (`mkdocs build`, `check-links`,
-> `translate-validate`: about 2 min and 550 MB) take their own lock, `/tmp/librefolio-docs.lock`, one at a time.
+> **Scope of a run (developer decisions, 11/11 and 02/12/2026, restated 16/12/2026).** A lane delivers light
+> checkpoints: red-then-green on single files (one pytest file without the server, one Vitest file with
+> `--maxWorkers=1`) and the light checks, outside any lock, while the 1-minute load is below 50. The coordinator's
+> train runs everything wider (categories, API and E2E suites, `front check`, the gates, the gallery) on its own
+> integration branch. The heavy lock (`~/.cache/librefolio-test-tmp/heavy.sh`, never a bare `flock`) is for trains,
+> plus one server-backed red-then-green file, one spec being debugged (`--workers 1`), mockup photos, or a run the
+> coordinator named; Vitest under it `--maxWorkers=4`, E2E and gallery `--workers 3` at most. Docs runs take their own
+> lock through `~/.cache/librefolio-test-tmp/docs.sh`. Full rule: agent `coordinated-workstream`, «Your checkpoint is
+> light».
 
 
 ```bash
