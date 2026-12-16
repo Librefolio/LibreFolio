@@ -1822,7 +1822,7 @@
     }
   },
   "user/assets/detail/events.en.md": {
-    "md5": "075060981d5bb9f6f39b2b034d83c80b",
+    "md5": "e9b8f16029150ca48499bd8288e6dd0e",
     "langs_done": [
       "es",
       "fr",
@@ -1842,7 +1842,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 205.9,
-        "stamped_at": "2026-12-15T16:47:36.466670+00:00",
+        "stamped_at": "2026-12-15T19:58:50.936528+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1855,7 +1855,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 177.6,
-        "stamped_at": "2026-12-15T16:47:36.466670+00:00",
+        "stamped_at": "2026-12-15T19:58:50.936528+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1868,7 +1868,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 277.8,
-        "stamped_at": "2026-12-15T16:47:36.466670+00:00",
+        "stamped_at": "2026-12-15T19:58:50.936528+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -21030,11 +21030,11 @@
     }
   },
   "user/transactions/relink-events.en.md": {
-    "md5": "e451a7968d4bb06b57f2aa423d82bb18",
+    "md5": "cb143438d2e81fba71cbadbd34fc1eb3",
     "langs_done": [
       "es",
-      "it",
-      "fr"
+      "fr",
+      "it"
     ],
     "last_translated": "2026-12-11T15:00:48.693882+00:00",
     "analysis": "[{\"name\": \"Relink events\", \"keywords\": [\"relink events feature name UI string portfolio tracker button\"]}, {\"name\": \"event\", \"keywords\": [\"financial event corporate action dividend announcement split provider event vs transaction\"]}, {\"name\": \"dividend\", \"keywords\": [\"dividend financial term stock payout translation\"]}, {\"name\": \"interest payment\", \"keywords\": [\"interest payment bond coupon financial term translation\"]}, {\"name\": \"adjustment\", \"keywords\": [\"price adjustment corporate action financial term vs generic change\"]}, {\"name\": \"asset\", \"keywords\": [\"financial asset instrument security portfolio translation not possession\"]}, {\"name\": \"transaction\", \"keywords\": [\"financial transaction booking portfolio tracker term\"]}, {\"name\": \"currency\", \"keywords\": [\"asset currency exchange currency financial term translation\"]}, {\"name\": \"broker\", \"keywords\": [\"broker brokerage account financial intermediary translation\"]}, {\"name\": \"Editor\", \"keywords\": [\"role permission level Editor viewer owner access rights UI label\"]}, {\"name\": \"Link\", \"keywords\": [\"link action button UI verb connect transaction to event\"]}, {\"name\": \"Link all\", \"keywords\": [\"link all bulk action button UI string\"]}, {\"name\": \"Create event\", \"keywords\": [\"create event button UI action modal\"]}, {\"name\": \"Create all\", \"keywords\": [\"create all bulk action button UI string\"]}, {\"name\": \"Choose event\", \"keywords\": [\"choose event pick from list UI action several events\"]}, {\"name\": \"Linked Event\", \"keywords\": [\"linked event field label transaction form UI string\"]}, {\"name\": \"split\", \"keywords\": [\"stock split share split corporate action financial term\"]}, {\"name\": \"price adjustment\", \"keywords\": [\"price adjustment corporate action financial term\"]}, {\"name\": \"matching type\", \"keywords\": [\"matching type event type compatibility rule dividend interest adjustment\"]}, {\"name\": \"toolbar\", \"keywords\": [\"toolbar UI element table actions translation\"]}, {\"name\": \"bar\", \"keywords\": [\"selection bar action bar above tables UI element floating bar\"]}, {\"name\": \"window\", \"keywords\": [\"modal window dialog UI term translation\"]}, {\"name\": \"row\", \"keywords\": [\"table row UI element list entry translation\"]}, {\"name\": \"filters\", \"keywords\": [\"filters UI filtering group rows translation\"]}, {\"name\": \"tick them\", \"keywords\": [\"tick checkbox select British English check mark rows\"]}, {\"name\": \"right-click\", \"keywords\": [\"right-click context menu mouse interaction UI term localization\"]}, {\"name\": \"press and hold\", \"keywords\": [\"press and hold long press touch mobile gesture UI\"]}, {\"name\": \"Esc\", \"keywords\": [\"Esc escape key keyboard shortcut keep untranslated\"]}, {\"name\": \"provider\", \"keywords\": [\"data provider API integration market data source financial app\"]}, {\"name\": \"booked\", \"keywords\": [\"booked recorded transaction accounting register verb not reserved\"]}, {\"name\": \"credited\", \"keywords\": [\"credited account dividend posting financial verb translation\"]}, {\"name\": \"movement\", \"keywords\": [\"movement date and movement transaction direction cash flow quantity ambiguous\"]}, {\"name\": \"single save\", \"keywords\": [\"single save atomic database write transaction persistence UI\"]}]",
@@ -21049,7 +21049,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Terminologia obbligatoria:** `il dividendo annunciato dal fornitore` → `il dividendo annunciato dal provider`. Il glossario impone `provider → provider`; “fornitore” è una deviazione.\n- **Grammatica/genere:** `Un dividendo, un pagamento di interessi o un rettifica può essere collegato...` contiene `un rettifica` errato e una costruzione poco naturale con soggetti di genere diverso. Meglio riformulare: `È possibile collegare un dividendo, un pagamento di interessi o una rettifica all'**evento** dell'asset: ...` oppure `Un dividendo, un pagamento di interessi o una rettifica possono essere collegati...`.\n- **Terminologia obbligatoria:** `una rettifica con una rettifica di prezzo` → `una rettifica con una rettifica prezzo`. Il glossario specifica `price adjustment → rettifica prezzo`.\n- **Refuso:** `scegliilo tu stesso` → `sceglilo tu stesso`.\n- **Precisione semantica:** `dal più recente` è incompleto per `newest first`; usare `dal più recente al più vecchio` oppure `prima i più recenti`.\n- **Naturalezza:** `all'evento che potrebbe assumere` è poco idiomatico per `the event it could take`; preferire `all'evento che potrebbe ricevere` o `all'evento che le potrebbe essere collegato`.\n- **Chiarezza:** `quando il suo giorno ha poi esattamente un evento per essa` è troppo letterale. Meglio: `quando per quel giorno esiste poi esattamente un evento corrispondente` oppure `quando quel giorno ha poi esattamente un evento adatto`. Anche `Una riga che finisce con diversi eventi` può diventare `Una riga che si ritrova con più eventi`.\n- **Miglioramento facoltativo:** `sui broker in cui sei almeno Editor` può essere reso più preciso con `presso i broker in cui hai almeno il ruolo di Editor`.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 145.6
+        "elapsed_s": 145.6,
+        "stamped_at": "2026-12-15T19:58:47.928780+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T15:00:48.693882+00:00",
@@ -21060,7 +21062,9 @@
         "critique": "<translation_critique>\n<improvements>\nNo structural defects were found: headings, emoji, the `{: #relink-events }` anchor, all links, HTML attributes, the table, admonitions and lists are preserved, and the `alt` text is translated. The remaining issues are terminology consistency, completeness/clarity, and a few semantic ambiguities.\n\n1. **Terminology (glossary) — \"Éditeur\"**: the glossary mandates `editor → éditeur`. The text says \"chez les courtiers où vous êtes au moins Éditeur\". If this is not the exact role label displayed in the app, use the glossary form: \"chez les courtiers où vous êtes au moins éditeur\" (or \"où vous avez au moins le rôle d'éditeur\"). All other glossary terms (actif, courtier, dividende, fournisseur, transaction, événement, ajustement, ajustement de prix, division) are used correctly.\n\n2. **Incomplete sentence — \"et indiquent combien\"**: in \"**Tout lier** et **Tout créer** agissent sur les lignes laissées par les filtres du groupe, et indiquent combien\", \"combien\" has no complement and is incomplete in written French. Correct to: \"agissent sur les lignes qui restent après les filtres du groupe et indiquent combien de lignes elles concernent\" (or \"et indiquent le nombre de lignes concernées\").\n\n3. **Ambiguous pronoun — \"lorsque changer la devise d'un actif le supprime\"**: \"le\" can be read as referring to \"actif\" (masculine), producing a nonsense meaning, whereas the English \"deletes it\" refers to the event. Make the referent explicit, e.g.: \"Une transaction perd son événement lorsque [le changement de devise d'un actif](../assets/create-edit/edit.md#changing-the-currency) supprime cet événement.\" (or \"lorsqu'on [change la devise d'un actif](...), l'événement est supprimé\").\n\n4. **Misplaced modifier — \"du plus récent au plus ancien\"**: in \"La fenêtre liste vos **dividendes, paiements d'intérêts et ajustements** qui ont un actif et aucun événement, chez les courtiers où vous êtes au moins Éditeur, du plus récent au plus ancien\", the final phrase is far from the list it modifies and can be misread as modifying \"courtiers\". Move it next to the verb: \"La fenêtre liste, du plus récent au plus ancien, vos **dividendes, paiements d'intérêts et ajustements** qui ont un actif et aucun événement, chez les courtiers où vous êtes au moins éditeur.\"\n\n5. **Awkward agreement/clarity — \"avec pour chacune le nombre de lignes qu'elle traite\"**: \"chacune\" has no explicit feminine antecedent and the word order is heavy. Correct to: \"chacune de ces actions indiquant le nombre de lignes qu'elle traite\" (or \"avec, pour chacune, le nombre de lignes concernées\").\n\n6. **Ambiguous \"enregistrement\" — \"en un seul enregistrement\"**: \"enregistrement\" can mean \"record\" as well as \"save\". The English \"in a single save\" refers to one save operation. Correct to: \"**Tout lier** lie ses lignes en une seule sauvegarde\" (or \"en une seule opération d'enregistrement\").\n\n7. **Awkward/ambiguous — \"une ligne n'est liée que si son jour compte alors exactement un événement pour elle\"**: \"pour elle\" is ambiguous and the clause is hard to parse. Correct to: \"une ligne n'est liée que si, à ce moment-là, son jour compte exactement un événement correspondant.\"\n\n8. **Colloquial/elliptical — \"Une ligne qui finit avec plusieurs attend **Choisir l'événement**.\"**: \"finit avec plusieurs\" is informal and elliptical. Correct to: \"Une ligne qui aboutit à plusieurs événements attend **Choisir l'événement**.\"\n\n9. **Awkward — \"les événements restent créés\"**: more natural and precise: \"les événements créés sont conservés\" (or \"les événements restent bien créés\").\n\n10. **Awkward — \"prêtes pour **Lier**\"**: correct to \"prêtes à être liées avec **Lier**\".\n\n11. **Colloquial/ambiguous — \"la barre passe en bas ; **Échap** y efface la sélection\"**: \"passe en bas\" is informal and \"y\" is ambiguous (the bottom? the window?). Correct to: \"la barre se déplace en bas de la fenêtre ; sur cette barre, **Échap** efface la sélection et laisse la fenêtre ouverte.\"\n\n12. **Clarify \"l'une\" — \"si l'une est refusée, aucune n'est liée\"**: add the partitive for clarity: \"si l'une d'elles est refusée, aucune n'est liée\" (or \"si une seule ligne est refusée, aucune n'est liée\").\n\n13. **Repetition — \"L'action de chaque ligne figure aussi dans le menu du clic droit sur la ligne\"**: \"ligne\" is repeated unnecessarily. Correct to: \"L'action de chaque ligne figure aussi dans le menu contextuel (clic droit)\".\n\n14. **Elliptical — \"propose celui à lier\"**: in \"**Relier les événements** trouve les transactions sans événement et propose celui à lier\", \"celui\" is understandable but heavy. Prefer: \"propose l'événement à lier\" (or \"propose celui à associer\").\n\n15. **Literal phrasing — \"qui ont un actif et aucun événement\"**: acceptable, but more natural in French documentation: \"qui portent sur un actif et n'ont aucun événement.\"\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 385.0
+        "elapsed_s": 385.0,
+        "stamped_at": "2026-12-15T19:58:47.928780+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:08:22.656264+00:00",
@@ -21071,7 +21075,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Mandatory terminology fix:** `split` is left untranslated, but the glossary requires `split (corporate action) → desdoblamiento`. Correct both occurrences: `un split…` → `un desdoblamiento…`, and `un ajuste con un ajuste de precio o un split` → `un ajuste con un ajuste de precio o un desdoblamiento`.\n\n- **Ambiguous pronoun:** In `cuando cambiar la divisa de un activo lo elimina`, `lo` can refer to `activo` or `evento`. To match the source unambiguously, use `cuando cambiar la divisa de un activo elimina el evento`.\n\n- **Awkward literal phrasing in the info admonition:** `una fila se vincula solo cuando su día tiene entonces exactamente un evento para ella. Una fila que acaba con varios espera a **Elegir evento**` is unnatural. A clearer version is: `una fila solo se vincula si, después de la creación, ese día tiene exactamente un evento para esa fila. Una fila que acabe teniendo varios eventos esperará a **Elegir evento**`. Also, `los eventos siguen creados` can be improved to `los eventos permanecen creados`.\n\n- **Unnatural verb choice:** `cada fila empareja una transacción con el evento que podría tomar` uses `tomar` literally. Better: `con el evento que podría corresponderle` or `con el evento que podría recibir`.\n\n- **Ambiguous modifier:** In `en los brókers donde eres al menos Editor, los más recientes primero`, `los más recientes` is ambiguous because the nearest plural noun is `brókers`. Better: `... donde eres al menos Editor, con las transacciones más recientes primero` or `... ordenados de más reciente a más antiguo`.\n\n- **Scroll/Esc wording:** `Cuando desplazas la ventana hacia abajo` can mean physically moving the window rather than scrolling its content. Better: `Cuando te desplazas hacia abajo por la ventana` or `Cuando haces scroll hacia abajo en la ventana`. Likewise, `Esc allí borra la selección` is forced; use `allí, **Esc** borra la selección y deja la ventana abierta` or `al pulsar **Esc** allí, se borra la selección y la ventana permanece abierta`.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 515.7
+        "elapsed_s": 515.7,
+        "stamped_at": "2026-12-15T19:58:47.928780+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
