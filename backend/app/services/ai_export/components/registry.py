@@ -2,8 +2,7 @@
 
 `ComponentRegistry` validates unique component IDs, that every declared dependency
 references a registered component, and that the dependency graph is acyclic. It
-also exposes a deterministic canonical registration order used by dataset
-composition (e.g. for `*.all_data` union ordering).
+also exposes a deterministic canonical registration order.
 """
 
 from __future__ import annotations
@@ -91,5 +90,5 @@ class ComponentRegistry:
 
     @property
     def canonical_order(self) -> tuple[str, ...]:
-        """Component IDs in deterministic registration order (used e.g. by `*.all_data` union ordering)."""
+        """Component IDs in deterministic registration order."""
         return self._canonical_order

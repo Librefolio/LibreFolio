@@ -155,23 +155,24 @@ class DataQualityReport(StrictModel):
     """Aggregated data quality information for a portfolio calculation."""
 
     issues: List[DataQualityIssue] = Field(default_factory=list)
-    missing_price_assets: List[MissingPriceAsset] = Field(default_factory=list)
-    missing_fx_pairs: List[WACMissingPairInfo] = Field(default_factory=list)
-    stale_prices: List[StalePriceAsset] = Field(default_factory=list)
-    incomplete_nav_ranges: List[DateSpan] = Field(default_factory=list, description="The days with an incomplete NAV, as ranges (D-P4)")
-    incomplete_book_value_ranges: List[DateSpan] = Field(default_factory=list)
-    incomplete_allocation_ranges: List[DateSpan] = Field(default_factory=list)
-    incomplete_valuation_ranges: List[DateSpan] = Field(default_factory=list)
+    # CF-5a: the fields marked `exclude=True` stay on the model for the backend and the AI Export; no client reads them, so the answers leave them out.
+    missing_price_assets: List[MissingPriceAsset] = Field(default_factory=list, exclude=True)
+    missing_fx_pairs: List[WACMissingPairInfo] = Field(default_factory=list, exclude=True)
+    stale_prices: List[StalePriceAsset] = Field(default_factory=list, exclude=True)
+    incomplete_nav_ranges: List[DateSpan] = Field(default_factory=list, description="The days with an incomplete NAV, as ranges (D-P4)", exclude=True)
+    incomplete_book_value_ranges: List[DateSpan] = Field(default_factory=list, exclude=True)
+    incomplete_allocation_ranges: List[DateSpan] = Field(default_factory=list, exclude=True)
+    incomplete_valuation_ranges: List[DateSpan] = Field(default_factory=list, exclude=True)
     stale_fx_pairs: List[StaleFxPair] = Field(default_factory=list, description="FX pairs read on the valuation day from a stored rate older than the stale threshold")
     carried_forward_price_points: int = Field(0, ge=0)
     carried_forward_fx_points: int = Field(0, ge=0)
-    carried_forward_price_asset_ids: List[int] = Field(default_factory=list)
-    carried_forward_fx_pairs: List[str] = Field(default_factory=list)
-    unresolved_fx_pairs: List[str] = Field(default_factory=list)
-    unusable_assets: List[DataQualityExcludedAsset] = Field(default_factory=list)
-    in_transit_cost_basis_warnings: List[str] = Field(default_factory=list)
-    share_mismatch_warnings: List[str] = Field(default_factory=list)
-    warnings: List[str] = Field(default_factory=list)
+    carried_forward_price_asset_ids: List[int] = Field(default_factory=list, exclude=True)
+    carried_forward_fx_pairs: List[str] = Field(default_factory=list, exclude=True)
+    unresolved_fx_pairs: List[str] = Field(default_factory=list, exclude=True)
+    unusable_assets: List[DataQualityExcludedAsset] = Field(default_factory=list, exclude=True)
+    in_transit_cost_basis_warnings: List[str] = Field(default_factory=list, exclude=True)
+    share_mismatch_warnings: List[str] = Field(default_factory=list, exclude=True)
+    warnings: List[str] = Field(default_factory=list, exclude=True)
 
     @computed_field
     @property

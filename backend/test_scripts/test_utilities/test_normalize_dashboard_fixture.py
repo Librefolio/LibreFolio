@@ -11,8 +11,8 @@ that are not money, in four path families, carry such a name:
    quantized to 2 decimals, so a list that is neither empty nor worth zero sums to 100 within ``0.005 * n``;
 2. ``summary.holdings[*].yield_on_cost.value``: a fraction, ``gross_income_per_unit.amount / wac_per_unit`` when the
    status is ``available``;
-3. ``summary.holdings[*].price_change_1d``: a fraction, for a holding valued at market price, whose magnitude times 100
-   matches ``gain_loss_change_1d_percent`` within 0.0101 (two roundings of 0.005; magnitudes, for short positions).
+3. ``summary.holdings[*].price_change_1d``: a fraction. The report no longer sends it, but the committed capture still
+   holds it, so it must stay unscaled there; no invariant reads it.
 
 Multiplied by the factor, they stop meaning what the dashboard says they mean. Proven here on synthetic reports under
 ``tmp_path``:
@@ -20,7 +20,7 @@ Multiplied by the factor, they stop meaning what the dashboard says they mean. P
 - at any ratio the four families come back string-equal and are never listed as scaled, while their money siblings
   (the allocation ``amount``s, the prices, ``wac_per_unit``, ``current_value``, ``gain_loss_change_1d``, the Currency
   ``gross_income_per_unit``, the net worth) are scaled, and quantities and percents are not;
-- after the transform the script checks the three relations above. A violation prints a ``❌`` line naming the family
+- after the transform the script checks the relations of families 1 and 2. A violation prints a ``❌`` line naming the family
   and a count, never a figure (the real input is a user's data), returns 1 and writes nothing. Each check is proven on
   both sides of its tolerance, and on what it must skip: an empty list, a list worth zero, a yield that is not
   available, a holding not valued at market price, a null.
@@ -373,63 +373,6 @@ def test_a_yield_on_cost_matches_gross_over_wac_within_a_millionth(tmp_path, cap
         assert refused == []
     else:
         assert any("yield_on_cost" in line for line in refused), refused
-
-
-# --- Price change: at market price, the fraction of the percent ----------------------------------------------------
-
-
-def test_a_market_price_change_that_disagrees_with_its_percent_is_refused_without_a_figure(tmp_path, capsys):
-    report = make_report()
-    report["summary"]["holdings"][0]["price_change_1d"] = "0.0291"  # gain_loss_change_1d_percent stays 1.37
-    path = write_report(tmp_path, report)
-    before = fingerprint(path)
-
-    assert N.normalize_file(path, False) == 1
-    out = capsys.readouterr().out
-    assert any("price_change_1d" in line for line in refusals(out)), out
-    assert [text for text in ("0.0291", "2.91", "1.37", "0.0137", "1.54") if text in out] == []
-    assert fingerprint(path) == before
-
-
-@pytest.mark.parametrize(
-    ("index", "change", "code"),
-    [
-        pytest.param(0, "0.0138", 0, id="long-a-hundredth-off-accepted"),
-        pytest.param(0, "0.0139", 1, id="long-two-hundredths-off-refused"),
-        pytest.param(2, "-0.0063", 0, id="short-a-hundredth-off-accepted"),
-        pytest.param(2, "-0.0064", 1, id="short-two-hundredths-off-refused"),
-    ],
-)
-def test_a_price_change_may_miss_its_percent_by_two_roundings(tmp_path, capsys, index, change, code):
-    """``price_change_1d`` is rounded to 4 decimals and the percent to 2: times 100 they may differ by 0.005 + 0.005,
-    compared by magnitude, since a short position gains when the price falls."""
-    report = make_report()
-    report["summary"]["holdings"][index]["price_change_1d"] = change
-    path = write_report(tmp_path, report)
-
-    assert N.normalize_file(path, False) == code
-    refused = refusals(capsys.readouterr().out)
-    if code == 0:
-        assert refused == []
-    else:
-        assert any("price_change_1d" in line for line in refused), refused
-
-
-@pytest.mark.parametrize(
-    ("index", "changes"),
-    [
-        pytest.param(1, {"price_change_1d": "0.0291", "gain_loss_change_1d_percent": "1.37"}, id="a-holding-at-its-last-trade-price"),
-        pytest.param(0, {"price_change_1d": "0.0291", "gain_loss_change_1d_percent": None}, id="a-null-percent"),
-        pytest.param(0, {"price_change_1d": None}, id="a-null-price-change"),
-    ],
-)
-def test_a_price_change_is_compared_only_at_market_price_and_with_both_figures(tmp_path, capsys, index, changes):
-    report = make_report()
-    report["summary"]["holdings"][index].update(changes)
-    path = write_report(tmp_path, report)
-
-    assert N.normalize_file(path, False) == 0
-    assert refusals(capsys.readouterr().out) == []
 
 
 # --- The committed fixture -----------------------------------------------------------------------------------------

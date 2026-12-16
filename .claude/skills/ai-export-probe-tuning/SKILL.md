@@ -73,6 +73,20 @@ modify pages outside the authorized scope.
 Always choose the smallest probe that proves the behavior. Escalate only when the
 targeted evidence is insufficient.
 
+By default the probe runs the **public catalog**: the datasets and analyses a user
+can select, so every prompt it measures is one the UI can copy. The internal
+datasets are pieces that an analysis adds; they are never probed on their own.
+
+## Trying the Answer with `agy`
+
+The probe measures the prompt; it never asks an AI to answer it. When a lot needs to
+see how an AI answers a new prompt text, the trial uses Antigravity (`agy`) only, on
+invented data, and stays rare: few trials, each with its grid of expected and
+forbidden points written **before** the launch, and the answers read by the lane
+against that grid. The method, the preamble and the grid format live in the journal
+bench `Release_2/Phase_1.4/78_aiExportPrompts/banco-agy/LEGGIMI.md` and in the devWiki
+page `concepts/ai-export-prompt-trials-with-agents`.
+
 ## Functional Test Boundary
 
 - A real prompt probe is never part of the normal test runner.

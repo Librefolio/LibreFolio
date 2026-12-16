@@ -12,10 +12,10 @@ session or fetch prices: the service did that before calling it
 |---|---|
 | `analytic_code` | Stable id matching `^[a-z][a-z0-9_]*$`: the registry key and the `analytic_code` of requests and results. |
 | `algorithm_version` | Non-empty string copied into every result's `metadata.algorithm_version`; the simulation and optimization caches key on it. Bump it when the numbers change. |
-| `name_i18n_key`, `description_i18n_key` | Frontend catalogue keys published by `GET /catalog` (by convention `risk.analytics.<name>.name` and `.description`); their texts live in the analytic's `i18n/` fragment. |
+| `name_i18n_key`, `description_i18n_key` | Frontend catalogue keys of the declaration (by convention `risk.analytics.<name>.name` and `.description`); their texts live in the analytic's `i18n/` fragment. |
 | `output_kind` | The `RiskOutputKind` of the output model it returns. |
 | `supported_scopes`, `supported_modes` | Non-empty, unique tuples of `RiskScopeKind` and `RiskMode`; the service refuses any other combination before running. |
-| `params_model` | A Pydantic model with `ConfigDict(extra="forbid")`; its JSON Schema is published as `parameters_schema`. |
+| `params_model` | A Pydantic model with `ConfigDict(extra="forbid")`; its JSON Schema is the definition's `parameters_schema`, kept on the server. |
 | `min_observations` | Positive integer, the observation gate's floor. Statistical analytics use `RISK_MIN_OBSERVATIONS`. |
 | `series_inputs` | Which series it reads ([The Primary Series](request_flow.md#primary-series)); defaults to `SCOPE_ASSETS`. |
 

@@ -161,7 +161,7 @@ Le YOC distingue une absence valide de revenus d'un calcul auquel on ne peut pas
 
 | État | Signification | Cellule Positions |
 |---|---|---|
-| **Disponible** | Au moins une transaction de revenu éligible existe, chaque entrée requise est valide et le revenu signé par unité $g_{a,b,T}$ est nul ou positif. Le résultat est positif lorsque $g_{a,b,T}>0$ ; il est exactement nul lorsque $g_{a,b,T}=0$ — par exemple lorsque chaque ligne éligible est enregistrée avec un montant nul, ou qu'une correction compense exactement le revenu. La provenance marque ce cas de zéro exact avec `net_zero=true`. Aucun âge minimal de paire ne s'applique. | Pourcentage avec deux décimales : par exemple, `2.50%` ou `0.00%`. |
+| **Disponible** | Au moins une transaction de revenu éligible existe, chaque entrée requise est valide et le revenu signé par unité $g_{a,b,T}$ est nul ou positif. Le résultat est positif lorsque $g_{a,b,T}>0$ ; il est exactement nul lorsque $g_{a,b,T}=0$ — par exemple lorsque chaque ligne éligible est enregistrée avec un montant nul, ou qu'une correction compense exactement le revenu. Aucun âge minimal de paire ne s'applique. | Pourcentage avec deux décimales : par exemple, `2.50%` ou `0.00%`. |
 | **Aucun revenu** | Aucune ligne de revenu éligible n'existe dans la fenêtre, et la paire dispose d'un historique de registre complet de 365 dates. La valeur de l'API est zéro, mais cet état se distingue d'un zéro disponible. | `-` avec une infobulle explicative et sans icône d'avertissement. |
 | **Indisponible** | La paire sans revenu est trop récente, une entrée requise de registre/calcul a échoué à la validation, ou les corrections laissent le revenu par unité inférieur à zéro. Sa valeur est `null` et son motif identifie la cause. | `-` avec une icône d'information et une infobulle de motif personnalisée. |
 
@@ -187,7 +187,7 @@ Le calcul échoue en mode fermé dans l'une des conditions suivantes :
 
 Une seule entrée requise erronée rend toute la paire indisponible. Il n'existe ni somme partielle, ni substitut d'événement d'actif, ni fallback sur les revenus du fournisseur, ni approximation par quantité actuelle.
 
-Un revenu négatif n'est pas une entrée erronée, mais il ne laisse aucun rendement à afficher. Lorsque chaque entrée est valide et que $g_{a,b,T}<0$ — les corrections enregistrées dans la fenêtre dépassent ses revenus — la paire est indisponible avec le motif `negative_net_income`, et l'infobulle Positions affiche *Les corrections dépassent le revenu de l'année écoulée.* Sa provenance conserve le revenu négatif par unité (`gross_income_per_unit`). Une somme exactement nulle ne relève pas de ce cas : elle reste disponible à `0.00%`, avec `net_zero=true`.
+Un revenu négatif n'est pas une entrée erronée, mais il ne laisse aucun rendement à afficher. Lorsque chaque entrée est valide et que $g_{a,b,T}<0$ — les corrections enregistrées dans la fenêtre dépassent ses revenus — la paire est indisponible avec le motif `negative_net_income`, et l'infobulle Positions affiche *Les corrections dépassent le revenu de l'année écoulée.* Sa provenance conserve le revenu négatif par unité (`gross_income_per_unit`). Une somme exactement nulle ne relève pas de ce cas : elle reste disponible à `0.00%`.
 
 ---
 
@@ -202,7 +202,7 @@ Le YOC apparaît dans le tableau **Positions** partagé, utilisé à la fois par
 - visible par défaut immédiatement à côté de **Annualisé** ;
 - les valeurs disponibles, y compris le zéro exact, sont fixées à deux décimales ;
 - les valeurs positives n'ont pas de `+` initial ;
-- un zéro disponible apparaît comme `0.00%` et a `net_zero=true` dans sa provenance ;
+- un zéro disponible apparaît comme `0.00%` ;
 - un tiret normal d'absence de revenu n'a pas d'icône d'avertissement ;
 - un tiret indisponible a une icône d'information dont l'infobulle explique le motif spécifique et la provenance disponible ;
 - les choix d'affichage/masquage sont partagés entre les vues Tableau de bord et courtier et persistent d'une session à l'autre.

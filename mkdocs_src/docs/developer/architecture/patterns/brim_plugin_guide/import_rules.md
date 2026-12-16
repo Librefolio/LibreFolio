@@ -265,7 +265,7 @@ a key, when it exists, replaces the plugin's message with the text in the UI lan
   notes. The other notes of DEGIRO, Crédit Agricole and Danske Bank keep the file's language.
 - **Figures in a keyed notice are written by the wizard, not by the plugin.** Send them in the notice's `context` as
   plain decimals (`"5.000000"`), under the names the wizard knows (`BRIM_FIGURES` in `resolveBrimNotice.ts`):
-  `amount`, `cash`, `charges`, `nominale` and `delta` are money in the context's `currency`, `price` is a unit price in
+  `amount`, `cash`, `charges`, `nominale`, `delta` and `delta_abs` are money in the context's `currency` (`delta_abs` is the size of `delta` with no sign: a wording that does not say which figure is taken from which uses it), `price` is a unit price in
   it, `quantity` and `added_quantity` are units of an asset. Send `currency` with them, and let the wording name it
   once, through the amount (`{amount}`, never `{amount} {currency}`): the wizard writes it with the currency's symbol,
   flag and code, the separators of the user's language, and masks it under «Hide amounts». A figure under any other

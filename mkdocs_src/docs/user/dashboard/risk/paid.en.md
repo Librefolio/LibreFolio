@@ -14,6 +14,8 @@ Risk is worth taking only if it pays. This block sets the return of your portfol
 - **Sharpe** — the return earned for each unit of swings, up or down → [Sharpe Ratio](../../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)
 - **Beta** — how much a holding moves when the benchmark moves → [Beta & Active Return](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md)
 - **Correlation** — how closely a holding moves with the benchmark → [Correlation](../../../financial-theory/technical-analysis/risk-metrics/correlation.md)
+- **Difference**, **Tracking error** and **Information ratio** — with a benchmark, in the three boxes under **Compared with**, each with a sentence that reads it and the period it covers: how far your portfolio ended above or below it over the period, in percentage points; how far the two drifted apart, over a year; and how regular that gap was → [Beta & Active Return](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
+- **Return by year** — with a benchmark, the bars under the table: your portfolio's return in each calendar year beside the benchmark's and those of the other assets marked as benchmarks. The first three are on, a badge above the chart turns a series on or off, and a year marked \* is not whole → [Beta & Active Return](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
 - **Compared with** and the dashed line — your benchmark, and the line between better and worse paid → [Benchmark Selection](../../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
 
 **How to read it**

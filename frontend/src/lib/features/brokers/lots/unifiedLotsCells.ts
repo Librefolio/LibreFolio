@@ -3,19 +3,20 @@
  * escaped text. The footer's figures come from `unifiedLotsTableHelpers.ts` (D-MF6(b)).
  */
 import {formatCellDate} from '$lib/components/table/dataTableLogic';
-import type {CellContent, FooterCellContent, HtmlCell} from '$lib/components/table/types';
+import type {CellContent, CellContext, FooterCellContent, HtmlCell} from '$lib/components/table/types';
 import {safeDecimal, safeNumber} from '$lib/types';
 import type {BrokerLike} from '$lib/utils/broker/brokerColors';
 import {getBrokerIconHtmlById} from '$lib/utils/broker/brokerHelpers';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
 import {translateOr} from '$lib/utils/core/translateOr';
-import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+import {floatDecimalText} from '$lib/utils/core/formatFixed';
+import {formatCompactCurrencyAmountHtml, type CurrencyAmountFormatOptions} from '$lib/utils/currency/currencyFormat';
 import {SIGN_TEXT} from '$lib/theme/toneClasses';
 import type {RewardEntry} from './rewardLotGroups';
 import type {DisplayRow, LotSummarySchema} from './unifiedLotsRows';
 import {resolveQbqScale, scaleUnitPrice} from './lotWacPriceChartHelpers';
-import {formatLotQuantityCell, formatLotQuantityMasked, ratioOrNull, sumCompleteOrNull, sumNumeric, weightedAverageCompleteOrNull, type LotState} from './unifiedLotsTableHelpers';
+import {formatLotQuantityCellHtml, formatLotQuantityMasked, lotQuantityAlignTexts, lotQuantityHtml, ratioOrNull, sumCompleteOrNull, sumNumeric, weightedAverageCompleteOrNull, type LotState} from './unifiedLotsTableHelpers';
 
 interface LotCellsContext {
     /** A translated text, or the fallback when the key is missing. */
@@ -109,9 +110,10 @@ export function createLotCells(context: LotCellsContext) {
         };
     }
 
-    /** The first cell of a reward that entered a lot: its day, the reward tag and the units the lot took. */
+    /** The first cell of a reward that entered a lot: its day, the reward tag and the units the lot took — inside a
+     *  sentence, which cannot carry a copy text of its own, so every digit (DF-8h-4). */
     function rewardEntryCell(entry: RewardEntry): HtmlCell {
-        const units = entry.quantity == null ? '—' : _('brokers.lots.rewardEntry.units', {values: {quantity: formatLotQuantityMasked(entry.quantity)}});
+        const units = entry.quantity == null ? '—' : _('brokers.lots.rewardEntry.units', {values: {quantity: formatLotQuantityMasked(entry.quantity, 'detail')}});
         return {
             type: 'html',
             html: `<span class="flex flex-col items-start text-left" data-testid="reward-entry" data-transaction-id="${entry.transactionId}"><span class="inline-flex max-w-full flex-wrap items-center gap-x-1.5"><span>${escapeHtml(dayText(entry.date))}</span>${rewardTag()}</span><span class="text-xs tabular-nums text-lf-muted" data-testid="reward-entry-units">${escapeHtml(units)}</span></span>`,
@@ -144,28 +146,48 @@ export function createLotCells(context: LotCellsContext) {
         };
     }
 
-    function quantityCell(row: DisplayRow): HtmlCell | string {
+    /**
+     * The open quantity (`open / original` for a partial lot): compact, each number with its whole value to copy, its
+     * decimals lined up with the column on its page (DF-8h-4b, `ctx`); masked under privacy (D5′).
+     */
+    function quantityCell(row: DisplayRow, ctx?: CellContext): HtmlCell | string {
         if (row.primaryState === 'CLOSED') return '—';
-        const content = formatLotQuantityCell(row.quantityOpen, row.quantityOriginal, row.primaryState === 'PARTIALLY_CLOSED');
+        const content = formatLotQuantityCellHtml(row.quantityOpen, row.quantityOriginal, row.primaryState === 'PARTIALLY_CLOSED', {alignTo: ctx?.fractionDigits});
         return {
             type: 'html',
-            html: `<span class="font-medium tabular-nums text-lf-secondary">${escapeHtml(content)}</span>`,
+            html: `<span class="font-medium tabular-nums text-lf-secondary">${content}</span>`,
         };
     }
 
-    function quantityValueCell(value: number | null): HtmlCell | string {
+    /** What the open quantity's column lines up (DF-8h-4b): the numbers its cell shows, none for a closed lot or masked. */
+    function quantityAlignTexts(row: DisplayRow): string[] | null {
+        if (row.primaryState === 'CLOSED') return null;
+        return row.primaryState === 'PARTIALLY_CLOSED' ? lotQuantityAlignTexts(row.quantityOpen, row.quantityOriginal) : lotQuantityAlignTexts(row.quantityOpen);
+    }
+
+    /** A quantity alone (the original, the footer's sum): compact, its whole value to copy; masked under privacy (D5′). */
+    function quantityValueCell(value: number | null, ctx?: CellContext): HtmlCell | string {
         if (value == null) return '—';
         return {
             type: 'html',
-            html: `<span class="font-medium tabular-nums text-lf-secondary">${escapeHtml(formatLotQuantityMasked(value))}</span>`,
+            html: `<span class="font-medium tabular-nums text-lf-secondary">${lotQuantityHtml(value, {alignTo: ctx?.fractionDigits})}</span>`,
         };
+    }
+
+    /**
+     * An amount of a table, compact (DF-8h-5): the double's decimal text (`floatDecimalText`), its whole value to copy
+     * when digits were dropped. Personal unless `opts` says otherwise.
+     */
+    function compactAmountHtml(value: number, opts: CurrencyAmountFormatOptions = {}): string {
+        const text = floatDecimalText(value);
+        return text == null ? '—' : formatCompactCurrencyAmountHtml(text, context.currency(), opts);
     }
 
     function currencyCell(value: number | null): HtmlCell | string {
         if (value == null) return '—';
         return {
             type: 'html',
-            html: `<span class="font-medium tabular-nums text-lf-secondary">${escapeHtml(formatCurrencyAmountPlain(value, context.currency()))}</span>`,
+            html: `<span class="font-medium tabular-nums text-lf-secondary">${compactAmountHtml(value)}</span>`,
         };
     }
 
@@ -173,7 +195,7 @@ export function createLotCells(context: LotCellsContext) {
      * A price per unit. Public: the product owner ruled that a price is not patrimony and that
      * a purchase price is admissible (2026-09-22). It used to be masked with the other amounts
      * while the open quantity beside it was visible, since quantity × price rebuilds the value;
-     * the quantity is masked now (D5′), so the price has nothing left to reveal.
+     * the quantity is masked now (D5′), so the price has nothing left to reveal. Compact, its whole value to copy (DF-8h-1).
      */
     function unitPriceCell(perUnit: number | null): HtmlCell | string {
         // Per single unit as the API sends it, written on the asset's quote scale (a bond quoted per 100: 98.70, not 0.987).
@@ -181,7 +203,7 @@ export function createLotCells(context: LotCellsContext) {
         if (value == null) return '—';
         return {
             type: 'html',
-            html: `<span class="font-medium tabular-nums text-lf-secondary">${escapeHtml(formatCurrencyAmountPlain(value, context.currency(), {sensitivity: 'public'}))}</span>`,
+            html: `<span class="font-medium tabular-nums text-lf-secondary">${compactAmountHtml(value, {sensitivity: 'public'})}</span>`,
         };
     }
 
@@ -190,7 +212,7 @@ export function createLotCells(context: LotCellsContext) {
         const classes = value > 0 ? SIGN_TEXT.portfolio.gain : value < 0 ? SIGN_TEXT.portfolio.loss : SIGN_TEXT.portfolio.zero;
         return {
             type: 'html',
-            html: `<span class="font-medium tabular-nums ${classes}">${escapeHtml(formatCurrencyAmountPlain(value, context.currency(), {showSign: value !== 0}))}</span>`,
+            html: `<span class="font-medium tabular-nums ${classes}">${compactAmountHtml(value, {showSign: value !== 0})}</span>`,
         };
     }
 
@@ -224,7 +246,7 @@ export function createLotCells(context: LotCellsContext) {
         const lines = row.custodySlices.map((slice) => {
             const brokerId = safeNumber(slice.broker_id);
             const name = slice.custody_type === 'IN_TRANSIT' && brokerId == null ? label('brokers.lots.inTransit', 'In transit') : getBrokerName(brokerId);
-            return `<div class="flex items-center justify-between gap-3"><span>${escapeHtml(name)}</span><span class="font-medium tabular-nums">${escapeHtml(formatLotQuantityMasked(safeDecimal(slice.quantity)))}</span></div>`;
+            return `<div class="flex items-center justify-between gap-3"><span>${escapeHtml(name)}</span><span class="font-medium tabular-nums">${escapeHtml(formatLotQuantityMasked(safeDecimal(slice.quantity), 'detail'))}</span></div>`;
         });
         return `<div class="space-y-1"><div class="font-semibold">${escapeHtml(label('brokers.lots.custody', 'Custody'))}</div>${lines.join('')}</div>`;
     }
@@ -302,7 +324,7 @@ export function createLotCells(context: LotCellsContext) {
         };
     }
 
-    return {stateLabel, directionLabel, groupHeadCell, rewardEntryCell, openingDateCell, statusCell, quantityCell, quantityValueCell, currencyCell, unitPriceCell, signedAmountCell, signedPercentCell, netAmountCell, netReturnCell, custodyCell, directionCell, buildFooterCells};
+    return {stateLabel, directionLabel, groupHeadCell, rewardEntryCell, openingDateCell, statusCell, quantityCell, quantityAlignTexts, quantityValueCell, currencyCell, unitPriceCell, signedAmountCell, signedPercentCell, netAmountCell, netReturnCell, custodyCell, directionCell, buildFooterCells};
 }
 
 export type LotCells = ReturnType<typeof createLotCells>;

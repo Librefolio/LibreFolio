@@ -86,10 +86,12 @@ const SRC = resolve(process.cwd(), 'src');
  * it to the gate again would then have no effect at all.
  *
  * The compact and exact formatters of DF-8 (Q2) are pinned in `utils/currency/currencyFormat.test.ts`, «compact amounts»:
- * each of the four is asserted masked with privacy on.
+ * each of the four is asserted masked with privacy on. DF-8h-0 adds `exactAmountCopyText` (null while privacy masks,
+ * «compact amounts — minFraction») and DF-8h-5 `tweenedAmountCell` (`components/table/tweenedCells.test.ts`) — each
+ * pinned masked in its own test.
  */
 const SAFE_CALL =
-    /formatCurrencyAmountPlain|formatCurrencyAmountHtml|formatCurrencyAmountNumber|formatCompactCurrencyAmountPlain|formatCompactCurrencyAmountHtml|formatExactCurrencyAmountPlain|formatExactCurrencyAmountHtml|formatCurrencyCodeHtml|formatCurrencyCode\b|formatCurrencyAmount\b|maskable\(|maskFormattedNumber\(/;
+    /formatCurrencyAmountPlain|formatCurrencyAmountHtml|formatCurrencyAmountNumber|formatCompactCurrencyAmountPlain|formatCompactCurrencyAmountHtml|formatExactCurrencyAmountPlain|formatExactCurrencyAmountHtml|formatCurrencyCodeHtml|formatCurrencyCode\b|exactAmountCopyText\(|formatCurrencyAmount\b|maskable\(|maskFormattedNumber\(/;
 const FORM_A = /style\s*:\s*['"]currency['"]/;
 const TEMPLATE_LITERAL = /`[^`]*`/g;
 const INTERPOLATION = /\$\{([^}]*)\}/g;
@@ -194,6 +196,12 @@ const REGISTRY: Site[] = [
         snippet: "return maskCurrencyParts(new Intl.NumberFormat(locale, {style: 'currency', currency, maximumFractionDigits: 2}).formatToParts(amount));",
         status: 'masked',
         why: 'The fifth currency formatter. Masked in the same expression by maskCurrencyParts, which hides the digits and keeps the currency and the sign; the two em-dash absence checks run before it.',
+    },
+    {
+        file: 'lib/features/risk/riskAnalysisHelpers.ts',
+        snippet: "return maskCurrencyParts(new Intl.NumberFormat(locale, {style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits}).formatToParts(amount));",
+        status: 'masked',
+        why: 'DF-8h-5: the compact amount of the tornado table and its whole value for Copy, written as the fifth formatter writes it with the digits the compact rule chose. Masked in the same expression by maskCurrencyParts; the copy text is null under privacy before it is reached.',
     },
     {
         file: 'lib/features/brokers/lots/lotComparisonChartHelpers.ts',

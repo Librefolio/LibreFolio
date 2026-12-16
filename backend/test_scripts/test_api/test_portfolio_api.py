@@ -1,5 +1,6 @@
 """Portfolio API tests for active /api/v1/portfolio endpoints."""
 
+import json
 import uuid
 from collections import defaultdict
 from datetime import UTC, date, datetime, timedelta
@@ -17,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.api.v1 import portfolio_api
 from backend.app.api.v1.auth import get_current_user
 from backend.app.config import get_settings
-from backend.app.db.models import Asset, Transaction, TransactionType, UserSettings
+from backend.app.db.models import Asset, AssetProfileUpdate, Transaction, TransactionType, UserSettings
 from backend.app.db.session import get_async_engine, get_session_generator
 from backend.app.schemas.portfolio.planner_source import PortfolioPlannerSourceProvenance, PortfolioPlannerSourceResponse, PortfolioPlannerSourceSnapshot
 from backend.app.services.accounts import user_service
@@ -247,8 +248,8 @@ class TestPortfolioSummaryEndpoint:
         assert "net_worth" in data
         assert "cash_total" in data
         assert "simple_roi_percent" in data
-        assert "missing_fx_pairs" in data
-        assert "missing_price_assets" in data
+        # The raw lists are off the wire (CF-5a): the summary's problems are in data_quality.issues
+        assert not {"missing_fx_pairs", "missing_price_assets"} & set(data), sorted(data)
         print_success("Summary structure OK")
 
     async def test_summary_cash_uses_full_signed_ledger(self, test_server):
@@ -285,14 +286,12 @@ class TestPortfolioSummaryEndpoint:
         assert holding["valuation_source"] == "LAST_TRADE_PRICE"
         assert holding["valuation_effective_unit_price"].startswith("150")
         assert holding["valuation_effective_currency"] == "EUR"
-        assert holding["valuation_reference_date"] == "2025-01-19"
-        assert holding["valuation_reference_unit_price"].startswith("150")
         assert holding["valuation_reference_currency"] == "EUR"
-        assert holding["valuation_split_adjusted"] is False
-        assert holding["missing_fx_pair"] is None
-        # Asset without market price does NOT appear in missing_price_assets
-        # (the observed-trade mark gives it a value — appears in data_quality as warning instead)
-        assert len(data["missing_price_assets"]) == 0
+        # The reference's date, raw price and split flag stay in the backend (CF-5a): no client reads them.
+        assert not {"valuation_reference_date", "valuation_reference_unit_price", "valuation_split_adjusted", "missing_fx_pair"} & set(holding)
+        # The observed-trade mark gives the asset a value: no MISSING_PRICE issue (the raw list is off the wire, CF-5a)
+        assert "missing_price_assets" not in data
+        assert all(issue["code"] != "MISSING_PRICE" for issue in (data.get("data_quality") or {}).get("issues", []))
         print_success("Signed cash ledger and LAST_TRADE_PRICE reporting OK")
 
     async def test_summary_uses_quote_base_quantity(self, test_server):
@@ -478,6 +477,9 @@ class TestPortfolioHistoryEndpoint:
             assert "cash_value" in point
             assert "market_value" in point
             assert "nav_value" in point
+            # K7a L7 (DEC-8.1): the two figures the Dashboard positions chart draws, said by the backend; the first point is the origin
+            assert point["pnl_from_start"]["code"] == "EUR" and Decimal(point["pnl_from_start"]["amount"]) == 0
+            assert Decimal(point["twrr_base100"]) == 100
         print_success("History structure OK")
 
     async def test_history_date_range_filter(self, test_server):
@@ -577,15 +579,15 @@ class TestPortfolioHistoryEndpoint:
 
 @pytest.mark.asyncio
 class TestPortfolioReportEndpoint:
-    async def test_report_response_has_exactly_fourteen_sections(self, test_server):
-        """The report wire shape is exactly these fourteen sections: the twelve of before, plus ``range`` and
-        ``mwrr_line`` of the series in steps (D-P4, cure B).
+    async def test_report_response_has_exactly_fifteen_sections(self, test_server):
+        """The report wire shape is exactly these fifteen sections: the twelve of before, plus ``range`` and
+        ``mwrr_line`` of the series in steps (D-P4, cure B), and ``coupon_calendar`` (PF-C5).
 
         A section removed from the report must leave the wire, not linger as a null
         key. The API serializes every unrequested section as null, so the default
         request is enough to see the complete set of top-level keys.
         """
-        print_section("Portfolio Report: exactly fourteen sections")
+        print_section("Portfolio Report: exactly fifteen sections")
         expected_sections = {
             "metadata",
             "range",
@@ -601,6 +603,7 @@ class TestPortfolioReportEndpoint:
             "cost_history",
             "deposit_history",
             "acquisition_funding",
+            "coupon_calendar",  # PF-C5: null unless include_coupon_calendar
         }
 
         async with httpx.AsyncClient() as client:
@@ -614,7 +617,7 @@ class TestPortfolioReportEndpoint:
             finally:
                 await delete_current_test_user(client, user_id)
 
-        print_success("Report carries exactly the twelve sections")
+        print_success("Report carries exactly the fifteen sections")
 
     async def test_report_rejects_allocation_source_field(self, test_server):
         """The report request has no allocation_source field.
@@ -736,7 +739,8 @@ class TestPortfolioReportEndpoint:
                 for holding in serialized_holdings:
                     assert "yield_on_cost" in holding
                     assert holding["yield_on_cost"] is not None
-                    assert "net_zero" in holding["yield_on_cost"]["provenance"]
+                    # The count of incomes and the «net zero» flag stay in the backend (CF-5a): the tooltip reads neither.
+                    assert not {"net_zero", "gross_income_transaction_count"} & set(holding["yield_on_cost"]["provenance"])
 
                 holdings = {(holding["asset_id"], holding["broker_id"]): holding for holding in serialized_holdings}
 
@@ -748,34 +752,27 @@ class TestPortfolioReportEndpoint:
                 assert available["provenance"]["window_start"] == "2025-01-01"
                 assert available["provenance"]["window_end"] == "2025-12-31"
                 assert available["provenance"]["first_pair_transaction_date"] == "2024-01-01"
-                assert available["provenance"]["gross_income_transaction_count"] == 1
                 assert available["provenance"]["gross_income_per_unit"]["code"] == "EUR"
                 assert Decimal(available["provenance"]["gross_income_per_unit"]["amount"]) == Decimal("2")
-                assert available["provenance"]["net_zero"] is False
 
                 zero_available = holdings[(zero_available_asset_id, broker_id)]["yield_on_cost"]
                 assert zero_available["status"] == "available"
                 assert Decimal(zero_available["value"]) == Decimal("0")
                 assert zero_available["reason"] is None
-                assert zero_available["provenance"]["gross_income_transaction_count"] == 1
                 assert zero_available["provenance"]["gross_income_per_unit"]["code"] == "EUR"
                 assert Decimal(zero_available["provenance"]["gross_income_per_unit"]["amount"]) == Decimal("0")
-                assert zero_available["provenance"]["net_zero"] is True
 
                 no_income = holdings[(no_income_asset_id, broker_id)]["yield_on_cost"]
                 assert no_income["status"] == "no_income"
                 assert Decimal(no_income["value"]) == Decimal("0")
                 assert no_income["reason"] is None
-                assert no_income["provenance"]["gross_income_transaction_count"] == 0
                 assert Decimal(no_income["provenance"]["gross_income_per_unit"]["amount"]) == Decimal("0")
-                assert no_income["provenance"]["net_zero"] is False
 
                 unavailable = holdings[(recent_asset_id, broker_id)]["yield_on_cost"]
                 assert unavailable["status"] == "unavailable"
                 assert unavailable["value"] is None
                 assert unavailable["reason"] == "insufficient_history"
                 assert unavailable["provenance"]["first_pair_transaction_date"] == "2025-12-01"
-                assert unavailable["provenance"]["net_zero"] is False
             finally:
                 if broker_id is not None:
                     cleanup_broker = await client.delete(
@@ -926,7 +923,7 @@ class TestPortfolioReportEndpoint:
                 assert off_resp.status_code == 200
                 off_report = off_resp.json()
                 assert off_report.get("income_history") is None
-                assert "income_history" not in off_report["metadata"]["included_features"]
+                assert "included_features" not in off_report["metadata"], "an echo of the request, off the wire (CF-5a)"
 
                 on_resp = await post_portfolio_report(client, {"include_income_history": True, "date_range": {"start": "2025-07-01", "end": "2025-07-31"}})
                 assert on_resp.status_code == 200
@@ -952,7 +949,6 @@ class TestPortfolioReportEndpoint:
                     assert asset_results[asset_id]["success"] is True, cleanup_asset.text
                 await delete_current_test_user(client, user_id)
 
-        assert "income_history" in on_report["metadata"]["included_features"]
         points = on_report["income_history"]["points"]
         assert [p["date"] for p in points] == ["2025-07-10", "2025-07-20"]
         by_date = {p["date"]: p for p in points}
@@ -1025,8 +1021,7 @@ class TestPortfolioReportEndpoint:
                 assert response.status_code == 200, response.text
                 report = response.json()
 
-                assert report[section] is not None, f"{flag}=true was ignored: included_features={report['metadata']['included_features']}"
-                assert report["metadata"]["included_features"] == [section]
+                assert report[section] is not None, f"{flag}=true was ignored"
                 # data_quality is deliberately not pinned: the engine path builds it as a by-product.
                 assert report["summary"] is None
                 assert report["history"] is None
@@ -1045,6 +1040,57 @@ class TestPortfolioReportEndpoint:
                 await delete_current_test_user(client, user_id)
 
         print_success(f"{section} returned alone")
+
+    async def test_report_coupon_calendar_flag_gates_the_section_and_serialises_decimals_as_strings(self, test_server):
+        """PF-C5 through the real endpoint: include_coupon_calendar=true answers the bond of a fresh user with its payment days, the
+        amounts as JSON strings; without the flag the section is null. It owns and deletes its user, broker and bond."""
+        print_section("Portfolio Report: coupon calendar flag")
+        today = date.today()
+        maturity = date(today.year + 3, today.month, 15)
+        bought = (today - timedelta(days=200)).isoformat()
+        broker_id: int | None = None
+        asset_id: int | None = None
+        async with httpx.AsyncClient() as client:
+            await create_test_user(client)
+            user_id = await get_current_user_id(client)
+            try:
+                broker_id = await create_broker(client, f"Coupon Calendar Broker {uuid.uuid4().hex}")
+                asset_id = await create_asset(client, quote_base_quantity=100, asset_type="BOND")
+                async with AsyncSession(get_async_engine()) as session:
+                    for key, value in (("maturity_date", maturity.isoformat()), ("coupon_frequency", "semiannual"), ("coupon_type", "fixed"), ("coupon_rate", "0.04")):
+                        session.add(AssetProfileUpdate(asset_id=asset_id, key=key, value=json.dumps(value), source="test", user_id=None, read_on=date(2024, 1, 1), source_date=None))
+                    await session.commit()
+                await commit_batch(
+                    client,
+                    creates=[
+                        {"broker_id": broker_id, "type": "DEPOSIT", "date": bought, "quantity": "0", "cash": {"code": "EUR", "amount": "30000"}},
+                        {"broker_id": broker_id, "asset_id": asset_id, "type": "BUY", "date": bought, "quantity": "20000", "cash": {"code": "EUR", "amount": "-20000"}},
+                    ],
+                )
+                body = {"include_summary": False, "include_history": False, "include_allocation_history": False}
+                on_resp = await post_portfolio_report(client, {**body, "include_coupon_calendar": True})
+                off_resp = await post_portfolio_report(client, body)
+            finally:
+                if broker_id is not None:
+                    cleanup_broker = await client.delete(f"{API_BASE}/brokers", params={"ids": [broker_id], "force": True}, timeout=TIMEOUT)
+                    assert cleanup_broker.status_code == 200, cleanup_broker.text
+                if asset_id is not None:
+                    cleanup_asset = await client.delete(f"{API_BASE}/assets", params={"asset_ids": [asset_id]}, timeout=TIMEOUT)
+                    assert cleanup_asset.status_code == 200, cleanup_asset.text
+                await delete_current_test_user(client, user_id)
+
+        assert on_resp.status_code == 200, on_resp.text
+        report = on_resp.json()
+        bonds = [bond for bond in report["coupon_calendar"]["bonds"] if bond["asset_id"] == asset_id]
+        assert len(bonds) == 1, f"the user's bond must be in the section: {report['coupon_calendar']['bonds']}"
+        days = bonds[0]["payment_days"]
+        assert days, "a bond with a coupon profile has payment days"
+        coming = next(day for day in days if day["is_next"])
+        assert isinstance(coming["expected"], str) and Decimal(coming["expected"]) == Decimal("400"), "20 000 of nominal at 4 %, semiannual: 400, as a string"
+        assert isinstance(coming["nominal"], str) and Decimal(coming["nominal"]) == Decimal("20000")
+        assert off_resp.status_code == 200, off_resp.text
+        assert off_resp.json()["coupon_calendar"] is None
+        print_success("coupon_calendar flag gates the section, decimals are strings")
 
 
 @pytest.mark.asyncio
@@ -1226,8 +1272,11 @@ class TestLotsAnalysisEndpoint:
         assert (usd_lot["currency"], Decimal(usd_lot["original_quantity"])) == ("EUR", Decimal("10"))
 
         assert usd["methods"]["FIFO"]["data_quality"] is not None
-        missing_dates = {item["pair"]: item["dates"] for item in usd["methods"]["FIFO"]["data_quality"]["missing_fx_pairs"]}
-        if buy_date in missing_dates.get("EUR/USD", []):
+        # The raw missing pairs are off the wire (CF-5a); their FX issues name them. The FX service backward-fills without
+        # limit, so EUR/USD missing anywhere in this one-BUY scope means missing on the BUY date.
+        fx_issues = [issue for issue in usd["methods"]["FIFO"]["data_quality"]["issues"] if issue["code"] in ("MISSING_FX_MARKET", "MISSING_FX_RATES")]
+        named = {slug for issue in fx_issues for slug in issue["affected_fx_pairs"]}
+        if "EUR-USD" in named:
             # No EUR/USD rate on or before the BUY date: the USD cost and unit price are unknown, and the
             # answer says why -- the pair and that date above -- and that it is DEGRADED.
             assert (usd_lot["original_cost"], usd_lot["opening_unit_price"], usd["methods"]["FIFO"]["calculation_status"]) == (None, None, "DEGRADED")
@@ -1235,7 +1284,7 @@ class TestLotsAnalysisEndpoint:
         else:
             # A rate exists: nothing is missing, and the cost is a number, converted with the same rate as the
             # unit price (both at the BUY date).
-            assert (usd["methods"]["FIFO"]["data_quality"]["missing_fx_pairs"], usd["methods"]["FIFO"]["calculation_status"]) == ([], "COMPLETE")
+            assert (fx_issues, usd["methods"]["FIFO"]["calculation_status"]) == ([], "COMPLETE")
             assert usd_lot["original_cost"] is not None and usd_lot["opening_unit_price"] is not None
             assert Decimal(usd_lot["original_cost"]) == 10 * Decimal(usd_lot["opening_unit_price"]) > 0
             case = "EUR/USD rate present: USD cost converted, nothing missing"
@@ -2071,13 +2120,13 @@ class TestIssue32PurchaseCostInReportCurrency:
 
     @staticmethod
     def _mentions(report: dict, currency: str) -> list[str]:
-        """Every FX diagnostic of the report that names ``currency``: missing pairs and data-quality issues."""
+        """Every FX diagnostic of the report that names ``currency``: its data-quality issues (the raw missing pairs are off
+        the wire, CF-5a; each one the user can fix gives an issue)."""
         summary = report["summary"]
-        found = [f"summary.missing_fx_pairs {item['pair']}" for item in summary["missing_fx_pairs"] if currency in item["pair"]]
+        found: list[str] = []
         for where, quality in (("summary.data_quality", summary.get("data_quality")), ("data_quality", report.get("data_quality"))):
             if not quality:
                 continue
-            found += [f"{where}.missing_fx_pairs {item['pair']}" for item in quality["missing_fx_pairs"] if currency in item["pair"]]
             for issue in quality["issues"]:
                 texts = [*issue["affected_fx_pairs"], *(str(value) for value in issue["message_params"].values())]
                 found += [f"{where} issue {issue['code']}: {text}" for text in texts if currency in text]
@@ -2394,14 +2443,6 @@ class TestNonIsoCurrencyDataQuality:
                     named.append((issue["code"], slug))
         return named
 
-    @staticmethod
-    def _raw_pairs_naming(quality: dict | None, value: str) -> list[str] | None:
-        """The raw ``missing_fx_pairs`` of a section (``FROM/TO``, the codes as stored) with ``value`` as a side (None: no
-        section)."""
-        if quality is None:
-            return None
-        return [item["pair"] for item in quality["missing_fx_pairs"] if value in item["pair"].split("/")]
-
     async def _undo_orm_writes(self, seeded_ids: list[int], stored_asset_ids: list[int], settings_user_id: int | None, cleanup_errors: list[str]) -> None:
         """The seeded rows deleted by id, the asset's currency and the base currency put back to EUR, in one commit. A
         failure is recorded, never raised."""
@@ -2468,8 +2509,8 @@ class TestNonIsoCurrencyDataQuality:
                 await delete_current_test_user(client, user_id)
         assert cleanup_errors == [], f"cleanup left rows behind: {cleanup_errors}"
 
-        # Barrier: the scope's conversions from 978 did fail, so each section's raw list names the code the issues must not ask for.
-        assert {where: bool(self._raw_pairs_naming(quality, self.STORED)) for where, quality in stored_quality.items()} == dict.fromkeys(self.WHERE, True), {where: quality and quality["missing_fx_pairs"] for where, quality in stored_quality.items()}
+        # Barrier: the NON_ISO_CURRENCY issue below is built only from the scope's failed conversions of 978 (the raw list is
+        # off the wire, CF-5a), so finding it in every section proves they failed.
         stored_id, stored_name = assets["stored"]
         expected = {
             "domain": "portfolio",
@@ -2518,8 +2559,8 @@ class TestNonIsoCurrencyDataQuality:
                 await delete_current_test_user(client, user_id)
         assert cleanup_errors == [], f"cleanup left rows behind: {cleanup_errors}"
 
-        # Barrier: every conversion into 978 did fail, so each section's raw list names the code the issues must not ask for.
-        assert {where: bool(self._raw_pairs_naming(quality, self.STORED)) for where, quality in quality_by_where.items()} == dict.fromkeys(self.WHERE, True), {where: quality and quality["missing_fx_pairs"] for where, quality in quality_by_where.items()}
+        # Barrier: the NON_ISO_CURRENCY issue below is built only from the failed conversions into 978 (the raw list is off
+        # the wire, CF-5a), so finding it in every section proves they failed.
         expected = {
             "domain": "portfolio",
             "severity": "warning",
@@ -2831,7 +2872,8 @@ class TestRewardIncomeInKind:
 
         for name, report in (("A", report_a), ("B", report_b)):
             summary = report["summary"]
-            pairs = [item["pair"] for item in summary["missing_fx_pairs"]] + [item["pair"] for item in (summary.get("data_quality") or {}).get("missing_fx_pairs", [])]
+            # The raw missing pairs are off the wire (CF-5a): a pair the scope misses gives an FX issue.
+            pairs = [slug for issue in (summary.get("data_quality") or {}).get("issues", []) if issue["code"] in ("MISSING_FX_MARKET", "MISSING_FX_RATES") for slug in issue["affected_fx_pairs"]]
             assert [pair for pair in pairs if self.FX_CURRENCY in pair] == [], f"{name}: a missing {self.FX_CURRENCY} pair: {pairs}"
             assert abs(self._amount(summary["period_other_result"])) < self.TOLERANCE, f"{name}: period_other_result {summary['period_other_result']}"
         income_a, income_b = self._amount(report_a["summary"]["period_income"]), self._amount(report_b["summary"]["period_income"])

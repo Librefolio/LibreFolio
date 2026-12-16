@@ -24,9 +24,20 @@ La regola **D-1** mantiene pulito il giorno di registrazione: un acquisto effett
 
 Il reddito mantiene il suo segno: una correzione negativa di un dividendo o di un pagamento di interessi riduce il reddito del lotto, come accade nella Dashboard.
 
+**Pagato dopo la chiusura della posizione.** Il diritto a un dividendo spetta a chi possiede l'asset alla data di
+stacco, che viene prima del pagamento. Quando nessun lotto è ammissibile a D-1, un dividendo o un interesse va ai lotti
+che il broker pagatore deteneva alla fine dell'**ultimo giorno in cui ne aveva**, con gli stessi pesi, se il pagamento
+arriva al massimo 90 giorni dopo quel giorno. Più indietro si tratta più spesso di un errore nei dati, come un asset
+sbagliato, che di un pagamento in ritardo.
+
+!!! example "Un dividendo pagato dopo la vendita"
+
+    Stacco il 10 marzo, tutto venduto il 20 marzo, 40,00 € pagati il 5 aprile. Il 4 aprile non c'è nessun lotto. Alla
+    fine del 19 marzo il lotto A aveva 10 quote e il lotto B 30: ad A vanno 10,00 €, a B 30,00 €.
+
 !!! info "Nessun lotto ammissibile"
 
-    Se nessun lotto è ammissibile a D-1 presso il broker pagatore, il reddito viene conservato come **reddito orfano a livello di asset**: mai scartato, mai assegnato al lotto sbagliato.
+    Se nessun lotto è ammissibile a D-1 presso il broker pagatore, né in un giorno dei 90 prima del pagamento, il reddito viene conservato come **reddito orfano a livello di asset**: mai scartato, mai assegnato al lotto sbagliato.
 
 !!! tip "Regola di conservazione"
 

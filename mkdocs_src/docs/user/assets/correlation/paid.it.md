@@ -14,6 +14,7 @@ Questa sezione mette il rischio contro la ricompensa — quanto ha oscillato ogn
 - **Sharpe** — il rendimento guadagnato per unità di volatilità → [Indice di Sharpe](../../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)
 - **Beta** — con un benchmark: quanto si è mosso l'asset quando si è mosso il benchmark → [Beta e rendimento attivo](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
 - **Correlazione** — con un benchmark: quanto strettamente si sono mossi insieme → [Scelta del benchmark](../../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#interpretation)
+- **Differenza**, **Tracking error** e **Information ratio** — con un benchmark: di quanto ogni asset ha chiuso sopra o sotto di esso nel periodo, in punti percentuali; quanto i due si sono allontanati, su un anno; e quanto è stato regolare quello scarto → [Beta e rendimento attivo](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
 - **Linea rischio/rendimento** — con un benchmark: la linea tratteggiata che attraversa il benchmark sul grafico → [La linea rischio/rendimento](../../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
 
 **Come leggerlo**

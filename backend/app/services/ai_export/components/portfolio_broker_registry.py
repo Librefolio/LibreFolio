@@ -137,15 +137,16 @@ PORTFOLIO_BROKER_COMPONENTS: tuple[ComponentSpec, ...] = (
     *PORTFOLIO_VOLATILITY_EVIDENCE_COMPONENTS,
 )
 
-# 10 Portfolio financial + 4 full technical + 4 context + 2 drawdown + 1 income
-# timeline + 3 risk evidence (78 L8a, L8b) + 1 recent volatility (78 R4) = 25; 9 Broker financial + 4 full technical +
-# 3 context + 1 drawdown + 2 concentration + 1 cost efficiency = 20; combined = 45. Asserted at import time
+# 10 Portfolio financial + 4 full technical + 2 context + 2 drawdown + 1 income
+# timeline + 3 risk evidence (78 L8a, L8b) + 1 recent volatility (78 R4) = 23; 9 Broker financial + 4 full technical +
+# 2 context + 1 drawdown + 2 concentration + 1 cost efficiency = 19; combined = 42 (EX-P1 removed the event digest and
+# the two context-event components, which no user could reach). Asserted at import time
 # so any future drift in the source waves' tuples fails immediately, not deep
 # inside a test.
 PORTFOLIO_REAL_COMPONENT_IDS: tuple[str, ...] = tuple(spec.component_id for spec in PORTFOLIO_BROKER_COMPONENTS if Domain.PORTFOLIO in spec.domains)
 BROKER_REAL_COMPONENT_IDS: tuple[str, ...] = tuple(spec.component_id for spec in PORTFOLIO_BROKER_COMPONENTS if Domain.BROKER in spec.domains)
-PORTFOLIO_REAL_COMPONENT_COUNT = 25
-BROKER_REAL_COMPONENT_COUNT = 20
+PORTFOLIO_REAL_COMPONENT_COUNT = 23
+BROKER_REAL_COMPONENT_COUNT = 19
 
 if len(PORTFOLIO_BROKER_COMPONENTS) != PORTFOLIO_REAL_COMPONENT_COUNT + BROKER_REAL_COMPONENT_COUNT:
     raise PortfolioBrokerRegistryError(f"PORTFOLIO_BROKER_COMPONENTS must contain exactly {PORTFOLIO_REAL_COMPONENT_COUNT + BROKER_REAL_COMPONENT_COUNT} real component_ids, got {len(PORTFOLIO_BROKER_COMPONENTS)}")
@@ -230,8 +231,7 @@ def build_portfolio_broker_component_registry(
     `validate_replacements_against_placeholders`), then merges by walking
     `placeholders` in its own canonical order and substituting each entry whose
     `component_id` has a replacement - this preserves the frozen catalog's
-    declaration order (and therefore `ComponentRegistry.canonical_order`, which
-    `*.all_data` dataset union ordering depends on) exactly, whether or not any
+    declaration order (and therefore `ComponentRegistry.canonical_order`) exactly, whether or not any
     given component_id was replaced. Non-PB placeholders (Asset/FX and anything
     else the frozen catalog declares) are never modified or reordered.
 

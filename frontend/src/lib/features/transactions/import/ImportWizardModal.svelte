@@ -21,7 +21,6 @@
     import {isFakeAssetId} from '$lib/features/transactions/import/isFakeAssetId';
     import AssetModal from '$lib/features/assets/AssetModal.svelte';
     import {loadAssetEditData, type AssetEditData} from '$lib/features/assets/assetEditData';
-    import IdentifierPrimaryChooser from '$lib/features/assets/IdentifierPrimaryChooser.svelte';
     import {clusterSignature, electPrimary, groupExtractedAssets, groupSignature, memberKey, orderedIdentifiers, representativeMap, representativeOf, type AssetGroup, type ExtractedAsset, type GroupOverride, type IdentifierKind, type PrimaryMap} from '$lib/features/assets/assetGrouping';
 
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
@@ -30,6 +29,7 @@
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import BrokerModal from '$lib/features/brokers/BrokerModal.svelte';
     import FilePreviewModal from '$lib/features/files/FilePreviewModal.svelte';
+    import ImportAssetCreateModals from '$lib/features/transactions/import/ImportAssetCreateModals.svelte';
     import ParseDetailModal from '$lib/features/transactions/import/ParseDetailModal.svelte';
     import ImportBrokerMismatchModal from '$lib/features/transactions/import/ImportBrokerMismatchModal.svelte';
     import {generateUUID} from '$lib/utils/core/uuid';
@@ -47,10 +47,20 @@
     import {type DuplicateTier, type DuplicateGroup, type MergedTx, type AssetResolution} from '$lib/features/transactions/import/importTypes';
     import {duplicateStatusIsSelectedWarning, isResolvedAwayDuplicate} from '$lib/features/transactions/import/importDedup';
     import {buildMergedTransactions, mergeCandidates, uniqueCandidateId} from '$lib/features/transactions/import/importMerge';
-    import {createNamesFor, createOtherFor, resolutionLabel as resolutionLabelPure} from '$lib/features/transactions/import/importResolutionHelpers';
-    import {brokerIdForTx, beforeOpeningInfo, isBeforeHistory as isBeforeHistoryPure, isBeforeOpening as isBeforeOpeningPure, isRowAssetResolved as isRowAssetResolvedPure, shouldAutoSelectOnRecheck} from '$lib/features/transactions/import/importRowState';
+    import {resolutionLabel as resolutionLabelPure} from '$lib/features/transactions/import/importResolutionHelpers';
+    import {
+        brokerIdForTx,
+        beforeOpeningInfo,
+        isBeforeHistory as isBeforeHistoryPure,
+        isBeforeOpening as isBeforeOpeningPure,
+        isRepresentedNoAccount,
+        isRowAssetResolved as isRowAssetResolvedPure,
+        representedOperationCount,
+        shouldAutoSelectOnRecheck,
+    } from '$lib/features/transactions/import/importRowState';
     import {formatIsoDay} from '$lib/features/transactions/import/importReportSets';
     import {completePairsOnly, freshLinkFor, linkedPairs, setPairSelected} from '$lib/features/transactions/import/importPairs';
+    import {completeNeutralLegs, neutralLegPartners, selectWithNeutralLegs} from '$lib/features/transactions/import/importNeutralLegs';
     import {chargeParents, chargesUnderParents, completeChargeNames} from '$lib/features/transactions/import/importChargeNames';
     import {defaultGapFixSelection, gapFixHasSomethingToShow, truthSourcesOf} from '$lib/features/transactions/import/gapFixModel';
     import {resolveBrokerName} from '$lib/features/brokers/lots/lotChartShared';
@@ -69,7 +79,7 @@
     import {createCompareFlow} from './compareFlow.svelte';
     import {createGapFixFlow} from './gapFixFlow.svelte';
     import {createDuplicatesState} from './duplicatesState.svelte';
-    import {createFixStep, ISIN_RE} from './fixStep.svelte';
+    import {createFixStep} from './fixStep.svelte';
     import {createIdentifierPrompt} from './identifierPrompt.svelte';
     import {createReportSetFlow} from './reportSetFlow.svelte';
     import {createParseEngine} from './parseEngine.svelte';
@@ -335,10 +345,6 @@
     const mergeSourceAsset = $derived(resolution.mergeSourceAsset);
     const identifierPrompt = createIdentifierPrompt({t: (key, options) => $t(key, options), assetResolutions: () => assetResolutions, resolveAsset, clearResolution, refreshCandidates});
     const {startCreateAsset, confirmCreatePrimary, reuseExistingForCreate, resolveAssetManual, checkAndPromptIdentifier, confirmAddIdentifier, cancelAddIdentifier, skipAddIdentifier} = identifierPrompt;
-    const createAssetForFakeId = $derived(identifierPrompt.createAssetForFakeId);
-    const createPrimaryIsin = $derived(identifierPrompt.createPrimaryIsin);
-    const createPrimarySymbol = $derived(identifierPrompt.createPrimarySymbol);
-    const createPrimaryPending = $derived(identifierPrompt.createPrimaryPending);
     const identifierPromptOpen = $derived(identifierPrompt.identifierPromptOpen);
     const identifierPromptField = $derived(identifierPrompt.identifierPromptField);
     const identifierPromptValues = $derived(identifierPrompt.identifierPromptValues);
@@ -442,12 +448,10 @@
         setMergedTransactions: (rows) => (mergedTransactions = rows),
         isBeforeHistory: (mt) => isBeforeHistory(mt),
     });
-    const {toggleFixRow, applyFixToRow, acceptPluginFallback, reopenFixRow, acceptAllPluginFallbacks, fixRowDescription, fixCreateHints, resetFixRow, resetAllFixRows} = fix;
+    const {toggleFixRow, applyFixToRow, acceptPluginFallback, reopenFixRow, acceptAllPluginFallbacks, resetFixRow, resetAllFixRows} = fix;
     const fixStepRows = $derived(fix.fixStepRows);
     const fixStepPendingCount = $derived(fix.fixStepPendingCount);
     const fixExpandedIndices = $derived(fix.fixExpandedIndices);
-    const fixCreateAssetIndex = $derived(fix.fixCreateAssetIndex);
-    const fixCreateAssetQuery = $derived(fix.fixCreateAssetQuery);
     const fixCreatedAssets = $derived(fix.fixCreatedAssets);
     let step4ShowResolveSection = $state(true);
     let step4TableRef = $state<DataTable<MergedTx> | undefined>(undefined);
@@ -527,6 +531,11 @@
     // Step 4 deriveds
     // A linked pair (a currency conversion's two legs) is one table row, its paying leg's; the counts stay in transactions.
     let pairs = $derived(linkedPairs(mergedTransactions));
+    // IP-4: a row made without its account export and its neutral cash leg are two table rows with one selection.
+    let neutralPartners = $derived(neutralLegPartners(mergedTransactions, parseResults));
+    /** The rows the parse lists as made without an account export on a day already imported with it (a subset of the before-history rows). */
+    let representedNoAccountIndices = $derived(new Set(mergedTransactions.filter((t) => isRepresentedNoAccount(t, parseResults)).map((t) => t.index)));
+    let step4RepresentedNoAccountCount = $derived(representedOperationCount(mergedTransactions, parseResults));
     let mergedByIndex = $derived(new Map(mergedTransactions.map((t) => [t.index, t])));
     let step4LegRows = $derived(mergedTransactions.filter((t) => !isResolvedAwayDuplicate(t) && (showBeforeHistory || !beforeHistoryIndices.has(t.index))));
     // 66 TL-18: each linked charge right under its parent, on every row of the step whatever is ticked, so a row never
@@ -535,9 +544,12 @@
     let step4Rows = $derived(chargesUnderParents(hiddenLegsAfterPartners(step4LegRows)).filter((t) => !pairs.hidden.has(t.index)));
     /** The rows one hand-over takes (`buildFinalTxList`): ticked, not before opening or history, pairs whole. */
     let handOverRows = $derived(
-        completePairsOnly(
-            mergedTransactions.filter((t) => t.selected && !beforeOpeningIndices.has(t.index) && !beforeHistoryIndices.has(t.index)),
-            pairs,
+        completeNeutralLegs(
+            completePairsOnly(
+                mergedTransactions.filter((t) => t.selected && !beforeOpeningIndices.has(t.index) && !beforeHistoryIndices.has(t.index)),
+                pairs,
+            ),
+            neutralPartners,
         ),
     );
     /**
@@ -558,9 +570,12 @@
         return counts;
     });
     let step4SelectedCount = $derived(
-        completePairsOnly(
-            mergedTransactions.filter((t) => t.selected && !beforeOpeningIndices.has(t.index)),
-            pairs,
+        completeNeutralLegs(
+            completePairsOnly(
+                mergedTransactions.filter((t) => t.selected && !beforeOpeningIndices.has(t.index)),
+                pairs,
+            ),
+            neutralPartners,
         ).length,
     );
     let step4TotalCount = $derived(step4LegRows.filter((t) => !beforeOpeningIndices.has(t.index) && !beforeHistoryIndices.has(t.index)).length);
@@ -588,6 +603,10 @@
     /** The other leg of a pair's row, shown as its "To"; undefined for a row that is no pair. */
     function pairPartner(mt: MergedTx): MergedTx | undefined {
         const partner = pairs.partnerOf.get(mt.index);
+        return partner === undefined ? undefined : mergedByIndex.get(partner);
+    }
+    function neutralPartner(mt: MergedTx): MergedTx | undefined {
+        const partner = neutralPartners.get(mt.index);
         return partner === undefined ? undefined : mergedByIndex.get(partner);
     }
     let step4UnresolvedCount = $derived(assetResolutions.filter((r) => r.resolvedAssetId === null).length);
@@ -921,6 +940,9 @@
             get beforeHistoryIndices() {
                 return beforeHistoryIndices;
             },
+            get representedNoAccountIndices() {
+                return representedNoAccountIndices;
+            },
             get beforeOpeningIndices() {
                 return beforeOpeningIndices;
             },
@@ -949,13 +971,14 @@
                 return step4HasCharges;
             },
             setRowSelected: (index, selected) => {
-                mergedTransactions = setPairSelected(mergedTransactions, index, selected, pairs);
+                mergedTransactions = selectWithNeutralLegs(setPairSelected(mergedTransactions, index, selected, pairs), index, selected, neutralPartners);
             },
             getAssetDisplayName,
             getBrokerIdForTx,
             openBadgeCompare,
             openBrokerOpeningEdit,
             pairPartner,
+            neutralPartner,
         }),
     );
 
@@ -977,7 +1000,7 @@
         if (ids.size === 0) return;
         // A pair's row stands for both legs: its hidden leg is selected with it.
         for (const id of [...ids]) {
-            const partner = pairs.partnerOf.get(Number(id));
+            const partner = pairs.partnerOf.get(Number(id)) ?? neutralPartners.get(Number(id));
             if (partner !== undefined) ids.add(String(partner));
         }
         mergedTransactions = mergedTransactions.map((t) => {
@@ -1758,6 +1781,7 @@
                 bind:step4TableRef
                 {brokerOpeningIssues}
                 {step4BeforeHistoryCount}
+                {step4RepresentedNoAccountCount}
                 {step4BeforeOpeningCount}
                 {step4Columns}
                 {step4DeselectDbDup}
@@ -1911,75 +1935,8 @@
     }}
 />
 
-<!-- Asset creation modal (Step 4 Zone C) -->
-{#if createAssetForFakeId !== null && createPrimaryPending === null}
-    {@const _createRes = assetResolutions.find((r) => r.fakeAssetId === createAssetForFakeId)}
-    {@const _createIsin = createPrimaryIsin ?? _createRes?.groupIsins[0] ?? _createRes?.extractedIsin ?? null}
-    {@const _createSymbol = createPrimarySymbol ?? _createRes?.groupSymbols[0] ?? _createRes?.extractedSymbol ?? null}
-    {@const _createNames = createNamesFor(_createRes)}
-    <!-- The name elected (or typed) on the unification step, or the raw extraction if nobody ruled. -->
-    {@const _createName = _createRes?.groupNames[0] || _createRes?.extractedName || ''}
-    {@const _createOther = createOtherFor(_createRes, _createIsin, _createSymbol)}
-    <!-- The names the files found are the asset's OTHER identifiers (createOtherFor), not its description: that is the
-         source's or the user's (plan 68, E9) -->
-    <AssetModal
-        open={true}
-        editMode={false}
-        prefillData={_createRes
-            ? {
-                  display_name: _createName,
-                  identifier_ticker: _createSymbol ?? undefined,
-                  identifier_isin: _createIsin ?? undefined,
-                  identifier_other: _createOther.length > 0 ? _createOther : undefined,
-              }
-            : null}
-        initialSearchBadges={_createRes ? [...(_createSymbol ? [{label: `Ticker: ${_createSymbol}`, value: _createSymbol}] : []), ...(_createIsin ? [{label: `ISIN: ${_createIsin}`, value: _createIsin}] : []), ...(_createName ? [{label: _createName, value: _createName}] : [])] : []}
-        searchHints={_createRes ? [...(_createIsin ? [_createIsin] : []), ...(_createSymbol ? [_createSymbol] : []), ..._createNames] : []}
-        initialSearchQuery=""
-        zIndex={90}
-        initialNoProvider={true}
-        importNotices={_createRes ? _createRes.notices : []}
-        onReuseExisting={reuseExistingForCreate}
-        oncreated={(assetId) => {
-            const fakeId = createAssetForFakeId!;
-            const res = assetResolutions.find((r) => r.fakeAssetId === fakeId);
-            resolveAsset(fakeId, assetId);
-            identifierPrompt.createAssetForFakeId = null;
-            if (res) {
-                // The asset was just created, so cancelling the prompt must not unbind it.
-                void checkAndPromptIdentifier(fakeId, assetId, res, {clearOnCancel: false});
-            }
-        }}
-        onclose={() => (identifierPrompt.createAssetForFakeId = null)}
-    />
-{/if}
-
-<!--
-  Which code leads, asked before the creation form opens.
-
-  A unified group can bring two ISINs for one bond; the form has a single primary field, so the
-  choice has to be made somewhere. Making it here means the form arrives already correct instead
-  of being corrected afterwards.
--->
-{#if createAssetForFakeId !== null && createPrimaryPending !== null}
-    {@const _primaryRes = assetResolutions.find((r) => r.fakeAssetId === createAssetForFakeId)}
-    <ModalBase open={true} maxWidth="lg" onRequestClose={() => (identifierPrompt.createAssetForFakeId = null)} zIndex={zIndex + 30}>
-        <div class="p-6">
-            <IdentifierPrimaryChooser
-                choices={(createPrimaryPending === 'identifier_isin' ? (_primaryRes?.groupIsins ?? []) : (_primaryRes?.groupSymbols ?? [])).map((v) => ({value: v, origin: 'report' as const}))}
-                assetName={_primaryRes?.extractedName ?? ''}
-                typeLabel={createPrimaryPending === 'identifier_ticker' ? 'Ticker' : 'ISIN'}
-                isIsin={createPrimaryPending === 'identifier_isin'}
-                bind:primary={identifierPrompt.identifierPromptPrimary}
-                testid="create-primary-chooser"
-            />
-            <div class="mt-5 flex justify-end gap-2">
-                <Button label={$t('assets.identifiers.primaryChooser.cancel')} compact onclick={() => (identifierPrompt.createAssetForFakeId = null)} data-testid="create-primary-cancel" />
-                <Button label={$t('assets.identifiers.primaryChooser.confirm')} variant="primary" compact onclick={confirmCreatePrimary} data-testid="create-primary-confirm" />
-            </div>
-        </div>
-    </ModalBase>
-{/if}
+<!-- Asset creation dialogs: from the resolution step, the primary-code question, from a flagged row -->
+<ImportAssetCreateModals {zIndex} {assetResolutions} {identifierPrompt} {fix} {resolveAsset} {checkAndPromptIdentifier} {reuseExistingForCreate} {confirmCreatePrimary} {refreshAssetCatalog} />
 
 <!-- Duplicate assets, merged from the resolution card where the two are visible side by side -->
 {#if mergeSourceAsset !== null}
@@ -1989,37 +1946,6 @@
 <!-- Asset inspection from the resolution step — the picked instrument, in full -->
 {#if inspectAssetData !== null}
     <AssetModal open={true} editMode={true} editData={inspectAssetData} zIndex={90} onupdated={handleInspectedAssetUpdated} onclose={() => (inspectAssetData = null)} />
-{/if}
-
-<!-- Asset creation from the correction step — seeded with the row's own description -->
-{#if fixCreateAssetIndex !== null}
-    {@const _fixDesc = fixRowDescription(fixCreateAssetIndex)}
-    {@const _fixHints = fixCreateHints(fixCreateAssetIndex)}
-    {@const _fixIsin = _fixDesc.match(ISIN_RE)?.[1]}
-    <AssetModal
-        open={true}
-        editMode={false}
-        prefillData={{
-            display_name: fixCreateAssetQuery,
-            identifier_isin: _fixIsin ?? undefined,
-        }}
-        initialSearchBadges={_fixHints.slice(0, 8).map((h) => ({label: h, value: h}))}
-        searchHints={_fixHints}
-        initialSearchQuery={fixCreateAssetQuery}
-        zIndex={zIndex + 30}
-        initialNoProvider={true}
-        onReuseExisting={(existingAssetId) => {
-            fix.fixCreatedAssets = {...fixCreatedAssets, [fixCreateAssetIndex!]: existingAssetId};
-            fix.fixCreateAssetIndex = null;
-        }}
-        reuseAllowKeyMerge={false}
-        oncreated={(assetId) => {
-            fix.fixCreatedAssets = {...fixCreatedAssets, [fixCreateAssetIndex!]: assetId};
-            fix.fixCreateAssetIndex = null;
-            void refreshAssetCatalog();
-        }}
-        onclose={() => (fix.fixCreateAssetIndex = null)}
-    />
 {/if}
 
 <!-- N-way duplicate compare modal — side-by-side field×transaction grid -->

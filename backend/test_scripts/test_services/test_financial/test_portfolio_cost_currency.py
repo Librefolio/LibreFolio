@@ -77,7 +77,7 @@ from backend.app.db.models import (
     UserRole,
 )
 from backend.app.db.session import get_async_engine
-from backend.app.schemas.common import Currency
+from backend.app.schemas.common import Currency, DateSpan
 from backend.app.schemas.portfolio.lots import LotAnalysisType, LotsAnalysisResponse
 from backend.app.schemas.portfolio.summary import PortfolioHolding, PortfolioSummary
 from backend.app.schemas.wac import WACMissingPairInfo
@@ -869,7 +869,7 @@ class TestAverageCostInvariants:
         result = await compute_wac_iterative(session=session, broker_id=book.broker.id, asset_id=book.asset.id, as_of_date=FAIL_SAFE_END, asset_currency="ISK", target_currency_override=REPORT, use_cache=False)
 
         assert (result.wac, result.wac_qualifying_txs) == (None, [])
-        assert result.wac_missing_pairs == [WACMissingPairInfo(pair="MNT/EUR", dates=[FAIL_SAFE_DAY])]
+        assert result.wac_missing_pairs == [WACMissingPairInfo(pair="MNT/EUR", dates=[FAIL_SAFE_DAY], ranges=[DateSpan(start=FAIL_SAFE_DAY, end=FAIL_SAFE_DAY)])]
         print_success("I6: wac None, MNT/EUR on the purchase day")
 
     @pytest.mark.asyncio

@@ -4,9 +4,9 @@ Crédit Agricole is both your **bank and your broker**, and it shows the same op
 
 To import them without counting anything twice, download **both lists and upload them together**: LibreFolio recognises that two rows are the same operation and imports it once, with the cash that really moved on your account.
 
-!!! warning "Upload both files together"
+!!! warning "The account file cannot go alone"
 
-    A single Crédit Agricole file uploaded alone is not imported. The wizard tells you which export is missing: add it in the same upload and carry on.
+    The securities file is the one that is needed: with it alone, every row with money is imported with its own cash ([how](before-your-account-export.md)). An account file uploaded alone is not imported: the wizard asks for the securities export.
 
 ## 📤 Export from the bank
 
@@ -14,7 +14,7 @@ You download two lists from online banking, the account movements and the securi
 
 ![Crédit Agricole — account activity export with period warning](../../../../static/broker-guides/CreditAgricole/MovimentiContiTotali/03C_CA_ExportMovimentiContiConWarning.png){ style="max-height: 460px; width: auto; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.15);" }
 
-Step by step: **[Export from the bank](export-from-the-bank.md)**.
+Step by step: **[Export from the bank](export-from-the-bank.md)**. Your securities list can start earlier than your account list: see **[Before your account export](before-your-account-export.md)**.
 
 ## 🧺 Upload the set {: #upload-the-set }
 
@@ -23,7 +23,7 @@ Upload the account file(s) and the securities file(s) in the same upload. The im
 After **Parse**, the set's detail shows the **Matching securities ↔ cash** panel: what LibreFolio did with every row.
 
 - **pairs** — an operation found in both lists, imported once;
-- **standalone rows** — rows imported on their own: everything of the account that has no counterpart in the securities list (salary, bills, fees…), the securities moved in from another dossier, and the securities rows that fall entirely in a [month with no account file](#month-without-account-file), with their own cash;
+- **standalone rows** — rows imported on their own: everything of the account that has no counterpart in the securities list (salary, bills, fees…), the securities moved in from another dossier, and the securities rows with money on days [no account file covers](before-your-account-export.md), with their own cash;
 - **excluded** — rows that are *not* imported, each with its reason (below).
 
 ### 🔄 How a pair is imported
@@ -48,7 +48,7 @@ Left-out rows are listed in the importer's notices with the rows in detail, so y
 | No counterpart | The account export covers that day, but has no row with the same kind, amount to the cent and value date | Compare the two rows, or enter the operation by hand |
 | Ambiguous | Several rows could be the same operation (only the securities row is left out; the account row is imported as cash) | Enter the real movements by hand |
 | Not settled yet | The cash arrives after the last day of the account export | Nothing: the row comes with your next import |
-| Settled before the cash statement starts | No account file covers the day the cash moved | Download the account list for that period, or enter it by hand |
+| Cash outside the account file | One day of the operation is covered by an account file and the other is not (at the edge of a file, or beside a hole) | Download the account list for that period, or enter it by hand |
 | Replaced by a newer file | Another file for the same days has more rows | Nothing |
 | Unknown type | A securities operation that LibreFolio does not know | Open an issue with the link under the warning |
 
@@ -75,7 +75,7 @@ A check that **does not match** is never corrected automatically: if the rows ar
 
 !!! info "Account file without balances"
 
-    With only the **CSV** of the account (or an Excel without balances) LibreFolio cannot start or check your cash. In that case add the starting balance yourself: read **Saldo Iniziale** and **Data dal** in the bank's Excel export and add a **Deposit** of that amount on that date with the [transaction form](../../form.md).
+    With only the **CSV** of the account (or an Excel without balances) LibreFolio cannot check your cash against the bank, and a CSV that starts before the first balance of an Excel is started from a [balance it works out](before-your-account-export.md#a-starting-balance-worked-out-for-you). With no balance at all, add the starting balance yourself: read **Saldo Iniziale** and **Data dal** in the bank's Excel export and add a **Deposit** of that amount on that date with the [transaction form](../../form.md).
 
 ## 🔄 What gets imported
 

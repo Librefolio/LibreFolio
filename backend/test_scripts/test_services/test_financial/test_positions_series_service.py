@@ -410,6 +410,9 @@ async def test_p4_bought_in_two_goes_the_base_grows_with_the_second_purchase_and
     assert points[date(2024, 2, 1)].base == D("2100")
     assert points[date(2024, 3, 31)].base == D("2100"), "a sale never lowers the base"
     assert points[date(2024, 3, 31)].pnl_percent == points[date(2024, 3, 31)].pnl / D("2100")
+    # K7a L7 (DEC-8.1): the chart's «base 100» is the backend's, 100 × (1 + pnl_percent), unrounded; None where the percent is None
+    assert points[date(2024, 3, 31)].base100 == D("100") * (1 + points[date(2024, 3, 31)].pnl_percent)
+    assert all((p.base100 is None) == (p.pnl_percent is None) for p in points.values())
 
 
 @pytest.mark.asyncio
