@@ -5,6 +5,7 @@
   section reads them as props, writes the bound ones back, and calls the handlers.
 -->
 <script lang="ts">
+    import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
     import {_ as t} from '$lib/i18n';
     import TxFormAssetField from '$lib/features/transactions/form/TxFormAssetField.svelte';
     import BrokerSearchSelect from '$lib/components/ui/select/BrokerSearchSelect.svelte';
@@ -203,7 +204,7 @@
                             if (el instanceof HTMLImageElement) el.style.display = 'none';
                         }}
                     />
-                    <span class="font-medium">{$t(`transactions.types.${draft.type}`) || draft.type}</span>
+                    <span class="font-medium">{transactionTypeName($t, draft.type)}</span>
                 </div>
             {:else}
                 {#key revertSeq}

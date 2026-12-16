@@ -65,7 +65,7 @@ import pytest
 
 from backend.app.schemas.common import Currency, FxBackwardFillInfo
 from backend.app.schemas.wac import WACPreviewResultItem, WACQualifyingTX
-from backend.app.services.financial_math.fx_rates import inverse_rate
+from backend.app.services.financial_math.fx_rates import implied_rate, inverse_rate
 from backend.app.services.fx import conversion as fx_conversion
 from backend.app.services.fx import storage as fx_storage
 from backend.app.services.pac_allocator.evaluation import scenario
@@ -798,3 +798,20 @@ def test_inverse_rate_rounds_half_even_at_the_15th_digit():
 def test_inverse_rate_of_zero_is_an_error_never_a_value():
     with pytest.raises(ZeroDivisionError):
         inverse_rate(Decimal("0"))
+
+
+def test_implied_rate_is_the_amount_received_over_the_amount_paid():
+    """DF-8h-8: |to| / |from|, whatever the signs of the two legs; 100 paid, 108.5 received → 1.085."""
+    assert implied_rate(Decimal("-100"), Decimal("108.5")) == Decimal("1.085")
+    assert format(implied_rate(Decimal("100"), Decimal("-108.5")), "f") == "1.085"
+
+
+def test_implied_rate_stops_a_periodic_ratio_at_15_significant_digits_half_even():
+    assert format(implied_rate(Decimal("-3"), Decimal("1")), "f") == "0.333333333333333"
+    # 1 over 1 / 5**22 is 2384185791015625 exactly: 16 digits, a tie at the 16th. Half-even keeps the even 2.
+    assert implied_rate(Decimal(1) / Decimal(5**22), Decimal("1")) == Decimal("2384185791015620")
+
+
+def test_implied_rate_of_a_zero_amount_is_none():
+    assert implied_rate(Decimal("0"), Decimal("108.5")) is None
+    assert implied_rate(Decimal("-100"), Decimal("0")) is None

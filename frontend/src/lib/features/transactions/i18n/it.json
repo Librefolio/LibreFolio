@@ -477,7 +477,8 @@
       "marketRate": "Tasso di mercato",
       "spread": "Spread",
       "stale": "non agg. {days}g",
-      "marketNotAvailable": "Tasso di mercato non disponibile"
+      "marketNotAvailable": "Tasso di mercato non disponibile",
+      "loading": "Tasso di mercato in caricamento…"
     },
     "reconcile": {
       "button": "Ricollega eventi",

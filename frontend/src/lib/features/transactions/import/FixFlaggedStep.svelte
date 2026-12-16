@@ -17,6 +17,7 @@
   The step auto-skips when there is nothing flagged (see `stepIsActive` in the wizard).
 -->
 <script lang="ts">
+    import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
     import {t} from 'svelte-i18n';
     import {AlertTriangle, Check, CheckCircle, Hand, Lightbulb, Plus, RotateCcw, Scissors, Wrench, X} from 'lucide-svelte';
     import ImportAssetPicker, {type PickedAsset} from './ImportAssetPicker.svelte';
@@ -750,7 +751,7 @@
                                                             <div class="flex items-center justify-between gap-3">
                                                                 <dt class="flex min-w-0 items-center gap-1.5 text-lf-secondary">
                                                                     <img src={getTransactionTypeIconUrl((draft.type ?? txType(row) ?? 'BUY') as TransactionTypeCode)} alt="" class="h-4 w-4 shrink-0 object-contain" />
-                                                                    {$t(`transactions.types.${draft.type ?? txType(row)}`)}
+                                                                    {transactionTypeName($t, draft.type ?? txType(row))}
                                                                 </dt>
                                                                 <dd class="font-mono text-lf-primary" data-testid="fix-step-split-main">{money(preview.main, preview.code, negative)}</dd>
                                                             </div>
@@ -758,7 +759,7 @@
                                                                 <div class="flex items-center justify-between gap-3">
                                                                     <dt class="flex min-w-0 items-center gap-1.5 text-lf-secondary">
                                                                         <img src={getTransactionTypeIconUrl(chargeTxType(charge.kind))} alt="" class="h-4 w-4 shrink-0 object-contain" />
-                                                                        {$t(`importWizard.fixStep.splitKind.${charge.kind}`)} · {$t(`transactions.types.${chargeTxType(charge.kind)}`)}
+                                                                        {$t(`importWizard.fixStep.splitKind.${charge.kind}`)} · {transactionTypeName($t, chargeTxType(charge.kind))}
                                                                     </dt>
                                                                     <dd class="font-mono text-lf-primary" data-testid="fix-step-split-charge">{money(charge.amount, preview.code, true)}</dd>
                                                                 </div>

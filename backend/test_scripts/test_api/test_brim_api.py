@@ -2705,6 +2705,33 @@ class TestDegiroConversionsThroughTheBatch:
                 await _delete_files(client, file_ids)
                 await _delete_created(client, broker_ids=[broker_id])
 
+    @pytest.mark.asyncio
+    async def test_the_parse_answers_the_rate_each_conversion_implies(self, test_server):
+        """RS-DG02 (DF-8h-8): the parse of ``degiro-account-en.csv`` answers one ``pair_rates`` entry per conversion, From the leg that
+        pays: 4.08 USD → 3.49 EUR gives 0.855392156862745, 770.16 EUR → 901.25 USD gives 1.17021138464735 (15 significant digits, half-even),
+        each under the ``link_uuid`` of its two legs. The wizard shows it beside the pair instead of dividing the amounts."""
+        print_section("RS-DG02: the implied rate of each DEGIRO conversion in the parse")
+        async with httpx.AsyncClient() as client:
+            await create_test_user(client)
+            broker_id = await create_test_broker(client)
+            file_ids = []
+            try:
+                upload = await _upload_csv(client, broker_id, DEGIRO_ACCOUNT_SAMPLE.read_bytes(), DEGIRO_ACCOUNT_SAMPLE.name)
+                assert upload.status_code == 200, upload.text
+                file_ids.append(upload.json()["file_id"])
+                parsed = await client.post(f"{API_BASE}/brokers/import/files/{file_ids[0]}/parse", json={"plugin_code": DEGIRO_CODE, "broker_id": broker_id}, timeout=TIMEOUT)
+                assert parsed.status_code == 200, parsed.text
+                conversions, _ = _degiro_selection(parsed.json()["transactions"])
+                codes_by_link = {link: sorted(conversions[i]["cash"]["code"] for i in indexes) for link, indexes in _pairs_by_link(conversions).items()}
+
+                rates = parsed.json()["pair_rates"]
+                assert sorted((r["from_currency"], r["to_currency"], r["implied_rate"]) for r in rates) == [("EUR", "USD", "1.17021138464735"), ("USD", "EUR", "0.855392156862745")], rates
+                assert {r["link_uuid"]: sorted([r["from_currency"], r["to_currency"]]) for r in rates} == codes_by_link, "each entry is under the link_uuid of its own two legs"
+                print_success("✓ the parse answers the implied rate of each conversion, From the paying leg")
+            finally:
+                await _delete_files(client, file_ids)
+                await _delete_created(client, broker_ids=[broker_id])
+
 
 # ============================================================================
 # CATEGORY 17: ASK ONE PLUGIN ABOUT AN UPLOADED FILE (37_brimScalable, plan §7.1)

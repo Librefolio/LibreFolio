@@ -71,6 +71,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Procedura guidata di importazione: gli avvisi e le righe da correggere dei file di Crédit Agricole nominano il titolo, e questi, con i titoli, le colonne e i commenti delle tabelle di evidenza costruite dagli importatori, sono mostrati nella tua lingua; gli importi al loro interno sono nascosti con la privacy. Un avviso salvato a cui manca un dettaglio mostra la frase dell'importatore invece di un modello incompleto.
 - Procedura guidata di importazione: per i file di Crédit Agricole importati senza l'export del conto, una riga e la sua gamba di liquidità si spuntano insieme, e le operazioni nei giorni già importati con il conto sono elencate come già presenti in LibreFolio e non vengono riproposte.
 - Procedura guidata di importazione: le tabelle di revisione e dei doppioni mostrano quantità e importi in forma compatta (si copia il valore intero); la finestra di confronto e i dettagli della correzione dei buchi mostrano ogni cifra.
+- **Anteprima dell'importazione**: il tasso implicito di un cambio di valuta ha lo stesso tooltip del modulo della transazione e dell'editor bulk: il tasso di mercato del giorno, chiesto quando il tooltip si apre, e lo scarto rispetto a esso.
 
 #### 🧾 Transazioni e spese collegate
 
@@ -159,6 +160,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Pagina della coppia di cambio**: aprire un'altra coppia mostra i suoi provider, lo storico «Tutto» e la vista salvata, e chiude l'editor dei dati, o l'editor dei tassi aperto della coppia precedente.
 - Eliminazione di più coppie di cambio insieme: quando una falliva, l'elenco poteva togliere la coppia sbagliata fino al ricaricamento successivo; ora toglie esattamente quelle eliminate.
 - Il tooltip della conversione FX mostra «—» invece di uno spread dello 0 % quando non c'è un tasso di mercato disponibile.
+- **Il tasso implicito di un cambio di valuta conserva tutte le cifre.** Nel modulo della transazione e nell'editor bulk è calcolato in modo esatto dai due importi (un tasso di 0.0000412 non si legge più 0.0000), e l'anteprima dell'importazione mostra il tasso calcolato dall'importazione stessa, o quello dei nuovi importi quando ne modifichi uno.
 
 #### 🧮 Analisi dei lotti
 

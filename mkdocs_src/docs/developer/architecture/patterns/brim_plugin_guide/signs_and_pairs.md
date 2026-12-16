@@ -241,16 +241,31 @@ both legs have the same sign), with the leg that receives shown as its **To** an
 !!! example "A conversion of 1,000 USD"
 
     The plugin emits −1,000.00 USD and +900.00 EUR with one `link_uuid`. The wizard shows one row: **From**
-    −1,000.00 USD, **To** +900.00 EUR, and the chip `USD → EUR @ 0.9`, computed from the two amounts.
+    −1,000.00 USD, **To** +900.00 EUR, and the chip `USD → EUR @ 0.90`: the parse computed the rate, 0.9, from the
+    two amounts, and the table shows it compact.
 
 - **The receiving leg is not a row of its own** (`pairs.hidden`, `step4Rows`).
 - **The cash cell** (`data-testid="import-tx-pair-cash"`) holds a **From** line and a **To** line in the bulk editor's
-  markup (`renderFromToHtml` mirrors `renderDualHtml` of `bulk/bulkColumns.ts`), then a chip such as
-  `USD → EUR @ 0.8554` (`renderImpliedRateHtml`: `|to| / |from|` through `computeFxConversionInfo`).
+  markup (`renderFromToHtml`, `features/transactions/fromToCellHtml.ts`), then the chip of the rate, such as
+  `USD → EUR @ 0.86` (`features/fx/FxImpliedRateBadge.svelte`, the same chip as the form's and the bulk editor's).
+    - **The rate is the parse's, never divided in the browser.** The parse answers `pair_rates`, one entry per linked
+      pair: `link_uuid`, `from_currency` (the paying leg; the first leg when both pay or both receive), `to_currency`
+      and `implied_rate`, `|to| / |from|` at 15 significant digits half-even (`fx_rates.implied_rate`,
+      `services/brim/pair_rates.py`). The cell finds the entry by the row's file and `link_uuid`
+      (`parsedPairRate`, `pairCellHtml.ts`), and shows it only when its currencies are the cell's From and To; the
+      chip keeps every digit in `data-rate` and to copy.
+    - **Until the user changes an amount.** When a leg no longer holds the amount the parse read (`keepsParsedAmount`:
+      same currency, same amount without its sign), for instance after splitting it into a trade and its charges in
+      «Fix flagged rows», the chip computes the rate from the amounts in the table, exactly as the transaction form
+      does: the rate shown always matches the amounts beside it.
+    - **Its tooltip** shows the rate with every digit, the market rate of the day, the spread and ⚠️ when the market
+      rate is older than the day. The market rate is asked only when the tooltip opens, once per pair and day
+      (`fx/fxMarketLookup.ts`, the bulk editor's key `BASE-QUOTE-DATE`); until it arrives the tooltip says it is
+      loading.
 - **Selecting the row selects both legs** (`setPairSelected`): its tick shows the pair as selected only when both legs
   are, and select all, deselect all and select visible move both legs too.
 - **Only complete pairs reach the bulk editor**, each with a fresh `link_uuid`, the same for both legs
-  (`frontend/src/lib/features/transactions/import/importPairs.ts`, and `pairCellHtml.ts` beside it for the cell). The
+  (`frontend/src/lib/features/transactions/import/importPairs.ts`, and `ImportPairCashCell.svelte` beside it for the cell). The
   plugin's ids repeat whenever the same statement is parsed again, so two uploads of one statement would share them.
 - **Counters count transactions, not rows**: the counters and the `Import {n} transactions` button count a pair as
   two (`step4SelectedCount` and `step4TotalCount`, over `step4LegRows`). DEGIRO's English sample shows 17

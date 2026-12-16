@@ -4,6 +4,7 @@
  * The translator is passed in (`translateOr.ts` explains why), so a cell that calls one of these still reads the
  * component's `$t` while it renders.
  */
+import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
 import {resolveBrokerName} from '$lib/features/brokers/lots/lotChartShared';
 import {formatCellDate} from '$lib/components/table/dataTableLogic';
 import {getBrokerInfo, getBrokerRole} from '$lib/stores/reference/brokerStore';
@@ -104,6 +105,6 @@ export function linkedPairTooltip(d: DisplayRow, context: RowTooltipContext): st
 export function chargeOfTooltip(d: DisplayRow, {t, partnerLookup}: RowTooltipContext): string {
     const parent = partnerLookup.get(d.tx.parent_transaction_id ?? 0);
     if (!parent) return t('transactions.linkTooltip.chargeOfOther') || 'Charge of another transaction';
-    const type = t(`transactions.types.${parent.type}`) || parent.type;
+    const type = transactionTypeName(t, parent.type);
     return t('transactions.linkTooltip.chargeOf', {values: {type, date: formatCellDate(parent.date)}}) || `Charge of: ${type} · ${parent.date}`;
 }
