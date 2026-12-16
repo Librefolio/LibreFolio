@@ -63,6 +63,7 @@ def front_tx_unit(verbose: bool = False, ui: bool = False, headed: bool = False,
         "src/lib/features/transactions/import/ReviewStep.represented.test.ts",
         "src/lib/features/transactions/import/WizardFooter.importHint.test.ts",
         "src/lib/features/transactions/import/compactNumbers.test.ts",
+        "src/lib/features/transactions/import/ImportPairCashCell.test.ts",
         "src/lib/features/transactions/transactionTypeStore.test.ts",
         "src/lib/features/transactions/filterState.test.ts",
     ]

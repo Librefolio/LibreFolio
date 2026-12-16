@@ -476,7 +476,8 @@
       "marketRate": "Market rate",
       "spread": "Spread",
       "stale": "stale {days}d",
-      "marketNotAvailable": "Market rate not available"
+      "marketNotAvailable": "Market rate not available",
+      "loading": "Loading market rate…"
     },
     "reconcile": {
       "button": "Relink events",

@@ -245,12 +245,12 @@ both legs have the same sign), with the leg that receives shown as its **To** an
 
 - **The receiving leg is not a row of its own** (`pairs.hidden`, `step4Rows`).
 - **The cash cell** (`data-testid="import-tx-pair-cash"`) holds a **From** line and a **To** line in the bulk editor's
-  markup (`renderFromToHtml`, `features/transactions/fromToCellHtml.ts`), then a chip such as
-  `USD → EUR @ 0.8554` (`renderImpliedRateHtml`: `|to| / |from|` through `computeFxConversionInfo`).
+  markup (`renderFromToHtml`, `features/transactions/fromToCellHtml.ts`), then a chip such as `USD → EUR @ 0.8554`
+  (`features/fx/FxImpliedRateBadge.svelte`: `|to| / |from|`; its tooltip asks for the day's market rate when it opens).
 - **Selecting the row selects both legs** (`setPairSelected`): its tick shows the pair as selected only when both legs
   are, and select all, deselect all and select visible move both legs too.
 - **Only complete pairs reach the bulk editor**, each with a fresh `link_uuid`, the same for both legs
-  (`frontend/src/lib/features/transactions/import/importPairs.ts`, and `pairCellHtml.ts` beside it for the cell). The
+  (`frontend/src/lib/features/transactions/import/importPairs.ts`, and `ImportPairCashCell.svelte` beside it for the cell). The
   plugin's ids repeat whenever the same statement is parsed again, so two uploads of one statement would share them.
 - **Counters count transactions, not rows**: the counters and the `Import {n} transactions` button count a pair as
   two (`step4SelectedCount` and `step4TotalCount`, over `step4LegRows`). DEGIRO's English sample shows 17

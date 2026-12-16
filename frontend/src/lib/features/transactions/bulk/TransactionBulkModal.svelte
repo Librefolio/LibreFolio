@@ -82,6 +82,7 @@
     import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
     import {generateUUID} from '$lib/utils/core/uuid';
     import {formatCurrencyCodeHtml} from '$lib/utils/currency/currencyFormat';
+    import {fxMarketKey} from '$lib/features/fx/fxMarketLookup';
     import {lookupFxRate, type FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
     import {computeFxConversionInfo, buildFxTooltipData, buildFxTooltipHtml} from '$lib/features/fx/fxConversionHelper';
     import TransactionFormModal from '../form/TransactionFormModal.svelte';
@@ -3453,7 +3454,7 @@
             const quote = toOp.fields.cash.code;
             const date = fromOp.fields.date;
             if (!base || !quote || base === quote || !date) continue;
-            const cacheKey = `${base}-${quote}-${date}`;
+            const cacheKey = fxMarketKey(base, quote, date);
 
             if (untrack(() => fxMarketCache.has(cacheKey))) continue;
             fxMarketCache.set(cacheKey, null); // mark pending

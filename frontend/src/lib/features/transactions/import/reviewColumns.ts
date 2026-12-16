@@ -1,5 +1,6 @@
 /** Columns of the review table (the step before the import): one row per transaction read from the files. */
 import type {ColumnDef, EnumOption} from '$lib/components/table/types';
+import type {FxMarketLookup} from '$lib/features/fx/fxMarketLookup';
 import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
 import {formatCellDate} from '$lib/components/table/dataTableLogic';
 import type {ImportPairs} from '$lib/features/transactions/import/importPairs';
@@ -7,7 +8,7 @@ import type {AssetResolution, MergedTx} from '$lib/features/transactions/import/
 import {isFakeAssetId} from '$lib/features/transactions/import/isFakeAssetId';
 import {cashOf} from '$lib/features/transactions/import/cashOf';
 import {renderFromToHtml} from '$lib/features/transactions/fromToCellHtml';
-import {renderImpliedRateHtml} from '$lib/features/transactions/import/pairCellHtml';
+import ImportPairCashCell from '$lib/features/transactions/import/ImportPairCashCell.svelte';
 import {transactionTypeCellHtml} from '$lib/features/transactions/transactionTypeCell';
 import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
 import {getTransactionTypeIconUrl, TX_TYPES} from '$lib/features/transactions/transactionTypeStore';
@@ -48,6 +49,8 @@ export interface ReviewColumnsContext {
     openBadgeCompare: (mt: MergedTx) => void;
     openBrokerOpeningEdit: (mt: MergedTx) => void;
     pairPartner: (mt: MergedTx) => MergedTx | undefined;
+    /** The market rates of the converted pairs, asked for when a rate's tooltip opens. */
+    readonly fxRates: FxMarketLookup;
     /** The neutral cash leg of a row made without its account export, or the row of a leg (IP-4); selection goes together. */
     neutralPartner?: (mt: MergedTx) => MergedTx | undefined;
 }
@@ -433,9 +436,9 @@ export function buildReviewColumns(t: Translate, ctx: ReviewColumnsContext): Col
                     const partner = pairPartner(mt);
                     const to = partner ? cashOf(partner.tx) : null;
                     if (to) {
-                        const fromTo = renderFromToHtml(formatCompactCurrencyAmountHtml(String(c.amount), c.code, {showSign: true}), formatCompactCurrencyAmountHtml(String(to.amount), to.code, {showSign: true}), {from: t('common.from'), to: t('common.to')});
-                        const rate = renderImpliedRateHtml({code: c.code, amount: Number(c.amount)}, {code: to.code, amount: Number(to.amount)});
-                        return {type: 'html', html: `<div class="inline-flex flex-col items-end gap-0.5" data-testid="import-tx-pair-cash">${fromTo}${rate}</div>`};
+                        const linesHtml = renderFromToHtml(formatCompactCurrencyAmountHtml(String(c.amount), c.code, {showSign: true}), formatCompactCurrencyAmountHtml(String(to.amount), to.code, {showSign: true}), {from: t('common.from'), to: t('common.to')});
+                        const props = {linesHtml, from: {code: c.code, amount: Number(c.amount)}, to: {code: to.code, amount: Number(to.amount)}, date: String(mt.tx.date), rates: ctx.fxRates};
+                        return {type: 'custom', component: ImportPairCashCell, props};
                     }
                     return {type: 'html', html: formatCompactCurrencyAmountHtml(String(c.amount), c.code, {showSign: true})};
                 }
