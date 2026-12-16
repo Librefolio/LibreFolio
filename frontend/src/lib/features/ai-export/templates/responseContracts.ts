@@ -58,6 +58,15 @@ const PAC_PLANNING_FOLLOW_UPS = "Usual follow-ups for this analysis: each altern
 /** The rebalancing's usual follow-ups (78 L4b): version 2 of `78_aiExportPrompts/bozze-AIX.md` §4 ter, copied as written. */
 const REBALANCING_FOLLOW_UPS = 'Usual follow-ups for this analysis: each way of closing the gap in detail; what a sale would realise, position by position, and its tax side; how long new contributions alone would take; what the holdings without a market price limit; the detail of one holding.';
 
+/** The usual follow-ups of the market, position and FX analyses: `05_aiExport/bozze-EX.md` (release 1.5), copied as written. */
+const FX_PAIR_ANALYSIS_FOLLOW_UPS = 'Usual follow-ups for this analysis: one period in detail; the central-bank calendar ahead, with dates; one indicator and how it is computed; the drivers source by source; how this rate affects my holdings (with the exposure data LibreFolio can add).';
+
+const FX_EXPOSURE_IMPACT_FOLLOW_UPS =
+    "Usual follow-ups for this analysis: the exposure broker by broker or holding by holding; the effect of a different size of move; the rate's own history and drivers (with the rate data LibreFolio can add); what reducing the exposure would involve; the indirect exposure the data does not contain and how to look for it.";
+
+const MARKET_ANALYSIS_FOLLOW_UPS =
+    'Usual follow-ups for this analysis: one period in detail; one indicator and how it is computed; the news of one move, source by source; the fall from the peak and its recovery; how this holding compares with an index (a public figure to look up); what this means for my position (with the position data LibreFolio can add).';
+
 const facts = section('Key Facts', 'Cite only the supplied facts your conclusions rely on, briefly, with their units, currencies, signs, dates, periods, scope, coverage, and data-quality limits where they matter. Do not restate or summarize the rest of the Snapshot Data.');
 const evidence = section('Evidence and Interpretation', 'Connect conclusions to supplied evidence. Separate observation, calculation, interpretation, assumption, and uncertainty; never invent missing evidence.');
 const limits = section('Assumptions, Limits, and Questions', 'List material data gaps, assumptions, unresolved user inputs, and interpretation limits. Ask only questions that could change the result.');
@@ -113,32 +122,9 @@ export const AI_EXPORT_RESPONSE_CONTRACTS: Readonly<Record<AiExportAnalysisId, A
         section('Conditional Position Considerations', 'If alternatives are compared, apply the shared Scenario Thesis rule and keep goals, horizon, liquidity, risk tolerance, tax treatment, and execution constraints explicit.'),
         limits,
     ]),
-    'asset.market_analysis': contract('asset.market_analysis', [
-        facts,
-        section('Price, Return, and Coverage', 'State current observation, requested and available periods, OHLC or return evidence, extrema and dates, coverage, source, staleness, and data-quality status.'),
-        section('Trend, Momentum, Volatility, and Drawdown', 'Separate short-, medium-, and long-horizon evidence and preserve dated states, transitions, extrema, and drawdown semantics.'),
-        section('Technical and Market Events', 'List material dated transitions and distinguish observed events from interpretation. Technical evidence is historical, not predictive.'),
-        externalContext,
-        evidence,
-        limits,
-    ]),
-    'fx.pair_analysis': contract('fx.pair_analysis', [
-        facts,
-        section('Rate Direction and Coverage', 'Use quote currency per one unit of base currency. State current rate, source, conversion provenance, requested and available periods, extrema dates, returns, volatility, coverage, and staleness.'),
-        section('Trend, Momentum, Volatility, and Events', 'Separate short-, medium-, and long-horizon evidence and preserve quote-per-base direction. Never invert the pair silently.'),
-        externalContext,
-        evidence,
-        limits,
-    ]),
-    'fx.exposure_impact': contract('fx.exposure_impact', [
-        facts,
-        section('Direct Exposure Links', 'Separate cash, trading-currency, and valuation-currency links and preserve supplied valuation and conversion provenance.'),
-        section('Conditional Directional Impact', 'Describe how base appreciation or depreciation could affect the supplied direct links. Keep rate, return, volatility, trend, event, and coverage evidence distinct from scenario assumptions.'),
-        section('No Look-Through Inference', 'Do not infer issuer revenue, supply-chain, domicile, hedging, or other economic exposure that the snapshot does not contain.'),
-        section('Exposure Scenarios', 'If multiple future FX paths are compared, apply the shared Scenario Thesis rule and state horizon, triggers, invalidation conditions, concentration, and missing links.'),
-        externalContext,
-        limits,
-    ]),
+    'asset.market_analysis': followUps('asset.market_analysis', MARKET_ANALYSIS_FOLLOW_UPS),
+    'fx.pair_analysis': followUps('fx.pair_analysis', FX_PAIR_ANALYSIS_FOLLOW_UPS),
+    'fx.exposure_impact': followUps('fx.exposure_impact', FX_EXPOSURE_IMPACT_FOLLOW_UPS),
 };
 
 export function findAiExportResponseContract(analysisId: AiExportAnalysisId): AiExportResponseContractTemplate {

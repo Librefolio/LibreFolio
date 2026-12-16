@@ -19,7 +19,7 @@ import {findAiExportResponseContract} from '../templates/responseContracts';
 import {findAiExportAnalysisInstruction} from '../templates/sharedInstructions';
 import {compatibilityFixture, selectionFixture, snapshotFixture} from './runtimeFixtures';
 
-/** The analyses in the new shape: the market drivers (L1), Protection Strategies (L3), PAC (L4a), rebalancing (L4b), market regime (R2), the fiscal lots (L5a). */
+/** The analyses in the new shape: the market drivers (L1), Protection Strategies (L3), PAC (L4a), rebalancing (L4b), market regime (R2), the fiscal lots (L5a), the market and FX analyses (EX-T1, EX-T2). */
 const NEW_SHAPE_IDS = [
     'portfolio.performance_market_drivers',
     'broker.performance_market_drivers',
@@ -29,6 +29,9 @@ const NEW_SHAPE_IDS = [
     'portfolio.market_regime',
     'portfolio.fiscal_lots',
     'broker.fiscal_lots',
+    'asset.market_analysis',
+    'fx.pair_analysis',
+    'fx.exposure_impact',
 ] as const satisfies readonly AiExportAnalysisId[];
 const OLD_SHAPE_IDS = AI_EXPORT_ANALYSIS_IDS.filter((id) => !(NEW_SHAPE_IDS as readonly string[]).includes(id));
 
@@ -176,5 +179,62 @@ describe('the fiscal lots: one text, a variant for the broker (78 L5a)', () => {
         const portfolio = findAiExportResponseContract('portfolio.fiscal_lots');
         const broker = findAiExportResponseContract('broker.fiscal_lots');
         expect(portfolio.shape === 'follow_ups' && broker.shape === 'follow_ups' && portfolio.followUps === broker.followUps).toBe(true);
+    });
+});
+
+describe('the market and FX analyses in the new shape (EX-T1, EX-T2)', () => {
+    const MARKET_AND_FX_IDS = ['asset.market_analysis', 'fx.pair_analysis', 'fx.exposure_impact'] as const satisfies readonly AiExportAnalysisId[];
+    const USER_QUESTION_ANCHOR = 'If a User Question is present at the end of this message';
+    const FOLLOW_UPS_ANCHOR = 'Usual follow-ups for this analysis:';
+
+    const taskOf = (id: AiExportAnalysisId) => {
+        const template = findAiExportAnalysisInstruction(id);
+        if (template.shape !== 'task') throw new Error(`${id} is not in the new shape`);
+        return template;
+    };
+    const followUpsOf = (id: AiExportAnalysisId) => {
+        const contract = findAiExportResponseContract(id);
+        if (contract.shape !== 'follow_ups') throw new Error(`${id} has no follow-ups contract`);
+        return contract.followUps;
+    };
+
+    it.each(MARKET_AND_FX_IDS)('%s: the task opens with a sentence, lists exactly three default questions, and ends on the user-question paragraph', (id) => {
+        const paragraphs = taskOf(id).task.split('\n\n');
+        expect(paragraphs[0].trim(), 'an opening sentence').not.toBe('');
+        expect(paragraphs[0], 'the opening is not itself a numbered line').not.toMatch(/^\d+\. /u);
+        const numbered = taskOf(id)
+            .task.split('\n')
+            .filter((line) => /^\d+\. /u.test(line));
+        expect(numbered, 'three numbered default questions').toHaveLength(3);
+        numbered.forEach((line, index) => expect(line.startsWith(`${index + 1}. `), `question ${index + 1} is numbered ${index + 1}`).toBe(true));
+        expect(paragraphs.at(-1)?.startsWith(USER_QUESTION_ANCHOR), 'the last paragraph steers the user question').toBe(true);
+    });
+
+    it.each(MARKET_AND_FX_IDS)('%s: the rules are a list of distinct, non-empty rules', (id) => {
+        const {rules} = taskOf(id);
+        expect(rules.length, 'at least one rule').toBeGreaterThan(0);
+        for (const rule of rules) expect(rule.trim(), 'no empty rule').not.toBe('');
+        expect(new Set(rules).size, 'no two rules equal').toBe(rules.length);
+    });
+
+    it.each(MARKET_AND_FX_IDS)('%s: the response contract is the follow-ups form', (id) => {
+        const contract = findAiExportResponseContract(id);
+        expect(contract.shape).toBe('follow_ups');
+        expect(followUpsOf(id).startsWith(FOLLOW_UPS_ANCHOR), 'the follow-ups line opens with its usual lead').toBe(true);
+    });
+
+    it.each(MARKET_AND_FX_IDS)('%s: the rendered prompt carries the task, each rule and the follow-ups, each once', (id) => {
+        const diagnostics = render(selectionFixture('analysis', id), QUESTION);
+        const template = taskOf(id);
+        const task = onlySection(diagnostics, 'task');
+        expect(occurrences(task, template.task), 'the task text once in its section').toBe(1);
+        const rules = onlySection(diagnostics, 'rules_of_reasoning');
+        const lines = rules.split('\n');
+        for (const rule of template.rules)
+            expect(
+                lines.filter((line) => line === `- ${rule}`),
+                `rule "${rule.slice(0, 30)}…" as one list line`,
+            ).toHaveLength(1);
+        expect(occurrences(rules, followUpsOf(id)), 'the follow-ups once').toBe(1);
     });
 });

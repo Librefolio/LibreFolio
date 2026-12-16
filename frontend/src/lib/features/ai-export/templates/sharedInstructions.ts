@@ -276,6 +276,44 @@ const REBALANCING_RULES = [
     'Give a bottom line: say plainly which course looks most reasonable under the stated assumptions, why, and what would change it. It is a reasoned opinion for the user to weigh, not an order; the decision stays with the user.',
 ] as const;
 
+/** The market, position and FX analyses in the new shape: `05_aiExport/bozze-EX.md` (release 1.5), copied as written. */
+const FX_PAIR_ANALYSIS_TASK =
+    'Explain what this exchange rate has done, what state it is in now and what moves it. The default questions, in this order:\n\n1. What has the rate done? Over the periods in the data, always as units of the quote currency per one unit of the base currency.\n2. What state is it in now? Trend, volatility, dated changes of state.\n3. What moves it? Central banks and official data, with dated sources.\n\nIf a User Question is present at the end of this message, answer that question first and use the default questions only as far as they serve it.';
+
+const FX_PAIR_ANALYSIS_RULES = [
+    'Direction: the rate is quote currency per one unit of base currency. When you say a currency strengthened, name which one, and never invert the pair silently: if you turn it around for the user, say so.',
+    'Coverage and source: say which source the current rate comes from and how old it is when it is not from the snapshot date; say once when the history covers less than the requested period.',
+    'Horizons: keep the short, medium and long horizons apart. Give each return with the dates and rates of its own row, never with a rate from another row.',
+    'Drivers: search the web for central-bank decisions, official statistics and government measures around the dates of the three largest moves at most, one search per move. Prefer central banks, statistical offices and governments, then established financial press. A decision near a move is not by itself proof of cause: say how sure each link is. Every cause you name, even in passing, has its source and its date; a cause you cannot source and date stays out.',
+    'No target rate and no instruction to convert now or later. Indicators describe the past.',
+    'Give a bottom line: in one or two sentences, the state of the pair and the one fact that would change that reading.',
+] as const;
+
+const FX_EXPOSURE_IMPACT_TASK =
+    "Tell the user where they are exposed to this exchange rate, what its moves did to their value, and what a move from here would do. The default questions, in this order:\n\n1. Where am I exposed to this pair, and how much? Cash, holdings traded in one of the two currencies, holdings valued in one of them.\n2. What did the rate's moves do to my value in the period?\n3. What would a move of a given size up or down do? Only through the direct exposure.\n\nIf a User Question is present at the end of this message, answer that question first and use the default questions only as far as they serve it.";
+
+const FX_EXPOSURE_IMPACT_RULES = [
+    "Direct only: the data gives direct links only (cash, trading currency, valuation currency). Never infer exposure through a company's revenue, its supply chain, its domicile or a fund's holdings, and never assume a holding is hedged. Say once that indirect exposure is not in the data.",
+    'Links: keep cash, trading-currency and valuation-currency links apart, with the amounts the data gives in the valuation currency.',
+    "Direction: the rate is quote currency per one unit of base currency. A link's value in the valuation currency moves with this rate only through the currency that is not the valuation currency. When the valuation currency is the quote, the base-linked amounts rise when the base rises and the quote-linked ones do not move. When it is the base, the quote-linked amounts fall when the base rises and the base-linked ones do not move. When it is neither, this rate alone does not set the effect on value: say so, and do not estimate questions 2 and 3.",
+    "Period effect: the data gives today's exposure and the rate's return over the period, not the effect over the period. Estimate it only for the links that move with this rate: their amount today times the rate's return (about the opposite of the return for quote-linked amounts when the valuation currency is the base). Say that it assumes the exposure stayed the same for the whole period, and name the figures you multiplied.",
+    "Moves from here: for question 3 pick one size of move and say why (for example the size of the period's largest move, or a round figure), compute its effect on the same links in both directions, and keep it conditional. No forecast of the rate, no instruction to convert or hedge.",
+    'Concentration: say when one broker or one holding carries most of the exposure.',
+    "Give a bottom line: in one or two sentences, how much this rate matters to the user's value and through which link.",
+] as const;
+
+const MARKET_ANALYSIS_TASK =
+    "Explain what this holding's price has done and what state it is in now, and look for the dated news behind its largest moves. The default questions, in this order:\n\n1. What has the price done? Over the periods in the data: returns, falls from the peak, highs and lows with their dates.\n2. What do the signals say now? Trend, momentum and volatility, the dated changes of state, and how much weight each deserves.\n3. Which verified, dated news explains the largest moves? No forecast.\n\nIf a User Question is present at the end of this message, answer that question first and use the default questions only as far as they serve it.";
+
+const MARKET_ANALYSIS_RULES = [
+    'Coverage: say once which period the data really covers when it is shorter than the one requested, and do not draw a conclusion about a period the data does not cover.',
+    'Horizons: keep the short, medium and long horizons apart. A rise over one month inside a fall over one year is both: say which one the question is about. Give each return with the dates and prices of its own row, never with a price from another row.',
+    'Signals: give each state with the date it began. When signals disagree, say so and do not pick the convenient one. Indicators describe the past.',
+    'News: search the web first for the days of the three largest moves at most, one search per day or event, and match each source to the date of the move it may explain. Prefer the issuer, the exchange, regulators and established financial press. A source published near a move is not by itself proof of cause: say how sure each link is, in the sentence that states it. Every news item you mention, even in passing, has its source and its full date; without them, leave it out.',
+    'No price target and no buy or sell instruction. When you describe what could happen next, keep it conditional, as the Ground Rules say.',
+    'Give a bottom line: in one or two sentences, the state the holding is in and the one fact that would change that reading.',
+] as const;
+
 export const AI_EXPORT_ANALYSIS_INSTRUCTIONS: Readonly<Record<AiExportAnalysisId, AiExportAnalysisInstructionTemplate>> = {
     'portfolio.pac_planning': defineTaskInstruction('portfolio.pac_planning', PAC_PLANNING_TASK, PAC_PLANNING_RULES),
     'portfolio.rebalancing': defineTaskInstruction('portfolio.rebalancing', REBALANCING_TASK, REBALANCING_RULES),
@@ -298,26 +336,9 @@ export const AI_EXPORT_ANALYSIS_INSTRUCTIONS: Readonly<Record<AiExportAnalysisId
         'State missing prices, estimated values, stale data, concentration limits, short or transfer/in-transit constraints, and unresolved user goals.',
         'If position alternatives are compared, apply the shared Scenario Thesis rule and keep the user decision explicit.',
     ]),
-    'asset.market_analysis': defineAnalysisInstruction('asset.market_analysis', 'Explain the selected Asset market history using dated price, return, technical, drawdown, event, and coverage evidence.', [
-        'Use identity, quote semantics, current observation, requested and available periods, coverage, staleness, and data-quality limits to frame the market history; mention only what changes the answer.',
-        'Separate short-, medium-, and long-horizon price direction, returns, trend, momentum, volatility, drawdown, extrema, and dated state transitions.',
-        'Use dated external context only when it materially helps interpretation; cite source quality and keep it separate from LibreFolio facts.',
-        'Distinguish observed evidence from interpretation and uncertainty. Do not produce a point forecast or investment instruction.',
-        'Apply the shared Scenario Thesis rule only if the response introduces conditional future paths.',
-    ]),
-    'fx.pair_analysis': defineAnalysisInstruction('fx.pair_analysis', 'Explain the selected FX pair in quote-currency-per-base-currency terms using rate history and technical evidence.', [
-        'Use base and quote currencies, current rate, source and conversion provenance, requested and available periods, extrema dates, returns, volatility, coverage, and staleness to frame the pair; mention only what changes the answer.',
-        'Separate short-, medium-, and long-horizon direction, trend, momentum, volatility, and dated events while preserving quote-per-base semantics.',
-        'Use dated central-bank, government, official-statistical, or established market context only when material; keep it separate from LibreFolio observations.',
-        'Do not invert the pair silently, predict a target rate, or treat technical evidence as a conversion instruction.',
-        'Apply the shared Scenario Thesis rule only if the response introduces conditional future paths.',
-    ]),
-    'fx.exposure_impact': defineAnalysisInstruction('fx.exposure_impact', 'Describe how observed FX movements relate to the supplied direct linked exposure without inferring look-through exposure.', [
-        'Separate cash, trading-currency, and valuation-currency links and preserve the supplied valuation and conversion provenance.',
-        'Describe conditional directional effects of base appreciation or depreciation using the supplied rate, return, volatility, trend, event, and coverage context.',
-        'Do not infer revenue, supply-chain, domicile, hedging, or other look-through economic exposure that the snapshot does not contain.',
-        'State concentration, missing links, stale data, and scenario assumptions. Apply the shared Scenario Thesis rule if multiple future FX paths are compared.',
-    ]),
+    'asset.market_analysis': defineTaskInstruction('asset.market_analysis', MARKET_ANALYSIS_TASK, MARKET_ANALYSIS_RULES),
+    'fx.pair_analysis': defineTaskInstruction('fx.pair_analysis', FX_PAIR_ANALYSIS_TASK, FX_PAIR_ANALYSIS_RULES),
+    'fx.exposure_impact': defineTaskInstruction('fx.exposure_impact', FX_EXPOSURE_IMPACT_TASK, FX_EXPOSURE_IMPACT_RULES),
 };
 
 export function findAiExportAnalysisInstruction(analysisId: AiExportAnalysisId): AiExportAnalysisInstructionTemplate {
