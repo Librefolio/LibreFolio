@@ -13,6 +13,7 @@
  * @module stores/transactionTypeStore
  */
 
+import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
 import {zodiosApi} from '$lib/api';
 import {schemas} from '$lib/api/generated';
 import {writable} from 'svelte/store';
@@ -309,7 +310,7 @@ export function buildTransactionTypeOptions(t: (key: string) => string): Array<{
 }> {
     return TX_TYPES.map((tt) => ({
         value: tt,
-        label: t(`transactions.types.${tt}`) || tt,
+        label: transactionTypeName(t, tt),
         icon: getTransactionTypeIconUrl(tt),
     }));
 }
@@ -417,7 +418,7 @@ export function findPromoteMatch(typeA: string, typeB: string, t: (key: string) 
 
             return {
                 targetType: st.code,
-                targetLabel: t(`transactions.types.${st.code}`) || st.code,
+                targetLabel: transactionTypeName(t, st.code),
             };
         }
     }

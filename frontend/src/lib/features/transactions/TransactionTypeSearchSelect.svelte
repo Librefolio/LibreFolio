@@ -12,6 +12,7 @@
   Pattern: Svelte 5 runes, dark mode, `data-testid` for E2E.
 -->
 <script lang="ts">
+    import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
     import {_ as t} from '$lib/i18n';
     import SearchSelect from '$lib/components/ui/select/SearchSelect.svelte';
     import type {SelectOption} from '$lib/components/ui/select/types';
@@ -50,7 +51,7 @@
 
     let options: SelectOption[] = $derived(
         optionTypes.map((tt) => {
-            const label = $t(`transactions.types.${tt}`) || tt;
+            const label = transactionTypeName($t, tt);
             const isPair = getTypeRule(tt).requiresPair;
             return {
                 value: tt,
