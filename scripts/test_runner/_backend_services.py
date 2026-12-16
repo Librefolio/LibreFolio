@@ -4083,7 +4083,7 @@ Note: No backend server required.
         name="Account Deletion Preview",
         desc="preview_user_deletion = what delete_user deletes (sole owner, two owners, owner over editor and viewer, editor/viewer only, inactive co-owner, mixed, no broker), transaction counts, transfers_unpaired both directions, writes nothing; delete_account: report files once after the commit, off the loop, not when nothing is deleted, nothing on failure; account_protection None",
         # PURE: every database is a private file under tmp_path, copied from one taken to head by the real migrations in a
-        # child process (create_all lacks the ON DELETE CASCADE of broker_user_access that delete_user relies on); no session
+        # child process (the schema production has, with the ON DELETE CASCADE that delete_user relies on); no session
         # on the lane DB, no server. The BRIM report directory is moved under tmp_path and the report cleanup replaced with
         # monkeypatch, in this process only.
         isolation="pure",
