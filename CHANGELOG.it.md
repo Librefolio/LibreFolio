@@ -83,6 +83,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Un premio (staking, airdrop) ora può avere tasse e commissioni collegate, come un dividendo: vanno dove va il reddito del premio — i lotti posseduti il giorno prima, o il lotto del premio stesso se non ce ne sono; con i premi uniti ai lotti, i lotti che ne hanno preso le unità.
 
+#### 📦 Asset: elenco, ricerca e modifica
+
+- Modulo dell'asset, sezione del fornitore: l'etichetta ora dice «Storico aggiornato: …», con la data e l'ora dell'ultima lettura del fornitore.
+
 #### 💱 Tassi di cambio
 
 - Si può salvare un tasso di cambio manuale molto piccolo (fino a 1E-100); prima, tutto ciò che stava sotto 1E-10 veniva rifiutato. Dopo l'aggiornamento, la prima sincronizzazione riscrive una volta i tassi salvati che avevano più di 10 decimali; ripristinando un backup più vecchio i totali di controllo potrebbero risultare cambiati.
@@ -209,6 +213,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - `PortfolioReportMetadata` (report del portafoglio): `requested_date_from`, `requested_date_to`, `allocation_dimensions`, `group_by` e `included_features` non ci sono più.
 - Provenienza del Yield on Cost (report del portafoglio): `YieldOnCostProvenance.gross_income_transaction_count`, `YieldOnCostProvenance.net_zero` e `YieldOnCostFxProvenance.requested_date` non ci sono più.
 - `POST /api/v1/portfolio/lots/analysis` rifiuta `CUSTODY_HISTORY`, `PRICE_HISTORY` e `PERFORMANCE_HISTORY` con un 422, e la risposta non ha più `custody_history`, `price_history` né `performance_history`. `EVENT_HISTORY` dà ogni riga di custodia in `lot_events`; `MARKET_PRICE_HISTORY` dà la linea del prezzo dell'asset.
+- API degli asset: i campi che nessuna schermata legge non ci sono più: `FAEnricherInfo.terms`; in `FAProfileChange`, `previous_user_id`, `created_at` e `user_id`; `FAProfileForgetResult.deleted_count`; in `FAProviderInfo`, `supports_meaningful_volume` e `volume_kind`; `FAProviderRemovalResult.deleted_count`; `FAProviderImpactSplit.event_id`; `FAProviderSearchResponse.total_results` (l'evento SSE `done` lo mantiene); in `FAPricePoint`, `original_open`, `original_high` e `original_low`; in `FAAssetMergeResponse`, `source_asset_id` e `target_asset_id`.
 
 ## [1.4.0] - 2026-12-14
 
