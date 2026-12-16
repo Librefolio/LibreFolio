@@ -39,6 +39,7 @@
     import {generateUUID} from '$lib/utils/core/uuid';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {formatPercent} from '$lib/utils/core/formatPercent';
+    import {weightFraction, weightPercent, weightsComplete, weightsExceed, weightsShort, weightsTotal} from '$lib/utils/core/distributionWeights';
     import DistributionDataImportModal from '$lib/features/assets/DistributionDataImportModal.svelte';
 
     // =========================================================================
@@ -92,7 +93,7 @@
         }
         if (value) {
             entries = Object.entries(value)
-                .map(([key, w]) => ({id: generateUUID(), key, weight: Number(w) * 100}))
+                .map(([key, w]) => ({id: generateUUID(), key, weight: weightPercent(Number(w))}))
                 .sort((a, b) => {
                     if (a.key === 'Other' && b.key !== 'Other') return 1;
                     if (b.key === 'Other' && a.key !== 'Other') return -1;
@@ -131,14 +132,14 @@
     // Derived
     // =========================================================================
 
-    let totalPercent = $derived(entries.reduce((sum, e) => sum + e.weight, 0));
-    let isValid = $derived(Math.abs(totalPercent - 100) < 0.005);
+    let totalPercent = $derived(weightsTotal(entries.map((e) => e.weight)));
+    let isValid = $derived(weightsComplete(totalPercent));
 
     /** The ticked rows still in the table (a deleted row leaves the selection with it): the head's selection mode. */
     let tickedIds = $state<string[]>([]);
     let selecting = $derived(tickedIds.some((id) => entries.some((entry) => entry.id === id)));
-    let isExcess = $derived(totalPercent > 100.005);
-    let isMissing = $derived(totalPercent < 99.995 && entries.length > 0);
+    let isExcess = $derived(weightsExceed(totalPercent));
+    let isMissing = $derived(weightsShort(totalPercent) && entries.length > 0);
     let maxWeight = $derived(Math.max(...entries.map((e) => e.weight), 1));
 
     let validBarClass = $derived(isValid ? 'bg-lf-success' : isExcess ? 'bg-lf-danger' : 'bg-lf-warning');
@@ -196,7 +197,7 @@
     function emitChange() {
         const result: Record<string, number> = {};
         for (const e of entries) {
-            result[e.key] = Number((e.weight / 100).toFixed(4));
+            result[e.key] = weightFraction(e.weight);
         }
         skipNextSync = true;
         value = result;
@@ -207,7 +208,7 @@
         skipNextSync = true;
         value = distribution;
         entries = Object.entries(distribution)
-            .map(([key, weight]) => ({id: generateUUID(), key, weight: weight * 100}))
+            .map(([key, weight]) => ({id: generateUUID(), key, weight: weightPercent(weight)}))
             .sort((a, b) => b.weight - a.weight);
         onchange?.(distribution);
     }
