@@ -31,7 +31,6 @@ from typing import Annotated
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 
 from backend.app.api.no_echo import NoInputEchoRoute
-from backend.app.api.v1.backup.job_views import backup_error
 from backend.app.api.v1.backup.restore import (
     _CONFIRM_STATUS,
     _IN_PROGRESS,
@@ -58,6 +57,7 @@ from backend.app.services.platform.instance_backup.envelope import MAGIC, Envelo
 from backend.app.services.platform.instance_backup.jobs import out_of_space
 from backend.app.services.platform.instance_backup.paths import BackupPathError, upload_path
 from backend.app.services.platform.instance_backup.staging import StagingBusyError
+from backend.app.utils.runtime.http_errors import coded_http_error
 
 logger = get_logger(__name__)
 
@@ -92,7 +92,7 @@ def _restore_gate(caller: Annotated[PanelCaller, Depends(panel_access(PanelScope
     if instance_blocked():
         raise HTTPException(status_code=status.HTTP_423_LOCKED, detail={"code": "instance_blocked", "message": "This instance is blocked by its hosting provider"})
     if not awaiting_restore():
-        raise backup_error(status.HTTP_409_CONFLICT, "restore_mode_required", "This instance is not awaiting its restore")
+        raise coded_http_error(status.HTTP_409_CONFLICT, "restore_mode_required", "This instance is not awaiting its restore")
     return caller
 
 
@@ -114,7 +114,7 @@ def _panel_check(stage_id: str) -> restore_jobs.RestoreCheck:
     except restore_jobs.CheckNotFoundError:
         check = None
     if check is None or check.origin != PANEL_ORIGIN:
-        raise backup_error(status.HTTP_404_NOT_FOUND, "restore_stage_not_found", "No check has this id")
+        raise coded_http_error(status.HTTP_404_NOT_FOUND, "restore_stage_not_found", "No check has this id")
     return check
 
 
@@ -185,7 +185,7 @@ async def upload_panel_restore_archive(request: Request, _caller: RestoreCaller)
         # D2: the coordinator sends the backup.lfbk member only; a zip in clear or the .tar is refused on its first bytes
         await asyncio.to_thread(writer.abort)
         logger.warning("A panel restore upload was not an envelope: refused on its first bytes")
-        raise backup_error(status.HTTP_400_BAD_REQUEST, "restore_envelope_required", "Only the backup's .lfbk envelope is accepted") from None
+        raise coded_http_error(status.HTTP_400_BAD_REQUEST, "restore_envelope_required", "Only the backup's .lfbk envelope is accepted") from None
     except BaseException as exc:
         await asyncio.to_thread(writer.abort)
         failure = _upload_failure(exc, limit_mb)
@@ -197,7 +197,7 @@ async def upload_panel_restore_archive(request: Request, _caller: RestoreCaller)
         # The second defence: the finished file is no envelope after all. It goes, and the previous upload stays
         await asyncio.to_thread(upload_path(data_dir, uploaded.upload_id).unlink, missing_ok=True)
         logger.warning("A panel restore upload was not an envelope: refused once finished", upload_id=uploaded.upload_id)
-        raise backup_error(status.HTTP_400_BAD_REQUEST, "restore_envelope_required", "Only the backup's .lfbk envelope is accepted")
+        raise coded_http_error(status.HTTP_400_BAD_REQUEST, "restore_envelope_required", "Only the backup's .lfbk envelope is accepted")
     # Accepted: only now does it replace the uploads before it
     await asyncio.to_thread(restore_jobs.remove_replaced_uploads, data_dir, keep=uploaded.upload_id)
     return RestoreUpload(upload_id=uploaded.upload_id, size=uploaded.size, kind=uploaded.kind)
@@ -229,26 +229,26 @@ def start_panel_restore_check(body: RestoreStageRequest, _caller: RestoreCaller)
     try:
         return _panel_stage(restore_jobs.start_check(body.upload_id, password=password, max_unpacked=max_unpacked, origin=PANEL_ORIGIN))
     except restore_jobs.UploadNotFoundError:
-        raise backup_error(status.HTTP_404_NOT_FOUND, "backup_upload_not_found", "No uploaded archive has this id") from None
+        raise coded_http_error(status.HTTP_404_NOT_FOUND, "backup_upload_not_found", "No uploaded archive has this id") from None
     except StagingBusyError:
         # Two identical starts at once (the security review's point 5): the one that lost the lock answers the winner
         running = restore_jobs.running_check(body.upload_id)
         if running is not None and running.origin == PANEL_ORIGIN:
             return _panel_stage(running)
-        raise backup_error(status.HTTP_409_CONFLICT, "restore_busy", "Another archive is being checked") from None
+        raise coded_http_error(status.HTTP_409_CONFLICT, "restore_busy", "Another archive is being checked") from None
     except restore_jobs.PasswordRequiredError:
-        raise backup_error(status.HTTP_400_BAD_REQUEST, "password_required", "The backup is protected by a password") from None
+        raise coded_http_error(status.HTTP_400_BAD_REQUEST, "password_required", "The backup is protected by a password") from None
     except EnvelopeError as exc:
         code = status.HTTP_409_CONFLICT if exc.code == "envelope_unsupported" else status.HTTP_400_BAD_REQUEST
-        raise backup_error(code, exc.code, str(exc)) from None
+        raise coded_http_error(code, exc.code, str(exc)) from None
     except BackupPathError:
         raise _folder_unusable() from None
     except OSError as exc:
         if out_of_space(exc):
             logger.warning("A panel check of a backup archive could not start: not enough free space")
-            raise backup_error(status.HTTP_507_INSUFFICIENT_STORAGE, "no_space", "Not enough free space to check the archive") from None
+            raise coded_http_error(status.HTTP_507_INSUFFICIENT_STORAGE, "no_space", "Not enough free space to check the archive") from None
         logger.error("A panel check of a backup archive could not start", error=f"{type(exc).__name__}: {exc.strerror or exc}")
-        raise backup_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "stage_failed", "The check could not start: the server's log has the cause") from None
+        raise coded_http_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "stage_failed", "The check could not start: the server's log has the cause") from None
 
 
 @panel_restore_router.get(
@@ -286,9 +286,9 @@ def confirm_panel_restore_check(stage_id: str, caller: RestoreCaller) -> PanelRe
         # The author is the ticket's key, never a person; the state says it came from the panel
         state = restore_jobs.confirm_check(stage_id, confirmed_by=caller.kid or PANEL_ORIGIN, confirmed_via=PANEL_ORIGIN, data_dir=data_dir)
     except restore_jobs.CheckNotFoundError:
-        raise backup_error(status.HTTP_404_NOT_FOUND, "restore_stage_not_found", "No check has this id") from None
+        raise coded_http_error(status.HTTP_404_NOT_FOUND, "restore_stage_not_found", "No check has this id") from None
     except restore_jobs.CheckRunningError:
-        raise backup_error(status.HTTP_409_CONFLICT, "restore_stage_running", "The check still runs") from None
+        raise coded_http_error(status.HTTP_409_CONFLICT, "restore_stage_running", "The check still runs") from None
     except restore_apply.RestoreStateUnreadableError as exc:
         raise _state_unreadable(exc) from None
     except restore_apply.RestoreStateError as exc:
@@ -296,15 +296,15 @@ def confirm_panel_restore_check(stage_id: str, caller: RestoreCaller) -> PanelRe
             current = _read_state()
             if current is not None and current.status == "pending" and current.stage_id == stage_id:
                 return _panel_status(current)
-        raise backup_error(_CONFIRM_STATUS.get(exc.code, status.HTTP_409_CONFLICT), exc.code, str(exc)) from None
+        raise coded_http_error(_CONFIRM_STATUS.get(exc.code, status.HTTP_409_CONFLICT), exc.code, str(exc)) from None
     except BackupPathError:
         raise _folder_unusable() from None
     except OSError as exc:
         if out_of_space(exc):
             logger.warning("A panel restore could not be confirmed: not enough free space")
-            raise backup_error(status.HTTP_507_INSUFFICIENT_STORAGE, "backup_no_space", "Not enough free space to confirm the restore") from None
+            raise coded_http_error(status.HTTP_507_INSUFFICIENT_STORAGE, "backup_no_space", "Not enough free space to confirm the restore") from None
         logger.error("A panel restore could not be confirmed", error=f"{type(exc).__name__}: {exc.strerror or exc}")
-        raise backup_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "restore_confirm_failed", "The restore could not be confirmed: the server's log has the cause") from None
+        raise coded_http_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "restore_confirm_failed", "The restore could not be confirmed: the server's log has the cause") from None
     logger.warning("Restore confirmed by the hosting panel", stage_id=stage_id, kid=caller.kid, jti=caller.jti)
     return _panel_status(state)
 
@@ -330,14 +330,14 @@ def restart_panel_restore(background_tasks: BackgroundTasks, response: Response,
         current = _read_state()
         if current is not None and (current.status in _IN_PROGRESS or current.status == "committed"):
             return _panel_status(current)
-        raise backup_error(status.HTTP_409_CONFLICT, "restore_not_pending", _NOT_PENDING) from None
+        raise coded_http_error(status.HTTP_409_CONFLICT, "restore_not_pending", _NOT_PENDING) from None
     except restore_apply.RestoreStateUnreadableError as exc:
         raise _state_unreadable(exc) from None
     except BackupPathError:
         raise _folder_unusable() from None
     except OSError as exc:
         logger.error("A panel restart for a restore could not be prepared", error=f"{type(exc).__name__}: {exc.strerror or exc}")
-        raise backup_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "restore_restart_failed", "The restart could not be prepared: the server's log has the cause") from None
+        raise coded_http_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "restore_restart_failed", "The restart could not be prepared: the server's log has the cause") from None
     global _restart_requested
     response.headers["Cache-Control"] = "no-store"
     if _restart_requested:
@@ -372,10 +372,10 @@ def cancel_panel_pending_restore(_caller: RestoreCaller) -> Response:
     try:
         restore_apply.cancel_restore(data_dir=get_data_dir(), drop_copy=True)
     except restore_apply.RestoreNotPendingError:
-        raise backup_error(status.HTTP_404_NOT_FOUND, "restore_not_pending", _NOT_PENDING) from None
+        raise coded_http_error(status.HTTP_404_NOT_FOUND, "restore_not_pending", _NOT_PENDING) from None
     except restore_apply.RestoreStateUnreadableError as exc:
         raise _state_unreadable(exc) from None
     except OSError as exc:
         logger.error("A pending restore could not be cancelled by the panel", error=f"{type(exc).__name__}: {exc.strerror or exc}")
-        raise backup_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "restore_cancel_failed", "The restore could not be cancelled: the server's log has the cause") from None
+        raise coded_http_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "restore_cancel_failed", "The restore could not be cancelled: the server's log has the cause") from None
     return Response(status_code=status.HTTP_204_NO_CONTENT)
