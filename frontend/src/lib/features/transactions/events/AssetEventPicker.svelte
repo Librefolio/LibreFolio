@@ -11,6 +11,7 @@
   - Click-outside to close
 -->
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
     import {onDestroy} from 'svelte';
     import {_ as t} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
@@ -105,8 +106,7 @@
 
     function typeLabel(type: string): string {
         const key = `assets.events.types.${type}`;
-        const translated = $t(key);
-        return translated !== key ? translated : type.replace(/_/g, ' ').toLowerCase();
+        return translateOr($t, key, type.replace(/_/g, ' ').toLowerCase());
     }
 
     // =========================================================================
