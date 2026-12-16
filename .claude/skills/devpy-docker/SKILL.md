@@ -16,10 +16,11 @@ description: "Use this skill when the user needs to build Docker images, deploy 
 ./dev.py docker up                     # Start containers (detached)
 ./dev.py docker up --no-detach         # Start in foreground
 ./dev.py docker down                   # Stop containers
+./dev.py docker restart                # Restart containers (down + up -d)
 ./dev.py docker logs                   # View logs
 ./dev.py docker logs -f                # Follow logs
-./dev.py docker logs -n 100            # Last N lines
 ./dev.py docker status                 # Container status
+./dev.py docker exec user list         # Run a dev.py command inside the container
 ```
 
 ## Image Tagging
