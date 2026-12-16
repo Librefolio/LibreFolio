@@ -11,6 +11,7 @@ from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskMode, RiskOut
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS
 from backend.app.services.platform.provider_registry import register_plugin
 from backend.app.services.risk.analytic_helpers import (
+    held_cash_weight,
     prepared_asset_returns,
     require_annualization_factor,
     require_primary_returns,
@@ -25,6 +26,7 @@ from backend.app.services.risk.metrics import (
     annualized_sharpe,
     annualized_sortino,
     annualized_volatility,
+    capital_market_line_slope,
 )
 from backend.app.services.risk.registry import RiskAnalyticRegistry
 
@@ -88,7 +90,10 @@ class AssetRiskReturnAnalytic(RiskAnalytic):
     # that predates the field.
     # 1.2.0 — every point also carries its Sharpe and Sortino, charged the rate and the target
     # the request gives (both 0 by default); the other numbers are unchanged.
-    algorithm_version = "1.2.0"
+    # 1.3.0 (F-6 of release 1.5) — the numbers are unchanged; the payload adds `held_cash_weight`, which the page derived.
+    # 1.4.0 (F-6 of release 1.5) — the numbers are unchanged; the payload adds the portfolio's
+    # `capital_market_line_slope`, the line the page drew through it.
+    algorithm_version = "1.4.0"
     name_i18n_key = "risk.analytics.assetRiskReturn.name"
     description_i18n_key = "risk.analytics.assetRiskReturn.description"
     output_kind = RiskOutputKind.RISK_RETURN
@@ -162,16 +167,20 @@ class AssetRiskReturnAnalytic(RiskAnalytic):
                 )
             )
 
+        portfolio_volatility = annualized_volatility(primary_returns, annualization)
+        portfolio_return = annualized_expected_return(primary_returns, annualization)
         return RiskComputation(
             output=RiskReturnOutput(
                 # Measured on the primary series rather than summed from the items: the
                 # buy-and-hold series lets weights drift over the window, so a weighted
                 # average of the parts lands about 1% away from the whole. Both are
                 # right about their own question; only one of them is the portfolio.
-                portfolio_volatility=annualized_volatility(primary_returns, annualization),
-                portfolio_expected_annual_return=annualized_expected_return(primary_returns, annualization),
+                portfolio_volatility=portfolio_volatility,
+                portfolio_expected_annual_return=portfolio_return,
+                capital_market_line_slope=capital_market_line_slope(portfolio_return, portfolio_volatility, params.risk_free_annual_rate),
                 cash_weight=context.cash_weight,
                 excluded_weight=context.excluded_weight,
+                held_cash_weight=held_cash_weight(context),
                 items=items,
             ),
             method="asset_risk_return_current_composition",

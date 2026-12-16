@@ -133,7 +133,7 @@ async def require_email() -> delivery.EmailConfigState:
 
 def link_ttl(record: AccountToken, now: datetime) -> timedelta:
     """How long the link of ``record`` still works at ``now``: never negative."""
-    return max(ensure_utc(record.expires_at) - ensure_utc(now), timedelta(0))
+    return max(record.expires_at - ensure_utc(now), timedelta(0))
 
 
 async def send_link_email(
@@ -222,7 +222,7 @@ async def _recent_resets(session: AsyncSession, user_id: int, now: datetime) -> 
         AccountToken.user_id == user_id,
         AccountToken.created_at > now - timedelta(hours=1),
     )
-    return [ensure_utc(value) for value in (await session.execute(statement)).scalars().all()]
+    return list((await session.execute(statement)).scalars().all())
 
 
 async def _reset_emails_allowed(session: AsyncSession, user_id: int, now: datetime) -> bool:

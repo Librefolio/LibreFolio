@@ -465,7 +465,7 @@ async def forget_updates(session: AsyncSession, asset_id: int, update_ids: Seque
     if missing:
         raise ProfileUpdatesNotFound(asset_id, sorted(missing))
     if as_of is not None:
-        newer = [update_id for update_id, created_at in found.items() if ensure_utc(created_at) > ensure_utc(as_of)]
+        newer = [update_id for update_id, created_at in found.items() if created_at > ensure_utc(as_of)]
         if newer:
             raise ProfileUpdatesNewer(asset_id, newer)
     result = await session.execute(delete(AssetProfileUpdate).where(AssetProfileUpdate.asset_id == asset_id, AssetProfileUpdate.id.in_(wanted)).execution_options(synchronize_session=False))

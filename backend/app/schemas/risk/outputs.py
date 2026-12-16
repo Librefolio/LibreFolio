@@ -133,6 +133,9 @@ class RiskContributionItem(StrictModel):
     marginal_contribution: FiniteFloat = Field(exclude=True)
     component_contribution: FiniteFloat = Field(exclude=True)
     percentage_contribution: Optional[FiniteFloat] = None
+    # How much more of the risk the holding produces than its share of the money: percentage_contribution − weight,
+    # both fractions; None when the contribution is. The L2 bars sort and diverge on it.
+    divergence: Optional[FiniteFloat] = None
 
 
 class RiskContributionOutput(StrictModel):
@@ -143,6 +146,9 @@ class RiskContributionOutput(StrictModel):
     # would. Inside it while true cash is not negative; with negative true cash (weights above 1)
     # the two are not nested, so no rule ties them.
     excluded_weight: FiniteFloat = Field(0, ge=0)
+    # What cash_weight holds besides the excluded holdings, cash and value in transit: cash_weight − excluded_weight,
+    # 0 below 1e-9 (float noise, or a negative true cash). The page names it «cash»; the residual is not all cash.
+    held_cash_weight: FiniteFloat = Field(0, ge=0)
     items: List[RiskContributionItem] = Field(default_factory=list)
     # Concentration, acquired. These two are published together on purpose: the
     # effective count is blind to correlation, so ten equally weighted holdings score
@@ -153,6 +159,11 @@ class RiskContributionOutput(StrictModel):
     # >= 1 for long-only weights by Cauchy-Schwarz, but constrained only to gt=0 so a
     # portfolio sitting exactly at the bound cannot fail validation on a rounding.
     diversification_ratio: Optional[FiniteFloat] = Field(None, gt=0)
+    # The two numbers the ratio is illustrated with: how far the portfolio's volatility stands below the weighted mean
+    # of its holdings' (1 − 1 / diversification_ratio; 0 at a ratio of 1 or below; None without a ratio), and the most
+    # the ratio can reach with the positions measured (√N over the items with a known contribution; None below two).
+    volatility_reduction: Optional[FiniteFloat] = Field(None, ge=0, lt=1)
+    diversification_ceiling: Optional[FiniteFloat] = Field(None, gt=0)
 
 
 class RiskReturnItem(StrictModel):
@@ -190,6 +201,12 @@ class RiskReturnOutput(StrictModel):
     cash_weight: FiniteFloat = Field(0, ge=0)
     # Weight of the scope assets left without a series: see RiskContributionOutput.excluded_weight.
     excluded_weight: FiniteFloat = Field(0, ge=0)
+    # Cash and value in transit inside cash_weight: see RiskContributionOutput.held_cash_weight.
+    held_cash_weight: FiniteFloat = Field(0, ge=0)
+    # The slope of the Capital Market Line through the portfolio's point, from (0, rf) at the rate this result was
+    # charged (metadata.risk_free): (portfolio_expected_annual_return − rf) / portfolio_volatility. Not a Sharpe ratio;
+    # None at a volatility of 0.
+    capital_market_line_slope: Optional[FiniteFloat] = None
     items: List[RiskReturnItem] = Field(default_factory=list)
 
 
@@ -241,6 +258,9 @@ class RiskStressConfiguredBucketImpact(StrictModel):
         exclude=True,
     )
     contribution_return: Optional[FiniteFloat] = None
+    # The bucket's share of the scope, Σ wᵢ·eᵢ_b: each holding's weight times the part of it this bucket's shock applied
+    # to, summed (the Weight column of the tornado). None on a scope without weights; 0 for a bucket nobody holds.
+    weight: Optional[FiniteFloat] = Field(None, ge=0)
 
 
 class RiskStressImpact(StrictModel):
@@ -368,6 +388,10 @@ class RiskComparisonOutput(StrictModel):
     # risk-free rate and target return, as the portfolio's KPI is.
     comparison_sharpe: Optional[FiniteFloat] = None
     comparison_sortino: Optional[FiniteFloat] = None
+    # The slope of the Capital Market Line through the reference's point, from (0, rf) at the rate this result was
+    # charged (metadata.risk_free): (comparison_expected_annual_return − rf) / comparison_volatility. Not a Sharpe ratio;
+    # None without both coordinates or at a volatility of 0.
+    capital_market_line_slope: Optional[FiniteFloat] = None
     # CF-6c: the window of the pairs every figure above is read on, from the first pair's span start to the last
     # pair, and each side's return over it: their gap is `active_return`. Then the same pairs year by year:
     # compounded, a side's bars give its return over the window.
@@ -550,6 +574,12 @@ class RiskSimulationOutput(StrictModel):
         None,
         description="Sample size the drift was estimated from, so the factor can be read as a consequence rather than a verdict.",
     )
+    # The factor applied to the terminal median, (1 + p50) / factor − 1 and (1 + p50) × factor − 1, and whether it alone
+    # spans more than the band, factor > (1 + p95) / (1 + p05). None without a factor.
+    # `ge`, not `gt`: with a large factor the low end rounds to exactly −1 (−100 %), which the page shows as such.
+    drift_uncertainty_low: Optional[FiniteFloat] = Field(None, ge=-1)
+    drift_uncertainty_high: Optional[FiniteFloat] = Field(None, gt=-1)
+    drift_uncertainty_exceeds_band: Optional[bool] = None
     # RN-16 (developer's Q5 a): `path_count` is the count the simulation ran, the largest power of two that fits when
     # the request did not; this is the one asked for.
     requested_path_count: Optional[PositiveInt] = Field(None, description="The path count asked for; `path_count` is the one run, lower when the request did not fit the budget.")
@@ -584,6 +614,9 @@ class RiskSimulationOutput(StrictModel):
         """A factor without its sample size is a number nobody can argue with."""
         if (self.drift_uncertainty_factor is None) != (self.drift_uncertainty_observations is None):
             raise ValueError("drift uncertainty must disclose both the factor and the observation count")
+        applied = (self.drift_uncertainty_low, self.drift_uncertainty_high, self.drift_uncertainty_exceeds_band)
+        if self.drift_uncertainty_factor is None and any(value is not None for value in applied):
+            raise ValueError("drift uncertainty cannot be applied without its factor")
         return self
 
     @model_validator(mode="after")
@@ -1042,6 +1075,10 @@ class RiskAssetSetReturnItem(StrictModel):
     # annualized volatility it makes the slope from a risk-free intercept
     # identically the Sharpe ratio. It is NOT what a holder earned.
     expected_annual_return: FiniteFloat
+    # The slope of the Capital Market Line through this point, from (0, rf) at the rate this result was charged
+    # (metadata.risk_free; 0 when the request names none): (expected_annual_return − rf) / volatility. A selected
+    # benchmark's dot is one of these points. Not a Sharpe ratio; None at a volatility of 0.
+    capital_market_line_slope: Optional[FiniteFloat] = None
 
 
 class RiskAssetSetReturnOutput(StrictModel):
@@ -1103,6 +1140,10 @@ class RiskAssetSetComparisonOutput(StrictModel):
     # The reference's own Sharpe and Sortino, on the same returns and factor as the two above.
     comparison_sharpe: Optional[FiniteFloat] = None
     comparison_sortino: Optional[FiniteFloat] = None
+    # The slope of the Capital Market Line through the reference's point, from (0, rf) at the rate this result was
+    # charged (metadata.risk_free): (comparison_expected_annual_return − rf) / comparison_volatility. Not a Sharpe ratio;
+    # None without both coordinates or at a volatility of 0.
+    capital_market_line_slope: Optional[FiniteFloat] = None
     items: List[RiskAssetSetComparisonItem]
 
     @model_validator(mode="after")

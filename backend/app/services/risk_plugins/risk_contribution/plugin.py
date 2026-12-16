@@ -11,8 +11,9 @@ from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskMode, RiskOut
 from backend.app.services.financial_math.weights import effective_number_of_positions
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS
 from backend.app.services.platform.provider_registry import register_plugin
-from backend.app.services.risk.acquired import diversification_ratio
+from backend.app.services.risk.acquired import diversification_ratio, diversification_ratio_ceiling, diversification_volatility_reduction
 from backend.app.services.risk.analytic_helpers import (
+    held_cash_weight,
     prepared_asset_returns,
     require_annualization_factor,
 )
@@ -46,7 +47,11 @@ class RiskContributionAnalytic(RiskAnalytic):
     # that predates the field.
     # 1.3.0 (RN-15, developer's Q8 a, 16/11/2026) — N_eff is measured on the priced positions alone, their weights
     # renormalized on the measured part: cash is no longer in its denominator, and it never exceeds their count.
-    algorithm_version = "1.3.0"
+    # 1.4.0 (F-6 of release 1.5) — the reported numbers are unchanged; the payload adds each item's `divergence`
+    # (contribution − weight) and `held_cash_weight` (the residual less the excluded holdings), which the page derived.
+    # 1.5.0 (F-6 of release 1.5) — the numbers are unchanged; the payload adds the concentration's
+    # `volatility_reduction` (1 − 1 / ratio) and `diversification_ceiling` (√N), which the page derived.
+    algorithm_version = "1.5.0"
     name_i18n_key = "risk.analytics.riskContribution.name"
     description_i18n_key = "risk.analytics.riskContribution.description"
     output_kind = RiskOutputKind.CONTRIBUTION
@@ -82,17 +87,18 @@ class RiskContributionAnalytic(RiskAnalytic):
         # the priced positions alone, weighed on their own sum — the banner already says which assets are left out — so
         # cash and the unpriced holdings leave its denominator and it never exceeds the positions measured. AI Export's
         # Herfindahl index reads every position, priced or not: a different set, stated as such.
+        ratio = diversification_ratio(annualized_covariance, weights, portfolio_volatility=summary.portfolio_volatility)
         return RiskComputation(
             output=RiskContributionOutput(
                 portfolio_volatility=summary.portfolio_volatility,
                 cash_weight=context.cash_weight,
                 excluded_weight=context.excluded_weight,
+                held_cash_weight=held_cash_weight(context),
                 effective_number_of_assets=_effective_number(weights),
-                diversification_ratio=diversification_ratio(
-                    annualized_covariance,
-                    weights,
-                    portfolio_volatility=summary.portfolio_volatility,
-                ),
+                diversification_ratio=ratio,
+                volatility_reduction=diversification_volatility_reduction(ratio),
+                # The positions measured are the rows the page shows: the items with a known contribution.
+                diversification_ceiling=diversification_ratio_ceiling(sum(1 for percentage in summary.percentage if percentage is not None)),
                 items=[
                     RiskContributionItem(
                         asset_id=asset_id,
@@ -100,6 +106,7 @@ class RiskContributionAnalytic(RiskAnalytic):
                         marginal_contribution=marginal,
                         component_contribution=component,
                         percentage_contribution=percentage,
+                        divergence=percentage - weight if percentage is not None else None,
                     )
                     for asset_id, weight, marginal, component, percentage in zip(
                         asset_ids,
