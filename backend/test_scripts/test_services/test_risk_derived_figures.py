@@ -37,6 +37,12 @@ Part 4a — ``simulation`` (L4): the drift's own uncertainty applied to the cone
 * ``drift_uncertainty_exceeds_band``: whether the factor alone spans more than the band, factor > (1 + p95) / (1 + p05);
 * all three None without a factor.
 
+Part 4b — the Capital Market Line (L3 and the asset-set lab, ``scatterChartHelpers.ts`` ``capitalMarketLine``): the
+line from ``(0, rf)`` through its anchor, slope ``(expected return − rf) / volatility``, published on each output an
+anchor can come from as ``capital_market_line_slope``, charged the result's own ``risk_free_annual_rate`` (the rate its
+``metadata.risk_free`` echoes, so the intercept comes from the same result); None at a volatility ≤ 0. It is not the
+published Sharpe, which charges the rate per observation and crosses the axis at ``f × expm1(log1p(rf) / f)``.
+
 Red before the change: the fields do not exist (AttributeError), and the versions are the old ones.
 
 Pure: the analytics run on an in-memory context; no database, no server, no network.
@@ -55,8 +61,9 @@ from backend.app.schemas.risk.outputs import RiskSimulationOutput
 from backend.app.schemas.risk.scenarios import RiskScenarioDimension
 from backend.app.schemas.risk.vocabulary import RiskHistoricalReplayExclusionReason as Reason
 from backend.app.schemas.risk.vocabulary import RiskMode, RiskScopeKind, RiskStressMethod
-from backend.app.services.risk import acquired
+from backend.app.services.risk import acquired, metrics
 from backend.app.services.risk.base import RiskAssetClassification, RiskUnavailableError
+from backend.app.services.risk.metrics import annualized_sharpe
 from backend.app.services.risk.quant import estimation
 from backend.app.services.risk_plugins.asset_risk_return.plugin import AssetRiskReturnAnalytic, AssetRiskReturnParams
 from backend.app.services.risk_plugins.risk_contribution.plugin import RiskContributionAnalytic, RiskContributionParams
@@ -263,9 +270,32 @@ class TestDriftUncertaintyInterval:
         assert {"drift_uncertainty_low", "drift_uncertainty_high", "drift_uncertainty_exceeds_band"} <= set(output.model_dump(mode="json"))
 
 
+class TestCapitalMarketLineSlope:
+    @pytest.mark.parametrize(
+        ("expected", "volatility", "rate", "slope"),
+        [(0.08, 0.2, 0.03, (0.08 - 0.03) / 0.2), (0.02, 0.1, 0.03, (0.02 - 0.03) / 0.1), (0.08, 0.2, 0.0, 0.08 / 0.2), (0.08, 0.0, 0.03, None), (0.08, -0.0, 0.0, None)],
+    )
+    def test_the_rule(self, expected, volatility, rate, slope):
+        """The browser's ``(annualReturn − rf) / volatility``; no line through a point without risk (strictly > 0)."""
+        assert metrics.capital_market_line_slope(expected, volatility, rate) == slope
+
+    def test_the_portfolio_point_carries_the_slope_of_the_line_through_it(self):
+        """Charged its own rate: the line from (0, rf) passes through the portfolio's dot. Not the Sharpe ratio."""
+        rate = 0.03
+        result = AssetRiskReturnAnalytic().compute(AssetRiskReturnParams(risk_free_annual_rate=rate), _risk_return_context())
+        output = result.output
+        assert result.risk_free.annual_rate == rate, "precondition: the result echoes the rate it was charged"
+        assert output.portfolio_volatility > 0, "precondition: a portfolio with risk"
+        assert output.capital_market_line_slope == (output.portfolio_expected_annual_return - rate) / output.portfolio_volatility
+        assert rate + output.capital_market_line_slope * output.portfolio_volatility == pytest.approx(output.portfolio_expected_annual_return, abs=1e-15)
+        sharpe = annualized_sharpe(_risk_return_context().primary_returns, result.annualization_factor, annual_risk_free_rate=rate)
+        assert output.capital_market_line_slope != pytest.approx(sharpe, abs=1e-12), "the Sharpe line crosses the axis elsewhere"
+        assert "capital_market_line_slope" in output.model_dump(mode="json")
+
+
 def test_the_versions_move_with_the_payload():
     """A cached result without the new fields is not served again: results and worker caches key on the version."""
+    assert AssetRiskReturnAnalytic.algorithm_version == "1.4.0"
     assert simulation_plugin.SimulationAnalytic.algorithm_version == "5.1.0-bootstrap-quantlib-1.43"
     assert StressAnalytic.algorithm_version == "3.1.0"
     assert RiskContributionAnalytic.algorithm_version == "1.5.0"
-    assert AssetRiskReturnAnalytic.algorithm_version == "1.3.0"

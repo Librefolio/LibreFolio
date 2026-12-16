@@ -203,6 +203,10 @@ class RiskReturnOutput(StrictModel):
     excluded_weight: FiniteFloat = Field(0, ge=0)
     # Cash and value in transit inside cash_weight: see RiskContributionOutput.held_cash_weight.
     held_cash_weight: FiniteFloat = Field(0, ge=0)
+    # The slope of the Capital Market Line through the portfolio's point, from (0, rf) at the rate this result was
+    # charged (metadata.risk_free): (portfolio_expected_annual_return − rf) / portfolio_volatility. Not a Sharpe ratio;
+    # None at a volatility of 0.
+    capital_market_line_slope: Optional[FiniteFloat] = None
     items: List[RiskReturnItem] = Field(default_factory=list)
 
 
