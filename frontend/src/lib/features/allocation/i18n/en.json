@@ -1,7 +1,7 @@
 {
   "allocation": {
     "tab": "Allocation",
-    "heading": "Where am I exposed, looking at only a part?",
+    "heading": "Where am I exposed?",
     "loading": "Loading the allocation…",
     "failed": "The allocation could not be loaded.",
     "empty": "Nothing is held in this period.",
