@@ -23,6 +23,8 @@ Elegir un resultado de **Buscar en línea** conecta su proveedor por ti. Para co
 La prueba solo lee los últimos días: un activo nuevo recibe todo su historial de precios al crearse. Marca **Sin
 proveedor** si vas a introducir los precios tú mismo.
 
+En un proveedor guardado, **Historial actualizado**, bajo estos ajustes, indica cuándo LibreFolio descargó su historial de precios por última vez. El precio en pantalla puede ser más reciente.
+
 ??? info "⚠️ En pausa por demasiadas solicitudes"
 
     *En pausa por demasiadas solicitudes hasta …* significa que el proveedor ha rechazado las solicitudes de

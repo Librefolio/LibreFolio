@@ -225,7 +225,7 @@ export function decimalDigitCounts(value: string): DecimalDigitCounts | null {
 // ─── 15 significant digits, half-even (DF-8) ─────────────────────────────────────────────────────────────────────────
 
 /** `numerator / denominator` rounded half-even to an integer; both positive. */
-function divideHalfEven(numerator: bigint, denominator: bigint): bigint {
+export function divideHalfEven(numerator: bigint, denominator: bigint): bigint {
     const quotient = numerator / denominator;
     const twiceRemainder = (numerator % denominator) * 2n;
     if (twiceRemainder > denominator || (twiceRemainder === denominator && quotient % 2n === 1n)) return quotient + 1n;
@@ -233,7 +233,7 @@ function divideHalfEven(numerator: bigint, denominator: bigint): bigint {
 }
 
 /** An integer `coefficient × 10^-scale` as plain text: no exponent, no trailing zeros in the fraction, `0` for zero. */
-function plainDecimal(coefficient: bigint, scale: number): string {
+export function plainDecimal(coefficient: bigint, scale: number): string {
     if (coefficient === 0n) return '0';
     const digits = coefficient.toString().padStart(scale + 1, '0');
     const integer = digits.slice(0, digits.length - scale);
@@ -245,8 +245,9 @@ function plainDecimal(coefficient: bigint, scale: number): string {
  * `numerator / denominator` (both positive) as plain decimal text: exact when it has at most 15 significant digits, else
  * rounded half-even at its 15th (DF-8, the developer's decision of 15/12/2026; the backend's `round_to_significant`).
  * `1 / 3` is `0.333333333333333`, `1 / 8` stays `0.125`, and a carry ends on a round value (`9.9999999999999999` → `10`).
- * The one home of that rounding in the frontend: a computed value (the form's amount from a unit price), an inverted
- * rate and a pasted value past 15 digits all go through it.
+ * The one home of that rounding in the frontend: a computed value (the form's amount from a unit price) and a pasted
+ * value past 15 digits go through it. An FX rate read the other way is the backend's `inverse_rate`, never computed here
+ * (DF-8h-7).
  */
 export function ratioToSignificantDigits(numerator: bigint, denominator: bigint): string {
     if (numerator === 0n) return '0';
@@ -305,14 +306,6 @@ export function roundToDecimalPlaces(value: string, places: number, rounding: De
     const digits = coefficient.toString().padStart(places + 1, '0');
     const text = places === 0 ? digits : `${digits.slice(0, digits.length - places)}.${digits.slice(digits.length - places)}`;
     return scaled.negative && coefficient !== 0n ? `-${text}` : text;
-}
-
-/** `1 / value` of a canonical decimal above 0, at 15 significant digits half-even (an FX rate read the other way round),
- *  or null for zero, a negative value or any other text. */
-export function inverseToSignificantDigits(value: string): string | null {
-    const scaled = scaledDecimal(value);
-    if (scaled === null || scaled.negative || scaled.coefficient === 0n) return null;
-    return ratioToSignificantDigits(10n ** BigInt(scaled.scale), scaled.coefficient);
 }
 
 /** Whether `value`, as typed (locale separators accepted), has more than `max` significant digits; false for a blank or

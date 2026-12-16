@@ -17,8 +17,6 @@ function makeCatalogItem(index: number, domain: 'asset' | 'fx'): BackendSignalCa
         default_params: {},
         input_requirements: {
             price_fields: ['close'],
-            data_policy: 'strict_contiguous',
-            minimum_coverage: 1,
         },
         output_specs: [
             {
@@ -33,7 +31,6 @@ function makeCatalogItem(index: number, domain: 'asset' | 'fx'): BackendSignalCa
             },
         ],
         compatible_domains: [domain],
-        ai_export_temporal_rules: [],
     };
 }
 

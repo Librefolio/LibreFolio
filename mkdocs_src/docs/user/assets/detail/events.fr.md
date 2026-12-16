@@ -42,6 +42,8 @@ Une synchronisation actualise les événements du fournisseur et ne touche jamai
 
 **+ Nouvel événement**, dans le champ **Événement lié** d'un dividende, d'un intérêt ou d'un ajustement, crée un événement pour l'actif de la transaction et le lie à la transaction. Il n'écrase jamais un événement : si l'actif en possède déjà un de ce type à cette date, saisi manuellement ou par un fournisseur de données, rien n'est enregistré et la fenêtre affiche ce qui existe sous *Cet événement existe déjà*. Pour chaque événement : son type, sa date, son montant et ses notes, sa provenance et le nombre de transactions qui y sont liées. Choisissez ensuite :
 
+La fenêtre ne propose que les événements que ce type de transaction peut lier : un dividende accepte un dividende, un intérêt accepte un intérêt ou une échéance, un ajustement accepte une division ou un ajustement de prix.
+
 - **Utiliser celui-ci** — lie cet événement à la transaction et ne change rien d'autre.
 - **Modifier celui-ci** — uniquement pour un événement saisi manuellement : la fenêtre devient *Modifier l'événement de …*, remplie avec les valeurs de cet événement. Modifiez ce dont vous avez besoin et cliquez sur **Enregistrer** : ce même événement est mis à jour, y compris pour les transactions qui y sont déjà liées, et cette transaction y est liée.
 - **Annuler** — retour au formulaire, avec ce que vous avez saisi (le bouton **Annuler** en bas ferme la fenêtre).

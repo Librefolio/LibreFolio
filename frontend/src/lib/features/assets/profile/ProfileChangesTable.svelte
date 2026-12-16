@@ -3,23 +3,25 @@
   variazioni» panel shows the latest changes of every voice, the «Storia del dato» window every row of one voice. The
   table never reads: its host owns the read, the page and the `as_of` «Dimentica» sends back.
 
-  - Columns: «Quando» (the day of the row), «Dato» (`showVoice`, the panel only), «Prima» and «Dopo» (`profileChanges`,
+  - Columns: «Vero dal» (the day of the row), «Dato» (`showVoice`, the panel only), «Prima» and «Dopo» (`profileChanges`,
     the kind on `data-kind`, the note under «Dopo»; 87, A3), «Chi» (the author of a value written by hand, or the
     source with its icon). The two values share what is left, never under a readable width: a text takes more.
   - «Dimentica» of one row (its menu) and of the rows chosen asks first: the change leaves the history and does not come
     back. On confirm, `onforget(ids)`. The rows chosen are the table's selection panel (77 SEL-D): the bar at the top,
     «Dimentica» with the number of rows it takes, the dock when the top leaves the view.
-  - The server pages by twenty: the pager is the table's balloon (`DataTablePagination` on the server's total, under the
+  - «Correggi» of one row (its menu, PF-M2), where the host gives `oncorrect`: the window of one voice.
+  - The server pages them, at the size each answer says (`pageSize`): the pager is the table's balloon (`DataTablePagination` on the server's total, under the
     actions in the dock), its range on `profile-changes-pager` (`data-from`, `data-to`, `data-total`); it asks the host
     for another page (`onpage`).
   - A distribution lists in «Prima» and «Dopo» only its entries that moved (87 B3, `profileChanges.mapEntry`). A host
-    with a chart of one change (`chosenId`, `onchoose`) tints the row it shows, and a click on a row picks another. With
+    that shows one change (`chosenId`, `onchoose`: the lane and the chart of «Storia del dato») tints its row, and a click
+    on a row, or Enter on it (PF-D24), picks another. With
     `mapSteps` («Ultime variazioni»), a change of a distribution has «Mostra il grafico», and its chart opens under the row.
 
   Pattern: Svelte 5 Runes, DataTable, colour roles only.
 -->
 <script lang="ts">
-    import {Trash2} from 'lucide-svelte';
+    import {Pencil, Trash2} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {currentLanguage} from '$lib/stores/app/language';
@@ -40,8 +42,6 @@
     import type {ProfileStep, ProfileVoice} from './profileStore';
     import {formatProfileDay, formatProfileValue, profileAlignText, profileValueCopy, type ProfileFormatContext} from './profileTabState';
 
-    /** The server's page of changes (`CHANGES_PAGE_SIZE`). */
-    const PAGE_SIZE = 20;
     /** The columns beside the two values, in pixels: the day, the voice, who wrote it, and the checkbox with the actions (their
      *  header is a word, longer in some languages). */
     const WHEN_WIDTH = 105;
@@ -61,6 +61,8 @@
         /** How many changes there are in all, and the page shown (0 first). */
         total: number;
         page: number;
+        /** The server's page size, as the answer says it (CF-2); 0 before the first read. */
+        pageSize: number;
         /** The enrichers' declared names and icons, by code. */
         sources?: Record<string, ProfileSource>;
         /** The «Dato» column: the panel shows it, the window of one voice does not. */
@@ -70,8 +72,10 @@
         /** The table's own preferences (column widths): one key per host. */
         storageKey: string;
         onforget: (ids: number[]) => Promise<void>;
+        /** «Correggi» on a row (PF-M2); without it the menu has no such entry. */
+        oncorrect?: (row: ProfileChange) => void;
         onpage: (page: number) => void;
-        /** The row the host's chart shows (87 B3), tinted; a click on a row hands it to `onchoose`. */
+        /** The row the host shows (87 B3, PF-T3), tinted; a click or Enter on a row hands it to `onchoose`. */
         chosenId?: number | null;
         onchoose?: (row: ProfileChange) => void;
         /** «Mostra il grafico» under a change of a distribution (87 B3, «Ultime variazioni»): the reader of its steps,
@@ -79,7 +83,7 @@
         mapSteps?: (key: string) => Promise<ProfileStep[]>;
     }
 
-    let {rows, voices, total, page, sources = {}, showVoice = false, busy = false, storageKey, onforget, onpage, chosenId = null, onchoose, mapSteps}: Props = $props();
+    let {rows, voices, total, page, pageSize, sources = {}, showVoice = false, busy = false, storageKey, onforget, oncorrect, onpage, chosenId = null, onchoose, mapSteps}: Props = $props();
 
     /** The changes whose chart is open under their row. */
     let charts = $state<Record<number, boolean>>({});
@@ -212,6 +216,17 @@
     let drawn = $state(0);
 
     const rowActions: RowAction<ProfileChange>[] = $derived([
+        ...(oncorrect
+            ? [
+                  {
+                      id: 'correct',
+                      icon: Pencil,
+                      label: () => $t('assets.profile.changes.correct'),
+                      testid: (row: ProfileChange) => `profile-change-correct-${row.id}`,
+                      onClick: (row: ProfileChange) => oncorrect(row),
+                  },
+              ]
+            : []),
         {
             id: 'forget',
             icon: Trash2,
@@ -257,16 +272,18 @@
         }
     }
 
-    const from = $derived(total === 0 ? 0 : page * PAGE_SIZE + 1);
-    const to = $derived(Math.min(total, page * PAGE_SIZE + rows.length));
-    const last = $derived(Math.max(0, Math.ceil(total / PAGE_SIZE) - 1));
+    /** The server's page of changes, as each answer says it (CF-2); nothing read yet: the rows themselves. */
+    const size = $derived(pageSize || rows.length || 1);
+    const from = $derived(total === 0 ? 0 : page * size + 1);
+    const to = $derived(Math.min(total, page * size + rows.length));
+    const last = $derived(Math.max(0, Math.ceil(total / size) - 1));
 </script>
 
 <div bind:clientWidth={width} class="flex flex-col gap-2 text-lf-primary" data-testid="profile-changes-table" data-layout={compact ? 'compact' : 'columns'} data-chosen={chosenId ?? ''} data-busy={busy || forgetting ? 'true' : 'false'} aria-busy={busy || forgetting}>
     {#snippet pager(docked: boolean)}
         <!-- The table's balloon on the server's pages; its range on stable handles. -->
         <div class="contents" data-testid="profile-changes-pager" data-from={from} data-to={to} data-total={total} data-page={page}>
-            <DataTablePagination pageIndex={page} pageSize={PAGE_SIZE} totalItems={total} pageSizeOptions={[PAGE_SIZE]} {docked} onPageChange={(next) => !busy && onpage(next)} onPageSizeChange={() => {}} />
+            <DataTablePagination pageIndex={page} pageSize={size} totalItems={total} pageSizeOptions={[size]} {docked} onPageChange={(next) => !busy && onpage(next)} onPageSizeChange={() => {}} />
         </div>
     {/snippet}
     {#snippet chartUnder(row: ProfileChange)}
@@ -286,6 +303,7 @@
             {bulkActions}
             selectionPanel={true}
             onRowClick={onchoose}
+            focusableRows={!!onchoose}
             rowDetail={mapSteps ? {open: (row) => charted(row) && !!charts[row.id], content: chartUnder} : undefined}
             getRowClass={(row) => (row.id === chosenId ? 'profile-change-chosen' : '')}
             pager={total > 0 ? pager : undefined}

@@ -5,8 +5,9 @@ An enricher is a family of its own, beside the price providers (``services/asset
 
 What it declares, on the class:
 
-- ``code`` and ``name``; ``icon`` and ``help_url`` (optional); ``terms``, the class of the source's terms of use, shown
-  to the user (plan §12: never a legal opinion);
+- ``code`` and ``name``; ``icon`` and ``help_url`` (optional); ``terms``, the class of the source's terms of use, for
+  whoever writes an enricher and whoever manages an instance: not part of the API, the user never sees it, and never a
+  legal opinion;
 - ``settings_fields``, when it needs keys (``PluginSettingsMixin``); the first four enrichers need none;
 - ``accepted_identifier_types``, and ``params_schema`` for the extra parameters of a binding (the frontend draws the
   form from it, as for the price providers);

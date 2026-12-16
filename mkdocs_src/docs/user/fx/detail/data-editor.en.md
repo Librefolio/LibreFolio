@@ -111,7 +111,9 @@ date;EUR>USD
 - The header must name this pair's two currencies, in either order.
 - The bar at the top shows how the rates are read (*Rates interpreted as: 1 EUR = X USD*); ⇄ flips
   it and rewrites the header.
-- A file in the opposite direction to the page is inverted for you: each rate $r$ becomes $1/r$.
+- A file in the opposite direction to the page keeps its rates as written: the **Direction** column shows `USD → EUR`
+  beside each of them. The chart's **Preview** leaves them out; once you save, LibreFolio stores each rate in its pair's
+  order and the chart shows it.
 
 ??? example "📋 Examples — the same rates written in both directions"
 
@@ -127,7 +129,8 @@ date;EUR>USD
     2024-01-03;0.9106
     ```
 
-    On the EUR/USD page both files give the same rates: `0.9053` becomes $1/0.9053 \approx 1.1046$.
+    On the EUR/USD page both files store the same rates: `0.9053` (USD → EUR) is saved as $1/0.9053 \approx 1.1046$
+    (EUR → USD).
 
 ### ⚠️ Common errors
 

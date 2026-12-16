@@ -1,7 +1,7 @@
 """Read the lots analysis' histories as days again (J5-5, MF-P4b contract §1.3, §8).
 
-Since J5-5 the seven histories of ``get_lots_analysis`` (``value_history``, ``return_history``, ``price_history``,
-``market_price_history``, ``broker_wac_history``, ``cumulative_wac_history``, ``performance_history``) are STEPS: a row
+Since J5-5 the histories of ``get_lots_analysis`` (``value_history``, ``return_history``, ``market_price_history``,
+``broker_wac_history``, ``cumulative_wac_history``) are STEPS: a row
 holds from its ``date`` to its ``through``, both included, and two consecutive rows of one key with the same figures are
 one row. The contract's rule 1 is that repeating each row over ``date``..``through`` gives, field for field, the one-row-
 per-day answer the histories gave before. A test that is about the figures of a day (not about how the days are grouped)

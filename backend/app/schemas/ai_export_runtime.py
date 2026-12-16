@@ -224,6 +224,8 @@ class AiExportDatasetCatalogEntry(AiExportModel):
     period_semantics: AiExportPeriodSemantics
     required_component_ids: tuple[SelectionId, ...]
     optional_component_ids: tuple[SelectionId, ...]
+    # EX-S1 L10b: an export that names no broker needs brokers the user owns; the panel turns the choice off without one
+    reads_brokers: bool
 
     @model_validator(mode="after")
     def validate_entry(self) -> Self:
@@ -259,6 +261,8 @@ class AiExportAnalysisCatalogEntry(AiExportModel):
     suggested_analyses: tuple[SelectionId, ...] = ()
     # 78 R1: the interface asks the user to accept a notice before it prepares this analysis
     requires_acceptance: bool = False
+    # EX-S1 L10b: an export that names no broker needs brokers the user owns; the panel turns the choice off without one
+    reads_brokers: bool
 
     @model_validator(mode="after")
     def validate_entry(self) -> Self:

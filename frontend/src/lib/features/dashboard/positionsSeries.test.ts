@@ -46,12 +46,9 @@ function point(date: string, overrides: Partial<PositionSeriesPoint> = {}): Posi
         through: date,
         quantity: '10',
         market_value: '1100',
-        cost_basis: '1000',
         pnl: '100',
-        base: '1000',
         pnl_percent: '0.1',
         base100: '110',
-        valuation_source: 'MARKET_PRICE',
         complete: true,
         ...overrides,
     };
@@ -63,10 +60,6 @@ function series(overrides: Partial<PositionSeries> = {}): PositionSeries {
         asset_name: 'Acme Corp',
         asset_ticker: 'ACME',
         broker_name: 'Broker One',
-        first_date: '2026-01-02',
-        last_date: '2026-01-04',
-        held_at_start: true,
-        held_at_end: true,
         closed_on: null,
         complete: true,
         points: [point('2026-01-02'), point('2026-01-03', {pnl: '-50', pnl_percent: '-0.05', base100: '95'}), point('2026-01-04', {pnl: '0', pnl_percent: '0', base100: '100'})],
@@ -75,7 +68,7 @@ function series(overrides: Partial<PositionSeries> = {}): PositionSeries {
 }
 
 function response(list: PositionSeries[]): PositionsSeriesResponse {
-    return {currency: 'EUR', date_from: '2026-01-02', date_to: '2026-01-04', range: {start: '2026-01-02', end: '2026-01-04'}, series: list, missing_fx_pairs: []};
+    return {currency: 'EUR', range: {start: '2026-01-02', end: '2026-01-04'}, series: list};
 }
 
 /** A history point as the backend says it (K7a L7): the P&L since the window's first point and the TWRR on an index of 100. */
@@ -193,13 +186,13 @@ describe('positionsSeries — positionLine', () => {
     });
 
     it('carries closed_on and complete from the series', () => {
-        const line = positionLine(series({closed_on: '2026-01-03', held_at_end: false, complete: false}), 'absolute');
+        const line = positionLine(series({closed_on: '2026-01-03', complete: false}), 'absolute');
         expect(line.closedOn).toBe('2026-01-03');
         expect(line.complete).toBe(false);
     });
 
     it('an empty series gives a line with no points', () => {
-        const line = positionLine(series({points: [], first_date: null, last_date: null}), 'percentage');
+        const line = positionLine(series({points: []}), 'percentage');
         expect(line.points).toEqual([]);
         expect(line.kind).toBe('position');
     });
@@ -647,8 +640,6 @@ describe('positionsSeries — rankAssetsByWeight', () => {
 describe('positionsSeries — a position as steps (D-P4)', () => {
     /** Three steps: 2 to 10 January at +100, 11 to 20 January at -50, 21 to 31 January at 0. */
     const steps = series({
-        first_date: '2026-01-02',
-        last_date: '2026-01-31',
         points: [point('2026-01-02', {through: '2026-01-10'}), point('2026-01-11', {through: '2026-01-20', pnl: '-50', pnl_percent: '-0.05'}), point('2026-01-21', {through: '2026-01-31', pnl: '0', pnl_percent: '0'})],
     });
 
@@ -664,7 +655,7 @@ describe('positionsSeries — a position as steps (D-P4)', () => {
     });
 
     it('a closed position ends on its last day: the closing point is that day', () => {
-        const closed = series({closed_on: '2026-01-20', held_at_end: false, last_date: '2026-01-20', points: [point('2026-01-02', {through: '2026-01-10'}), point('2026-01-11', {through: '2026-01-20', pnl: '-50', pnl_percent: '-0.05'})]});
+        const closed = series({closed_on: '2026-01-20', points: [point('2026-01-02', {through: '2026-01-10'}), point('2026-01-11', {through: '2026-01-20', pnl: '-50', pnl_percent: '-0.05'})]});
         expect(positionLine(closed, 'absolute').points.map((entry) => entry.date)).toEqual(['2026-01-02', '2026-01-11', '2026-01-20']);
     });
 
@@ -673,7 +664,7 @@ describe('positionsSeries — a position as steps (D-P4)', () => {
     });
 
     it('a history that starts in the year 1 is a handful of points', () => {
-        const long = series({first_date: '0001-01-01', last_date: '2026-03-01', points: [point('0001-01-01', {through: '2025-12-31'}), point('2026-01-01', {through: '2026-03-01'})]});
+        const long = series({points: [point('0001-01-01', {through: '2025-12-31'}), point('2026-01-01', {through: '2026-03-01'})]});
         expect(positionLine(long, 'absolute').points).toHaveLength(3);
     });
 

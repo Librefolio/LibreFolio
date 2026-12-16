@@ -28,7 +28,9 @@ class _Outcome:
 
 
 @dataclass(eq=False)
-class _CustodyRow:
+class _CustodyRow(core.SourcedRow):
+    ROLE = "custody"
+
     file_index: int
     file_count: int
     row: int
@@ -43,10 +45,6 @@ class _CustodyRow:
     currency: str
     klass: str = ""
     outcome: _Outcome = field(default_factory=_Outcome)
-
-    @property
-    def source(self) -> str:
-        return core.source("custody", self.file_index, self.file_count, self.row)
 
     @property
     def signature(self) -> Tuple[str, ...]:
@@ -70,7 +68,9 @@ class _CustodyRow:
 
 
 @dataclass(eq=False)
-class _CashRow:
+class _CashRow(core.SourcedRow):
+    ROLE = "cash"
+
     file_index: int
     file_count: int
     row: int
@@ -83,10 +83,6 @@ class _CashRow:
     klass: str = ""
     name: str = ""
     outcome: _Outcome = field(default_factory=_Outcome)
-
-    @property
-    def source(self) -> str:
-        return core.source("cash", self.file_index, self.file_count, self.row)
 
     @property
     def signature(self) -> Tuple[str, ...]:

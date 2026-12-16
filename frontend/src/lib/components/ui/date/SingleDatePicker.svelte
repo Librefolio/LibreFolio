@@ -55,6 +55,8 @@
         value: string;
         /** Label displayed next to the icon: «Date» in the user's language when absent, none when empty (`""`). */
         label?: string;
+        /** The field's accessible name, for a caller whose visible label is outside the picker. */
+        ariaLabel?: string;
         /** Compact mode (smaller text) */
         compact?: boolean;
         /** Render the trigger as a full-width input-style control matching
@@ -83,7 +85,7 @@
         onvaliditychange?: (state: {valid: boolean}) => void;
     }
 
-    let {value = $bindable(''), label, compact = false, inputStyle = false, onchange, disabledDates, allowFuture = false, disabled = false, clearable = false, testid, onvaliditychange}: Props = $props();
+    let {value = $bindable(''), label, ariaLabel, compact = false, inputStyle = false, onchange, disabledDates, allowFuture = false, disabled = false, clearable = false, testid, onvaliditychange}: Props = $props();
 
     /**
      * Prefix for the structural test ids. `testid` names the *input*, which is what a
@@ -407,6 +409,7 @@
             inputmode="numeric"
             autocomplete="off"
             spellcheck="false"
+            aria-label={ariaLabel}
             {disabled}
             class="min-w-0 flex-1 border-none bg-transparent font-mono outline-none placeholder:text-lf-placeholder {inputStyle ? 'text-sm' : compact ? 'text-[11px]' : 'text-xs'} {typedInvalid ? 'text-lf-danger' : 'text-lf-primary'}"
             style={inputStyle ? undefined : 'width: 6.5rem'}

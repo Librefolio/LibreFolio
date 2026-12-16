@@ -178,7 +178,7 @@ The catalogue publishes, and the executor enforces, only the clamped values.
 
 ## 🧠 Memory limit per job
 
-Each job runs under its `memory_limit_bytes`. The mode in use appears in diagnostics under `capabilities.memory` (`backend/app/services/tools/resources.py`):
+Each job runs under its `memory_limit_bytes`. The mode in use is detected by `backend/app/services/tools/resources.py`; the API does not send it:
 
 | Mode | When | How |
 |------|------|-----|
@@ -241,6 +241,8 @@ Per-item metrics are measured monotonic durations in milliseconds, not estimates
 For API calls, batch `server_processing_ms` runs from the start that `ToolRoute`'s bounded handler records, before the request body is read, until every item of the batch has an outcome. Response encoding and network transport are outside it. Neither these timings nor result counts are a benchmark or SLA.
 
 ### 🧠 Memory and crash fields
+
+The executor keeps these two on the item's metrics, in the process: the response does not carry them, the log line below does.
 
 - **`resources.memory`.** Once a started job has gone through cleanup, it adds its enforcement mode, its limit, and the peak observed bytes (`null` when nothing was observed).
 - **`worker_exit_code`.** Only on `worker_crashed`: the worker's own exit status, read before the cleanup that may signal it. It is an exit code, or the negative number of the signal that ended it (`-9` for SIGKILL, as the kernel's out-of-memory killer sends), and `null` when the crash was seen while the worker still ran. Every other outcome leaves it `null`.

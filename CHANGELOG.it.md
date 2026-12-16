@@ -33,6 +33,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - **Cedole nel profilo di un'obbligazione**: la card «Cedole» mostra la prossima cedola (il giorno e quanti giorni mancano), la regola del titolo, un grafico del tasso e delle cedole e la tabella dei giorni di pagamento per 100 di nominale, dall'inizio del periodo della pagina alla scadenza. Un clic su una cedola nel grafico sceglie la sua riga, e un clic su una riga sceglie la sua cedola; senza abbastanza dati la card dice che cosa manca e apre «Modifica i dati».
 - **Classificazione nel tempo**: la card Classificazione ha un pannello «Versioni nel tempo», e uno scambiatore «‹ dati al … ›» sostituisce la tendina per passare da una versione all'altra.
+- **«Vero dal» e «Correggi» nel profilo dell'asset**: un valore scritto a mano in «Modifica i dati» può dire da quale giorno è vero (non oltre oggi), così la storia e il portafoglio lo leggono da quel giorno. Nella storia di un dato, il menu di una riga ha «Correggi», che ne cambia il valore o il giorno; una riga letta da una fonte resta com'è, e la correzione è scritta accanto, quel giorno. Una fonte che ripete un valore scritto a mano è annotata «Confermato da …».
+- **La storia di un dato sull’asse del tempo**: la finestra che si apre dall’orologio comincia ora con una corsia, una fascia per ogni periodo in cui un valore è stato vero, col valore scritto dentro, e un segno nel giorno da cui è vero, nel colore di chi l’ha scritto. Il periodo della pagina è ombreggiato. Il clic su una riga della tabella porta la linea a quel giorno, il clic su un segno sceglie la sua riga.
 
 #### 📉 Analisi del rischio
 
@@ -81,6 +83,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Un premio (staking, airdrop) ora può avere tasse e commissioni collegate, come un dividendo: vanno dove va il reddito del premio — i lotti posseduti il giorno prima, o il lotto del premio stesso se non ce ne sono; con i premi uniti ai lotti, i lotti che ne hanno preso le unità.
 
+#### 📦 Asset: elenco, ricerca e modifica
+
+- Modulo dell'asset, sezione del fornitore: l'etichetta ora dice «Storico aggiornato: …», con la data e l'ora dell'ultima lettura del fornitore.
+
 #### 💱 Tassi di cambio
 
 - Si può salvare un tasso di cambio manuale molto piccolo (fino a 1E-100); prima, tutto ciò che stava sotto 1E-10 veniva rifiutato. Dopo l'aggiornamento, la prima sincronizzazione riscrive una volta i tassi salvati che avevano più di 10 decimali; ripristinando un backup più vecchio i totali di controllo potrebbero risultare cambiati.
@@ -94,10 +100,12 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Il riquadro degli eventi sul grafico elenca tutti gli eventi del giorno, con l'importo per N unità.
 - I grafici e il selettore degli eventi usano le stesse emoji degli eventi del resto dell'app.
+- Dashboard › Posizioni: puntando una riga della tabella, in Portafoglio o in Periodo, con il mouse o con la tastiera, si evidenziano la sua linea nel grafico dei rendimenti e la sua fetta nella torta dell'allocazione.
 
 #### 🗂️ File e spazio di archiviazione
 
 - Il filtro Broker della pagina File mostra ogni broker con lo stesso colore del resto dell'app.
+- La tabella dei prezzi perde la colonna del prezzo di chiusura rettificato: nessuna fonte la riempiva e nessuno la leggeva. Il database si aggiorna da solo al primo avvio.
 
 #### 🐳 Docker, backup e documentazione
 
@@ -142,7 +150,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Piani di investimento programmati: un tasso con più di due decimali non viene più arrotondato a ogni salvataggio.
 - Asset: a est di Greenwich, i prezzi nelle finestre degli asset arrivano ora fino al tuo giorno.
-- L'elenco Asset mantiene la ricerca e i filtri quando torni da una pagina di dettaglio e dopo un ricaricamento.
+- L'elenco Asset mantiene la ricerca e i filtri quando torni da una pagina di dettaglio e dopo un ricaricamento, anche se apri un asset subito dopo aver scritto o mentre la pagina sta ancora caricando.
 - **Pagina dell'asset**: aprire un altro asset ora chiude l'editor dei dati. Prima, le righe modificate o segnate per la cancellazione e non ancora salvate restavano lì, e salvare le applicava all'asset appena aperto; passare a un altro asset mentre un salvataggio è in corso non scrive più gli eventi di quel salvataggio sul nuovo asset.
 - Asset: il badge Transazioni nella pagina di un asset, la colonna «Tx» e gli «N tx» sulle card contano ora solo le transazioni nei broker che puoi vedere, non quelle di altri utenti.
 
@@ -162,6 +170,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 🤖 AI Export
 
 - AI Export: la quota di un totale pari a zero è indicata come non disponibile, un rendimento aggregato viene omesso se manca un broker, e i saldi in valuta estera sono esatti.
+- AI Export: chi non possiede alcun broker vede, prima del clic, quali scelte richiedono un broker proprio e perché; quelle scelte restano nell'elenco, spente.
 
 #### 📈 Grafici
 
@@ -205,6 +214,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Provenienza del Yield on Cost (report del portafoglio): `YieldOnCostProvenance.gross_income_transaction_count`, `YieldOnCostProvenance.net_zero` e `YieldOnCostFxProvenance.requested_date` non ci sono più.
 - `GET /api/v1/ai-export/catalog` non restituisce più `applicability_code` nelle voci dei dataset e delle analisi.
 - `POST /api/v1/ai-export/snapshot` non restituisce più `stats` (`dataset_count`, `section_count`, `serialized_characters`, `serialized_bytes`, `estimated_tokens`, `token_estimation_method`), né `meta.warmup_policy` e `meta.earliest_calculation_date`.
+- `POST /api/v1/portfolio/lots/analysis` rifiuta `CUSTODY_HISTORY`, `PRICE_HISTORY` e `PERFORMANCE_HISTORY` con un 422, e la risposta non ha più `custody_history`, `price_history` né `performance_history`. `EVENT_HISTORY` dà ogni riga di custodia in `lot_events`; `MARKET_PRICE_HISTORY` dà la linea del prezzo dell'asset.
+- API degli asset: i campi che nessuna schermata legge non ci sono più: `FAEnricherInfo.terms`; in `FAProfileChange`, `previous_user_id` e `user_id`; `FAProfileForgetResult.deleted_count`; in `FAProviderInfo`, `supports_meaningful_volume` e `volume_kind`; `FAProviderRemovalResult.deleted_count`; `FAProviderImpactSplit.event_id`; `FAProviderSearchResponse.total_results` (l'evento SSE `done` lo mantiene); in `FAPricePoint`, `original_open`, `original_high` e `original_low`; in `FAAssetMergeResponse`, `source_asset_id` e `target_asset_id`.
 
 ## [1.4.0] - 2026-12-14
 

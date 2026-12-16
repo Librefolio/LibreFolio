@@ -869,6 +869,9 @@ def audit_snapshot_semantics(  # noqa: C901 — flat battery of independent audi
                 if "opening_broker_name" in lot:
                     violations.append(f"{component_id}: redundant opening_broker_name exposed")
                 custody = lot.get("current_custody")
+                # EX-B1: a lot gives its custody in each matching method, `{fifo, lifo}`; the counts read the FIFO side.
+                if isinstance(custody, Mapping):
+                    custody = custody.get("fifo")
                 if isinstance(custody, list):
                     fifo_custody_rows += len(custody)
                     fifo_in_transit_rows += sum(1 for row in custody if isinstance(row, Mapping) and row.get("custody_type") == "IN_TRANSIT")
@@ -2104,7 +2107,7 @@ def _asset_candidates(connection: sqlite3.Connection, broker_ids: Sequence[int])
             GROUP BY asset_id
         ),
         latest_prices AS (
-            SELECT ph.asset_id, COALESCE(ph.adjusted_close, ph.close) AS latest_close
+            SELECT ph.asset_id, ph.close AS latest_close
             FROM price_history AS ph
             JOIN histories ON histories.asset_id = ph.asset_id AND histories.history_end = ph.date
         )

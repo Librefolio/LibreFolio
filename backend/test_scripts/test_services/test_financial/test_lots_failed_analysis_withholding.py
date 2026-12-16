@@ -13,8 +13,8 @@ what is held, ``FIFO_SOURCE_QUANTITY_MISSING``; a lone or broken TRANSFER leg, `
 so none is given — as Yield on Cost already withholds its number when the same replay fails
 (``yield_on_cost._component_replay_failure``). The contract (journal of J, «J-12: contratto con Y», 17/10 11:30):
 
-- FAILED: ``lots``, ``gantt_segments``, ``custody_history``, ``lot_events``, ``value_history``, ``return_history``,
-  ``price_history`` (per lot), ``performance_history``, ``income_events`` and ``economic_allocation_groups`` are None —
+- FAILED: ``lots``, ``gantt_segments``, ``lot_events``, ``value_history``, ``return_history``, ``income_events`` and
+  ``economic_allocation_groups`` are None —
   the default, as ``_empty_response`` —, and so are the orphans ``asset_orphan_income/fees/taxes`` (unknown, not 0).
   What does not come from the lots stays: the average-cost lines (``broker_wac_history``, ``cumulative_wac_history``),
   ``quote_base_quantity``, ``calculation_metadata`` and ``data_quality`` with every issue (S1, S2).
@@ -88,7 +88,7 @@ ANALYSIS_SETS = {
     "broker-wac-history-alone": [LotAnalysisType.BROKER_WAC_HISTORY],
 }
 # The sections drawn from the lots: None with FAILED (the default, as ``_empty_response``)...
-LOT_SECTIONS = ("lots", "gantt_segments", "custody_history", "lot_events", "value_history", "return_history", "price_history", "performance_history", "income_events", "economic_allocation_groups")
+LOT_SECTIONS = ("lots", "gantt_segments", "lot_events", "value_history", "return_history", "income_events", "economic_allocation_groups")
 # ...and the orphans, unknown with FAILED: None, never 0.
 ORPHANS = ("asset_orphan_income", "asset_orphan_fees", "asset_orphan_taxes")
 QUANTITATIVE_FAILURES = {"FIFO_SOURCE_QUANTITY_MISSING", "TRANSFER_PAIR_MISSING", "SHORT_TRANSFER_NOT_SUPPORTED", "SHORT_ADJUSTMENT_NOT_SUPPORTED"}

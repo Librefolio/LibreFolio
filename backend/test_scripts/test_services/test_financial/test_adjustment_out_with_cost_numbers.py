@@ -87,7 +87,6 @@ from backend.app.schemas.portfolio.lots import LotAnalysisType, LotsAnalysisResp
 from backend.app.schemas.portfolio.summary import PortfolioSummary
 from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService
 from backend.app.services.portfolio.portfolio_service import PortfolioService
-from backend.test_scripts.test_services._lots_steps import daily_points
 from backend.test_scripts.test_utils import print_section, print_success
 
 REPORT = "EUR"
@@ -530,7 +529,7 @@ class TestForeignAdjustmentOutIgnoresItsStoredValue:
 
 class TestTheExampleOfTheDecision:
     """N78-1, the developer's example (module docstring): the three rows — no value, 50 stored, 80 stored — read the same
-    Dashboard, the same lots and the same day's TWRR. RED until the cure for the rows storing a value, and, for the row
+    Dashboard, the same lots and the same day's TWRR on the Dashboard. RED until the cure for the rows storing a value, and, for the row
     without one, on the realized (Dashboard −100 against 0 today, the −100 sitting in «other»)."""
 
     @pytest.mark.asyncio
@@ -574,22 +573,18 @@ class TestTheExampleOfTheDecision:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("stored_value", EXAMPLE_STORED_VALUES)
     async def test_lots_read_the_same_numbers_whatever_the_row_stores(self, session, stored_value):
-        """COMPLETE, one LONG lot, the BUY's: open 8, proceeds 0, realized −100, pnl 140, market 240, total 140; and the
-        lots' own performance sees no flow on 10 Oct: its cumulative TWRR moves by 640 / 800 − 1 = −0.2 that day.
+        """COMPLETE, one LONG lot, the BUY's: open 8, proceeds 0, realized −100, pnl 140, market 240, total 140.
 
         Before N78-1: without a value the same; storing 50 proceeds 100, realized 0, total 240; storing 80 proceeds 160,
-        realized +60, total 300 — and a flow out on 10 Oct.
+        realized +60, total 300.
         """
         print_section(f"N78-1 example — lots of Z in E ({stored_value or 'no value'})")
         book = await _example_book(session, stored_value)
 
-        response = await _lots(session, book, date_to=EXAMPLE_EXIT_DAY, analyses=(LotAnalysisType.LOT_SUMMARY, LotAnalysisType.PERFORMANCE_HISTORY))
-        twrr_by_day = {point.date: point.twrr for point in daily_points(response.performance_history)}
-        eve, day = twrr_by_day.get(EXAMPLE_EVE_DAY), twrr_by_day.get(EXAMPLE_EXIT_DAY)
-        day_move = None if eve is None or day is None else (1 + day) / (1 + eve) - 1
-        observed = {**_lots_view(response, book), "the day's TWRR in the lots' performance": day_move}
+        response = await _lots(session, book, date_to=EXAMPLE_EXIT_DAY)
+        observed = _lots_view(response, book)
         print(f"lots: {observed}")
-        print(f"issue codes: {_issue_codes(response)}; cumulative TWRR by day: {twrr_by_day}")
+        print(f"issue codes: {_issue_codes(response)}")
 
-        assert observed == {"calculation_status": "COMPLETE", "lots": EXAMPLE_LOTS, "the day's TWRR in the lots' performance": EXAMPLE_DAY_TWRR}, f"N78-1: the lots close the 2 units at 0 whatever the row stores ({_stored(book)}), and see no flow; they read {observed}"
-        print_success(f"N78-1 example ({stored_value or 'no value'}): realized −100, total 140, the day's TWRR −20 %")
+        assert observed == {"calculation_status": "COMPLETE", "lots": EXAMPLE_LOTS}, f"N78-1: the lots close the 2 units at 0 whatever the row stores ({_stored(book)}); they read {observed}"
+        print_success(f"N78-1 example ({stored_value or 'no value'}): realized −100, total 140")

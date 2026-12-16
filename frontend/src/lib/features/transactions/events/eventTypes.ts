@@ -1,11 +1,8 @@
 /**
  * Shared event type utilities — options builder for event type selects/pickers.
- * Used by AssetDataEditorSection (all 5 types) and EventCreateMiniModal (3 TX-compatible types).
+ * Used by AssetDataEditorSection (all 5 types) and EventCreateMiniModal (the types a transaction can link).
  */
-import {getEventTypeEmoji} from '$lib/features/transactions/transactionTypeStore';
-
-/** Event types that can be linked to transactions (event_compatible rule). */
-export const EVENT_TYPES_TX_COMPATIBLE = ['DIVIDEND', 'INTEREST', 'PRICE_ADJUSTMENT'] as const;
+import {getEventTypeEmoji, getEventTypesForTx} from '$lib/features/transactions/transactionTypeStore';
 
 /** All event types available in the system. */
 export const EVENT_TYPES_ALL = ['DIVIDEND', 'INTEREST', 'SPLIT', 'PRICE_ADJUSTMENT', 'MATURITY_SETTLEMENT'] as const;
@@ -41,15 +38,14 @@ export function getEventTypeOptions(t: (key: string) => string, filter?: readonl
     }));
 }
 
-/** Event types an ADJUSTMENT can link to (`EventTypeMetadata.compatible_tx_types`): a split or a price adjustment. */
-export const EVENT_TYPES_FOR_ADJUSTMENT = ['SPLIT', 'PRICE_ADJUSTMENT'] as const;
-/** The event types the «new event» modal offers for a transaction of this type. */
+/**
+ * The event types the «new event» modal and the reconciliation offer for a transaction of this type: the server's table
+ * (`EventTypeMetadata.compatible_tx_types`), in its order. Nothing until the types are loaded.
+ */
 export function eventTypesForTx(txType: string): readonly string[] {
-    return txType === 'ADJUSTMENT' ? EVENT_TYPES_FOR_ADJUSTMENT : EVENT_TYPES_TX_COMPATIBLE;
+    return getEventTypesForTx(txType);
 }
-/** The event type the «new event» modal starts with for a transaction of this type. */
+/** The event type the «new event» modal starts with for a transaction of this type: the first the table offers, else a dividend. */
 export function defaultEventTypeForTx(txType: string): string {
-    if (txType === 'ADJUSTMENT') return 'SPLIT';
-    if (txType === 'INTEREST') return 'INTEREST';
-    return 'DIVIDEND';
+    return getEventTypesForTx(txType)[0] ?? 'DIVIDEND';
 }

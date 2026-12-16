@@ -200,7 +200,6 @@ async def search_assets_via_providers(
     ```json
     {
       "query": "Apple",
-      "total_results": 5,
       "results": [
         {
           "identifier": "AAPL",

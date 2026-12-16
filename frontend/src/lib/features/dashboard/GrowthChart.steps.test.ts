@@ -119,9 +119,9 @@ function step(date: string, through: string, k: number): PortfolioHistoryPoint {
 const SPARSE: PortfolioHistoryPoint[] = [step('2026-01-01', '2026-01-10', 1), step('2026-01-11', '2026-02-19', 3), step('2026-02-20', '2026-03-01', 6)];
 const SPARSE_RANGE = {start: '2026-01-01', end: '2026-03-01'};
 const SPARSE_MWRR: PortfolioMwrrLinePoint[] = [
-    {date: '2026-01-01', annualized: null, cumulative: null},
-    {date: '2026-01-31', annualized: '0.05', cumulative: '0.004000'},
-    {date: '2026-03-01', annualized: '0.06', cumulative: '0.009000'},
+    {date: '2026-01-01', cumulative: null},
+    {date: '2026-01-31', cumulative: '0.004000'},
+    {date: '2026-03-01', cumulative: '0.009000'},
 ];
 
 interface Series {

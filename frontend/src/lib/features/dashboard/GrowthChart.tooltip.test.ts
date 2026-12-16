@@ -110,7 +110,7 @@ const DAY = 20;
 const eur = (amount: number) => ({code: 'EUR', amount: amount.toFixed(2)});
 
 /** The history's MWRR: a true value on every day (`index · 0.12 %`), as the daily history carried it. */
-const MWRR_LINE = DATES.map((date, index) => ({date, annualized: null, cumulative: (index * 0.0012).toFixed(6)}));
+const MWRR_LINE = DATES.map((date, index) => ({date, cumulative: (index * 0.0012).toFixed(6)}));
 
 const HISTORY: PortfolioHistoryPoint[] = DATES.map((date, index) => ({
     date,

@@ -316,3 +316,19 @@ describe('AssetDataEditorSection — a save in flight keeps the asset it started
         ).toEqual([ASSET_ID]);
     });
 });
+
+describe('AssetDataEditorSection — the prices deleted are the ones the server counts (CF-2)', () => {
+    it('publishes and words the count of the answer, not the number of rows marked', async () => {
+        api.deletePrices.mockResolvedValue({results: [{asset_id: ASSET_ID, success: true, deleted_count: 3}], success_count: 1, errors: [], total_deleted: 3});
+        const {onsave, container} = mount();
+        await waitFor(() => expect(rowOf(container, DAY), 'premise: the stored row is rendered').not.toBeNull());
+        const since = appEvents().seq();
+
+        await fireEvent.click(screen.getByTestId(`dt-row-checkbox-${DAY}`));
+        await fireEvent.click(await screen.findByTestId('toolbar-action-delete'));
+        await save(onsave);
+
+        expect(api.deletePrices).toHaveBeenCalledTimes(1);
+        expect(savedSince(since)?.detail).toMatchObject({pricesDeleted: 3});
+    });
+});

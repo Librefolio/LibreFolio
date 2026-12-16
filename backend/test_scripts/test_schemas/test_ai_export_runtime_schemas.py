@@ -167,6 +167,7 @@ def test_catalog_separates_datasets_and_analyses_without_prompt_text():
         period_semantics=AiExportPeriodSemantics.AS_OF,
         required_component_ids=("portfolio.summary",),
         optional_component_ids=(),
+        reads_brokers=True,
     )
     analysis = AiExportAnalysisCatalogEntry(
         kind="analysis",
