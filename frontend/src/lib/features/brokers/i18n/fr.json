@@ -308,7 +308,10 @@
         "close": "Masquer les récompenses entrées dans ce lot",
         "units": "+{quantity} unités"
       },
-      "returnPctUndefined": "Non définissable (valeur d'ouverture ≤ 0)"
+      "returnPctUndefined": "Non définissable (valeur d'ouverture ≤ 0)",
+      "freeRewardGain": "Des récompenses gratuites",
+      "costUnknown": "Coût inconnu : le gain ne peut pas être calculé",
+      "freeRewardNoReturn": "Récompense gratuite : un gain sans coût n'a pas de pourcentage"
     },
     "createdInSystem": "Créé dans le Système",
     "deleteBlockedTitle": "Impossible de supprimer le courtier",

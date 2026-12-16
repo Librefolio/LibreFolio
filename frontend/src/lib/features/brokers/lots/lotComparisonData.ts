@@ -14,6 +14,7 @@ import {findPointAtOrBefore, parseValueSeriesPoint, pnlWithIncome, type Aggregat
 import type {LotTranslate} from './lotChartShared';
 import type {LotComparisonLabels} from './lotComparisonLabels';
 import type {LotIncomeEvent} from './lotIncomeMarkers';
+import type {LotCostBasisKind} from './unifiedLotsTableHelpers';
 
 export type LotSummarySchema = z.infer<typeof schemas.LotSummarySchema>;
 export type LotValueHistoryPoint = z.infer<typeof schemas.LotValueHistoryPoint>;
@@ -26,6 +27,8 @@ export interface LotModel {
     lotId: number;
     label: string;
     valueSource: LotValueSource | null;
+    /** What the lot's cost is (`LotSummarySchema.cost_basis`): its return and its share of the aggregate follow it. */
+    costBasis: LotCostBasisKind;
 }
 
 export interface LotReturnSeriesPoint {
@@ -89,7 +92,6 @@ export interface LotComparisonView {
     valuePointsByLotId: Map<number, LotValueSeriesPoint[]>;
     valuePointByLotDate: Map<string, LotValueSeriesPoint>;
     returnPointsByLotId: Map<number, LotReturnSeriesPoint[]>;
-    lotOpeningValueById: Map<number, number>;
     activeReturnLotsWithData: LotModel[];
     returnPctUndefinedLots: LotModel[];
     aggregatedValuePoints: AggregatedValuePoint[];
@@ -101,9 +103,8 @@ export interface LotComparisonView {
 }
 
 export function returnValueForLotAt(lotId: number, timestampMs: number, view: LotComparisonView): number | null {
-    const {returnUnit, lotOpeningValueById, returnPointsByLotId, valuePointsByLotId} = view;
+    const {returnUnit, returnPointsByLotId, valuePointsByLotId} = view;
     if (returnUnit === 'pct') {
-        if ((lotOpeningValueById.get(lotId) ?? 0) <= 0) return null;
         const point = findPointAtOrBefore(returnPointsByLotId.get(lotId) ?? [], timestampMs);
         return point?.totalReturn == null ? null : point.totalReturn * 100;
     }
