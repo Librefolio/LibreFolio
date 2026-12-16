@@ -93,7 +93,9 @@ class AssetRiskReturnAnalytic(RiskAnalytic):
     # 1.3.0 (F-6 of release 1.5) — the numbers are unchanged; the payload adds `held_cash_weight`, which the page derived.
     # 1.4.0 (F-6 of release 1.5) — the numbers are unchanged; the payload adds the portfolio's
     # `capital_market_line_slope`, the line the page drew through it.
-    algorithm_version = "1.4.0"
+    # 1.5.0 (F-6 of release 1.5) — the numbers are unchanged; each holding's point also carries the
+    # `capital_market_line_slope` of the line through it, at the same rate.
+    algorithm_version = "1.5.0"
     name_i18n_key = "risk.analytics.assetRiskReturn.name"
     description_i18n_key = "risk.analytics.assetRiskReturn.description"
     output_kind = RiskOutputKind.RISK_RETURN
@@ -134,14 +136,17 @@ class AssetRiskReturnAnalytic(RiskAnalytic):
                 undefined_sharpe.append(asset_id)
             if sortino is None:
                 undefined_sortino.append(asset_id)
+            volatility = annualized_volatility(returns, annualization)
+            expected_return = annualized_expected_return(returns, annualization)
             items.append(
                 RiskReturnItem(
                     asset_id=asset_id,
                     weight=weights[asset_id],
-                    volatility=annualized_volatility(returns, annualization),
-                    expected_annual_return=annualized_expected_return(returns, annualization),
+                    volatility=volatility,
+                    expected_annual_return=expected_return,
                     sharpe=sharpe,
                     sortino=sortino,
+                    capital_market_line_slope=capital_market_line_slope(expected_return, volatility, params.risk_free_annual_rate),
                 )
             )
 
