@@ -1,11 +1,10 @@
 import type {AiExportCatalogCompatibilityResult} from '../catalog/compatibility';
 import {AI_EXPORT_PAGE_FEATURE_LABEL_KEYS, AI_EXPORT_PAGE_LABEL_KEYS, AI_EXPORT_SCHEMA_VERSION, aiExportSelectionKey, isAiExportAnalysisId, type AiExportAnalysisCatalogEntry, type AiExportCompatibleSelection, type AiExportSnapshotResponse} from '../catalog/shared';
 import {renderFencedSection, serializeYaml} from '../serialization';
-import {findAiExportResponseContract, type AiExportFollowUpsResponseContract, type AiExportSectionsResponseContract} from './responseContracts';
+import {findAiExportResponseContract, type AiExportResponseContractTemplate} from './responseContracts';
 import {renderSnapshotDataText, type RenderedSnapshotDataText, type SnapshotFormatDiagnostics, type SnapshotSignalMetric} from './snapshotDataRenderer';
 import {AI_EXPORT_ANALYSIS_POINTER_KEYS, AI_EXPORT_SHORT_TOOL_POINTER_ANALYSES, AI_EXPORT_TOOL_GUIDES, AI_EXPORT_TOOLS_NAV_KEY} from './toolGuides';
 import {
-    AI_EXPORT_ANSWER_FOCUS_INSTRUCTIONS,
     AI_EXPORT_DATA_RECEIVED_KEY,
     AI_EXPORT_DOMAIN_NOTES,
     AI_EXPORT_EXPORT_SCOPE_INSTRUCTIONS,
@@ -13,12 +12,10 @@ import {
     AI_EXPORT_HOW_TO_ANSWER,
     AI_EXPORT_LEGAL_NOTICE,
     AI_EXPORT_LEGAL_NOTICE_TITLE,
-    AI_EXPORT_SHARED_VERIFICATION_INSTRUCTIONS,
     AI_EXPORT_USER_QUESTION_INTRO,
     aiExportReplyInstructions,
     findAiExportAnalysisInstruction,
-    type AiExportSectionsInstructionTemplate,
-    type AiExportTaskInstructionTemplate,
+    type AiExportAnalysisInstructionTemplate,
 } from './sharedInstructions';
 
 export const AI_EXPORT_RESPONSE_LANGUAGE_DISPLAY_NAMES = ['English', 'Italian', 'French', 'Spanish'] as const;
@@ -68,9 +65,6 @@ export interface RenderedAiExportPrompt {
 export type AiExportPromptSectionId =
     | 'export_scope'
     | 'librefolio_tool'
-    | 'analysis_objective'
-    | 'shared_verification_instructions'
-    | 'response_contract'
     | 'task'
     | 'rules_of_reasoning'
     | 'how_to_answer'
@@ -80,7 +74,6 @@ export type AiExportPromptSectionId =
     | 'additional_librefolio_data'
     | 'domain_notes'
     | 'user_question'
-    | 'answer_focus'
     | 'legal_notice'
     | 'response_language'
     | 'reply_instructions';
@@ -153,44 +146,23 @@ function validateSnapshot(input: RenderAiExportPromptInput): void {
     }
 }
 
-type AnalysisTemplates =
-    | {readonly shape: 'sections'; readonly instruction: AiExportSectionsInstructionTemplate; readonly contract: AiExportSectionsResponseContract}
-    | {readonly shape: 'task'; readonly instruction: AiExportTaskInstructionTemplate; readonly contract: AiExportFollowUpsResponseContract};
+interface AnalysisTemplates {
+    readonly instruction: AiExportAnalysisInstructionTemplate;
+    readonly contract: AiExportResponseContractTemplate;
+}
 
-/** The analysis's two templates, of one shape (plan 78, L1): a new-shape task with an old-shape contract, or the reverse, fails closed. */
 function analysisTemplates(entry: AiExportAnalysisCatalogEntry): AnalysisTemplates {
     if (!isAiExportAnalysisId(entry.id)) throw new AiExportPromptRenderError('incompatible_selection', `Unknown analysis id: ${entry.id}`);
-    const instruction = findAiExportAnalysisInstruction(entry.id);
-    const contract = findAiExportResponseContract(entry.id);
-    if (instruction.shape === 'sections' && contract.shape === 'sections') return {shape: 'sections', instruction, contract};
-    if (instruction.shape === 'task' && contract.shape === 'follow_ups') return {shape: 'task', instruction, contract};
-    throw new AiExportPromptRenderError('incompatible_selection', `Analysis ${entry.id} mixes the two template shapes`);
+    return {instruction: findAiExportAnalysisInstruction(entry.id), contract: findAiExportResponseContract(entry.id)};
 }
 
-function renderAnalysisObjective(template: AiExportSectionsInstructionTemplate): string {
-    return ['## Analysis Objective', '', template.objective, '', ...template.steps.map((step, index) => `${index + 1}. ${step}`)].join('\n');
-}
-
-/** The new shape's own instructions (78 L1): «Your Task», then «Rules of Reasoning» closed by the usual follow-ups. */
-function renderTask(template: AiExportTaskInstructionTemplate): string {
+/** The analysis's own instructions (78 L1): «Your Task», then «Rules of Reasoning» closed by the usual follow-ups. */
+function renderTask(template: AiExportAnalysisInstructionTemplate): string {
     return `## Your Task\n\n${template.task}`;
 }
 
-function renderRulesOfReasoning(template: AiExportTaskInstructionTemplate, contract: AiExportFollowUpsResponseContract): string {
+function renderRulesOfReasoning(template: AiExportAnalysisInstructionTemplate, contract: AiExportResponseContractTemplate): string {
     return ['## Rules of Reasoning', '', ...template.rules.map((rule) => `- ${rule}`), '', contract.followUps].join('\n');
-}
-
-function renderVerificationInstructions(): string {
-    return `## Shared Verification Instructions\n\n${AI_EXPORT_SHARED_VERIFICATION_INSTRUCTIONS}`;
-}
-
-function renderResponseContract(contract: AiExportSectionsResponseContract): string {
-    const lines = ['## Response Contract', '', `Contract: ${contract.id} v${contract.version}`, '', 'Use these sections in this exact order:'];
-    for (const [index, contractSection] of contract.sections.entries()) {
-        lines.push(`${index + 1}. **${contractSection.title}**`);
-        for (const requirement of contractSection.requirements) lines.push(`   - ${requirement}`);
-    }
-    return lines.join('\n');
 }
 
 function requiredDirectoryRef(index: number, prefix: 'A' | 'B', target: string): string {
@@ -449,9 +421,8 @@ function renderDomainNotes(snapshot: AiExportSnapshotResponse): string {
 }
 
 /**
- * The user's question (78 L1, both shapes since 78 L2), the thing to answer, safely serialized under a trusted sentence that
- * keeps it from changing the rules. The new shape puts it last, before the response language; the old shape keeps it
- * before its trusted closing.
+ * The user's question (78 L1), the thing to answer, safely serialized under a trusted sentence that keeps it from
+ * changing the rules. It comes last, before the response language.
  */
 function renderUserQuestion(question: string): string {
     const heading = '## User Question\n\n';
@@ -492,11 +463,6 @@ function renderLegalNotice(): string {
     return [`## ${AI_EXPORT_LEGAL_NOTICE_TITLE}`, '', AI_EXPORT_LEGAL_NOTICE].join('\n');
 }
 
-/** Request Analysis' closing instruction (E-24): answer the question from the data, never restate the data. Fixed English. */
-function renderAnswerFocus(): string {
-    return `## Answer Focus\n\n${AI_EXPORT_ANSWER_FOCUS_INSTRUCTIONS}`;
-}
-
 /**
  * Export Data's last word (E-24): data only, already seen in LibreFolio, so the assistant answers only a question the
  * user adds, and otherwise replies with the catalogue's sentence (`AI_EXPORT_DATA_RECEIVED_KEY`), in the interface
@@ -533,42 +499,23 @@ function buildAiExportPrompt(input: RenderAiExportPromptInput, diagnostics: bool
         if (notes && !entry.supports_user_notes) {
             throw new AiExportPromptRenderError('unsupported_user_notes', `Analysis ${entry.id} does not support user notes`);
         }
-        const templates = analysisTemplates(entry);
-        const language = {id: 'response_language' as const, content: `## Response Language\n\nPlease provide your answer in: ${input.responseLanguage}.`};
-        if (templates.shape === 'task') {
-            // The new shape (78 L1): the analysis's task and rules, the two shared blocks, the data, the legal notice, then
-            // the user's question, the thing to answer, and the response language, the prompt's last word
-            sections.push({id: 'task', content: renderTask(templates.instruction)});
-            sections.push({id: 'rules_of_reasoning', content: renderRulesOfReasoning(templates.instruction, templates.contract)});
-            sections.push({id: 'how_to_answer', content: `## How to Answer\n\n${AI_EXPORT_HOW_TO_ANSWER}`});
-            sections.push({id: 'ground_rules', content: `## Ground Rules\n\n${AI_EXPORT_GROUND_RULES}`});
-            sections.push({id: 'snapshot_metadata', content: snapshotMetadata.content});
-            sections.push({id: 'snapshot_data', content: snapshotData.content});
-            sections.push({id: 'additional_librefolio_data', content: renderAdditionalData(input)});
-            // 78 L4a: «Calcolalo in LibreFolio», the tool the analysis sends the user to, after the data it suggests
-            const tool = renderLibreFolioTool(entry, input.compatibility.catalog.analyses, input.translate);
-            if (tool !== null) sections.push({id: 'librefolio_tool', content: tool});
-            sections.push({id: 'domain_notes', content: renderDomainNotes(input.snapshot)});
-            sections.push({id: 'legal_notice', content: renderLegalNotice()});
-            if (notes) sections.push({id: 'user_question', content: renderUserQuestion(notes)});
-            sections.push(language);
-        } else {
-            sections.push({id: 'analysis_objective', content: renderAnalysisObjective(templates.instruction)});
-            sections.push({id: 'shared_verification_instructions', content: renderVerificationInstructions()});
-            sections.push({id: 'response_contract', content: renderResponseContract(templates.contract)});
-            sections.push({id: 'snapshot_metadata', content: snapshotMetadata.content});
-            sections.push({id: 'snapshot_data', content: snapshotData.content});
-            sections.push({id: 'additional_librefolio_data', content: renderAdditionalData(input)});
-            sections.push({id: 'domain_notes', content: renderDomainNotes(input.snapshot)});
-            // 78 L2: the old shape's user text is the User Question too, under its sentence, but it keeps its place before
-            // the trusted closing (Answer Focus, legal notice, language): «the question last» is proven on the new shape only
-            if (notes) sections.push({id: 'user_question', content: renderUserQuestion(notes)});
-            // The trusted closing, after the untrusted user question: the answer focus (E-24), the legal notice, then the response
-            // language, the prompt's last word (J, A9)
-            sections.push({id: 'answer_focus', content: renderAnswerFocus()});
-            sections.push({id: 'legal_notice', content: renderLegalNotice()});
-            sections.push(language);
-        }
+        const {instruction, contract} = analysisTemplates(entry);
+        // The analysis's task and rules, the two shared blocks, the data, the legal notice, then the user's question, the
+        // thing to answer, and the response language, the prompt's last word (J, A9)
+        sections.push({id: 'task', content: renderTask(instruction)});
+        sections.push({id: 'rules_of_reasoning', content: renderRulesOfReasoning(instruction, contract)});
+        sections.push({id: 'how_to_answer', content: `## How to Answer\n\n${AI_EXPORT_HOW_TO_ANSWER}`});
+        sections.push({id: 'ground_rules', content: `## Ground Rules\n\n${AI_EXPORT_GROUND_RULES}`});
+        sections.push({id: 'snapshot_metadata', content: snapshotMetadata.content});
+        sections.push({id: 'snapshot_data', content: snapshotData.content});
+        sections.push({id: 'additional_librefolio_data', content: renderAdditionalData(input)});
+        // 78 L4a: «Calcolalo in LibreFolio», the tool the analysis sends the user to, after the data it suggests
+        const tool = renderLibreFolioTool(entry, input.compatibility.catalog.analyses, input.translate);
+        if (tool !== null) sections.push({id: 'librefolio_tool', content: tool});
+        sections.push({id: 'domain_notes', content: renderDomainNotes(input.snapshot)});
+        sections.push({id: 'legal_notice', content: renderLegalNotice()});
+        if (notes) sections.push({id: 'user_question', content: renderUserQuestion(notes)});
+        sections.push({id: 'response_language', content: `## Response Language\n\nPlease provide your answer in: ${input.responseLanguage}.`});
     } else {
         sections.push({id: 'snapshot_metadata', content: snapshotMetadata.content});
         sections.push({id: 'snapshot_data', content: snapshotData.content});
