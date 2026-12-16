@@ -303,6 +303,15 @@ describe('BackupList — the rows', () => {
         expect(cellOf(jobId(4), 'kind')).toHaveTextContent('backup.list.kind.clear');
     });
 
+    it('a sealed backup with recipients says how many people can open it (CF-7b); one with none keeps the plain «sealed»', async () => {
+        await mountReady([entry(1, {encrypted: true, sealed: true, sealed_recipients: ['age1invented0one', 'age1invented0two']}), entry(2, {encrypted: true, sealed: true, sealed_recipients: []})]);
+
+        // The identity translator renders the key: the count goes in its values, read by the catalogue's plural.
+        expect(cellOf(jobId(1), 'kind')).toHaveTextContent('backup.list.kind.sealedFor');
+        expect(cellOf(jobId(2), 'kind')).toHaveTextContent('backup.list.kind.sealed');
+        expect(cellOf(jobId(2), 'kind')).not.toHaveTextContent('backup.list.kind.sealedFor');
+    });
+
     it('size: a size is written; date: a date is written', async () => {
         await mountReady([entry(3)]);
 

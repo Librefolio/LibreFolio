@@ -325,7 +325,8 @@
       "kind": {
         "clear": "Plain",
         "password": "With password",
-        "sealed": "Sealed"
+        "sealed": "Sealed",
+        "sealedFor": "Sealed · opens for {count, plural, one {# person} other {# people}}"
       },
       "actions": {
         "download": "Download",
