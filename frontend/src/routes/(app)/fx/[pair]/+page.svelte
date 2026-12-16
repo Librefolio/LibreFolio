@@ -70,7 +70,7 @@
     import {fxPairTargets} from '$lib/features/fx/detail/fxDetailCalendarStates';
     import {createFxDetailRollingReturn} from '$lib/features/fx/detail/fxDetailRollingReturn.svelte';
     import FxDetailChartSection from '$lib/features/fx/detail/FxDetailChartSection.svelte';
-    import {forgetFirstDate} from '$lib/stores/firstSeriesDates';
+    import {createAllPeriod, rearmAllPeriod, settleOnDay} from '$lib/stores/allPeriod';
     import {backendRequestFingerprint} from '$lib/features/signals/pageSignalHelpers';
     import {getStart, getEnd, setDateRange, resolveDateSentinel, isMaxSentinel} from '$lib/stores/dateRangeStore.svelte';
     import {COLORS} from '$lib/components/charts/lineChartHelpers';
@@ -131,11 +131,7 @@
         signals: () => signals,
         period: () => ({start: dateStart, end: dateEnd, maxPending: isMaxPending}),
         mounted: () => pageMounted,
-        adoptFirstDay: (day) => {
-            dateStart = day;
-            displayDateStart = day;
-            isMaxPending = false;
-        },
+        adoptFirstDay: (day) => allPeriod.settle(day),
         resolveMaxStart: resolveMaxStartFromChartData,
     });
     const {loadFxSignalDefinitions, loadChartData} = chartLoad;
@@ -172,6 +168,16 @@
     // DateRangePicker, so it's intentionally NOT a pure $derived of dateStart/isMaxPending.
     let displayDateStart = $state(initialIsMaxPending ? 'min' : resolveDateSentinel(initialStart));
     let activePreset: any = $state(initialIsMaxPending ? 'MAX' : null);
+    /** «All» as the shared steps see it (`stores/allPeriod.ts`): the state stays here, the date picker is bound to it. */
+    const allPeriod = createAllPeriod({
+        selected: () => activePreset === 'MAX',
+        pending: () => isMaxPending,
+        write: (pending, start, shown) => {
+            isMaxPending = pending;
+            dateStart = start;
+            displayDateStart = shown;
+        },
+    });
 
     /**
      * Sentinel-aware values for building URLs (own history + cross-page nav
@@ -655,10 +661,7 @@
      * No-op once already resolved or if there's no data yet.
      */
     function resolveMaxStartFromChartData() {
-        if (!isMaxPending || chartData.length === 0) return;
-        dateStart = chartData[0].date;
-        displayDateStart = dateStart;
-        isMaxPending = false;
+        settleOnDay(allPeriod, chartData[0]?.date);
     }
 
     /**
@@ -674,12 +677,8 @@
      * `dataChanged`: false when only the page moved to another pair — the first day already known for it still holds.
      */
     function rearmMaxPendingBeforeReload(dataChanged = true) {
-        if (activePreset !== 'MAX') return;
         // FB-7b: a sync, a catch-up or Refresh may have moved the pair's first day: it is asked again
-        if (dataChanged) forgetFirstDate('fx', data.canonicalSlug);
-        isMaxPending = true;
-        dateStart = resolveDateSentinel('min');
-        displayDateStart = 'min';
+        rearmAllPeriod(allPeriod, 'fx', () => (dataChanged ? [data.canonicalSlug] : []));
     }
 
     async function loadProviders() {

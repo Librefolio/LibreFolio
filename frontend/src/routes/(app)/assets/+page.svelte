@@ -83,7 +83,7 @@
     import {assetRangeDelta, rangeKey, rangeStartFor, type RangeDelta} from '$lib/utils/rangeChange';
     import {backendRequestFingerprint} from '$lib/features/signals/pageSignalHelpers';
     import {forgetCalendarConversions} from '$lib/features/signals/calendarReturnAnswers';
-    import {firstDateOf, forgetFirstDate, isFirstDateKnown, rememberFirstDate, rememberNoSeries} from '$lib/stores/firstSeriesDates';
+    import {createAllPeriod, rearmAllPeriod, settleOnKnownDays, settleOnListedDays} from '$lib/stores/allPeriod';
     import {invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
     import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
     import {defaultDisplayCurrency} from '$lib/stores/app/settings';
@@ -237,6 +237,16 @@
     // DateRangePicker, so it's intentionally NOT a pure $derived of dateStart/isMaxPending.
     let displayDateStart = $state(initialIsMaxPending ? 'min' : resolveDateSentinel(getStart()));
     let activePreset: any = $state(initialIsMaxPending ? 'MAX' : null);
+    /** «All» as the shared steps see it (`stores/allPeriod.ts`): the state stays here, the date picker is bound to it. */
+    const allPeriod = createAllPeriod({
+        selected: () => activePreset === 'MAX',
+        pending: () => isMaxPending,
+        write: (pending, start, shown) => {
+            isMaxPending = pending;
+            dateStart = start;
+            displayDateStart = shown;
+        },
+    });
     /** Mirrors the DateRangePicker's own effective 2-row max-width, so the Center filters block
      *  below it can be capped to the SAME pixel value when filtersStacked (matches the
      *  established dashboard/brokerDetail/fxList "giustificata" pattern). MUST start
@@ -725,18 +735,9 @@
     }
 
     function resolveMaxStartFromAssets() {
-        if (!isMaxPending) return;
-        const firstDates = assets.map((a) => firstDayOf(a)).filter((d): d is string => !!d);
-        if (firstDates.length === 0) return;
-        // FB-7b: each asset's first day is kept for the session, so the next «All» starts from a real day, from the cache
-        for (const asset of assets) {
-            const first = firstDayOf(asset);
-            if (first) rememberFirstDate('asset', asset.id, first);
-            else if (!asset.loadingPrices) rememberNoSeries('asset', asset.id);
-        }
-        dateStart = firstDates.reduce((min, d) => (d < min ? d : min));
-        displayDateStart = dateStart;
-        isMaxPending = false;
+        // No store is marked here, unlike the FX list: the prices read from `min` are already filed under the range «All» settles
+        // on (`filedStart`, `assetListPrices.ts`), so an asset that starts later is not asked again
+        settleOnListedDays(allPeriod, 'asset', () => assets.map((asset) => ({id: asset.id, firstDay: firstDayOf(asset), loading: asset.loadingPrices})));
     }
 
     /**
@@ -744,13 +745,7 @@
      * them, as a real day, and the cards are asked (and cached) from it, never from the `min` sentinel again.
      */
     function adoptKnownFirstDays() {
-        if (!isMaxPending || assets.length === 0) return;
-        if (assets.some((asset) => !isFirstDateKnown('asset', asset.id))) return;
-        const days = assets.map((asset) => firstDateOf('asset', asset.id)).filter((day): day is string => day !== undefined);
-        if (days.length === 0) return;
-        dateStart = days.reduce((min, day) => (day < min ? day : min));
-        displayDateStart = dateStart;
-        isMaxPending = false;
+        settleOnKnownDays(allPeriod, 'asset', () => assets.map((asset) => asset.id));
     }
 
     /**
@@ -764,12 +759,8 @@
      * earliest date once the fresh (wide) query returns.
      */
     function rearmMaxPendingBeforeReload() {
-        if (activePreset !== 'MAX') return;
         // FB-7b: a sync, a refresh or a merge may have moved an asset's first day: the listed ones are asked again
-        for (const asset of assets) forgetFirstDate('asset', asset.id);
-        isMaxPending = true;
-        dateStart = resolveDateSentinel('min');
-        displayDateStart = 'min';
+        rearmAllPeriod(allPeriod, 'asset', () => assets.map((asset) => asset.id));
     }
 
     /**
