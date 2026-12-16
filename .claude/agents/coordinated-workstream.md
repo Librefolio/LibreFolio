@@ -161,28 +161,32 @@ lsof -nP -iTCP:<YOUR_PORT> -sTCP:LISTEN
 Your lane keeps your data apart from the others, not your CPU: many sessions run on the
 same laptop.
 
-- **Run what you touched, never the whole** (developer decision, 11/11/2026). A checkpoint carries the suites of the
-  files you changed and their direct neighbours: the runner actions for those files, Vitest of those files, the E2E of
-  the pages you touched, `front check` after a move. Never `all-backend`, `all-frontend` or a whole category: the
-  coordinator runs the full suites on the merged result, once enough changes have piled up across subsystems. A red
-  found after the merge is fixed then.
-- **Your checkpoint is light; the coordinator's train is the heavy test** (developer decision, 02/12/2026). A lot no
-  longer queues its own heavy verification: the coordinator merges every ready lot into a train and runs one macro test
-  when the heavy lock frees, then sends each red to the lane that owns the files.
-  - You still prove red-then-green: the new test fails before the code and passes after, with single-file pytest or a
-    single Vitest file (`--maxWorkers=1`), outside the lock.
-  - Outside the lock you run only light checks: ruff/black, Prettier, `git diff --check`, `i18n check`, JSON validity,
-    `check-orphans` when you add a test file.
-  - No `front check`, wide Vitest, E2E or gallery per lot. Write in the note the E2E actions and gallery sections the
-    train must run for your lot.
+- **Your checkpoint is light; the coordinator's train is the heavy test** (developer decisions, 11/11 and 02/12/2026,
+  restated 16/12/2026 after lanes filled the heavy queue with per-lot runs). The heavy lock belongs to the trains: the
+  coordinator merges every ready lot into an integration branch (`claude/r15-trainN`) and runs one macro test on it,
+  then sends each red to the lane that owns the files.
+  - **What you run, outside the lock, while the 1-minute load (`cut -d' ' -f1 /proc/loadavg`) is below 50:**
+    - red-then-green on single files: one pytest file without the server, or one Vitest file with `--maxWorkers=1`
+      (a handful of files, still `--maxWorkers=1`, when a move touches several);
+    - the light checks: ruff/black, Prettier, `git diff --check`, `i18n check`, JSON validity, `check-orphans` when you
+      add a test file, `api sync` when you change the API.
+  - **What you never run for a lot, with or without the lock:** `front check`, `check:e2e`, the `*.gate.test.ts` and
+    `src/lib/utils/privacy` sweep, Vitest of a folder or wider, a runner category, `all-backend` / `all-frontend`,
+    API or E2E suites, the gallery. Write in the note which of these the train must run for your lot (E2E actions,
+    API files, gallery sections). A brief that asks for them per lot is wrong: point it out to the coordinator.
+  - **The only reasons to take the heavy lock** (`~/.cache/librefolio-test-tmp/heavy.sh`), one file or one spec at a
+    time:
+    - a red-then-green that needs the server: one API test file, or one E2E spec you are writing or debugging
+      (`--workers 1`);
+    - photos for a mockup;
+    - a run the coordinator asked for by name (a dependency update, a real-data probe).
+  - Docs runs (`mkdocs build`, `check-links`, `translate-validate`) take their own lock through
+    `~/.cache/librefolio-test-tmp/docs.sh`, never the heavy one.
+  - **Never queue a light run under the heavy lock**, not even while a train is running: the queue then holds you
+    for hours behind the train. If the load is above 50, wait for it to drop, and keep writing code meanwhile.
+    (This replaces the 04/12/2026 rule that sent `tsc` and single-file Vitest under the lock during a train.)
+  - If a lock wait passes one hour, tell the coordinator; do not wait in silence.
   - Deliver «CHECKPOINT READY (light)». A red the train finds comes back to you with the log; fix it as a small lot.
-  - Exceptions, under the lock: an E2E you need to develop or debug a behaviour, and photos for a mockup.
-- **The heavy lock is for the server.** A targeted run that starts the shared backend or Playwright goes under
-  `flock /tmp/librefolio-heavy.lock`; pure pytest and Vitest do not. Docs runs (`mkdocs build`, `check-links`,
-  `translate-validate`) take their own lock, `/tmp/librefolio-docs.lock`, one at a time. The gallery still needs a slot from
-  the coordinator, with a cut-off time. If a wait passes one hour, tell the coordinator.
-- **Light checks wait for the load.** `front check`, single test files, linters and docs
-  builds run only while the 1-minute load (`cut -d' ' -f1 /proc/loadavg`) is below 50.
 - **A timeout under load is not yet a verdict.** Use `test-triage` and re-run alone at
   normal load before calling a red product or flaky.
 - Keep scripts and logs in your session folder, not `/tmp`: a reboot wipes `/tmp`.
