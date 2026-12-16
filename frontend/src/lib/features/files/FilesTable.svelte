@@ -9,6 +9,7 @@
   - Use onFiltersChange to sync filter changes back to URL
 -->
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
     import {onDestroy, onMount, untrack} from 'svelte';
     import {t} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
@@ -350,8 +351,7 @@
         // 'error' is a common concept, use common.error
         if (status === 'error') return $t('common.error');
         const key = `fileStatus.${status}`;
-        const translated = $t(key);
-        return translated !== key ? translated : status.charAt(0).toUpperCase() + status.slice(1);
+        return translateOr($t, key, status.charAt(0).toUpperCase() + status.slice(1));
     }
 
     function getBadgeVariant(status: string): 'default' | 'success' | 'warning' | 'error' | 'info' {
