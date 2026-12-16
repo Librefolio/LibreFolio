@@ -1301,3 +1301,29 @@ describe('ExposureTable — compact numbers, whole copies (DF-8h)', () => {
         expect(copy(cell('price'))).toBe('0.000003457312');
     });
 });
+
+// =============================================================================
+// Pointing: the charts below follow the row (the rules are `rowPointing.ts`'s, shared with the Period table)
+// =============================================================================
+
+describe('ExposureTable — pointing at a row (`onPoint`)', () => {
+    const cell = (assetId: number, brokerId: number) => rowEl(assetId, brokerId).querySelector('td')!;
+
+    it('the mouse on a row points at its position, leaving the table and the table going away at nothing', async () => {
+        const onPoint = vi.fn();
+        const view = render(ExposureTable, {holdings: [holding(11, 1, {yieldOnCost: noIncomeYieldOnCost()})], navAmount: 1000, displayCurrency: 'EUR', onPoint});
+        await waitFor(() => expect(rowEl(11, 1)).toBeInTheDocument());
+
+        await fireEvent.pointerOver(cell(11, 1), {pointerType: 'touch'});
+        expect(onPoint).not.toHaveBeenCalled();
+
+        await fireEvent.pointerOver(cell(11, 1), {pointerType: 'mouse'});
+        expect(onPoint).toHaveBeenLastCalledWith({key: '11-1', assetId: 11, assetName: expect.any(String)});
+        await fireEvent.pointerLeave(screen.getByTestId('exposure-table'), {pointerType: 'mouse'});
+        expect(onPoint).toHaveBeenLastCalledWith(null);
+
+        await fireEvent.pointerOver(cell(11, 1), {pointerType: 'mouse'});
+        view.unmount();
+        expect(onPoint).toHaveBeenLastCalledWith(null);
+    });
+});

@@ -30,7 +30,7 @@ Lesquelles de vos positions ont fait mieux que le portefeuille, et lesquelles on
 - **Un symbole d'avertissement** signale un prix ou un taux de change manquant ; la ligne ignore ces jours.
 - **Les couleurs** sont celles de l'actif, comme dans le camembert d'allocation à côté du graphique. Deux courtiers détenant le même actif partagent la couleur : la première ligne est pleine, l'autre en pointillés. En [Global](index.md#global-or-broker), l'actif n'a qu'une seule ligne.
 - **L'encadré qui suit le curseur** liste toutes les lignes tracées ce jour-là.
-- **Pointez une ligne** du tableau dans la vue **Période**, avec la souris ou la touche Tab : sa part s'illumine
+- **Pointez une ligne** du tableau, dans l'une ou l'autre vue, avec la souris ou la touche Tab : sa part s'illumine
   dans le camembert et, si sa courbe est tracée, elle ressort tandis que les autres s'estompent.
 
 ??? info "📐 Pourquoi la ligne du portefeuille peut différer des positions"

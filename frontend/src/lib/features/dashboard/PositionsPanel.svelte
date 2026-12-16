@@ -42,7 +42,8 @@
 
     import ExposureTable from './ExposureTable.svelte';
     import ExposureTreemap from './ExposureTreemap.svelte';
-    import ContributionTable, {type PointedPosition} from './ContributionTable.svelte';
+    import ContributionTable from './ContributionTable.svelte';
+    import type {PointedPosition} from './rowPointing';
     import OtherPeriodEffectsTable from './OtherPeriodEffectsTable.svelte';
     import PerformanceChart from './PerformanceChart.svelte';
     import PositionsReturnChart from './PositionsReturnChart.svelte';
@@ -251,7 +252,7 @@
         setUserStorage(CHART_VIEW_KEY, view);
     }
 
-    /** The performance table's row the user points at: its line stands out in the chart and its slice in the pie. */
+    /** The row of the table above the user points at, Holdings or Period: its line stands out in the chart and its slice in the pie. */
     let pointedPosition = $state<PointedPosition | null>(null);
     let pointedSlice = $derived(pointedPosition ? {name: pointedPosition.assetName, id: pointedPosition.assetId} : null);
 
@@ -478,7 +479,7 @@
     {:else}
         <div class="flex-1 {visualMode === 'table' ? 'overflow-x-auto' : ''}">
             {#if semanticMode === 'holdings' && visualMode === 'table'}
-                <ExposureTable bind:this={exposureTableComponent} {holdings} {soldPositions} {displayCurrency} {brokers} {onAnalyze} {analyzedAssetId} selectable {selectedKeys} onSelectionChange={handleSelectionChange} />
+                <ExposureTable bind:this={exposureTableComponent} {holdings} {soldPositions} {displayCurrency} {brokers} {onAnalyze} {analyzedAssetId} selectable {selectedKeys} onSelectionChange={handleSelectionChange} onPoint={(row) => (pointedPosition = row)} />
                 {@render chartSection()}
             {:else if semanticMode === 'holdings' && visualMode === 'map'}
                 <ExposureTreemap {holdings} {holdingGroups} {displayCurrency} {onAnalyze} {globalView} />

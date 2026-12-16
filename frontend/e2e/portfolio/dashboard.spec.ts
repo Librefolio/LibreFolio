@@ -2459,10 +2459,24 @@ test.describe('Dashboard: the return chart of the positions on real data (Y5-2, 
         await login(page, TEST_USER);
     });
 
-    test('a row of the Period table, under the mouse or the keyboard’s focus, lights its line and its slice', async ({page}) => {
+    test('a row of the Holdings or of the Period table, under the mouse or the keyboard’s focus, lights its line and its slice', async ({page}) => {
         const chart = await openHoldingsChart(page);
         const [held] = await holdingRowIds(page);
         const [assetId, brokerId] = held.split('-');
+        const section = page.getByTestId('positions-chart-section');
+        const litLine = chart.getByTestId('positions-chart-canvas');
+        const litSlice = section.getByTestId('allocation-now-chart').locator('[data-pointed]');
+
+        // Holdings: the ticked row under the mouse.
+        await setRowTicked(page, held, true);
+        await expect(page.getByTestId(`positions-chart-legend-${held}`), 'its line is drawn').toBeVisible({timeout: 30_000});
+        await page.locator(`tr[data-row-id="${held}"]`).hover();
+        await expect(litLine).toHaveAttribute('data-pointed-line', held);
+        await expect(litSlice).toHaveAttribute('data-pointed', assetId);
+        await page.getByTestId('positions-header').hover();
+        await expect(litSlice).toHaveCount(0);
+
+        // Period: the same row of the other table, ticked already.
         await page.getByTestId('positions-toggle-performance').click();
         // A row summed over its brokers (broker 0 in the Holdings ids) is `all` in the Period table.
         const rowId = `pos-${brokerId === '0' ? 'all' : brokerId}-${assetId}`;
@@ -2470,9 +2484,6 @@ test.describe('Dashboard: the return chart of the positions on real data (Y5-2, 
         await setRowTicked(page, rowId, true);
         await expect(page.getByTestId(`positions-chart-legend-${held}`), 'its line is drawn').toBeVisible({timeout: 30_000});
 
-        const section = page.getByTestId('positions-chart-section');
-        const litLine = chart.getByTestId('positions-chart-canvas');
-        const litSlice = section.getByTestId('allocation-now-chart').locator('[data-pointed]');
         const row = page.locator(`tr[data-row-id="${rowId}"]`);
         await row.hover();
         await expect(litLine).toHaveAttribute('data-pointed-line', held);
