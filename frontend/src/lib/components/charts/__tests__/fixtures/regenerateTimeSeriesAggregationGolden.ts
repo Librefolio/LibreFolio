@@ -25,10 +25,24 @@
 
 import {execFileSync} from 'node:child_process';
 import {readFileSync, writeFileSync} from 'node:fs';
+import {registerHooks} from 'node:module';
 import process from 'node:process';
 import {fileURLToPath} from 'node:url';
 
-import {canonicalStringify, captureGoldenCorpus, goldenDigest, type EncodedValue, type GoldenEntries} from './timeSeriesAggregationGoldenCases.ts';
+import type {EncodedValue, GoldenEntries} from './timeSeriesAggregationGoldenCases.ts';
+
+// Plain `node` knows nothing of SvelteKit's `$lib` alias, which the module under record imports through. The hook must
+// be in place before that module is loaded, hence the dynamic import below it.
+const LIB = new URL('../../../../', import.meta.url);
+registerHooks({
+    resolve(specifier, context, nextResolve) {
+        return nextResolve(specifier.startsWith('$lib/') ? new URL(`${specifier.slice('$lib/'.length)}.ts`, LIB).href : specifier, context);
+    },
+});
+
+const {canonicalStringify, captureGoldenCorpus, goldenDigest} = await import('./timeSeriesAggregationGoldenCases.ts');
+
+const PRETTIER = fileURLToPath(new URL('../../../../../../node_modules/.bin/prettier', import.meta.url));
 
 const GOLDEN_PATH = fileURLToPath(new URL('./timeSeriesAggregation.golden.v1.json', import.meta.url));
 
@@ -149,14 +163,14 @@ function main(): void {
 
     let formatted = false;
     try {
-        execFileSync('npx', ['prettier', '--write', GOLDEN_PATH], {stdio: 'ignore'});
+        execFileSync(PRETTIER, ['--write', GOLDEN_PATH], {stdio: 'ignore'});
         formatted = true;
     } catch {
         formatted = false;
     }
 
     console.log(`Wrote ${GOLDEN_PATH}`);
-    if (!formatted) console.log('WARNING: prettier could not be run. Run `npx prettier --write` on that file before committing.');
+    if (!formatted) console.log('WARNING: prettier could not be run. Run `npm run format` before committing.');
     console.log('');
     console.log('The suite is RED until you do this by hand, which is the point:');
     console.log(`  set GOLDEN_DIGEST in timeSeriesAggregationGolden.test.ts to: ${digest}`);
