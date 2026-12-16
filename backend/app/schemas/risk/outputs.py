@@ -566,6 +566,12 @@ class RiskSimulationOutput(StrictModel):
         None,
         description="Sample size the drift was estimated from, so the factor can be read as a consequence rather than a verdict.",
     )
+    # The factor applied to the terminal median, (1 + p50) / factor − 1 and (1 + p50) × factor − 1, and whether it alone
+    # spans more than the band, factor > (1 + p95) / (1 + p05). None without a factor.
+    # `ge`, not `gt`: with a large factor the low end rounds to exactly −1 (−100 %), which the page shows as such.
+    drift_uncertainty_low: Optional[FiniteFloat] = Field(None, ge=-1)
+    drift_uncertainty_high: Optional[FiniteFloat] = Field(None, gt=-1)
+    drift_uncertainty_exceeds_band: Optional[bool] = None
     # RN-16 (developer's Q5 a): `path_count` is the count the simulation ran, the largest power of two that fits when
     # the request did not; this is the one asked for.
     requested_path_count: Optional[PositiveInt] = Field(None, description="The path count asked for; `path_count` is the one run, lower when the request did not fit the budget.")
@@ -600,6 +606,9 @@ class RiskSimulationOutput(StrictModel):
         """A factor without its sample size is a number nobody can argue with."""
         if (self.drift_uncertainty_factor is None) != (self.drift_uncertainty_observations is None):
             raise ValueError("drift uncertainty must disclose both the factor and the observation count")
+        applied = (self.drift_uncertainty_low, self.drift_uncertainty_high, self.drift_uncertainty_exceeds_band)
+        if self.drift_uncertainty_factor is None and any(value is not None for value in applied):
+            raise ValueError("drift uncertainty cannot be applied without its factor")
         return self
 
     @model_validator(mode="after")

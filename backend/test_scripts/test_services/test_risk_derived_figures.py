@@ -30,6 +30,13 @@ Part 3 — ``stress`` (L4, the scenarios):
 * on a replay with nothing left, the error's ``details["excluded_weight_total"]``: the sum of the weights it lists, as
   the audit's ``excluded_weight_total`` when the replay runs (``replayExclusions``); None when it lists none.
 
+Part 4a — ``simulation`` (L4): the drift's own uncertainty applied to the cone's median (``driftUncertainty.ts``):
+
+* ``drift_uncertainty_low`` = (1 + p50) / factor − 1 and ``drift_uncertainty_high`` = (1 + p50) × factor − 1, on the
+  terminal band point;
+* ``drift_uncertainty_exceeds_band``: whether the factor alone spans more than the band, factor > (1 + p95) / (1 + p05);
+* all three None without a factor.
+
 Red before the change: the fields do not exist (AttributeError), and the versions are the old ones.
 
 Pure: the analytics run on an in-memory context; no database, no server, no network.
@@ -39,16 +46,21 @@ from __future__ import annotations
 
 import math
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
+from pydantic import ValidationError
 
+from backend.app.schemas.risk.outputs import RiskSimulationOutput
 from backend.app.schemas.risk.scenarios import RiskScenarioDimension
 from backend.app.schemas.risk.vocabulary import RiskHistoricalReplayExclusionReason as Reason
 from backend.app.schemas.risk.vocabulary import RiskMode, RiskScopeKind, RiskStressMethod
 from backend.app.services.risk import acquired
 from backend.app.services.risk.base import RiskAssetClassification, RiskUnavailableError
+from backend.app.services.risk.quant import estimation
 from backend.app.services.risk_plugins.asset_risk_return.plugin import AssetRiskReturnAnalytic, AssetRiskReturnParams
 from backend.app.services.risk_plugins.risk_contribution.plugin import RiskContributionAnalytic, RiskContributionParams
+from backend.app.services.risk_plugins.simulation import plugin as simulation_plugin
 from backend.app.services.risk_plugins.stress.plugin import StressAnalytic, StressParams
 from backend.test_scripts.test_services.test_risk_analytics import (
     NOTHING_LEFT_REASONS,
@@ -188,8 +200,72 @@ class TestNothingLeftExcludedWeight:
         assert details["excluded_weight_total"] == total
 
 
+def _simulation_payload() -> dict:
+    """The smallest simulation output the schema accepts: a two-day block bootstrap."""
+    return {
+        "process": "block_bootstrap",
+        "sampling_method": "mc",
+        "horizon_days": 1,
+        "path_count": 1024,
+        "block_length_days": 1,
+        "drift_estimator": "empirical_resampled",
+        "covariance_estimator": "not_estimated_joint_resampling",
+        "aggregation_policy": "current_buy_and_hold",
+        "percentile_bands": [{"day": 0, "p05": 0.0, "p50": 0.0, "p95": 0.0}, {"day": 1, "p05": -0.2, "p50": 0.1, "p95": 0.6}],
+        "terminal_mean_return": 0.1,
+        "terminal_volatility": 0.2,
+        "probability_of_loss": 0.3,
+    }
+
+
+class TestDriftUncertaintyInterval:
+    def test_the_interval_is_the_median_divided_and_multiplied_by_the_factor(self):
+        low, high, exceeds = estimation.drift_uncertainty_interval(1.25, p05=-0.2, p50=0.0, p95=0.6)
+        assert (low, high) == (1.0 / 1.25 - 1, 1.0 * 1.25 - 1)
+        assert exceeds is False, "1.25 < 1.6 / 0.8 = 2: the band is wider"
+
+    def test_a_huge_factor_takes_the_low_end_to_minus_one_and_the_output_holds_it(self):
+        """(1 + p50) / 1e20 − 1 rounds to exactly −1: the page reads −100 %, the schema must not refuse the simulation."""
+        low, _, exceeds = estimation.drift_uncertainty_interval(1e20, p05=-0.2, p50=0.1, p95=0.6)
+        assert (low, exceeds) == (-1.0, True)
+        output = RiskSimulationOutput.model_validate({**_simulation_payload(), "drift_uncertainty_factor": 1e20, "drift_uncertainty_observations": 5, "drift_uncertainty_low": low})
+        assert output.drift_uncertainty_low == -1.0
+
+    def test_the_interval_needs_its_factor(self):
+        with pytest.raises(ValidationError, match="without its factor"):
+            RiskSimulationOutput.model_validate({**_simulation_payload(), "drift_uncertainty_exceeds_band": False})
+
+    @pytest.mark.parametrize(("factor", "exceeds"), [(1.0, False), (1.99, False), (2.0, False), (2.01, True)])
+    def test_the_factor_exceeds_the_band_only_above_its_span(self, factor, exceeds):
+        """Strictly above (1 + p95) / (1 + p05): the browser's comparison, no threshold of its own."""
+        assert estimation.drift_uncertainty_interval(factor, p05=-0.2, p50=0.1, p95=0.6)[2] is exceeds
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("factor", [1.3, None])
+    async def test_the_simulation_publishes_the_interval_on_its_terminal_point(self, monkeypatch, factor):
+        """The plugin applies the interval to the last band point; without a factor, nothing."""
+        bands = ([0.0, -0.1, -0.2], [0.0, 0.05, 0.1], [0.0, 0.2, 0.4])
+
+        async def fake_run(request, *, algorithm_version):
+            result = SimpleNamespace(percentile_paths=bands, block_length_days=1, regime_declared_days=None, regime_applied_days=None, terminal_mean_return=0.1, terminal_volatility=0.2, probability_of_loss=0.3)
+            return result, False, None
+
+        monkeypatch.setattr(simulation_plugin, "run_simulation", fake_run)
+        monkeypatch.setattr(simulation_plugin.SimulationAnalytic, "_drift_uncertainty", staticmethod(lambda *args: (factor, 19) if factor else None))
+        context = make_context({1: [0.01, -0.005] * 10}, scope_kind=RiskScopeKind.ASSET, scope_asset_ids=(1,), mode=RiskMode.CURRENT_COMPOSITION)
+        params = simulation_plugin.SimulationParams(horizon_days=2, path_count=1024, block_length_days=1)
+        output = (await simulation_plugin.SimulationAnalytic().execute(params, context)).output
+        if factor is None:
+            assert (output.drift_uncertainty_low, output.drift_uncertainty_high, output.drift_uncertainty_exceeds_band) == (None, None, None)
+            return
+        assert (output.drift_uncertainty_low, output.drift_uncertainty_high) == (1.1 / 1.3 - 1, 1.1 * 1.3 - 1)
+        assert output.drift_uncertainty_exceeds_band is False, "1.3 < 1.4 / 0.8 = 1.75"
+        assert {"drift_uncertainty_low", "drift_uncertainty_high", "drift_uncertainty_exceeds_band"} <= set(output.model_dump(mode="json"))
+
+
 def test_the_versions_move_with_the_payload():
     """A cached result without the new fields is not served again: results and worker caches key on the version."""
+    assert simulation_plugin.SimulationAnalytic.algorithm_version == "5.1.0-bootstrap-quantlib-1.43"
     assert StressAnalytic.algorithm_version == "3.1.0"
     assert RiskContributionAnalytic.algorithm_version == "1.5.0"
     assert AssetRiskReturnAnalytic.algorithm_version == "1.3.0"
