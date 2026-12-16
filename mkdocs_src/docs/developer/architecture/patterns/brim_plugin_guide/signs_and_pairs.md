@@ -241,12 +241,23 @@ both legs have the same sign), with the leg that receives shown as its **To** an
 !!! example "A conversion of 1,000 USD"
 
     The plugin emits −1,000.00 USD and +900.00 EUR with one `link_uuid`. The wizard shows one row: **From**
-    −1,000.00 USD, **To** +900.00 EUR, and the chip `USD → EUR @ 0.9`, computed from the two amounts.
+    −1,000.00 USD, **To** +900.00 EUR, and the chip `USD → EUR @ 0.90`: the parse computed the rate, 0.9, from the
+    two amounts, and the table shows it compact.
 
 - **The receiving leg is not a row of its own** (`pairs.hidden`, `step4Rows`).
 - **The cash cell** (`data-testid="import-tx-pair-cash"`) holds a **From** line and a **To** line in the bulk editor's
-  markup (`renderFromToHtml`, `features/transactions/fromToCellHtml.ts`), then a chip such as `USD → EUR @ 0.8554`
-  (`features/fx/FxImpliedRateBadge.svelte`: `|to| / |from|`; its tooltip asks for the day's market rate when it opens).
+  markup (`renderFromToHtml`, `features/transactions/fromToCellHtml.ts`), then the chip of the rate, such as
+  `USD → EUR @ 0.86` (`features/fx/FxImpliedRateBadge.svelte`, the same chip as the form's and the bulk editor's).
+    - **The rate is the parse's, never divided in the browser.** The parse answers `pair_rates`, one entry per linked
+      pair: `link_uuid`, `from_currency` (the paying leg; the first leg when both pay or both receive), `to_currency`
+      and `implied_rate`, `|to| / |from|` at 15 significant digits half-even (`fx_rates.implied_rate`,
+      `services/brim/pair_rates.py`). The cell finds the entry by the row's file and `link_uuid`
+      (`parsedPairRate`, `pairCellHtml.ts`), and shows it only when its currencies are the cell's From and To; the
+      chip keeps every digit in `data-rate` and to copy.
+    - **Its tooltip** shows the rate with every digit, the market rate of the day, the spread and ⚠️ when the market
+      rate is older than the day. The market rate is asked only when the tooltip opens, once per pair and day
+      (`fx/fxMarketLookup.ts`, the bulk editor's key `BASE-QUOTE-DATE`); until it arrives the tooltip says it is
+      loading.
 - **Selecting the row selects both legs** (`setPairSelected`): its tick shows the pair as selected only when both legs
   are, and select all, deselect all and select visible move both legs too.
 - **Only complete pairs reach the bulk editor**, each with a fresh `link_uuid`, the same for both legs
