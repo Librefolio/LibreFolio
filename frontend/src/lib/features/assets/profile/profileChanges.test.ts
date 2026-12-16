@@ -26,14 +26,11 @@ function change(fields: Partial<ProfileChange>): ProfileChange {
         previous: null,
         has_previous: false,
         source: 'justetf',
-        user_id: null,
         user_name: null,
         user_avatar_url: null,
         read_on: '2026-11-08',
         source_date: null,
-        created_at: '2026-11-08T10:00:00Z',
         previous_source: null,
-        previous_user_id: null,
         previous_user_name: null,
         previous_read_on: null,
         previous_source_date: null,
@@ -44,7 +41,7 @@ function change(fields: Partial<ProfileChange>): ProfileChange {
 describe('changeKind', () => {
     it('names the first value of a voice by who gave it', () => {
         expect(changeKind(change({}), TER)).toBe('first');
-        expect(changeKind(change({source: 'user', user_id: 3}), TER)).toBe('firstByHand');
+        expect(changeKind(change({source: 'user'}), TER)).toBe('firstByHand');
         expect(changeKind(change({source: 'legacy'}), TER)).toBe('firstLegacy');
     });
 
@@ -54,7 +51,7 @@ describe('changeKind', () => {
     });
 
     it('never says «from» an empty value: a voice written again after it was emptied', () => {
-        expect(changeKind(change({source: 'user', user_id: 3, has_previous: true, previous: null, value: '0.0012', previous_source: 'user'}), TER)).toBe('firstByHand');
+        expect(changeKind(change({source: 'user', has_previous: true, previous: null, value: '0.0012', previous_source: 'user'}), TER)).toBe('firstByHand');
         expect(changeKind(change({has_previous: true, previous: null, value: '0.0014', previous_source: 'user'}), TER)).toBe('refilled');
         expect(changeKind(change({has_previous: true, previous: null, value: '0.0014', previous_source: 'justetf'}), TER)).toBe('refilled');
     });

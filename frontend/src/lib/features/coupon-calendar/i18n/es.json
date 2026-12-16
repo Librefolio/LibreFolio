@@ -22,10 +22,7 @@
       "coupons": "Cupones"
     },
     "rate": "{rate} anual",
-    "from": "Desde",
-    "to": "Hasta",
     "columns": {
-      "date": "Fecha",
       "days": "Días",
       "period": "Periodo",
       "per100": "Por 100",
@@ -47,9 +44,6 @@
       "notKnown": "desconocido"
     },
     "legend": {
-      "paid": "pagado",
-      "expected": "esperado",
-      "unknown": "por fijar",
       "maturity": "vencimiento",
       "period": "el periodo de la página",
       "click": "clic en una marca: resalta su fila"
@@ -73,8 +67,7 @@
       "columns": {
         "bond": "Bono",
         "nominal": "Tu nominal",
-        "expected": "Esperado, bruto",
-        "collected": "Cobrado"
+        "expected": "Esperado, bruto"
       },
       "net": "neto",
       "state": {
@@ -87,7 +80,6 @@
         "collected": "cobrado",
         "expected": "esperado",
         "unknown": "un cupón aún por fijar",
-        "notRecorded": "no registrado",
         "held": "mientras la tienes",
         "clickMonth": "clic en un mes: se resaltan sus filas",
         "clickTick": "clic en una marca: se resalta su fila"

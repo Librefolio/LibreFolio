@@ -9551,6 +9551,7 @@ test.describe('Asset detail — the price summary shows the backend’s Δ over 
         await expect(summary.price, 'the summary shows the last close of the range').toBeVisible();
         await expect(summary.percent, 'change_ratio 0.4242, as a percent').toHaveText(percentShown(SERIES.percent), {timeout: 10_000});
         await expect(summary.abs, 'change_abs 12.34').toHaveText(absShown(SERIES.abs), {timeout: 10_000});
+        await expect(summary.percent, 'the day the answer measures from (CF-2)').toHaveAttribute('data-reference-date', /^\d{4}-\d{2}-\d{2}$/);
     });
 
     test('X-R59 an asset without a provider: the summary shows the series Δ, and none once a Refresh is answered with a range_change all null', async ({page}) => {

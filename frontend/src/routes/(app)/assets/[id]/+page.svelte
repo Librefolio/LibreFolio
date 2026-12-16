@@ -2228,6 +2228,7 @@
                     {lastPrice}
                     {deltaPercent}
                     {deltaAbs}
+                    rangeReferenceDate={summaryDelta.referenceDate ?? null}
                     bind:displayCurrency
                     assetCurrency={assetInfo.currency}
                     {layoutMode}

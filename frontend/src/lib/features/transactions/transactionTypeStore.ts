@@ -227,6 +227,17 @@ export function getEventTypeEmoji(type: string | null | undefined): string {
     return '📌';
 }
 
+/**
+ * The event types a transaction of this type can link, in the server's order: `EventTypeMetadata.compatible_tx_types` of
+ * `GET /transactions/types` read the other way, the one table that says it. Empty for a type that links no event, and
+ * before the types are loaded (read `typesVersion` where the answer must follow the load).
+ */
+export function getEventTypesForTx(txType: string | null | undefined): string[] {
+    const code = (txType ?? '').toUpperCase();
+    if (!_cache) return [];
+    return _cache.event_types.filter((event) => event.compatible_tx_types.includes(code)).map((event) => event.code);
+}
+
 /** Types NOT requiring the pair-wizard — selectable in bulk modal / form. */
 export function getStandaloneTypes(): TransactionTypeCode[] {
     return TX_TYPES.filter((t) => !getTypeRule(t).requiresPair);

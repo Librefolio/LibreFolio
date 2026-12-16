@@ -22,10 +22,7 @@
       "coupons": "Coupons"
     },
     "rate": "{rate} par an",
-    "from": "Du",
-    "to": "Au",
     "columns": {
-      "date": "Date",
       "days": "Jours",
       "period": "Période",
       "per100": "Pour 100",
@@ -47,9 +44,6 @@
       "notKnown": "inconnu"
     },
     "legend": {
-      "paid": "payé",
-      "expected": "attendu",
-      "unknown": "à fixer",
       "maturity": "échéance",
       "period": "la période de la page",
       "click": "clic sur un repère : met sa ligne en évidence"
@@ -73,8 +67,7 @@
       "columns": {
         "bond": "Obligation",
         "nominal": "Votre nominal",
-        "expected": "Attendu, brut",
-        "collected": "Encaissé"
+        "expected": "Attendu, brut"
       },
       "net": "net",
       "state": {
@@ -87,7 +80,6 @@
         "collected": "encaissé",
         "expected": "attendu",
         "unknown": "un coupon encore à fixer",
-        "notRecorded": "non enregistré",
         "held": "tant que vous la détenez",
         "clickMonth": "clic sur un mois : ses lignes sont mises en évidence",
         "clickTick": "clic sur une marque : sa ligne est mise en évidence"
