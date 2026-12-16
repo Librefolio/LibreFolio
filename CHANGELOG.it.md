@@ -85,6 +85,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Si può salvare un tasso di cambio manuale molto piccolo (fino a 1E-100); prima, tutto ciò che stava sotto 1E-10 veniva rifiutato. Dopo l'aggiornamento, la prima sincronizzazione riscrive una volta i tassi salvati che avevano più di 10 decimali; ripristinando un backup più vecchio i totali di controllo potrebbero risultare cambiati.
 - L'elenco dei tassi di cambio vuoto ora usa gli stessi colori salvia dell'elenco degli asset vuoto.
+- Pagina della coppia di valute: i marcatori degli eventi di un asset confrontato mostrano la bandierina accanto alla valuta, come nella pagina dell'asset.
 
 #### 🧮 Analisi dei lotti
 

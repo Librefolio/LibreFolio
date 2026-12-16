@@ -3,13 +3,15 @@
  * lines by the state of their rolling return, the event markers of the compared assets and each signal's summary in the
  * signals panel.
  *
- * Pure: the pages pass in what they hold, nothing here reads a store or a translator. The sources are read only when a
- * builder needs them, so a page can hand in an object of getters and its `$derived` depends on what was really read.
+ * The pages pass in what they hold; the only thing read besides it is the currencies' reference table, for their flags.
+ * The sources are read only when a builder needs them, so a page can hand in an object of getters and its `$derived`
+ * depends on what was really read.
  *
  * @module features/signals/detailSignalViews
  */
 
 import type {EventMarker} from '$lib/components/charts/PriceChartFull.svelte';
+import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
 import {getSignalInputFirstDate, getSignalProblem, renderedSignalPointCount, type RenderedSignal, type SignalConfig, type SignalInstanceResult} from '$lib/features/signals';
 import type {CalendarReturnViewState} from './calendarReturn';
 import type {SignalDataSummary} from './components/ChartSignalsSection.svelte';
@@ -33,6 +35,20 @@ export function assetViewStates(views: ReadonlyMap<number, {readonly state: Cale
     return byState;
 }
 
+/** What a stored event says of its currency and, when the server converted it, of where it came from. */
+export function conversionFields(event: any, currency: string | undefined) {
+    const originalValueRaw = event.original_value?.amount;
+    const originalCurrency = event.original_value?.code;
+    return {
+        currencyFlag: currency ? getCurrencyInfo(currency).flag_emoji : undefined,
+        originalValue: originalValueRaw != null ? Number(originalValueRaw) : undefined,
+        originalCurrency: originalCurrency ?? undefined,
+        originalCurrencyFlag: originalCurrency ? getCurrencyInfo(originalCurrency).flag_emoji : undefined,
+        fxRateDate: event.fx_info?.fx_rate_date ?? undefined,
+        fxDaysBack: event.fx_info?.fx_days_back ?? undefined,
+    };
+}
+
 /** What the markers of the compared assets read of a page. */
 export interface ComparisonMarkerSource {
     /** The events of the compared assets, by asset id, as the server sends them. */
@@ -49,9 +65,9 @@ export interface ComparisonMarkerSource {
 /**
  * The event markers of the compared assets, each in the colour of its asset's line.
  *
- * `enrich` adds what a page knows beyond the common fields, or leaves an event out by returning `null`.
+ * `keep` leaves an event out by returning `false`.
  */
-export function comparisonEventMarkers(source: ComparisonMarkerSource, enrich?: (event: any, marker: EventMarker) => EventMarker | null): EventMarker[] {
+export function comparisonEventMarkers(source: ComparisonMarkerSource, keep?: (event: any, marker: EventMarker) => boolean): EventMarker[] {
     const markers: EventMarker[] = [];
     for (const [assetId, events] of source.comparisonEvents) {
         const asset = source.assets.find((candidate) => candidate.id === assetId);
@@ -68,9 +84,9 @@ export function comparisonEventMarkers(source: ComparisonMarkerSource, enrich?: 
                 notes: event.notes ?? undefined,
                 assetLabel: label,
                 signalColor,
+                ...conversionFields(event, event.value?.code ?? ''),
             };
-            const shown = enrich ? enrich(event, marker) : marker;
-            if (shown) markers.push(shown);
+            if (keep?.(event, marker) ?? true) markers.push(marker);
         }
     }
     return markers;
