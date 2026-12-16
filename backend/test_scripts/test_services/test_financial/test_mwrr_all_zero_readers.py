@@ -316,7 +316,7 @@ class TestEmptiedAndRefundedReport:
         dumped = report.model_dump(mode="json")
         entry = next((row for row in dumped["mwrr_line"] if row["date"] == REDEPOSIT_DAY.isoformat()), None)
         assert entry is not None, f"no JSON MWRR line point on {REDEPOSIT_DAY}"
-        assert (entry["annualized"], entry["cumulative"]) == (None, None), (entry["annualized"], entry["cumulative"])
+        assert entry == {"date": REDEPOSIT_DAY.isoformat(), "cumulative": None}, entry  # the annualized rate is off the wire (CF-5b)
         assert [row for row in dumped["history"] if "mwrr_annualized" in row or "mwrr_cumulative" in row] == [], "the history steps still carry MWRR fields"
 
     @pytest.mark.asyncio
