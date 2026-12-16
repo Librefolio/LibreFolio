@@ -38,7 +38,7 @@
     } from './lotGanttData';
     import {buildLotTimeAxisPolicy} from './lotChartResolution';
     import {scaleUnitPrice} from './lotWacPriceChartHelpers';
-    import {buildExplicitEventMarkers, buildInferredEventMarkers} from './lotGanttMarkers';
+    import {buildExplicitEventMarkers} from './lotGanttMarkers';
     import {computeMarkerOverlayRects, computeOverlayRects, type MarkerOverlayRect, type OverlayRect} from './lotGanttOverlays';
     import {buildEventMarkerSeries, buildLaneHighlightSeries, buildSegmentSeries, type LotGanttRenderView} from './lotGanttSeries';
     import {buildMarkerTooltip, buildSegmentTooltip, markerTooltipBlocks, type LotGanttTooltipView} from './lotGanttTooltips';
@@ -282,7 +282,7 @@
             ),
     );
 
-    const eventMarkerData = $derived.by((): EventMarkerDatum[] => (events.length > 0 ? buildExplicitEventMarkers(renderedLanes, events, translate) : buildInferredEventMarkers(renderedLanes, translate)));
+    const eventMarkerData = $derived.by((): EventMarkerDatum[] => buildExplicitEventMarkers(renderedLanes, events, translate));
 
     function tooltipView(): LotGanttTooltipView {
         const qbqScale = quoteBaseScale(quoteBaseQuantity);
