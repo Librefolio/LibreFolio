@@ -10,7 +10,7 @@
     import {Eye, Link2Off} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
-    import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+    import {formatExactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import type {TXReadItem} from '../types';
     import type {HandedNewParent} from './txCharges';
 
@@ -61,7 +61,7 @@
                 <span class="text-lf-muted">{pendingKey ? (pending._rowRef ?? '') : `#${pending.id}`}</span>
                 <span class="text-lf-secondary">· {pending.date}</span>
                 {#if pending.cash}
-                    <span class="text-lf-secondary">· {formatCurrencyAmountPlain(Number(pending.cash.amount), pending.cash.code, {sensitivity: 'personal'})}</span>
+                    <span class="text-lf-secondary">· {formatExactCurrencyAmountPlain(pending.cash.amount, pending.cash.code, {sensitivity: 'personal'})}</span>
                 {/if}
             </span>
             {#if onUndo}
@@ -86,7 +86,7 @@
                 <span class="text-lf-muted">{handed ? handed.ref : `#${shown.id}`}</span>
                 <span class="text-lf-secondary">· {shown.date}</span>
                 {#if shown.cash}
-                    <span class="text-lf-secondary">· {formatCurrencyAmountPlain(Number(shown.cash.amount), shown.cash.code, {sensitivity: 'personal'})}</span>
+                    <span class="text-lf-secondary">· {formatExactCurrencyAmountPlain(shown.cash.amount, shown.cash.code, {sensitivity: 'personal'})}</span>
                 {/if}
             </span>
             <span class="inline-flex gap-1.5">
@@ -94,7 +94,7 @@
                     <Button label={$t('transactions.form.charges.open')} icon={Eye} display="icon" size="sm" data-testid="tx-form-parent-open" onclick={() => open()} />
                 {/if}
                 {#if onUnlink}
-                    <Button label={$t('transactions.form.parent.unlink')} icon={Link2Off} display="icon" size="sm" data-testid="tx-form-parent-unlink" onclick={() => onUnlink?.()} />
+                    <Button label={$t('transactions.form.charges.unlink')} icon={Link2Off} display="icon" size="sm" data-testid="tx-form-parent-unlink" onclick={() => onUnlink?.()} />
                 {/if}
             </span>
         </div>

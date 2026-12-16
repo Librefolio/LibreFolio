@@ -260,6 +260,40 @@ test.describe('Runes parity', () => {
         });
     });
 
+    test('a user who does not own the broker finds the owner mailto in the read-only Info panel', async ({page, request}) => {
+        await withOwnedSharing(request, async ({owner, viewer, brokerId}) => {
+            // Who owns the broker is read from the API as the viewer sees it, not assumed from the seeding.
+            await authenticateOwned(request, viewer);
+            const listed = await request.get(`/api/v1/brokers/${brokerId}/access`);
+            expect(listed.ok()).toBe(true);
+            const {items} = (await listed.json()) as {items: {user_id: number; role: string; email: string}[]};
+            const owners = items.filter((item) => item.role === 'OWNER');
+            expect(owners, 'the broker has exactly one owner').toHaveLength(1);
+            const listedOwner = owners[0];
+            expect(listedOwner.user_id).toBe(owner.id);
+            expect(listedOwner.email.toLowerCase()).toBe(owner.email.toLowerCase());
+            const listedViewer = items.find((item) => item.user_id === viewer.id);
+            expect(listedViewer?.role, 'premise: the signed-in user is not an owner').toBe('VIEWER');
+
+            await loginPastOnboarding(page, viewer);
+            await navigateTo(page, `/brokers/${brokerId}`);
+            await expect(page.getByTestId('broker-detail-page')).toBeVisible({timeout: 15_000});
+            await page.getByTestId('broker-share-button').click();
+            const panel = page.getByTestId('broker-sharing-panel');
+            await expect(panel).toHaveAttribute('data-access-state', 'ready', {timeout: 10_000});
+            // Read-only: the chips are inert, yet the way to write to the owner is there.
+            await expect(panel.getByTestId('sharing-owners-column').getByTestId(`access-entry-${listedOwner.user_id}`)).toBeDisabled();
+            await expect(panel.getByTestId('sharing-add-user-btn')).toBeHidden();
+
+            const contact = panel.getByTestId('sharing-owners-column').getByTestId(`access-contact-${listedOwner.user_id}`);
+            await expect(contact).toBeVisible();
+            await expect(contact.getByTestId(`access-contact-${listedOwner.user_id}-mailto`)).toHaveAttribute('href', `mailto:${listedOwner.email}`);
+            await expect(contact.getByTestId(`access-contact-${listedOwner.user_id}-copy`)).toBeEnabled();
+            // The viewer's own row is there too, in its own column: every user with access is reachable.
+            await expect(panel.getByTestId('sharing-viewers-column').getByTestId(`access-contact-${viewer.id}-mailto`)).toHaveAttribute('href', `mailto:${listedViewer!.email}`);
+        });
+    });
+
     test('owned viewer reloads the Info panel read-only while self-service stays reachable', async ({page, request}) => {
         await withOwnedSharing(request, async ({owner, viewer, brokerId}) => {
             await loginPastOnboarding(page, viewer);

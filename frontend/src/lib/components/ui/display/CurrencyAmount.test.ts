@@ -267,3 +267,37 @@ describe('CurrencyAmount — tweened: the amount moves, the currency stays (ANIM
         expect(amountText()).toBe(amountTextOf(formatCurrencyAmountHtml(AMOUNT, CODE, {showSign: true})));
     });
 });
+
+/**
+ * DF-8h-0: an amount the backend sends as a decimal text is drawn from the text, never through a double. `form: 'compact'`
+ * is the table's form (DF-8: the whole value in `data-copy-text` when digits were dropped), `'exact'` the detail's, every
+ * digit. Both follow the privacy flag, as the amount form does.
+ */
+describe('CurrencyAmount — from the decimal text, compact or exact (DF-8h-0)', () => {
+    const TEXT = '0.02600996';
+    const draw = (form: 'compact' | 'exact', text = TEXT) => render(CurrencyAmount, {props: {text, form, code: CODE} as never}).container;
+
+    it('compact: the formatter markup of formatCompactCurrencyAmountHtml, the whole value in data-copy-text', async () => {
+        const {formatCompactCurrencyAmountHtml} = await import('$lib/utils/currency/currencyFormat');
+        const host = draw('compact');
+        expect(markupOf(host)).toBe(formatCompactCurrencyAmountHtml(TEXT, CODE));
+        expect(host.querySelector('.currency-amount')?.getAttribute('data-copy-text')).toBeTruthy();
+    });
+
+    it('exact: every digit, formatExactCurrencyAmountHtml', async () => {
+        const {formatExactCurrencyAmountHtml} = await import('$lib/utils/currency/currencyFormat');
+        const host = draw('exact', '1234.000000000123');
+        expect(markupOf(host)).toBe(formatExactCurrencyAmountHtml('1234.000000000123', CODE));
+        expect(host.querySelector('.currency-amount')?.textContent?.replace(/\D/g, '')).toBe('1234000000000123');
+    });
+
+    it('follows the privacy flag both ways, and the copy text leaves with the number', async () => {
+        const host = draw('compact');
+        await setPrivacy(true);
+        expect(host.querySelector('.currency-amount')?.textContent).toBe(P);
+        expect(host.querySelector('[data-copy-text]')).toBeNull();
+        await setPrivacy(false);
+        expect(host.querySelector('.currency-amount')?.textContent).not.toBe(P);
+        expect(host.querySelector('[data-copy-text]')).not.toBeNull();
+    });
+});

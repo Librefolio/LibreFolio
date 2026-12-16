@@ -16,6 +16,7 @@ backend/app/schemas/
 │   ├── scheduled_investment.py  # financial enums and the interest schedule (FAScheduledInvestmentSchedule, etc.)
 │   ├── events.py      #   asset events (FAAssetEventPoint, event CRUD)
 │   ├── profile.py     #   the asset profile: the catalogue voice and its value shapes (FAProfileVoice, ProfileShape, …)
+│   ├── coupons.py     #   the coupon calendar of a list of assets (FACouponQueryRequest/Response, PF-C2)
 │   └── enrichers.py   #   enricher bindings and catalogue (FAEnricherBinding, FAAssetEnrichers, FAEnrichersCatalogue)
 ├── prices.py          # Price schemas (FAUpsert, FAPriceQueryItem, etc.)
 ├── provider.py        # Provider schemas (FAProviderInfo, FAProviderAssignmentItem, etc.)

@@ -33,6 +33,7 @@ from backend.app.services.financial_math.portfolio.contributions import (
 )
 from backend.app.services.financial_math.portfolio.position_series import acquisitions_from_average_costs, build_position_series
 from backend.app.services.financial_math.returns import (
+    base_100_of_return,
     realized_gain,
 )
 from backend.app.services.financial_math.splits import split_linked_ids
@@ -316,7 +317,8 @@ class PortfolioPositionsMixin:
                 # still surface here, never silently dropped (plan §4.4).
                 if income == 0 and fees == 0:
                     continue
-                pnl = income - fees
+                # The house's period P&L of a row with no boundary and no realized result: income less fees
+                pnl = position_period_pnl(held_at_start=False, held_at_end=False, unrealized_start=None, unrealized_end=None, transfer_adjustment=None, realized=None, income=income, fees=fees).period_pnl
                 contributions.append(
                     AssetPeriodContribution(
                         asset_id=aid,
@@ -551,6 +553,7 @@ class PortfolioPositionsMixin:
                             pnl=point.pnl,
                             base=point.base,
                             pnl_percent=point.pnl_percent,
+                            base100=base_100_of_return(point.pnl_percent),
                             valuation_source=getattr(point.valuation_source, "value", point.valuation_source),
                             complete=point.complete,
                         )

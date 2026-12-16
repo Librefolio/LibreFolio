@@ -80,7 +80,7 @@ vi.mock('$lib/stores/reference/assetStore', async (importOriginal) => ({
     refreshAllAssets: vi.fn(async () => undefined),
 }));
 
-import {render, screen, setupI18n, within} from '$test/component';
+import {cleanup, render, screen, setupI18n, within} from '$test/component';
 import {showAllRows} from '$test/tablePaging';
 import {_, locale, SUPPORTED_LOCALES, type SupportedLocale} from '$lib/i18n';
 import en from '$lib/i18n/en.json';
@@ -640,5 +640,17 @@ describe('TornadoChart — the figures in the interface locale, the browser’s 
             vi.unstubAllGlobals();
             await setupI18n('en');
         }
+    });
+});
+
+describe('TornadoChart — the impact copies its whole value (DF-8h-5)', () => {
+    it('with amountCopy, the impact cell carries the whole value for «Copy»; without one, none', () => {
+        const rows = [{key: 'asset:7', assetId: 7, value: -0.08, ownReturn: -0.2, contribution: -0.08, amount: 0.0034567, weight: 0.4}] as unknown as Row[];
+        render(TornadoChart, {props: {rows, label: labelOf, testId: TEST_ID, amount: () => '€0.0035', amountCopy: () => '€0.0034567'}});
+        const cell = screen.getByTestId(`${TEST_ID}-impact`);
+        expect(cell.getAttribute('data-copy-text')).toBe('€0.0034567');
+        cleanup();
+        render(TornadoChart, {props: {rows, label: labelOf, testId: TEST_ID, amount: () => '€1.00'}});
+        expect(screen.getByTestId(`${TEST_ID}-impact`).hasAttribute('data-copy-text')).toBe(false);
     });
 });

@@ -27,6 +27,7 @@
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {_ as t} from '$lib/i18n';
     import {buildAssetSyncToast} from '$lib/utils/sync/syncToastHelpers';
+    import {todayIso} from '$lib/utils/dateOnly';
     import {extractErrorMessage} from '$lib/utils/trySave';
     import type {CurrencyChangeImpact} from './currencyImpact';
     import {assertPatchCommitted} from './assetPatchResult';
@@ -86,7 +87,7 @@
             // Step 2: auto-sync (only if provider assigned AND we had prices to begin with).
             if (providerAssigned && impact.oldest) {
                 progressStep = 'sync';
-                const today = new Date().toISOString().slice(0, 10);
+                const today = todayIso();
                 try {
                     const syncResponse: any = await zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post([
                         {

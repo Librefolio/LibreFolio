@@ -55,7 +55,7 @@ from unittest.mock import MagicMock
 from backend.app.db.models import TransactionType
 from backend.app.schemas.portfolio.report import AllocationHistoryDimensions
 from backend.app.schemas.portfolio.summary import AllocationHistoryPoint, AllocationItem, PortfolioSummary
-from backend.app.services.financial_math.portfolio import daily_state as daily_state_module
+from backend.app.services.financial_math.portfolio import allocation_parts as allocation_parts_module
 from backend.app.services.financial_math.portfolio.classifier import ScopeAwareTransactionClassifier
 from backend.app.services.financial_math.portfolio.daily_state import DailyStateBuilder
 from backend.app.services.financial_math.portfolio.derived_views import DerivedViewsBuilder
@@ -527,7 +527,7 @@ QUIET_16, QUIET_18, QUIET_06 = date(2025, 4, 16), date(2025, 4, 18), date(2025, 
 
 def _d2():
     """The names D2 adds to ``daily_state``, read when a test runs: absent, the test fails with ``AttributeError``."""
-    return daily_state_module.ClassificationStep, daily_state_module.GEOGRAPHY_VOICE, daily_state_module.SECTOR_VOICE
+    return allocation_parts_module.ClassificationStep, allocation_parts_module.GEOGRAPHY_VOICE, allocation_parts_module.SECTOR_VOICE
 
 
 def _steps(*spans: tuple[date, date, dict[str, str] | None]) -> list:

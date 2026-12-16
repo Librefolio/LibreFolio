@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
     import {todayIso, utcMs} from '$lib/utils/dateOnly';
+    import {toIso} from '$lib/utils/core/dateArrowStep';
     import {CalendarCheck, ChevronLeft, ChevronRight} from 'lucide-svelte';
     import {_} from '$lib/i18n';
     import {SimpleSelect} from '$lib/components/ui/select';
@@ -55,10 +56,6 @@
     // Helpers
     // =========================================================================
 
-    function formatISO(y: number, m: number, d: number): string {
-        return `${String(y).padStart(4, '0')}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    }
-
     function isFuture(iso: string): boolean {
         if (allowFuture) return false;
         return iso > todayIso();
@@ -79,16 +76,16 @@
             const d = prevMonthDays - i;
             const prevM = m === 0 ? 11 : m - 1;
             const prevY = m === 0 ? y - 1 : y;
-            cells.push({day: d, iso: formatISO(prevY, prevM, d), inMonth: false});
+            cells.push({day: d, iso: toIso(prevY, prevM + 1, d), inMonth: false});
         }
         for (let d = 1; d <= daysInMonth; d++) {
-            cells.push({day: d, iso: formatISO(y, m, d), inMonth: true});
+            cells.push({day: d, iso: toIso(y, m + 1, d), inMonth: true});
         }
         const remaining = 42 - cells.length;
         for (let d = 1; d <= remaining; d++) {
             const nextM = m === 11 ? 0 : m + 1;
             const nextY = m === 11 ? y + 1 : y;
-            cells.push({day: d, iso: formatISO(nextY, nextM, d), inMonth: false});
+            cells.push({day: d, iso: toIso(nextY, nextM + 1, d), inMonth: false});
         }
         const weeks: (typeof cells)[] = [];
         for (let i = 0; i < cells.length; i += 7) {

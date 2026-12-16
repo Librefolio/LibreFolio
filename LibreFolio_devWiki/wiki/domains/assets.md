@@ -127,7 +127,7 @@ graph TD
 | Asset API | `backend/app/api/v1/assets/` |
 | Asset service + abstract base | `backend/app/services/assets/` |
 | Asset providers | `backend/app/services/asset_source_providers/` |
-| DB models (Asset, PriceHistory, AssetEvent) | `backend/app/db/models.py` |
+| DB models (Asset, PriceHistory, AssetEvent) | `backend/app/db/models/` |
 | Asset pages | `frontend/src/routes/(app)/assets/` |
 | Asset components | `frontend/src/lib/features/assets/` |
 | Enricher plugins | `backend/app/services/enricher_providers/` |

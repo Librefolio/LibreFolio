@@ -122,7 +122,6 @@
         "new": "new",
         "notePlaceholder": "Note (e.g. Tobin tax)",
         "unlink": "Unlink",
-        "remove": "Delete",
         "totalOut": "Total charged",
         "totalIn": "Net received",
         "loadError": "The linked charges could not be loaded",
@@ -133,7 +132,6 @@
       },
       "parent": {
         "title": "Linked to",
-        "unlink": "Unlink",
         "unlinked": "Unlinked: it will be a transaction of its own when saved",
         "loadError": "The linked transaction could not be loaded",
         "loading": "Loading the linked transaction…",
@@ -160,7 +158,6 @@
         "chargeMessage": "Only a fee or a tax can be a charge of another transaction: as {type}, {row} cannot stay linked.",
         "parentMessage": "A transaction of type {type} cannot have linked charges: those of {named, select, yes {{ref}} other {this row}} cannot stay linked.",
         "noAssetMessage": "A transaction of type {type} has no asset: with an asset, {row} cannot stay linked.",
-        "unlink": "Unlink",
         "deleteOne": "{type, select, BUY {Delete the buy} SELL {Delete the sale} DIVIDEND {Delete the dividend} INTEREST {Delete the interest} DEPOSIT {Delete the deposit} WITHDRAWAL {Delete the withdrawal} FEE {Delete the fee} TAX {Delete the tax} other {Delete the transaction}}",
         "deleteOneRow": "{type, select, BUY {Delete the buy ({ref})} SELL {Delete the sale ({ref})} DIVIDEND {Delete the dividend ({ref})} INTEREST {Delete the interest ({ref})} DEPOSIT {Delete the deposit ({ref})} WITHDRAWAL {Delete the withdrawal ({ref})} FEE {Delete the fee ({ref})} TAX {Delete the tax ({ref})} other {Delete the transaction ({ref})}}",
         "deleteMany": "Delete the charges ({n})",
@@ -204,7 +201,6 @@
       "stateDel": "del",
       "suggestLightbulb": "Show suggestion",
       "partnerInaccessible": "Partner on inaccessible broker",
-      "eventTooltipAmount": "Amount",
       "splitHint": "To delete only one side, first use Split to unlink the pair.",
       "workspaceRows": "Workspace rows: {rows}",
       "dateSortHint": "Date is primary. Pairs stay together, ordered by earliest leg date, then latest leg date and stable row ID.",
@@ -225,7 +221,7 @@
         "ratioLabel": "Split ratio (new shares per old share)",
         "ratioHint": "Type 3 for a 3-for-1 split, 0.25 for a 1-for-4 reverse split. The shares you hold are multiplied by this number.",
         "ratio": "Ratio {ratio} (from your holding of {held})",
-        "rounding": "The broker rounded the quantity: with ratio {ratio} this row differs by {delta} shares from your holding times the ratio. Lots and the Dashboard can show a small gap."
+        "ratioShared": "This ratio applies to everyone who holds this asset. If the company announced a round ratio (for example 3:1), type that one."
       },
       "preFloorDate": {
         "message": "{n} rows are dated before 1 January 1900. Check the year: it is often a typo.",
@@ -380,7 +376,6 @@
       "wacFxUnavailableSplit": "The units that leave are valued at their average cost, which needs the {pairs} exchange rate: sync the FX rates, then split the pair again.",
       "pairBrokerMismatch": "Both sides of a currency exchange must be on the same broker",
       "cashNonzero": "{type} requires a non-zero cash amount",
-      "decimalPlacesExceeded": "At most {max} decimal places",
       "significantDigitsExceeded": "At most {max} significant digits",
       "integerDigitsExceeded": "At most {max} digits before the decimal point",
       "dateOutOfRange": "Not after {max}",
@@ -400,7 +395,7 @@
       "chargeNotACharge": "Only a Fee or a Tax can be linked to a transaction (this is a {type}).",
       "chargeRowIsPaired": "A side of a linked pair cannot have linked charges or be one: split the pair first.",
       "chargeParentNotFound": "The transaction this charge is linked to does not exist.",
-      "chargeParentTypeNotAllowed": "A charge can be linked only to a Buy, Sell, Dividend, Interest, Deposit or Withdrawal (not to a {type}).",
+      "chargeParentTypeNotAllowed": "A charge can be linked only to a Buy, Sell, Dividend, Interest, Deposit, Withdrawal or Reward (not to a {type}).",
       "chargeBrokerMismatch": "A linked charge must be on the same broker as its transaction.",
       "chargeAssetMissing": "This charge has no asset and its transaction has one: clone the charge with that asset, then link the copy.",
       "chargeAssetMismatch": "A linked charge must have the same asset as its transaction (or none, when the transaction has none).",
@@ -498,7 +493,7 @@
       "createIntro": "Check the type and enter the value of each event, in the asset’s currency. The events are created on the day of the transaction, and the transactions are linked to them right away.",
       "createValue": "Value",
       "createServes": "{n} transactions",
-      "createHint": "Enter a value above 0, with at most 6 decimals, for every event.",
+      "createHint": "Enter a value above 0, with at most 15 significant digits, for every event.",
       "createConfirm": "{n, plural, one {Create # event} other {Create # events}}",
       "introShort": "Transactions without their asset event. Only an event of the same asset, the same day and the right type is proposed; you choose the others.",
       "group": {

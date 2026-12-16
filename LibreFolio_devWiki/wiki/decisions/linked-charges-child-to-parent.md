@@ -85,7 +85,7 @@ The import rules in full: [[decisions/linked-charge-import-linking]].
 
 | Role | Path |
 |------|------|
-| Column and index | `backend/app/db/models.py` |
+| Column and index | `backend/app/db/models/` |
 | Migration of the release | `backend/alembic/versions/006_release_1_4_0_schema.py` |
 | Parent and child types | `backend/app/schemas/transactions/type_metadata.py` |
 | Rules and refusals | `backend/app/services/transactions/charges.py` |

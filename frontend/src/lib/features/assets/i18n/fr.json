@@ -86,7 +86,7 @@
       "lastPrice": "Dernier Prix",
       "quoteBaseQuantity": "Unités/cotation",
       "txCount": "Tx",
-      "txCountTooltip": "Transactions utilisant cet actif. Vert : dans des courtiers que vous possédez. Bleu : uniquement dans les courtiers d'autres utilisateurs. Gris : aucune — actif enregistré mais jamais utilisé.",
+      "txCountTooltip": "Transactions sur cet actif dans les courtiers que vous pouvez voir. Vert : vous le détenez actuellement. Bleu : seuls d'autres utilisateurs le détiennent actuellement. Gris : personne ne le détient actuellement.",
       "risk": {
         "maxDrawdown": "Drawdown max",
         "volatility": "Volatilité",
@@ -113,7 +113,6 @@
       "confirmTitle": "Synchroniser {name} ?",
       "confirmMessage": "{stored, plural, one {# prix enregistré} many {# prix enregistrés} other {# prix enregistrés}} sur cette période {stored, plural, one {sera remplacé} many {seront remplacés} other {seront remplacés}} par les valeurs du fournisseur.",
       "confirmManual": "{manual, plural, one {# a été saisi à la main et sera remplacé} many {# ont été saisis à la main et seront remplacés} other {# ont été saisis à la main et seront remplacés}} aussi.",
-      "confirmAction": "Synchroniser",
       "overwriteManual": "{manual, plural, one {# a été saisi à la main} many {# ont été saisis à la main} other {# ont été saisis à la main}}.",
       "failedReason": "Échec de la synchronisation : {error}",
       "fxFailed": "Échec de la synchronisation FX : {error}"
@@ -212,6 +211,9 @@
         "kind": {
           "maturity_suspected": "Titre possiblement arrivé à échéance ou remboursé",
           "generic": "Avis d'import"
+        },
+        "reasons": {
+          "maturity_detected": "Au moins une opération d’échéance ou de remboursement a été trouvée dans le fichier (par exemple «TITOLI SCADUTI» ou «FONDI: RIMBORSO»)."
         }
       },
       "providerIncomplete": "Vous avez changé le fournisseur mais laissé l'identifiant vide. Veuillez renseigner l'identifiant (ou cocher « Aucun fournisseur ») avant d'enregistrer.",
@@ -238,7 +240,6 @@
       "providerImpact": {
         "pricesPart": "{n, plural, one {# point de prix} many {# points de prix} other {# points de prix}}",
         "eventsPart": "{n, plural, one {# événement généré par le fournisseur} many {# événements générés par le fournisseur} other {# événements générés par le fournisseur}}",
-        "unlinkedSentence": "{n, plural, one {# transaction perd son lien avec un événement supprimé} many {# transactions perdent leur lien avec un événement supprimé} other {# transactions perdent leur lien avec un événement supprimé}} (les transactions elles-mêmes sont conservées).",
         "regenerateTitle": "Régénérer les prix ?",
         "regenerateMessage": "La modification de ces paramètres supprime {what}. {unlinked} Le fournisseur reconstruira l'historique avec les nouveaux paramètres. Les événements manuels sont conservés. Cette action est irréversible. Continuer ?",
         "regenerateConfirm": "Régénérer",
@@ -329,7 +330,8 @@
       "late": "Retard",
       "graceSummary": "(+{days} j de grâce → ∞)",
       "gracePeriodTitle": "Intérêts de retard — Délai de grâce",
-      "graceTotalDays": "Jours au total :"
+      "graceTotalDays": "Jours au total :",
+      "eventValueSignificantDigits": "Au maximum {max} chiffres significatifs"
     },
     "probe": {
       "history": "Historique",
@@ -577,7 +579,7 @@
       "generic": "Rien n'a été enregistré : {message}",
       "inUse": "Rien n'a été enregistré : l'événement {type} du {date} est lié à {n, plural, one {# transaction} many {# transactions} other {# transactions}} et ne peut pas être supprimé. Retirez d'abord le lien dans les transactions{more, plural, =0 {} one { (et # autre événement)} many { (et # autres événements)} other { (et # autres événements)}}.",
       "notDeletable": "Rien n'a été enregistré : l'un des événements à supprimer n'existe plus ou ne peut pas être supprimé ici. Rechargez les données et réessayez.",
-      "tooManyDigits": "Rien n'a été enregistré : la valeur de l'événement {type} du {date}{more, plural, =0 {} one { (et # autre)} many { (et # autres)} other { (et # autres)}} a trop de chiffres. La valeur d'un événement a au maximum {max} décimales, {significant} chiffres significatifs et {integer} chiffres avant la virgule.",
+      "tooManyDigits": "Rien n'a été enregistré : la valeur de l'événement {type} du {date}{more, plural, =0 {} one { (et # autre)} many { (et # autres)} other { (et # autres)}} a trop de chiffres. La valeur d'un événement a au maximum {significant} chiffres significatifs et {integer} chiffres avant la virgule.",
       "invalidSplitRatio": "Rien n'a été enregistré : l'événement {type} du {date}{more, plural, =0 {} one { (et # autre)} many { (et # autres)} other { (et # autres)}} a un rapport de {ratio}. Le rapport d'une division doit être un nombre supérieur à 0 : 2 pour une division 2 pour 1, 0,5 pour un regroupement 1 pour 2.",
       "splitAdjustmentsWithoutCost": "Rien n'a été enregistré : l'événement {type} du {date} a {n, plural, one {# ajustement lié} many {# ajustements liés} other {# ajustements liés}} sans coût d'achat{hidden, plural, =0 {} one { (dont # chez un courtier que vous ne voyez pas)} many { (dont # chez des courtiers que vous ne voyez pas)} other { (dont # chez des courtiers que vous ne voyez pas)}}. Sans la division, ces unités compteraient comme achetées à un prix inconnu : donnez d'abord un coût d'achat aux ajustements, puis changez le type de l'événement."
     }

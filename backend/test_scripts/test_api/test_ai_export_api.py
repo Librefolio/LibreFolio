@@ -58,10 +58,19 @@ def _app(*, authenticated: bool = False, service=None) -> FastAPI:
     return app
 
 
+#: EX-P1: one public dataset per domain (the internal ``<domain>.overview`` datasets are gone).
+_PUBLIC_DATASET_BY_DOMAIN = {
+    "portfolio": "portfolio.overview_and_history",
+    "broker": "broker.overview_and_history",
+    "asset": "asset.position_and_history",
+    "fx": "fx.market_and_exposure",
+}
+
+
 def _dataset_selection(domain: str) -> dict[str, object]:
     return {
         "kind": "dataset",
-        "id": f"{domain}.overview",
+        "id": _PUBLIC_DATASET_BY_DOMAIN[domain],
         "version": 1,
     }
 
@@ -124,7 +133,7 @@ def _response(domain: str) -> AiExportSnapshotResponse:
             },
             "dataset_manifest": [
                 {
-                    "dataset_id": f"{domain}.overview",
+                    "dataset_id": _PUBLIC_DATASET_BY_DOMAIN[domain],
                     "dataset_version": 1,
                     "role": "selected",
                 }
@@ -298,7 +307,7 @@ async def test_typed_problem_mapping(error, status_code: int, code: str):
     assert response.status_code == status_code
     problem = _typed_problem(response)
     assert problem.code == code
-    assert problem.selection_id == "portfolio.overview"
+    assert problem.selection_id == "portfolio.overview_and_history"
     if isinstance(error, AiExportSnapshotSourceError) and error.reason_code:
         assert problem.reason_code == error.reason_code
 

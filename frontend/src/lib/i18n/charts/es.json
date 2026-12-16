@@ -16,7 +16,10 @@
       "fxRateDate": "cambio al {date}",
       "fxDaysBack": "({days}d antes)",
       "yearLabel": "{year}",
-      "staleBadge": "{days}d"
+      "staleBadge": "{days}d",
+      "perUnits": "{base, plural, =1 {por unidad} other {por # unidades}}",
+      "amountsPerUnits": "Importes {base, plural, =1 {por unidad} other {por # unidades}}",
+      "splitRatio": "razón"
     },
     "resolution": {
       "weekly": "Semanal",
@@ -34,7 +37,13 @@
     "viewGroup": "Valores",
     "viewAbsoluteShort": "Abs",
     "viewPercentageShort": "%",
-    "previewAverage": "Promedio"
+    "previewAverage": "Promedio",
+    "timeline": {
+      "today": "hoy",
+      "zoomOut": "Alejar",
+      "zoomIn": "Acercar",
+      "zoomAll": "Todo"
+    }
   },
   "chartSettings": {
     "title": "Ajustes del Gráfico",

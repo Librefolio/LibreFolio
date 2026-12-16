@@ -80,7 +80,7 @@ from backend.app.services.ai_export.components.payloads.portfolio_broker import 
 )
 from backend.app.services.ai_export.components.spec import ComponentSpec
 from backend.app.services.ai_export.components.types import BuildScope, Domain, PeriodBehavior, ResourceKey
-from backend.app.services.ai_export.dependencies import BuildContext, ResourceLoadError
+from backend.app.services.ai_export.dependencies import BuildContext, ResourceLoadError, require_scope
 from backend.app.services.financial_math.income import INCOME_TYPES, income_value
 from backend.app.services.financial_math.native_cash import broker_shares
 from backend.app.services.fx.conversion import convert_bulk
@@ -108,10 +108,6 @@ REASON_INCOME_VALUE_MISSING = "income_value_missing"
 
 # Deterministic provenance source tag for a converted row.
 CONVERSION_SOURCE = "fx_convert_bulk"
-
-
-class IncomeTimelineScopeError(RuntimeError):
-    """Raised when the income timeline builder is invoked without a Portfolio `BuildScope`."""
 
 
 class _IncomeValueMissingError(ValueError):
@@ -337,12 +333,7 @@ class IncomeTimelinePayload(StrictModel):
 
 
 def _require_portfolio_scope(context: BuildContext) -> BuildScope:
-    scope = context.scope
-    if scope is None:
-        raise IncomeTimelineScopeError("portfolio.income_timeline requires BuildContext.scope")
-    if scope.domain is not Domain.PORTFOLIO:
-        raise IncomeTimelineScopeError(f"expected Domain.PORTFOLIO scope, got {scope.domain!r}")
-    return scope
+    return require_scope(context, Domain.PORTFOLIO, owner="portfolio.income_timeline")
 
 
 async def _load_income_records(context: BuildContext, scope: BuildScope) -> _IncomeTimelineData:

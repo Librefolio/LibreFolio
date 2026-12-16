@@ -13,7 +13,8 @@
     import {compactPlotWidth, type ChartResolution} from '$lib/components/charts/timeSeriesAggregation';
     import AssetIcon from './AssetIcon.svelte';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
-    import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+    import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
+    import {currencyFlag} from '$lib/utils/currency/currencyFlag';
     import {currentLanguage} from '$lib/stores/app/language';
     import {nextCardPrimaryView, type ChartPrimaryView, type ChartSettings} from '$lib/stores/chartSettingsStore.svelte';
     import type {CalendarReturnViewState} from '$lib/features/signals/calendarReturn';
@@ -173,10 +174,6 @@
     // =========================================================================
 
     ensureCurrenciesLoaded($currentLanguage);
-
-    function currencyFlag(code: string): string {
-        return getCurrencyInfo(code).flag_emoji;
-    }
 
     function handleCardClick() {
         const params = dateStart && dateEnd ? `?start=${dateStart}&end=${dateEnd}` : '';

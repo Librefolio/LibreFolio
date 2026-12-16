@@ -2,7 +2,8 @@
 
 The **allocation** of asset-linked income (`DIVIDEND` / `INTEREST` / `REWARD`) and asset-linked costs (`FEE` / `TAX`)
 happens **inside the engine** (see [Economic Allocation Stage](../fifo_lot_engine/economic-allocation.md)): income goes
-to the lots held at the paying broker the day before (D-1), and FEE / TAX follow a fixed matching ladder. The service
+to the lots held at the paying broker the day before (D-1) — for a dividend or interest paid after the position
+closed, the lots of the last day held, within 90 days — and FEE / TAX follow a fixed matching ladder. The service
 only **extracts** the per-lot accumulators and audit groups, and withholds what a missing rate leaves unknown, through
 `financial_math/lots/economic_events.py`:
 
@@ -35,6 +36,10 @@ its value is `cost_basis_override × quantity` (`income_value()`). `reward_alloc
 
 The choice reaches the engine (`run_fifo_lot_engine(..., reward_allocation=...)`) and is echoed in
 `calculation_metadata.reward_allocation`.
+
+A `FEE` or `TAX` linked to a reward goes where the reward's income goes: the lots held the day before, or its own lot,
+in the `OWN_LOT` view; the lots that took its units in the `MERGED` view
+([A charge linked to a reward](../fifo_lot_engine/economic-allocation.md#charge-linked-to-a-reward)).
 
 ---
 
@@ -79,7 +84,8 @@ The asymmetry is intended: each net line mirrors its gross counterpart minus cos
 
 ## 🧺 Orphans & conservation
 
-Income or FEE / TAX with no eligible lot (a cost after the position is fully closed) is **not dropped**. It is returned
+Income or FEE / TAX with no eligible lot (a cost after the position is fully closed, a dividend paid more than 90 days
+after the last day held) is **not dropped**. It is returned
 at asset level as `asset_orphan_income` / `asset_orphan_fees` / `asset_orphan_taxes`, with an
 `ASSET_INCOME_NO_ELIGIBLE_LOTS` / `ASSET_COST_NO_ELIGIBLE_LOTS` issue.
 
@@ -122,7 +128,7 @@ places it — pools it, matches it, lets a TAX follow the income it taxes — ex
 - A `LINKED_TRADE` group (a charge linked to its trade) is never split-degraded: it has one trade and splits by
   quantity. A missing rate on the charge itself degrades its amount, and only its own group.
 - A `LINKED_INCOME` group (a charge linked to its income) is the same: its weights are the quantities held the day
-  before the income.
+  before the income, or, for a reward, the units each lot took or the reward's own lot.
 
 ### 🙈 What the response withholds {: #what-the-response-withholds }
 

@@ -52,6 +52,6 @@ Without this design, portfolio totals could be silently calculated in mixed curr
 
 | Role | Path |
 |------|------|
-| PriceHistory model | `backend/app/db/models.py` |
-| Asset model | `backend/app/db/models.py` |
+| PriceHistory model | `backend/app/db/models/` |
+| Asset model | `backend/app/db/models/` |
 | FX conversion service | `backend/app/services/fx/conversion.py` |

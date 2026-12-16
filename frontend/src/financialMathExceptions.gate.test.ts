@@ -12,12 +12,8 @@
  *     drawn from the parameters the user sets;
  *   - the lot aggregates of developer decision D-MF6(b) (`plan-phase01FinancialMath.prompt.md:381`), over the lots the
  *     user chooses: the footer of the lots table — a table, not a chart — over the rows the user selects, else those the
- *     filters leave visible (`unifiedLotsTableHelpers.ts`, fed by `DataTable.svelte`); the aggregate of the lots
- *     selected in the comparison chart (`lotComparisonChartHelpers.ts`); and the WAC chart's percentage view, its value
- *     series rebased on the first known value (`lotWacPriceChartHelpers.ts`);
- *   - the return chart of the positions the user ticks (Y5-2, #48, `positionsSeries.ts`): the backend's fraction in
- *     «base 100» (a change of unit), and the Dashboard's own history moved to the left edge of the user's window. No
- *     new calculation: a number the backend computed, shifted or re-expressed for the chart.
+ *     filters leave visible (`unifiedLotsTableHelpers.ts`, fed by `DataTable.svelte`); and the aggregate of the lots
+ *     selected in the comparison chart (`lotComparisonChartHelpers.ts`);
  *   - the trade amount of the transaction form (W5-9, #47, `txTradeAmount.ts`): the amount from the unit price the user
  *     types, or the unit price from the amount, one product or one quotient on exact decimals (developer decision of
  *     25/10/2026: small sums and products are the frontend's own, a route for a multiplication is not); and the total
@@ -28,6 +24,11 @@
  *   - the summary row of the Targets step (TL-4 of project 67, `limitSums.ts`): the limits the user types, summed — an
  *     amount as typed, a percentage as its share of the preview's total. Drawn only: the verdict on the minimums is the
  *     backend's `limit_problems`.
+ *   - the charge split of the import wizard (DEC-4, `splitRowCharges.ts`): the charges the user types, summed, and the
+ *     trade leg left over of the statement row, at once while they type.
+ *   - the info tooltip of an FX_CONVERSION pair (DEC-4 of release 1.5, `fxConversionHelper.ts`): the implied rate, one
+ *     quotient of the two amounts the user types, and its spread from the market rate already on the page — null, «—»,
+ *     without a usable market rate.
  *
  * Each exception must be declared where it lives. The documentation named the four files while the code declared none
  * of them (plan 43, `plan-phase00FinancialMathHome.prompt.md:1494`): this gate was written red against that state, and
@@ -74,8 +75,11 @@
  *
  * ## Adding an exception
  *
- * Only an interactive measure qualifies: a value the user shapes on a chart or a table (the points picked, the
- * parameters set, the lots chosen), which no backend field can hold. Anything else shows the backend's field. To add
+ * Only an interactive measure qualifies: a value the user shapes on a chart, a table or a form (the points picked, the
+ * parameters set, the lots chosen, the figures typed), which no backend field can hold. The line, in one sentence
+ * (DEC-4 of release 1.5): a calculation stays in the frontend only if the user sees it change in real time as they type
+ * or choose; if it waits for the backend's data anyway, it belongs to the backend. Anything else shows the backend's
+ * field. To add
  * one, in the same change: the tag and its description in the module's leading JSDoc block, the file in
  * DECLARED_EXCEPTIONS below, and the file named in rule 6 of `financial_math/layer_rules.md`. A tag without an entry fails (B); an
  * entry without a tag fails (A), and so does an entry whose file is gone. Every entry also says whether its measure
@@ -119,11 +123,11 @@ const LINEAR = 'src/lib/features/signals/LinearSignal.ts';
 const SINE = 'src/lib/features/signals/SineSignal.ts';
 const LOTS_TABLE = 'src/lib/features/brokers/lots/unifiedLotsTableHelpers.ts';
 const LOT_COMPARISON = 'src/lib/features/brokers/lots/lotComparisonChartHelpers.ts';
-const LOT_WAC = 'src/lib/features/brokers/lots/lotWacPriceChartHelpers.ts';
-const POSITIONS_SERIES = 'src/lib/features/dashboard/positionsSeries.ts';
 const TRADE_AMOUNT = 'src/lib/features/transactions/form/txTradeAmount.ts';
 const ACCEPTABLE_COST = 'src/lib/features/tools/pac-allocator/planner/acceptableCost.ts';
 const LIMIT_SUMS = 'src/lib/features/tools/pac-allocator/planner/limitSums.ts';
+const SPLIT_CHARGES = 'src/lib/features/transactions/import/splitRowCharges.ts';
+const FX_CONVERSION = 'src/lib/features/fx/fxConversionHelper.ts';
 
 interface DeclaredException {
     /** Relative to `frontend/`. */
@@ -149,11 +153,11 @@ const DECLARED_EXCEPTIONS: readonly DeclaredException[] = [
     {file: SINE, annualizes: false, measure: 'R19, a what-if curve: a sine wave of the amplitude and period the user sets'},
     {file: LOTS_TABLE, annualizes: false, measure: 'D-MF6(b), the lots table footer: sums, weighted averages and returns over the rows the user selects, else those left visible'},
     {file: LOT_COMPARISON, annualizes: false, measure: 'D-MF6(b), the lot comparison aggregate: value and return of the lots the user selects'},
-    {file: LOT_WAC, annualizes: false, measure: "D-MF6(b), the WAC chart's percentage view: the value series rebased on its first known value"},
-    {file: POSITIONS_SERIES, annualizes: false, measure: "Y5-2, the positions return chart: the backend's fraction in base 100, and the Dashboard history moved to the left edge of the window the user picks"},
     {file: TRADE_AMOUNT, annualizes: false, measure: "W5-9 (#47), the transaction form: the trade's amount from the unit price the user types, or the unit price from the amount — one product or one quotient, exact decimals"},
     {file: ACCEPTABLE_COST, annualizes: false, measure: "R1-F (b) of project 67, the Rebalancer's Strategy step: the table «Maximum acceptable cost» (2·λ·d²/F on the preview's total and the levels' λ) and the «Custom» λ from the euros the user types"},
     {file: LIMIT_SUMS, annualizes: false, measure: "TL-4 of project 67, the Targets step's summary row: the minimums typed together and the maximums typed together, an amount as typed and a percentage as share × the preview's total"},
+    {file: SPLIT_CHARGES, annualizes: false, measure: "DEC-4, the import wizard's charge split: the charges the user types, summed, and the trade leg left over of the statement row, computed while they type"},
+    {file: FX_CONVERSION, annualizes: false, measure: "DEC-4 of release 1.5, the FX_CONVERSION pair's tooltip: the implied rate from the two amounts the user types, and its spread from the market rate on the page"},
 ];
 
 const DECLARED_FILES: ReadonlySet<string> = new Set(DECLARED_EXCEPTIONS.map((entry) => entry.file));
@@ -672,16 +676,16 @@ describe('Financial math exceptions: the browser computes only the interactive m
                 ...powerIn(undeclared, 'Math.pow(growth, 365 / days)'),
                 ...powerIn(LOTS_TABLE, 'Math.pow(growth, 365 / days)'),
                 ...powerIn(LOT_COMPARISON, '(1 + r) ** (365 / days)'),
-                ...powerIn(LOT_WAC, 'Math.pow(1 + rate, 1 / 365)'),
+                ...powerIn(TRADE_AMOUNT, 'Math.pow(1 + rate, 1 / 365)'),
                 ...powerIn(MEASURE, 'Math.pow(growth, 365 / days)'),
                 ...powerIn(COMPOUND, 'Math.pow(1 + rate, 1 / 365)'),
             ];
             // A verdict on hits the scanner never produced would prove nothing.
-            expect(synthetic.map((hit) => hit.file)).toEqual([undeclared, LOTS_TABLE, LOT_COMPARISON, LOT_WAC, MEASURE, COMPOUND]);
+            expect(synthetic.map((hit) => hit.file)).toEqual([undeclared, LOTS_TABLE, LOT_COMPARISON, TRADE_AMOUNT, MEASURE, COMPOUND]);
             expect(
                 annualizationOffenders(synthetic, ANNUALIZING_FILES),
                 "Y-29: being declared does not exempt a file from (C). The lot modules of D-MF6(b) sum, average and rebase, they never annualize: a power holding 365 in one of them is an offender like any other. Only MeasureSignal (the ruler's Δ%/yr) and CompoundSignal (the compound curve's daily factor) raise to 365 by design",
-            ).toEqual([`${undeclared}:1  Math.pow(growth, 365 / days)`, `${LOTS_TABLE}:1  Math.pow(growth, 365 / days)`, `${LOT_COMPARISON}:1  (1 + r) ** (365 / days)`, `${LOT_WAC}:1  Math.pow(1 + rate, 1 / 365)`]);
+            ).toEqual([`${undeclared}:1  Math.pow(growth, 365 / days)`, `${LOTS_TABLE}:1  Math.pow(growth, 365 / days)`, `${LOT_COMPARISON}:1  (1 + r) ** (365 / days)`, `${TRADE_AMOUNT}:1  Math.pow(1 + rate, 1 / 365)`]);
         });
 
         it('reads the declaration in the leading JSDoc block only, as a block tag followed by its description', () => {

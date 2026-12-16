@@ -341,6 +341,21 @@ describe('CsvEditor — resilient CSV and complete finite numbers', () => {
         expect(errors).toBe(1);
     });
 
+    it('DF-8 (Q5): a number past 15 significant digits is rounded half-even at its 15th, and the status bar counts it', async () => {
+        const [rows, errors] = await parsedCsv('date;note;amount\n2024-01-02;long;1.000000000000000001\n2024-01-03;short;0.02600996');
+
+        expect(errors).toBe(0);
+        expect(rows.map((row) => row.values.amount)).toEqual([1, 0.02600996]);
+        const badge = screen.getByTestId('csv-rounded');
+        expect(badge.dataset.count).toBe('1');
+    });
+
+    it('DF-8 (Q5): no badge when every number fits its 15 significant digits', async () => {
+        await parsedCsv('date;note;amount\n2024-01-02;short;0.000000000123456789012345');
+
+        expect(screen.queryByTestId('csv-rounded')).toBeNull();
+    });
+
     it('keeps the legacy dated identity when no explicit identity is supplied', async () => {
         const [rows, errors] = await parsedCsv('date;note;amount\n2024-02-29;legacy;2');
 
@@ -1535,7 +1550,8 @@ describe('DataEditor — the date column and the numbers in the interface langua
     /** The weekday of `iso` as Intl writes it for `lang`, with the component's options. */
     const weekdayIn = (lang: UiLanguage, iso = MONDAY): string => new Date(iso + 'T00:00:00Z').toLocaleDateString(LOCALE_OF[lang], {weekday: 'short', timeZone: 'UTC'});
     /** RATE as Intl writes it for `lang`, with the component's options. */
-    const rateIn = (lang: UiLanguage): string => RATE.toLocaleString(LOCALE_OF[lang], {maximumFractionDigits: 4});
+    // DF-8h-6: a readonly row's number is a table cell, compact: two decimals for a value of 1 or more
+    const rateIn = (lang: UiLanguage): string => RATE.toLocaleString(LOCALE_OF[lang], {minimumFractionDigits: 2, maximumFractionDigits: 2});
     const squash = (text: string | null | undefined): string => (text ?? '').replace(/\s+/g, ' ').trim();
 
     /** DataTable marks the header, not the cell: the header's position names the cell of a row. */
@@ -1622,6 +1638,10 @@ describe('DataEditor — the date column and the numbers in the interface langua
  * the first four significant digits need them, never padded. Red: 0.000003457312 reads 0.000003457. Guards, green today
  * and after: 1.5 reads 1.5, 1.23456 reads 1.2346.
  *
+ * DF-8h-6 (15/12/2026) replaces that contract: a readonly row's number is a table cell, so it is compact (2 decimals, or
+ * the first 2 significant digits of a value under 1, half-up) with the whole value for «Copy». 0.000003457312 reads
+ * 0.0000035, 1.5 reads 1.50, 1.23456 reads 1.23. `DataEditor.numbers.test.ts` checks the copy text.
+ *
  * A cell is found by its header's position, as the blocks above do. English UI, set through the store: jsdom's browser
  * is en-US, so the expectations are typed.
  */
@@ -1657,22 +1677,22 @@ describe('DataEditor — a readonly row’s number keeps the digits a price need
         return Object.fromEntries([TINY, ONE_DECIMAL, FIVE_DECIMALS].map((rowId) => [rowId, squash(cellOf(container, rowId, 'rate').textContent)]));
     }
 
-    it('0.000003457312 reads 0.000003457 — four significant digits, not 0', async () => {
+    it('0.000003457312 reads 0.0000035 — its first two significant digits, not 0 (DF-8h-6)', async () => {
         await english();
 
-        expect((await readonlyRates())[TINY]).toBe('0.000003457');
+        expect((await readonlyRates())[TINY]).toBe('0.0000035');
     });
 
-    it('guard: 1.5 reads 1.5 — no padding', async () => {
+    it('1.5 reads 1.50 — two decimals at least (DF-8h-6)', async () => {
         await english();
 
-        expect((await readonlyRates())[ONE_DECIMAL]).toBe('1.5');
+        expect((await readonlyRates())[ONE_DECIMAL]).toBe('1.50');
     });
 
-    it('guard: 1.23456 reads 1.2346 — four decimals, rounded', async () => {
+    it('1.23456 reads 1.23 — two decimals, rounded (DF-8h-6)', async () => {
         await english();
 
-        expect((await readonlyRates())[FIVE_DECIMALS]).toBe('1.2346');
+        expect((await readonlyRates())[FIVE_DECIMALS]).toBe('1.23');
     });
 });
 

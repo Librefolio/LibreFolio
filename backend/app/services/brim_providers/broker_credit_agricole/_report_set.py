@@ -265,6 +265,12 @@ class CashTruth:
     in_flight: Decimal
     currency: str
     source: str
+    #: The day of the stated balance this one is computed from (an opening worked out from the account rows), else None.
+    computed_from: Optional[date] = None
+    #: The days no account file covers between the first covered day and the stated opening day (an opening worked out over them).
+    uncovered: List[date] = field(default_factory=list)
+    #: The stated balance a computed opening stands in for: on a later import that drops the opening it becomes a correction.
+    replaces_opening: bool = False
 
     @property
     def amount(self) -> Decimal:
@@ -322,6 +328,7 @@ class Analysis:
         self.statements = self._statements()
         self.intervals = self._intervals()
         self.opening_statement = self._opening_statement()
+        self.opening_eve = self._opening_eve()
         self.holes = [interval for interval in self.intervals if interval.kind == "hole" and self._after_opening(interval.start.as_of)]
         self.broken = [interval for interval in self.intervals if interval.kind == "broken"]
         # A correction at the end of a hole also corrects whatever does not add up before it: after a broken stretch the
@@ -381,6 +388,43 @@ class Analysis:
                 return interval.start
         return None
 
+    def _opening_eve(self) -> Optional[date]:
+        """The eve of the first covered day, when the opening can be worked out from the account rows (else ``None``).
+
+        An account export with no balance (a CSV) may cover days before the first stated balance. Its rows then run before the
+        opening: the cash would go below zero until the correction of the stated day. When the first covered day is before the
+        stated opening, the account rows between give the balance of the eve of the first covered day: the stated one less what
+        those rows moved. A day in between that no file covers (a weekend after the last row, a hole between two downloads) is a
+        day with no movement, like an empty day inside a file; the notice says which days. Nothing is worked out when no balance is
+        stated, when the stated opening is the first covered day, when a row cannot be summed, when a balance the bank states
+        lies inside the stretch, or when a securities row with money has a day in the stretch that no file covers (the bank moved
+        that money where the files show nothing).
+        """
+        statement = self.opening_statement
+        if statement is None or not self.cash_spans:
+            return None
+        first = self.cash_spans[0][0]
+        if first > statement.as_of:
+            return None
+        eve = first - timedelta(days=1)
+        if any(row.amount is None for row in self.account if eve < row.op <= statement.as_of):
+            return None
+        if any(eve <= other.as_of < statement.as_of for other in self.statements):
+            return None  # a balance the bank states inside the stretch (a file that does not add up): never replace it with a computed one
+        paired = {id(sec) for sec, _acc in self.pairs}
+        if any(id(row) not in paired and self._money_on_uncovered_day(row, eve, statement.as_of) for row in self.securities):
+            return None  # money the bank moved on a day no file shows: "no movement on the uncovered days" would be false
+        return eve
+
+    def _money_on_uncovered_day(self, row: SecuritiesRow, eve: date, end: date) -> bool:
+        """A securities row with money (a transfer has a zero Controvalore) whose operation or value day is in ``(eve, end]`` and uncovered."""
+        return bool(row.ctv) and any(day is not None and eve < day <= end and not self._covered(day) for day in (row.op, row.value))
+
+    def _computed_opening(self, statement: Statement, eve: date) -> Statement:
+        """The statement of ``eve``: the stated balance less the account rows of its currency between ``eve`` and the stated day."""
+        moved = sum((row.amount for row in self.account if eve < row.op <= statement.as_of and row.amount is not None and row.currency.upper() == statement.currency.upper()), ZERO)
+        return Statement(eve, statement.amount - moved, statement.kind, statement.file_index, statement.currency)
+
     def _after_opening(self, day: date) -> bool:
         return self.opening_statement is not None and day >= self.opening_statement.as_of
 
@@ -392,7 +436,7 @@ class Analysis:
         """``before`` the opening, in a ``gap`` (a hole), else ``window``; empty when the set states no balance."""
         if day is None or self.opening_statement is None:
             return ""
-        if day <= self.opening_statement.as_of:
+        if day <= (self.opening_eve or self.opening_statement.as_of):
             return ZONE_BEFORE
         if any(hole.start.as_of < day <= hole.end.as_of for hole in self.holes):
             return ZONE_GAP
@@ -422,7 +466,11 @@ class Analysis:
             outcome.kind = "standalone"
         elif row.klass in PAIRED_SECURITIES:
             reason = self._unpaired_securities_reason(row)
-            if reason != "ambiguous" and row.ctv is not None and self._inside_one_hole(row.op, row.value or row.op):
+            if reason == "no_account":
+                # No account export covers these days and the row is in no hole: the securities export is the only record of the
+                # movement, so it is imported with its own cash and the parse adds the neutral leg (``Booking.book_movement``).
+                outcome.kind, outcome.reason = "standalone", "no_account"
+            elif reason != "ambiguous" and row.ctv is not None and self._inside_one_hole(row.op, row.value or row.op):
                 # No account export covers these days, so the securities export is the only record of the movement: it is
                 # recorded with its own cash, and the gap-fix proposes only what is left of the hole. Both dates must be
                 # inside: a bank that books a day before the securities date (a fund) has the cash in the balance at the end
@@ -442,13 +490,36 @@ class Analysis:
         if id(row) in self.ambiguous:
             return "ambiguous"
         if not self.cash_spans:
-            return "outside_cash_coverage"
+            # Balances without a single covered day (an export with a period and no rows): what comes after its last balance waits.
+            if self.statements and (row.value or row.op) > self.statements[-1].as_of:
+                return "not_yet_settled"
+            return "no_account" if self._without_account(row) else "outside_cash_coverage"
         day = row.value or row.op
         if day > self.cash_spans[-1][1]:
             return "not_yet_settled"
         if not self._covered(day):
-            return "outside_cash_coverage"
+            return "no_account" if self._without_account(row) else "outside_cash_coverage"
         return "no_counterpart"
+
+    def _without_account(self, row: SecuritiesRow) -> bool:
+        """A row whose money no account export shows: it has a ``Controvalore``, and no account export bounds its days.
+
+        Neither its operation day nor its value day may be covered by an account export, lie in the period a file declares (a file
+        whose balances do not add up covers only its rows, but its period is still its own), or lie between two stated balances
+        (a closed stretch, a hole, a broken one: there the account has the last word, and a row without its account row stays out).
+        And neither may come after the last covered day. What is left is the tract before the first export, or between exports that
+        state no balance: the securities export is the only record of the movement.
+        """
+        days = (row.op, row.value or row.op)
+        if row.ctv is None or any(self._covered(day) or self._declared(day) or self._between_statements(day) for day in days):
+            return False
+        return not self.cash_spans or max(days) <= self.cash_spans[-1][1]
+
+    def _declared(self, day: date) -> bool:
+        return any(file.testata.declared is not None and file.testata.declared[0] <= day <= file.testata.declared[1] for file in self.account_files)
+
+    def _between_statements(self, day: date) -> bool:
+        return any(interval.start.as_of < day <= interval.end.as_of for interval in self.intervals)
 
     def _settle_account(self, row: AccountRow) -> None:
         outcome = row.outcome
@@ -490,20 +561,48 @@ class Analysis:
     def _truth(self, kind: str, statement: Statement) -> CashTruth:
         return CashTruth(kind=kind, as_of=statement.as_of, stated=statement.amount, in_flight=self.in_flight(statement.as_of), currency=statement.currency, source=f"account#{statement.file_index}:{statement.kind}")
 
+    def _opening_day(self, statement: Statement, after: Optional[date] = None) -> Statement:
+        """The statement at the day its correction can be dated: the oldest operation date of the pairs that straddle it.
+
+        A pair whose securities date is before the opening and whose account date is after it is recorded before the opening
+        correction, and the correction is the balance less that pair: the cash (or the title, for a sale) would be negative
+        until the correction. So the opening moves back to the oldest securities date of those pairs. The balance is the same
+        (the account export shows no row between the two days; with a row between them the stated balance is not the one of the
+        earlier day and nothing moves), and the pairs recorded after the new day are ordinary rows after the opening.
+
+        The correction of a hole goes through here too, with ``after`` = the last day the previous account file covers: the new
+        day must be after it (on or before it lies the file's own closing balance, a verification), else nothing moves.
+        """
+        earliest = min((sec.op for sec, acc in self.pairs if acc.amount is not None and sec.op < statement.as_of < acc.op), default=None)
+        if earliest is None or (after is not None and earliest <= after) or any(earliest < row.op <= statement.as_of for row in self.account):
+            return statement
+        return Statement(earliest, statement.amount, statement.kind, statement.file_index, statement.currency)
+
     def _checkpoints(self) -> List[Checkpoint]:
         if self.opening_statement is None:
             return []
-        found = [Checkpoint("opening", self._truth("opening", self.opening_statement), self._opening_positions(self.opening_statement.as_of))]
+        opening = self.opening_statement
+        if self.opening_eve is not None:
+            computed = self._opening_day(self._computed_opening(opening, self.opening_eve))
+            truth = self._truth("opening", computed)
+            truth.computed_from = opening.as_of
+            first = self.opening_eve + timedelta(days=1)
+            truth.uncovered = [first + timedelta(days=offset) for offset in range((opening.as_of - first).days + 1) if not self._covered(first + timedelta(days=offset))]
+            found = [Checkpoint("opening", truth, self._opening_positions(computed.as_of))]
+        else:
+            stated = self._opening_day(opening)
+            found = [Checkpoint("opening", self._truth("opening", stated), self._opening_positions(stated.as_of))]
         for hole in self.corrected_holes:
-            found.append(Checkpoint("gap", self._truth("gap", hole.end)))
+            found.append(Checkpoint("gap", self._truth("gap", self._opening_day(hole.end, after=hole.start.as_of))))
         return found
 
     def _paired_movements(self, day: date) -> Tuple[Dict[str, Decimal], set]:
-        """The quantity the paired rows recorded by ``day`` add to each title (a purchase adds, a redemption takes away),
+        """The quantity the paired rows (and the rows with no account export) recorded by ``day`` add to each title (a purchase adds, a redemption takes away),
         and the titles with a maturity among them: its quantity is not in the file (it says 0), so the title has no proof."""
         moved: Dict[str, Decimal] = defaultdict(lambda: ZERO)
         unknown = set()
-        for sec, _acc in self.pairs:
+        rows = [sec for sec, _acc in self.pairs] + [row for row in self.securities if row.outcome.reason == "no_account"]
+        for sec in rows:
             if sec.op > day:
                 continue
             key = core.norm(sec.name)
@@ -535,9 +634,11 @@ class Analysis:
         compared_only = {hole.end.as_of for hole in self.holes if hole not in self.corrected_holes}
         found: List[CashTruth] = []
         for statement in self.statements:
-            usable_start = statement.kind == "start" and (self.opening_statement is None or statement.as_of < self.opening_statement.as_of or statement.as_of in compared_only)
+            usable_start = statement.kind == "start" and (self.opening_statement is None or statement.as_of < self.opening_statement.as_of or statement.as_of in compared_only or (statement == self.opening_statement and self.opening_eve is not None))
             if (statement.kind == "end" or usable_start) and statement.as_of not in marked:
-                found.append(self._truth("verification", statement))
+                truth = self._truth("verification", statement)
+                truth.replaces_opening = statement == self.opening_statement and self.opening_eve is not None
+                found.append(truth)
                 marked.add(statement.as_of)
         for file in self.securities_files:
             testata = file.testata

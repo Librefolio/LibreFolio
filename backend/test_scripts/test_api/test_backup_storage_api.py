@@ -22,7 +22,7 @@ Contract (``B6r-fb29-interface.md`` §4, §6):
 - STORAGE-007, OpenAPI: ``GET /backup/instance/storage`` answers ``InstanceStorage`` for a session, not the panel's token;
   no new route under ``/backup/panel``.
 - STORAGE-008 (GUARD, green before and after): ``GET /panel/status`` is unchanged, ``PanelStatusResponse`` holds exactly the
-  ten keys it held at the base commit and none starts with ``storage``.
+  keys the status test pins (ten at the base commit, ``data_changed_at`` since CLD-14) and none starts with ``storage``.
 
 Pure (``isolation="pure"``): an app of the test holds ``backup_router`` under ``/api/v1``; ``get_current_user`` answers
 the administrator (or an ordinary user, or the real one for the 401), so the real ``require_admin`` decides. The data
@@ -394,7 +394,7 @@ def test_no_route_was_added_under_the_panel():
 # =============================================================================
 
 
-def test_the_panel_status_keeps_its_ten_keys_and_gains_no_storage_key():
+def test_the_panel_status_keeps_its_eleven_keys_and_gains_no_storage_key():
     """GUARD (green before and after): ``PanelStatusResponse`` holds exactly the keys the status test pins, none about
     storage (``storage_used_mb`` and ``storage_limit_mb`` stay for after 1.4)."""
     assert set(PanelStatusResponse.model_fields) == PANEL_STATUS_KEYS, f"the keys of GET /panel/status: {sorted(PanelStatusResponse.model_fields)}"

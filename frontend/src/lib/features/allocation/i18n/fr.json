@@ -1,7 +1,7 @@
 {
   "allocation": {
     "tab": "Allocation",
-    "heading": "Où suis-je exposé, en ne regardant qu'une partie ?",
+    "heading": "Où suis-je exposé ?",
     "loading": "Chargement de l'allocation…",
     "failed": "Impossible de charger l'allocation.",
     "empty": "Rien n'est détenu sur cette période.",

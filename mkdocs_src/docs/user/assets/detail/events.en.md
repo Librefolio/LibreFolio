@@ -20,7 +20,7 @@ The codes in brackets are the ones a [CSV import](data-editor.md#import-from-csv
 
 ## 📈 Events on the chart
 
-In **Prices** mode, events appear as markers on the [price chart](chart.md), each type with its own shape: a triangle for a dividend, a diamond for interest, a square for a price adjustment, a rounded square for maturity, an arrow for a split. Hover a marker for its date, type, amount and notes.
+In **Prices** mode, events appear as markers on the [price chart](chart.md), each type with its own shape: a triangle for a dividend, a diamond for interest, a square for a price adjustment, a rounded square for maturity, an arrow for a split. Hover a marker for its date, type, amount and notes. The amount says how many units the price is quoted for, and when several events fall on the same day, one tooltip lists them all.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="assets" data-name="detail-events" alt="Asset chart with an event marker hovered">

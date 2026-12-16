@@ -79,6 +79,7 @@ from backend.app.services.risk.quant.models import MAX_HISTORY_OBSERVATIONS, Sim
 from backend.app.services.risk.quant.optimization_engine import (
     clear_optimization_cache,
 )
+from backend.app.services.risk.quant.spawn_worker import SpawnWorkerResult
 from backend.app.services.risk.quant.workers import (
     shutdown_quant_worker_pools,
 )
@@ -122,6 +123,7 @@ from backend.app.services.risk_plugins.simulation.plugin import (
     SimulationParams,
 )
 from backend.app.services.risk_plugins.stress.plugin import StressAnalytic, StressParams
+from backend.test_scripts.fixtures.risk.held import held
 
 
 def make_prepared_set(
@@ -1118,7 +1120,10 @@ def test_comparison_compounds_the_benchmark_moves_inside_each_primary_span():
 
 # What k6 adds to the comparison payload (06/10/2026). Every other field is one comparison published before
 # k6, and the date-match pin below holds them to the bit; the three k6 fields have tests of their own.
-K6_COMPARISON_FIELDS = {"comparison_sharpe", "comparison_sortino", "items"}
+# CF-6c (15/12/2026) adds the window of the pairs, both period returns and the calendar years, pinned by
+# `test_comparison_bars_of_each_calendar_year_compound_back_to_the_difference`.
+CF6C_COMPARISON_FIELDS = {"period_start", "period_end", "primary_cumulative_return", "comparison_cumulative_return", "calendar_years"}
+K6_COMPARISON_FIELDS = {"comparison_sharpe", "comparison_sortino", "items"} | CF6C_COMPARISON_FIELDS
 
 
 @pytest.mark.parametrize(
@@ -1256,8 +1261,58 @@ def test_comparison_compounds_both_series_across_a_primary_date_the_benchmark_la
 
 def test_comparison_pairing_by_span_is_a_new_algorithm_version():
     # 1.1.0 paired the two series by span. 1.2.0 (k6, 06/10/2026) adds the benchmark's own Sharpe and
-    # Sortino and, on a portfolio scope, one beta and correlation per holding.
-    assert ComparisonAnalytic.algorithm_version == "1.2.0"
+    # Sortino and, on a portfolio scope, one beta and correlation per holding. 1.3.0 (CF-6c, 15/12/2026)
+    # adds the window of the pairs, both cumulative returns over it and the return of each calendar year.
+    assert ComparisonAnalytic.algorithm_version == "1.3.0"
+
+
+# CF-6c: a window across New Year, the primary and the benchmark on the same dates (invented figures).
+YEARS_BASELINE = date(2025, 11, 28)
+YEARS_DATES = [YEARS_BASELINE + timedelta(days=3 * index) for index in range(1, 31)]  # to 2026-02-26
+YEARS_PRIMARY = [round(0.006 * math.cos(index * 0.8) + 0.001, 10) for index in range(len(YEARS_DATES))]
+YEARS_BENCHMARK = [round(0.005 * math.sin(index * 0.6 + 0.3) + 0.0004, 10) for index in range(len(YEARS_DATES))]
+
+
+def years_context(window_end: date) -> RiskExecutionContext:
+    calendar_days = (YEARS_DATES[-1] - YEARS_BASELINE).days
+    return replace(
+        make_context({1: YEARS_PRIMARY, COMPARISON_BENCHMARK_ID: YEARS_BENCHMARK}, scope_asset_ids=(1,)),
+        requested_range=DateRangeModel(start=YEARS_BASELINE, end=window_end),
+        prepared_series=make_prepared_set({COMPARISON_BENCHMARK_ID: YEARS_BENCHMARK}, valuation_dates=[YEARS_BASELINE, *YEARS_DATES]),
+        primary_baseline_date=YEARS_BASELINE,
+        primary_return_dates=tuple(YEARS_DATES),
+        primary_returns=tuple(YEARS_PRIMARY),
+        calendar_days=calendar_days,
+        annualization_factor=len(YEARS_DATES) * 365 / calendar_days,
+    )
+
+
+def test_comparison_bars_of_each_calendar_year_compound_back_to_the_difference():
+    """CF-6c: the yearly bars and the two period returns are read on the very pairs of the Difference."""
+    output = ComparisonAnalytic().compute(ComparisonParams(comparison_asset_id=COMPARISON_BENCHMARK_ID), years_context(YEARS_DATES[-1])).output
+
+    assert (output.period_start, output.period_end) == (YEARS_BASELINE, YEARS_DATES[-1])
+    assert output.primary_cumulative_return == pytest.approx(math.prod(1 + value for value in YEARS_PRIMARY) - 1, rel=1e-12)
+    assert output.comparison_cumulative_return == pytest.approx(math.prod(1 + value for value in YEARS_BENCHMARK) - 1, rel=1e-12)
+    assert output.primary_cumulative_return - output.comparison_cumulative_return == pytest.approx(output.active_return, rel=1e-12)
+
+    assert [year.year for year in output.calendar_years] == [2025, 2026]
+    # Entered on 28 November, 2025 misses its first eleven months; 2026 stops at the end of February.
+    assert [year.complete for year in output.calendar_years] == [False, False]
+    assert (output.calendar_years[0].start_date, output.calendar_years[-1].end_date) == (YEARS_BASELINE, YEARS_DATES[-1])
+    in_2025 = [index for index, day in enumerate(YEARS_DATES) if day.year == 2025]
+    assert output.calendar_years[0].primary_return == pytest.approx(math.prod(1 + YEARS_PRIMARY[index] for index in in_2025) - 1, rel=1e-12)
+    assert output.calendar_years[0].comparison_return == pytest.approx(math.prod(1 + YEARS_BENCHMARK[index] for index in in_2025) - 1, rel=1e-12)
+    # Compounded, the bars give each side's period return, so their gap is the Difference above.
+    primary_bars = math.prod(1 + year.primary_return for year in output.calendar_years) - 1
+    comparison_bars = math.prod(1 + year.comparison_return for year in output.calendar_years) - 1
+    assert primary_bars - comparison_bars == pytest.approx(output.active_return, rel=1e-12)
+
+
+def test_comparison_year_is_whole_only_when_its_points_reach_both_ends():
+    """CF-6c2: a window that reaches 31 December does not make a year whole whose quotes stop in February."""
+    closed = ComparisonAnalytic().compute(ComparisonParams(comparison_asset_id=COMPARISON_BENCHMARK_ID), years_context(date(2026, 12, 31))).output
+    assert [year.complete for year in closed.calendar_years] == [False, False]  # entered on 28 November; quotes to 26 February
 
 
 # --------------------------------------------------------------------------- #
@@ -2142,7 +2197,7 @@ def test_historical_replay_audits_manual_and_automatic_exclusions_with_one_warni
     assert audit.excluded_count == len(audit.excluded_assets)
     assert audit.excluded_weight_total == pytest.approx(0.6)
     # The audit re-validates as it is: sorted, counted and weighed consistently.
-    assert RiskHistoricalReplayAudit.model_validate(audit.model_dump()) == audit
+    assert RiskHistoricalReplayAudit.model_validate(held(audit)) == audit
     # Only asset 1 moves: 0.3 × 10%, everything excluded sits at zero next to the cash.
     assert computation.output.portfolio_return == pytest.approx(0.03)
     # …and only asset 1 is a row (D376): seven exclusions, one per reason the engine has, manual
@@ -2432,7 +2487,7 @@ def test_historical_replay_audit_carries_the_verified_proposal_of_the_context():
 
     audit = computation.historical_replay_audit
     assert (audit.suggested_range, audit.suggested_range_recovers) == (PROPOSED, [2, 3])
-    assert RiskHistoricalReplayAudit.model_validate(audit.model_dump()) == audit
+    assert RiskHistoricalReplayAudit.model_validate(held(audit)) == audit
 
 
 def test_historical_replay_audit_has_no_proposal_when_the_context_has_none():
@@ -3051,6 +3106,74 @@ async def test_portfolio_optimization_executes_for_supported_scopes():
         await shutdown_quant_worker_pools()
 
     assert all(sum(item.weight for item in output.weights) == pytest.approx(1.0, abs=1e-6) for output in outputs)
+
+
+def _optimization_worker_payload() -> dict:
+    """A well-formed worker result for the two assets of `make_context`."""
+    contribution = {"weight": 0.5, "marginal_risk_contribution": 0.1, "component_risk_contribution": 0.05, "percentage_risk_contribution": 0.5}
+    return {
+        "strategy": "min_risk",
+        "covariance_estimator": "historical",
+        "solver": "clarabel",
+        "solver_status": "optimal",
+        "expected_period_return": 0.001,
+        "expected_annual_return": 0.25,
+        "annual_volatility": 0.1,
+        "weights": [{"asset_id": 1, **contribution}, {"asset_id": 2, **contribution}],
+        "period_expected_returns": [0.001, 0.0005],
+        "period_covariance": [[0.0001, 0.0], [0.0, 0.0001]],
+        "algorithm_version": "stub",
+    }
+
+
+def _stub_optimization_pool(monkeypatch, payload: dict) -> list:
+    """Stand in for the optimization worker pool: every job gets `payload` back. Returns the submitted jobs."""
+    submitted: list = []
+
+    class Pool:
+        async def submit(self, job):
+            submitted.append(job)
+            return SpawnWorkerResult(payload=payload, worker_pid=0, cold_start=False, queue_wait_seconds=0.0, execution_seconds=0.0, round_trip_seconds=0.0, peak_rss_bytes=0)
+
+    monkeypatch.setattr("backend.app.services.risk.quant.optimization_engine.get_optimization_worker_pool", Pool)
+    return submitted
+
+
+@pytest.mark.asyncio
+async def test_an_invalid_optimization_worker_result_is_not_a_parameter_error(monkeypatch):
+    """A broken worker payload is our failure: its ValidationError leaves `execute()` and is never INVALID_PARAMETERS."""
+    payload = _optimization_worker_payload()
+    optimization_models.OptimizationEngineResult.model_validate(payload)  # CONTROL -- well formed before the one defect
+    payload["period_expected_returns"] = [0.001]
+    submitted = _stub_optimization_pool(monkeypatch, payload)
+    context = make_context({1: [0.001, -0.002, 0.003], 2: [0.002, 0.001, -0.001]})
+
+    clear_optimization_cache()
+    try:
+        with pytest.raises(ValidationError) as raised:
+            await PortfolioOptimizationAnalytic().execute(PortfolioOptimizationParams(), context)
+    finally:
+        clear_optimization_cache()
+
+    assert raised.value.title == "OptimizationEngineResult"
+    assert len(submitted) == 1
+
+
+@pytest.mark.asyncio
+async def test_optimization_parameters_refused_by_the_engine_request_stay_invalid_parameters(monkeypatch):
+    """CONTROL -- two assets at a 60 % floor cannot fill the budget: the request refuses it, before any worker."""
+    submitted = _stub_optimization_pool(monkeypatch, _optimization_worker_payload())
+    context = make_context({1: [0.001, -0.002, 0.003], 2: [0.002, 0.001, -0.001]})
+
+    clear_optimization_cache()
+    try:
+        with pytest.raises(RiskUnavailableError) as refused:
+            await PortfolioOptimizationAnalytic().execute(PortfolioOptimizationParams(min_weight=0.6), context)
+    finally:
+        clear_optimization_cache()
+
+    assert refused.value.code == RiskErrorCode.INVALID_PARAMETERS
+    assert submitted == []
 
 
 @pytest.mark.asyncio

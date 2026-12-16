@@ -14,7 +14,7 @@
     import {createMatrixMetadata} from '../matrixMetadata.svelte';
     import {buildLookup, NEAR_IDENTICAL, topPairs} from '../correlationHelpers';
     import {buildConcentration, buildDivergenceRows, diversificationReading, uncoveredWeight} from './levelHelpers';
-    import {formatShare} from './shareFormat';
+    import {formatPoints, formatShare} from './shareFormat';
     import {POLARITY_TONES} from '$lib/theme/toneClasses';
 
     /**
@@ -189,24 +189,8 @@
         return $t('risk.levels.l2.uncovered.caption');
     });
 
-    /**
-     * A gap between two shares, in percentage POINTS.
-     *
-     * The unit is the whole point: a 20% weight against an 80% share of risk
-     * differ by 60 *points*, and writing that as `+60%` states a different
-     * quantity. The illustration is round and invented on purpose — a measured
-     * pair would integrate over the query window, and a comment cannot carry a
-     * figure that moves.
-     *
-     * The sign is composed here instead of being left to `formatPercent` because
-     * the negative case must print U+2212, the typographic minus this column has
-     * always shown. A hyphen is narrower than the plus it sits under, so the
-     * column stops aligning the moment one is substituted for the other.
-     */
-    function points(fraction: number): string {
-        const sign = fraction >= 0 ? '+' : '−';
-        return `${sign}${formatPercent(Math.abs(fraction), {scale: 100, signed: false, digits: 1, suffix: 'pp'})}`;
-    }
+    // A gap between two shares is in percentage POINTS (`formatPoints`, shared with L3's difference since CF-6b): a 20%
+    // weight against an 80% share of risk differ by 60 points, and `+60%` would state a different quantity.
 
     /** The diverging bar wants -100..100; the shared scale keeps rows comparable. */
     function barPercent(divergence: number): number {
@@ -318,7 +302,7 @@
                                 layout="responsive"
                                 scrollLabel
                                 label={name(row.assetId)}
-                                value={points(row.divergence)}
+                                value={formatPoints(row.divergence)}
                                 valueTestId="risk-l2-divergence-{row.assetId}"
                                 signedPct={barPercent(row.divergence)}
                                 positiveColor={POLARITY_TONES.divergenceBar.positive}

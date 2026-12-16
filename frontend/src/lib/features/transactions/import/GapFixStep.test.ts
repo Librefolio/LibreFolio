@@ -98,6 +98,7 @@ import {isPrivacyEnabled, setPrivacyEnabled, togglePrivacy} from '$lib/stores/ap
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
 import {formatDecimalForDisplay} from '$lib/utils/core/formatDecimal';
+import {compactDecimalParts} from '$lib/utils/core/formatFixed';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 
 // ---------------------------------------------------------------------------
@@ -142,7 +143,7 @@ beforeAll(async () => {
     } catch (error) {
         loaded = {error};
     }
-}, 60_000);
+});
 
 function pieces(): Pieces {
     if (loaded === undefined) throw new Error('the pieces under test were never loaded: their beforeAll did not run');
@@ -790,14 +791,21 @@ describe('GapFixStep — the quantities in the interface language (M-18 CP3a)', 
     /** A string as `text()` reads an element: whitespace runs collapsed. */
     const squash = (value: string): string => value.replace(/\s+/g, ' ').trim();
 
-    /** A quantity as the step writes it in `locale`: the digits of its `quantity()`, up to the column's ten (C-97c-1), handed to Intl as a string. */
+    /** A quantity as the step writes it in `locale`: all the digits of its `quantity()` (none cut, DF-8g), handed to Intl as a string. */
     function quantityIn(locale: string, value: string): string {
-        return squash(intlExact(locale, formatDecimalForDisplay(value, {minFrac: 0, maxFrac: 10})));
+        return squash(intlExact(locale, formatDecimalForDisplay(value, {minFrac: 0, maxFrac: 30})));
     }
 
     /** `signedQuantity()`'s form: a `+` before a positive quantity. */
     function signedQuantityIn(locale: string, value: string): string {
         return (Number(value) > 0 ? '+' : '') + quantityIn(locale, value);
+    }
+
+    /** A correction's quantity as its table cell writes it in `locale`: compact (DF-8e, no decimals kept past the two significant digits), signed. */
+    function compactSignedQuantityIn(locale: string, value: string): string {
+        const parts = compactDecimalParts(value, {minFraction: 0, locale});
+        if (parts === null) throw new Error(`${value} is no decimal`);
+        return squash(`${parts.negative ? '-' : Number(value) > 0 ? '+' : ''}${parts.shown}`);
     }
 
     /** Every quantity under test as `locale` writes it; the bank's «at least» one sits inside a sentence and is read apart. */
@@ -806,7 +814,7 @@ describe('GapFixStep — the quantities in the interface language (M-18 CP3a)', 
             exact: {librefolio: quantityIn(locale, LIBREFOLIO_QTY), bank: quantityIn(locale, BANK_QTY), difference: signedQuantityIn(locale, DIFFERENCE_QTY)},
             atLeast: {librefolio: quantityIn(locale, '1234.5'), difference: signedQuantityIn(locale, '265.75')},
             moreInLibreFolio: {librefolio: quantityIn(locale, '2.25'), bank: quantityIn(locale, '2'), difference: signedQuantityIn(locale, '-0.25')},
-            correction: signedQuantityIn(locale, DIFFERENCE_QTY),
+            correction: compactSignedQuantityIn(locale, DIFFERENCE_QTY),
         };
     }
 
@@ -915,10 +923,10 @@ describe('GapFixStep — the quantities in the interface language (M-18 CP3a)', 
 // ---------------------------------------------------------------------------
 
 /**
- * D-C97c-1 (the coordinator, 17/10): a quantity on screen loses no digit the database keeps, and `Transaction.quantity`
- * keeps ten decimals. Every quantity of the step goes through its `quantity()` — `formatExactDecimal` with
- * `maxFrac: 8` — so 0.1234567891 is cut at the eighth decimal: the bank's figure of a position, its difference
- * (through `signedQuantity()`, which adds a `+`) and the quantity of the correction that closes it. The contract: ten.
+ * D-C97c-1 (the coordinator, 17/10) made a quantity on screen lose no digit the database keeps, then ten decimals. Since N63 a
+ * quantity is a REAL of 15 significant digits, so DF-8g (15/12) lifted the cut: the point's own rows — the bank's figure
+ * and its difference, through `quantity()` and `signedQuantity()` — show every decimal. The correction's list cell is a table
+ * cell and follows DF-8e: compact, with the whole value in `data-copy-text`. This block supersedes D-C97c-1's ten for both.
  *
  * A dedicated broker (11): one opening checkpoint, one exact position the bank holds 0.1234567891 of and LibreFolio
  * none, and the correction carrying that difference. Its LibreFolio figure, `0`, is the control that a position row is
@@ -930,8 +938,8 @@ const CP_TEN = `${G11}:cp:0`;
 const KEY_TEN_ADJUSTMENT = `${CP_TEN}:p:0`;
 const TEN_DECIMAL_DATE = '2021-06-07';
 const TEN_DECIMAL_ASSET = 46;
-/** Ten decimals, as `Transaction.quantity` keeps them. */
-const TEN_DECIMAL_QTY = '0.1234567891';
+/** Twelve decimals: more than the ten the column used to cut at (the quantity is a REAL of 15 significant digits since N63). */
+const TEN_DECIMAL_QTY = '0.123456789012';
 
 const TEN_DECIMAL_OUTCOMES = [
     {
@@ -954,7 +962,7 @@ const TEN_DECIMAL_OUTCOMES = [
     },
 ];
 
-describe('GapFixStep — a quantity keeps every decimal of its column, up to ten (C-97c-1)', () => {
+describe('GapFixStep — a quantity keeps every decimal it has in the details, the list is compact (DF-8g, after C-97c-1’s ten)', () => {
     /** The English UI, set as LanguageSelector sets it: on jsdom's en-US browser it is written en-US. */
     async function english(): Promise<void> {
         currentLanguage.set('en');
@@ -972,13 +980,13 @@ describe('GapFixStep — a quantity keeps every decimal of its column, up to ten
     }
 
     /** The quantity cell of the correction's table row, by the column DataTable marks it with. */
-    function correctionQuantity(): string {
+    function correctionQuantityCell(): Element {
         const cell = row(KEY_TEN_ADJUSTMENT, group(TEN_DECIMAL_BROKER)).querySelector('td[data-column-id="quantity"]');
         if (!cell) throw new Error(`the table row of ${KEY_TEN_ADJUSTMENT} has no quantity cell`);
-        return text(cell);
+        return cell;
     }
 
-    it('0.1234567891 reads whole — the bank’s figure, the difference and the correction keep the ten decimals, not eight', async () => {
+    it('0.123456789012 reads whole in the point’s rows, and the correction’s list cell is compact with the whole value for copy', async () => {
         await english();
         await mountStep(undefined, TEN_DECIMAL_OUTCOMES);
         await fireEvent.click(card(CP_TEN));
@@ -987,6 +995,73 @@ describe('GapFixStep — a quantity keeps every decimal of its column, up to ten
         const [, librefolio, bank, difference] = positionCells(TEN_DECIMAL_ASSET);
         expect(librefolio, 'control: the LibreFolio figure, read in its own column').toBe('0');
 
-        expect({bank, difference, correction: correctionQuantity()}).toEqual({bank: TEN_DECIMAL_QTY, difference: `+${TEN_DECIMAL_QTY}`, correction: `+${TEN_DECIMAL_QTY}`});
+        expect({bank, difference}).toEqual({bank: TEN_DECIMAL_QTY, difference: `+${TEN_DECIMAL_QTY}`});
+        // The list is compact (DF-8e): the cell says the short number, «Copy» gets the whole value.
+        const cell = correctionQuantityCell();
+        expect(text(cell)).toBe(`+${compactDecimalParts(TEN_DECIMAL_QTY, {minFraction: 0, locale: 'en-US'})?.shown}`);
+        expect(cell.querySelector('[data-copy-text]')?.getAttribute('data-copy-text')).toBe(`+${TEN_DECIMAL_QTY}`);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// DF-8h-0: an amount of many decimals (a crypto cash, a fee) — exact in the point's details, compact in the list
+// ---------------------------------------------------------------------------
+
+const LONG_CASH_BROKER = 12;
+const G12 = `${LONG_CASH_BROKER}:${DANSKE}`;
+const CP_LONG = `${G12}:cp:0`;
+const KEY_LONG_DEPOSIT = `${CP_LONG}:p:0`;
+const LONG_CASH_DATE = '2021-07-08';
+const LONG_CASH = '0.123456789012';
+
+const LONG_CASH_OUTCOMES = [
+    {
+        brokerId: LONG_CASH_BROKER,
+        pluginCode: DANSKE,
+        response: {
+            checkpoints: [
+                {
+                    as_of: LONG_CASH_DATE,
+                    kind: 'opening',
+                    cash: [{currency: 'EUR', bank: LONG_CASH, librefolio: '0', difference: LONG_CASH}],
+                    positions: [],
+                    proposals: [{broker_id: LONG_CASH_BROKER, type: 'DEPOSIT', date: LONG_CASH_DATE, cash: {code: 'EUR', amount: LONG_CASH}, tags: TAGS, description: `Gap-fix ${LONG_CASH_DATE}`}],
+                    todos: [],
+                    explanation: {absorbed_count: 0, absorbed_missing_count: 0, absorbed_missing_cash: [], opening_cash: [{currency: 'EUR', amount: LONG_CASH}], unexplained_cash: [], notes: []},
+                },
+            ],
+            verifications: [],
+        },
+    },
+];
+
+describe('GapFixStep — an amount keeps every decimal in the point’s details, the list is compact (DF-8h-0)', () => {
+    async function english(): Promise<void> {
+        currentLanguage.set('en');
+        await waitLocale('en');
+        flushSync();
+        await tick();
+        expect(uiLocale()).toBe('en-US');
+    }
+
+    it('the card, the comparison and the explanation read 0.123456789012 whole; the correction’s cash cell is compact, the whole value to copy', async () => {
+        await english();
+        await mountStep(undefined, LONG_CASH_OUTCOMES);
+        expect(text(card(CP_LONG)), 'the card').toContain(LONG_CASH);
+        await fireEvent.click(card(CP_LONG));
+        the('gapfix-point-details', {key: CP_LONG});
+        expect(text(the('gapfix-cash-row', {currency: 'EUR'})), 'the comparison row').toContain(LONG_CASH);
+        expect(text(the('gapfix-explanation')), 'the explanation').toContain(LONG_CASH);
+        const cell = row(KEY_LONG_DEPOSIT, group(LONG_CASH_BROKER)).querySelector('td[data-column-id="cash"]');
+        if (!cell) throw new Error(`the table row of ${KEY_LONG_DEPOSIT} has no cash cell`);
+        expect(text(cell)).not.toContain(LONG_CASH);
+        expect(cell.querySelector('[data-copy-text]')?.getAttribute('data-copy-text')).toBe(`+${LONG_CASH}`);
+    });
+
+    it('no amount goes through a double: no Number(...) handed to CurrencyAmount', async () => {
+        const [{readFileSync}, {dirname, resolve}, {fileURLToPath}] = await Promise.all([import('node:fs'), import('node:path'), import('node:url')]);
+        const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'GapFixStep.svelte'), 'utf8');
+        expect(source).not.toMatch(/CurrencyAmount amount=\{Number\(/);
+        expect(source).not.toMatch(/amount: Number\(cash\.amount\)/);
     });
 });

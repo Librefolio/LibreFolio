@@ -26,6 +26,8 @@ export type DuplicateTier = 'sure' | 'probable';
 export interface MergedTx {
     index: number;
     sourceFileId: string;
+    /** The row's index among its own file's parsed transactions: what `represented_indexes` and `neutral_leg_of` count. */
+    sourceIndex?: number;
     tx: TransactionCreateItem;
     selected: boolean;
     duplicateStatus: DuplicateStatus;
@@ -75,7 +77,7 @@ export interface AssetResolution {
     selectionOrigin?: 'automatic' | 'manual';
     txCount: number;
     sourceFiles: string[];
-    notices: Array<{kind: string; reason: string}>;
+    notices: Array<{kind: string; reason: string; reason_code?: string}>;
     /** Every code the group carries, representative included. */
     groupIsins: string[];
     groupSymbols: string[];

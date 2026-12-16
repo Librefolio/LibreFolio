@@ -53,6 +53,9 @@ theme:
     repo: fontawesome/brands/github
   logo: static/logo.png
   favicon: static/favicon.png
+  # No Google Fonts: without this, Material makes every page load Roboto from fonts.googleapis.com, which hands the
+  # reader's address to a third party (PRV-2). The system fonts of static/extra.css take over, as in the web app.
+  font: false
 
 markdown_extensions:
   - admonition
@@ -96,6 +99,7 @@ plugins:
             Overview: Panoramica
             Align with the bank: Allinearsi con la banca
             Export from the bank: Esportare dalla banca
+            Before your account export: "Prima dell'estratto conto"
             Getting Started: Per Iniziare
             "1. Register Your Account": "1. Registra il tuo account"
             "2. Log In": "2. Accedi"
@@ -608,6 +612,7 @@ plugins:
             "❤️ Community": "❤️ Comunità"
             "Support the Project": "Supporta il Progetto"
             "Credits & Legal": "Crediti & Note Legali"
+            "Privacy of This Guide": "Privacy di questa guida"
         - locale: fr
           name: Français
           build: true
@@ -619,6 +624,7 @@ plugins:
             Overview: "Vue d'ensemble"
             Align with the bank: "S'aligner sur la banque"
             Export from the bank: Exporter depuis la banque
+            Before your account export: "Avant l'export du compte"
             Getting Started: Premiers Pas
             "1. Register Your Account": "1. Créez votre compte"
             "2. Log In": "2. Connexion"
@@ -1131,6 +1137,7 @@ plugins:
             "❤️ Community": "❤️ Communauté"
             "Support the Project": "Soutenir le Projet"
             "Credits & Legal": "Crédits & Mentions Légales"
+            "Privacy of This Guide": "Confidentialité de ce guide"
         - locale: es
           name: Español
           build: true
@@ -1142,6 +1149,7 @@ plugins:
             Overview: Resumen
             Align with the bank: Alinear con el banco
             Export from the bank: Exportar desde el banco
+            Before your account export: "Antes de la exportación de la cuenta"
             Getting Started: Primeros Pasos
             "1. Register Your Account": "1. Registra tu cuenta"
             "2. Log In": "2. Inicia sesión"
@@ -1654,6 +1662,7 @@ plugins:
             "❤️ Community": "❤️ Comunidad"
             "Support the Project": "Apoyar el Proyecto"
             "Credits & Legal": "Créditos & Aviso Legal"
+            "Privacy of This Guide": "Privacidad de esta guía"
 
 extra_javascript:
   # MathJax configuration (must load before MathJax)
@@ -1765,6 +1774,7 @@ nav:
                   - Crédit Agricole:
                       - Overview: user/transactions/import/credit_agricole/index.md
                       - Export from the bank: user/transactions/import/credit_agricole/export-from-the-bank.md
+                      - Before your account export: user/transactions/import/credit_agricole/before-your-account-export.md
                   - Danske Bank: user/transactions/import/danske-bank/index.md
                   - BUX: user/transactions/import/bux.md
                   - Rabobank: user/transactions/import/rabobank.md
@@ -2628,7 +2638,10 @@ nav:
                   - 📥 Import Wizard:
                       - Overview: developer/frontend/components/features/import-wizard.md
                       - Broker Mismatch: developer/frontend/components/features/import-wizard/broker-mismatch.md
+                      - Where the State Lives: developer/frontend/components/features/import-wizard/modules.md
                       - Step Components: developer/frontend/components/features/import-wizard/step-components.md
+                      - Notices and Evidence Tables: developer/frontend/components/features/import-wizard/notices.md
+                      - Rows the Review Does Not Offer: developer/frontend/components/features/import-wizard/review-rows.md
                       - Report Sets: developer/frontend/components/features/import-wizard/report-sets.md
                       - Report Set Card: developer/frontend/components/features/import-wizard/report-set-card.md
                       - How a Set Is Read: developer/frontend/components/features/import-wizard/set-reading.md
@@ -2787,6 +2800,7 @@ nav:
       - FAQ: community/faq.md
       - Support the Project: community/contribute.md
       - Credits & Legal: community/credits-legal.md
+      - Privacy of This Guide: community/privacy.md
 
 hooks:
   - hooks/lf_theme_tokens.py

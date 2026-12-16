@@ -272,18 +272,19 @@ class TestRewardLot:
 
 
 class TestChargesBesideAReward:
-    @pytest.mark.parametrize("charge", ["FEE", "TAX"])
-    def test_unlinked_charge_on_a_reward_day_is_not_same_day_income(self, charge):
-        """No trade on the day or the day before: the charge falls to the held lots (the FEE has no income rung at all;
-        the TAX is the case that can see a REWARD taken for income)."""
+    @pytest.mark.parametrize("charge,rule", [("FEE", "OPEN_LOTS_FALLBACK"), ("TAX", "SAME_DAY_INCOME")])
+    def test_unlinked_charge_on_a_reward_day(self, charge, rule):
+        """No trade on the day or the day before. The FEE has no income rung: it falls to the held lots. The TAX taxes
+        the reward, that day's income (IP-7c, the developer's decision of 15/12/2026): it follows the reward's income
+        (``test_fifo_reward_linked_charge.py`` holds the cases)."""
         result = _run(
             [_buy(LOT_A, "100", "0.40", DAY_B), _reward(REWARD_ID, "20", "0.50", REWARD_DAY)],
             [_income_event(REWARD_ID, "REWARD", "10.00", REWARD_DAY), _income_event(60, charge, "1", REWARD_DAY)],
         )
-        assert _group(result, 60).rule == "OPEN_LOTS_FALLBACK"
+        assert _group(result, 60).rule == rule
 
     def test_guard_tax_on_a_dividend_day_is_same_day_income(self):
-        """GUARD: the same TAX beside a DIVIDEND does hook as SAME_DAY_INCOME, so the test above can see the rule."""
+        """GUARD: the same TAX beside a DIVIDEND hooks as SAME_DAY_INCOME too."""
         result = _run(
             [_buy(LOT_A, "100", "0.40", DAY_B)],
             [_income_event(70, "DIVIDEND", "10.00", REWARD_DAY), _income_event(60, "TAX", "1", REWARD_DAY)],

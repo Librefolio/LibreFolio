@@ -51,9 +51,9 @@ Open **Portafoglio** in the top menu and choose **Lista Movimenti**.
 
 ### 🗓️ Step 2 — Choose the period
 
-Set **Data Operazione (Dal)** and **Data Operazione (Al)** so that the period covers the one of your account export — a little wider is fine.
+Set **Data Operazione (Dal)** to the **start of your dossier**, and **Data Operazione (Al)** to today: your positions and coupons are then complete.
 
-Operations older than the start of the account export cannot be imported with their cash, because the cash of that time is not in the account list: they are listed in a warning so you can enter them by hand.
+Operations older than the start of the account export are imported with [their own cash](before-your-account-export.md), since the cash of that time is not in the account list.
 
 ![Crédit Agricole — securities activity list with period selector](../../../../static/broker-guides/CreditAgricole/MovimentiSoloTitoli/02_CA_ListaMobimentiPeriodo.png){ style="max-height: 460px; width: auto; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.15);" }
 

@@ -34,11 +34,14 @@ function oldEurStackedData(history: DayHistoryPoint[]): EurStackedData {
     };
 }
 
+/** The old float product, cut at the tenth decimal: the product now moves the decimal point in the text, with no float residue. */
+const oldPercent = (fraction: string | number): number => Number((Number(fraction) * 100).toFixed(10));
+
 function oldPctValues(history: DayHistoryPoint[]): PctValues {
     return {
-        mwrrCum: history.map((pt) => (pt.mwrr_cumulative != null ? Number(pt.mwrr_cumulative) * 100 : null)),
-        twrr: history.map((pt) => (pt.twrr != null ? Number(pt.twrr) * 100 : null)),
-        roi: history.map((pt) => (pt.roi != null ? Number(pt.roi) * 100 : null)),
+        mwrrCum: history.map((pt) => (pt.mwrr_cumulative != null ? oldPercent(pt.mwrr_cumulative) : null)),
+        twrr: history.map((pt) => (pt.twrr != null ? oldPercent(pt.twrr) : null)),
+        roi: history.map((pt) => (pt.roi != null ? oldPercent(pt.roi) : null)),
     };
 }
 

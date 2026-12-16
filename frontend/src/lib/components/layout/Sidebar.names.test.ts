@@ -66,7 +66,7 @@ function labelled(root: HTMLElement, label: string): HTMLElement[] {
 beforeAll(async () => {
     assertEffectsRun();
     Sidebar = (await import('./Sidebar.svelte')).default;
-}, 180_000);
+});
 
 beforeEach(() => {
     vi.spyOn(instanceEndpoint, INSTANCE_ALIAS).mockRejectedValue(new Error('no network in this test'));

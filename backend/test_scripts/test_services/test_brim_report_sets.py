@@ -112,7 +112,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlmodel import SQLModel
 
-from backend.app.db.models import Broker, Transaction, TransactionType
+from backend.app.db.models import Asset, AssetType, Broker, Transaction, TransactionType
 from backend.app.schemas import brim as brim_schemas
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMEvidence, BRIMFileInfo, BRIMFileStatus, BRIMNotice, BRIMParseOutput, BRIMParseResponse, BRIMPluginInfo
 from backend.app.schemas.common import Currency, DateRangeModel
@@ -466,10 +466,16 @@ class TestReportRoleSchema:
         assert role.max_history is None
         assert role.must_cover is None
 
+    def test_may_start_late_defaults_to_false(self) -> None:
+        """IP-1 (15/12/2026): a role may start after the period it must cover only when its plugin says so; the default says no."""
+        role = _schema("BRIMReportRole")(code="cash", extensions=[".csv"], description="Cash export", must_cover="custody")
+
+        assert role.may_start_late is False
+
     def test_every_field_round_trips(self) -> None:
-        """All seven fields survive ``model_dump`` and JSON unchanged."""
+        """All eight fields survive ``model_dump`` and JSON unchanged (``may_start_late`` joined the seven of A1 in IP-1)."""
         report_role = _schema("BRIMReportRole")
-        payload = {"code": "cash", "required": False, "multiple": True, "extensions": [".csv"], "description": "Cash export", "max_history": "P5Y", "must_cover": "custody"}
+        payload = {"code": "cash", "required": False, "multiple": True, "extensions": [".csv"], "description": "Cash export", "max_history": "P5Y", "must_cover": "custody", "may_start_late": True}
 
         role = report_role.model_validate(payload)
 
@@ -813,6 +819,41 @@ class TestTruthPointSchemas:
         assert all(isinstance(item, BRIMEvidence) for item in checkpoint.evidence)
         assert checkpoint.model_dump(mode="json")["cash"] == payload["cash"]
 
+    def test_evidence_codes_default_to_none_and_empty(self) -> None:
+        """IP-10: a table built by a plugin may carry a stable code for its title and for each column; both are optional."""
+        evidence = BRIMEvidence(title="Riga del file", headers=["A", "B"], rows=[["1", "2"]])
+
+        assert (evidence.title_code, evidence.header_codes) == (None, [])
+        dumped = evidence.model_dump(mode="json")
+        assert dumped["title_code"] is None and dumped["header_codes"] == []
+
+    def test_evidence_codes_survive_json_and_are_in_the_dump(self) -> None:
+        evidence = BRIMEvidence(title="Saldo della banca", headers=["Fonte", "Data", "Saldo"], rows=[["a", "2026-01-01", "1.00 EUR"]], title_code="bank_balance", header_codes=["source", "date", "balance"])
+
+        dumped = evidence.model_dump(mode="json")
+        assert (dumped["title_code"], dumped["header_codes"]) == ("bank_balance", ["source", "date", "balance"])
+        assert BRIMEvidence.model_validate_json(evidence.model_dump_json()) == evidence
+
+    def test_the_comment_code_defaults_to_none_and_is_free_text(self) -> None:
+        """IP-10 round 2: ``comment_code`` is the stable code of the table's comment; it is in the dump, survives JSON, and any non-empty string is accepted."""
+        plain = BRIMEvidence(title="T")
+        assert plain.comment_code is None and plain.model_dump(mode="json")["comment_code"] is None
+        coded = BRIMEvidence(title="T", comment="Il testo", comment_code="bundled_sell_net")
+        assert coded.comment_code == "bundled_sell_net" and coded.model_dump(mode="json")["comment_code"] == "bundled_sell_net"
+        assert BRIMEvidence.model_validate_json(coded.model_dump_json()) == coded
+        assert BRIMEvidence(title="T", comment_code="Any Text 1").comment_code == "Any Text 1"
+
+    @pytest.mark.parametrize(("headers", "codes"), [(["A", "B"], ["a"]), ([], ["a"]), (["A", "B"], ["a", "b", "c"])], ids=["too-few", "no-headers", "too-many"])
+    def test_header_codes_of_the_wrong_length_are_refused(self, headers: List[str], codes: List[str]) -> None:
+        assert BRIMEvidence(title="T", headers=["A"], header_codes=["a"]).header_codes == ["a"], "premise: the field exists, so the refusal below is about the length"
+        with pytest.raises(ValidationError):
+            BRIMEvidence(title="T", headers=headers, header_codes=codes)
+
+    @pytest.mark.parametrize(("headers", "codes"), [(["A", "B"], []), ([], []), (["A", "B"], ["a", "b"]), (["Data", "Importo", "Col"], ["date", "amount", ""])], ids=["none", "empty-table", "equal", "mixed-with-a-file-column"])
+    def test_header_codes_empty_or_as_long_as_the_headers_are_accepted(self, headers: List[str], codes: List[str]) -> None:
+        """An empty entry is a column copied from the broker's file: it has no code and is never translated."""
+        assert BRIMEvidence(title="T", headers=headers, header_codes=codes).header_codes == codes
+
     def test_verification_compares_cash_only(self) -> None:
         """A verification has a date, cash and evidence; no positions, because it never corrects anything."""
         brim_verification = _schema("BRIMVerification")
@@ -823,6 +864,19 @@ class TestTruthPointSchemas:
         assert [(cash.currency, cash.amount) for cash in verification.cash] == [("EUR", Decimal("1475.90"))]
         assert verification.evidence == []
         assert "positions" not in brim_verification.model_fields
+
+    def test_verification_does_not_correct_when_the_opening_is_dropped_by_default(self) -> None:
+        """IP-2b: ``corrects_if_opening_dropped`` is False unless a plugin sets it; it survives JSON, and is a bool (strict model)."""
+        brim_verification = _schema("BRIMVerification")
+
+        plain = brim_verification.model_validate({"as_of": "2025-01-17"})
+        flagged = brim_verification.model_validate({"as_of": "2025-01-17", "cash": [{"currency": "EUR", "amount": "2500.00"}], "corrects_if_opening_dropped": True})
+
+        assert plain.corrects_if_opening_dropped is False
+        assert flagged.corrects_if_opening_dropped is True
+        assert brim_verification.model_validate_json(flagged.model_dump_json()) == flagged
+        assert flagged.model_dump(mode="json")["corrects_if_opening_dropped"] is True
+        assert plain.model_dump(mode="json")["corrects_if_opening_dropped"] is False
 
 
 class TestParseTruthPoints:
@@ -1376,6 +1430,18 @@ class _FakeSingleCustodyProvider(_FakeTwoRoleProvider):
         return [
             role(code="custody", required=True, multiple=False, extensions=[".csv"], description="Fake custody export, one file per set"),
             role(code="cash", required=True, multiple=True, extensions=[".csv"], description="Fake cash export", must_cover="custody"),
+        ]
+
+
+class _FakeStartsLateProvider(_FakeTwoRoleProvider):
+    """The fake whose cash role may start after the custody period (``may_start_late``, IP-1): a bank whose cash export is not needed from the first trade."""
+
+    @property
+    def report_roles(self) -> List[Any]:
+        role = _schema("BRIMReportRole")
+        return [
+            role(code="custody", required=True, multiple=True, extensions=[".csv"], description="Fake custody export: one row per trade, dated by trade date"),
+            role(code="cash", required=True, multiple=True, extensions=[".csv"], description="Fake cash export", must_cover="custody", may_start_late=True),
         ]
 
 
@@ -2010,6 +2076,36 @@ class TestBuildPreview:
             assert (notice.context["role"], notice.context["covered_role"]) == ("cash", "custody")
             assert notice.context["date"] is not None
         assert preview.complete is True
+
+    @pytest.mark.parametrize(
+        ("cash_dates", "expected"),
+        [
+            pytest.param(("2025-01-01", "2025-01-15"), set(), id="from-the-eve-to-the-last-trade"),
+            pytest.param(("2024-12-01", "2025-02-28"), set(), id="wider"),
+            pytest.param(("2025-01-02", "2025-01-17"), set(), id="starts-on-the-first-trade-day"),
+            pytest.param(("2025-01-06", "2025-01-17"), set(), id="starts-late"),
+            pytest.param(("2025-01-01", "2025-01-14"), {"coverage_ends_early"}, id="ends-the-day-before-the-last-trade"),
+            pytest.param(("2025-01-05", "2025-01-10"), {"coverage_ends_early"}, id="starts-late-and-ends-early"),
+        ],
+    )
+    def test_a_role_that_may_start_late_never_warns_of_it(self, set_storage: Path, cash_dates: Tuple[str, str], expected: set) -> None:
+        """IP-1 (15/12/2026). The same shortfalls as ``test_cash_coverage_against_custody``, for a role with ``may_start_late``:
+        ``coverage_starts_late`` is never raised for it, ``coverage_ends_early`` still is, with the same context. The set stays complete."""
+        preview = _preview(_FakeStartsLateProvider(), [_member(CUSTODY_JAN, CUSTODY_NAME), _member(_cash_csv(*cash_dates), CASH_NAME)])
+
+        found = [notice for notice in preview.warnings if notice.code in COVERAGE_CODES]
+        assert {notice.code for notice in found} == expected
+        for notice in found:
+            assert notice.context is not None and {"role", "covered_role", "date"} <= set(notice.context), notice.context
+            assert (notice.context["role"], notice.context["covered_role"]) == ("cash", "custody")
+        assert preview.complete is True
+
+    def test_a_role_that_may_start_late_still_asks_for_the_period_of_a_missing_export(self, set_storage: Path) -> None:
+        """``may_start_late`` only silences the warning: a missing cash export is still asked for, from the eve of the first trade to the last one."""
+        preview = _preview(_FakeStartsLateProvider(), [_member(CUSTODY_JAN, CUSTODY_NAME)])
+
+        assert preview.missing == [_schema("BRIMSetMissing", A2)(role="cash", start=date(2025, 1, 1), end=date(2025, 1, 15))]
+        assert preview.complete is False
 
     def test_two_custody_accounts_are_mixed(self, set_storage: Path, fake_plugin: BRIMProvider) -> None:
         """Two deposit accounts in one set: not complete, and neither account number leaves memory (§3.3)."""
@@ -2732,6 +2828,93 @@ class TestApplyHistoryLaterImport:
 
         assert h0 == date(2024, 11, 5)
         assert checkpoints == [opening, gap]
+
+
+# =============================================================================
+# IP-2b PART 2 — apply_history: a verification that replaces an opening which a later import drops
+# =============================================================================
+
+
+def _flagged_verification(as_of: str, amount: str = "2500.00", *, flagged: bool = True) -> Any:
+    """A verification of ``amount`` EUR with an evidence table, flagged ``corrects_if_opening_dropped`` (or not)."""
+    verification, truth_cash = _schema("BRIMVerification"), _schema("BRIMTruthCash")
+    evidence = [BRIMEvidence(title="Saldo", headers=["Pvm", "Saldo"], rows=[[as_of, amount]], row_numbers=[7])]
+    return verification(as_of=date.fromisoformat(as_of), cash=[truth_cash(currency="EUR", amount=Decimal(amount))], evidence=evidence, corrects_if_opening_dropped=flagged)
+
+
+class TestApplyHistoryTurnsAFlaggedVerificationIntoACorrection:
+    """On a later import older than the history, the opening checkpoint is dropped (``as_of`` before the eve of H0). A verification the
+    plugin flagged ``corrects_if_opening_dropped``, dated from that eve on, then becomes a ``gap`` checkpoint with its cash and evidence
+    and leaves the verifications: the plugin states that its figure is the correction the dropped opening would have made. H0 is
+    2025-03-03 in these tests (floor 2025-03-02)."""
+
+    @staticmethod
+    async def _run(session: AsyncSession, *, seeded: bool, checkpoints: Sequence[Tuple[str, str]], verifications: Sequence[Any]) -> Tuple[Any, Any, Any]:
+        apply_history = _sets("apply_history")
+        if seeded:
+            await _seed_history(session, [(BROKER_ID, date(2025, 3, 3), "import,fake_bank")])
+        output = _parse_output(checkpoints=checkpoints).model_copy(update={"verifications": list(verifications)})
+        return await apply_history(session, broker_id=BROKER_ID, plugin=_FakeBankProvider(), output=output)
+
+    @pytest.mark.asyncio
+    async def test_the_flagged_verification_becomes_a_gap_checkpoint_when_the_opening_is_dropped(self, db_session: AsyncSession) -> None:
+        flagged = _flagged_verification("2025-06-30")
+        kept, verifications, h0 = await self._run(db_session, seeded=True, checkpoints=[("2024-12-31", "opening")], verifications=[flagged])
+
+        assert h0 == date(2025, 3, 3)
+        (checkpoint,) = kept
+        assert (checkpoint.as_of, checkpoint.kind, checkpoint.cash, checkpoint.positions) == (date(2025, 6, 30), "gap", flagged.cash, [])
+        assert checkpoint.absorbed == _schema("BRIMAbsorbed")() and checkpoint.evidence == flagged.evidence
+        assert verifications == []
+
+    @pytest.mark.asyncio
+    async def test_the_kept_checkpoints_stay_sorted_by_day_after_the_promotion(self, db_session: AsyncSession) -> None:
+        """A later gap checkpoint of the same output (a corrected hole after the opening day): the promoted day comes before it."""
+        kept, verifications, _h0 = await self._run(db_session, seeded=True, checkpoints=[("2024-12-31", "opening"), ("2025-09-30", "gap")], verifications=[_flagged_verification("2025-06-30")])
+
+        assert [(item.as_of, item.kind) for item in kept] == [(date(2025, 6, 30), "gap"), (date(2025, 9, 30), "gap")]
+        assert verifications == []
+
+    @pytest.mark.asyncio
+    async def test_a_verification_on_the_eve_of_h0_is_converted_too(self, db_session: AsyncSession) -> None:
+        kept, verifications, _h0 = await self._run(db_session, seeded=True, checkpoints=[("2024-12-31", "opening")], verifications=[_flagged_verification("2025-03-02")])
+
+        assert [(item.as_of, item.kind) for item in kept] == [(date(2025, 3, 2), "gap")]
+        assert verifications == []
+
+    @pytest.mark.asyncio
+    async def test_a_flagged_verification_before_the_floor_stays_a_verification(self, db_session: AsyncSession) -> None:
+        early = _flagged_verification("2025-01-15")
+        kept, verifications, _h0 = await self._run(db_session, seeded=True, checkpoints=[("2024-12-31", "opening")], verifications=[early])
+
+        assert kept == []
+        assert verifications == [early]
+
+    @pytest.mark.asyncio
+    async def test_an_unflagged_verification_is_untouched_beside_a_flagged_one(self, db_session: AsyncSession) -> None:
+        plain, flagged = _flagged_verification("2025-09-30", "4000.00", flagged=False), _flagged_verification("2025-06-30")
+        kept, verifications, _h0 = await self._run(db_session, seeded=True, checkpoints=[("2024-12-31", "opening")], verifications=[flagged, plain])
+
+        assert [(item.as_of, item.kind) for item in kept] == [(date(2025, 6, 30), "gap")]
+        assert verifications == [plain]
+
+    @pytest.mark.asyncio
+    async def test_nothing_changes_on_a_first_import_where_the_opening_is_kept(self, db_session: AsyncSession) -> None:
+        flagged = _flagged_verification("2025-06-30")
+        kept, verifications, h0 = await self._run(db_session, seeded=False, checkpoints=[("2025-01-31", "opening")], verifications=[flagged])
+
+        assert h0 == date(2025, 2, 1)
+        assert [(item.as_of, item.kind) for item in kept] == [(date(2025, 1, 31), "opening")]
+        assert verifications == [flagged]
+
+    @pytest.mark.asyncio
+    async def test_nothing_changes_on_a_later_import_whose_opening_is_not_dropped(self, db_session: AsyncSession) -> None:
+        """The checkpoint is on the eve of H0 (2025-03-02): it stays, so the verification stays a verification."""
+        flagged = _flagged_verification("2025-06-30")
+        kept, verifications, _h0 = await self._run(db_session, seeded=True, checkpoints=[("2025-03-02", "opening")], verifications=[flagged])
+
+        assert [(item.as_of, item.kind) for item in kept] == [(date(2025, 3, 2), "opening")]
+        assert verifications == [flagged]
 
 
 class TestCombineSetPluginFailure:
@@ -3479,3 +3662,829 @@ class TestCalendarEdges:
 
         assert h0 == expected_h0
         assert (checkpoints, verifications) == (output.checkpoints, output.verifications)
+
+
+# =============================================================================
+# IP-4 (15/12/2026) — A SECOND IMPORT MUST NOT DUPLICATE THE ROWS WITH NO ACCOUNT EXPORT
+# =============================================================================
+#
+# A plugin may write a row it has no account export for (Crédit Agricole: the tag ``no_account_cover``, its neutral cash leg). When the
+# account export arrives later, or the same securities export is imported again, those rows must not be written twice and the wizard
+# must pair a leg with its row. Six pieces, all red-first (the schema is checked here, the Crédit Agricole figures in
+# test_external/test_brim_credit_agricole.py, the endpoint in test_api/test_brim_api.py):
+#
+# - ``BRIMProvider.no_account_tag`` (str, ``""`` by default: no tag), ``BRIMParseOutput.neutral_leg_of`` and, on ``BRIMParseResponse``,
+#   ``neutral_leg_of`` and ``represented_indexes``;
+# - ``brim_report_sets.represented_indexes(session, *, broker_id, plugin, output)``: with L the newest date among the broker's SAVED
+#   transactions that carry the plugin's history tag and NOT its no_account tag (a gap-fix correction counts), the indexes of the output
+#   rows that carry the no_account tag and are dated on or before L; ``[]`` when there is no L, no tag or nothing tagged;
+# - ``build_preview(..., no_account_dates=...)`` and ``preview_set``: the warning ``covers_no_account_rows``.
+#
+# The oracle is the hand figures of each case, never the output of the code. The plugins used here are test-only variants of the fake
+# (a no_account tag, a cash role whose period is on the trade axis) and the real Danske plugin, which has no such tag and must stay as it was.
+
+IP4 = "IP-4"
+FAKE_NO_ACCOUNT_TAG = "fake_no_account"
+CA_NO_ACCOUNT_TAG = "no_account_cover"
+FAKE_BANK_TAGS = "import,fake_bank"
+FAKE_BANK_NO_ACCOUNT_TAGS = f"import,fake_bank,{FAKE_NO_ACCOUNT_TAG}"
+FAKE_BANK_GAP_FIX_TAGS = "import,fake_bank,gap_fix"
+COVERS_NO_ACCOUNT = "covers_no_account_rows"
+
+
+class _FakeNoAccountProvider(_FakeBankProvider):
+    """The bank fake (history tag ``fake_bank``) with a no_account tag, an optional cash role and a cash period on the TRADE axis.
+
+    The plain fake states its cash period on the value axis, so a rule that reads the trade axis of the roles that must cover another
+    one never sees it: this variant states it the way the Crédit Agricole account export does.
+    """
+
+    @property
+    def no_account_tag(self) -> str:
+        return FAKE_NO_ACCOUNT_TAG
+
+    @property
+    def report_roles(self) -> List[Any]:
+        role = _schema("BRIMReportRole")
+        return [
+            role(code="custody", required=True, multiple=True, extensions=[".csv"], description="Fake custody export: one row per trade, dated by trade date"),
+            role(code="cash", required=False, multiple=True, extensions=[".csv"], description="Fake cash export, optional", must_cover="custody", may_start_late=True),
+        ]
+
+    def describe_member(self, file_path: Path) -> Any:
+        summary = super().describe_member(file_path)
+        if summary.role != "cash":
+            return summary
+        coverage = _schema("BRIMCoverage")
+        return summary.model_copy(update={"coverage": [coverage(axis="trade", start=item.start, end=item.end) for item in summary.coverage]})
+
+
+class _FakeNoTagProvider(_FakeNoAccountProvider):
+    """``_FakeNoAccountProvider`` without a no_account tag (the default ``""``: what Danske has), everything else equal."""
+
+    @property
+    def no_account_tag(self) -> str:
+        return ""
+
+
+@pytest.fixture
+def register_variant() -> Iterator[Any]:
+    """A function that registers a plugin class for this test only; the registry is put back exactly as it was (the ``fake_plugin`` pattern)."""
+    BRIMProviderRegistry.auto_discover()
+    registered = BRIMProviderRegistry._providers
+    snapshot = dict(registered)
+
+    def register(plugin_class: Any) -> BRIMProvider:
+        code = plugin_class().provider_code
+        assert code not in snapshot, "the variant leaked out of a previous test"
+        BRIMProviderRegistry.register(plugin_class)
+        plugin = BRIMProviderRegistry.get_provider_instance(code)
+        assert isinstance(plugin, plugin_class)
+        return plugin
+
+    try:
+        yield register
+    finally:
+        registered.clear()
+        registered.update(snapshot)
+
+
+def _tagged_output(*rows: Tuple[str, Sequence[str]]) -> BRIMParseOutput:
+    """A parse output of EUR deposits ``(day, tags)``, in the order given (which is NOT the date order, so an index is not a rank)."""
+    items = [TXCreateItem(broker_id=BROKER_ID, type=TransactionType.DEPOSIT, date=date.fromisoformat(day), cash=Currency(code="EUR", amount=Decimal("10")), tags=list(tags) or None) for day, tags in rows]
+    return BRIMParseOutput(transactions=items)
+
+
+def _real_plugin(code: str) -> BRIMProvider:
+    BRIMProviderRegistry.auto_discover()
+    plugin = BRIMProviderRegistry.get_provider_instance(code)
+    assert plugin is not None, f"no BRIM plugin is registered as {code}"
+    return plugin
+
+
+# --- the schema and the contract ----------------------------------------------------------------------------------------------
+
+
+class TestNoAccountSchemas:
+    """``neutral_leg_of`` on the parse output and the response, ``represented_indexes`` on the response."""
+
+    def test_the_parse_output_defaults_to_no_legs(self) -> None:
+        _require_fields(BRIMParseOutput, "neutral_leg_of")
+
+        output = BRIMParseOutput()
+
+        assert output.neutral_leg_of == {}
+        assert output.model_dump(mode="json")["neutral_leg_of"] == {}
+
+    def test_the_response_defaults_to_no_legs_and_nothing_represented(self) -> None:
+        _require_fields(BRIMParseResponse, "neutral_leg_of", "represented_indexes")
+
+        response = BRIMParseResponse(file_id="f-1", plugin_code="broker_x", broker_id=1)
+
+        assert (response.neutral_leg_of, response.represented_indexes) == ({}, [])
+        dumped = response.model_dump(mode="json")
+        assert (dumped["neutral_leg_of"], dumped["represented_indexes"]) == ({}, [])
+
+    def test_the_parse_output_keeps_int_keys_and_dumps_text_keys_that_validate_back_to_ints(self) -> None:
+        """A JSON object has text keys: the dump says ``"3"``, the model reads it back as ``3`` (a transaction index)."""
+        _require_fields(BRIMParseOutput, "neutral_leg_of")
+        output = BRIMParseOutput(neutral_leg_of={3: 4, 10: 9})
+
+        dumped = output.model_dump(mode="json")
+
+        assert output.neutral_leg_of == {3: 4, 10: 9}
+        assert dumped["neutral_leg_of"] == {"3": 4, "10": 9}
+        again = BRIMParseOutput.model_validate(dumped)
+        assert again.neutral_leg_of == {3: 4, 10: 9}
+        assert all(isinstance(key, int) for key in again.neutral_leg_of)
+        assert BRIMParseOutput.model_validate_json(output.model_dump_json()).neutral_leg_of == {3: 4, 10: 9}
+
+    def test_the_response_round_trips_both_fields_through_json(self) -> None:
+        _require_fields(BRIMParseResponse, "neutral_leg_of", "represented_indexes")
+        response = BRIMParseResponse(file_id="f-1", plugin_code="broker_x", broker_id=1, neutral_leg_of={0: 1, 5: 4}, represented_indexes=[0, 1, 4, 5])
+
+        dumped = response.model_dump(mode="json")
+
+        assert (dumped["neutral_leg_of"], dumped["represented_indexes"]) == ({"0": 1, "5": 4}, [0, 1, 4, 5])
+        again = BRIMParseResponse.model_validate(dumped)
+        assert (again.neutral_leg_of, again.represented_indexes) == ({0: 1, 5: 4}, [0, 1, 4, 5])
+        assert all(isinstance(key, int) for key in again.neutral_leg_of)
+        assert again == response
+        assert BRIMParseResponse.model_validate_json(response.model_dump_json()) == response
+
+    def test_a_response_cached_before_ip4_still_validates_with_the_defaults(self) -> None:
+        """A sidecar written by the previous version has neither key: it must keep validating (``StrictModel`` forbids only what is not declared)."""
+        _require_fields(BRIMParseResponse, "neutral_leg_of", "represented_indexes")
+        cached = {"file_id": "f-1", "plugin_code": "broker_x", "broker_id": 1, "transactions": [], "asset_mappings": [], "duplicates": None, "warnings": [], "validation_issues": [], "field_todos": [], "checkpoints": [], "verifications": [], "history_start": None}
+
+        response = BRIMParseResponse.model_validate(cached)
+
+        assert (response.neutral_leg_of, response.represented_indexes) == ({}, [])
+
+    def test_the_defaults_are_not_shared_between_instances(self) -> None:
+        _require_fields(BRIMParseOutput, "neutral_leg_of")
+        _require_fields(BRIMParseResponse, "neutral_leg_of", "represented_indexes")
+        first, second = BRIMParseResponse(file_id="f-1", plugin_code="broker_x", broker_id=1), BRIMParseResponse(file_id="f-2", plugin_code="broker_x", broker_id=1)
+        out_a, out_b = BRIMParseOutput(), BRIMParseOutput()
+
+        first.neutral_leg_of[1] = 0
+        first.represented_indexes.append(7)
+        out_a.neutral_leg_of[2] = 1
+
+        assert (second.neutral_leg_of, second.represented_indexes, out_b.neutral_leg_of) == ({}, [], {})
+
+
+class TestTheNoAccountTagOfAPlugin:
+    """``BRIMProvider.no_account_tag``: the tag a plugin puts on a row it has no account export for; ``""`` (no such tag) by default."""
+
+    def test_the_base_class_defines_it_and_the_default_is_empty(self) -> None:
+        _require_contract("no_account_tag", phase=IP4)
+
+        generic = BRIMProviderRegistry.get_provider_instance("broker_generic_csv")
+
+        assert generic.no_account_tag == ""
+        assert isinstance(generic.no_account_tag, str)
+
+    def test_credit_agricole_names_its_tag(self) -> None:
+        _require_contract("no_account_tag", phase=IP4)
+
+        assert _real_plugin("broker_credit_agricole").no_account_tag == CA_NO_ACCOUNT_TAG
+
+    def test_danske_bank_has_none(self) -> None:
+        _require_contract("no_account_tag", phase=IP4)
+
+        assert _real_plugin("broker_danske_bank").no_account_tag == ""
+
+    def test_the_fake_set_plugin_has_none_and_no_other_plugin_names_one(self) -> None:
+        """Only Crédit Agricole and Danske declare roles, so the fake stands for 'one other set plugin'; the sweep covers the rest."""
+        _require_contract("no_account_tag", phase=IP4)
+        BRIMProviderRegistry.auto_discover()
+        named = {code: _real_plugin(code).no_account_tag for code in sorted(BRIMProviderRegistry._providers) if _real_plugin(code).no_account_tag}
+
+        assert _FakeTwoRoleProvider().no_account_tag == ""
+        assert named == {"broker_credit_agricole": CA_NO_ACCOUNT_TAG}
+
+
+# --- represented_indexes ------------------------------------------------------------------------------------------------------
+
+
+class TestRepresentedIndexes:
+    """``represented_indexes``: the rows of this parse that LibreFolio already holds because an earlier import wrote them without an account export.
+
+    L is the newest day among the broker's saved rows that carry the history tag and not the no_account tag. A row of the output is listed
+    when it carries the no_account tag and is dated on or before L (L itself included). The indexes are those of ``output.transactions``,
+    ascending. The outputs below are deliberately not in date order.
+    """
+
+    @staticmethod
+    async def _call(session: AsyncSession, output: BRIMParseOutput, *, plugin: Optional[BRIMProvider] = None) -> List[int]:
+        represented_indexes = _sets("represented_indexes")
+        return await represented_indexes(session, broker_id=BROKER_ID, plugin=plugin or _FakeNoAccountProvider(), output=output)
+
+    def test_the_signature_is_async_and_takes_the_session_first(self) -> None:
+        represented_indexes = _sets("represented_indexes")
+
+        parameters = inspect.signature(represented_indexes).parameters
+
+        assert inspect.iscoroutinefunction(represented_indexes)
+        assert list(parameters) == ["session", "broker_id", "plugin", "output"]
+        assert all(parameters[name].kind is inspect.Parameter.KEYWORD_ONLY for name in ("broker_id", "plugin", "output"))
+
+    @pytest.mark.asyncio
+    async def test_the_rows_with_the_tag_on_or_before_l_are_listed_in_ascending_index_order(self, db_session: AsyncSession) -> None:
+        """L is 2025-05-01 (the newest saved history row). The boundary day is in, the day after is out, a row without the tag is out."""
+        await _seed_history(db_session, [(BROKER_ID, date(2025, 3, 10), FAKE_BANK_TAGS), (BROKER_ID, date(2025, 5, 1), FAKE_BANK_TAGS)])
+        output = _tagged_output(
+            ("2025-06-01", ["import", "fake_bank", FAKE_NO_ACCOUNT_TAG]),  # 0: after L
+            ("2025-04-15", ["import", "fake_bank", FAKE_NO_ACCOUNT_TAG]),  # 1: tagged, before L
+            ("2025-04-15", ["import", "fake_bank"]),  # 2: before L but not tagged
+            ("2025-05-01", ["import", "fake_bank", FAKE_NO_ACCOUNT_TAG]),  # 3: tagged, exactly L
+            ("2025-02-01", ["import", "fake_bank", FAKE_NO_ACCOUNT_TAG]),  # 4: tagged, long before the saved history
+            ("2025-05-02", ["import", "fake_bank", FAKE_NO_ACCOUNT_TAG]),  # 5: the day after L
+            ("2025-01-10", []),  # 6: no tags at all
+        )
+
+        assert await self._call(db_session, output) == [1, 3, 4]
+
+    @pytest.mark.asyncio
+    async def test_a_gap_fix_correction_counts_for_l(self, db_session: AsyncSession) -> None:
+        """The only saved row is a gap-fix correction (it has the history tag and no no_account tag): L is its day, and that day is in."""
+        await _seed_history(db_session, [(BROKER_ID, date(2025, 5, 1), FAKE_BANK_GAP_FIX_TAGS)])
+        output = _tagged_output(("2025-05-01", [FAKE_NO_ACCOUNT_TAG]), ("2025-05-02", [FAKE_NO_ACCOUNT_TAG]), ("2025-04-30", [FAKE_NO_ACCOUNT_TAG]))
+
+        assert await self._call(db_session, output) == [0, 2]
+
+    @pytest.mark.asyncio
+    async def test_a_gap_fix_later_than_the_history_moves_l_to_its_day(self, db_session: AsyncSession) -> None:
+        await _seed_history(db_session, [(BROKER_ID, date(2025, 3, 10), FAKE_BANK_TAGS), (BROKER_ID, date(2025, 6, 30), FAKE_BANK_GAP_FIX_TAGS)])
+        output = _tagged_output(("2025-06-30", [FAKE_NO_ACCOUNT_TAG]), ("2025-07-01", [FAKE_NO_ACCOUNT_TAG]), ("2025-04-01", [FAKE_NO_ACCOUNT_TAG]))
+
+        assert await self._call(db_session, output) == [0, 2]
+
+    @pytest.mark.asyncio
+    async def test_a_saved_row_with_the_no_account_tag_never_moves_l(self, db_session: AsyncSession) -> None:
+        """The history row of 03-10 makes L; the saved no_account row of 09-01 carries the history tag too but is not a row of L."""
+        await _seed_history(db_session, [(BROKER_ID, date(2025, 3, 10), FAKE_BANK_TAGS), (BROKER_ID, date(2025, 9, 1), FAKE_BANK_NO_ACCOUNT_TAGS)])
+        output = _tagged_output(("2025-03-10", [FAKE_NO_ACCOUNT_TAG]), ("2025-04-01", [FAKE_NO_ACCOUNT_TAG]), ("2025-09-01", [FAKE_NO_ACCOUNT_TAG]))
+
+        assert await self._call(db_session, output) == [0]
+
+    @pytest.mark.asyncio
+    async def test_a_history_of_no_account_rows_alone_has_no_l(self, db_session: AsyncSession) -> None:
+        """Every saved row is tagged (the securities of an earlier import, with no history of the account): L does not exist, nothing is represented."""
+        await _seed_history(db_session, [(BROKER_ID, date(2025, 3, 10), FAKE_BANK_NO_ACCOUNT_TAGS), (BROKER_ID, date(2025, 6, 20), FAKE_BANK_NO_ACCOUNT_TAGS)])
+        output = _tagged_output(("2025-03-10", [FAKE_NO_ACCOUNT_TAG]), ("2025-06-20", [FAKE_NO_ACCOUNT_TAG]), ("2025-01-01", [FAKE_NO_ACCOUNT_TAG]))
+
+        assert await self._call(db_session, output) == []
+
+    @pytest.mark.asyncio
+    async def test_no_saved_history_lists_nothing(self, db_session: AsyncSession) -> None:
+        output = _tagged_output(("2025-03-10", [FAKE_NO_ACCOUNT_TAG]), ("2025-06-20", [FAKE_NO_ACCOUNT_TAG]))
+        await _seed_history(db_session, [])
+
+        assert await self._call(db_session, output) == []
+
+    @pytest.mark.asyncio
+    async def test_the_history_of_another_broker_is_no_history_of_this_one(self, db_session: AsyncSession) -> None:
+        await _seed_history(db_session, [(OTHER_BROKER_ID, date(2025, 12, 1), FAKE_BANK_TAGS)])
+        output = _tagged_output(("2025-03-10", [FAKE_NO_ACCOUNT_TAG]))
+
+        assert await self._call(db_session, output) == []
+
+    @pytest.mark.asyncio
+    async def test_only_the_exact_history_tag_makes_l(self, db_session: AsyncSession) -> None:
+        """A manual row, a near-miss tag and another plugin's history are not this plugin's history: L stays at 2025-03-10."""
+        await _seed_history(
+            db_session,
+            [(BROKER_ID, date(2025, 3, 10), FAKE_BANK_TAGS), (BROKER_ID, date(2025, 12, 1), "manual"), (BROKER_ID, date(2025, 12, 2), "import,fake_bank_old"), (BROKER_ID, date(2025, 12, 3), "import,danske_bank"), (BROKER_ID, date(2025, 12, 4), None)],
+        )
+        output = _tagged_output(("2025-03-10", [FAKE_NO_ACCOUNT_TAG]), ("2025-03-11", [FAKE_NO_ACCOUNT_TAG]))
+
+        assert await self._call(db_session, output) == [0]
+
+    @pytest.mark.asyncio
+    async def test_a_row_without_the_exact_tag_is_not_a_no_account_row(self, db_session: AsyncSession) -> None:
+        await _seed_history(db_session, [(BROKER_ID, date(2025, 6, 1), FAKE_BANK_TAGS)])
+        output = _tagged_output(("2025-03-10", [f"{FAKE_NO_ACCOUNT_TAG}_old"]), ("2025-03-11", ["x" + FAKE_NO_ACCOUNT_TAG]), ("2025-03-12", ["import", "fake_bank"]))
+
+        assert await self._call(db_session, output) == []
+
+    @pytest.mark.asyncio
+    async def test_an_output_with_no_rows_lists_nothing(self, db_session: AsyncSession) -> None:
+        await _seed_history(db_session, [(BROKER_ID, date(2025, 6, 1), FAKE_BANK_TAGS)])
+
+        assert await self._call(db_session, BRIMParseOutput()) == []
+
+    @pytest.mark.asyncio
+    async def test_a_plugin_with_no_tag_lists_nothing_even_for_rows_that_have_no_tags_at_all(self, db_session: AsyncSession) -> None:
+        """The empty tag is 'no tag', not 'the empty tag of every row': saved rows and output rows with no tags must not match it."""
+        await _seed_history(db_session, [(BROKER_ID, date(2025, 6, 1), FAKE_BANK_TAGS), (BROKER_ID, date(2025, 6, 2), None), (BROKER_ID, date(2025, 6, 3), "")])
+        output = _tagged_output(("2025-03-10", []), ("2025-03-11", [FAKE_NO_ACCOUNT_TAG]), ("2025-03-12", ["import", "fake_bank"]))
+
+        assert await self._call(db_session, output, plugin=_FakeNoTagProvider()) == []
+
+    @pytest.mark.asyncio
+    async def test_danske_bank_lists_nothing_whatever_its_rows_carry(self, db_session: AsyncSession) -> None:
+        """Danske has no such tag: even an output row that carries Crédit Agricole's tag is not 'represented'."""
+        await _seed_history(db_session, [(BROKER_ID, date(2025, 6, 1), "import,danske_bank"), (BROKER_ID, date(2025, 6, 2), None)])
+        output = _tagged_output(("2025-03-10", ["import", "danske_bank", CA_NO_ACCOUNT_TAG]), ("2025-03-11", ["import", "danske_bank"]), ("2025-03-12", []))
+
+        assert await self._call(db_session, output, plugin=_real_plugin("broker_danske_bank")) == []
+
+    # --- IP-4b: L is the newest saved row that MOVES CASH: a succession (a transfer in, amount 0) is no row of the account ---
+
+    @pytest.mark.asyncio
+    async def test_a_succession_never_moves_l(self, db_session: AsyncSession) -> None:
+        """Saved: untagged rows with cash up to 2026-06-30; rows tagged no_account (each with its leg) from 07-01 to 12-15; a succession
+        (ADJUSTMENT, amount 0, untagged, history tag) on 10-10. L is 06-30, not 10-10: the rows of July to October are NOT represented.
+        The new parse has tagged rows in every month; listed are only the two of June (the 15th and L itself)."""
+        no_account = FAKE_BANK_NO_ACCOUNT_TAGS
+        rows = [
+            (BROKER_ID, date(2026, 1, 10), "buy", FAKE_BANK_TAGS),
+            (BROKER_ID, date(2026, 1, 10), "deposit", FAKE_BANK_TAGS),
+            (BROKER_ID, date(2026, 6, 30), "withdrawal", FAKE_BANK_TAGS),
+            (BROKER_ID, date(2026, 7, 1), "buy", no_account),
+            (BROKER_ID, date(2026, 7, 1), "leg_in", no_account),
+            (BROKER_ID, date(2026, 12, 15), "buy", no_account),
+            (BROKER_ID, date(2026, 12, 15), "leg_in", no_account),
+            (BROKER_ID, date(2026, 10, 10), "succession", FAKE_BANK_TAGS),
+        ]
+        await _seed_rows(db_session, rows)
+        tagged = ["import", "fake_bank", FAKE_NO_ACCOUNT_TAG]
+        output = _tagged_output(
+            ("2026-12-15", tagged),  # 0
+            ("2026-08-15", tagged),  # 1
+            ("2026-06-15", tagged),  # 2: listed
+            ("2026-10-15", tagged),  # 3
+            ("2026-07-15", tagged),  # 4
+            ("2026-06-30", tagged),  # 5: listed, exactly L
+            ("2026-09-15", tagged),  # 6
+            ("2026-10-10", tagged),  # 7: the day of the succession
+            ("2026-11-15", tagged),  # 8
+        )
+
+        assert await self._call(db_session, output) == [2, 5]
+
+    @pytest.mark.asyncio
+    async def test_a_succession_alone_gives_no_l(self, db_session: AsyncSession) -> None:
+        """The only saved row of the plugin's history is a succession (no cash): there is no L, nothing is represented."""
+        await _seed_rows(db_session, [(BROKER_ID, date(2026, 10, 10), "succession", FAKE_BANK_TAGS)])
+        output = _tagged_output(("2026-03-10", [FAKE_NO_ACCOUNT_TAG]), ("2026-10-10", [FAKE_NO_ACCOUNT_TAG]), ("2026-01-01", [FAKE_NO_ACCOUNT_TAG]))
+
+        assert await self._call(db_session, output) == []
+
+    @pytest.mark.asyncio
+    async def test_a_succession_after_a_cash_row_does_not_move_l(self, db_session: AsyncSession) -> None:
+        await _seed_rows(db_session, [(BROKER_ID, date(2026, 3, 10), "deposit", FAKE_BANK_TAGS), (BROKER_ID, date(2026, 9, 1), "succession", FAKE_BANK_TAGS)])
+        output = _tagged_output(("2026-03-10", [FAKE_NO_ACCOUNT_TAG]), ("2026-04-01", [FAKE_NO_ACCOUNT_TAG]), ("2026-09-01", [FAKE_NO_ACCOUNT_TAG]))
+
+        assert await self._call(db_session, output) == [0]
+
+    @pytest.mark.asyncio
+    async def test_a_succession_before_a_cash_row_changes_nothing(self, db_session: AsyncSession) -> None:
+        await _seed_rows(db_session, [(BROKER_ID, date(2026, 1, 5), "succession", FAKE_BANK_TAGS), (BROKER_ID, date(2026, 3, 10), "deposit", FAKE_BANK_TAGS)])
+        output = _tagged_output(("2026-03-10", [FAKE_NO_ACCOUNT_TAG]), ("2026-03-11", [FAKE_NO_ACCOUNT_TAG]), ("2026-01-05", [FAKE_NO_ACCOUNT_TAG]))
+
+        assert await self._call(db_session, output) == [0, 2]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("kind", ["deposit", "withdrawal", "tiny_deposit", "buy"])
+    async def test_any_untagged_row_that_moves_cash_makes_l_on_its_day(self, db_session: AsyncSession, kind: str) -> None:
+        """Whatever its sign or size (a withdrawal, one cent, a purchase), a saved row with an amount other than zero is the account's row: its
+        day is L, boundary included; the day after is not listed."""
+        await _seed_rows(db_session, [(BROKER_ID, date(2026, 3, 10), kind, FAKE_BANK_TAGS), (BROKER_ID, date(2026, 5, 1), "succession", FAKE_BANK_TAGS)])
+        output = _tagged_output(("2026-03-10", [FAKE_NO_ACCOUNT_TAG]), ("2026-03-11", [FAKE_NO_ACCOUNT_TAG]))
+
+        assert await self._call(db_session, output) == [0]
+
+    @pytest.mark.asyncio
+    async def test_a_gap_fix_correction_moves_cash_so_it_still_counts_beside_a_later_succession(self, db_session: AsyncSession) -> None:
+        """The gap-fix of 05-01 (a DEPOSIT of the correction, tagged ``gap_fix``) is L; the succession of 10-10 is not."""
+        await _seed_rows(db_session, [(BROKER_ID, date(2026, 5, 1), "deposit", FAKE_BANK_GAP_FIX_TAGS), (BROKER_ID, date(2026, 10, 10), "succession", FAKE_BANK_TAGS)])
+        output = _tagged_output(("2026-05-01", [FAKE_NO_ACCOUNT_TAG]), ("2026-05-02", [FAKE_NO_ACCOUNT_TAG]), ("2026-04-30", [FAKE_NO_ACCOUNT_TAG]))
+
+        assert await self._call(db_session, output) == [0, 2]
+
+    @pytest.mark.asyncio
+    async def test_credit_agricole_reads_its_own_tag_and_its_own_history(self, db_session: AsyncSession) -> None:
+        """The real plugin: its history tag is ``credit_agricole``, its no_account tag ``no_account_cover``. L is 2026-02-02."""
+        await _seed_history(db_session, [(BROKER_ID, date(2026, 2, 2), "import,credit_agricole"), (BROKER_ID, date(2026, 5, 1), "import,credit_agricole,no_account_cover")])
+        output = _tagged_output(
+            ("2026-02-02", ["import", "credit_agricole", CA_NO_ACCOUNT_TAG]),  # 0: on L
+            ("2026-02-03", ["import", "credit_agricole", CA_NO_ACCOUNT_TAG]),  # 1: after L
+            ("2025-09-15", ["import", "credit_agricole"]),  # 2: before L, not tagged
+            ("2025-09-15", ["import", "credit_agricole", CA_NO_ACCOUNT_TAG]),  # 3: before L, tagged
+        )
+
+        assert await self._call(db_session, output, plugin=_real_plugin("broker_credit_agricole")) == [0, 3]
+
+
+# --- no_account_dates: the days of the saved OPERATIONS, never of their neutral legs -----------------------------------------------
+
+# kind -> (type, carries an asset, quantity, amount): a saved row as the import left it. ``leg_in`` and ``leg_out`` are the neutral legs
+# (DEPOSIT and WITHDRAWAL with no asset); everything else, a DEPOSIT with an asset included, is an operation.
+SAVED_KINDS: Dict[str, Tuple[TransactionType, bool, str, str]] = {
+    "buy": (TransactionType.BUY, True, "1", "-100"),
+    "sell": (TransactionType.SELL, True, "-1", "100"),
+    "interest": (TransactionType.INTEREST, True, "0", "10"),
+    "leg_in": (TransactionType.DEPOSIT, False, "0", "100"),
+    "leg_out": (TransactionType.WITHDRAWAL, False, "0", "-100"),
+    "deposit_with_asset": (TransactionType.DEPOSIT, True, "0", "100"),
+    "withdrawal_with_asset": (TransactionType.WITHDRAWAL, True, "0", "-100"),
+    # rows that stand for what an account export holds (IP-4b): each of the first three moves cash; ``succession`` moves none
+    "deposit": (TransactionType.DEPOSIT, False, "0", "100"),
+    "withdrawal": (TransactionType.WITHDRAWAL, False, "0", "-50"),
+    "tiny_deposit": (TransactionType.DEPOSIT, False, "0", "0.01"),
+    "succession": (TransactionType.ADJUSTMENT, True, "1000", "0"),  # a transfer in: a position arrives, no cash moves
+}
+
+
+async def _seed_rows(session: AsyncSession, rows: Sequence[Tuple[int, date, str, Optional[str]]]) -> None:
+    """Both brokers, one asset, and one transaction per ``(broker_id, day, kind, tags)``; ``kind`` is a key of ``SAVED_KINDS``, ``tags`` verbatim."""
+    for broker_id in sorted({BROKER_ID, OTHER_BROKER_ID, *(row[0] for row in rows)}):
+        session.add(Broker(id=broker_id, name=f"Report-set broker {broker_id}"))
+    asset = Asset(display_name=f"IP-4 asset {uuid.uuid4().hex[:8]}", currency="EUR", asset_type=AssetType.OTHER)
+    session.add(asset)
+    await session.flush()
+    for broker_id, day, kind, tags in rows:
+        tx_type, with_asset, quantity, amount = SAVED_KINDS[kind]
+        session.add(Transaction(broker_id=broker_id, asset_id=asset.id if with_asset else None, type=tx_type, date=day, quantity=Decimal(quantity), amount=Decimal(amount), currency="EUR", tags=tags))
+    await session.commit()
+
+
+def _plain(rows: Sequence[Tuple[int, date, Optional[str]]]) -> List[Tuple[int, date, str, Optional[str]]]:
+    """``_seed_history`` rows as ``_seed_rows`` rows: an operation each (a BUY), whatever the tags say."""
+    return [(broker_id, day, "buy", tags) for broker_id, day, tags in rows]
+
+
+class TestNoAccountDates:
+    """``no_account_dates(session, *, broker_id, plugin)``: the days of the broker's saved rows that carry the plugin's no_account tag, one per row,
+    LEAVING OUT the neutral legs (a DEPOSIT or WITHDRAWAL with no asset): a leg is the other half of an operation, the operation is what is counted."""
+
+    @staticmethod
+    async def _call(session: AsyncSession, *, plugin: Optional[BRIMProvider] = None, broker_id: int = BROKER_ID) -> List[date]:
+        return sorted(await _sets("no_account_dates")(session, broker_id=broker_id, plugin=plugin or _FakeNoAccountProvider()))
+
+    def test_the_signature_is_async_and_takes_the_session_first(self) -> None:
+        no_account_dates = _sets("no_account_dates")
+
+        parameters = inspect.signature(no_account_dates).parameters
+
+        assert inspect.iscoroutinefunction(no_account_dates)
+        assert list(parameters) == ["session", "broker_id", "plugin"]
+        assert all(parameters[name].kind is inspect.Parameter.KEYWORD_ONLY for name in ("broker_id", "plugin"))
+
+    @pytest.mark.asyncio
+    async def test_a_pair_counts_once_and_a_lone_leg_not_at_all(self, db_session: AsyncSession) -> None:
+        """A purchase (BUY and its DEPOSIT leg) on 02-05, a redemption (SELL and its WITHDRAWAL leg) on 02-06, a premium INTEREST on 02-07, a
+        leg with no operation on 02-09: the days are 02-05, 02-06, 02-07, each once."""
+        tags = FAKE_BANK_NO_ACCOUNT_TAGS
+        rows = [
+            (BROKER_ID, date(2025, 2, 5), "buy", tags),
+            (BROKER_ID, date(2025, 2, 5), "leg_in", tags),
+            (BROKER_ID, date(2025, 2, 6), "sell", tags),
+            (BROKER_ID, date(2025, 2, 6), "leg_out", tags),
+            (BROKER_ID, date(2025, 2, 7), "interest", tags),
+            (BROKER_ID, date(2025, 2, 9), "leg_in", tags),
+        ]
+        await _seed_rows(db_session, rows)
+
+        assert await self._call(db_session) == [date(2025, 2, 5), date(2025, 2, 6), date(2025, 2, 7)]
+
+    @pytest.mark.asyncio
+    async def test_two_operations_on_one_day_are_two_days_in_the_list(self, db_session: AsyncSession) -> None:
+        tags = FAKE_BANK_NO_ACCOUNT_TAGS
+        await _seed_rows(db_session, [(BROKER_ID, date(2025, 2, 5), "buy", tags), (BROKER_ID, date(2025, 2, 5), "leg_in", tags), (BROKER_ID, date(2025, 2, 5), "buy", tags), (BROKER_ID, date(2025, 2, 5), "leg_in", tags)])
+
+        assert await self._call(db_session) == [date(2025, 2, 5), date(2025, 2, 5)]
+
+    @pytest.mark.asyncio
+    async def test_only_the_legs_with_no_asset_are_legs(self, db_session: AsyncSession) -> None:
+        """A tagged DEPOSIT or WITHDRAWAL that carries an asset is not a neutral leg: it is an operation and counts."""
+        tags = FAKE_BANK_NO_ACCOUNT_TAGS
+        await _seed_rows(db_session, [(BROKER_ID, date(2025, 2, 5), "deposit_with_asset", tags), (BROKER_ID, date(2025, 2, 6), "withdrawal_with_asset", tags)])
+
+        assert await self._call(db_session) == [date(2025, 2, 5), date(2025, 2, 6)]
+
+    @pytest.mark.asyncio
+    async def test_a_history_of_legs_alone_lists_nothing(self, db_session: AsyncSession) -> None:
+        tags = FAKE_BANK_NO_ACCOUNT_TAGS
+        await _seed_rows(db_session, [(BROKER_ID, date(2025, 2, 5), "leg_in", tags), (BROKER_ID, date(2025, 2, 6), "leg_out", tags)])
+
+        assert await self._call(db_session) == []
+
+    @pytest.mark.asyncio
+    async def test_the_tag_must_be_exact_and_the_broker_this_one(self, db_session: AsyncSession) -> None:
+        """Left out: an operation of another broker, a near-miss tag, an operation with the history tag only, an operation with no tags."""
+        rows = [
+            (BROKER_ID, date(2025, 2, 5), "buy", FAKE_BANK_NO_ACCOUNT_TAGS),
+            (OTHER_BROKER_ID, date(2025, 2, 6), "buy", FAKE_BANK_NO_ACCOUNT_TAGS),
+            (BROKER_ID, date(2025, 2, 7), "buy", f"{FAKE_BANK_NO_ACCOUNT_TAGS}_old"),
+            (BROKER_ID, date(2025, 2, 8), "buy", FAKE_BANK_TAGS),
+            (BROKER_ID, date(2025, 2, 9), "buy", None),
+        ]
+        await _seed_rows(db_session, rows)
+
+        assert await self._call(db_session) == [date(2025, 2, 5)]
+
+    @pytest.mark.asyncio
+    async def test_a_plugin_with_no_tag_lists_nothing_whatever_the_rows_carry(self, db_session: AsyncSession) -> None:
+        """The empty tag is 'no tag', not 'every row': rows with no tags, with other tags, and legs, give ``[]``."""
+        rows = [(BROKER_ID, date(2025, 2, 5), "buy", None), (BROKER_ID, date(2025, 2, 6), "buy", FAKE_BANK_NO_ACCOUNT_TAGS), (BROKER_ID, date(2025, 2, 7), "buy", ""), (BROKER_ID, date(2025, 2, 8), "leg_in", None)]
+        await _seed_rows(db_session, rows)
+
+        assert await self._call(db_session, plugin=_FakeNoTagProvider()) == []
+        assert await self._call(db_session, plugin=_real_plugin("broker_danske_bank")) == []
+
+
+# --- the preview: covers_no_account_rows --------------------------------------------------------------------------------------
+
+CUSTODY_WIDE = _custody_csv("2025-01-10", "2025-03-20")
+CASH_EARLY = _cash_csv("2025-02-03", "2025-02-14")  # trade period 2025-02-03 .. 2025-02-14
+CASH_LATE = _cash_csv("2025-02-20", "2025-02-28")  # trade period 2025-02-20 .. 2025-02-28; February 15-19 is between the two files
+
+
+def _preview_with_no_account_dates(plugin: BRIMProvider, members: Sequence[BRIMFileInfo], dates: Sequence[date]) -> Any:
+    """``build_preview`` with the saved no_account days; a helper of its own so that the shared ``_preview`` keeps its call."""
+    build_preview = _sets("build_preview")
+    _require_param(build_preview, "no_account_dates")
+    return build_preview(plugin, list(members), broker_id=BROKER_ID, plugin_code=FAKE_CODE, batch_id="batch-ip4", history_start=None, gap_fix_dates=[], no_account_dates=list(dates))
+
+
+def _covers(preview: Any) -> List[Any]:
+    return [notice for notice in preview.warnings if notice.code == COVERS_NO_ACCOUNT]
+
+
+class TestThePreviewSaysWhenAnAccountExportCoversRowsWithNone:
+    """``covers_no_account_rows``: a saved operation that was written with no account export lies inside a coverage item (trade axis, edges
+    inclusive) of a role that must cover another one. The user is told, so that they can leave the old ones out; nothing is blocked (a
+    warning). ``count`` is the number of such saved operations (never their neutral legs); ``start`` and ``end`` run from the first start to
+    the last end of the coverage items that hold at least one counted day, not of the whole cash side: a day in a hole between two cash
+    files is no one's, and would be written with no account again on every import."""
+
+    def test_a_saved_row_inside_the_period_is_counted_and_the_period_is_named(self, set_storage: Path) -> None:
+        """Membership is per coverage item of the cash side, edges inclusive (02-03 .. 02-14 and 02-20 .. 02-28). Counted: 02-03 and 02-05
+        twice (the first file) and 02-28 (the second). Not counted: 02-02 and 03-01 (outside both), 02-16 (the hole BETWEEN the two files: it
+        would be written again with no account on every import, so the warning would never go away). Both items hold a counted day, so the
+        period runs from the first start to the last end."""
+        custody, early, late = _member(CUSTODY_WIDE, "custody.csv"), _member(CASH_EARLY, "cash-early.csv"), _member(CASH_LATE, "cash-late.csv")
+        saved = [date(2025, 2, 28), date(2025, 2, 2), date(2025, 2, 5), date(2025, 2, 3), date(2025, 2, 5), date(2025, 3, 1), date(2025, 2, 16)]
+
+        preview = _preview_with_no_account_dates(_FakeNoAccountProvider(), [custody, early, late], saved)
+
+        (notice,) = _covers(preview)
+        assert (notice.severity, notice.code) == ("warning", COVERS_NO_ACCOUNT)
+        assert notice.context == {"count": 4, "start": "2025-02-03", "end": "2025-02-28"}
+        assert notice.message == "4 rows imported without an account export fall in the period 2025-02-03 \u2013 2025-02-28. Delete this broker's transactions and import all its files again together."
+
+    def test_one_counted_row_reads_in_the_singular(self, set_storage: Path) -> None:
+        """One saved row on 02-05 (inside the first cash file only): the count is 1 and the message says «1 row ... falls», the period that
+        of the first file."""
+        custody, early, late = _member(CUSTODY_WIDE, "custody.csv"), _member(CASH_EARLY, "cash-early.csv"), _member(CASH_LATE, "cash-late.csv")
+
+        preview = _preview_with_no_account_dates(_FakeNoAccountProvider(), [custody, early, late], [date(2025, 2, 5), date(2025, 3, 1)])
+
+        (notice,) = _covers(preview)
+        assert notice.context == {"count": 1, "start": "2025-02-03", "end": "2025-02-14"}
+        assert notice.message == "1 row imported without an account export falls in the period 2025-02-03 \u2013 2025-02-14. Delete this broker's transactions and import all its files again together."
+
+    def test_two_counted_rows_read_in_the_plural(self, set_storage: Path) -> None:
+        """One saved row in each cash file (02-05 and 02-25): the count is 2, the period runs over both files."""
+        custody, early, late = _member(CUSTODY_WIDE, "custody.csv"), _member(CASH_EARLY, "cash-early.csv"), _member(CASH_LATE, "cash-late.csv")
+
+        preview = _preview_with_no_account_dates(_FakeNoAccountProvider(), [custody, early, late], [date(2025, 2, 25), date(2025, 2, 5)])
+
+        (notice,) = _covers(preview)
+        assert notice.context == {"count": 2, "start": "2025-02-03", "end": "2025-02-28"}
+        assert notice.message == "2 rows imported without an account export fall in the period 2025-02-03 \u2013 2025-02-28. Delete this broker's transactions and import all its files again together."
+
+    def test_saved_rows_in_the_hole_between_two_cash_files_give_no_warning(self, set_storage: Path) -> None:
+        """Re-importing the same set: the rows it left with no account export in the hole between its two cash files are still written
+        with none, so the warning would come back every time."""
+        custody, early, late = _member(CUSTODY_WIDE, "custody.csv"), _member(CASH_EARLY, "cash-early.csv"), _member(CASH_LATE, "cash-late.csv")
+
+        preview = _preview_with_no_account_dates(_FakeNoAccountProvider(), [custody, early, late], [date(2025, 2, 15), date(2025, 2, 16), date(2025, 2, 19)])
+
+        assert _covers(preview) == []
+
+    def test_the_period_is_that_of_the_files_that_hold_a_counted_day_not_the_envelope(self, set_storage: Path) -> None:
+        custody, early, late = _member(CUSTODY_WIDE, "custody.csv"), _member(CASH_EARLY, "cash-early.csv"), _member(CASH_LATE, "cash-late.csv")
+
+        in_the_first = _preview_with_no_account_dates(_FakeNoAccountProvider(), [custody, early, late], [date(2025, 2, 5), date(2025, 2, 16), date(2025, 3, 1)])
+        in_the_second = _preview_with_no_account_dates(_FakeNoAccountProvider(), [custody, early, late], [date(2025, 2, 25), date(2025, 2, 16)])
+
+        (first,) = _covers(in_the_first)
+        (second,) = _covers(in_the_second)
+        assert first.context == {"count": 1, "start": "2025-02-03", "end": "2025-02-14"}
+        assert second.context == {"count": 1, "start": "2025-02-20", "end": "2025-02-28"}
+
+    def test_a_day_inside_two_overlapping_cash_files_counts_once_and_spans_both(self, set_storage: Path) -> None:
+        custody, first, second = _member(CUSTODY_WIDE, "custody.csv"), _member(CASH_EARLY, "cash-early.csv"), _member(_cash_csv("2025-02-10", "2025-02-20"), "cash-overlap.csv")
+
+        preview = _preview_with_no_account_dates(_FakeNoAccountProvider(), [custody, first, second], [date(2025, 2, 12)])
+
+        (notice,) = _covers(preview)
+        assert notice.context == {"count": 1, "start": "2025-02-03", "end": "2025-02-20"}
+
+    def test_a_single_account_file_gives_its_own_period(self, set_storage: Path) -> None:
+        custody, early = _member(CUSTODY_WIDE, "custody.csv"), _member(CASH_EARLY, "cash-early.csv")
+
+        preview = _preview_with_no_account_dates(_FakeNoAccountProvider(), [custody, early], [date(2025, 2, 14), date(2025, 2, 15), date(2025, 2, 3), date(2025, 2, 4)])
+
+        (notice,) = _covers(preview)
+        assert notice.context == {"count": 3, "start": "2025-02-03", "end": "2025-02-14"}
+
+    def test_the_warning_does_not_make_the_set_incomplete(self, set_storage: Path) -> None:
+        custody, early = _member(CUSTODY_WIDE, "custody.csv"), _member(CASH_EARLY, "cash-early.csv")
+
+        with_rows = _preview_with_no_account_dates(_FakeNoAccountProvider(), [custody, early], [date(2025, 2, 5)])
+        without = _preview_with_no_account_dates(_FakeNoAccountProvider(), [custody, early], [])
+
+        assert (with_rows.complete, without.complete) == (True, True)
+        assert [notice.code for notice in with_rows.warnings if notice.code != COVERS_NO_ACCOUNT] == [notice.code for notice in without.warnings]
+
+    def test_saved_rows_all_outside_the_period_give_no_warning(self, set_storage: Path) -> None:
+        custody, early, late = _member(CUSTODY_WIDE, "custody.csv"), _member(CASH_EARLY, "cash-early.csv"), _member(CASH_LATE, "cash-late.csv")
+
+        preview = _preview_with_no_account_dates(_FakeNoAccountProvider(), [custody, early, late], [date(2025, 1, 15), date(2025, 2, 2), date(2025, 3, 1), date(2025, 3, 5)])
+
+        assert _covers(preview) == []
+
+    def test_no_saved_row_gives_no_warning(self, set_storage: Path) -> None:
+        custody, early = _member(CUSTODY_WIDE, "custody.csv"), _member(CASH_EARLY, "cash-early.csv")
+
+        assert _covers(_preview_with_no_account_dates(_FakeNoAccountProvider(), [custody, early], [])) == []
+
+    def test_a_set_without_an_account_member_gives_no_warning(self, set_storage: Path) -> None:
+        """Securities only: there is no cash side, so there is no period and nothing is covered, whatever the saved days."""
+        custody = _member(CUSTODY_WIDE, "custody.csv")
+
+        preview = _preview_with_no_account_dates(_FakeNoAccountProvider(), [custody], [date(2025, 2, 5), date(2025, 1, 20)])
+
+        assert (preview.complete, _covers(preview)) == (True, [])
+
+    def test_a_cash_side_stated_on_the_value_axis_only_is_no_period(self, set_storage: Path) -> None:
+        """The plain fake states its cash period on the value axis: the rule reads the trade axis, so there is nothing to compare."""
+        custody, early = _member(CUSTODY_WIDE, "custody.csv"), _member(CASH_EARLY, "cash-early.csv")
+
+        preview = _preview_with_no_account_dates(_FakeBankProvider(), [custody, early], [date(2025, 2, 5)])
+
+        assert _covers(preview) == []
+
+    def test_a_call_that_passes_no_dates_is_what_it_was(self, set_storage: Path) -> None:
+        """Guard (green before and after): ``no_account_dates`` is optional, and the shared helper never passes it."""
+        custody, early = _member(CUSTODY_WIDE, "custody.csv"), _member(CASH_EARLY, "cash-early.csv")
+
+        preview = _preview(_FakeNoAccountProvider(), [custody, early])
+
+        assert _covers(preview) == []
+        assert preview.complete is True
+
+    def test_the_parameter_is_optional_and_empty_by_default(self) -> None:
+        build_preview = _sets("build_preview")
+        _require_param(build_preview, "no_account_dates")
+
+        parameter = inspect.signature(build_preview).parameters["no_account_dates"]
+
+        assert parameter.kind is inspect.Parameter.KEYWORD_ONLY
+        assert list(parameter.default) == []
+
+
+class TestPreviewSetReadsTheSavedNoAccountRows:
+    """``preview_set`` reads the saved days of the rows that carry the plugin's no_account tag (one query) and passes them on."""
+
+    @staticmethod
+    async def _preview(db_session: AsyncSession, register_variant: Any, plugin_class: Any, rows: Sequence[Tuple[int, date, str, Optional[str]]], *, cash: Sequence[bytes] = (CASH_EARLY,)) -> Any:
+        """``preview_set`` of custody and the ``cash`` files, with ``rows`` (``_seed_rows`` rows) saved."""
+        register_variant(plugin_class)
+        batch = str(uuid.uuid4())
+        _member(CUSTODY_WIDE, CUSTODY_NAME, batch_id=batch)
+        for position, content in enumerate(cash):
+            _member(content, f"cash-{position}-{CASH_NAME}", batch_id=batch)
+        await _seed_rows(db_session, rows)
+        return await _sets("preview_set")(db_session, broker_id=BROKER_ID, plugin_code="broker_fake_bank", batch_id=batch)
+
+    @pytest.mark.asyncio
+    async def test_the_count_is_of_this_brokers_operations_with_the_exact_tag_inside_the_period(self, set_storage: Path, db_session: AsyncSession, register_variant: Any) -> None:
+        """Each saved purchase is a BUY and its DEPOSIT leg. Counted, one per purchase: 02-03, 02-05 (two purchases) and 02-14 (the period is
+        02-03 .. 02-14): four, not eight. Not counted: the purchases of 02-02 and 02-15 (outside), a lone leg on 02-06, the history rows
+        without the no_account tag, a near-miss tag, a row with no tags, and a purchase of another broker."""
+        tags = FAKE_BANK_NO_ACCOUNT_TAGS
+        rows = []
+        for day in (date(2025, 2, 2), date(2025, 2, 3), date(2025, 2, 5), date(2025, 2, 5), date(2025, 2, 14), date(2025, 2, 15)):
+            rows += [(BROKER_ID, day, "buy", tags), (BROKER_ID, day, "leg_in", tags)]
+        rows += [
+            (BROKER_ID, date(2025, 2, 6), "leg_in", tags),
+            (BROKER_ID, date(2025, 2, 7), "buy", FAKE_BANK_TAGS),
+            (BROKER_ID, date(2025, 2, 8), "buy", f"{tags}_old"),
+            (BROKER_ID, date(2025, 2, 11), "buy", None),
+            (OTHER_BROKER_ID, date(2025, 2, 9), "buy", tags),
+        ]
+
+        preview = await self._preview(db_session, register_variant, _FakeNoAccountProvider, rows)
+
+        assert preview.complete is True, "premise: the set the preview reads is complete"
+        (notice,) = _covers(preview)
+        assert notice.context == {"count": 4, "start": "2025-02-03", "end": "2025-02-14"}
+        assert "4" in notice.message
+
+    @pytest.mark.asyncio
+    async def test_a_premium_interest_counts_like_any_other_operation(self, set_storage: Path, db_session: AsyncSession, register_variant: Any) -> None:
+        rows = [(BROKER_ID, date(2025, 2, 5), "interest", FAKE_BANK_NO_ACCOUNT_TAGS)]
+
+        preview = await self._preview(db_session, register_variant, _FakeNoAccountProvider, rows)
+
+        (notice,) = _covers(preview)
+        assert notice.context == {"count": 1, "start": "2025-02-03", "end": "2025-02-14"}
+
+    @pytest.mark.asyncio
+    async def test_neutral_legs_alone_do_not_trigger_the_warning(self, set_storage: Path, db_session: AsyncSession, register_variant: Any) -> None:
+        """Saved legs inside the period and no operation: nothing to be told."""
+        rows = [(BROKER_ID, date(2025, 2, 5), "leg_in", FAKE_BANK_NO_ACCOUNT_TAGS), (BROKER_ID, date(2025, 2, 6), "leg_out", FAKE_BANK_NO_ACCOUNT_TAGS)]
+
+        preview = await self._preview(db_session, register_variant, _FakeNoAccountProvider, rows)
+
+        assert preview.complete is True, "premise: the set the preview reads is complete"
+        assert _covers(preview) == []
+
+    @pytest.mark.asyncio
+    async def test_a_reimport_of_the_same_set_does_not_warn_of_the_rows_in_the_hole_between_its_cash_files(self, set_storage: Path, db_session: AsyncSession, register_variant: Any) -> None:
+        """Idempotence: the set has two cash files (02-03 .. 02-14, 02-20 .. 02-28); the purchases saved by the first import of the set sit in the
+        hole (02-16, 02-17) because no account file covers them. Importing the set again must not warn of them."""
+        tags = FAKE_BANK_NO_ACCOUNT_TAGS
+        rows = [(BROKER_ID, day, kind, tags) for day in (date(2025, 2, 16), date(2025, 2, 17)) for kind in ("buy", "leg_in")]
+
+        preview = await self._preview(db_session, register_variant, _FakeNoAccountProvider, rows, cash=(CASH_EARLY, CASH_LATE))
+
+        assert preview.complete is True, "premise: the set the preview reads is complete"
+        assert _covers(preview) == []
+
+    @pytest.mark.asyncio
+    async def test_the_period_is_that_of_the_cash_files_that_hold_a_counted_operation(self, set_storage: Path, db_session: AsyncSession, register_variant: Any) -> None:
+        tags = FAKE_BANK_NO_ACCOUNT_TAGS
+        rows = [(BROKER_ID, date(2025, 2, 25), "buy", tags), (BROKER_ID, date(2025, 2, 25), "leg_in", tags), (BROKER_ID, date(2025, 2, 16), "buy", tags)]
+
+        preview = await self._preview(db_session, register_variant, _FakeNoAccountProvider, rows, cash=(CASH_EARLY, CASH_LATE))
+
+        (notice,) = _covers(preview)
+        assert notice.context == {"count": 1, "start": "2025-02-20", "end": "2025-02-28"}
+
+    @pytest.mark.asyncio
+    async def test_a_history_with_no_no_account_row_gives_no_warning(self, set_storage: Path, db_session: AsyncSession, register_variant: Any) -> None:
+        rows = _plain([(BROKER_ID, date(2025, 2, 5), FAKE_BANK_TAGS), (BROKER_ID, date(2025, 2, 6), FAKE_BANK_GAP_FIX_TAGS)])
+
+        preview = await self._preview(db_session, register_variant, _FakeNoAccountProvider, rows)
+
+        assert (preview.history_count, _covers(preview)) == (2, [])
+
+    @pytest.mark.asyncio
+    async def test_a_plugin_with_no_tag_never_warns_even_when_the_database_is_full_of_rows(self, set_storage: Path, db_session: AsyncSession, register_variant: Any) -> None:
+        """The empty tag is 'no tag': the rows inside the period (tagged with the other variant's tag, with other tags, with none) match nothing."""
+        rows = _plain([(BROKER_ID, date(2025, 2, 5), FAKE_BANK_NO_ACCOUNT_TAGS), (BROKER_ID, date(2025, 2, 6), FAKE_BANK_TAGS), (BROKER_ID, date(2025, 2, 7), None), (BROKER_ID, date(2025, 2, 8), "")])
+
+        preview = await self._preview(db_session, register_variant, _FakeNoTagProvider, rows)
+
+        assert preview.complete is True, "premise: the set the preview reads is complete"
+        assert _covers(preview) == []
+
+
+# --- Danske Bank stays as it was ----------------------------------------------------------------------------------------------
+
+DANSKE_MAIN_NAMES = (("danske_bank-custody.xlsx", "custody"), ("danske_bank-cash.csv", "cash"))
+
+
+class TestDanskeBankIsUntouched:
+    """A later import of the Danske main set (its history is already saved): nothing is represented, no leg is paired, no warning."""
+
+    @staticmethod
+    def _members() -> Dict[str, List[Path]]:
+        return {role: [SampleDir() / name] for name, role in DANSKE_MAIN_NAMES}
+
+    @pytest.mark.asyncio
+    async def test_a_later_import_has_no_represented_rows_and_no_legs(self, db_session: AsyncSession, tmp_path: Path) -> None:
+        _require_fields(BRIMParseOutput, "neutral_leg_of")
+        plugin = _real_plugin("broker_danske_bank")
+        table = plugin.combine(self._members())
+        path = tmp_path / "danske-combined.csv"
+        combined_files.write_combined_csv(path, table)
+        output = plugin.parse(path, broker_id=BROKER_ID)
+        await _seed_history(db_session, [(BROKER_ID, date(2020, 6, 1), "import,danske_bank"), (BROKER_ID, date(2020, 6, 2), None), (BROKER_ID, date(2021, 1, 4), "import,danske_bank,gap_fix")])
+
+        represented = await _sets("represented_indexes")(db_session, broker_id=BROKER_ID, plugin=plugin, output=output)
+
+        assert output.transactions, "premise: the sample parses to rows"
+        assert (represented, output.neutral_leg_of) == ([], {})
+
+    @pytest.mark.asyncio
+    async def test_the_preview_of_a_later_import_has_no_covers_no_account_rows(self, set_storage: Path, db_session: AsyncSession) -> None:
+        """The saved rows lie inside the cash period (2020-02-03 .. 2020-06-26); one of them carries Crédit Agricole's tag by mistake: Danske has none."""
+        batch = str(uuid.uuid4())
+        for name, _role in DANSKE_MAIN_NAMES:
+            _member((SampleDir() / name).read_bytes(), name, batch_id=batch)
+        rows = [(BROKER_ID, date(2020, 3, 2), "import,danske_bank"), (BROKER_ID, date(2020, 3, 3), "import,danske_bank,no_account_cover"), (BROKER_ID, date(2020, 3, 4), None), (BROKER_ID, date(2020, 3, 5), "import,danske_bank,gap_fix")]
+        await _seed_history(db_session, rows)
+
+        preview = await _sets("preview_set")(db_session, broker_id=BROKER_ID, plugin_code="broker_danske_bank", batch_id=batch)
+
+        assert (preview.complete, preview.history_count) == (True, 3), "premise: a complete Danske set, and the three rows with its history tag are its history"
+        assert _covers(preview) == []

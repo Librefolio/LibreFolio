@@ -19,6 +19,12 @@ It uses header mapping to identify columns regardless of language or naming conv
 - currency: Currency code (optional, default EUR)
 - description: Transaction notes (optional)
 - asset: Asset identifier (optional, for asset transactions)
+- fee, tax: Costs of the row's operation (optional), each imported as a linked FEE or TAX
+- ref, parent_ref: A name for an operation, and the name a FEE or TAX row points to (optional)
+- link: The same text on the two FX_CONVERSION rows of one currency exchange (optional)
+- tags: Tags of the row, separated by | (optional)
+- cost_basis, cost_basis_currency, cost_basis_mode: The per-unit cost of an incoming ADJUSTMENT or of a REWARD (optional)
+- asset_isin, asset_symbol, asset_name: The identifiers of the asset, read as written, no guessing (optional)
 
 **Usage:**
     plugin = BRIMProviderRegistry.get_provider_instance('broker_generic_csv')
@@ -28,19 +34,25 @@ It uses header mapping to identify columns regardless of language or naming conv
 from __future__ import annotations
 
 import csv
-from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
+import uuid
+from bisect import bisect_left
+from collections import Counter
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import structlog
+from pydantic import ValidationError
 
 from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMFieldTodo, BRIMNotice, BRIMParseOutput, BRIMRefusal, BRIMValidationIssue
 from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
+from backend.app.schemas.transactions.type_metadata import charge_types
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.brim_providers._brim_io import reward_value_todo
 from backend.app.services.platform.provider_registry import register_provider
 from backend.app.services.plugin_settings.fields import PluginSettingField, SettingOption, SettingScope, SettingType
@@ -124,7 +136,24 @@ HEADER_MAPPINGS: Dict[str, List[str]] = {
         "name",
         "nome",
     ],
+    # The linked charges. No synonym: a column of a file imported before is not read by chance.
+    "fee": ["fee"],
+    "tax": ["tax"],
+    "ref": ["ref"],
+    "parent_ref": ["parent_ref"],
+    # The columns the other plugins pass. No synonym either: `isin`, `symbol`, `ticker` and `name` stay aliases of `asset`.
+    "link": ["link"],
+    "tags": ["tags"],
+    "cost_basis": ["cost_basis"],
+    "cost_basis_currency": ["cost_basis_currency"],
+    "cost_basis_mode": ["cost_basis_mode"],
+    "asset_isin": ["asset_isin"],
+    "asset_symbol": ["asset_symbol"],
+    "asset_name": ["asset_name"],
 }
+
+#: The cost columns of an operation row, in the order their transactions follow it.
+COST_COLUMNS: Tuple[Tuple[str, TransactionType], ...] = (("fee", TransactionType.FEE), ("tax", TransactionType.TAX))
 
 # =============================================================================
 # TYPE MAPPINGS
@@ -185,6 +214,19 @@ TYPE_MAPPINGS: Dict[str, TransactionType] = {
     "trasferimento": TransactionType.TRANSFER,
     "transfer_in": TransactionType.TRANSFER,
     "transfer_out": TransactionType.TRANSFER,
+    # CASH_TRANSFER: a pair between two brokers like TRANSFER, known only to be refused with its message
+    "cash_transfer": TransactionType.CASH_TRANSFER,
+    "cash transfer": TransactionType.CASH_TRANSFER,
+    "trasferimento di contanti": TransactionType.CASH_TRANSFER,
+    "transfert d'espèces": TransactionType.CASH_TRANSFER,
+    "transferencia de efectivo": TransactionType.CASH_TRANSFER,
+    # FX_CONVERSION: two rows with the same `link`
+    "fx_conversion": TransactionType.FX_CONVERSION,
+    "fx conversion": TransactionType.FX_CONVERSION,
+    "currency exchange": TransactionType.FX_CONVERSION,
+    "cambio valuta": TransactionType.FX_CONVERSION,
+    "conversion de devises": TransactionType.FX_CONVERSION,
+    "cambio de divisas": TransactionType.FX_CONVERSION,
     # ADJUSTMENT
     "adjustment": TransactionType.ADJUSTMENT,
     "rettifica": TransactionType.ADJUSTMENT,
@@ -280,17 +322,7 @@ def parse_date(value: str, order: str = DAY_FIRST) -> Optional[date]:
     Returns:
         date object or None if parsing fails
     """
-    value = value.strip()
-    if not value:
-        return None
-
-    for fmt in _date_formats(order):
-        try:
-            return datetime.strptime(value, fmt).date()
-        except ValueError:
-            continue
-
-    return None
+    return io.read_date(value.strip(), _date_formats(order))
 
 
 # =============================================================================
@@ -327,38 +359,99 @@ def parse_decimal(value: str) -> Optional[Decimal]:
     if value.startswith("(") and value.endswith(")"):
         value = "-" + value[1:-1]
 
-    # Determine decimal separator
-    # If both . and , present, the last one is likely the decimal separator
-    has_comma = "," in value
-    has_dot = "." in value
+    # A lone comma with exactly three digits after it groups thousands, else it is the decimal mark.
+    return io.read_decimal(value, comma="groups_before_three")
 
-    if has_comma and has_dot:
-        # Both present: determine which is decimal separator
-        comma_pos = value.rfind(",")
-        dot_pos = value.rfind(".")
 
-        if comma_pos > dot_pos:
-            # Comma is decimal separator (European): 1.234,56
-            value = value.replace(".", "").replace(",", ".")
-        else:
-            # Dot is decimal separator (US): 1,234.56
-            value = value.replace(",", "")
-    elif has_comma:
-        # Only comma: might be decimal or thousands
-        # If exactly 3 digits after comma, likely thousands (Italian/European)
-        # Otherwise, treat as decimal separator
-        parts = value.split(",")
-        if len(parts) == 2 and len(parts[1]) == 3 and parts[1].isdigit():
-            # Likely thousands separator: 1,234
-            value = value.replace(",", "")
-        else:
-            # Likely decimal separator: 123,45
-            value = value.replace(",", ".")
+# =============================================================================
+# CELLS
+# =============================================================================
 
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+
+def _cell(row: Dict[str, str], column_map: Dict[str, str], name: str) -> str:
+    """The stripped text of the column ``name`` maps to; ``""`` when the file has no such column."""
+    column = column_map.get(name)
+    return (row.get(column) or "").strip() if column else ""
+
+
+def _cost_notice(code: str, message: str, **context: object) -> BRIMNotice:
+    """A warning on a cost of the file, with the code and the values the interface words it from."""
+    return BRIMNotice(severity="warning", code=code, message=message, context=context)
+
+
+def _row_costs(row: Dict[str, str], column_map: Dict[str, str], tx_type: TransactionType, row_num: int, warnings: List[str | BRIMNotice]) -> List[Tuple[TransactionType, Decimal]]:
+    """The costs written in the ``fee`` and ``tax`` cells of an operation row, each as money paid (negative).
+
+    The sign in the cell is not read. A ``fee`` or ``tax`` row does not read them (the cost would count twice), and a
+    cell that is not a number gives no transaction: both are said with a warning.
+    """
+    costs: List[Tuple[TransactionType, Decimal]] = []
+    for column, cost_type in COST_COLUMNS:
+        written = _cell(row, column_map, column)
+        if not written:
+            continue
+        value = parse_decimal(written)
+        if value is None or not value.is_finite():
+            message = f"Row {row_num}: the {column} '{written}' is not a number, no {column} imported"
+            warnings.append(_cost_notice("cost_unreadable", message, row=row_num, column=column, value=written))
+        elif value and tx_type in charge_types():
+            message = f"Row {row_num}: the {column} column is not read on a {tx_type.value} row"
+            warnings.append(_cost_notice("cost_column_not_read", message, row=row_num, column=column))
+        elif value:
+            costs.append((cost_type, -abs(value)))
+    return costs
+
+
+# =============================================================================
+# THE COLUMNS OF THE OTHER PLUGINS
+# =============================================================================
+
+#: The namespace of the ``link_uuid`` of an FX_CONVERSION pair: one ``link`` text is always the same uuid (DEGIRO does the same).
+_LINK_NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "librefolio:brim:broker_generic_csv:fx-pair")
+
+#: The tags every row of the plugin carries; the ``tags`` column adds to them.
+BASE_TAGS = ("import", "csv")
+
+#: The values of the ``cost_basis_mode`` column.
+COST_BASIS_MODES = ("auto", "auto-detail", "manual")
+
+#: The types that are a pair between two brokers: refused, the notice says how to import them.
+PAIR_BETWEEN_BROKERS_TYPES = (TransactionType.TRANSFER, TransactionType.CASH_TRANSFER)
+
+
+class CodedRowRefusal(ValueError):
+    """A row left out for a reason the wizard words in the user's language: it carries its notice, which becomes the warning."""
+
+    def __init__(self, notice: BRIMNotice) -> None:
+        super().__init__(notice.message)
+        self.notice = notice
+
+
+def _refusal_reason(error: Exception) -> str:
+    """The reason a row the plugin cannot read is left out, as the notice's ``value``: a schema error gives its own sentences (one per error,
+    without the field names and the documentation link of its ``str``), any other error its text."""
+    if isinstance(error, ValidationError):
+        return "; ".join(str(detail["msg"]) for detail in error.errors())
+    return str(error)
+
+
+def _row_tags(cell: str) -> List[str]:
+    """``import`` and ``csv``, then the tags of the cell (split on ``|`` and on a comma), each once, in the order written."""
+    tags = list(BASE_TAGS)
+    for piece in cell.replace(",", "|").split("|"):
+        tag = piece.strip()
+        if tag and tag not in tags:
+            tags.append(tag)
+    return tags
+
+
+def _merged_asset_info(first: BRIMExtractedAssetInfo, second: BRIMExtractedAssetInfo) -> BRIMExtractedAssetInfo:
+    """``first`` with each field it lacks taken from ``second``."""
+    return BRIMExtractedAssetInfo(
+        extracted_symbol=first.extracted_symbol or second.extracted_symbol,
+        extracted_isin=first.extracted_isin or second.extracted_isin,
+        extracted_name=first.extracted_name or second.extracted_name,
+    )
 
 
 # =============================================================================
@@ -489,8 +582,13 @@ class GenericCSVBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # 1.2.0 — linked charges: the ``fee`` / ``tax`` columns, and ``ref`` / ``parent_ref`` rows. The columns of the other plugins: ``link`` (the two rows of an
+        # FX_CONVERSION), ``tags``, ``cost_basis`` / ``cost_basis_currency`` / ``cost_basis_mode``, ``asset_isin`` / ``asset_symbol`` / ``asset_name``; a TRANSFER
+        # or CASH_TRANSFER row is refused with a message that says what to do. The release of 1.5.0 is this one version: it has not been published before.
+        # Lane K3b-L, inside 1.2.0 (one bump per release, P5a): no plain string is left: an empty date, an empty type, an unknown type and any other
+        # row it cannot read are coded notices (``generic_*``), and so is «No valid transactions found in file». Not ``RowSkips``: the user writes this file.
         # 1.1.0 — REWARD rows (reward, staking, airdrop…), each with a blocking «value on receipt» todo (project 79, STK-4a).
-        return "1.1.0"
+        return "1.2.0"
 
     def can_parse(self, file_path: Path) -> bool:
         """
@@ -558,9 +656,16 @@ class GenericCSVBrokerProvider(BRIMProvider):
         validation_issues: List[BRIMValidationIssue] = []
         field_todos: List[BRIMFieldTodo] = []
 
+        # ``ref`` / ``parent_ref``: matched once every row is read (a cost may be listed before its operation).
+        ref_rows: Counter[str] = Counter()  # every row of the file with that name, also one left out
+        operations: Dict[str, TXCreateItem] = {}
+        pointing: List[Tuple[str, TXCreateItem, int]] = []
+        # The legs of the FX_CONVERSION rows by their ``link`` text, with the row they came from: a pair is exactly two.
+        fx_legs: Dict[str, List[Tuple[int, TXCreateItem]]] = {}
+
         # Track asset identifiers to assign consistent fake IDs
         # Maps extracted identifier -> fake_asset_id
-        self._asset_id_map: Dict[str, int] = {}
+        self._asset_id_map: Dict[Any, int] = {}
         self._next_fake_id = FAKE_ASSET_ID_BASE
 
         # Track extracted asset info (BRIMExtractedAssetInfo objects)
@@ -593,8 +698,11 @@ class GenericCSVBrokerProvider(BRIMProvider):
                 # Parse rows
                 for row_num, row in enumerate(reader, start=2):  # Start at 2 (1 is header)
                     tx_count_before = len(transactions)
+                    ref = _cell(row, column_map, "ref")
+                    if ref:
+                        ref_rows[ref] += 1
                     try:
-                        self._parse_row(
+                        operation = self._parse_row(
                             row=row,
                             column_map=column_map,
                             broker_id=broker_id,
@@ -602,37 +710,62 @@ class GenericCSVBrokerProvider(BRIMProvider):
                             transactions=transactions,
                             validation_issues=validation_issues,
                             date_order=date_order,
+                            warnings=warnings,
                         )
+                    except CodedRowRefusal as e:
+                        warnings.append(e.notice)
+                        continue
                     except UnreadableDateError as e:
                         unreadable_dates += 1
                         if unreadable_dates <= MAX_UNREADABLE_DATE_NOTICES:
                             warnings.append(_unreadable_date_notice(row_num, e.value, date_order))
                         continue
                     except Exception as e:
-                        warnings.append(f"Row {row_num}: {e!s}")
+                        # Isolation boundary of one row: whatever the row's cells make fail (a schema error on its cash, a value no
+                        # reader expected) leaves this row out and the parse goes on; the reason reaches the user as the notice's value.
+                        logger.warning("Generic CSV row refused", row=row_num, exc_info=e)
+                        reason = _refusal_reason(e)
+                        warnings.append(io.coded("generic_row_refused", f"Row {row_num}: the row cannot be read ({reason}), so it is not imported.", row=row_num, value=reason))
                         continue
 
+                    if operation is None:
+                        continue
+                    if ref:
+                        operations[ref] = operation
+                    if operation.type == TransactionType.FX_CONVERSION:
+                        fx_legs.setdefault(_cell(row, column_map, "link"), []).append((row_num, operation))
+                    parent_ref = _cell(row, column_map, "parent_ref")
+                    if parent_ref and operation.type in charge_types():
+                        pointing.append((parent_ref, operation, row_num))
+
                     # Emit field_todo for incoming ADJUSTMENT rows missing cost_basis_override (an outgoing one has no
-                    # value, N78-1)
-                    if len(transactions) > tx_count_before:
-                        added_tx = transactions[-1]
-                        if needs_reward_value_todo(added_tx):
-                            field_todos.append(reward_value_todo(len(transactions) - 1, row_num))
-                        elif needs_cost_basis_todo(added_tx):
-                            field_todos.append(
-                                BRIMFieldTodo(
-                                    tx_index=len(transactions) - 1,
-                                    field="cost_basis_override",
-                                    severity="blocker",
-                                    reason_code="corporate_action",
-                                    message="Missing inherited per-unit cost basis (WAC). Enter the cost per single unit (not the total) to import.",
-                                )
+                    # value, N78-1). The row's own transaction comes first; its costs follow it.
+                    if needs_reward_value_todo(operation):
+                        field_todos.append(reward_value_todo(tx_count_before, row_num))
+                    elif needs_cost_basis_todo(operation):
+                        field_todos.append(
+                            BRIMFieldTodo(
+                                tx_index=tx_count_before,
+                                field="cost_basis_override",
+                                severity="blocker",
+                                reason_code="corporate_action",
+                                message="Missing inherited per-unit cost basis (WAC). Enter the cost per single unit (not the total) to import.",
                             )
+                        )
 
         except BRIMParseError:
             raise
         except Exception as e:
             raise BRIMParseError(f"Error reading CSV file: {e!s}", details={"file": file_path.name, "code": "file_unreadable", "context": {"error": str(e)}}) from e
+
+        self._drop_unpaired_fx_legs(fx_legs, transactions, field_todos, operations, warnings)
+
+        # One certain operation only: a name on several rows, or on a row left out, leaves the cost free, and says so.
+        for parent_ref, charge, charge_row in pointing:
+            operation = operations.get(parent_ref) if ref_rows[parent_ref] == 1 else None
+            if operation is None or not self._link_existing_charge(charge, operation, transactions, row_num=charge_row):
+                message = f"Row {charge_row}: parent_ref '{parent_ref}' does not link this cost to an operation, it is imported on its own"
+                warnings.append(_cost_notice("cost_ref_unlinked", message, row=charge_row, value=parent_ref))
 
         if unreadable_dates > MAX_UNREADABLE_DATE_NOTICES:
             warnings.append(
@@ -645,7 +778,7 @@ class GenericCSVBrokerProvider(BRIMProvider):
             )
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         return BRIMParseOutput(
             transactions=transactions,
@@ -654,6 +787,45 @@ class GenericCSVBrokerProvider(BRIMProvider):
             field_todos=field_todos,
             extracted_assets=self._extracted_assets_raw,
         )
+
+    @staticmethod
+    def _drop_unpaired_fx_legs(
+        fx_legs: Dict[str, List[Tuple[int, TXCreateItem]]],
+        transactions: List[TXCreateItem],
+        field_todos: List[BRIMFieldTodo],
+        operations: Dict[str, TXCreateItem],
+        warnings: List[str | BRIMNotice],
+    ) -> None:
+        """Take out the FX_CONVERSION rows of every ``link`` that does not name exactly two of them, and say so once per link.
+
+        The count is of the legs that were created: a leg that failed validation has its own issue, and its partner is left
+        alone, so it goes too. The rows that follow move up: the position of each todo is moved with them, and a ``ref`` that
+        named a removed leg names nothing, so a cost that points at it stays free.
+        """
+        removed: List[TXCreateItem] = []
+        for link, legs in fx_legs.items():
+            if len(legs) == 2:
+                continue
+            rows = ", ".join(str(row_num) for row_num, _ in legs)
+            warnings.append(
+                io.coded(
+                    "generic_fx_link_not_a_pair",
+                    f"Rows {rows}: the link '{link}' does not name exactly two FX_CONVERSION rows, so none of them is imported. Give the same link to the two rows of one conversion.",
+                    link=link,
+                    count=len(legs),
+                    rows=rows,
+                )
+            )
+            removed.extend(tx for _, tx in legs)
+        if not removed:
+            return
+        gone = {id(tx) for tx in removed}
+        positions = [index for index, tx in enumerate(transactions) if id(tx) in gone]
+        transactions[:] = [tx for tx in transactions if id(tx) not in gone]
+        for todo in field_todos:
+            todo.tx_index -= bisect_left(positions, todo.tx_index)
+        for ref in [name for name, tx in operations.items() if id(tx) in gone]:
+            del operations[ref]
 
     def _detect_columns(self, fieldnames: List[str]) -> Dict[str, str]:
         """
@@ -688,7 +860,8 @@ class GenericCSVBrokerProvider(BRIMProvider):
         row_num: int,
         transactions: List[TXCreateItem],
         validation_issues: List[BRIMValidationIssue],
-        date_order: str = DAY_FIRST,
+        date_order: str,
+        warnings: List[str | BRIMNotice],
     ) -> Optional[TXCreateItem]:
         """
         Parse a single CSV row into a TXCreateItem.
@@ -700,6 +873,8 @@ class GenericCSVBrokerProvider(BRIMProvider):
             row_num: Row number for error messages
             transactions: Parsed transactions accumulator
             validation_issues: Structured validation issues accumulator
+            date_order: How the dates of the file are written
+            warnings: Warnings accumulator (the cost cells that are not read)
 
         Returns:
             TXCreateItem or None if row should be skipped or validation fails
@@ -718,7 +893,7 @@ class GenericCSVBrokerProvider(BRIMProvider):
         # Parse date (required)
         date_str = get_val("date")
         if not date_str:
-            raise ValueError("Empty date value")
+            raise CodedRowRefusal(io.coded("generic_date_empty", f"Row {row_num}: the date is empty, so the row is not imported.", row=row_num))
 
         tx_date = parse_date(date_str, date_order)
         if not tx_date:
@@ -727,11 +902,11 @@ class GenericCSVBrokerProvider(BRIMProvider):
         # Parse type (required)
         type_str = get_val("type")
         if not type_str:
-            raise ValueError("Empty type value")
+            raise CodedRowRefusal(io.coded("generic_type_empty", f"Row {row_num}: the type is empty, so the row is not imported.", row=row_num))
 
         tx_type = TYPE_MAPPINGS.get(type_str.lower())
         if not tx_type:
-            raise ValueError(f"Unknown transaction type: '{type_str}'")
+            raise CodedRowRefusal(io.coded("generic_type_unknown", f"Row {row_num}: the type '{type_str}' is not one the Generic CSV knows, so the row is not imported.", row=row_num, value=type_str))
 
         # Parse quantity (optional, default 0)
         quantity = Decimal("0")
@@ -753,9 +928,34 @@ class GenericCSVBrokerProvider(BRIMProvider):
         # Parse description (optional)
         description = get_val("description") or None
 
+        # A pair between two brokers is refused below, after the asset: it is read as before. Every other row reads its link,
+        # its tags and its cost basis now, so a row left out for them leaves no asset in the review.
+        pair_between_brokers = tx_type in PAIR_BETWEEN_BROKERS_TYPES
+        link_uuid: Optional[str] = None
+        link_text = get_val("link")
+        if tx_type == TransactionType.FX_CONVERSION:
+            if not link_text:
+                raise CodedRowRefusal(io.coded("generic_fx_link_missing", f"Row {row_num}: an FX_CONVERSION row needs a link. Write the same link on its two rows.", row=row_num))
+            link_uuid = str(uuid.uuid5(_LINK_NAMESPACE, link_text))
+        elif link_text and not pair_between_brokers:
+            warnings.append(
+                io.coded(
+                    "generic_link_ignored",
+                    f"Row {row_num}: the link column is read only on an FX_CONVERSION row, not on a {tx_type.value} row; it is ignored.",
+                    row=row_num,
+                    type=tx_type.value,
+                )
+            )
+        tags = _row_tags(get_val("tags"))
+        cost_basis: Optional[Currency] = None
+        cost_basis_mode: Optional[str] = None
+        if not pair_between_brokers:
+            cost_basis, cost_basis_mode = self._read_cost_basis(get_val, row_num)
+
         # Parse asset identifier (optional)
         # This could be a symbol, ISIN, or name
         asset_identifier = get_val("asset")
+        direct_asset = self._direct_asset_info(get_val("asset_isin"), get_val("asset_symbol"), get_val("asset_name"))
 
         # Determine if this transaction type requires an asset
         asset_required_types = {
@@ -772,10 +972,12 @@ class GenericCSVBrokerProvider(BRIMProvider):
 
         # If no asset identifier but type requires asset, use row-based placeholder
         # This allows user to manually map the asset in the UI
-        if not asset_identifier and tx_type in asset_required_types:
+        if not asset_identifier and direct_asset is None and tx_type in asset_required_types:
             asset_identifier = f"UNKNOWN_ROW_{row_num}"
 
-        if asset_identifier:
+        if direct_asset is not None:
+            asset_id = self._direct_asset_id(direct_asset, asset_identifier)
+        elif asset_identifier:
             # Check if we've seen this asset before
             if asset_identifier in self._asset_id_map:
                 asset_id = self._asset_id_map[asset_identifier]
@@ -789,20 +991,25 @@ class GenericCSVBrokerProvider(BRIMProvider):
                 extracted_info = self._classify_asset_identifier(asset_identifier)
                 self._extracted_assets_raw[asset_id] = extracted_info
 
-        # Handle TRANSFER type - needs link_uuid
-        # For generic CSV, we can't auto-generate paired transfers
-        # Just warn and skip TRANSFER types
-        if tx_type == TransactionType.TRANSFER:
-            raise ValueError("TRANSFER type requires paired transactions with link_uuid. Please use manual entry or broker-specific plugin.")
+        # A TRANSFER or a CASH_TRANSFER is a pair between two brokers, and one file is one broker: the user imports its two
+        # sides as single rows, one in each broker, and links them afterwards.
+        if pair_between_brokers:
+            raise CodedRowRefusal(
+                io.coded(
+                    "generic_pair_between_brokers",
+                    f"Row {row_num}: a {tx_type.value} is a pair between two brokers, which the Generic CSV does not read. Import it as two single rows (ADJUSTMENT, or WITHDRAWAL and DEPOSIT), one in each broker, and link them afterwards with the suggestions of the bulk transactions.",
+                    row=row_num,
+                    type=tx_type.value,
+                )
+            )
 
-        # Handle FX_CONVERSION type - needs link_uuid
-        if tx_type == TransactionType.FX_CONVERSION:
-            raise ValueError("FX_CONVERSION type requires paired transactions with link_uuid. Please use manual entry or broker-specific plugin.")
+        costs = _row_costs(row, column_map, tx_type, row_num, warnings)
+        paid = [(cost_type, Currency(code=get_val("currency", "EUR").upper(), amount=value)) for cost_type, value in costs]
 
         # Build transaction - parent handles validation issues:
         # - Asset-required types now always have a fake_id assigned
         # - TRANSFER/FX_CONVERSION are rejected above (require link_uuid)
-        return self._create_transaction(
+        operation = self._create_transaction(
             row_num=row_num,
             transactions=transactions,
             validation_issues=validation_issues,
@@ -813,10 +1020,95 @@ class GenericCSVBrokerProvider(BRIMProvider):
             date=tx_date,
             quantity=quantity,
             cash=cash,
-            link_uuid=None,
+            link_uuid=link_uuid,
             description=description,
-            tags=["import", "csv"],
+            tags=tags,
+            cost_basis_override=cost_basis,
+            cost_basis_mode=cost_basis_mode,
         )
+        # The costs of the operation, linked to it (created free when it was refused or cannot have charges).
+        for cost_type, cost in paid:
+            self._create_charge_of(
+                operation,
+                row_num,
+                transactions,
+                validation_issues,
+                context=description or type_str,
+                broker_id=broker_id,
+                asset_id=asset_id,
+                type=cost_type,
+                date=tx_date,
+                quantity=Decimal("0"),
+                cash=cost,
+                link_uuid=None,
+                description=description,
+                tags=tags,
+            )
+        return operation
+
+    @staticmethod
+    def _read_cost_basis(get_val, row_num: int) -> Tuple[Optional[Currency], Optional[str]]:
+        """The per-unit cost basis of the row and its mode: the ``cost_basis``, ``cost_basis_currency`` and ``cost_basis_mode`` cells.
+
+        The currency is the cell's, else the row's own (``EUR`` without a currency column). A cost of 0 is a cost: only an empty
+        cell means none. A cell that is not a number, or a mode that is not one of ``COST_BASIS_MODES``, leaves the row out.
+        """
+        mode_text = get_val("cost_basis_mode")
+        mode = mode_text.lower() or None
+        if mode is not None and mode not in COST_BASIS_MODES:
+            raise CodedRowRefusal(
+                io.coded(
+                    "generic_cost_basis_mode_unknown",
+                    f"Row {row_num}: the cost_basis_mode '{mode_text}' is not auto, auto-detail or manual, so the row is not imported.",
+                    row=row_num,
+                    value=mode_text,
+                )
+            )
+        cost_text = get_val("cost_basis")
+        if not cost_text:
+            return None, mode
+        amount = parse_decimal(cost_text)
+        if amount is None or not amount.is_finite():
+            raise CodedRowRefusal(
+                io.coded(
+                    "generic_cost_basis_unreadable",
+                    f"Row {row_num}: the cost_basis '{cost_text}' is not a number, so the row is not imported.",
+                    row=row_num,
+                    value=cost_text,
+                )
+            )
+        code = (get_val("cost_basis_currency") or get_val("currency", "EUR")).upper()
+        return Currency(code=code, amount=amount), mode
+
+    @staticmethod
+    def _direct_asset_info(isin: str, symbol: str, name: str) -> Optional[BRIMExtractedAssetInfo]:
+        """The identifiers the ``asset_isin``, ``asset_symbol`` and ``asset_name`` cells give, as written (ISIN and symbol in capitals); ``None`` when all three are empty."""
+        if not (isin or symbol or name):
+            return None
+        return BRIMExtractedAssetInfo(extracted_isin=isin.upper() or None, extracted_symbol=symbol.upper() or None, extracted_name=name or None)
+
+    def _direct_asset_id(self, direct: BRIMExtractedAssetInfo, asset_text: str) -> int:
+        """The fake id of an asset named by the direct columns: the same ISIN, else the same symbol, else the same name is one asset.
+
+        The ``asset`` cell of the row, guessed as ever, fills the fields the direct columns leave empty. A later row of the same
+        asset fills the fields still empty in what was stored; it never changes one.
+        """
+        if direct.extracted_isin:
+            key: Tuple[str, str] = ("isin", direct.extracted_isin)
+        elif direct.extracted_symbol:
+            key = ("symbol", direct.extracted_symbol)
+        else:
+            key = ("name", direct.extracted_name or "")
+        info = _merged_asset_info(direct, self._classify_asset_identifier(asset_text)) if asset_text else direct
+        asset_id = self._asset_id_map.get(key)
+        if asset_id is None:
+            asset_id = self._next_fake_id
+            self._asset_id_map[key] = asset_id
+            self._next_fake_id -= 1
+            self._extracted_assets_raw[asset_id] = info
+        else:
+            self._extracted_assets_raw[asset_id] = _merged_asset_info(self._extracted_assets_raw[asset_id], info)
+        return asset_id
 
     def _classify_asset_identifier(self, identifier: str) -> BRIMExtractedAssetInfo:
         """

@@ -23,6 +23,10 @@ A BRIM plugin is a **faithful transcriber, not a re-calculator**. These rules ar
   line offset ([several export formats](#one-plugin-several-export-formats)).
 - **Sign conventions.** Set signs per `TransactionType` ([the table](signs_and_pairs.md#sign-conventions)), but take
   the **magnitudes** verbatim from the report.
+  A figure the broker signs, whose sign neither its type nor the charge inside it explains (a sale or a dividend of money
+  out, a buy or a fee of money in), is never turned round: the row is left out under `rows_not_recognized`, with the
+  reason `<TYPE> with an unexpected sign` (the developer, 15/12/2026). `cash_sign_fits` in `_brim_io.py` answers the
+  question from `TX_TYPE_METADATA`; Avanza, Bux, Swissquote, Bitvavo, XTB and Trade Republic follow it.
 - **One source row may emit several transactions.** Keep economic legs explicit: securities-only buys can be
   `DEPOSIT + BUY`, sells `SELL + WITHDRAWAL`, maturities `SELL at par + INTEREST`, snapshots `DEPOSIT + ADJUSTMENT`
   seeds.
@@ -40,6 +44,34 @@ Windows often write Windows-1252 or Latin-1, and a UTF-8 read fails on the first
   on any `open(..., encoding=...)` in a module of a `broker_*/` plugin folder.
 - `test_sample_parses_identically_when_saved_as_windows_1252` requires every non-ASCII CSV sample, re-saved as
   Windows-1252, to be detected and parsed identically by each plugin that accepts the original.
+
+### 🔢 Numbers written as text {: #numbers-as-text }
+
+Read them with `_brim_io.read_decimal`, never with `Decimal(text)` or a local parser:
+`io.read_decimal(value, comma="groups", drop="€$£")`. With both `,` and `.`, the last one is the decimal mark for every
+broker; the arguments say the rest. A plugin that must be stricter than that keeps its own pattern (Deblock does).
+
+| Argument | What it says about the broker's file |
+|---|---|
+| `comma` (lone comma) | `decimal`, `groups` (thousands), `unreadable`, `decimal_up_to_two` (decimal with at most two digits after it) or `groups_before_three` (thousands with exactly three) |
+| `drop` | The characters written around or inside a number: the inside of a regex character class |
+| `dot_groups` | A lone dot groups thousands (Italian-style files) |
+
+`to_decimal_it` and `to_decimal_plain` are its shortcuts for cells that may already hold a number (XLSX).
+
+### 📆 Dates written as text {: #dates-as-text }
+
+Never write a `strptime` loop in a plugin. Remove what the broker writes around the date, then hand the text to
+`_brim_io`:
+
+| Call | Reads |
+|---|---|
+| `io.read_date(text, formats)` | The day, by the first format that takes the whole text |
+| `io.read_datetime(text, formats)` | The same, keeping the time |
+| `io.read_iso_date(text)` | The day of an ISO 8601 text |
+| `io.to_date(value, formats)` | A cell that may already hold a date (XLSX) |
+
+A date inside a longer text (a pattern) or one that needs a time zone stays the plugin's own reading.
 
 ---
 
@@ -61,7 +93,7 @@ The report's other dates only tell whether the row is stable and booked, read fr
 |---|---|---|
 | A **status** column | It says reserved, cancelled or pending (known), or a word the plugin does not know (unknown) — see [the next rule](#known-and-unknown-rows) | — |
 | A **value or settlement date** | That date is after the server's today (`server_today()` in `backend/app/utils/datetime_utils.py`, never the browser's date) | Fineco, notice `fineco_not_yet_settled` ([Fineco notes](../../../backend/brim/architecture/fineco.md#plugin-fineco)) |
-| A **known period** | It compares with the period's end instead | Danske Bank, notice `excluded_not_yet_settled`, for custody trades valued after the cash statement's last day ([Finnish notices](../../../backend/brim/danske_bank/charges_and_notices.md#finnish-notices)) |
+| A **known period** | It compares with the period's end instead | Danske Bank, notice `excluded_not_yet_settled`, for custody trades valued after the cash statement's last day ([Danske notices](../../../backend/brim/danske_bank/charges_and_notices.md#danske-notices)) |
 | Neither | The operation date itself is after today | — |
 
 - **A provisional row is left out whole**, with every transaction it would have produced (its fee, its premium), and
@@ -127,51 +159,60 @@ Leave a row out only for a reason the plugin can name.
 
 ### 🧪 Stable and beta plugins
 
-- **A stable plugin follows the rule**: it uses `RowSkips`, or its own codes with `context.report_issue`.
-- **A plugin in beta may not yet.** The plugins in the *pending* set of the contract test (the beta plugins, the
-  Generic CSV) may still write one plain string per skipped row (a `legacy` warning, no link): with no reliable
-  reports there is no way yet to tell the safe rows from the unknown ones.
-- **Leaving the beta means adopting `RowSkips`** (or own codes with `report_issue`), in the same change that removes
-  the Beta label. The contract test (`test_brim_row_skips.py`) says what to do: take the plugin out of
-  `ROW_SKIPS_PENDING`, list it in `ROW_SKIPS_BY_PLUGIN` with an unknown and an unreadable row, bump `plugin_version`.
-  The plugins that use the helper are listed in [Rows left out](wizard.md#row-skips).
+- **Every plugin follows the rule**: it uses `RowSkips`, or its own codes with `context.report_issue`.
+- **A beta plugin also invites the user to help.** A row it cannot import safely is left out (the other rows are
+  imported) and its warning carries `beta: true` beside `report_issue`: the wizard words the invitation and links the
+  *🧪 Beta importer problem* form, so the users become the canaries that get the importer out of the beta. The flag is
+  set in one place: the plugin overrides `is_beta`, and `parsing.py` copies `beta` into every notice with
+  `report_issue` ([Rows left out](wizard.md#row-skips)). A row that is still imported and a whole-file «no valid
+  transactions» carry no link.
+- **Leaving the beta** removes `is_beta` in the same change that removes the 🧪 label: a test compares the plugins
+  that declare it with the cards of the user guide. A plugin that has not adopted `RowSkips` yet is in
+  `ROW_SKIPS_PENDING` of `test_brim_row_skips.py`.
 
 ---
 
-## 🔢 Decimal places {: #decimal-places }
+## 🔢 Digits of a figure {: #decimal-places }
 
 Every figure a plugin emits must fit its `transactions` column (the types are in
 [Decimal Columns](../../database/column_types.md#decimal-columns)):
 
-| Figure | Decimal places | Digits before the point |
-|---|---|---|
-| `quantity` | 10 | 15 |
-| Cash amount | 6 | 15 |
-| Per-unit `cost_basis_override` (the scale of the prices) | 12 | 12 |
+| Figure | Digits before the point |
+|---|---|
+| `quantity` | 15 |
+| Cash amount | 15 |
+| Per-unit `cost_basis_override` (like the prices) | 12 |
 
-Any of them keeps at most 15 significant digits. A `cost_basis_override` is never negative (0 for a gift or the new
-shares of a split): below 0, the batch refuses its row when the user saves it (`costBasisNegative`, see
-[Cost basis sign](../../../backend/transactions/service/input_limits.md#cost-basis-sign)).
+Any of them keeps at most 15 significant digits, and every decimal place within them. A `cost_basis_override` is never
+negative (0 for a gift or the new shares of a split): below 0, the batch refuses its row when the user saves it
+(`costBasisNegative`, see [Cost basis sign](../../../backend/transactions/service/input_limits.md#cost-basis-sign)).
 
-- **Read from the file: never rounded.** A figure the report states goes in as written (the verbatim rule). Over a
-  limit, neither the plugin nor the import rounds it: the batch refuses its row when the user saves it
-  (`decimalPlacesExceeded` or `significantDigitsExceeded`, with the maximum; see
+- **Read from the file: a plugin never rounds it.** A figure the report states goes in as written (the verbatim rule).
+  One step does the rounding for every plugin, in `services/brim/parsing.py` after `plugin.parse`: a value of
+  `quantity`, `cash.amount` or `cost_basis_override.amount` with more than 15 significant digits is rounded to the 15th,
+  half to even, and one `values_rounded` warning says so (`context {count}`, a table with position, date, type, asset,
+  field, file value and stored value; no issue link, the row is imported). A figure with more digits before the point
+  than its column takes is not rounded: the batch refuses its row when the user saves it (`integerDigitsExceeded`,
+  with the maximum; see
   [Decimal limits](../../../backend/transactions/service/input_limits.md#decimal-limits)).
-- **Computed by the plugin: rounded, explicitly.** A derived figure can have any number of decimals: a per-unit cost
-  as a total divided by the quantity (`1000 / 3`), a bond price divided by 100. Round it where it is computed, with
-  the one helper `round_computed_value(value, model, column_name)` (`backend/app/db/precision.py`).
-- **What the helper does.** `ROUND_HALF_EVEN` to the scale of the model's column, then to 15 significant digits on a
-  `RealDecimal` column. That always brings the result within the decimal places and significant digits, never within
-  the digits before the point: the confirmation refuses a value past them with `integerDigitsExceeded`.
+- **Computed by the plugin: rounded, explicitly.** A derived figure can have any number of digits: a per-unit cost as
+  a total divided by the quantity (`1000 / 3`), a bond price divided by 100. Round it where it is computed, with the
+  one helper `round_computed_value(value, model, column_name)` (`backend/app/db/precision.py`).
+- **What the helper does.** On a `RealDecimal` column, `ROUND_HALF_EVEN` at the 15th significant digit, every decimal
+  place within them kept (`1000 / 3` → `333.333333333333`); a value that already fits comes back as it is. That always
+  brings the result within the significant digits, never within the digits before the point: the confirmation
+  refuses a value past them with `integerDigitsExceeded`.
 - **Where it is called.** `broker_intesa/plugin.py` on the patrimonio seed's per-unit cost;
-  `broker_credit_agricole/plugin.py` on the per-unit cost of a bond received by succession, its price divided by 100.
+  `broker_credit_agricole/_booking.py` on the per-unit cost of a bond received by succession, its price divided by
+  100; `_brim_io.py` on a reward's per-unit value from the file's total (`reward_unit_value()`) and on the ratio a
+  split row suggests (`split_ratio_hint()`).
 - **An exponent past ±100 is refused while parsing.** `Currency` itself refuses an amount whose exponent
   (`Decimal.adjusted()`) is outside ±100, whoever builds it (`check_decimal_exponent()` in
   `backend/app/schemas/common.py`). A plugin that builds such a `Currency` fails while it parses (pydantic's
   `ValidationError`, a `ValueError`), not at confirmation.
 
-No real report comes near the exponent limit: no column takes more than 24 digits before the decimal point, or 12
-after.
+No real report comes near the exponent limit: no column takes more than 24 digits before the decimal point, and a
+figure of 15 significant digits near `1E-100` is no price, quantity or amount a broker writes.
 
 ---
 
@@ -181,7 +222,10 @@ A plugin's user-facing `warnings` (and any `BRIMAssetNotice.reason`) are written
 parses. Code, comments and docstrings stay in English.
 
 - **One-language broker.** For a single-nation broker whose report exists in one language — Crédit Agricole, Directa
-  and Intesa Sanpaolo (Italian), Danske Bank (Finnish) — emit the warnings in that language.
+  and Intesa Sanpaolo (Italian) — emit the warnings in that language.
+- **Notes with a code and context** can be worded by the wizard in the user's language
+  (`importWizard.brimNotice.<code>`); the plugin's own text is then the fallback. Danske Bank, whose files are Finnish,
+  writes it in English.
 - **Fineco** reads only the Italian export, but its one plain warning (*No valid transactions found in file*) is in
   English; its rows left out go to the two shared notices of `RowSkips`, and its two info notes,
   `fineco_not_yet_settled` and `fineco_incomplete_rows`, are written in Italian.
@@ -221,7 +265,7 @@ a key, when it exists, replaces the plugin's message with the text in the UI lan
   notes. The other notes of DEGIRO, Crédit Agricole and Danske Bank keep the file's language.
 - **Figures in a keyed notice are written by the wizard, not by the plugin.** Send them in the notice's `context` as
   plain decimals (`"5.000000"`), under the names the wizard knows (`BRIM_FIGURES` in `resolveBrimNotice.ts`):
-  `amount`, `cash`, `charges`, `nominale` and `delta` are money in the context's `currency`, `price` is a unit price in
+  `amount`, `cash`, `charges`, `nominale`, `delta` and `delta_abs` are money in the context's `currency` (`delta_abs` is the size of `delta` with no sign: a wording that does not say which figure is taken from which uses it), `price` is a unit price in
   it, `quantity` and `added_quantity` are units of an asset. Send `currency` with them, and let the wording name it
   once, through the amount (`{amount}`, never `{amount} {currency}`): the wizard writes it with the currency's symbol,
   flag and code, the separators of the user's language, and masks it under «Hide amounts». A figure under any other

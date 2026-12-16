@@ -122,7 +122,6 @@
         "new": "nuevo",
         "notePlaceholder": "Nota (p. ej. tasa Tobin)",
         "unlink": "Desenlazar",
-        "remove": "Eliminar",
         "totalOut": "Cargo total",
         "totalIn": "Neto cobrado",
         "loadError": "No se pudieron cargar los gastos enlazados",
@@ -133,7 +132,6 @@
       },
       "parent": {
         "title": "Enlazada a",
-        "unlink": "Desenlazar",
         "unlinked": "Desenlazada: al guardar será una transacción independiente",
         "loadError": "No se pudo cargar la transacción enlazada",
         "loading": "Cargando la transacción enlazada…",
@@ -160,7 +158,6 @@
         "chargeMessage": "Solo una comisión o un impuesto puede ser el gasto de otra transacción: como {type}, {row} no puede seguir enlazada.",
         "parentMessage": "Una transacción de tipo {type} no puede tener gastos enlazados: los de {named, select, yes {la {ref}} other {esta fila}} no pueden seguir enlazados.",
         "noAssetMessage": "Una transacción de tipo {type} no tiene activo: con un activo, {row} no puede seguir enlazada.",
-        "unlink": "Desenlazar",
         "deleteOne": "{type, select, BUY {Eliminar la compra} SELL {Eliminar la venta} DIVIDEND {Eliminar el dividendo} INTEREST {Eliminar el interés} DEPOSIT {Eliminar el depósito} WITHDRAWAL {Eliminar el retiro} FEE {Eliminar la comisión} TAX {Eliminar el impuesto} other {Eliminar la transacción}}",
         "deleteOneRow": "{type, select, BUY {Eliminar la compra ({ref})} SELL {Eliminar la venta ({ref})} DIVIDEND {Eliminar el dividendo ({ref})} INTEREST {Eliminar el interés ({ref})} DEPOSIT {Eliminar el depósito ({ref})} WITHDRAWAL {Eliminar el retiro ({ref})} FEE {Eliminar la comisión ({ref})} TAX {Eliminar el impuesto ({ref})} other {Eliminar la transacción ({ref})}}",
         "deleteMany": "Eliminar los gastos ({n})",
@@ -204,7 +201,6 @@
       "stateDel": "eliminar",
       "suggestLightbulb": "Mostrar sugerencia",
       "partnerInaccessible": "Contraparte en bróker inaccesible",
-      "eventTooltipAmount": "Importe",
       "splitHint": "Para eliminar solo un lado, primero usa Dividir para desenlazar el par.",
       "workspaceRows": "Filas del espacio de trabajo: {rows}",
       "dateSortHint": "La fecha es el criterio principal. Los pares se mantienen unidos: primero la fecha más antigua de las dos operaciones, después la más reciente y el ID estable de la fila.",
@@ -225,7 +221,7 @@
         "ratioLabel": "Proporción del split (acciones nuevas por acción antigua)",
         "ratioHint": "Escribe 3 para un split 3 por 1, 0.25 para un split inverso 1 por 4. Las acciones que tienes se multiplican por este número.",
         "ratio": "Proporción {ratio} (según tus {held} acciones)",
-        "rounding": "El bróker redondeó la cantidad: con la proporción {ratio} esta fila difiere en {delta} acciones de tu posición por la proporción. Lotes y Panel pueden mostrar una pequeña diferencia."
+        "ratioShared": "Esta proporción vale para todos los que tienen el activo: si la empresa anunció una proporción redonda (p. ej. 3:1), escribe esa."
       },
       "preFloorDate": {
         "message": "{n} filas tienen una fecha anterior al 1 de enero de 1900. Comprueba el año: suele ser un error de escritura.",
@@ -380,7 +376,6 @@
       "wacFxUnavailableSplit": "Las unidades que salen se valoran a su coste medio, que necesita el tipo de cambio {pairs}: sincroniza los tipos de cambio y vuelve a separar el par.",
       "pairBrokerMismatch": "Los dos lados de un cambio de divisas deben estar en el mismo bróker",
       "cashNonzero": "{type} requiere un importe distinto de cero",
-      "decimalPlacesExceeded": "Como máximo {max} decimales",
       "significantDigitsExceeded": "Como máximo {max} cifras significativas",
       "integerDigitsExceeded": "Como máximo {max} cifras en la parte entera",
       "dateOutOfRange": "No posterior al {max}",
@@ -400,7 +395,7 @@
       "chargeNotACharge": "Solo una Comisión o un Impuesto se puede enlazar a una transacción (esta es {type}).",
       "chargeRowIsPaired": "Un lado de un par enlazado no puede tener gastos enlazados ni serlo: separa primero el par.",
       "chargeParentNotFound": "La transacción a la que está enlazado este gasto no existe.",
-      "chargeParentTypeNotAllowed": "Un gasto solo se puede enlazar a una Compra, Venta, Dividendo, Interés, Depósito o Retiro (no a {type}).",
+      "chargeParentTypeNotAllowed": "Un gasto solo se puede enlazar a una Compra, Venta, Dividendo, Interés, Depósito, Retiro o Recompensa (no a {type}).",
       "chargeBrokerMismatch": "Un gasto enlazado debe estar en el mismo bróker que su transacción.",
       "chargeAssetMissing": "Este gasto no tiene activo y su transacción sí: clona el gasto con ese activo y enlaza la copia.",
       "chargeAssetMismatch": "Un gasto enlazado debe tener el mismo activo que su transacción (o ninguno, si la transacción no lo tiene).",
@@ -498,7 +493,7 @@
       "createIntro": "Revisa el tipo e introduce el valor de cada evento, en la moneda del activo. Los eventos se crean el día de la transacción y las transacciones se enlazan a ellos de inmediato.",
       "createValue": "Valor",
       "createServes": "{n} transacciones",
-      "createHint": "Introduce para cada evento un valor mayor que 0, con 6 decimales como máximo.",
+      "createHint": "Introduce para cada evento un valor mayor que 0, con 15 cifras significativas como máximo.",
       "createConfirm": "{n, plural, one {Crear # evento} other {Crear # eventos}}",
       "introShort": "Transacciones sin su evento del activo. Solo se propone un evento del mismo activo, del mismo día y del tipo correcto; los demás los eliges tú.",
       "group": {

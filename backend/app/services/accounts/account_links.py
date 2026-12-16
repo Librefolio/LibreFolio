@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.db.models import AccountToken, AccountTokenPurpose, User
 from backend.app.logging_config import get_logger
 from backend.app.services.accounts import token_service
+from backend.app.services.platform import data_mark
 from backend.app.utils.datetime_utils import ensure_utc, utcnow
 
 logger = get_logger(__name__)
@@ -137,5 +138,7 @@ async def revoke_link(session: AsyncSession, link_id: int, *, now: Optional[date
     revoked = await token_service.revoke_tokens(session, token_id=link_id, purpose=purpose, now=moment)
     if revoked != 1:
         return "not_found"
+    if purpose == AccountTokenPurpose.INVITE:
+        data_mark.note_change(session)  # the UPDATE alone does not say which kind of link it revoked
     logger.info("Account link revoked", link_id=link_id, purpose=purpose.value)
     return "revoked"

@@ -13,7 +13,7 @@
     import {formatMessageFigures, type MessageFigures} from '$lib/utils/currency/messageFigures';
 
     /** 66 IMP-AMT: the shares the importer read, sent as plain decimals, written without their trailing zeros. */
-    const SPLIT_FIGURES: MessageFigures = {quantity: {kind: 'quantity'}, held: {kind: 'quantity'}, delta: {kind: 'quantity'}};
+    const SPLIT_FIGURES: MessageFigures = {quantity: {kind: 'quantity'}, held: {kind: 'quantity'}};
     /** The values of one sentence: each is a param as given or the string written for it, so the params' own type still holds. */
     function splitValues(params: Record<string, string>): Record<string, string> {
         return formatMessageFigures(params, SPLIT_FIGURES) as Record<string, string>;
@@ -46,9 +46,6 @@
             <span class="underline">{$t('transactions.bulk.possibleSplit.goto')}</span>
         </Button>
     </div>
-    {#if entry.roundingDelta !== null}
-        <p class="mt-1" data-testid="possible-split-rounding">{$t('transactions.bulk.possibleSplit.rounding', {values: splitValues({ratio: entry.suggestedRatio ?? entry.ratio ?? '', delta: entry.roundingDelta})})}</p>
-    {/if}
     {#if resolved}
         <div class="mt-1.5 flex flex-wrap items-center gap-2">
             <Button label={$t('transactions.bulk.possibleSplit.create')} variant="secondary" size="sm" compact wrap onclick={() => onCreate(entry)} data-testid="possible-split-create" />

@@ -504,8 +504,11 @@ const WITNESS = {base: 'EUR', quote: 'GBP'} as const;
 const WITNESS_SLUG = `${WITNESS.base}-${WITNESS.quote}`;
 const WITNESS_RATIOS: PairRatios = {'1D': ['0.0321', '-0.0311']};
 
-/** A rate as the rate column writes it, four decimals with either mark; a pair with no rate shows a marker instead. */
-const RATE_FIGURE = /\d[.,]\d{4}/;
+/**
+ * A rate as the rate column writes it, compact (DF-8h-3): 2 decimals at least, more under 1, with either mark; a pair
+ * with no rate shows a marker instead.
+ */
+const RATE_FIGURE = /\d[.,]\d{2}/;
 
 /** An answer of `POST /fx/currencies/period-changes`, as far as these tests read it. */
 type FxPeriodChangesAnswer = {items?: Array<{base: string; quote: string}>};
@@ -981,10 +984,14 @@ function rangeCells(row: Locator): {abs: Locator; pct: Locator} {
     return {abs: row.locator('td[data-column-id="deltaAbs"]'), pct: row.locator('td[data-column-id="deltaPct"]')};
 }
 
-/** A Δ Abs cell as any of the four languages writes it, matched whole: the signed figure with four decimals and either mark; a minus may be `-` or `−`. */
+/**
+ * A Δ Abs figure as any of the four languages writes it, matched whole: the signed decimal and either mark; a minus may
+ * be `-` or `−`. The cell shows it compact (DF-8h-3: 2 decimals, or 2 significant digits under 1) and keeps the whole
+ * value in its `data-copy-text`.
+ */
 function amountCell(figure: string): RegExp {
-    const parts = /^([+-])(\d+)\.(\d{4})$/.exec(figure);
-    if (!parts) throw new Error(`amountCell: ${figure} is not a signed decimal with four digits such as +0.1234`);
+    const parts = /^([+-])(\d+)\.(\d+)$/.exec(figure);
+    if (!parts) throw new Error(`amountCell: ${figure} is not a signed decimal such as +0.12`);
     return new RegExp(`^\\s*${parts[1] === '+' ? '\\+' : '[-\\u2212]'}${parts[2]}[.,]${parts[3]}\\s*$`);
 }
 
@@ -1036,14 +1043,16 @@ test.describe('FX list — the Δ over the range is the backend’s, both ways (
             // As configured, EUR → USD: change_abs and change_ratio.
             const cells = rangeCells(row);
             await expect(cells.pct, 'Δ %: change_ratio 0.4242').toHaveText(percentCell('+42.42'), {timeout: 10_000});
-            await expect(cells.abs, 'Δ Abs: change_abs 0.1234').toHaveText(amountCell('+0.1234'));
+            await expect(cells.abs, 'Δ Abs: change_abs 0.1234, compact').toHaveText(amountCell('+0.12'));
+            await expect(cells.abs.locator('[data-copy-text]'), 'Δ Abs: «Copy» takes the whole 0.1234').toHaveAttribute('data-copy-text', amountCell('+0.1234'));
 
             // Swapped through the row's own action, USD → EUR: inverse_change_abs and inverse_change_ratio.
             await rowAction(page, SLUG, 'swap');
             await expect(row.locator('td[data-column-id="pair"]'), 'the row is swapped: USD → EUR').toHaveText(/USD.*EUR/);
             await waitForSettled(fxPage, 20_000);
             await expect(cells.pct, 'Δ % swapped: inverse_change_ratio -0.2121').toHaveText(percentCell('-21.21'), {timeout: 10_000});
-            await expect(cells.abs, 'Δ Abs swapped: inverse_change_abs -0.0567').toHaveText(amountCell('-0.0567'));
+            await expect(cells.abs, 'Δ Abs swapped: inverse_change_abs -0.0567, compact').toHaveText(amountCell('-0.057'));
+            await expect(cells.abs.locator('[data-copy-text]'), 'Δ Abs swapped: «Copy» takes the whole -0.0567').toHaveAttribute('data-copy-text', amountCell('-0.0567'));
         } finally {
             await page.unrouteAll({behavior: 'ignoreErrors'}).catch(() => undefined);
         }

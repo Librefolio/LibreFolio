@@ -1,5 +1,5 @@
 <script lang="ts">
-    import {onDestroy, onMount} from 'svelte';
+    import {onMount, untrack} from 'svelte';
     import {goto} from '$app/navigation';
     import {_} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
@@ -23,6 +23,7 @@
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import type {Broker} from '$lib/types';
+    import {safeString} from '$lib/types/common';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
 
     type CurrencyLike = {code: string; amount: number | string};
@@ -52,22 +53,21 @@
     type PortfolioHoldingLike = {broker_id?: number | null};
     type DiscoveryBroker = {id: number; name: string; icon_url?: string | null};
 
-    let brokers: PageBroker[] = [];
-    let inaccessibleBrokers: DiscoveryBroker[] = [];
-    let brokerBreakdownById: Record<number, BrokerBreakdownView> = {};
-    let brokerAssetCountById: Record<number, number> = {};
-    let loading = true;
-    let error: string | null = null;
+    let brokers = $state.raw<PageBroker[]>([]);
+    let inaccessibleBrokers = $state.raw<DiscoveryBroker[]>([]);
+    let brokerBreakdownById = $state.raw<Record<number, BrokerBreakdownView>>({});
+    let brokerAssetCountById = $state.raw<Record<number, number>>({});
+    let loading = $state(true);
+    let error = $state<string | null>(null);
 
-    let targetCurrency = 'EUR';
+    let targetCurrency = $state(untrack(() => $defaultDisplayCurrency));
     let targetCurrencyManuallySet = false;
-    let targetCurrencyInitialized = false;
 
-    let modalOpen = false;
-    let brokerTourPreview = false;
-    let modalMode: 'create' | 'edit' = 'create';
-    let editingBrokerId: number | null = null;
-    let editingBrokerData: {
+    let modalOpen = $state(false);
+    let brokerTourPreview = $state(false);
+    let modalMode = $state<'create' | 'edit'>('create');
+    let editingBrokerId = $state<number | null>(null);
+    let editingBrokerData = $state.raw<{
         name?: string;
         description?: string | null;
         portal_url?: string | null;
@@ -77,33 +77,36 @@
         allow_asset_shorting?: boolean;
         is_active?: boolean;
         opened_at?: string | null;
-    } = {};
+    }>({});
 
-    let deleteDialogOpen = false;
-    let deletingBroker: {id: number; name: string} | null = null;
-    let deletingTransactionCount = 0;
-    let deleteBlocked = false;
-    let deleteLoading = false;
+    let deleteDialogOpen = $state(false);
+    let deletingBroker = $state.raw<{id: number; name: string} | null>(null);
+    let deletingTransactionCount = $state(0);
+    let deleteBlocked = $state(false);
+    let deleteLoading = $state(false);
 
-    let sharingModalOpen = false;
-    let sharingBrokerId: number | null = null;
-    let sharingBrokerName = '';
-    let sharingReadOnly = false;
+    let sharingModalOpen = $state(false);
+    let sharingBrokerId = $state<number | null>(null);
+    let sharingBrokerName = $state('');
+    let sharingReadOnly = $state(false);
 
-    $: baseCurrency = $defaultDisplayCurrency;
-    $: if (!targetCurrencyInitialized) {
-        targetCurrency = baseCurrency;
-        targetCurrencyInitialized = true;
-    } else if (!targetCurrencyManuallySet && targetCurrency !== baseCurrency) {
-        targetCurrency = baseCurrency;
-        // Guard with !loading: the default currency can change AFTER onMount's own
-        // loadBrokers() already started (the user's settings saved meanwhile) —
-        // without this guard, a second concurrent loadBrokers() could fire and race the
-        // first one while reassigning brokers/brokerBreakdownById mid-flight.
-        if (brokers.length > 0 && !loading) {
-            void pageBusy.track('brokers-currency', loadBrokers);
-        }
-    }
+    const baseCurrency = $derived($defaultDisplayCurrency);
+
+    // The default currency can change while the page is open (the user's settings saved meanwhile): unless the user picked
+    // one here, the page follows it.
+    $effect(() => {
+        const base = baseCurrency;
+        untrack(() => {
+            if (targetCurrencyManuallySet || targetCurrency === base) return;
+            targetCurrency = base;
+            // Guard with !loading: the change can land AFTER onMount's own loadBrokers() already started — without this
+            // guard, a second concurrent loadBrokers() could fire and race the first one while reassigning
+            // brokers/brokerBreakdownById mid-flight.
+            if (brokers.length > 0 && !loading) {
+                void pageBusy.track('brokers-currency', loadBrokers);
+            }
+        });
+    });
 
     onMount(async () => {
         // The first load holds the page's Refresh button (Y11).
@@ -117,15 +120,6 @@
 
     function asPortfolioHoldings(value: unknown): PortfolioHoldingLike[] {
         return Array.isArray(value) ? (value as PortfolioHoldingLike[]) : [];
-    }
-
-    function firstString(value: unknown): string | null {
-        if (typeof value === 'string') return value;
-        if (Array.isArray(value)) {
-            const first = value.find((item) => typeof item === 'string');
-            return typeof first === 'string' ? first : null;
-        }
-        return null;
     }
 
     function firstBoolean(value: unknown): boolean {
@@ -142,16 +136,16 @@
         return {
             id: raw.id,
             name: raw.name,
-            description: firstString(raw.description),
-            portal_url: firstString(raw.portal_url),
-            icon_url: firstString(raw.icon_url),
-            default_import_plugin: firstString(raw.default_import_plugin),
+            description: safeString(raw.description),
+            portal_url: safeString(raw.portal_url),
+            icon_url: safeString(raw.icon_url),
+            default_import_plugin: safeString(raw.default_import_plugin),
             allow_cash_overdraft: firstBoolean(raw.allow_cash_overdraft),
             allow_asset_shorting: firstBoolean(raw.allow_asset_shorting),
             is_active: firstBoolean(raw.is_active),
-            user_role: firstString(raw.user_role),
+            user_role: safeString(raw.user_role),
             user_share_percentage: Array.isArray(rawShare) ? (typeof rawShare[0] === 'string' ? rawShare[0] : null) : (rawShare ?? null),
-            opened_at: firstString(raw.opened_at),
+            opened_at: safeString(raw.opened_at),
         };
     }
 
@@ -209,16 +203,11 @@
 
     // «Add broker» is a Button, and a component takes no action: it registers its own element as the guide's anchor of
     // the add step (the target is the button itself, `add-broker-button`).
-    let addBrokerButton: HTMLElement | undefined;
-    let releaseAddAnchor: (() => void) | null = null;
+    let addBrokerButton = $state<HTMLElement>();
 
-    function anchorAddBroker(element: HTMLElement | undefined) {
-        releaseAddAnchor?.();
-        releaseAddAnchor = element ? guideAnchors.register('broker.page.add', element) : null;
-    }
-
-    $: anchorAddBroker(addBrokerButton);
-    onDestroy(() => releaseAddAnchor?.());
+    $effect(() => {
+        if (addBrokerButton) return guideAnchors.register('broker.page.add', addBrokerButton);
+    });
 
     function openCreateModal() {
         if (onboardingGuide.active?.flow === 'broker_page_guide') {
@@ -232,8 +221,8 @@
         onboardingGuide.maybeStartContextual('broker_guide');
     }
 
-    function handleEdit(event: CustomEvent<{id: number}>) {
-        const broker = brokers.find((item) => item.id === event.detail.id);
+    function handleEdit(data: {id: number}) {
+        const broker = brokers.find((item) => item.id === data.id);
         if (!broker) return;
 
         modalMode = 'edit';
@@ -252,8 +241,8 @@
         modalOpen = true;
     }
 
-    function handleDelete(event: CustomEvent<{id: number; name: string}>) {
-        deletingBroker = event.detail;
+    function handleDelete(data: {id: number; name: string}) {
+        deletingBroker = data;
         deletingTransactionCount = 0;
         deleteBlocked = false;
         deleteDialogOpen = true;
@@ -273,26 +262,26 @@
         sharingModalOpen = true;
     }
 
-    function handleShare(event: CustomEvent<{id: number}>) {
-        const broker = brokers.find((item) => item.id === event.detail.id);
+    function handleShare(data: {id: number}) {
+        const broker = brokers.find((item) => item.id === data.id);
         if (!broker) return;
         openSharingModal(broker.id, broker.name, broker.user_role !== 'OWNER');
     }
 
-    function handleDiscoveryShare(event: CustomEvent<{id: number}>) {
-        const broker = inaccessibleBrokers.find((item) => item.id === event.detail.id);
+    function handleDiscoveryShare(data: {id: number}) {
+        const broker = inaccessibleBrokers.find((item) => item.id === data.id);
         if (!broker) return;
         openSharingModal(broker.id, broker.name, true);
     }
 
-    async function confirmDelete(event: CustomEvent<{force: boolean}>) {
+    async function confirmDelete(data: {force: boolean}) {
         if (!deletingBroker) return;
 
         const target = deletingBroker;
         const sessionGeneration = getClientSessionGeneration();
         deleteLoading = true;
         try {
-            const result = await zodiosApi.delete_brokers_api_v1_brokers_delete(undefined, {queries: {ids: [target.id], force: event.detail.force}});
+            const result = await zodiosApi.delete_brokers_api_v1_brokers_delete(undefined, {queries: {ids: [target.id], force: data.force}});
             if (!isClientSessionCurrent(sessionGeneration)) return;
             const deleteResult = result.results.find((item) => item.id === target.id);
             if (!deleteResult) {
@@ -304,7 +293,7 @@
                 return;
             }
             const transactionCount = deleteResult.success ? (deleteResult.transactions_deleted ?? 0) : (deleteResult.transaction_count ?? 0);
-            if (!deleteResult.success && !event.detail.force && transactionCount > 0) {
+            if (!deleteResult.success && !data.force && transactionCount > 0) {
                 deletingTransactionCount = transactionCount;
                 deleteBlocked = true;
                 // No toast: the dialog switches to its "blocked" state, which says more
@@ -435,7 +424,7 @@
         {:else}
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" use:guideAnchor={'broker.page.views'} data-testid="broker-page-views">
                 {#each brokers as broker (broker.id)}
-                    <BrokerCard {broker} assetCount={brokerAssetCountById[broker.id] ?? 0} summary={brokerBreakdownById[broker.id] ?? null} {targetCurrency} on:edit={handleEdit} on:delete={handleDelete} on:share={handleShare} />
+                    <BrokerCard {broker} assetCount={brokerAssetCountById[broker.id] ?? 0} summary={brokerBreakdownById[broker.id] ?? null} {targetCurrency} onedit={handleEdit} ondelete={handleDelete} onshare={handleShare} />
                 {/each}
             </div>
         {/if}
@@ -448,7 +437,7 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                     {#each inaccessibleBrokers as broker (broker.id)}
-                        <BrokerDiscoveryCard {broker} on:share={handleDiscoveryShare} />
+                        <BrokerDiscoveryCard {broker} onshare={handleDiscoveryShare} />
                     {/each}
                 </div>
             </section>
@@ -462,11 +451,11 @@
     brokerName={deletingBroker?.name ?? ''}
     isOpen={deleteDialogOpen}
     loading={deleteLoading}
-    on:cancel={() => {
+    oncancel={() => {
         closeDeleteDialog();
     }}
-    on:confirm={confirmDelete}
-    on:viewTransactions={viewBrokerTransactions}
+    onconfirm={confirmDelete}
+    onviewTransactions={viewBrokerTransactions}
     blocked={deleteBlocked}
     transactionCount={deletingTransactionCount}
 />

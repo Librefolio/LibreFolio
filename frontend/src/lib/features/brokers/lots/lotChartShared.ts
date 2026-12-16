@@ -21,25 +21,15 @@
  *   for a broker that is present by id but has no name — a caller's choice, so
  *   it became a parameter rather than a reason for three functions.
  *
- * A fourth copy of `clamp` lives in `$lib/utils/layout/dropdownPosition.ts`; it
- * is outside this campaign's area and is left untouched (reported, not moved).
- *
- * `LOT_QUANTITY_FRACTION_DIGITS` is not a chart helper: it is the one number of
- * decimals every lot view writes a quantity with (C-97c), the table's
- * `formatLotQuantity` and the Gantt's `formatQuantity` alike, kept here because
- * both modules already read this light one.
+ * `clamp` itself lives in `$lib/utils/layout/dropdownPosition.ts`.
  *
  * @module brokers/lots/lotChartShared
  */
 
 import type {BrokerLike} from '$lib/utils/broker/brokerColors';
+import {clamp} from '$lib/utils/layout/dropdownPosition';
 import {uiLocale} from '$lib/stores/app/uiLocale';
-
-/**
- * The fraction digits a lot quantity shows: the 10 decimals its column keeps (C-97a), so no lot view drops a digit
- * the database holds (C-97c). The Gantt's plural count reads the same digits, so a tooltip's noun follows its figure.
- */
-export const LOT_QUANTITY_FRACTION_DIGITS = 10;
+import {parseDisplayDate} from '$lib/utils/core/formatAxisDate';
 
 /**
  * `-0` survives arithmetic and prints as "-0.00" / "-0%", which reads as a loss
@@ -50,10 +40,8 @@ export function normalizeZero(value: number): number {
     return Object.is(value, -0) ? 0 : value;
 }
 
-/** Constrain `value` to the inclusive `[min, max]` range. */
-export function clamp(value: number, min: number, max: number): number {
-    return Math.min(max, Math.max(min, value));
-}
+/** The app's one `clamp`, re-exported for the lot charts. */
+export {clamp};
 
 /**
  * Whether a lot amount row must be shown: an unknown amount (`null`, an FX rate is
@@ -131,4 +119,28 @@ export function eventLabelKind<K extends string>(event: {kind: K; scope_boundary
     if (boundary === 'IN') return 'TRANSFER_IN';
     if (boundary === 'OUT') return 'TRANSFER_OUT';
     return event.kind;
+}
+
+/** The translator the lot charts take: a key and, for a message with a placeholder, its values. */
+export type LotTranslate = (key: string, options?: {values?: Record<string, string | number>}) => string;
+
+// `parseDisplayDate` rather than `new Date`: the values are bare `YYYY-MM-DD` days from the API, and
+// `new Date('2024-03-15')` is midnight UTC, which renders as 14 March for every user west of Greenwich.
+/** A lot's opening day as the lot's name writes it: day, month and the two-digit year. */
+export function formatLotNameDate(value: string): string {
+    const date = parseDisplayDate(value);
+    if (!date) return value;
+    return date.toLocaleDateString(uiLocale(), {day: '2-digit', month: '2-digit', year: '2-digit'});
+}
+
+/**
+ * A lot's name in every lot chart: «Lot 15/03/24», or «Short 15/03/24» for a short lot, from the translation of
+ * `brokers.lots.lotLabel` / `shortLotLabel`, or the English word when the key has no message.
+ */
+export function lotNameLabel(openingDate: string, direction: 'LONG' | 'SHORT', t: LotTranslate): string {
+    const short = direction === 'SHORT';
+    const dateLabel = formatLotNameDate(openingDate);
+    const key = short ? 'brokers.lots.shortLotLabel' : 'brokers.lots.lotLabel';
+    const translated = t(key, {values: {date: dateLabel}});
+    return !translated || translated === key ? `${short ? 'Short' : 'Lot'} ${dateLabel}` : translated;
 }

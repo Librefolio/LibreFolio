@@ -24,7 +24,7 @@ from backend.app.db.models import Asset, AssetEvent, AssetEventType, AssetType, 
 from backend.app.db.session import get_async_engine
 from backend.app.schemas.portfolio.data_quality import IssueCode
 from backend.app.schemas.portfolio.lots import EconomicAllocationGroupSchema, EconomicLotAllocationSchema, LotAnalysisType, LotTimelineEventSchema
-from backend.app.services.financial_math.fifo.models import LotMatchingMethod
+from backend.app.services.financial_math.fifo.models import LotMatchingMethod, RewardAllocation
 from backend.app.services.financial_math.returns import cumulative_to_annualized
 from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService, get_lots_analysis
 from backend.app.services.portfolio.portfolio_service import PortfolioService
@@ -1515,14 +1515,15 @@ async def test_multiple_fully_closed_lots_each_continue_flat_to_date_to(session,
 
 @pytest.mark.asyncio
 async def test_income_after_lot_closed_is_not_allocated(session, test_user, asset, broker):
-    """A dividend paid after the only lot is fully closed is not attributed to it (broker-level effect)."""
+    """A dividend paid more than 90 days after the only lot is fully closed is not attributed to it (broker-level
+    effect): within 90 days it would go to the lots of the last day held."""
     session.add_all(
         [
             Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.BUY, date=date(2025, 1, 10), quantity=Decimal("10"), amount=Decimal("-1000"), currency="EUR"),
             Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.SELL, date=date(2025, 1, 20), quantity=Decimal("-10"), amount=Decimal("1300"), currency="EUR"),
-            Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.DIVIDEND, date=date(2025, 2, 1), quantity=Decimal("0"), amount=Decimal("50"), currency="EUR"),
+            Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.DIVIDEND, date=date(2025, 5, 1), quantity=Decimal("0"), amount=Decimal("50"), currency="EUR"),
             PriceHistory(asset_id=asset.id, date=date(2025, 1, 10), close=Decimal("100"), currency="EUR", source_plugin_key="TEST"),
-            PriceHistory(asset_id=asset.id, date=date(2025, 2, 1), close=Decimal("130"), currency="EUR", source_plugin_key="TEST"),
+            PriceHistory(asset_id=asset.id, date=date(2025, 5, 1), close=Decimal("130"), currency="EUR", source_plugin_key="TEST"),
         ]
     )
     await session.flush()
@@ -1533,7 +1534,7 @@ async def test_income_after_lot_closed_is_not_allocated(session, test_user, asse
         asset_id=asset.id,
         broker_ids=[broker.id],
         date_from=None,
-        date_to=date(2025, 2, 1),
+        date_to=date(2025, 5, 1),
         target_currency="EUR",
         selected_lot_ids=None,
         requested_analyses=["LOT_SUMMARY"],
@@ -2510,7 +2511,7 @@ async def test_a_pool_split_by_trades_all_in_one_rate_less_currency_keeps_its_sp
 
 @pytest.mark.asyncio
 async def test_an_orphan_income_without_a_rate_is_withheld_from_the_asset_total(session, test_user, asset, broker):
-    """B3b: a 70 VND dividend, without a rate, paid after the only lot was sold: orphan income.
+    """B3b: a 70 VND dividend, without a rate, paid over 90 days after the only lot was sold: orphan income.
 
     How much that is in EUR is unknown, so the asset's orphan income is withheld (today the native 70
     VND, as 70 EUR), and so are the target figures of its audit group, whose native ones stay. A 5 EUR
@@ -2518,8 +2519,8 @@ async def test_an_orphan_income_without_a_rate_is_withheld_from_the_asset_total(
     by neither, keeps its figures.
     """
     await _own_missing_rate(session, "VND", "EUR")
-    buy = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.BUY, date=date(2025, 6, 2), quantity=Decimal("10"), amount=Decimal("-1000"), currency="EUR")
-    sell = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.SELL, date=date(2025, 6, 16), quantity=Decimal("-10"), amount=Decimal("1100"), currency="EUR")
+    buy = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.BUY, date=date(2025, 3, 3), quantity=Decimal("10"), amount=Decimal("-1000"), currency="EUR")
+    sell = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.SELL, date=date(2025, 3, 17), quantity=Decimal("-10"), amount=Decimal("1100"), currency="EUR")
     vnd_dividend = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.DIVIDEND, date=date(2025, 7, 1), quantity=Decimal("0"), amount=Decimal("70"), currency="VND")
     eur_fee = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.FEE, date=date(2025, 7, 1), quantity=Decimal("0"), amount=Decimal("-5"), currency="EUR")
     session.add_all(
@@ -2578,8 +2579,8 @@ async def test_an_orphan_pool_issue_states_its_amount_in_a_currency_it_is_known_
     await _own_missing_rate(session, "VND", "EUR")
     orphan_date = date(2025, 7, 1)
     await _own_fx_rate(session, on=orphan_date, base="EUR", quote="USD", rate=Decimal("1.25"))
-    buy = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.BUY, date=date(2025, 6, 2), quantity=Decimal("10"), amount=Decimal("-1000"), currency="EUR")
-    sell = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.SELL, date=date(2025, 6, 16), quantity=Decimal("-10"), amount=Decimal("1100"), currency="EUR")
+    buy = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.BUY, date=date(2025, 3, 3), quantity=Decimal("10"), amount=Decimal("-1000"), currency="EUR")
+    sell = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.SELL, date=date(2025, 3, 17), quantity=Decimal("-10"), amount=Decimal("1100"), currency="EUR")
     orphan = Transaction(broker_id=broker.id, asset_id=asset.id, type=event_type, date=orphan_date, quantity=Decimal("0"), amount=amount, currency=currency)
     prices = [PriceHistory(asset_id=asset.id, date=day, close=close, currency="EUR", source_plugin_key="TEST") for day, close in ((buy.date, Decimal("100")), (sell.date, Decimal("110")))]
     session.add_all([buy, sell, orphan, *prices])
@@ -2705,6 +2706,138 @@ async def test_a_fee_whose_parent_moved_to_another_broker_stays_on_the_ladder_an
         assert issue.code != _AFTER_RANGE, issue
         assert not {"parent_transaction_id", "parent_date"} & set(issue.message_params), issue
         assert parent_date.isoformat() not in issue.message_params.values(), issue
+
+
+# --------------------------------------------------------------------------- #
+# IP-7b — a charge linked to a REWARD goes where the reward's income goes
+# --------------------------------------------------------------------------- #
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("view", [pytest.param(RewardAllocation.OWN_LOT, id="own-lot"), pytest.param(RewardAllocation.MERGED, id="merged")])
+async def test_a_tax_linked_to_a_reward_goes_on_the_lot_the_reward_opens(session, test_user, asset, broker, view):
+    """On the database, in both views: a REWARD of 4 units (2.50 EUR each) on 4 Mar, nothing held the day before, and a
+    TAX of 2 EUR linked to it (written straight to the table: the link rules are another lane's). The reward opens a lot
+    of its own — at its value in the normal view, at no cost in the MERGED one — and the tax goes on it (LINKED_INCOME,
+    the operation naming the reward). Before, a REWARD was never a parent: the tax took the ladder and, with no lot held
+    the day before, stayed orphan (ASSET_COST_NO_ELIGIBLE_LOTS)."""
+    reward_day = date(2026, 3, 4)
+    reward = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.REWARD, date=reward_day, quantity=Decimal("4"), amount=Decimal("0"), currency=None, cost_basis_override=Decimal("2.5"), cost_basis_currency="EUR")
+    session.add(reward)
+    await session.flush()
+    tax = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.TAX, date=reward_day, quantity=Decimal("0"), amount=Decimal("-2"), currency="EUR", parent_transaction_id=reward.id)
+    session.add(tax)
+    await session.flush()
+
+    response = await LotsAnalysisService(session).get_lots_analysis_methods(
+        user_id=test_user.id,
+        asset_id=asset.id,
+        broker_ids=[broker.id],
+        date_from=None,
+        date_to=reward_day,
+        target_currency="EUR",
+        selected_lot_ids=None,
+        requested_analyses=_ECONOMIC_ANALYSES,
+        reward_allocation=view,
+    )
+    result = response.methods[LotMatchingMethod.FIFO]
+
+    group = _group_of(result, tax.id)
+    assert (group.rule, group.source_transaction_ids, group.target_orphan) == ("LINKED_INCOME", [tax.id], Decimal("0"))
+    assert [(operation.operation_transaction_id, [allocation.lot_id for allocation in operation.lot_allocations]) for operation in group.operation_allocations] == [(reward.id, [reward.id])]
+    assert result.lots is not None
+    assert next(row for row in result.lots if row.lot_id == reward.id).allocated_taxes == Decimal("2")
+    assert not result.asset_orphan_taxes
+    assert result.data_quality is not None
+    assert all(issue.code != "ASSET_COST_NO_ELIGIBLE_LOTS" for issue in result.data_quality.issues), result.data_quality.issues
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("view", [pytest.param(RewardAllocation.OWN_LOT, id="own-lot"), pytest.param(RewardAllocation.MERGED, id="merged")])
+async def test_a_free_tax_on_a_reward_s_day_goes_on_the_lot_the_reward_opens(session, test_user, asset, broker, view):
+    """IP-7c, on the database, in both views: the same REWARD (nothing held the day before) and a TAX of 2 EUR on its
+    day, linked to nothing. The reward is that day's income: the tax goes where it goes, the lot the reward opens
+    (SAME_DAY_INCOME). Before, the ladder did not see the reward, and the tax stayed orphan."""
+    reward_day = date(2026, 3, 4)
+    reward = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.REWARD, date=reward_day, quantity=Decimal("4"), amount=Decimal("0"), currency=None, cost_basis_override=Decimal("2.5"), cost_basis_currency="EUR")
+    tax = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.TAX, date=reward_day, quantity=Decimal("0"), amount=Decimal("-2"), currency="EUR")
+    session.add_all([reward, tax])
+    await session.flush()
+
+    response = await LotsAnalysisService(session).get_lots_analysis_methods(
+        user_id=test_user.id,
+        asset_id=asset.id,
+        broker_ids=[broker.id],
+        date_from=None,
+        date_to=reward_day,
+        target_currency="EUR",
+        selected_lot_ids=None,
+        requested_analyses=_ECONOMIC_ANALYSES,
+        reward_allocation=view,
+    )
+    result = response.methods[LotMatchingMethod.FIFO]
+
+    group = _group_of(result, tax.id)
+    assert (group.rule, group.target_orphan) == ("SAME_DAY_INCOME", Decimal("0"))
+    assert result.lots is not None
+    assert next(row for row in result.lots if row.lot_id == reward.id).allocated_taxes == Decimal("2")
+    assert not result.asset_orphan_taxes
+    assert result.data_quality is not None
+    assert all(issue.code != "ASSET_COST_NO_ELIGIBLE_LOTS" for issue in result.data_quality.issues), result.data_quality.issues
+
+
+@pytest.mark.asyncio
+async def test_a_dividend_paid_after_the_sale_goes_on_the_lot_held_the_last_day(session, test_user, asset, broker):
+    """On the database, every analysis, FIFO and LIFO: 10 bought on 10 Jan, all sold on 20 Jan, a 50 EUR dividend paid on
+    1 Feb with a 5 EUR TAX linked to it. The right came at an ex-date before the sale: the dividend goes to the lot held on
+    19 Jan (ASSET_INCOME_LAST_HOLDINGS), the TAX with it (LINKED_INCOME); nothing orphan, no warning. Before, both were
+    orphan and the analysis DEGRADED."""
+    paid_on = date(2025, 2, 1)
+    buy = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.BUY, date=date(2025, 1, 10), quantity=Decimal("10"), amount=Decimal("-1000"), currency="EUR")
+    sell = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.SELL, date=date(2025, 1, 20), quantity=Decimal("-10"), amount=Decimal("1300"), currency="EUR")
+    dividend = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.DIVIDEND, date=paid_on, quantity=Decimal("0"), amount=Decimal("50"), currency="EUR")
+    session.add_all([buy, sell, dividend])
+    await session.flush()
+    tax = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.TAX, date=paid_on, quantity=Decimal("0"), amount=Decimal("-5"), currency="EUR", parent_transaction_id=dividend.id)
+    session.add_all(
+        [
+            tax,
+            PriceHistory(asset_id=asset.id, date=buy.date, close=Decimal("100"), currency="EUR", source_plugin_key="TEST"),
+            PriceHistory(asset_id=asset.id, date=paid_on, close=Decimal("130"), currency="EUR", source_plugin_key="TEST"),
+        ]
+    )
+    await session.flush()
+
+    response = await LotsAnalysisService(session).get_lots_analysis_methods(
+        user_id=test_user.id,
+        asset_id=asset.id,
+        broker_ids=[broker.id],
+        date_from=None,
+        date_to=paid_on,
+        target_currency="EUR",
+        selected_lot_ids=None,
+        requested_analyses=[analysis.value for analysis in LotAnalysisType],
+        matching_methods=(LotMatchingMethod.FIFO, LotMatchingMethod.LIFO),
+    )
+    for method in (LotMatchingMethod.FIFO, LotMatchingMethod.LIFO):
+        result = response.methods[method]
+        assert result.lots is not None
+        lot = next(row for row in result.lots if row.opening_transaction_id == buy.id)
+        assert (lot.asset_income, lot.allocated_taxes, lot.total_pnl, lot.net_total_pnl) == (Decimal("50"), Decimal("5"), Decimal("350"), Decimal("345")), (method, lot)
+        assert (_group_of(result, dividend.id).rule, _group_of(result, tax.id).rule) == ("ASSET_INCOME_LAST_HOLDINGS", "LINKED_INCOME"), method
+        assert not result.asset_orphan_income and not result.asset_orphan_taxes, method
+        [marker] = [event for event in result.income_events or [] if event.transaction_id == dividend.id]
+        assert marker.lot_ids == [lot.lot_id], (method, marker)
+        assert result.data_quality is not None
+        codes = {issue.code for issue in result.data_quality.issues}
+        assert not {"ASSET_INCOME_NO_ELIGIBLE_LOTS", "ASSET_COST_LINKED_INCOME_NO_ELIGIBLE_LOTS", "ASSET_COST_NO_ELIGIBLE_LOTS"} & codes, (method, codes)
+        assert result.lot_events is not None
+        rows = [row for row in result.lot_events if row.lot_id == lot.lot_id]
+        assert rows and all(row.lot_quantity_after is not None for row in rows), (method, rows)
+        # The closed lot's value series runs to the end of the range: the day of the payment carries the income (net_pnl
+        # is the series' pnl, without income, less the charges: 300 - 5)
+        point = _points_by_lot_date(result.value_history)[(lot.lot_id, paid_on)]
+        assert (point.income, point.allocated_taxes, point.net_pnl) == (Decimal("50"), Decimal("5"), Decimal("295")), (method, point)
 
 
 # --------------------------------------------------------------------------- #

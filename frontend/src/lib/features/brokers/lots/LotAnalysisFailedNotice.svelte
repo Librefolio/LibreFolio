@@ -20,6 +20,7 @@
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
     import {formatExactDecimal} from '$lib/utils/core/formatFixed';
+    import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
     import {maskableQuantity} from '$lib/utils/privacy/maskable';
     import {buildFailureRows} from './lotDataQualityHelpers';
 
@@ -34,10 +35,10 @@
 
     let {issues, brokers, onGotoTransaction}: Props = $props();
 
-    /** A lot quantity: the lots' pattern (LotCustodyModal), masked under privacy. */
+    /** A lot quantity, as a message writes it (DF-8): every digit the backend sent, masked under privacy. */
     function formatQuantity(raw: unknown): string {
         if (typeof raw !== 'string' && typeof raw !== 'number') return String(raw);
-        return maskableQuantity(formatExactDecimal(raw, {minFrac: 0, maxFrac: 10}));
+        return maskableQuantity(formatExactDecimal(raw, {minFrac: 0, maxFrac: NO_DECIMAL_CAP}));
     }
 
     let rows = $derived(buildFailureRows(issues, brokers, formatQuantity));

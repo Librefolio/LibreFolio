@@ -222,8 +222,7 @@ def build_asset_fx_component_registry(
     `validate_replacements_against_placeholders`), then merges by walking
     `placeholders` in its own canonical order and substituting each entry whose
     `component_id` has a replacement - this preserves the frozen catalog's
-    declaration order (and therefore `ComponentRegistry.canonical_order`, which
-    `*.all_data` dataset union ordering depends on) exactly, whether or not any
+    declaration order (and therefore `ComponentRegistry.canonical_order`) exactly, whether or not any
     given component_id was replaced. Non-Asset/FX placeholders (Portfolio/Broker
     and anything else the frozen catalog declares) are never modified or
     reordered.
@@ -242,18 +241,15 @@ def build_asset_fx_component_registry(
 
 
 def build_asset_fx_dataset_registry(component_registry: ComponentRegistry | None = None) -> DatasetRegistry:
-    """Builds the frozen 32-dataset `DatasetRegistry` over a real Asset/FX `ComponentRegistry`.
+    """Builds the `DatasetRegistry` of `datasets.catalog` over a real Asset/FX `ComponentRegistry`.
 
     Defaults to `build_asset_fx_component_registry()` when no registry is
-    supplied. Every dataset (all 4 domains, per `datasets.catalog`'s frozen
-    32-dataset wiring) is still validated as a whole - the DatasetRegistry does
-    not know or care which component_ids are backed by real builders vs.
-    placeholders, only that every declared component_id/domain pairing resolves.
-    Asset's 4 datasets (`asset.overview`, `asset.position_performance`,
-    `asset.market_technical`, `asset.all_data`) and FX's 4 datasets
-    (`fx.overview`, `fx.market_technical`, `fx.direct_exposure`, `fx.all_data`)
-    now compose real payloads end-to-end; Portfolio/Broker datasets still
-    compose against their fail-closed placeholders until that sibling gate lands.
+    supplied. Every dataset (all 4 domains) is still validated as a whole - the
+    DatasetRegistry does not know or care which component_ids are backed by real
+    builders vs. placeholders, only that every declared component_id/domain
+    pairing resolves. The Asset datasets (`asset.position_and_history`,
+    `asset.market_history`) and the FX datasets (`fx.market_and_exposure`,
+    `fx.market_history`) compose real payloads end-to-end.
 
     `datasets.catalog.build_dataset_registry` is imported lazily here (not at
     module scope) because `datasets.catalog` itself imports `components.catalog`

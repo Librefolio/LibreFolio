@@ -524,14 +524,8 @@ describe('riskStore', () => {
             items: [
                 {
                     analytic_code: 'correlation',
-                    name_i18n_key: 'risk.analytics.correlation.name',
-                    description_i18n_key: 'risk.analytics.correlation.description',
-                    output_kind: 'matrix' as const,
                     supported_scopes: ['asset_set' as const, 'portfolio' as const],
                     supported_modes: ['historical' as const],
-                    parameters_schema: {},
-                    min_observations: 2,
-                    algorithm_version: '1.0.0',
                 },
             ],
         };

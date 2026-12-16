@@ -12,7 +12,8 @@ Everything here is pure arithmetic on the exact scenario and answers with the en
   request fields come with contract 2.0.0 (A4): the ``code`` strings here are the names that A4 will publish;
 * ``limited_entries`` lists every entry that carries a limit, for the planner's «no solution» rule after the calculation (M20).
 
-``pa/normalize.py`` is not touched: it already has more than a thousand lines.
+The three checks live here because ``pa/normalize`` already had more than a thousand lines when they were written;
+``check_limits`` (``normalize/targets.py``) runs them and turns what they find into issues.
 """
 
 from __future__ import annotations

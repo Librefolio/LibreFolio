@@ -15,7 +15,7 @@ Exportez votre historique de transactions au format **CSV** depuis Swissquote, p
 | Achat | **Achat** |
 | Vente | **Vente** |
 | Dividende | **Dividende** |
-| Intérêt, Intérêts | **Intérêt** |
+| Intérêt, Intérêts | **Intérêt** ; l'intérêt qui vous est facturé devient des **Frais** |
 | Impôt, Retenue | **Impôt** |
 | Frais de conservation, tout autre frais | **Frais** |
 | Débit | **Retrait** |
@@ -29,9 +29,19 @@ devise et l'argent entrant dans l'autre. Chaque jambe conserve sa propre date et
 ## 📝 Notes
 
 - Développé à partir d'exports d'exemple — certains cas limites peuvent ne pas encore être couverts.
-- Les coûts et les intérêts courus d'une opération sont inscrits dans sa description et ne sont pas importés comme des transactions distinctes.
+- Les **Coûts** d'un achat, d'une vente, d'un dépôt ou d'un retrait sont une ligne **Frais** [liée à l'opération](../form.md#linked-charges). Son montant est celui de l'opération seule : avec les frais, il donne le **Montant net**.
+- Les **Coûts** d'un dividende ou d'un intérêt restent dans son montant et sont inscrits dans sa description, comme les intérêts courus d'une opération.
 - Les lignes que LibreFolio ne reconnaît pas sont listées dans un avertissement orange, avec un lien pour ouvrir un ticket sur GitHub ; un second avertissement liste les lignes qu'il ne parvient pas à lire.
+- Une ligne dont le montant a le mauvais signe pour son type (une vente ou un dividende qui retire de l'argent, un achat qui en apporte) est laissée de côté, avec un avertissement : le signe n'est jamais inversé. Saisissez-la à la main.
 - Vous avez trouvé un problème ou vous souhaitez documenter les étapes de l'export ? [Ouvrez un signalement](../../../community/contribute.md) — les contributions sont les bienvenues !
+
+??? info "Données d'une version antérieure"
+
+    Un achat, une vente, un dépôt ou un retrait peut contenir ses coûts dans son montant, sans ligne **Frais**. La trésorerie est juste. Pour obtenir les lignes séparées, supprimez ces transactions et importez à nouveau le fichier :
+    importer la même période sans les supprimer ajoute ces opérations une seconde fois.
+
+    Un intérêt qui vous est facturé peut avoir été enregistré comme **Intérêt** reçu : supprimez aussi ces transactions avant
+    d'importer à nouveau le fichier. Il en va de même pour une vente qui a coûté plus qu'elle n'a rapporté, dont le montant peut être faux.
 
 ## 🚧 Limitations connues
 

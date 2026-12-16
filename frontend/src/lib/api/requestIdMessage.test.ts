@@ -218,7 +218,7 @@ const SNAPSHOT_PROBLEM: AiExportProblemDetail = {
     message: 'A source of the snapshot failed',
     domain: 'portfolio',
     selection_kind: 'dataset',
-    selection_id: 'portfolio.overview',
+    selection_id: 'portfolio.overview_and_history',
     detail_level: 'standard',
     component_id: 'portfolio.technical_prices',
     retryable: true,

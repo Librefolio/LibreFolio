@@ -15,6 +15,7 @@
     import {untrack} from 'svelte';
     import {t} from 'svelte-i18n';
     import type {BrimEvidence} from '$lib/types';
+    import {resolveBrimEvidenceHeaders, resolveBrimEvidenceTitle} from '$lib/features/transactions/resolveBrimNotice';
     import Button from '$lib/components/ui/button/Button.svelte';
     import type {ButtonTone} from '$lib/components/ui/button/buttonClasses';
 
@@ -42,7 +43,8 @@
 
     let expanded = $state(untrack(() => defaultOpen));
 
-    let headers = $derived(evidence.headers ?? []);
+    let headers = $derived(resolveBrimEvidenceHeaders(evidence, $t));
+    let title = $derived(resolveBrimEvidenceTitle(evidence, $t));
     let rows = $derived(evidence.rows ?? []);
     let rowNumbers = $derived(evidence.row_numbers ?? []);
     let hasRowNumbers = $derived(rowNumbers.length === rows.length && rows.length > 0);
@@ -86,8 +88,8 @@
         <!-- Toggle and "open the file" sit side by side rather than nested: they are two
              different destinations, and a button inside a button is not clickable. -->
         <div class="flex w-full items-center gap-1.5 px-1 py-1 text-[11px] font-semibold {toneHead[tone]}">
-            <Button label={evidence.title || $t('importWizard.evidenceRowsTitle')} variant="ghost" tint={toneButton[tone]} size="xs" spread truncate class="min-w-0 flex-1" {expanded} onclick={() => (expanded = !expanded)} data-testid="brim-evidence-toggle">
-                <span class="font-semibold">{evidence.title || $t('importWizard.evidenceRowsTitle')}</span>
+            <Button label={title || $t('importWizard.evidenceRowsTitle')} variant="ghost" tint={toneButton[tone]} size="xs" spread truncate class="min-w-0 flex-1" {expanded} onclick={() => (expanded = !expanded)} data-testid="brim-evidence-toggle">
+                <span class="font-semibold">{title || $t('importWizard.evidenceRowsTitle')}</span>
                 {#snippet badge()}
                     <span class="shrink-0 font-normal opacity-70">{$t('importWizard.evidenceRowCount', {values: {n: rows.length}})}</span>
                 {/snippet}
@@ -96,9 +98,9 @@
                 {@render gotoButton(gotoRow)}
             {/if}
         </div>
-    {:else if evidence.title || gotoRow !== null}
+    {:else if title || gotoRow !== null}
         <div class="flex items-center gap-2 px-2.5 py-1.5 text-[11px] font-semibold {toneHead[tone]}">
-            <span class="min-w-0 flex-1 truncate" data-testid="brim-evidence-title">{evidence.title}</span>
+            <span class="min-w-0 flex-1 truncate" data-testid="brim-evidence-title">{title}</span>
             {#if gotoRow !== null}
                 {@render gotoButton(gotoRow)}
             {/if}

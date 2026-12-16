@@ -41,7 +41,7 @@ Every row gets exactly one outcome (`pair`, `standalone` or `excluded`), a zone 
 a reason.
 
 **Zones** are on the operation-date axis of the account and exist only when the set states a balance that opens
-the history: `before` (up to the opening balance's day), `gap` (inside a [hole](#balances)) and `window`
+the history: `before` (up to the opening balance's day, or up to the [computed opening](#computed-opening)'s), `gap` (inside a [hole](#balances)) and `window`
 (everything else). A set with no usable balance has no zone (empty `lf_zone`). A pair takes the zone of its
 **account** row.
 
@@ -52,7 +52,8 @@ the history: `before` (up to the opening balance's day), `gap` (inside a [hole](
 | Securities with cash, **both** dates (operation and value) inside one hole | `standalone` | `in_gap` |
 | Securities with cash, several account candidates and no certainty | `excluded` | `ambiguous` |
 | Securities with cash, settling after the last day the account covers | `excluded` | `not_yet_settled` |
-| Securities with cash, settling on a day no account file covers (or no account file at all) | `excluded` | `outside_cash_coverage` |
+| Securities with cash and a `Controvalore`, **both** dates (operation and value) on days no account file covers, in no hole, not after the last covered day (or no account file at all) | `standalone` | `no_account` |
+| Securities with cash, settling on a day no account file covers, and not `no_account`: no `Controvalore`, one date covered and the other not, or one date inside a hole and the other outside it | `excluded` | `outside_cash_coverage` |
 | Securities with cash, the account covers its day and has no matching row | `excluded` | `no_counterpart` |
 | Securities, causale not in the table | `excluded` | `unknown_type` |
 | Account row, amount unreadable | `excluded` | `invalid` |
@@ -61,9 +62,16 @@ the history: `before` (up to the opening balance's day), `gap` (inside a [hole](
 | Account `COMPRAVENDITA` with no securities row | `standalone` | `no_counterpart` |
 | A row of a file that lost the day to another download ([several downloads](detection.md#rule-m)) | `excluded` | `superseded` |
 
+A `no_account` row is a purchase, coupon, redemption or maturity on days **no account export bounds**: before the first export,
+or in a tract between two exports that state no balance. A day inside the period an account file declares (even when its
+balances do not add up), or inside the stretch between two stated balances, never qualifies: there the account export has the
+last word, and a securities row without its account row stays out. A `no_account` row is imported with the cash of its own
+`Controvalore`, and the parse adds a [neutral leg](parse.md#neutral-legs) so that the cash never goes below zero. The quantities
+of its purchases and redemptions count in the position truth of the opening.
+
 The rule behind the asymmetry: **an account row is cash the bank really moved**, so it is never dropped for lack
-of a pair — only for being unreadable. A securities row with cash and no counterpart cannot be imported alone
-without counting the money twice or leaving it without cash, so it is left out and said so.
+of a pair — only for being unreadable. A securities row with cash and no counterpart, on a day the account
+covers, cannot be imported alone without counting the money twice or leaving it without cash, so it is left out and said so.
 
 ### 🧮 Cash coverage {: #cash-coverage }
 
@@ -126,6 +134,52 @@ missing inside it.
     - A set whose files state no balance (CSV only) has no opening and no hole; the set notice `no_balance` says the
       cash is not compared with the bank.
 
+### 🧮 The computed opening {: #computed-opening }
+
+An account export without balances (a CSV) may start **before** the first stated balance. Its rows would run on the ledger
+with no cash behind them until the correction of the stated day, so the cash would go below zero and Save All would
+refuse. When the first covered day comes before the opening statement's day (`first ≤ opening day`), the opening truth
+point **moves to the eve `E` of the first covered day** and its cash is worked out:
+
+> `stated(E)` = the stated opening balance − the sum of the kept account rows with `E < date ≤ opening day`, in the
+> statement's currency. [Cash in flight](#in-flight) at `E` is added as for any truth point.
+
+- The opening positions are brought to `E`. Zones follow: rows up to `E` are `before`, later rows `window`.
+- The stated balance stays as a **verification** on its own day: it comes out `ok` unless a row the bank moved was not imported
+  (or sits in another currency than the statement's, which the sum leaves out).
+- The truth line carries `lf_proof = computed:<day of the stated balance>:<the bank's balance at E>`, and `lf_value` that
+  balance plus the cash in flight. The parse says it with the warning `opening_balance_computed` (`context`: `date`,
+  `amount` = the bank's balance at E, the figure to compare with the bank's statement, `currency`, `statement_date`,
+  `uncovered_from`, `uncovered_to`, `uncovered_days`): the
+  figure is worked out from the rows, so an export that was incomplete makes it wrong.
+- **Days no file covers** between `E` and the stated day (a weekend after the CSV's last row, a hole between two downloads) are
+  days with no movement, like an empty day inside a file. The warning says which: `uncovered_from`, `uncovered_to` (the first
+  and the last such day, empty when there are none) and `uncovered_days` (how many). The stated day's verification then flags
+  a movement the files did not show.
+- **Not computed**, everything as before: no account export states a balance; the stated opening is the first covered day;
+  an account row in between has no readable amount; another balance the bank states lies inside the stretch (a file that does
+  not add up: the bank's own figure is never replaced by a computed one); a securities row that has money and no account row
+  has its operation or value day on an uncovered day of the stretch (the bank moved that money where the files show nothing,
+  so "no movement on the uncovered days" would be false).
+- **A later import older than the history** (`E` before the day LibreFolio's history already starts): the opening is dropped
+  as every opening before the history is, and the stated opening day's verification (`lf_proof = replaces_opening`,
+  `BRIMVerification.corrects_if_opening_dropped`) becomes a `gap` checkpoint there, as the stated opening was before it was
+  computed.
+- A securities row dated on `E` is a [row with no account export](#outcomes) unless an account file declares a period
+  that contains `E`.
+
+!!! info "A pair that straddles the opening"
+
+    A pair dated by its securities row **before** the opening and booked by the bank **after** it sits on the ledger before the
+    correction does, so the cash (or the title, for a sale) would be negative until the correction. The opening, the stated one
+    and the computed one, therefore moves back to the **oldest securities date of those pairs** (`_opening_day`): same balance,
+    in flight counted on the new day, positions up to and including it. The pairs recorded after the new day are ordinary rows
+    after the opening. Nothing moves when an account row falls between the two days (the stated balance is not the one of the
+    earlier day).
+
+    The correction of a **hole** moves the same way (a pair purchased in the hole, paid after it), with one more condition: the
+    new day must be after the last day the previous account file covers (its closing balance is a verification), else nothing moves.
+
 ---
 
 ## 📍 Truth points {: #truth-points }
@@ -134,9 +188,9 @@ missing inside it.
 
 | Truth | Where it comes from | Becomes |
 |---|---|---|
-| **Opening** | The opening statement | a checkpoint (`opening`), with the cash and the opening positions |
+| **Opening** | The opening statement, or [the eve of the first covered day](#computed-opening) | a checkpoint (`opening`), with the cash and the opening positions |
 | **End of a hole** | The `Saldo Iniziale` that closes a corrected hole | a checkpoint (`gap`), cash only |
-| **Verification** | Every `Saldo Finale`; a `Saldo Iniziale` that could not open or that closes a hole not corrected; the `Liquidità` of the securities header at its `Data Aggiornamento`, only when an account file covers that day | a verification: compared, **never corrected** |
+| **Verification** | Every `Saldo Finale`; the stated opening when the opening is computed; a `Saldo Iniziale` that could not open or that closes a hole not corrected; the `Liquidità` of the securities header at its `Data Aggiornamento`, only when an account file covers that day | a verification: compared, **never corrected** |
 
 The **opening positions** are the quantity of each title that the transfers from another dossier prove
 (`exact:transfer_in`), brought to the opening day the way LibreFolio records it: the transfers up to the day, plus
@@ -184,7 +238,7 @@ Columns, in order:
 | `pair` | securities + account, paired | `lf_zone` is the zone of the account row; `lf_match_key` is `value date\|amount\|currency` |
 | `standalone` | an account row on its own; a transfer from another dossier; a securities row `in_gap` | `lf_reason` as in [Outcomes](#outcomes) |
 | `excluded` | an unpaired securities row, an unreadable row, a superseded row | `lf_reason` as in [Outcomes](#outcomes) |
-| `truth_cash` | the opening (`lf_zone=before`) and the end of each corrected hole (`lf_zone=gap`) | `lf_checkpoint` is the day, `lf_value` the cash in the ledger's terms, `lf_source` e.g. `account#1:start` |
+| `truth_cash` | the opening (`lf_zone=before`) and the end of each corrected hole (`lf_zone=gap`) | `lf_checkpoint` is the day, `lf_value` the cash in the ledger's terms, `lf_source` e.g. `account#1:start`; `lf_proof` is `computed:<day>` for a [computed opening](#computed-opening) |
 | `truth_position` | the opening positions | `lf_value` is the quantity, `lf_proof` is `exact:transfer_in` |
 | `verification` | see [Truth points](#truth-points) | never a correction |
 

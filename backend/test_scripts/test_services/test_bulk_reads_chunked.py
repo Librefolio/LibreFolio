@@ -85,7 +85,9 @@ planted with raw SQL past the model, as an older release could leave them:
    usable key;
 7. ``convert_bulk`` (its backward-fill anchor and its window) and ``_first_rate_days_inside`` still read only the rates
    within the bounds: the nine cases of the deleted gate's clause test (``test_utilities/test_usable_fx_rate_gate.py``),
-   1E-10, 1.5 and 99999999999999 read, 0, 1E-11, -1.5, inf, 1E+14 and 1E+19 skipped.
+   1E-10, 1.5 and 99999999999999 read, 0, 1E-11, -1.5, inf, 1E+14 and 1E+19 skipped. DF-8 (15/12/2026) lowers the
+   bound to 1E-100 (an exchange rate keeps every decimal place within 15 significant digits): 1E-11 and 1E-100 are read
+   since, 1E-101 skipped.
 
 X-R45b — the planner's quote skips a saved rate of 0 or not finite for the previous valid one, with a warning. The
 decision (developer, 19/10), verbatim: «Sì: tasso valido precedente con l'avviso, e lo 0 trattato allo stesso modo». In
@@ -1256,11 +1258,13 @@ async def test_xr45_guard_wac_fx_evidence_reads_a_usable_saved_rate_on_its_exact
 #: case loses its only test: (the rate planted on D2, as SQLite binds it; the Decimal ``fx_rates.rate`` reads back when the
 #: bounds let it through, None when they skip it).
 XR45_BOUNDS = [
-    pytest.param(1e-10, Decimal("1E-10"), id="smallest-1E-10"),
+    pytest.param(1e-10, Decimal("1E-10"), id="1E-10"),
+    pytest.param(1e-11, Decimal("1E-11"), id="1E-11-usable-since-DF-8"),  # skipped before DF-8 (15/12/2026): below 1E-10
+    pytest.param(1e-100, Decimal("1E-100"), id="smallest-1E-100"),
     pytest.param(1.5, Decimal("1.5"), id="ordinary-1.5"),
     pytest.param(99999999999999.0, Decimal("99999999999999"), id="largest-99999999999999"),
-    pytest.param(0.0, None, id="0"),  # a manual 1E-11, truncated to the column's 10 decimals
-    pytest.param(1e-11, None, id="1E-11"),  # a REAL another tool wrote: it reads back 0
+    pytest.param(0.0, None, id="0"),  # a manual 1E-11, truncated to the column's 10 decimals before DF-8
+    pytest.param(1e-101, None, id="1E-101"),  # closer to zero than the API carries (DF-8's lower bound, 1E-100)
     pytest.param(-1.5, None, id="negative-1.5"),
     pytest.param(float("inf"), None, id="inf"),  # 1E+400, written as an SQLite REAL
     pytest.param(1e14, None, id="first-refused-1E+14"),

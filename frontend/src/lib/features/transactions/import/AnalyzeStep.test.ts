@@ -68,7 +68,7 @@ beforeAll(async () => {
     } catch (error) {
         loaded = {error};
     }
-}, 60_000);
+});
 
 beforeAll(async () => {
     await setupI18n();

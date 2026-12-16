@@ -76,8 +76,9 @@ contract:
     protection on.
 (e) The settings are read when the middleware is built, never per request: built under one configuration and called
     under the other, it answers as it was built.
-(f) CP7b-1's ``X-Content-Type-Options: nosniff`` and ``Referrer-Policy: strict-origin-when-cross-origin`` stay on every
-    response, in every configuration. They are also the barrier before every absence: the middleware saw this response.
+(f) CP7b-1's ``X-Content-Type-Options: nosniff`` and ``Referrer-Policy: strict-origin-when-cross-origin``, and
+    ``Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()``, stay on every response, in every
+    configuration. They are also the barrier before every absence: the middleware saw this response.
 (g) H-42: the type alone decides the enforced policy, whatever the path. The middleware alone, around a bare ASGI app
     answering one type at a path where the app serves that type, in every configuration: ``text/html``, ``text/html;
     charset=utf-8``, ``TEXT/HTML`` and ``Text/HTML; Charset=UTF-8`` carry ``PAGE_POLICY``; ``application/pdf`` (a
@@ -98,8 +99,8 @@ contract:
     304 with ``frame-ancestors 'self'`` alone replaces a cached page's ``PAGE_POLICY`` (E's probe, Chromium 149: an
     injected ``<base>`` is no longer blocked after the revalidation). So a 304 gets neither policy from the middleware,
     with or without a ``Content-Type`` (Starlette's ``NotModifiedResponse`` has none; a ``FileResponse`` answering
-    conditional requests could send ``text/html``), in every configuration; ``X-Frame-Options``, ``nosniff`` and
-    ``Referrer-Policy`` as on any response; a policy its route set kept as written. Alone, the middleware answers each
+    conditional requests could send ``text/html``), in every configuration; ``X-Frame-Options``, ``nosniff``,
+    ``Referrer-Policy`` and ``Permissions-Policy`` as on any response; a policy its route set kept as written. Alone, the middleware answers each
     304 after the same answer as a 200 (the barrier: what the configuration gives); through the stack, in ``managed``,
     the ``/_app`` mount (``ImmutableStaticFiles``, the one part of the app answering 304) revalidates a JavaScript chunk
     and an SVG image of the fake build, whose 200 carries ``PAGE_POLICY``.
@@ -200,6 +201,7 @@ GITHUB_API = "https://api.github.com"
 # CP7b-1: on every response, in every configuration
 NOSNIFF = "nosniff"
 REFERRER_POLICY = "strict-origin-when-cross-origin"
+PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 
 # (a) Frame protection, and since H-55 v2 the enforced policy by response (the table of (k))
 FRAME_OPTIONS = "SAMEORIGIN"
@@ -528,10 +530,12 @@ async def call(app: Callable, path: str, *, method: str = "GET", headers: Sequen
 
 
 def assert_always_on(reply: Reply, what: str) -> None:
-    """One response, with CP7b-1's two headers once each: the middleware saw it (the barrier before any absence)."""
+    """One response, with CP7b-1's two headers and ``Permissions-Policy`` once each: the middleware saw it (the barrier
+    before any absence)."""
     assert reply.starts == 1, f"{what}: {reply.starts} response starts were sent"
     assert reply.values("x-content-type-options") == [NOSNIFF], f"{what}: X-Content-Type-Options is {reply.values('x-content-type-options')}, wanted exactly one, {NOSNIFF!r}; headers {reply.headers}"
     assert reply.values("referrer-policy") == [REFERRER_POLICY], f"{what}: Referrer-Policy is {reply.values('referrer-policy')}, wanted exactly one, {REFERRER_POLICY!r}; headers {reply.headers}"
+    assert reply.values("permissions-policy") == [PERMISSIONS_POLICY], f"{what}: Permissions-Policy is {reply.values('permissions-policy')}, wanted exactly one, {PERMISSIONS_POLICY!r}; headers {reply.headers}"
 
 
 def parse_policy(value: str) -> list[tuple[str, tuple[str, ...]]]:

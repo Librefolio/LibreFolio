@@ -69,7 +69,7 @@ The `cell` function returns a string or number, or a structured object:
 
 ## 🔍 Filters
 
-A column's `type` picks its Excel-style filter in `DataTableColumnFilter.svelte`: text, number, date, enum,
+A column's `type` picks its Excel-style filter in `DataTableColumnFilter.svelte` (one component per type under `filters/`): text, number, date, enum,
 multi-enum, size or currency. Each applies a `FilterValue`, and `matchesColumnFilter` (`dataTableLogic.ts`) decides
 whether a row passes. Filters are not persisted: they round-trip through the URL (`initialFilters`, `onFiltersChange`,
 `urlKey`).

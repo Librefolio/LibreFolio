@@ -3,7 +3,7 @@
 ``RewardAllocation.MERGED`` («spread rewards across lots»): a REWARD becomes a ``REWARD_MERGE`` event, phase 3 of its day
 (after transfers and splits, before BUY/REWARD/ADJUSTMENT_IN and SELL/ADJUSTMENT_OUT). Its units join the LONG lots held
 in BROKER custody at the reward's broker at the close of D-1, pro rata to their open quantity there, at no cost: each
-lot's original quantity grows, its cost stays, its unit cost falls. Shares are cut to 1e-10; the rest goes to the lot with
+lot's original quantity grows, its cost stays, its unit cost falls. Shares are cut at the 15th significant digit of the largest lot once grown (DF-8; 1e-10 before); the rest goes to the lot with
 the most units (oldest, then lowest id, on a tie). With no lot held at D-1 the reward opens a lot of its own at cost 0 and
 an informational issue ``REWARD_NOT_MERGED_NO_OPEN_LOT`` says so, which leaves the analysis COMPLETE.
 
@@ -286,8 +286,9 @@ class TestFragmentsOfOneLot:
         assert sum(at_broker.values(), D("0")) == D("151"), at_broker
         larger, smaller = sorted(at_broker.values(), reverse=True)
         assert larger - D("100") > smaller - D("50"), "the larger fragment did not take the larger part"
-        # Each part cut to the quantity precision (1e-10), the larger fragment taking the rest
-        assert (larger, smaller) == (D("100.6666666667"), D("50.3333333333")), at_broker
+        # Each part cut at the 15th significant digit of the larger fragment once grown (101: 1E-12; DF-8, 1e-10 before),
+        # the larger fragment taking the rest
+        assert (larger, smaller) == (D("100.666666666667"), D("50.333333333333")), at_broker
         # The units at broker 2 took no part
         assert [fragment.quantity for fragment in result.active_fragments(lot_id=LOT_A) if fragment.broker_id == OTHER_BROKER] == [D("50")]
         lot = result.get_lot(LOT_A)
@@ -304,25 +305,26 @@ class TestFragmentsOfOneLot:
 
 class TestRounding:
     def test_thirds_add_up_and_the_largest_takes_the_rest(self):
-        """Lots of 100 (the oldest, lowest id) and 200 share 1 unit: 1/3 and 2/3 cut to 1e-10 lose 1e-10, which goes to
-        the 200 lot — the largest, though neither the oldest nor the lowest id."""
+        """Lots of 100 (the oldest, lowest id) and 200 share 1 unit: 1/3 and 2/3 cut at the 15th significant digit of the
+        largest lot once grown (201: 1E-12; DF-8, 1e-10 before) lose 1E-12, which goes to the 200 lot — the largest,
+        though neither the oldest nor the lowest id. Each lot keeps 15 significant digits, a quantity a sale can name."""
         result = _run([_buy(LOT_A, "100", "1", DAY_A), _buy(LOT_B, "200", "1", DAY_B), _reward(REWARD_ID, "1", "1", REWARD_DAY)])
         shares = _merges(result)
-        assert shares == {LOT_A: D("0.3333333333"), LOT_B: D("0.6666666667")}
+        assert shares == {LOT_A: D("0.333333333333"), LOT_B: D("0.666666666667")}
         assert sum(shares.values(), D("0")) == D("1")
-        assert (result.get_lot(LOT_A).original_quantity, result.get_lot(LOT_B).original_quantity) == (D("100.3333333333"), D("200.6666666667"))
+        assert (result.get_lot(LOT_A).original_quantity, result.get_lot(LOT_B).original_quantity) == (D("100.333333333333"), D("200.666666666667"))
 
     def test_on_a_tie_the_oldest_takes_the_rest_whatever_its_id(self):
-        """Three lots of 100: the oldest is lot 7, opened in 2023, with the highest id; it takes the 1e-10."""
+        """Three lots of 100: the oldest is lot 7, opened in 2023, with the highest id; it takes the 1E-12."""
         oldest = 7
         rows = [_buy(oldest, "100", "1", date(2023, 5, 1)), _buy(LOT_A, "100", "1", DAY_A), _buy(LOT_B, "100", "1", DAY_B), _reward(REWARD_ID, "1", "1", REWARD_DAY)]
         shares = _merges(_run(rows))
-        assert shares == {oldest: D("0.3333333334"), LOT_A: D("0.3333333333"), LOT_B: D("0.3333333333")}
+        assert shares == {oldest: D("0.333333333334"), LOT_A: D("0.333333333333"), LOT_B: D("0.333333333333")}
         assert sum(shares.values(), D("0")) == D("1")
 
     def test_on_a_tie_of_date_the_lowest_id_takes_the_rest(self):
         rows = [_buy(LOT_B, "100", "1", DAY_A), _buy(LOT_A, "100", "1", DAY_A), _buy(5, "100", "1", DAY_A), _reward(REWARD_ID, "1", "1", REWARD_DAY)]
-        assert _merges(_run(rows)) == {LOT_A: D("0.3333333334"), LOT_B: D("0.3333333333"), 5: D("0.3333333333")}
+        assert _merges(_run(rows)) == {LOT_A: D("0.333333333334"), LOT_B: D("0.333333333333"), 5: D("0.333333333333")}
 
 
 # =============================================================================

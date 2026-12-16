@@ -8,7 +8,7 @@ from decimal import Decimal
 from unittest.mock import MagicMock
 
 from backend.app.db.models import TransactionType
-from backend.app.services.financial_math.portfolio import daily_state as daily_state_module
+from backend.app.services.financial_math.portfolio import allocation_parts as allocation_parts_module
 from backend.app.services.financial_math.portfolio.daily_state import DailyStateBuilder
 from backend.app.services.financial_math.portfolio.derived_views import DerivedViewsBuilder
 from backend.app.services.financial_math.portfolio.models import ClassificationResult, ClassifiedTransaction, InTransitInterval, SplitRecord, UnrealizedSplit, ValuationSource
@@ -1672,7 +1672,7 @@ class TestClassificationSteps:
 
     @staticmethod
     def _step(first: str, through: str, weights: dict[str, str] | None):
-        return daily_state_module.ClassificationStep(
+        return allocation_parts_module.ClassificationStep(
             date=date.fromisoformat(first),
             through=date.fromisoformat(through),
             weights=None if weights is None else {key: Decimal(value) for key, value in weights.items()},

@@ -107,3 +107,43 @@ describe('BrimNoticeList — the «open an issue» link under a notice flagged r
         expect(screen.queryByTestId(LINK)).toBeNull();
     });
 });
+
+describe('BrimNoticeList — the evidence tables a plugin codes are shown in the user’s language (IP-10, L10c)', () => {
+    // The wizard's whole path for one table: the title by `title_code`, the columns by `header_codes`, the comment by `comment_code`
+    // with the notice's own figures. Proved against the real catalogue keys (never frozen wording): each shown text is the key's
+    // text and not the plugin's raw one.
+    it('shows the title, the plugin-written columns and the comment from the keys of their codes', () => {
+        const tr = get(t);
+        const title = tr('importWizard.evidenceTitles.bank_balance');
+        const column = tr('importWizard.evidenceColumns.balance');
+        expect(title, 'control: the title key exists').not.toBe('importWizard.evidenceTitles.bank_balance');
+        expect(column, 'control: the column key exists').not.toBe('importWizard.evidenceColumns.balance');
+
+        const withTable = {
+            ...notice('probe_with_table', {isin: 'IT0000000000', cash: '100.00', nominale: '100.00', nominale_row: 7, delta: '0', currency: 'EUR'}),
+            evidence: [{title: 'Saldo della banca', title_code: 'bank_balance', headers: ['Fonte', 'Riga del file'], header_codes: ['balance', ''], rows: [['x', 'y']], comment: 'RAW-COMMENT', comment_code: 'bundled_buy_par'}],
+        } as unknown as BrimNotice;
+        render(BrimNoticeList, {notices: [withTable]});
+
+        const item = itemOf('probe_with_table');
+        expect(within(item).getByTestId('brim-evidence-title').textContent).toContain(title);
+        const headerTexts = within(item)
+            .getAllByRole('columnheader')
+            .map((th) => th.textContent?.trim());
+        expect(headerTexts, 'the coded column is the key’s text, the file’s column stays as written').toEqual(expect.arrayContaining([column, 'Riga del file']));
+        const comment = within(item).getByTestId('brim-evidence-comment').textContent ?? '';
+        expect(comment).not.toContain('RAW-COMMENT');
+        expect(comment, 'worded by the table’s own comment_code, with the notice’s row').toContain('7');
+    });
+});
+
+describe('BrimNoticeList — a notice stored before IP-10 has no `name`: the user never sees a raw template', () => {
+    it('falls back to the plugin’s own sentence when the wording needs a value the context lacks', () => {
+        const old = {severity: 'warning', code: 'ca_account_maturity_unlinked', message: 'NEEDLE-old-context', evidence: [], context: {causale: 'PROBE', row: 3}} as unknown as BrimNotice;
+        render(BrimNoticeList, {notices: [old]});
+
+        const shown = screen.getByTestId('brim-notice-message').textContent ?? '';
+        expect(shown).not.toMatch(/[{}]/);
+        expect(shown).toContain('NEEDLE-old-context');
+    });
+});

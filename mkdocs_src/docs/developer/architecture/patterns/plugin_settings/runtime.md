@@ -125,8 +125,7 @@ The core adds it to the key of each cache of provider results, through `settings
 (`assets/core.py`, `fx/runtime.py`):
 
 - the search queries (`search_queries`);
-- the current values and histories (`asset_current_fetch`, `asset_history_fetch`) and the metadata
-  (`asset_metadata_fetch`);
+- the current values and histories (`asset_current_fetch`, `asset_history_fetch`);
 - the FX fetches (`fx_provider_responses`) and the FX supported currencies (`fx_provider_currencies`, keyed by the
   code alone for a provider without fields).
 

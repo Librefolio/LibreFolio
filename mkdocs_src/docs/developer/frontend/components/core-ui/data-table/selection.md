@@ -44,7 +44,15 @@ A right-click on a row, a finger's long press and the **⋮** open the same menu
 3. the table's own items: **Select** / **Deselect** (`context-menu-select`, on a row that can be selected), **Copy
    cell** (not from the ⋮) and **Copy row**.
 
-The copies read what the screen shows, privacy masks included (`rowCopyText.ts`).
+The copies read what the screen shows, privacy masks included (`rowCopyText.ts`). One exception: an element with
+`data-copy-text` gives that text instead of its own. A compact number of the transactions' tables carries its whole
+value there ([Compact table numbers](../../../i18n/numbers-and-dates.md#compact-table-numbers)), so every copy, **Copy N
+rows** included, keeps all its digits. The formatters never write the attribute while privacy masks the value.
+
+!!! example "A compact amount copied"
+
+    An amount of `0.02600996` shows *0.026* in its cell. **Copy cell** copies *0.02600996*, with the currency as the
+    cell writes it. With privacy on, the cell shows *•••* and the copy is *•••* too.
 
 | Input | Behaviour |
 |:--|:--|

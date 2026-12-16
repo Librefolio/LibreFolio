@@ -14,6 +14,7 @@ Esta sección contrapone riesgo y recompensa —cuánto osciló cada activo y qu
 - **Sharpe** — la rentabilidad obtenida por unidad de volatilidad → [Ratio de Sharpe](../../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)
 - **Beta** — con un índice de referencia: cuánto se movió el activo cuando lo hizo el índice de referencia → [Beta y rendimiento activo](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
 - **Correlación** — con un índice de referencia: con qué fuerza se movieron juntos los dos → [Selección del índice de referencia](../../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#interpretation)
+- **Diferencia**, **Tracking error** y **Ratio de información** — con un índice de referencia: cuánto terminó cada activo por encima o por debajo de él en el periodo, en puntos porcentuales; cuánto se alejaron los dos, en un año; y cuán regular fue esa brecha → [Beta y rendimiento activo](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
 - **Línea riesgo/rentabilidad** — con un índice de referencia: la línea discontinua trazada a través de él en el gráfico → [La línea riesgo/rentabilidad](../../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
 
 **Cómo leerla**

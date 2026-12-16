@@ -109,7 +109,7 @@ class TXValidationCode(StrEnum):
     """Centralized validation error codes for transaction operations.
 
     Frontend maps these to i18n keys via `transactions.errors.{code}`.
-    Exposed in GET /transactions/types → validation_codes.
+    Kept in ``VALIDATION_CODE_METADATA`` (the response of GET /transactions/types does not carry the list).
     """
 
     BALANCE_ASSET_NEGATIVE = "balanceAssetNegative"
@@ -127,8 +127,8 @@ class TXValidationCode(StrEnum):
     # J-60: a manual cost basis below 0 (0 stays allowed: a gift, the new shares of a split); on cost_basis_override,
     # no params.
     COST_BASIS_NEGATIVE = "costBasisNegative"
-    # C-97: a value over its column's limit, params {max}; the values of db/precision.decimal_limit_issue.
-    DECIMAL_PLACES_EXCEEDED = "decimalPlacesExceeded"
+    # C-97: a value over its column's limit, params {max}; the values of db/precision.decimal_limit_issue. The decimal
+    # places have no limit since DF-8 (15/12/2026), and their code «decimalPlacesExceeded» was removed.
     SIGNIFICANT_DIGITS_EXCEEDED = "significantDigitsExceeded"
     INTEGER_DIGITS_EXCEEDED = "integerDigitsExceeded"
     # N74 (R13-SEC7-3): a date after tomorrow by the server's calendar, params {max} (an ISO date). There is no first date since

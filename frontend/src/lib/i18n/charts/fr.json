@@ -16,7 +16,10 @@
       "fxRateDate": "change au {date}",
       "fxDaysBack": "({days}j avant)",
       "yearLabel": "{year}",
-      "staleBadge": "{days}j"
+      "staleBadge": "{days}j",
+      "perUnits": "{base, plural, =1 {par unité} one {pour # unité} many {pour # unités} other {pour # unités}}",
+      "amountsPerUnits": "Montants {base, plural, =1 {par unité} one {pour # unité} many {pour # unités} other {pour # unités}}",
+      "splitRatio": "rapport"
     },
     "resolution": {
       "weekly": "Hebdomadaire",
@@ -34,7 +37,13 @@
     "viewGroup": "Valeurs",
     "viewAbsoluteShort": "Abs",
     "viewPercentageShort": "%",
-    "previewAverage": "Moyenne"
+    "previewAverage": "Moyenne",
+    "timeline": {
+      "today": "aujourd'hui",
+      "zoomOut": "Éloigner",
+      "zoomIn": "Rapprocher",
+      "zoomAll": "Tout"
+    }
   },
   "chartSettings": {
     "title": "Paramètres du Graphique",

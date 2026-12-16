@@ -6,8 +6,9 @@
  * Plain module: the option builder takes its colours from the caller, who reads them from the roles at each draw.
  */
 import type {EChartsOption} from 'echarts';
-import type {ProfileStep, ProfileVoice} from './profileStore';
-import {chartNumber} from './profileTabState';
+import type {MarkWho, TimelineLane, TimelineTip} from '$lib/components/charts/timelineLanes';
+import type {ProfileStep, ProfileVoice, ProfileVoices} from './profileStore';
+import {chartNumber, type PagePeriod} from './profileTabState';
 
 /** The shapes whose values the chart draws. */
 const CHARTED = new Set(['number', 'percentage', 'amount']);
@@ -95,4 +96,62 @@ export function buildHistoryOption(points: readonly HistoryPoint[], colors: Hist
             },
         ],
     } as EChartsOption;
+}
+
+// =============================================================================
+// The classification's timeline (PF-T2, plan PF)
+// =============================================================================
+
+/** The words the lanes carry, already translated and formatted by the caller. */
+export interface CompositionLaneText {
+    geography: string;
+    sector: string;
+    /** The tooltip row's label: «Who wrote it». */
+    whoLabel: string;
+    /** A day as the profile writes it. */
+    day: (iso: string) => string;
+    /** The name of who wrote a version: a source's name, «written by you», «before the profile». */
+    who: (source: string) => string;
+}
+
+/** Who wrote a version, for the mark's tone: a hand (`user`), the value from before the profile (`legacy`), else a source. */
+function whoOf(source: string): MarkWho {
+    if (source === 'user') return 'hand';
+    if (source === 'legacy') return 'before';
+    return 'source';
+}
+
+/**
+ * The lanes of the classification's timeline: one for the countries, one for the sectors, a mark for each version the
+ * stepper offers (`days`: a version merged into a newer one of the same «dati al» has no mark of its own, as it has no
+ * stop of its own). Marks go from the oldest to the newest, as the chart groups them in that order.
+ */
+export function compositionLanes(voices: ProfileVoices, days: readonly string[], text: CompositionLaneText): TimelineLane[] {
+    const offered = new Set(days);
+    const lane = (id: 'geography' | 'sector', label: string): TimelineLane => ({
+        id,
+        label,
+        marks: (voices[id] ?? [])
+            .filter((step) => offered.has(step.date))
+            .map((step) => {
+                const tip: TimelineTip = {title: text.day(step.date), rows: [[text.whoLabel, text.who(step.source)]]};
+                return {day: step.date, who: whoOf(step.source), pickable: true, tip};
+            })
+            .sort((a, b) => a.day.localeCompare(b.day)),
+    });
+    return [lane('geography', text.geography), lane('sector', text.sector)];
+}
+
+/**
+ * The axis of the classification's timeline: the page's period, widened where a version lies outside it, never cut. For
+ * «Tutti» it opens on the oldest version (the period's own start is «the beginning of time»); with no period, on the
+ * versions alone. `days` may come in any order.
+ */
+export function compositionAxis(days: readonly string[], period?: PagePeriod): {start: string; end: string} {
+    const sorted = [...days].sort();
+    const first = sorted[0];
+    const last = sorted.at(-1);
+    const from = (period && !period.all ? period.start : first) ?? '';
+    const to = period?.end ?? last ?? '';
+    return {start: first && first < from ? first : from, end: last && last > to ? last : to};
 }

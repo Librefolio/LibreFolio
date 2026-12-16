@@ -16,7 +16,10 @@
       "fxRateDate": "fx @ {date}",
       "fxDaysBack": "({days}d back)",
       "yearLabel": "{year}",
-      "staleBadge": "{days}d"
+      "staleBadge": "{days}d",
+      "perUnits": "{base, plural, =1 {per unit} other {per # units}}",
+      "amountsPerUnits": "Amounts {base, plural, =1 {per unit} other {per # units}}",
+      "splitRatio": "ratio"
     },
     "resolution": {
       "weekly": "Weekly",
@@ -34,7 +37,13 @@
     "viewGroup": "Values",
     "viewAbsoluteShort": "Abs",
     "viewPercentageShort": "%",
-    "previewAverage": "Average"
+    "previewAverage": "Average",
+    "timeline": {
+      "today": "today",
+      "zoomOut": "Zoom out",
+      "zoomIn": "Zoom in",
+      "zoomAll": "All"
+    }
   },
   "chartSettings": {
     "title": "Chart Settings",

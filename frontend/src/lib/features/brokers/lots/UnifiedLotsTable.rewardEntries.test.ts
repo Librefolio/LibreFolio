@@ -17,7 +17,7 @@ import type {z} from 'zod';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {schemas} from '$lib/api';
 import {_} from '$lib/i18n';
-import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+import {formatCompactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import UnifiedLotsTable from './UnifiedLotsTable.svelte';
@@ -105,7 +105,8 @@ describe('the rewards that entered a lot', () => {
         await open(1);
         const cells = [...rowOf('reward-entry:1:91').querySelectorAll('td')].map((td) => (td.textContent ?? '').trim());
         expect(cells.filter((text) => text !== '')).toHaveLength(1);
-        expect(rowOf('reward-entry:1:91').textContent).not.toContain(formatCurrencyAmountPlain(30, CURRENCY, {showSign: true}));
+        // Whitespace collapsed on both sides: the HTML amount of a lot row leaves two spaces before a currency without a flag.
+        expect((rowOf('reward-entry:1:91').textContent ?? '').replace(/\s+/g, ' ')).not.toContain(formatCompactCurrencyAmountPlain('30', CURRENCY, {showSign: true}));
     });
 
     it('an open lot keeps its rewards under it when the table is sorted, in both directions', async () => {
@@ -119,9 +120,9 @@ describe('the rewards that entered a lot', () => {
 
     it('is not a lot: no checkbox, a click selects nothing, and the totals count the lots once', async () => {
         const {onSelectionChange} = mount();
-        const total = () => (screen.getByTestId('dt-footer-total-pnl').textContent ?? '').trim();
+        const total = () => (screen.getByTestId('dt-footer-total-pnl').textContent ?? '').replace(/\s+/g, ' ').trim();
         const before = total();
-        expect(before).toBe(formatCurrencyAmountPlain(90, CURRENCY, {showSign: true}));
+        expect(before).toBe(formatCompactCurrencyAmountPlain('90', CURRENCY, {showSign: true}));
         await open(1);
         expect(screen.queryByTestId('dt-row-checkbox-reward-entry:1:91')).toBeNull();
         onSelectionChange.mockClear();

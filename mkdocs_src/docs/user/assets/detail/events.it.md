@@ -20,7 +20,7 @@ I codici tra parentesi sono quelli previsti da un'[importazione CSV](data-editor
 
 ## 📈 Eventi sul grafico
 
-In modalità **Prices**, gli eventi appaiono come marcatori sul [grafico dei prezzi](chart.md), ciascun tipo con la propria forma: un triangolo per un dividendo, un rombo per l'interesse, un quadrato per una rettifica prezzo, un quadrato arrotondato per la scadenza, una freccia per uno split. Passa il puntatore su un marcatore per vederne data, tipo, importo e note.
+In modalità **Prices**, gli eventi appaiono come marcatori sul [grafico dei prezzi](chart.md), ciascun tipo con la propria forma: un triangolo per un dividendo, un rombo per l'interesse, un quadrato per una rettifica prezzo, un quadrato arrotondato per la scadenza, una freccia per uno split. Passa il puntatore su un marcatore per vederne data, tipo, importo e note. L'importo dice per quante unità è quotato il prezzo e, se più eventi cadono nello stesso giorno, un solo suggerimento li elenca tutti.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="assets" data-name="detail-events" alt="Grafico dell'asset con un marcatore di evento sotto il puntatore">

@@ -827,7 +827,7 @@ class TestAssetIncomeAllocation:
     def test_no_eligible_lots_becomes_orphan_income(self):
         result = _run(
             [_buy(1, "10", "100", dt="2025-01-01"), _sell(2, "10", "120", dt="2025-01-05")],
-            economic_events=[_income(90, "DIVIDEND", "50", dt="2025-01-20")],
+            economic_events=[_income(90, "DIVIDEND", "50", dt="2025-04-20")],
             target_currency="EUR",
         )
         assert _lot_income(result, 1) == _d("0")
@@ -1102,13 +1102,13 @@ class TestFeeTaxAllocation:
         assert tax_groups[0].rule == "PREVIOUS_DAY_INCOME"
 
     def test_tax_orphan_when_taxed_income_is_orphan(self):
-        # Dividend after the lot is closed -> income orphan; the same-day TAX follows it -> tax orphan
+        # Dividend more than 90 days after the lot is closed -> income orphan; the same-day TAX follows it -> tax orphan
         # (no fall-through to trades, no mixed allocated/orphan, §4.2).
         result = _run(
             [_buy(1, "10", "100", dt="2025-01-01"), _sell(2, "10", "120", dt="2025-01-05")],
             economic_events=[
-                _income(80, "DIVIDEND", "50", dt="2025-01-20"),
-                _tax(90, "-10", dt="2025-01-20"),
+                _income(80, "DIVIDEND", "50", dt="2025-04-20"),
+                _tax(90, "-10", dt="2025-04-20"),
             ],
             target_currency="EUR",
         )
@@ -1283,7 +1283,7 @@ class TestAnalysisStatus:
         # Isolable economic issue (orphan income) must not invalidate the replay.
         result = _run(
             [_buy(1, "10", "100", dt="2025-01-01"), _sell(2, "10", "120", dt="2025-01-05")],
-            economic_events=[_income(90, "DIVIDEND", "50", dt="2025-01-20")],
+            economic_events=[_income(90, "DIVIDEND", "50", dt="2025-04-20")],
             target_currency="EUR",
         )
         assert "ASSET_INCOME_NO_ELIGIBLE_LOTS" in _issue_codes(result)
@@ -1348,7 +1348,7 @@ class TestEconomicConservation:
         assert _lot_taxes(result, 2) == _d("5")
 
     def test_conservation_holds_with_orphans(self):
-        # b1 position fully closed before its dividend+fee -> both orphan; b2 stays open.
+        # b1 position fully closed more than 90 days before its dividend+fee -> both orphan; b2 stays open.
         result = _run(
             [
                 _buy(1, "10", "100", dt="2025-01-01", broker_id=1),
@@ -1356,9 +1356,9 @@ class TestEconomicConservation:
                 _buy(3, "10", "100", dt="2025-01-01", broker_id=2),
             ],
             economic_events=[
-                _income(90, "DIVIDEND", "50", dt="2025-01-20", broker_id=1),
-                _income(91, "DIVIDEND", "30", dt="2025-01-20", broker_id=2),
-                _fee(92, "-7", dt="2025-01-20", broker_id=1),
+                _income(90, "DIVIDEND", "50", dt="2025-04-20", broker_id=1),
+                _income(91, "DIVIDEND", "30", dt="2025-04-20", broker_id=2),
+                _fee(92, "-7", dt="2025-04-20", broker_id=1),
             ],
             target_currency="EUR",
         )

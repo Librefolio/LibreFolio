@@ -60,7 +60,6 @@ re-derive the list, grep `get_ttl_cache(` under `backend/app`.
 | `search_queries` | 500 | 15 min | `assets/core.py` — query → results |
 | `asset_history_fetch` | 500 | 15 min | `assets/core.py` |
 | `asset_current_fetch` | 5000 | 2 min, or the provider's `current_min_refresh_seconds` | `assets/core.py` |
-| `asset_metadata_fetch` | 200 | 30 min | `assets/core.py` |
 | `fx_provider_responses` | 200 | 5 min | `fx/sync.py` |
 | `fx_provider_currencies` | 32 | 24 h | `fx/catalog.py` — supported currencies per FX provider, for `GET /fx/providers` |
 | `portfolio_blob` | 30 | 24 h | `financial_math/portfolio/engine.py` |
