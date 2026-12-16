@@ -10,6 +10,8 @@ An **enricher** is a source that reads an asset's profile from a website or a pu
 | ESMA (FIRDS) | Any instrument traded on a European market, from the official register of the European Securities and Markets Authority: the issuer's LEI and the legal form; for a bond its maturity, the type of coupon, a fixed coupon and whether a State guarantees it; for a fund whether it accumulates or distributes. It comes after the other sources, filling what they leave empty |
 | [CoinGecko](../../providers/coingecko.md#profile) | Cryptocurrencies only: description, website, inception date (the day of the first block), market capitalisation, categories. It needs the instance's CoinGecko API key |
 
+The data belongs to its sources and stays under their terms of use: LibreFolio reads it for the personal use of the people on your instance.
+
 An asset can have several enrichers, **in order**: the order is their priority. For each item, the first enricher in
 the list that gives a value wins it; if that source does not answer, the item goes to the next one.
 

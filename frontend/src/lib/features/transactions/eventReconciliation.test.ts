@@ -32,13 +32,15 @@
  * Expected. Red before the cure, by absence: `eventReconciliation.ts` does not exist, so the file fails to load.
  * Registered in `scripts/test_runner/_frontend_utility.py` (Vitest list of `front_utility_unit`, action `core-unit`).
  */
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {SERVER_TYPES_ANSWER} from '$test/serverEventTypes';
 
 const mocks = vi.hoisted(() => ({
     api: {
         event_reconciliation_api_v1_transactions_event_reconciliation_get: vi.fn(),
         commit_transactions_api_v1_transactions_commit_post: vi.fn(),
         upsert_events_bulk_api_v1_assets_events_post: vi.fn(),
+        get_transaction_types_api_v1_transactions_types_get: vi.fn(),
     },
 }));
 vi.mock('$lib/api', () => ({zodiosApi: mocks.api}));
@@ -47,6 +49,8 @@ vi.mock('$lib/stores/app/toastStore.svelte', () => ({
 }));
 
 import {createMissingEvents, eventTypesOfRow, eventTypeToShow, eventValueHtml, linkChosenEvent, linkReconciliation, linkUpdates, loadEventReconciliation, plainEventAmount, suggestedEventAmount, uniqueRows, type ReconciliationRow} from './eventReconciliation';
+
+import {ensureTypesLoaded} from './transactionTypeStore';
 
 const listCall = mocks.api.event_reconciliation_api_v1_transactions_event_reconciliation_get;
 const commitCall = mocks.api.commit_transactions_api_v1_transactions_commit_post;
@@ -79,6 +83,12 @@ function row(transactionId: number, status: ReconciliationRow['status'], candida
         quoteBaseQuantity: 1,
     };
 }
+
+// The event types a row can take are the server's table, loaded once as the window that uses them loads it.
+beforeAll(async () => {
+    mocks.api.get_transaction_types_api_v1_transactions_types_get.mockResolvedValue(structuredClone(SERVER_TYPES_ANSWER));
+    await ensureTypesLoaded();
+});
 
 beforeEach(() => {
     listCall.mockReset();
@@ -423,15 +433,16 @@ describe('the event a row misses (FB-19)', () => {
         expect([only.amount, only.currency, only.quantity]).toEqual(['0', null, '5']);
     });
 
-    it('eventTypesOfRow: one type for a dividend or an interest, a split or a price adjustment for an adjustment', () => {
+    it('eventTypesOfRow: the server table read for the row — a dividend, an interest or a maturity settlement, a split or a price adjustment', () => {
         expect(eventTypesOfRow(own('DIVIDEND'))).toEqual(['DIVIDEND']);
-        expect(eventTypesOfRow(own('INTEREST'))).toEqual(['INTEREST']);
+        expect(eventTypesOfRow(own('INTEREST'))).toEqual(['INTEREST', 'MATURITY_SETTLEMENT']);
         expect(eventTypesOfRow(own('ADJUSTMENT'))).toEqual(['SPLIT', 'PRICE_ADJUSTMENT']);
     });
 
     it('eventTypeToShow: the type the server found, else the one the transaction asks for, null for an adjustment with no event', () => {
         expect(eventTypeToShow(own('ADJUSTMENT', {candidates: [{id: 1, date: '2025-03-04', type: 'SPLIT', value: '2', currency: 'USD', isAuto: false}]}))).toBe('SPLIT');
-        expect(eventTypeToShow(own('INTEREST'))).toBe('INTEREST');
+        expect(eventTypeToShow(own('DIVIDEND'))).toBe('DIVIDEND');
+        expect(eventTypeToShow(own('INTEREST')), 'an interest may become a maturity settlement too').toBeNull();
         expect(eventTypeToShow(own('ADJUSTMENT'))).toBeNull();
     });
 

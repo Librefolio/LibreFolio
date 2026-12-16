@@ -10,7 +10,7 @@
     back. On confirm, `onforget(ids)`. The rows chosen are the table's selection panel (77 SEL-D): the bar at the top,
     «Dimentica» with the number of rows it takes, the dock when the top leaves the view.
   - «Correggi» of one row (its menu, PF-M2), where the host gives `oncorrect`: the window of one voice.
-  - The server pages by twenty: the pager is the table's balloon (`DataTablePagination` on the server's total, under the
+  - The server pages them, at the size each answer says (`pageSize`): the pager is the table's balloon (`DataTablePagination` on the server's total, under the
     actions in the dock), its range on `profile-changes-pager` (`data-from`, `data-to`, `data-total`); it asks the host
     for another page (`onpage`).
   - A distribution lists in «Prima» and «Dopo» only its entries that moved (87 B3, `profileChanges.mapEntry`). A host
@@ -42,8 +42,6 @@
     import type {ProfileStep, ProfileVoice} from './profileStore';
     import {formatProfileDay, formatProfileValue, profileAlignText, profileValueCopy, type ProfileFormatContext} from './profileTabState';
 
-    /** The server's page of changes (`CHANGES_PAGE_SIZE`). */
-    const PAGE_SIZE = 20;
     /** The columns beside the two values, in pixels: the day, the voice, who wrote it, and the checkbox with the actions (their
      *  header is a word, longer in some languages). */
     const WHEN_WIDTH = 105;
@@ -63,6 +61,8 @@
         /** How many changes there are in all, and the page shown (0 first). */
         total: number;
         page: number;
+        /** The server's page size, as the answer says it (CF-2); 0 before the first read. */
+        pageSize: number;
         /** The enrichers' declared names and icons, by code. */
         sources?: Record<string, ProfileSource>;
         /** The «Dato» column: the panel shows it, the window of one voice does not. */
@@ -83,7 +83,7 @@
         mapSteps?: (key: string) => Promise<ProfileStep[]>;
     }
 
-    let {rows, voices, total, page, sources = {}, showVoice = false, busy = false, storageKey, onforget, oncorrect, onpage, chosenId = null, onchoose, mapSteps}: Props = $props();
+    let {rows, voices, total, page, pageSize, sources = {}, showVoice = false, busy = false, storageKey, onforget, oncorrect, onpage, chosenId = null, onchoose, mapSteps}: Props = $props();
 
     /** The changes whose chart is open under their row. */
     let charts = $state<Record<number, boolean>>({});
@@ -272,16 +272,18 @@
         }
     }
 
-    const from = $derived(total === 0 ? 0 : page * PAGE_SIZE + 1);
-    const to = $derived(Math.min(total, page * PAGE_SIZE + rows.length));
-    const last = $derived(Math.max(0, Math.ceil(total / PAGE_SIZE) - 1));
+    /** The server's page of changes, as each answer says it (CF-2); nothing read yet: the rows themselves. */
+    const size = $derived(pageSize || rows.length || 1);
+    const from = $derived(total === 0 ? 0 : page * size + 1);
+    const to = $derived(Math.min(total, page * size + rows.length));
+    const last = $derived(Math.max(0, Math.ceil(total / size) - 1));
 </script>
 
 <div bind:clientWidth={width} class="flex flex-col gap-2 text-lf-primary" data-testid="profile-changes-table" data-layout={compact ? 'compact' : 'columns'} data-chosen={chosenId ?? ''} data-busy={busy || forgetting ? 'true' : 'false'} aria-busy={busy || forgetting}>
     {#snippet pager(docked: boolean)}
         <!-- The table's balloon on the server's pages; its range on stable handles. -->
         <div class="contents" data-testid="profile-changes-pager" data-from={from} data-to={to} data-total={total} data-page={page}>
-            <DataTablePagination pageIndex={page} pageSize={PAGE_SIZE} totalItems={total} pageSizeOptions={[PAGE_SIZE]} {docked} onPageChange={(next) => !busy && onpage(next)} onPageSizeChange={() => {}} />
+            <DataTablePagination pageIndex={page} pageSize={size} totalItems={total} pageSizeOptions={[size]} {docked} onPageChange={(next) => !busy && onpage(next)} onPageSizeChange={() => {}} />
         </div>
     {/snippet}
     {#snippet chartUnder(row: ProfileChange)}

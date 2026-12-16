@@ -99,7 +99,7 @@ Ce qui diffère du Tableau de bord :
 - **L'actif** — une pastille (verte si actif, rouge si archivé), son nom, son type et sa devise, un badge **⇄ Transactions** avec leur nombre lorsqu'il en a, et son badge du fournisseur (ou **✏️ Manuel**). Lorsque l'actif a une page web — celle que vous lui avez définie, ou à défaut celle du fournisseur —, le badge du fournisseur affiche ↗ et l'ouvre dans un nouvel onglet.
 - **‹ n/N ›** — l'actif précédent ou suivant, en conservant les mêmes dates (voir l'encadré ci-dessous).
 - Sur un téléphone, ← et ‹ n/N › partagent la ligne du haut, le nom occupe la suivante et les badges suivent.
-- **Plage de dates** et **Convertir en** — la période et la devise du [graphique](chart.md).
+- **Plage de dates** et **Convertir en** — la période et la devise du [graphique](chart.md). Survolez la variation à côté du prix pour voir le jour d'où elle part.
 - **Export IA** — copie les données de l'actif pour un assistant IA ([Export IA d'un actif](../../ai-export/asset.md)).
 - **Modifier** (✏️) — ouvre le formulaire de l'actif ([Créer & Modifier](../create-edit/index.md)).
 - **Synchroniser** (🔄) — télécharge les derniers prix, avec ceux des actifs comparés et les taux de change dont le graphique a besoin ; il affiche **Recalculer** pour un investissement programmé. Indisponible pour un actif sans fournisseur ou pour un actif archivé.

@@ -19,7 +19,7 @@ Test Suite: reading and forgetting the asset profile through the routes (project
 3. ``DELETE /assets/profile`` (body: ``[{asset_id, update_ids, as_of}]``): all or nothing over the whole request. An id
    that is not a row of that asset → 404 ``PROFILE_UPDATES_NOT_FOUND``; a row created after ``as_of`` → 409
    ``PROFILE_UPDATES_NEWER``; ``detail`` ``{error_code, message, asset_id, update_ids}``; nothing deleted from any item.
-   ``as_of`` missing → 422. Success: 200, ``results[].deleted_count`` and ``total_deleted``; the steps follow from the
+   ``as_of`` missing → 422. Success: 200, ``total_deleted``; the steps follow from the
    rows left. Every refusal is followed by the same ids in a valid request: deleted then, so «nothing deleted» is never
    the answer of a route that deletes nothing.
 
@@ -502,7 +502,8 @@ async def test_the_panel_keeps_of_a_volatile_voice_the_user_row_and_the_source_r
             ], page
             assert (page["total"], page["page"], page["page_size"]) == (4, 0, CHANGES_PAGE_SIZE), page
             user_row = next(change for change in page["items"] if change["id"] == yields[2])
-            assert (user_row["user_id"], user_row["read_on"]) == (user_id, YIELD_ROWS[2][2].isoformat()), f"the user row keeps its author: {user_row}"
+            username = (await client.get(f"{API_BASE}/auth/me", timeout=TIMEOUT)).json()["user"]["username"]
+            assert (user_row["user_name"], user_row["read_on"]) == (username, YIELD_ROWS[2][2].isoformat()), f"the user row keeps its author: {user_row}"
             print_success("volatile voice: the user's row and the source's after it; the others all")
         finally:
             await _delete_assets(client, [asset_id])
@@ -536,8 +537,7 @@ async def test_changes_of_one_voice_list_every_row_even_volatile(test_server):
 @pytest.mark.asyncio
 async def test_a_change_names_its_author_and_the_row_before_it(test_server):
     """Plan 68, E6a: a change written by hand names its author (``user_name``, the username, never the email); the
-    source row after it says who wrote the value before, and when (``previous_source``, ``previous_user_id``,
-    ``previous_user_name``, ``previous_read_on``, ``previous_source_date``); a voice's first row has none of them."""
+    source row after it says who wrote the value before, and when (``previous_source``, ``previous_user_name``, ``previous_read_on``, ``previous_source_date``); a voice's first row has none of them."""
     async with httpx.AsyncClient() as client:
         user_id = await _login(client)
         username = (await client.get(f"{API_BASE}/auth/me", timeout=TIMEOUT)).json()["user"]["username"]
@@ -549,11 +549,12 @@ async def test_a_change_names_its_author_and_the_row_before_it(test_server):
             items = {change["id"]: change for change in (await _query_one(client, _ask(asset_id, changes={})))["changes"]["items"]}
 
             by_hand, after = items[yields[2]], items[yields[3]]
-            assert (by_hand["user_id"], by_hand["user_name"]) == (user_id, username), f"the author by name: {by_hand}"
+            assert by_hand["user_name"] == username, f"the author by name: {by_hand}"
+            assert not {"user_id", "created_at", "previous_user_id"} & set(by_hand), f"off the wire: nobody reads them: {by_hand}"
             assert "@" not in str(by_hand["user_name"]), "never the email"
-            assert (after["user_name"], after["previous_source"], after["previous_user_id"], after["previous_user_name"], after["previous_read_on"]) == (None, USER, user_id, username, YIELD_ROWS[2][2].isoformat()), f"the row before it: {after}"
+            assert (after["user_name"], after["previous_source"], after["previous_user_name"], after["previous_read_on"]) == (None, USER, username, YIELD_ROWS[2][2].isoformat()), f"the row before it: {after}"
             first = items[ter_first]
-            assert [first[field] for field in ("previous_source", "previous_user_id", "previous_user_name", "previous_read_on", "previous_source_date")] == [None] * 5, f"a first row has no row before it: {first}"
+            assert [first[field] for field in ("previous_source", "previous_user_name", "previous_read_on", "previous_source_date")] == [None] * 4, f"a first row has no row before it: {first}"
         finally:
             await _delete_assets(client, [asset_id])
 
@@ -594,7 +595,7 @@ async def test_forget_the_last_row_and_the_previous_value_holds_again(test_serve
 
             assert resp.status_code == 200, f"DELETE /assets/profile: {resp.status_code} {resp.text}"
             body = resp.json()
-            assert [(result["asset_id"], result["deleted_count"]) for result in body["results"]] == [(asset_id, 1)] and body["total_deleted"] == 1, body
+            assert [result["asset_id"] for result in body["results"]] == [asset_id] and body["total_deleted"] == 1, body
             assert await _row_ids(asset_id) == {first}, "only the row forgotten is gone"
             result = await _query_one(client, _ask(asset_id, keys=["ter"]))
             assert _steps(result["voices"]["ter"]) == [(TER_A_DAY.isoformat(), RANGE_END.isoformat(), _stored("ter", TER_A), SOURCE, first)], f"the previous value holds again: {result}"

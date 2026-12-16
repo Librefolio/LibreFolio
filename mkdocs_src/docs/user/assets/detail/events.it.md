@@ -42,6 +42,8 @@ Una sincronizzazione aggiorna gli eventi del provider e non tocca mai i tuoi. Un
 
 **+ New event**, nel campo **Linked Event** di un dividendo, di un interesse o di una rettifica, crea un evento per l'asset della transazione e lo collega alla transazione. Non sovrascrive mai un evento: se l'asset ha già un evento di quel tipo in quella data, inserito a mano o da un provider di dati, non viene salvato nulla e la finestra mostra quello che c'è sotto *This event already exists*. Per ogni evento: il suo tipo, la data, l'importo e le note, da dove proviene e quante transazioni sono collegate ad esso. Poi scegli:
 
+La finestra propone solo gli eventi che quel tipo di transazione può collegare: un dividendo accetta un dividendo, un interesse accetta un interesse o una scadenza, una rettifica accetta un frazionamento o una rettifica prezzo.
+
 - **Use this** — collega quell'evento alla transazione e non cambia nient'altro.
 - **Edit this** — solo per un evento inserito a mano: la finestra diventa *Edit event for …*, compilata con i valori di quell'evento. Modifica ciò che ti serve e clicca **Save**: quello stesso evento viene aggiornato, anche per le transazioni già collegate ad esso, e questa transazione viene collegata ad esso.
 - **Cancel** — torna al modulo, con quanto hai digitato (il **Cancel** in basso chiude la finestra).

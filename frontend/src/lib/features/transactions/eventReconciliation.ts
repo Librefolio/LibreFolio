@@ -95,16 +95,17 @@ export async function loadEventReconciliation(filters: ReconciliationFilters = {
 }
 
 /**
- * The event types a row's event can have (FB-19): the one of its transaction's type, or, for an adjustment, a split or a
- * price adjustment — more than one means the user chooses when creating it.
+ * The event types a row's event can have (FB-19): the ones the server's table gives its transaction's type, a split or a price
+ * adjustment for an adjustment, an interest or a maturity settlement for an interest — more than one means the user
+ * chooses when creating it. The window reads the table before it lists the rows, so a listed row always has its types.
  */
 export function eventTypesOfRow(row: Pick<ReconciliationRow, 'type'>): readonly string[] {
-    return row.type === 'ADJUSTMENT' ? eventTypesForTx('ADJUSTMENT') : [row.type];
+    return eventTypesForTx(row.type);
 }
 
 /**
  * The event type to name on a row: the one the server found (the first candidate), else the one its transaction's type
- * asks for; `null` for an adjustment with no event yet, which may become a split or a price adjustment.
+ * asks for; `null` for a row with no event yet that may become one of several (an adjustment, an interest).
  */
 export function eventTypeToShow(row: Pick<ReconciliationRow, 'type' | 'candidates'>): string | null {
     if (row.candidates.length > 0) return row.candidates[0].type;

@@ -147,7 +147,6 @@ GET /api/v1/assets/provider/search/stream?q=Apple&providers=yfinance,justetf
 ```json
 {
   "query": "Apple",
-  "total_results": 5,
   "results": [
     {
       "identifier": "AAPL",
