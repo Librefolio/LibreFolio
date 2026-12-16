@@ -56,6 +56,7 @@ from backend.app.schemas.pac_allocator.rows import (
     TieBreakResult,
     WholeQuantityInstruction,
 )
+from backend.app.services.financial_math.weights import share_of
 from backend.app.services.pac_allocator.evaluation.economics import final_cash_by_cell
 from backend.app.services.pac_allocator.evaluation.limits import plan_reference, resolve_scenario_limits
 from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index, exact_scenario_fingerprint
@@ -308,7 +309,11 @@ def _exposure_rows_for_dimension(
     for asset in scenario.assets:
         target_weight = target_weight_by_asset.get(asset.asset_id, _EXACT_ZERO)
         final_value = final_value_by_asset.get(asset.asset_id, _EXACT_ZERO)
-        final_share = _EXACT_ZERO if zero_denominator else final_value / final_invested
+        # No share on a zero final invested value: every final weight of the dimension is then unavailable
+        # (zero_final_invested), and the 0 only keeps the sums below defined.
+        final_share = share_of(final_value, final_invested)
+        if final_share is None:
+            final_share = _EXACT_ZERO
 
         for exposure in asset.exposures:
             if exposure.dimension != dimension:
