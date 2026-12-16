@@ -692,6 +692,7 @@ class PortfolioSummaryMixin:
             pnl_change_1d_vs_nav_percent=day_change.vs_nav if day_change is not None else None,
             simple_roi_percent=simple_roi,
             allocation_by_type=_alloc_from_engine(alloc_type),
+            allocation_by_type_family=_alloc_from_engine(views.build_allocation_type_families()),
             allocation_by_sector=_alloc_from_engine(alloc_sector),
             allocation_by_geography=_alloc_from_engine(alloc_geo),
             allocation_by_asset=_asset_alloc_from_engine(alloc_asset),

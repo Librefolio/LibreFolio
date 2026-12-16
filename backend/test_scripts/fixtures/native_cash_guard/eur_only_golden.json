@@ -7241,6 +7241,36 @@
             "value": "1.86"
           }
         ],
+        "allocation_by_type_family": [
+          {
+            "amount": "11557.176000000",
+            "emoji": null,
+            "id": null,
+            "name": "Liquidity",
+            "value": "85.90"
+          },
+          {
+            "amount": "991.3198263386396526772793053",
+            "emoji": null,
+            "id": null,
+            "name": "ETF",
+            "value": "7.37"
+          },
+          {
+            "amount": "655.350000000000",
+            "emoji": null,
+            "id": null,
+            "name": "STOCK",
+            "value": "4.87"
+          },
+          {
+            "amount": "250.2500000",
+            "emoji": null,
+            "id": null,
+            "name": "HOLD",
+            "value": "1.86"
+          }
+        ],
         "book_value": {
           "amount": "13288.904000000",
           "code": "EUR"
@@ -7862,6 +7892,36 @@
         }
       ],
       "allocation_by_type": [
+        {
+          "amount": "11557.176000000",
+          "emoji": null,
+          "id": null,
+          "name": "Liquidity",
+          "value": "85.90"
+        },
+        {
+          "amount": "991.3198263386396526772793053",
+          "emoji": null,
+          "id": null,
+          "name": "ETF",
+          "value": "7.37"
+        },
+        {
+          "amount": "655.350000000000",
+          "emoji": null,
+          "id": null,
+          "name": "STOCK",
+          "value": "4.87"
+        },
+        {
+          "amount": "250.2500000",
+          "emoji": null,
+          "id": null,
+          "name": "HOLD",
+          "value": "1.86"
+        }
+      ],
+      "allocation_by_type_family": [
         {
           "amount": "11557.176000000",
           "emoji": null,
@@ -11210,6 +11270,36 @@
             "value": "1.89"
           }
         ],
+        "allocation_by_type_family": [
+          {
+            "amount": "11557.176000000",
+            "emoji": null,
+            "id": null,
+            "name": "Liquidity",
+            "value": "87.19"
+          },
+          {
+            "amount": "927.1963143224390173452145406",
+            "emoji": null,
+            "id": null,
+            "name": "ETF",
+            "value": "6.99"
+          },
+          {
+            "amount": "520.80000000",
+            "emoji": null,
+            "id": null,
+            "name": "STOCK",
+            "value": "3.93"
+          },
+          {
+            "amount": "250.2500000",
+            "emoji": null,
+            "id": null,
+            "name": "HOLD",
+            "value": "1.89"
+          }
+        ],
         "book_value": {
           "amount": "13288.904000000",
           "code": "EUR"
@@ -11781,6 +11871,36 @@
         }
       ],
       "allocation_by_type": [
+        {
+          "amount": "11557.176000000",
+          "emoji": null,
+          "id": null,
+          "name": "Liquidity",
+          "value": "87.19"
+        },
+        {
+          "amount": "927.1963143224390173452145406",
+          "emoji": null,
+          "id": null,
+          "name": "ETF",
+          "value": "6.99"
+        },
+        {
+          "amount": "520.80000000",
+          "emoji": null,
+          "id": null,
+          "name": "STOCK",
+          "value": "3.93"
+        },
+        {
+          "amount": "250.2500000",
+          "emoji": null,
+          "id": null,
+          "name": "HOLD",
+          "value": "1.89"
+        }
+      ],
+      "allocation_by_type_family": [
         {
           "amount": "11557.176000000",
           "emoji": null,

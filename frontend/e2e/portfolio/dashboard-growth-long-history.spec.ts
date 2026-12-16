@@ -48,7 +48,6 @@ function longHistoryReport(shape: Shape): Record<string, unknown> {
         date: dayAt(shape.firstDay, index * shape.everyDays),
         through: dayAt(shape.firstDay, index * shape.everyDays + shape.everyDays - 1),
         market_value: amount(30_000 + index),
-        broker_nav_value: amount(30_060 + index),
         nav_value: amount(30_060 + index),
         total_pnl: amount(1_500 + index),
         twrr: (index / 1e5).toFixed(6),

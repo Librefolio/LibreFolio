@@ -12,6 +12,7 @@ from typing import Any, Optional
 from pydantic import field_validator
 from sqlalchemy import (
     Column,
+    Enum,
     ForeignKey,
     Index,
     Integer,
@@ -78,20 +79,20 @@ class Transaction(SQLModel, table=True):
         description="Asset ID, NULL for pure cash transactions",
     )
 
-    type: TransactionType = Field(nullable=False)
+    type: TransactionType = Field(sa_type=Enum(TransactionType, length=32), nullable=False)  # VARCHAR(32), as 001 declares it
     date: date_type = Field(nullable=False, description="Trade date: the day the operation was made")
 
     # Signed values: + in, - out. Default 0, NOT NULL for SUM calculations
     quantity: Decimal = Field(
         default=Decimal("0"),
-        sa_column=Column(RealDecimal(22, 10), nullable=False, default=0),
+        sa_column=Column(RealDecimal(22, 10), nullable=False, default=0, server_default=text("0")),
         description="Asset quantity delta (+ in, - out)",
     )
     amount: Decimal = Field(
         default=Decimal("0"),
         # W-B60: a REAL read back as the decimal written; a plain Numeric read it through '%.6f', the double's noise
         # in the decimals from about 11 integer digits (123456789012.345 read 123456789012.345001). Same DDL.
-        sa_column=Column(RealDecimal(18, 6), nullable=False, default=0),
+        sa_column=Column(RealDecimal(18, 6), nullable=False, default=0, server_default=text("0")),
         description="Cash amount delta (+ in, - out)",
     )
     currency: Optional[str] = Field(default=None, max_length=3, description="ISO 4217 currency code, required if amount != 0")

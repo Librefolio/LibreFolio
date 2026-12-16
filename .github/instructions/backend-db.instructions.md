@@ -25,7 +25,7 @@ exactly. **Table names are plural** — a lookup for `asset` or `transaction` fi
 | `BrokerUserAccess` | `broker_user_access` | broker_id, user_id, role, share_percentage |
 | `Asset` | `assets` | display_name, currency, asset_type, **is_benchmark**, quote_base_quantity, active, user_url, identifier_* (one column per `IdentifierType`) |
 | `Transaction` | `transactions` | broker_id, asset_id, type, date, quantity, **amount**, currency, related_transaction_id (pairs), parent_transaction_id (a FEE or TAX to its parent, one-way), tags, cost_basis_override, cost_basis_currency, asset_event_id |
-| `PriceHistory` | `price_history` | asset_id, date, open, high, low, close, volume, adjusted_close, currency, source_plugin_key, fetched_at |
+| `PriceHistory` | `price_history` | asset_id, date, open, high, low, close, volume, currency, source_plugin_key, fetched_at |
 | `AssetEvent` | `asset_events` | asset_id, date, type, value, currency, provider_assignment_id, notes |
 | `FxRate` | `fx_rates` | base, quote, date, rate, **source** |
 | `FxConversionRoute` | `fx_conversion_routes` | base, quote, priority, chain_steps |
@@ -79,6 +79,11 @@ zero silently** — hence the dedicated coverage test.
   `mkdocs_src/docs/developer/architecture/database/column_types.md#timestamps` «Timestamps»
 - **Daily-point policy**: one record per day for prices and FX rates
 - **Foreign keys**: enforced with `PRAGMA foreign_keys=ON`
+- **Models = migrations**: every real install is created by the migrations, so a model declares what they create:
+  the declared type (an enum with `sa_type=Enum(X, length=…)`), `ON DELETE` (`Field(foreign_key=…, ondelete=…)`), every
+  CHECK, and the server default (`sa_column_kwargs={"server_default": text("0")}`). The test suites build their
+  databases with `create_all`: a drift tests them against a schema no install has. `db models-match-migrations`
+  compares every table both ways and goes red on any drift
 - **Currency validation**: via `Currency.validate_code()` from schemas
 
 ## Alembic Migrations

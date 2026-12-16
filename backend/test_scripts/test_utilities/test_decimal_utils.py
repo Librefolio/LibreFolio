@@ -15,7 +15,7 @@ from backend.app.utils.decimal_utils import parse_decimal_value
 def test_get_model_column_precision_price_history():
     """Test getting precision from PriceHistory columns."""
     # C-97a: the price columns are RealDecimal(24, 12): a PEPE close of 0.0000034573 keeps its digits
-    for column in ["open", "high", "low", "close", "adjusted_close"]:
+    for column in ["open", "high", "low", "close"]:
         precision, scale = get_model_column_precision(PriceHistory, column)
         assert precision == 24, f"{column}: expected precision 24, got {precision}"
         assert scale == 12, f"{column}: expected scale 12, got {scale}"

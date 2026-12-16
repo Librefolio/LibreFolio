@@ -955,7 +955,7 @@ class TestPortfolioReportEndpoint:
         assert Decimal(by_date["2025-07-10"]["dividend"]["amount"]) == Decimal("40")
         assert Decimal(by_date["2025-07-10"]["interest"]["amount"]) == Decimal("0")
         assert Decimal(by_date["2025-07-20"]["interest"]["amount"]) == Decimal("5")
-        assert on_report["income_history"]["missing_fx_pairs"] == []
+        assert "missing_fx_pairs" not in on_report["income_history"], "the raw pairs are off the wire (CF-5b): the issues say them"
 
         total = sum((Decimal(p["dividend"]["amount"]) + Decimal(p["interest"]["amount"]) for p in points), Decimal("0"))
         assert total == Decimal("45"), f"40 + 5 = 45, got {total}"
@@ -1216,7 +1216,7 @@ class TestLotsAnalysisEndpoint:
             assert Decimal(closed_segments[0]["quantity"]) == Decimal("10")
 
             # Sections not requested must be absent (None), matching the include_* pattern.
-            assert data["methods"]["FIFO"]["custody_history"] is None
+            assert data["methods"]["FIFO"]["lot_events"] is None
             assert data["methods"]["FIFO"]["value_history"] is None
             assert data["broker_wac_history"] is None
         print_success("LOT_SUMMARY + GANTT_TOPOLOGY correct, other sections omitted")
@@ -1332,13 +1332,14 @@ class TestLotsAnalysisEndpoint:
             assert Decimal(data["methods"]["FIFO"]["return_history"][0]["total_return"]) == Decimal("0")
             assert Decimal(data["methods"]["FIFO"]["return_history"][1]["total_return"]) == Decimal("0.1")
             assert Decimal(data["methods"]["FIFO"]["return_history"][1]["relative_return"]) == Decimal("0.1")
-            assert data["methods"]["FIFO"]["return_history"][1]["reference_price_source"] == "exact"
+            assert "reference_price_source" not in data["methods"]["FIFO"]["return_history"][1], "off the wire (CF-5b)"
             assert Decimal(data["methods"]["FIFO"]["lots"][0]["relative_return"]) == Decimal("0.1")
         print_success("Plain BUY return history populated")
 
-    async def test_performance_history_contract(self, test_server):
-        """PERFORMANCE_HISTORY returns asset-wide ROI/TWRR payload."""
-        print_section("Lots Analysis: performance history contract")
+    async def test_an_analysis_without_a_reader_is_refused(self, test_server):
+        """CUSTODY_HISTORY, PRICE_HISTORY and PERFORMANCE_HISTORY have no reader: the request refuses each with 422, alone
+        or beside a kept analysis, and the kept analysis still answers alone (CF-5b, part B)."""
+        print_section("Lots Analysis: analyses without a reader refused")
         async with httpx.AsyncClient() as client:
             await create_test_user(client)
             broker_id = await create_broker(client)
@@ -1350,41 +1351,19 @@ class TestLotsAnalysisEndpoint:
                     {"broker_id": broker_id, "asset_id": asset_id, "type": "BUY", "date": "2026-01-10", "quantity": "10", "cash": {"code": "EUR", "amount": "-1000"}},
                 ],
             )
-            price_resp = await client.post(
-                f"{API_BASE}/assets/prices",
-                json=[
-                    {
-                        "asset_id": asset_id,
-                        "prices": [
-                            {"date": "2026-01-10", "close": "100.00", "currency": "EUR"},
-                            {"date": "2026-01-11", "close": "110.00", "currency": "EUR"},
-                        ],
-                    }
-                ],
-                timeout=TIMEOUT,
-            )
-            assert price_resp.status_code == 200, f"Price upsert failed: {price_resp.status_code}: {price_resp.text}"
+            refused = {}
+            for analysis in ("CUSTODY_HISTORY", "PRICE_HISTORY", "PERFORMANCE_HISTORY"):
+                for requested in ([analysis], ["EVENT_HISTORY", analysis]):
+                    resp = await client.post(f"{API_BASE}/portfolio/lots/analysis", json={"asset_id": asset_id, "requested_analyses": requested}, timeout=TIMEOUT)
+                    refused[tuple(requested)] = resp.status_code
+            kept = await client.post(f"{API_BASE}/portfolio/lots/analysis", json={"asset_id": asset_id, "requested_analyses": ["EVENT_HISTORY"]}, timeout=TIMEOUT)
 
-            resp = await client.post(
-                f"{API_BASE}/portfolio/lots/analysis",
-                json={"asset_id": asset_id, "requested_analyses": ["PERFORMANCE_HISTORY"], "date_range": {"end": "2026-01-11"}},
-                timeout=TIMEOUT,
-            )
-            assert resp.status_code == 200, resp.text
-            data = resp.json()
-
-            # J5-5 (steps, contract MF-P4b §1.3): a row holds from `date` to `through`, and the answer carries the `range` the rows lie in.
-            # 10 Jan (ROI 0, no TWRR yet) and 11 Jan (ROI and TWRR 0.1) are different figures, so they are two steps of one day each.
-            assert data["range"] == {"start": "2026-01-10", "end": "2026-01-11"}
-            assert data["methods"]["FIFO"]["performance_history"] is not None
-            assert len(data["methods"]["FIFO"]["performance_history"]) == 2
-            assert set(data["methods"]["FIFO"]["performance_history"][0]) == {"date", "through", "roi", "twrr"}
-            assert [(row["date"], row["through"]) for row in data["methods"]["FIFO"]["performance_history"]] == [("2026-01-10", "2026-01-10"), ("2026-01-11", "2026-01-11")]
-            assert Decimal(data["methods"]["FIFO"]["performance_history"][0]["roi"]) == Decimal("0")
-            assert data["methods"]["FIFO"]["performance_history"][0]["twrr"] is None
-            assert Decimal(data["methods"]["FIFO"]["performance_history"][1]["roi"]) == Decimal("0.1")
-            assert Decimal(data["methods"]["FIFO"]["performance_history"][1]["twrr"]) == Decimal("0.1")
-        print_success("PERFORMANCE_HISTORY contract OK")
+            assert set(refused.values()) == {422}, refused
+            assert kept.status_code == 200, kept.text
+            fifo = kept.json()["methods"]["FIFO"]
+            assert fifo["lot_events"], "presence barrier: the BUY opens a lot whose row EVENT_HISTORY shows"
+            assert not {"custody_history", "price_history", "performance_history"} & set(fifo), sorted(fifo)
+        print_success("CUSTODY, PRICE and PERFORMANCE_HISTORY refused with 422")
 
     async def test_nonexistent_asset_rejected(self, test_server):
         """Non-existent asset_id -> 4xx, not a 500."""
@@ -1405,7 +1384,7 @@ class TestLotsAnalysisEndpoint:
         An EUR asset never quoted: BUY 10 for 1000 EUR on 10 Jan 2026, SELL all 10 for 1100 EUR on 15 Jan, read up to
         20 Jan. 200, and ``market_price_history`` is a list with a point on every day from the BUY to ``date_to`` — after
         the sale too, when no lot is open: the BUY's 100 on 10–14 Jan, the SELL's 110 on 15–20 Jan, each in EUR and
-        estimated (a trade's mark, no quote). Nothing else was asked for, so ``price_history`` and ``lots`` are null. EUR
+        estimated (a trade's mark, no quote). Nothing else was asked for, so ``value_history`` and ``lots`` are null. EUR
         only: the API cannot own the absence of a rate, so no FX here (the gaps are in the service tests).
 
         Today: 422 — 'MARKET_PRICE_HISTORY' is not a valid LotAnalysisType.
@@ -1446,7 +1425,7 @@ class TestLotsAnalysisEndpoint:
                 line = [(point["date"], Decimal(point["market_price"]), point["currency"], point["estimated"]) for point in expand_steps(data["market_price_history"], None)]
                 expected = [(f"2026-01-{day:02d}", Decimal("100"), "EUR", True) for day in range(10, 15)] + [(f"2026-01-{day:02d}", Decimal("110"), "EUR", True) for day in range(15, 21)]
                 assert line == expected
-                assert (data["methods"]["FIFO"]["price_history"], data["methods"]["FIFO"]["lots"]) == (None, None)
+                assert (data["methods"]["FIFO"]["value_history"], data["methods"]["FIFO"]["lots"]) == (None, None)
             finally:
                 if broker_id is not None:
                     cleanup_broker = await client.delete(f"{API_BASE}/brokers", params={"ids": [broker_id], "force": True}, timeout=TIMEOUT)
@@ -1555,12 +1534,17 @@ class TestPositionsSeriesEndpoint:
 
         assert series_resp.status_code == 200, series_resp.text
         body = series_resp.json()
-        assert (body["currency"], body["date_from"], body["date_to"]) == ("EUR", "2025-01-31", "2025-02-28")
+        # The window is `range`; its echo, the raw pairs and the series' own bounds are off the wire (CF-5b): the points say them.
+        assert body["currency"] == "EUR"
         assert body["range"] == {"start": "2025-01-31", "end": "2025-02-28"}
+        assert not {"date_from", "date_to", "missing_fx_pairs"} & set(body), sorted(body)
         [series] = body["series"]
-        assert (series["first_date"], series["last_date"], series["closed_on"], series["held_at_start"], series["held_at_end"]) == ("2025-01-31", "2025-02-15", "2025-02-15", True, False)
+        assert series["closed_on"] == "2025-02-15"
+        assert not {"first_date", "last_date", "held_at_start", "held_at_end"} & set(series), sorted(series)
         points = series["points"]
-        # Contiguous steps from first_date to last_date (16 calendar days) with fewer steps than days; the last one is the day it closed.
+        assert not {"base", "cost_basis", "valuation_source"} & set(points[0]), sorted(points[0])
+        # Contiguous steps from the window's start, where it is held, to the day it closed (16 calendar days), with fewer
+        # steps than days; the last one is the day it closed.
         assert (points[0]["date"], points[-1]["through"]) == ("2025-01-31", "2025-02-15")
         for before, after in zip(points, points[1:], strict=False):
             assert date.fromisoformat(after["date"]) == date.fromisoformat(before["through"]) + timedelta(days=1)
@@ -2711,7 +2695,7 @@ class TestRewardIncomeInKind:
         errors: list[str] = []
         broker_ids: list[int] = []
         asset_id: int | None = None
-        analyses = ["LOT_SUMMARY", "EVENT_HISTORY", "INCOME_EVENTS", "PERFORMANCE_HISTORY"]
+        analyses = ["LOT_SUMMARY", "EVENT_HISTORY", "INCOME_EVENTS"]
         async with httpx.AsyncClient() as client:
             await create_test_user(client)
             user_id = await get_current_user_id(client)
@@ -2752,7 +2736,7 @@ class TestRewardIncomeInKind:
         # --- Lots analysis of A ---
         assert lots_a["calculation_status"] == "COMPLETE", (lots_a["calculation_status"], lots_a.get("data_quality"))
         assert "ASSET_INCOME_NO_ELIGIBLE_LOTS" not in self._issue_codes(lots_a)
-        assert Decimal(lots_a["asset_orphan_income"]) == 0
+        assert "asset_orphan_income" not in lots_a, "off the wire (CF-5b): the issue says an orphan income"
         lots_by_id = {lot["lot_id"]: lot for lot in lots_a["lots"]}
         reward_lot, held_lot = lots_by_id[ids["a_reward"]], lots_by_id[ids["a_buy"]]
         assert (Decimal(reward_lot["original_quantity"]), Decimal(reward_lot["original_cost"])) == (self.QUANTITY, self.EXPECTED_INCOME_EUR), reward_lot
@@ -2761,20 +2745,16 @@ class TestRewardIncomeInKind:
         assert Decimal(reward_lot["asset_income"]) == 0, reward_lot
         (event,) = [event for event in lots_a["income_events"] if event["transaction_id"] == ids["a_reward"]]
         assert (event["type"], event["date"], Decimal(event["amount"]), event["lot_ids"]) == ("REWARD", day_d, self.EXPECTED_INCOME_EUR, [ids["a_buy"]]), event
-        (group,) = [group for group in lots_a["economic_allocation_groups"] if ids["a_reward"] in group["source_transaction_ids"]]
-        assert (group["economic_type"], group["rule"]) == ("REWARD", "ASSET_INCOME_HOLDINGS"), group
         (opening,) = [row for row in lots_a["lot_events"] if row["lot_id"] == ids["a_reward"] and row["transaction_id"] == ids["a_reward"] and row["date"] == day_d]
         assert opening["kind"] == "REWARD", opening  # STK-2b: the reward opens its lot under its own kind
 
-        # --- Lots analysis of B, the twin: the same lot cost, the same income on the held lot, the same performance ---
+        # --- Lots analysis of B, the twin: the same lot cost, the same income on the held lot ---
         assert lots_b["calculation_status"] == "COMPLETE", (lots_b["calculation_status"], lots_b.get("data_quality"))
         lots_b_by_id = {lot["lot_id"]: lot for lot in lots_b["lots"]}
         assert Decimal(lots_b_by_id[ids["b_reinvest"]]["original_cost"]) == Decimal(reward_lot["original_cost"])
         assert Decimal(lots_b_by_id[ids["b_buy"]]["asset_income"]) == Decimal(held_lot["asset_income"])
         (dividend_event,) = [event for event in lots_b["income_events"] if event["transaction_id"] == ids["b_dividend"]]
         assert (Decimal(dividend_event["amount"]), dividend_event["lot_ids"]) == (Decimal(event["amount"]), [ids["b_buy"]]), dividend_event
-        assert lots_a["performance_history"], "presence barrier: A's performance history has steps"
-        assert lots_a["performance_history"] == lots_b["performance_history"], "a REWARD's lot is capital in as the twin's BUY is"
         print_success("REWARD ≡ DIVIDEND + BUY: summary, income history, Performance row, lots analysis")
 
     async def test_reward_airdrop_earns_on_its_own_lot(self):
@@ -2807,11 +2787,9 @@ class TestRewardIncomeInKind:
 
         assert lots["calculation_status"] == "COMPLETE", (lots["calculation_status"], lots.get("data_quality"))
         assert "ASSET_INCOME_NO_ELIGIBLE_LOTS" not in self._issue_codes(lots)
-        assert Decimal(lots["asset_orphan_income"]) == 0
+        assert "asset_orphan_income" not in lots, "off the wire (CF-5b): the issue says an orphan income"
         (event,) = [event for event in lots["income_events"] if event["transaction_id"] == reward_id]
         assert (event["type"], Decimal(event["amount"]), event["lot_ids"]) == ("REWARD", Decimal("30"), [reward_id]), event
-        (group,) = [group for group in lots["economic_allocation_groups"] if reward_id in group["source_transaction_ids"]]
-        assert (group["economic_type"], group["rule"]) == ("REWARD", "REWARD_OWN_LOT"), group
         reward_lot = next(lot for lot in lots["lots"] if lot["lot_id"] == reward_id)
         assert (Decimal(reward_lot["original_cost"]), Decimal(reward_lot["asset_income"])) == (Decimal("30"), Decimal("30")), reward_lot
         (opening,) = [row for row in lots["lot_events"] if row["lot_id"] == reward_id and row["transaction_id"] == reward_id and row["date"] == day_d]
@@ -2954,14 +2932,14 @@ class TestRewardAllocationMerged:
         assert errors == [], f"cleanup left rows behind: {errors}"
 
         # --- The request without the field is OWN_LOT: the reward's own lot at its value, its income booked ---
-        assert default["calculation_metadata"]["reward_allocation"] == "OWN_LOT"
+        # The metadata no longer echoes the choice (CF-5b): the lots below say which one ran.
+        assert not {"reward_allocation", "generated_at", "requested_date_from", "requested_date_to"} & (set(default["calculation_metadata"]) | set(merged["calculation_metadata"]))
         own = default["methods"]["FIFO"]
         own_lots = {lot["lot_id"]: lot for lot in own["lots"]}
         assert Decimal(own_lots[reward_id]["original_cost"]) == Decimal("10"), own_lots[reward_id]
         assert [event["transaction_id"] for event in own["income_events"] if event["type"] == "REWARD"] == [reward_id]
 
         # --- MERGED ---
-        assert merged["calculation_metadata"]["reward_allocation"] == "MERGED"
         block = merged["methods"]["FIFO"]
         assert block["calculation_status"] == "COMPLETE", (block["calculation_status"], block.get("data_quality"))
         lots = {lot["lot_id"]: lot for lot in block["lots"]}
