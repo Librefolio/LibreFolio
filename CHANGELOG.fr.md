@@ -121,7 +121,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 #### 📈 Graphiques
 
-- Les axes des graphiques écrivent les montants avec leurs chiffres exacts, sous la forme courte de votre langue, et la valeur irrégulière au bord d'un axe n'a plus d'étiquette. Les axes des prix et des taux de change, et le volume dans l'infobulle des bougies, écrivent les milliers et au-delà avec tous leurs chiffres et le suffixe court de votre langue.
+- Les axes des graphiques écrivent les montants avec leurs chiffres exacts, sous la forme courte de votre langue, et la valeur irrégulière au bord d'un axe n'a plus d'étiquette. Les axes des prix et des taux de change écrivent les milliers et au-delà avec tous leurs chiffres et le suffixe court de votre langue ; le volume dans l'infobulle des bougies prend la même forme courte, avec deux décimales au plus.
 
 #### 🗂️ Fichiers et stockage
 
@@ -131,6 +131,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 🐳 Docker, sauvegardes et documentation
 
 - Le guide ne charge plus Google Fonts, et le bouton café est servi par le guide lui-même.
+- Mise à jour des bibliothèques du front-end (Axios, DOMPurify, KaTeX, Svelte et d'autres) pour corriger la plupart des alertes de sécurité connues.
 
 ### 🐛 Corrections
 
@@ -201,6 +202,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Export IA : la part d'un total nul est indiquée comme non disponible, un rendement agrégé est omis s'il manque un courtier, et les soldes en devises sont exacts.
 - Export IA : un utilisateur qui ne possède aucun courtier voit, avant le clic, quels choix demandent un courtier à lui et pourquoi ; ces choix restent dans la liste, désactivés.
+- L'Export IA donne le prix d'une obligation tel qu'il est coté (pour 100 de nominal), comme son historique de prix.
+- Le total des revenus de l'Export IA compte les revenus qu'il peut convertir, comme le fait le tableau de bord, et nomme les taux de change manquants.
+- Les résumés de lots de l'Export IA montrent les frais, taxes et revenus enregistrés sur un actif quand aucun lot n'était ouvert.
+- Un lot clôturé n'affiche plus dans le prompt un minuscule résultat latent.
 
 #### 📈 Graphiques
 

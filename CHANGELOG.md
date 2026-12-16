@@ -121,7 +121,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### 📈 Charts
 
-- Chart axes write amounts with their exact digits, in the short form of your language, and the uneven value at the very edge of an axis is no longer labelled. Price and exchange-rate axes, and the volume in the candle tooltip, write thousands and above with all their digits and the short suffix of your language.
+- Chart axes write amounts with their exact digits, in the short form of your language, and the uneven value at the very edge of an axis is no longer labelled. Price and exchange-rate axes write thousands and above with all their digits and the short suffix of your language; the volume in the candle tooltip takes the same short form, with at most two decimals.
 
 #### 🗂️ Files and storage
 
@@ -131,6 +131,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐳 Docker, backups and documentation
 
 - The guide no longer loads Google Fonts, and the coffee button is served by the guide itself.
+- Updated front-end libraries (Axios, DOMPurify, KaTeX, Svelte and others) to clear most known security advisories.
 
 ### 🐛 Fixed
 
@@ -201,6 +202,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - AI Export: the share of a total of zero is reported as not available, an aggregate return is left out when a broker is missing, and FX balances are exact.
 - AI Export: a user who owns no broker sees, before the click, which choices need a broker of their own and why; those choices stay in the list, turned off.
+- AI Export gives a bond's price as quoted (per 100 of nominal), like its price history.
+- AI Export's income total counts the income it can convert, as the Dashboard does, and names the missing exchange rates.
+- AI Export lot summaries show the fees, taxes and income recorded on an asset when no lot was open.
+- A closed lot no longer shows a tiny unrealized result in the prompt.
 
 #### 📈 Charts
 

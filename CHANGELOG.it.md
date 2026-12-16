@@ -121,7 +121,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 #### 📈 Grafici
 
-- Gli assi dei grafici scrivono gli importi con le cifre esatte, nella forma breve della tua lingua, e il valore irregolare al bordo di un asse non ha più etichetta. Gli assi dei prezzi e dei tassi di cambio, e il volume nel tooltip delle candele, scrivono le migliaia e oltre con tutte le cifre e il suffisso breve della tua lingua.
+- Gli assi dei grafici scrivono gli importi con le cifre esatte, nella forma breve della tua lingua, e il valore irregolare al bordo di un asse non ha più etichetta. Gli assi dei prezzi e dei tassi di cambio scrivono le migliaia e oltre con tutte le cifre e il suffisso breve della tua lingua; il volume nel tooltip delle candele ha la stessa forma breve, con al massimo due decimali.
 
 #### 🗂️ File e spazio di archiviazione
 
@@ -131,6 +131,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 🐳 Docker, backup e documentazione
 
 - La guida non carica più Google Fonts, e il pulsante del caffè è servito dalla guida stessa.
+- Aggiornate le librerie del front-end (Axios, DOMPurify, KaTeX, Svelte e altre) per risolvere la maggior parte degli avvisi di sicurezza noti.
 
 ### 🐛 Corretto
 
@@ -201,6 +202,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - AI Export: la quota di un totale pari a zero è indicata come non disponibile, un rendimento aggregato viene omesso se manca un broker, e i saldi in valuta estera sono esatti.
 - AI Export: chi non possiede alcun broker vede, prima del clic, quali scelte richiedono un broker proprio e perché; quelle scelte restano nell'elenco, spente.
+- AI Export dà il prezzo di un'obbligazione come quotato (per 100 di nominale), come il suo storico dei prezzi.
+- Il totale dei proventi di AI Export conta i proventi che riesce a convertire, come fa la Dashboard, e nomina i tassi di cambio mancanti.
+- I riepiloghi dei lotti di AI Export mostrano le spese, le tasse e i proventi registrati su un asset quando nessun lotto era aperto.
+- Un lotto chiuso non mostra più nel prompt un minuscolo risultato non realizzato.
 
 #### 📈 Grafici
 

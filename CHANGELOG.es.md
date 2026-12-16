@@ -121,7 +121,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 #### 📈 Gráficos
 
-- Los ejes de los gráficos escriben los importes con sus cifras exactas, en la forma corta de su idioma, y el valor irregular del borde de un eje ya no lleva etiqueta. Los ejes de precios y de tipos de cambio, y el volumen en la información de las velas, escriben los miles y más con todas sus cifras y el sufijo corto de su idioma.
+- Los ejes de los gráficos escriben los importes con sus cifras exactas, en la forma corta de su idioma, y el valor irregular del borde de un eje ya no lleva etiqueta. Los ejes de precios y de tipos de cambio escriben los miles y más con todas sus cifras y el sufijo corto de su idioma; el volumen en la información de las velas tiene la misma forma corta, con dos decimales como máximo.
 
 #### 🗂️ Archivos y almacenamiento
 
@@ -131,6 +131,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 🐳 Docker, copias de seguridad y documentación
 
 - La guía ya no carga Google Fonts, y el botón del café lo sirve la propia guía.
+- Actualizadas las bibliotecas del front-end (Axios, DOMPurify, KaTeX, Svelte y otras) para resolver la mayoría de los avisos de seguridad conocidos.
 
 ### 🐛 Corregido
 
@@ -201,6 +202,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - Exportación IA: la cuota de un total cero se indica como no disponible, un rendimiento agregado se omite si falta un bróker, y los saldos en divisas son exactos.
 - Exportación IA: quien no posee ningún bróker ve, antes del clic, qué opciones requieren un bróker propio y por qué; esas opciones siguen en la lista, desactivadas.
+- La Exportación IA da el precio de un bono tal como cotiza (por 100 de nominal), como su historial de precios.
+- El total de ingresos de la Exportación IA cuenta los ingresos que puede convertir, como hace el Panel, y nombra los tipos de cambio que faltan.
+- Los resúmenes de lotes de la Exportación IA muestran las comisiones, impuestos e ingresos registrados en un activo cuando no había ningún lote abierto.
+- Un lote cerrado ya no muestra en el prompt un mínimo resultado no realizado.
 
 #### 📈 Gráficos
 
