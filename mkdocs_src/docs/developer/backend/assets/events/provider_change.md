@@ -173,7 +173,7 @@ what the [change](#parametric-provider-change) or the [removal](#provider-remova
 | `prices_deleted` | Every price of the asset for `params_changed` and `provider_changed` (manual ones included); always 0 for a removal, which keeps the prices |
 | `events_deleted` | The events the stored assignment generated; manual events are not counted |
 | `transactions_unlinked` | The transactions linked to those events, in total: the ones on brokers the caller cannot see are counted too, and none is ever named |
-| `blocking_splits` | The `SPLIT`s among those events with linked incoming adjustments without a purchase cost, as the refusals name them (`event_id`, `date`, `transaction_ids`, `hidden_transactions_count`). Not empty: the real operation is refused |
+| `blocking_splits` | The `SPLIT`s among those events with linked incoming adjustments without a purchase cost, as the refusals name them, each with its `date`, `transaction_ids` and `hidden_transactions_count`. Not empty: the real operation is refused |
 
 **The same rule as the operations.** `_wipe_reason()` decides `reason` for an assignment, as it decides the write
 loop's wipe, and a removal measures the events of the assignment it would delete.

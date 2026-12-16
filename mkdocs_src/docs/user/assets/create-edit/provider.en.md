@@ -23,6 +23,8 @@ Picking a **Search Online** result connects its provider for you. To set one up 
 The test reads only the last few days: a new asset gets its whole price history when it is created. Tick **No
 Provider** if you will enter the prices yourself.
 
+For a saved provider, **History updated** under these settings says when LibreFolio last downloaded its price history. The price on screen can be more recent.
+
 ??? info "⚠️ Paused for too many requests"
 
     *Paused for too many requests until …* means the provider refused LibreFolio's requests because there were too
