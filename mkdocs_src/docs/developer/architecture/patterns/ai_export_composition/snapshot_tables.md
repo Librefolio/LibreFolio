@@ -202,6 +202,37 @@ generic renderer, with its raw values and no meaning invented.
 - **Versions.** `COMPACT_COMPONENT_VERSIONS` lists versions 1 and 2 of the three price components and of
   `fx.rate_ohlc`; a section with no reason code and no gap renders exactly as its version 1.
 
+## 🎯 Technical Coverage, One Row per Asset
+
+`portfolio.technical_coverage` and `broker.technical_coverage` print their SUMMARY as it is, then `entities` with one
+row per asset (`templates/snapshot/coverage.ts`):
+
+| entity_ref | coverage | reason | available_start | available_end | observation_count | staleness_days |
+|---|---|---|---|---|---|---|
+| A1 | complete | | 2026/01/02 | 2026/12/14 | 250 | 0 |
+| A2 | partial | incomplete_warmup 12/20; insufficient_history 2/20 | 2026/01/02 | 2026/12/14 | 250 | 0 |
+
+- **`coverage`.** `none` when no signal was included, `partial` when one is partial or omitted, `complete` otherwise.
+- **`reason`.** Each partial reason, then each omission reason, as `<code> <count>/<requested>`, where `<requested>` is
+  the number of signal instances asked for that asset; empty for a complete asset.
+- **One place per asset.** An asset in `excluded_current_entities` is not repeated in `entities`.
+- **No `signals` table.** The count of each instance over the universe is left out. The single-entity coverage of
+  an asset or an FX pair keeps its `signals` table: there it is the detail of that one entity.
+
+The payload and the component version do not change: this is presentation only. At Compact, the `compact_signal_set`
+line of `portfolio.technical_indicators` and `broker.technical_indicators` says so: for the instances it does not list,
+the coverage gives each asset's coverage, not each instance's status.
+
+## 📖 One Legend for Event Descriptions
+
+In `portfolio.asset_market_context` and `broker.asset_market_context`, the `latest_events` rows leave out
+`semantic_description`, which repeats its signal's text on every row. Right after them, `latest_events_legend` gives
+one row per event `key`, with its description, sorted by key (`templates/snapshot/marketContext.ts`).
+
+- **The join.** `key` is a column the event rows already carry, so a reader joins the two tables without guessing.
+- **One key, two texts.** If one key had two descriptions the legend could not stand for them: the rows keep their
+  descriptions and no legend is printed. So does a section with no event.
+
 ## ⚖️ Reconciliation
 
 `portfolio.reconciliation` and `broker.reconciliation` state:
