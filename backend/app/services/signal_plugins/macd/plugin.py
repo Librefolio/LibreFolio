@@ -181,9 +181,9 @@ class MacdSignalPlugin(SignalPlugin):
         )
         if output is None:
             raise ValueError("pandas-ta-classic returned no MACD output")
-        macd_values = self._column(output, "MACD_")
-        histogram_values = self._column(output, "MACDh_")
-        signal_values = self._column(output, "MACDs_")
+        macd_values = self._output_column(output, "MACD_")
+        histogram_values = self._output_column(output, "MACDh_")
+        signal_values = self._output_column(output, "MACDs_")
         raw_series = (
             (SignalLineSeries, macd_values),
             (SignalLineSeries, signal_values),
@@ -220,13 +220,6 @@ class MacdSignalPlugin(SignalPlugin):
                 )
             )
         return SignalComputation(series=series)
-
-    @staticmethod
-    def _column(output: pd.DataFrame, prefix: str) -> pd.Series:
-        matches = [column for column in output.columns if column.startswith(prefix)]
-        if len(matches) != 1:
-            raise ValueError(f"Expected one MACD column with prefix '{prefix}', got {matches}")
-        return output[matches[0]]
 
 
 __all__ = ["MacdSignalParams", "MacdSignalPlugin"]

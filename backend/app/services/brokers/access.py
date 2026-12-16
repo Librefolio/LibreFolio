@@ -16,6 +16,23 @@ from backend.app.db.models import (
 from backend.app.schemas.brokers import BRDeleteItem
 from backend.app.utils.datetime_utils import utcnow
 
+#: Broker roles from the weakest: a role reaches every role at or below it (OWNER > EDITOR > VIEWER).
+_ROLE_RANK = {UserRole.VIEWER: 1, UserRole.EDITOR: 2, UserRole.OWNER: 3}
+
+
+def role_reaches(role: UserRole, min_role: UserRole) -> bool:
+    """Whether ``role`` is ``min_role`` or stronger."""
+    return _ROLE_RANK.get(role, 0) >= _ROLE_RANK.get(min_role, 0)
+
+
+async def broker_role(session: AsyncSession, broker_id: int, user_id: int, min_role: UserRole = UserRole.VIEWER) -> Optional[UserRole]:
+    """The role ``user_id`` holds on ``broker_id`` when it reaches ``min_role``; None without access or below it."""
+    stmt = select(BrokerUserAccess).where(and_(BrokerUserAccess.broker_id == broker_id, BrokerUserAccess.user_id == user_id))
+    access = (await session.execute(stmt)).scalar_one_or_none()
+    if access is None or not role_reaches(access.role, min_role):
+        return None
+    return access.role
+
 
 class BrokerAccessMixin:
     """Access roles: the role a user holds, the brokers a user can see, the access list and its changes, leaving a broker and stepping down.
@@ -41,18 +58,7 @@ class BrokerAccessMixin:
         Returns:
             User's role if they have at least min_role access, None otherwise
         """
-        stmt = select(BrokerUserAccess).where(and_(BrokerUserAccess.broker_id == broker_id, BrokerUserAccess.user_id == user_id))
-        result = await self.session.execute(stmt)
-        access = result.scalar_one_or_none()
-
-        if not access:
-            return None
-
-        # Role hierarchy: OWNER > EDITOR > VIEWER
-        role_order = {UserRole.OWNER: 3, UserRole.EDITOR: 2, UserRole.VIEWER: 1}
-        if role_order.get(access.role, 0) >= role_order.get(min_role, 0):
-            return access.role
-        return None
+        return await broker_role(self.session, broker_id, user_id, min_role)
 
     async def get_accessible_broker_ids(self, user_id: int, min_role: UserRole = UserRole.VIEWER) -> List[int]:
         """
@@ -65,24 +71,9 @@ class BrokerAccessMixin:
         Returns:
             List of broker IDs the user can access
         """
-        role_order = {UserRole.OWNER: 3, UserRole.EDITOR: 2, UserRole.VIEWER: 1}
-        min_role_value = role_order.get(min_role, 1)
-
-        stmt = select(BrokerUserAccess.broker_id).where(BrokerUserAccess.user_id == user_id)
-        result = await self.session.execute(stmt)
-
-        # Filter by role in Python (simpler than complex SQL)
-        broker_ids = []
-        for row in result.fetchall():
-            # Re-query to get role - or we can do a more complex query
-            broker_ids.append(row[0])
-
-        # Actually, let's do this properly with the role
         stmt = select(BrokerUserAccess).where(BrokerUserAccess.user_id == user_id)
-        result = await self.session.execute(stmt)
-        accesses = result.scalars().all()
-
-        return [acc.broker_id for acc in accesses if role_order.get(acc.role, 0) >= min_role_value]
+        accesses = (await self.session.execute(stmt)).scalars().all()
+        return [acc.broker_id for acc in accesses if role_reaches(acc.role, min_role)]
 
     # =========================================================================
     # ACCESS MANAGEMENT

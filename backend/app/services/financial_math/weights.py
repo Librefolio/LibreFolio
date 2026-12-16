@@ -38,26 +38,19 @@ def sum_absent_as_zero(values: Iterable[Decimal | None]) -> Decimal | None:
 
     The sum of the parts a row leaves None when it has none of them — realized result, income, fees — where «absent»
     means zero, never «unknown»: a group over its brokers says None only when no broker has any, as each row says it.
-    A part missing because it is not known (a price, a rate) takes ``sum_or_none`` instead: there a partial sum would
-    read as the total.
+    And the value of a group of holdings as the NAV counts it (F-5): a holding without a price adds nothing to the NAV
+    (the data-quality report names it), so it adds nothing to its group either, and the group's share of the NAV stays
+    a share of the same total. A part missing because it is not known, where a partial sum would read as the total,
+    takes ``sum_or_none`` instead.
     """
     present = [value for value in values if value is not None]
     return sum(present, _ZERO) if present else None
 
 
-def sum_of_known(values: Iterable[Decimal | None]) -> Decimal | None:
-    """Σ of the known values, the unknown ones left out; None when none is known.
+def share_of[N](part: N, total: N) -> N | None:
+    """``part / total``, unrounded; None when the total is zero or negative.
 
-    The value of a group of holdings as the NAV counts it: a holding without a price adds nothing to the NAV (the
-    data-quality report names it), so it adds nothing to its group either, and the group's share of the NAV stays a
-    share of the same total. Where a partial sum would read as complete, :func:`sum_or_none` instead.
-    """
-    known = [value for value in values if value is not None]
-    return sum(known, _ZERO) if known else None
-
-
-def share_of(part: Decimal, total: Decimal) -> Decimal | None:
-    """``part / total``, unrounded; None when the total is zero or negative."""
+    The number type is the caller's (``Decimal``, the planner's ``ExactRatio``), so an exact caller gets an exact share."""
     if total <= 0:
         return None
     return part / total

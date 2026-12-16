@@ -33,6 +33,7 @@ from backend.app.services.financial_math.splits import costless_incoming_split_a
 from backend.app.services.fx.conversion import convert_bulk
 from backend.app.services.fx.conversion_issues import day_issue, group_fx_issues, split_fx_issues
 from backend.app.utils.datetime_utils import utcnow
+from backend.app.utils.sql_chunks import chunks
 
 logger = structlog.get_logger(__name__)
 
@@ -158,8 +159,7 @@ class EventStoreOperations:
 
         ids: list[int] = [0] * len(parsed)
         keys = list(groups)
-        for chunk_start in range(0, len(keys), PRICE_UPSERT_CHUNK_SIZE):
-            chunk_keys = keys[chunk_start : chunk_start + PRICE_UPSERT_CHUNK_SIZE]
+        for chunk_keys in chunks(keys, PRICE_UPSERT_CHUNK_SIZE):
             # When provider_assignment_id is None, SQLAlchemy generates IS NULL which is correct
             stored_stmt = (
                 select(AssetEvent)

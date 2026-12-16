@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import csv
 import re
+import unicodedata
 import warnings
 from dataclasses import dataclass
 from datetime import date as date_type
@@ -47,8 +48,9 @@ from backend.app.schemas.transactions.type_metadata import TX_TYPE_METADATA
 from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMProvider
 from backend.app.services.financial_math.splits import exact_split_ratio
-from backend.app.services.financial_math.trade_amount import unit_price_on_quote_axis
+from backend.app.services.financial_math.trade_amount import quantity_for_amount, unit_price_on_quote_axis
 from backend.app.services.financial_math.valuation import compute_holding_value
+from backend.app.utils.datetime_utils import from_iso_text
 
 try:
     import openpyxl
@@ -140,25 +142,55 @@ def cell_str(value: Any) -> str:
     return str(value).strip()
 
 
+def fold_accents(text: str) -> str:
+    """``text`` lowercased and trimmed, without accents (NFKD, combining marks dropped): what a plugin's word table
+    matches against (``"Dépôt "`` -> ``"depot"``)."""
+    decomposed = unicodedata.normalize("NFKD", text)
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch)).lower().strip()
+
+
 def find_header_row(
     rows: Sequence[Sequence[Any]],
     required_labels: Sequence[str],
     *,
-    max_scan: int = 60,
+    max_scan: Optional[int] = 60,
+    exact: bool = False,
 ) -> Optional[int]:
-    """Index of the first row containing *all* ``required_labels``.
+    """Index of the first row containing *all* ``required_labels``, among the first ``max_scan`` rows (all with None).
 
-    Matching is case-insensitive substring against each stringified cell, so a
-    header cell ``"Categoria "`` still matches the label ``"categoria"``.
+    By default matching is case-insensitive substring against each stringified cell, so a header cell ``"Categoria "``
+    still matches the label ``"categoria"``. With ``exact=True`` a label must be a whole cell, trimmed, case kept: a file
+    whose headers hold one label inside another needs it, or a data row could pass for the header — XTB's ``"Time"``
+    is inside ``"Open time"`` and ``"Type"`` inside ``"Transaction type"``.
     """
-    req = [r.strip().lower() for r in required_labels]
+    if exact:
+        wanted = {label.strip() for label in required_labels}
+    else:
+        req = [r.strip().lower() for r in required_labels]
     for i, row in enumerate(rows):
-        if i >= max_scan:
+        if max_scan is not None and i >= max_scan:
             break
+        if exact:
+            if wanted <= {cell_str(c) for c in row}:
+                return i
+            continue
         cells = [cell_str(c).lower() for c in row]
         if all(any(r in c for c in cells) for r in req):
             return i
     return None
+
+
+def label_index(header_row: Sequence[Any], *, fold_case: bool = False) -> Dict[str, int]:
+    """Each non-empty header label (trimmed; lowercased with ``fold_case``) → its column. When a label appears more than
+    once the **first** column wins: the one a plugin wants when, say, ``Divisa`` is repeated."""
+    index: Dict[str, int] = {}
+    for position, cell in enumerate(header_row):
+        label = cell_str(cell)
+        if fold_case:
+            label = label.lower()
+        if label and label not in index:
+            index[label] = position
+    return index
 
 
 def build_col_index(header_row: Sequence[Any], mapping: Dict[str, Sequence[str]]) -> Dict[str, int]:
@@ -169,16 +201,13 @@ def build_col_index(header_row: Sequence[Any], mapping: Dict[str, Sequence[str]]
     (important when a label such as ``Divisa`` appears more than once and the
     first occurrence is the one we want).
     """
-    normalized = [cell_str(c).lower() for c in header_row]
+    labels = label_index(header_row, fold_case=True)
     result: Dict[str, int] = {}
     for key, candidates in mapping.items():
         for cand in candidates:
-            target = cand.strip().lower()
-            for col, cell in enumerate(normalized):
-                if cell == target:
-                    result[key] = col
-                    break
-            if key in result:
+            column = labels.get(cand.strip().lower())
+            if column is not None:
+                result[key] = column
                 break
     return result
 
@@ -393,6 +422,12 @@ def to_decimal_it(value: Any) -> Optional[Decimal]:
     return _coerce_number(value, comma="decimal", dot_groups=True)
 
 
+def to_decimal_symbols(value: str) -> Optional[Decimal]:
+    """A number of a crypto exchange's CSV (Bitvavo, Crypto.com, Relai): a lone ``,`` is the decimal mark, and the
+    symbols ``€ $ £`` and the spaces around the figure are dropped (``"€ 1,5"`` -> ``1.5``)."""
+    return read_decimal(value, comma="decimal", drop=r"€$£\s")
+
+
 def to_decimal_plain(value: Any) -> Optional[Decimal]:
     """Parse a plain/Anglo number: ``.`` = decimal, optional ``,`` thousands.
 
@@ -425,10 +460,13 @@ def read_date(text: str, formats: Sequence[str]) -> Optional[date_type]:
     return None if moment is None else moment.date()
 
 
-def read_iso_date(text: str) -> Optional[date_type]:
-    """The day of an ISO 8601 text, in the offset it names; ``None`` when ``fromisoformat`` does not take it."""
+def read_iso_date(text: str, *, date_z: bool = False) -> Optional[date_type]:
+    """The day of an ISO 8601 text, in the offset it names; ``None`` when ``fromisoformat`` does not take it.
+
+    ``date_z`` also reads a ``Z`` after a date alone (``"2024-03-05Z"``, ``from_iso_text``), as Parqet and Relai do;
+    Delta does not, and refuses that form."""
     try:
-        return datetime.fromisoformat(text).date()
+        return (from_iso_text(text) if date_z else datetime.fromisoformat(text)).date()
     except ValueError:
         return None
 
@@ -523,7 +561,7 @@ def model_bond_maturity(
         nominal = held_qty
         source = "position"
     elif price:
-        nominal = ctv / price * par
+        nominal = quantity_for_amount(ctv, price, int(par))
         source = "derived"
     else:
         # No position and no usable price: cannot model a split. Return a zero

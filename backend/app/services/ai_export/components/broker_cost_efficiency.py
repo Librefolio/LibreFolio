@@ -59,6 +59,7 @@ from backend.app.services.ai_export.components.spec import ComponentSpec
 from backend.app.services.ai_export.components.types import BuildScope, Domain, PeriodBehavior, ResourceKey
 from backend.app.services.ai_export.dependencies import BuildContext, BuildContextScopeError, require_scope
 from backend.app.services.financial_math.native_cash import broker_shares
+from backend.app.services.financial_math.series_steps import daily_mean
 from backend.app.services.financial_math.weights import share_of
 
 # Frozen transaction-type semantics: the only two types that count as a "trade"
@@ -557,19 +558,12 @@ def _average_nav(
     target_currency: str,
 ) -> tuple[Currency | None, str | None, int, Date | None, Date | None]:
     history = tuple(report.history or ())
-    if history:
-        # The history is in steps (D-P4): the mean is over DAYS and the count is days. Each NAV is added once for each day of
-        # its step, in order: the context rounds every addition, so ``nav * days`` would differ from the day-by-day sum in
-        # the last digits of a long Decimal (the diff probe on the real copies saw it).
-        days = 0
-        total = Decimal("0")
-        for point in history:
-            length = (point.through - point.date).days + 1
-            days += length
-            for _ in range(length):
-                total += point.nav_value.amount
+    # The history is in steps (D-P4): the mean is over DAYS and the count is days (``series_steps.daily_mean``).
+    mean = daily_mean(history, lambda point: point.nav_value.amount)
+    if mean is not None:
+        average, days = mean
         return (
-            Currency(code=target_currency, amount=total / Decimal(days)),
+            Currency(code=target_currency, amount=average),
             "arithmetic_mean_of_available_daily_nav",
             days,
             history[0].date,

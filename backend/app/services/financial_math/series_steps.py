@@ -52,6 +52,26 @@ def value_at[P](points: Sequence[P], day: date) -> P | None:
     return point if day <= _through_of(point) else None
 
 
+def daily_mean[P](points: Sequence[P], value: Callable[[P], Decimal]) -> tuple[Decimal, int] | None:
+    """The mean over days of a series in steps, and the days counted: each point's ``value`` once for each day of its
+    step, over the days the points cover. None without points.
+
+    The sum runs day by day, in order: the context rounds every addition, so ``value × days`` would differ from it in the
+    last digits of a long Decimal (the broker's average NAV of the AI Export).
+    """
+    days = 0
+    total = Decimal("0")
+    for point in points:
+        length = (_through_of(point) - _date_of(point)).days + 1
+        days += length
+        amount = value(point)
+        for _ in range(length):
+            total += amount
+    if days == 0:
+        return None
+    return total / Decimal(days), days
+
+
 def _clipped[P](point: P, start: date, through: date) -> P:
     """``point`` with its days set to ``start``..``through``: the same object when they do not change, else a copy."""
     if _date_of(point) == start and _through_of(point) == through:

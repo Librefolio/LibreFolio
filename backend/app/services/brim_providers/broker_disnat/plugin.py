@@ -7,7 +7,6 @@ Parses comma-delimited CSV exports from Disnat (Desjardins, Canada).
 from __future__ import annotations
 
 import csv
-import unicodedata
 from datetime import date as date_type
 from decimal import Decimal
 from pathlib import Path
@@ -43,11 +42,6 @@ def _clean_cell(value: Optional[str]) -> str:
     return "" if value == "-" else value
 
 
-def _normalize_text(value: str) -> str:
-    decomposed = unicodedata.normalize("NFD", value.strip().lower())
-    return "".join(char for char in decomposed if unicodedata.category(char) != "Mn")
-
-
 def _parse_disnat_date(value: str) -> Optional[date_type]:
     return io.read_date(_clean_cell(value), ("%Y-%m-%d",))
 
@@ -57,7 +51,7 @@ def _parse_disnat_number(value: str) -> Optional[Decimal]:
 
 
 def _map_transaction_type(value: str) -> Optional[TransactionType]:
-    normalized = _normalize_text(value)
+    normalized = io.fold_accents(value)
     if normalized.startswith("achat"):
         return TransactionType.BUY
     if normalized.startswith("vente"):

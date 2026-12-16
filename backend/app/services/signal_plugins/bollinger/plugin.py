@@ -112,9 +112,9 @@ class BollingerSignalPlugin(SignalPlugin):
         )
         if output is None:
             raise ValueError("pandas-ta-classic returned no Bollinger Bands output")
-        lower = self._column(output, "BBL_")
-        middle = self._column(output, "BBM_")
-        upper = self._column(output, "BBU_")
+        lower = self._output_column(output, "BBL_")
+        middle = self._output_column(output, "BBM_")
+        upper = self._output_column(output, "BBU_")
         spec = self.output_specs[0]
         return SignalComputation(
             series=[
@@ -149,13 +149,6 @@ class BollingerSignalPlugin(SignalPlugin):
                 )
             ]
         )
-
-    @staticmethod
-    def _column(output: pd.DataFrame, prefix: str) -> pd.Series:
-        matches = [column for column in output.columns if column.startswith(prefix)]
-        if len(matches) != 1:
-            raise ValueError(f"Expected one Bollinger column with prefix '{prefix}', got {matches}")
-        return output[matches[0]]
 
 
 __all__ = ["BollingerSignalParams", "BollingerSignalPlugin"]

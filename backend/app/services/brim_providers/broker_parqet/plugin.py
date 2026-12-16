@@ -52,7 +52,7 @@ TYPE_MAPPINGS: Dict[str, TransactionType] = {
 
 def _parse_parqet_date(value: str) -> Optional[date_type]:
     """Parse Parqet ISO datetime."""
-    return io.read_iso_date(value.strip().replace("Z", "+00:00"))
+    return io.read_iso_date(value.strip(), date_z=True)
 
 
 def _parse_parqet_number(value: str) -> Optional[Decimal]:

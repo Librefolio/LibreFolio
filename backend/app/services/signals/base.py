@@ -209,6 +209,15 @@ class SignalPlugin(ABC):
         """
         return None
 
+    @classmethod
+    def _output_column(cls, output: Any, prefix: str) -> Any:
+        """The one column of a library's output frame whose name starts with ``prefix`` (pandas-ta names its columns
+        after the parameters, ``MACD_12_26_9``); a ``ValueError`` when there is none or more than one."""
+        matches = [column for column in output.columns if column.startswith(prefix)]
+        if len(matches) != 1:
+            raise ValueError(f"Expected one {cls.signal_code} column with prefix '{prefix}', got {matches}")
+        return output[matches[0]]
+
     @staticmethod
     def validate_meaningful_volume_input(
         price_points: Sequence[SignalPricePoint],

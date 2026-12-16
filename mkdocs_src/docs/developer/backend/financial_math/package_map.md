@@ -25,7 +25,8 @@ backend/app/services/financial_math/
 │                            (DAYS_PER_YEAR, its validator, calendar days ↔ observations both ways),
 │                            fixed-period changes of a price or rate (1D … 5Y, both orientations) and
 │                            its change over a whole range, recovery from a drawdown
-├── valuation.py             holding value from quantity, price and quote_base_quantity
+├── valuation.py             holding value from quantity, price and quote_base_quantity; the price of
+│                            one unit of a quote on its base (price_per_unit, any number type)
 ├── trade_amount.py          a trade's unit price on the quote's axis, unrounded
 │                            (unit_price_on_quote_axis), which the trade marks of price_marks.py read;
 │                            amount ↔ unit price on quote_base_quantity, exact or half-even at the
@@ -34,7 +35,7 @@ backend/app/services/financial_math/
 ├── fx_rates.py              the orientation of a stored FX rate: a pair read from source to
 │                            destination, either way (oriented_rate, any number type); the unit rates a
 │                            calculation reads by day, as steps answered on the asked days only
-│                            (AskedDayRates)
+│                            (AskedDayRates); a value under the day's unit rate (at_unit_rate)
 ├── income.py                the income of a transaction in its own currency: a DIVIDEND or INTEREST
 │                            earns its cash amount, a REWARD the value of the units on receipt
 │                            (income_value, IncomeValue, is_income, is_in_kind_income); none, never
@@ -56,13 +57,15 @@ backend/app/services/financial_math/
 │                            estimated trade observation while the asset has nothing else
 ├── series_steps.py          series as steps: the point holding a day (value_at), the points of a window
 │                            clipped (points_between), the steps of a list of change rows
-│                            (steps_from_rows, Decimals compared with their exponent)
+│                            (steps_from_rows, Decimals compared with their exponent), the mean over
+│                            days (daily_mean)
 ├── yield_on_cost.py         Yield on Cost of holdings, replayed from the transaction ledger
-├── weights.py               a sum of parts that may be unknown (none if one is), the sum of the known
-│                            ones (sum_of_known: a group of holdings as the NAV counts it), a share of a total
-│                            (none on a total ≤ 0), allocation slices (none on a sum ≤ 0) and their
-│                            sums by group (amounts_by_group), gross weights, concentration (largest
-│                            weight, HHI), N_eff, the largest deviation from targets
+├── weights.py               a sum of parts that may be unknown (none if one is), the sum of the parts
+│                            there (sum_absent_as_zero: a group's realized result, income and fees, a
+│                            group of holdings as the NAV counts it), a share of a total (none on a
+│                            total ≤ 0, any number type), allocation slices (none on a sum ≤ 0) and
+│                            their sums by group (amounts_by_group), gross weights, concentration
+│                            (largest weight, HHI), N_eff, the largest deviation from targets
 ├── splits.py                stock splits in the ledger: the ADJUSTMENT rows linked to a SPLIT asset
 │                            event (one query), the ids an average-cost replay rescales, the usable-ratio
 │                            rule, the incoming adjustments without a cost that a SPLIT retype must not
@@ -134,14 +137,17 @@ backend/app/services/financial_math/
     ├── change_days.py       the days the lots' series can change on (price_candidate_days,
     │                        lot_change_days, through the top-level with_next_days), a lazy calendar
     │                        (DayRange) and the series as steps (history_steps)
+    ├── cost_basis.py        what each lot's cost is: known, a free reward (an airdrop), not known
     ├── summary.py           a lot's figures: the cost of its open quantity, value and P&L by direction,
-    │                        the lot summary, its value per unit with all its P&L (the bubble's height)
+    │                        the lot summary, its value per unit with all its P&L (the bubble's height);
+    │                        the return of a group by what each lot's cost is (selection_return)
     ├── scope_boundary.py    transfer legs whose partner sits outside the scope, read at its edge: in at
     │                        their cost, out at market
     ├── ownership.py         the replay at the owner's share of each broker: each piece at the share of
     │                        the broker that holds it, as the positions
     ├── reward_groups.py     a broker's REWARD lots as one row of the Lots table, in each variant of its
-    │                        «Open | Closed» toggle: their column sums and the returns of the sums
+    │                        «Open | Closed» toggle: their column sums and the returns of the sums,
+    │                        a free reward's gain apart
     └── average_cost_lines.py  per-broker and cumulative WAC history points
 ```
 

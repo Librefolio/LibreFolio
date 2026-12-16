@@ -27,6 +27,7 @@ from backend.app.services.financial_math.fifo.models import (
     fails_the_replay,
 )
 from backend.app.services.financial_math.lots.conversions import FxRateResolver, convert_closure
+from backend.app.services.financial_math.lots.cost_basis import LotCostBasis
 from backend.app.services.financial_math.lots.economic_events import NOTHING_WITHHELD, WithheldEconomics
 from backend.app.services.financial_math.lots.histories import (
     fragment_active_on_date,
@@ -66,6 +67,8 @@ _NO_FRAGMENT_BROKERS: Mapping[str, int | None] = MappingProxyType({})
 _NO_TRANSFER_BROKERS: Mapping[int, tuple[int | None, int | None]] = MappingProxyType({})
 
 _NO_LOT_STATES: Mapping[LotStateKey, LotStateChange] = MappingProxyType({})
+
+_NO_COST_BASES: Mapping[int, LotCostBasis] = MappingProxyType({})
 
 
 def _lot_opening_kinds(engine_result: FifoEngineResult) -> dict[int, LotTimelineEventKind]:
@@ -181,12 +184,16 @@ class LotsAnalysisRowsMixin:
         quote_base_quantity: int,
         analysis_end: date_type,
         withheld: WithheldEconomics = NOTHING_WITHHELD,
+        cost_bases: Mapping[int, LotCostBasis] = _NO_COST_BASES,
     ) -> list[LotSummarySchema]:
         latest_market_price = market_prices.get(max(market_prices)) if market_prices else None
         out: list[LotSummarySchema] = []
         opening_kinds = _lot_opening_kinds(engine_result)
         for lot_id in selected_ids:
             lot = lots_by_id[lot_id]
+            cost_basis = cost_bases.get(lot_id, LotCostBasis.KNOWN)
+            # EX-L1: the engine's 0 of a lot whose cost is not known means «not known»: no cost, no unit cost, no result
+            cost_unknown = cost_basis is LotCostBasis.UNKNOWN
             current_custody = [
                 {
                     "broker_id": fragment.broker_id,
@@ -198,11 +205,11 @@ class LotsAnalysisRowsMixin:
             known_proceeds = known_cumulative_proceeds(lot, closures_by_lot.get(lot_id, []), fx_resolver)
             # A short lot's closing purchases (0 for a long lot): its P&L is what it sold minus what it bought back.
             known_buybacks = known_buyback_cost(lot, closures_by_lot.get(lot_id, []), fx_resolver)
-            converted_original_cost = fx_resolver.convert(lot.original_cost, lot.currency, lot.opening_date)
-            opening_unit_price = fx_resolver.convert(lot.opening_unit_price, lot.currency, lot.opening_date)
+            converted_original_cost = None if cost_unknown else fx_resolver.convert(lot.original_cost, lot.currency, lot.opening_date)
+            opening_unit_price = None if cost_unknown else fx_resolver.convert(lot.opening_unit_price, lot.currency, lot.opening_date)
             raw_reference_price, raw_reference_currency, reference_date, reference_price_source = opening_reference_price(lot, price_series, quote_base_quantity)
             reference_unit_price = fx_resolver.convert(raw_reference_price, raw_reference_currency, reference_date)
-            lot_realized_pnl = known_realized_pnl(lot, closures_by_lot.get(lot_id, []), fx_resolver)
+            lot_realized_pnl = None if cost_unknown else known_realized_pnl(lot, closures_by_lot.get(lot_id, []), fx_resolver)
             # A lot reached by an economic pool without a rate has that income, fee or tax unknown.
             asset_income = None if lot_id in withheld.income_from else income_by_lot.get(lot_id, Decimal("0"))
             allocated_fees = None if lot_id in withheld.fees_from else fees_by_lot.get(lot_id, Decimal("0"))
@@ -230,6 +237,7 @@ class LotsAnalysisRowsMixin:
                 quote_base_quantity=quote_base_quantity,
                 closing_date=closing_date,
                 analysis_end=analysis_end,
+                cost_basis=cost_basis,
             )
             out.append(
                 LotSummarySchema(
@@ -271,6 +279,7 @@ class LotsAnalysisRowsMixin:
                     net_total_return=figures.net_total_return,
                     total_unit_value=figures.total_unit_value,
                     net_metrics_status="UNAVAILABLE" if withheld.reaches(lot_id) else "AVAILABLE",
+                    cost_basis=cost_basis,
                 )
             )
         return out

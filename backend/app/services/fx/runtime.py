@@ -9,8 +9,6 @@
   U3); then runs it with the provider's secrets in flight — masked in every
   line logged meanwhile and in the exception the call raises (``utils/runtime/secret_masking.py``) — and records the
   outcome for the pauses.
-- ``settings_cache_part(provider)``: the part of a cache key that depends on the provider's settings, empty when it
-  declares none.
 
 FX providers are async (``httpx``) and run on the main event loop, not in a thread. Every call goes through here:
 ``sync.py`` (``ensure_rates_multi_source`` and ``_fetch_provider``) and ``catalog.py``.
@@ -40,11 +38,6 @@ async def configured_fx_provider(code: str) -> FXRateProvider | None:
     if provider is None:
         return None
     return await configure_instance(provider, "fx")
-
-
-def settings_cache_part(provider: FXRateProvider) -> str:
-    """The part of a cache key that depends on the provider's settings: empty when it declares none."""
-    return provider.settings.fingerprint if isinstance(provider, PluginSettingsMixin) else ""
 
 
 async def _count_fx_call(provider: FXRateProvider, code: str) -> None:

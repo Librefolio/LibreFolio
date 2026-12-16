@@ -66,11 +66,6 @@ def _parse_bitvavo_datetime(date_value: str, time_value: str) -> Optional[date_t
     return io.read_date(combined, ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"))
 
 
-def _parse_decimal(value: str) -> Optional[Decimal]:
-    """Parse CSV decimal with light currency/thousands cleanup."""
-    return io.read_decimal(value, comma="decimal", drop=r"€$£\s")
-
-
 # The settled status of a row: «Completed», and «Distributed» for a staking reward, the only status its rows carry
 _SETTLED_STATUS = "completed"
 _SETTLED_STAKING_STATUS = "distributed"
@@ -168,12 +163,12 @@ class BitvavoBrokerProvider(BRIMProvider):
                         continue
 
                     symbol = row.get(COL_CURRENCY, "").strip().upper()
-                    quantity = _parse_decimal(row.get(COL_AMOUNT, "")) or Decimal("0")
+                    quantity = io.to_decimal_symbols(row.get(COL_AMOUNT, "")) or Decimal("0")
                     cash_currency = row.get(COL_PAID_CURRENCY, "").strip().upper() or row.get(COL_QUOTE_CURRENCY, "").strip().upper()
-                    cash_amount = _parse_decimal(row.get(COL_PAID_AMOUNT, ""))
+                    cash_amount = io.to_decimal_symbols(row.get(COL_PAID_AMOUNT, ""))
                     tx_id = row.get(COL_TX_ID, "").strip()
                     desc_suffix = f" ({tx_id})" if tx_id else ""
-                    fee_amount = _parse_decimal(row.get(COL_FEE_AMOUNT, ""))
+                    fee_amount = io.to_decimal_symbols(row.get(COL_FEE_AMOUNT, ""))
                     fee_currency = row.get(COL_FEE_CURRENCY, "").strip().upper()
                     operation: Optional[TXCreateItem] = None
 

@@ -44,7 +44,7 @@ from backend.app.services.assets.base import AssetCallLimitError, AssetRateLimit
 from backend.app.services.assets.registry import AssetProviderRegistry
 from backend.app.services.platform import call_counter
 from backend.app.services.platform.provider_cooldown import limit_pause_left, record_limit_pause, record_no_verdict, record_refusal, record_success, wait_before_call
-from backend.app.services.plugin_settings.contract import PluginSettingsMixin
+from backend.app.services.plugin_settings.contract import PluginSettingsMixin, settings_cache_part
 from backend.app.services.plugin_settings.runtime import configure_instance
 from backend.app.utils.runtime.cache import get_ttl_cache
 from backend.app.utils.runtime.cooldown import RateLimitedError
@@ -116,11 +116,6 @@ async def configured_provider(code: str, *, user_id: int | None = None) -> Asset
     if provider is None:
         return None
     return await configure_instance(provider, "asset", user_id=user_id)
-
-
-def settings_cache_part(provider: AssetSourceProvider) -> str:
-    """The part of a cache key that depends on the provider's settings: empty when it declares none."""
-    return provider.settings.fingerprint if isinstance(provider, PluginSettingsMixin) else ""
 
 
 def public_asset_url(provider: AssetSourceProvider, url: str | None) -> str | None:

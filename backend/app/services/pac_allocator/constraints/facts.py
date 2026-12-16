@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from backend.app.services.financial_math.fx_rates import oriented_rate
+from backend.app.services.financial_math.valuation import price_per_unit
 from backend.app.services.pac_allocator.evaluation.bounds import current_value_by_asset
 from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id, fx_pair_key
 from backend.app.services.pac_allocator.evaluation.reachability import FxDecisionSpec, fx_decision_specs
@@ -111,7 +112,7 @@ def build_scenario_facts(scenario: ExactPlannerScenario) -> ScenarioFacts:
     fx_rate_by_pair = {item.pair_key: as_float(item.rate) for item in scenario.fx_rates}
     currency_quantum = {item.currency: as_float(item.minor_unit) for item in scenario.currency_specs}
     assets_by_id = {asset.asset_id: asset.quote.price.currency for asset in scenario.assets}
-    mid_native_by_asset = {asset.asset_id: as_float(asset.quote.price.amount) / as_float(asset.quote.quote_base_quantity) for asset in scenario.assets}
+    mid_native_by_asset = {asset.asset_id: price_per_unit(as_float(asset.quote.price.amount), as_float(asset.quote.quote_base_quantity)) for asset in scenario.assets}
     capability_by_key: dict[tuple[str, str], ExactOrderCapability] = {}
     fee_by_key: dict[tuple[str, str], ExactFeeSchedule] = {}
     for broker in scenario.brokers:

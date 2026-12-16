@@ -30,11 +30,11 @@ from backend.app.schemas.pac_allocator.rows import (
     RebalancerUninvestedPart,
     RebalancerUninvestedRow,
 )
-from backend.app.services.financial_math.weights import largest_weight_deviation_at
+from backend.app.services.financial_math.weights import largest_weight_deviation_at, share_of
 from backend.app.services.pac_allocator import planner_report as report
 from backend.app.services.pac_allocator.evaluation.economics import final_cash_by_cell, initial_cash_by_cell
 from backend.app.services.pac_allocator.evaluation.facts import rebalancer_score
-from backend.app.services.pac_allocator.evaluation.limits import plan_reference, resolve_scenario_limits
+from backend.app.services.pac_allocator.evaluation.limits import plan_reference, resolve_scenario_limits, zero_reference_share
 from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index
 from backend.app.services.pac_allocator.models import FIDELITY_LEVEL_WEIGHTS, ExactEvaluation, ExactPlannerScenario, ExactPolicyView, ExactRoundingTopUp
 from backend.app.services.pac_allocator.numeric import ExactRatio
@@ -88,11 +88,9 @@ def build_pac_scenario_basis(scenario: ExactPlannerScenario, evaluation: ExactEv
 
 
 def _share(value: ExactRatio, wealth: ExactRatio):
-    """``value / R``. At ``R = 0`` (the PAC with nothing reachable: nothing selected, or every selected cash trapped) a weight
-    is read by ``weight × R = value`` (SLIP-0 §5.2.2): a zero value has the weight 0; any other value has none and fails."""
-    if wealth == _ZERO and value == _ZERO:
-        return ratio_to_exact_number(_ZERO)
-    return ratio_to_exact_number(value / wealth)
+    """``value / R`` on the wire. ``R = 0`` is the PAC with nothing reachable (nothing selected, or every selected cash
+    trapped): there a zero value has the weight 0 (``zero_reference_share``, the declared exception)."""
+    return ratio_to_exact_number(zero_reference_share(value, wealth))
 
 
 def _largest_deviation(items: list[tuple[ExactRatio, ExactRatio]], wealth: ExactRatio) -> tuple[ExactRatio, int | None]:
@@ -228,9 +226,10 @@ def build_transfers(evaluation: ExactEvaluation, sequence) -> list[PlannerTransf
 
 
 def _weight(value: ExactRatio, base: ExactRatio, zero_reason: str) -> AvailableExactNumber | RebalancerUnavailableWeight:
-    if base == _ZERO:
+    share = share_of(value, base)
+    if share is None:
         return RebalancerUnavailableWeight(kind="unavailable", reason=zero_reason)
-    return AvailableExactNumber(kind="available", value=ratio_to_exact_number(value / base))
+    return AvailableExactNumber(kind="available", value=ratio_to_exact_number(share))
 
 
 def _exposure_row_weights(before: ExactRatio, target: ExactRatio, after: ExactRatio, initial: ExactRatio, final: ExactRatio) -> dict:
@@ -355,7 +354,7 @@ def build_score(scenario: ExactPlannerScenario, view: ExactPolicyView, evaluatio
         distance_weight=ratio_to_exact_number(fidelity.distance_weight) if weighted else None,
         target_distance=ratio_to_exact_number(score["target_distance"]),
         # D/R; at R = 0 every item and N are 0, so D is 0 and so is D/R (SLIP-0 §5.2.2).
-        distance_per_wealth=ratio_to_money(_ZERO if wealth == _ZERO and score["target_distance"] == _ZERO else score["target_distance"] / wealth, currency),
+        distance_per_wealth=ratio_to_money(zero_reference_share(score["target_distance"], wealth), currency),
         wealth_loss=ratio_to_money(score["wealth_loss"], currency),
         plan_score=ratio_to_money(score["plan_score"], currency) if weighted else None,
         largest_deviation_before=ratio_to_exact_number(before_deviation),

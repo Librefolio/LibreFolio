@@ -30,13 +30,17 @@ from backend.app.services.brim_providers.broker_bitvavo.plugin import BitvavoBro
 from backend.app.services.brim_providers.broker_bux.plugin import BUXBrokerProvider
 from backend.app.services.brim_providers.broker_coinbase.plugin import CoinbaseBrokerProvider
 from backend.app.services.brim_providers.broker_cryptocom.plugin import CryptoComBrokerProvider
+from backend.app.services.brim_providers.broker_degiro import plugin as degiro
 from backend.app.services.brim_providers.broker_delta.plugin import DeltaBrokerProvider
+from backend.app.services.brim_providers.broker_disnat import plugin as disnat
 from backend.app.services.brim_providers.broker_disnat.plugin import DisnatBrokerProvider
 from backend.app.services.brim_providers.broker_etoro.plugin import EtoroBrokerProvider
 from backend.app.services.brim_providers.broker_finpension.plugin import FinpensionBrokerProvider
 from backend.app.services.brim_providers.broker_freetrade.plugin import FreetradeBrokerProvider
 from backend.app.services.brim_providers.broker_ibkr.plugin import IBKRBrokerProvider
 from backend.app.services.brim_providers.broker_investimental.plugin import InvestimentalBrokerProvider
+from backend.app.services.brim_providers.broker_parqet import plugin as parqet
+from backend.app.services.brim_providers.broker_relai import plugin as relai
 from backend.app.services.brim_providers.broker_relai.plugin import RelaiBrokerProvider
 from backend.app.services.brim_providers.broker_schwab.plugin import SchwabBrokerProvider
 from backend.app.services.brim_providers.broker_trading212.plugin import Trading212BrokerProvider
@@ -452,3 +456,74 @@ def test_cash_sign_fits_reads_the_sign_from_the_type_metadata():
             assert _brim_io.cash_sign_fits(tx_type, Decimal("-1")) and not _brim_io.cash_sign_fits(tx_type, Decimal("1")), tx_type
         else:
             assert _brim_io.cash_sign_fits(tx_type, Decimal("1")) and _brim_io.cash_sign_fits(tx_type, Decimal("-1")), tx_type
+
+
+# --- D0-bis (K3b): one accent fold, one reader of a trailing «Z» -------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("  Dépôt ", "depot"),
+        ("RETRAIT", "retrait"),
+        ("Intérêts créditeurs", "interets crediteurs"),
+        ("Achat", "achat"),
+        ("", ""),
+    ],
+)
+def test_fold_accents_lowers_trims_and_drops_accents(text: str, expected: str):
+    assert _brim_io.fold_accents(text) == expected
+
+
+def test_disnat_and_degiro_fold_with_the_shared_helper():
+    """Disnat's own NFD fold and DEGIRO's NFKD fold were the same rule written twice (K3-7): both read the helper."""
+    assert not hasattr(disnat, "_normalize_text")
+    assert degiro._fold("Dépôt") == _brim_io.fold_accents("Dépôt") == "depot"
+
+
+@pytest.mark.parametrize("stamp", ["2026-03-04Z", "2026-03-04T10:20:30Z", "2026-03-04T10:20:30.123Z", "2026-03-04T10:20:30.123456789Z"])
+def test_relai_and_parqet_read_a_trailing_z_through_the_one_reader(stamp: str):
+    """A «Z» is read by ``from_iso_text`` (K9-2), a date alone included, which ``fromisoformat`` refuses."""
+    assert relai._parse_relai_datetime(stamp) == date(2026, 3, 4)
+    assert parqet._parse_parqet_date(stamp) == date(2026, 3, 4)
+
+
+def test_read_iso_date_reads_a_z_after_a_date_alone_only_when_asked():
+    """Delta refuses ``2024-03-05Z`` (pinned in ``test_brim_date_parsing``); Parqet and Relai ask for it."""
+    assert _brim_io.read_iso_date("2024-03-05Z") is None
+    assert _brim_io.read_iso_date("2024-03-05Z", date_z=True) == date(2024, 3, 5)
+
+
+def test_to_decimal_symbols_strips_currency_symbols_and_spaces():
+    """The number reader of Bitvavo, Crypto.com and Relai, once three private copies (K3-5)."""
+    assert _brim_io.to_decimal_symbols("€ 1 234.50") == Decimal("1234.50")
+    assert _brim_io.to_decimal_symbols("-$12.5") == Decimal("-12.5")
+    assert _brim_io.to_decimal_symbols("") is None
+
+
+# --- D0-bis (K3b, K3-7): one header search, one column index --------------------------------------------------------
+
+
+def test_label_index_keeps_the_first_column_of_a_repeated_label():
+    header = ["Data", " Divisa ", "Importo", "Divisa", "", None]
+    assert _brim_io.label_index(header) == {"Data": 0, "Divisa": 1, "Importo": 2}
+    assert _brim_io.label_index(["Type", "TYPE"], fold_case=True) == {"type": 0}
+
+
+def test_build_col_index_keeps_the_first_column_and_the_first_candidate():
+    header = ["Divisa", "Importo", "divisa", "Amount"]
+    assert _brim_io.build_col_index(header, {"ccy": ["divisa"], "amount": ["Amount", "Importo"]}) == {"ccy": 0, "amount": 3}
+
+
+def test_find_header_row_exact_never_takes_a_label_inside_another():
+    """XTB's case: ``"Time"`` is inside ``"Open time"``; the substring match takes row 0, the exact one row 1."""
+    rows = [["ID", "Open time", "Transaction type"], ["ID", "Time", "Type"]]
+    assert _brim_io.find_header_row(rows, ["Time", "Type"]) == 0
+    assert _brim_io.find_header_row(rows, ["Time", "Type"], exact=True) == 1
+    assert _brim_io.find_header_row(rows, ["time", "type"], exact=True) is None
+
+
+def test_find_header_row_scans_every_row_without_a_limit():
+    rows = [["summary"]] * 80 + [["Ticker", "Category", "Volume"]]
+    assert _brim_io.find_header_row(rows, ["Ticker"], exact=True) is None
+    assert _brim_io.find_header_row(rows, ["Ticker"], exact=True, max_scan=None) == 80
