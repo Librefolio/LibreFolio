@@ -296,7 +296,7 @@ async def test_only_the_asked_positions_come_back_in_the_order_asked(session, ke
     response = await PortfolioService(session).get_positions_series(user_id=user.id, query=_query([(broker.id, b.id)]))
 
     assert [(s.key.broker_id, s.key.asset_id) for s in response.series] == [(broker.id, b.id)]
-    assert response.currency == EUR and (response.date_from, response.date_to) == (FROM, TO)
+    assert response.currency == EUR and (response.range.start, response.range.end) == (FROM, TO)
 
 
 @pytest.mark.asyncio

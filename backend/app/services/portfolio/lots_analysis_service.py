@@ -443,7 +443,6 @@ class LotsAnalysisService(LotsAnalysisLoadingMixin, LotsAnalysisRowsMixin):
                 requested_date_to=actual_to,
                 computed_date_from=computed_from,
                 computed_date_to=actual_to,
-                generated_at=date_type.today(),
             ),
             range=DateSpan(start=range_start, end=actual_to) if range_start <= actual_to else None,
             market_price_history=market_price_history,

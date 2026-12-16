@@ -25,8 +25,8 @@ THE PARITY BATTERY (PARITY: green today and after the cure — the guarantee). E
 same session, every ``LotAnalysisType`` requested: A as it is; B with ``lots_analysis_service.lot_change_days`` replaced
 by «every day is a change day» (``raising=False``, undone before the comparison). Today the name does not exist and the
 patch changes nothing, so A == B trivially; after the cure B is today's computation. The two answers must dump to the
-same JSON (``model_dump(mode="json")``) but for ``calculation_metadata.generated_at``, the wall clock's date, which is
-never compared; a difference is reported by its first path. Before comparing, the case checks it is not comparing
+same JSON (``model_dump(mode="json")``); a difference is reported by its first path. (The wall clock's date,
+``calculation_metadata.generated_at``, left the model with CF-7a-bis: nothing is left out of the comparison.) Before comparing, the case checks it is not comparing
 nothing: a window that ends before it starts has no daily point, any other its market price line; and, on its whole
 window in its first scope, each book proves it is what it says (its ``check``).
 
@@ -236,11 +236,9 @@ async def _as_is_and_every_day(session: AsyncSession, monkeypatch: pytest.Monkey
 
 
 def _dump(result: LotsAnalysisResponse) -> dict:
-    """The answer as JSON of every field it holds, but the day it was generated on: the wall clock's date, never compared.
-    Every field, the data quality's lists too: they are off the wire (CF-5a), not out of the comparison."""
-    payload = held(result)
-    del payload["calculation_metadata"]["generated_at"]
-    return payload
+    """The answer as JSON of every field it holds. Every field, the data quality's lists too: they are off the wire
+    (CF-5a), not out of the comparison."""
+    return held(result)
 
 
 def _first_difference(left: object, right: object, path: str = "$") -> str | None:

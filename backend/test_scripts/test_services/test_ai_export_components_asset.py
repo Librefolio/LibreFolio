@@ -319,7 +319,7 @@ def _lots_response(scope: BuildScope, lots: list[LotSummarySchema], *, quote_bas
         target_currency=scope.target_currency,
         quote_base_quantity=quote_base_quantity,
         calculation_status="COMPLETE",
-        calculation_metadata=LotsAnalysisMetadata(requested_analyses=[LotAnalysisType.LOT_SUMMARY], generated_at=scope.snapshot_as_of),
+        calculation_metadata=LotsAnalysisMetadata(requested_analyses=[LotAnalysisType.LOT_SUMMARY]),
         lots=list(lots),
     )
 

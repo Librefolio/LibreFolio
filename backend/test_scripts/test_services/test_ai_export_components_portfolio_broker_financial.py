@@ -288,7 +288,7 @@ def _lots_response(asset_id: int, lots: list[LotSummarySchema]) -> LotsAnalysisR
         asset_id=asset_id,
         target_currency=CURRENCY,
         calculation_status="COMPLETE",
-        calculation_metadata=LotsAnalysisMetadata(requested_analyses=[LotAnalysisType.LOT_SUMMARY], generated_at=date(2026, 1, 10)),
+        calculation_metadata=LotsAnalysisMetadata(requested_analyses=[LotAnalysisType.LOT_SUMMARY]),
         lots=list(lots),
     )
 
@@ -1885,7 +1885,7 @@ def _failed_lots_response(asset_id: int, *codes: str, lots: list[LotSummarySchem
         asset_id=asset_id,
         target_currency=CURRENCY,
         calculation_status="FAILED",
-        calculation_metadata=LotsAnalysisMetadata(requested_analyses=[LotAnalysisType.LOT_SUMMARY], generated_at=date(2026, 1, 10)),
+        calculation_metadata=LotsAnalysisMetadata(requested_analyses=[LotAnalysisType.LOT_SUMMARY]),
         data_quality=DataQualityReport(issues=issues),
         lots=lots,
     )

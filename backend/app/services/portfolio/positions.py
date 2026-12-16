@@ -566,8 +566,6 @@ class PortfolioPositionsMixin:
         window_start = date_from if date_from is not None else (min((p.date for s in out for p in s.points), default=effective_end))
         return PositionsSeriesResponse(
             currency=base_currency,
-            date_from=window_start,
-            date_to=effective_end,
             range=DateSpan(start=window_start, end=effective_end),
             series=out,
             missing_fx_pairs=[info.pair for info in missing_pairs],

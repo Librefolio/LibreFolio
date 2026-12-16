@@ -38,7 +38,7 @@ class YieldOnCostFxProvenance(StrictModel):
 
     purpose: Literal["income", "wac"]
     # CF-5a: the fields marked `exclude=True` stay on the model for the backend and the AI Export; no client reads them, so the answers leave them out.
-    requested_date: date_type = Field(..., exclude=True)
+    requested_date: date_type | None = Field(default=None, exclude=True)
     rate_date: date_type
     from_currency: str
     to_currency: str
