@@ -34,6 +34,7 @@ from backend.app.services.risk.metrics import (
     annualized_volatility,
     beta,
     calendar_year_returns,
+    capital_market_line_slope,
     comparison_summary,
     compounded_return,
     pearson_correlation,
@@ -192,7 +193,9 @@ class ComparisonAnalytic(RiskAnalytic):
     # correlation against the same reference. The other numbers are unchanged.
     # 1.3.0 — CF-6c: the payload adds the window of the pairs, each side's return over it and the
     # return of each calendar year, all on the pairs above. The other numbers are unchanged.
-    algorithm_version = "1.3.0"
+    # 1.4.0 (F-6 of release 1.5) — the numbers are unchanged; the payload adds the reference's
+    # `capital_market_line_slope`, the line the page drew through it.
+    algorithm_version = "1.4.0"
     name_i18n_key = "risk.analytics.comparison.name"
     description_i18n_key = "risk.analytics.comparison.description"
     output_kind = RiskOutputKind.COMPARISON
@@ -251,6 +254,8 @@ class ComparisonAnalytic(RiskAnalytic):
                     message="Correlation is undefined because at least one series has zero variance.",
                 )
             )
+        comparison_volatility = annualized_volatility(comparison_common_returns, annualization_factor)
+        comparison_return = annualized_expected_return(comparison_common_returns, annualization_factor)
         comparison_sharpe = annualized_sharpe(comparison_common_returns, annualization_factor, annual_risk_free_rate=params.risk_free_annual_rate)
         comparison_sortino = annualized_sortino(comparison_common_returns, annualization_factor, annual_target_return=params.target_annual_return)
         if comparison_sharpe is None:
@@ -317,8 +322,9 @@ class ComparisonAnalytic(RiskAnalytic):
                 # next to the holdings; computing it here costs one pass over a series
                 # already in hand, and keeps the arithmetic convention in the backend
                 # where the rest of it lives.
-                comparison_volatility=annualized_volatility(comparison_common_returns, annualization_factor),
-                comparison_expected_annual_return=annualized_expected_return(comparison_common_returns, annualization_factor),
+                comparison_volatility=comparison_volatility,
+                comparison_expected_annual_return=comparison_return,
+                capital_market_line_slope=capital_market_line_slope(comparison_return, comparison_volatility, params.risk_free_annual_rate),
                 comparison_sharpe=comparison_sharpe,
                 comparison_sortino=comparison_sortino,
                 period_start=baseline_date,

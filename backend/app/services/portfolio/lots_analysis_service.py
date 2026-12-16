@@ -41,6 +41,7 @@ from backend.app.services.financial_math.lots.histories import (
 )
 from backend.app.services.financial_math.lots.ownership import shared_economic_events, shared_engine_result
 from backend.app.services.financial_math.lots.prices import last_day_without_observation
+from backend.app.services.financial_math.lots.reward_groups import reward_lot_groups
 from backend.app.services.financial_math.portfolio.data_quality import build_data_quality_report, load_configured_fx_pair_sets
 from backend.app.services.portfolio.lots_analysis_inputs import LotsAnalysisInputs, LotsAnalysisLoadingMixin
 from backend.app.services.portfolio.lots_analysis_rows import LotsAnalysisRowsMixin
@@ -620,6 +621,7 @@ class LotsAnalysisService(LotsAnalysisLoadingMixin, LotsAnalysisRowsMixin):
             value_history=value_history,
             return_history=return_history,
             income_events=income_events,
+            reward_lot_groups=reward_lot_groups(lots) if lots is not None else None,
             economic_allocation_groups=economic_allocation_groups,
             asset_orphan_income=None if failed or "income" in withheld.orphan_unknown else engine_result.asset_orphan_income,
             asset_orphan_fees=None if failed or "fees" in withheld.orphan_unknown else engine_result.asset_orphan_fees,

@@ -660,3 +660,64 @@ class TestHoldingGroups:
                 problems.append(f"broker {broker}: group gain {broker_gain}, its types' {type_gains}")
         assert not problems, "\n".join(problems)
         assert _group_figures(summary, book, "A", None) == (D("235"), D("235") / (D("1000") + D("2000")))
+
+
+# =============================================================================
+# F-5 — a group's value and NAV weight, from the backend (the treemap's group tooltip)
+# =============================================================================
+
+# (broker, asset type or None) → the group's value: Σ of its holdings' known values, as the NAV counts them (M and C,
+# without a price, add nothing); None when no holding of the group has a value.
+GROUP_VALUES: dict[tuple[str, str | None], str | None] = {
+    ("A", None): "3735",  # X 1130 + Y 885 + U 200 + E 1220 + V 300; M has no value
+    ("A", "ETF"): "1220",
+    ("A", "FUND"): "300",
+    ("A", "STOCK"): "2215",  # X, Y, U; M has no value
+    ("B", None): "920",  # Z 720 + W 200; C has no value
+    ("B", "BOND"): "200",
+    ("B", "CRYPTO"): None,  # C alone, no value
+    ("B", "STOCK"): "720",
+}
+
+
+class TestHoldingGroupValues:
+    @pytest.mark.asyncio
+    async def test_each_group_value_and_its_share_of_the_nav(self, session, keep_alive):
+        """Every group's value (``GROUP_VALUES``) and its NAV weight, value / NAV × 100 to the cent, as a holding's own
+        ``nav_weight_percent``. Today the treemap sums the tiles' rounded weights, and a holding without a weight lends
+        its value but no weight (F-5)."""
+        book, summary = await _groups_summary(session, keep_alive)
+        nav = summary.net_worth.amount
+
+        problems = []
+        for (broker, asset_type), value in GROUP_VALUES.items():
+            broker_id = book.brokers[broker].id
+            group = next(group for group in summary.holding_groups if group.broker_id == broker_id and group.asset_type == asset_type)
+            shown = (group.current_value.amount if group.current_value is not None else None, group.nav_weight_percent)
+            expected_value = D(value) if value is not None else None
+            expected = (expected_value, (expected_value / nav * 100).quantize(D("0.01")) if expected_value is not None else None)
+            if shown != expected or (group.current_value is not None and group.current_value.code != EUR):
+                problems.append(f"group ({broker}, {asset_type}): (value, weight) {shown}, expected {expected}")
+        assert not problems, "\n".join(problems)
+
+    @pytest.mark.asyncio
+    async def test_a_broker_group_is_the_sum_of_its_types(self, session, keep_alive):
+        """A broker's value is the sum of its types' known values."""
+        book, summary = await _groups_summary(session, keep_alive)
+        for broker, order in GROUP_ORDER.items():
+            broker_id = book.brokers[broker].id
+            groups = {group.asset_type: group for group in summary.holding_groups if group.broker_id == broker_id}
+            types_sum = sum((groups[asset_type].current_value.amount for asset_type in order[1:] if groups[asset_type].current_value is not None), ZERO)
+            assert groups[None].current_value is not None and groups[None].current_value.amount == types_sum, f"broker {broker}"
+
+    @pytest.mark.asyncio
+    async def test_every_broker_together_sums_each_type(self, session, keep_alive):
+        """group_by=asset («Globale»): one group per asset type over every broker (broker_id None), its value the sum
+        of its known values at both brokers (STOCK: A's 2215 + B's 720), its weight that value's share of the NAV."""
+        book, _summary_by_broker = await _groups_summary(session, keep_alive)
+        summary = await PortfolioService(session).get_summary(user_id=book.user.id, target_currency_override=EUR, date_to=GROUPS_VALUATION, group_by="asset")
+        nav = summary.net_worth.amount
+        expected = {"BOND": D("200"), "CRYPTO": None, "ETF": D("1220"), "FUND": D("300"), "STOCK": D("2935")}
+
+        shown = {group.asset_type: (group.current_value.amount if group.current_value is not None else None, group.nav_weight_percent) for group in summary.holding_groups if group.broker_id is None}
+        assert shown == {asset_type: (value, (value / nav * 100).quantize(D("0.01")) if value is not None else None) for asset_type, value in expected.items()}

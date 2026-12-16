@@ -39,11 +39,11 @@ class GlobalSetting(SQLModel, table=True):
     __tablename__ = "global_settings"
 
     key: str = Field(primary_key=True, max_length=100)
-    value: str = Field(...)  # Stored as string, converted based on value_type
+    value: str = Field(..., sa_type=Text)  # Stored as string, converted based on value_type; TEXT, as 001 declares it
     value_type: str = Field(max_length=20)  # "string", "int", "bool", "json"
-    description: Optional[str] = Field(default=None)
+    description: Optional[str] = Field(default=None, sa_type=Text)
     updated_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
-    updated_by_user_id: Optional[int] = Field(default=None, foreign_key="users.id", nullable=True)
+    updated_by_user_id: Optional[int] = Field(default=None, foreign_key="users.id", ondelete="SET NULL", nullable=True)
 
 
 class PluginSystemSetting(SQLModel, table=True):

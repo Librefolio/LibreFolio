@@ -136,6 +136,7 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_risk_price_day_budget.py",
     "backend/test_scripts/test_services/test_risk_replay_range_bounds.py",
     "backend/test_scripts/test_services/test_risk_rate_shock.py",
+    "backend/test_scripts/test_services/test_risk_derived_figures.py",
 )
 
 PAC_PLANNER_CORE_TEST_PATHS = (
@@ -4097,7 +4098,7 @@ Note: No backend server required.
         name="Account Deletion Preview",
         desc="preview_user_deletion = what delete_user deletes (sole owner, two owners, owner over editor and viewer, editor/viewer only, inactive co-owner, mixed, no broker), transaction counts, transfers_unpaired both directions, writes nothing; delete_account: report files once after the commit, off the loop, not when nothing is deleted, nothing on failure; account_protection None",
         # PURE: every database is a private file under tmp_path, copied from one taken to head by the real migrations in a
-        # child process (create_all lacks the ON DELETE CASCADE of broker_user_access that delete_user relies on); no session
+        # child process (the schema production has, with the ON DELETE CASCADE that delete_user relies on); no session
         # on the lane DB, no server. The BRIM report directory is moved under tmp_path and the report cleanup replaced with
         # monkeypatch, in this process only.
         isolation="pure",

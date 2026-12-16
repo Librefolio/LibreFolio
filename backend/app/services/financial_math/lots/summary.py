@@ -13,7 +13,7 @@ from datetime import date as date_type
 from decimal import Decimal
 
 from backend.app.services.financial_math.fifo.models import FifoLot, LotState
-from backend.app.services.financial_math.returns import cumulative_to_annualized, price_return
+from backend.app.services.financial_math.returns import cumulative_to_annualized, gain_loss_ratio, price_return
 from backend.app.services.financial_math.valuation import compute_holding_value
 
 _ZERO = Decimal("0")
@@ -71,12 +71,14 @@ class LotSummaryFigures:
     net_total_return: Decimal | None
     annualized_return: Decimal | None
     value_source: str | None
+    total_unit_value: Decimal | None
 
 
 def lot_summary_figures(
     *,
     lot: FifoLot,
     original_cost: Decimal | None,
+    opening_unit_price: Decimal | None,
     known_proceeds: Decimal | None,
     known_buybacks: Decimal | None,
     realized_pnl: Decimal | None,
@@ -95,7 +97,9 @@ def lot_summary_figures(
     With a market price the open quantity is valued at it (``MARKET_PRICE``); without one, in estimated mode, an open
     LONG lot is valued at its residual cost and its market P&L is 0 (``ESTIMATED_AT_COST``). Total P&L = market P&L +
     realized + income; net = total − fees − taxes; the returns divide by the lot's cost, and the net return is annualized
-    over the lot's life (to its closing date, else to ``analysis_end``).
+    over the lot's life (to its closing date, else to ``analysis_end``). The value per unit with all its P&L is the
+    opening unit price grown by the total return, (cost + total P&L) ÷ original quantity: the height of the lot's bubble
+    on the price chart; None when either is unknown.
     """
     open_value = total_value = pnl = relative_return = market_pnl = None
     value_source: str | None = None
@@ -117,15 +121,16 @@ def lot_summary_figures(
             total_value, pnl = lot_value(lot.direction, open_value, known_proceeds, _ZERO, original_cost)
 
     total_pnl = market_pnl + realized_pnl + income if market_pnl is not None and realized_pnl is not None and income is not None else None
-    has_cost = original_cost is not None and original_cost > 0
-    cash_yield = income / original_cost if has_cost and income is not None else None
-    total_return = total_pnl / original_cost if has_cost and total_pnl is not None else None
+    # A lot's ratios divide by its cost, and a cost at or below zero gives none: the rule of its return history too.
+    cash_yield = gain_loss_ratio(income, original_cost, positive_base=True)
+    total_return = gain_loss_ratio(total_pnl, original_cost, positive_base=True)
     net_total_pnl = total_pnl - fees - taxes if total_pnl is not None and fees is not None and taxes is not None else None
-    net_total_return = net_total_pnl / original_cost if has_cost and net_total_pnl is not None else None
+    net_total_return = gain_loss_ratio(net_total_pnl, original_cost, positive_base=True)
     annualized_return = None
     if net_total_return is not None:
         lot_end = closing_date if closing_date is not None else analysis_end
         annualized_return = cumulative_to_annualized(net_total_return, (lot_end - lot.opening_date).days)
+    total_unit_value = opening_unit_price * (1 + total_return) if opening_unit_price is not None and total_return is not None else None
     return LotSummaryFigures(
         open_value=open_value,
         total_value=total_value,
@@ -139,4 +144,5 @@ def lot_summary_figures(
         net_total_return=net_total_return,
         annualized_return=annualized_return,
         value_source=value_source,
+        total_unit_value=total_unit_value,
     )

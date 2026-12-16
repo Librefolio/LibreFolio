@@ -74,7 +74,8 @@ Modules:
   of a list of changes, for the report, lots and positions series and every backend reader of them.
 * ``splits`` — the ADJUSTMENT rows linked to a SPLIT asset event, loaded with one query, the ids
   an average-cost replay marks as a rescale, and the rule for a usable split ratio.
-* ``weights`` — a sum of parts that may be unknown (none as soon as one is), a part's share of a total (none on a
+* ``weights`` — a sum of parts that may be unknown (none as soon as one is), the sum of the known ones (a group of
+  holdings as the NAV counts it), a part's share of a total (none on a
   total at or below zero), the slices of an allocation (none on a sum at or below zero), gross weights, concentration
   (largest weight, Herfindahl index), and the effective number of positions (10 000 over the index of the weights
   renormalized on their own sum).
@@ -91,5 +92,5 @@ Modules:
   «Allocazione» tab's filtered allocation —, ``engine``).
 * ``lots`` — the math of the lots analysis: price lookups, conversions (a closure's legs,
   each at its own date), economic events, lot histories and average cost lines (``prices``, ``conversions``, ``economic_events``,
-  ``histories``, ``average_cost_lines``).
+  ``histories``, ``average_cost_lines``, ``reward_groups`` — a broker's REWARD lots as one row of the Lots table).
 """
