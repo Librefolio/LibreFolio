@@ -3,23 +3,30 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Optional
 
 import yaml
-from pydantic import TypeAdapter, ValidationError
+from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from backend.app.config import get_data_dir
 from backend.app.logging_config import get_logger
 from backend.app.schemas.risk.scenarios import (
     RISK_SCENARIO_OFFICIAL_LANGUAGES,
     RiskGeographyGroupDefinition,
+    RiskGeographyGroupFile,
+    RiskHistoricalReplayScenario,
+    RiskHistoricalReplayScenarioFile,
+    RiskHypotheticalShockScenario,
+    RiskHypotheticalShockScenarioFile,
     RiskScenarioCatalogEntry,
+    RiskScenarioCatalogFileWarning,
     RiskScenarioCatalogResponse,
     RiskScenarioCatalogStatus,
     RiskScenarioCatalogWarning,
-    RiskScenarioDefinition,
+    RiskScenarioFileDefinition,
     RiskScenarioKind,
     RiskScenarioSource,
 )
@@ -27,8 +34,55 @@ from backend.app.schemas.risk.scenarios import (
 logger = get_logger(__name__)
 
 BUILT_IN_SCENARIO_CATALOG_DIR = Path(__file__).resolve().parent / "built_in"
-_SCENARIO_ADAPTER = TypeAdapter(RiskScenarioDefinition)
-_loaded_catalog: Optional[RiskScenarioCatalogResponse] = None
+_SCENARIO_ADAPTER = TypeAdapter(RiskScenarioFileDefinition)
+_loaded_catalog: Optional[LoadedRiskScenarioCatalog] = None
+
+_SCENARIO_VIEWS: dict[type[BaseModel], type[BaseModel]] = {
+    RiskHistoricalReplayScenarioFile: RiskHistoricalReplayScenario,
+    RiskHypotheticalShockScenarioFile: RiskHypotheticalShockScenario,
+}
+
+
+def _view[ViewT: BaseModel](view: type[ViewT], source: BaseModel) -> ViewT:
+    """The catalogue's model of a file model: its own fields only, so what only the file carries is not in it."""
+    return view.model_validate({name: getattr(source, name) for name in view.model_fields})
+
+
+@dataclass(frozen=True)
+class LoadedRiskScenarioEntry:
+    """One scenario of the loaded catalogue, as its file declared it."""
+
+    source: RiskScenarioSource
+    source_file: str
+    scenario: RiskHistoricalReplayScenarioFile | RiskHypotheticalShockScenarioFile
+
+
+@dataclass(frozen=True)
+class LoadedRiskScenarioCatalog:
+    """The catalogue the backend holds: the file models, with what only the files carry (CF-7a-bis, B1).
+
+    ``response`` is its projection for ``GET /risk/scenario-catalog``, built once: the answer's models, which have no
+    field the files alone carry (``schema_version``, ``allowed_dimensions``, a group's ``members``), nor the load
+    ``status`` and the files' paths (``source_file``), which only the backend reads.
+    """
+
+    items: list[LoadedRiskScenarioEntry]
+    geography_groups: list[RiskGeographyGroupFile]
+    status: RiskScenarioCatalogStatus
+    warnings: list[RiskScenarioCatalogFileWarning]
+    response: RiskScenarioCatalogResponse = field(init=False)
+
+    def __post_init__(self) -> None:
+        response = RiskScenarioCatalogResponse(
+            items=[RiskScenarioCatalogEntry(source=entry.source, scenario=_view(_SCENARIO_VIEWS[type(entry.scenario)], entry.scenario)) for entry in self.items],
+            geography_groups=[_view(RiskGeographyGroupDefinition, group) for group in self.geography_groups],
+            warnings=[_view(RiskScenarioCatalogWarning, warning) for warning in self.warnings],
+        )
+        object.__setattr__(self, "response", response)
+
+    def geography_members(self) -> dict[str, frozenset[str]]:
+        """Each geography group's member countries, by group id."""
+        return {group.id: frozenset(group.members) for group in self.geography_groups}
 
 
 class RiskScenarioCatalogLoadError(RuntimeError):
@@ -93,7 +147,7 @@ def _validate_built_in_localizations(definition) -> None:
             raise ValueError(f"{field_name} is missing built-in languages: {', '.join(missing)}")
 
 
-def _validate_group_localizations(group: RiskGeographyGroupDefinition) -> None:
+def _validate_group_localizations(group: RiskGeographyGroupFile) -> None:
     missing = sorted(set(RISK_SCENARIO_OFFICIAL_LANGUAGES) - set(group.name.root))
     if missing:
         raise ValueError(f"name is missing built-in languages: {', '.join(missing)}")
@@ -106,11 +160,11 @@ def _parse_scenario(path: Path, expected_kind: RiskScenarioKind):
     return definition
 
 
-def _built_in_entries(built_in_dir: Path) -> tuple[list[RiskScenarioCatalogEntry], list[RiskGeographyGroupDefinition]]:  # noqa: C901 — per-file catalog load loops with error wrapping
+def _built_in_entries(built_in_dir: Path) -> tuple[list[LoadedRiskScenarioEntry], list[RiskGeographyGroupFile]]:  # noqa: C901 — per-file catalog load loops with error wrapping
     if not built_in_dir.is_dir():
         raise RiskScenarioCatalogLoadError(f"Built-in scenario catalog directory does not exist: {built_in_dir}")
 
-    entries: list[RiskScenarioCatalogEntry] = []
+    entries: list[LoadedRiskScenarioEntry] = []
     seen_ids: set[str] = set()
     visited: set[Path] = set()
     for directory_name, expected_kind in (
@@ -130,20 +184,20 @@ def _built_in_entries(built_in_dir: Path) -> tuple[list[RiskScenarioCatalogEntry
                 raise RiskScenarioCatalogLoadError(f"Invalid built-in scenario {relative}: {exc}") from exc
             seen_ids.add(definition.id)
             entries.append(
-                RiskScenarioCatalogEntry(
+                LoadedRiskScenarioEntry(
                     source=RiskScenarioSource.BUILT_IN,
                     source_file=relative,
                     scenario=definition,
                 )
             )
 
-    groups: list[RiskGeographyGroupDefinition] = []
+    groups: list[RiskGeographyGroupFile] = []
     seen_group_ids: set[str] = set()
     for path in _yaml_files(built_in_dir / "geography"):
         visited.add(path)
         relative = path.relative_to(built_in_dir).as_posix()
         try:
-            group = RiskGeographyGroupDefinition.model_validate(_read_yaml(path))
+            group = RiskGeographyGroupFile.model_validate(_read_yaml(path))
             _validate_group_localizations(group)
             if group.id in seen_group_ids:
                 raise ValueError(f"duplicate geography group id: {group.id}")
@@ -173,9 +227,9 @@ def _built_in_entries(built_in_dir: Path) -> tuple[list[RiskScenarioCatalogEntry
 def _host_entries(
     host_dir: Path,
     existing_ids: set[str],
-) -> tuple[list[RiskScenarioCatalogEntry], list[RiskScenarioCatalogWarning]]:
-    entries: list[RiskScenarioCatalogEntry] = []
-    warnings: list[RiskScenarioCatalogWarning] = []
+) -> tuple[list[LoadedRiskScenarioEntry], list[RiskScenarioCatalogFileWarning]]:
+    entries: list[LoadedRiskScenarioEntry] = []
+    warnings: list[RiskScenarioCatalogFileWarning] = []
     accepted_ids = set(existing_ids)
 
     for directory_name, expected_kind in (
@@ -190,7 +244,7 @@ def _host_entries(
                 if definition.id in accepted_ids:
                     raise ValueError(f"scenario id already exists: {definition.id}")
             except (OSError, ValueError, ValidationError, yaml.YAMLError) as exc:
-                warning = RiskScenarioCatalogWarning(
+                warning = RiskScenarioCatalogFileWarning(
                     code="host_scenario_rejected",
                     source_file=relative,
                     message=str(exc),
@@ -205,7 +259,7 @@ def _host_entries(
 
             accepted_ids.add(definition.id)
             entries.append(
-                RiskScenarioCatalogEntry(
+                LoadedRiskScenarioEntry(
                     source=RiskScenarioSource.HOST,
                     source_file=relative,
                     scenario=definition,
@@ -220,7 +274,7 @@ def load_risk_scenario_catalog(
     built_in_dir: Path = BUILT_IN_SCENARIO_CATALOG_DIR,
     host_dir: Optional[Path] = None,
     loaded_at: Optional[datetime] = None,
-) -> RiskScenarioCatalogResponse:
+) -> LoadedRiskScenarioCatalog:
     """Synchronously load the complete typed catalog."""
     resolved_host_dir = host_dir if host_dir is not None else get_data_dir() / "scenario_catalog"
     built_in_entries, geography_groups = _built_in_entries(built_in_dir)
@@ -233,7 +287,7 @@ def load_risk_scenario_catalog(
         key=lambda entry: (entry.scenario.kind.value, entry.scenario.id),
     )
     groups = sorted(geography_groups, key=lambda group: group.id)
-    return RiskScenarioCatalogResponse(
+    return LoadedRiskScenarioCatalog(
         items=items,
         geography_groups=groups,
         status=RiskScenarioCatalogStatus(
@@ -246,7 +300,7 @@ def load_risk_scenario_catalog(
     )
 
 
-async def initialize_risk_scenario_catalog() -> RiskScenarioCatalogResponse:
+async def initialize_risk_scenario_catalog() -> LoadedRiskScenarioCatalog:
     """Load filesystem-backed YAML without blocking the event loop."""
     catalog = await asyncio.to_thread(load_risk_scenario_catalog)
     global _loaded_catalog
@@ -254,7 +308,7 @@ async def initialize_risk_scenario_catalog() -> RiskScenarioCatalogResponse:
     return catalog
 
 
-def get_loaded_risk_scenario_catalog() -> RiskScenarioCatalogResponse:
+def get_loaded_risk_scenario_catalog() -> LoadedRiskScenarioCatalog:
     if _loaded_catalog is None:
         raise RuntimeError("Risk scenario catalog has not been initialized")
     return _loaded_catalog
