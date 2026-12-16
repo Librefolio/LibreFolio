@@ -17,6 +17,8 @@
  * refusal keeps the caller's generic sentence.
  */
 
+import {asRecord} from '$lib/utils/core/guards';
+
 type Translate = (key: string, options?: {values?: Record<string, string | number>}) => string;
 
 /** The refusals this module says, by code: their sentence's key. Own keys only: a prototype name is no code. */
@@ -27,10 +29,6 @@ const SENTENCE_KEYS: Readonly<Record<string, string>> = {
 
 /** X-R62: the refusal whose sentence names nothing. */
 const CONFLICT_CODE = 'PROVIDER_REMOVAL_CONFLICT';
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-}
 
 function count(value: unknown): number {
     const n = Number(value);

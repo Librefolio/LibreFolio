@@ -22,15 +22,12 @@ import type {SignalInstanceResult} from '$lib/features/signals/resultMapper';
 import {getSignalProblem, type SignalProblem} from '$lib/features/signals/signalProblem';
 import {CALENDAR_RETURN_INSTANCE_ID, isCalendarReturnSignalResult, type CalendarReturnView} from '$lib/features/signals/calendarReturn';
 import {canonicalCacheKey, type AssetChartAnswer} from '$lib/stores/signalResultCache';
+import {isRecord} from '$lib/utils/core/guards';
 
 /** What the calendar problems need to know about the page: the assets and the currency the chart shows. */
 export interface CalendarComparisonContext {
     readonly assets: ReadonlyArray<{id: number; currency?: string | null}>;
     readonly displayCurrency: string;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function responseItemFor(responseItems: unknown[], assetId: number): Record<string, unknown> | undefined {
