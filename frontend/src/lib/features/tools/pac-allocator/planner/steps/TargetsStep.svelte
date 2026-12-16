@@ -28,6 +28,7 @@
     import {STATUS_TONES} from '$lib/theme/toneClasses';
     import {domId, getPlannerProfile, storageKey, testId} from '../profile';
     import {stepTitleSlot} from '../shell/stepTitle.svelte';
+    import {isCurrencyCode} from '$lib/utils/currency/currencyCode';
 
     /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
     const profile = getPlannerProfile();
@@ -83,7 +84,7 @@
      * LibreFolio, so it needs the valuation currency (the words of the other copies) and at least one Asset copied from it.
      */
     const copyBlock = $derived.by((): {code: 'no-currency' | 'no-copied-asset'; reason: string} | null => {
-        if (!/^[A-Z]{3}$/.test(draft.data.valuationCurrency)) return {code: 'no-currency', reason: $t('tools.pacAllocator.planner.copy.needsCurrency')};
+        if (!isCurrencyCode(draft.data.valuationCurrency)) return {code: 'no-currency', reason: $t('tools.pacAllocator.planner.copy.needsCurrency')};
         if (!draft.data.assets.some((asset) => asset.sourceAssetId !== null)) return {code: 'no-copied-asset', reason: $t(`${KEY}.copyNeedsCopiedAsset`)};
         return null;
     });

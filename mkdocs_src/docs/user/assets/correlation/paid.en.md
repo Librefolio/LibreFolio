@@ -14,6 +14,7 @@ This section sets risk against reward — how much each asset swung, and what it
 - **Sharpe** — the return earned per unit of volatility → [Sharpe Ratio](../../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)
 - **Beta** — with a benchmark: how much the asset moved when the benchmark moved → [Beta & Active Return](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
 - **Correlation** — with a benchmark: how closely the two moved together → [Benchmark Selection](../../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#interpretation)
+- **Difference**, **Tracking error** and **Information ratio** — with a benchmark: how far each asset ended above or below it over the period, in percentage points; how far the two drifted apart, over a year; and how regular that gap was → [Beta & Active Return](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
 - **Risk/return line** — with a benchmark: the dashed line drawn through it on the chart → [The Risk/Return Line](../../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
 
 **How to read it**

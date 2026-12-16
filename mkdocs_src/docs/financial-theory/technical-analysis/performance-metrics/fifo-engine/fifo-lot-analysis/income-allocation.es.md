@@ -25,9 +25,20 @@ La regla de **D-1** mantiene limpio el día de registro: una compra realizada *e
 
 El ingreso conserva su signo: una corrección negativa de un dividendo o de un pago de intereses reduce el ingreso del lote, al igual que en el panel.
 
+**Pagado después del cierre de la posición.** El derecho a un dividendo corresponde a quien tiene el activo en la
+fecha ex-dividendo, que es anterior al pago. Cuando ningún lote es elegible en D-1, un dividendo o un interés va a los
+lotes que el bróker pagador tenía al final del **último día en que tuvo alguno**, con los mismos pesos, si el pago llega
+como máximo 90 días después de ese día. Más atrás, se trata más a menudo de un error en los datos, como un activo
+equivocado, que de un pago con retraso.
+
+!!! example "Un dividendo pagado después de la venta"
+
+    Fecha ex-dividendo el 10 de marzo, todo vendido el 20 de marzo, 40,00 € pagados el 5 de abril. El 4 de abril no
+    hay ningún lote. Al final del 19 de marzo el lote A tenía 10 unidades y el lote B 30: A recibe 10,00 €, B 30,00 €.
+
 !!! info "Ningún lote elegible"
 
-    Si ningún lote es elegible en D-1 en el bróker pagador, el ingreso se conserva como **ingreso huérfano a nivel de activo**: nunca se descarta, nunca se asigna al lote equivocado.
+    Si ningún lote es elegible en D-1 en el bróker pagador, ni en un día de los 90 anteriores al pago, el ingreso se conserva como **ingreso huérfano a nivel de activo**: nunca se descarta, nunca se asigna al lote equivocado.
 
 !!! tip "Regla de conservación"
 

@@ -44,10 +44,12 @@
         nameHeader?: string;
         /** Money for a row, or '' when the payload carried no amount. */
         amount?: (row: TornadoRow) => string;
+        /** DF-8h-5: the whole amount «Copy» takes when `amount` shows it compact; null when nothing was dropped or masked. */
+        amountCopy?: (row: TornadoRow) => string | null;
         testId: string;
     }
 
-    let {rows, label, nameHeader, amount, testId}: Props = $props();
+    let {rows, label, nameHeader, amount, amountCopy, testId}: Props = $props();
 
     let wrapper: HTMLDivElement | undefined = $state(undefined);
 
@@ -67,8 +69,9 @@
         return new Intl.NumberFormat(locale, {style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero'}).format(value);
     }
 
-    function numberCell(testSuffix: string, text: string): {type: 'html'; html: string} {
-        return {type: 'html', html: text === '' ? '' : `<span class="tabular-nums" data-testid="${escapeHtml(`${testId}-${testSuffix}`)}">${escapeHtml(text)}</span>`};
+    function numberCell(testSuffix: string, text: string, copy: string | null = null): {type: 'html'; html: string} {
+        const copyAttribute = copy === null ? '' : ` data-copy-text="${escapeHtml(copy)}"`;
+        return {type: 'html', html: text === '' ? '' : `<span class="tabular-nums" data-testid="${escapeHtml(`${testId}-${testSuffix}`)}"${copyAttribute}>${escapeHtml(text)}</span>`};
     }
 
     /**
@@ -148,7 +151,7 @@
             });
         }
         if (hasImpact && amount) {
-            list.push({id: 'impact', header: () => $t('risk.levels.l4.table.impact'), type: 'number', width: 112, minWidth: 80, align: 'right', filterable: false, getValue: (row) => row.amount, cell: (row) => numberCell('impact', amount(row))});
+            list.push({id: 'impact', header: () => $t('risk.levels.l4.table.impact'), type: 'number', width: 112, minWidth: 80, align: 'right', filterable: false, getValue: (row) => row.amount, cell: (row) => numberCell('impact', amount(row), amountCopy?.(row) ?? null)});
         }
         list.push({id: 'bar', header: () => $t('risk.levels.l4.table.bar'), type: 'number', width: 200, minWidth: 96, filterable: false, getValue: (row) => row.value, cell: (row) => ({type: 'html', html: barHtml(row)})});
         return list;

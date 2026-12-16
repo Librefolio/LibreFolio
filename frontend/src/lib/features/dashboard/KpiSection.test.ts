@@ -1116,6 +1116,12 @@ describe('KpiSection — the income row and its three kinds (86, D-21)', () => {
             expect(within(tooltip).getByTestId(id).textContent, id).toContain(formatCurrencyAmountPlain(amount, 'EUR', {showSign: true}));
     });
 
+    it('DF-8h-5: a tooltip is a detail — every digit of the backend’s figure, never cut at 2 decimals', async () => {
+        const tooltip = await openIncomeTooltip({...SPLIT, period_dividends: EUR('0.0034567'), period_interest: EUR('12.3456789')});
+        expect(within(tooltip).getByTestId('kpi-income-dividends').textContent).toContain('+0.0034567');
+        expect(within(tooltip).getByTestId('kpi-income-interest').textContent).toContain('+12.3456789');
+    });
+
     it('without the split (an answer that carries none) it keeps a plain tooltip', async () => {
         const tooltip = await openIncomeTooltip();
         expect(tooltip.querySelectorAll('tr')).toHaveLength(0);

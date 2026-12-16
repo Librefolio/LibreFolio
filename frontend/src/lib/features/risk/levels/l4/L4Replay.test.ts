@@ -197,17 +197,12 @@ const PART_OF_CRISIS: ReplayWindow = {start: '2020-03-02', end: '2020-03-23'};
 function historicalScenario(id: string, label: string, start: string | null, end: string | null) {
     return {
         source: 'built_in',
-        source_file: `historical/${id}.yml`,
         scenario: {
-            schema_version: 1,
             id,
             kind: 'historical_replay',
-            tags: ['crisis'],
             name: {en: label},
             description: {en: `${label}: a description.`},
-            defaults: {start, end, missing_history_policy: 'manual_proxy_or_exclude', composition_policy: 'current_buy_and_hold'},
-            editable: {dates: true, missing_history_policy: true, proxies: true, exclusions: true},
-            limits: {minimum_calendar_days: 1},
+            defaults: {start, end, composition_policy: 'current_buy_and_hold'},
         },
     };
 }
@@ -341,14 +336,10 @@ function omitted(assetId: number, reason: ExclusionReason): ExcludedAsset {
 function audit(excluded: ExcludedAsset[], extra: Partial<Audit> = {}): Audit {
     const weights = excluded.flatMap((item) => (typeof item.weight === 'number' ? [item.weight] : []));
     return {
-        proxy_count: 0,
         proxy_assets: [],
-        excluded_count: excluded.length,
         excluded_assets: excluded,
         excluded_weight_total: weights.reduce((total, weight) => total + weight, 0),
-        missing_history_policy: 'manual_proxy_or_exclude',
         composition_policy: 'current_buy_and_hold',
-        proxy_series_usage: 'returns_only',
         ...extra,
     };
 }
@@ -365,7 +356,6 @@ function exclusionWarnings(excluded: readonly ExcludedAsset[]): RiskResultWarnin
                 code: 'historical_replay_assets_excluded',
                 message: 'Historical replay excluded one or more assets.',
                 details: {asset_ids: assetIds, treatment, reason},
-                degrades_result: true,
                 message_i18n_key: EXCLUSION_WARNING_KEYS[reason],
                 message_params: {treatment, names: assetIds.map(nameOf).join(', '), count: assetIds.length},
             },
@@ -380,7 +370,6 @@ function coverageWarning(excludedWeightTotal: number): RiskResultWarning {
         code: 'historical_replay_mostly_excluded',
         message: `Historical replay describes only ${Math.round(covered * 100)}% of the portfolio: the rest is excluded.`,
         details: {excluded_weight_total: excludedWeightTotal, threshold: 0.5},
-        degrades_result: true,
         message_i18n_key: 'risk.warnings.historical_replay_mostly_excluded',
         message_params: {covered},
     };
@@ -403,21 +392,19 @@ function metadata(scope: Scope, replayAudit: Audit, range: ReplayWindow): RiskRe
 }
 
 /** A replay's figures. On a weighted scope a bar is a contribution with its money; on a selection, the bare return with neither — as `StressAnalytic._historical` sends them. */
-function output(scope: Scope, portfolioReturn: number | null, range: ReplayWindow, impacts: readonly ImpactSpec[]): RiskStressOutput {
+function output(scope: Scope, portfolioReturn: number | null, impacts: readonly ImpactSpec[]): RiskStressOutput {
     const weighted = scope === 'portfolio';
     return {
         kind: 'stress',
         method: 'historical_replay',
         portfolio_return: portfolioReturn,
         impact_amount: portfolioReturn === null ? null : money(portfolioReturn),
-        replay_range: {start: range.start, end: range.end},
         impacts: impacts.map(([assetId, shockReturn]) => ({
             asset_id: assetId,
             weight: weighted ? IMPACT_WEIGHT : null,
             shock_return: shockReturn,
             contribution_return: weighted ? IMPACT_WEIGHT * shockReturn : null,
             impact_amount: weighted ? money(IMPACT_WEIGHT * shockReturn) : null,
-            metadata_fallback: false,
         })),
     };
 }
@@ -440,8 +427,8 @@ function replayed(scope: Scope, replayAudit: Audit, options: ReplayedOptions = {
     return {
         instance_id: 'single-stress',
         analytic_code: 'stress',
-        status: excluded.length > 0 || warnings.some((warning) => warning.degrades_result) ? 'partial' : 'ok',
-        output: output(scope, portfolioReturn, range, options.impacts ?? DEFAULT_IMPACTS),
+        status: excluded.length > 0 || warnings.length > 0 ? 'partial' : 'ok',
+        output: output(scope, portfolioReturn, options.impacts ?? DEFAULT_IMPACTS),
         metadata: metadata(scope, replayAudit, range),
         warnings,
     };
@@ -949,6 +936,23 @@ describe('L4Replay — the crisis menu', () => {
     // D376 (05/10/2026): the crisis can be taken back. The menu says so with an entry of its own,
     // «No preset», and a period that is no longer the crisis's own clears the crisis as well:
     // the question on screen would otherwise wear the name of a crisis it no longer asks about.
+
+    // CF-6b (CF's decision «c», 15/12/2026): under the controls, a small line with what the chosen crisis is about; none
+    // without a choice. The menu entries stay names alone.
+    it('says what the chosen crisis is about under the controls, and nothing without a choice', async () => {
+        const controller = mount('portfolio');
+        await controller.loadScenarioCatalog();
+        flushSync();
+        // Presence first: the menu is drawn, so the absence below is about the description alone.
+        expect(screen.getByTestId('risk-replay-preset-button')).toBeInTheDocument();
+        expect(screen.queryByTestId('risk-replay-preset-description'), 'no crisis is chosen yet: no description').toBeNull();
+
+        await choosePreset(CRISIS.label);
+        expect(screen.getByTestId('risk-replay-preset-description').textContent?.trim()).toBe(`${CRISIS.label}: a description.`);
+
+        await chooseNoPreset();
+        expect(screen.queryByTestId('risk-replay-preset-description'), '«No preset» names no crisis, so it describes none').toBeNull();
+    });
 
     it('offers «No preset», which clears the crisis and keeps its dates', async () => {
         const controller = mount('portfolio');

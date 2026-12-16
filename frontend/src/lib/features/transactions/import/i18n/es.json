@@ -252,7 +252,7 @@
       "intesa_snapshot_no_cost": "«{name}»: la instantánea no da el coste fiscal, así que el Ajuste se crea sin coste.",
       "intesa_snapshot_empty": "La instantánea de la cartera no muestra posiciones ni efectivo.",
       "ca_no_account_neutral": "{count, plural, one {# operación es anterior} other {# operaciones son anteriores}} al extracto de cuenta: {count, plural, one {se importa} other {se importan}} con efectivo neutro (un depósito por cada compra, un retiro por cada reembolso).",
-      "crypto_fee_as_adjustment": "Fila {row}: una comisión pagada en {currency} se registra como un Ajuste.",
+      "crypto_fee_as_adjustment": "Fila {row}: una comisión de {amount} se registra como un Ajuste.",
       "fee_refunds_as_interest": "{count, plural, one {# reembolso de comisiones se importó} other {# reembolsos de comisiones se importaron}} como interés («Fee refund»): es dinero devuelto de una comisión, así que cuenta en las pérdidas y ganancias.",
       "ca_no_account_export": "Sin export de la cuenta: el efectivo es solo el del dossier (cupones y reembolsos), no comparado con el banco.",
       "ca_securities_empty": "No se ha encontrado ninguna transacción válida en el archivo.",
@@ -473,7 +473,8 @@
         "account_gap": "Ningún export de la cuenta cubre {start} – {end}: los saldos del banco difieren en {amount} en ese periodo. Exporta los movimientos de la cuenta si el banco aún los tiene.",
         "no_balance": "Ningún export de la cuenta indica un saldo (solo lo hace el export de Excel): el efectivo no se compara con el banco.",
         "ambiguous": "{rows, plural, one {# fila no se puede emparejar} other {# filas no se pueden emparejar}} con certeza entre el export de valores y el de la cuenta: revísalas.",
-        "no_counterpart": "{rows, plural, one {# fila no tiene} other {# filas no tienen}} la fila correspondiente en el otro export: revísa{rows, plural, one {la} other {las}}."
+        "no_counterpart": "{rows, plural, one {# fila no tiene} other {# filas no tienen}} la fila correspondiente en el otro export: revísa{rows, plural, one {la} other {las}}.",
+        "covers_no_account_rows": "{count, plural, one {Una fila importada sin extracto de cuenta cae en el periodo {start} – {end}.} other {# filas importadas sin extracto de cuenta caen en el periodo {start} – {end}.}} Elimina las transacciones de este bróker y vuelve a importar todos sus archivos juntos."
       },
       "gapFix": {
         "stepTitle": "Alinear con el banco",
@@ -558,7 +559,9 @@
       "partlySelectedBlocks": "Analizar está desactivado mientras un conjunto esté seleccionado solo en parte: selecciona todo el conjunto o deselecciónalo.",
       "ungroupedBlocks": "Analizar está desactivado mientras haya seleccionado un archivo que solo se lee con su conjunto pero no está en ninguno: {files}. Vuelve a subir juntas, de una sola vez, todas las exportaciones del conjunto y selecciona el conjunto, o deselecciona el archivo.",
       "optionalRole": "Opcional: {role} ({ext})",
-      "uploadOptional": "Añadir este export"
+      "uploadOptional": "Añadir este export",
+      "alreadyRepresentedNoAccount": "{count, plural, one {Una operación hecha sin extracto de cuenta cae en un día ya importado con la cuenta y no se ofrece.} other {# operaciones hechas sin extracto de cuenta caen en días ya importados con la cuenta y no se ofrecen.}} Si importaste con una versión anterior a la 2.2.0, elimina las transacciones de este bróker y vuelve a importar.",
+      "representedNoAccountTooltip": "Hecha sin extracto de cuenta, en un día ya importado con la cuenta: ya está representada, por lo que no se importa."
     },
     "parseDetail": {
       "sourceRow": "Línea del archivo",
@@ -672,7 +675,7 @@
       "ca_account_trade_sell_quantity_presumed": "El archivo dice cuánto dinero ha entrado, no cuántas participaciones han salido. Los cupones de {isin} indican un nominal de {nominale}: es la posición, así que solo es correcto si lo has vendido todo.",
       "ca_account_trade_unresolved": "{reason, select, sign_mismatch {La descripción habla de una compra pero el dinero entra (o al revés). No se tipifica sobre un dato que se contradice: la fila se ha registrado como movimiento de efectivo. Abre la transacción y elige el tipo y el valor correctos.} ambiguous_name {El nombre de la fila coincide con más de un valor del archivo: {candidates}. Elegir por ti arriesgaría una posición equivocada, así que la fila se ha registrado como movimiento de efectivo.} ambiguous_nominal {Los cupones de este valor no coinciden en un único nominal (la posición cambió con el tiempo), así que no se puede deducir la cantidad de la operación. La fila se ha registrado como movimiento de efectivo.} no_quantity {Esta fila es una operación con valores y el valor se lee («{name}»), pero la cantidad no: el archivo no contiene cupones de este instrumento de los que deducirla (los fondos no los pagan). El importe es correcto y la fila se ha registrado como movimiento de efectivo.} fund_redemption {El dinero llega de «{name}» y la causal habla de un reembolso sobre ese mismo fondo: es una desinversión pagada por transferencia, no un abono cualquiera. Las participaciones vendidas no están en el archivo, porque un fondo informa del valor y no del número de participaciones. La fila se ha registrado como movimiento de efectivo. Cámbiala a venta, elige el fondo e introduce las participaciones: si no, la posición queda abierta para siempre.} other {Esta fila es una operación con valores, pero su descripción no da cantidad ni código del valor. Se ha registrado como movimiento de efectivo: el importe es correcto, falta el valor. Abre la transacción, cambia el tipo a compra o venta y elige el valor.}}",
       "bundled_sell_net": "En la cuenta han entrado {cash}, y es un importe neto: los gastos de la venta ya se han retenido y el archivo no los muestra. Los ingresos brutos y cada gasto no se pueden leer en esta fila.",
-      "bundled_buy_difference": "De la cuenta han salido {cash}. Mirando el resto del archivo he encontrado un cupón del mismo valor (fila {nominale_row}) que declara {nominale} de valor nominal, es decir, el capital del valor. Las dos cifras no coinciden (diferencia de {delta}): el total de esta fila reúne el precio del valor, el cupón corrido y las posibles comisiones, y el archivo no los separa. El efectivo es correcto de todos modos; lo aproximado es el coste de adquisición.",
+      "bundled_buy_difference": "De la cuenta han salido {cash}. Mirando el resto del archivo he encontrado un cupón del mismo valor (fila {nominale_row}) que declara {nominale} de valor nominal, es decir, el capital del valor. Las dos cifras no coinciden (diferencia de {delta_abs}): el total de esta fila reúne el precio del valor, el cupón corrido y las posibles comisiones, y el archivo no los separa. El efectivo es correcto de todos modos; lo aproximado es el coste de adquisición.",
       "bundled_buy_par": "De la cuenta han salido {cash}, exactamente el valor nominal declarado por el cupón de la fila {nominale_row}. Es el caso de una compra en la emisión, a la par y sin gastos: si ha sido así, no hay nada que corregir. Si en cambio la nota informativa muestra comisiones o cupón corrido, el archivo las ha incluido en este importe.",
       "bundled_coupon": "El ISIN {isin} y el valor nominal {nominale} vienen de aquí: es el capital del valor, es decir, lo que el banco reembolsa al vencimiento, no lo que pagaste."
     },

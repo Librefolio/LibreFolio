@@ -252,7 +252,7 @@
       "intesa_snapshot_no_cost": "«{name}»: the snapshot gives no tax cost, so the Adjustment is created without a cost.",
       "intesa_snapshot_empty": "The holdings snapshot shows no position and no cash.",
       "ca_no_account_neutral": "{count, plural, one {# operation precedes} other {# operations precede}} the account statement: {count, plural, one {it is} other {they are}} imported with neutral cash (a deposit for each purchase, a withdrawal for each redemption).",
-      "crypto_fee_as_adjustment": "Row {row}: a fee paid in {currency} is recorded as an Adjustment.",
+      "crypto_fee_as_adjustment": "Row {row}: a fee of {amount} is recorded as an Adjustment.",
       "fee_refunds_as_interest": "{count, plural, one {# fee refund was} other {# fee refunds were}} imported as interest («Fee refund»): money given back from a fee, so it counts in the profit and loss.",
       "ca_no_account_export": "No account export: the cash is the dossier’s own (coupons and redemptions), not compared with the bank.",
       "ca_securities_empty": "No valid transaction was found in the file.",
@@ -473,7 +473,8 @@
         "account_gap": "No account export covers {start} – {end}: the bank’s balances differ by {amount} over that period. Export the account movements for it if the bank still has them.",
         "no_balance": "No account export states a balance (only the Excel export does): the cash is not compared with the bank.",
         "ambiguous": "{rows, plural, one {# row} other {# rows}} could not be matched with certainty between the securities and the account export: check them.",
-        "no_counterpart": "{rows, plural, one {# row has} other {# rows have}} no matching row in the other export: check {rows, plural, one {it} other {them}}."
+        "no_counterpart": "{rows, plural, one {# row has} other {# rows have}} no matching row in the other export: check {rows, plural, one {it} other {them}}.",
+        "covers_no_account_rows": "{count, plural, one {# row imported without an account export falls in the period {start} – {end}.} other {# rows imported without an account export fall in the period {start} – {end}.}} Delete this broker's transactions and import all its files again together."
       },
       "gapFix": {
         "stepTitle": "Align with the bank",
@@ -558,7 +559,9 @@
       "partlySelectedBlocks": "Parse is disabled while a set is only partly selected: select the whole set or deselect it.",
       "ungroupedBlocks": "Parse is disabled while a selected file can be read only with its set but is not in one: {files}. Upload all the exports of the set again together, in one go, then select the set — or deselect the file.",
       "optionalRole": "Optional: {role} ({ext})",
-      "uploadOptional": "Add this export"
+      "uploadOptional": "Add this export",
+      "alreadyRepresentedNoAccount": "{count, plural, one {# operation made without an account export falls on a day already imported with the account, and is not offered.} other {# operations made without an account export fall on days already imported with the account, and are not offered.}} If you imported with a version before 2.2.0, delete this broker's transactions and import again.",
+      "representedNoAccountTooltip": "Made without an account export, on a day already imported with the account: already represented, so it is not imported."
     },
     "parseDetail": {
       "sourceRow": "File line",
@@ -672,7 +675,7 @@
       "ca_account_trade_sell_quantity_presumed": "The file says how much money came in, not how many units went out. The coupons of {isin} show a nominal of {nominale}: that is the position, so it is right only if you sold all of it.",
       "ca_account_trade_unresolved": "{reason, select, sign_mismatch {The description speaks of a purchase but the money comes in (or the other way round). Nothing is guessed on data that contradicts itself: the row was recorded as a cash movement. Open the transaction and choose the right type and security.} ambiguous_name {The name on the row matches more than one security in the file: {candidates}. Choosing for you would risk a wrong position, so the row was recorded as a cash movement.} ambiguous_nominal {The coupons of this security do not agree on one nominal (the position changed over time), so the quantity of the operation cannot be worked out. The row was recorded as a cash movement.} no_quantity {This row is a securities operation and the security can be read («{name}»), but the quantity cannot: the file holds no coupons of this instrument to work it out from (funds pay none). The amount is right, and the row was recorded as a cash movement.} fund_redemption {The money comes from «{name}» and the causale speaks of a redemption on that same fund: it is a sale paid by bank transfer, not an ordinary credit. The units sold are not in the file, because a fund reports the value, not the number of units. The row was recorded as a cash movement. Change it to a sale, choose the fund and enter the units: otherwise the position stays open forever.} other {This row is a securities operation, but its description gives neither a quantity nor a security code. It was recorded as a cash movement: the amount is right, the security is missing. Open the transaction, change the type to a purchase or a sale and choose the security.}}",
       "bundled_sell_net": "{cash} came into the account, and it is a net amount: the costs of the sale were already withheld and the file does not show them. The gross proceeds and the single costs cannot be read from this row.",
-      "bundled_buy_difference": "{cash} left the account. Looking at the rest of the file I found a coupon of the same security (row {nominale_row}) that declares {nominale} of nominal value, the capital of the security. The two numbers do not match (difference {delta}): the total of this row puts together the price of the security, the accrued coupon and any fees, and the file does not separate them. The cash is right anyway; the cost basis is the approximate part.",
+      "bundled_buy_difference": "{cash} left the account. Looking at the rest of the file I found a coupon of the same security (row {nominale_row}) that declares {nominale} of nominal value, the capital of the security. The two numbers do not match (difference {delta_abs}): the total of this row puts together the price of the security, the accrued coupon and any fees, and the file does not separate them. The cash is right anyway; the cost basis is the approximate part.",
       "bundled_buy_par": "{cash} left the account, exactly the nominal value declared by the coupon in row {nominale_row}. This is the case of a purchase at issue, at par and with no charges: if that is what happened there is nothing to correct. If instead the confirmation note shows fees or an accrued coupon, the file has included them in this amount.",
       "bundled_coupon": "The ISIN {isin} and the nominal value {nominale} come from here: it is the capital of the security, what the bank repays at maturity, not what you paid."
     },

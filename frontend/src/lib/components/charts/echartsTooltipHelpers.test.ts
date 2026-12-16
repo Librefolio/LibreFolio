@@ -42,7 +42,6 @@ import {
     fitTooltipToWidth,
     scheduleFirstRenderStabilityFix,
     setupTooltipAutoHide,
-    sumOf,
     tooltipPositionAboveFinger,
     tooltipPositionSide,
     type TooltipTheme,
@@ -114,18 +113,6 @@ describe('HTML fragment builders', () => {
 
     it('carries the border colour into a divider', () => {
         expect(buildTooltipDivider('#00ff00')).toContain('#00ff00');
-    });
-});
-
-describe('sumOf', () => {
-    it('adds what valueOf reads, in order, and is 0 for nothing', () => {
-        expect(sumOf([{v: 1}, {v: 2}, {v: 3.5}], (item) => item.v)).toBe(6.5);
-        expect(sumOf([], () => 1)).toBe(0);
-    });
-
-    it('adds in the order it is given, so a float sum is the one a reduce makes', () => {
-        const values = [0.1, 0.2, 0.3, 0.7, 1e-9];
-        expect(sumOf(values, (value) => value)).toBe(values.reduce((total, value) => total + value, 0));
     });
 });
 

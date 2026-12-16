@@ -55,13 +55,15 @@ const OFFLINE_IDENTIFIER = 'INVALID_TICKER_12345';
 /** Market quotes, oldest first; the newest is 10 days old — past the 7-day threshold. */
 const PRICE_DAYS_AGO = [40, 30, 20, 10] as const;
 const LAST_PRICE_DAYS_AGO = 10;
+/** The close seeded on each day of PRICE_DAYS_AGO is 100 + its index: the last day's is unique. */
+const LAST_PRICE_CLOSE = 100 + PRICE_DAYS_AGO.length - 1;
 /** How long, from the click on «Sync prices», the open lots panel has to ask again (V-1; the same bound as D2). */
 const LOTS_REFRESH_TIMEOUT_MS = 45_000;
 
 type SyncItem = {asset_id: number; date_range: {start: string; end: string}};
 type ReportRequestBody = {include_summary?: boolean; date_range?: {start?: string; end?: string}};
 type ReportIssue = {code: string; severity: string; cta_action?: string | null; affected_asset_ids?: number[]};
-type ReportHolding = {asset_id: number; valuation_source?: string | null; valuation_reference_date?: string | null};
+type ReportHolding = {asset_id: number; valuation_source?: string | null; valuation_effective_unit_price?: string | null; valuation_effective_currency?: string | null};
 type ReportBody = {summary?: {holdings?: ReportHolding[]; data_quality?: {issues?: ReportIssue[]} | null} | null};
 type HttpResponse = {ok(): boolean; status(): number; text(): Promise<string>; json(): Promise<unknown>};
 type LotsRequestBody = {asset_id?: number; requested_analyses?: string[]};
@@ -309,10 +311,13 @@ test.describe('STALE_PRICE banner — dashboard (D8)', () => {
         const report = await jsonFrom<ReportBody>(reportResponse, 'dashboard report');
 
         // Precondition, verified rather than inferred: the dashboard values the holding at the
-        // seeded market quote of 10 days ago — nothing refreshed it in the meantime.
+        // seeded market quote of 10 days ago — nothing refreshed it in the meantime. The report
+        // does not send the quote's date, but each seeded day has its own close: only the last
+        // one is LAST_PRICE_CLOSE.
         const holding = report.summary?.holdings?.find((item) => item.asset_id === seeded.assetId);
         expect(holding, 'precondition: the dashboard lists the seeded holding').toBeTruthy();
-        expect(holding).toMatchObject({valuation_source: 'MARKET_PRICE', valuation_reference_date: daysAgoIso(LAST_PRICE_DAYS_AGO)});
+        expect(holding).toMatchObject({valuation_source: 'MARKET_PRICE', valuation_effective_currency: 'EUR'});
+        expect(Number(holding?.valuation_effective_unit_price), `precondition: valued at the close of ${LAST_PRICE_DAYS_AGO} days ago`).toBe(LAST_PRICE_CLOSE);
 
         // 1. D8 — red until get_summary passes stale_prices_dto.
         const issues = report.summary?.data_quality?.issues ?? [];

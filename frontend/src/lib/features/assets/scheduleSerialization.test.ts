@@ -117,14 +117,14 @@ describe('deserializeEvents', () => {
         const [ev] = deserializeEvents([{date: '2024-02-01', type: 'PRICE_ADJUSTMENT', value: {amount: '12.5', code: 'USD'}, notes: 'x'}], TODAY);
         expect(ev.date).toBe('2024-02-01');
         expect(ev.type).toBe('PRICE_ADJUSTMENT');
-        expect(ev.value).toBe(12.5);
+        expect(ev.value).toBe('12.5'); // DF-8h-6b: the decimal text as stored
         expect(ev.currency).toBe('USD');
         expect(ev.notes).toBe('x');
     });
 
     it('reads the flat {value:number, currency} shape', () => {
         const [ev] = deserializeEvents([{date: '2024-02-01', value: 7, currency: 'EUR'}], TODAY);
-        expect(ev.value).toBe(7);
+        expect(ev.value).toBe('7');
         expect(ev.currency).toBe('EUR');
         // type/notes fall back
         expect(ev.type).toBe('INTEREST');
@@ -135,14 +135,14 @@ describe('deserializeEvents', () => {
         const [ev] = deserializeEvents([{}], TODAY);
         expect(ev.date).toBe(TODAY);
         expect(ev.type).toBe('INTEREST');
-        expect(ev.value).toBe(0);
+        expect(ev.value).toBe('0');
         expect(ev.currency).toBe('');
         expect(ev.notes).toBe('');
     });
 
     it('treats an explicit zero amount as 0, not as a fallback', () => {
         const [ev] = deserializeEvents([{value: {amount: 0, code: 'USD'}}], TODAY);
-        expect(ev.value).toBe(0);
+        expect(ev.value).toBe('0');
         expect(ev.currency).toBe('USD');
     });
 });

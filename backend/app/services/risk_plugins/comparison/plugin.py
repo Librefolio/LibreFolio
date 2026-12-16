@@ -8,7 +8,7 @@ from datetime import date
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from backend.app.schemas.risk.outputs import RiskComparisonHoldingItem, RiskComparisonOutput, RiskComparisonPoint
+from backend.app.schemas.risk.outputs import RiskComparisonHoldingItem, RiskComparisonOutput, RiskComparisonPoint, RiskComparisonYear
 from backend.app.schemas.risk.results import RiskWarning
 from backend.app.schemas.risk.series import RiskFreeReference
 from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskMode, RiskOutputKind, RiskReturnBasis, RiskScopeKind
@@ -33,6 +33,7 @@ from backend.app.services.risk.metrics import (
     annualized_sortino,
     annualized_volatility,
     beta,
+    calendar_year_returns,
     comparison_summary,
     compounded_return,
     pearson_correlation,
@@ -189,7 +190,9 @@ class ComparisonAnalytic(RiskAnalytic):
     # 1.2.0 — the payload adds the reference's own Sharpe and Sortino, charged the rate and the
     # target the request gives (both 0 by default), and, on a portfolio, each holding's beta and
     # correlation against the same reference. The other numbers are unchanged.
-    algorithm_version = "1.2.0"
+    # 1.3.0 — CF-6c: the payload adds the window of the pairs, each side's return over it and the
+    # return of each calendar year, all on the pairs above. The other numbers are unchanged.
+    algorithm_version = "1.3.0"
     name_i18n_key = "risk.analytics.comparison.name"
     description_i18n_key = "risk.analytics.comparison.description"
     output_kind = RiskOutputKind.COMPARISON
@@ -225,8 +228,9 @@ class ComparisonAnalytic(RiskAnalytic):
         calendar_days = (common_dates[-1] - baseline_date).days
         annualization_factor = observed_annualization(len(common_dates), baseline_date, common_dates[-1])[1] if calendar_days > 0 else require_annualization_factor(context)
         comparison_common_returns = [pair.comparison_return for pair in pairs]
+        primary_common_returns = [pair.primary_return for pair in pairs]
         summary = comparison_summary(
-            [pair.primary_return for pair in pairs],
+            primary_common_returns,
             comparison_common_returns,
             annualization_factor,
         )
@@ -291,6 +295,14 @@ class ComparisonAnalytic(RiskAnalytic):
                         details={"asset_ids": undefined_correlation},
                     )
                 )
+        # CF-6c: the same pairs year by year, the year of a pair being its date. A year is complete when
+        # the window reaches its 31 December; the window ends where the request does, else at the last pair.
+        calendar_years = calendar_year_returns(
+            baseline_date,
+            common_dates,
+            [primary_common_returns, comparison_common_returns],
+            window_end=context.requested_range.end or common_dates[-1],
+        )
         return RiskComputation(
             output=RiskComparisonOutput(
                 comparison_asset_id=params.comparison_asset_id,
@@ -309,6 +321,21 @@ class ComparisonAnalytic(RiskAnalytic):
                 comparison_expected_annual_return=annualized_expected_return(comparison_common_returns, annualization_factor),
                 comparison_sharpe=comparison_sharpe,
                 comparison_sortino=comparison_sortino,
+                period_start=baseline_date,
+                period_end=common_dates[-1],
+                primary_cumulative_return=summary.primary_cumulative[-1],
+                comparison_cumulative_return=summary.comparison_cumulative[-1],
+                calendar_years=[
+                    RiskComparisonYear(
+                        year=year.year,
+                        start_date=year.start,
+                        end_date=year.end,
+                        primary_return=year.returns[0],
+                        comparison_return=year.returns[1],
+                        complete=year.complete,
+                    )
+                    for year in calendar_years
+                ],
                 items=items,
                 series=[
                     RiskComparisonPoint(

@@ -28,9 +28,20 @@ les lots détenus chez d’autres courtiers, ou pas encore (ou plus) éligibles,
 Le revenu conserve son signe : une correction négative d’un dividende ou d’un paiement d’intérêts réduit le revenu du lot, comme
 c’est le cas dans le tableau de bord.
 
+**Payé après la clôture de la position.** Le droit à un dividende revient à qui détient l’actif à la date de
+détachement, qui précède le paiement. Quand aucun lot n’est éligible à D-1, un dividende ou un intérêt va aux lots que le
+courtier payeur détenait à la fin du **dernier jour où il en détenait**, avec les mêmes poids, si le paiement arrive au
+plus 90 jours après ce jour. Au-delà, il s’agit plus souvent d’une erreur de données, comme un mauvais actif, que d’un
+paiement en retard.
+
+!!! example "Un dividende payé après la vente"
+
+    Détachement le 10 mars, tout vendu le 20 mars, 40,00 € payés le 5 avril. Le 4 avril, aucun lot n’est détenu. À la
+    fin du 19 mars, le lot A détenait 10 unités et le lot B 30 : A reçoit 10,00 €, B 30,00 €.
+
 !!! info "Aucun lot éligible"
 
-    Si aucun lot n’est éligible à D-1 chez le courtier payeur, le revenu est conservé comme **revenu orphelin au niveau de l’actif** : jamais supprimé, jamais affecté au mauvais lot.
+    Si aucun lot n’est éligible à D-1 chez le courtier payeur, ni un jour des 90 précédant le paiement, le revenu est conservé comme **revenu orphelin au niveau de l’actif** : jamais supprimé, jamais affecté au mauvais lot.
 
 !!! tip "Règle de conservation"
 

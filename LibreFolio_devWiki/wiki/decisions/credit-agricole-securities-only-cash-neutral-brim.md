@@ -1,9 +1,10 @@
 ---
 title: "Crédit Agricole securities-only BRIM cash-neutral model"
 category: decision
-status: superseded
+status: accepted
 date: 2026-07-25
 superseded_date: 2026-10-28
+revived_date: 2026-12-15
 tags: [backend, brim, broker, credit-agricole, transactions, cash]
 related:
   - decisions/brim-report-sets
@@ -12,6 +13,14 @@ related:
 ---
 
 # Crédit Agricole securities-only BRIM cash-neutral model
+
+> **Valid again, for the period with no account export (2026-12-15, plugin 2.2.0).** Plugin 2.2.0 imports a securities row
+> with money on days **no account file covers** the way this page describes: the trade and a neutral leg of the same
+> amount (a `DEPOSIT` before a purchase, a `WITHDRAWAL` after a redemption or a maturity), tagged `no_account_cover`,
+> description ending `[senza estratto conto]`, so the cash never goes below zero. A securities export alone is a complete
+> set again. Where an account file covers the days, the paired model below still decides. The later import does not offer
+> again the rows already imported with the account (`represented_indexes`), and `neutral_leg_of` ties each leg to its row.
+> The 28/10 note that follows is true for the days an account file covers.
 
 > **Superseded on 2026-10-28 (2026-11-07 lint).** Plugin 2.0.0 (`d0be8c7f2`, «Crédit Agricole 2.0.0 as a report-set
 > plugin», W5-7) imports the securities export **together with** the account export (`Lista Movimenti Conto`) as a

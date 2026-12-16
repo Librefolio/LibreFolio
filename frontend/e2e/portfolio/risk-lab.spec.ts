@@ -179,10 +179,7 @@ const ASSET_SET_SCOPE = 'asset_set';
 /**
  * The version string every stubbed answer wears, and no real one does.
  *
- * A sentinel rather than a plausible value: the catalogue-fidelity guard asserts
- * the live response does **not** carry it, which is how "this test talks to the
- * backend" stops being a convention about where `installRiskMocks` is called and
- * becomes something the test can fail on.
+ * A sentinel rather than a plausible value: only a result's metadata wears it.
  */
 const MOCK_ALGORITHM_VERSION = 'e2e-mock-v1';
 
@@ -341,32 +338,49 @@ function unnamedAsset(assetId: number): string {
  * correction is inert on this page (the code is `ASSET`/`PORTFOLIO`-scoped, so an
  * asset set never asks for it), which is precisely why it survived unnoticed.
  */
+/** What each analytic needs before it answers (`min_observations` of the backend's registry, which the catalogue no longer carries): the stub's own gate reads it. */
+const MIN_OBSERVATIONS: Readonly<Record<string, number>> = {
+    historical_kpi: 20,
+    correlation: 2,
+    risk_contribution: 20,
+    stress: 1,
+    comparison: 20,
+    historical_var: 20,
+    simulation: 30,
+    asset_set_kpi: 20,
+    asset_set_var: 20,
+    asset_set_drawdown: 2,
+    asset_set_risk_return: 20,
+    asset_set_comparison: 20,
+    portfolio_optimization: 30,
+};
+
 const CATALOG = {
     items: [
-        definition('historical_kpi', 'kpi', ['asset', 'portfolio'], ['historical', 'current_composition'], 'historicalKpi', 20),
-        definition('correlation', 'matrix', ['asset_set', 'portfolio'], ['historical', 'current_composition'], 'correlation', 2),
-        definition('risk_contribution', 'contribution', ['portfolio'], ['current_composition'], 'riskContribution', 20),
-        definition('stress', 'stress', ['asset', 'asset_set', 'portfolio'], ['current_composition'], 'stress', 1),
-        definition('comparison', 'comparison', ['asset', 'portfolio'], ['historical', 'current_composition'], 'comparison', 20),
-        definition('historical_var', 'var_cvar', ['asset', 'portfolio'], ['historical', 'current_composition'], 'historicalVar', 20),
-        definition('simulation', 'simulation', ['asset', 'portfolio'], ['current_composition'], 'simulation', 30),
+        definition('historical_kpi', ['asset', 'portfolio'], ['historical', 'current_composition']),
+        definition('correlation', ['asset_set', 'portfolio'], ['historical', 'current_composition']),
+        definition('risk_contribution', ['portfolio'], ['current_composition']),
+        definition('stress', ['asset', 'asset_set', 'portfolio'], ['current_composition']),
+        definition('comparison', ['asset', 'portfolio'], ['historical', 'current_composition']),
+        definition('historical_var', ['asset', 'portfolio'], ['historical', 'current_composition']),
+        definition('simulation', ['asset', 'portfolio'], ['current_composition']),
         // The weightless per-asset family: `ASSET_SET` × `HISTORICAL` only, which
         // is what makes `buildBaseAnalytics`'s block inert on every other scope.
         // `asset_set_drawdown` needs 2 observations where the other four need 20 —
         // not a typo, and the reason a short window returns one `ok` beside four
         // `unavailable` rather than five of anything.
-        definition('asset_set_kpi', 'kpi_set', [ASSET_SET_SCOPE], ['historical'], 'assetSetKpi', 20),
-        definition('asset_set_var', 'var_cvar_set', [ASSET_SET_SCOPE], ['historical'], 'assetSetVar', 20),
-        definition('asset_set_drawdown', 'drawdown_set', [ASSET_SET_SCOPE], ['historical'], 'assetSetDrawdown', 2),
-        definition('asset_set_risk_return', 'risk_return_set', [ASSET_SET_SCOPE], ['historical'], 'assetSetRiskReturn', 20),
-        definition('asset_set_comparison', 'comparison_set', [ASSET_SET_SCOPE], ['historical'], 'assetSetComparison', 20),
+        definition('asset_set_kpi', [ASSET_SET_SCOPE], ['historical']),
+        definition('asset_set_var', [ASSET_SET_SCOPE], ['historical']),
+        definition('asset_set_drawdown', [ASSET_SET_SCOPE], ['historical']),
+        definition('asset_set_risk_return', [ASSET_SET_SCOPE], ['historical']),
+        definition('asset_set_comparison', [ASSET_SET_SCOPE], ['historical']),
         // Declared for fidelity, not because this page uses it. The backend
         // advertises `portfolio_optimization` for the asset-set scope, and the
         // catalogue-fidelity guard compares what the stub declares against what
         // the registry declares — omitting a real capability because no test
         // needs it is precisely the drift that guard exists to catch. Nothing
         // requests it: `buildBaseAnalytics` never adds the code.
-        definition('portfolio_optimization', 'optimization', [ASSET_SET_SCOPE, 'portfolio'], ['historical'], 'portfolioOptimization', 30),
+        definition('portfolio_optimization', [ASSET_SET_SCOPE, 'portfolio'], ['historical']),
     ],
 };
 
@@ -428,27 +442,14 @@ function isPaidAnalytic(analytic: RiskAnalyticRequest): boolean {
 const SCENARIO_CATALOG = {
     items: [],
     geography_groups: [],
-    status: {
-        schema_version: 1,
-        loaded_at: '2026-01-31T12:00:00Z',
-        built_in_count: 0,
-        host_count: 0,
-        warning_count: 0,
-    },
     warnings: [],
 };
 
-function definition(analyticCode: string, outputKind: string, supportedScopes: string[], supportedModes: string[], translationKey: string, minObservations: number) {
+function definition(analyticCode: string, supportedScopes: string[], supportedModes: string[]) {
     return {
         analytic_code: analyticCode,
-        name_i18n_key: `risk.analytics.${translationKey}.name`,
-        description_i18n_key: `risk.analytics.${translationKey}.description`,
-        output_kind: outputKind,
         supported_scopes: supportedScopes,
         supported_modes: supportedModes,
-        parameters_schema: {},
-        min_observations: minObservations,
-        algorithm_version: MOCK_ALGORITHM_VERSION,
     };
 }
 
@@ -556,8 +557,8 @@ function isAssetSetLevel(analytic: RiskAnalyticRequest): boolean {
  * today and would stop describing anything the moment a threshold moved.
  */
 function belowMinimumObservations(analytic: RiskAnalyticRequest, observations: number): boolean {
-    const definition = CATALOG.items.find((item) => item.analytic_code === analytic.analytic_code);
-    return definition !== undefined && observations < definition.min_observations;
+    const required = MIN_OBSERVATIONS[analytic.analytic_code];
+    return required !== undefined && observations < required;
 }
 
 /** How many observations the stub claims this request was measured over. */
@@ -615,7 +616,6 @@ function exclusionWarnings(excluded: readonly ExcludedAsset[]) {
             code: EXCLUDED_WARNING_CODE,
             message: EXCLUDED_WARNING_MESSAGE,
             details: {asset_ids: assetIds, reason},
-            degrades_result: true,
             message_i18n_key: EXCLUDED_WARNING_KEYS[reason] ?? EXCLUDED_WARNING_OTHER_KEY,
             message_params: {names: assetIds.map(unnamedAsset).join(', '), count: assetIds.length},
         }));
@@ -812,8 +812,6 @@ function assetSetVarOutput(request: RiskRequest, analytic: RiskAnalyticRequest, 
     return {
         kind: 'var_cvar_set',
         confidence_level: Number(analytic.parameters?.confidence_level ?? 0.95),
-        horizon_days: horizonDays,
-        horizon_observations: horizonObservations,
         // Compounding to a multi-day horizon consumes observations, so the count
         // the tail was estimated from is `horizon_observations - 1` fewer than the
         // window's — the backend says so in `RiskAssetSetVarCvarOutput`'s
@@ -838,9 +836,6 @@ function assetSetDrawdownOutput(request: RiskRequest, options: RiskStubOptions) 
     const {covered} = preparedAssetIds(request, options);
     return {
         kind: 'drawdown_set',
-        available_start: request.date_range.start,
-        available_end: request.date_range.end ?? request.date_range.start,
-        calculation_basis: 'daily_close',
         return_basis: 'price_only',
         items: covered.map((assetId, index) => {
             const row = variant(index);
@@ -1038,10 +1033,6 @@ function replayOutput(request: RiskRequest) {
         method: 'historical_replay',
         portfolio_return: REPLAY_RETURN,
         impact_amount: MONEY_AMOUNT,
-        replay_range: {
-            start: request.date_range.start,
-            end: request.date_range.end ?? request.date_range.start,
-        },
         impacts: assetIds.map((assetId, index) => ({
             asset_id: assetId,
             // Spread so the bars differ from each other; `contribution_return` is
@@ -1049,7 +1040,6 @@ function replayOutput(request: RiskRequest) {
             // with (`StressAnalytic._historical`), which sends `tornadoRows` to `shock_return`.
             shock_return: REPLAY_RETURN + index / 1000,
             impact_amount: MONEY_AMOUNT,
-            metadata_fallback: false,
         })),
     };
 }
@@ -1077,14 +1067,10 @@ function replayAudit(request: RiskRequest) {
     const leftOut = replayLeftOutAssetId(request);
     const excluded = leftOut === null ? [] : [{asset_id: leftOut, reason: 'no_prices_in_window', weight: null, treatment: 'omitted_from_replay'}];
     return {
-        proxy_count: 0,
         proxy_assets: [],
-        excluded_count: excluded.length,
         excluded_assets: excluded,
         excluded_weight_total: 0,
-        missing_history_policy: 'manual_proxy_or_exclude',
         composition_policy: 'current_buy_and_hold',
-        proxy_series_usage: 'returns_only',
     };
 }
 
@@ -1102,7 +1088,6 @@ function replayExclusionWarnings(request: RiskRequest) {
             code: 'historical_replay_assets_excluded',
             message: 'Historical replay excluded assets with no prices in the replay window.',
             details: {asset_ids: [leftOut], treatment: 'omitted_from_replay', reason: 'no_prices_in_window'},
-            degrades_result: true,
             message_i18n_key: 'risk.warnings.historical_replay_excluded_no_prices',
             message_params: {treatment: 'omitted_from_replay', names: unnamedAsset(leftOut), count: 1},
         },
@@ -1141,7 +1126,7 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
     // than two views of one, and reproducing it is what lets a test tell them
     // apart.
     if (isAssetSetLevel(analytic) && belowMinimumObservations(analytic, observationCount(options))) {
-        const required = CATALOG.items.find((item) => item.analytic_code === analytic.analytic_code)?.min_observations;
+        const required = MIN_OBSERVATIONS[analytic.analytic_code];
         return {
             ...base,
             status: 'unavailable',
@@ -2559,8 +2544,12 @@ const paidTable = (page: Page) => page.getByTestId('risk-asset-set-l3-table');
 /** The four value cells every L3° table draws, in their order; a benchmark adds beta and correlation after them. */
 const L3_CELLS = ['volatility', 'expectedReturn', 'sortino', 'sharpe'] as const;
 
-/** The two a benchmark adds, in their order: drawn only while one applies, blank in the reference's own row when it is one of the selected (D371). */
-const L3_BENCHMARK_CELLS = ['beta', 'correlation'] as const;
+/**
+ * The five a benchmark adds, in their order — beta and correlation, then (CF-6b) the difference over the period, the
+ * tracking error and the information ratio: drawn only while one applies, blank in the reference's own row when it is
+ * one of the selected (D371).
+ */
+const L3_BENCHMARK_CELLS = ['beta', 'correlation', 'activeReturn', 'trackingError', 'informationRatio'] as const;
 
 /**
  * The selector of L3°'s asset rows: scoped to `tbody`, since the header row carries no asset, and
@@ -4649,14 +4638,15 @@ test.describe('Asset Global risk laboratory', () => {
      * `/api/v1/risk/catalog` here would hand the stub back to itself and the
      * comparison would be `CATALOG === CATALOG` — green forever, which is the
      * exact failure mode the test was written to end. That is not left to a
-     * convention either: {@link MOCK_ALGORITHM_VERSION} is a sentinel no real
-     * definition carries, and the first assertion below is that none came back
-     * wearing it. A future edit that adds the mocks to this test — or moves them
-     * into the `beforeEach` — turns red here instead of turning vacuous.
+     * convention either: the backend stamps every answer with `X-Request-Id`, and
+     * a `route.fulfill` of the stub does not. A future edit that adds the mocks to
+     * this test — or moves them into the `beforeEach` — turns red here instead of
+     * turning vacuous.
      */
     test('the mocked risk catalogue declares what the backend declares', async ({page}) => {
         const response = await page.request.get('/api/v1/risk/catalog');
         expect(response.status(), 'the live risk catalogue must answer 200 to the logged-in session — the comparison below is worthless without it').toBe(200);
+        expect(response.headers()['x-request-id'], 'this answer has no X-Request-Id, so it came from a stub, not the backend, and the comparison below would be the mock checked against itself').toBeTruthy();
 
         // Parsed through the generated schema rather than cast: a 200 carrying
         // something that is not a catalogue would otherwise produce an empty map
@@ -4664,10 +4654,6 @@ test.describe('Asset Global risk laboratory', () => {
         const live = schemas.RiskCatalogResponse.parse(await response.json());
         const backend = new Map((live.items ?? []).map((definition) => [definition.analytic_code, definition]));
         expect(backend.size, 'the backend catalogue came back empty, so every comparison below would pass against nothing').toBeGreaterThan(0);
-        expect(
-            [...backend.values()].filter((definition) => definition.algorithm_version === MOCK_ALGORITHM_VERSION).map((definition) => definition.analytic_code),
-            `this answer carries ${MOCK_ALGORITHM_VERSION}, so it came from this file's own stub and the comparison below would be the mock checked against itself`,
-        ).toEqual([]);
 
         const drift: string[] = [];
 
@@ -6094,7 +6080,7 @@ test.describe('Asset Global risk laboratory', () => {
         await expectComparisonWith(page, requests, selection, reference);
         await expectLossWithoutComparison(page, requests, selection);
 
-        // Its own row is measured like the others but for beta and correlation: two dashes, flagged as the reference's, each with a tooltip of its own.
+        // Its own row is measured like the others but for what is measured against the benchmark: dashes, flagged as the reference's, each with a tooltip of its own.
         for (const cell of L3_CELLS) {
             await expect(paidCell(page, reference, cell), `the reference is measured like the others: its own ${cell} must be a figure`).toHaveAttribute('data-measured', 'true');
         }
@@ -6117,7 +6103,7 @@ test.describe('Asset Global risk laboratory', () => {
         // Its own row opens the table, and none is added for it: it is one of the assets (D371).
         await expectBenchmarkRowFirst(page, selection, reference);
 
-        // The two dashes explain themselves — last, so an open tooltip covers nothing read above, and
+        // The dashes explain themselves — last, so an open tooltip covers nothing read above, and
         // each from a clean slate: the pointer first rests on the reference's own volatility, a figure
         // with no tooltip to open, so the explanation that opens next is the dash's. A resting place in
         // the dashes' own row, because a cell's help opens above or below its row: the one left open by

@@ -32,6 +32,7 @@
     import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
     import {formatCurrencyCodeHtml} from '$lib/utils/currency/currencyFormat';
     import {copyRules, DEFAULT_CONVERSION_MODE, newRule, PROFILE_GROUPS, profileProblems, type ConversionMode, type FeeDraft, type OrderKind, type ProfileDraft, type ProfileField, type ProfileGroup, type RuleDraft, type TaxRegime} from './brokerOperatingProfile';
+    import {isCurrencyCode} from '$lib/utils/currency/currencyCode';
 
     interface Props {
         draft: ProfileDraft;
@@ -320,7 +321,7 @@
                 </div>
                 <div class="flex gap-2">
                     <Button label={$_(`${P}.cancel`)} compact onclick={() => (copying = false)} data-testid={id('copy-cancel')} />
-                    <Button label={$_(`${P}.copyConfirm`)} variant="primary" compact disabled={!copyFrom || !/^[A-Z]{3}$/.test(copyTo) || usedCurrencies.has(copyTo)} onclick={confirmCopy} data-testid={id('copy-confirm')} />
+                    <Button label={$_(`${P}.copyConfirm`)} variant="primary" compact disabled={!copyFrom || !isCurrencyCode(copyTo) || usedCurrencies.has(copyTo)} onclick={confirmCopy} data-testid={id('copy-confirm')} />
                 </div>
             </div>
         {/if}

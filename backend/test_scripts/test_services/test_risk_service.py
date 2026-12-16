@@ -58,7 +58,7 @@ from backend.app.services.risk.data_quality import data_quality_warnings
 from backend.app.services.risk.eligibility import PriceWindowFacts
 from backend.app.services.risk.metrics import annualized_sharpe, annualized_sortino, beta, pearson_correlation
 from backend.app.services.risk.registry import RiskAnalyticRegistry
-from backend.app.services.risk.results import assets_excluded_warnings, build_execution_context, portfolio_twrr_returns, with_warning_asset_names
+from backend.app.services.risk.results import assets_excluded_warnings, build_execution_context, dedupe_warnings, portfolio_twrr_returns, with_warning_asset_names
 from backend.app.services.risk.scope import (
     RiskScopeAccessError,
     RiskScopeNotFoundError,
@@ -3479,3 +3479,14 @@ async def test_the_service_hands_the_chosen_period_to_the_simulation(monkeypatch
     assert seen["requested_range"] == window
     assert seen["history"].chosen is True
     assert (seen["history"].available.start, seen["history"].available.end) == (date(2023, 6, 15), latest_range_end())
+
+
+def test_dedupe_warnings_keeps_two_warnings_apart_when_only_degrades_result_differs():
+    # CF-6a: `degrades_result` left the wire (`exclude=True`), so it left `model_dump` too; the de-duplication key must
+    # still tell the two apart, since the result's OK or PARTIAL status reads the flag.
+    informative = RiskWarning(code="sample_warning", message="Sample warning.", degrades_result=False)
+    degrading = RiskWarning(code="sample_warning", message="Sample warning.", degrades_result=True)
+
+    kept = dedupe_warnings((informative, degrading, degrading))
+
+    assert [warning.degrades_result for warning in kept] == [False, True]

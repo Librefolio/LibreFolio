@@ -322,14 +322,14 @@ class TestInterestCorrection:
 
 class TestOrphanCorrection:
     def test_a_correction_with_no_eligible_lot_is_negative_orphan_income(self):
-        """The lot is sold on 5 Jan; DIVIDEND −4 on 20 Jan finds no eligible lot: orphan income −4.
+        """The lot is sold on 5 Jan; DIVIDEND −4 on 20 Apr, over 90 days later, finds no eligible lot: orphan income −4.
 
         The issue keeps its params, ``target_amount`` signed. Analysis status DEGRADED either way.
         Before MF-F1: orphan +4, issue target_amount +4, pool totals and orphan residuals +4.
         """
         result = _run(
             [_buy(1, "10", "100", on="2025-01-01"), _sell(2, "10", "120", on="2025-01-05")],
-            [_dividend(90, "-4", on="2025-01-20")],
+            [_dividend(90, "-4", on="2025-04-20")],
         )
 
         assert result.asset_orphan_income == D("-4")
@@ -339,7 +339,7 @@ class TestOrphanCorrection:
         assert len(issues) == 1
         issue = issues[0]
         assert (issue.transaction_id, issue.broker_id) == (90, BROKER)
-        assert issue.params == {"economic_type": "DIVIDEND", "as_of_date": "2025-01-20", "target_amount": D("-4"), "target_currency": "EUR"}
+        assert issue.params == {"economic_type": "DIVIDEND", "as_of_date": "2025-04-20", "target_amount": D("-4"), "target_currency": "EUR"}
         assert result.analysis_status == "DEGRADED"
 
         pool = _pool(result, 90)
@@ -348,13 +348,14 @@ class TestOrphanCorrection:
         assert (pool.native_orphan, pool.target_orphan) == (D("-4"), D("-4"))
 
     def test_an_orphan_pool_nets_its_correction(self):
-        """DIVIDEND +10 and −4 on the same day with no eligible lot: orphan income 6, the issue's target_amount 6.
+        """DIVIDEND +10 and −4 on the same day, over 90 days after the sale, with no eligible lot: orphan income 6, the
+        issue's target_amount 6.
 
         Before MF-F1: orphan 14, issue target_amount 14.
         """
         result = _run(
             [_buy(1, "10", "100", on="2025-01-01"), _sell(2, "10", "120", on="2025-01-05")],
-            [_dividend(90, "10", on="2025-01-20"), _dividend(91, "-4", on="2025-01-20")],
+            [_dividend(90, "10", on="2025-04-20"), _dividend(91, "-4", on="2025-04-20")],
         )
 
         assert result.asset_orphan_income == D("6")
@@ -365,14 +366,14 @@ class TestOrphanCorrection:
         assert (pool.native_orphan, pool.target_orphan) == (D("6"), D("6"))
 
     def test_a_correction_after_the_sale_reduces_the_asset_total(self):
-        """DIVIDEND +10 while held goes to the lot; the −4 correction after the full sale is orphan −4.
+        """DIVIDEND +10 while held goes to the lot; the −4 correction over 90 days after the full sale is orphan −4.
 
         The lot keeps its 10; the asset total (lots + orphan) is 6, the Dashboard's signed sum.
         Before MF-F1: orphan +4, asset total 14.
         """
         result = _run(
             [_buy(1, "10", "100", on="2025-01-01"), _sell(2, "10", "120", on="2025-02-01")],
-            [_dividend(90, "10", on="2025-01-20"), _dividend(91, "-4", on="2025-02-10")],
+            [_dividend(90, "10", on="2025-01-20"), _dividend(91, "-4", on="2025-05-10")],
         )
 
         assert _lot_income(result, 1) == D("10")

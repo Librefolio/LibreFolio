@@ -188,7 +188,7 @@
         <RiskReturnLevel
             {rows}
             {points}
-            capabilities={{ratios: true, benchmark: benchmarkApplies}}
+            capabilities={{ratios: true, benchmark: benchmarkApplies, relative: true}}
             riskFreeRate={lineRate}
             {assetIcons}
             testIdPrefix="risk-asset-set-l3"

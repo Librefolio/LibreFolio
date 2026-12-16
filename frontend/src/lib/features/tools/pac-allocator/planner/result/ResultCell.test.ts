@@ -230,3 +230,49 @@ describe('ResultCell — a posted amount (contrast)', () => {
         expectCell('privacy on', true, node, `${P} EUR`);
     });
 });
+
+/**
+ * DF-8h-0 (the coordinator's decision): a computed amount the cell rounds to the minor unit («≈») carries the whole value
+ * in `data-copy-text`, so «Copy cell» and «Copy row» copy it, not the rounding; nothing when the cell dropped no digit,
+ * nothing while privacy masks the amount. A ratio's whole value is the backend's projection, `≈` kept when that is one too.
+ */
+describe('ResultCell — the whole value of a rounded computed amount, to copy (DF-8h-0)', () => {
+    it('10.5678 EUR shows ≈10.57 and copies every digit; 10.5 EUR drops none and carries no copy text', async () => {
+        const rounded = await mount({type: 'exactMoney', money: {value: finite('10.5678'), currency: 'EUR'}, digits, testid: 'result-cell-copy-rounded'});
+        const whole = await mount({type: 'exactMoney', money: {value: finite('10.5'), currency: 'EUR'}, digits, testid: 'result-cell-copy-whole'});
+        expect(rounded.textContent).toBe('≈' + shared(10.57, 'EUR', 2));
+        expect(rounded.getAttribute('data-copy-text')).toBe(shared(10.5678, 'EUR', 2, 4));
+        expect(whole.hasAttribute('data-copy-text')).toBe(false);
+    });
+
+    it('a ratio copies the projection, ≈ kept: it is one too', async () => {
+        const third = await mount({type: 'exactMoney', money: {value: ratio('1', '3', '0.333333'), currency: 'EUR'}, digits, testid: 'result-cell-copy-third'});
+        expect(third.getAttribute('data-copy-text')).toBe('≈' + shared(0.333333, 'EUR', 2, 6));
+    });
+
+    it('privacy on: no copy text; off again: it is back', async () => {
+        const rounded = await mount({type: 'exactMoney', money: {value: finite('10.5678'), currency: 'EUR'}, digits, testid: 'result-cell-copy-masked'});
+        await setPrivacy(true);
+        expect(rounded.hasAttribute('data-copy-text')).toBe(false);
+        await setPrivacy(false);
+        expect(rounded.getAttribute('data-copy-text')).toBe(shared(10.5678, 'EUR', 2, 4));
+    });
+});
+
+describe('ResultCell — the whole value of a rounded solver number, to copy (DF-8h-0)', () => {
+    it('money at the minor unit: ≈1,234.57 copies 1,234.5678; a count rounded to two copies every digit', async () => {
+        const money = await mount(SOLVER_MONEY_CELL);
+        expect(money.getAttribute('data-copy-text')).toBe(shared(1234.5678, 'EUR', 2, 4));
+        const count = await mount({type: 'solver', value: '3.14159', unit: COUNT, digits, testid: 'result-cell-solver-count-copy'});
+        expect(count.textContent?.startsWith('≈')).toBe(true);
+        expect(count.getAttribute('data-copy-text')?.replace(/\D/g, '')).toBe('314159');
+    });
+
+    it('nothing dropped: no copy text; privacy on: none either', async () => {
+        const whole = await mount({type: 'solver', value: '12.5', unit: EUR_MONEY, digits, testid: 'result-cell-solver-whole'});
+        expect(whole.hasAttribute('data-copy-text')).toBe(false);
+        const money = await mount(SOLVER_MONEY_CELL);
+        await setPrivacy(true);
+        expect(money.hasAttribute('data-copy-text')).toBe(false);
+    });
+});
