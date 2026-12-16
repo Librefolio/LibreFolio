@@ -54,7 +54,7 @@ Un premio che non ha un lotto a cui unirsi mantiene un lotto proprio, a costo ze
   **Aperti / Chiusi**, nella cronologia, filtra ogni blocco.
 - **Doppio clic per saltare**: da un indicatore del grafico ai lotti di quella transazione, da una barra della cronologia alla riga corrispondente della tabella,
   e viceversa.
-- **Importi completi del broker**: su un broker di cui sei comproprietario, la tua quota non viene applicata qui, a differenza delle schede KPI e di Posizioni.
+- **Importi completi del broker**: su un broker di cui sei comproprietario, la tua quota non viene applicata qui, a differenza delle schede KPI e della vista Portafoglio.
 
 🔗 **Teoria**: [Motore FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/index.md) ·
 [Analisi dei lotti FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md) ·
