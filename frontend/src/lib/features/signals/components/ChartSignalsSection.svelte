@@ -138,8 +138,7 @@
 
     function getSignalName(definition: SignalDefinition): string {
         if (!definition.displayNameKey) return definition.displayName;
-        const translated = $t(definition.displayNameKey);
-        return translated !== definition.displayNameKey ? translated : definition.displayName;
+        return translateOr($t, definition.displayNameKey, definition.displayName);
     }
 
     function translatedValue(key: string | undefined): string {

@@ -6,6 +6,7 @@
   then the notes (B-51), each kind under its own heading, as in the step-3 confirmation.
 -->
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
     import {_ as t} from '$lib/i18n';
     import {CheckCircle, HelpCircle, CircleAlert, FileText, Wrench, Info, Eye, Download, AlertTriangle} from 'lucide-svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
@@ -56,8 +57,7 @@
 
     function reasonLabel(reason: string): string {
         const key = `importWizard.reportSet.reason.${reason}`;
-        const translated = $t(key);
-        return translated === key ? reason : translated;
+        return translateOr($t, key, reason);
     }
 
     interface Props {

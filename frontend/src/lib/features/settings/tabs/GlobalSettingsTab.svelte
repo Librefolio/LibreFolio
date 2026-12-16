@@ -1,4 +1,5 @@
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
     import {_, LANGUAGE_OPTIONS} from '$lib/i18n';
     import {currentLanguage} from '$lib/stores/app/language';
     import {zodiosApi} from '$lib/api';
@@ -394,8 +395,11 @@
         }
         // Try to get localized name, fallback to key
         const localizedKey = `settings.globalSettingNames.${key}`;
-        const localized = $_(localizedKey);
-        return localized !== localizedKey ? localized : key.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
+        return translateOr(
+            $_,
+            localizedKey,
+            key.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase()),
+        );
     }
 
     function getCategoryLabel(id: string): string {
@@ -403,8 +407,11 @@
             return $_(CATEGORY_LABEL_OVERRIDES[id]);
         }
         const key = `settings.globalSettingCategories.${id}`;
-        const localized = $_(key);
-        return localized !== key ? localized : id.replace(/\b\w/g, (l) => l.toUpperCase());
+        return translateOr(
+            $_,
+            key,
+            id.replace(/\b\w/g, (l) => l.toUpperCase()),
+        );
     }
 
     // Keep the explicit locale dependency alongside the translator-store reads.

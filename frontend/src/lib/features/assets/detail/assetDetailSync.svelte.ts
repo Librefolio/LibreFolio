@@ -24,6 +24,7 @@ import {clearAssetPageAnswers} from '$lib/stores/signalResultCache';
 import {mergeChartPointsIncremental} from '$lib/features/assets/detail/assetDetailChartPoints';
 import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
 import type {SignalConfig} from '$lib/features/signals';
+import {joinPairCodes} from '$lib/utils/fx/pairSlug';
 
 /** What the sync actions read of the page, and write: getters, with a setter for what a body assigns. */
 export interface AssetDetailSyncInput {
@@ -97,7 +98,7 @@ export function createAssetDetailSync(input: AssetDetailSyncInput) {
         const comparisonAsset = input.allAssets.find((asset) => asset.id === assetId);
         const requiredFxSlugs = collectConfiguredComparisonFxSlugs(comparisonAsset?.currency, requestedDisplayCurrency, input.comparisonEvents.get(assetId) ?? [], input.allConfiguredFxSlugs);
         const requestedMainAssetCurrency = input.assetInfo?.currency;
-        const mainConversionFxSlug = requestedMainAssetCurrency && requestedDisplayCurrency && requestedMainAssetCurrency !== requestedDisplayCurrency ? [requestedMainAssetCurrency, requestedDisplayCurrency].sort((left, right) => left.localeCompare(right)).join('-') : null;
+        const mainConversionFxSlug = requestedMainAssetCurrency && requestedDisplayCurrency && requestedMainAssetCurrency !== requestedDisplayCurrency ? joinPairCodes([requestedMainAssetCurrency, requestedDisplayCurrency]) : null;
         const current = () =>
             input.pageAlive &&
             input.pageAssetId === pageAssetId &&

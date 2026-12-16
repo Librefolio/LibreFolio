@@ -36,6 +36,7 @@
     import {safeDecimal, safeNumber, safeScalar, safeString} from '$lib/types';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {signTone} from '$lib/theme/toneClasses';
+    import {translateOr} from '$lib/utils/core/translateOr';
 
     interface Holding {
         asset_id: number;
@@ -226,8 +227,7 @@
     }
 
     function label(key: string, fallback: string): string {
-        const translated = $_(key);
-        return translated === key ? fallback : translated;
+        return translateOr($_, key, fallback);
     }
 
     /** The brokers of a row's `broker_ids` (project 74), as the panel knows them; an unknown one by its id. */

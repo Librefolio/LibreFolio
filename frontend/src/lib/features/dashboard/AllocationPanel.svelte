@@ -8,6 +8,7 @@
   Broker detail share the same keys, like PositionsPanel.
 -->
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
     import LinkBadge from '$lib/components/ui/display/LinkBadge.svelte';
     import TweenedValue from '$lib/components/ui/TweenedValue.svelte';
     import {onMount, untrack} from 'svelte';
@@ -104,10 +105,10 @@
         if (tab === 'asset') return name;
         if (tab === 'sector') {
             const key = `sectors.${sectorI18nKey(name)}`;
-            return $_(key) !== key ? $_(key) : name.replace(/_/g, ' ');
+            return translateOr($_, key, name.replace(/_/g, ' '));
         }
         const key = `assets.types.${name.toUpperCase()}`;
-        return $_(key) !== key ? $_(key) : name;
+        return translateOr($_, key, name);
     }
 
     /** The cash the backend reports in a list when it is below zero: an overdraft the pie cannot draw (decision 49). */

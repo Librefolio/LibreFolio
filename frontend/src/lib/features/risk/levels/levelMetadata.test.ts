@@ -108,3 +108,11 @@ describe('translateOrRaw', () => {
         expect(rendered).not.toContain('risk.returnBasis.');
     });
 });
+
+describe('translateOrRaw', () => {
+    it('prints the value itself for a missing key and for an empty translation (FE-B7)', () => {
+        expect(translateOrRaw('risk.kind', 'sharpe', (key) => key)).toBe('sharpe');
+        expect(translateOrRaw('risk.kind', 'sharpe', () => '')).toBe('sharpe');
+        expect(translateOrRaw('risk.kind', 'sharpe', () => 'Indice di Sharpe')).toBe('Indice di Sharpe');
+    });
+});

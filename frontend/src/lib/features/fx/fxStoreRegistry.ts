@@ -22,10 +22,13 @@ import {firstDateOf, rememberFirstDate} from '../../stores/firstSeriesDates';
 import {canonicalCacheKey, fxAnswerGenerations, fxCardSignalAnswers} from '../../stores/signalResultCache';
 import type {ChainStep} from '$lib/utils/currency/currencyGraph';
 import {zodiosApi} from '$lib/api';
+import {createPairSlug} from '$lib/utils/fx/pairSlug';
 import {BULK_SIGNAL_MARGIN_DAYS, MIN_START, bulkRangeDays, sendBulkBatches} from '$lib/api/bulkBatches';
 import {todayIso} from '$lib/utils/dateOnly';
 import {schemas} from '$lib/api/generated';
 import {z} from 'zod';
+
+export {createPairSlug};
 
 // Re-export ChainStep for consumers that import from fxStoreRegistry
 export type {ChainStep};
@@ -113,20 +116,6 @@ registerPortfolioMutationListener('fxStoreRegistry', (signal) => {
     if (signal.kind !== 'prices') return;
     for (const store of fxStores.values()) store.markStale();
 });
-
-/**
- * Create a pair slug from base and quote currencies.
- * Always in alphabetical order (matching backend convention).
- *
- * @example
- * createPairSlug('EUR', 'USD') → 'EUR-USD'
- * createPairSlug('USD', 'EUR') → 'EUR-USD'  // normalized
- */
-export function createPairSlug(base: string, quote: string): string {
-    const a = base.toUpperCase();
-    const b = quote.toUpperCase();
-    return a < b ? `${a}-${b}` : `${b}-${a}`;
-}
 
 /**
  * Parse a pair slug back into base and quote currencies.
