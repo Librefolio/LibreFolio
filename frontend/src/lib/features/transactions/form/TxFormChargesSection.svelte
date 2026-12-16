@@ -7,6 +7,7 @@
   form owns the rows and the Bulk saves them (lot F7). Editable only in the form the Bulk hosts; read-only elsewhere.
 -->
 <script lang="ts">
+    import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
     import {Eye, Link2Off, Trash2} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -116,7 +117,7 @@
                  the next; from `sm` up the three sit on one line, as before. -->
             <div class="flex flex-wrap items-center gap-2">
                 <span class="min-w-0 flex items-center gap-2 grow order-1">
-                    <span class="font-medium" data-testid="tx-form-charge-title">{$t(`transactions.types.${charge.type}`)}</span>
+                    <span class="font-medium" data-testid="tx-form-charge-title">{transactionTypeName($t, charge.type)}</span>
                     {#if charge.id !== null}
                         <span class="text-xs {highlighted ? 'text-lf-secondary' : 'text-lf-muted'}">#{charge.id}</span>
                     {:else}
@@ -163,7 +164,7 @@
     {#if editable && canAdd}
         <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
             {#each ['FEE', 'TAX'] as const as type (type)}
-                <Button label={$t('transactions.form.charges.addCharge', {values: {type: $t(`transactions.types.${type}`)}})} dashed class="w-full" data-testid={`tx-form-charges-add-${type}`} onclick={() => add(type)} />
+                <Button label={$t('transactions.form.charges.addCharge', {values: {type: transactionTypeName($t, type)}})} dashed class="w-full" data-testid={`tx-form-charges-add-${type}`} onclick={() => add(type)} />
             {/each}
         </div>
         {#if onLinkExisting}
