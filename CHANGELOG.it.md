@@ -159,6 +159,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Analisi dei lotti: per gli asset quotati per più di un'unità (come le obbligazioni quotate per 100 di nominale), i prezzi di acquisto, vendita e split nei tooltip del grafico dei prezzi, il prezzo di apertura nel tooltip del grafico di custodia, il prezzo di apertura della tabella dei lotti e i prezzi di apertura e chiusura del dettaglio del lotto ora si leggono sulla stessa scala del prezzo di mercato. In modalità privacy il grafico di custodia mostra il prezzo di apertura di un lotto, come le altre viste dei lotti; valore e costo restano nascosti.
 - Lotti: un dividendo o un interesse pagato dopo aver venduto l'intera posizione va ai lotti che avevi nell'ultimo giorno, invece di restare non assegnato con un avviso, quando è pagato entro 90 giorni da quel giorno; le tasse e le commissioni che gli appartengono lo seguono.
 - Analisi dei lotti: i tooltip del grafico del WAC mostrano le stesse quantità e lo stesso costo unitario della tabella dei lotti, anche dopo trasferimenti e split fra più broker.
+- Analisi dei lotti: il rendimento dei lotti selezionati è lo stesso nella tabella e nel grafico di confronto; un airdrop mostra il suo guadagno in denaro, non in percentuale, e una selezione lo mostra a parte dal suo rendimento; un lotto con un costo sconosciuto non mostra alcun guadagno, e dice perché.
 
 #### 🤖 AI Export
 

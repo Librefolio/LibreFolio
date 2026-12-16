@@ -159,6 +159,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Lots analysis: for assets quoted per more than one unit (such as bonds quoted per 100 nominal), the purchase, sale and split prices in the price chart's tooltips, the opening price in the custody chart's tooltip, the lots table's opening price and the lot detail's opening and closing prices now read on the same scale as the market price. In privacy mode the custody chart shows a lot's opening price, as the other lot views do; value and cost stay hidden.
 - Lots: a dividend or interest paid after you sold the whole position goes to the lots you held on the last day, instead of staying unallocated with a warning, when it is paid within 90 days of that day; the taxes and fees that belong to it follow it.
 - Lots analysis: the tooltips of the WAC chart show the same quantities and unit cost as the lots table, also after transfers and splits across several brokers.
+- Lots analysis: the return of the selected lots is the same in the table and in the comparison chart; an airdrop shows its gain in money, not a percentage, and a selection shows it apart from its return; a lot with an unknown cost shows no gain, and says why.
 
 #### 🤖 AI Export
 
