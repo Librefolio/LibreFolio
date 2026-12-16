@@ -57,11 +57,11 @@ const INSTANCE_ALIAS = 'get_instance_config_api_v1_system_instance_get';
 /** The generated client seen through that one alias: spying through the full client type sends TS into an excessively deep instantiation. */
 const instanceEndpoint = zodiosApi as unknown as Record<typeof INSTANCE_ALIAS, () => Promise<InstanceConfig>>;
 const BASE: InstanceConfig = {profile: 'selfhosted', accounts: {registration_mode: 'open', registration_locked: false}};
-const WITH_LINKS: InstanceConfig = {...BASE, email: {available: true, links: true}};
+const WITH_LINKS: InstanceConfig = {...BASE, email: {links: true}};
 const WITHOUT_LINKS: Array<{label: string; config: InstanceConfig}> = [
     {label: 'no email part (an older server)', config: BASE},
-    {label: 'email available, links false', config: {...BASE, email: {available: true, links: false}}},
-    {label: 'email unavailable, links absent', config: {...BASE, email: {available: false}}},
+    {label: 'links false', config: {...BASE, email: {links: false}}},
+    {label: 'links absent', config: {...BASE, email: {}}},
 ];
 
 function say(key: string, language = 'en'): string {

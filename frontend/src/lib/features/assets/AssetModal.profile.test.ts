@@ -104,7 +104,7 @@ beforeEach(async () => {
     profileWindow.mounts.length = 0;
     stream.recognizeEnrichers.mockReset().mockImplementation((request: RecognizeRequest, options: {onEvent: (event: RecognizeEvent) => void}) => new Promise<RecognizeOutcome>((finish) => calls.push({request, onEvent: options.onEvent, finish})));
     api('list_providers_api_v1_assets_provider_get').mockResolvedValue([]);
-    api('list_currencies_api_v1_utilities_currencies_get').mockResolvedValue({items: [], language: 'en'});
+    api('list_currencies_api_v1_utilities_currencies_get').mockResolvedValue({items: []});
     api('list_enrichers_api_v1_assets_enrichers_get').mockResolvedValue({enrichers: [], default_order: {}});
     api('profile_catalogue_api_v1_assets_profile_catalogue_get').mockResolvedValue({voices: CATALOGUE});
     askFn().mockResolvedValue({voices: {fund_provider: {value: 'Vanguard', source: 'justetf'}}, outcomes: [{code: 'justetf', status: 'ok'}]});
