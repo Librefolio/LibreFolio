@@ -45,7 +45,7 @@ import {GOLDEN_CASES, GOLDEN_FORMAT_VERSION, GOLDEN_FUNCTIONS, GOLDEN_RESOLUTION
 
 /**
  * Digest of the recorded entries, as captured from commit 7aadef765 — i.e. from
- * the pre-refactor implementation — plus exactly one behaviour change accepted
+ * the pre-refactor implementation — plus exactly two behaviour changes accepted
  * since, and nothing else:
  *
  *   I-01 — `aggregateSumSeries` and missing points. Introduced on purpose by
@@ -59,15 +59,22 @@ import {GOLDEN_CASES, GOLDEN_FORMAT_VERSION, GOLDEN_FUNCTIONS, GOLDEN_RESOLUTION
  *     aggregateSumSeries|partial-missing-bucket|weekly
  *     aggregateSumSeries|partial-missing-bucket|monthly
  *   Only `sourcePointCount` and `missing` moved in them: every missing point in
- *   this corpus carries value 0, so no recorded sum changed. Every other entry
- *   is still the 7aadef765 record.
+ *   this corpus carries value 0, so no recorded sum changed.
+ *
+ *   DEC-6 — accepted on 2026-12-16, after the printed drift was read entry by
+ *   entry. A bucket with no present point is 0, not a gap: it no longer carries
+ *   `missing: true`. Changed keys:
+ *     aggregateSumSeries|all-missing-values|weekly
+ *     aggregateSumSeries|all-missing-values|monthly
+ *
+ *   Every other entry is still the 7aadef765 record.
  *
  * DO NOT update this because the test went red. A mismatch means the recorded
  * behaviour and the current behaviour disagree, which is the single thing this
  * file exists to detect. Only change it together with a reviewed regeneration,
  * and record that change here the same way.
  */
-const GOLDEN_DIGEST = 'sha256:007e69d21f1b2a42f3529f434ffc970566e86eda0ebfff9d2061fba1a22f4fe0';
+const GOLDEN_DIGEST = 'sha256:1cbfc18e828f3e1e60a1cbd7ee25d1726ca3107f4f4b67bf4b6f7fef8c5e774d';
 
 /** Literals, not derived: a regeneration that quietly drops cases has to fail here. */
 const EXPECTED_CASE_COUNT = 23;

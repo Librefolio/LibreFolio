@@ -365,8 +365,8 @@ describe('timeSeriesAggregation', () => {
     // number nobody measured (999 below stands for that placeholder), and the bucket also
     // inherits `missing` from its LAST point, so one unavailable day at the end of a week
     // blanks a week that did have flows. The contract: the sum adds only the points that are
-    // not missing; a bucket is missing only when ALL its points are, and then its value is 0;
-    // otherwise the bucket point carries no truthy `missing`, whatever its last point was.
+    // not missing, and the bucket point never carries `missing`, whatever its points were: a bucket
+    // with no flow at all is 0, not a gap — the flow that is not there was not received (DEC-6).
     // Dates: Mon 2026-07-20 .. Sun 2026-07-26 is one ISO week.
 
     it('aggregateSumSeries leaves a missing LAST point out of the weekly sum, and the bucket is not missing (I-01)', () => {
@@ -392,16 +392,16 @@ describe('timeSeriesAggregation', () => {
         expect(result[0].missing).toBeFalsy();
     });
 
-    it('aggregateSumSeries reports a weekly bucket whose points are ALL missing as missing, with value 0 (I-01)', () => {
+    it('aggregateSumSeries gives a weekly bucket whose points are ALL missing the value 0, not a gap (DEC-6)', () => {
         const points = [pt('2026-07-21', 5, {missing: true}), pt('2026-07-25', 7, {missing: true})];
 
         const result = aggregateSumSeries(points, 'weekly');
 
         expect(result).toHaveLength(1);
-        expect({value: result[0].value, missing: result[0].missing}, 'no point has a value: the bucket is missing, and its value is 0, not the placeholders summed').toEqual({value: 0, missing: true});
+        expect({value: result[0].value, missing: result[0].missing ?? false}, 'no point has a value: the bucket holds 0, not the placeholders summed, and draws as 0').toEqual({value: 0, missing: false});
     });
 
-    it('aggregateSumSeries applies the same rule per monthly bucket: a month with values sums them, an all-missing month is missing at 0 (I-01)', () => {
+    it('aggregateSumSeries applies the same rule per monthly bucket: a month with values sums them, an all-missing month is 0 (I-01, DEC-6)', () => {
         const points = [
             // July 2026: two flows, and an unavailable last day.
             pt('2026-07-03', 40),
@@ -418,7 +418,7 @@ describe('timeSeriesAggregation', () => {
         expect(result.map((point) => (point as BucketedPoint).bucketStart)).toEqual(['2026-07-01', '2026-08-01']);
         expect(result.map((point) => ({value: point.value, missing: point.missing ?? false}))).toEqual([
             {value: 42, missing: false},
-            {value: 0, missing: true},
+            {value: 0, missing: false},
         ]);
     });
 
