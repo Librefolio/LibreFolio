@@ -307,6 +307,7 @@ const MARKET_ANALYSIS_TASK =
 
 const MARKET_ANALYSIS_RULES = [
     'Coverage: say once which period the data really covers when it is shorter than the one requested, and do not draw a conclusion about a period the data does not cover.',
+    'Price: prices are quoted on the basis the data declares (for example per 100 of nominal for a bond): keep it in every price you quote.',
     'Horizons: keep the short, medium and long horizons apart. A rise over one month inside a fall over one year is both: say which one the question is about. Give each return with the dates and prices of its own row, never with a price from another row.',
     'Signals: give each state with the date it began. When signals disagree, say so and do not pick the convenient one. Indicators describe the past.',
     'News: search the web first for the days of the three largest moves at most, one search per day or event, and match each source to the date of the move it may explain. Prefer the issuer, the exchange, regulators and established financial press. A source published near a move is not by itself proof of cause: say how sure each link is, in the sentence that states it. Every news item you mention, even in passing, has its source and its full date; without them, leave it out.',
