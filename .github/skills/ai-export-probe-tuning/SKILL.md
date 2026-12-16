@@ -245,7 +245,8 @@ Additional Data guidance.
 - running the full matrix after every small correction;
 - treating the whole corpus as one AI request;
 - relying only on averages;
-- adding financial calculations or semantic selection to the frontend;
+- adding financial calculations or semantic selection to the frontend (`CLAUDE.md`, decision 1: the AI Export
+  facts wait for the backend's data, so they are the backend's);
 - hiding partial history;
 - converting unavailable to zero;
 - silently omitting observed zero values;

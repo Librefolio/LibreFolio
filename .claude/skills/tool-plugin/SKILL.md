@@ -172,7 +172,8 @@ An unknown/incompatible renderer is unavailable, not a reason to execute arbitra
 server-provided code or fall back to a generic financial form.
 
 Use the existing `DocsLink` component so links follow the frontend language.
-Keep all financial calculations in the backend. Guard result application by account
+Financial calculations stay in the backend: the renderer only shows what the run returned (`CLAUDE.md`,
+decision 1, «Frontend or backend — the pole star»). Guard result application by account
 generation, component identity, request sequence and draft revision.
 
 Money in a custom renderer goes only through the D8 primitives
