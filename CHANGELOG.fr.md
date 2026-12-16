@@ -94,6 +94,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - L'encadré des événements sur un graphique liste tous les événements du jour, avec le montant pour N unités.
 - Les graphiques et le sélecteur d'événements utilisent les mêmes emojis d'événements que le reste de l'application.
+- Tableau de bord › Positions : pointer une ligne du tableau, dans Portefeuille ou dans Période, à la souris ou au clavier, met en évidence sa courbe dans le graphique des rendements et sa part dans le camembert de l'allocation.
 
 #### 🗂️ Fichiers et stockage
 
