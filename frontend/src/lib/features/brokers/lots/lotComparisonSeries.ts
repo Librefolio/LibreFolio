@@ -14,7 +14,7 @@ import {withAlpha} from '$lib/theme/colorAlpha';
 import {themed} from '$lib/theme/themePair';
 import {comprehensiveValue, findPointAtOrBefore, lotColor as sharedLotColor, parseTimeMs, pnlWithIncome} from './lotComparisonChartHelpers';
 import {returnValueForLotAt, type ChartSeriesPoint, type LotComparisonView} from './lotComparisonData';
-import {buildIncomeMarkerScatter, incomeMarkerDatum, LOT_INCOME_MARKER_SERIES_ID, type IncomeMarkerDatum} from './lotIncomeMarkers';
+import {attachIncomeMarkers, buildIncomeMarkerScatter, incomeMarkerDatum, LOT_INCOME_MARKER_SERIES_ID, type IncomeMarkerDatum} from './lotIncomeMarkers';
 
 /**
  * Empirically confirmed ECharts 6.0.0 bug (r2-hover-lines-disappear-per-lot): with the
@@ -133,12 +133,6 @@ function buildIncomeMarkerSeries(view: LotComparisonView): echarts.SeriesOption 
     const data = buildIncomeMarkerData(view);
     if (data.length === 0) return undefined;
     return buildIncomeMarkerScatter({name: LOT_INCOME_MARKER_SERIES_ID, data, incomeTooltip, isDark: view.isDark, z: 8});
-}
-
-function attachIncomeMarkers(series: echarts.SeriesOption[], view: LotComparisonView): echarts.SeriesOption[] {
-    const markerSeries = buildIncomeMarkerSeries(view);
-    if (!markerSeries) return series;
-    return [...series, markerSeries];
 }
 
 export function seriesDataDateRange(series: echarts.SeriesOption[]): [string, string] | null {
@@ -332,7 +326,7 @@ export function buildValueSeries(view: LotComparisonView): echarts.SeriesOption[
         },
     ];
 
-    return attachIncomeMarkers(series, view);
+    return attachIncomeMarkers(series, buildIncomeMarkerSeries(view));
 }
 
 export function buildReturnSeries(view: LotComparisonView): echarts.SeriesOption[] {
@@ -394,7 +388,7 @@ export function buildReturnSeries(view: LotComparisonView): echarts.SeriesOption
         }
     }
 
-    return attachIncomeMarkers(series, view);
+    return attachIncomeMarkers(series, buildIncomeMarkerSeries(view));
 }
 
 /** Position dots for return-mode per-lot lines at a hovered date (r3 fix5). */

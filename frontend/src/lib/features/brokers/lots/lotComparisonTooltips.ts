@@ -11,7 +11,7 @@ import {CHART_GAIN_LOSS, LOT_COMPARISON_COLORS} from '$lib/theme/chartTheme';
 import {themed} from '$lib/theme/themePair';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatAxisDate, formatDayWithWeekday} from '$lib/utils/core/formatAxisDate';
-import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
+import {formatPercent} from '$lib/utils/core/formatPercent';
 import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {dayOfAxisValue} from '$lib/utils/stepSeries';
 import {findPointAtOrBefore, lotColor as sharedLotColor, lotIdFromSeriesId, parseTimeMs, pointKey, seriesValue, tooltipBucketInfo, tooltipRawDate, tooltipTimestamp, tooltipXValue} from './lotComparisonChartHelpers';
@@ -19,9 +19,6 @@ import {returnValueForLotAt, type LotComparisonView} from './lotComparisonData';
 import {buildIncomeEventTooltip as buildSharedIncomeEventTooltip, LOT_INCOME_MARKER_SERIES_ID, type LotIncomeEvent} from './lotIncomeMarkers';
 import type {LotTranslate} from './lotChartShared';
 import {aggregateReturnColor, AXIS_TRIGGER_ANCHOR_ID, PER_LOT_HOVER_DOTS_ID, returnSeriesName} from './lotComparisonSeries';
-
-/** This chart's numbers are already percentages, hence scale 1 (the default). */
-const formatPercent = (value: number): string => sharedFormatPercent(value);
 
 function returnTooltipLotId(param: any, view: LotComparisonView): number | null {
     const {visibleLots} = view;
