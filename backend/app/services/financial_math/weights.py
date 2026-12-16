@@ -33,6 +33,17 @@ def sum_or_none(values: Iterable[Decimal | None]) -> Decimal | None:
     return total
 
 
+def sum_of_known(values: Iterable[Decimal | None]) -> Decimal | None:
+    """Σ of the known values, the unknown ones left out; None when none is known.
+
+    The value of a group of holdings as the NAV counts it: a holding without a price adds nothing to the NAV (the
+    data-quality report names it), so it adds nothing to its group either, and the group's share of the NAV stays a
+    share of the same total. Where a partial sum would read as complete, :func:`sum_or_none` instead.
+    """
+    known = [value for value in values if value is not None]
+    return sum(known, _ZERO) if known else None
+
+
 def share_of(part: Decimal, total: Decimal) -> Decimal | None:
     """``part / total``, unrounded; None when the total is zero or negative."""
     if total <= 0:
