@@ -74,7 +74,7 @@
         storageKey: string;
         /** The chart's axis titles and the line's name, already translated. */
         labels: {volatility: string; return: string; capitalMarketLine: string};
-        /** As a fraction. Anchors the line at x = 0, where a line is drawn. */
+        /** The rate the answers on screen were charged, as a fraction: the Sharpe and Sortino helps name it. */
         riskFreeRate?: number;
         /** The chart's height. */
         height?: string;
@@ -352,7 +352,7 @@
 
     {#if hasScatter}
         <div data-testid="{testIdPrefix}-risk-return">
-            <ScatterChart {points} {labels} {riskFreeRate} {height} testId="{testIdPrefix}-scatter" emptyLabel={$t('risk.states.unavailable')} selectedId={selectedPointId} onpointclick={selectFromPoint} />
+            <ScatterChart {points} {labels} {height} testId="{testIdPrefix}-scatter" emptyLabel={$t('risk.states.unavailable')} selectedId={selectedPointId} onpointclick={selectFromPoint} />
             <!-- One idea per line, one under the other (developer's review of 05/10/2026: the
                  paragraph was right but read as a wall), each said only where it applies
                  (`riskReturnNotes`). The axis title alone cannot carry the return's line: on a
