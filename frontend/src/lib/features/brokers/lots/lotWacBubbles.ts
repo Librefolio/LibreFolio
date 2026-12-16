@@ -12,6 +12,7 @@
 import type * as echarts from 'echarts';
 import {buildTooltipDivider, buildTooltipHeader, buildTooltipRow, buildTooltipTheme} from '$lib/components/charts/echartsTooltipHelpers';
 import {safeDecimal, safeString} from '$lib/types';
+import {ratioToPercent} from '$lib/utils/rangeChange';
 import type {chartNeutrals} from '$lib/theme/chartTheme';
 import {LOT_WAC_COLORS} from '$lib/theme/chartTheme';
 import {themed} from '$lib/theme/themePair';
@@ -35,6 +36,10 @@ export interface LotBubblePoint {
     priceAtOpening: number | null;
     openingUnitPrice: number | null;
     totalReturn: number | null;
+    /** `totalReturn` in percent, moved on the backend's text (`ratioToPercent`): the % axis and the tooltip. */
+    totalReturnPct: number | null;
+    /** The backend's value per unit with all its P&L (`total_unit_value`): the height of the absolute bubble. */
+    totalUnitValue: number | null;
     /** `null` when unknown (an FX rate is missing): shown as «—», never as 0. */
     totalPnl: number | null;
     openQuantity: number;
@@ -103,6 +108,8 @@ export function buildLotBubblePoints(input: LotBubbleInput): LotBubblePoint[] {
             priceAtOpening,
             openingUnitPrice: safeDecimal(lot.opening_unit_price),
             totalReturn: safeDecimal(lot.total_return),
+            totalReturnPct: ratioToPercent(safeString(lot.total_return)),
+            totalUnitValue: safeDecimal(lot.total_unit_value),
             totalPnl: safeDecimal(lot.total_pnl),
             openQuantity,
             originalQuantity,
@@ -131,7 +138,7 @@ export function buildLotBubbleTooltip(point: LotBubblePoint | null, view: LotBub
         buildTooltipRow(escapeHtml(labels.bubbleState), escapeHtml(lotBubbleStateLabel(point.state, labels)), lotStateColor(point.state, isDark)),
         buildTooltipRow(escapeHtml(labels.bubbleOpeningValue), escapeHtml(point.openingValue == null ? '—' : formatCurrencyAmountPlain(point.openingValue, currency))),
         buildTooltipRow(escapeHtml(labels.bubbleTotalPnl), point.totalPnl == null ? '—' : `<span style="color:${lotBubbleSignColor(point.totalPnl, isDark)}">${escapeHtml(formatCurrencyAmountPlain(point.totalPnl, currency))}</span>`),
-        buildTooltipRow(escapeHtml(labels.bubbleTotalReturn), point.totalReturn == null ? '—' : `<span style="color:${lotBubbleSignColor(point.totalReturn, isDark)}">${escapeHtml(formatPercent(point.totalReturn * 100))}</span>`),
+        buildTooltipRow(escapeHtml(labels.bubbleTotalReturn), point.totalReturn == null ? '—' : `<span style="color:${lotBubbleSignColor(point.totalReturn, isDark)}">${escapeHtml(formatPercent(point.totalReturnPct))}</span>`),
     ];
     if (point.assetIncome == null || point.assetIncome > 0) {
         rows.push(buildTooltipRow(escapeHtml(labels.bubbleAssetIncome), escapeHtml(point.assetIncome == null ? '—' : formatCurrencyAmountPlain(point.assetIncome, currency))));
@@ -146,18 +153,16 @@ export function buildRenderableLotBubbles(lotBubblePoints: LotBubblePoint[], dis
     const isAbsolute = displayMode === 'absolute';
     const renderable = lotBubblePoints
         .map((point) => {
-            if (point.totalReturn == null) return null;
+            if (point.totalReturn == null || point.totalReturnPct == null) return null;
             if (isAbsolute) {
-                // Base the ABS bubble on the lot's own opening unit price (cost basis / share) rather
-                // than the market close on the opening day. total_return is computed against the lot's
-                // cost basis, so opening_unit_price * (1 + total_return) collapses to the current unit
-                // price → same-asset lots with no distributions land at the same height. It also lets
-                // price-less assets (transactions only) still show a bubble (they always have a cost).
-                // opening_unit_price is per-single-unit (cost ÷ raw quantity); rescale it up to the
-                // per-quote_base_quantity market scale used by the price/WAC lines (e.g. ×100 → bond
-                // par ≈ 100) so the bubble sits on those lines. No-op for stocks (qbq=1).
+                // The bubble sits at the lot's value per unit with all its P&L, which the backend sends
+                // (`total_unit_value`): cost per unit × (1 + total return), so same-asset lots with no distributions
+                // land at the same height, and a price-less asset (transactions only) still gets a bubble. Both it
+                // and the opening unit price are per single unit: rescale to the per-quote_base_quantity scale of the
+                // price and WAC lines (×100 for a bond quoted at par). No-op for stocks (qbq=1).
                 const baseY = scaleUnitPrice(point.openingUnitPrice);
-                if (baseY == null) return null;
+                const yValue = scaleUnitPrice(point.totalUnitValue);
+                if (baseY == null || yValue == null) return null;
                 // Closed lots have no open quantity — size them by the original quantity instead so
                 // they stay visible rather than collapsing to the minimum radius.
                 const metric = point.openQuantity > 0 ? point.openQuantity : point.originalQuantity;
@@ -167,9 +172,9 @@ export function buildRenderableLotBubbles(lotBubblePoints: LotBubblePoint[], dis
                 // Falls back to the cost basis when the asset has no market price on that date (e.g. a
                 // matured / price-less instrument), preserving the old behaviour in that case.
                 const connectorBaseY = point.priceAtOpening ?? baseY;
-                return {point, baseY, connectorBaseY, yValue: baseY * (1 + point.totalReturn), metric};
+                return {point, baseY, connectorBaseY, yValue, metric};
             }
-            return {point, baseY: 0, connectorBaseY: 0, yValue: point.totalReturn * 100, metric: point.openingValue ?? 0};
+            return {point, baseY: 0, connectorBaseY: 0, yValue: point.totalReturnPct, metric: point.openingValue ?? 0};
         })
         .filter((entry): entry is {point: LotBubblePoint; baseY: number; connectorBaseY: number; yValue: number; metric: number} => entry != null);
 

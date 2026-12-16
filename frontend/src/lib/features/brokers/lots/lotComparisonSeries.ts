@@ -106,7 +106,7 @@ export function returnSeriesName(label: string, view: LotComparisonView): string
  *  - return mode: one marker per involved lot at its total-return line height.
  * Coloured by type (dividend/interest). */
 function buildIncomeMarkerData(view: LotComparisonView): IncomeMarkerDatum[] {
-    const {mode, isDark, visibleLots, incomeMarkerEvents, aggregatedValuePoints} = view;
+    const {mode, isDark, activeReturnLotsWithData, incomeMarkerEvents, aggregatedValuePoints} = view;
     const data: IncomeMarkerDatum[] = [];
     for (const event of incomeMarkerEvents) {
         const timestamp = parseTimeMs(event.date);
@@ -117,7 +117,7 @@ function buildIncomeMarkerData(view: LotComparisonView): IncomeMarkerDatum[] {
             if (y != null) data.push(incomeMarkerDatum(event, y, isDark));
         } else if (mode === 'return') {
             for (const lotId of event.lot_ids ?? []) {
-                if (!visibleLots.some((lot) => lot.lotId === lotId)) continue;
+                if (!activeReturnLotsWithData.some((lot) => lot.lotId === lotId)) continue;
                 const y = returnValueForLotAt(lotId, timestamp, view);
                 if (y == null) continue;
                 data.push(incomeMarkerDatum(event, y, isDark));
@@ -363,7 +363,7 @@ export function buildReturnSeries(view: LotComparisonView): echarts.SeriesOption
             const data =
                 returnUnit === 'pct'
                     ? toChartSeriesPoints(
-                          (returnPointsByLotId.get(lot.lotId) ?? []).map((point) => lineDataPoint(point.date, point.totalReturn == null ? null : point.totalReturn * 100)).filter((point): point is LineDataPoint => point != null),
+                          (returnPointsByLotId.get(lot.lotId) ?? []).map((point) => lineDataPoint(point.date, point.totalReturnPct)).filter((point): point is LineDataPoint => point != null),
                           resolution,
                       )
                     : toChartSeriesPoints(
