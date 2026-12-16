@@ -353,6 +353,9 @@ async def test_no_recorded_income_is_valid_empty_success(monkeypatch):
     assert payload.summary is not None
     assert payload.summary.transaction_count == 0
     assert payload.summary.conversion_status is ConversionStatus.COMPLETE
+    # EX, DEC-7: no income in the period is a known zero, not an unknown (null stays for income no rate converts).
+    assert payload.summary.target_total == Currency(code="USD", amount=Decimal("0"))
+    assert payload.summary.missing_fx_pairs == ()
     assert payload.rows == () and payload.aggregated_rows == ()
     assert payload.reason_code is None
 
@@ -1087,12 +1090,16 @@ def _identity_ledger(ccy: str) -> list[Transaction]:
     ]
 
 
+def _engine_native_cash(ledger: list[Transaction], share: Decimal, fx_rate_map: dict):
+    """The engine's native cash of the ledger, in EUR, at the owner's ``share``: what the report reads."""
+    classified = ScopeAwareTransactionClassifier(scope_broker_ids={_ID_BROKER}, all_transactions=ledger, broker_shares={_ID_BROKER: share}).classify().classified
+    return engine_native_cash(classified, target_currency="EUR", fx_rate_map=fx_rate_map, date_to=_ID_END)
+
+
 def _engine_period_income(ledger: list[Transaction], share: Decimal, fx_rate_map: dict) -> Decimal:
     """The report's ``period_income``: the engine's native cash flows over ``(start, end]``, signed, summed over
     ``INCOME_TYPES`` — the formula of ``PortfolioService`` (``portfolio/summary.py``, ``_income_accum``)."""
-    classified = ScopeAwareTransactionClassifier(scope_broker_ids={_ID_BROKER}, all_transactions=ledger, broker_shares={_ID_BROKER: share}).classify().classified
-    native_cash = engine_native_cash(classified, target_currency="EUR", fx_rate_map=fx_rate_map, date_to=_ID_END)
-    signed = native_cash.flows(_ID_START, _ID_END).signed_by_type
+    signed = _engine_native_cash(ledger, share, fx_rate_map).flows(_ID_START, _ID_END).signed_by_type
     return sum((signed.get(income_type, Decimal("0")) for income_type in sorted(INCOME_TYPES)), Decimal("0"))
 
 
@@ -1145,3 +1152,87 @@ async def test_timeline_total_equals_the_report_period_income_with_a_reward(monk
     assert period_income == native_expected * rate
     # Subject: one figure.
     assert payload.summary.target_total == Currency(code="EUR", amount=period_income)
+
+
+def _convert_by_day(fx_rate_map: dict):
+    """``convert_bulk`` answered from the engine's own ``fx_rate_map``, on the asked day only: both sides read one map."""
+
+    async def _convert(session, conversions, raise_on_error=True):  # noqa: ARG001
+        results, errors = [], []
+        for amount_currency, to_currency, as_of in conversions:
+            code = amount_currency.code
+            if code == to_currency:
+                results.append((Currency(code=to_currency, amount=amount_currency.amount), as_of, False))
+                continue
+            rate = fx_rate_map.get((code, to_currency, as_of))
+            if rate is None:
+                results.append(None)
+                errors.append(f"no rate {code}/{to_currency}")
+                continue
+            results.append((Currency(code=to_currency, amount=amount_currency.amount * rate), as_of, False))
+        return results, errors
+
+    return _convert
+
+
+def _usd_eur_changing_every_day() -> dict:
+    """A USD→EUR rate that differs every day: 0.8 + day-of-year / 10 000."""
+    day, rates = date(2024, 1, 1), {}
+    while day <= _ID_END:
+        rates[("USD", "EUR", day)] = Decimal("0.8") + Decimal(day.timetuple().tm_yday) / Decimal("10000")
+        day += timedelta(days=1)
+    return rates
+
+
+async def _timeline_of(monkeypatch, ledger: list[Transaction], share: Decimal, fx_rate_map: dict):
+    selected = [tx for tx in ledger if tx.type.value in INCOME_TYPES and _ID_START < tx.date <= _ID_END]
+    context, _stub = _loader_context(
+        monkeypatch,
+        _scope(detail_level=DetailLevel.FULL, period_start=_ID_START, period_end=_ID_END, target_currency="EUR"),
+        accessible=[_ID_BROKER],
+        shares=[(_ID_BROKER, share)],
+        txns=selected,
+    )
+    monkeypatch.setattr(income_module, "convert_bulk", _convert_by_day(fx_rate_map))
+    return await _build_portfolio_income_timeline(context, {})
+
+
+@pytest.mark.asyncio
+async def test_dec7_each_income_is_converted_at_the_rate_of_its_own_day_as_the_dashboard(monkeypatch):
+    """EX, DEC-7 condition 2: with a rate that changes every day, each income is converted at its own day's rate,
+    as the report's ``period_income`` does — not at the period's end, nor at one rate for all."""
+    share, rates = Decimal("0.4"), _usd_eur_changing_every_day()
+    ledger = _identity_ledger("USD")
+
+    payload = await _timeline_of(monkeypatch, ledger, share, rates)
+
+    def rate(day: int) -> Decimal:
+        return rates[("USD", "EUR", date(2024, 3, day))]
+
+    own_day = (Decimal("12") * rate(5) - Decimal("2") * rate(9) + Decimal("4") * Decimal("2.5") * rate(12) + Decimal("3") * rate(20)) * share
+    at_the_end = (Decimal("12") - Decimal("2") + Decimal("4") * Decimal("2.5") + Decimal("3")) * share * rate(31)
+    assert own_day != at_the_end  # control: the days' rates do make a difference
+    assert _engine_period_income(ledger, share, rates) == own_day
+    assert payload.summary.target_total == Currency(code="EUR", amount=own_day)
+    assert {row.conversion.rate_date for row in payload.rows} == {date(2024, 3, 5), date(2024, 3, 9), date(2024, 3, 12), date(2024, 3, 20)}
+
+
+@pytest.mark.asyncio
+async def test_dec7_ten_euro_and_five_dollars_without_a_rate_match_the_dashboard(monkeypatch):
+    """EX, DEC-7 condition 3: 10 € and 5 $ of dividends, no USD rate. The timeline's total and missing pair are the
+    report's: ``period_income`` 10 € and ``missing_conversions`` USD/EUR, from the engine's native cash."""
+    share = Decimal("1")
+    ledger = [
+        _ledger_tx(1, TransactionType.DIVIDEND, date(2024, 3, 5), amount="10", currency="EUR"),
+        _ledger_tx(2, TransactionType.DIVIDEND, date(2024, 3, 9), amount="5", currency="USD"),
+    ]
+    engine = _engine_native_cash(ledger, share, {})
+
+    payload = await _timeline_of(monkeypatch, ledger, share, {})
+
+    assert _engine_period_income(ledger, share, {}) == Decimal("10")
+    assert payload.summary.target_total == Currency(code="EUR", amount=Decimal("10"))
+    engine_pairs = tuple(missing.pair for missing in engine.missing_conversions(_ID_START, _ID_END, transaction_types=INCOME_TYPES))
+    assert engine_pairs == ("USD/EUR",)
+    assert payload.summary.missing_fx_pairs == engine_pairs
+    assert payload.summary.conversion_status is ConversionStatus.PARTIAL
