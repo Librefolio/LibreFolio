@@ -47,7 +47,7 @@ The tree names the branches; `./dev.py <branch> -h` is the live list of each one
 |----------|---------|
 | Start for development | `./dev.py server` |
 | Test mode | `./dev.py server --test` |
-| Isolated worktree tests | `./dev.py test --test-port <port> --data-dir ~/.cache/librefolio-test-tmp/<lane>/data api <action>` |
+| Isolated worktree tests | `./dev.py test --test-port <port> --data-dir /tmp/librefolio-<lane> api <action>` |
 | Kill zombie + start | `./dev.py server --force` |
 | Frontend with HMR | T1: `./dev.py server` — T2: `./dev.py front dev` |
 | After modifying models | edit the release's one migration file (`CLAUDE.md`, «One Alembic migration per release»); `db create-clean` only for fresh/test DBs |
