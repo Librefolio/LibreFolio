@@ -80,8 +80,6 @@ const METRICS = {
     execution_ms: 850,
     cleanup_ms: 70,
     total_ms: 920,
-    resources: {memory: {mode: 'process_tree_observed', limit_bytes: 1073741824, peak_observed_bytes: 90406912}},
-    worker_exit_code: null,
 };
 
 function mounted(fixture: {request: unknown; result: unknown}): void {

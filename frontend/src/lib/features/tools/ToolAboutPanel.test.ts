@@ -52,7 +52,7 @@ function descriptor(toolCode: string, documentationPath = `tools/${toolCode}`): 
         input_schema: {},
         name: `${toolCode} name`,
         name_i18n_key: null,
-        operations: [{operation: 'analyze'}],
+        operations: [{operation: 'analyze', deterministic: true, engine_timeout_ms: 4000, memory_limit_bytes: 268435456}],
         output_schema: {},
         ui: {kind: 'custom', component_key: toolCode, version: '2.0.0'},
     };
@@ -90,8 +90,7 @@ function snapshot(runtimeId = 'runtime-a1', pool: Json = {}): ToolDiagnosticsRes
         },
         loaded: [descriptor('pac_allocator')],
         failures: [],
-        capabilities: {memory: {mode: 'process_tree_observed', observation_interval_ms: 100}},
-        pool: {available: true, active: 0, queued: 0, pending: 0, degraded_lanes: 0, completed: 3, failed: 0, resources: {memory_capacity_bytes: 1, memory_reserved_bytes: 0}, ...pool},
+        pool: {available: true, active: 0, queued: 0, pending: 0, degraded_lanes: 0, completed: 3, failed: 0, ...pool},
     } as unknown as ToolDiagnosticsResponse;
 }
 
