@@ -1934,6 +1934,8 @@ def test_historical_replay_auto_excludes_a_missing_original_instead_of_blocking(
     assert exc_info.value.details == {
         "excluded_asset_ids": [2],
         "excluded_assets": [{"asset_id": 2, "reason": "no_prices_in_window", "weight": None}],
+        # F-6 of 1.5: the weight they held together, None on a scope without weights.
+        "excluded_weight_total": None,
     }
 
 
@@ -2308,6 +2310,8 @@ def test_historical_replay_with_nothing_left_to_replay_is_unavailable(scope_kind
             {"asset_id": 1, "reason": "manual_exclusion", "weight": 0.5 if weighted else None},
             {"asset_id": 2, "reason": "stale_at_window_end", "weight": 0.25 if weighted else None},
         ],
+        # F-6 of 1.5: the weight they held together, None on a scope without weights.
+        "excluded_weight_total": 0.75 if weighted else None,
     }
 
 
@@ -2367,7 +2371,9 @@ def test_nothing_left_to_replay_names_each_excluded_asset_with_its_reason_and_we
     # The error crosses the API as it stands: JSON, and nothing in it but what the reader is owed —
     # no proposal was found here, so none is offered.
     assert json.loads(json.dumps(details)) == details
-    assert details == {"excluded_asset_ids": [1, 2, 3, 4, 5, 6], "excluded_assets": expected}
+    # F-6 of 1.5: and the weight they held together, the sum of the listed ones; None on a scope without weights.
+    total = sum(item["weight"] for item in expected) if weighted else None
+    assert details == {"excluded_asset_ids": [1, 2, 3, 4, 5, 6], "excluded_assets": expected, "excluded_weight_total": total}
 
 
 def test_historical_replay_unusable_proxy_stays_a_parameter_error_beside_automatic_exclusions():
@@ -2509,10 +2515,10 @@ NOTHING_LEFT_EXCLUDED = [
     [
         pytest.param(
             (PROPOSED, (2,)),
-            {"excluded_asset_ids": [1, 2], "excluded_assets": NOTHING_LEFT_EXCLUDED, "suggested_range": {"start": "2026-01-09", "end": "2026-01-21"}, "suggested_range_recovers": [2]},
+            {"excluded_asset_ids": [1, 2], "excluded_assets": NOTHING_LEFT_EXCLUDED, "excluded_weight_total": None, "suggested_range": {"start": "2026-01-09", "end": "2026-01-21"}, "suggested_range_recovers": [2]},
             id="with-a-verified-proposal",
         ),
-        pytest.param(None, {"excluded_asset_ids": [1, 2], "excluded_assets": NOTHING_LEFT_EXCLUDED}, id="without-one"),
+        pytest.param(None, {"excluded_asset_ids": [1, 2], "excluded_assets": NOTHING_LEFT_EXCLUDED, "excluded_weight_total": None}, id="without-one"),
     ],
 )
 def test_nothing_left_to_replay_carries_the_proposal_in_the_error(suggested, expected_details):
