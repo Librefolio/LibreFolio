@@ -13,6 +13,7 @@ from typing import Any
 
 from backend.app.schemas.common import Currency as CurrencySchema
 from backend.app.schemas.portfolio.data_quality import DataQualityReport
+from backend.app.services.assets.type_rules import asset_type_family_name
 from backend.app.services.financial_math.average_cost import (
     CostMovement,
     CostPosition,
@@ -22,7 +23,7 @@ from backend.app.services.financial_math.portfolio.data_quality import build_dat
 from backend.app.services.financial_math.portfolio.models import ClassifiedTransaction, DailyPortfolioState, DailyStates
 from backend.app.services.financial_math.returns import CashFlowInput, NAVSnapshot, period_roi_cash_flows
 from backend.app.services.financial_math.series_steps import steps_from_rows
-from backend.app.services.financial_math.weights import slice_percents
+from backend.app.services.financial_math.weights import amounts_by_group, slice_percents
 from backend.app.utils.asset.sector import sector_emoji
 
 
@@ -464,6 +465,18 @@ class DerivedViewsBuilder:
             ]
 
         return _alloc(last.by_type), _alloc(last.by_sector, use_sector_emoji=True), _alloc(last.by_geography)
+
+    def build_allocation_type_families(self) -> list[dict]:
+        """The last day's type slices summed by family (ETF_STOCK -> ETF), largest first: the allocation pie's inner ring.
+
+        A family's share is the share of its amount over the same total as the type slices, never the sum of its
+        members' rounded shares; at or below zero every share is None (MF-C2). AllocationItem-like dicts, no emoji.
+        """
+        if not self.daily_states:
+            return []
+        families = amounts_by_group(self.daily_states[-1].by_type, asset_type_family_name)
+        percents = slice_percents(families)
+        return [{"name": name, "value": percent_cents(percents[name]), "amount": amount, "emoji": None} for name, amount in sorted(families.items(), key=lambda x: -x[1])]
 
     def build_allocation_history(self, dimension: str, date_from: date_type | None = None) -> list[dict]:
         """Build allocation history series for a given dimension, in steps (D-P4).

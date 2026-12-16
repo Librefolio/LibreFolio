@@ -272,6 +272,10 @@ class PortfolioSummary(StrictModel):
     )
     simple_roi_percent: SafeDecimal
     allocation_by_type: List[AllocationItem] = Field(default_factory=list)
+    allocation_by_type_family: List[AllocationItem] = Field(
+        default_factory=list,
+        description="The type slices summed by family (ETF_STOCK → ETF, CROWDFUND_REAL_ESTATE → CROWDFUND; a type with no subtype, Liquidity and Unknown are their own), largest first: the allocation pie's inner ring. value is the share of the family's amount, as in allocation_by_type; no emoji.",
+    )
     allocation_by_sector: List[AllocationItem] = Field(default_factory=list)
     allocation_by_geography: List[AllocationItem] = Field(default_factory=list)
     allocation_by_asset: List[AssetAllocationItem] = Field(default_factory=list, description="Held market value by asset (id = asset id), plus the Liquidity slice")
