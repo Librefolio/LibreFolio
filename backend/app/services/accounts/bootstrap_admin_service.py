@@ -109,7 +109,7 @@ async def admin_setup_status(session: AsyncSession, *, now: Optional[datetime] =
     latest = result.first()
     if latest is None:
         return AdminSetupStatus(AdminSetupState.NONE)
-    expires_at = ensure_utc(latest.expires_at)
+    expires_at = latest.expires_at
     if latest.revoked_at is not None or expires_at <= moment:
         return AdminSetupStatus(AdminSetupState.EXPIRED)
     return AdminSetupStatus(AdminSetupState.PENDING, setup_expires_at=expires_at)
