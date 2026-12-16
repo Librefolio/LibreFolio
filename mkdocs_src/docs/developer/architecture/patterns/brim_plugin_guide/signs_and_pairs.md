@@ -254,6 +254,10 @@ both legs have the same sign), with the leg that receives shown as its **To** an
       `services/brim/pair_rates.py`). The cell finds the entry by the row's file and `link_uuid`
       (`parsedPairRate`, `pairCellHtml.ts`), and shows it only when its currencies are the cell's From and To; the
       chip keeps every digit in `data-rate` and to copy.
+    - **Until the user changes an amount.** When a leg no longer holds the amount the parse read (`keepsParsedAmount`:
+      same currency, same amount without its sign), for instance after splitting it into a trade and its charges in
+      «Fix flagged rows», the chip computes the rate from the amounts in the table, exactly as the transaction form
+      does: the rate shown always matches the amounts beside it.
     - **Its tooltip** shows the rate with every digit, the market rate of the day, the spread and ⚠️ when the market
       rate is older than the day. The market rate is asked only when the tooltip opens, once per pair and day
       (`fx/fxMarketLookup.ts`, the bulk editor's key `BASE-QUOTE-DATE`); until it arrives the tooltip says it is
