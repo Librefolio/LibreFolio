@@ -147,7 +147,7 @@ const EMA: BackendSignalCatalogDefinition = {
     docs_path: 'financial-theory/ema/',
     params_schema: {type: 'object', properties: {period: {type: 'integer', default: 14, minimum: 2, maximum: 500, 'x-i18n-key': 'chartSettings.params.period', 'x-control-order': 1, 'x-step': 1}}},
     default_params: {period: 14},
-    input_requirements: {price_fields: ['close'], data_policy: 'strict_contiguous', minimum_coverage: 1},
+    input_requirements: {price_fields: ['close']},
     output_specs: [{key: 'output', label_key: 'signals.output', semantic_id: 'test.ema.output', semantic_description: 'Canonical output description for EMA.', unit: 'price', axis: {key: 'price', role: 'price'}, kind: 'line', aggregation_profile: 'last_with_range'}],
     compatible_domains: ['asset', 'fx'],
 };

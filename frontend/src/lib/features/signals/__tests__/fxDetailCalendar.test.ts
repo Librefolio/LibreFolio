@@ -60,12 +60,8 @@ function inputCoverage(): Record<string, unknown> {
     return {
         requested_points: 4,
         available_points: 0,
-        contiguous_points: 0,
-        observed_points: 0,
-        backfilled_points: 0,
         missing_points: 4,
         max_consecutive_missing_points: 4,
-        internal_gap_count: 0,
         coverage_ratio: 0,
         field_coverage: {close: 0},
     };
@@ -76,8 +72,8 @@ function unavailableResult(): Record<string, unknown> {
     return calendarResult([], {
         status: 'unavailable',
         series: [],
-        availability: {domain_compatible: true, can_compute: false, input_coverage: inputCoverage(), required_points: 7, warmup_complete: true, partial_coverage_used: false, reason_code: 'undefined_metric'},
-        warmup: {requirement: {minimum_points: 1, stabilization_points: 6, total_points: 7}, loaded_points: 11, used_points: 7, complete: true},
+        availability: {input_coverage: inputCoverage(), required_points: 7, reason_code: 'undefined_metric'},
+        warmup: {requirement: {minimum_points: 1, total_points: 7}, used_points: 7, complete: true},
         warnings: [{code: 'undefined_metric_window', message: 'Every selected Calendar output is undefined.', details: {unavailable_points: 4, reasons: {invalid_current_price: 4}}}],
         error: null,
     });
