@@ -65,8 +65,11 @@ type Page = 'asset' | 'fx';
 
 // A page is read with the modules split out of it, as one text; the page comes first, so its line numbers stay.
 
+/** The chart card both detail pages draw. */
+const SHARED_CARD_SOURCE = readFileSync(new URL('../../detail-chart/DetailChartSection.svelte', import.meta.url), 'utf8');
+
 /** The asset detail page and its modules. */
-const ASSET_SOURCE = [readFileSync(new URL('../../../../routes/(app)/assets/[id]/+page.svelte', import.meta.url), 'utf8'), readFileSync(new URL('../../assets/detail/assetDetailOverlays.ts', import.meta.url), 'utf8')].join('\n');
+const ASSET_SOURCE = [readFileSync(new URL('../../../../routes/(app)/assets/[id]/+page.svelte', import.meta.url), 'utf8'), readFileSync(new URL('../../assets/detail/assetDetailOverlays.ts', import.meta.url), 'utf8'), SHARED_CARD_SOURCE].join('\n');
 
 /** The FX pair page and its modules. */
 const FX_SOURCE = [
@@ -78,6 +81,7 @@ const FX_SOURCE = [
     readFileSync(new URL('../../fx/detail/fxDetailChartLoad.svelte.ts', import.meta.url), 'utf8'),
     readFileSync(new URL('../../fx/detail/fxDetailComparisons.svelte.ts', import.meta.url), 'utf8'),
     readFileSync(new URL('../../fx/detail/fxDetailSync.svelte.ts', import.meta.url), 'utf8'),
+    SHARED_CARD_SOURCE,
 ].join('\n');
 
 const SOURCES: Record<Page, string> = {asset: ASSET_SOURCE, fx: FX_SOURCE};
