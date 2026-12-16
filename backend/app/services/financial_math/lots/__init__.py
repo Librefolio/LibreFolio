@@ -11,6 +11,8 @@ Modules:
   (``build_performance_history``, kept for TJ-P1).
 * ``summary`` — a lot's figures: the cost of its open quantity, its value and P&L by direction, the summary.
 * ``average_cost_lines`` — the per-broker and cumulative average cost history points.
+* ``cost_basis`` — what each lot's cost is: known, a free reward (an airdrop, no cost) or not known; a lot not known
+  has no gain and no return, a free reward a gain and no return (EX-L1).
 * ``ownership`` — the replay read at the owner's share of each broker, each piece at the share of the broker that
   holds it, as the positions count it (J-43).
 

@@ -29,6 +29,7 @@ from backend.app.services.financial_math.fifo.models import (
 from backend.app.services.financial_math.lots.average_cost_lines import build_broker_wac_history, build_cumulative_wac_history
 from backend.app.services.financial_math.lots.change_days import DayRange, analysis_event_dates, history_steps, lot_change_days, price_candidate_days
 from backend.app.services.financial_math.lots.conversions import FxRateResolver, collect_fx_needs, needs_market_series
+from backend.app.services.financial_math.lots.cost_basis import lot_cost_bases
 from backend.app.services.financial_math.lots.economic_events import WithheldEconomics, extract_cost_outputs, extract_income_outputs, map_economic_groups, withheld_economics
 from backend.app.services.financial_math.lots.histories import (
     build_market_price_history,
@@ -508,6 +509,9 @@ class LotsAnalysisService(LotsAnalysisLoadingMixin, LotsAnalysisRowsMixin):
                 )
             )
 
+        # EX-L1: what each lot's cost is, read on the rows as stored, for the summary and the histories alike
+        cost_bases = lot_cost_bases(engine_result, inputs.transactions, asset_currency=asset.currency, split_linked_ids=inputs.split_ratios_by_tx_id.keys())
+
         lots = None
         if LotAnalysisType.LOT_SUMMARY in shown_analyses:
             lots = self._build_lot_summaries(
@@ -525,6 +529,7 @@ class LotsAnalysisService(LotsAnalysisLoadingMixin, LotsAnalysisRowsMixin):
                 quote_base_quantity=quote_base_quantity,
                 analysis_end=actual_to,
                 withheld=withheld,
+                cost_bases=cost_bases,
             )
 
         gantt_segments = None
@@ -563,6 +568,7 @@ class LotsAnalysisService(LotsAnalysisLoadingMixin, LotsAnalysisRowsMixin):
                     at_cost_until=at_cost_until,
                     quote_base_quantity=quote_base_quantity,
                     withheld=withheld,
+                    cost_bases=cost_bases,
                 ),
                 key=lambda row: row.lot_id,
                 change_days=change_days,
@@ -588,6 +594,7 @@ class LotsAnalysisService(LotsAnalysisLoadingMixin, LotsAnalysisRowsMixin):
                     at_cost_until=at_cost_until,
                     quote_base_quantity=quote_base_quantity,
                     withheld=withheld,
+                    cost_bases=cost_bases,
                 ),
                 key=lambda row: row.lot_id,
                 change_days=change_days,
