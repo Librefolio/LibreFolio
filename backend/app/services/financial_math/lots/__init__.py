@@ -13,6 +13,8 @@ Modules:
 * ``average_cost_lines`` — the per-broker and cumulative average cost history points.
 * ``ownership`` — the replay read at the owner's share of each broker, each piece at the share of the broker that
   holds it, as the positions count it (J-43).
+* ``reward_groups`` — a broker's REWARD lots as one row of the Lots table, in each variant of its «Open | Closed»
+  toggle: their column sums and the returns of the sums.
 
 This package re-exports nothing: import a name from the module that defines it.
 """
