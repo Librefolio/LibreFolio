@@ -18,12 +18,9 @@
 import {extractErrorMessage} from '$lib/utils/trySave';
 import {brimPluginName} from '$lib/utils/brim/pluginText';
 import {resolveParseRefusalMessage} from './defaultPluginCheck';
+import {isRecord} from '$lib/utils/core/guards';
 
 type TranslateFn = (key: string, opts?: {values?: Record<string, any>}) => string;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 /** The error of a failed parse or preview, shown in the UI language; any other error as `extractErrorMessage` says it. */
 export function resolveParseFailureMessage(error: unknown, t: TranslateFn, fallback?: string): string {
