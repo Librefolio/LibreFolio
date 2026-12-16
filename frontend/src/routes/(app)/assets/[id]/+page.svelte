@@ -63,7 +63,6 @@
         readsRiskFreeRate,
         getSignalProblem,
         getSignalProblemSeverity,
-        getLocalSignalDefinitions,
         mapSignalInstanceResults,
         SignalResultState,
         type BackendSignalResult,
@@ -145,7 +144,7 @@
     import type {AiExportOptionsSelection} from '$lib/features/ai-export/aiExportOptions';
     import {aiExportCatalogLoader, emptyAiExportCompatibility, type AiExportCatalogCompatibilityResult} from '$lib/features/ai-export/catalog/compatibility';
     import {buildAiExportMenuLabels, getAiExportSuccessMessages} from '$lib/features/ai-export/ui';
-    import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
+    import {loadSignalCatalog} from '$lib/features/signals/loadSignalCatalog';
     import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import type {FxPairCreatedDetail, FxPairSyncCompleteDetail} from '$lib/services/fxCreationSync';
     import {buildTransactionsFiltersUrl} from '$lib/features/transactions/filterState';
@@ -1051,14 +1050,7 @@
     // =========================================================================
 
     async function loadAssetSignalDefinitions(force = false) {
-        try {
-            signalDefinitions = await signalCatalogStore.load('asset', force);
-            signalCatalogFailed = false;
-        } catch (catalogError) {
-            console.error('Failed to load Asset signal catalog:', catalogError);
-            signalDefinitions = getLocalSignalDefinitions();
-            signalCatalogFailed = true;
-        }
+        ({definitions: signalDefinitions, failed: signalCatalogFailed} = await loadSignalCatalog('asset', force));
     }
 
     type AssetPriceBulkQueryBody = Parameters<typeof zodiosApi.query_prices_bulk_api_v1_assets_prices_query_post>[0];

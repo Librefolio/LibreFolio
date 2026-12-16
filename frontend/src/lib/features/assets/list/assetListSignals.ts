@@ -21,7 +21,7 @@ import {get} from 'svelte/store';
 import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
 import {getSettingsForPair, getSettingsVersion} from '$lib/stores/chartSettingsStore.svelte';
 import {CALENDAR_RETURN_INSTANCE_ID, CALENDAR_RETURN_SIGNAL_CODE, extractCalendarReturnView} from '$lib/features/signals/calendarReturn';
-import {buildBackendSignalRequestPlan, mapSignalInstanceResults, type RenderedSignal, type SignalConfig, type SignalDefinition, type SignalInstanceResult} from '$lib/features/signals';
+import {type RenderedSignal, type SignalConfig, type SignalDefinition, type SignalInstanceResult} from '$lib/features/signals';
 import {fxPointToLineDataPoint, renderBackendResults, renderCalendarComparisons, renderCalendarPairComparisons, renderLocalSignals, type SignalDataSources} from '$lib/features/signals/chartSignalRendering';
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import {createPairSlug, ensureFxRangeLoaded, getFxStore} from '$lib/features/fx/fxStoreRegistry';
@@ -33,6 +33,7 @@ import {processPriceItemsInParallel} from '$lib/workers/priceProcessingPool';
 import {TargetSampleLoader, type TargetSampleRequest} from '$lib/features/assets/targetSampleLoader';
 import {buildFxPairComparisonQuery, fxPairComparisonViews} from '$lib/features/signals/crossTypeCalendar';
 import {askMissing, splitHeldComparedPairs} from '$lib/features/signals/calendarReturnAnswers';
+import {previewBackendSignals} from '$lib/features/signals/pageSignalHelpers';
 import {fxPairTargetsOf} from '$lib/features/assets/detail/assetDetailChartRequest';
 import {fetchFxRoutes} from '$lib/stores/reference/fxRoutesStore';
 
@@ -227,16 +228,8 @@ export function createAssetListSignals(input: AssetListSignalsInput) {
      * modal's synthetic preview curve, so indicators like SMA render in the
      * preview without a real asset. Backend indicators can't run in the browser.
      */
-    async function resolveGlobalBackendPreview(configs: SignalConfig[], points: LineDataPoint[], viewMode: 'absolute' | 'percentage'): Promise<RenderedSignal[]> {
-        const plan = buildBackendSignalRequestPlan(configs, input.signalDefinitions);
-        if (plan.requests.length === 0 || points.length === 0) return [];
-        const response = await zodiosApi.compute_signal_preview_api_v1_signals_preview_post({
-            domain: 'asset',
-            points: points.map((point) => ({date: point.date, value: point.value})),
-            signals: plan.requests,
-        });
-        const mapped = mapSignalInstanceResults(configs, plan, response.signals ?? []);
-        return renderBackendResults(configs, mapped, input.signalDefinitionsByType, points, viewMode, (key) => get(t)(key));
+    function resolveGlobalBackendPreview(configs: SignalConfig[], points: LineDataPoint[], viewMode: 'absolute' | 'percentage'): Promise<RenderedSignal[]> {
+        return previewBackendSignals({domain: 'asset', configs, definitions: input.signalDefinitions, definitionsByType: input.signalDefinitionsByType, points, viewMode, translate: (key) => get(t)(key)});
     }
 
     function resolveSettingsBackendPreview(viewMode: 'absolute' | 'percentage'): RenderedSignal[] {

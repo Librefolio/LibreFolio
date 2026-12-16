@@ -38,7 +38,7 @@
     import {createAllPeriod, rearmAllPeriod, settleOnKnownDays, settleOnListedDays} from '$lib/stores/allPeriod';
     import {onPricesCaughtUp} from '$lib/features/price-refresh/onPricesCaughtUp';
     import {comparisonTargetIds} from '$lib/utils/reducedPriceQuery';
-    import {getLocalSignalDefinitions, type SignalDefinition} from '$lib/features/signals';
+    import {type SignalDefinition} from '$lib/features/signals';
     import {fxPointToLineDataPoint} from '$lib/features/signals/chartSignalRendering';
     import {asFxSyncBusy, fxSyncBusyFor, fxSyncBusyText, guardedFxSync} from '$lib/features/fx/fxSyncGuard.svelte';
     import {getFxStore, invalidateAllFxStores} from '$lib/features/fx/fxStoreRegistry';
@@ -57,7 +57,7 @@
     import {gotoDateRange} from '$lib/utils/url/dateRangeUrl';
     import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
     import {fxPairConfigs, isManualOnlyPair} from '$lib/features/fx/fxRoutes';
-    import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
+    import {loadSignalCatalog} from '$lib/features/signals/loadSignalCatalog';
     import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
     import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
@@ -296,14 +296,7 @@
     // =========================================================================
 
     async function loadFxSignalDefinitions(force = false) {
-        try {
-            signalDefinitions = await signalCatalogStore.load('fx', force);
-            signalCatalogFailed = false;
-        } catch (catalogError) {
-            console.error('Failed to load FX signal catalog:', catalogError);
-            signalDefinitions = getLocalSignalDefinitions();
-            signalCatalogFailed = true;
-        }
+        ({definitions: signalDefinitions, failed: signalCatalogFailed} = await loadSignalCatalog('fx', force));
     }
 
     async function retryBackendSignals() {

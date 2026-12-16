@@ -559,7 +559,7 @@ describe('renderCalendarComparisons — the comparisons of the rolling-return vi
         configs: SignalConfig[],
         views: ReadonlyMap<number, {state: string; points: LineDataPoint[]}>,
         target: (assetId: number) => {displayName?: string | null; iconUrl?: string | null; assetType?: string | null} | null,
-        fallbackName: (assetId: number) => string,
+        fallbackName: (assetId: number, config: SignalConfig) => string,
         selfAssetId?: number | null,
     ) => RenderedSignal[];
 
@@ -583,6 +583,29 @@ describe('renderCalendarComparisons — the comparisons of the rolling-return vi
         );
 
         expect(signal?.label).toBe('Asset #9');
+    });
+
+    it('hands the fallback the comparison being drawn, so that it can read the name saved with it', () => {
+        const saved = (assetId: number, name: string): SignalConfig => ({...config(`cmp-${assetId}`, assetId), params: {assetId, _assetDisplayName: name}});
+        const first = saved(9, 'Saved nine');
+        const second = saved(7, 'Saved seven');
+        const fallbackName = vi.fn((assetId: number, comparisonConfig: SignalConfig) => String(comparisonConfig?.params._assetDisplayName ?? `Asset #${assetId}`));
+
+        const signals = render(
+            [first, second],
+            new Map([
+                [9, view('ready', RETURNS)],
+                [7, view('ready', RETURNS)],
+            ]),
+            () => null,
+            fallbackName,
+        );
+
+        expect(signals.map((signal) => signal.label)).toEqual(['Saved nine', 'Saved seven']);
+        expect(fallbackName.mock.calls).toEqual([
+            [9, first],
+            [7, second],
+        ]);
     });
 
     it('draws nothing for a return not ready, for the chart’s own asset and for an unset target', () => {
@@ -654,7 +677,7 @@ describe('renderLocalSignal — on a chart that lays its axis on the union of th
         expect(signal.extendsAxis).toBe(true);
     });
 
-    it('measures the percentage view from the oldest day, the comparison\'s own first value', () => {
+    it("measures the percentage view from the oldest day, the comparison's own first value", () => {
         const [signal] = renderLocalSignal(comparison(), CHART, 'percentage', sourcesWith(), {unionAxis: true});
 
         expect(valuesOf(signal)[0]).toBe(0);
@@ -662,7 +685,7 @@ describe('renderLocalSignal — on a chart that lays its axis on the union of th
         expect(valuesOf(signal)[1]).toBe(5.263157895);
     });
 
-    it('without the option nothing changes: the card\'s signal stays on the chart\'s days and asks for no more (guard)', () => {
+    it("without the option nothing changes: the card's signal stays on the chart's days and asks for no more (guard)", () => {
         const [signal] = renderLocalSignal(comparison(), CHART, 'absolute', sourcesWith());
 
         expect(datesOf(signal)).toEqual(PEER_DATES);
