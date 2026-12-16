@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, field_validator
 from backend.app.schemas.common import Currency, DateSpan, OpenDateRangeModel, SafeDecimal, StepSpan, StrictModel
 from backend.app.schemas.portfolio.data_quality import DataQualityReport
 from backend.app.services.financial_math.fifo.models import LotMatchingMethod, RewardAllocation  # plain enums of the layer, no service
+from backend.app.services.financial_math.lots.cost_basis import LotCostBasis  # a plain enum of the layer, no service
 
 LotDirection = Literal["LONG", "SHORT"]
 
@@ -141,6 +142,10 @@ class LotSummarySchema(StrictModel):
     net_total_pnl: Optional[SafeDecimal] = Field(None, description="total_pnl - allocated_fees - allocated_taxes, in target_currency.")
     net_total_return: Optional[SafeDecimal] = Field(None, description="net_total_pnl / opening_value, when opening_value > 0.")
     net_metrics_status: LotNetMetricsStatus = Field("AVAILABLE", description="AVAILABLE when net metrics are reliable; UNAVAILABLE when the lot belongs to a degraded economic pool.")
+    cost_basis: LotCostBasis = Field(
+        LotCostBasis.KNOWN,
+        description="What the lot's cost is. KNOWN: a cost paid or a known value. FREE_REWARD: a reward that arrived where nothing of the asset was held the day before (an airdrop): every amount, no return (cash_yield, total_return, net_total_return, annualized_return are null). UNKNOWN: opened by a reward without a value or an adjustment in without a cost: original_cost, opening_unit_price, realized_pnl, every P&L and every return are null; the value is known.",
+    )
 
     @field_validator("currency")
     @classmethod
@@ -229,8 +234,8 @@ class LotValueHistoryPoint(StepSpan):
     open_value: SafeDecimal
     proceeds: SafeDecimal
     total_value: SafeDecimal
-    original_cost: SafeDecimal
-    pnl: SafeDecimal
+    original_cost: Optional[SafeDecimal] = Field(..., description="The lot's cost in target_currency; null when the cost is not known (the lot's cost_basis is UNKNOWN).")
+    pnl: Optional[SafeDecimal] = Field(..., description="total_value - original_cost (a short's total value); null when the cost is not known.")
     income: Optional[SafeDecimal] = Field(default=Decimal("0"), description="Cumulative asset-linked income (dividends+interest) allocated to this lot up to date, in target_currency; None from the date of an income pool without a rate.")
     allocated_fees: Optional[SafeDecimal] = Field(default=Decimal("0"), description="Cumulative FEE allocated to this lot up to date, in target_currency (positive magnitude); None from the date of a FEE pool that cannot be valued.")
     allocated_taxes: Optional[SafeDecimal] = Field(default=Decimal("0"), description="Cumulative TAX allocated to this lot up to date, in target_currency (positive magnitude); None from the date of a TAX pool that cannot be valued.")

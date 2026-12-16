@@ -521,7 +521,8 @@ async def test_r11_a_partner_after_date_to_outside_the_scope_is_still_read_at_th
 @pytest.mark.asyncio
 async def test_r12_a_legacy_arrival_without_cost_is_degraded_not_failed(session):
     """R12 — IN without a cost: L1 with B's leg written without a cost basis (legacy data). U filters B: the leg reads as
-    a costless ADJUSTMENT-in — a lot of its own at 0 a unit, 6 open after the sale — and the analysis is DEGRADED on the
+    a costless ADJUSTMENT-in — a lot of its own whose cost is not known (EX-L1: no unit price), 6 open after the sale —
+    and the analysis is DEGRADED on the
     existing MISSING_COST_BASIS, never FAILED, never TRANSFER_PAIR_MISSING. The WAC analyses are asked for because
     MISSING_COST_BASIS comes from the average-cost lines (``LotsAnalysisService._report_gaps``), as V-3's orphan reads
     it (``test_orphan_transfer_after_broker_delete.py``).
@@ -548,7 +549,7 @@ async def test_r12_a_legacy_arrival_without_cost_is_degraded_not_failed(session)
         "status": "DEGRADED",
         "MISSING_COST_BASIS": True,
         "TRANSFER_PAIR_MISSING": False,
-        "lots": [{"lot_id": book.in_leg.id, "opening_unit_price": D("0"), "open_quantity": D("6")}],
+        "lots": [{"lot_id": book.in_leg.id, "opening_unit_price": None, "open_quantity": D("6")}],
     }
 
 

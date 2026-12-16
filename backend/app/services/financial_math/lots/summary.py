@@ -13,6 +13,7 @@ from datetime import date as date_type
 from decimal import Decimal
 
 from backend.app.services.financial_math.fifo.models import FifoLot, LotState
+from backend.app.services.financial_math.lots.cost_basis import LotCostBasis
 from backend.app.services.financial_math.returns import cumulative_to_annualized, price_return
 from backend.app.services.financial_math.valuation import compute_holding_value
 
@@ -89,6 +90,7 @@ def lot_summary_figures(
     quote_base_quantity: int,
     closing_date: date_type | None,
     analysis_end: date_type,
+    cost_basis: LotCostBasis = LotCostBasis.KNOWN,
 ) -> LotSummaryFigures:
     """A lot summary's figures from its converted inputs; every figure reads converted amounts only.
 
@@ -96,6 +98,9 @@ def lot_summary_figures(
     LONG lot is valued at its residual cost and its market P&L is 0 (``ESTIMATED_AT_COST``). Total P&L = market P&L +
     realized + income; net = total − fees − taxes; the returns divide by the lot's cost, and the net return is annualized
     over the lot's life (to its closing date, else to ``analysis_end``).
+
+    EX-L1: a lot whose cost is not known (``LotCostBasis.UNKNOWN``) keeps its value and has no P&L and no ratio; a free
+    reward (``FREE_REWARD``) keeps every amount and has no ratio: its cost is no base for a return.
     """
     open_value = total_value = pnl = relative_return = market_pnl = None
     value_source: str | None = None
@@ -116,8 +121,10 @@ def lot_summary_figures(
         if known_proceeds is not None and open_value is not None:
             total_value, pnl = lot_value(lot.direction, open_value, known_proceeds, _ZERO, original_cost)
 
+    if cost_basis is LotCostBasis.UNKNOWN:
+        pnl = market_pnl = None
     total_pnl = market_pnl + realized_pnl + income if market_pnl is not None and realized_pnl is not None and income is not None else None
-    has_cost = original_cost is not None and original_cost > 0
+    has_cost = cost_basis is LotCostBasis.KNOWN and original_cost is not None and original_cost > 0
     cash_yield = income / original_cost if has_cost and income is not None else None
     total_return = total_pnl / original_cost if has_cost and total_pnl is not None else None
     net_total_pnl = total_pnl - fees - taxes if total_pnl is not None and fees is not None and taxes is not None else None
