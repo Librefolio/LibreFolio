@@ -12,7 +12,7 @@ import type {DataRow} from '$lib/components/ui/data-editor/DataEditorTypes';
 import type {ParsedRow} from '$lib/components/ui/data-editor/CsvEditor.svelte';
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import {floatDecimalText} from '$lib/utils/core/formatFixed';
-import {normalizeDecimalInput} from '$lib/utils/core/parseDecimalInput';
+import {exponentNotReadable, normalizeDecimalInput} from '$lib/utils/core/parseDecimalInput';
 import {displayFxRate, type FxDataPoint} from './fxStoreRegistry';
 
 /** The direction label of a row, `USD → EUR`: what the grid shows beside the rate, and what a save reads the pair from. */
@@ -26,10 +26,20 @@ function pairOfLabel(label: unknown): {base: string; quote: string} | null {
     return match ? {base: match[1], quote: match[2]} : null;
 }
 
-/** A row's rate as a canonical decimal text above 0, or null: a number through its shortest text, a typed text normalized. */
+/** A number above 0 in scientific notation: digits, then an exponent. */
+const SCIENTIFIC_ABOVE_ZERO = /^(?=[^eE]*[1-9])\d+(\.\d+)?[eE][+-]?\d+$/;
+
+/**
+ * A row's rate as a canonical decimal text above 0, or null: a number through its shortest text, a typed text normalized.
+ * A rate above 0 whose exponent is past the bound the editor expands (`MAX_DECIMAL_EXPONENT`), such as 1E-101, is sent
+ * as it is written: the server refuses a rate it cannot store and names the day (X-R46), where leaving it out here
+ * would tell nothing.
+ */
 function rateText(value: unknown): string | null {
     const text = typeof value === 'number' ? floatDecimalText(value) : typeof value === 'string' ? normalizeDecimalInput(value) : null;
-    return text !== null && /^\d+(\.\d+)?$/.test(text) && /[1-9]/.test(text) ? text : null;
+    if (text !== null && /^\d+(\.\d+)?$/.test(text) && /[1-9]/.test(text)) return text;
+    const written = typeof value === 'number' && Number.isFinite(value) ? String(value) : typeof value === 'string' ? value.trim() : '';
+    return SCIENTIFIC_ABOVE_ZERO.test(written) && exponentNotReadable(written) ? written : null;
 }
 
 /** The stored points as rows in the direction the page shows, `base → quote`: the rate, or the backend's inverse. */
