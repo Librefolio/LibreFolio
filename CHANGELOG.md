@@ -209,6 +209,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐳 Docker, backups and documentation
 
 - A power cut during a backup or a restore check no longer leaves its progress state empty or half written.
+- A server started with several workers on a new database no longer stops by itself a minute later: one worker creates the database, the others wait for it.
 
 ### ⚠️ Breaking changes
 

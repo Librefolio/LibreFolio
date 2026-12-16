@@ -232,6 +232,16 @@ def db_post_migration(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "Post-migration fix tests", verbose=verbose)
 
 
+def db_bootstrap_race(verbose: bool = False, test_names: list = None) -> bool:
+    """Test two processes bootstrapping one new database together (two uvicorn workers at startup, train 4 of 1.5)."""
+    print_section("DB Test: Bootstrap Race")
+    print_info("This test works on a temporary data directory only: the test database is not touched")
+    print_info("Testing: two processes on an empty data dir both end without an error, Alembic runs once, one revision (the head), the lock beside the database created 0o600")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_db/test_database_bootstrap_concurrency.py", test_names)
+    return run_command(cmd, "Bootstrap race tests", verbose=verbose)
+
+
 def db_integrity_check(verbose: bool = False, test_names: list = None) -> bool:
     """Test dev.py db check --integrity on temporary databases (B6-1, B-56)."""
     print_section("DB Test: Database Integrity Check")
@@ -377,6 +387,7 @@ def db_all(verbose: bool = False) -> bool:
     db_order = [
         "post-migration-event-types",  # temporary databases only: needs none of the steps below
         "session-pragmas",  # temporary databases only too
+        "bootstrap-race",  # a temporary data directory only
         "create",
         "validate",
         "numeric-truncation",
@@ -468,6 +479,15 @@ Note: No backend server required. Tests operate directly on test DB.
         name="Post-Migration Fixes",
         desc='Ordered fixes after alembic upgrade head: AUTOINCREMENT conversion, orphan broker folders, rollback; the run lock refuses a symlink and is created 0o600; B-36 (17): table names a database brings quoted (x"y, a" WHERE 1 --): the pending fix applied, its row counts holding them, no OperationalError',
         prereq="None (temporary databases)",
+    )
+    add_test(
+        cat,
+        "bootstrap-race",
+        db_bootstrap_race,
+        name="Bootstrap Race",
+        desc="Two processes call ensure_database_exists on one empty data dir together (two workers at startup): both end without an error, alembic upgrade head runs once, one revision (the head), <db>.migrate.lock beside the database, 0o600",
+        prereq="None (temporary data directory)",
+        isolation="pure",
     )
     add_test(
         cat,
