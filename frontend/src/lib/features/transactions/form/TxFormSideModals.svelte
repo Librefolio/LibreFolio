@@ -8,6 +8,7 @@
     import FxSyncModal from '$lib/features/fx/FxSyncModal.svelte';
     import {getAssetInfo} from '$lib/stores/reference/assetStore';
     import EventCreateMiniModal from '../events/EventCreateMiniModal.svelte';
+    import {eventTypesForTx} from '../events/eventTypes';
     import type {FormDraft} from './txFormTypes';
 
     interface Props {
@@ -28,6 +29,12 @@
     }
 
     let {zIndex, createBrokerOpen = $bindable(), createAssetOpen = $bindable(), createEventOpen = $bindable(), onBrokerCreated, onAssetCreated, draft, onEventCreated, showFxSyncModal = $bindable(), fxSyncDateStart, fxSyncDateEnd, fxSyncPairs, onFxSynced}: Props = $props();
+
+    /**
+     * The «new event» window's starting amount (DF-8i): the draft's cash, which is money. A type that can link a SPLIT
+     * gets none: the window reads its suggestion as the split ratio, and a cash amount is never one.
+     */
+    let suggestedEventAmount = $derived(eventTypesForTx(draft.type).includes('SPLIT') ? '' : draft.cash?.amount || '');
 </script>
 
 <!-- W39: Inline broker creation modal. -->
@@ -44,7 +51,7 @@
         assetName={getAssetInfo(draft.asset_id)?.display_name || ''}
         assetCurrency={getAssetInfo(draft.asset_id)?.currency || 'USD'}
         defaultDate={draft.date}
-        suggestedAmount={draft.cash?.amount || ''}
+        suggestedAmount={suggestedEventAmount}
         defaultEventType={draft.type}
         zIndex={zIndex + 10}
         oncreated={(eventId) => {
