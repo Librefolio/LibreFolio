@@ -32,15 +32,16 @@ backend/
 
 | Scope | Instruction file |
 |-------|-----------------|
-| DB & Alembic | `backend-db.instructions.md` — models, enums, migrations, session |
-| Pydantic Schemas | `backend-schemas.instructions.md` — common.py, naming, design rules |
-| Asset Providers | `backend-providers-asset.instructions.md` — base class, cache, thread isolation |
-| FX Providers | `backend-providers-fx.instructions.md` — central banks, MANUAL sentinel |
-| BRIM Plugins | `backend-providers-brim.instructions.md` — broker import, fake asset ID flow |
-| Technical Signals | `backend-signals.instructions.md` — plugins, runtime, status and data policy |
-| Risk Engine | `backend-risk.instructions.md` — analytics, DB-free context, workers, i18n keys |
-| Tool Platform | `backend-tools.instructions.md` — Pydantic contracts, isolated jobs, registry |
-| Testing | `backend-testing.instructions.md` — pytest patterns, fixtures, coverage |
+| DB & Alembic | `.github/instructions/backend-db.instructions.md` — models, enums, migrations, session |
+| Pydantic Schemas | `.github/instructions/backend-schemas.instructions.md` — common.py, naming, design rules |
+| Asset Providers | `.github/instructions/backend-providers-asset.instructions.md` — base class, cache, thread isolation |
+| FX Providers | `.github/instructions/backend-providers-fx.instructions.md` — central banks, MANUAL sentinel |
+| BRIM Plugins | `.github/instructions/backend-providers-brim.instructions.md` — broker import, fake asset ID flow |
+| Every plugin family | `.github/instructions/backend-plugins.instructions.md` — the rules the seven plugin families share |
+| Technical Signals | `.github/instructions/backend-signals.instructions.md` — plugins, runtime, status and data policy |
+| Risk Engine | `.github/instructions/backend-risk.instructions.md` — analytics, DB-free context, workers, i18n keys |
+| Tool Platform | `.github/instructions/backend-tools.instructions.md` — Pydantic contracts, isolated jobs, registry |
+| Testing | `.github/instructions/backend-testing.instructions.md` — pytest patterns, fixtures, coverage |
 | Lint & Format | skill `lint-format-backend` — ruff + black, rules, workflow |
 | Dead code | skill `lint-format-backend` — `./dev.py lint --dead-code` (vulture), test-only detection |
 
@@ -57,7 +58,7 @@ backend/
 
 Every financial calculation — purchase cost, P&L, capital, NAV, returns, FX valuation, yields — has exactly one
 implementation. Its home is `backend/app/services/financial_math/` (developer decision, 2026-10-11). The rules of the
-layer — its boundaries, imports and guards — are in `financial-math.instructions.md`, auto-loaded for that folder.
+layer — its boundaries, imports and guards — are in `.github/instructions/financial-math.instructions.md`, auto-loaded for that folder.
 
 1. **Search before writing.** Before computing anything financial, look in `financial_math/` and in the table below. If
    the calculation exists, call it — with parameters when your case differs — instead of deriving it again.
@@ -107,7 +108,7 @@ layer — its boundaries, imports and guards — are in `financial-math.instruct
 
 Risk, signals and the planner stay where they are, but take the common math — returns, annualization, conversions, average
 cost, valuation — from `financial_math/`. The frontend computes none of these (`.github/copilot-instructions.md`,
-decision 1), but for its declared exceptions (`financial-math.instructions.md`, rule 6). The line, in one sentence
+decision 1), but for its declared exceptions (`.github/instructions/financial-math.instructions.md`, rule 6). The line, in one sentence
 (DEC-4 of release 1.5): a calculation stays in the frontend only if the user sees it change in real time as they type
 or choose; if it waits for the backend's data anyway, it belongs to the backend.
 
