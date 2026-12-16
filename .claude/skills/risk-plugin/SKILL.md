@@ -72,7 +72,7 @@ This skill is intentionally **high-level and durable**. For the precise, current
 - **Risk Engine** — `mkdocs_src/docs/developer/backend/risk/architecture/`: "The Plugin Contract" (`plugin_contract.md`) and
   "Adding a Risk Analytic" (`adding_an_analytic.md`, with the test map `#tests`)
 - **Registry Pattern** — `mkdocs_src/docs/developer/architecture/patterns/registry_pattern.md`
-- **Instructions** — `.github/instructions/backend-risk.instructions.md`
+- **Instructions** — `.claude/rules/backend-risk.md`
 - **Reference code** — `backend/app/services/risk/base.py`, `risk/analytic_helpers.py`, and
   analytics such as `risk_plugins/historical_kpi/plugin.py` and `risk_plugins/correlation/plugin.py`.
 
