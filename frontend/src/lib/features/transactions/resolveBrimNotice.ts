@@ -30,7 +30,7 @@ type TranslateFn = (key: string, opts?: {values?: Record<string, any>}) => strin
  * The figures of a notice, by the NAME of their param (66 IMP-AMT): a plugin sends them as plain decimals
  * (`"5.000000"`), and the wording used to show them so. Written by the shared `formatMessageFigures`
  * (`utils/currency/messageFigures`), never read from a value's look:
- *   - an amount in the context's `currency` (`amount`, `cash`, `charges`, `nominale`, `delta`): money, `personal`;
+ *   - an amount in the context's `currency` (`amount`, `cash`, `charges`, `nominale`, `delta`, `delta_abs`): money, `personal`;
  *   - a unit price in `currency` (`price`): `public`;
  *   - units of an asset (`quantity`, `added_quantity`): the locale number, never masked (the transactions are
  *     visible under privacy).
@@ -43,14 +43,15 @@ const BRIM_FIGURES: MessageFigures = {
     charges: {kind: 'money', currency: 'currency'},
     nominale: {kind: 'money', currency: 'currency'},
     delta: {kind: 'money', currency: 'currency'},
+    delta_abs: {kind: 'money', currency: 'currency'},
     price: {kind: 'price', currency: 'currency'},
     quantity: {kind: 'quantity'},
     added_quantity: {kind: 'quantity'},
 };
 
 /**
- * A money figure of a todo, shown on its own: written with its ISO currency, a non-ISO one (a crypto ticker) after the
- * number, masked under privacy; null without a plain decimal or a currency.
+ * A money figure of a todo, shown on its own: every digit, with its currency (a crypto ticker too, DF-8h-5b); a code of
+ * another shape after the number; masked under privacy; null without a plain decimal or a currency.
  */
 export function formatBrimMoney(value: unknown, currency: unknown): string | null {
     return formatMoneyFigureAnyCurrency(value, currency);
@@ -64,6 +65,16 @@ export function brimNoticeValues(context: unknown): Record<string, unknown> {
     return formatMessageFigures(context, BRIM_FIGURES);
 }
 
+/**
+ * `translateOr` for a wording with `{values}`. When a value the wording names is missing from the context (a note stored
+ * before the plugin sent it), svelte-i18n does not throw: it hands back the raw template, `{name}` braces included. A
+ * text that still holds a `{token}` is not a sentence for the user: the plugin's own text is shown instead.
+ */
+function translateWithValues(t: TranslateFn, key: string, values: Record<string, unknown>, fallback: string): string {
+    const shown = translateOr((k) => t(k, {values}), key, fallback);
+    return shown !== fallback && /\{[^{}]*\}/.test(shown) ? fallback : shown;
+}
+
 export function resolveBrimNoticeMessage(notice: BrimNotice, t: TranslateFn): string {
     const code = notice.code;
     if (!code) return notice.message;
@@ -72,7 +83,7 @@ export function resolveBrimNoticeMessage(notice: BrimNotice, t: TranslateFn): st
     // `n` is the conventional count placeholder across the i18n catalogue.
     if (values.n === undefined && typeof values.row_count === 'number') values.n = values.row_count;
 
-    return translateOr((key) => t(key, {values}), `importWizard.brimNotice.${code}`, notice.message);
+    return translateWithValues(t, `importWizard.brimNotice.${code}`, values, notice.message);
 }
 
 /**
@@ -82,9 +93,13 @@ export function resolveBrimNoticeMessage(notice: BrimNotice, t: TranslateFn): st
  * Generic over the comment's type: the generated client types an optional string with an impossible
  * array branch, so anything but a non-empty string is handed back untouched.
  */
-export function resolveBrimEvidenceComment<C>(notice: BrimNotice, comment: C, t: TranslateFn): C | string {
-    if (typeof comment !== 'string' || !comment || !notice.code) return comment;
-    return translateOr((key) => t(key, {values: brimNoticeValues(notice.context)}), `importWizard.brimEvidence.${notice.code}`, comment);
+export function resolveBrimEvidenceComment<C>(notice: BrimNotice, comment: C, t: TranslateFn, commentCode?: string | null): C | string {
+    if (typeof comment !== 'string' || !comment) return comment;
+    // A table's own `comment_code` (several tables on one note, or variants of one comment) picks the key instead of the note's code;
+    // with no key for it the plugin's comment stays, never the note's own wording.
+    const code = commentCode || notice.code;
+    if (!code) return comment;
+    return translateWithValues(t, `importWizard.brimEvidence.${code}`, brimNoticeValues(notice.context), comment);
 }
 
 /**
@@ -131,24 +146,25 @@ export interface BrimTodoText {
  */
 export function resolveBrimTodoMessage(todo: BrimTodoText, t: TranslateFn): string {
     if (!todo.reasonCode) return todo.message;
-    return translateOr((key) => t(key, {values: brimNoticeValues(todo.context)}), `importWizard.brimNotice.${todo.reasonCode}`, todo.message);
+    return translateWithValues(t, `importWizard.brimNotice.${todo.reasonCode}`, brimNoticeValues(todo.context), todo.message);
 }
 
 /**
  * The evidence tables of a field todo, each comment worded by the todo's reason code: the key
- * `importWizard.brimEvidence.<reasonCode>` (with `context` as values) replaces the plugin's comment when it exists.
+ * `importWizard.brimEvidence.<reasonCode>` (with `context` as values) replaces the plugin's comment when it exists; a table with its own `comment_code` takes that code instead.
  * Without a key, without a reason code, or for a table without a comment, the table is handed back as written. Nothing
  * else in a table changes and the input is never written to.
  */
 export function resolveBrimTodoEvidence(todo: {reasonCode: string; context?: unknown; evidence?: BrimEvidence[] | null}, t: TranslateFn): BrimEvidence[] {
     const tables = todo.evidence ?? [];
     if (!todo.reasonCode) return [...tables];
-    const key = `importWizard.brimEvidence.${todo.reasonCode}`;
     const values = brimNoticeValues(todo.context);
     return tables.map((table) => {
         const comment: unknown = table.comment;
         if (typeof comment !== 'string' || !comment) return table;
-        return {...table, comment: translateOr((k) => t(k, {values}), key, comment)};
+        const own = (table as {comment_code?: unknown}).comment_code;
+        const key = `importWizard.brimEvidence.${typeof own === 'string' && own ? own : todo.reasonCode}`;
+        return {...table, comment: translateWithValues(t, key, values, comment)};
     });
 }
 

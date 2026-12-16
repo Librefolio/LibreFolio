@@ -28,6 +28,7 @@ function reviewContext(rows: MergedTx[], partner?: (mt: MergedTx) => MergedTx | 
     return {
         assetResolutions: [],
         beforeHistoryIndices: new Set(),
+        representedNoAccountIndices: new Set(),
         beforeOpeningIndices: new Set(),
         brokers: [],
         mergedByIndex: new Map(rows.map((r) => [r.index, r])),

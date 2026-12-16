@@ -116,7 +116,7 @@ function holding(assetId: number, brokerId: number | null) {
             status: 'no_income',
             value: '0',
             reason: null,
-            provenance: {source: 'transactions', window_start: '2025-09-12', window_end: '2026-09-11', first_pair_transaction_date: null, gross_income_transaction_count: 0, gross_income_per_unit: null, net_zero: false, fx: [], issue_date: null, issue_pair: null},
+            provenance: {source: 'transactions', window_start: '2025-09-12', window_end: '2026-09-11', first_pair_transaction_date: null, gross_income_per_unit: null, fx: [], issue_date: null, issue_pair: null},
         },
     };
 }
@@ -135,9 +135,9 @@ function contributionPosition(assetId: number, brokerId: number, isFullySold: bo
 const CONTRIBUTION = () => ({positions: [contributionPosition(11, 1, false), contributionPosition(22, 1, false), contributionPosition(33, 2, false), contributionPosition(55, 1, true)], unallocated: [], other_effects: [], gross_gains: '10', gross_losses: '0'}) as never;
 
 const HISTORY: HistoryPointLike[] = [
-    {date: '2026-01-02', through: '2026-01-02', total_pnl: {code: 'EUR', amount: '500'}, twrr: '0'},
-    {date: '2026-01-03', through: '2026-01-03', total_pnl: {code: 'EUR', amount: '650'}, twrr: '0.02'},
-    {date: '2026-01-04', through: '2026-01-04', total_pnl: {code: 'EUR', amount: '400'}, twrr: '-0.015'},
+    {date: '2026-01-02', through: '2026-01-02', pnl_from_start: {code: 'EUR', amount: '0'}, twrr_base100: '100'},
+    {date: '2026-01-03', through: '2026-01-03', pnl_from_start: {code: 'EUR', amount: '150'}, twrr_base100: '102'},
+    {date: '2026-01-04', through: '2026-01-04', pnl_from_start: {code: 'EUR', amount: '-100'}, twrr_base100: '98.5'},
 ];
 
 function seriesFor(assetId: number, brokerId: number | null, pnls: Array<[string, string]>): PositionSeries {
@@ -161,6 +161,7 @@ function seriesFor(assetId: number, brokerId: number | null, pnls: Array<[string
             pnl,
             base: '900',
             pnl_percent: pct,
+            base100: String(100 * (1 + Number(pct))),
             valuation_source: 'MARKET_PRICE' as const,
             complete: true,
         })),

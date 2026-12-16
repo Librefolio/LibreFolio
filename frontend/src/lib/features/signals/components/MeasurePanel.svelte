@@ -26,7 +26,8 @@
     import DataTable from '$lib/components/table/DataTable.svelte';
     import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
     import type {ColumnDef, HtmlCell} from '$lib/components/table/types';
-    import {formatPrice} from '$lib/utils/core/formatFixed';
+    import {floatDecimalText, formatPrice} from '$lib/utils/core/formatFixed';
+    import {formatCompactNumberHtml} from '$lib/utils/core/quantityHtml';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {SIGN_TEXT} from '$lib/theme/toneClasses';
 
@@ -321,6 +322,16 @@
         return measurementUnit === 'percentage-points' ? formatPercent(v, {suffix: ' pp'}) : formatPrice(v, {minDecimals: 4, signed: true});
     }
 
+    /**
+     * DF-8h-3: a number of the summary table — compact (2 decimals, or the first 2 significant digits under 1), its whole
+     * value to copy; a percentage point keeps its own form. The pending banner, no table, keeps `fmtValue`.
+     */
+    function cellValueHtml(v: number, signed = false): string {
+        if (measurementUnit === 'percentage-points') return escapeHtml(signed ? fmtDelta(v) : fmtValue(v));
+        const text = floatDecimalText(v);
+        return text === null ? '—' : formatCompactNumberHtml(text, {showSign: signed});
+    }
+
     function fmtPct(v: number): string {
         return formatPercent(v);
     }
@@ -385,7 +396,7 @@
             id: 'valueStart',
             header: () => $t('common.start'),
             type: 'number',
-            cell: (r) => wrapGhost(`<span class="font-mono text-right text-lf-secondary">${fmtValue(r.valueStart)}</span>`, r.isGhost),
+            cell: (r) => wrapGhost(`<span class="font-mono text-right text-lf-secondary">${cellValueHtml(r.valueStart)}</span>`, r.isGhost),
             getValue: (r) => r.valueStart,
             sortable: true,
             filterable: true,
@@ -395,7 +406,7 @@
             id: 'valueEnd',
             header: () => $t('common.end'),
             type: 'number',
-            cell: (r) => wrapGhost(`<span class="font-mono text-right text-lf-secondary">${fmtValue(r.valueEnd)}</span>`, r.isGhost),
+            cell: (r) => wrapGhost(`<span class="font-mono text-right text-lf-secondary">${cellValueHtml(r.valueEnd)}</span>`, r.isGhost),
             getValue: (r) => r.valueEnd,
             sortable: true,
             filterable: true,
@@ -405,7 +416,7 @@
             id: 'deltaAbs',
             header: () => (measurementUnit === 'percentage-points' ? 'Δ pp' : $t('measure.table.deltaAbs')),
             type: 'number',
-            cell: (r) => wrapGhost(`<span class="font-mono ${colorClass(r.deltaAbs)}">${fmtDelta(r.deltaAbs)}</span>`, r.isGhost),
+            cell: (r) => wrapGhost(`<span class="font-mono ${colorClass(r.deltaAbs)}">${cellValueHtml(r.deltaAbs, true)}</span>`, r.isGhost),
             getValue: (r) => r.deltaAbs,
             sortable: true,
             filterable: true,

@@ -164,14 +164,14 @@ import TransactionBulkModal, {type WorkspaceIntent} from './TransactionBulkModal
 // Fixtures
 // ---------------------------------------------------------------------------
 
-/** TRANSFER's pair constraints, as TX_TYPE_METADATA declares them for `promote_from` and `pair_field_constraints`. */
+/** TRANSFER's pair constraints, as TX_TYPE_METADATA declares them for `promote_from`. */
 const TRANSFER_CONSTRAINTS = [
     {field: 'asset_id', relation: 'equal'},
     {field: 'broker_id', relation: 'different'},
     {field: 'quantity', relation: 'opposite'},
 ];
 
-/** CASH_TRANSFER's pair constraints, as TX_TYPE_METADATA declares them for `promote_from` and `pair_field_constraints`. */
+/** CASH_TRANSFER's pair constraints, as TX_TYPE_METADATA declares them for `promote_from`. */
 const CASH_TRANSFER_CONSTRAINTS = [
     {field: 'cash_currency', relation: 'equal'},
     {field: 'broker_id', relation: 'different'},
@@ -277,10 +277,8 @@ const TYPES_RESPONSE = schemas.TXTypesResponse.parse({
             cash_sign: 'nonzero',
             event_compatible: false,
             pair_form_layout: 'transfer_cash',
-            split_into: {from_type: 'WITHDRAWAL', to_type: 'DEPOSIT'},
             // 66 C21: a WITHDRAWAL and a DEPOSIT on two brokers, same currency, amounts that cancel, as TX_TYPE_METADATA declares it.
             promote_from: [{type_a: 'WITHDRAWAL', type_b: 'DEPOSIT', field_constraints: CASH_TRANSFER_CONSTRAINTS}],
-            pair_field_constraints: CASH_TRANSFER_CONSTRAINTS,
             swap_group: [],
         },
         {
@@ -297,9 +295,7 @@ const TYPES_RESPONSE = schemas.TXTypesResponse.parse({
             cash_sign: 'zero',
             event_compatible: false,
             pair_form_layout: 'transfer_asset',
-            split_into: {from_type: 'ADJUSTMENT', to_type: 'ADJUSTMENT'},
             promote_from: [{type_a: 'ADJUSTMENT', type_b: 'ADJUSTMENT', field_constraints: TRANSFER_CONSTRAINTS}],
-            pair_field_constraints: TRANSFER_CONSTRAINTS,
             swap_group: [],
             cost_basis_pair: ['forbidden', 'required_qty_pos'],
         },

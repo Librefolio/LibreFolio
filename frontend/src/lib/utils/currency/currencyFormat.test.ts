@@ -81,6 +81,7 @@ import {
     formatPairSlugPlain,
     type CurrencyAmountFormatOptions,
 } from './currencyFormat';
+import * as currencyModule from './currencyFormat';
 
 const AMOUNT = 1234.5;
 
@@ -616,5 +617,63 @@ describe('compact amounts (DF-8, Q2)', () => {
         setPrivacyEnabled(true);
         expect(formatExactCurrencyAmountPlain('100.0000001', 'USD')).toBe(`${PRIVACY_PLACEHOLDER} $ 🇺🇸 USD`);
         expect(formatExactCurrencyAmountHtml('-100.0000001', 'USD')).toContain(`<span class="currency-amount">-${PRIVACY_PLACEHOLDER}</span>`);
+    });
+});
+
+/**
+ * DF-8h-0 / DF-8h-4b: a compact amount takes its minimum decimals from `minFraction` (2 when absent, as before), so a
+ * large amount of a profile can drop to the decimals of its column; and `exactAmountCopyText` gives the whole value an
+ * animated cell (`TweenedCell`) puts in `data-copy-text` — null while privacy masks it.
+ */
+describe('compact amounts — minFraction, and the whole value to copy (DF-8h-0)', () => {
+    const copyText = (text: string, opts?: CurrencyAmountFormatOptions): string | null => (currencyModule as unknown as {exactAmountCopyText: (t: string, o?: CurrencyAmountFormatOptions) => string | null}).exactAmountCopyText(text, opts);
+
+    it('a compact amount pads to minFraction, 2 when absent', () => {
+        expect(formatCompactCurrencyAmountHtml('1234567890', 'USD')).toContain(`<span class="currency-amount">1,234,567,890.00</span>`);
+        expect(formatCompactCurrencyAmountHtml('1234567890', 'USD', {minFraction: 0})).toContain(`<span class="currency-amount">1,234,567,890</span>`);
+        expect(formatCompactCurrencyAmountHtml('1234567890', 'USD', {minFraction: 1})).toContain(`<span class="currency-amount">1,234,567,890.0</span>`);
+        expect(formatCompactCurrencyAmountPlain('12.5', 'USD', {minFraction: 0})).toBe(`12.5 $ 🇺🇸 USD`);
+    });
+
+    it('the whole value to copy: every digit, signed, in the interface locale', () => {
+        expect(copyText('-0.02600996')).toBe('-0.02600996');
+        expect(copyText('1234.5', {showSign: true})).toBe('+1,234.50');
+    });
+
+    it('no copy text while privacy masks the amount; a public one keeps it', () => {
+        setPrivacyEnabled(true);
+        expect(copyText('1234.5')).toBeNull();
+        expect(copyText('1234.5', {sensitivity: 'public'})).toBe('1,234.50');
+    });
+});
+
+describe('the currency after a number: one space between its parts, none doubled (DF-8h-5)', () => {
+    it('a code with no flag nor symbol of its own: no leading space, no doubled one', () => {
+        const code = formatCurrencyCodeHtml('XYZ');
+        expect(code.startsWith(' ')).toBe(false);
+        expect(code).not.toContain('  ');
+        const amount = formatCompactCurrencyAmountHtml('12.5', 'XYZ');
+        expect(amount.replace(/<[^>]+>/g, '')).toBe('12.50 XYZ');
+    });
+});
+
+describe('formatExactCurrencyAmountPlainOf — a double written with every digit it holds (DF-8h-5)', () => {
+    const of = (currencyModule as unknown as {formatExactCurrencyAmountPlainOf: (v: number, c: string, o?: Record<string, unknown>) => string}).formatExactCurrencyAmountPlainOf;
+
+    it('the double’s shortest decimal text, at least 2 decimals, never an exponent nor a float’s noise', () => {
+        expect(of(0.0034567, 'XYZ')).toBe('0.0034567 XYZ');
+        expect(of(0.1 + 0.2, 'XYZ')).toBe('0.30 XYZ');
+        expect(of(1e-7, 'XYZ')).toBe('0.0000001 XYZ');
+        expect(of(1234.5, 'XYZ', {showSign: true})).toBe('+1,234.50 XYZ');
+    });
+
+    it('masked under privacy when personal', () => {
+        setPrivacyEnabled(true);
+        try {
+            expect(of(0.0034567, 'XYZ')).not.toMatch(/\d/);
+            expect(of(0.0034567, 'XYZ', {sensitivity: 'public'})).toBe('0.0034567 XYZ');
+        } finally {
+            setPrivacyEnabled(false);
+        }
     });
 });

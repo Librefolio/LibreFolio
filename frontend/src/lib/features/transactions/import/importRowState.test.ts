@@ -226,3 +226,47 @@ describe('shouldAutoSelectOnRecheck — rows before H0 (C2)', () => {
         expect(shouldAutoSelectOnRecheck(mt({sourceFileId: 'combined', date: '2020-02-03'}), [prH0('combined', 1, '2020-02-03')], brokers, [])).toBe(true);
     });
 });
+
+// ---------------------------------------------------------------------------
+// Rows already represented without their account export (IP-4, L10d)
+// ---------------------------------------------------------------------------
+//
+// A securities-only row (made without the account export) on a day LibreFolio already holds with the account is
+// «already represented»: the parse lists its index in `represented_indexes` (per file). Such a row is visible and never
+// selected, like a row before H0, whatever its date. The note counts operations, never the neutral legs.
+
+const prRep = (fileId: string, represented: unknown, neutral: unknown = {}, history_start: string | null = null): RowBrokerSource => ({fileId, brokerId: 1, response: {history_start, represented_indexes: represented, neutral_leg_of: neutral}}) as unknown as RowBrokerSource;
+const repRow = (index: number, sourceFileId: string, sourceIndex: number | undefined, date = '2026-03-01'): MergedTx => ({...mt({sourceFileId, date, index}), sourceIndex});
+
+describe('isRepresentedNoAccount / isBeforeHistory with represented_indexes (IP-4)', () => {
+    it('is true for a row whose per-file index the response lists, false for the others', async () => {
+        const mod = (await import('./importRowState')) as unknown as {isRepresentedNoAccount: (mt: MergedTx, p: RowBrokerSource[]) => boolean};
+        const results = [prRep('f1', [1, 2]), prRep('f2', [])];
+        expect(mod.isRepresentedNoAccount(repRow(0, 'f1', 1), results)).toBe(true);
+        expect(mod.isRepresentedNoAccount(repRow(1, 'f1', 0), results)).toBe(false);
+        expect(mod.isRepresentedNoAccount(repRow(2, 'f2', 1), results)).toBe(false);
+    });
+
+    it('is false with no list, a bad list, or a row with no sourceIndex', async () => {
+        const mod = (await import('./importRowState')) as unknown as {isRepresentedNoAccount: (mt: MergedTx, p: RowBrokerSource[]) => boolean};
+        expect(mod.isRepresentedNoAccount(repRow(0, 'f1', 1), [prRep('f1', undefined)])).toBe(false);
+        expect(mod.isRepresentedNoAccount(repRow(0, 'f1', 1), [prRep('f1', 'all')])).toBe(false);
+        expect(mod.isRepresentedNoAccount(repRow(0, 'f1', undefined), [prRep('f1', [0])])).toBe(false);
+    });
+
+    it('makes the row a before-history row whatever its date, with or without H0', async () => {
+        const isBeforeHistory = await rowStateC2('isBeforeHistory');
+        expect(isBeforeHistory(repRow(0, 'f1', 1, '2026-03-01'), [prRep('f1', [1], {}, '2020-01-01')])).toBe(true);
+        expect(isBeforeHistory(repRow(0, 'f1', 1, '2026-03-01'), [prRep('f1', [1], {}, null)])).toBe(true);
+        expect(isBeforeHistory(repRow(0, 'f1', 0, '2026-03-01'), [prRep('f1', [1], {}, '2020-01-01')])).toBe(false);
+    });
+
+    it('counts operations: the listed rows without the neutral legs', async () => {
+        const mod = (await import('./importRowState')) as unknown as {representedOperationCount: (rows: MergedTx[], p: RowBrokerSource[]) => number};
+        const rows = [repRow(0, 'f1', 0), repRow(1, 'f1', 1), repRow(2, 'f1', 2), repRow(3, 'f1', 3)];
+        // 0 and 2 are rows, 1 and 3 their legs; all four listed: two operations. A listed row nobody pairs counts too.
+        expect(mod.representedOperationCount(rows, [prRep('f1', [0, 1, 2, 3], {'1': 0, '3': 2})])).toBe(2);
+        expect(mod.representedOperationCount(rows, [prRep('f1', [2], {})])).toBe(1);
+        expect(mod.representedOperationCount(rows, [prRep('f1', [], {})])).toBe(0);
+    });
+});

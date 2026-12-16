@@ -511,9 +511,9 @@ describe('ScheduledInvestmentEditor — asset events', () => {
         const {onchange} = mount(value);
 
         expect(screen.getAllByTestId('schedule-event-row')).toHaveLength(2);
-        expect(screen.getByTestId('schedule-event-value-0')).toHaveValue(81.25);
+        expect(screen.getByTestId('schedule-event-value-0')).toHaveValue('81.25'); // DF-8h-6b: an exact decimal text field
         expect(screen.getByTestId('schedule-event-notes-0')).toHaveValue('Q1 coupon');
-        expect(screen.getByTestId('schedule-event-value-1')).toHaveValue(5000);
+        expect(screen.getByTestId('schedule-event-value-1')).toHaveValue('5000');
 
         await fireEvent.click(screen.getByTestId('schedule-add-period'));
         const events = lastPayload(onchange)?.asset_events;

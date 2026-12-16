@@ -419,7 +419,8 @@ describe('providerProbe — buildProbeTooltipHtml: its days and its price column
 });
 
 /**
- * C-97c-3 (decision D-C97c-1 of the coordinator, 17/10): a price on screen keeps its significant digits.
+ * C-97c-3 (decision D-C97c-1 of the coordinator, 17/10): a price on screen keeps its significant digits. DF-8h-3
+ * (15/12/2026): a tooltip is a detail, so it now keeps every digit; the 4-significant-digit reds read the whole price.
  *
  * The probe's hover table writes the current price and each history sample's close with two fixed decimals,
  * `formatFixed(Number(…), 2)`: a provider quoting an asset at 0.0000034573 USD shows `0.00`, one at 1.234 shows
@@ -466,18 +467,23 @@ describe('providerProbe — buildProbeTooltipHtml: a price keeps its significant
         expect(uiLocale(), 'control: an English UI on the en-US browser this file pins is written en-US').toBe('en-US');
     });
 
-    it('a current price of 0.0000034573 USD reads 0.000003457, not 0.00', () => {
-        expect(currentPriceCell(0.0000034573), 'the current price (today 0.00)').toMatch(numberToken('0.000003457'));
+    it('DF-8h-3: a tooltip is a detail — the current price 1234.56789 and a close of 0.000003457312 read every digit', () => {
+        expect(currentPriceCell(1234.56789)).toMatch(numberToken('1,234.56789'));
+        expect(closeCells([0.000003457312])[0]).toMatch(numberToken('0.000003457312'));
+    });
+
+    it('a current price of 0.0000034573 USD reads 0.0000034573 whole, not 0.00', () => {
+        expect(currentPriceCell(0.0000034573), 'the current price (today 0.00)').toMatch(numberToken('0.0000034573'));
     });
 
     it('a current price of 1.234 USD reads 1.234 — four significant digits — not 1.23', () => {
         expect(currentPriceCell(1.234), 'the current price (today 1.23)').toMatch(numberToken('1.234'));
     });
 
-    it('a history sample’s close of 0.0000034573 reads 0.000003457, and one of 0.0000035 reads 0.0000035, not 0.00', () => {
+    it('a history sample’s close of 0.0000034573 reads 0.0000034573, and one of 0.0000035 reads 0.0000035, not 0.00', () => {
         const [first, second] = closeCells([0.0000034573, 0.0000035]);
 
-        expect.soft(first, 'the first close (today 0.00)').toMatch(numberToken('0.000003457'));
+        expect.soft(first, 'the first close (today 0.00)').toMatch(numberToken('0.0000034573'));
         expect.soft(second, 'the second close (today 0.00)').toMatch(numberToken('0.0000035'));
     });
 

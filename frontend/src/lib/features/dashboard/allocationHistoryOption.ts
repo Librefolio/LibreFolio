@@ -13,7 +13,8 @@
 import type * as echarts from 'echarts';
 import {buildAllocationHierarchy} from '$lib/components/charts/allocationHierarchy';
 import {CHART_ANIMATION_CONFIG, namedPoint} from '$lib/components/charts/echartsAnimationConfig';
-import {buildRemainderRow, buildTooltipByThreshold, buildTooltipHeader, buildTooltipRow, buildTooltipTheme, sumOf, tooltipPositionSide, type TooltipTheme} from '$lib/components/charts/echartsTooltipHelpers';
+import {buildRemainderRow, buildTooltipByThreshold, buildTooltipHeader, buildTooltipRow, buildTooltipTheme, tooltipPositionSide, type TooltipTheme} from '$lib/components/charts/echartsTooltipHelpers';
+import {sumOf} from '$lib/utils/core/sumOf';
 import {applyLineShape, type LineShape} from '$lib/components/charts/lineShape';
 import {bucketSpanUpTo, formatMonthLabel} from '$lib/components/charts/priceChartHelpers';
 import type {buildResponsiveXAxisPolicy} from '$lib/components/charts/responsiveXAxis';

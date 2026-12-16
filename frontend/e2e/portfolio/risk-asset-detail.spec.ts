@@ -168,16 +168,12 @@ function parametersAbout(requests: readonly RiskRequest[], assetId: number, matc
 
 // ─── The scenario catalogue, widened by a sector preset ─────────────────────────────────────────────────────────────
 
-const SHOCK_LIMITS = {minimum_shock: -1, maximum_shock: 1, maximum_buckets: 100};
-const SHOCK_EDITABLE = {dimension: false, bucket_shocks: true, manual_overrides: true};
-
 /** A hypothetical shock as the backend's YAML declares one (`scenario_catalog/built_in/hypothetical/`). */
 function shockScenario(id: string, dimension: 'asset_class' | 'sector', bucketShocks: Record<string, number>) {
     const words = {en: id, it: id, fr: id, es: id};
     return {
         source: 'built_in',
-        source_file: `hypothetical/${id}.yml`,
-        scenario: {schema_version: 1, id, kind: 'hypothetical_shock', tags: ['e2e'], name: words, description: words, allowed_dimensions: [dimension], defaults: {dimension, bucket_shocks: bucketShocks}, editable: SHOCK_EDITABLE, limits: SHOCK_LIMITS},
+        scenario: {id, kind: 'hypothetical_shock', name: words, description: words, defaults: {dimension, bucket_shocks: bucketShocks}},
     };
 }
 
@@ -196,24 +192,18 @@ async function answerScenarioCatalog(page: Page): Promise<void> {
         items: [
             {
                 source: 'built_in',
-                source_file: 'historical/custom_period.yml',
                 scenario: {
-                    schema_version: 1,
                     id: 'custom_period',
                     kind: 'historical_replay',
-                    tags: ['custom'],
                     name: {en: 'custom_period', it: 'custom_period', fr: 'custom_period', es: 'custom_period'},
                     description: {en: 'custom_period', it: 'custom_period', fr: 'custom_period', es: 'custom_period'},
-                    defaults: {start: null, end: null, missing_history_policy: 'manual_proxy_or_exclude', composition_policy: 'current_buy_and_hold'},
-                    editable: {dates: true, missing_history_policy: true, proxies: true, exclusions: true},
-                    limits: {minimum_calendar_days: 1, maximum_calendar_days: null},
+                    defaults: {start: null, end: null, composition_policy: 'current_buy_and_hold'},
                 },
             },
             shockScenario(TYPE_PRESET, 'asset_class', {STOCK: -0.2, ETF: -0.15, BOND: -0.05, OTHER: 0}),
             shockScenario(SECTOR_PRESET, 'sector', SECTOR_SHOCKS),
         ],
         geography_groups: [],
-        status: {schema_version: 1, loaded_at: '2026-01-31T12:00:00Z', built_in_count: 3, host_count: 0, warning_count: 0},
         warnings: [],
     };
     schemas.RiskScenarioCatalogResponse.parse(body);

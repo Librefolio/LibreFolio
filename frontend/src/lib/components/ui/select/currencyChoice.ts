@@ -7,7 +7,8 @@
  * The forms that draw a plugin's schema (price providers, enrichers, plugin settings) ask this one function.
  */
 
-const CURRENCY_CODE = /^[A-Z]{3}$/;
+import {isCurrencyCode} from '$lib/utils/currency/currencyCode';
+
 const SPEAKS_OF_CURRENCY = /currenc/i;
 
 /**
@@ -16,5 +17,5 @@ const SPEAKS_OF_CURRENCY = /currenc/i;
  */
 export function currencyChoice(key: string | null | undefined, options: readonly string[] | null | undefined): string[] | null {
     if (!key || !SPEAKS_OF_CURRENCY.test(key) || !options || options.length === 0) return null;
-    return options.every((option) => CURRENCY_CODE.test(option)) ? [...options] : null;
+    return options.every((option) => isCurrencyCode(option)) ? [...options] : null;
 }

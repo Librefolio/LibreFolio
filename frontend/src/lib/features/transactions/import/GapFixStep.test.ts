@@ -1002,3 +1002,66 @@ describe('GapFixStep — a quantity keeps every decimal it has in the details, t
         expect(cell.querySelector('[data-copy-text]')?.getAttribute('data-copy-text')).toBe(`+${TEN_DECIMAL_QTY}`);
     });
 });
+
+// ---------------------------------------------------------------------------
+// DF-8h-0: an amount of many decimals (a crypto cash, a fee) — exact in the point's details, compact in the list
+// ---------------------------------------------------------------------------
+
+const LONG_CASH_BROKER = 12;
+const G12 = `${LONG_CASH_BROKER}:${DANSKE}`;
+const CP_LONG = `${G12}:cp:0`;
+const KEY_LONG_DEPOSIT = `${CP_LONG}:p:0`;
+const LONG_CASH_DATE = '2021-07-08';
+const LONG_CASH = '0.123456789012';
+
+const LONG_CASH_OUTCOMES = [
+    {
+        brokerId: LONG_CASH_BROKER,
+        pluginCode: DANSKE,
+        response: {
+            checkpoints: [
+                {
+                    as_of: LONG_CASH_DATE,
+                    kind: 'opening',
+                    cash: [{currency: 'EUR', bank: LONG_CASH, librefolio: '0', difference: LONG_CASH}],
+                    positions: [],
+                    proposals: [{broker_id: LONG_CASH_BROKER, type: 'DEPOSIT', date: LONG_CASH_DATE, cash: {code: 'EUR', amount: LONG_CASH}, tags: TAGS, description: `Gap-fix ${LONG_CASH_DATE}`}],
+                    todos: [],
+                    explanation: {absorbed_count: 0, absorbed_missing_count: 0, absorbed_missing_cash: [], opening_cash: [{currency: 'EUR', amount: LONG_CASH}], unexplained_cash: [], notes: []},
+                },
+            ],
+            verifications: [],
+        },
+    },
+];
+
+describe('GapFixStep — an amount keeps every decimal in the point’s details, the list is compact (DF-8h-0)', () => {
+    async function english(): Promise<void> {
+        currentLanguage.set('en');
+        await waitLocale('en');
+        flushSync();
+        await tick();
+        expect(uiLocale()).toBe('en-US');
+    }
+
+    it('the card, the comparison and the explanation read 0.123456789012 whole; the correction’s cash cell is compact, the whole value to copy', async () => {
+        await english();
+        await mountStep(undefined, LONG_CASH_OUTCOMES);
+        expect(text(card(CP_LONG)), 'the card').toContain(LONG_CASH);
+        await fireEvent.click(card(CP_LONG));
+        the('gapfix-point-details', {key: CP_LONG});
+        expect(text(the('gapfix-cash-row', {currency: 'EUR'})), 'the comparison row').toContain(LONG_CASH);
+        expect(text(the('gapfix-explanation')), 'the explanation').toContain(LONG_CASH);
+        const cell = row(KEY_LONG_DEPOSIT, group(LONG_CASH_BROKER)).querySelector('td[data-column-id="cash"]');
+        if (!cell) throw new Error(`the table row of ${KEY_LONG_DEPOSIT} has no cash cell`);
+        expect(text(cell)).not.toContain(LONG_CASH);
+        expect(cell.querySelector('[data-copy-text]')?.getAttribute('data-copy-text')).toBe(`+${LONG_CASH}`);
+    });
+
+    it('no amount goes through a double: no Number(...) handed to CurrencyAmount', async () => {
+        const [{readFileSync}, {dirname, resolve}, {fileURLToPath}] = await Promise.all([import('node:fs'), import('node:path'), import('node:url')]);
+        const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'GapFixStep.svelte'), 'utf8');
+        expect(source).not.toMatch(/CurrencyAmount amount=\{Number\(/);
+        expect(source).not.toMatch(/amount: Number\(cash\.amount\)/);
+    });
+});

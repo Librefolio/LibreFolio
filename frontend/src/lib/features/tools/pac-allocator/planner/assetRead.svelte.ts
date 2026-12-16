@@ -11,6 +11,7 @@ import type {DraftAsset, ExposureDimension, PlannerDraft} from './draft.svelte';
 import {loadCopyScope, selectableIds} from './scope';
 import {SourceLoad, type SourceLoadError} from './sourceLoad.svelte';
 import type {SourceReadOptions, SourceSection} from './source';
+import {isCurrencyCode} from '$lib/utils/currency/currencyCode';
 
 const SCOPE_ERROR: SourceLoadError = {key: 'tools.pacAllocator.planner.copy.scopeError', fallback: 'The Broker list could not be loaded. Nothing was copied.'};
 
@@ -105,7 +106,7 @@ export class AddedAssetFacts {
         }
         if (sequence !== this.#sequence) return;
         const ids = this.waiting.filter((id) => needsRead(draft.asset(domainAssetKey(id))));
-        if (ids.length === 0 || owners.length === 0 || !/^[A-Z]{3}$/.test(draft.data.valuationCurrency)) {
+        if (ids.length === 0 || owners.length === 0 || !isCurrencyCode(draft.data.valuationCurrency)) {
             this.#finish(null, []);
             return;
         }

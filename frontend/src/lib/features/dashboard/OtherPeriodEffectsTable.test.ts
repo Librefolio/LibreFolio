@@ -343,3 +343,13 @@ describe('OtherPeriodEffectsTable — after a new answer the figures move (86 AN
         await waitFor(() => expect(read(IDS)).toEqual(after), {timeout: 3000});
     });
 });
+
+describe('OtherPeriodEffectsTable — a compact P&L, its whole value to copy (DF-8h-5)', () => {
+    it('a P&L of 0.0034567 reads its first 2 significant digits; «Copy» takes the whole value', async () => {
+        const effect = fxOnCash(1, 'Broker 1', '0.0034567');
+        render(OtherPeriodEffectsTable, {effects: [effect], displayCurrency: 'EUR'});
+        const cell = await amountCellOf(keyOf(0, effect));
+        await waitFor(() => expect((cell.textContent ?? '').replace(/\s+/g, ' ').trim()).toBe(`+0.0035${EUR_TAIL}`.replace(/\s+/g, ' ')));
+        expect(cell.querySelector('[data-copy-text]')?.getAttribute('data-copy-text')).toBe('+0.0034567');
+    });
+});

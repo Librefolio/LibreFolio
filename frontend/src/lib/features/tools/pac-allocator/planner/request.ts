@@ -37,6 +37,7 @@ import type {
 import {entityLabel, issueParamValues} from './issues';
 import {formatExactMoneyPlain} from './format';
 import {compareExact} from './result/model';
+import {isCurrencyCode} from '$lib/utils/currency/currencyCode';
 
 export interface LocalProblem {
     id: string;
@@ -283,7 +284,7 @@ export function minimumsAboveTotal(draft: PlannerDraft, total: PlannerExactMoney
 export function localProblems(draft: PlannerDraft): LocalProblem[] {
     const problems = new ProblemList();
     const data = draft.data;
-    if (!/^[A-Z]{3}$/.test(data.valuationCurrency)) problems.add('scenario', 'valuationCurrencyMissing', 'The valuation currency is missing.');
+    if (!isCurrencyCode(data.valuationCurrency)) problems.add('scenario', 'valuationCurrencyMissing', 'The valuation currency is missing.');
 
     // Liquidity
     if (data.cash.length === 0 && data.contributions.length === 0) problems.add('liquidity', 'noLiquidity', 'Add at least one cash row or contribution.');
@@ -346,7 +347,7 @@ export function localProblems(draft: PlannerDraft): LocalProblem[] {
         if (asset.price) {
             if (wireDecimal(asset.price.amount) === null) problems.add('assets', 'priceInvalid', 'The price is empty or not a number.', asset.name);
             if (wireDecimal(asset.price.quoteBaseQuantity) === null) problems.add('assets', 'quoteBasisInvalid', "'Units per price' is empty or not a number.", asset.name);
-            if (!/^[A-Z]{3}$/.test(asset.price.currency)) problems.add('assets', 'priceCurrencyMissing', 'The price currency is missing.', asset.name);
+            if (!isCurrencyCode(asset.price.currency)) problems.add('assets', 'priceCurrencyMissing', 'The price currency is missing.', asset.name);
         }
         for (const exposure of asset.exposures) {
             if (exposure.categoryId.trim() === '' || exposure.label.trim() === '' || wireFraction(exposure.weightPercent) === null) {

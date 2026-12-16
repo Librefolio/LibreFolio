@@ -45,19 +45,19 @@ const CATALOG = {
         // branch. The card falls back to the historical KPI when the backend does not
         // offer this mode, and a catalogue that withheld it here would have pinned the
         // fallback forever: green, and measuring the road users do not take.
-        definition('historical_kpi', 'kpi', ['asset', 'portfolio'], ['historical', 'current_composition'], 'historicalKpi', 20),
-        definition('correlation', 'matrix', ['asset_set', 'portfolio'], ['historical', 'current_composition'], 'correlation', 2),
-        definition('risk_contribution', 'contribution', ['portfolio'], ['current_composition'], 'riskContribution', 20),
-        definition('stress', 'stress', ['asset', 'asset_set', 'portfolio'], ['current_composition'], 'stress', 1),
-        definition('comparison', 'comparison', ['asset', 'portfolio'], ['historical', 'current_composition'], 'comparison', 20),
-        definition('historical_var', 'var_cvar', ['asset', 'portfolio'], ['historical', 'current_composition'], 'historicalVar', 20),
-        definition('simulation', 'simulation', ['asset', 'portfolio'], ['current_composition'], 'simulation', 30),
+        definition('historical_kpi', ['asset', 'portfolio'], ['historical', 'current_composition']),
+        definition('correlation', ['asset_set', 'portfolio'], ['historical', 'current_composition']),
+        definition('risk_contribution', ['portfolio'], ['current_composition']),
+        definition('stress', ['asset', 'asset_set', 'portfolio'], ['current_composition']),
+        definition('comparison', ['asset', 'portfolio'], ['historical', 'current_composition']),
+        definition('historical_var', ['asset', 'portfolio'], ['historical', 'current_composition']),
+        definition('simulation', ['asset', 'portfolio'], ['current_composition']),
         // RN-18: «How does it move?» reads the drawdown summary's rally and average drawdown, and on one asset L3's
         // asset row reads its annual return from `asset_risk_return`. Scopes and modes copied from the plugins'
         // declarations (`risk_plugins/drawdown_summary/plugin.py`, `risk_plugins/asset_risk_return/plugin.py`): a
         // catalogue wider than the backend's would let the panel ask what the engine refuses.
-        definition('drawdown_summary', 'drawdown', ['asset', 'portfolio'], ['historical'], 'drawdownSummary', 2),
-        definition('asset_risk_return', 'risk_return', ['asset', 'portfolio'], ['current_composition'], 'assetRiskReturn', 20),
+        definition('drawdown_summary', ['asset', 'portfolio'], ['historical']),
+        definition('asset_risk_return', ['asset', 'portfolio'], ['current_composition']),
     ],
 };
 
@@ -65,12 +65,9 @@ const SCENARIO_CATALOG = {
     items: [
         {
             source: 'built_in',
-            source_file: 'historical/custom_period.yml',
             scenario: {
-                schema_version: 1,
                 id: 'custom_period',
                 kind: 'historical_replay',
-                tags: ['custom'],
                 name: {
                     en: 'Custom period',
                     it: 'Periodo personalizzato',
@@ -86,29 +83,15 @@ const SCENARIO_CATALOG = {
                 defaults: {
                     start: null,
                     end: null,
-                    missing_history_policy: 'manual_proxy_or_exclude',
                     composition_policy: 'current_buy_and_hold',
-                },
-                editable: {
-                    dates: true,
-                    missing_history_policy: true,
-                    proxies: true,
-                    exclusions: true,
-                },
-                limits: {
-                    minimum_calendar_days: 1,
-                    maximum_calendar_days: null,
                 },
             },
         },
         {
             source: 'built_in',
-            source_file: 'hypothetical/global_risk_off.yml',
             scenario: {
-                schema_version: 1,
                 id: 'global_risk_off',
                 kind: 'hypothetical_shock',
-                tags: ['global', 'risk_off'],
                 name: {
                     en: 'Global risk-off',
                     it: 'Avversione globale al rischio',
@@ -121,7 +104,6 @@ const SCENARIO_CATALOG = {
                     fr: "Chocs modifiables par classe d'actifs.",
                     es: 'Choques editables por clase de activo.',
                 },
-                allowed_dimensions: ['asset_class'],
                 defaults: {
                     dimension: 'asset_class',
                     bucket_shocks: {
@@ -136,41 +118,18 @@ const SCENARIO_CATALOG = {
                         OTHER: 0,
                     },
                 },
-                editable: {
-                    dimension: false,
-                    bucket_shocks: true,
-                    manual_overrides: true,
-                },
-                limits: {
-                    minimum_shock: -1,
-                    maximum_shock: 1,
-                    maximum_buckets: 100,
-                },
             },
         },
     ],
     geography_groups: [],
-    status: {
-        schema_version: 1,
-        loaded_at: '2026-01-31T12:00:00Z',
-        built_in_count: 2,
-        host_count: 0,
-        warning_count: 0,
-    },
     warnings: [],
 };
 
-function definition(analyticCode: string, outputKind: string, supportedScopes: string[], supportedModes: string[], translationKey: string, minObservations: number) {
+function definition(analyticCode: string, supportedScopes: string[], supportedModes: string[]) {
     return {
         analytic_code: analyticCode,
-        name_i18n_key: `risk.analytics.${translationKey}.name`,
-        description_i18n_key: `risk.analytics.${translationKey}.description`,
-        output_kind: outputKind,
         supported_scopes: supportedScopes,
         supported_modes: supportedModes,
-        parameters_schema: {},
-        min_observations: minObservations,
-        algorithm_version: 'e2e-mock-v1',
     };
 }
 
@@ -334,8 +293,8 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                     portfolio_volatility: 0.13,
                     cash_weight: 0.05,
                     items: [
-                        {asset_id: 1, weight: 0.6, marginal_contribution: 0.11, component_contribution: 0.08, percentage_contribution: 0.65},
-                        {asset_id: 2, weight: 0.35, marginal_contribution: 0.13, component_contribution: 0.05, percentage_contribution: 0.35},
+                        {asset_id: 1, weight: 0.6, percentage_contribution: 0.65},
+                        {asset_id: 2, weight: 0.35, percentage_contribution: 0.35},
                     ],
                 },
             };
@@ -351,7 +310,6 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                 output: {
                     kind: 'var_cvar',
                     confidence_level: 0.95,
-                    horizon_days: longHorizon ? 30 : 1,
                     horizon_observations: longHorizon ? 21 : 1,
                     observations: 60,
                     value_at_risk: longHorizon ? 0.068 : 0.021,
@@ -433,10 +391,15 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                     correlation: 0.62,
                     beta: 0.91,
                     observations: 60,
-                    series: [
-                        {date: '2025-01-01', primary_cumulative_return: 0, comparison_cumulative_return: 0, primary_drawdown: 0, comparison_drawdown: 0},
-                        {date: '2025-02-01', primary_cumulative_return: 0.04, comparison_cumulative_return: 0.02, primary_drawdown: -0.01, comparison_drawdown: -0.015},
-                        {date: '2025-03-01', primary_cumulative_return: 0.08, comparison_cumulative_return: 0.045, primary_drawdown: 0, comparison_drawdown: -0.005},
+                    // CF-6c, invented: the window of the pairs, each side's return over it (0.129 − 0.095 = the 0.034
+                    // above), and the same pairs year by year — 2026 is the year in course, not whole.
+                    period_start: '2024-12-31',
+                    period_end: '2026-06-30',
+                    primary_cumulative_return: 0.129,
+                    comparison_cumulative_return: 0.095,
+                    calendar_years: [
+                        {year: 2025, start_date: '2024-12-31', end_date: '2025-12-31', primary_return: 0.05, comparison_return: 0.03, complete: true},
+                        {year: 2026, start_date: '2025-12-31', end_date: '2026-06-30', primary_return: 0.0752, comparison_return: 0.0631, complete: false},
                     ],
                 },
             };
@@ -458,9 +421,7 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                         ...base.metadata,
                         analyzed_range: replayRange,
                         historical_replay_audit: {
-                            proxy_count: proxyAssets.length,
                             proxy_assets: proxyAssets,
-                            excluded_count: excludedAssetIds.length,
                             excluded_assets: excludedAssetIds.map((excludedAssetId) => ({
                                 asset_id: excludedAssetId,
                                 reason: 'manual_exclusion',
@@ -468,9 +429,7 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                                 treatment: request.scope.kind === 'portfolio' ? 'zero_return_residual' : 'omitted_from_replay',
                             })),
                             excluded_weight_total: excludedAssetIds.length > 0 ? (request.scope.kind === 'asset' ? 1 : 0.5 * excludedAssetIds.length) : 0,
-                            missing_history_policy: String(analytic.parameters?.missing_history_policy ?? 'manual_proxy_or_exclude'),
                             composition_policy: 'current_buy_and_hold',
-                            proxy_series_usage: 'returns_only',
                         },
                     },
                     output: {
@@ -478,18 +437,15 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                         method: 'historical_replay',
                         portfolio_return: replayReturn,
                         impact_amount: String(replayReturn * 10000),
-                        replay_range: replayRange,
                         impacts: excluded
                             ? []
                             : [
                                   {
                                       asset_id: assetId,
-                                      ...(proxy ? {return_source_asset_id: proxy.proxy_asset_id} : {}),
                                       weight: 1,
                                       shock_return: replayReturn,
                                       contribution_return: replayReturn,
                                       impact_amount: String(replayReturn * 10000),
-                                      metadata_fallback: false,
                                       bucket_audit: [],
                                   },
                               ],
@@ -521,15 +477,11 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                             contribution_return: shock,
                             impact_amount: String(shock * 10000),
                             dimension,
-                            metadata_fallback: false,
                             bucket_audit: [
                                 {
                                     exposure_bucket_id: appliedBucketId,
                                     exposure: 1,
-                                    candidate_bucket_ids: [appliedBucketId],
                                     applied_bucket_id: appliedBucketId,
-                                    bucket_shock: shock,
-                                    shock_contribution: shock,
                                     rule: 'direct',
                                 },
                             ],
@@ -538,8 +490,6 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                     configured_buckets: configuredBucketIds.map((bucketId) => ({
                         bucket_id: bucketId,
                         shock: bucketShocks[bucketId],
-                        applied_asset_count: bucketId === appliedBucketId ? 1 : 0,
-                        asset_exposure_total: bucketId === appliedBucketId ? 1 : 0,
                         contribution_return: bucketId === appliedBucketId ? shock : 0,
                     })),
                 },
@@ -556,7 +506,6 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                     kind: 'simulation',
                     process: 'gbm',
                     sampling_method: samplingMethod,
-                    horizon_days: horizonDays,
                     path_count: pathCount,
                     drift_estimator: 'historical_log_mle',
                     covariance_estimator: 'sample_log_returns',
@@ -571,7 +520,6 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                         {day: horizonDays, p05: -0.13, p50: 0.09, p95: 0.31},
                     ],
                     terminal_mean_return: 0.095,
-                    terminal_volatility: 0.14,
                     probability_of_loss: 0.27,
                 },
             };

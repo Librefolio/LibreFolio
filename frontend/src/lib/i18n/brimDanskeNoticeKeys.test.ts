@@ -26,7 +26,7 @@ import {brimNoticeValues} from '$lib/features/transactions/resolveBrimNotice';
 
 const LANGUAGES = ['en', 'it', 'fr', 'es'] as const;
 type Lang = (typeof LANGUAGES)[number];
-type Namespace = 'brimNotice' | 'brimEvidence' | 'brimSuggestion' | 'reportSet.reason';
+type Namespace = 'brimNotice' | 'brimEvidence' | 'brimSuggestion' | 'reportSet.reason' | 'reportSet.warning';
 
 /** A code and the contexts its plugin may send: the placeholder names allowed are the keys of those contexts. */
 interface Wording {
@@ -56,7 +56,7 @@ const WORDINGS: readonly Wording[] = [
     {namespace: 'brimNotice', code: 'balance_chain_broken', contexts: [{}]},
     // The notes K3c gave a code (L10b). Money rides as `amount` + `currency`, so the wizard masks it under privacy; Intesa's are the
     // ones written in free text before; Investimental's name an order; the Crédit Agricole notes count rows or take no value.
-    // `crypto_fee_as_adjustment` names no amount: its fee is in a crypto ticker, which the money figure writes with two decimals.
+    // `crypto_fee_as_adjustment` names its fee as `{amount}` (DF-8h-5b): every digit, in its crypto ticker.
     {namespace: 'brimNotice', code: 'crypto_fee_as_adjustment', contexts: [{row: 3, amount: '0.0001', currency: 'BTC'}]},
     {namespace: 'brimNotice', code: 'dividend_without_ticker_as_interest', contexts: [{row: 4, name: 'Probe Corp'}]},
     {namespace: 'brimNotice', code: 'reward_without_units', contexts: [{row: 5, name: 'Probe reward', date: '2026-01-02', amount: '1.50', currency: 'EUR'}]},
@@ -70,10 +70,10 @@ const WORDINGS: readonly Wording[] = [
     {namespace: 'brimEvidence', code: 'ca_no_account_export', contexts: [{}]},
     {namespace: 'brimNotice', code: 'fee_refunds_as_interest', contexts: counted()},
     // L10c: the Crédit Agricole notices and todos that had no wording. A todo is worded by its reason code in the same two spaces.
-    // `ca_account_trade_bundled_amount` has a wording but no comment: its two tables need two comments (one key per code gives one).
+    // `ca_account_trade_bundled_amount` has a wording but no comment of its own code: its two tables carry a `comment_code` each (IP-10, rows below).
     {namespace: 'brimNotice', code: 'ca_securities_empty', contexts: [{}]},
     ...['ca_securities_unknown_causale', 'ca_account_invalid_amount'].flatMap((code) => (['brimNotice', 'brimEvidence'] as const).map((namespace) => ({namespace, code, contexts: [{causale: 'PROBE', row: 3, report_issue: true}]}))),
-    ...(['brimNotice', 'brimEvidence'] as const).map((namespace) => ({namespace, code: 'ca_account_maturity_unlinked', contexts: [{causale: 'PROBE', row: 3}]})),
+    ...(['brimNotice', 'brimEvidence'] as const).map((namespace) => ({namespace, code: 'ca_account_maturity_unlinked', contexts: [{causale: 'PROBE', row: 3, name: 'Probe Bond'}]})),
     {
         namespace: 'brimNotice',
         code: 'ca_unknown_causale',
@@ -91,17 +91,25 @@ const WORDINGS: readonly Wording[] = [
         ],
     })),
     ...(['brimNotice', 'brimEvidence'] as const).map((namespace) => ({namespace, code: 'ca_account_charge_unallocated', contexts: [{causale: 'PROBE', row: 3}]})),
-    ...(['brimNotice', 'brimEvidence'] as const).map((namespace) => ({namespace, code: 'ca_account_trade_sell_quantity_presumed', contexts: [{causale: 'PROBE', row: 3, isin: 'IT0000000000', nominale: '1000'}]})),
-    {namespace: 'brimNotice', code: 'ca_account_trade_bundled_amount', contexts: [{causale: 'PROBE', row: 3, isin: 'IT0000000000', cash: '100.00', nominale: '100.00', delta: '0', currency: 'EUR'}]},
+    ...(['brimNotice', 'brimEvidence'] as const).map((namespace) => ({namespace, code: 'ca_account_trade_sell_quantity_presumed', contexts: [{causale: 'PROBE', row: 3, name: 'Probe Bond', isin: 'IT0000000000', nominale: '1000'}]})),
+    {namespace: 'brimNotice', code: 'ca_account_trade_bundled_amount', contexts: [{causale: 'PROBE', row: 3, name: 'Probe Bond', isin: 'IT0000000000', cash: '100.00', nominale: '100.00', delta: '0', currency: 'EUR'}]},
     ...(['brimNotice', 'brimEvidence'] as const).map((namespace) => ({
         namespace,
         code: 'ca_account_trade_unresolved',
-        contexts: ['sign_mismatch', 'ambiguous_name', 'ambiguous_nominal', 'no_quantity', 'fund_redemption', 'no_keyword'].map((reason) => ({causale: 'PROBE', row: 3, reason, cash: '100.00', currency: 'EUR'})),
+        contexts: ['sign_mismatch', 'ambiguous_name', 'ambiguous_nominal', 'no_quantity', 'fund_redemption', 'no_keyword'].map((reason) => ({causale: 'PROBE', row: 3, reason, name: 'Probe Bond', candidates: 'Probe Bond A, Probe Bond B', cash: '100.00', currency: 'EUR'})),
     })),
-    {namespace: 'brimNotice', code: 'derived_quantity', contexts: [{causale: 'PROBE', ctv: '1000.00', price: '100'}]},
+    {namespace: 'brimNotice', code: 'derived_quantity', contexts: [{causale: 'PROBE', name: 'Probe Bond', ctv: '1000.00', price: '100'}]},
+    // IP-10: the four comments of `ca_account_trade_bundled_amount`, one per table and variant, picked by the table's `comment_code`.
+    ...['bundled_sell_net', 'bundled_buy_difference', 'bundled_buy_par', 'bundled_coupon'].map((code) => ({
+        namespace: 'brimEvidence' as const,
+        code,
+        contexts: [{causale: 'PROBE', row: 3, name: 'Probe Bond', isin: 'IT0000000000', cash: '100.00', nominale: '100.00', delta: '-1.50', delta_abs: '1.50', currency: 'EUR', nominale_row: 7}],
+    })),
     {namespace: 'brimEvidence', code: 'fee_refunds_as_interest', contexts: counted()},
     // Why a Crédit Agricole securities row is standalone (a label in the parse detail, no values).
     ...['no_account', 'in_gap'].map((code) => ({namespace: 'reportSet.reason' as const, code, contexts: [{}]})),
+    // IP-4: the preview warning when rows imported without an account export fall inside the period of an account file.
+    {namespace: 'reportSet.warning', code: 'covers_no_account_rows', contexts: [{count: 3, start: '2026-01-02', end: '2026-01-30'}]},
     // The warnings the plugins wrap with `io.coded` (K3 L8, L10, L11): the file holds no valid transaction, a cash-only row's quantity dropped.
     {namespace: 'brimNotice', code: 'no_valid_transactions', contexts: [{}]},
     {namespace: 'brimNotice', code: 'row_discarded_quantity', contexts: [{row: 7, type: 'DIVIDEND'}]},
@@ -173,4 +181,19 @@ describe('importWizard — notices, evidence comments and suggestions of the rep
             });
         });
     }
+});
+
+// IP: a count in a sentence has a singular. The text for one differs from the text for two beyond the number itself (the verb
+// and the noun change), in every language; the digits are blanked before comparing, so no wording is read.
+describe.each([
+    {label: 'reportSet.warning.covers_no_account_rows', namespace: 'reportSet.warning', code: 'covers_no_account_rows', extra: {start: '2026-01-02', end: '2026-01-30'}},
+    {label: 'reportSet.alreadyRepresentedNoAccount', namespace: 'reportSet', code: 'alreadyRepresentedNoAccount', extra: {}},
+])('$label: the singular', ({namespace, code, extra}) => {
+    it.each(LANGUAGES)('%s: the sentence for one differs from the one for two beyond the number', (lang) => {
+        const message = sourceText(lang, namespace, code);
+        expect(message?.trim().length ?? 0).toBeGreaterThan(0);
+        const shown = (count: number) => String(getMessageFormatter(message!, lang).format(brimNoticeValues({count, ...extra}) as Record<string, string | number>)).replace(/\d+/g, '#');
+        expect(shown(1), `${lang}: one`).not.toBe(shown(2));
+        expect(shown(2), `${lang}: two and five read alike`).toBe(shown(5));
+    });
 });

@@ -290,6 +290,31 @@ describe('buildMergedTransactions — todos, sparse rows and mapping edges', () 
             {kind: '', reason: ''},
         ]);
     });
+
+    it('carries the reason code of an asset notice, and only when the plugin sent one', () => {
+        const results = [
+            src('f', 1, {
+                transactions: [buy(FAKE)],
+                asset_mappings: [
+                    {
+                        fake_asset_id: FAKE,
+                        notices: [
+                            {kind: 'maturity_suspected', reason: 'frase', reason_code: 'maturity_detected'},
+                            {kind: 'x', reason: 'y'},
+                        ],
+                        selected_asset_id: null,
+                    },
+                ],
+            }),
+        ];
+        const {txArr, assetMap} = buildMergedTransactions(results, [{id: 1}], []);
+        const resolution = assetMap.get(txArr[0].tx.asset_id as number)!;
+        expect(resolution.notices).toEqual([
+            {kind: 'maturity_suspected', reason: 'frase', reason_code: 'maturity_detected'},
+            {kind: 'x', reason: 'y'},
+        ]);
+        expect('reason_code' in resolution.notices[1]).toBe(false);
+    });
 });
 
 describe('U6: buildMergedTransactions — the database verdict, kept apart from duplicateStatus', () => {
@@ -502,5 +527,43 @@ describe('D-P4 (W5-10): buildMergedTransactions — the warning todo for a date 
         const {txArr} = buildMergedTransactions(results, [{id: 1}], []);
 
         expect(txArr.map((row) => row.todos.some(isPreFloor))).toEqual([true, false]);
+    });
+});
+
+describe('IP-4: buildMergedTransactions — the index in the file, and the rows already represented without an account export', () => {
+    const cashRow = (date: string) => ({type: 'FEE', date, quantity: 0});
+
+    it('gives every row its index in its own file (sourceIndex), restarting at 0 per file', () => {
+        const results = [src('f1', 1, {transactions: [cashRow('2026-01-01'), cashRow('2026-01-02')]}), src('f2', 1, {transactions: [cashRow('2026-01-03')]})];
+        const {txArr} = buildMergedTransactions(results, [{id: 1}], []);
+        expect(txArr.map((t) => [t.sourceFileId, t.sourceIndex, t.index])).toEqual([
+            ['f1', 0, 0],
+            ['f1', 1, 1],
+            ['f2', 0, 2],
+        ]);
+    });
+
+    it('starts a row the parse lists in represented_indexes deselected, wherever its date falls', () => {
+        const results = [src('f1', 1, {represented_indexes: [1], transactions: [cashRow('2026-01-01'), cashRow('2026-01-02'), cashRow('2026-01-03')]})];
+        const {txArr} = buildMergedTransactions(results, [{id: 1}], []);
+        expect(txArr.map((t) => t.selected)).toEqual([true, false, true]);
+    });
+
+    it('reads represented_indexes per file', () => {
+        const results = [src('f1', 1, {represented_indexes: [0], transactions: [cashRow('2026-01-01')]}), src('f2', 1, {transactions: [cashRow('2026-01-01')]})];
+        const {txArr} = buildMergedTransactions(results, [{id: 1}], []);
+        expect(txArr.map((t) => t.selected)).toEqual([false, true]);
+    });
+
+    it('starts a row and its neutral leg together: a leg the duplicate check keeps out takes its row with it', () => {
+        const results = [
+            src('f1', 1, {
+                neutral_leg_of: {'1': 0},
+                transactions: [cashRow('2026-01-01'), cashRow('2026-01-01'), cashRow('2026-01-02')],
+                duplicates: {tx_likely_duplicates: [{tx_row_index: 1, tx_existing_matches: [{existing_tx_id: 900}]}]},
+            }),
+        ];
+        const {txArr} = buildMergedTransactions(results, [{id: 1}], []);
+        expect(txArr.map((t) => t.selected)).toEqual([false, false, true]);
     });
 });

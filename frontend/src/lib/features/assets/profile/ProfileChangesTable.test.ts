@@ -263,6 +263,20 @@ describe('ProfileChangesTable', () => {
         }
     });
 
+    it('DF-8h-2: a number is compact in the table, its whole value to copy, its decimals lined up with its column', () => {
+        const DURATION = {key: 'modified_duration', shape: 'number', unit: 'years', groups: ['bond'], volatile: false} as unknown as ProfileVoice;
+        const rows = [change(21, {key: 'modified_duration', value: '1.123456789', previous: '10'}), change(22, {key: 'modified_duration', value: '12.5', previous: '0.5'})];
+        mount({rows, voices: {modified_duration: DURATION}, total: rows.length});
+        const after = (id: number) => screen.getByTestId(`profile-change-after-${id}`);
+        const before = (id: number) => screen.getByTestId(`profile-change-before-${id}`);
+        expect(after(21).textContent).toMatch(/^1\.12\b/);
+        expect(after(21).getAttribute('data-copy-text')).toMatch(/^1\.123456789\b/);
+        expect(after(22).textContent).toMatch(/^12\.50\b/);
+        expect(after(22).hasAttribute('data-copy-text')).toBe(false);
+        expect(before(21).textContent).toMatch(/^10\b/);
+        expect(before(22).textContent).toMatch(/^0\.5\b/);
+    });
+
     it('closes the pager at the ends', () => {
         mount({total: 3, page: 0});
         const pager = screen.getByTestId('profile-changes-pager');

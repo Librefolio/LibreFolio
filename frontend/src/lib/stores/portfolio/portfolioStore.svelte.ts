@@ -166,7 +166,17 @@ export type PositionsContribution = Extract<NonNullable<RawContrib>, {positions?
 type CacheKey = string;
 
 /** Trailing feature selection of `fetchReport` / `peekReport` (plan §4.1: no more positional booleans). */
-export type ReportOptions = {includeBrokerPnlHistory?: boolean; includePnlCandles?: boolean; includeIncomeHistory?: boolean; includeCostHistory?: boolean; includeDepositHistory?: boolean; includeAcquisitionFunding?: boolean; fullShare?: boolean; groupByAsset?: boolean};
+export type ReportOptions = {
+    includeBrokerPnlHistory?: boolean;
+    includePnlCandles?: boolean;
+    includeIncomeHistory?: boolean;
+    includeCostHistory?: boolean;
+    includeDepositHistory?: boolean;
+    includeAcquisitionFunding?: boolean;
+    includeCouponCalendar?: boolean;
+    fullShare?: boolean;
+    groupByAsset?: boolean;
+};
 
 /** A cached report and the mark it was asked under: asked before the last `invalidate()` = stale. */
 interface ReportEntry {
@@ -226,6 +236,7 @@ function reportKey(
         (options?.includeCostHistory ? '|costhist' : '') +
         (options?.includeDepositHistory ? '|deposithist' : '') +
         (options?.includeAcquisitionFunding ? '|acqfunding' : '') +
+        (options?.includeCouponCalendar ? '|coupons' : '') +
         (options?.fullShare ? '|fullshare' : '') +
         (options?.groupByAsset ? '|byasset' : '')
     );
@@ -284,6 +295,8 @@ export function portfolioError(): string | null {
  * @param options.includeAcquisitionFunding — Request acquisition_funding (batch 2
  *   new-vs-reinvested BUY funding split). Same eager/sparse caller policy as
  *   includeIncomeHistory.
+ * @param options.includeCouponCalendar — Request coupon_calendar (PF-C6: the bonds' coupons for the «Panoramica»
+ *   card). Part of the cache key: a cached answer without the section never answers a question that asks for it.
  * @param options.fullShare — MF6-3 (D4): count every broker whole instead of the owner's share (the broker
  *   page). Part of the cache key: the dashboard's scaled answer and the broker's whole one never share an entry.
  * @param options.groupByAsset — Project 74 («Globale»): the holdings and the contribution as one row per asset, summed
@@ -322,6 +335,7 @@ export async function fetchReport(
         include_cost_history: options?.includeCostHistory ?? false,
         include_deposit_history: options?.includeDepositHistory ?? false,
         include_acquisition_funding: options?.includeAcquisitionFunding ?? false,
+        include_coupon_calendar: options?.includeCouponCalendar ?? false,
     };
     // MF6-3 (D4): the brokers counted whole, as an editor sees them. Absent = the owner's share, as every other page.
     if (options?.fullShare) body.apply_ownership_share = false;

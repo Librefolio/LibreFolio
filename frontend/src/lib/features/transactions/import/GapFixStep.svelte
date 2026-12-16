@@ -10,7 +10,8 @@
   verifications are only compared, never corrected. A controlled component: the wizard owns the
   selection, and the step only asks to flip a key, or to set several at once.
 
-  Plain Svelte text, no {@html}. Money goes through CurrencyAmount (privacy). A position's quantity
+  Plain Svelte text, no {@html}. Money goes through CurrencyAmount (privacy), from the decimal text the backend sends,
+  never through a double (DF-8h-0): every digit in a point's card and details, compact in the corrections' table. A position's quantity
   sits next to the bank's figures and is masked (D5′); a correction's quantity is a transaction's,
   and stays visible.
 
@@ -20,6 +21,7 @@
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
     import {AlertTriangle, CheckCircle, CheckSquare, Info, ListChecks, Square, XCircle} from 'lucide-svelte';
+    import {formatCompactQuantityHtml} from '$lib/utils/core/quantityHtml';
     import CurrencyAmount from '$lib/components/ui/display/CurrencyAmount.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
@@ -27,7 +29,7 @@
     import GapFixToggle from '$lib/features/transactions/import/GapFixToggle.svelte';
     import {maskableQuantity} from '$lib/utils/privacy/maskable';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
-    import {compactDecimalParts, formatExactDecimal} from '$lib/utils/core/formatFixed';
+    import {alignedMinFraction, compactDecimalParts, formatExactDecimal} from '$lib/utils/core/formatFixed';
     import {formatIsoDay} from '$lib/features/transactions/import/importReportSets';
     import {getTransactionTypeIconUrl} from '$lib/features/transactions/transactionTypeStore';
     import {gapFixProposalCount, gapFixSelectedCount, type GapFixAmount, type GapFixCashRow, type GapFixCheckpoint, type GapFixGroup, type GapFixNote, type GapFixProposal, type GapFixVerification, type GapFixView} from '$lib/features/transactions/import/gapFixModel';
@@ -61,7 +63,7 @@
         date: string;
         assetId: number | null;
         quantity: string | null;
-        cash: {code: string; amount: number} | null;
+        cash: {code: string; amount: string} | null;
         needsCost: boolean;
         selected: boolean;
     }
@@ -82,12 +84,10 @@
      * A correction's quantity as a table cell: compact (DF-8e), signed, the whole value in `data-copy-text` when digits are dropped.
      * The point's own rows above keep every digit: that is the detail, this is the list.
      */
-    function signedQuantityHtml(value: string): string {
-        const parts = compactDecimalParts(value, {minFraction: 0});
-        if (parts === null) return escapeHtml(signedQuantity(value));
-        const sign = parts.negative ? '-' : Number(value) > 0 ? '+' : '';
-        const copy = parts.whole === null ? '' : ` data-copy-text="${escapeHtml(`${sign}${parts.whole}`)}"`;
-        return `<span${copy}>${escapeHtml(`${sign}${parts.shown}`)}</span>`;
+    function signedQuantityHtml(value: string, alignTo?: number): string {
+        if (compactDecimalParts(value, {minFraction: 0}) === null) return escapeHtml(signedQuantity(value));
+        // DF-8h-4b: lined up with its column on the page, a quantity of 1 or more pads to the column's decimals.
+        return formatCompactQuantityHtml(value, {showSign: true, minFraction: alignTo === undefined ? 0 : alignedMinFraction(value, alignTo)});
     }
 
     function signedQuantity(value: string): string {
@@ -133,7 +133,7 @@
             date: String(tx.date ?? '').slice(0, 10),
             assetId: typeof tx.asset_id === 'number' ? tx.asset_id : null,
             quantity: tx.quantity !== null && tx.quantity !== undefined && Number(tx.quantity) !== 0 ? String(tx.quantity) : null,
-            cash: cash && typeof cash.code === 'string' ? {code: cash.code, amount: Number(cash.amount)} : null,
+            cash: cash && typeof cash.code === 'string' && cash.amount !== null && cash.amount !== undefined ? {code: cash.code, amount: String(cash.amount)} : null,
         };
     }
 
@@ -214,7 +214,17 @@
         {id: 'date', header: () => $t('common.date'), type: 'date', sortable: true, filterable: false, width: 110, minWidth: 100, getValue: (row) => row.date, cell: (row) => ({type: 'date', value: row.date, format: 'date'})},
         {id: 'type', header: () => $t('common.type'), type: 'text', sortable: true, filterable: false, minWidth: 140, getValue: (row) => typeLabel(row.type), cell: (row) => ({type: 'image', src: getTransactionTypeIconUrl(row.type), alt: '', text: typeLabel(row.type), size: 20})},
         {id: 'asset', header: () => $t('common.asset'), type: 'text', sortable: true, filterable: false, minWidth: 140, getValue: (row) => (row.assetId !== null ? assetName(row.assetId) : ''), cell: (row) => (row.assetId !== null ? assetName(row.assetId) : '—')},
-        {id: 'quantity', header: () => $t('common.quantity'), type: 'number', sortable: false, filterable: false, width: 110, minWidth: 90, cell: (row) => (row.quantity !== null ? {type: 'html', html: signedQuantityHtml(row.quantity)} : '—')},
+        {
+            id: 'quantity',
+            header: () => $t('common.quantity'),
+            type: 'number',
+            sortable: false,
+            filterable: false,
+            width: 110,
+            minWidth: 90,
+            cell: (row, ctx) => (row.quantity !== null ? {type: 'html', html: signedQuantityHtml(row.quantity, ctx?.fractionDigits)} : '—'),
+            alignDecimals: (row) => row.quantity,
+        },
         {
             id: 'cash',
             header: () => $t('common.cash'),
@@ -222,7 +232,7 @@
             sortable: false,
             filterable: false,
             minWidth: 140,
-            cell: (row) => (row.cash !== null ? {type: 'custom', component: CurrencyAmount, props: {amount: row.cash.amount, code: row.cash.code, options: {showSign: true}}} : '—'),
+            cell: (row) => (row.cash !== null ? {type: 'custom', component: CurrencyAmount, props: {text: row.cash.amount, form: 'compact', code: row.cash.code, options: {showSign: true}}} : '—'),
         },
         {
             id: 'tag',
@@ -241,7 +251,7 @@
     {#each list as item, index (index)}
         <span class="whitespace-nowrap font-mono"
             >{#if index > 0}·{/if}
-            <CurrencyAmount amount={Number(item.amount)} code={item.currency} /></span
+            <CurrencyAmount text={item.amount} form="exact" code={item.currency} /></span
         >
     {/each}
 {/snippet}
@@ -267,9 +277,9 @@
                         {#each checkpoint.cash as row, index (index)}
                             <tr data-testid="gapfix-cash-row" data-currency={row.currency} data-difference={row.difference}>
                                 <td class="py-1 pr-3 text-lf-secondary">{$t(`${P}cashLabel`, {values: {currency: row.currency}})}</td>
-                                <td class="py-1 text-right font-mono"><CurrencyAmount amount={Number(row.librefolio)} code={row.currency} /></td>
-                                <td class="py-1 text-right font-mono"><CurrencyAmount amount={Number(row.bank)} code={row.currency} /></td>
-                                <td class="py-1 text-right font-mono"><CurrencyAmount amount={Number(row.difference)} code={row.currency} options={{showSign: true}} /></td>
+                                <td class="py-1 text-right font-mono"><CurrencyAmount text={row.librefolio} form="exact" code={row.currency} /></td>
+                                <td class="py-1 text-right font-mono"><CurrencyAmount text={row.bank} form="exact" code={row.currency} /></td>
+                                <td class="py-1 text-right font-mono"><CurrencyAmount text={row.difference} form="exact" code={row.currency} options={{showSign: true}} /></td>
                             </tr>
                         {/each}
                         {#each checkpoint.positions as position, index (index)}
@@ -332,9 +342,9 @@
                     {#each verification.cash as row, index (index)}
                         <tr data-testid="gapfix-verification-cash-row" data-currency={row.currency} data-difference={row.difference}>
                             <td class="py-1 pr-3 text-lf-secondary">{$t(`${P}cashLabel`, {values: {currency: row.currency}})}</td>
-                            <td class="py-1 text-right font-mono">LibreFolio <CurrencyAmount amount={Number(row.librefolio)} code={row.currency} /></td>
-                            <td class="py-1 text-right font-mono">{$t(`${P}bank`)} <CurrencyAmount amount={Number(row.bank)} code={row.currency} /></td>
-                            <td class="py-1 text-right font-mono"><CurrencyAmount amount={Number(row.difference)} code={row.currency} options={{showSign: true}} /></td>
+                            <td class="py-1 text-right font-mono">LibreFolio <CurrencyAmount text={row.librefolio} form="exact" code={row.currency} /></td>
+                            <td class="py-1 text-right font-mono">{$t(`${P}bank`)} <CurrencyAmount text={row.bank} form="exact" code={row.currency} /></td>
+                            <td class="py-1 text-right font-mono"><CurrencyAmount text={row.difference} form="exact" code={row.currency} options={{showSign: true}} /></td>
                         </tr>
                     {/each}
                 </tbody>
@@ -387,7 +397,7 @@
                                     >
                                         <span class="block text-xs font-semibold {ink(isActive, 'text-lf-primary')}">{checkpointTitle(checkpoint)}</span>
                                         {#each differences(checkpoint.cash) as row, index (index)}
-                                            <span class="block font-mono text-xs font-normal {ink(isActive, 'text-lf-secondary')}">{$t(`${P}cashLabel`, {values: {currency: row.currency}})} <CurrencyAmount amount={Number(row.difference)} code={row.currency} options={{showSign: true}} /></span>
+                                            <span class="block font-mono text-xs font-normal {ink(isActive, 'text-lf-secondary')}">{$t(`${P}cashLabel`, {values: {currency: row.currency}})} <CurrencyAmount text={row.difference} form="exact" code={row.currency} options={{showSign: true}} /></span>
                                         {/each}
                                         <span class="mt-0.5 flex flex-wrap gap-x-2 text-[11px] font-normal {ink(isActive, 'text-lf-muted')}">
                                             {#if positions > 0}<span>{$t(`${P}positions`, {values: {n: positions}})}</span>{/if}
@@ -416,7 +426,7 @@
                                         {:else}
                                             <span class="inline-flex items-center gap-1 text-xs font-semibold {ink(isActive, 'text-lf-danger')}"><XCircle size={12} /> {$t(`${P}verificationKo`)}</span>
                                             {#each differences(verification.cash) as row, index (index)}
-                                                <span class="block font-mono text-xs font-normal {ink(isActive, 'text-lf-secondary')}"><CurrencyAmount amount={Number(row.difference)} code={row.currency} options={{showSign: true}} /></span>
+                                                <span class="block font-mono text-xs font-normal {ink(isActive, 'text-lf-secondary')}"><CurrencyAmount text={row.difference} form="exact" code={row.currency} options={{showSign: true}} /></span>
                                             {/each}
                                         {/if}
                                     </Button>

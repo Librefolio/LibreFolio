@@ -18,7 +18,7 @@
  */
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {formatDecimalForDisplay} from './formatDecimal';
-import {decimalDigitCounts, roundToDecimalPlaces} from './parseDecimalInput';
+import {decimalDigitCounts, expandScientificNotation, roundToDecimalPlaces, roundToSignificantDigits} from './parseDecimalInput';
 
 export interface FormatFixedOptions {
     /** Prefix positive values with `+`. */
@@ -189,4 +189,51 @@ export function formatCompactDecimal(text: string, {minFraction = 2, locale = ui
     const parts = compactDecimalParts(text, {minFraction, locale});
     if (parts === null) return formatExactDecimal(text, {minFrac: minFraction, locale});
     return `${parts.negative ? '-' : ''}${parts.shown}`;
+}
+
+/**
+ * A double as the plain decimal text it stands for: no exponent (`1e-7` → `0.0000001`) and none of the noise a double
+ * carries past its 15th significant digit (`0.1 + 0.2` → `0.3`, `0.987 * 100` → `98.7`). The text the decimal helpers of
+ * this module read a value from when it is already a double (`safeDecimal`, a sum made in the frontend, a chart's
+ * quantity). Null for a value that is not finite.
+ */
+export function floatDecimalText(value: number): string | null {
+    if (!Number.isFinite(value)) return null;
+    if (value === 0) return '0';
+    const text = String(value);
+    return roundToSignificantDigits(expandScientificNotation(text) ?? text)?.value ?? null;
+}
+
+/** The compact form of `text` with no padding (`compactDecimalText(text, 0)`), or null for a text that is no decimal. */
+function bareCompact(text: string | null | undefined): string | null {
+    return typeof text === 'string' && text.trim() !== '' ? compactDecimalText(text, 0) : null;
+}
+
+/** Whether a compact form reads 1 or more, either sign. */
+function compactAtLeastOne(compact: string): boolean {
+    return (decimalDigitCounts(compact)?.integerDigits ?? 0) > 0;
+}
+
+/**
+ * The decimals the numbers of one column show on the visible page of a table (DF-8h-4b, the developer's decision of
+ * 15/12/2026): the most fraction digits of their compact forms (`compactDecimalText`, half-up, 2 at most), counting only
+ * the numbers that read 1 or more — one below 1 keeps its own compact form and does not count. `10, 12.5` → 1, so the
+ * column reads `10,0 · 12,5`. For the columns whose compact form drops to 0 decimals (quantities, the large amounts of a
+ * profile). A missing or unreadable text does not count.
+ */
+export function alignedFractionDigits(texts: ReadonlyArray<string | null | undefined>): number {
+    let digits = 0;
+    for (const text of texts) {
+        const compact = bareCompact(text);
+        if (compact === null || !compactAtLeastOne(compact)) continue;
+        digits = Math.max(digits, (compact.split('.')[1] ?? '').length);
+    }
+    return digits;
+}
+
+/** The decimals one number of an aligned column pads to (DF-8h-4b): the column's `digits` when its compact form reads 1
+ *  or more, else 0 — a number below 1 keeps its own compact form. */
+export function alignedMinFraction(text: string, digits: number): number {
+    const compact = bareCompact(text);
+    return compact !== null && compactAtLeastOne(compact) ? digits : 0;
 }

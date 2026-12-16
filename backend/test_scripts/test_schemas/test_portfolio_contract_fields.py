@@ -1,0 +1,143 @@
+"""The portfolio's data quality, summary, report metadata and Yield on Cost provenance on the wire (CF-5a).
+
+The fields no client reads leave the answers, never the calculation (developer, 15/12/2026): `Field(exclude=True)` keeps
+them on the models, so the engine, the risk and signal warnings and the AI Export read them as before, while the
+OpenAPI document and every JSON answer lose them. Each model is named by its class, so a renamed class breaks the import
+here instead of passing in silence.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+
+from backend.app.main import app
+from backend.app.schemas.common import Currency, DateSpan
+from backend.app.schemas.portfolio.data_quality import DataQualityReport, DataQualityStatus, MissingPriceAsset, StalePriceAsset
+from backend.app.schemas.portfolio.report import PortfolioReportMetadata
+from backend.app.schemas.portfolio.summary import PortfolioHolding, PortfolioSummary
+from backend.app.schemas.portfolio.yield_on_cost import YieldOnCostFxProvenance, YieldOnCostProvenance
+from backend.app.schemas.wac import WACMissingPairInfo
+
+CF5A_FIELDS_OFF_THE_WIRE: dict[type, tuple[str, ...]] = {
+    DataQualityReport: (
+        "carried_forward_fx_pairs",
+        "carried_forward_price_asset_ids",
+        "in_transit_cost_basis_warnings",
+        "incomplete_allocation_ranges",
+        "incomplete_book_value_ranges",
+        "incomplete_nav_ranges",
+        "incomplete_valuation_ranges",
+        "missing_fx_pairs",
+        "missing_price_assets",
+        "share_mismatch_warnings",
+        "stale_prices",
+        "unresolved_fx_pairs",
+        "unusable_assets",
+        "warnings",
+    ),
+    # Only ever inside the two `missing_price_assets` lists that leave: the whole model is no longer reached. Its field
+    # keeps its place in the model, where the data-quality merge tells two items apart by their dump.
+    MissingPriceAsset: ("first_position_date",),
+    PortfolioSummary: (
+        "book_value",
+        "broker_nav_value",
+        "in_transit_book_value",
+        "in_transit_market_value",
+        "missing_fx_pairs",
+        "missing_price_assets",
+        "mwrr_period_days",
+        "period_unrealized_gain_loss_end",
+        "period_unrealized_gain_loss_start",
+    ),
+    PortfolioHolding: ("missing_fx_pair", "price_change_1d", "valuation_reference_date", "valuation_reference_unit_price", "valuation_split_adjusted"),
+    PortfolioReportMetadata: ("allocation_dimensions", "group_by", "included_features", "requested_date_from", "requested_date_to"),
+    YieldOnCostFxProvenance: ("requested_date",),
+    YieldOnCostProvenance: ("gross_income_transaction_count", "net_zero"),
+}
+
+# What the pages read, and what the AI Export reads from the calculation: it stays published.
+CF5A_FIELDS_KEPT: dict[type, tuple[str, ...]] = {
+    DataQualityReport: ("issues", "stale_fx_pairs", "carried_forward_price_points", "carried_forward_fx_points", "data_quality_status"),
+    PortfolioHolding: ("allocation_percent", "valuation_effective_currency", "valuation_effective_unit_price", "valuation_reference_currency", "valuation_source", "yield_on_cost"),
+    PortfolioSummary: ("period_nav_start", "period_net_flows", "period_other_result", "total_invested", "unrealized_gain_loss", "data_quality"),
+    YieldOnCostFxProvenance: ("rate_date", "from_currency", "to_currency"),
+}
+
+
+def _reachable_schemas(document: dict) -> set[str]:
+    """The components a client can meet: those reached from the routes. A type only an excluded field used may stay in
+    the components as an orphan that no `$ref` reaches; it is off the wire all the same."""
+    components = document["components"]["schemas"]
+    reachable: set[str] = set()
+    pending: list = [document["paths"]]
+    while pending:
+        node = pending.pop()
+        if isinstance(node, dict):
+            ref = node.get("$ref")
+            if isinstance(ref, str) and ref.startswith("#/components/schemas/"):
+                name = ref.rsplit("/", 1)[1]
+                if name not in reachable:
+                    reachable.add(name)
+                    pending.append(components[name])
+            pending.extend(node.values())
+        elif isinstance(node, list):
+            pending.extend(node)
+    return reachable
+
+
+def test_the_portfolio_contract_publishes_no_field_without_a_reader():
+    document = app.openapi()
+    components = document["components"]["schemas"]
+    reachable = _reachable_schemas(document)
+
+    inventory = [(model, field) for model, fields in CF5A_FIELDS_OFF_THE_WIRE.items() for field in fields]
+    assert len(inventory) == 37
+    for model, field in inventory:
+        assert field in model.model_fields, (model.__name__, field)
+        published = components[model.__name__].get("properties", {}) if model.__name__ in reachable else {}
+        assert field not in published, (model.__name__, field)
+    assert "MissingPriceAsset" not in reachable
+    for model, fields in CF5A_FIELDS_KEPT.items():
+        assert model.__name__ in reachable, model.__name__
+        assert set(fields) <= set(components[model.__name__]["properties"]), (model.__name__, set(fields) - set(components[model.__name__]["properties"]))
+
+
+def test_a_data_quality_report_keeps_its_lists_off_the_wire_and_its_status_from_them():
+    """The lists stay on the object, and the status they give is what the answer says; the answer carries the issues."""
+    report = DataQualityReport(
+        missing_fx_pairs=[WACMissingPairInfo(pair="EUR/USD", dates=[date(2026, 3, 2)])],
+        stale_prices=[StalePriceAsset(asset_id=1, name="A", last_price_date=date(2026, 2, 2), stale_days=30)],
+        incomplete_nav_ranges=[DateSpan(start=date(2026, 3, 2), end=date(2026, 3, 3))],
+        unresolved_fx_pairs=["EUR/USD"],
+        carried_forward_price_points=2,
+        warnings=["internal"],
+    )
+
+    wire = report.model_dump(mode="json")
+
+    assert report.data_quality_status == DataQualityStatus.PARTIAL
+    assert wire["data_quality_status"] == "partial"
+    assert (wire["issues"], wire["stale_fx_pairs"], wire["carried_forward_price_points"], wire["carried_forward_fx_points"]) == ([], [], 2, 0)
+    assert not set(CF5A_FIELDS_OFF_THE_WIRE[DataQualityReport]) & set(wire), wire
+    assert (report.unresolved_fx_pairs, report.warnings, report.stale_prices[0].stale_days) == (["EUR/USD"], ["internal"], 30)
+
+
+def test_the_yield_on_cost_provenance_keeps_its_counts_off_the_wire():
+    fx = YieldOnCostFxProvenance(purpose="income", requested_date=date(2026, 3, 2), rate_date=date(2026, 2, 27), from_currency="USD", to_currency="EUR", days_back=3)
+    provenance = YieldOnCostProvenance(
+        window_start=date(2025, 3, 3),
+        window_end=date(2026, 3, 2),
+        first_pair_transaction_date=date(2024, 1, 2),
+        gross_income_transaction_count=4,
+        gross_income_per_unit=Currency(code="EUR", amount=Decimal("1.5")),
+        net_zero=False,
+        fx=[fx],
+    )
+
+    wire = provenance.model_dump(mode="json")
+
+    assert not {"gross_income_transaction_count", "net_zero"} & set(wire), wire
+    assert "requested_date" not in wire["fx"][0]
+    assert (wire["fx"][0]["rate_date"], wire["gross_income_per_unit"]) == ("2026-02-27", {"code": "EUR", "amount": "1.5"})
+    assert (provenance.gross_income_transaction_count, provenance.net_zero, provenance.fx[0].requested_date) == (4, False, date(2026, 3, 2))

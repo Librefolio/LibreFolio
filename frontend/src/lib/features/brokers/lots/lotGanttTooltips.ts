@@ -13,9 +13,11 @@ import {formatPercent} from '$lib/utils/core/formatPercent';
 import {translateOr} from '$lib/utils/core/translateOr';
 import {formatCompactCurrencyAmountPlain, formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {maskableQuantity, shouldMaskAmount} from '$lib/utils/privacy/maskable';
-import {floatDecimalText, isUnknownOrNonZero, lotNameLabel, type LotTranslate} from './lotChartShared';
-import {firstPresentUnknown, formatQuantity, ganttMarkerTooltipBlocks, lotQuantityLine, markerTooltipHtml, parseUnknownNumber, safeUnknownString, signedColorField} from './lotGanttChartHelpers';
+import {isUnknownOrNonZero, lotNameLabel, type LotTranslate} from './lotChartShared';
+import {floatDecimalText} from '$lib/utils/core/formatFixed';
+import {firstPresentUnknown, ganttMarkerTooltipBlocks, lotQuantityLine, markerTooltipHtml, parseUnknownNumber, safeUnknownString, signedColorField} from './lotGanttChartHelpers';
 import type {EventMarkerDatum, LotModel, RenderedLane, RenderedSegment, SegmentModel} from './lotGanttData';
+import {formatLotQuantity} from './unifiedLotsTableHelpers';
 
 /** What a tooltip reads of the chart at the moment it is shown. */
 export interface LotGanttTooltipView {
@@ -94,8 +96,8 @@ export function buildSegmentTooltip(meta: RenderedSegment, themeDark: boolean, v
     const quantityLine = lotQuantityLine(t, {
         closed: isClosedLot,
         open: openQuantity,
-        openText: maskableQuantity(formatQuantity(openQuantity)),
-        originalText: maskableQuantity(formatQuantity(originalQuantity)),
+        openText: maskableQuantity(formatLotQuantity(openQuantity, 'detail')),
+        originalText: maskableQuantity(formatLotQuantity(originalQuantity, 'detail')),
         masked: shouldMaskAmount(),
     });
     const closeDate = isClosedLot ? (latestLotEndDate(meta.lotId, segmentModelsByLot) ?? meta.endDate) : null;
@@ -152,7 +154,7 @@ export function markerTooltipBlocks(meta: EventMarkerDatum['meta'], view: LotGan
         t: (key) => translateOr(t, key, MARKER_TEXT_FALLBACKS[key] ?? key.split('.').at(-1) ?? key),
         brokerName,
         formatDate: (value: string) => formatAxisDate(undefined, value, true),
-        formatQuantity: (value) => formatQuantity(value),
+        formatQuantity: (value) => formatLotQuantity(value, 'detail'),
         maskQuantity: maskableQuantity,
     });
 }

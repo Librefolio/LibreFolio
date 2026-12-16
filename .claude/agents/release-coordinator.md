@@ -272,7 +272,14 @@ at load 78 failed five green tests with 30 s `ReadTimeout`s that passed alone.
     touched;
   - reds go to the lane that owns the files, with the log lines; their fixes ride the next train. A lot that blocks the
     train is taken out, and the rest goes in;
-  - a child still takes the lock for an E2E it needs to develop or debug, and for mockup photos.
+  - a child still takes the lock only for the exceptions of `coordinated-workstream` («Your checkpoint is light»).
+  - **Lane briefs never ask for per-lot heavy checks** (16/12/2026: briefs that asked for the gate sweep and `front
+    check` per lot, plus lanes running API and E2E suites to be safe, put twelve runs in the heavy queue and the train
+    waited behind them). The lane rule is in `coordinated-workstream` («Your checkpoint is light»): single files
+    outside the lock, the lock only for one server-backed red-then-green, a spec being debugged, mockup photos, or a
+    run you named. When the queue holds lane runs outside those reasons, tell the lanes to stop them.
+  - **The train runs on its own integration branch** (`claude/r15-trainN`, its own worktree, port and data dir), cut
+    from the integration branch and merged into it only when green.
   - every train and every release coverage passes `--log-dir <run folder>_testlog` to `dev.py test`: a red of a
     parallel pass shows only «worker N failed» in the run log, and its test and assertion are in
     `backend-parallel__worker<N>.log` there (skill `testing-backend`, «Reading a red of the parallel pass»).

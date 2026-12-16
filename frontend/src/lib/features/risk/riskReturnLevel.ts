@@ -36,6 +36,10 @@ export interface RiskReturnRow extends AssetSetTableRow {
     /** Against the shared benchmark; only where one applies. */
     beta?: number | null;
     correlation?: number | null;
+    /** CF-6b, against the same benchmark: the difference over the period (points), tracking error and information ratio. */
+    activeReturn?: number | null;
+    trackingError?: number | null;
+    informationRatio?: number | null;
     /**
      * This asset is the benchmark itself (the lab's D371): its beta and correlation are
      * then not blanks but inapplicable, and their dash says so.
@@ -129,6 +133,12 @@ export interface RiskReturnCapabilities {
     ratios?: boolean;
     /** A benchmark applies: beta and correlation per asset. */
     benchmark?: boolean;
+    /**
+     * Each row was measured against that benchmark (CF-6b): the difference, the tracking error and the information
+     * ratio per asset. The lab's only: the portfolio's holdings carry no such figures, so its page states the
+     * portfolio's three under the benchmark picker instead.
+     */
+    relative?: boolean;
 }
 
 /** What the chart leaves out, as shares of the whole. Only a portfolio has a whole. */
