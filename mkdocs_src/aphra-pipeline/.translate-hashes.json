@@ -20100,7 +20100,7 @@
     }
   },
   "user/dashboard/positions/return-chart.en.md": {
-    "md5": "bb84bdbb2f5a02610bae388f465e0167",
+    "md5": "70ad948adc75f2a241195ce1f1114630",
     "langs_done": [
       "es",
       "fr",
@@ -20120,7 +20120,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 276.7,
-        "stamped_at": "2026-12-16T11:26:06.118764+00:00",
+        "stamped_at": "2026-12-16T11:57:05.153412+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -20133,7 +20133,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 339.2,
-        "stamped_at": "2026-12-16T11:26:06.118764+00:00",
+        "stamped_at": "2026-12-16T11:57:05.153412+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -20146,7 +20146,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 466.3,
-        "stamped_at": "2026-12-16T11:26:06.118764+00:00",
+        "stamped_at": "2026-12-16T11:57:05.153412+00:00",
         "stamped_by": "translate-stamp"
       }
     }

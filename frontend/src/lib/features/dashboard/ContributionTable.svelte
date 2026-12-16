@@ -20,6 +20,7 @@
     import {getAssetInfo} from '$lib/stores/reference/assetStore';
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import {makePositionKey} from '$lib/features/dashboard/positionKey';
+    import {watchPointedRow, type PointedPosition} from './rowPointing';
     import BrokerBadgeStack from '$lib/components/ui/display/BrokerBadgeStack.svelte';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
@@ -79,13 +80,6 @@
         onSelectionChange?: (rows: SelectedPosition[]) => void;
         /** The row the user points at, with the mouse or with the keyboard's focus; `null` when on none. The charts below light up its position. */
         onPoint?: (row: PointedPosition | null) => void;
-    }
-
-    /** The row pointed at, as `onPoint` reports it: its chart key (`makePositionKey`), its asset and the name shown. */
-    export interface PointedPosition {
-        key: string;
-        assetId: number;
-        assetName: string;
     }
 
     /** One selected row, as `onSelectionChange` reports it (the same shape as the Portfolio table's). */
@@ -242,57 +236,16 @@
         return `${row.isFullySold ? 'italic' : ''} ${row.assetId === analyzedAssetId ? 'row-analyzed' : ''}`.trim();
     }
 
-    // Pointing (the charts below follow it, as the pie and the map follow the Allocation table): the rows are `DataTable`'s,
-    // so the mouse and the focus are followed from here, on the element around them. A finger points at nothing (a tap
-    // selects, it never leaves a slice lit), and the focus counts only when it shows (the keyboard, not a click).
+    // Pointing: the charts below follow the row under the mouse or under the keyboard's focus (`rowPointing.ts`).
     onMount(() => {
-        const element = tableWrapperEl;
-        if (!element) return;
-        let hovered: DisplayRow | null = null;
-        let focused: DisplayRow | null = null;
-        let sent: string | null = null;
-        const rowUnder = (target: EventTarget | null): DisplayRow | null => {
-            const id = target instanceof Element ? target.closest('tr[data-row-id]')?.getAttribute('data-row-id') : null;
-            return id ? (displayRows.find((row) => row.key === id) ?? null) : null;
+        if (!tableWrapperEl) return;
+        const positionOf = (rowId: string) => {
+            const row = displayRows.find((candidate) => candidate.key === rowId);
+            return row ? {key: positionKeyOf(row), assetId: row.assetId, assetName: row.assetName} : null;
         };
-        const publish = () => {
-            const row = hovered ?? focused;
-            const key = row ? positionKeyOf(row) : null;
-            if (key === sent) return;
-            sent = key;
-            onPoint?.(row && key ? {key, assetId: row.assetId, assetName: row.assetName} : null);
-        };
-        const over = (event: PointerEvent) => {
-            if (event.pointerType !== 'mouse') return;
-            hovered = rowUnder(event.target);
-            publish();
-        };
-        const leave = () => {
-            hovered = null;
-            publish();
-        };
-        const focusIn = (event: FocusEvent) => {
-            focused = event.target instanceof Element && event.target.matches(':focus-visible') ? rowUnder(event.target) : null;
-            publish();
-        };
-        const focusOut = () => {
-            focused = null;
-            publish();
-        };
-        element.addEventListener('pointerover', over);
-        element.addEventListener('pointerleave', leave);
-        element.addEventListener('focusin', focusIn);
-        element.addEventListener('focusout', focusOut);
-        return () => {
-            element.removeEventListener('pointerover', over);
-            element.removeEventListener('pointerleave', leave);
-            element.removeEventListener('focusin', focusIn);
-            element.removeEventListener('focusout', focusOut);
-            // The table goes (another view): nothing is pointed any more.
-            hovered = focused = null;
-            publish();
-        };
+        return watchPointedRow(tableWrapperEl, positionOf, (position) => onPoint?.(position));
     });
+
     // Row selection (FB-12): the table's row ids are `pos-<broker>-<asset>`, the chart's keys `makePositionKey(asset, broker)`.
     // `appliedKeys` is what the table holds; `syncingSelection` mutes the callback while the parent's keys are pushed in.
     // Both are plain variables on purpose: the sync effect must not re-run because of them.

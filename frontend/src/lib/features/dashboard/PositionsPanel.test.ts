@@ -953,4 +953,29 @@ describe('PositionsPanel — the performance table points at its chart', () => {
         await waitFor(() => expect(chartRoot()).toHaveAttribute('data-state', 'ready'));
         expect(litLine()).toBeNull();
     });
+
+    it('the Holdings table does the same: its ticked row lights its line', async () => {
+        const overrides = {onRequestPositionsSeries: vi.fn()};
+        const view = await mountPanel(overrides);
+        await fireEvent.click(checkbox('22-1'));
+        await view.rerender(
+            panelProps({
+                ...overrides,
+                positionsSeries: response(
+                    seriesFor(22, 1, [
+                        ['0', '0'],
+                        ['90', '0.1'],
+                        ['-45', '-0.05'],
+                    ]),
+                ),
+            }),
+        );
+        await waitFor(() => expect(chartRoot()).toHaveAttribute('data-line-count', '2'));
+
+        const cell = (key: string) => document.querySelector<HTMLElement>(`tbody tr[data-row-id="${key}"] td`)!;
+        await fireEvent.pointerOver(cell('22-1'), {pointerType: 'mouse'});
+        await waitFor(() => expect(litLine()).toBe('22-1'));
+        await fireEvent.pointerOver(cell('11-1'), {pointerType: 'mouse'});
+        await waitFor(() => expect(litLine()).toBeNull());
+    });
 });

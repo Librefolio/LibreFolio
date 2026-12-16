@@ -38,7 +38,7 @@ Beside the chart sits the allocation by asset, today's pie and its history; its 
   the colour: the first line is solid, the other dashed. In [Global](index.md#global-or-broker) the asset has one
   line.
 - **The box that follows the cursor** lists every drawn line on that day.
-- **Point at a row** of the table in the **Period** view, with the mouse or with the Tab key: its slice lights up
+- **Point at a row** of the table, in either view, with the mouse or with the Tab key: its slice lights up
   in the pie and, if its line is drawn, the line stands out while the others fade.
 
 ??? info "📐 Why the portfolio line can differ from the positions"
