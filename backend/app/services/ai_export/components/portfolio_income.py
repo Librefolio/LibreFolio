@@ -245,7 +245,8 @@ class IncomeTimelineSummary(StrictModel):
     Dashboard's ``period_income`` rule), present for ``COMPLETE`` and ``PARTIAL``;
     an income with no rate stays out of it, its pair in ``missing_fx_pairs`` and
     its row listed in its own currency. ``UNAVAILABLE`` (nothing converted) has no
-    total: never a zero standing for an unknown.
+    total: never a zero standing for an unknown. No income in the period
+    (``EMPTY``) is a known zero: the total is 0 (EX, DEC-7).
     """
 
     target_currency: CurrencyCode
@@ -547,7 +548,8 @@ def _build_summary(
     status = _conversion_status(records, conversions)
     income_cash = _income_native_cash(records, conversions, target_currency)
     target_total: Currency | None = None
-    if records and status is not ConversionStatus.UNAVAILABLE:
+    if status is not ConversionStatus.UNAVAILABLE:
+        # No records → COMPLETE and an empty sum: the known zero of a period without income.
         signed = income_cash.flows().signed_by_type
         target_total = Currency(code=target_currency, amount=sum((signed.get(kind, Decimal("0")) for kind in INCOME_TYPES), Decimal("0")))
     dates = [record.date for record in records]
