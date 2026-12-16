@@ -40,6 +40,7 @@
     import {fxRoutesOfPair} from '$lib/features/fx/fxRoutes';
     import {currentLanguage} from '$lib/stores/app/language';
     import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
+    import {createPairSlug} from '$lib/utils/fx/pairSlug';
 
     // =========================================================================
     // Props (Svelte 5)
@@ -183,7 +184,7 @@
         if (editMode || !baseCurrency || !quoteCurrency || baseCurrency === quoteCurrency) return false;
         const base = baseCurrency.toUpperCase();
         const quote = quoteCurrency.toUpperCase();
-        const slug = base < quote ? `${base}-${quote}` : `${quote}-${base}`;
+        const slug = createPairSlug(base, quote);
         return getConfiguredPairSlugs().has(slug);
     });
 

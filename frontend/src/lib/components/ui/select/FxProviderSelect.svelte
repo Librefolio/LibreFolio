@@ -39,6 +39,7 @@
     import Button from '$lib/components/ui/button/Button.svelte';
     import {pressable} from '$lib/components/ui/button/pressable.svelte';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
+    import {joinPairCodes} from '$lib/utils/fx/pairSlug';
 
     /** A provider note's level (`warning_level`): a data limit that can mislead, or a fact worth knowing. */
     type NoteLevel = 'info' | 'warning';
@@ -212,7 +213,7 @@
     function countConfiguredLegs(route: RouteOption): number {
         let count = 0;
         for (const step of route.chainSteps) {
-            const slug = [step.from, step.to].sort().join('-');
+            const slug = joinPairCodes([step.from, step.to]);
             if (configuredSet.has(slug)) count++;
         }
         return count;

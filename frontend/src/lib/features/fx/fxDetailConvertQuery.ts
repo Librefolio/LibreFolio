@@ -12,6 +12,7 @@
 import type {z} from 'zod';
 import {schemas} from '$lib/api';
 import {backendSignalSchemas} from '$lib/features/signals/backendTypes';
+import {isRecord} from '$lib/utils/core/guards';
 
 type FxConvertResponse = z.infer<typeof schemas.FXConvertResponse>;
 type FxSignalGroup = NonNullable<FxConvertResponse['signal_results']>[number];
@@ -20,10 +21,6 @@ type FxSignalGroup = NonNullable<FxConvertResponse['signal_results']>[number];
 export type FxConvertAnswer = Omit<FxConvertResponse, 'signal_results'> & {
     signal_results: Array<Omit<FxSignalGroup, 'signals'> & {signals: unknown[]}>;
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 /**
  * The answer of the bulk conversion, with signal isolation.

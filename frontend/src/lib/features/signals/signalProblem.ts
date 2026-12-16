@@ -3,6 +3,7 @@ import type {FxIssueLike} from './fxIssue';
 import type {BackendSignalResult} from './backendTypes';
 import type {SignalInstanceResult, SignalInstanceStatus} from './resultMapper';
 import {finiteNumber} from '$lib/utils/core/finiteNumber';
+import {isRecord} from '$lib/utils/core/guards';
 
 const INPUT_FIELDS: SignalInputField[] = ['open', 'high', 'low', 'close', 'volume'];
 
@@ -70,10 +71,6 @@ export function getSignalProblemSeverity(problem: SignalProblem): SignalProblemS
     const maximumMissingRun = problem.maxConsecutiveMissingPoints ?? (problem.missingPoints !== null && problem.missingPoints <= 7 ? problem.missingPoints : null);
     if (maximumMissingRun === null) return 'warning';
     return problem.coverageRatio <= 0.95 || maximumMissingRun > 7 ? 'warning' : 'notice';
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function firstRecord(value: unknown): Record<string, unknown> | null {

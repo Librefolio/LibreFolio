@@ -1,3 +1,5 @@
+import {isFiniteNumber} from './guards';
+
 /**
  * finiteNumber — narrow an unknown to a *finite* number, else null.
  *
@@ -18,5 +20,5 @@
  * cases each was written to handle.
  */
 export function finiteNumber(value: unknown): number | null {
-    return typeof value === 'number' && Number.isFinite(value) ? value : null;
+    return isFiniteNumber(value) ? value : null;
 }

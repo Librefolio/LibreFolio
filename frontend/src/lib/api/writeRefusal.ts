@@ -10,6 +10,7 @@
  */
 import {bulkRefusalMessage} from './bulkRefusal';
 import {extractErrorMessage} from '$lib/utils/trySave';
+import {asRecord, isFiniteNumber} from '$lib/utils/core/guards';
 
 type Translate = (key: string, options?: {values?: Record<string, string | number>}) => string;
 type DateLabel = (iso: string) => string;
@@ -27,14 +28,6 @@ export interface Rejection {
 const SHOWN = 5;
 
 const iso: DateLabel = (value) => value;
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-}
-
-function finite(value: unknown): value is number {
-    return typeof value === 'number' && Number.isFinite(value);
-}
 
 function texts(value: unknown): string[] {
     return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
@@ -79,13 +72,13 @@ export function writeRefusalMessage(error: unknown, t: Translate, dateLabel: Dat
     const {code, count} = detail;
     if (response.status === 422 && code === 'bulk_too_many_items') {
         const {max_items: maxItems, items} = detail;
-        return finite(maxItems) && maxItems > 0 && finite(items) ? t('common.writeRefusal.tooManyItems', {values: {max: maxItems, count: items}}) : null;
+        return isFiniteNumber(maxItems) && maxItems > 0 && isFiniteNumber(items) ? t('common.writeRefusal.tooManyItems', {values: {max: maxItems, count: items}}) : null;
     }
     if (response.status === 422 && code === 'bulk_too_many_days') return bulkRefusalMessage(error, t);
     if (response.status === 422 && code === 'date_out_of_range') {
         const params = asRecord(detail.params);
         const dates = outOfRangeDates(detail.items);
-        if (!finite(count) || typeof params?.max !== 'string' || dates.length === 0) return null;
+        if (!isFiniteNumber(count) || typeof params?.max !== 'string' || dates.length === 0) return null;
         return t('common.writeRefusal.dateOutOfRange', {values: {count, max: dateLabel(params.max), dates: listed(dates.map(dateLabel), count, t)}});
     }
     if (response.status === 422 && code === 'price_currency_mismatch') {
@@ -93,7 +86,7 @@ export function writeRefusalMessage(error: unknown, t: Translate, dateLabel: Dat
         const expected = items[0]?.expected;
         const found = [...new Set(items.flatMap((item) => texts(item.found)))];
         const dates = items.flatMap((item) => texts(item.dates));
-        if (!finite(count) || typeof expected !== 'string' || dates.length === 0) return null;
+        if (!isFiniteNumber(count) || typeof expected !== 'string' || dates.length === 0) return null;
         return t('common.writeRefusal.currencyMismatch', {values: {count, expected, found: found.join(', '), dates: listed(dates.map(dateLabel), count, t)}});
     }
     if (response.status === 400 && code === 'fx_rates_refused') return rejectedMessage(rejectionsOf(detail.rejected), t, dateLabel);

@@ -22,6 +22,7 @@ import {getClientSessionUserId, registerClientSessionReset} from '$lib/stores/ap
 import {isFallbackUserSettings, userSettings} from '$lib/stores/app/settings';
 import {effectiveUiPreference, ownUiPreference} from '$lib/stores/app/uiPreferences';
 import type {UserSettings} from '$lib/types';
+import {isRecord} from '$lib/utils/core/guards';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Types
@@ -128,10 +129,6 @@ interface PersistedChartSettings {
 
 function getStorageKey(): string {
     return `lf_${getClientSessionUserId() ?? 'anon'}_${STORAGE_BASE_KEY}`;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isSignalConfig(value: unknown): value is SignalConfig {

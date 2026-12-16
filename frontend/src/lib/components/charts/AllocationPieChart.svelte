@@ -33,6 +33,7 @@
   - Asset Detail Page (metadata section, sector distribution)
 -->
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {onMount, tick} from 'svelte';
     import * as echarts from 'echarts';
@@ -341,7 +342,7 @@
                 displayName = entry.name;
             } else if (mode === 'sector') {
                 const i18nKey = `sectors.${sectorI18nKey(entry.name)}`;
-                const translated = tr(i18nKey) !== i18nKey ? tr(i18nKey) : entry.name.replace(/_/g, ' ');
+                const translated = translateOr(tr, i18nKey, entry.name.replace(/_/g, ' '));
                 const emoji = getSectorEmoji(entry.name);
                 displayName = emoji ? `${emoji} ${translated}` : translated;
             } else {
@@ -349,8 +350,7 @@
                 // singular "asset.types.X" key does not exist, so this translation was
                 // silently failing and falling back to the raw untranslated type string.
                 const typeKey = `assets.types.${entry.name.toUpperCase()}`;
-                const translated = tr(typeKey);
-                displayName = translated !== typeKey ? translated : entry.name;
+                displayName = translateOr(tr, typeKey, entry.name);
             }
             return {name: displayName, value: entry.value, amount: entry.amount, rawName: entry.name, assetId: entry.id ?? null, iconUrl: entry.iconUrl ?? null, assetType: entry.assetType ?? null};
         });
@@ -397,8 +397,7 @@
 
         const typeLabel = (key: string) => {
             const i18nKey = `assets.types.${key.toUpperCase()}`;
-            const translated = tr(i18nKey);
-            return translated !== i18nKey ? translated : key;
+            return translateOr(tr, i18nKey, key);
         };
         // Percentages arrive with two decimals; a family's sum must not surface as
         // 3.5299999%, and a member and its family are always shown at the same precision.
@@ -656,8 +655,7 @@
                 let parentLine = '';
                 if (showParent && primaryKey) {
                     const parentI18nKey = `assets.types.${primaryKey}`;
-                    const parentTranslated = tr(parentI18nKey);
-                    const parentLabel = parentTranslated !== parentI18nKey ? parentTranslated : primaryKey;
+                    const parentLabel = translateOr(tr, parentI18nKey, primaryKey);
                     // Same precision as the member's own figure: two decimals beside one read
                     // as two different quantities (review of R12, 24/09/2026).
                     const parentTotal: number | null = params.data?.primaryTotal ?? null;

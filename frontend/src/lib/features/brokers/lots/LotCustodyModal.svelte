@@ -1,4 +1,5 @@
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
     import {_} from '$lib/i18n';
     import {assetStoreVersion, getAssetInfo} from '$lib/stores/reference/assetStore';
     import {schemas} from '$lib/api';
@@ -140,22 +141,19 @@
 
     function stateLabel(state: string): string {
         const key = `brokers.lots.modal.state.${state.toLowerCase()}`;
-        const translated = $_(key);
-        return translated === key ? state.replaceAll('_', ' ') : translated;
+        return translateOr($_, key, state.replaceAll('_', ' '));
     }
 
     function directionLabel(direction: 'LONG' | 'SHORT' | null | undefined): string {
         if (direction == null) return '—';
         const key = `brokers.lots.modal.direction.${direction.toLowerCase()}`;
-        const translated = $_(key);
-        return translated === key ? direction : translated;
+        return translateOr($_, key, direction);
     }
 
     /** The label of an event's kind; a transfer leg read at the scope's edge gets its transfer label (J-48). */
     function eventKindLabel(kind: LotTimelineEventSchema['kind'] | 'TRANSFER_IN' | 'TRANSFER_OUT'): string {
         const key = `brokers.lots.modal.event.${kind}`;
-        const translated = $_(key);
-        return translated === key ? kind.replaceAll('_', ' ') : translated;
+        return translateOr($_, key, kind.replaceAll('_', ' '));
     }
 
     function eventQuantityText(event: LotTimelineEventSchema): string {
