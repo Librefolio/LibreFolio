@@ -203,6 +203,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - `PortfolioHolding` (informe de la cartera): `valuation_reference_date`, `valuation_reference_unit_price`, `valuation_split_adjusted`, `missing_fx_pair` y `price_change_1d` ya no existen.
 - `PortfolioReportMetadata` (informe de la cartera): `requested_date_from`, `requested_date_to`, `allocation_dimensions`, `group_by` e `included_features` ya no existen.
 - Procedencia del Yield on Cost (informe de la cartera): `YieldOnCostProvenance.gross_income_transaction_count`, `YieldOnCostProvenance.net_zero` y `YieldOnCostFxProvenance.requested_date` ya no existen.
+- `GET /api/v1/ai-export/catalog` ya no devuelve `applicability_code` en las entradas de los conjuntos de datos y de los análisis.
+- `POST /api/v1/ai-export/snapshot` ya no devuelve `stats` (`dataset_count`, `section_count`, `serialized_characters`, `serialized_bytes`, `estimated_tokens`, `token_estimation_method`), ni `meta.warmup_policy` y `meta.earliest_calculation_date`.
 
 ## [1.4.0] - 2026-12-14
 

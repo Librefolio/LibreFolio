@@ -203,6 +203,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `PortfolioHolding` (portfolio report): `valuation_reference_date`, `valuation_reference_unit_price`, `valuation_split_adjusted`, `missing_fx_pair` and `price_change_1d` are gone.
 - `PortfolioReportMetadata` (portfolio report): `requested_date_from`, `requested_date_to`, `allocation_dimensions`, `group_by` and `included_features` are gone.
 - Yield on Cost provenance (portfolio report): `YieldOnCostProvenance.gross_income_transaction_count`, `YieldOnCostProvenance.net_zero` and `YieldOnCostFxProvenance.requested_date` are gone.
+- `GET /api/v1/ai-export/catalog` no longer returns `applicability_code` in its dataset and analysis entries.
+- `POST /api/v1/ai-export/snapshot` no longer returns `stats` (`dataset_count`, `section_count`, `serialized_characters`, `serialized_bytes`, `estimated_tokens`, `token_estimation_method`), nor `meta.warmup_policy` and `meta.earliest_calculation_date`.
 
 ## [1.4.0] - 2026-12-14
 
