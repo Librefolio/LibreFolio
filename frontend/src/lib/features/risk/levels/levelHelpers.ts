@@ -12,6 +12,8 @@ import {singleValue} from '$lib/features/risk/riskTypes';
 import {DAILY_VAR_INSTANCE, MONTHLY_VAR_INSTANCE, resultByCode, resultByInstance} from '../riskAnalysisHelpers';
 import {errorDisplayCode} from './errorDisplayCode';
 import {warningAssetIds, warningReason, warningSentence, type WarningTranslator} from './warningSentence';
+import {finiteNumber as finite} from '$lib/utils/core/finiteNumber';
+import {recordOrEmpty as record} from '$lib/utils/core/guards';
 
 // Provenance lives in its own module — this file is at its size ceiling and the
 // subject is a separate one — but consumers keep a single door onto the level
@@ -28,15 +30,10 @@ export {errorDisplayCode, RESOURCE_LIMIT_REMEDIES} from './errorDisplayCode';
  * Deliberately not `numberRecord`, which keeps only numeric entries: L1 reads a
  * peak *date* and L2 reads an *array* of items, and both would silently vanish.
  */
-export function record(value: unknown): Record<string, unknown> {
-    if (value === null || typeof value !== 'object' || Array.isArray(value)) return {};
-    return value as Record<string, unknown>;
-}
+export {record};
 
 /** A finite number, or null for anything else — including `NaN` and `Infinity`. */
-export function finite(value: unknown): number | null {
-    return typeof value === 'number' && Number.isFinite(value) ? value : null;
-}
+export {finite};
 
 /**
  * The output of a result that produced one, `ok` or `partial` alike.
