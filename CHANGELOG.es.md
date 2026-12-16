@@ -96,6 +96,11 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - Análisis de lotes: los marcadores de ingresos se leen igual en el gráfico de precios y en el de comparación: un color por tipo (dividendo, interés, recompensa), la fecha con su año y el importe con su signo. El gráfico de custodia nombra un lote con su año y llama «Short» a un lote corto, como los demás gráficos.
 
+#### 🤖 Exportación IA
+
+- Exportación IA: los análisis de bróker, activo y divisas responden primero y proponen preguntas para continuar, como los de cartera.
+- Exportación IA: las tablas de lotes muestran FIFO y LIFO en paralelo; la IA pregunta cuál usan tus normas fiscales.
+
 #### 🖥️ Interfaz y accesibilidad
 
 - El recuadro de eventos en un gráfico lista todos los eventos del día, con el importe por N unidades.
