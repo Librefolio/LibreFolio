@@ -69,6 +69,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/signals/__tests__/loadComparisonData.test.ts",
             "src/lib/features/signals/comparisonLoader.svelte.test.ts",
             "src/lib/features/signals/oneSyncPerAsset.svelte.test.ts",
+            "src/lib/features/signals/detailSignalViews.test.ts",
             "src/lib/components/charts/signalLabel.test.ts",
             "src/lib/features/signals/__tests__/chartPageSignals.test.ts",
             "src/lib/features/signals/__tests__/chartSignalRendering.test.ts",
