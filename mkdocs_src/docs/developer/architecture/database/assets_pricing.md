@@ -33,7 +33,6 @@ erDiagram
         decimal low "nullable"
         decimal close "nullable"
         decimal volume "nullable"
-        decimal adjusted_close "nullable"
         string currency
         string source_plugin_key
     }

@@ -98,6 +98,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🗂️ Files and storage
 
 - The Broker filter on the Files page shows each broker in the same colour as the rest of the app.
+- The price table drops its adjusted close column: no source ever filled it, and nothing read it. The database is updated on its own at the first start.
 
 #### 🐳 Docker, backups and documentation
 
