@@ -8,7 +8,7 @@
     import Button from '$lib/components/ui/button/Button.svelte';
     import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
     import {CHART_ANIMATION_CONFIG, CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
-    import {buildDataZoom} from '$lib/components/charts/chartCoreHelpers';
+    import {buildDataZoom, zoomPercentOf} from '$lib/components/charts/chartCoreHelpers';
     import ResolutionBadge from '$lib/components/charts/ResolutionBadge.svelte';
     import {cascadeResolution, chooseInitialResolution, computeDensity, type ChartResolution} from '$lib/components/charts/timeSeriesAggregation';
     import {attachDataZoomSync, type DataZoomSyncHandle} from '$lib/components/charts/echartsDataZoomSync';
@@ -21,7 +21,7 @@
     import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
     import {attachIncomeMarkers} from './lotIncomeMarkers';
     import {formatAxisNumber as sharedFormatAxisNumber, normalizeZero, resolveBrokerName} from './lotChartShared';
-    import {computeLineBucketCounts as computeLineBucketCountsShared, computeVisibleLogicalRange, marketPriceLine, orderDateBounds, padDateBoundsForBubbles, readZoomPercent, resolveQbqScale, scaleUnitPrice as scaleUnitPriceShared, sortDates} from './lotWacPriceChartHelpers';
+    import {computeLineBucketCounts as computeLineBucketCountsShared, computeVisibleLogicalRange, marketPriceLine, orderDateBounds, padDateBoundsForBubbles, resolveQbqScale, scaleUnitPrice as scaleUnitPriceShared, sortDates} from './lotWacPriceChartHelpers';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {chartNeutrals} from '$lib/theme/chartTheme';
     import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
@@ -274,14 +274,7 @@
     }
 
     function getZoomPercent(): {start: number; end: number} {
-        if (!chartInstance) return {start: 0, end: 100};
-
-        try {
-            const option = chartInstance.getOption() as {dataZoom?: Array<{start?: number; end?: number}>};
-            return readZoomPercent(option.dataZoom?.[0]);
-        } catch (_) {
-            return {start: 0, end: 100};
-        }
+        return zoomPercentOf(chartInstance);
     }
 
     function getVisibleLogicalRangeFromChart(): LogicalRange | null {

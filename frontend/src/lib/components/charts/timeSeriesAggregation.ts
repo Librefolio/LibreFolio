@@ -183,6 +183,17 @@ export function mapDateToBucket(date: string, resolution: ChartResolution): {buc
     };
 }
 
+/** How many buckets of `resolution` the days fall into. */
+export function countBucketsAt(dates: ReadonlyArray<string>, resolution: ChartResolution): number {
+    return new Set(dates.map((date) => mapDateToBucket(date, resolution).bucketEnd)).size;
+}
+
+/** The daily, weekly and monthly buckets of the days, those inside `range` when one is given: what a chart picks its resolution from. */
+export function countDateBuckets(dates: ReadonlyArray<string>, range?: {startDate: string; endDate: string} | null): {dailyCount: number; weeklyCount: number; monthlyCount: number} {
+    const shown = range ? dates.filter((date) => date >= range.startDate && date <= range.endDate) : dates;
+    return {dailyCount: shown.length, weeklyCount: countBucketsAt(shown, 'weekly'), monthlyCount: countBucketsAt(shown, 'monthly')};
+}
+
 /**
  * Aggregate line-like series with end-of-period semantics.
  * Daily path returns original array by reference.

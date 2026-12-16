@@ -24,6 +24,8 @@ import {
     selectSignalRepresentative,
     type BucketMeta,
     type ChartResolution,
+    countBucketsAt,
+    countDateBuckets,
 } from '../timeSeriesAggregation';
 
 type BucketedPoint = LineDataPoint & BucketMeta;
@@ -976,5 +978,23 @@ describe('timeSeriesAggregation', () => {
 
     it('bucketEventMarkers returns empty map for empty input', () => {
         expect(bucketEventMarkers([], 'monthly').size).toBe(0);
+    });
+});
+
+describe('countDateBuckets / countBucketsAt', () => {
+    // Monday 29 January to Monday 5 February 2024: two weeks, two months, one year.
+    const days = ['2024-01-29', '2024-01-31', '2024-02-01', '2024-02-05'];
+
+    it('counts the days and the weekly and monthly buckets they fall into', () => {
+        expect(countDateBuckets(days)).toEqual({dailyCount: 4, weeklyCount: 2, monthlyCount: 2});
+        expect(countBucketsAt(days, 'yearly')).toBe(1);
+    });
+
+    it('counts only the days inside a range, both ends included', () => {
+        expect(countDateBuckets(days, {startDate: '2024-02-01', endDate: '2024-02-05'})).toEqual({dailyCount: 2, weeklyCount: 2, monthlyCount: 1});
+    });
+
+    it('counts nothing for no day', () => {
+        expect(countDateBuckets([], null)).toEqual({dailyCount: 0, weeklyCount: 0, monthlyCount: 0});
     });
 });

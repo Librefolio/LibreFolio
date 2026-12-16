@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs';
 import * as echarts from 'echarts';
+import type {ECharts} from 'echarts';
 import {afterEach, describe, expect, expectTypeOf, it, vi} from 'vitest';
 
 // The Y-axis labels follow the interface locale (M-18, last block): the UI language regionalised by
@@ -17,7 +18,7 @@ import {CHART_GAIN_LOSS, chartNeutrals, GROWTH_SERIES} from '$lib/theme/chartThe
 import {themed} from '$lib/theme/themePair';
 import {formatFixed} from '$lib/utils/core/formatFixed';
 import {formatPercent} from '$lib/utils/core/formatPercent';
-import {INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG, assignOverlaySignalAxes, buildOverlaySignalSeries, buildPriceYAxis, buildSecondaryYAxes, collectConfigurableSecondaryAxes, computeRightMargin, getChartColors, secondaryAxisSettingsKey} from './chartCoreHelpers';
+import {INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG, assignOverlaySignalAxes, buildOverlaySignalSeries, buildPriceYAxis, buildSecondaryYAxes, collectConfigurableSecondaryAxes, computeRightMargin, getChartColors, secondaryAxisSettingsKey, readZoomPercent, zoomPercentOf} from './chartCoreHelpers';
 import type {ConfigurableAxisDescriptor} from './chartCoreHelpers';
 import {exchangeRateAxisLabel, percentageAxisLabel, priceAxisLabel, secondaryAxisLabel, type AxisLabelTranslator} from './axisLabelHelpers';
 import {CHART_SET_OPTION_OPTS} from './echartsAnimationConfig';
@@ -6007,5 +6008,38 @@ describe('ECharts time-axis dataZoom: a percent is a position in time (plan 52, 
         } finally {
             chart.dispose();
         }
+    });
+});
+
+describe('readZoomPercent', () => {
+    it('defaults a missing window to the full 0..100', () => {
+        expect(readZoomPercent(undefined)).toEqual({start: 0, end: 100});
+        expect(readZoomPercent({})).toEqual({start: 0, end: 100});
+    });
+
+    it('reads numeric start/end and clamps them into range', () => {
+        expect(readZoomPercent({start: 25, end: 75})).toEqual({start: 25, end: 75});
+        expect(readZoomPercent({start: -10, end: 150})).toEqual({start: 0, end: 100});
+    });
+
+    it('ignores non-number fields', () => {
+        expect(readZoomPercent({start: 'x' as unknown as number, end: 40})).toEqual({start: 0, end: 40});
+    });
+});
+
+describe('zoomPercentOf', () => {
+    const chartWith = (dataZoom: unknown) => ({getOption: () => ({dataZoom})}) as unknown as ECharts;
+
+    it('reads the first dataZoom of a chart', () => {
+        expect(zoomPercentOf(chartWith([{start: 25, end: 75}]))).toEqual({start: 25, end: 75});
+    });
+
+    it('answers the whole axis with no chart, no dataZoom or a chart that throws', () => {
+        const disposed = {
+            getOption: () => {
+                throw new Error('disposed');
+            },
+        } as unknown as ECharts;
+        for (const chart of [null, undefined, chartWith(undefined), disposed]) expect(zoomPercentOf(chart)).toEqual({start: 0, end: 100});
     });
 });
