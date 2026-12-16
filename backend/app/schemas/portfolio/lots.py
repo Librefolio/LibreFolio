@@ -237,7 +237,8 @@ class LotValueHistoryPoint(StepSpan):
     income: Optional[SafeDecimal] = Field(default=Decimal("0"), description="Cumulative asset-linked income (dividends+interest) allocated to this lot up to date, in target_currency; None from the date of an income pool without a rate.")
     allocated_fees: Optional[SafeDecimal] = Field(default=Decimal("0"), description="Cumulative FEE allocated to this lot up to date, in target_currency (positive magnitude); None from the date of a FEE pool that cannot be valued.")
     allocated_taxes: Optional[SafeDecimal] = Field(default=Decimal("0"), description="Cumulative TAX allocated to this lot up to date, in target_currency (positive magnitude); None from the date of a TAX pool that cannot be valued.")
-    net_pnl: Optional[SafeDecimal] = Field(default=Decimal("0"), description="pnl - allocated_fees - allocated_taxes up to date, in target_currency; None when fees or taxes are unknown.")
+    # CF-5b: the fields marked `exclude=True` stay on the model for the backend and the AI Export; no client reads them, so the answers leave them out.
+    net_pnl: Optional[SafeDecimal] = Field(default=Decimal("0"), description="pnl - allocated_fees - allocated_taxes up to date, in target_currency; None when fees or taxes are unknown.", exclude=True)
 
 
 class LotReturnHistoryPoint(StepSpan):
@@ -249,7 +250,8 @@ class LotReturnHistoryPoint(StepSpan):
         description="(OpenValue(t)+Proceeds(t)+Income(t))/OriginalCost - 1. Includes asset-linked income. Computable when original_cost != 0.",
     )
     relative_return: Optional[SafeDecimal] = Field(None, description="None when reference price is unavailable or zero.")
-    reference_price_source: Optional[ReferencePriceSource] = Field(None, description="Reference price resolution echoed for chart/tooltips.")
+    # CF-5b: the fields marked `exclude=True` stay on the model for the backend and the AI Export; no client reads them, so the answers leave them out.
+    reference_price_source: Optional[ReferencePriceSource] = Field(None, description="Reference price resolution echoed for chart/tooltips.", exclude=True)
     income: Optional[SafeDecimal] = Field(default=Decimal("0"), description="Cumulative asset-linked income allocated to this lot up to date, in target_currency; None from the date of an income pool without a rate.")
     net_total_return: Optional[SafeDecimal] = Field(None, description="(total_value + income - allocated_fees - allocated_taxes)/original_cost - 1, when original_cost != 0.")
 
@@ -402,12 +404,13 @@ class LotsAnalysisMetadata(StrictModel):
     selected_lot_ids: Optional[List[int]] = None
     requested_analyses: List[LotAnalysisType]
     matching_methods: List[LotMatchingMethod] = Field(default_factory=lambda: [LotMatchingMethod.FIFO], description="The matching methods computed, in the order asked: the keys of methods.")
-    reward_allocation: RewardAllocation = Field(RewardAllocation.OWN_LOT, description="Where the REWARD units went in this answer: OWN_LOT or MERGED.")
-    requested_date_from: Optional[date_type] = None
-    requested_date_to: Optional[date_type] = None
+    # CF-5b: the fields marked `exclude=True` stay on the model for the backend and the AI Export; no client reads them, so the answers leave them out.
+    reward_allocation: RewardAllocation = Field(RewardAllocation.OWN_LOT, description="Where the REWARD units went in this answer: OWN_LOT or MERGED.", exclude=True)
+    requested_date_from: Optional[date_type] = Field(None, exclude=True)
+    requested_date_to: Optional[date_type] = Field(None, exclude=True)
     computed_date_from: Optional[date_type] = None
     computed_date_to: Optional[date_type] = None
-    generated_at: date_type
+    generated_at: date_type = Field(..., exclude=True)
 
 
 class LotsAnalysisCommon(StrictModel):
@@ -459,13 +462,15 @@ class LotsMethodAnalysis(StrictModel):
         None,
         description="INCOME_EVENTS payload — asset-linked DIVIDEND/INTEREST allocated to LONG lots, for chart markers.",
     )
+    # CF-5b: the fields marked `exclude=True` stay on the model for the backend and the AI Export; no client reads them, so the answers leave them out.
     economic_allocation_groups: Optional[List[EconomicAllocationGroupSchema]] = Field(
         None,
         description="Inline one-shot economic audit (FEE/TAX/income pooling + allocations). Present with LOT_SUMMARY.",
+        exclude=True,
     )
-    asset_orphan_income: Optional[SafeDecimal] = Field(default=Decimal("0"), description="Income with no eligible lot, in target_currency; None when an orphan income pool has no rate.")
-    asset_orphan_fees: Optional[SafeDecimal] = Field(default=Decimal("0"), description="FEE with no eligible lot, in target_currency; None when an orphan FEE pool has no rate.")
-    asset_orphan_taxes: Optional[SafeDecimal] = Field(default=Decimal("0"), description="TAX with no eligible lot, in target_currency; None when an orphan TAX pool has no rate.")
+    asset_orphan_income: Optional[SafeDecimal] = Field(default=Decimal("0"), description="Income with no eligible lot, in target_currency; None when an orphan income pool has no rate.", exclude=True)
+    asset_orphan_fees: Optional[SafeDecimal] = Field(default=Decimal("0"), description="FEE with no eligible lot, in target_currency; None when an orphan FEE pool has no rate.", exclude=True)
+    asset_orphan_taxes: Optional[SafeDecimal] = Field(default=Decimal("0"), description="TAX with no eligible lot, in target_currency; None when an orphan TAX pool has no rate.", exclude=True)
 
 
 class LotsAnalysisResponse(LotsAnalysisCommon, LotsMethodAnalysis):
