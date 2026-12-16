@@ -104,8 +104,7 @@
         currency?: string;
         /**
          * 'type' mode: the families' figures (`allocation_by_type_family`), read by the inner ring and by a member's family
-         * line. A family the list does not name shows «—». A caller whose answer carries no family list leaves this out,
-         * and the pie sums the members.
+         * line. A family the list does not name shows «—»; the pie never sums the members.
          */
         families?: AllocationFamily[];
         /** A slice the caller points at, by what it is: the entry's `name` as sent and, in 'asset' mode, its id. */
@@ -405,13 +404,11 @@
         // 3.5299999%, and a member and its family are always shown at the same precision.
         const roundedPercent = (value: number) => Math.round(value * 100) / 100;
         // The families are keyed without case, as the rings file them: the backend writes `Liquidity`, the arc `LIQUIDITY`.
-        const familyByKey = families && new Map(families.map((family) => [family.name.toUpperCase(), family]));
-        const familyFigures =
-            familyByKey &&
-            ((primary: string) => {
-                const family = familyByKey.get(primary.toUpperCase());
-                return {share: family?.value ?? null, amount: family?.amount ?? null};
-            });
+        const familyByKey = new Map((families ?? []).map((family) => [family.name.toUpperCase(), family]));
+        const familyFigures = (primary: string) => {
+            const family = familyByKey.get(primary.toUpperCase());
+            return {share: family?.value ?? null, amount: family?.amount ?? null};
+        };
         const ringData = rings
             ? buildAllocationRingData(layout!, {
                   familyFigures,

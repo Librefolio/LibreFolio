@@ -404,7 +404,7 @@ function sumOf(arcs: readonly DrawnArc[]): number {
 
 describe("AllocationPieChart — the pie's families are K's (assetTypeFamily)", () => {
     it('draws real-estate crowdfunding inside the Crowdfund family: one inner arc with the sum, both members on the outer ring, and a legend entry that hides both', async () => {
-        const drawn = await drawPie(CROWDFUND_CASE);
+        const drawn = await drawPie(CROWDFUND_CASE, 'type', CROWDFUND_FAMILIES);
 
         // The family the reader sees it in — first, because it is the reason for everything below.
         expect(sliceOf(drawn, 'CROWDFUND_REAL_ESTATE').primaryKey, 'CROWDFUND_REAL_ESTATE is drawn as a family of its own, apart from the crowdfunding K files it under').toBe('CROWDFUND');
@@ -943,7 +943,7 @@ describe('AllocationPieChart — redrawn in the interface language (M-18)', {tim
         // member of a split family, and the outer ring's caption. The English UI is the control: today's
         // text, which is also the trimmed text of the rule.
         await switchLanguage(lang);
-        const drawn = await drawPie(CROWDFUND_CASE);
+        const drawn = await drawPie(CROWDFUND_CASE, 'type', CROWDFUND_FAMILIES);
         // Precondition: the family holding a subtype is split on a second ring, so all three sites are drawn.
         expect(drawn.rings, 'a family holding a subtype is split on a second ring').toBe(true);
         const generic = sliceOf(drawn, 'CROWDFUND');
@@ -1412,6 +1412,11 @@ const named = (rawName: string) => (arc: DrawnArc) => arc.rawName === rawName &&
 const shown = (place: {seriesIndex: number; dataIndex: number}) => [
     {type: 'highlight', ...place},
     {type: 'showTip', ...place},
+];
+/** `CROWDFUND_CASE` by family, as the backend sums it (`allocation_by_type_family`). */
+const CROWDFUND_FAMILIES = [
+    {name: 'CROWDFUND', value: 55.5, amount: 5550},
+    {name: 'BOND', value: 44.5, amount: 4450},
 ];
 const putBack = (place: {seriesIndex: number; dataIndex: number}) => ({type: 'downplay', ...place});
 
