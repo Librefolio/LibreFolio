@@ -121,6 +121,8 @@ current-composition `historical_kpi` and `asset_risk_return` and the on-demand `
   a benchmark row, not the lab's `status === 'ok'`.
 - The portfolio gets a reference row from the KPI and a dot from `asset_risk_return`'s portfolio figures
   (`levels/l3Helpers.ts`), so with no measured benchmark the line runs through the portfolio instead of vanishing.
+- **The line.** Slope and intercept come from the answer that placed the anchor's dot (`capital_market_line_slope`,
+  `metadata.risk_free`): `asset_risk_return` for the portfolio and a held benchmark, `comparison` for one not held.
 - `weight: true` adds the weight column and the dot-size note (`riskReturnLevel.ts`). Widths and visible columns
   persist under `storageKey="risk-l3"`, and the column menu sits in the level's header. Only a click on a column title
   sorts.

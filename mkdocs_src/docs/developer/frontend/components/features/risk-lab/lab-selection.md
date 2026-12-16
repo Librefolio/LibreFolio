@@ -100,7 +100,8 @@ section asks for is the table in [By Level](../../../../backend/risk/architectur
 - **Who reads it.** L1° and L3° read the rate (`AssetSetComparisonLevels.svelte`); correlation and replay keep
   `appliedRiskFreePercent: 0`, since nothing they ask reads a rate and a change would only re-ask them.
 - **Both parameters.** Every analytic that declares the two rate parameters gets the same annual fraction for both (`riskFreeParameters()`,
-  `riskFreeRate.ts`): the Sharpe's rate is the threshold of Sortino, Omega and the semi-deviation.
+  `riskFreeRate.ts`): the Sharpe's rate is the threshold of Sortino, Omega and the semi-deviation. `asset_set_risk_return`, which
+  has no target, takes the rate alone (a target is refused there).
 - **Bad month.** `MONTHLY_VAR_HORIZON_DAYS = 30` calendar days (`riskAnalysisHelpers.ts`). The engine turns them into
   observations at the observed frequency — about 21 on a trading-day calendar, 30 on an every-day one — as explained in
   [Value at Risk](../../../../../financial-theory/technical-analysis/risk-metrics/value-at-risk/order-statistic.md#the-observation-count-is-not-the-history-length).
