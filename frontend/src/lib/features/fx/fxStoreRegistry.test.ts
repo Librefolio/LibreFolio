@@ -100,9 +100,9 @@ describe('ensureFxRangeLoaded', () => {
     it('returns cached data without calling the API when range is fully covered', async () => {
         const store = getFxStore('EUR-USD');
         store.merge([
-            {date: '2024-01-01', rate: 1.1, backwardFillInfo: null},
-            {date: '2024-01-02', rate: 1.2, backwardFillInfo: null},
-            {date: '2024-01-03', rate: 1.3, backwardFillInfo: null},
+            {date: '2024-01-01', rate: 1.1, inverseRate: 0.909090909090909, backwardFillInfo: null},
+            {date: '2024-01-02', rate: 1.2, inverseRate: 0.833333333333333, backwardFillInfo: null},
+            {date: '2024-01-03', rate: 1.3, inverseRate: 0.769230769230769, backwardFillInfo: null},
         ]);
 
         const result = await ensureFxRangeLoaded('EUR-USD', '2024-01-01', '2024-01-03');
@@ -117,6 +117,7 @@ describe('ensureFxRangeLoaded', () => {
         const result = {
             conversion_date: '2024-01-02',
             rate: '0.8',
+            inverse_rate: '1.25',
             backward_fill_info: {
                 actual_rate_date: '2024-01-01',
                 days_back: 1,
@@ -134,12 +135,12 @@ describe('ensureFxRangeLoaded', () => {
             expect(apiResultsToCanonicalFxDataPoints([{...result, rate: '1'}], false)[0].rate).toBe(1);
         });
 
-        it('inverts displayed reverse-orientation rates before caching canonically', () => {
-            expect(apiResultsToCanonicalFxDataPoints([result], true)[0].rate).toBe(1.25);
+        it('swaps displayed reverse-orientation rates before caching canonically (DF-8h-7: the backend’s inverse)', () => {
+            expect(apiResultsToCanonicalFxDataPoints([result], true)[0]).toMatchObject({rate: 1.25, inverseRate: 0.8});
         });
 
         it('keeps a missing reverse-orientation rate missing instead of caching zero', () => {
-            expect(apiResultsToCanonicalFxDataPoints([{...result, rate: null}], true)[0].rate).toBeNull();
+            expect(apiResultsToCanonicalFxDataPoints([{...result, rate: null, inverse_rate: null}], true)[0]).toMatchObject({rate: null, inverseRate: null});
         });
     });
 
@@ -160,6 +161,8 @@ describe('ensureFxRangeLoaded', () => {
                         to_amount: {code: 'GBP', amount: '0.8'},
                         conversion_date: '2024-01-01',
                         rate: '0.8',
+                        // DF-8h-7: the backend's other direction, which the canonical store takes as its rate
+                        inverse_rate: '1.25',
                         backward_fill_info: null,
                     },
                 ],
@@ -223,7 +226,7 @@ describe('ensureFxRangeLoaded', () => {
         });
 
         it('still requests signals when rates are fully cached', async () => {
-            getFxStore('EUR-USD').merge([{date: '2024-01-01', rate: 1.2, backwardFillInfo: null}]);
+            getFxStore('EUR-USD').merge([{date: '2024-01-01', rate: 1.2, inverseRate: 0.833333333333333, backwardFillInfo: null}]);
             mockConvert.mockResolvedValueOnce({
                 success_count: 1,
                 results: [],
@@ -288,7 +291,7 @@ describe('ensureFxRangeLoaded', () => {
         beforeEach(() => answerFromBody());
 
         it('asks the same signals over the same rates once, and gives them back with the rates', async () => {
-            getFxStore('EUR-USD').merge([{date: DAY, rate: 1.2, backwardFillInfo: null}]);
+            getFxStore('EUR-USD').merge([{date: DAY, rate: 1.2, inverseRate: 0.833333333333333, backwardFillInfo: null}]);
             const first = await loadFxRatesAndSignalsBulk([card('EUR-USD')]);
             const second = await loadFxRatesAndSignalsBulk([card('EUR-USD')]);
 
@@ -393,7 +396,7 @@ describe('ensureFxRangeLoaded', () => {
             await loadFxRatesAndSignalsBulk([card('EUR-USD')]);
             // Every other day held, over 2,002 days: 1,001 holes, one item each, past the 1,000 items of a call.
             const days = Array.from({length: 2002}, (_, index) => new Date(Date.UTC(2018, 0, 1 + index)).toISOString().slice(0, 10));
-            getFxStore('GBP-USD').merge(days.filter((_, index) => index % 2 === 0).map((date) => ({date, rate: 1.1, backwardFillInfo: null})));
+            getFxStore('GBP-USD').merge(days.filter((_, index) => index % 2 === 0).map((date) => ({date, rate: 1.1, inverseRate: 0.909090909090909, backwardFillInfo: null})));
             mockConvert.mockRejectedValueOnce({response: {status: 404}});
 
             await expect(loadFxRatesAndSignalsBulk([card('EUR-USD'), card('GBP-USD', {start: days[0], end: days[2001], signals: []})])).rejects.toEqual({response: {status: 404}});
@@ -450,8 +453,8 @@ describe('ensureFxRangeLoaded', () => {
         // Pre-popola 01 e 03; il buco è solo 02
         const store = getFxStore('EUR-USD');
         store.merge([
-            {date: '2024-01-01', rate: 1.1, backwardFillInfo: null},
-            {date: '2024-01-03', rate: 1.3, backwardFillInfo: null},
+            {date: '2024-01-01', rate: 1.1, inverseRate: 0.909090909090909, backwardFillInfo: null},
+            {date: '2024-01-03', rate: 1.3, inverseRate: 0.769230769230769, backwardFillInfo: null},
         ]);
         mockConvert.mockResolvedValueOnce(apiResp('2024-01-02'));
 
@@ -471,7 +474,7 @@ describe('ensureFxRangeLoaded', () => {
     // =========================================================================
     it('silently swallows network errors, returns cached data, and allows a retry', async () => {
         const store = getFxStore('EUR-USD');
-        store.merge([{date: '2024-01-01', rate: 1.1, backwardFillInfo: null}]);
+        store.merge([{date: '2024-01-01', rate: 1.1, inverseRate: 0.909090909090909, backwardFillInfo: null}]);
         mockConvert.mockRejectedValueOnce(new Error('Network error'));
 
         // Non deve lanciare nonostante l'errore di rete
@@ -528,8 +531,8 @@ describe('ensureFxRangeLoaded', () => {
         // Pre-popola solo 01 e 03 — due gap: [02] e [04-05]
         const store = getFxStore('EUR-USD');
         store.merge([
-            {date: '2024-01-01', rate: 1.1, backwardFillInfo: null},
-            {date: '2024-01-03', rate: 1.3, backwardFillInfo: null},
+            {date: '2024-01-01', rate: 1.1, inverseRate: 0.909090909090909, backwardFillInfo: null},
+            {date: '2024-01-03', rate: 1.3, inverseRate: 0.769230769230769, backwardFillInfo: null},
         ]);
         mockConvert.mockResolvedValueOnce(apiResp('2024-01-02', '2024-01-04', '2024-01-05'));
 
@@ -621,7 +624,7 @@ describe('the store registry', () => {
 
     it('hands out a fresh store after a removal', () => {
         const before = getFxStore('EUR-USD');
-        before.merge([{date: '2024-01-01', rate: 1.1, backwardFillInfo: null}]);
+        before.merge([{date: '2024-01-01', rate: 1.1, inverseRate: 0.909090909090909, backwardFillInfo: null}]);
 
         removeFxStore('EUR-USD');
         const after = getFxStore('EUR-USD');
@@ -631,8 +634,8 @@ describe('the store registry', () => {
     });
 
     it('empties every store on a global invalidation but keeps the pairs registered', async () => {
-        getFxStore('EUR-USD').merge([{date: '2024-01-01', rate: 1.1, backwardFillInfo: null}]);
-        getFxStore('GBP-USD').merge([{date: '2024-01-01', rate: 0.8, backwardFillInfo: null}]);
+        getFxStore('EUR-USD').merge([{date: '2024-01-01', rate: 1.1, inverseRate: 0.909090909090909, backwardFillInfo: null}]);
+        getFxStore('GBP-USD').merge([{date: '2024-01-01', rate: 0.8, inverseRate: 1.25, backwardFillInfo: null}]);
 
         invalidateAllFxStores();
 
@@ -657,11 +660,13 @@ describe('apiResultToFxDataPoint', () => {
             apiResultToFxDataPoint({
                 conversion_date: '2024-01-02',
                 rate: '1.2345',
+                inverse_rate: '0.810044552450385',
                 backward_fill_info: {actual_rate_date: '2024-01-01', days_back: 1},
             }),
         ).toEqual({
             date: '2024-01-02',
             rate: 1.2345,
+            inverseRate: 0.810044552450385,
             backwardFillInfo: {actualRateDate: '2024-01-01', daysBack: 1},
         });
     });
@@ -682,15 +687,15 @@ describe('apiResultToFxDataPoint', () => {
 
 describe('displayFxRate', () => {
     it('keeps missing rates missing in both orientations', () => {
-        expect(displayFxRate(null, false)).toBeNull();
-        expect(displayFxRate(null, true)).toBeNull();
+        expect(displayFxRate({rate: null, inverseRate: null}, false)).toBeNull();
+        expect(displayFxRate({rate: null, inverseRate: null}, true)).toBeNull();
     });
 
-    it('inverts only present positive rates and hides legacy zero sentinels', () => {
-        expect(displayFxRate(1.25, false)).toBe(1.25);
-        expect(displayFxRate(1.25, true)).toBe(0.8);
-        expect(displayFxRate(0, false)).toBeNull();
-        expect(displayFxRate(0, true)).toBeNull();
+    it('reads the field of the direction shown, and hides legacy zero sentinels', () => {
+        expect(displayFxRate({rate: 1.25, inverseRate: 0.8}, false)).toBe(1.25);
+        expect(displayFxRate({rate: 1.25, inverseRate: 0.8}, true)).toBe(0.8);
+        expect(displayFxRate({rate: 0, inverseRate: 0}, false)).toBeNull();
+        expect(displayFxRate({rate: 0, inverseRate: 0}, true)).toBeNull();
     });
 });
 
@@ -718,44 +723,44 @@ describe('lookupFxRateSync', () => {
     });
 
     it('returns nothing when the pair is known but that day is not', () => {
-        getFxStore('EUR-USD').merge([{date: '2024-01-01', rate: 1.2, backwardFillInfo: null}]);
+        getFxStore('EUR-USD').merge([{date: '2024-01-01', rate: 1.2, inverseRate: 0.833333333333333, backwardFillInfo: null}]);
 
         expect(lookupFxRateSync('EUR', 'USD', '2024-01-02')).toBeUndefined();
     });
 
     it('returns the stored point value in the canonical direction', () => {
-        const point = {date: '2024-01-01', rate: 1.25, backwardFillInfo: null};
+        const point = {date: '2024-01-01', rate: 1.25, inverseRate: 0.8, backwardFillInfo: null};
         getFxStore('EUR-USD').merge([point]);
 
         expect(lookupFxRateSync('EUR', 'USD', '2024-01-01')).toEqual(point);
     });
 
     it('inverts the rate when the caller asks for the other direction', () => {
-        getFxStore('EUR-USD').merge([{date: '2024-01-01', rate: 1.25, backwardFillInfo: null}]);
+        getFxStore('EUR-USD').merge([{date: '2024-01-01', rate: 1.25, inverseRate: 0.8, backwardFillInfo: null}]);
 
         expect(lookupFxRateSync('USD', 'EUR', '2024-01-01')?.rate).toBe(0.8);
     });
 
     it('keeps the backward-fill note when it inverts', () => {
-        getFxStore('EUR-USD').merge([{date: '2024-01-02', rate: 1.25, backwardFillInfo: {actualRateDate: '2024-01-01', daysBack: 1}}]);
+        getFxStore('EUR-USD').merge([{date: '2024-01-02', rate: 1.25, inverseRate: 0.8, backwardFillInfo: {actualRateDate: '2024-01-01', daysBack: 1}}]);
 
         expect(lookupFxRateSync('USD', 'EUR', '2024-01-02')?.backwardFillInfo).toEqual({actualRateDate: '2024-01-01', daysBack: 1});
     });
 
     it('returns a missing-rate point when a reverse lookup would need to invert a missing rate', () => {
-        getFxStore('EUR-USD').merge([{date: '2024-01-01', rate: null, backwardFillInfo: null}]);
+        getFxStore('EUR-USD').merge([{date: '2024-01-01', rate: null, inverseRate: null, backwardFillInfo: null}]);
 
-        expect(lookupFxRateSync('USD', 'EUR', '2024-01-01')).toEqual({date: '2024-01-01', rate: null, backwardFillInfo: null});
+        expect(lookupFxRateSync('USD', 'EUR', '2024-01-01')).toEqual({date: '2024-01-01', rate: null, inverseRate: null, backwardFillInfo: null});
     });
 
     it('normalizes a legacy cached zero rate to a missing-rate point', () => {
-        getFxStore('EUR-USD').merge([{date: '2024-01-01', rate: 0, backwardFillInfo: null}]);
+        getFxStore('EUR-USD').merge([{date: '2024-01-01', rate: 0, inverseRate: 0, backwardFillInfo: null}]);
 
-        expect(lookupFxRateSync('EUR', 'USD', '2024-01-01')).toEqual({date: '2024-01-01', rate: null, backwardFillInfo: null});
+        expect(lookupFxRateSync('EUR', 'USD', '2024-01-01')).toEqual({date: '2024-01-01', rate: null, inverseRate: null, backwardFillInfo: null});
     });
 
     it('accepts lower-case currency codes', () => {
-        getFxStore('EUR-USD').merge([{date: '2024-01-01', rate: 1.25, backwardFillInfo: null}]);
+        getFxStore('EUR-USD').merge([{date: '2024-01-01', rate: 1.25, inverseRate: 0.8, backwardFillInfo: null}]);
 
         expect(lookupFxRateSync('eur', 'usd', '2024-01-01')?.rate).toBe(1.25);
         expect(lookupFxRateSync('usd', 'eur', '2024-01-01')?.rate).toBe(0.8);
@@ -851,8 +856,8 @@ describe('ensureFxRangeLoadedBulk', () => {
     }
 
     it('asks for nothing when every pair is already cached', async () => {
-        getFxStore('EUR-USD').merge([{date: '2024-01-01', rate: 1.2, backwardFillInfo: null}]);
-        getFxStore('GBP-USD').merge([{date: '2024-01-01', rate: 0.8, backwardFillInfo: null}]);
+        getFxStore('EUR-USD').merge([{date: '2024-01-01', rate: 1.2, inverseRate: 0.833333333333333, backwardFillInfo: null}]);
+        getFxStore('GBP-USD').merge([{date: '2024-01-01', rate: 0.8, inverseRate: 1.25, backwardFillInfo: null}]);
 
         const result = await ensureFxRangeLoadedBulk([
             {slug: 'EUR-USD', start: '2024-01-01', end: '2024-01-01'},
@@ -883,8 +888,8 @@ describe('ensureFxRangeLoadedBulk', () => {
 
     it('sends one entry per hole when a pair has several', async () => {
         getFxStore('EUR-USD').merge([
-            {date: '2024-01-01', rate: 1.1, backwardFillInfo: null},
-            {date: '2024-01-03', rate: 1.3, backwardFillInfo: null},
+            {date: '2024-01-01', rate: 1.1, inverseRate: 0.909090909090909, backwardFillInfo: null},
+            {date: '2024-01-03', rate: 1.3, inverseRate: 0.769230769230769, backwardFillInfo: null},
         ]);
         mockConvert.mockResolvedValueOnce(bulkResp(['EUR', 'USD', '2024-01-02', '1.2'], ['EUR', 'USD', '2024-01-05', '1.5']));
 
@@ -993,7 +998,7 @@ describe('loadFxRatesAndSignalsBulk', () => {
     const cachedNoSignals = {slug: 'EUR-USD', start: '2024-01-01', end: '2024-01-01', displayedInverted: false, signals: []};
 
     it('asks for nothing when a pair needs neither rates nor signals', async () => {
-        getFxStore('EUR-USD').merge([{date: '2024-01-01', rate: 1.2, backwardFillInfo: null}]);
+        getFxStore('EUR-USD').merge([{date: '2024-01-01', rate: 1.2, inverseRate: 0.833333333333333, backwardFillInfo: null}]);
 
         const result = await loadFxRatesAndSignalsBulk([cachedNoSignals]);
 
@@ -1004,8 +1009,8 @@ describe('loadFxRatesAndSignalsBulk', () => {
 
     it('asks only for the holes when a pair needs rates but no signals', async () => {
         getFxStore('EUR-USD').merge([
-            {date: '2024-01-01', rate: 1.1, backwardFillInfo: null},
-            {date: '2024-01-03', rate: 1.3, backwardFillInfo: null},
+            {date: '2024-01-01', rate: 1.1, inverseRate: 0.909090909090909, backwardFillInfo: null},
+            {date: '2024-01-03', rate: 1.3, inverseRate: 0.769230769230769, backwardFillInfo: null},
         ]);
         mockConvert.mockResolvedValueOnce({success_count: 0, results: []} as any);
 
@@ -1026,8 +1031,9 @@ describe('loadFxRatesAndSignalsBulk', () => {
     });
 
     it('stores a reversed answer the canonical way round', async () => {
-        // The card asked USD→EUR; the store is EUR-USD, so the rate has to be
-        // flipped on the way in or every later reader gets it upside down.
+        // The card asked USD→EUR; the store is EUR-USD, so the two rates swap on
+        // the way in (DF-8h-7: the backend's inverse_rate, never divided here)
+        // or every later reader gets it upside down.
         mockConvert.mockResolvedValueOnce({
             success_count: 1,
             results: [
@@ -1036,6 +1042,7 @@ describe('loadFxRatesAndSignalsBulk', () => {
                     to_amount: {code: 'EUR', amount: '0.8'},
                     conversion_date: '2024-01-01',
                     rate: '0.8',
+                    inverse_rate: '1.25',
                     backward_fill_info: null,
                 },
             ],
@@ -1126,7 +1133,7 @@ describe('loadFxRatesAndSignalsBulk', () => {
             }) as any;
 
         it('sends `min` as it is, even when the store already holds days', async () => {
-            getFxStore('EUR-USD').merge([{date: '2024-01-10', rate: 1.2, backwardFillInfo: null}]);
+            getFxStore('EUR-USD').merge([{date: '2024-01-10', rate: 1.2, inverseRate: 0.833333333333333, backwardFillInfo: null}]);
             mockConvert.mockResolvedValueOnce(answer('1985-03-01', '1985-03-04', '2024-01-10'));
 
             await loadFxRatesAndSignalsBulk([fromMin]);
@@ -1480,12 +1487,13 @@ describe('loadFxRatesAndSignalsBulk', () => {
 // =============================================================================
 
 describe('lookupFxRate', () => {
-    function oneResult(rate: string | null, date = '2024-01-01') {
-        return {success_count: 1, results: [{conversion_date: date, rate, backward_fill_info: null}]} as any;
+    /** One day as the backend answers it: its rate and, DF-8h-7, the backend's `inverse_rate` (null when there is none). */
+    function oneResult(rate: string | null, date = '2024-01-01', inverse: string | null = null) {
+        return {success_count: 1, results: [{conversion_date: date, rate, inverse_rate: inverse, backward_fill_info: null}]} as any;
     }
 
     it('answers from the cache without touching the network', async () => {
-        const point = {date: '2024-01-01', rate: 1.25, backwardFillInfo: null};
+        const point = {date: '2024-01-01', rate: 1.25, inverseRate: 0.8, backwardFillInfo: null};
         getFxStore('EUR-USD').merge([point]);
 
         expect(await lookupFxRate('EUR', 'USD', '2024-01-01')).toEqual(point);
@@ -1493,7 +1501,7 @@ describe('lookupFxRate', () => {
     });
 
     it('answers a reversed request from the cache, inverted', async () => {
-        getFxStore('EUR-USD').merge([{date: '2024-01-01', rate: 1.25, backwardFillInfo: null}]);
+        getFxStore('EUR-USD').merge([{date: '2024-01-01', rate: 1.25, inverseRate: 0.8, backwardFillInfo: null}]);
 
         expect((await lookupFxRate('USD', 'EUR', '2024-01-01'))?.rate).toBe(0.8);
         expect(mockConvert).not.toHaveBeenCalled();
@@ -1509,8 +1517,8 @@ describe('lookupFxRate', () => {
         expect(getFxStore('EUR-USD').get('2024-01-01')?.rate).toBe(1.25);
     });
 
-    it('asks canonically even when the caller wants the other direction, and inverts the answer', async () => {
-        mockConvert.mockResolvedValueOnce(oneResult('1.25'));
+    it('asks canonically even when the caller wants the other direction, and gives the answer the other way round', async () => {
+        mockConvert.mockResolvedValueOnce(oneResult('1.25', '2024-01-01', '0.8'));
 
         expect((await lookupFxRate('USD', 'EUR', '2024-01-01'))?.rate).toBe(0.8);
 
@@ -1533,8 +1541,8 @@ describe('lookupFxRate', () => {
     it('returns a missing-rate point for a day the backend has no rate for, and caches that fact', async () => {
         mockConvert.mockResolvedValueOnce(oneResult(null));
 
-        expect(await lookupFxRate('EUR', 'USD', '2024-01-01')).toEqual({date: '2024-01-01', rate: null, backwardFillInfo: null});
-        expect(getFxStore('EUR-USD').get('2024-01-01')).toEqual({date: '2024-01-01', rate: null, backwardFillInfo: null});
+        expect(await lookupFxRate('EUR', 'USD', '2024-01-01')).toEqual({date: '2024-01-01', rate: null, inverseRate: null, backwardFillInfo: null});
+        expect(getFxStore('EUR-USD').get('2024-01-01')).toEqual({date: '2024-01-01', rate: null, inverseRate: null, backwardFillInfo: null});
     });
 
     it('returns null rather than propagating a failure', async () => {
@@ -1547,7 +1555,7 @@ describe('lookupFxRate', () => {
         mockConvert.mockResolvedValueOnce({success_count: 1, results: [{conversion_date: '2024-01-01', rate: null, backward_fill_info: null}]} as any);
         await ensureFxRangeLoaded('EUR-USD', '2024-01-01', '2024-01-01');
 
-        expect(await lookupFxRate('EUR', 'USD', '2024-01-01')).toEqual({date: '2024-01-01', rate: null, backwardFillInfo: null});
+        expect(await lookupFxRate('EUR', 'USD', '2024-01-01')).toEqual({date: '2024-01-01', rate: null, inverseRate: null, backwardFillInfo: null});
     });
 });
 
@@ -1678,21 +1686,21 @@ describe('fxStoreRegistry after a price catch-up (Z-14)', () => {
     it('lookupFxRate takes a point the catch-up made stale for a miss: it asks that day once, answers the fresh point the way round it was asked, and asks nothing the next time', async () => {
         const store = getFxStore('EUR-USD');
         store.merge([
-            {date: '2026-01-02', rate: 1.25, backwardFillInfo: {actualRateDate: '2026-01-01', daysBack: 1}},
-            {date: '2026-01-03', rate: 1.25, backwardFillInfo: {actualRateDate: '2026-01-01', daysBack: 2}},
+            {date: '2026-01-02', rate: 1.25, inverseRate: 0.8, backwardFillInfo: {actualRateDate: '2026-01-01', daysBack: 1}},
+            {date: '2026-01-03', rate: 1.25, inverseRate: 0.8, backwardFillInfo: {actualRateDate: '2026-01-01', daysBack: 2}},
         ]);
         store.markFetched('2026-01-02', '2026-01-03');
         expect((await lookupFxRate('USD', 'EUR', '2026-01-02'))?.rate, 'premise: before any catch-up a cached point answers, inverted').toBe(0.8);
         expect(mockConvert, 'premise: … without a request').not.toHaveBeenCalled();
 
         notifyPricesCaughtUp();
-        mockConvert.mockResolvedValueOnce({success_count: 1, results: [{conversion_date: '2026-01-02', rate: '1.6', backward_fill_info: null}]} as any);
+        mockConvert.mockResolvedValueOnce({success_count: 1, results: [{conversion_date: '2026-01-02', rate: '1.6', inverse_rate: '0.625', backward_fill_info: null}]} as any);
         const fresh = await lookupFxRate('USD', 'EUR', '2026-01-02');
 
         expect(mockConvert, 'after a price catch-up the lookup answered from a stale point: a transaction modal compares an exchange with the market rate of before the catch-up (Z-14)').toHaveBeenCalledOnce();
         expect((mockConvert.mock.calls[0][0] as any[])[0], 'one canonical day').toMatchObject({from_amount: {code: 'EUR', amount: '1'}, to: 'USD', date_range: {start: '2026-01-02', end: '2026-01-02'}});
         expect(fresh?.date).toBe('2026-01-02');
-        expect(fresh?.rate, 'the fresh rate, inverted for USD→EUR as before').toBeCloseTo(1 / 1.6, 12);
+        expect(fresh?.rate, 'the fresh rate, the backend’s inverse for USD→EUR (DF-8h-7)').toBe(0.625);
         expect(fresh?.backwardFillInfo, 'the fresh point, not the stale one').toBeNull();
         expect(store.get('2026-01-02')?.rate, 'stored the canonical way round').toBe(1.6);
 
@@ -1705,7 +1713,7 @@ describe('fxStoreRegistry after a price catch-up (Z-14)', () => {
     });
 
     it('lookupFxRateSync stays a pure cache read: a stale point is still returned, and nothing is asked', async () => {
-        const point = {date: '2026-01-02', rate: 1.25, backwardFillInfo: null};
+        const point = {date: '2026-01-02', rate: 1.25, inverseRate: 0.8, backwardFillInfo: null};
         getFxStore('EUR-USD').merge([point]);
         getFxStore('EUR-USD').markFetched('2026-01-02', '2026-01-02');
 
@@ -1870,3 +1878,76 @@ describe('fxStoreRegistry generations (N64)', () => {
 //      array, so the guard is never false.
 //
 // =============================================================================
+
+// =============================================================================
+//  DF-8h-7 — the pair read the other way is the backend's `inverse_rate`, never `1 / rate` here
+// =============================================================================
+//
+// Each result of `POST /fx/currencies/convert` carries `rate` and `inverse_rate`, both computed by the backend at 15
+// significant digits. The registry keeps both on the point (`rate`, `inverseRate`), caches a response asked in the
+// displayed direction by swapping them, and reads the other way by picking the field: no division is left here. The
+// fixtures pair 0.3 with 3.33333333333333, which a float division would give as 3.3333333333333335: a value read and a
+// value divided are told apart.
+
+describe('DF-8h-7 — both directions come from the backend, none is divided', () => {
+    const DIRECT = '0.3';
+    const INVERSE = '3.33333333333333';
+
+    it('control: a float division would not give the backend’s inverse', () => {
+        expect(1 / Number(DIRECT)).not.toBe(Number(INVERSE));
+    });
+
+    it('apiResultToFxDataPoint keeps `inverse_rate` as `inverseRate`', () => {
+        expect(apiResultToFxDataPoint({conversion_date: '2024-01-02', rate: DIRECT, inverse_rate: INVERSE, backward_fill_info: null})).toEqual({
+            date: '2024-01-02',
+            rate: 0.3,
+            inverseRate: 3.33333333333333,
+            backwardFillInfo: null,
+        });
+    });
+
+    it('a result without `inverse_rate` (the identity, a missing rate) has no inverse', () => {
+        expect(apiResultToFxDataPoint({conversion_date: '2024-01-02', rate: '1', backward_fill_info: null}).inverseRate).toBeNull();
+    });
+
+    it('a response asked in the displayed direction is cached canonically by swapping the two fields', () => {
+        const [point] = apiResultsToCanonicalFxDataPoints([{conversion_date: '2024-01-02', rate: INVERSE, inverse_rate: DIRECT, backward_fill_info: null}], true);
+
+        expect(point.rate).toBe(0.3);
+        expect(point.inverseRate).toBe(3.33333333333333);
+    });
+
+    it('the two ways of filling the cache hold the same point: the backend rounds `rate` too (strada (a))', () => {
+        // The answers of the API test `test_convert_result_carries_the_inverse_rate_both_ways`: GNF/KMF stored at 0.9.
+        // Asked canonically (the list, a lookup) and asked the way the page shows it (the detail with signals): KMF→GNF's
+        // `rate` is one over 0.9 at 15 digits, not 28, whose float would be 1.1111111111111112.
+        const canonical = apiResultsToCanonicalFxDataPoints([{conversion_date: '1991-03-04', rate: '0.9', inverse_rate: '1.11111111111111', backward_fill_info: null}], false);
+        const displayed = apiResultsToCanonicalFxDataPoints([{conversion_date: '1991-03-04', rate: '1.11111111111111', inverse_rate: '0.9', backward_fill_info: null}], true);
+
+        expect(displayed).toEqual(canonical);
+        expect(displayFxRate(displayed[0], true), 'not the figure the canonical path shows').toBe(1.11111111111111);
+    });
+
+    it('displayFxRate picks the field of the direction shown', () => {
+        const point = {rate: 0.3, inverseRate: 3.33333333333333};
+
+        expect(displayFxRate(point, false)).toBe(0.3);
+        expect(displayFxRate(point, true)).toBe(3.33333333333333);
+        expect(displayFxRate({rate: 0.3, inverseRate: null}, true), 'no inverse from the backend: nothing to show, nothing divided').toBeNull();
+        expect(displayFxRate({rate: 0, inverseRate: 0}, true), 'a legacy zero stays hidden').toBeNull();
+    });
+
+    it('lookupFxRateSync the other way gives the backend’s inverse, and its own rate as the inverse', () => {
+        getFxStore('EUR-USD').merge([{date: '2024-01-01', rate: 0.3, inverseRate: 3.33333333333333, backwardFillInfo: null}]);
+
+        expect(lookupFxRateSync('USD', 'EUR', '2024-01-01')).toEqual({date: '2024-01-01', rate: 3.33333333333333, inverseRate: 0.3, backwardFillInfo: null});
+        expect(lookupFxRateSync('EUR', 'USD', '2024-01-01')).toEqual({date: '2024-01-01', rate: 0.3, inverseRate: 3.33333333333333, backwardFillInfo: null});
+    });
+
+    it('lookupFxRate the other way, fetched, gives the backend’s inverse', async () => {
+        mockConvert.mockResolvedValueOnce({success_count: 1, results: [{conversion_date: '2024-01-01', rate: DIRECT, inverse_rate: INVERSE, backward_fill_info: null}]} as any);
+
+        expect(await lookupFxRate('USD', 'EUR', '2024-01-01')).toEqual({date: '2024-01-01', rate: 3.33333333333333, inverseRate: 0.3, backwardFillInfo: null});
+        expect(getFxStore('EUR-USD').get('2024-01-01'), 'cached canonically').toEqual({date: '2024-01-01', rate: 0.3, inverseRate: 3.33333333333333, backwardFillInfo: null});
+    });
+});
