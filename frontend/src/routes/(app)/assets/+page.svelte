@@ -57,7 +57,7 @@
     import type {AssetCreateSyncResult} from '$lib/utils/sync/syncHelpers';
     import {historyStartsNote} from '$lib/utils/sync/syncToastHelpers';
     import type {ChartPrimaryView, ChartSettings} from '$lib/stores/chartSettingsStore.svelte';
-    import {getGlobalSettings, getSettingsForPair, getSettingsVersion, setGlobalSettings, setItemPrimaryView, setPairSettings, setScopePrimaryView} from '$lib/stores/chartSettingsStore.svelte';
+    import {getGlobalSettings, getSettingsForPair, getSettingsVersion, setGlobalSettings, setPairSettings} from '$lib/stores/chartSettingsStore.svelte';
     import {type CalendarReturnView} from '$lib/features/signals/calendarReturn';
     import {calendarReturnRangeDays} from '$lib/components/charts/calendarReturnWindow';
     import {CurrencySearchSelect} from '$lib/components/ui/select';
@@ -73,7 +73,7 @@
     import {getFixedDropdownPosition} from '$lib/utils/layout/dropdownPosition';
     import {gotoDateRange} from '$lib/utils/url/dateRangeUrl';
     import {todayIso} from '$lib/utils/dateOnly';
-    import {getLocalSignalDefinitions, readsRiskFreeRate, SignalResultState, type SignalConfig, type SignalDefinition, type SignalInstanceResult} from '$lib/features/signals';
+    import {readsRiskFreeRate, SignalResultState, type SignalConfig, type SignalDefinition, type SignalInstanceResult} from '$lib/features/signals';
     import {getStart, getEnd, setDateRange, resolveDateSentinel, isMaxSentinel} from '$lib/stores/dateRangeStore.svelte';
     import {invalidateAssetPriceStore} from '$lib/stores/assetPriceStoreRegistry';
     import {reducedPrices, type ReducedEntry} from '$lib/features/assets/reducedPriceCache';
@@ -85,7 +85,8 @@
     import {forgetCalendarConversions} from '$lib/features/signals/calendarReturnAnswers';
     import {createAllPeriod, rearmAllPeriod, settleOnKnownDays, settleOnListedDays} from '$lib/stores/allPeriod';
     import {invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
-    import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
+    import {loadSignalCatalog} from '$lib/features/signals/loadSignalCatalog';
+    import {createCardViews} from '$lib/features/signals/cardViews';
     import {defaultDisplayCurrency} from '$lib/stores/app/settings';
     import {matchesAssetLifecycle, orderAssetsByLifecycle} from '$lib/features/assets/assetLifecycle';
     import {buildTabUrlFromLocation, getResolvedTabParam} from '$lib/utils/url/tabUrl';
@@ -474,14 +475,7 @@
     // =========================================================================
 
     async function loadAssetSignalDefinitions(force = false) {
-        try {
-            signalDefinitions = await signalCatalogStore.load('asset', force);
-            signalCatalogFailed = false;
-        } catch (catalogError) {
-            console.error('Failed to load Asset signal catalog:', catalogError);
-            signalDefinitions = getLocalSignalDefinitions();
-            signalCatalogFailed = true;
-        }
+        ({definitions: signalDefinitions, failed: signalCatalogFailed} = await loadSignalCatalog('asset', force));
     }
 
     function resultStateForAsset(assetId: number): SignalResultState {
@@ -992,26 +986,12 @@
     };
     const {assetWithEntry, cardCalendarReturn, cardCalendarOverlays, fetchPriceSeries} = createAssetListPrices(listPricesInput);
 
-    /** The view a card shows: its own saved one, else the list's (Y-40). */
-    function cardPrimaryView(assetId: number): ChartPrimaryView {
-        void getSettingsVersion();
-        return getSettingsForPair(`asset-${assetId}`, 'assets').primaryView;
-    }
-
-    /** The top bar (V-3 a): every card takes the view; the cards that enter or leave the rolling return ask their data again. */
-    function handleListPrimaryView(view: ChartPrimaryView) {
-        const toCalendar = view === 'calendar-return';
-        const changed = assets.filter((asset) => (cardPrimaryView(asset.id) === 'calendar-return') !== toCalendar).map((asset) => asset.id);
-        setScopePrimaryView(view, 'assets');
-        if (changed.length > 0) void pageBusy.track('assets-view', () => fetchPriceSeries(new Set(changed)));
-    }
-
-    /** A card's button (V-1 a): that card keeps the view; entering or leaving the rolling return, it asks its data again. */
-    function handleCardPrimaryView(assetId: number, view: ChartPrimaryView) {
-        const wasCalendar = cardPrimaryView(assetId) === 'calendar-return';
-        setItemPrimaryView(`asset-${assetId}`, view, 'assets');
-        if (wasCalendar !== (view === 'calendar-return')) void pageBusy.track('assets-view', () => fetchPriceSeries(new Set([assetId])));
-    }
+    const {cardPrimaryView, handleListPrimaryView, handleCardPrimaryView} = createCardViews<number>({
+        scope: 'assets',
+        settingsKey: (assetId) => `asset-${assetId}`,
+        ids: () => assets.map((asset) => asset.id),
+        reload: (assetIds) => void pageBusy.track('assets-view', () => fetchPriceSeries(assetIds)),
+    });
 
     // =========================================================================
     // The cards' widths (Z-29b)

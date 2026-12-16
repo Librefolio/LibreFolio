@@ -15,6 +15,7 @@ import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
 import {getFxStore} from '$lib/features/fx/fxStoreRegistry';
 import type {RenderedSignal, SignalConfig, SignalInstanceResult, SignalProblem} from '$lib/features/signals';
 import type {CalendarReturnView} from '$lib/features/signals/calendarReturn';
+import {renderCalendarComparisons} from '$lib/features/signals/chartSignalRendering';
 import {assetViewStates, byViewState, comparisonEventMarkers, conversionFields, signalSummaries} from '$lib/features/signals/detailSignalViews';
 
 /** What the builders read of the page. */
@@ -88,33 +89,12 @@ export function hasFactualPeerData(input: AssetDetailOverlaysInput): boolean {
 
 /** The compared assets’ rolling returns, as chart lines. */
 export function buildCalendarComparisonSignals(input: AssetDetailOverlaysInput): RenderedSignal[] {
-    const rendered: RenderedSignal[] = [];
-    if (!input.calendarSnapshotIsCurrent) return rendered;
-    for (const config of input.signals) {
-        if (config.signalType !== 'asset-comparison') continue;
-        const assetId = Number(config.params.assetId);
-        const view = input.calendarComparisonViews.get(assetId);
-        if (!assetId || !view || !['ready', 'partial'].includes(view.state)) continue;
-        const target = input.assets.find((asset) => asset.id === assetId);
-        rendered.push({
-            id: `${config.id}:calendar-return`,
-            label: target?.display_name ?? String(config.params._assetDisplayName ?? input.assetFallbackLabel(assetId)),
-            data: view.points,
-            color: config.style.color,
-            lineWidth: config.style.lineWidth,
-            lineType: config.style.lineType,
-            markerStart: config.style.markerStart,
-            markerEnd: config.style.markerEnd,
-            yAxisIndex: 0,
-            axisRole: 'price',
-            unit: 'percentage',
-            connectNulls: false,
-            aggregationProfile: 'last_with_range',
-            iconUrl: target?.icon_url ?? null,
-            assetType: target?.asset_type ?? null,
-        });
-    }
-    return rendered;
+    if (!input.calendarSnapshotIsCurrent) return [];
+    const target = (assetId: number) => {
+        const asset = input.assets.find((item) => item.id === assetId);
+        return asset ? {displayName: asset.display_name, iconUrl: asset.icon_url, assetType: asset.asset_type} : null;
+    };
+    return renderCalendarComparisons(input.signals, input.calendarComparisonViews, target, (assetId, config) => String(config.params._assetDisplayName ?? input.assetFallbackLabel(assetId)));
 }
 
 /** The `fx-pair` signals compared in the rolling return by the state of their view (signal ids). */

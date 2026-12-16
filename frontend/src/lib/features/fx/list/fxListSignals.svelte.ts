@@ -9,16 +9,15 @@
  *
  * @module features/fx/list/fxListSignals
  */
-
-import {zodiosApi} from '$lib/api';
 import {_} from '$lib/i18n';
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import {isCardInverted} from '$lib/features/fx/fxCardInversionStore';
 import {getFxStore, type FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
-import {buildBackendSignalRequestPlan, mapSignalInstanceResults, type RenderedSignal, type SignalConfig, type SignalDefinition, type SignalInstanceResult} from '$lib/features/signals';
+import {type RenderedSignal, type SignalConfig, type SignalDefinition, type SignalInstanceResult} from '$lib/features/signals';
 import {fxPointToLineDataPoint, renderBackendResults, renderLocalSignals, type SignalDataSources} from '$lib/features/signals/chartSignalRendering';
 import {comparisonTargetFromStore, ensureComparisonSeries} from '$lib/features/signals/comparisonSeries';
 import {countedQueue} from '$lib/features/signals/countedQueue';
+import {previewBackendSignals} from '$lib/features/signals/pageSignalHelpers';
 import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
 import {getSettingsForPair, getSettingsVersion} from '$lib/stores/chartSettingsStore.svelte';
 import {comparisonTargetIds} from '$lib/utils/reducedPriceQuery';
@@ -139,16 +138,8 @@ export function createFxListSignals(deps: FxListSignalsDeps) {
      * modal's synthetic preview curve, so indicators like SMA render in the
      * preview without a real pair. Backend indicators can't run in the browser.
      */
-    async function resolveGlobalBackendPreview(configs: SignalConfig[], points: LineDataPoint[], viewMode: 'absolute' | 'percentage'): Promise<RenderedSignal[]> {
-        const plan = buildBackendSignalRequestPlan(configs, deps.definitions());
-        if (plan.requests.length === 0 || points.length === 0) return [];
-        const response = await zodiosApi.compute_signal_preview_api_v1_signals_preview_post({
-            domain: 'fx',
-            points: points.map((point) => ({date: point.date, value: point.value})),
-            signals: plan.requests,
-        });
-        const mapped = mapSignalInstanceResults(configs, plan, response.signals ?? []);
-        return renderBackendResults(configs, mapped, deps.definitionsByType(), points, viewMode, (key) => deps.t()(key));
+    function resolveGlobalBackendPreview(configs: SignalConfig[], points: LineDataPoint[], viewMode: 'absolute' | 'percentage'): Promise<RenderedSignal[]> {
+        return previewBackendSignals({domain: 'fx', configs, definitions: deps.definitions(), definitionsByType: deps.definitionsByType(), points, viewMode, translate: (key) => deps.t()(key)});
     }
 
     function resolveSettingsBackendPreview(viewMode: 'absolute' | 'percentage'): RenderedSignal[] {
