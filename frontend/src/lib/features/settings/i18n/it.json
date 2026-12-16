@@ -178,7 +178,8 @@
           "configure": "Configura…",
           "configSummary": "Ogni {freq}min · {times} · {days}",
           "retryAt": "Elementi in pausa ritentati alle {time}",
-          "nextAttemptAt": "Non riuscito: nuovo tentativo alle {time}"
+          "nextAttemptAt": "Non riuscito: nuovo tentativo alle {time}",
+          "consecutiveFailures": "{count, plural, one {# giro fallito} other {# giri falliti di fila}}"
         },
         "timezone": "Fuso orario",
         "timezoneChangeWarning": "Cambiare fuso mantiene invariati questi orari e giorni, ma cambia l'istante effettivo di esecuzione in UTC.",

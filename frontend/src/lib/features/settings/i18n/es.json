@@ -178,7 +178,8 @@
           "configure": "Configurar…",
           "configSummary": "Cada {freq}min · {times} · {days}",
           "retryAt": "Elementos en pausa reintentados a las {time}",
-          "nextAttemptAt": "Fallido: nuevo intento a las {time}"
+          "nextAttemptAt": "Fallido: nuevo intento a las {time}",
+          "consecutiveFailures": "{count, plural, one {# ejecución fallida} other {# ejecuciones fallidas seguidas}}"
         },
         "timezone": "Zona horaria",
         "timezoneChangeWarning": "Cambiar la zona horaria mantiene iguales estas horas y días, pero cambia el instante real de ejecución en UTC.",

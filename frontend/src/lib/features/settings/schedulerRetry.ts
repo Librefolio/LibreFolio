@@ -29,3 +29,14 @@ export function pendingSchedulerRetry(job: SchedulerJobRetryFields | null | unde
     const deferred = ahead(job.retry_at, now);
     return deferred ? {kind: 'deferred', at: deferred} : null;
 }
+
+/**
+ * When one deferred item of a log entry is retried (CF-7b): the entry's time plus the provider's pause the item was
+ * refused with, `retry_after` seconds. The entry is written when its run ends, the moment the scheduler measures the
+ * pauses from, as `retry_at` is. Null without a known pause or a readable time.
+ */
+export function itemRetryAt(entryTs: string, retryAfterSeconds: number | null | undefined): Date | null {
+    if (retryAfterSeconds == null || !Number.isFinite(retryAfterSeconds)) return null;
+    const start = new Date(entryTs).getTime();
+    return Number.isNaN(start) ? null : new Date(start + retryAfterSeconds * 1000);
+}
