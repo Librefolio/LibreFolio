@@ -17,6 +17,8 @@ import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
 import {canonicalCacheKey} from '$lib/stores/signalResultCache';
 import {todayIso} from '$lib/utils/dateOnly';
 import {padSyncRange, subtractCalendarDaysOrMin} from '$lib/utils/sync/syncRange';
+import {joinPairCodes} from '$lib/utils/fx/pairSlug';
+import {isRecord} from '$lib/utils/core/guards';
 
 export interface ComparisonAssetMeta {
     id: number;
@@ -85,10 +87,6 @@ export function clearComparisonAssetRuntimeParams(params: Record<string, unknown
     }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function moneyCurrency(value: unknown): string | null {
     if (!isRecord(value) || typeof value.code !== 'string') return null;
     const code = value.code.trim().toUpperCase();
@@ -122,7 +120,7 @@ export function collectConfiguredComparisonFxSlugs(assetCurrency: string | undef
     const addPair = (sourceCurrency: string | undefined) => {
         const source = sourceCurrency?.trim().toUpperCase();
         if (!source || source === target) return;
-        const slug = [source, target].sort((left, right) => left.localeCompare(right)).join('-');
+        const slug = joinPairCodes([source, target]);
         if (configured.has(slug)) required.add(slug);
     };
     addPair(assetCurrency);

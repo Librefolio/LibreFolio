@@ -14,6 +14,7 @@ import type {CalendarReturnPointContext, CalendarReturnPointStatus} from '$lib/c
 import {ISO_DATE_PATTERN} from '$lib/components/charts/priceChartHelpers';
 import {backendSignalSchemas} from './backendTypes';
 import {getBackendSignalProblem, type SignalProblem} from './signalProblem';
+import {isRecord} from '$lib/utils/core/guards';
 
 export const CALENDAR_RETURN_SIGNAL_CODE = 'ASSET_CALENDAR_ROLLING_RETURN';
 export const CALENDAR_RETURN_INSTANCE_ID = 'asset-calendar-return';
@@ -34,10 +35,6 @@ const SIGNAL_RESULT_STATUSES = new Set(['ok', 'partial', 'unavailable', 'failed'
 /** A calendar view with no points and no context; `idle` unless a state is given. */
 export function emptyCalendarReturnView(state: CalendarReturnViewState = 'idle', problem: SignalProblem | null = null): CalendarReturnView {
     return {state, points: [], contextByDate: new Map(), problem};
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function flattenOneLevel(value: unknown): unknown[] | null {
