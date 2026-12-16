@@ -187,6 +187,10 @@ class RiskReturnItem(StrictModel):
     # deviation. Either is None when undefined, never 0, and a warning names the holding.
     sharpe: Optional[FiniteFloat] = None
     sortino: Optional[FiniteFloat] = None
+    # The slope of the Capital Market Line through this point, from (0, rf) at the rate this result was charged
+    # (metadata.risk_free): (expected_annual_return − rf) / volatility. A held benchmark's dot in L3 is one of these
+    # points. Not the Sharpe ratio above; None at a volatility of 0.
+    capital_market_line_slope: Optional[FiniteFloat] = None
 
 
 class RiskReturnOutput(StrictModel):

@@ -299,6 +299,19 @@ class TestCapitalMarketLineSlope:
         assert output.capital_market_line_slope != pytest.approx(sharpe, abs=1e-12), "the Sharpe line crosses the axis elsewhere"
         assert "capital_market_line_slope" in output.model_dump(mode="json")
 
+    def test_each_holding_point_carries_the_slope_of_the_line_through_it(self):
+        """A held benchmark's dot in L3 is one of these items: its line, at the result's own rate, passes through it."""
+        rate = 0.03
+        result = AssetRiskReturnAnalytic().compute(AssetRiskReturnParams(risk_free_annual_rate=rate), _risk_return_context())
+        items = result.output.items
+        assert result.risk_free.annual_rate == rate, "precondition: the result echoes the rate it was charged"
+        assert items and all(item.volatility > 0 for item in items), "precondition: holdings with risk"
+        for item in items:
+            assert item.capital_market_line_slope == (item.expected_annual_return - rate) / item.volatility
+            assert rate + item.capital_market_line_slope * item.volatility == pytest.approx(item.expected_annual_return, abs=1e-15)
+            assert item.capital_market_line_slope != pytest.approx(item.sharpe, abs=1e-12), "not the Sharpe ratio"
+        assert all("capital_market_line_slope" in item for item in result.output.model_dump(mode="json")["items"])
+
     def test_the_benchmark_of_l3_carries_the_slope_of_the_line_through_it(self):
         """``comparison``: the line from (0, rf) at its own rate passes through the reference's dot."""
         rate = 0.03
@@ -348,7 +361,7 @@ class TestCapitalMarketLineSlope:
 
 def test_the_versions_move_with_the_payload():
     """A cached result without the new fields is not served again: results and worker caches key on the version."""
-    assert AssetRiskReturnAnalytic.algorithm_version == "1.4.0"
+    assert AssetRiskReturnAnalytic.algorithm_version == "1.5.0"
     assert ComparisonAnalytic.algorithm_version == "1.4.0"
     assert AssetSetComparisonAnalytic.algorithm_version == "1.3.0"
     assert AssetSetRiskReturnAnalytic.algorithm_version == "1.1.0"

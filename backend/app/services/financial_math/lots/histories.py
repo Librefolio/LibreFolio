@@ -23,7 +23,7 @@ from backend.app.services.financial_math.lots.prices import opening_reference_pr
 from backend.app.services.financial_math.lots.scope_boundary import BoundaryLeg
 from backend.app.services.financial_math.lots.summary import lot_value, residual_cost
 from backend.app.services.financial_math.price_marks import AssetPriceSeries
-from backend.app.services.financial_math.returns import CashFlowInput, NAVSnapshot, calculate_simple_roi_series, calculate_twrr_series, flows_by_snapshot_date, returns_from_first_value
+from backend.app.services.financial_math.returns import CashFlowInput, NAVSnapshot, calculate_simple_roi_series, calculate_twrr_series, flows_by_snapshot_date, gain_loss_ratio, returns_from_first_value
 from backend.app.services.financial_math.valuation import compute_holding_value
 
 
@@ -807,13 +807,15 @@ def _lot_returns(
     allocated_fees: Decimal | None,
     allocated_taxes: Decimal | None,
 ) -> tuple[Decimal | None, Decimal | None]:
-    """Total return (income included) and net total return on the lot's cost; None when a part is unknown."""
-    if original_cost == Decimal("0") or income is None:
+    """Total return (income included) and net total return on the lot's cost; None when a part is unknown.
+
+    The lot summary's rule (``lot_summary_figures``): the P&L over the cost, and no return on a cost at or below zero.
+    """
+    if income is None:
         return None, None
-    total_return = ((total_value + income) / original_cost) - Decimal("1")
-    if allocated_fees is None or allocated_taxes is None:
-        return total_return, None
-    return total_return, ((total_value + income - allocated_fees - allocated_taxes) / original_cost) - Decimal("1")
+    total_pnl = total_value + income - original_cost
+    net_total_pnl = total_pnl - allocated_fees - allocated_taxes if allocated_fees is not None and allocated_taxes is not None else None
+    return gain_loss_ratio(total_pnl, original_cost, positive_base=True), gain_loss_ratio(net_total_pnl, original_cost, positive_base=True)
 
 
 def _known_prefix_on_date(values_by_date: dict[date_type, Decimal], unknown_from: date_type | None, query_date: date_type) -> Decimal | None:
