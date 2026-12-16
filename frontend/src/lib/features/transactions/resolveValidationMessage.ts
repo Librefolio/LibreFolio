@@ -12,6 +12,7 @@
  * @module utils/resolveValidationMessage
  */
 
+import {isTranslated} from '$lib/utils/core/translateOr';
 import {formatCurrencyCodeHtml, formatExactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
@@ -137,7 +138,7 @@ export function translateFieldName(fieldName: string, t: (key: string, opts?: an
     const keyPart = fieldName.replace(/\./g, '_');
     const key = `transactions.fields.${keyPart}`;
     const translated = t(key);
-    if (translated !== key) return translated;
+    if (isTranslated(translated, key)) return translated;
     // Fallback: replace underscores/dots with spaces, capitalize first letter
     const cleaned = fieldName.replace(/[_.]/g, ' ');
     return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
@@ -178,7 +179,7 @@ export function resolveIssueMessage(issue: ResolvableIssue, t: (key: string, opt
         if (rawParams[typeParam] && typeof rawParams[typeParam] === 'string') {
             const typeKey = `transactions.types.${rawParams[typeParam]}`;
             const translatedType = t(typeKey);
-            if (translatedType !== typeKey) {
+            if (isTranslated(translatedType, typeKey)) {
                 enriched[typeParam] = translatedType;
             }
         }
@@ -252,7 +253,7 @@ export function resolveIssueMessage(issue: ResolvableIssue, t: (key: string, opt
     for (const key of keys) {
         const translated = t(key, {values: enriched});
         // If our custom key exists, use it (already field-specific in wording, or prefixed with the field below)
-        if (translated !== key) return FIELD_PREFIXED_CODES.has(code) && fieldLabel ? `${escapeHtml(fieldLabel)}: ${translated}` : translated;
+        if (isTranslated(translated, key)) return FIELD_PREFIXED_CODES.has(code) && fieldLabel ? `${escapeHtml(fieldLabel)}: ${translated}` : translated;
     }
 
     // Try field-specific override (e.g. broker_id:greater_than → "Please select a broker")
@@ -260,7 +261,7 @@ export function resolveIssueMessage(issue: ResolvableIssue, t: (key: string, opt
         const overrideKey = FIELD_ERROR_OVERRIDES[`${fieldName}:${code}`];
         if (overrideKey) {
             const overrideTranslated = t(overrideKey, {values: enriched});
-            if (overrideTranslated !== overrideKey) return overrideTranslated;
+            if (isTranslated(overrideTranslated, overrideKey)) return overrideTranslated;
         }
     }
 
@@ -269,7 +270,7 @@ export function resolveIssueMessage(issue: ResolvableIssue, t: (key: string, opt
     const builtinKey = PYDANTIC_BUILTIN_KEYS[code];
     if (builtinKey) {
         const builtinTranslated = t(builtinKey, {values: enriched});
-        if (builtinTranslated !== builtinKey) {
+        if (isTranslated(builtinTranslated, builtinKey)) {
             // The label is escaped as in the two branches above: its fallback is the raw field name of the issue (W-B70).
             return fieldLabel ? `${escapeHtml(fieldLabel)}: ${builtinTranslated}` : builtinTranslated;
         }
