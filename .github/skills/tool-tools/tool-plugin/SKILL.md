@@ -1,6 +1,6 @@
 ---
 name: tool-plugin
-description: "Create or extend a LibreFolio atomic Tool plugin in backend/app/services/tool_plugins/. Covers Pydantic contracts, isolated execution, compiled UI binding, diagnostics and generated codecs."
+description: "Use this skill when creating, extending, or reviewing a LibreFolio atomic Tool plugin (backend/app/services/tool_plugins/). Covers Pydantic contracts, isolated execution, compiled UI binding, diagnostics and generated codecs."
 ---
 
 # Atomic Tool plugins
@@ -18,6 +18,8 @@ Use when adding or changing a Tool plugin, not an Asset/FX/BRIM provider.
 Code is authoritative. Never turn an old plan or a successful test-only fixture into
 a claim that the real Tool is integrated.
 
+Rules every plugin family shares (folder, imports, registry, labels, settings, financial math, versions): `.github/instructions/backend-plugins.instructions.md`.
+
 ## Model and compute boundary
 
 1. Define actual Pydantic input/output models in the appropriate schema module.
@@ -32,6 +34,8 @@ a claim that the real Tool is integrated.
 4. Implement synchronous `compute(tool_code, parameters, context)` and dispatch only
    the declared service/model combinations. Forward `context.checkpoint` into reusable
    pure numerical kernels rather than importing the Tool runtime there.
+   Common financial math (returns, FX conversion, valuation, weights) comes from its one home,
+   `backend/app/services/financial_math/`, never from a local copy; the tool's own algorithm stays in the plugin.
 5. Return a complete model. Output is serialized and revalidated at the process
    boundary; unchecked `model_construct` is not a validation bypass.
 
@@ -176,7 +180,7 @@ Financial calculations stay in the backend: the renderer only shows what the run
 decision 1, «Frontend or backend — the pole star»). Guard result application by account
 generation, component identity, request sequence and draft revision.
 
-Money in a custom renderer goes only through the D8 primitives
+Money in a custom renderer goes only through the shared currency formatters
 (`frontend/src/lib/utils/currency/currencyFormat.ts`) with an explicit `sensitivity`:
 `personal` for wealth, `public` for prices, rates and percentages. Held quantities go through
 `maskableQuantity()`; empty, non-finite or unavailable values render `—` and are never masked.
@@ -185,7 +189,7 @@ currency token; any other form breaks privacy mode without a red test.
 
 ## Settings
 
-A tool may declare `settings_fields` (family `tool`, CP12): personal (`user`) or instance (`system`) fields, **never secret**.
+A tool may declare `settings_fields` (family `tool`): personal (`user`) or instance (`system`) fields, **never secret**.
 The values are keyed by the **tool code** of each service. The parent resolves them for the user who asks
 (`services/tools/settings.py`) and the job carries them to the worker; `compute()` reads `self.settings.get("key")` and still
 touches no database. A required field without a value makes that item `service_unavailable` before any worker starts. Details and
