@@ -1237,9 +1237,10 @@
             {$_('dashboard.roiAllZero')}
         </p>
     {/if}
-    {#if !loading && viewMode === 'pnl' && pnlSubmode === 'candles'}
-        <!-- Mandatory always-visible synthetic-candle disclosure (plan §3.3): one line in the short
-             register, scrolling instead of wrapping where it does not fit (R9). -->
+    {#if !loading && viewMode === 'pnl' && pnlSubmode === 'candles' && pnlCandles?.hypothetical === true}
+        <!-- Mandatory always-visible synthetic-candle disclosure (plan §3.3), shown when the series says its highs and
+             lows are synthetic (`hypothetical`): one line in the short register, scrolling instead of wrapping where it
+             does not fit (R9). -->
         <p use:scrollOnOverflow class="{overflowScrollTextClass} text-center text-xs text-lf-muted italic mt-1" data-testid="growth-pnl-candles-hypothetical-label">{$_('dashboard.pnlCandlesHypotheticalShort')}</p>
     {/if}
 </div>
