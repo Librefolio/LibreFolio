@@ -30,6 +30,14 @@ server's answer, never the local clock. No enricher is bound: a route that binds
 seeding is read back from the lane database before the first route is called (a barrier, green while the routes are
 missing), and every route answer is asserted on its status before its body.
 
+4. PF-M1 (plan PF): ``PATCH /assets/profile`` («Correggi»; body: ``[{asset_id, update_id, value?, since?, as_of}]``), the twin of
+   ``DELETE``: all or nothing over the whole request, the same guard ``as_of`` (404 ``PROFILE_UPDATES_NOT_FOUND`` for a row that
+   is not that asset's, 409 ``PROFILE_UPDATES_NEWER`` for a row written after ``as_of``), plus 422 ``PROFILE_SINCE_INVALID`` for
+   a day in the future and 422 ``PROFILE_VALUE_INVALID`` for a value the voice refuses. A row by hand, or from before the
+   profile, is corrected: its value in place, its day by a row written again (its id then changes); a row of a source stays and a
+   row by hand is born the same day. ``results[]`` say the row the value is in now (``row_id``, ``read_on``, ``source``). «Ultime
+   variazioni» come in writing order. The step of a row corrected carries the day the correction said.
+
 Red until D1: the three routes do not exist (404/405), and each test fails on that status assertion.
 
 Not pinned (open in the contract): which item's refusal is answered when
@@ -55,7 +63,7 @@ from backend.app.db.models import AssetProfileUpdate
 from backend.app.db.session import get_async_engine
 from backend.app.services.assets.profile.catalogue import CATALOGUE, normalize_value
 from backend.app.services.assets.profile.store import CHANGES_PAGE_SIZE
-from backend.app.utils.date_range_limits import MAX_BULK_ITEMS
+from backend.app.utils.date_range_limits import MAX_BULK_ITEMS, MAX_BULK_WRITE_ITEMS
 from backend.test_scripts.test_server_helper import _TestingServerManager
 from backend.test_scripts.test_utils import print_section, print_success, unique_id
 
@@ -484,11 +492,12 @@ async def test_the_panel_keeps_of_a_volatile_voice_the_user_row_and_the_source_r
 
             page = result["changes"]
             assert page is not None, f"changes asked: a page answered: {result}"
-            # Newest first in (read_on, id): TER 01/04, yield 24/03 (the source after the user's), yield 17/03 (the user's), TER 02/03
+            # Newest first in writing order (PF-D5: created_at, then id; the seeds share one created_at, so the id says it): the yield rows were
+            # seeded after the TER rows: yield 24/03 (the source after the user's), yield 17/03 (the user's), TER 01/04, TER 02/03
             assert _changes(page) == [
-                (ter_second, "ter", _stored("ter", TER_B), _stored("ter", TER_A), True, SOURCE),
                 (yields[3], "yield_gross", y[3], y[2], True, SOURCE),
                 (yields[2], "yield_gross", y[2], y[1], True, USER),
+                (ter_second, "ter", _stored("ter", TER_B), _stored("ter", TER_A), True, SOURCE),
                 (ter_first, "ter", _stored("ter", TER_A), None, False, SOURCE),
             ], page
             assert (page["total"], page["page"], page["page_size"]) == (4, 0, CHANGES_PAGE_SIZE), page
@@ -708,7 +717,8 @@ async def test_the_last_step_of_a_volatile_voice_says_when_it_was_confirmed_and_
             ids = [
                 await _seed(asset_id, "yield_gross", "0.0352", SOURCE, today - timedelta(days=100)),
                 await _seed(asset_id, "yield_gross", "0.0361", SOURCE, today - timedelta(days=40)),
-                await _seed(asset_id, "modified_duration", "1.8", USER, today - timedelta(days=5), user_id=user_id),
+                # By hand: the day it was written counts (PF-M1), so the seed says it was written the day it is true from
+                await _seed(asset_id, "modified_duration", "1.8", USER, today - timedelta(days=5), user_id=user_id, created_at=datetime.combine(today - timedelta(days=5), datetime.min.time(), tzinfo=UTC) + timedelta(hours=12)),
                 await _seed(asset_id, "ter", TER_A, SOURCE, today - timedelta(days=400)),
             ]
             await _assert_seeded(asset_id, ids)
@@ -729,3 +739,166 @@ async def test_the_last_step_of_a_volatile_voice_says_when_it_was_confirmed_and_
             }, f"a range that ends before «now» was read carries no signal: {before}"
         finally:
             await _delete_assets(client, [asset_id])
+
+
+# =============================================================================
+# PF-M1: PATCH /assets/profile («Correggi»)
+# =============================================================================
+
+PROFILE_SINCE_INVALID = "PROFILE_SINCE_INVALID"
+PROFILE_VALUE_INVALID = "PROFILE_VALUE_INVALID"
+
+
+async def _correct(client: httpx.AsyncClient, items: list[dict[str, Any]]) -> httpx.Response:
+    return await client.request("PATCH", PROFILE, json=items, timeout=TIMEOUT)
+
+
+async def _hand_ter(client: httpx.AsyncClient, user_id: int, tag: str) -> tuple[int, int, int, str]:
+    """An asset with TER 0.22 % read by a source (03/03), 0.20 % written by hand (10/03, ``user_id``), 0.19 % read (01/04):
+    the asset, the hand row, the last source row, and a fresh ``as_of``."""
+    asset_id = await _create(client, tag)
+    first = await _seed(asset_id, "ter", TER_A, SOURCE, TER_A_DAY)
+    hand = await _seed(asset_id, "ter", "0.002", USER, D("2026-03-10"), user_id=user_id)
+    last = await _seed(asset_id, "ter", TER_B, SOURCE, TER_B_DAY)
+    await _assert_seeded(asset_id, [first, hand, last])
+    return asset_id, hand, last, await _as_of(client, asset_id)
+
+
+@pytest.mark.asyncio
+async def test_correct_the_value_of_a_row_by_hand_keeps_its_id_and_its_day(test_server):
+    print_section("PF-M1: PATCH /assets/profile, the value")
+    async with httpx.AsyncClient() as client:
+        user_id = await _login(client)
+        asset_id = None
+        try:
+            asset_id, hand, last, as_of = await _hand_ter(client, user_id, "CORRECT_VALUE")
+
+            resp = await _correct(client, [{"asset_id": asset_id, "update_id": hand, "value": "0.0017", "as_of": as_of}])
+
+            assert resp.status_code == 200, f"PATCH /assets/profile: {resp.status_code} {resp.text}"
+            body = resp.json()
+            assert [(result["asset_id"], result["update_id"], result["row_id"], result["read_on"], result["source"]) for result in body["results"]] == [(asset_id, hand, hand, "2026-03-10", USER)], body
+            result = await _query_one(client, _ask(asset_id, keys=["ter"]))
+            assert [(step["date"], step["value"], step["source"]) for step in result["voices"]["ter"]] == [
+                (TER_A_DAY.isoformat(), _stored("ter", TER_A), SOURCE),
+                ("2026-03-10", _stored("ter", "0.0017"), USER),
+                (TER_B_DAY.isoformat(), _stored("ter", TER_B), SOURCE),
+            ], result
+            assert (await _row_ids(asset_id)) >= {hand, last}
+        finally:
+            await _delete_assets(client, [asset_id] if asset_id else [])
+
+
+@pytest.mark.asyncio
+async def test_correct_the_day_of_a_row_by_hand_writes_it_again_on_its_new_day(test_server):
+    async with httpx.AsyncClient() as client:
+        user_id = await _login(client)
+        asset_id = None
+        try:
+            asset_id, hand, last, as_of = await _hand_ter(client, user_id, "CORRECT_DAY")
+
+            resp = await _correct(client, [{"asset_id": asset_id, "update_id": hand, "since": TER_B_DAY.isoformat(), "as_of": as_of}])
+
+            assert resp.status_code == 200, f"PATCH /assets/profile: {resp.status_code} {resp.text}"
+            result = resp.json()["results"][0]
+            assert (result["read_on"], result["source"]) == (TER_B_DAY.isoformat(), USER) and result["row_id"] != last, result
+            steps = (await _query_one(client, _ask(asset_id, keys=["ter"])))["voices"]["ter"]
+            assert [(step["date"], step["value"], step["source"], step["update_id"]) for step in steps][-1] == (TER_B_DAY.isoformat(), _stored("ter", "0.002"), USER, result["row_id"]), "on the day of the source's row the hand row holds"
+        finally:
+            await _delete_assets(client, [asset_id] if asset_id else [])
+
+
+@pytest.mark.asyncio
+async def test_correct_a_row_of_a_source_leaves_it_and_writes_a_row_by_hand_the_same_day(test_server):
+    async with httpx.AsyncClient() as client:
+        user_id = await _login(client)
+        asset_id = None
+        try:
+            asset_id, _, last, as_of = await _hand_ter(client, user_id, "CORRECT_SOURCE")
+
+            resp = await _correct(client, [{"asset_id": asset_id, "update_id": last, "value": "0.0018", "as_of": as_of}])
+
+            assert resp.status_code == 200, f"PATCH /assets/profile: {resp.status_code} {resp.text}"
+            result = resp.json()["results"][0]
+            assert (result["read_on"], result["source"]) == (TER_B_DAY.isoformat(), USER) and result["row_id"] != last, result
+            assert last in await _row_ids(asset_id), "the source's row is still there"
+        finally:
+            await _delete_assets(client, [asset_id] if asset_id else [])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("refusal", "status", "code"),
+    [
+        pytest.param("not_found", 404, PROFILE_UPDATES_NOT_FOUND, id="a-row-of-another-asset"),
+        pytest.param("newer", 409, PROFILE_UPDATES_NEWER, id="a-row-written-after-as-of"),
+        pytest.param("future", 422, PROFILE_SINCE_INVALID, id="a-day-in-the-future"),
+        pytest.param("value", 422, PROFILE_VALUE_INVALID, id="a-value-the-voice-refuses"),
+    ],
+)
+async def test_one_refused_correction_changes_nothing_in_the_request(test_server, refusal, status, code):
+    async with httpx.AsyncClient() as client:
+        user_id = await _login(client)
+        asset_id = other_id = None
+        try:
+            asset_id, hand, _, as_of = await _hand_ter(client, user_id, "CORRECT_ATOMIC")
+            other_id, other_hand, _, _ = await _hand_ter(client, user_id, "CORRECT_ATOMIC_OTHER")
+            second: dict[str, Any] = {"asset_id": other_id, "update_id": other_hand, "value": "0.0016", "as_of": await _as_of(client, other_id)}
+            if refusal == "not_found":
+                second["update_id"] = hand
+            elif refusal == "newer":
+                await _seed(other_id, "ter", "0.0025", USER, D("2026-05-04"), user_id=user_id, created_at=_just_after(second["as_of"]))
+                await _assert_seeded(other_id, [other_hand])
+                second["update_id"] = max(await _row_ids(other_id))
+            elif refusal == "future":
+                second["since"] = (datetime.now(UTC).date() + timedelta(days=3)).isoformat()
+            else:
+                second["value"] = {"not": "a TER"}
+            rows_before = await _row_ids(asset_id), await _row_ids(other_id)
+
+            resp = await _correct(client, [{"asset_id": asset_id, "update_id": hand, "value": "0.0017", "as_of": as_of}, second])
+
+            detail = _error(resp, status, code)
+            assert detail.get("asset_id") == other_id, f"the refused item named: {detail}"
+            assert (await _row_ids(asset_id), await _row_ids(other_id)) == rows_before, "all or nothing over the request"
+            steps = (await _query_one(client, _ask(asset_id, keys=["ter"])))["voices"]["ter"]
+            assert _stored("ter", "0.0017") not in [step["value"] for step in steps], "the first item's correction is not applied either"
+        finally:
+            await _delete_assets(client, [asset for asset in (asset_id, other_id) if asset])
+
+
+@pytest.mark.asyncio
+async def test_correct_without_as_of_or_over_the_bulk_limit_is_refused(test_server):
+    async with httpx.AsyncClient() as client:
+        user_id = await _login(client)
+        asset_id = None
+        try:
+            asset_id, hand, _, as_of = await _hand_ter(client, user_id, "CORRECT_422")
+
+            without = await _correct(client, [{"asset_id": asset_id, "update_id": hand, "value": "0.0017"}])
+            many = await _correct(client, [{"asset_id": asset_id, "update_id": hand, "value": "0.0017", "as_of": as_of}] * (MAX_BULK_WRITE_ITEMS + 1))
+
+            assert without.status_code == 422, f"as_of is required: {without.status_code} {without.text}"
+            assert many.status_code == 422, f"over the limit: {many.status_code} {many.text}"
+            assert (await _query_one(client, _ask(asset_id, keys=["ter"])))["voices"]["ter"][1]["value"] == _stored("ter", "0.002")
+        finally:
+            await _delete_assets(client, [asset_id] if asset_id else [])
+
+
+@pytest.mark.asyncio
+async def test_a_correction_of_the_past_is_the_first_change_of_the_panel(test_server):
+    """PF-D5: «Ultime variazioni» in writing order: a row dated 10/03 and written now comes before the readings of 01/04."""
+    async with httpx.AsyncClient() as client:
+        user_id = await _login(client)
+        asset_id = None
+        try:
+            asset_id, hand, last, as_of = await _hand_ter(client, user_id, "CORRECT_ORDER")
+            resp = await _correct(client, [{"asset_id": asset_id, "update_id": hand, "value": "0.0017", "as_of": as_of}])
+            assert resp.status_code == 200, f"PATCH /assets/profile: {resp.status_code} {resp.text}"
+
+            page = (await _query_one(client, _ask(asset_id, changes={"key": "ter"})))["changes"]
+
+            assert [change["id"] for change in page["items"]][0] == hand, f"the correction, written last, comes first: {_changes(page)}"
+            assert page["items"][0]["previous"] == _stored("ter", TER_A), "the value before it is the one in force before its day"
+        finally:
+            await _delete_assets(client, [asset_id] if asset_id else [])
