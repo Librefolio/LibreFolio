@@ -14,7 +14,7 @@ from typing import Annotated, List, Literal, Optional
 from pydantic import Field, StringConstraints
 
 from backend.app.schemas.common import OpenDateRangeModel, SafeDecimal, StrictModel
-from backend.app.schemas.portfolio.summary import AllocationHistoryPoint
+from backend.app.schemas.portfolio.summary import AllocationHistoryPoint, AllocationItem
 
 AllocationDimensionName = Literal["sector", "geography", "type", "asset"]
 #: The buckets a user may exclude. Liquidity is only a class: it is filtered by ``classes``, never excluded
@@ -161,3 +161,7 @@ class PortfolioAllocationResponse(StrictModel):
     assets: List[AllocationScopeAsset] = Field(default_factory=list, description="Assets held on some day of the period, largest first")
     matrix: Optional[AllocationMatrix] = Field(None, description="None in the type and asset dimensions")
     history: Optional[List[AllocationViewHistoryStep]] = Field(None, description="None unless include_history")
+    allocation_by_type_family: Optional[List[AllocationItem]] = Field(
+        None,
+        description="In the type dimension, the slices summed by family (ETF_STOCK → ETF, CROWDFUND_REAL_ESTATE → CROWDFUND; a type with no subtype, Liquidity and Unknown are their own), largest first: the pie's inner ring. value is the family's share of the base, rounded to 0.01, None when the base is at or below zero; no emoji. None in the other dimensions.",
+    )

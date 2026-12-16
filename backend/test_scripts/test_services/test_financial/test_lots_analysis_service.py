@@ -3217,3 +3217,38 @@ async def test_two_methods_read_what_one_method_reads(session, test_user, asset,
 
 async def _keep(sink: list, awaitable):
     sink.append(await awaitable)
+
+
+# --------------------------------------------------------------------------- #
+# M2-7 — the reward lots of a broker as one row of the Lots table, from the backend
+# --------------------------------------------------------------------------- #
+
+
+@pytest.mark.asyncio
+async def test_the_summary_carries_the_reward_lots_group_of_a_broker(session, test_user, asset, broker):
+    """On the database: a BUY and two REWARDs at one broker. With LOT_SUMMARY the method block carries the group of the
+    two reward lots (the BUY is not in it) in the variants the toggle holds: ALL and OPEN, both lots still open; the
+    group's opening value is the sum of the lots'. The sums themselves are ``test_lots_reward_groups.py``'s."""
+    first, second = date(2026, 3, 4), date(2026, 3, 9)
+    buy = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.BUY, date=first, quantity=Decimal("10"), amount=Decimal("-100"), currency="EUR")
+    rewards = [Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.REWARD, date=day, quantity=Decimal("1"), amount=Decimal("0"), currency=None, cost_basis_override=Decimal("10"), cost_basis_currency="EUR") for day in (first, second)]
+    session.add_all([buy, *rewards])
+    await session.flush()
+
+    response = await LotsAnalysisService(session).get_lots_analysis_methods(
+        user_id=test_user.id,
+        asset_id=asset.id,
+        broker_ids=[broker.id],
+        date_from=None,
+        date_to=second,
+        target_currency="EUR",
+        selected_lot_ids=None,
+        requested_analyses=[LotAnalysisType.LOT_SUMMARY],
+    )
+    result = response.methods[LotMatchingMethod.FIFO]
+
+    assert result.lots is not None and result.reward_lot_groups is not None
+    reward_ids = [reward.id for reward in rewards]
+    assert [(group.opening_broker_id, group.visibility, group.lot_ids) for group in result.reward_lot_groups] == [(broker.id, "ALL", reward_ids), (broker.id, "OPEN", reward_ids)]
+    costs = [row.original_cost for row in result.lots if row.lot_id in reward_ids]
+    assert result.reward_lot_groups[0].original_cost == sum(costs, Decimal("0"))
