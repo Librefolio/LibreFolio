@@ -96,6 +96,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Lots analysis: the income markers read the same in the price chart and the comparison chart: one colour per type (dividend, interest, reward), the date with its year and the amount with its sign. The custody chart names a lot with its year and calls a short lot «Short», as the other charts do.
 
+#### 🤖 AI Export
+
+- AI Export: the broker, asset and currency analyses answer first and offer follow-up questions, like the portfolio ones.
+- AI Export: lot tables show FIFO and LIFO side by side; the AI asks which one your tax rules use.
+
 #### 🖥️ Interface and accessibility
 
 - The event box on a chart lists every event of the day, with the amount per N units.
