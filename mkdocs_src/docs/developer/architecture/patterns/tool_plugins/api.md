@@ -118,7 +118,7 @@ Inside `compute`, call `context.report_progress(phase, step=None, total=None)`.
 | **Child** | `PipeProgressReporter` (`worker.py`) writes a progress frame on the worker's response pipe, between `ready` and the result frame. It stops after `CHILD_PROGRESS_FRAME_CAP` (64) frames and as soon as `compute` returns. A frame is at most `PROGRESS_FRAME_MAX_BYTES` (256 bytes, `wire.py`). A process forked from the worker sends nothing. |
 | **Parent** | `_accept_progress` (`executor.py`) forwards a frame only when it has the exact shape, its phase is on the operation's list, its counts are whole numbers of at least 1 with `step ≤ total` (a `total` needs a `step`), and it is new. It checks that the phase is declared, not the order. |
 | **Parent cap** | Each item forwards at most `TOOL_PROGRESS_MESSAGE_CAP` (50) distinct `(phase, step, total)` messages; a repeat is dropped. |
-| **Message** | Each accepted message becomes a `ToolComputeProgress`: `kind: "progress"`, the item's `correlation_id`, `phase`, `step`, `total`, and `elapsed_ms` measured from the item's admission. It reaches the listener before that item's result. A listener that fails is logged and never fails the calculation. |
+| **Message** | Each accepted message becomes a `ToolComputeProgress`: `kind: "progress"`, the item's `correlation_id`, `phase`, `step` and `total`. It reaches the listener before that item's result. A listener that fails is logged and never fails the calculation. |
 
 ### 📡 Transport
 
@@ -139,10 +139,9 @@ The GZip middleware excludes the media type (`MIDDLEWARE_STACK`, `platform/middl
 
 ## 🔬 Process-local diagnostics
 
-`ToolDiagnosticsResponse` has `scope="api_process"`, an opaque runtime identifier, the effective policy, loaded descriptors, sanitized registration failures, the memory-enforcement capability (`capabilities.memory`), and a pool snapshot.
+`ToolDiagnosticsResponse` has `scope="api_process"`, an opaque runtime identifier, the effective policy, loaded descriptors, sanitized registration failures, and a pool snapshot.
 
 - **Pool fields** report availability, active, queued, pending, degraded lanes, completed, and failed counts.
-- **`resources`** gives the memory capacity (`workers × memory_limit_bytes`) and the memory limits reserved by the jobs the executor still tracks.
 - They describe one API process, **not global deployment capacity**.
 - The catalogue exposes only coarse unavailable summaries; diagnostics adds safe filenames (`<name>/plugin.py` for a plugin folder) and bounded failure reasons.
 

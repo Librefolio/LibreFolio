@@ -42,6 +42,8 @@ Una sincronización actualiza los eventos del proveedor y nunca toca los tuyos. 
 
 **+ Nuevo evento**, en el campo **Evento vinculado** de un dividendo, un interés o un ajuste, crea un evento para el activo de la transacción y lo vincula a la transacción. Nunca sobrescribe un evento: si el activo ya tiene uno de ese tipo en esa fecha, introducido a mano o por un proveedor de datos, no se guarda nada y la ventana muestra lo que hay bajo *Este evento ya existe*. Para cada evento: su tipo, fecha, importe y notas, de dónde viene y cuántas transacciones están vinculadas a él. Después elige:
 
+La ventana solo ofrece los eventos que ese tipo de transacción puede vincular: un dividendo acepta un dividendo, un interés acepta un interés o un vencimiento, un ajuste acepta una división o un ajuste de precio.
+
 - **Usar este** — vincula ese evento a la transacción y no cambia nada más.
 - **Editar este** — solo para un evento introducido a mano: la ventana pasa a ser *Editar evento de …*, rellenada con los valores de ese evento. Cambia lo que necesites y haz clic en **Guardar**: ese mismo evento se actualiza, también para las transacciones ya vinculadas a él, y esta transacción se vincula a él.
 - **Cancelar** — vuelve al formulario, con lo que hayas escrito (el **Cancelar** de abajo cierra la ventana).

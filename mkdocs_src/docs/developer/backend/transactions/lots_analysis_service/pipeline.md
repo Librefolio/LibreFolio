@@ -45,9 +45,7 @@ It works in two steps: `_load_inputs()` reads once what no matching method chang
    the linked parents) and `build_engine_transactions()`.
 7. **Average-cost lines**, when a WAC analysis is requested: one `compute_average_costs()` call (see
    [WAC Lines](histories.md#wac-lines)).
-8. **Performance scope.** For `PERFORMANCE_HISTORY` with a broker filter, the rows of every broker the user can see,
-   with their own edge and late legs.
-9. **Shares**, with `apply_ownership_share` (see [At the owner's share](#owner-share)).
+8. **Shares**, with `apply_ownership_share` (see [At the owner's share](#owner-share)).
 
 **Broker scope.** Every broker the user can access, in any role, intersected with `broker_ids` when that list is not
 empty. By default no owner share applies: quantities, values and P&L are each broker's full figures, unlike the
@@ -64,10 +62,10 @@ split-linked, and the WAC lines still treat it as a split. The engine skips it: 
 1. **Days valued at cost.** `at_cost_until = last_day_without_observation(price_series, calendar)`, before any replay
    (see [Estimated-at-Cost Fallback](estimated-at-cost.md)).
 2. **Replays.** `_replay()` per method: `run_fifo_lot_engine(...)`, the owner's share, the selected lots, the withheld
-   economics, the performance re-run, and the economic outputs (`extract_income_outputs()`, `extract_cost_outputs()`).
+   economics and the economic outputs (`extract_income_outputs()`, `extract_cost_outputs()`).
    The allocation itself happens inside the engine.
-3. **One rate load.** Each replay registers its needs (`_collect_fx_needs()`: `collect_fx_needs()` and
-   `collect_performance_fx_needs()`), then **one** `FxRateResolver.load()` reads them all.
+3. **One rate load.** Each replay registers its needs (`_collect_fx_needs()`: `collect_fx_needs()`), then
+   **one** `FxRateResolver.load()` reads them all.
 4. **Candidate days.** The event dates of every replay, unioned, and `price_candidate_days()` (see
    [Change Days](change-days.md)).
 5. **Valuation maps.** The marks of the candidate days converted into `market_prices` and `estimated_market_prices`,
@@ -166,8 +164,8 @@ declared, never shown wrong: right after the engine, the service keeps only the 
 `_REPLAY_FREE_ANALYSES` — the two average-cost lines and the market price series.
 
 - **Withheld.** Every section that reads the lots is `None`, requested or not: `lots`, `gantt_segments`,
-  `custody_history`, `lot_events`, `value_history`, `return_history`, `price_history`, `performance_history`,
-  `income_events`, `economic_allocation_groups`, and the three orphan totals. No rate is registered for them and no lot
+  `lot_events`, `value_history`, `return_history`, `income_events`, `economic_allocation_groups`, and the three orphan
+  totals. No rate is registered for them and no lot
   is valued.
 - **Kept.** The WAC lines come from the transactions, the market price series from the asset's price series (its quotes
   and its `BUY` / `SELL` marks): both are built as usual, with their gaps. So are `quote_base_quantity`,

@@ -171,10 +171,19 @@ export function resetNavDepth() {
  * hold the address the page was entered with, and ← would bring back the page without its period.
  * Only the same page is updated: `fullUrl` must have the pathname of the top entry.
  *
+ * A stack nothing has shaped yet takes this address as its floor: the layout mounted after the page's `enter` (the root
+ * layout waits for the translations), and the floor `applyNavigation` would take from SvelteKit's `from` lacks what
+ * the page wrote with a bare `history.replaceState` (K-19: the asset list's filters). A stack the sidebar emptied stays
+ * empty.
+ *
  * @param fullUrl - `window.location.pathname + window.location.search`
  */
 export function syncCurrentLocation(fullUrl: string | undefined) {
-    if (!fullUrl || stack.length === 0) return;
+    if (!fullUrl) return;
+    if (stack.length === 0) {
+        if (!shaped) stack = [fullUrl];
+        return;
+    }
     const top = stack.length - 1;
     if (stack[top].split('?')[0] === fullUrl.split('?')[0]) stack[top] = fullUrl;
 }

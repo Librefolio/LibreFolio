@@ -33,6 +33,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - **Coupons dans le profil d'une obligation** : la carte « Coupons » montre le prochain coupon (son jour et les jours qui restent), la règle du titre, un graphique du taux et des coupons et le tableau des jours de paiement pour 100 de nominal, du début de la période de la page à l'échéance. Un clic sur un coupon du graphique choisit sa ligne, et un clic sur une ligne choisit son coupon ; sans assez de données, la carte dit ce qui manque et ouvre « Modifier les données ».
 - **Classification dans le temps** : la carte Classification a un panneau « Versions dans le temps », et un sélecteur « ‹ données au … › » remplace la liste déroulante pour passer d'une version à l'autre.
+- **« Vrai depuis » et « Corriger » dans le profil de l'actif** : une valeur saisie à la main dans « Modifier les données » peut dire à partir de quel jour elle est vraie (pas au-delà d'aujourd'hui), et l'historique comme le portefeuille la lisent depuis ce jour. Dans l'historique d'une donnée, le menu d'une ligne a « Corriger », qui change sa valeur ou son jour ; une ligne lue d'une source reste telle quelle, et la correction est écrite à côté, ce jour-là. Une source qui répète une valeur saisie à la main est notée « Confirmé par … ».
+- **L’historique d’une donnée sur un axe du temps** : la fenêtre ouverte par l’horloge commence désormais par une ligne, avec une bande pour chaque période où une valeur a été vraie, la valeur écrite dedans, et un repère au jour depuis lequel elle est vraie, de la couleur de qui l’a saisie. La période de la page est ombrée. Un clic sur une ligne du tableau amène le trait à ce jour, un clic sur un repère choisit sa ligne.
 
 #### 📉 Analyse des risques
 
@@ -81,6 +83,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Une récompense (staking, airdrop) peut désormais avoir des taxes et des frais liés, comme un dividende : ils suivent le revenu de la récompense — les lots détenus la veille, ou le lot propre de la récompense s'il n'y en a pas ; avec les récompenses fusionnées dans les lots, les lots qui en ont reçu les unités.
 
+#### 📦 Actifs : liste, recherche et modification
+
+- Formulaire de l'actif, section du fournisseur : le libellé indique désormais « Historique mis à jour : … », avec la date et l'heure de la dernière lecture du fournisseur.
+
 #### 💱 Taux de change
 
 - Un taux de change manuel très petit (jusqu'à 1E-100) peut être enregistré ; avant, tout ce qui était inférieur à 1E-10 était refusé. Après la mise à jour, la première synchronisation réécrit une fois les taux enregistrés qui avaient plus de 10 décimales ; la restauration d'une ancienne sauvegarde peut montrer que les totaux de contrôle ont changé.
@@ -94,10 +100,12 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - L'encadré des événements sur un graphique liste tous les événements du jour, avec le montant pour N unités.
 - Les graphiques et le sélecteur d'événements utilisent les mêmes emojis d'événements que le reste de l'application.
+- Tableau de bord › Positions : pointer une ligne du tableau, dans Portefeuille ou dans Période, à la souris ou au clavier, met en évidence sa courbe dans le graphique des rendements et sa part dans le camembert de l'allocation.
 
 #### 🗂️ Fichiers et stockage
 
 - Le filtre Courtier de la page Fichiers montre chaque courtier dans la même couleur que le reste de l'application.
+- La table des prix perd sa colonne de clôture ajustée : aucune source ne la remplissait et rien ne la lisait. La base de données se met à jour d'elle-même au premier démarrage.
 
 #### 🐳 Docker, sauvegardes et documentation
 
@@ -142,7 +150,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Plans d'investissement programmés : un taux de plus de deux décimales n'est plus arrondi à chaque enregistrement.
 - Actifs : à l'est de Greenwich, les prix dans les fenêtres des actifs vont désormais jusqu'à votre propre jour.
-- La liste des actifs conserve sa recherche et ses filtres quand vous revenez d'une page de détail et après un rechargement.
+- La liste des actifs conserve sa recherche et ses filtres quand vous revenez d'une page de détail et après un rechargement, même si vous ouvrez un actif juste après avoir tapé ou pendant que la page charge encore.
 - **Page de l'actif** : ouvrir un autre actif ferme désormais l'éditeur de données. Avant, les lignes modifiées ou marquées pour suppression et pas encore enregistrées restaient là, et l'enregistrement les appliquait à l'actif qu'on venait d'ouvrir ; passer à un autre actif pendant un enregistrement n'écrit plus les événements de cet enregistrement sur le nouvel actif.
 - Actifs : le badge Transactions sur la page d'un actif, la colonne « Tx » et les « N tx » sur les cartes comptent désormais seulement les transactions des courtiers que vous pouvez voir, pas celles des autres utilisateurs.
 
@@ -162,6 +170,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 🤖 Export IA
 
 - Export IA : la part d'un total nul est indiquée comme non disponible, un rendement agrégé est omis s'il manque un courtier, et les soldes en devises sont exacts.
+- Export IA : un utilisateur qui ne possède aucun courtier voit, avant le clic, quels choix demandent un courtier à lui et pourquoi ; ces choix restent dans la liste, désactivés.
 
 #### 📈 Graphiques
 
@@ -205,6 +214,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Provenance du Yield on Cost (rapport du portefeuille) : `YieldOnCostProvenance.gross_income_transaction_count`, `YieldOnCostProvenance.net_zero` et `YieldOnCostFxProvenance.requested_date` disparaissent.
 - `GET /api/v1/ai-export/catalog` ne renvoie plus `applicability_code` dans les entrées des jeux de données et des analyses.
 - `POST /api/v1/ai-export/snapshot` ne renvoie plus `stats` (`dataset_count`, `section_count`, `serialized_characters`, `serialized_bytes`, `estimated_tokens`, `token_estimation_method`), ni `meta.warmup_policy` et `meta.earliest_calculation_date`.
+- `POST /api/v1/portfolio/lots/analysis` refuse `CUSTODY_HISTORY`, `PRICE_HISTORY` et `PERFORMANCE_HISTORY` avec un 422, et sa réponse n'a plus `custody_history`, `price_history` ni `performance_history`. `EVENT_HISTORY` donne chaque ligne de garde dans `lot_events` ; `MARKET_PRICE_HISTORY` donne la courbe de prix de l'actif.
+- API des actifs : les champs qu'aucun écran ne lit ont disparu : `FAEnricherInfo.terms` ; dans `FAProfileChange`, `previous_user_id` et `user_id` ; `FAProfileForgetResult.deleted_count` ; dans `FAProviderInfo`, `supports_meaningful_volume` et `volume_kind` ; `FAProviderRemovalResult.deleted_count` ; `FAProviderImpactSplit.event_id` ; `FAProviderSearchResponse.total_results` (l'événement SSE `done` le garde) ; dans `FAPricePoint`, `original_open`, `original_high` et `original_low` ; dans `FAAssetMergeResponse`, `source_asset_id` et `target_asset_id`.
 
 ## [1.4.0] - 2026-12-14
 

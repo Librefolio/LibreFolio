@@ -184,7 +184,9 @@ identities:
 - user-note support;
 - structured recommendations for additional public datasets;
 - the tools and analyses it points to (`suggested_tools`, `suggested_analyses`) and `requires_acceptance`, described in
-  [Exact Prompt Order](prompt_order.md).
+  [Exact Prompt Order](prompt_order.md);
+- not declared but computed by the catalog, on every dataset and analysis: `reads_brokers`, whether an export that
+  names no Broker needs Brokers the user owns ([Validation](validation.md)).
 
 Each additional-export recommendation declares a dataset ID, localized reason key, recommended period/detail, and
 required/optional necessity. The backend owns the selection contract; the frontend resolves the public label and

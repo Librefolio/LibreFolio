@@ -144,7 +144,7 @@ vi.mock('$lib/api/generated-tools', async () => {
     });
 
     const progressStep = z.union([z.number().int().gte(1), z.null()]);
-    const computeProgressSchema = z.object({kind: z.literal('progress'), correlation_id: z.string(), phase: z.string(), step: progressStep, total: progressStep, elapsed_ms: z.number()}).strict();
+    const computeProgressSchema = z.object({kind: z.literal('progress'), correlation_id: z.string(), phase: z.string(), step: progressStep, total: progressStep}).strict();
 
     return {
         toolTransportSchemas: {
@@ -774,7 +774,7 @@ describe('tools client — compute request wire contract', () => {
     const encoder = new TextEncoder();
 
     function progressLine(correlationId: string, phase: string, step: number | null = null, total: number | null = null): string {
-        return `${JSON.stringify({kind: 'progress', correlation_id: correlationId, phase, step, total, elapsed_ms: 5})}\n`;
+        return `${JSON.stringify({kind: 'progress', correlation_id: correlationId, phase, step, total})}\n`;
     }
 
     function resultLine(request: {request_id: string; items: Array<Record<string, unknown>>}, result: unknown): string {

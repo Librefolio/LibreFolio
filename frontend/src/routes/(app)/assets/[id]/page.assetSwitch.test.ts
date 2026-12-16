@@ -50,6 +50,7 @@ vi.mock('$lib/stores/currencyGraphStore', async (importOriginal) => ({...(await 
 vi.mock('$lib/stores/app/notify.svelte', () => ({notify: vi.fn()}));
 vi.mock('$lib/components/charts/PriceChartFull.svelte', () => ({default: () => {}}));
 
+import {zodiosApi} from '$lib/api';
 import {transitionClientSession} from '$lib/stores/app/clientSession';
 import {getSettingsForPair, setPairSettings} from '$lib/stores/chartSettingsStore.svelte';
 import {setDateRange} from '$lib/stores/dateRangeStore.svelte';
@@ -133,5 +134,20 @@ describe('asset detail — moving to another asset on the same page', () => {
         expect(screen.queryByTestId(`row-actions-${DAY_OF[1]}`)).not.toBeInTheDocument();
         expect(saveButton()).toBeDisabled();
         expect(boundary.deletePrices).not.toHaveBeenCalled();
+    });
+});
+
+describe('asset detail — the asset window opened from the page', () => {
+    it('is told when the saved provider was last read (CF-2): the page hands the window its own assignment', async () => {
+        const lastFetchAt = '2026-12-14T09:00:00+00:00';
+        const assignment = {asset_id: ALPHA.id, provider_code: 'mockprov', identifier: 'ALPHA', identifier_type: 'TICKER', provider_params: {}, last_fetch_at: lastFetchAt};
+        vi.mocked(zodiosApi.get_provider_assignments_api_v1_assets_provider_assignments_get).mockResolvedValue([assignment] as never);
+        render(AssetDetailPage, {props: {data: {assetId: ALPHA.id}}});
+        await settled();
+
+        await waitFor(() => expect(screen.getByTestId('asset-detail-edit-btn')).not.toBeDisabled());
+        await fireEvent.click(screen.getByTestId('asset-detail-edit-btn'));
+
+        await waitFor(() => expect(screen.getByTestId('provider-last-fetch')).toHaveAttribute('data-value', lastFetchAt));
     });
 });

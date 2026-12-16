@@ -92,7 +92,7 @@ class AssetCRUDService(AssetListMixin, AssetPatchMixin, AssetMergeMixin):
                 )
 
                 # The profile, checked first: a refused value never leaves an asset half written
-                profile_writes = await _create_profile_writes(item, user_id)
+                profile_writes = await _create_profile_writes(item, user_id, today)
 
                 session.add(asset)
                 await session.flush()  # Get ID without committing

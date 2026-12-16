@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
         profile_catalogue_api_v1_assets_profile_catalogue_get: vi.fn(),
         query_profile_api_v1_assets_profile_query_post: vi.fn(),
         forget_profile_api_v1_assets_profile_delete: vi.fn(),
+        correct_profile_api_v1_assets_profile_patch: vi.fn(),
         refresh_profile_api_v1_assets_profile_refresh_post: vi.fn(),
     },
 }));
@@ -34,7 +35,7 @@ vi.mock('$lib/api', () => ({zodiosApi: mocks.api}));
 
 import {transitionClientSession} from '$lib/stores/app/clientSession';
 import {notifyPortfolioMutation, requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
-import {clearProfileMemory, forgetProfileRows, invalidateAssetProfile, loadProfileCatalogue, PROFILE_BULK_REFRESH_TIMEOUT_MS, profileVoice, readAssetProfile, readAssetProfiles, refreshAssetProfile, refreshAssetProfiles} from './profileStore';
+import {clearProfileMemory, correctProfileRow, forgetProfileRows, invalidateAssetProfile, loadProfileCatalogue, PROFILE_BULK_REFRESH_TIMEOUT_MS, profileVoice, readAssetProfile, readAssetProfiles, refreshAssetProfile, refreshAssetProfiles} from './profileStore';
 
 const catalogueCall = mocks.api.profile_catalogue_api_v1_assets_profile_catalogue_get;
 const queryCall = mocks.api.query_profile_api_v1_assets_profile_query_post;
@@ -143,7 +144,7 @@ describe('reading an asset', () => {
 describe('«Dimentica»', () => {
     it('sends the rows with as_of and forgets the asset’s reads on success', async () => {
         queryCall.mockResolvedValue(answer(7));
-        forgetCall.mockResolvedValue({results: [{asset_id: 7, success: true, deleted_count: 2}], success_count: 1, total_deleted: 2, errors: []});
+        forgetCall.mockResolvedValue({results: [{asset_id: 7, success: true}], success_count: 1, total_deleted: 2, errors: []});
         await readAssetProfile(7, RANGE);
 
         const outcome = await forgetProfileRows(7, [11, 12], AS_OF);
@@ -172,6 +173,33 @@ describe('«Dimentica»', () => {
         forgetCall.mockRejectedValue(failure);
 
         await expect(forgetProfileRows(7, [11], AS_OF)).rejects.toBe(failure);
+    });
+});
+
+describe('«Correggi» (PF-M2)', () => {
+    const correctCall = mocks.api.correct_profile_api_v1_assets_profile_patch;
+    const refused = (status: number, error_code: string) => Object.assign(new Error(`Request failed with status code ${status}`), {response: {status, data: {detail: {error_code, update_ids: [12]}}}});
+
+    it('sends the row, what changed and the as_of, and answers with the row the value is in', async () => {
+        correctCall.mockResolvedValueOnce({results: [{asset_id: 7, success: true, update_id: 12, row_id: 30}]});
+        await expect(correctProfileRow(7, 12, {since: '2026-10-01'}, AS_OF)).resolves.toEqual({kind: 'corrected', rowId: 30});
+        expect(correctCall).toHaveBeenLastCalledWith([{asset_id: 7, update_id: 12, as_of: AS_OF, since: '2026-10-01'}]);
+    });
+
+    it.each([
+        [409, 'PROFILE_UPDATES_NEWER', {kind: 'newer', updateIds: [12]}],
+        [404, 'PROFILE_UPDATES_NOT_FOUND', {kind: 'not_found', updateIds: [12]}],
+        [422, 'PROFILE_SINCE_INVALID', {kind: 'since_invalid'}],
+        [422, 'PROFILE_VALUE_INVALID', {kind: 'value_invalid'}],
+    ])('a %i %s refusal is an outcome', async (status, code, outcome) => {
+        correctCall.mockRejectedValueOnce(refused(status, code));
+        await expect(correctProfileRow(7, 12, {value: '0.01'}, AS_OF)).resolves.toEqual(outcome);
+    });
+
+    it('any other failure is thrown as it came', async () => {
+        const failure = refused(500, 'SOMETHING_ELSE');
+        correctCall.mockRejectedValueOnce(failure);
+        await expect(correctProfileRow(7, 12, {value: '0.01'}, AS_OF)).rejects.toBe(failure);
     });
 });
 

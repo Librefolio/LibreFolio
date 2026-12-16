@@ -160,12 +160,19 @@ The options panel decides what is requested and when the copy happens (`AiExport
 - **Asset and FX pages.** They send no `broker_ids`, so the backend scopes them to the Brokers the user owns, by the
   same rule, each at the user's share. A user who owns none gets the market-only selections, and a `422`
   `no_owned_brokers` for the others.
+- **Choices off before the click.** Each catalog entry carries `reads_brokers`, the backend's own rule
+  (`selection_reads_brokers`). At each opening the menu reads whether the user owns a Broker, by `getOwnedBrokers`.
+  For a user who owns none, a choice with `reads_brokers` stays in the list, off, with `aiExport.noOwnedBrokers` under
+  it; a starting choice that is off gives way to the first one on (`aiExportAvailability.ts`,
+  `reconcileAiExportOptions`). When every choice reads Brokers, as on the Dashboard, the same sentence stands under the
+  selection and the prepare button is off. While the fact is unknown nothing is off, and the `422` stays the safety
+  net.
 - **Defaults.** Dashboard `portfolio.pac_planning`, Broker `broker.review`, Asset `asset.market_analysis`, FX
   `fx.pair_analysis`; detail `standard` when the selection supports it (`resolveDefaultDetailLevel`); period `3m`.
 - **Response language** follows the interface locale (`aiExportResponseLanguageFromLocale`: English, Italian, French,
   or Spanish); the panel has no language control.
-- **Applicability** is not pre-checked: the panel lists every compatible selection of the domain, and a runtime
-  `422 selection_not_applicable` surfaces as an error toast.
+- **Applicability** is not pre-checked, owned Brokers aside: the panel lists every compatible selection of the domain,
+  and a runtime `422 selection_not_applicable` surfaces as an error toast.
 
 ### 📏 Size Gate
 

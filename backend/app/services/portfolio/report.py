@@ -21,6 +21,7 @@ from backend.app.schemas.portfolio.coupon_calendar import PortfolioCouponCalenda
 from backend.app.schemas.portfolio.history import AcquisitionFundingSeries, BrokerPnlHistory, CostHistorySeries, DepositHistorySeries, IncomeHistorySeries, MwrrLinePoint, PnlCandleSeries, PortfolioHistoryPoint
 from backend.app.schemas.portfolio.report import AllocationHistoryDimensions, PortfolioReportMetadata, PortfolioReportQuery, PortfolioReportResponse
 from backend.app.schemas.portfolio.summary import AllocationHistoryPoint, PortfolioSummary, PositionsContribution
+from backend.app.services.accounts.settings_service import get_effective_base_currency
 from backend.app.services.assets.coupons import COUPON_KEYS
 from backend.app.services.assets.profile.store import rows_fingerprint
 from backend.app.services.financial_math.native_cash import broker_shares
@@ -63,7 +64,7 @@ class PortfolioReportMixin:
         from backend.app.services.financial_math.portfolio.engine import compute_portfolio_fx_cache_identity, compute_tx_fingerprint  # noqa: PLC0415
 
         today = date_type.today()
-        base_currency = query.target_currency or await self._get_base_currency(user_id)
+        base_currency = query.target_currency or await get_effective_base_currency(self.db, user_id)
         date_from = query.date_range.resolved_start() if query.date_range else None
         date_to = query.date_range.resolved_end() if query.date_range else None
         # R13-SEC7-1: the report — history, summary, metadata, cache key — ends by latest_range_end(), and a start after

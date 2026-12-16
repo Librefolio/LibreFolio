@@ -19,7 +19,6 @@ from backend.app.db.models import (
 )
 from backend.app.schemas.common import is_canonical_iso_currency
 from backend.app.schemas.wac import WACMissingPairInfo
-from backend.app.services.accounts.settings_service import get_effective_base_currency
 from backend.app.services.financial_math import fx_rates
 from backend.app.services.financial_math.holding_window import closing_move
 from backend.app.services.portfolio import engine_facts
@@ -32,10 +31,6 @@ class PortfolioDataMixin:
     """
 
     db: AsyncSession
-
-    async def _get_base_currency(self, user_id: int) -> str:
-        """Effective base currency: per-user setting, global default, EUR (P0-1)."""
-        return await get_effective_base_currency(self.db, user_id)
 
     async def _engine_run(
         self,

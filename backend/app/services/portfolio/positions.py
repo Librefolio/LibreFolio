@@ -15,6 +15,7 @@ from backend.app.db.models import (
 from backend.app.schemas.common import DateSpan
 from backend.app.schemas.portfolio.positions_series import PositionSeries, PositionSeriesPoint, PositionsSeriesQuery, PositionsSeriesResponse
 from backend.app.schemas.portfolio.summary import AssetPeriodContribution, OtherPeriodEffect, OtherPeriodEffectCode, PositionsContribution, UnallocatedContribution
+from backend.app.services.accounts.settings_service import get_effective_base_currency
 from backend.app.services.financial_math.holding_window import closed_position_window, exits_in, oldest_open_lot_date, quantity_moves
 from backend.app.services.financial_math.native_cash import CONVERSION_DUST
 from backend.app.services.financial_math.portfolio import period as period_math
@@ -79,7 +80,7 @@ class PortfolioPositionsMixin:
         """
         today = date_type.today()
         effective_end = date_to or today
-        base_currency = target_currency_override or await self._get_base_currency(user_id)
+        base_currency = target_currency_override or await get_effective_base_currency(self.db, user_id)
 
         accesses = await self._get_user_broker_access(user_id, broker_ids)
         if not accesses:
@@ -493,7 +494,7 @@ class PortfolioPositionsMixin:
         comes back empty. Period figures are those of ``get_positions_contribution`` at each day.
         """
         today = date_type.today()
-        base_currency = query.target_currency or await self._get_base_currency(user_id)
+        base_currency = query.target_currency or await get_effective_base_currency(self.db, user_id)
         date_from = query.date_range.resolved_start() if query.date_range else None
         date_to = query.date_range.resolved_end() if query.date_range else None
         if date_to is not None:

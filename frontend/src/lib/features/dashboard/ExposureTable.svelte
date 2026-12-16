@@ -22,6 +22,7 @@
     import {ensureAssetsLoaded, getAssetInfo} from '$lib/stores/reference/assetStore';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
     import {makePositionKey} from '$lib/features/dashboard/positionKey';
+    import {watchPointedRow, type PointedPosition} from './rowPointing';
     import BrokerBadgeStack from '$lib/components/ui/display/BrokerBadgeStack.svelte';
     import type {CurrencyAmountFormatOptions} from '$lib/utils/currency/currencyFormat';
     import {tweenedAmountCell} from '$lib/components/table/tweenedCells';
@@ -106,6 +107,8 @@
         selectedKeys?: string[];
         /** A user change of the selection: the selected rows in the table's current row order, `[]` when none is left. */
         onSelectionChange?: (rows: SelectedPosition[]) => void;
+        /** The row the user points at, with the mouse or with the keyboard's focus; `null` when on none. The charts below light up its position. */
+        onPoint?: (row: PointedPosition | null) => void;
     }
 
     /** One selected row, as `onSelectionChange` reports it. */
@@ -143,7 +146,7 @@
         sold?: boolean;
     }
 
-    let {holdings = [], soldPositions = [], displayCurrency = 'EUR', brokers = [], onAnalyze, analyzedAssetId = null, selectable = false, selectedKeys = undefined, onSelectionChange, ..._legacyProps}: Props & Record<string, unknown> = $props();
+    let {holdings = [], soldPositions = [], displayCurrency = 'EUR', brokers = [], onAnalyze, analyzedAssetId = null, selectable = false, selectedKeys = undefined, onSelectionChange, onPoint, ..._legacyProps}: Props & Record<string, unknown> = $props();
     void _legacyProps;
 
     let tableRef: DataTable<DisplayRow> | undefined = $state(undefined);
@@ -159,6 +162,16 @@
     onMount(() => {
         if (!tableWrapperEl) return;
         return attachOverflowMarqueeToDescendants(tableWrapperEl);
+    });
+
+    // Pointing: the charts below follow the row under the mouse or under the keyboard's focus (`rowPointing.ts`).
+    onMount(() => {
+        if (!tableWrapperEl) return;
+        const positionOf = (rowId: string) => {
+            const row = rows.find((candidate) => candidate.key === rowId);
+            return row ? {key: row.key, assetId: row.assetId, assetName: row.assetName} : null;
+        };
+        return watchPointedRow(tableWrapperEl, positionOf, (position) => onPoint?.(position));
     });
 
     export function getTableRef() {

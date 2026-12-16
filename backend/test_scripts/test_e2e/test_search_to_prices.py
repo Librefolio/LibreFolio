@@ -111,7 +111,7 @@ async def test_complete_e2e_flow_justetf(test_server):  # noqa: C901 — sequent
         assert response.status_code == 200, f"Search failed: {response.status_code}"
         search_data = response.json()
 
-        assert search_data["total_results"] > 0, "No search results"
+        assert len(search_data["results"]) > 0, "No search results"
         results = search_data["results"]
 
         # Find our target ETF
@@ -395,7 +395,7 @@ async def test_search_provides_all_required_fields(test_server):
         assert response.status_code == 200
         data = response.json()
 
-        assert data["total_results"] > 0, "Should have search results"
+        assert len(data["results"]) > 0, "Should have search results"
 
         # Check first few results
         for result in data["results"][:5]:
@@ -415,4 +415,4 @@ async def test_search_provides_all_required_fields(test_server):
 
             print_info(f"  ✓ {result['identifier']} ({result['identifier_type']}) - {result['provider_code']}")
 
-        print_success(f"All {min(5, data['total_results'])} checked results have required fields")
+        print_success(f"All {min(5, len(data['results']))} checked results have required fields")

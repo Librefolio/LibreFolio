@@ -146,10 +146,6 @@ function seriesFor(assetId: number, brokerId: number | null, pnls: Array<[string
         asset_name: `Asset ${assetId}`,
         asset_ticker: null,
         broker_name: brokerId == null ? null : `Broker ${brokerId}`,
-        first_date: '2026-01-02',
-        last_date: '2026-01-04',
-        held_at_start: true,
-        held_at_end: true,
         closed_on: null,
         complete: true,
         points: pnls.map(([pnl, pct], i) => ({
@@ -157,18 +153,15 @@ function seriesFor(assetId: number, brokerId: number | null, pnls: Array<[string
             through: `2026-01-0${i + 2}`,
             quantity: '10',
             market_value: '1000',
-            cost_basis: '900',
             pnl,
-            base: '900',
             pnl_percent: pct,
             base100: String(100 * (1 + Number(pct))),
-            valuation_source: 'MARKET_PRICE' as const,
             complete: true,
         })),
     };
 }
 
-const response = (...list: PositionSeries[]): PositionsSeriesResponse => ({currency: 'EUR', date_from: '2026-01-02', date_to: '2026-01-04', range: {start: '2026-01-02', end: '2026-01-04'}, series: list, missing_fx_pairs: []});
+const response = (...list: PositionSeries[]): PositionsSeriesResponse => ({currency: 'EUR', range: {start: '2026-01-02', end: '2026-01-04'}, series: list});
 
 type PanelProps = Record<string, unknown>;
 
@@ -902,5 +895,80 @@ describe('PositionsPanel — the allocation card leads to the Allocation tab (86
     it('draws none when nobody asks for it', async () => {
         await mountPanel();
         expect(screen.queryByTestId('allocation-analyze')).toBeNull();
+    });
+});
+
+// =============================================================================
+// Pointing at a row of the performance table lights its line
+// =============================================================================
+
+describe('PositionsPanel — the performance table points at its chart', () => {
+    const litLine = () => chartRoot().querySelector('[data-pointed-line]')?.getAttribute('data-pointed-line') ?? null;
+    const row = (brokerId: number, assetId: number) => document.querySelector<HTMLElement>(`tbody tr[data-row-id="pos-${brokerId}-${assetId}"]`)!;
+    const over = (brokerId: number, assetId: number) => fireEvent.pointerOver(row(brokerId, assetId).querySelector('td')!, {pointerType: 'mouse'});
+
+    it('a ticked row under the mouse lights its line; a row the chart does not show lights none', async () => {
+        const overrides = {contribution: CONTRIBUTION(), onRequestPositionsSeries: vi.fn()};
+        const view = render(PositionsPanel, {props: panelProps(overrides)});
+        await fireEvent.click(screen.getByTestId('positions-toggle-performance'));
+        await waitFor(() => expect(row(1, 22)).not.toBeNull());
+        await fireEvent.click(checkbox('pos-1-22'));
+        await view.rerender(
+            panelProps({
+                ...overrides,
+                positionsSeries: response(
+                    seriesFor(22, 1, [
+                        ['0', '0'],
+                        ['90', '0.1'],
+                        ['-45', '-0.05'],
+                    ]),
+                ),
+            }),
+        );
+        await waitFor(() => expect(chartRoot()).toHaveAttribute('data-line-count', '2'));
+
+        await over(1, 22);
+        await waitFor(() => expect(litLine()).toBe('22-1'));
+
+        await over(1, 11);
+        await waitFor(() => expect(litLine()).toBeNull());
+
+        await over(1, 22);
+        await waitFor(() => expect(litLine()).toBe('22-1'));
+        await fireEvent.pointerLeave(screen.getByTestId('contribution-table'), {pointerType: 'mouse'});
+        await waitFor(() => expect(litLine()).toBeNull());
+
+        // The table goes while a row is lit (another view): the Holdings chart starts with nothing lit.
+        await over(1, 22);
+        await waitFor(() => expect(litLine()).toBe('22-1'));
+        await fireEvent.click(screen.getByTestId('positions-toggle-holdings'));
+        await waitFor(() => expect(screen.getByTestId('exposure-table')).toBeInTheDocument());
+        await waitFor(() => expect(chartRoot()).toHaveAttribute('data-state', 'ready'));
+        expect(litLine()).toBeNull();
+    });
+
+    it('the Holdings table does the same: its ticked row lights its line', async () => {
+        const overrides = {onRequestPositionsSeries: vi.fn()};
+        const view = await mountPanel(overrides);
+        await fireEvent.click(checkbox('22-1'));
+        await view.rerender(
+            panelProps({
+                ...overrides,
+                positionsSeries: response(
+                    seriesFor(22, 1, [
+                        ['0', '0'],
+                        ['90', '0.1'],
+                        ['-45', '-0.05'],
+                    ]),
+                ),
+            }),
+        );
+        await waitFor(() => expect(chartRoot()).toHaveAttribute('data-line-count', '2'));
+
+        const cell = (key: string) => document.querySelector<HTMLElement>(`tbody tr[data-row-id="${key}"] td`)!;
+        await fireEvent.pointerOver(cell('22-1'), {pointerType: 'mouse'});
+        await waitFor(() => expect(litLine()).toBe('22-1'));
+        await fireEvent.pointerOver(cell('11-1'), {pointerType: 'mouse'});
+        await waitFor(() => expect(litLine()).toBeNull());
     });
 });

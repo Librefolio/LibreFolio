@@ -30,6 +30,7 @@ from backend.app.schemas.portfolio.history import (
     PnlCandleSeries,
     PortfolioHistoryPoint,
 )
+from backend.app.services.accounts.settings_service import get_effective_base_currency
 from backend.app.services.financial_math.native_cash import NativeCash, broker_shares, cash_movement_from_transaction, compute_native_cash, in_kind_income_movement
 from backend.app.services.financial_math.portfolio.models import DailyStates
 from backend.app.services.financial_math.returns import (
@@ -87,7 +88,7 @@ class PortfolioHistoryMixin:
         from backend.app.services.financial_math.portfolio.derived_views import DerivedViewsBuilder, mwrr_line_days  # noqa: PLC0415
         from backend.app.services.financial_math.portfolio.engine import PortfolioCalculationEngine  # noqa: PLC0415
 
-        base_currency = target_currency_override or await self._get_base_currency(user_id)
+        base_currency = target_currency_override or await get_effective_base_currency(self.db, user_id)
         if _precomputed_engine_result is not None:
             result = _precomputed_engine_result
         else:
@@ -183,7 +184,7 @@ class PortfolioHistoryMixin:
         from backend.app.services.financial_math.portfolio.derived_views import DerivedViewsBuilder  # noqa: PLC0415
         from backend.app.services.financial_math.portfolio.engine import PortfolioCalculationEngine  # noqa: PLC0415
 
-        base_currency = target_currency_override or await self._get_base_currency(user_id)
+        base_currency = target_currency_override or await get_effective_base_currency(self.db, user_id)
         if _precomputed_engine_result is not None:
             result = _precomputed_engine_result
         else:
@@ -236,7 +237,7 @@ class PortfolioHistoryMixin:
         from backend.app.services.financial_math.portfolio.derived_views import DerivedViewsBuilder  # noqa: PLC0415
         from backend.app.services.financial_math.portfolio.engine import PortfolioCalculationEngine  # noqa: PLC0415
 
-        base_currency = target_currency_override or await self._get_base_currency(user_id)
+        base_currency = target_currency_override or await get_effective_base_currency(self.db, user_id)
         if _precomputed_engine_result is not None:
             result = _precomputed_engine_result
         else:
@@ -316,7 +317,7 @@ class PortfolioHistoryMixin:
         exactly for the same scope/window, by construction. get_report() passes the
         engine's own native cash; a standalone call builds one from the income rows.
         """
-        base_currency = target_currency_override or await self._get_base_currency(user_id)
+        base_currency = target_currency_override or await get_effective_base_currency(self.db, user_id)
         accesses = await self._get_user_broker_access(user_id, broker_ids)
         if not accesses:
             return IncomeHistorySeries(points=[])
@@ -353,7 +354,7 @@ class PortfolioHistoryMixin:
         sign rather than flipping to a positive magnitude, same signed-fidelity policy
         as income.
         """
-        base_currency = target_currency_override or await self._get_base_currency(user_id)
+        base_currency = target_currency_override or await get_effective_base_currency(self.db, user_id)
         accesses = await self._get_user_broker_access(user_id, broker_ids)
         if not accesses:
             return CostHistorySeries(points=[])
@@ -376,7 +377,7 @@ class PortfolioHistoryMixin:
         dimension (batch 2). Same native-cash read as get_income_history
         (see _signed_transaction_sums_by_date).
         """
-        base_currency = target_currency_override or await self._get_base_currency(user_id)
+        base_currency = target_currency_override or await get_effective_base_currency(self.db, user_id)
         accesses = await self._get_user_broker_access(user_id, broker_ids)
         if not accesses:
             return DepositHistorySeries(points=[])
@@ -408,7 +409,7 @@ class PortfolioHistoryMixin:
         """
         from backend.app.services.financial_math.portfolio.derived_views import DerivedViewsBuilder  # noqa: PLC0415
 
-        base_currency = target_currency_override or await self._get_base_currency(user_id)
+        base_currency = target_currency_override or await get_effective_base_currency(self.db, user_id)
         if _precomputed_engine_result is not None:
             result = _precomputed_engine_result
         else:

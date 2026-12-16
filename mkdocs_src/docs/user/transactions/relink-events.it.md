@@ -61,7 +61,7 @@ aperta.
 ## 📅 L'evento deve essere nello stesso giorno
 
 Un candidato viene proposto solo se è **nello stesso giorno** della transazione, per lo stesso asset e del tipo
-corrispondente: un dividendo con un dividendo, un pagamento di interessi con un evento di interessi, una rettifica con una rettifica prezzo o
+corrispondente: un dividendo con un dividendo, un pagamento di interessi con un evento di interessi o di scadenza, una rettifica con una rettifica prezzo o
 uno split.
 
 !!! example "Un dividendo accreditato due giorni dopo"

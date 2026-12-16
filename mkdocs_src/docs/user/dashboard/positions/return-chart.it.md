@@ -39,6 +39,8 @@ Accanto al grafico si trovano l'allocazione per asset, il grafico a torta di ogg
   lo stesso asset condividono il colore: la prima linea è continua, l'altra tratteggiata. In
   [Globale](index.md#global-or-broker) l'asset ha una sola linea.
 - **Il riquadro che segue il cursore** elenca tutte le linee disegnate in quel giorno.
+- **Punta una riga** della tabella, in una vista o nell'altra, con il mouse o con il tasto Tab: la sua fetta si accende
+  nella torta e, se la sua linea è disegnata, la linea risalta mentre le altre sbiadiscono.
 
 ??? info "📐 Perché la linea del portafoglio può differire dalle posizioni"
 

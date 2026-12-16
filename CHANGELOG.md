@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Coupons in a bond's profile**: the «Coupons» card shows the next coupon (its day and the days to it), the bond's rule, a chart of the rate and the coupons, and the table of the payment days per 100 of nominal, from the start of the page's period to maturity. A click on a coupon in the chart picks its row, and a click on a row picks its coupon; without enough data the card says what is missing and opens «Edit data».
 - **Classification over time**: the Classification card has a «Versions over time» panel, and a «‹ data as of … ›» switcher replaces the dropdown to move between versions.
+- **«True from» and «Correct» in the asset profile**: a value written by hand in «Edit data» can say the day it is true from (not after today), so the history and the portfolio read it from that day. In a data item's history, a row's menu has «Correct», which changes its value or its day; a row read from a source stays as it is, and the correction is written beside it on that day. A source that repeats a value written by hand is noted «Confirmed by …».
+- **A data item’s history on a time axis**: the window the clock opens now starts with a lane, a band for each period a value was true, with the value inside, and a mark on the day it is true from, in the colour of who wrote it. The page’s period is shaded. A click on a row of the table moves the line to that day, a click on a mark picks its row.
 
 #### 📉 Risk Analysis
 
@@ -81,6 +83,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A reward (staking, airdrop) can now have linked taxes and fees, like a dividend: they go where the reward's income goes — the lots held the day before, or the reward's own lot when there are none; with rewards merged into the lots, the lots that took its units.
 
+#### 📦 Assets: list, search and editing
+
+- Asset form, provider section: the label now reads «History updated: …», with the date and time the provider was last read.
+
 #### 💱 Exchange rates
 
 - A very small manual exchange rate (down to 1E-100) can be saved; before, anything under 1E-10 was refused. After the update, the first sync rewrites once the stored rates that had more than 10 decimals; restoring an older backup may show that the control totals changed.
@@ -94,10 +100,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The event box on a chart lists every event of the day, with the amount per N units.
 - Charts and the event picker use the same event emoji as the rest of the app.
+- Dashboard › Positions: pointing at a row of the table, in Portfolio or in Period, with the mouse or the keyboard, now highlights its line in the return chart and its slice in the allocation pie.
 
 #### 🗂️ Files and storage
 
 - The Broker filter on the Files page shows each broker in the same colour as the rest of the app.
+- The price table drops its adjusted close column: no source ever filled it, and nothing read it. The database is updated on its own at the first start.
 
 #### 🐳 Docker, backups and documentation
 
@@ -142,7 +150,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Scheduled investment plans: a rate with more than two decimals is no longer rounded at each save.
 - Assets: east of Greenwich, the prices in asset windows now run up to your own day.
-- The Assets list keeps its search and filters when you come back from a detail page and after a reload.
+- The Assets list keeps its search and filters when you come back from a detail page and after a reload, even when you open an asset right after typing or while the page is still loading.
 - **Asset page**: opening another asset now closes the data editor. Before, rows edited or marked for deletion and not yet saved stayed there, and saving applied them to the newly opened asset; switching to another asset while a save is running no longer writes that save's events to the new asset.
 - Assets: the Transactions badge on an asset's page, the «Tx» column and the «N tx» on the cards now count only the transactions in brokers you can see, not those of other users.
 
@@ -162,6 +170,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🤖 AI Export
 
 - AI Export: the share of a total of zero is reported as not available, an aggregate return is left out when a broker is missing, and FX balances are exact.
+- AI Export: a user who owns no broker sees, before the click, which choices need a broker of their own and why; those choices stay in the list, turned off.
 
 #### 📈 Charts
 
@@ -205,6 +214,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Yield on Cost provenance (portfolio report): `YieldOnCostProvenance.gross_income_transaction_count`, `YieldOnCostProvenance.net_zero` and `YieldOnCostFxProvenance.requested_date` are gone.
 - `GET /api/v1/ai-export/catalog` no longer returns `applicability_code` in its dataset and analysis entries.
 - `POST /api/v1/ai-export/snapshot` no longer returns `stats` (`dataset_count`, `section_count`, `serialized_characters`, `serialized_bytes`, `estimated_tokens`, `token_estimation_method`), nor `meta.warmup_policy` and `meta.earliest_calculation_date`.
+- `POST /api/v1/portfolio/lots/analysis` refuses `CUSTODY_HISTORY`, `PRICE_HISTORY` and `PERFORMANCE_HISTORY` with a 422, and its answer no longer has `custody_history`, `price_history` or `performance_history`. `EVENT_HISTORY` gives every custody row in `lot_events`; `MARKET_PRICE_HISTORY` gives the asset's price line.
+- Assets API: fields no screen reads are gone: `FAEnricherInfo.terms`; in `FAProfileChange`, `previous_user_id` and `user_id`; `FAProfileForgetResult.deleted_count`; in `FAProviderInfo`, `supports_meaningful_volume` and `volume_kind`; `FAProviderRemovalResult.deleted_count`; `FAProviderImpactSplit.event_id`; `FAProviderSearchResponse.total_results` (the SSE `done` event keeps it); in `FAPricePoint`, `original_open`, `original_high` and `original_low`; in `FAAssetMergeResponse`, `source_asset_id` and `target_asset_id`.
 
 ## [1.4.0] - 2026-12-14
 

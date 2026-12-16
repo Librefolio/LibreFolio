@@ -157,15 +157,18 @@ def test_register_plugin_decorator_and_catalog_definition():
     assert InlineSignalRegistry.get_plugin(" decorated ") is DecoratedSignal
 
 
-def test_official_ai_export_temporal_rules_serialize_in_catalog():
+def test_official_ai_export_temporal_rules_stay_on_the_definition_and_off_the_wire():
+    """CF-7a: the AI Export resolves the rules on the plugin class; the catalog keeps a copy in the process, never on the
+    wire."""
     plugin_class = SignalPluginRegistry.get_plugin("EMA")
     definition = plugin_class.catalog_definition()
 
-    assert definition.model_dump(mode="json")["ai_export_temporal_rules"] == [
+    assert [rule.model_dump(mode="json") for rule in definition.ai_export_temporal_rules] == [
         {"temporal_class": "medium", "parameter_match": {"period": 20}},
         {"temporal_class": "slow", "parameter_match": {"period": 50}},
         {"temporal_class": "very_slow", "parameter_match": {"period": 200}},
     ]
+    assert "ai_export_temporal_rules" not in definition.model_dump(mode="json")
     definition.ai_export_temporal_rules[0].parameter_match["period"] = 999
     assert plugin_class.ai_export_temporal_rules[0].parameter_match == {"period": 20}
 

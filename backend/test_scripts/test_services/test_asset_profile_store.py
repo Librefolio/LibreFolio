@@ -28,7 +28,7 @@ The contract is the docstring of ``backend/app/services/assets/profile/store.py`
 5. ``forget_updates``: «now» and the steps follow from the rows left (neighbours merge again when value and source
    match); all or nothing: ``ProfileUpdatesNotFound`` for an id that is not the asset's, ``ProfileUpdatesNewer`` for a
    row created after ``as_of``; the count.
-6. ``recent_changes``: newest first in (``read_on``, ``id``) order, 20 a page, ``total``; each with the voice's value
+6. ``recent_changes``: newest first **in writing order** (``created_at``, ``id``: PF-D5, PF-M1), 20 a page, ``total``; each with the voice's value
    before it computed on the whole history (``has_previous`` False for the first row); the panel (``key=None``) leaves
    out the source rows of a volatile voice but those written by hand and the first source row after one; ``key=…`` is
    the whole history of that voice. ``total`` counts what that view lists (the panel's rows, or the voice's).
@@ -48,14 +48,25 @@ foreign keys), every engine disposed at teardown. Scenes are seeded through the 
 or through ``normalize_value``, never as the JSON text the store writes. No server, no lane database, no clock: every
 day is passed as ``today`` or seeded, every moment as ``now``/``as_of``.
 
+9. PF-M1 (plan PF, studio §3): a value by hand carries the day it is true from (``ProfileWrite.since``), and a row by hand
+   can be corrected (``store.correct_update``). Pinned in the last two sections of this file: a row dated in the past
+   goes where it says (the steps, not «now»); on a day that holds a source row the hand row wins; the same value as the
+   one in force that day writes nothing; a day in the future, or a source row with a day, is refused and writes nothing;
+   a correction changes the value in place, or the day (the row is removed and written again, so it is the last of its
+   new day), or both; a row by hand and a row from before the profile (``legacy``) are corrected, and become the
+   corrector's; a source's row is never touched, the correction is a row by hand the same day; ``as_of`` guards it as it
+   guards «Dimentica»; the fingerprint of the rows moves after every correction; «Ultime variazioni» is in writing order.
+
 Red until A3: every function of the store raises ``NotImplementedError``; each test fails on it, never at collection.
+(PF-M1's section is red the same way: ``since`` and ``correct_update`` do not exist yet, and a test names them inside
+its body, so the file still collects and the guards above it keep running.)
 """
 
 from __future__ import annotations
 
 import json
 from collections.abc import AsyncIterator, Iterable, Sequence
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -74,6 +85,7 @@ from backend.app.services.assets.profile import store
 from backend.app.services.assets.profile.catalogue import ProfileValueError, normalize_value
 from backend.app.services.assets.profile.store import ProfileStep, ProfileUpdatesNewer, ProfileUpdatesNotFound, ProfileWrite
 from backend.app.services.financial_math.series_steps import points_between, value_at
+from backend.app.utils.datetime_utils import ensure_utc
 
 pytestmark = pytest.mark.asyncio
 
@@ -166,7 +178,7 @@ async def _seed(
 
 async def _db_rows(engine: AsyncEngine, asset_id: int, key: str | None = None) -> list[dict[str, Any]]:
     """The asset's rows as stored, by id, read with plain SQL; ``value`` decoded, ``is_null`` true when the column is NULL."""
-    query = "SELECT id, key, value, value IS NULL AS is_null, source, user_id, read_on, source_date FROM asset_profile_updates WHERE asset_id = :asset"
+    query = "SELECT id, key, value, value IS NULL AS is_null, source, user_id, read_on, source_date, created_at FROM asset_profile_updates WHERE asset_id = :asset"
     parameters: dict[str, Any] = {"asset": asset_id}
     if key is not None:
         query += " AND key = :key"
@@ -926,7 +938,8 @@ async def test_forgetting_a_row_newer_than_the_page_deletes_nothing(engine: Asyn
 
 
 def _expected_changes(rows: list[dict[str, Any]]) -> list[tuple[int, Any, bool]]:
-    """(id, previous, has_previous) of every row, newest first in (read_on, id) order, previous on the voice's history."""
+    """(id, previous, has_previous) of every row, newest first in writing order (created_at, id: PF-D5), previous on the
+    voice's history in validity order (read_on, id)."""
     previous: dict[int, tuple[Any, bool]] = {}
     by_key: dict[str, list[dict[str, Any]]] = {}
     for row in rows:
@@ -935,7 +948,7 @@ def _expected_changes(rows: list[dict[str, Any]]) -> list[tuple[int, Any, bool]]
         voice.sort(key=lambda row: (row["read_on"], row["id"]))
         for index, row in enumerate(voice):
             previous[row["id"]] = (voice[index - 1]["value"], True) if index else (None, False)
-    newest_first = sorted(rows, key=lambda row: (row["read_on"], row["id"]), reverse=True)
+    newest_first = sorted(rows, key=lambda row: (row["created_at"], row["id"]), reverse=True)
     return [(row["id"], *previous[row["id"]]) for row in newest_first]
 
 
@@ -944,8 +957,7 @@ def _listed(page: store.ProfileChangesPage) -> list[tuple[int, Any, bool]]:
 
 
 async def test_changes_are_newest_first_twenty_a_page_with_the_value_before(engine: AsyncEngine) -> None:
-    """25 changes of two non-volatile voices, ids and days in different orders: pages of 20 newest first in (read_on, id)
-    order, ``total`` 25, each with the voice's value before it; another asset's rows never listed."""
+    """25 changes of two non-volatile voices, ids and days in different orders: pages of 20 newest first in writing order, ``total`` 25, each with the voice's value before it; another asset's rows never listed."""
     asset, other = await _asset(engine), await _asset(engine, "Vanguard FTSE All-World")
     for day in range(1, 16):
         await _seed(engine, asset, "ter", TER_022 if day % 2 else TER_019, "justetf", date(2026, 11, day))
@@ -1091,3 +1103,351 @@ async def test_an_overwritten_row_is_newer_than_a_page_read_before_it(engine: As
 
     with pytest.raises(store.ProfileUpdatesNewer):
         await _forget(engine, asset, [first[0].id], as_of=page_as_of)
+
+
+# =============================================================================
+# 9. PF-M1: «VERO DAL» — A VALUE BY HAND WITH ITS DAY
+# =============================================================================
+
+TER_ROWS = [("ter", TER_022, "justetf", D("2026-11-01")), ("ter", TER_019, "justetf", D("2026-12-03"))]
+
+
+async def test_a_value_by_hand_dated_in_the_past_goes_where_it_says_and_now_does_not_move(engine: AsyncEngine) -> None:
+    """TER 0.22 % read 01/11, 0.19 % read 03/12. On 10/12 a hand writes 0.20 % «true from 10/11»: the steps say 0.22 % to
+    09/11, 0.20 % (by hand) from 10/11 to 02/12, then 0.19 % again; «now» is still the source's row of 03/12."""
+    asset, alice = await _asset(engine), await _user(engine)
+    ids = await _seed_all(engine, asset, TER_ROWS)
+
+    written = await _write(engine, asset, ProfileWrite(key="ter", value="0.002", source="user", user_id=alice, since=D("2026-11-10")), today=D("2026-12-10"))
+
+    assert [(row.read_on, row.source, row.user_id) for row in written] == [(D("2026-11-10"), "user", alice)]
+    steps = (await _steps(engine, [asset], _span("2026-11-01", "2026-12-10")))[asset]["ter"]
+    assert _shape(steps) == [
+        (D("2026-11-01"), D("2026-11-09"), TER_022, "justetf"),
+        (D("2026-11-10"), D("2026-12-02"), TER_020, "user"),
+        (D("2026-12-03"), D("2026-12-10"), TER_019, "justetf"),
+    ]
+    assert (await _now(engine, asset))["ter"].id == ids[1], "«now» is the last row in (read_on, id) order: the source's of 03/12"
+
+
+async def test_a_value_by_hand_since_the_day_of_a_source_row_wins_that_day(engine: AsyncEngine) -> None:
+    """The source's row of 03/12 and a hand row «true from 03/12» are on the same day: the last written, the hand's, holds it."""
+    asset, alice = await _asset(engine), await _user(engine)
+    await _seed_all(engine, asset, TER_ROWS)
+
+    written = await _write(engine, asset, ProfileWrite(key="ter", value="0.002", source="user", user_id=alice, since=D("2026-12-03")), today=D("2026-12-10"))
+
+    assert [row.read_on for row in written] == [D("2026-12-03")]
+    steps = (await _steps(engine, [asset], _span("2026-12-01", "2026-12-10")))[asset]["ter"]
+    assert _shape(steps) == [(D("2026-12-01"), D("2026-12-02"), TER_022, "justetf"), (D("2026-12-03"), D("2026-12-10"), TER_020, "user")]
+    assert (await _now(engine, asset))["ter"].source == "user", "on the day of «now» the new row is the last: now"
+
+
+async def test_a_value_since_a_day_that_already_holds_it_writes_nothing(engine: AsyncEngine) -> None:
+    """On 20/11 the value in force is 0.22 %, whatever «now» is (0.19 %): writing 0.22 % «true from 20/11» is no change."""
+    asset, alice = await _asset(engine), await _user(engine)
+    await _seed_all(engine, asset, TER_ROWS)
+    before = await _db_rows(engine, asset)
+
+    written = await _write(engine, asset, ProfileWrite(key="ter", value="0.0022", source="user", user_id=alice, since=D("2026-11-20")), today=D("2026-12-10"))
+
+    assert written == []
+    assert await _db_rows(engine, asset) == before
+
+
+async def test_a_value_since_a_day_before_every_row_is_written_there(engine: AsyncEngine) -> None:
+    """Nothing is in force before the first row: any value written «true from» that day is a change."""
+    asset, alice = await _asset(engine), await _user(engine)
+    await _seed_all(engine, asset, TER_ROWS)
+
+    written = await _write(engine, asset, ProfileWrite(key="ter", value="0.0025", source="user", user_id=alice, since=D("2026-10-01")), today=D("2026-12-10"))
+
+    assert [row.read_on for row in written] == [D("2026-10-01")]
+    steps = (await _steps(engine, [asset], _span("2026-10-01", "2026-11-02")))[asset]["ter"]
+    assert _shape(steps) == [(D("2026-10-01"), D("2026-10-31"), "0.0025", "user"), (D("2026-11-01"), D("2026-11-02"), TER_022, "justetf")]
+
+
+async def test_a_value_since_today_is_a_value_as_before_and_the_next_write_compares_with_now(engine: AsyncEngine) -> None:
+    """Without a day, or with today, the row is the last one; a second write of the same voice in the same call compares
+    with the first (the dated write never leaves «now» for the next write to compare with)."""
+    asset, alice = await _asset(engine), await _user(engine)
+    await _seed_all(engine, asset, TER_ROWS)
+
+    written = await _write(
+        engine,
+        asset,
+        ProfileWrite(key="ter", value="0.002", source="user", user_id=alice, since=D("2026-11-10")),
+        ProfileWrite(key="ter", value="0.0019", source="user", user_id=alice),
+        today=D("2026-12-10"),
+    )
+
+    # The dated row (0.20 % from 10/11) is written; 0.19 % is now's value (the source's row): no second row
+    assert [(row.read_on, row.value) for row in written] == [(D("2026-11-10"), TER_020)]
+
+
+async def test_a_dated_value_never_moves_the_day_of_a_later_write_of_the_same_call(engine: AsyncEngine) -> None:
+    """Two voices, one dated in the past and one not: the undated one still takes today, as before."""
+    asset, alice = await _asset(engine), await _user(engine)
+    await _seed_all(engine, asset, TER_ROWS)
+
+    written = await _write(
+        engine,
+        asset,
+        ProfileWrite(key="ter", value="0.002", source="user", user_id=alice, since=D("2026-11-10")),
+        ProfileWrite(key="description", value=DESCRIPTION, source="user", user_id=alice),
+        today=D("2026-12-10"),
+    )
+
+    assert sorted((row.key, row.read_on) for row in written) == [("description", D("2026-12-10")), ("ter", D("2026-11-10"))]
+
+
+@pytest.mark.parametrize(
+    ("fields", "case"),
+    [
+        pytest.param({"source": "user", "since": D("2026-12-11")}, "tomorrow", id="the-future"),
+        pytest.param({"source": "justetf", "since": D("2026-11-10")}, "source", id="a-source-row-has-no-day-of-its-own"),
+    ],
+)
+async def test_a_day_in_the_future_or_on_a_source_row_is_refused_and_nothing_is_written(engine: AsyncEngine, fields: dict[str, Any], case: str) -> None:
+    """The refusal is the whole call's: a valid write before it is not written either. (The write is built in the body: the
+    file collects while ``since`` does not exist.)"""
+    asset = await _asset(engine)
+    await _seed_all(engine, asset, TER_ROWS)
+    before = await _db_rows(engine, asset)
+
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        with pytest.raises(store.ProfileStoreError):
+            await store.write_values(session, asset, [ProfileWrite(key="description", value=DESCRIPTION, source="user"), ProfileWrite(key="ter", value="0.002", **fields)], today=D("2026-12-10"))
+        await session.rollback()
+
+    assert await _db_rows(engine, asset) == before, case
+
+
+async def test_the_guards_a_source_then_a_hand_the_same_day_the_hand_wins_and_a_refresh_the_source(engine: AsyncEngine) -> None:
+    """Rules that hold today and must not break: source today, hand today → the hand is «now»; then a reading of a different
+    value today → the source's. Saturday's reading of the same value as «now» writes nothing."""
+    asset, alice = await _asset(engine), await _user(engine)
+    day = D("2026-12-10")
+    await _write(engine, asset, ProfileWrite(key="ter", value=TER_022, source="justetf"), today=day)
+    await _write(engine, asset, ProfileWrite(key="ter", value="0.002", source="user", user_id=alice), today=day)
+    assert (await _now(engine, asset))["ter"].source == "user"
+
+    same = await _write(engine, asset, ProfileWrite(key="ter", value="0.002", source="justetf"), today=day)
+    assert same == [], "a reading that gives now's value, written by hand, makes no row"
+    assert [row["source"] for row in await _db_rows(engine, asset, "ter")] == ["justetf", "user"]
+
+    await _write(engine, asset, ProfileWrite(key="ter", value=TER_019, source="justetf"), today=day)
+    assert (await _now(engine, asset))["ter"].source == "justetf" and (await _now(engine, asset))["ter"].value == TER_019
+
+
+async def test_a_reading_never_touches_a_dated_hand_row(engine: AsyncEngine) -> None:
+    """A hand row «true from 10/11» stays as written when a source reads again: the reading is compared with «now» and, when it
+    differs, adds its own row; it never overwrites a row by hand."""
+    asset, alice = await _asset(engine), await _user(engine)
+    await _seed_all(engine, asset, TER_ROWS)
+    await _write(engine, asset, ProfileWrite(key="ter", value="0.002", source="user", user_id=alice, since=D("2026-11-10")), today=D("2026-12-10"))
+    hand = next(row for row in await _db_rows(engine, asset, "ter") if row["source"] == "user")
+
+    await _write(engine, asset, ProfileWrite(key="ter", value=TER_019, source="justetf"), today=D("2026-12-12"))  # the same as now
+    await _write(engine, asset, ProfileWrite(key="ter", value="0.0018", source="justetf"), today=D("2026-12-13"))
+
+    rows = await _db_rows(engine, asset, "ter")
+    assert next(row for row in rows if row["id"] == hand["id"]) == hand, "the hand row is as it was written"
+    assert len(rows) == 4
+
+
+# =============================================================================
+# 10. PF-M1: «CORREGGI» — CORRECT A ROW
+# =============================================================================
+
+
+async def _correct(engine: AsyncEngine, asset_id: int, update_id: int, *, today: date = D("2026-12-10"), user_id: int | None = None, as_of: datetime | None = None, **fields: Any) -> store.ProfileRow:
+    """One correction, committed; ``fields`` are ``value`` and ``since``."""
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        row = await store.correct_update(session, asset_id, update_id, user_id=user_id, today=today, as_of=as_of, **fields)
+        await session.commit()
+    return row
+
+
+async def _fingerprint(engine: AsyncEngine, asset_id: int, key: str = "ter") -> tuple[int, int, datetime | None]:
+    async with AsyncSession(engine) as session:
+        return await store.rows_fingerprint(session, [asset_id], [key])
+
+
+async def _hand_ter(engine: AsyncEngine, asset: int, alice: int) -> int:
+    """TER 0.22 % read 01/11 (justETF), 0.20 % by hand 10/11 (alice), 0.19 % read 03/12: the hand row's id."""
+    await _seed(engine, asset, "ter", TER_022, "justetf", D("2026-11-01"))
+    hand = await _seed(engine, asset, "ter", TER_020, "user", D("2026-11-10"), user_id=alice, created_at=datetime(2026, 11, 10, 9, 0, tzinfo=UTC))
+    await _seed(engine, asset, "ter", TER_019, "justetf", D("2026-12-03"))
+    return hand
+
+
+async def test_correcting_the_value_of_a_row_by_hand_changes_it_in_place(engine: AsyncEngine) -> None:
+    """The row keeps its id and its day, takes the corrector's name and a new ``created_at``: the history shows 0.17 % from 10/11."""
+    asset, alice, bruno = await _asset(engine), await _user(engine), await _user(engine, "bruno")
+    hand = await _hand_ter(engine, asset, alice)
+
+    corrected = await _correct(engine, asset, hand, value="0.0017", user_id=bruno)
+
+    assert (corrected.id, corrected.read_on, corrected.source, corrected.user_id, corrected.value) == (hand, D("2026-11-10"), "user", bruno, "0.0017")
+    assert ensure_utc(corrected.created_at) > datetime(2026, 11, 10, 9, 0, tzinfo=UTC), "written again: newer than a page that read it before"
+    steps = (await _steps(engine, [asset], _span("2026-11-01", "2026-12-10")))[asset]["ter"]
+    assert [(step.date, step.value, step.source) for step in steps] == [(D("2026-11-01"), TER_022, "justetf"), (D("2026-11-10"), "0.0017", "user"), (D("2026-12-03"), TER_019, "justetf")]
+
+
+async def test_correcting_the_day_of_a_row_by_hand_removes_and_writes_it_again_so_it_is_the_last_of_its_new_day(engine: AsyncEngine) -> None:
+    """Moved to 03/12 — the day of the source's row — it is written again with a higher id: on that day the hand row holds."""
+    asset, alice = await _asset(engine), await _user(engine)
+    hand = await _hand_ter(engine, asset, alice)
+    source_row = max(row["id"] for row in await _db_rows(engine, asset, "ter"))
+
+    corrected = await _correct(engine, asset, hand, since=D("2026-12-03"), user_id=alice)
+
+    assert corrected.read_on == D("2026-12-03") and corrected.value == TER_020 and corrected.id > source_row
+    rows = await _db_rows(engine, asset, "ter")
+    assert hand not in [row["id"] for row in rows] or corrected.id == hand, "the old row is gone (its id may be taken again)"
+    assert len(rows) == 3
+    steps = (await _steps(engine, [asset], _span("2026-12-01", "2026-12-10")))[asset]["ter"]
+    assert _shape(steps)[-1] == (D("2026-12-03"), D("2026-12-10"), TER_020, "user")
+
+
+async def test_correcting_the_value_and_the_day_together(engine: AsyncEngine) -> None:
+    asset, alice = await _asset(engine), await _user(engine)
+    hand = await _hand_ter(engine, asset, alice)
+
+    corrected = await _correct(engine, asset, hand, value="0.0016", since=D("2026-11-20"), user_id=alice)
+
+    assert (corrected.read_on, corrected.value) == (D("2026-11-20"), "0.0016")
+    steps = (await _steps(engine, [asset], _span("2026-11-01", "2026-12-10")))[asset]["ter"]
+    assert [(step.date, step.value, step.source) for step in steps] == [(D("2026-11-01"), TER_022, "justetf"), (D("2026-11-20"), "0.0016", "user"), (D("2026-12-03"), TER_019, "justetf")]
+    assert len(await _db_rows(engine, asset, "ter")) == 3, "removed and written again: not two rows"
+
+
+async def test_a_row_from_before_the_profile_is_corrected_like_one_by_hand_and_becomes_the_correctors(engine: AsyncEngine) -> None:
+    """PF-D4: ``legacy`` rows carry a conventional day; correcting them says when they were really true. The corrected row is
+    a person's, so it is written as a row by hand with that person's id."""
+    asset, alice = await _asset(engine), await _user(engine)
+    legacy = await _seed(engine, asset, "geography", {"USA": "1"}, "legacy", D("2026-09-01"))
+
+    corrected = await _correct(engine, asset, legacy, since=D("2026-03-31"), user_id=alice)
+
+    assert (corrected.source, corrected.user_id, corrected.read_on, corrected.value) == ("user", alice, D("2026-03-31"), normalize_value("geography", {"USA": "1"}))
+    assert len(await _db_rows(engine, asset, "geography")) == 1
+
+
+async def test_a_row_of_a_source_is_never_touched_the_correction_is_a_row_by_hand_the_same_day(engine: AsyncEngine) -> None:
+    """PF-D3: the justETF row of 03/12 stays as it is; a hand row is written on 03/12 with the corrected value, and holds that day."""
+    asset, alice = await _asset(engine), await _user(engine)
+    ids = await _seed_all(engine, asset, TER_ROWS)
+    source_row = next(row for row in await _db_rows(engine, asset, "ter") if row["id"] == ids[1])
+
+    corrected = await _correct(engine, asset, ids[1], value="0.0018", user_id=alice)
+
+    assert (corrected.source, corrected.user_id, corrected.read_on, corrected.value) == ("user", alice, D("2026-12-03"), "0.0018") and corrected.id != ids[1]
+    rows = await _db_rows(engine, asset, "ter")
+    assert next(row for row in rows if row["id"] == ids[1]) == source_row, "the source's row is as it was read"
+    steps = (await _steps(engine, [asset], _span("2026-12-01", "2026-12-10")))[asset]["ter"]
+    assert _shape(steps)[-1] == (D("2026-12-03"), D("2026-12-10"), "0.0018", "user")
+
+
+async def test_a_row_of_a_source_corrected_with_a_day_gives_a_hand_row_on_that_day(engine: AsyncEngine) -> None:
+    """Only the day, no value: the hand row takes the source row's value, dated where the user says; the source's row stays."""
+    asset, alice = await _asset(engine), await _user(engine)
+    ids = await _seed_all(engine, asset, TER_ROWS)
+
+    corrected = await _correct(engine, asset, ids[1], since=D("2026-11-25"), user_id=alice)
+
+    assert (corrected.source, corrected.read_on, corrected.value) == ("user", D("2026-11-25"), TER_019)
+    assert ids[1] in [row["id"] for row in await _db_rows(engine, asset, "ter")]
+
+
+async def test_a_value_emptied_on_purpose_can_be_corrected_to_a_value_and_back(engine: AsyncEngine) -> None:
+    asset, alice = await _asset(engine), await _user(engine)
+    emptied = await _seed(engine, asset, "ter", None, "user", D("2026-11-10"), user_id=alice)
+
+    corrected = await _correct(engine, asset, emptied, value="0.0017", user_id=alice)
+    assert corrected.value == "0.0017"
+    back = await _correct(engine, asset, emptied, value=None, user_id=alice, as_of=datetime.now(UTC) + timedelta(seconds=1))
+    assert back.value is None
+
+
+@pytest.mark.parametrize("fields", [pytest.param({"value": "0.0017"}, id="value"), pytest.param({"since": D("2026-11-20")}, id="day"), pytest.param({"value": "0.0017", "since": D("2026-11-20")}, id="both")])
+async def test_a_row_written_after_as_of_is_not_corrected(engine: AsyncEngine, fields: dict[str, Any]) -> None:
+    """The guard of «Dimentica»: the page that asked had not seen the row. A second correction from the same page is refused
+    for the same reason (the first one wrote the row again): the page reloads and asks again."""
+    asset, alice = await _asset(engine), await _user(engine)
+    hand = await _hand_ter(engine, asset, alice)  # created 10/11 09:00
+    before = await _db_rows(engine, asset)
+
+    with pytest.raises(store.ProfileUpdatesNewer):
+        await _correct(engine, asset, hand, user_id=alice, as_of=datetime(2026, 11, 10, 8, 0, tzinfo=UTC), **fields)
+
+    assert await _db_rows(engine, asset) == before
+
+    await _correct(engine, asset, hand, user_id=alice, as_of=datetime(2026, 11, 10, 10, 0, tzinfo=UTC), value="0.0017")
+    with pytest.raises(store.ProfileUpdatesNewer):
+        await _correct(engine, asset, hand, user_id=alice, as_of=datetime(2026, 11, 10, 10, 0, tzinfo=UTC), value="0.0016")
+
+
+async def test_a_row_of_another_asset_or_that_does_not_exist_is_not_corrected(engine: AsyncEngine) -> None:
+    asset, other, alice = await _asset(engine), await _asset(engine, "Vanguard FTSE All-World"), await _user(engine)
+    hand = await _hand_ter(engine, asset, alice)
+    before = await _db_rows(engine, asset)
+
+    for update_id in (hand, NEVER_WRITTEN_ID):
+        with pytest.raises(store.ProfileUpdatesNotFound):
+            await _correct(engine, other, update_id, value="0.0017", user_id=alice)
+
+    assert await _db_rows(engine, asset) == before
+
+
+@pytest.mark.parametrize(
+    ("fields", "refused"),
+    [
+        pytest.param({"since": D("2026-12-11")}, store.ProfileStoreError, id="a-day-in-the-future"),
+        pytest.param({"value": {"not": "a TER"}}, ProfileValueError, id="a-value-the-voice-refuses"),
+    ],
+)
+async def test_a_refused_correction_changes_nothing(engine: AsyncEngine, fields: dict[str, Any], refused: type[Exception]) -> None:
+    asset, alice = await _asset(engine), await _user(engine)
+    hand = await _hand_ter(engine, asset, alice)
+    before = await _db_rows(engine, asset)
+
+    with pytest.raises(refused):
+        await _correct(engine, asset, hand, user_id=alice, **fields)
+
+    assert await _db_rows(engine, asset) == before
+
+
+async def test_the_fingerprint_of_the_rows_moves_after_every_correction(engine: AsyncEngine) -> None:
+    """The report's and the portfolio engine's caches key on it: a stale copy must never survive a correction."""
+    asset, alice = await _asset(engine), await _user(engine)
+    hand = await _hand_ter(engine, asset, alice)
+    seen = [await _fingerprint(engine, asset)]
+
+    await _correct(engine, asset, hand, value="0.0017", user_id=alice)
+    seen.append(await _fingerprint(engine, asset))
+    await _correct(engine, asset, hand, since=D("2026-11-20"), user_id=alice, as_of=datetime.now(UTC) + timedelta(seconds=1))
+    seen.append(await _fingerprint(engine, asset))
+    source_row = max(row["id"] for row in await _db_rows(engine, asset, "ter"))
+    await _correct(engine, asset, source_row, value="0.0018", user_id=alice)
+    seen.append(await _fingerprint(engine, asset))
+
+    assert len(set(seen)) == 4, f"every correction gives a new fingerprint: {seen}"
+
+
+async def test_recent_changes_are_in_writing_order_a_correction_of_the_past_is_the_first(engine: AsyncEngine) -> None:
+    """PF-D5: a row dated in the past and written today is the first of «Ultime variazioni»; the value before it is the one
+    in force before its day (validity order), not the one written before it."""
+    asset, alice = await _asset(engine), await _user(engine)
+    first = await _seed(engine, asset, "ter", TER_022, "justetf", D("2026-11-01"), created_at=datetime(2026, 11, 1, 3, 0, tzinfo=UTC))
+    last = await _seed(engine, asset, "ter", TER_019, "justetf", D("2026-12-03"), created_at=datetime(2026, 12, 3, 3, 0, tzinfo=UTC))
+
+    written = await _write(engine, asset, ProfileWrite(key="ter", value="0.002", source="user", user_id=alice, since=D("2026-11-10")), today=D("2026-12-10"))
+
+    page = await _changes(engine, asset)
+    assert [change.row.id for change in page.items] == [written[0].id, last, first]
+    top = page.items[0]
+    assert (top.previous, top.has_previous, top.before.id if top.before else None) == (TER_022, True, first)
+    last_change = page.items[1]
+    assert (last_change.previous, last_change.before.id if last_change.before else None) == (TER_020, written[0].id), "the source's row of 03/12 follows the hand row in validity order"

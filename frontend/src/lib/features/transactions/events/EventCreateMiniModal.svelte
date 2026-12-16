@@ -9,6 +9,7 @@
     import {_ as t} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
     import {getEventTypeOptions, eventTypesForTx, defaultEventTypeForTx} from './eventTypes';
+    import {typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
     import {decimalArrowStep, decimalDigitCounts, NO_DECIMAL_CAP, normalizeDecimalInput, REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
     import {EVENT_VALUE_INTEGER_DIGITS, fitsEventValue} from '../eventReconciliation';
@@ -20,6 +21,8 @@
     import SingleDatePicker from '$lib/components/ui/date/SingleDatePicker.svelte';
     import SimpleSelect from '$lib/components/ui/select/SimpleSelect.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
+    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import {Info} from 'lucide-svelte';
     import EventExistsPanel from './EventExistsPanel.svelte';
     import {eventSaveErrorMessage, existingAmountText, existingEvents, type ExistingEvent} from './eventSaveError';
     import {formatExactDecimal} from '$lib/utils/core/formatFixed';
@@ -127,13 +130,15 @@
         }
     });
 
-    const typeOptions = $derived(
-        getEventTypeOptions($t, eventTypesForTx(defaultEventType)).map((o) => ({
+    // The events a transaction type can link are the server's table: the options follow its load (`typesVersion`).
+    const typeOptions = $derived.by(() => {
+        void $typesVersion;
+        return getEventTypeOptions($t, eventTypesForTx(defaultEventType)).map((o) => ({
             value: o.value,
             label: o.label,
             icon: o.emoji,
-        })),
-    );
+        }));
+    });
     const currencyInfo = $derived(getCurrencyInfo(assetCurrency));
 
     function requestClose() {
@@ -294,9 +299,17 @@
 
                 <!-- Amount -->
                 <div class="space-y-1.5">
-                    <label for="event-amount" class="block text-xs font-medium text-lf-muted">
-                        {isRatio ? $t('transactions.bulk.possibleSplit.ratioLabel') : $t('transactions.fields.amount')}
-                    </label>
+                    <div class="flex items-center gap-1">
+                        <label for="event-amount" class="block text-xs font-medium text-lf-muted">
+                            {isRatio ? $t('transactions.bulk.possibleSplit.ratioLabel') : $t('transactions.fields.amount')}
+                        </label>
+                        {#if !isRatio}
+                            <!-- PF-E1, R3: the label still leads into the field; the icon is named after it. The formula is told in words, never as a line under the field. -->
+                            <Tooltip text={$t('transactions.form.eventCreateValueHelp')} label={$t('common.aboutLabel', {values: {label: $t('transactions.fields.amount')}})} position="bottom" maxWidth="320px" testId="event-create-value-help">
+                                <Info size={14} class="text-lf-muted cursor-help" aria-hidden="true" />
+                            </Tooltip>
+                        {/if}
+                    </div>
                     <div class="flex items-center gap-2">
                         <input
                             id="event-amount"

@@ -2,7 +2,7 @@
   FxDataEditorSection — FX-specific wrapper around the generic DataEditor.
 
   Handles:
-  - Converting FxDataPoint[] ↔ DataRow[] (with 'rate' column)
+  - Converting FxDataPoint[] ↔ DataRow[] (a 'rate' column and the 'direction' it is written in, DF-8h-7: fxEditorRows.ts)
   - API calls for upsert (edited + appended) and delete
   - Dirty tracking → chart preview (pending orange points)
   - scrollToDate() API for chart-to-editor navigation
@@ -25,7 +25,7 @@
     import FxDataImportModal from './FxDataImportModal.svelte';
     import DataExportModal from '$lib/components/ui/data-editor/DataExportModal.svelte';
     import {downloadFxRatesBackup} from '$lib/api/backupDownload';
-    import {expandScientificNotation, inverseToSignificantDigits} from '$lib/utils/core/parseDecimalInput';
+    import {fxPreviewPoints, fxRowsFromPoints, fxUpsertItems, importedFxRows} from './fxEditorRows';
 
     // =========================================================================
     // Props
@@ -68,6 +68,15 @@
             min: 0,
             placeholder: '1.0823',
         },
+        // DF-8h-7: the direction each rate is written in. A CSV row written the other way keeps the file's direction
+        // until it is saved: nothing here divides, the backend orients it.
+        {
+            key: 'direction',
+            label: $t('fx.rateDirection'),
+            type: 'string',
+            editable: false,
+            required: false,
+        },
     ]);
 
     // =========================================================================
@@ -81,33 +90,14 @@
     /** How long a save's warning about refused rates stays (X-R46): it names dates to enter again. */
     const REFUSAL_TOAST_MS = 20000;
 
-    /**
-     * `1 / rate` of an imported rate read the other way round, on its decimal text at 15 significant digits half-even
-     * (DF-8), never `1 / Number(rate)`: a float's 17 digits would reach the server and be cut there. NaN when the rate is
-     * no number above 0, as `1 / Number(rate)` gave, so the save filter leaves the row out as before.
-     */
-    function invertedRate(rate: unknown): number {
-        const text = String(rate);
-        const plain = /[eE]/.test(text) ? expandScientificNotation(text) : text;
-        const inverse = plain === null ? null : inverseToSignificantDigits(plain);
-        return inverse === null ? Number.NaN : Number(inverse);
-    }
-
     // =========================================================================
     // Convert FxDataPoint[] → DataRow[]
     // =========================================================================
 
+    // In the direction the page shows: the stored rate, or the backend's inverse when the page shows the pair inverted
+    // (DF-8h-7). The points are kept alphabetically: shown as stored, an inverted page put them under the other pair.
     function chartDataToRows(data: FxDataPoint[]): DataRow[] {
-        return data.map((dp) => ({
-            rowId: dp.date,
-            date: dp.date,
-            status: 'original' as const,
-            originalStatus: 'original' as const,
-            values: {rate: dp.rate},
-            selected: false,
-            _originalValues: {rate: dp.rate},
-            staleDays: dp.backwardFillInfo?.daysBack ?? 0,
-        }));
+        return fxRowsFromPoints(data, base, quote);
     }
 
     // Initialize rows from chartData — only when chartData actually changes (referential)
@@ -123,17 +113,9 @@
     // =========================================================================
 
     function handleDataChange(dirtyRows: DataRow[]) {
-        // Convert edited/appended rows to a RenderedSignal overlay for chart preview
-        const pendingPoints: LineDataPoint[] = dirtyRows
-            .filter((r) => r.status === 'edited' || r.status === 'appended')
-            .filter((r) => {
-                const rate = Number(r.values.rate);
-                return Number.isFinite(rate) && rate > 0;
-            })
-            .map((r) => ({
-                date: r.date,
-                value: Number(r.values.rate),
-            }));
+        // Edited/appended rows as a RenderedSignal overlay for the chart preview: only those written the way the chart
+        // shows the pair, the others appear once saved (DF-8h-7)
+        const pendingPoints: LineDataPoint[] = fxPreviewPoints(dirtyRows, base, quote);
 
         if (pendingPoints.length === 0) {
             onpendingchange?.(null);
@@ -144,7 +126,7 @@
         const previewSignal: RenderedSignal = {
             id: '__preview__',
             label: $t('common.preview'),
-            data: pendingPoints.sort((a, b) => a.date.localeCompare(b.date)),
+            data: pendingPoints,
             color: '#a855f7',
             lineWidth: 3,
             lineType: 'solid',
@@ -169,21 +151,14 @@
         error = null;
 
         try {
-            // Upsert edited + appended rows
-            const upsertRows = dirty.filter((r) => r.status === 'edited' || r.status === 'appended');
-
-            // Validate: filter out rows with invalid rate (undefined, NaN, <= 0)
-            const validUpserts = upsertRows.filter((r) => {
-                const rate = Number(r.values.rate);
-                return !isNaN(rate) && rate > 0;
-            });
-            const invalidCount = upsertRows.length - validUpserts.length;
+            // Edited + appended rows with a rate above 0, each with the pair it is written in (DF-8h-7)
+            const {items: rateItems, invalid: invalidCount} = fxUpsertItems(dirty);
 
             // Delete rows marked as deleted
             const deleteRows = dirty.filter((r) => r.status === 'deleted');
 
             // If all upserts invalid and no deletes, show error
-            if (invalidCount > 0 && validUpserts.length === 0 && deleteRows.length === 0) {
+            if (invalidCount > 0 && rateItems.length === 0 && deleteRows.length === 0) {
                 error = $t('fxDetail.invalidRates', {values: {n: invalidCount}});
                 saving = false;
                 return;
@@ -193,17 +168,12 @@
             let deletedCount = 0;
             let refused: Rejection[] = [];
 
-            if (validUpserts.length > 0) {
-                // The rate as the user reads it, base → quote: the server stores it in alphabetical order and inverts it
-                // itself, on decimals (DF-8), never `1 / rate` on a float, whose 17 digits it would then cut.
-                const rateItems = validUpserts.map((r) => ({
-                    base,
-                    quote,
-                    date: r.date,
-                    rate: Number(r.values.rate),
-                }));
+            if (rateItems.length > 0) {
+                // Each rate as its row writes it, the pair shown or the file's, as decimal text: the server stores the pair
+                // alphabetically and inverts the rate itself, on decimals (DF-8, DF-8h-7), row by row.
                 // X-R46: the server may leave single rates out (`rejected`); only the answered ones are saved
-                const response = await zodiosApi.upsert_rates_endpoint_api_v1_fx_currencies_rate_post(rateItems);
+                // Each item rebuilt for the endpoint's input, whose rate is a number or a decimal text.
+                const response = await zodiosApi.upsert_rates_endpoint_api_v1_fx_currencies_rate_post(rateItems.map(({base, quote, date, rate}) => ({base, quote, date, rate})));
                 upsertedCount = response.results.length;
                 refused = (response.rejected ?? []).map(({date, reason}) => ({date: String(date), reason}));
             }
@@ -325,16 +295,8 @@
                 displayBase={base}
                 displayQuote={quote}
                 onimport={(rows, direction) => {
-                    // Handle inversion if needed
-                    const needsInversion = direction.from === quote && direction.to === base;
-                    const mapped = rows.map((r) => ({
-                        ...r,
-                        values: {
-                            ...r.values,
-                            rate: needsInversion ? invertedRate(r.values.rate) : Number(r.values.rate),
-                        },
-                    }));
-                    onimport(mapped);
+                    // The file's rates as the file writes them, with its direction: never inverted here (DF-8h-7)
+                    onimport(importedFxRows(rows, direction.from, direction.to));
                 }}
                 onclose={() => setOpen(false)}
             />

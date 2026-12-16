@@ -35,7 +35,8 @@ from backend.app.schemas.refresh import FXSyncBulkResponse, FXSyncPairRequest
 from backend.app.schemas.signals.inputs import SignalExecutionContext, SignalPricePoint
 from backend.app.schemas.signals.vocabulary import SignalCadence, SignalDomain
 from backend.app.services.assets.price_sampling import SampleReferenceError, resolve_sample_references, sample_reference_detail
-from backend.app.services.financial_math.fx_rates import fx_days_back
+from backend.app.db.precision import round_to_significant
+from backend.app.services.financial_math.fx_rates import fx_days_back, inverse_rate
 from backend.app.services.fx.base import FXServiceError
 from backend.app.services.fx.conversion import convert_bulk, resolve_min_start_ranges, unit_rate_steps
 from backend.app.services.fx.conversion_issues import split_fx_issues
@@ -605,7 +606,11 @@ async def convert_currency_bulk(  # noqa: C901 — sequential bulk pipeline: exp
                 from_amount=conversion.from_amount,
                 to_amount=converted_currency,
                 conversion_date=on_date.isoformat(),
-                rate=rate,
+                # DF-8h-7: the rate at 15 significant digits half-even, as every computed value (DF-8): read the other way it
+                # is one over the stored rate, 28 digits, which a reader would cut to a float's 17. The amount stays exact.
+                rate=round_to_significant(rate)[0] if rate is not None else None,
+                # DF-8h-7: the opposite direction, computed here once, from the exact rate, so the frontend never divides
+                inverse_rate=inverse_rate(rate) if rate else None,
                 backward_fill_info=backward_fill_info,
                 request_index=metadata["original_idx"],
             )
