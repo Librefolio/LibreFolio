@@ -1,4 +1,5 @@
 import {daysBetween} from '$lib/utils/dateOnly';
+import {isRecord} from '$lib/utils/core/guards';
 
 export const CALENDAR_RETURN_PRESETS = [
     {key: '1w', count: 1, unit: 'weeks', windowDays: 7},
@@ -36,10 +37,6 @@ const UNIT_MULTIPLIERS: Record<CalendarReturnWindowUnit, number> = {
     months: 30,
     years: 365,
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 export function isPositiveSafeInteger(value: unknown): value is number {
     return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
