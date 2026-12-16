@@ -176,4 +176,8 @@ ignore_names = [
     "test_file_patterns",
     "test_file_pattern",
     "multi_unit_currencies",
+    # Kept for TJ-P1 (03_trajectory TJ-01 §8); remove if TJ-P1 does not use it. No answer reads the asset's
+    # performance series today: only its unit tests call it (financial_math/lots/histories.py, conversions.py).
+    "build_performance_history",
+    "collect_performance_fx_needs",
 ]

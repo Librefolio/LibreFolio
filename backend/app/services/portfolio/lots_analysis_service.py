@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.db.models import Asset
 from backend.app.schemas.common import DateSpan
 from backend.app.schemas.portfolio.data_quality import DataQualityIssue, DataQualityReport, IssueCode, IssueDomain, IssueSeverity, StaleFxPair
-from backend.app.schemas.portfolio.lots import LotAnalysisType, LotIncomeEventSchema, LotsAnalysisMetadata, LotsAnalysisMethodsResponse, LotsAnalysisResponse, LotsMethodAnalysis, LotTimelineEventKind, LotTimelineEventSchema
+from backend.app.schemas.portfolio.lots import LotAnalysisType, LotIncomeEventSchema, LotsAnalysisMetadata, LotsAnalysisMethodsResponse, LotsAnalysisResponse, LotsMethodAnalysis, LotTimelineEventSchema
 from backend.app.schemas.wac import WACMissingPairInfo
 from backend.app.services.financial_math import fx_rates
 from backend.app.services.financial_math.average_cost import AverageCost
@@ -28,13 +28,10 @@ from backend.app.services.financial_math.fifo.models import (
 )
 from backend.app.services.financial_math.lots.average_cost_lines import build_broker_wac_history, build_cumulative_wac_history
 from backend.app.services.financial_math.lots.change_days import DayRange, analysis_event_dates, history_steps, lot_change_days, price_candidate_days
-from backend.app.services.financial_math.lots.conversions import FxRateResolver, collect_fx_needs, collect_performance_fx_needs, needs_market_series
+from backend.app.services.financial_math.lots.conversions import FxRateResolver, collect_fx_needs, needs_market_series
 from backend.app.services.financial_math.lots.economic_events import WithheldEconomics, extract_cost_outputs, extract_income_outputs, map_economic_groups, withheld_economics
 from backend.app.services.financial_math.lots.histories import (
-    PerformanceSourceContext,
     build_market_price_history,
-    build_performance_history,
-    build_price_history,
     build_return_history,
     build_value_history,
     drawn_average_cost,
@@ -56,19 +53,10 @@ _REPLAY_FREE_ANALYSES = frozenset({LotAnalysisType.BROKER_WAC_HISTORY, LotAnalys
 _OWNERSHIP_SHARE_ANALYSES = frozenset({LotAnalysisType.LOT_SUMMARY}) | _REPLAY_FREE_ANALYSES
 
 
-_CUSTODY_KINDS = {
-    LotTimelineEventKind.BUY,
-    LotTimelineEventKind.REWARD,
-    LotTimelineEventKind.ADJUSTMENT_IN,
-    LotTimelineEventKind.TRANSFER_DEPART,
-    LotTimelineEventKind.TRANSFER_ARRIVE,
-}
-
-
 @dataclass(frozen=True, slots=True)
 class _MethodReplay:
     """One matching method's replay of the scope (``LotsAnalysisService._replay``) and what derives from it without a
-    rate: the lots, their fragments and closures, the economics withheld, the performance context."""
+    rate: the lots, their fragments and closures, the economics withheld."""
 
     matching_method: LotMatchingMethod
     engine_result: FifoEngineResult
@@ -80,7 +68,6 @@ class _MethodReplay:
     fragments_by_lot: dict[int, list[FragmentInterval]]
     closures_by_lot: dict[int, list[LotClosure]]
     withheld: WithheldEconomics
-    performance_context: PerformanceSourceContext
     income_by_lot: dict[int, Decimal]
     income_prefix_by_lot: dict[int, dict[date_type, Decimal]]
     income_events_payload: list[LotIncomeEventSchema]
@@ -192,8 +179,7 @@ class LotsAnalysisService(LotsAnalysisLoadingMixin, LotsAnalysisRowsMixin):
 
     def _replay(self, inputs: LotsAnalysisInputs, matching_method: LotMatchingMethod) -> _MethodReplay:
         """Replay the scope's lots in ``matching_method`` and derive what needs no rate: the lots, their fragments and
-        closures, the economics withheld, and the performance context (the brokers the user can see, replayed in the same
-        method). Pure: no read, no rate."""
+        closures, the economics withheld. Pure: no read, no rate."""
         asset = inputs.asset
         shares = inputs.ownership_shares
         # 78 Q: income and costs at the share of the broker that paid or charged them; the replay of the whole quantities
@@ -231,40 +217,6 @@ class LotsAnalysisService(LotsAnalysisLoadingMixin, LotsAnalysisRowsMixin):
             trade_currency_by_id={tx_id: tx.currency or asset.currency for tx_id, tx in tx_by_id.items()},
         )
 
-        performance_context = PerformanceSourceContext(
-            transactions=inputs.transactions,
-            engine_result=engine_result,
-            lots_by_id=lots_by_id,
-            fragments_by_lot=fragments_by_lot,
-            closures_by_lot=closures_by_lot,
-            tx_by_id=tx_by_id,
-            boundary_legs=inputs.boundary.legs,
-        )
-        performance_scope = inputs.performance_scope
-        if LotAnalysisType.PERFORMANCE_HISTORY in shown_analyses and performance_scope is not None:
-            # The rows of every broker the user can see, replayed in the same matching method as the scope's.
-            performance_transactions = performance_scope.boundary.transactions
-            performance_engine_result = run_fifo_lot_engine(
-                transactions=[*performance_transactions, *performance_scope.late_legs],
-                broker_shorting=performance_scope.broker_shorting,
-                split_ratios_by_tx_id=performance_scope.split_ratios_by_tx_id,
-                reference_price_lookup=inputs.reference_price_lookup,
-                target_currency=inputs.target_currency,
-                replay_until=inputs.actual_to,
-                matching_method=matching_method,
-                reward_allocation=inputs.reward_allocation,
-            )
-            performance_lots_by_id = {lot.lot_id: lot for lot in performance_engine_result.lots}
-            performance_context = PerformanceSourceContext(
-                transactions=performance_transactions,
-                engine_result=performance_engine_result,
-                lots_by_id=performance_lots_by_id,
-                fragments_by_lot=group_fragments(performance_engine_result.fragment_intervals),
-                closures_by_lot=group_closures(performance_engine_result.closures),
-                tx_by_id={tx.id: tx for tx in performance_transactions if tx.id is not None},
-                boundary_legs=performance_scope.boundary.legs,
-            )
-
         income_by_lot, income_prefix_by_lot, income_events_payload = extract_income_outputs(engine_result, income_events, withheld)
         fees_by_lot, taxes_by_lot, fees_prefix_by_lot, taxes_prefix_by_lot = extract_cost_outputs(engine_result)
         return _MethodReplay(
@@ -277,7 +229,6 @@ class LotsAnalysisService(LotsAnalysisLoadingMixin, LotsAnalysisRowsMixin):
             fragments_by_lot=fragments_by_lot,
             closures_by_lot=closures_by_lot,
             withheld=withheld,
-            performance_context=performance_context,
             income_by_lot=income_by_lot,
             income_prefix_by_lot=income_prefix_by_lot,
             income_events_payload=income_events_payload,
@@ -291,8 +242,8 @@ class LotsAnalysisService(LotsAnalysisLoadingMixin, LotsAnalysisRowsMixin):
     def _event_dates(inputs: LotsAnalysisInputs, replay: _MethodReplay) -> set[date_type]:
         """The dates an input of a daily series changes on in ``replay``, other than the market price (D-P4)."""
         return analysis_event_dates(
-            transactions=[*inputs.transactions, *inputs.late_legs, *replay.performance_context.transactions, *inputs.income_transactions, *inputs.cost_transactions],
-            engine_results=(replay.engine_result, replay.performance_context.engine_result),
+            transactions=[*inputs.transactions, *inputs.late_legs, *inputs.income_transactions, *inputs.cost_transactions],
+            engine_results=(replay.engine_result,),
             prefixes=(replay.income_prefix_by_lot, replay.fees_prefix_by_lot, replay.taxes_prefix_by_lot),
             withheld=replay.withheld,
             average_cost_lines=inputs.average_cost_lines.values(),
@@ -317,15 +268,6 @@ class LotsAnalysisService(LotsAnalysisLoadingMixin, LotsAnalysisRowsMixin):
             actual_to=inputs.actual_to,
             computed_from=inputs.computed_from,
             asset_currency=inputs.asset.currency,
-        )
-        collect_performance_fx_needs(
-            fx_resolver=fx_resolver,
-            analyses=replay.shown_analyses,
-            transactions=replay.performance_context.transactions,
-            closures=replay.performance_context.engine_result.closures,
-            lots_by_id=replay.performance_context.lots_by_id,
-            asset_currency=inputs.asset.currency,
-            at_cost_until=at_cost_until,
         )
         if inputs.needs_income_alloc and not replay.failed and at_cost_until is not None:
             # Estimated-at-cost values the open portion at converted opening cost -> needs fx@opening.
@@ -388,10 +330,10 @@ class LotsAnalysisService(LotsAnalysisLoadingMixin, LotsAnalysisRowsMixin):
         )
         # The histories read the price on each of them, the summary only the last day: value no other day, so the
         # report never holds the gap of a day nobody reads.
-        daily_series = any(analysis in shown_by_any for analysis in (LotAnalysisType.VALUE_HISTORY, LotAnalysisType.RETURN_HISTORY, LotAnalysisType.PRICE_HISTORY, LotAnalysisType.MARKET_PRICE_HISTORY, LotAnalysisType.PERFORMANCE_HISTORY))
+        daily_series = any(analysis in shown_by_any for analysis in (LotAnalysisType.VALUE_HISTORY, LotAnalysisType.RETURN_HISTORY, LotAnalysisType.MARKET_PRICE_HISTORY))
         active_price_dates = candidate_days if daily_series else ([actual_to] if LotAnalysisType.LOT_SUMMARY in shown_by_any else [])
-        # Both the open-lot valuation (``market_prices`` -> NAV / value / return / performance) and the
-        # chart price lines (``estimated_market_prices``: per lot, and the lot-free market line of Y-30)
+        # Both the open-lot valuation (``market_prices`` -> value / return) and the chart price line
+        # (``estimated_market_prices``: the lot-free market line of Y-30)
         # read the series built above. Each native mark is
         # converted to the target currency at *its own valuation date* (per-day FX, never frozen at the
         # observation date); ``None`` marks a day the resolver has no observation for (genuine MISSING),
@@ -591,7 +533,7 @@ class LotsAnalysisService(LotsAnalysisLoadingMixin, LotsAnalysisRowsMixin):
 
         # Event rows are built only when returned: the report holds no gap of a figure nobody asked for.
         lot_events: list[LotTimelineEventSchema] = []
-        if LotAnalysisType.CUSTODY_HISTORY in shown_analyses or LotAnalysisType.EVENT_HISTORY in shown_analyses:
+        if LotAnalysisType.EVENT_HISTORY in shown_analyses:
             lot_events = self._build_lot_event_rows(
                 engine_result=engine_result,
                 selected_ids=selected_ids,
@@ -599,10 +541,6 @@ class LotsAnalysisService(LotsAnalysisLoadingMixin, LotsAnalysisRowsMixin):
                 lots_by_id=lots_by_id,
                 boundary_legs=inputs.boundary.legs,
             )
-
-        custody_history = None
-        if LotAnalysisType.CUSTODY_HISTORY in shown_analyses:
-            custody_history = [row for row in lot_events if row.kind in _CUSTODY_KINDS]
 
         event_history = None
         if LotAnalysisType.EVENT_HISTORY in shown_analyses:
@@ -657,42 +595,6 @@ class LotsAnalysisService(LotsAnalysisLoadingMixin, LotsAnalysisRowsMixin):
                 range_end=actual_to,
             )
 
-        price_history = None
-        if LotAnalysisType.PRICE_HISTORY in shown_analyses:
-            price_history = history_steps(
-                build_price_history(
-                    selected_ids=selected_ids,
-                    lots_by_id=lots_by_id,
-                    estimated_market_prices=estimated_market_prices,
-                    history_dates=change_days,
-                    target_currency=target_currency,
-                    closures_by_lot=closures_by_lot,
-                ),
-                key=lambda row: row.lot_id,
-                change_days=change_days,
-                range_start=range_start,
-                range_end=actual_to,
-            )
-
-        performance_history = None
-        if LotAnalysisType.PERFORMANCE_HISTORY in shown_analyses:
-            performance_history = history_steps(
-                build_performance_history(
-                    scope_broker_ids=inputs.scope_broker_ids,
-                    history_dates=change_days,
-                    market_prices=market_prices,
-                    asset_currency=asset.currency,
-                    fx_resolver=fx_resolver,
-                    context=replay.performance_context,
-                    quote_base_quantity=quote_base_quantity,
-                    at_cost_until=at_cost_until,
-                ),
-                key=lambda row: None,
-                change_days=change_days,
-                range_start=range_start,
-                range_end=actual_to,
-            )
-
         income_events = None
         if LotAnalysisType.INCOME_EVENTS in shown_analyses:
             # Only markers within the visualized window; events before display_from already
@@ -714,12 +616,9 @@ class LotsAnalysisService(LotsAnalysisLoadingMixin, LotsAnalysisRowsMixin):
             data_quality=data_quality,
             lots=lots,
             gantt_segments=gantt_segments,
-            custody_history=custody_history,
             lot_events=event_history,
             value_history=value_history,
             return_history=return_history,
-            price_history=price_history,
-            performance_history=performance_history,
             income_events=income_events,
             economic_allocation_groups=economic_allocation_groups,
             asset_orphan_income=None if failed or "income" in withheld.orphan_unknown else engine_result.asset_orphan_income,
