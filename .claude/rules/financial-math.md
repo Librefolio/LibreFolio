@@ -64,7 +64,8 @@ lives where, inside and outside the layer, is in `backend.instructions.md`, sect
    the implied rate from the two amounts typed and its spread from the market rate on the page, «—» without one, DEC-4
    of release 1.5; and the split of an imported row into a trade and its charges, `import/splitRowCharges.ts`, beside
    `txTradeAmount.ts`; and the reward lots group of the Lots table, `groupHeadRow` of `lots/unifiedLotsRows.ts`,
-   column sums of the backend's lots, D-MF6(b)) are the only exceptions, and each must be
+   column sums of the backend's lots, D-MF6(b); and the weights of a distribution while typed,
+   `utils/core/distributionWeights.ts`, percentage ↔ share and the 100 % check, F-2) are the only exceptions, and each must be
    declared where it lives. The line, in one sentence (DEC-4 of release 1.5): a calculation stays in the frontend only
    if the user sees it change in real time as they type or choose; if it waits for the backend's data anyway, it
    belongs to the backend.

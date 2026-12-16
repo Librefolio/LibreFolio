@@ -103,6 +103,7 @@ list of declared files: adding an exception means extending that list on purpose
 | The summary row of the Targets step | `frontend/src/lib/features/tools/pac-allocator/planner/limitSums.ts` | the minimums typed together and the maximums typed together |
 | The info tooltip of an FX_CONVERSION pair | `frontend/src/lib/features/fx/fxConversionHelper.ts` | the implied rate, the amount received ÷ the amount given, and its spread from the market rate already on the page; «—» without a usable market rate |
 | The split of an imported row into a trade and its charges | `frontend/src/lib/features/transactions/import/splitRowCharges.ts` | the trade leg, the row's amount less the charges the user types, so the legs add back up to the row |
+| The weights of a distribution while typed (countries, sectors) | `frontend/src/lib/utils/core/distributionWeights.ts` | a typed percentage as its share, to four decimals, the total of the percentages and the check that they make 100 % |
 | The reward lots group of the Lots table | `frontend/src/lib/features/brokers/lots/unifiedLotsRows.ts` (`groupHeadRow`) | the group row's column sums of the backend's lots, D-MF6(b) as the totals row |
 
 ??? info "Details of the exceptions"
