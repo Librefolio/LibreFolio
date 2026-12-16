@@ -217,6 +217,7 @@ class LotsAnalysisRowsMixin:
             figures = lot_summary_figures(
                 lot=lot,
                 original_cost=converted_original_cost,
+                opening_unit_price=opening_unit_price,
                 known_proceeds=known_proceeds,
                 known_buybacks=known_buybacks,
                 realized_pnl=lot_realized_pnl,
@@ -268,6 +269,7 @@ class LotsAnalysisRowsMixin:
                     allocated_taxes=allocated_taxes,
                     net_total_pnl=figures.net_total_pnl,
                     net_total_return=figures.net_total_return,
+                    total_unit_value=figures.total_unit_value,
                     net_metrics_status="UNAVAILABLE" if withheld.reaches(lot_id) else "AVAILABLE",
                 )
             )
