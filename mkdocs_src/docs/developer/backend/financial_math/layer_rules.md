@@ -94,8 +94,8 @@ list of declared files: adding an exception means extending that list on purpose
 |---|---|---|
 | The chart measuring tool | `frontend/src/lib/features/signals/MeasureSignal.ts` | Δ, Δ% and the annualized change between the two points the user picks |
 | The what-if curves of the [synthetic benchmarks](../../../financial-theory/technical-analysis/synthetic-benchmarks/index.md) | `CompoundSignal.ts`, `LinearSignal.ts`, `SineSignal.ts` (same folder) | compound and linear growth at the rate the user sets, a sine of the amplitude and period they set |
-| The lots table footer | `frontend/src/lib/features/brokers/lots/unifiedLotsTableHelpers.ts` | sums, weighted averages and returns over the selection, else the filtered rows |
-| The lot comparison chart | `lotComparisonChartHelpers.ts` (same folder) | the aggregate of the selected lots |
+| The lots table footer | `frontend/src/lib/features/brokers/lots/unifiedLotsTableHelpers.ts` | sums, weighted averages and returns over the selection, else the filtered rows; the return of a selection is one rule, `selectionReturn`, shared with the chart: Σ gains ÷ Σ costs of the lots with a real cost, a free reward's gain apart, «—» with a lot whose cost is not known |
+| The lot comparison chart | `lotComparisonChartHelpers.ts` (same folder) | the aggregate of the selected lots, its return by the table's `selectionReturn` |
 | The WAC chart's percentage view | `lotWacPriceChartHelpers.ts` (same folder) | the value series rebased on its first known value |
 | The return chart of the positions the user ticks | `frontend/src/lib/features/dashboard/positionsSeries.ts` | the backend's fraction shown in «base 100», and the Dashboard's history moved to the left edge of the user's window: a unit and a shift, not a new calculation |
 | The trade amount of the transaction form | `frontend/src/lib/features/transactions/form/txTradeAmount.ts` | the amount from the unit price the user types, or the reverse, `quantity / quote_base_quantity × price`; and the total of a parent with its linked charges, «Addebito totale» / «Netto incassato» |
