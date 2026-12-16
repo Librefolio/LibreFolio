@@ -21,7 +21,7 @@ intermittent one it also destroys the state that produced it.
 
 ```bash
 # One log file per unit, plus the test database as it was, compressed.
-./dev.py test --log-dir /tmp/lf-triage all-backend
+~/.cache/librefolio-test-tmp/heavy.sh ./dev.py test --log-dir ~/.cache/librefolio-test-tmp/<lane>/triage <category> all
 ```
 
 Previous contents are archived into `00_archive/<YYYYMMDD_HHMM>/` rather than

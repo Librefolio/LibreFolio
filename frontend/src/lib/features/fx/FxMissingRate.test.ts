@@ -37,9 +37,9 @@ describe('FX missing-rate UI', () => {
     it('renders table rows with missing rates as missing and sorts them last', async () => {
         const {container} = render(FxTable, {
             data: [
-                {slug: 'AAA-BBB', base: 'AAA', quote: 'BBB', data: [{date: '2024-01-01', rate: null, backwardFillInfo: null}], manualOnly: false, providers: []},
-                {slug: 'CCC-DDD', base: 'CCC', quote: 'DDD', data: [{date: '2024-01-01', rate: 1.2, backwardFillInfo: null}], manualOnly: false, providers: []},
-                {slug: 'EEE-FFF', base: 'EEE', quote: 'FFF', data: [{date: '2024-01-01', rate: 0.9, backwardFillInfo: null}], manualOnly: false, providers: []},
+                {slug: 'AAA-BBB', base: 'AAA', quote: 'BBB', data: [{date: '2024-01-01', rate: null, inverseRate: null, backwardFillInfo: null}], manualOnly: false, providers: []},
+                {slug: 'CCC-DDD', base: 'CCC', quote: 'DDD', data: [{date: '2024-01-01', rate: 1.2, inverseRate: 0.833333333333333, backwardFillInfo: null}], manualOnly: false, providers: []},
+                {slug: 'EEE-FFF', base: 'EEE', quote: 'FFF', data: [{date: '2024-01-01', rate: 0.9, inverseRate: 1.11111111111111, backwardFillInfo: null}], manualOnly: false, providers: []},
             ],
             loading: false,
         });

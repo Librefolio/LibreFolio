@@ -137,6 +137,7 @@ import backend.app.main as app_main
 from backend.app.config import API_V1_PREFIX
 from backend.app.schemas.assets.assets import FAAssetCreateItem, FAAssetPatchItem
 from backend.app.schemas.assets.enrichers import FAEnricherRecognizeRequest
+from backend.app.schemas.assets.profile import FAProfileCorrectItem
 from backend.app.schemas.provider import FAProviderAssignmentItem, FAProviderProbeRequest
 from backend.app.schemas.risk.scope import RiskAnalyticRequest
 from backend.app.schemas.signals.result import SignalRequest
@@ -750,6 +751,11 @@ def probe_asset_patch(value: JsonValue) -> BaseModel:
     return FAAssetPatchItem.model_validate({"asset_id": 1, "profile": value})
 
 
+def probe_profile_correction(value: JsonValue) -> BaseModel:
+    """``PATCH /api/v1/assets/profile``: one row of its list, its new value free-form."""
+    return FAProfileCorrectItem.model_validate({"asset_id": 1, "update_id": 1, "value": value, "as_of": "2026-01-02T00:00:00Z"})
+
+
 def probe_provider_assignment(value: JsonValue) -> BaseModel:
     """``POST /api/v1/assets/provider``: one assignment of its list."""
     return FAProviderAssignmentItem.model_validate({"asset_id": 1, **_provider_config(value)})
@@ -786,6 +792,7 @@ KNOWN_FREE_FORM: dict[str, Callable[[JsonValue], BaseModel]] = {
     "backend.app.schemas.assets.assets.FAAssetCreateItem.profile{*}": probe_asset_create,
     "backend.app.schemas.assets.assets.FAAssetPatchItem.profile{*}": probe_asset_patch,
     "backend.app.schemas.assets.enrichers.FAEnricherSeed.params{*}": probe_enricher_seed,
+    "backend.app.schemas.assets.profile.FAProfileCorrectItem.value": probe_profile_correction,
     "backend.app.schemas.provider.FAProviderAssignmentItem.provider_params{*}": probe_provider_assignment,
     "backend.app.schemas.provider.FAProviderProbeRequest.provider_params{*}": probe_provider_probe,
     "backend.app.schemas.risk.scope.RiskAnalyticRequest.parameters{*}": probe_risk_analytic,

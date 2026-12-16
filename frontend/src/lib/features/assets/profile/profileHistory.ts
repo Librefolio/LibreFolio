@@ -3,10 +3,13 @@
  * its first day, a point where each step starts, coloured by who gave it — the line's colour for a source, its own for
  * a value written by hand —, and the line closed on the last day. Only a voice whose value is a number gets a chart.
  *
+ * Every voice gets the lane above it (PF-T3, `historyLane`): a band per value and a mark on the day each is true from.
+ *
  * Plain module: the option builder takes its colours from the caller, who reads them from the roles at each draw.
  */
 import type {EChartsOption} from 'echarts';
-import type {MarkWho, TimelineLane, TimelineTip} from '$lib/components/charts/timelineLanes';
+import type {LaneMark, LaneSegment, MarkWho, TimelineLane, TimelinePeriod, TimelineTip} from '$lib/components/charts/timelineLanes';
+import {addDays} from '$lib/utils/dateOnly';
 import type {ProfileStep, ProfileVoice, ProfileVoices} from './profileStore';
 import {chartNumber, type PagePeriod} from './profileTabState';
 
@@ -154,4 +157,74 @@ export function compositionAxis(days: readonly string[], period?: PagePeriod): {
     const from = (period && !period.all ? period.start : first) ?? '';
     const to = period?.end ?? last ?? '';
     return {start: first && first < from ? first : from, end: last && last > to ? last : to};
+}
+
+// =============================================================================
+// The lane of «Storia del dato» (PF-T3, plan PF)
+// =============================================================================
+
+/** The words the lane carries, already translated and formatted by the caller. */
+export interface HistoryLaneText {
+    /** The voice's name, at the lane's left. */
+    label: string;
+    /** The tooltip row's label of a mark: «Who wrote it». */
+    whoLabel: string;
+    /** The tooltip row's label of a band: «True from». */
+    whenLabel: string;
+    day: (iso: string) => string;
+    who: (source: string) => string;
+    /** A stored value as the profile writes it. */
+    value: (stored: unknown) => string;
+}
+
+/** The shapes whose value does not fit in a band: a thin one, the chart or the table says the rest. */
+const THIN = new Set(['map', 'table']);
+
+/** The longest title of a band's tooltip: a description would fill the screen. */
+const TIP_LENGTH = 80;
+
+/**
+ * The lane of one voice: a band from the day each value is true from to the day the next one is (the last one to the
+ * axis' end), the value written inside it, and a mark on that first day, in the tone of who wrote it. A value written by
+ * hand stands on its «true from», whenever it was written (PF-D13). The band holding `cursor` is lit.
+ */
+export function historyLane(voice: ProfileVoice, steps: readonly ProfileStep[], axisEnd: string, cursor: string | undefined, text: HistoryLaneText): TimelineLane {
+    const thin = THIN.has(voice.shape);
+    return {
+        id: voice.key,
+        label: text.label,
+        segments: steps.map((step, index): LaneSegment => {
+            const next = steps[index + 1]?.date;
+            const to = next ?? axisEnd;
+            const on = cursor !== undefined && step.date <= cursor && (next ? cursor < next : cursor <= to);
+            if (thin) return {from: step.date, to, kind: 'thin', on};
+            // One line: a band has no room for a text's own line breaks
+            const stored = step.value === null || step.value === undefined ? '' : text.value(step.value).replace(/\s+/g, ' ').trim();
+            const written = stored || '—';
+            const title = written.length > TIP_LENGTH ? `${written.slice(0, TIP_LENGTH)}…` : written;
+            return {from: step.date, to, kind: 'text', text: written, on, tip: {title, rows: [[text.whenLabel, text.day(step.date)]]}};
+        }),
+        marks: steps.map((step): LaneMark => ({day: step.date, who: whoOf(step.source), pickable: true, tip: {title: text.day(step.date), rows: [[text.whoLabel, text.who(step.source)]]}})),
+    };
+}
+
+/** The narrowest axis of the lane, in days: a datum written today still has one. */
+const HISTORY_MIN_DAYS = 30;
+
+/**
+ * The axis of the lane: the whole history, from the first value to today, or to «a» (the period's end) when it is later.
+ * It starts at «a» when «a» is before the first value, so the mark of the period stays on it.
+ */
+export function historyAxis(steps: readonly ProfileStep[], period: PagePeriod | undefined, today: string): {start: string; end: string} {
+    const days = steps.map((step) => step.date);
+    const end = [today, period?.end ?? today, ...days].reduce((latest, day) => (day > latest ? day : latest));
+    const first = [...days, period?.end ?? today].reduce((earliest, day) => (day < earliest ? day : earliest), end);
+    const floor = addDays(end, -HISTORY_MIN_DAYS);
+    return {start: first < floor ? first : floor, end};
+}
+
+/** The band of the page's period on that axis (PF-D41): cut to it; «Tutti» starts where the axis does. */
+export function historyPeriod(axis: {start: string; end: string}, period: PagePeriod | undefined): TimelinePeriod | undefined {
+    if (!period) return undefined;
+    return {from: period.all || period.start < axis.start ? axis.start : period.start, to: period.end};
 }

@@ -24,7 +24,8 @@ from backend.app.schemas import (
 )
 from backend.app.schemas.assets.assets import FAAssetPatchItem
 from backend.app.schemas.prices import FAPricePoint, FAUpsert
-from backend.app.schemas.provider import FAProviderAssignmentItem
+from backend.app.schemas.provider import FAProviderAssignmentItem, FAVolumeKind
+from backend.app.services.assets.registry import AssetProviderRegistry
 from backend.app.services.assets.type_rules import INDEX_TRANSACTIONS_ERROR
 from backend.test_scripts.test_server_helper import _TestingServerManager
 from backend.test_scripts.test_utils import print_info, print_section, print_success, unique_id
@@ -975,8 +976,7 @@ async def test_list_asset_providers(test_server):
             assert "name" in provider, "Provider should have 'name'"
             assert "description" in provider, "Provider should have 'description'"
             assert "supports_search" in provider, "Provider should have 'supports_search'"
-            assert "supports_meaningful_volume" in provider, "Provider should have 'supports_meaningful_volume'"
-            assert "volume_kind" in provider, "Provider should have 'volume_kind'"
+            assert "supports_meaningful_volume" not in provider and "volume_kind" not in provider, "the volume capability is off the wire (CF-2)"
 
         # Note: `mockprov` is intentionally hidden from the public /assets/provider
         # list (see backend/app/api/v1/assets/providers.py::list_providers). It remains usable
@@ -984,15 +984,17 @@ async def test_list_asset_providers(test_server):
         mock_provider = next((p for p in providers if p["code"] == "mockprov"), None)
         assert mock_provider is None, "mockprov must be hidden from the public provider list"
 
-        # Only sources with an unambiguous traded-volume meaning declare support
-        # (workstream B, item 4) — audited here at the API surface.
-        by_code = {p["code"]: p for p in providers}
-        for code in ("yfinance", "borsa_italiana"):
-            assert by_code[code]["supports_meaningful_volume"] is True, f"{code} should declare meaningful volume support"
-            assert by_code[code]["volume_kind"] == "traded_shares", f"{code} should declare traded_shares volume kind"
-        for code in ("justetf", "css_scraper", "scheduled_investment"):
-            assert by_code[code]["supports_meaningful_volume"] is False, f"{code} should NOT declare meaningful volume support"
-            assert by_code[code]["volume_kind"] == "unknown", f"{code} should default to unknown volume kind"
+        # Only sources with an unambiguous traded-volume meaning declare support (workstream B, item 4). The backend
+        # reads it from the plugin (the signals), so it is audited there: the list no longer carries it (CF-2).
+        for code, meaningful, kind in (
+            ("yfinance", True, FAVolumeKind.TRADED_SHARES),
+            ("borsa_italiana", True, FAVolumeKind.TRADED_SHARES),
+            ("justetf", False, FAVolumeKind.UNKNOWN),
+            ("css_scraper", False, FAVolumeKind.UNKNOWN),
+            ("scheduled_investment", False, FAVolumeKind.UNKNOWN),
+        ):
+            plugin = AssetProviderRegistry.get_provider_instance(code)
+            assert (plugin.supports_meaningful_volume, plugin.volume_kind) == (meaningful, kind), code
 
         # F21: where each provider stands in the asset search. A lane sets neither LIBREFOLIO_ASSET_PROVIDERS_PREMIUM nor
         # LIBREFOLIO_ASSET_PROVIDERS_ORDER (configure_test_runtime drops them) and no shipped plugin declares otherwise,

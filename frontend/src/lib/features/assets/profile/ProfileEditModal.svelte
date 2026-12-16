@@ -7,6 +7,9 @@
   nothing, a different one goes to the comparison window. The decisions are `profileEditState.ts`'s; this component
   keeps the DOM, the requests and the comparison window.
 
+  «Vero dal» (PF-M2): a value written by hand may say the day it is true from — a column of the table, a date field under
+  a distribution's editor — sent as `profile_since` beside `profile`; left empty it is today. A source's value has none.
+
   Two modes:
   - `keep`: «Tieni le modifiche» hands the pending changes back (`onkeep`); the asset window saves them with the asset
     (E8, E9);
@@ -46,7 +49,28 @@
     import {patchIssueMessage, type AssetPatchAnswer, type AssetPatchIssue} from '../assetPatchResult';
     import type {ProfileVoice} from './profileStore';
     import {formatProfileValue} from './profileTabState';
-    import {applyDifferences, compareAsk, newRow, panelWeights, withPanel, pendingFromRow, profilePatch, rowFromPending, rowIssues, voicePlace, type AskAnswer, type CurrentVoice, type EditRow, type PendingChanges, type PendingVoice, type ProfileDifference, type RowIssue} from './profileEditState';
+    import SingleDatePicker from '$lib/components/ui/date/SingleDatePicker.svelte';
+    import {todayIso} from '$lib/utils/dateOnly';
+    import {
+        applyDifferences,
+        compareAsk,
+        newRow,
+        panelWeights,
+        withPanel,
+        pendingFromRow,
+        profilePatch,
+        profileSince,
+        rowFromPending,
+        rowIssues,
+        voicePlace,
+        type AskAnswer,
+        type CurrentVoice,
+        type EditRow,
+        type PendingChanges,
+        type PendingVoice,
+        type ProfileDifference,
+        type RowIssue,
+    } from './profileEditState';
 
     /** The body of `POST /assets/profile/ask`: an asset by id, or one not created yet by its type and enrichers. */
     export interface ProfileAskRequest {
@@ -60,6 +84,8 @@
     export interface ProfilePatchItem {
         asset_id: number;
         profile: Record<string, unknown>;
+        /** «Vero dal» per voice written by hand; absent: every value is true from today. */
+        profile_since?: Record<string, string>;
     }
 
     interface Props {
@@ -196,8 +222,10 @@
         }
         return out;
     });
-    let issues = $derived(rowIssues(rows, voices));
-    let problemCount = $derived(new Set([...Object.keys(issues), ...Object.keys(refused)]).size);
+    let issues = $derived(rowIssues(rows, voices, todayIso()));
+    /** The distributions whose «Vero dal» is after today. */
+    let futurePanels = $derived(Object.values(panelChanges).filter((change) => change.since && change.since > todayIso()));
+    let problemCount = $derived(new Set([...Object.keys(issues), ...Object.keys(refused)]).size + futurePanels.length);
     let valid = $derived(problemCount === 0);
 
     function clearRefused(id: string): void {
@@ -266,6 +294,7 @@
             empty: 'assets.profile.edit.issueEmpty',
             not_a_number: 'assets.profile.edit.issueNotANumber',
             not_a_date: 'assets.profile.edit.issueNotADate',
+            future: 'assets.profile.edit.issueFuture',
         };
         return $t(keys[issue]);
     }
@@ -347,7 +376,7 @@
                 placeholder: $t('assets.profile.edit.chooseVoice'),
                 ariaLabel: $t('assets.profile.edit.columnVoice'),
                 issue: issue && CHOICE_ISSUES.has(issue) ? issueText(issue) : null,
-                onchange: (key: string) => updateRow(row.id, {key: key || null, input: '', amount: null, emptied: false, origin: 'new', base: null}),
+                onchange: (key: string) => updateRow(row.id, {key: key || null, input: '', amount: null, emptied: false, origin: 'new', since: '', base: null}),
             },
         };
     }
@@ -374,6 +403,26 @@
         return {type: 'editable-text', value: row.input, unit, onchange: setInput};
     }
 
+    /** «Vero dal» of a value written by hand (PF-M2): empty is today. A source's value has no day of its own. */
+    function sinceCell(row: EditRow): CellContent {
+        const voice = row.key ? voices.get(row.key) : undefined;
+        if (!voice || pendingFromRow(row, voice)?.kind === 'source') return {type: 'html', html: '<span class="text-lf-muted">—</span>'};
+        return {type: 'editable-date', value: row.since || null, testId: `profile-row-since-${row.id}`, ariaLabel: `${voiceLabel(voice.key)} · ${$t('assets.profile.edit.columnSince')}`, onchange: (date) => updateRow(row.id, {since: date ?? ''})};
+    }
+
+    function setPanelSince(key: string, since: string): void {
+        const change = panelChanges[key];
+        if (!change) return;
+        const {since: _previous, ...rest} = change;
+        panelChanges = {...panelChanges, [key]: since ? {...rest, since} : rest};
+    }
+
+    /** One item of `PATCH /assets` (and of its dry run): the profile, and the days beside it. */
+    function patchItem(id: number, changes: PendingChanges): ProfilePatchItem {
+        const since = profileSince(changes);
+        return {asset_id: id, profile: profilePatch(changes), ...(Object.keys(since).length ? {profile_since: since} : {})};
+    }
+
     function nowCell(row: EditRow): CellContent {
         const now = row.key ? current[row.key] : undefined;
         const text = now ? display(row.key ?? '', now.value) : '';
@@ -391,6 +440,7 @@
         {id: 'state', header: $t('assets.profile.edit.columnStatus'), type: 'text', width: 130, minWidth: 130, cell: stateCell},
         {id: 'voice', header: $t('assets.profile.edit.columnVoice'), type: 'text', width: 220, minWidth: 210, cell: voiceCell},
         {id: 'value', header: $t('assets.profile.edit.columnNewValue'), type: 'text', width: 230, minWidth: 230, cell: valueCell},
+        {id: 'since', header: $t('assets.profile.edit.columnSince'), type: 'text', width: 170, minWidth: 170, cell: sinceCell},
         {id: 'now', header: $t('assets.profile.edit.columnNow'), type: 'text', width: 220, minWidth: 200, cell: nowCell},
         {id: 'ask', header: '', type: 'text', width: 80, minWidth: 80, cell: askCell},
     ]);
@@ -547,7 +597,7 @@
             saving = true;
             saveError = null;
             try {
-                const answer = await validate([{asset_id: assetId, profile: profilePatch(kept)}]);
+                const answer = await validate([patchItem(assetId, kept)]);
                 if ((answer.issues ?? []).length) {
                     markRefused(answer.issues ?? []);
                     return;
@@ -567,7 +617,7 @@
         const next: Record<string, string> = {};
         const others: string[] = [];
         for (const issue of found) {
-            const voice = issue.code === 'profileValueInvalid' ? String((issue.params as {voice?: unknown} | undefined)?.voice ?? '') : '';
+            const voice = issue.code === 'profileValueInvalid' || issue.code === 'profileSinceInvalid' ? String((issue.params as {voice?: unknown} | undefined)?.voice ?? '') : '';
             const row = voice ? rows.find((candidate) => candidate.key === voice) : undefined;
             if (row) next[row.id] = issue.message;
             else others.push(voice ? `${voiceLabel(voice)}: ${issue.message}` : patchIssueMessage(issue, $t));
@@ -582,7 +632,7 @@
         saveError = null;
         const sent = pending;
         try {
-            const answer = await save([{asset_id: assetId, profile: profilePatch(sent)}]);
+            const answer = await save([patchItem(assetId, sent)]);
             if (!answer.committed) {
                 markRefused(answer.issues ?? []);
                 if (!(answer.issues ?? []).length) saveError = $t('assets.profile.edit.saveFailed');
@@ -609,7 +659,7 @@
     }
 </script>
 
-<ModalBase {open} maxWidth="5xl" allowOverflow={true} onRequestClose={close} {zIndex} testId="profile-edit-modal" labelledBy="profile-edit-title">
+<ModalBase {open} maxWidth="6xl" allowOverflow={true} onRequestClose={close} {zIndex} testId="profile-edit-modal" labelledBy="profile-edit-title">
     <div class="flex flex-col max-h-[90vh] text-lf-primary" data-testid="profile-edit" data-busy={asking || saving ? 'true' : 'false'} aria-busy={asking || saving ? 'true' : 'false'}>
         <header class="px-4 sm:px-6 py-4 border-b border-lf-subtle">
             <h2 id="profile-edit-title" class="text-lg font-semibold text-lf-primary truncate">📋 {$t('assets.profile.edit.title')} · {assetName}</h2>
@@ -680,6 +730,9 @@
                     {rowActions}
                     emptyMessage={$t('assets.profile.edit.searchVoice')}
                 />
+                {#if rows.length}
+                    <p class="mt-2 text-xs text-lf-muted" data-testid="profile-edit-since-hint">{$t('assets.profile.edit.sinceHint')}</p>
+                {/if}
             </div>
 
             <!-- One below the other, at any width (the developer, 25/11), each folded until it changes (87 B2, B-2) -->
@@ -704,6 +757,26 @@
                             askLabel={$t('assets.profile.edit.askSource')}
                             zIndex={zIndex + 5}
                         />
+                        {@const change = panelChanges[voice.key]}
+                        {#if change && change.kind !== 'source'}
+                            <div class="mt-3 max-w-56 space-y-1" data-testid="profile-panel-since-{voice.key}">
+                                <span class="block text-xs font-medium text-lf-secondary">{$t('assets.profile.edit.columnSince')}</span>
+                                <SingleDatePicker
+                                    value={change.since ?? ''}
+                                    label=""
+                                    ariaLabel={`${voiceLabel(voice.key)} · ${$t('assets.profile.edit.columnSince')}`}
+                                    compact
+                                    inputStyle
+                                    clearable
+                                    allowFuture
+                                    testid="profile-panel-since-input-{voice.key}"
+                                    onchange={(since) => setPanelSince(voice.key, since)}
+                                />
+                                {#if change.since && change.since > todayIso()}
+                                    <p class="text-xs text-lf-danger">{$t('assets.profile.edit.issueFuture')}</p>
+                                {/if}
+                            </div>
+                        {/if}
                     </ProfileMapPanel>
                 {/each}
             </div>

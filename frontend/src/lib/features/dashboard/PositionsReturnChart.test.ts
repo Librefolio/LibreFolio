@@ -46,6 +46,7 @@ const {chartInstances, echartsModule} = vi.hoisted(() => {
         on: (event: string, handler: () => void) => void;
         off: (event: string, handler?: () => void) => void;
         dispatchAction: (action: unknown) => void;
+        actions: unknown[];
         resize: () => void;
         clear: () => void;
         isDisposed: () => boolean;
@@ -58,6 +59,7 @@ const {chartInstances, echartsModule} = vi.hoisted(() => {
         let disposed = false;
         const chart: FakeChart = {
             setOptionCalls: [],
+            actions: [],
             setOption(option, opts) {
                 chart.setOptionCalls.push({option, opts});
             },
@@ -67,7 +69,7 @@ const {chartInstances, echartsModule} = vi.hoisted(() => {
             getHeight: () => 400,
             on: () => {},
             off: () => {},
-            dispatchAction: () => {},
+            dispatchAction: (action) => chart.actions.push(action),
             resize: () => {},
             clear: () => {},
             isDisposed: () => disposed,
@@ -162,6 +164,7 @@ type Props = {
     failed?: boolean;
     portfolioLabel?: string;
     note?: string;
+    pointed?: string | null;
 };
 
 function props(overrides: Partial<Props> = {}): Props {
@@ -685,5 +688,47 @@ describe('PositionsReturnChart — the tooltip scrolls a long name (F-1)', () =>
         expect(marquee.attach.mock.calls[0][0]).toBe(screen.getByTestId('positions-chart-canvas'));
         view.unmount();
         expect(marquee.stop).toHaveBeenCalled();
+    });
+});
+
+// =============================================================================
+// A line the caller points at stands out
+// =============================================================================
+
+describe('PositionsReturnChart — the pointed line (`pointed`)', () => {
+    const lastChart = () => chartInstances[chartInstances.length - 1];
+    const litLine = () => root().querySelector('[data-pointed-line]')?.getAttribute('data-pointed-line') ?? null;
+
+    it('a drawn line is highlighted (its series’ focus fades the others) and put back after', async () => {
+        const {view} = await mountReady();
+        await view.rerender(props({pointed: '12-3'}));
+        await waitFor(() => expect(litLine()).toBe('12-3'));
+        expect(lastChart().actions).toContainEqual({type: 'highlight', seriesId: '12-3'});
+        expect(lineSeries(ALL_IDS).every((series) => (series.emphasis as Json).focus === 'series')).toBe(true);
+
+        await view.rerender(props({pointed: null}));
+        await waitFor(() => expect(litLine()).toBeNull());
+        expect(lastChart().actions.at(-1)).toEqual({type: 'downplay', seriesId: '12-3'});
+    });
+
+    it('a line the chart does not draw changes nothing: not asked for, or switched off', async () => {
+        const {view} = await mountReady({hiddenIds: new Set(['7-0'])});
+        await view.rerender(props({hiddenIds: new Set(['7-0']), pointed: '5-1'}));
+        await view.rerender(props({hiddenIds: new Set(['7-0']), pointed: '7-0'}));
+        flushSync();
+        expect(litLine()).toBeNull();
+        expect(lastChart().actions).toEqual([]);
+    });
+
+    it('a line that appears under the pointer is lit, and lit again after every redraw', async () => {
+        const {view} = await mountReady({hiddenIds: new Set(['7-0']), pointed: '7-0'});
+        expect(litLine()).toBeNull();
+        // A rerender changes only the props it names: the hidden set has to be emptied by name.
+        await view.rerender(props({pointed: '7-0', hiddenIds: new Set()}));
+        await waitFor(() => expect(litLine()).toBe('7-0'));
+        const before = lastChart().actions.length;
+        await view.rerender(props({pointed: '7-0', view: 'percentage'}));
+        await waitFor(() => expect(lastChart().actions.length).toBeGreaterThan(before));
+        expect(lastChart().actions.at(-1)).toEqual({type: 'highlight', seriesId: '7-0'});
     });
 });

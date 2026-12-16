@@ -3,9 +3,15 @@
 Every value enters through ``catalogue.normalize_value`` and is stored as its JSON text in ``asset_profile_updates``.
 
 - **Order.** The rows of one voice are ordered by (``read_on``, ``id``). «Now» is the last of them; the steps are built
-  in that order, so a card and a chart never disagree. A new row takes as ``read_on`` the later of today (in the
-  scheduler's time zone) and the ``read_on`` of the voice's row now: a new row is always the last one, also on the day
-  the scheduler's time zone moves the date back.
+  in that order, so a card and a chart never disagree. ``read_on`` is the day the value is **true from**. A new row takes
+  as ``read_on`` the later of today (in the scheduler's time zone) and the ``read_on`` of the voice's row now: without a
+  day, a new row is the last one, also on the day the scheduler's time zone moves the date back.
+- **True from a day** (PF-M1). A value written by hand may say the day it is true from (``ProfileWrite.since``, not in the
+  future): it is compared with the value in force **on that day** (not with «now»), and its row is born with that day. A
+  past day puts the row inside the history, so «now» does not move unless the day is later than the row now. A
+  row by hand or from before the profile is corrected with ``correct_update`` (its value in place; a new day by removing and
+  writing it again, so it is the last of its day); a row of a source is never touched, the correction is a row by hand.
+  The panel «Ultime variazioni» is in **writing order** (``created_at``): a correction of the past is the newest change.
 - **Different from now.** A value is written only when its stored form differs from the voice's value now, whoever
   wrote either («chiunque l'abbia scritto»): the source alone never makes a row.
 - **One datum per day for a source** (87 B8, «as the price and FX providers do»). A source's value whose day is the
@@ -27,7 +33,7 @@ Every value enters through ``catalogue.normalize_value`` and is stored as its JS
 - **Empty on purpose.** ``None`` is a value: stored as NULL, read as a step whose value is ``None``.
 - **Forget.** Rows are deleted to forget a change; «now» and the steps then follow from the rows left.
 - **Merge.** A voice only the source asset holds moves to the target whole, its rows keeping their ids (``move_voices``).
-- **Changes.** The changes of an asset, newest first, each with the value before it; the panel leaves out the source
+- **Changes.** The changes of an asset, newest first (writing order), each with the value before it (validity order); the panel leaves out the source
   rows of the volatile voices but those written by hand and the first source row that replaces one.
 
 Writes run under SQLite's write lock (``db.session.begin_writes``): compare and insert are in one write transaction,
@@ -99,7 +105,8 @@ class ProfileWrite:
     """One value to write: a voice, its raw value (``None``: empty on purpose), who gives it.
 
     ``source`` is an enricher's code, ``user`` or ``legacy``; ``user_id`` the author of a ``user`` row. ``force_source``
-    writes the row in the source's name even with the value now (the user's «use the source's value»).
+    writes the row in the source's name even with the value now (the user's «use the source's value»). ``since`` is the
+    day a value by hand is true from (PF-M1); never for a source's value, never in the future (``ProfileStoreError``).
     """
 
     key: str
@@ -108,6 +115,7 @@ class ProfileWrite:
     user_id: int | None = None
     source_date: date | None = None
     force_source: bool = False
+    since: date | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -284,9 +292,13 @@ async def write_values(session: AsyncSession, asset_id: int, writes: Sequence[Pr
     One datum per day for a source (87 B8): a source's value whose day is the day of the voice's last row, by the same
     source, overwrites that row (``_same_day``) instead of adding one; the row overwritten is among those returned.
 
-    Every value is checked first (``catalogue.ProfileValueError``): one refused value writes nothing.
+    A value by hand with ``since`` earlier than today is compared with the value in force on that day and written on it
+    (PF-M1): it never becomes the «now» the writes after it compare with, unless it is the last row of the voice.
+
+    Every value and day is checked first (``catalogue.ProfileValueError``, ``ProfileStoreError``): one refused write
+    writes nothing.
     """
-    prepared = [(write, normalize_value(write.key, write.value)) for write in writes]
+    prepared = _prepared(writes, today)
     if not prepared:
         return []
     await begin_writes(session, AssetProfileUpdate)
@@ -297,6 +309,9 @@ async def write_values(session: AsyncSession, asset_id: int, writes: Sequence[Pr
     written: list[AssetProfileUpdate] = []
     for write, stored in prepared:
         text = None if stored is None else _dumps(stored)
+        if write.since is not None and write.since < today:
+            await _add_dated(session, asset_id, write, text, written)
+            continue
         current = latest.get(write.key)
         if current is None:
             if text is None:
@@ -329,6 +344,44 @@ async def write_values(session: AsyncSession, asset_id: int, writes: Sequence[Pr
         latest[write.key] = record
     await session.flush()
     return [_row(record) for record in written]
+
+
+def _prepared(writes: Sequence[ProfileWrite], today: date) -> list[tuple[ProfileWrite, Any]]:
+    """Every write with its value in stored form; each value and day checked before anything is written."""
+    prepared = [(write, normalize_value(write.key, write.value)) for write in writes]
+    for write in writes:
+        _check_since(write.source, write.since, today)
+    return prepared
+
+
+def _check_since(source: str, since: date | None, today: date) -> None:
+    """The day a value is true from: only for a value by hand, and not after today (``ProfileStoreError``)."""
+    if since is None:
+        return
+    if source not in _NOT_A_SOURCE:
+        raise ProfileStoreError(f"a day «true from» belongs to a value by hand, not to the source {source!r}")
+    if since > today:
+        raise ProfileStoreError(f"the day {since.isoformat()} a value is true from is in the future (today is {today.isoformat()})")
+
+
+async def _add_dated(session: AsyncSession, asset_id: int, write: ProfileWrite, text: str | None, written: list[AssetProfileUpdate]) -> None:
+    """Add the row of a value by hand «true from» a past day, unless the value in force on that day is already it.
+
+    The value in force on a day is the last row of the voice on or before it, in (``read_on``, ``id``) order, the rows of
+    this call included: a value dated before the voice's first row has nothing in force. «Now» is not read here: a dated
+    write never takes its place for the writes that follow."""
+    assert write.since is not None
+    if written:
+        await session.flush()  # the rows of this call are on the database for the query below
+    in_force = _last_by_key(await _rows_of(session, [asset_id], [write.key], until=write.since)).get(write.key)
+    if in_force is None:
+        if text is None:
+            return  # emptying a voice that holds nothing on that day changes nothing
+    elif _same_value_text(write.key, in_force.value) == text:
+        return
+    record = AssetProfileUpdate(asset_id=asset_id, key=write.key, value=text, source=write.source, user_id=write.user_id, read_on=write.since, source_date=write.source_date)
+    session.add(record)
+    written.append(record)
 
 
 def _same_day(current: AssetProfileUpdate, write: ProfileWrite, read_on: date) -> bool:
@@ -445,6 +498,65 @@ async def rows_fingerprint(session: AsyncSession, asset_ids: Iterable[int], keys
 
 
 # =============================================================================
+# CORRECT
+# =============================================================================
+
+#: «The value is not part of the correction» (``None`` is a value: empty on purpose).
+KEEP: Any = object()
+
+
+async def correct_update(
+    session: AsyncSession,
+    asset_id: int,
+    update_id: int,
+    *,
+    value: Any = KEEP,
+    since: date | None = None,
+    user_id: int | None,
+    today: date,
+    as_of: datetime | None = None,
+) -> ProfileRow:
+    """Correct a row of ``asset_id``: its value, the day it is true from, or both; the row the value is in now. Not committed.
+
+    - A row **by hand** (or from before the profile, ``legacy``): its value is changed in place, with the corrector's
+      name and a new ``created_at`` (a page that read it before can no longer correct it without reading again). A new
+      day is a row removed and written again, so it is the last one of its day.
+    - A row of a **source** is never touched: the correction is a row by hand, the value given (the row's own when none)
+      on the day given (the row's day when none), written after it, so it holds that day.
+
+    All or nothing: a row that is not that asset's raises ``ProfileUpdatesNotFound``, one written after ``as_of``
+    ``ProfileUpdatesNewer``, a day in the future ``ProfileStoreError``, a value the voice refuses
+    ``catalogue.ProfileValueError``; nothing is changed.
+    """
+    await begin_writes(session, AssetProfileUpdate)
+    record = (await session.execute(select(AssetProfileUpdate).where(AssetProfileUpdate.asset_id == asset_id, AssetProfileUpdate.id == update_id))).scalar_one_or_none()
+    if record is None:
+        raise ProfileUpdatesNotFound(asset_id, [update_id])
+    if as_of is not None and ensure_utc(record.created_at) > ensure_utc(as_of):
+        raise ProfileUpdatesNewer(asset_id, [update_id])
+    _check_since(USER_SOURCE, since, today)
+    if value is KEEP:
+        text = _same_value_text(record.key, record.value)
+    else:
+        stored = normalize_value(record.key, value)
+        text = None if stored is None else _dumps(stored)
+    day = since if since is not None else record.read_on
+    if record.source in _NOT_A_SOURCE and day == record.read_on:
+        record.value = text
+        record.source = USER_SOURCE
+        record.user_id = user_id
+        record.created_at = utcnow()  # written again: newer than a page that read it before
+        await session.flush()
+        return _row(record)
+    if record.source in _NOT_A_SOURCE:
+        await session.delete(record)  # written again below, so it is the last of its new day
+    corrected = AssetProfileUpdate(asset_id=asset_id, key=record.key, value=text, source=USER_SOURCE, user_id=user_id, read_on=day)
+    session.add(corrected)
+    await session.flush()
+    return _row(corrected)
+
+
+# =============================================================================
 # FORGET
 # =============================================================================
 
@@ -478,7 +590,8 @@ async def forget_updates(session: AsyncSession, asset_id: int, update_ids: Seque
 
 
 async def recent_changes(session: AsyncSession, asset_id: int, *, key: str | None = None, page: int = 0, page_size: int = CHANGES_PAGE_SIZE) -> ProfileChangesPage:
-    """The changes of ``asset_id``, newest first in (``read_on``, ``id``) order, one page.
+    """The changes of ``asset_id``, newest first in **writing order** (``created_at``, ``id``), one page: a correction of
+    the past is the newest change (PF-D5). ``previous`` and ``before`` stay the row before it in validity order.
 
     Without ``key``, the panel: every voice, but for a volatile voice only the rows written by hand and the first source
     row after one. With ``key``, the history of that voice: all its rows.
@@ -493,8 +606,9 @@ async def recent_changes(session: AsyncSession, asset_id: int, *, key: str | Non
             continue
         prior = _row(before) if before is not None else None
         changes.append(ProfileChange(row=_row(record), previous=prior.value if prior is not None else None, has_previous=prior is not None, before=prior))
-    # Newest first, across voices: (read_on, id) descending
-    changes.sort(key=lambda change: (change.row.read_on, change.row.id), reverse=True)
+    # Newest first, across voices: the moment each row was written, then its id (``created_at`` of a row just written is aware,
+    # one read back is naive: both are UTC)
+    changes.sort(key=lambda change: (ensure_utc(change.row.created_at), change.row.id), reverse=True)
     first = page * page_size
     return ProfileChangesPage(items=changes[first : first + page_size], total=len(changes))
 

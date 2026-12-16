@@ -356,6 +356,40 @@ def _requires_fx_history_coverage(dataset_manifest: tuple[AiExportDatasetManifes
     return any(entry.dataset_id in _FX_HISTORY_COVERAGE_DATASET_IDS for entry in dataset_manifest)
 
 
+def dataset_reads_brokers(dataset_registry: DatasetRegistry, dataset_id: str) -> bool:
+    """Whether a dataset's components (with their dependencies) read the scope's brokers (78 L10b)."""
+    dataset = dataset_registry.get(dataset_id)
+    if dataset.domain is Domain.PORTFOLIO:
+        return True
+    component_registry = dataset_registry.component_registry
+    pending = [*dataset.required_component_ids, *dataset.optional_component_ids]
+    seen: set[str] = set()
+    while pending:
+        component_id = pending.pop()
+        if component_id in seen:
+            continue
+        seen.add(component_id)
+        if component_id in ASSET_FX_BROKER_COMPONENT_IDS:
+            return True
+        pending.extend(component_registry.get(component_id).dependencies)
+    return False
+
+
+def selection_reads_brokers(dataset_registry: DatasetRegistry, domain: Domain, dataset: DatasetSpec | None, analysis: AnalysisSpec | None) -> bool:
+    """Whether a selection needs brokers the user owns: every Portfolio one; an Asset or FX one through its components.
+
+    A Broker selection always has its broker. An Asset or FX selection of market data only stays available to a user
+    who owns no broker. One rule for the refusal (78 L10b, 422 `no_owned_brokers`) and for the catalog's
+    `reads_brokers`, which turns the choice off before the click (EX-S1).
+    """
+    if domain is Domain.BROKER:
+        return False
+    if domain is Domain.PORTFOLIO:
+        return True
+    dataset_ids = [dataset.dataset_id] if dataset is not None else [*analysis.required_dataset_ids, *analysis.optional_dataset_ids]  # type: ignore[union-attr]
+    return any(dataset_reads_brokers(dataset_registry, dataset_id) for dataset_id in dataset_ids)
+
+
 class AiExportSnapshotService:
     """Standalone service used by HTTP today and future MCP transport later."""
 
@@ -408,6 +442,7 @@ class AiExportSnapshotService:
                 period_semantics=AiExportPeriodSemantics(dataset.period_semantics.value),
                 required_component_ids=dataset.required_component_ids,
                 optional_component_ids=dataset.optional_component_ids,
+                reads_brokers=selection_reads_brokers(dataset_registry, dataset.domain, dataset, None),
             )
             for dataset in dataset_registry.for_visibility(CatalogVisibility.PUBLIC)
         )
@@ -449,6 +484,7 @@ class AiExportSnapshotService:
                     suggested_tools=tuple(AiExportToolSuggestion(tool_code=tool.tool_code) for tool in analysis.suggested_tools),
                     suggested_analyses=analysis.suggested_analyses,
                     requires_acceptance=analysis.requires_acceptance,
+                    reads_brokers=selection_reads_brokers(dataset_registry, analysis.domain, None, analysis),
                 )
             )
         return AiExportCatalogResponse(
@@ -493,33 +529,11 @@ class AiExportSnapshotService:
 
     def _dataset_reads_brokers(self, dataset_id: str) -> bool:
         """Whether a dataset's components (with their dependencies) read the scope's brokers (78 L10b)."""
-        dataset = self.dataset_registry.get(dataset_id)
-        if dataset.domain is Domain.PORTFOLIO:
-            return True
-        pending = [*dataset.required_component_ids, *dataset.optional_component_ids]
-        seen: set[str] = set()
-        while pending:
-            component_id = pending.pop()
-            if component_id in seen:
-                continue
-            seen.add(component_id)
-            if component_id in ASSET_FX_BROKER_COMPONENT_IDS:
-                return True
-            pending.extend(self.component_registry.get(component_id).dependencies)
-        return False
+        return dataset_reads_brokers(self.dataset_registry, dataset_id)
 
     def _selection_reads_brokers(self, domain: Domain, dataset: DatasetSpec | None, analysis: AnalysisSpec | None) -> bool:
-        """Whether the selection needs brokers: every Portfolio one; an Asset or FX one through its components (78 L10b).
-
-        A Broker selection always has its broker. An Asset or FX selection of market data only stays available to a user
-        who owns no broker.
-        """
-        if domain is Domain.BROKER:
-            return False
-        if domain is Domain.PORTFOLIO:
-            return True
-        dataset_ids = [dataset.dataset_id] if dataset is not None else [*analysis.required_dataset_ids, *analysis.optional_dataset_ids]  # type: ignore[union-attr]
-        return any(self._dataset_reads_brokers(dataset_id) for dataset_id in dataset_ids)
+        """Whether the selection needs brokers (78 L10b): the rule of `selection_reads_brokers`, which the catalog publishes."""
+        return selection_reads_brokers(self.dataset_registry, domain, dataset, analysis)
 
     def _resolve_selection(
         self,

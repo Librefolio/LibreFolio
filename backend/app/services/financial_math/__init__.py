@@ -62,7 +62,8 @@ Modules:
 * ``coupon_calendar`` — a bond's coupon calendar from the rule of its profile: the payments counted back from the
   maturity, their amount per 100 of nominal and how certain it is, the next one from a reference day; and the
   holder's figures (the amount for a nominal, how an income finds its payment, its state, the totals by month), and
-  the holder's calendar of the portfolio report: payment days with their nominal and state, the redemption apart.
+  the holder's calendar of the portfolio report: payment days with their nominal and state, the redemption apart;
+  the taxes linked to each income, at their broker's share.
 * ``price_marks`` — the daily mark of an asset for valuation: the market quote, the
   same-day trade average (for an asset with nothing else yet, an incoming transfer's cost, as an
   estimate), or the last observation carried forward.

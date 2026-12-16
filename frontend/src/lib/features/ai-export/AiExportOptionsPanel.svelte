@@ -9,6 +9,7 @@
     import type {SelectOption} from '$lib/components/ui/select/types';
 
     import type {AiExportStep, PreparedAiExport} from './aiExportClipboard';
+    import {AI_EXPORT_NO_OWNED_BROKERS_KEY, aiExportUnavailableReason, firstAvailableAiExportSelection, type AiExportOwnsBroker} from './aiExportAvailability';
     import {findCompatibleAiExportSelection, selectionsForDomain, type AiExportCatalogCompatibilityResult} from './catalog/compatibility';
     import type {AiExportDetailLevel, AiExportDomain, AiExportSelectionId, AiExportSelectionKind} from './catalog/shared';
     import {AI_EXPORT_DETAIL_LEVELS, resolveDefaultDetailLevel} from './catalog/shared';
@@ -42,6 +43,8 @@
         step?: AiExportStep;
         disabled?: boolean;
         loading?: boolean;
+        /** Whether the user owns a broker (EX-S1 L10b); unknown by default: then no choice is off. */
+        ownsBroker?: AiExportOwnsBroker;
         locale: string;
         labels: AiExportOptionsPanelLabels;
         onprepare: (options: AiExportOptionsSelection) => void;
@@ -50,7 +53,7 @@
         ondraftchange?: (options: AiExportOptionsSelection, userNotesDraft: string) => void;
     }
 
-    let {domain, compatibility, initialOptions, initialUserNotes, responseLanguage, pending, copyRefused = false, step, disabled = false, loading = false, locale, labels, onprepare, oncopyanyway, onusecompact, ondraftchange}: Props = $props();
+    let {domain, compatibility, initialOptions, initialUserNotes, responseLanguage, pending, copyRefused = false, step, disabled = false, loading = false, ownsBroker = undefined, locale, labels, onprepare, oncopyanyway, onusecompact, ondraftchange}: Props = $props();
 
     const componentId = $props.id();
     const selectionKinds = ['dataset', 'analysis'] as const;
@@ -80,32 +83,47 @@
 
     let selections = $derived(selectionsForDomain(compatibility, domain, selectionKind));
     let selectionOptions = $derived<SelectOption[]>(
-        selections.map((selection) => ({
-            value: selection.id,
-            label: labels.selectionLabels[selection.id] ?? selection.id,
-            searchText: labels.selectionDescriptions[selection.id] ?? '',
-            icon: selection.entry.icon,
-        })),
+        selections.map((selection) => {
+            // EX-S1 L10b: a choice off for this user stays in the list, not selectable, its reason under it
+            const reason = aiExportUnavailableReason(selection, ownsBroker);
+            return {
+                value: selection.id,
+                label: labels.selectionLabels[selection.id] ?? selection.id,
+                searchText: labels.selectionDescriptions[selection.id] ?? '',
+                icon: selection.entry.icon,
+                disabled: reason !== undefined,
+                data: reason,
+            };
+        }),
     );
     let selected = $derived(findCompatibleAiExportSelection(compatibility, selectionKind, selectionId));
     let currentOptions = $derived<AiExportOptionsSelection>(
-        reconcileAiExportOptions(compatibility, domain, {
-            selectionKind,
-            selectionId,
-            detailLevel,
-            period: normalizeAiExportPeriod({preset: periodPreset, customAmount, customUnit}),
-            responseLanguage,
-            userNotes: selected?.entry.kind === 'analysis' && selected.entry.supports_user_notes ? normalizeAiExportUserNotes(selectionKind, userNotes) : undefined,
-        }),
+        reconcileAiExportOptions(
+            compatibility,
+            domain,
+            {
+                selectionKind,
+                selectionId,
+                detailLevel,
+                period: normalizeAiExportPeriod({preset: periodPreset, customAmount, customUnit}),
+                responseLanguage,
+                userNotes: selected?.entry.kind === 'analysis' && selected.entry.supports_user_notes ? normalizeAiExportUserNotes(selectionKind, userNotes) : undefined,
+            },
+            ownsBroker,
+        ),
     );
+    /** Why the choice in use cannot be prepared: every choice of the domain reads brokers, and the user owns none. */
+    let selectedReason = $derived(selected ? aiExportUnavailableReason(selected, ownsBroker) : undefined);
     let controlsDisabled = $derived(disabled || loading);
     let severity = $derived(pending ? estimateAiExportTokenSeverity(pending.stats.finalPrompt.estimatedTokens) : null);
     let warningVisible = $derived(pending !== undefined && severity !== null && severity !== 'normal');
 
     $effect(() => {
         const domainSelections = selections;
-        if (!domainSelections.some((selection) => selection.id === selectionId)) {
-            const fallback = domainSelections[0];
+        const current = domainSelections.find((selection) => selection.id === selectionId);
+        // A choice off for this user gives way to the first one on (EX-S1 L10b); when none is on, it stays
+        if (!current || aiExportUnavailableReason(current, ownsBroker) !== undefined) {
+            const fallback = firstAvailableAiExportSelection(domainSelections, ownsBroker) ?? (current ? undefined : domainSelections[0]);
             if (fallback) {
                 selectionId = fallback.id;
                 detailLevel = resolveDefaultDetailLevel(fallback.supportedDetailLevels);
@@ -126,7 +144,8 @@
 
     function setCategory(kind: AiExportSelectionKind) {
         selectionKind = kind;
-        const first = selectionsForDomain(compatibility, domain, kind)[0];
+        const kindSelections = selectionsForDomain(compatibility, domain, kind);
+        const first = firstAvailableAiExportSelection(kindSelections, ownsBroker) ?? kindSelections[0];
         if (first) {
             selectionId = first.id;
             detailLevel = resolveDefaultDetailLevel(first.supportedDetailLevels);
@@ -135,7 +154,7 @@
 
     function handleSelection(value: string) {
         const match = selections.find((selection) => selection.id === value);
-        if (match) selectionId = match.id;
+        if (match && aiExportUnavailableReason(match, ownsBroker) === undefined) selectionId = match.id;
     }
 
     function isAiExportIconName(value: string): value is keyof typeof iconComponents {
@@ -162,7 +181,7 @@
 
     function submit(event: SubmitEvent) {
         event.preventDefault();
-        if (!controlsDisabled && selected) onprepare(currentOptions);
+        if (!controlsDisabled && selected && !selectedReason) onprepare(currentOptions);
     }
 </script>
 
@@ -207,10 +226,16 @@
                     <span class="min-w-0 flex-1">
                         <span class="block font-medium">{option.label}</span>
                         <span class="block whitespace-normal break-words text-xs leading-4 text-lf-muted" data-testid={`ai-export-selection-option-${option.value}-description`}>{option.searchText}</span>
+                        {#if option.data}
+                            <span class="mt-0.5 block whitespace-normal break-words text-xs leading-4 text-lf-warning" data-reason-code={option.data} data-testid={`ai-export-selection-option-${option.value}-reason`}>{$_(AI_EXPORT_NO_OWNED_BROKERS_KEY)}</span>
+                        {/if}
                     </span>
                 </span>
             {/snippet}
         </SimpleSelect>
+        {#if selectedReason}
+            <p class="text-xs leading-4 text-lf-warning" data-reason-code={selectedReason} data-testid="ai-export-selection-reason">{$_(AI_EXPORT_NO_OWNED_BROKERS_KEY)}</p>
+        {/if}
     </div>
 
     <fieldset class="flex flex-col gap-2">
@@ -317,7 +342,17 @@
 
     <!-- While the export is prepared the button says so and turns: the menu icon already did (D2, 07/11/2026); `aria-busy` is the signal a
          test and a screen reader read, the spinner is for the eye (85 BTN-R: Button's `busy` and `busyLabel`). -->
-    <Button type="submit" label={labels.prepareLabel} busyLabel={labels.preparingLabel} variant="ai" disabled={controlsDisabled || !selected} busy={loading} data-testid="ai-export-copy-button" />
+    <Button
+        type="submit"
+        label={labels.prepareLabel}
+        busyLabel={labels.preparingLabel}
+        variant="ai"
+        disabled={controlsDisabled || !selected}
+        reason={!controlsDisabled && selectedReason ? $_(AI_EXPORT_NO_OWNED_BROKERS_KEY) : undefined}
+        reasonCode={selectedReason}
+        busy={loading}
+        data-testid="ai-export-copy-button"
+    />
 </form>
 
 <style>

@@ -15,6 +15,13 @@ eligibility and AI Export components. For each item:
 3. **Backward fill.** The rate is the latest usable one on or before the requested date, with no time limit. The
    result carries the rate's date and whether backward fill applied; the convert endpoint turns them into
    `backward_fill_info` (`actual_rate_date`, `days_back`).
+
+   The convert endpoint answers `rate` at 15 significant digits, half-even, as every computed value (DF-8): asked the
+   other way round, the unit rate is one over the stored one and has 28 digits. The converted amount stays exact. The
+   result also carries `inverse_rate`: one over the exact rate, at 15 significant digits (`inverse_rate()` in
+   `financial_math/fx_rates.py`), null when `rate` is (the identity). It is the pair read the other way, which the
+   frontend shows when a pair is inverted: the frontend never divides a rate, and either answer gives it the same two
+   figures (DF-8h-7).
 4. **No rate.** When the pair has no usable rate on or before the date, the item fails: `RateNotFoundError` with
    `raise_on_error=True`, or a `None` result plus an error message otherwise (*No FX rate found for B/Q on or before
    D*).

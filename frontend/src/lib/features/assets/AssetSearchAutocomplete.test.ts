@@ -985,7 +985,6 @@ describe('AssetSearchAutocomplete — «Can’t find it? Let us know» (P20)', (
         global.fetch = vi.fn(async () => sseResponse([], {ok: false})) as never;
         restSearch.mockResolvedValueOnce({
             query: 'apple',
-            total_results: 2,
             results: [hit('alpha', 'A1'), hit('alpha', 'A2')],
             providers_queried: ['delta', 'gamma', 'beta', 'alpha'],
             providers_with_errors: ['gamma', 'beta'],

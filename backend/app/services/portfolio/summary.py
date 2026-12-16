@@ -20,6 +20,7 @@ from backend.app.schemas.common import Currency
 from backend.app.schemas.portfolio.data_quality import MissingPriceAsset, StalePriceAsset
 from backend.app.schemas.portfolio.summary import AllocationItem, AssetAllocationItem, BrokerBreakdown, HoldingGroupGainLoss, PortfolioHolding, PortfolioSummary
 from backend.app.schemas.wac import WACMissingPairInfo
+from backend.app.services.accounts.settings_service import get_effective_base_currency
 from backend.app.services.financial_math.holding_window import oldest_open_lot_date, quantity_moves
 from backend.app.services.financial_math.income import INCOME_TYPES
 from backend.app.services.financial_math.portfolio import period as period_math
@@ -95,7 +96,7 @@ class PortfolioSummaryMixin:
         valuation_date = date_to or today
         if date_from is not None:
             date_from = min(date_from, valuation_date)
-        base_currency = target_currency_override or await self._get_base_currency(user_id)
+        base_currency = target_currency_override or await get_effective_base_currency(self.db, user_id)
 
         # ── 1. Run engine for aggregate values + performance ──
         if _precomputed_engine_result is not None:

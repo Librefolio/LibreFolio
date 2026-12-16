@@ -188,7 +188,8 @@ flowchart LR
   one. Every crossover between two instances joins two kept EMAs.
 - **The history declares what it leaves out.** At Compact the indicator payloads
   carry `compact_unlisted_instance_ids`: every requested instance not listed,
-  whatever its status (`technical_coverage` states the status).
+  whatever its status (`technical_coverage` states it: per instance for an Asset or a pair, as each asset's coverage
+  over all its instances for a Portfolio or a Broker).
 - At Compact the events payloads carry `compact_unlisted_event_instance_ids`: those
   of them that carry annotations, so it never promises events that no detail has.
 - Both lists are null at Standard and Full. The renderer prints its

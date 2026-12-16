@@ -112,19 +112,18 @@ const INCOME = {
         {date: '2026-01-20', dividend: money(12), interest: money(0)},
         {date: '2026-03-05', dividend: money(0), interest: money(3)},
     ],
-    missing_fx_pairs: [],
 };
-const COSTS = {points: [{date: '2026-02-10', cost: money(-4)}], missing_fx_pairs: []};
-const DEPOSITS = {points: [{date: '2026-01-01', deposit: money(1000)}], missing_fx_pairs: []};
+const COSTS = {points: [{date: '2026-02-10', cost: money(-4)}]};
+const DEPOSITS = {points: [{date: '2026-01-01', deposit: money(1000)}]};
 const FUNDING = {points: [{date: '2026-02-21', from_new_capital: money(50), from_reinvested: money(25)}]};
 
 /** The history's MWRR: true values on a few days only, as the report gives them (the ends of the steps, a point a month inside the long ones). */
 const MWRR_LINE: LinePoint[] = [
-    {date: '2026-01-01', annualized: null, cumulative: null},
-    {date: '2026-02-15', annualized: '0.05', cumulative: '0.004500'},
-    {date: '2026-02-20', annualized: '0.06', cumulative: '0.005100'},
-    {date: '2026-03-20', annualized: '0.07', cumulative: '0.007700'},
-    {date: '2026-04-30', annualized: '0.08', cumulative: '0.011100'},
+    {date: '2026-01-01', cumulative: null},
+    {date: '2026-02-15', cumulative: '0.004500'},
+    {date: '2026-02-20', cumulative: '0.005100'},
+    {date: '2026-03-20', cumulative: '0.007700'},
+    {date: '2026-04-30', cumulative: '0.011100'},
 ];
 
 function sources(over: Partial<StepSources> = {}): StepSources {
@@ -259,8 +258,8 @@ describe('buildAggregationInputs: the daily resolution is the steps', () => {
 
     it('puts the MWRR only on the days of its line, as a percent, and nowhere else', () => {
         const line: LinePoint[] = [
-            {date: '2026-01-01', annualized: null, cumulative: null},
-            {date: '2026-02-20', annualized: '0.1', cumulative: '0.0123'},
+            {date: '2026-01-01', cumulative: null},
+            {date: '2026-02-20', cumulative: '0.0123'},
         ];
         const inputs = buildAggregationInputs(sources({mwrrLine: line}));
         const at = (day: string) => inputs.dates.indexOf(day);

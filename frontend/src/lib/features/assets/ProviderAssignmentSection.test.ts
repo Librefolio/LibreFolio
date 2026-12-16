@@ -153,6 +153,7 @@ vi.mock('$lib/stores/app/auth', async () => {
 });
 
 import ProviderAssignmentSection from './ProviderAssignmentSection.svelte';
+import {formatDateTime} from '$lib/utils/core/formatDateTime';
 import {zodiosApi} from '$lib/api';
 import {_} from '$lib/i18n';
 import {toasts} from '$lib/stores/app/toastStore.svelte';
@@ -1111,7 +1112,6 @@ describe('ProviderAssignmentSection — probe ownership lifecycle', () => {
             supports_search: false,
             params_schema: [{key: 'note', type: 'text', required: true, description: ''}],
             accepted_identifier_types: ['TICKER', 'ISIN'],
-            supports_meaningful_volume: false,
         },
         {
             code: 'lifecycle-b',
@@ -1120,7 +1120,6 @@ describe('ProviderAssignmentSection — probe ownership lifecycle', () => {
             supports_search: false,
             params_schema: [],
             accepted_identifier_types: ['TICKER', 'ISIN'],
-            supports_meaningful_volume: false,
         },
     ];
     const pending: Array<() => Promise<void>> = [];
@@ -2027,5 +2026,26 @@ describe('ProviderAssignmentSection — the provider list lasts the session (PER
 
         await mountOnce('Yahoo Renewed');
         expect(listFn()).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('ProviderAssignmentSection — the last update of the saved provider (CF-2)', () => {
+    const LAST = '2026-12-14T09:00:00+00:00';
+    const line = () => screen.queryByTestId('provider-last-fetch');
+
+    it('shows when the saved provider was last read, with the instant on the line', () => {
+        mount({providerCode: 'mockprov', savedProviderCode: 'mockprov', lastFetchAt: LAST});
+        expect(line()).toHaveAttribute('data-value', LAST);
+        expect(line()).toHaveTextContent(get(_)('assets.provider.lastUpdate', {values: {date: formatDateTime(LAST)}}));
+    });
+
+    it.each([
+        {case: 'never read', props: {providerCode: 'mockprov', savedProviderCode: 'mockprov', lastFetchAt: null}},
+        {case: 'another provider picked but not saved', props: {providerCode: 'schedprov', savedProviderCode: 'mockprov', lastFetchAt: LAST}},
+        {case: 'a new asset', props: {providerCode: 'mockprov', savedProviderCode: '', lastFetchAt: LAST}},
+        {case: 'no provider', props: {providerCode: 'mockprov', savedProviderCode: 'mockprov', lastFetchAt: LAST, noProvider: true}},
+    ])('draws no line: $case', ({props}) => {
+        mount(props);
+        expect(line()).toBeNull();
     });
 });

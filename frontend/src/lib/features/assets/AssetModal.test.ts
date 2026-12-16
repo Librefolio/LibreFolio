@@ -589,7 +589,7 @@ describe('AssetModal — opt-in creation success links', () => {
             warnings: [],
         });
         vi.mocked(zodiosApi.remove_providers_bulk_api_v1_assets_provider_delete).mockResolvedValueOnce({
-            results: [{asset_id: id, success: true, deleted_count: 0}],
+            results: [{asset_id: id, success: true}],
             success_count: 1,
         });
         render(AssetModal, {

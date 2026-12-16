@@ -20,7 +20,9 @@ The contract of the steps, pinned here on the service:
 
 The reads are ``response.model_dump(mode="json")``: ``through`` and ``range`` are defined by another workstream (``StepSpan``,
 ``DateSpan`` in ``schemas/common.py``), and this file names none of its classes, so that today a red fails on an assertion
-(«no `through`»), never on an ImportError.
+(«no `through`»), never on an ImportError. The fields kept off the wire (``exclude=True``: ``first_date``, ``last_date``,
+``base``, ``cost_basis``, ``valuation_source``…, CF-5b) are still on the model, for the backend and the AI Export, and the
+invariants here read them: ``_full_dump`` adds them to the dump, each serialized in JSON mode by its own type.
 
 Pure-level tests of ``build_position_series`` are still to write once its step output exists (see the J5-5 report).
 
@@ -38,6 +40,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
+from pydantic import BaseModel, TypeAdapter
 
 from backend.app.config import PROJECT_ROOT
 
@@ -142,10 +145,29 @@ def _positions_query(positions: list[tuple[int | None, int]], date_from: date | 
     )
 
 
+def _full_dump(model: BaseModel) -> dict:
+    """``model.model_dump(mode="json")`` with the fields kept off the wire (``exclude=True``) put back, at every depth.
+
+    The answer leaves them out because no client reads them; the model keeps them for the backend and the AI Export, and
+    the invariants of this file are on them as much as on the wire's fields.
+    """
+    dumped = model.model_dump(mode="json")
+    for name, field in type(model).model_fields.items():
+        value = getattr(model, name)
+        if field.exclude:
+            dumped[name] = TypeAdapter(field.annotation).dump_python(value, mode="json")
+        elif isinstance(value, BaseModel):
+            dumped[name] = _full_dump(value)
+        elif isinstance(value, list) and any(isinstance(item, BaseModel) for item in value):
+            dumped[name] = [_full_dump(item) if isinstance(item, BaseModel) else item for item in value]
+    return dumped
+
+
 async def _series(session, book: Book, date_from: date | None, positions=None) -> dict:
-    """The answer of ``get_positions_series`` as JSON: ``through`` and ``range`` are read by name."""
+    """The answer of ``get_positions_series`` as JSON, the fields kept off the wire included: ``through`` and ``range`` are
+    read by name."""
     response = await PortfolioService(session).get_positions_series(user_id=book.user_id, query=_positions_query(book.positions if positions is None else positions, date_from))
-    return response.model_dump(mode="json")
+    return _full_dump(response)
 
 
 # =============================================================================
@@ -417,7 +439,7 @@ async def test_red_a_buy_typed_in_year_one_costs_steps_not_days(session, keep_al
 
     tracemalloc.start()
     try:
-        response = (await PortfolioService(session).get_positions_series(user_id=user.id, query=_positions_query([(broker.id, asset.id)], None))).model_dump(mode="json")
+        response = _full_dump(await PortfolioService(session).get_positions_series(user_id=user.id, query=_positions_query([(broker.id, asset.id)], None)))
         _, peak = tracemalloc.get_traced_memory()
     finally:
         tracemalloc.stop()

@@ -198,6 +198,33 @@ test.describe('Asset Modal', () => {
         await page.getByTestId('asset-modal-cancel').click();
     });
 
+    test('edit modal says when the saved provider was last read (CF-2)', async ({page}) => {
+        const assetId = await createOwnedAsset(page, owned, `E2E LastFetch ${uniqueSuffix()}`);
+        const lastFetchAt = '2026-12-14T09:00:00+00:00';
+        try {
+            // The assignment is answered by the test: a real `last_fetch_at` needs a fetch, and its instant is not the test's.
+            await page.route(
+                (url) => url.pathname === '/api/v1/assets/provider/assignments',
+                async (route) => {
+                    if (route.request().method() !== 'GET') return route.fallback();
+                    await route.fulfill({json: [{asset_id: assetId, provider_code: 'mockprov', identifier: `E2E-LASTFETCH-${assetId}`, identifier_type: 'TICKER', provider_params: {}, last_fetch_at: lastFetchAt}]});
+                },
+            );
+            // With a provider on screen the detail page polls the live price: not this test's to ask.
+            await page.route('**/api/v1/assets/prices/current*', (route) => route.fulfill({json: {results: [], success_count: 0, errors: []}}));
+
+            await goToAssetDetailPage(page, String(assetId));
+            await openEditAssetModal(page);
+
+            await expect(page.getByTestId('asset-modal-provider-header')).toHaveAttribute('data-expanded', 'true');
+            await expect(page.getByTestId('provider-last-fetch')).toHaveAttribute('data-value', lastFetchAt);
+
+            await page.getByTestId('asset-modal-cancel').click();
+        } finally {
+            await page.unrouteAll({behavior: 'ignoreErrors'}).catch(() => undefined);
+        }
+    });
+
     // ========================================================================
     // Test 6: Modal has save and cancel buttons
     // ========================================================================

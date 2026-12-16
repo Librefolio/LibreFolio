@@ -10,6 +10,9 @@ version do not change, only the values.
 
 As R13 of J-10 (``test_ai_export_broker_fifo_summary_scope_boundary.py``), this test runs the real component on the real
 lots analysis over rows of its own (``_scope_boundary_books.py``, ledger L2), written into the session and rolled back.
+
+EX-B1 (release 1.5): the summary gives FIFO and LIFO side by side. L2 opens one lot and sells nothing, so both methods
+read it the same: every paired field is asserted on both sides.
 """
 
 from datetime import date
@@ -30,6 +33,7 @@ from backend.app.services.ai_export.components.catalog import build_component_re
 from backend.app.services.ai_export.components.resources import PORTFOLIO_LOTS_RESULTS_RESOURCE
 from backend.app.services.ai_export.components.types import BrokerScopeSource, BuildScope, DetailLevel, Domain
 from backend.app.services.ai_export.dependencies import BuildContext, build_bucket_plan_for_scope
+from backend.app.services.financial_math.fifo.models import LotMatchingMethod
 from backend.test_scripts.test_services._scope_boundary_books import L2_DATE_TO, seed_l2
 
 D = Decimal
@@ -83,22 +87,23 @@ async def test_t8_portfolio_fifo_summary_shows_the_units_in_transit_on_the_perio
         None
         if row is None
         else {
-            "open_quantity": D(str(row["open_quantity"])),
+            "open_quantity": {method: D(str(row["open_quantity"][method])) for method in ("fifo", "lifo")},
             "has_in_transit_custody": row["has_in_transit_custody"],
             "custody_types": row["custody_types"],
             "states": row["states"],
             "broker_ids": row["broker_ids"],
-            "open_value": None if row["open_value"] is None else (row["open_value"]["code"], D(str(row["open_value"]["amount"]))),
+            "open_value": (row["open_value"]["code"], {method: None if row["open_value"][method] is None else D(str(row["open_value"][method])) for method in ("fifo", "lifo")}),
         }
     )
-    assert {"lots analysis of the asset": lots_read.by_asset_id[book.asset.id].calculation_status, "asset row": observed_row} == {
-        "lots analysis of the asset": "COMPLETE",
+    statuses = {method.value: lots_read.by_asset_id[book.asset.id].reading(method).calculation_status for method in (LotMatchingMethod.FIFO, LotMatchingMethod.LIFO)}
+    assert {"lots analysis of the asset": statuses, "asset row": observed_row} == {
+        "lots analysis of the asset": {"FIFO": "COMPLETE", "LIFO": "COMPLETE"},
         "asset row": {
-            "open_quantity": D("10"),
-            "has_in_transit_custody": True,
-            "custody_types": ["IN_TRANSIT"],
-            "states": ["IN_TRANSIT", "LONG", "OPEN"],
-            "broker_ids": [book.broker_a.id],
-            "open_value": ("EUR", D("1300")),
+            "open_quantity": {"fifo": D("10"), "lifo": D("10")},
+            "has_in_transit_custody": {"fifo": True, "lifo": True},
+            "custody_types": {"fifo": ["IN_TRANSIT"], "lifo": ["IN_TRANSIT"]},
+            "states": {"fifo": ["IN_TRANSIT", "LONG", "OPEN"], "lifo": ["IN_TRANSIT", "LONG", "OPEN"]},
+            "broker_ids": {"fifo": [book.broker_a.id], "lifo": [book.broker_a.id]},
+            "open_value": ("EUR", {"fifo": D("1300"), "lifo": D("1300")}),
         },
     }

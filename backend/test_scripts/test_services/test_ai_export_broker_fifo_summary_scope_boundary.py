@@ -9,6 +9,9 @@ scope_boundary.py``); in the AI Export the contract and its version do not chang
 Unlike the sibling ``broker.fifo_summary`` tests, which double ``LotsAnalysisService``, this one runs the real component
 on the real lots analysis over rows of its own (``_scope_boundary_books.py``, ledger L1), written into the session and
 rolled back: the subject is the analysis the component reads.
+
+EX-B1 (release 1.5): the summary gives FIFO and LIFO side by side. At B, L1 holds one lot (the arrival), so both methods
+read it the same: every paired field is asserted on both sides.
 """
 
 from datetime import date
@@ -29,6 +32,7 @@ from backend.app.services.ai_export.components.catalog import build_component_re
 from backend.app.services.ai_export.components.resources import BROKER_LOTS_RESULTS_RESOURCE
 from backend.app.services.ai_export.components.types import BuildScope, DetailLevel, Domain
 from backend.app.services.ai_export.dependencies import BuildContext, build_bucket_plan_for_scope
+from backend.app.services.financial_math.fifo.models import LotMatchingMethod
 from backend.test_scripts.test_services._scope_boundary_books import L1_DATE_TO, seed_l1
 
 D = Decimal
@@ -43,6 +47,11 @@ async def session():
 
 def _money(value: object) -> tuple[str, Decimal] | None:
     return None if value is None else (value["code"], D(str(value["amount"])))
+
+
+def _money_pair(value: dict) -> tuple[str, dict[str, Decimal | None]]:
+    """A paired amount ``{"code", "fifo", "lifo"}`` as ``(code, {"fifo": …, "lifo": …})``."""
+    return value["code"], {method: None if value[method] is None else D(str(value[method])) for method in ("fifo", "lifo")}
 
 
 def _loaded_by_the_component(_session: AsyncSession):
@@ -85,20 +94,21 @@ async def test_r13_broker_fifo_summary_of_the_receiver_carries_the_arrival_read_
         None
         if row is None
         else {
-            "realized_pnl": _money(row["realized_pnl"]),
-            "open_quantity": D(str(row["open_quantity"])),
+            "realized_pnl": _money_pair(row["realized_pnl"]),
+            "open_quantity": {method: D(str(row["open_quantity"][method])) for method in ("fifo", "lifo")},
             "original_quantity": D(str(row["original_quantity"])),
             "original_cost": _money(row["original_cost"]),
-            "residual_cost_basis": _money(row["residual_cost_basis"]),
+            "residual_cost_basis": _money_pair(row["residual_cost_basis"]),
         }
     )
-    assert {"lots analysis of the asset for B": lots_read.by_asset_id[book.asset.id].calculation_status, "asset row": observed_row} == {
-        "lots analysis of the asset for B": "COMPLETE",
+    statuses = {method.value: lots_read.by_asset_id[book.asset.id].reading(method).calculation_status for method in (LotMatchingMethod.FIFO, LotMatchingMethod.LIFO)}
+    assert {"lots analysis of the asset for B": statuses, "asset row": observed_row} == {
+        "lots analysis of the asset for B": {"FIFO": "COMPLETE", "LIFO": "COMPLETE"},
         "asset row": {
-            "realized_pnl": ("EUR", D("200")),
-            "open_quantity": D("6"),
+            "realized_pnl": ("EUR", {"fifo": D("200"), "lifo": D("200")}),
+            "open_quantity": {"fifo": D("6"), "lifo": D("6")},
             "original_quantity": D("10"),
             "original_cost": ("EUR", D("1000")),
-            "residual_cost_basis": ("EUR", D("600")),
+            "residual_cost_basis": ("EUR", {"fifo": D("600"), "lifo": D("600")}),
         },
     }

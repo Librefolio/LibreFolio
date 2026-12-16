@@ -275,7 +275,8 @@
       },
       "inputTypePlaceholder": {
         "COINGECKO_ID": "e.g. bitcoin"
-      }
+      },
+      "lastUpdate": "History updated: {date}"
     },
     "schedule": {
       "title": "Interest Schedule",
@@ -555,7 +556,8 @@
         "amount": "Amount: a number (e.g. dividend per share, split ratio)",
         "optional": "Currency and notes are optional and can be left empty:"
       }
-    }
+    },
+    "rangeChangeSince": "Change since {date}"
   },
   "events": {
     "deleteSuccess": "{n, plural, one {# event deleted} other {# events deleted}}",
