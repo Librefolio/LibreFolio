@@ -92,6 +92,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/utils/core/__tests__/escapeHtml.test.ts",
             "src/lib/utils/core/__tests__/entityLink.test.ts",
             "src/lib/utils/core/__tests__/translateOr.test.ts",
+            "src/lib/utils/core/emptyTranslation.test.ts",
             "src/lib/utils/core/__tests__/formatPercent.test.ts",
             "src/lib/utils/core/__tests__/sumOf.test.ts",
             "src/lib/utils/core/__tests__/changePct.test.ts",
