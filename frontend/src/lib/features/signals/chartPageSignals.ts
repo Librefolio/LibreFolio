@@ -94,8 +94,9 @@ export interface DetailPageSignalSourcesInput {
 /**
  * The data sources of a detail page's saved signals, for `renderLocalSignals` (lot Y-42).
  *
- * - An FX pair: the store's points, straight (`fxPointToLineDataPoint(point, false)`); the signal's own `_inverted`
- *   turns them. The store is asked only for the pair a signal names, when it is drawn.
+ * - An FX pair: the store's points in the direction the signal shows (`fxPointToLineDataPoint(point, inverted)`: the
+ *   rate, or the backend's inverse, never divided — DF-8h-7). The store is asked only for the pair a signal names, when
+ *   it is drawn.
  * - A comparison: the series a comparison load wrote into the first config of that asset that has one, named, with
  *   icon and type, by the assets the page knows; an asset the page does not know gets nulls, so the signal's own
  *   catalogue fallback names it. No base point: a detail page draws daily data.
@@ -104,7 +105,7 @@ export interface DetailPageSignalSourcesInput {
  */
 export function detailPageSignalSources(input: DetailPageSignalSourcesInput): SignalDataSources {
     return {
-        fxPairData: (pairSlug) => input.fxPairPoints(pairSlug).map((point) => fxPointToLineDataPoint(point, false)),
+        fxPairData: (pairSlug, inverted) => input.fxPairPoints(pairSlug).map((point) => fxPointToLineDataPoint(point, inverted)),
         comparisonTarget: (assetId) => {
             const loaded = input.configs.find((config) => config.signalType === 'asset-comparison' && Number(config.params.assetId) === assetId && Array.isArray(config.params._resolvedData) && config.params._resolvedData.length > 0);
             if (!loaded) return null;

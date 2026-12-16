@@ -55,10 +55,13 @@ export interface AssetFormFields {
      * (left empty on purpose) or `{from, seen}` (a source's value). Absent or empty: nothing to write.
      */
     profile?: Record<string, unknown>;
+    /** «Vero dal» per voice of `profile` written by hand (`profileSince`, PF-M2). Absent or empty: today. */
+    profileSince?: Record<string, string>;
 }
 
-function profileOf(form: AssetFormFields): {profile?: Record<string, unknown>} {
-    return form.profile && Object.keys(form.profile).length > 0 ? {profile: form.profile} : {};
+function profileOf(form: AssetFormFields): {profile?: Record<string, unknown>; profile_since?: Record<string, string>} {
+    if (!form.profile || Object.keys(form.profile).length === 0) return {};
+    return {profile: form.profile, ...(form.profileSince && Object.keys(form.profileSince).length > 0 ? {profile_since: form.profileSince} : {})};
 }
 
 /** Two enricher lists are the same when they hold the same bindings in the same order: the order is the priority. */

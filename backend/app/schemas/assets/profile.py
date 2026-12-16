@@ -31,11 +31,12 @@ from datetime import date as date_type
 from enum import StrEnum
 from typing import Any, Dict, List, Optional
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import ConfigDict, Field, field_validator, model_validator
 
 from backend.app.db.models import AssetType
 from backend.app.schemas.assets.enrichers import FAEnricherBinding
-from backend.app.schemas.common import BaseBulkDeleteResponse, BaseDeleteResult, DateRangeModel, MinStartDateRangeModel, StepSpan, StrictModel
+from backend.app.schemas.common import BaseBulkDeleteResponse, BaseBulkResponse, BaseDeleteResult, DateRangeModel, MinStartDateRangeModel, StepSpan, StrictModel
+from backend.app.utils.json_utils import ensure_json_safe
 
 
 class ProfileShape(StrEnum):
@@ -249,14 +250,14 @@ class FAProfileChange(StrictModel):
     previous: Any = Field(None, description="The value before it; null with has_previous false for the voice's first row")
     has_previous: bool
     source: str = Field(..., description="An enricher's code, user, or legacy")
-    user_id: Optional[int] = Field(None, description="Who wrote a user row; null for the sources and for a deleted user")
+    user_id: Optional[int] = Field(None, exclude=True, description="Who wrote a user row; null for the sources and for a deleted user")
     user_name: Optional[str] = Field(None, description="The username of who wrote a user row (never the email); null for the sources and for a deleted user")
     user_avatar_url: Optional[str] = Field(None, description="The avatar of who wrote a user row, when it has one")
     read_on: date
     source_date: Optional[date] = None
-    created_at: datetime
+    created_at: datetime = Field(..., description="When the row was written: the «written by … on …» note of a hand row")
     previous_source: Optional[str] = Field(None, description="Who gave the value before (an enricher's code, user, legacy); null for the voice's first row")
-    previous_user_id: Optional[int] = Field(None, description="Who wrote the value before, when it was written by hand")
+    previous_user_id: Optional[int] = Field(None, exclude=True, description="Who wrote the value before, when it was written by hand")
     previous_user_name: Optional[str] = Field(None, description="The username of who wrote the value before, when it was written by hand")
     previous_read_on: Optional[date] = Field(None, description="The day of the value before")
     previous_source_date: Optional[date] = Field(None, description="The source's own date of the value before («prima, del 31 agosto»)")
@@ -305,7 +306,51 @@ class FAProfileForgetResult(BaseDeleteResult):
     model_config = ConfigDict(extra="forbid")
 
     asset_id: int
+    deleted_count: int = Field(..., ge=0, exclude=True, description="Number of rows forgotten (summed in ``total_deleted``)")
 
 
 class FAProfileForgetResponse(BaseBulkDeleteResponse[FAProfileForgetResult]):
     """``DELETE /assets/profile``: all or nothing over the whole request."""
+
+
+class FAProfileCorrectItem(StrictModel):
+    """One row of ``PATCH /assets/profile`` («Correggi»): the row to correct, what changes in it, and ``as_of`` of the read
+    the page shows.
+
+    ``value`` (absent: unchanged; ``null``: empty on purpose) and ``since`` (the day the value is true from, not in the
+    future) are each optional, but at least one is given. A row by hand is corrected in place; a row of a source is never
+    touched, a row by hand is written the same day instead (PF-D3)."""
+
+    asset_id: int
+    update_id: int
+    value: Any = Field(None, description="The new value (stored or raw form); null: empty on purpose; absent: the row's value is kept")
+    since: Optional[date_type] = Field(None, description="The day the value is true from; absent: the row's own day")
+    as_of: datetime = Field(..., description="The as_of of the profile read the page shows; a row written after it is not corrected")
+
+    @field_validator("value", mode="before")
+    @classmethod
+    def value_json_safe(cls, v: Any) -> Any:
+        """Free-form JSON (H-32): no number that is not finite, anywhere inside; the error names the path, never the value."""
+        return ensure_json_safe(v, "value")
+
+    @model_validator(mode="after")
+    def something_to_correct(self) -> FAProfileCorrectItem:
+        if "value" not in self.model_fields_set and self.since is None:
+            raise ValueError("a correction changes the value, the day it is true from, or both")
+        return self
+
+
+class FAProfileCorrectResult(StrictModel):
+    """The row of a correction: where the value is now. ``row_id`` differs from ``update_id`` when the row was written
+    again (a new day) or a row by hand was written beside a source's."""
+
+    asset_id: int
+    success: bool = True
+    update_id: int = Field(..., description="The row asked to be corrected")
+    row_id: int = Field(..., description="The row the corrected value is in now")
+    read_on: date = Field(..., description="The day it is true from")
+    source: str = Field(..., description="Always user: a corrected value is written by hand")
+
+
+class FAProfileCorrectResponse(BaseBulkResponse[FAProfileCorrectResult]):
+    """``PATCH /assets/profile``: all or nothing over the whole request."""

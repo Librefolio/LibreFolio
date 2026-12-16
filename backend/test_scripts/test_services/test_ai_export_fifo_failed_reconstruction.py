@@ -22,7 +22,7 @@ says so instead (journal of J, «J-12 — backend e AI Export», 17/10 11:55–1
   ``*.fifo_summary`` stay 3 (already moved in this cycle by J-17), both ``*.fifo_lots`` go 2 → 3, ``asset.lot_detail``
   3 → 4. The pins on spec and catalog placeholder: ``TestFifoComponentVersion``
   (``test_ai_export_components_portfolio_broker_financial.py``) and
-  ``test_lot_detail_component_is_versioned_v4_in_registry_and_placeholder`` (``test_ai_export_components_asset.py``).
+  ``test_lot_detail_component_is_versioned_v6_in_registry_and_placeholder`` (``test_ai_export_components_asset.py``, v4 at J-12).
 
 TODAY (base ``673077274``) none of the new fields exists, ``*.fifo_lots`` is version 2 and ``asset.lot_detail`` version 3,
 and the FAILED asset is exported like any other, with the figures of its unreliable replay: a row in ``assets``, its lots
@@ -37,6 +37,11 @@ THE BOOK. U owns broker A; quotes 100 on 3 Feb 2025, 105 on 6 Feb, 110 on 10 Feb
   Today's replay leaves one lot of 4 open, while the account holds 1: wrong figures;
 - Z, DEGRADED (A4 only): A receives 5 with a cost of 100 on 3 Feb, and Z has no quote at all.
 Period 1–14 Feb 2025.
+
+EX-B1 (release 1.5): every lot table gives FIFO and LIFO side by side, and an asset FAILS when either method fails. In
+this book both methods read the same: X and Z open one lot each, and Y's sale of 8 finds only its first lot of 5 in
+either method (the lot of 4 opens after it), so Y fails in both with the same code. Every paired figure is asserted on
+both sides. Versions since EX-B1: ``portfolio.fifo_lots`` 5, ``broker.fifo_lots`` 4, ``asset.lot_detail`` 6.
 """
 
 from dataclasses import dataclass
@@ -60,6 +65,7 @@ from backend.app.services.ai_export.components.catalog import build_component_re
 from backend.app.services.ai_export.components.resources import BROKER_LOTS_RESULTS_RESOURCE, PORTFOLIO_LOTS_RESULTS_RESOURCE
 from backend.app.services.ai_export.components.types import BrokerScopeSource, BuildScope, DetailLevel, Domain
 from backend.app.services.ai_export.dependencies import BuildContext, build_bucket_plan_for_scope
+from backend.app.services.financial_math.fifo.models import LotMatchingMethod
 from backend.test_scripts.test_services._scope_boundary_books import add_prices, asset_row, new_asset, new_broker, new_user
 
 D = Decimal
@@ -134,15 +140,29 @@ def _loaded_by_the_component(_session: AsyncSession):
     raise AssertionError("the component should have loaded its lots: the resource is memoized per request")
 
 
-async def _statuses_read(context: BuildContext, domain: str) -> dict[int, str]:
-    """The lots analyses the component read, by asset: its own memoized resource, never a second load."""
+METHODS = (LotMatchingMethod.FIFO, LotMatchingMethod.LIFO)
+
+
+async def _statuses_read(context: BuildContext, domain: str) -> dict[int, tuple[str, str]]:
+    """The lots analyses the component read, by asset, as (FIFO status, LIFO status): its own memoized resource, never
+    a second load."""
     resource = {"broker": BROKER_LOTS_RESULTS_RESOURCE, "portfolio": PORTFOLIO_LOTS_RESULTS_RESOURCE}[domain]
     lots_read = await context.db_resource(resource, _loaded_by_the_component)
-    return {asset_id: response.calculation_status for asset_id, response in lots_read.by_asset_id.items()}
+    return {asset_id: tuple(response.reading(method).calculation_status for method in METHODS) for asset_id, response in lots_read.by_asset_id.items()}
 
 
 def _money(value: object) -> object:
     return None if value is None else (value["code"], D(str(value["amount"])))
+
+
+def _money_pair(value: object) -> object:
+    """A paired amount ``{"code", "fifo", "lifo"}`` as ``(code, fifo, lifo)``."""
+    return None if value is None else (value["code"], *(None if value[side] is None else D(str(value[side])) for side in ("fifo", "lifo")))
+
+
+def _pair(value: dict) -> tuple:
+    """A paired field ``{"fifo", "lifo"}`` as ``(fifo, lifo)``."""
+    return value["fifo"], value["lifo"]
 
 
 def _failed_row(asset: Asset) -> dict:
@@ -155,14 +175,15 @@ def _complete_asset_row(payload: dict, book: Book) -> dict | None:
     if row is None:
         return None
     return {
-        "open_lot_count": row["open_lot_count"],
-        "open_quantity": D(str(row["open_quantity"])),
-        "residual_cost_basis": _money(row["residual_cost_basis"]),
-        "open_value": _money(row["open_value"]),
+        "open_lot_count": _pair(row["open_lot_count"]),
+        "open_quantity": tuple(D(str(side)) for side in _pair(row["open_quantity"])),
+        "residual_cost_basis": _money_pair(row["residual_cost_basis"]),
+        "open_value": _money_pair(row["open_value"]),
     }
 
 
-X_ROW = {"open_lot_count": 1, "open_quantity": D("10"), "residual_cost_basis": ("EUR", D("1000")), "open_value": ("EUR", D("1120"))}
+# X opens one lot and sells nothing: FIFO and LIFO read it the same.
+X_ROW = {"open_lot_count": (1, 1), "open_quantity": (D("10"), D("10")), "residual_cost_basis": ("EUR", D("1000"), D("1000")), "open_value": ("EUR", D("1120"), D("1120"))}
 
 
 # --------------------------------------------------------------------------- #
@@ -187,7 +208,7 @@ async def test_a1_a2_fifo_summary_declares_the_failed_asset_and_nulls_the_scope_
     payload = (await context.resolve(f"{domain}.fifo_summary", required=True)).payload
 
     # Precondition, green today and after: the component read both analyses, X COMPLETE and Y FAILED.
-    assert await _statuses_read(context, domain) == {book.complete.id: "COMPLETE", book.failed.id: "FAILED"}
+    assert await _statuses_read(context, domain) == {book.complete.id: ("COMPLETE", "COMPLETE"), book.failed.id: ("FAILED", "FAILED")}
     failed_rows = payload.get("failed_lot_reconstructions", ABSENT)
     observed = {
         "failed_reconstruction_asset_count": payload.get("failed_reconstruction_asset_count", ABSENT),
@@ -233,23 +254,24 @@ async def test_a1_a2_guard_fifo_summary_with_no_failed_asset_keeps_its_totals(se
 
     payload = (await _context(session, _scope(book, domain)).resolve(f"{domain}.fifo_summary", required=True)).payload
 
-    observed = {"asset_count": payload["asset_count"], **{name: payload[name] for name in SCOPE_TOTALS[:3]}, "total_residual_cost_basis": _money(payload["total_residual_cost_basis"]), "X row": _complete_asset_row(payload, book)}
-    assert observed == {"asset_count": 1, "total_open_lots": 1, "total_partial_lots": 0, "total_closed_lots": 0, "total_residual_cost_basis": ("EUR", D("1000")), "X row": X_ROW}
+    observed = {"asset_count": payload["asset_count"], **{name: _pair(payload[name]) for name in SCOPE_TOTALS[:3]}, "total_residual_cost_basis": _money_pair(payload["total_residual_cost_basis"]), "X row": _complete_asset_row(payload, book)}
+    assert observed == {"asset_count": 1, "total_open_lots": (1, 1), "total_partial_lots": (0, 0), "total_closed_lots": (0, 0), "total_residual_cost_basis": ("EUR", D("1000"), D("1000")), "X row": X_ROW}
 
 
 # --------------------------------------------------------------------------- #
-# A3 — broker.fifo_lots, portfolio.fifo_lots (v3)
+# A3 — broker.fifo_lots, portfolio.fifo_lots (v3 at J-12; today 4 and 5)
 # --------------------------------------------------------------------------- #
 
 
-# 78 Q moves the portfolio's FIFO lots on to 4 (the owner's share); the broker's stay at 3 (J-12).
-_FIFO_LOTS_VERSION = {"portfolio": 4, "broker": 3}
+# 78 Q moves the portfolio's FIFO lots on to 4 (the owner's share); the broker's stay at 3 (J-12). EX-B1 (FIFO and LIFO
+# side by side) moves both on by one: 5 and 4.
+_FIFO_LOTS_VERSION = {"portfolio": 5, "broker": 4}
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("domain", MULTI_ASSET_DOMAINS)
-async def test_a3_fifo_lots_v3_declares_the_failed_asset_and_exports_no_lot_of_it(session, domain):
-    """A3: ``{domain}.fifo_lots`` is version 3; it declares Y as the summary does and exports no lot row of it. Its counts
+async def test_a3_fifo_lots_declares_the_failed_asset_and_exports_no_lot_of_it(session, domain):
+    """A3: ``{domain}.fifo_lots`` (version 3 at J-12; today ``_FIFO_LOTS_VERSION``) declares Y as the summary does and exports no lot row of it. Its counts
     stay counts of the exported rows: X's one lot, every amount known.
 
     Today: version 2, no count, no list, and Y's two lots exported beside X's (its closed lot of 5 and the lot of 4):
@@ -261,7 +283,7 @@ async def test_a3_fifo_lots_v3_declares_the_failed_asset_and_exports_no_lot_of_i
     envelope = await context.resolve(f"{domain}.fifo_lots", required=True)
     payload = envelope.payload
 
-    assert await _statuses_read(context, domain) == {book.complete.id: "COMPLETE", book.failed.id: "FAILED"}
+    assert await _statuses_read(context, domain) == {book.complete.id: ("COMPLETE", "COMPLETE"), book.failed.id: ("FAILED", "FAILED")}
     observed = {
         "component_version": envelope.component_version,
         "failed_reconstruction_asset_count": payload.get("failed_reconstruction_asset_count", ABSENT),
@@ -302,7 +324,7 @@ async def test_a3_fifo_lots_with_no_failed_asset_says_zero(session, domain):
 
 
 # --------------------------------------------------------------------------- #
-# A4 — asset.lot_detail (v4)
+# A4 — asset.lot_detail (v4 at J-12; today v6)
 # --------------------------------------------------------------------------- #
 
 
@@ -312,8 +334,8 @@ async def test_a3_fifo_lots_with_no_failed_asset_says_zero(session, domain):
     [("failed", "FAILED", ["FIFO_SOURCE_QUANTITY_MISSING"], 0), ("complete", "COMPLETE", [], 1), ("degraded", "DEGRADED", [], 1)],
     ids=["failed", "complete", "degraded"],
 )
-async def test_a4_lot_detail_v4_states_the_reconstruction_status(session, which, status, codes, lot_count):
-    """A4: ``asset.lot_detail`` is version 4 and states ``lot_reconstruction_status`` and ``failure_codes``. FAILED (Y): no
+async def test_a4_lot_detail_v6_states_the_reconstruction_status(session, which, status, codes, lot_count):
+    """A4: ``asset.lot_detail`` is version 6 (4 at J-12, 5 at 78 Q, 6 at EX-B1) and states ``lot_reconstruction_status`` and ``failure_codes``. FAILED (Y): no
     lot, both counters 0. COMPLETE (X) and DEGRADED (Z: a lot opened by an ADJUSTMENT, no reference price): their lots, no
     failure code.
 
@@ -328,7 +350,8 @@ async def test_a4_lot_detail_v4_states_the_reconstruction_status(session, which,
     payload = envelope.payload
 
     # Precondition, green today and after: the analysis the component read has the status this case is about.
-    assert (await context.db_resource(ASSET_LOTS_RESOURCE, _loaded_by_the_component)).calculation_status == status
+    lots_read = await context.db_resource(ASSET_LOTS_RESOURCE, _loaded_by_the_component)
+    assert tuple(lots_read.reading(method).calculation_status for method in METHODS) == (status, status)
     observed = {
         "component_version": envelope.component_version,
         "lot_reconstruction_status": payload.get("lot_reconstruction_status", ABSENT),
@@ -338,7 +361,7 @@ async def test_a4_lot_detail_v4_states_the_reconstruction_status(session, which,
         "unavailable_amount_lot_count": payload["unavailable_amount_lot_count"],
     }
     assert observed == {
-        "component_version": 5,  # 78 Q: the lots at the owner's share (J-12: 4)
+        "component_version": 6,  # EX-B1: FIFO and LIFO side by side (78 Q: 5, J-12: 4)
         "lot_reconstruction_status": status,
         "failure_codes": codes,
         "lots": lot_count,

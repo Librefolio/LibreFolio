@@ -46,7 +46,7 @@ const FRESH_ROW = {
     identifier_other: ['SYN-OTHER-1', 'SYN-OTHER-2'],
 };
 
-const ASSIGNMENT = {asset_id: ASSET, provider_code: 'synthprov', identifier: 'SYNTH.X', identifier_type: 'TICKER', provider_params: {mic: 'XSYN'}, provider_url: 'https://provider.invalid/SYNTH'};
+const ASSIGNMENT = {asset_id: ASSET, provider_code: 'synthprov', identifier: 'SYNTH.X', identifier_type: 'TICKER', provider_params: {mic: 'XSYN'}, provider_url: 'https://provider.invalid/SYNTH', last_fetch_at: '2026-01-02T09:00:00+00:00'};
 
 const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
@@ -134,6 +134,7 @@ describe('loadAssetEditData — a fresh answer, through the store', () => {
             provider_params: {mic: 'XSYN'},
             provider_user_url: FRESH_ROW.user_url,
             provider_url: ASSIGNMENT.provider_url,
+            provider_last_fetch_at: ASSIGNMENT.last_fetch_at,
             enrichers: null,
         });
         expect(mocks.read.mock.calls).toEqual([[{queries: {asset_ids: [ASSET]}}]]);

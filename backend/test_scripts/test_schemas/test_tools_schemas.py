@@ -300,7 +300,6 @@ def test_transport_does_not_coerce_nested_metadata_types(model, factory, path, f
                 "policy",
                 "loaded",
                 "failures",
-                "capabilities",
                 "pool",
             ),
         ),
@@ -335,7 +334,6 @@ def test_required_contract_fields_are_not_supplied_by_defaults(model, factory, f
     [
         pytest.param(("capabilities", "memory"), id="memory-capability"),
         pytest.param(("capabilities", "memory", "mode"), id="memory-capability-mode"),
-        pytest.param(("pool", "resources"), id="pool-resources"),
         pytest.param(("pool", "resources", "memory_capacity_bytes"), id="memory-capacity"),
         pytest.param(("pool", "resources", "memory_reserved_bytes"), id="memory-reserved"),
     ],
@@ -1035,6 +1033,20 @@ def test_removed_tool_progress_and_operation_fields_leave_the_wire():
     assert (policy.pure, policy.deduplication) == (True, "none")
     # CF-7a: two fixed values say nothing to the reader; the registry still checks them in the process.
     assert not {"pure", "deduplication"} & set(policy.model_dump(mode="json"))
+
+
+@pytest.mark.parametrize(
+    ("model", "factory"),
+    [
+        pytest.param(ToolDiagnosticsResponse, _diagnostics, id="diagnostics"),
+        pytest.param(ToolCatalogResponse, _catalog, id="catalog"),
+        pytest.param(ToolComputeProgress, lambda: {"kind": "progress", "correlation_id": "item-a", "phase": "search", "step": 1, "total": 3, "elapsed_ms": 40}, id="progress"),
+    ],
+)
+def test_response_models_read_back_their_own_wire(model, factory):
+    # Train 3 red of CF-7a: a field off the wire but still required broke every client that validates the answer.
+    wire = model.model_validate(factory()).model_dump(mode="json")
+    assert model.model_validate(wire).model_dump(mode="json") == wire
 
 
 @pytest.mark.parametrize(

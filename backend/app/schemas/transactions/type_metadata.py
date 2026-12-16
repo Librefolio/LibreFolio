@@ -560,3 +560,12 @@ EVENT_TYPE_METADATA: list[EventTypeMetadata] = [
         compatible_tx_types=["INTEREST"],
     ),
 ]
+
+
+def event_type_codes_for_tx(tx_type: TransactionType) -> list[str]:
+    """The event types a transaction of ``tx_type`` can link, in the event table's order: ``EVENT_TYPE_METADATA`` read the other way.
+
+    The one place that says which events a transaction type links: the suggestions and the reconciliation read it here, and
+    the interface reads the same table from ``GET /transactions/types``.
+    """
+    return [event.code for event in EVENT_TYPE_METADATA if tx_type.value in event.compatible_tx_types]

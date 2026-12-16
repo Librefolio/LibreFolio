@@ -69,8 +69,9 @@ le consegne hanno aspettato») — the morning reader must not wonder about a ga
 - **Verify every delivery before committing**: re-run the child's tests (at least the touched units and the checks it
   claims), lint/format, then commit **only the explicit paths of that lot** (never `git add -A`; watch for files of the
   *next* lot already in the worktree). Conventional Commits, the attribution line the system asks for.
-- **One heavy command at a time** on a small machine (a shared `flock` lock); light checks outside the lock. Long runs in
-  the background with logs **outside** any tmpfs.
+- **One heavy command at a time** on a small machine, through `~/.cache/librefolio-test-tmp/heavy.sh` (the shared lock
+  plus a memory fence); light checks outside the lock. Long runs in the background with logs **outside** any tmpfs.
+  The heavy lock belongs to the trains (agent `release-coordinator`, «One macro test per train»).
 - **Children never touch git history**; they deliver `CHECKPOINT READY` and freeze. The coordinator commits, merges
   between branches when a lot needs another's contract, and resolves additive conflicts (runner lists, catalogues).
 - **Build the candidate, gate it, route the reds** to their owners with the evidence (log lines, the commit that changed

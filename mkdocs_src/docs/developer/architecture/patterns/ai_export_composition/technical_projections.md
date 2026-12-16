@@ -52,7 +52,7 @@ highs and lows) cannot.
 
 ## 💶 Cash per Broker
 
-`portfolio.allocations_cash` (version 3) lists `cash_by_broker`: each broker's cash in the report currency and its
+`portfolio.allocations_cash` (version 4) lists `cash_by_broker`: each broker's cash in the report currency and its
 native balances.
 
 - **Source.** The rows are read from the report's own `summary.by_broker` (the Dashboard's broker cards), never

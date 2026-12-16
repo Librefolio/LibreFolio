@@ -390,6 +390,15 @@ class TestUpdateUserSettings:
             assert cleared.avatar_url is None
 
 
+def test_the_portfolio_services_read_the_base_currency_from_its_one_home():
+    """D0-bis H2-14: the portfolio and lots services call ``get_effective_base_currency``; neither keeps a wrapper of it."""
+    from backend.app.services.portfolio.data_access import PortfolioDataMixin  # noqa: PLC0415 — beside its only use
+    from backend.app.services.portfolio.lots_analysis_inputs import LotsAnalysisLoadingMixin  # noqa: PLC0415
+
+    assert not hasattr(PortfolioDataMixin, "_get_base_currency"), "portfolio: call get_effective_base_currency(self.db, user_id)"
+    assert not hasattr(LotsAnalysisLoadingMixin, "_get_base_currency"), "lots analysis: call get_effective_base_currency(self.db, user_id)"
+
+
 class TestGetEffectiveBaseCurrency:
     """P0-1 (audit 08): get_effective_base_currency resolution chain.
 

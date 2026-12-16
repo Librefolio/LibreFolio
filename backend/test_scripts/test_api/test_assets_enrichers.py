@@ -215,7 +215,8 @@ async def test_get_enrichers_lists_mockenrich_and_a_default_order_for_every_type
     body = resp.json()
     mock = next((info for info in body["enrichers"] if info["code"] == MOCK_CODE), None)
     assert mock is not None, f"mockenrich is listed in test mode: {[info['code'] for info in body['enrichers']]}"
-    assert mock["name"] == MockEnricher.name and mock["terms"] == "open", mock
+    assert mock["name"] == MockEnricher.name, mock
+    assert "terms" not in mock, "the class of a source's terms of use is not part of the catalogue"
     assert mock["accepted_identifier_types"] == list(MockEnricher.accepted_identifier_types), mock
     assert mock["voices"]["ETF"] == sorted(MockEnricher.voices[AssetType.ETF]), f"the ETF voices as a sorted list: {mock['voices']}"
     assert set(mock["default_priority"]) == {asset_type.value for asset_type in AssetType}, f"a degree for every type: {mock['default_priority']}"

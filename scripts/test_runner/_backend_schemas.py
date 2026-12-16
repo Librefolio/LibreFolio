@@ -138,6 +138,14 @@ def schemas_admin_contract_fields(verbose: bool = False, test_names: list = None
     return run_command(cmd, "Admin contract fields tests", verbose=verbose)
 
 
+def schemas_asset_contract_fields(verbose: bool = False, test_names: list = None) -> bool:
+    """CF-2: the asset contract publishes no field nobody reads and keeps the ones the views show."""
+    print_section("Schemas: Asset Contract Fields (CF-2)")
+    print_info("Testing: schemas/assets/{assets,profile}.py, schemas/provider.py, schemas/prices.py (fields off the wire / kept)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_schemas/test_asset_contract_fields.py", test_names)
+    return run_command(cmd, "Asset contract fields tests", verbose=verbose)
+
+
 def schemas_transactions(verbose: bool = False, test_names: list = None) -> bool:
     """Test transaction Pydantic schemas."""
     print_section("Schemas: Transactions (TXCreateItem, TXReadItem, etc.)")
@@ -259,7 +267,15 @@ Tests for Pydantic/SQLModel schema validation:
         "tx-contract-fields",
         schemas_tx_contract_fields,
         name="Transaction Contract Fields",
-        desc="CF-3: validation_codes, split rules, pair constraints and the cost preview's asset price is off the wire; distance_days, compatible_tx_types and ranges stay",
+        desc="CF-3: validation_codes, split rules, pair constraints and the cost preview's asset price are off the wire, distance_days is gone; compatible_tx_types and ranges stay and the suggestions read the event table",
+        # Reads app.openapi() like openapi-client-text: no isolation= on purpose, so the category's write-scoped holds.
+    )
+    add_test(
+        cat,
+        "asset-contract-fields",
+        schemas_asset_contract_fields,
+        name="Asset Contract Fields",
+        desc="CF-2: provider capabilities, price originals, profile change authors, patch and merge echoes are off the wire; the counts, reference day, last fetch and page size the views show stay",
         # Reads app.openapi() like openapi-client-text: no isolation= on purpose, so the category's write-scoped holds.
     )
     add_test(

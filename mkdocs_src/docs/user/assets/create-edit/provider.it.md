@@ -23,6 +23,8 @@ Scegliere un risultato di **Search Online** collega automaticamente il suo provi
 Il test legge solo gli ultimi giorni: un nuovo asset riceve l'intera cronologia dei prezzi quando viene creato.
 Seleziona **No Provider** se inserirai i prezzi tu stesso.
 
+Per un provider salvato, **Storico aggiornato** sotto queste impostazioni dice quando LibreFolio ne ha scaricato lo storico dei prezzi l'ultima volta. Il prezzo a schermo può essere più recente.
+
 ??? info "⚠️ In pausa per troppe richieste"
 
     *Paused for too many requests until …* significa che il provider ha rifiutato le richieste di LibreFolio perché

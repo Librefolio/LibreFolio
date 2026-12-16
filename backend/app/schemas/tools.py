@@ -336,7 +336,8 @@ class ToolComputeProgress(ToolTransportModel):
     phase: ToolProgressPhase
     step: Annotated[int, Field(strict=True, ge=1)] | None
     total: Annotated[int, Field(strict=True, ge=1)] | None
-    elapsed_ms: ToolMilliseconds = Field(exclude=True)  # CF-7a: off the wire, nobody read it
+    # CF-7a: off the wire, nobody read it. Optional: a client that validates a progress line must accept it without.
+    elapsed_ms: ToolMilliseconds | None = Field(default=None, exclude=True)
 
     @model_validator(mode="after")
     def step_within_total(self) -> Self:
@@ -409,8 +410,9 @@ class ToolPoolSnapshot(ToolTransportModel):
     degraded_lanes: Annotated[int, Field(strict=True, ge=0)]
     completed: Annotated[int, Field(strict=True, ge=0)]
     failed: Annotated[int, Field(strict=True, ge=0)]
-    # CF-7a: the pool's memory accounting stays in the process and leaves the wire, where nobody read it.
-    resources: ToolPoolResourceReservation = Field(exclude=True)
+    # CF-7a: the pool's memory accounting stays in the process and leaves the wire, where nobody read it. Optional:
+    # the model reads back what it writes, and the wire has no such field.
+    resources: ToolPoolResourceReservation | None = Field(default=None, exclude=True)
 
 
 class ToolComputeStreamResult(ToolTransportModel):
@@ -431,5 +433,6 @@ class ToolDiagnosticsResponse(ToolTransportModel):
     loaded: list[ToolDescriptor]
     failures: list[ToolDiscoveryFailure]
     # CF-7a: the memory capability, its only field, leaves the wire (nobody read it); so does the object it leaves empty.
-    capabilities: ToolResourceCapabilities = Field(exclude=True)
+    # Optional: the model reads back what it writes, and the wire has no such field.
+    capabilities: ToolResourceCapabilities | None = Field(default=None, exclude=True)
     pool: ToolPoolSnapshot

@@ -220,8 +220,9 @@ class AssetProfileUpdate(SQLModel, table=True):
     - ``source``: the enricher's code, ``user`` for a value written by hand, ``legacy`` for the value copied from
       ``classification_params`` by migration 006.
     - ``user_id``: who wrote a ``user`` row; NULL for a source, and once that account is deleted.
-    - ``read_on``: the day the value was read or written, in the scheduler's time zone, never before the voice's row
-      now: the day it holds from.
+    - ``read_on``: the day the value is **true from**, in the scheduler's time zone. A value read by a source, or written by
+      hand without a day, takes today (never before the voice's row now); a value by hand may say a past day (PF-M1,
+      ``ProfileWrite.since``): the row then sits inside the history. No migration: the column always meant this.
     - ``source_date``: the day the source says its data are of («data at 30/09»), when it says one.
     """
 

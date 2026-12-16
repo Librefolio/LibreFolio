@@ -40,6 +40,13 @@ API_BASE = f"http://localhost:{settings.TEST_PORT}/api/v1"
 TIMEOUT = 30.0
 
 
+def search_answer(response: httpx.Response) -> FAProviderSearchResponse:
+    """The search answer as the model. ``total_results`` is off the wire (CF-2): the tests count the results themselves."""
+    body = response.json()
+    assert "total_results" not in body, body
+    return FAProviderSearchResponse(**body, total_results=len(body["results"]))
+
+
 async def create_user_and_login(client: httpx.AsyncClient) -> None:
     """Create a test user, login, and set session cookie on client."""
     import uuid as _uuid  # noqa: PLC0415 — test setup — imports after sys.path/db config
@@ -296,7 +303,7 @@ async def test_search_assets_basic(test_server):
         search_resp = await client.get(f"{API_BASE}/assets/provider/search", params={"q": "Apple"}, timeout=SEARCH_TIMEOUT)
 
         assert search_resp.status_code == 200, f"Expected 200, got {search_resp.status_code}: {search_resp.text}"
-        search_data = FAProviderSearchResponse(**search_resp.json())
+        search_data = search_answer(search_resp)
 
         print_info(f"  Query: '{search_data.query}'")
         print_info(f"  Total results: {search_data.total_results}")
@@ -346,7 +353,7 @@ async def test_search_assets_semiconductor(test_server):
         )
 
         assert search_resp.status_code == 200, f"Expected 200, got {search_resp.status_code}: {search_resp.text}"
-        search_data = FAProviderSearchResponse(**search_resp.json())
+        search_data = search_answer(search_resp)
 
         print_info(f"  Query: '{search_data.query}'")
         print_info(f"  Total results: {search_data.total_results}")
@@ -390,7 +397,7 @@ async def test_search_assets_provider_filter(test_server):
         )
 
         assert search_resp.status_code == 200, f"Expected 200, got {search_resp.status_code}: {search_resp.text}"
-        search_data = FAProviderSearchResponse(**search_resp.json())
+        search_data = search_answer(search_resp)
 
         print_info(f"  Query: '{search_data.query}'")
         print_info(f"  Providers queried: {search_data.providers_queried}")
@@ -427,7 +434,7 @@ async def test_search_assets_ibm(test_server):
         search_resp = await client.get(f"{API_BASE}/assets/provider/search", params={"q": "IBM"}, timeout=SEARCH_TIMEOUT)
 
         assert search_resp.status_code == 200, f"Expected 200, got {search_resp.status_code}: {search_resp.text}"
-        search_data = FAProviderSearchResponse(**search_resp.json())
+        search_data = search_answer(search_resp)
 
         print_info(f"  Query: '{search_data.query}'")
         print_info(f"  Total results: {search_data.total_results}")
@@ -472,7 +479,7 @@ async def test_search_assets_invalid_provider(test_server):
 
         # Should succeed but return empty results
         assert search_resp.status_code == 200, f"Expected 200, got {search_resp.status_code}: {search_resp.text}"
-        search_data = FAProviderSearchResponse(**search_resp.json())
+        search_data = search_answer(search_resp)
 
         print_info(f"  Providers queried: {search_data.providers_queried}")
         print_info(f"  Total results: {search_data.total_results}")
@@ -522,7 +529,7 @@ async def test_search_parallel_execution(test_server):
         elapsed = time.time() - start_time
 
         assert search_resp.status_code == 200
-        search_data = FAProviderSearchResponse(**search_resp.json())
+        search_data = search_answer(search_resp)
 
         print_info(f"  Query: '{search_data.query}'")
         print_info(f"  Providers queried: {len(search_data.providers_queried)}")
@@ -551,7 +558,7 @@ async def test_search_to_asset_e2e(test_server):  # noqa: C901 — sequential E2
         print_info("Step 1: Searching for 'Microsoft'...")
         search_resp = await client.get(f"{API_BASE}/assets/provider/search", params={"q": "Microsoft"}, timeout=TIMEOUT)
         assert search_resp.status_code == 200
-        search_data = FAProviderSearchResponse(**search_resp.json())
+        search_data = search_answer(search_resp)
 
         # We need results from providers that support current value (yfinance, justetf)
         usable_results = [r for r in search_data.results if r.provider_code in ("yfinance", "justetf") and r.identifier]

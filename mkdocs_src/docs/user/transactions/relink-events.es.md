@@ -58,7 +58,7 @@ Cuando te desplazas hacia abajo por la ventana, la barra pasa a la parte inferio
 ## 📅 El evento debe ser el mismo día
 
 Un candidato se propone solo si es **el mismo día** que la transacción, para el mismo activo y del tipo
-correspondiente: un dividendo con un dividendo, un pago de intereses con un evento de intereses, un ajuste con un ajuste de precio o
+correspondiente: un dividendo con un dividendo, un pago de intereses con un evento de intereses o de vencimiento, un ajuste con un ajuste de precio o
 un desdoblamiento.
 
 !!! example "Un dividendo abonado dos días después"

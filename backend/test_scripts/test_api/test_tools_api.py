@@ -825,6 +825,7 @@ async def test_stream_route_ends_with_the_same_result_as_compute(test_server):
     *progress, last = lines
     assert all(line["kind"] == "progress" for line in progress)
     assert all("elapsed_ms" not in line for line in progress), "CF-7a: a progress line no longer carries its elapsed time"
+    assert all(ToolComputeProgress.model_validate(line).elapsed_ms is None for line in progress), "a progress line reads back into its own model"
     assert set(last) == {"kind", "response"} and last["kind"] == "result"
     streamed = last["response"]
     assert set(streamed) == set(computed.json()) == COMPUTE_KEYS

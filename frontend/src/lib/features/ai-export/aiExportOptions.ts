@@ -2,7 +2,8 @@ import {utcMs} from '../../utils/dateOnly';
 import type {AiExportCatalogCompatibilityResult} from './catalog/compatibility';
 import {findCompatibleAiExportSelection, selectionsForDomain} from './catalog/compatibility';
 import {resolveDefaultDetailLevel} from './catalog/shared';
-import type {AiExportDetailLevel, AiExportDomain, AiExportSelectionId, AiExportSelectionKind} from './catalog/shared';
+import type {AiExportCompatibleSelection, AiExportDetailLevel, AiExportDomain, AiExportSelectionId, AiExportSelectionKind} from './catalog/shared';
+import {type AiExportOwnsBroker, aiExportUnavailableReason, firstAvailableAiExportSelection} from './aiExportAvailability';
 import type {AiExportResponseLanguageDisplayName} from './templates/promptRenderer';
 
 export const AI_EXPORT_TOKEN_WARNING_THRESHOLD = 20_000;
@@ -182,10 +183,20 @@ export function areAiExportOptionsEqual(left: AiExportOptionsSelection, right: A
     );
 }
 
-export function reconcileAiExportOptions(compatibility: AiExportCatalogCompatibilityResult, domain: AiExportDomain, options: AiExportOptionsSelection): AiExportOptionsSelection {
-    const current = findCompatibleAiExportSelection(compatibility, options.selectionKind, options.selectionId);
-    const fallback = selectionsForDomain(compatibility, domain, 'analysis')[0] ?? selectionsForDomain(compatibility, domain, 'dataset')[0];
-    const selection = current?.domain === domain ? current : fallback;
+/**
+ * The options as the panel can use them: a choice of the domain, a detail level it supports. A choice that is off for
+ * this user (EX-S1 L10b: it reads brokers and the user owns none) gives way to the first one on of its kind, then of the
+ * other kind; when none is on, the choice stays, and the panel says why it cannot be prepared.
+ */
+export function reconcileAiExportOptions(compatibility: AiExportCatalogCompatibilityResult, domain: AiExportDomain, options: AiExportOptionsSelection, ownsBroker?: AiExportOwnsBroker): AiExportOptionsSelection {
+    const found = findCompatibleAiExportSelection(compatibility, options.selectionKind, options.selectionId);
+    const current = found?.domain === domain ? found : undefined;
+    const analyses = selectionsForDomain(compatibility, domain, 'analysis');
+    const datasets = selectionsForDomain(compatibility, domain, 'dataset');
+    const firstOn = (kinds: readonly (readonly AiExportCompatibleSelection[])[]) => kinds.map((list) => firstAvailableAiExportSelection(list, ownsBroker)).find((selection) => selection !== undefined);
+    const sameKindFirst = current?.kind === 'dataset' ? [datasets, analyses] : [analyses, datasets];
+    const currentOn = current !== undefined && aiExportUnavailableReason(current, ownsBroker) === undefined;
+    const selection = currentOn ? current : (firstOn(sameKindFirst) ?? current ?? analyses[0] ?? datasets[0]);
     if (!selection) return options;
     const detailLevel = selection.supportedDetailLevels.includes(options.detailLevel) ? options.detailLevel : resolveDefaultDetailLevel(selection.supportedDetailLevels);
     return {

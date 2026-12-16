@@ -10,8 +10,10 @@
  *   currency, a text); maps (sectors, countries) have a panel, the coupon schedule its own. A row keeps what the user
  *   typed; a percentage is typed in percent («0,20») and stored as a fraction («0.002»), exactly, on decimal text —
  *   never floats, which the catalogue refuses.
+ * - **«Vero dal»** (PF-M2): the day a value written by hand is true from (`since`), sent beside the profile as
+ *   `profile_since`; empty means today. A source's value has none: it holds from the day it is read.
  * - **Light checks** only: no voice, the same voice twice, an empty value without «Lascia vuoto», a text that is not a
- *   number or a date. Signs, choices and sums are the backend's (`POST /assets/validate`).
+ *   number or a date, a «Vero dal» after today. Signs, choices and sums are the backend's (`POST /assets/validate`).
  * - **The comparison after «Chiedi»**, as `assetMetadataComparison.ts` does for the asset: the baseline of a voice is its
  *   pending change, else «Adesso»; empty → filled from the source; equal (numerically, maps in any key order) → nothing;
  *   different → a difference to choose. A voice asked that no source gives is «no data», or «no answer» when a source
@@ -37,6 +39,8 @@ export interface PendingVoice {
     source?: string;
     seen?: unknown;
     origin: ChangeOrigin;
+    /** «Vero dal» (ISO day) of a value written by hand; absent: today. */
+    since?: string;
 }
 
 /** The pending changes of the window, by voice. */
@@ -60,12 +64,14 @@ export interface EditRow {
     /** «Lascia vuoto»: an empty value written on purpose. */
     emptied: boolean;
     origin: ChangeOrigin;
+    /** «Vero dal» (ISO day); empty: today. */
+    since: string;
     /** The change the row was built from (a source's or a file's value): unchanged, it is handed back as it was. */
     base: {pending: PendingVoice; input: string; amount: AmountInput | null} | null;
 }
 
 /** What is wrong with a row. */
-export type RowIssue = 'no_voice' | 'duplicate' | 'empty' | 'not_a_number' | 'not_a_date';
+export type RowIssue = 'no_voice' | 'duplicate' | 'empty' | 'not_a_number' | 'not_a_date' | 'future';
 
 /** Where a voice is edited: a row of the table, a panel (a map), the coupon schedule's own panel. */
 export type VoicePlace = 'row' | 'panel' | 'table';
@@ -117,7 +123,7 @@ export function voicePlace(voice: ProfileVoice): VoicePlace {
 
 /** A new row typed by the user. */
 export function newRow(id: string, key: string | null, input: string): EditRow {
-    return {id, key, input, amount: null, emptied: false, origin: 'new', base: null};
+    return {id, key, input, amount: null, emptied: false, origin: 'new', since: '', base: null};
 }
 
 function asText(value: unknown): string {
@@ -138,7 +144,7 @@ export function rowFromPending(pending: PendingVoice, voice: ProfileVoice, id: s
             input = asText(pending.value);
         }
     }
-    return {id, key: pending.key, input, amount, emptied: pending.kind === 'emptied', origin: pending.origin, base: {pending, input, amount}};
+    return {id, key: pending.key, input, amount, emptied: pending.kind === 'emptied', origin: pending.origin, since: pending.since ?? '', base: {pending, input, amount}};
 }
 
 function sameAmount(left: AmountInput | null, right: AmountInput | null): boolean {
@@ -170,19 +176,26 @@ function storedValue(row: EditRow, voice: ProfileVoice): unknown | null {
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** A change with the row's «Vero dal», or without one (today). */
+function withSince(change: PendingVoice, since: string): PendingVoice {
+    const {since: _previous, ...rest} = change;
+    return since ? {...rest, since} : rest;
+}
+
 /** The pending change a row stands for, or null while it has an issue. */
 export function pendingFromRow(row: EditRow, voice: ProfileVoice): PendingVoice | null {
     if (!row.key) return null;
     const unchanged = row.base !== null && row.base.pending.key === row.key && row.emptied === (row.base.pending.kind === 'emptied') && row.input === row.base.input && sameAmount(row.amount, row.base.amount);
-    if (unchanged && row.base) return row.base.pending;
-    if (row.emptied) return {key: row.key, kind: 'emptied', origin: 'new'};
+    if (unchanged && row.base) return withSince(row.base.pending, row.since);
+    if (row.emptied) return withSince({key: row.key, kind: 'emptied', origin: 'new'}, row.since);
     const value = storedValue(row, voice);
     if (value === null) return null;
-    return {key: row.key, kind: 'value', value, origin: 'new'};
+    return withSince({key: row.key, kind: 'value', value, origin: 'new'}, row.since);
 }
 
-/** What is wrong with each row (rows without an issue are absent). Checks only what the window can tell alone. */
-export function rowIssues(rows: EditRow[], voices: Map<string, ProfileVoice>): Record<string, RowIssue> {
+/** What is wrong with each row (rows without an issue are absent). Checks only what the window can tell alone;
+ *  `today` (ISO) judges «Vero dal». */
+export function rowIssues(rows: EditRow[], voices: Map<string, ProfileVoice>, today?: string): Record<string, RowIssue> {
     const issues: Record<string, RowIssue> = {};
     const counts = new Map<string, number>();
     for (const row of rows) if (row.key) counts.set(row.key, (counts.get(row.key) ?? 0) + 1);
@@ -190,9 +203,8 @@ export function rowIssues(rows: EditRow[], voices: Map<string, ProfileVoice>): R
         const voice = row.key ? voices.get(row.key) : undefined;
         if (!row.key || !voice) issues[row.id] = 'no_voice';
         else if ((counts.get(row.key) ?? 0) > 1) issues[row.id] = 'duplicate';
-        else if (row.emptied) continue;
         else {
-            const issue = valueIssue(row, voice);
+            const issue = (row.emptied ? null : valueIssue(row, voice)) ?? (today && row.since > today ? 'future' : null);
             if (issue) issues[row.id] = issue;
         }
     }
@@ -228,10 +240,11 @@ export function pendingFromPanel(key: string, weights: Record<string, number>, o
  * none it is no change, and a change waiting there is taken back.
  */
 export function withPanel(changes: PendingChanges, key: string, weights: Record<string, number>, current: Record<string, CurrentVoice>): PendingChanges {
-    if (Object.keys(weights).length > 0) return {...changes, [key]: pendingFromPanel(key, weights, 'new')};
+    const since = changes[key]?.since ?? '';
+    if (Object.keys(weights).length > 0) return {...changes, [key]: withSince(pendingFromPanel(key, weights, 'new'), since)};
     const {[key]: _taken, ...others} = changes;
     const stored = panelWeights(current[key]?.value);
-    return stored && Object.keys(stored).length > 0 ? {...others, [key]: {key, kind: 'emptied', origin: 'new'}} : others;
+    return stored && Object.keys(stored).length > 0 ? {...others, [key]: withSince({key, kind: 'emptied', origin: 'new'}, since)} : others;
 }
 
 /** A stored map (decimal text) as the numbers a panel edits; null for none. */
@@ -253,6 +266,11 @@ export function profilePatch(pending: PendingChanges): Record<string, unknown> {
             return [change.key, change.value];
         }),
     );
+}
+
+/** The `profile_since` beside `profile`: voice → «Vero dal», only for the values written by hand that have one. */
+export function profileSince(pending: PendingChanges): Record<string, string> {
+    return Object.fromEntries(Object.values(pending).flatMap((change) => (change.since && change.kind !== 'source' ? [[change.key, change.since]] : [])));
 }
 
 // =============================================================================
