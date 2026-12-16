@@ -2562,7 +2562,6 @@ def populate_price_history(session: Session):
                 low=price * Decimal("0.99"),
                 close=price,
                 volume=Decimal(str(random.randint(1_000_000, 10_000_000))),
-                adjusted_close=price,
                 currency=currency,
                 source_plugin_key=source,
             )
@@ -2634,7 +2633,6 @@ def _populate_benchmark_indices(
                 low=price * Decimal("0.99"),
                 close=price,
                 volume=Decimal(str(random.randint(1_000_000, 10_000_000))),
-                adjusted_close=price,
                 currency="USD",
                 source_plugin_key="yfinance",
             )
