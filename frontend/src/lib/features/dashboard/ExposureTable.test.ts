@@ -1256,7 +1256,7 @@ describe('ExposureTable — compact numbers, whole copies (DF-8h)', () => {
     });
     afterEach(() => setPrivacyEnabled(false));
 
-    async function mount(fields: Record<string, string>, others: Array<Record<string, unknown>> = []) {
+    async function mount(fields: Record<string, string>, others: Array<ReturnType<typeof holding>> = []) {
         render(ExposureTable, {holdings: [{...holding(11, 1, {yieldOnCost: noIncomeYieldOnCost()}), ...fields}, ...others], displayCurrency: 'EUR'});
         await waitFor(() => expect(screen.getByTestId('dt-header-pmc')).toBeInTheDocument());
     }

@@ -35,8 +35,7 @@ vi.mock('$lib/api', () => ({
     zodiosApi: {get_transaction_types_api_v1_transactions_types_get: getTransactionTypes},
 }));
 
-// The pair constraints as TX_TYPE_METADATA declares them, once for promote_from and once for
-// pair_field_constraints.
+// The pair constraints as TX_TYPE_METADATA declares them for promote_from.
 const TRANSFER_CONSTRAINTS = [
     {field: 'asset_id', relation: 'equal'},
     {field: 'broker_id', relation: 'different'},
@@ -100,9 +99,7 @@ const TYPES_RESPONSE = schemas.TXTypesResponse.parse({
             cash_sign: 'zero',
             event_compatible: false,
             pair_form_layout: 'transfer_asset',
-            split_into: {from_type: 'ADJUSTMENT', to_type: 'ADJUSTMENT'},
             promote_from: [{type_a: 'ADJUSTMENT', type_b: 'ADJUSTMENT', field_constraints: TRANSFER_CONSTRAINTS}],
-            pair_field_constraints: TRANSFER_CONSTRAINTS,
             swap_group: [],
             cost_basis_pair: ['forbidden', 'required_qty_pos'],
         },
@@ -120,9 +117,7 @@ const TYPES_RESPONSE = schemas.TXTypesResponse.parse({
             cash_sign: 'nonzero',
             event_compatible: false,
             pair_form_layout: 'fx',
-            split_into: {from_type: 'WITHDRAWAL', to_type: 'DEPOSIT'},
             promote_from: [{type_a: 'WITHDRAWAL', type_b: 'DEPOSIT', field_constraints: FX_CONVERSION_CONSTRAINTS}],
-            pair_field_constraints: FX_CONVERSION_CONSTRAINTS,
             swap_group: [],
         },
         {
@@ -155,9 +150,7 @@ const TYPES_RESPONSE = schemas.TXTypesResponse.parse({
             cash_sign: 'nonzero',
             event_compatible: false,
             pair_form_layout: 'transfer_cash',
-            split_into: {from_type: 'WITHDRAWAL', to_type: 'DEPOSIT'},
             promote_from: [{type_a: 'WITHDRAWAL', type_b: 'DEPOSIT', field_constraints: CASH_TRANSFER_CONSTRAINTS}],
-            pair_field_constraints: CASH_TRANSFER_CONSTRAINTS,
             swap_group: [],
         },
     ],

@@ -30,7 +30,7 @@ const row = (index: number, sourceFileId: string, sourceIndex: number | undefine
     todos: [],
 });
 
-const source = (fileId: string, neutral_leg_of: unknown) => ({fileId, brokerId: 1, response: {neutral_leg_of}});
+const source = (fileId: string, neutral_leg_of: unknown) => ({fileId, response: {neutral_leg_of}});
 
 describe('neutralLegPartners', () => {
     it('maps the row and its leg to each other, reading the string keys of the JSON', () => {
@@ -69,7 +69,7 @@ describe('neutralLegPartners', () => {
 
     it('is empty for a file with no response, or an unknown file', () => {
         const rows = [row(0, 'f1', 0), row(1, 'f1', 1)];
-        expect(neutralLegPartners(rows, [{fileId: 'f1', brokerId: 1, response: null}]).size).toBe(0);
+        expect(neutralLegPartners(rows, [{fileId: 'f1', response: null}]).size).toBe(0);
         expect(neutralLegPartners(rows, []).size).toBe(0);
     });
 });
