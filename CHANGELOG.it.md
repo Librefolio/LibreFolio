@@ -69,6 +69,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Procedura guidata di importazione: gli avvisi e le righe da correggere dei file di Crédit Agricole nominano il titolo, e questi, con i titoli, le colonne e i commenti delle tabelle di evidenza costruite dagli importatori, sono mostrati nella tua lingua; gli importi al loro interno sono nascosti con la privacy. Un avviso salvato a cui manca un dettaglio mostra la frase dell'importatore invece di un modello incompleto.
 - Procedura guidata di importazione: per i file di Crédit Agricole importati senza l'export del conto, una riga e la sua gamba di liquidità si spuntano insieme, e le operazioni nei giorni già importati con il conto sono elencate come già presenti in LibreFolio e non vengono riproposte.
 - Procedura guidata di importazione: le tabelle di revisione e dei doppioni mostrano quantità e importi in forma compatta (si copia il valore intero); la finestra di confronto e i dettagli della correzione dei buchi mostrano ogni cifra.
+- Revolut: le criptovalute mostrano ora il loro nome nel passo **Risolvi Asset** («BTC (Crypto)»), come in Bitvavo e Crypto.com; un asset nuovo creato dall'importazione parte da quel nome.
 
 #### 🧾 Transazioni e spese collegate
 

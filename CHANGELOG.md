@@ -69,6 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Import wizard: the notices and fix-flagged rows of Crédit Agricole files name the security, and they, with the titles, columns and comments of the evidence tables the importers build, are shown in your language; amounts in them are hidden under privacy. A stored notice that lacks a detail shows the importer's own sentence instead of an unfinished template.
 - Import wizard: for Crédit Agricole files imported without the account export, a row and its cash leg are ticked together, and operations on days already imported with the account are listed as already in LibreFolio and not offered again.
 - Import wizard: the review and duplicate tables show quantities and amounts in the compact form (the whole value is copied); the compare window and the gap-fix details show every digit.
+- Revolut: crypto coins now show their name in the **Resolve Assets** step («BTC (Crypto)»), as in Bitvavo and Crypto.com; a new asset created from the import starts with that name.
 
 #### 🧾 Transactions and linked charges
 

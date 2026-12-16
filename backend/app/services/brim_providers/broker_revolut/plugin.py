@@ -263,15 +263,6 @@ def _is_crypto_header(fieldnames: Optional[List[str]]) -> bool:
 # =============================================================================
 
 
-def _crypto_asset_id(symbol: str, asset_to_fake_id: Dict[str, int], extracted_assets: Dict[int, Dict[str, Optional[str]]], next_fake_id: int) -> Tuple[int, int]:
-    """The placeholder asset id of a coin, a new one the first time it is met; and the next free id."""
-    if symbol not in asset_to_fake_id:
-        asset_to_fake_id[symbol] = next_fake_id
-        extracted_assets[next_fake_id] = {"extracted_symbol": symbol, "extracted_isin": None, "extracted_name": None}
-        next_fake_id -= 1
-    return asset_to_fake_id[symbol], next_fake_id
-
-
 def _info_note(code: str, message: str, comment: str, header: List[str], rows: List[Tuple[int, List[str]]]) -> BRIMNotice:
     """An info note of the crypto layout, with its rows as evidence (an empty title: the wizard gives its own)."""
     evidence = BRIMEvidence(title="", headers=list(header), rows=[cells for _, cells in rows], row_numbers=[line for line, _ in rows], comment=comment)
@@ -523,7 +514,7 @@ class RevolutBrokerProvider(BRIMProvider):
         staking_moves: List[Tuple[int, List[str]]] = []
         near_midnight: List[Tuple[int, List[str]]] = []
         validation_issues: List[BRIMValidationIssue] = []
-        extracted_assets: Dict[int, Dict[str, Optional[str]]] = {}
+        extracted_assets: Dict[int, BRIMExtractedAssetInfo] = {}
         asset_to_fake_id: Dict[str, int] = {}
         next_fake_id = FAKE_ASSET_ID_BASE
         row_num = 1
@@ -563,7 +554,7 @@ class RevolutBrokerProvider(BRIMProvider):
                 if quantity is None or quantity <= 0:
                     skips.unreadable(row_num, row, "staking reward without a positive quantity")
                     continue
-                asset_id, next_fake_id = _crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
+                asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                 created = self._create_transaction(
                     row_num=row_num,
                     transactions=transactions,
@@ -599,7 +590,7 @@ class RevolutBrokerProvider(BRIMProvider):
                 quantity = -abs(quantity)
                 amount = abs(amount)
 
-            asset_id, next_fake_id = _crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
+            asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
             description = f"{tx_type_key}: {symbol}"
             booking = self._create_transaction(
                 row_num=row_num,
@@ -644,27 +635,18 @@ class RevolutBrokerProvider(BRIMProvider):
         if near_midnight:
             warnings.append(_info_note(LOCAL_TIME_CODE, LOCAL_TIME_MESSAGE, LOCAL_TIME_COMMENT, header, near_midnight))
 
-        extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
-            fake_id: BRIMExtractedAssetInfo(
-                extracted_symbol=info.get("extracted_symbol"),
-                extracted_isin=info.get("extracted_isin"),
-                extracted_name=info.get("extracted_name"),
-            )
-            for fake_id, info in extracted_assets.items()
-        }
-
         logger.info(
             "Revolut crypto file parsed",
             transaction_count=len(transactions),
             warning_count=len(warnings),
-            asset_count=len(extracted_assets_typed),
+            asset_count=len(extracted_assets),
         )
 
         return BRIMParseOutput(
             transactions=transactions,
             warnings=[*warnings, *skips.notices()],
             validation_issues=validation_issues,
-            extracted_assets=extracted_assets_typed,
+            extracted_assets=extracted_assets,
             field_todos=field_todos,
         )
 
