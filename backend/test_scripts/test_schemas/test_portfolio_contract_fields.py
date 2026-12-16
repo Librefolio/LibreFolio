@@ -1,5 +1,5 @@
 """The portfolio's data quality, summary, report metadata and Yield on Cost provenance on the wire (CF-5a), and its
-history, position series and lots analysis (CF-5b).
+history, position series and lots analysis (CF-5b); the three lot analyses no client asks for, refused (CF-5b, part B).
 
 The fields no client reads leave the answers, never the calculation (developer, 15/12/2026): `Field(exclude=True)` keeps
 them on the models, so the engine, the risk and signal warnings and the AI Export read them as before, while the
@@ -12,6 +12,9 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
+import pytest
+from pydantic import ValidationError
+
 from backend.app.main import app
 from backend.app.schemas.common import Currency, DateSpan
 from backend.app.schemas.portfolio.data_quality import DataQualityReport, DataQualityStatus, MissingPriceAsset, StalePriceAsset
@@ -19,8 +22,10 @@ from backend.app.schemas.portfolio.history import CostHistorySeries, DepositHist
 from backend.app.schemas.portfolio.lots import (
     EconomicAllocationGroupSchema,
     EconomicLotAllocationSchema,
+    LotAnalysisType,
     LotReturnHistoryPoint,
     LotsAnalysisMetadata,
+    LotsAnalysisQuery,
     LotsMethodAnalysis,
     LotSummarySchema,
     LotValueHistoryPoint,
@@ -222,3 +227,31 @@ def test_a_positions_series_answer_keeps_its_window_on_the_object_only():
     assert not {"date_from", "date_to", "missing_fx_pairs"} & set(wire), wire
     assert wire["range"] == {"start": "2026-03-01", "end": "2026-03-02"}
     assert (point.cost_basis, response.date_from, response.missing_fx_pairs) == (Decimal("18"), date(2026, 3, 1), ["EUR/USD"])
+
+
+# CF-5b, part B: no client asks for these three analyses (the panel reads EVENT_HISTORY and MARKET_PRICE_HISTORY), so
+# the request refuses them and the answer has no section for them.
+CF5B_DROPPED_ANALYSES = ("CUSTODY_HISTORY", "PRICE_HISTORY", "PERFORMANCE_HISTORY")
+
+
+@pytest.mark.parametrize("analysis", CF5B_DROPPED_ANALYSES)
+def test_a_lots_request_refuses_an_analysis_without_a_reader(analysis):
+    """Asked alone or beside a kept analysis, the request does not validate: the API answers 422."""
+    for requested in ([analysis], ["EVENT_HISTORY", analysis]):
+        with pytest.raises(ValidationError):
+            LotsAnalysisQuery(asset_id=1, requested_analyses=requested)
+    assert LotsAnalysisQuery(asset_id=1, requested_analyses=["EVENT_HISTORY", "MARKET_PRICE_HISTORY"]).requested_analyses == [LotAnalysisType.EVENT_HISTORY, LotAnalysisType.MARKET_PRICE_HISTORY]
+
+
+def test_the_lots_answer_has_no_section_for_a_dropped_analysis():
+    """Neither the model nor the OpenAPI document carries the three sections or their point types."""
+    document = app.openapi()
+    components = document["components"]["schemas"]
+    reachable = _reachable_schemas(document)
+
+    sections = {"custody_history", "price_history", "performance_history"}
+    assert not sections & set(LotsMethodAnalysis.model_fields)
+    assert not sections & set(components["LotsMethodAnalysis"]["properties"])
+    assert {"lot_events", "value_history"} <= set(components["LotsMethodAnalysis"]["properties"])
+    assert not {"LotPriceHistoryPoint", "PerformanceHistoryPoint"} & (reachable | set(components))
+    assert not set(CF5B_DROPPED_ANALYSES) & set(components["LotAnalysisType"]["enum"])
