@@ -210,10 +210,10 @@ const REGISTRY: Site[] = [
         why: 'formatAxisCurrency, the absolute-return axis of the lot comparison chart, extracted from the component. Its Intl exit goes through maskCurrencyParts; its fallback exit masks with maskFormattedNumber( and so is not a hit at all.',
     },
     {
-        file: 'lib/features/ai-export/templates/snapshot/numbers.ts',
-        snippet: "return 10 ** -(new Intl.NumberFormat('en', {style: 'currency', currency: currencyCode}).resolvedOptions().maximumFractionDigits ?? 2);",
+        file: 'lib/utils/currency/currencyDigits.ts',
+        snippet: "return new Intl.NumberFormat('en', {style: 'currency', currency: currencyCode}).resolvedOptions().maximumFractionDigits ?? 2;",
         status: 'not-money',
-        why: 'Reads resolvedOptions().maximumFractionDigits and renders nothing. The known false positive of form A, kept registered so the next reader does not re-derive it.',
+        why: 'cldrCurrencyDigits: reads resolvedOptions().maximumFractionDigits and renders nothing — the arrow step of PAC planner money inputs and the minor unit of the AI Export renderer. The known false positive of form A, kept registered so the next reader does not re-derive it.',
     },
     {
         file: 'lib/features/dashboard/growthChartTooltip.ts',
@@ -232,12 +232,6 @@ const REGISTRY: Site[] = [
         snippet: "`${formatFixed(diff, 2, {signed: true})}${crossCurrency ? ' ≠' : ''}`",
         status: 'not-money',
         why: 'A cash delta rendered with no currency marker, used to rank candidate matches; it matches form B only through the crossCurrency flag, a boolean, beside the number. Judgement site in the class of MeasurePanel: catching it would mean chasing every decimal formatter (formatFixed, toFixed) over arbitrary numbers, and a gate that fires on arbitrary numbers is a gate someone switches off.',
-    },
-    {
-        file: 'lib/features/tools/pac-allocator/planner/format.ts',
-        snippet: "return new Intl.NumberFormat('en', {style: 'currency', currency: currencyCode}).resolvedOptions().maximumFractionDigits ?? 2;",
-        status: 'not-money',
-        why: 'cldrCurrencyDigits: reads resolvedOptions().maximumFractionDigits for the arrow step of PAC planner money inputs and renders nothing — the same form-A false positive as the AI Export renderer (snapshot/numbers.ts). Every planner amount leaves through formatCurrencyAmountPlain/Html in the same file.',
     },
     {
         file: 'lib/features/dashboard/YieldOnCostCell.svelte',
