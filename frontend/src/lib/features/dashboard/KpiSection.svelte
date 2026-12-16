@@ -19,7 +19,7 @@
     import {safeString} from '$lib/types';
     import {formatFixed} from '$lib/utils/core/formatFixed';
     import {ratioToPercent} from '$lib/utils/rangeChange';
-    import {SIGN_BAR, SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {SIGN_BAR, SIGN_TEXT, signTone} from '$lib/theme/toneClasses';
 
     interface Props {
         summary: PortfolioSummary | null;
@@ -94,7 +94,7 @@
         const amount = parseFloat(change.amount);
         return Number.isFinite(amount) ? amount : null;
     });
-    /** Direction of the day's change, published as `data-direction`; the colour agrees (up and flat green, down red). */
+    /** Direction of the day's change, published as `data-direction`; the colour agrees (up green, down red, flat neutral). */
     const pnlDeltaDayDirection = $derived(pnlDeltaDay == null ? undefined : pnlDeltaDay > 0 ? 'up' : pnlDeltaDay < 0 ? 'down' : 'flat');
 
     /**
@@ -121,7 +121,6 @@
     const totalWithdrawnStr = $derived(totalWithdrawnCur ? formatMoneyExact(totalWithdrawnCur.code, totalWithdrawnCur.amount, {negate: true}) : '—');
     const totalDepositedAmt = $derived(totalDepositedCur ? parseFloat(totalDepositedCur.amount) : 0);
     const totalWithdrawnAmt = $derived(totalWithdrawnCur ? parseFloat(totalWithdrawnCur.amount) : 0);
-    const netDepositedPositive = $derived(netDepositedAmt >= 0);
 
     const navHeroAmt = $derived(summary ? parseFloat(summary.net_worth.amount) : 0);
     const totalPnlCur = $derived(summary ? safeCurrency(summary.total_gain_loss) : null);
@@ -149,7 +148,8 @@
 
     const periodPnlCur = $derived(summary ? safeCurrency(summary.period_pnl) : null);
     const periodPnlAmt = $derived(periodPnlCur ? parseFloat(periodPnlCur.amount) : 0);
-    const periodPnlPositive = $derived(periodPnlCur ? parseFloat(periodPnlCur.amount) >= 0 : undefined);
+    /** The card's accent line, by the sign of the hero figure: none at zero. */
+    const periodPnlPositive = $derived(periodPnlAmt > 0 ? true : periodPnlAmt < 0 ? false : undefined);
 
     const uglDeltaCur = $derived(summary ? safeCurrency(summary.period_unrealized_gain_loss_delta) : null);
     const uglDeltaAmt = $derived(uglDeltaCur ? parseFloat(uglDeltaCur.amount) : 0);
@@ -234,7 +234,7 @@
         return val >= 0 ? SIGN_BAR.kpi.gain : SIGN_BAR.kpi.loss;
     }
     function pnlValueColor(val: number) {
-        return val >= 0 ? SIGN_TEXT.kpi.gain : SIGN_TEXT.kpi.loss;
+        return signTone(val, 'kpi');
     }
 
     const roiVal = $derived(summary ? (ratioToPercent(summary.simple_roi_percent) ?? Number.NaN) : 0);
@@ -253,13 +253,13 @@
      */
     const timingDirection = $derived(timingEffectVal == null ? undefined : Math.abs(timingEffectVal) < 0.05 ? 'neutral' : timingEffectVal > 0 ? 'favorable' : 'unfavorable');
     const timingLabel = $derived(timingDirection === 'neutral' ? $_('dashboard.timingNeutral') : timingDirection === 'favorable' ? $_('dashboard.timingFavorable') : timingDirection === 'unfavorable' ? $_('dashboard.timingUnfavorable') : '');
-    const timingValueTone = $derived(timingDirection === 'favorable' ? SIGN_TEXT.headline.gain : timingDirection === 'unfavorable' ? SIGN_TEXT.headline.loss : timingDirection === 'neutral' ? SIGN_TEXT.headline.neutral : 'text-lf-muted');
+    const timingValueTone = $derived(timingDirection === 'favorable' ? SIGN_TEXT.headline.gain : timingDirection === 'unfavorable' ? SIGN_TEXT.headline.loss : timingDirection === 'neutral' ? SIGN_TEXT.headline.zero : 'text-lf-muted');
     const timingLabelTone = $derived(timingDirection === 'favorable' ? SIGN_TEXT.kpi.gain : timingDirection === 'unfavorable' ? SIGN_TEXT.kpi.loss : 'text-lf-muted');
     const roiPct = $derived(summary ? formatPercent(roiVal, {signed: false}) : '—');
     const twrrCumPct = $derived(twrrCumVal != null ? formatPercent(twrrCumVal, {signed: false}) : '—');
     const mwrrCumPct = $derived(mwrrCumVal != null ? formatPercent(mwrrCumVal, {signed: false}) : '—');
     const mwrrAnnPct = $derived(mwrrAnnVal != null ? formatPercent(mwrrAnnVal, {signed: false}) : '—');
-    const roiIsPositive = $derived(summary ? parseFloat(summary.simple_roi_percent) >= 0 : undefined);
+    const roiIsPositive = $derived(roiVal > 0 ? true : roiVal < 0 ? false : undefined);
 
     const retBarMax = $derived(Math.max(Math.abs(roiVal), Math.abs(twrrCumVal ?? 0), Math.abs(mwrrCumVal ?? 0), Math.abs(mwrrAnnVal ?? 0)) || 1);
     function retBarPct(val: number) {
@@ -294,7 +294,7 @@
                 </div>
             {/if}
             <div class:invisible={loading}>
-                <p class="text-[clamp(0.95rem,8cqw,1.5rem)] font-bold text-right tabular-nums transition-colors duration-300 {periodPnlPositive === true ? SIGN_TEXT.headline.gain : periodPnlPositive === false ? SIGN_TEXT.headline.loss : SIGN_TEXT.headline.neutral}" data-testid="kpi-value">
+                <p class="text-[clamp(0.95rem,8cqw,1.5rem)] font-bold text-right tabular-nums transition-colors duration-300 {signTone(periodPnlAmt, 'headline')}" data-testid="kpi-value">
                     <TweenedValue value={periodPnlAmt} format={(v) => formatCurrencyAmountPlain(v, displayCurrency, {showSign: true})} />
                 </p>
                 {#if pnlDeltaDay != null}
@@ -302,7 +302,7 @@
                          change's. The tooltip says what the share is measured against. -->
                     <div class="flex justify-end">
                         <Tooltip text={$_('dashboard.pnlDeltaDayTooltip')} position="top" testId="kpi-pnl-delta-day-tip">
-                            <p class="text-xs text-right tabular-nums transition-colors duration-300 {pnlDeltaDay >= 0 ? SIGN_TEXT.portfolio.gain : SIGN_TEXT.portfolio.loss}" data-testid="kpi-pnl-delta-day" data-direction={pnlDeltaDayDirection}>
+                            <p class="text-xs text-right tabular-nums transition-colors duration-300 {signTone(pnlDeltaDay, 'portfolio')}" data-testid="kpi-pnl-delta-day" data-direction={pnlDeltaDayDirection}>
                                 <TweenedValue value={pnlDeltaDay} format={fmtMoney} />
                                 {#if pnlDeltaDayPct != null}
                                     <span> (<span data-testid="kpi-pnl-delta-day-pct"><TweenedValue value={pnlDeltaDayPct} format={fmtPctSigned} /></span>)</span>
@@ -335,9 +335,9 @@
                         formatValue={fmtMoney}
                         barPct={pnlBarPct(incomeAmt)}
                         barColor={SIGN_BAR.kpi.gain}
-                        valueColor={SIGN_TEXT.kpi.gain}
+                        valueColor={incomeAmt === 0 ? SIGN_TEXT.kpi.zero : SIGN_TEXT.kpi.gain}
                     />
-                    <KpiMetricBar label={$_('dashboard.feesAndTaxes')} tooltipHtml={feesTooltipHtml} value={feesStr} numericValue={feesAmt} formatValue={fmtMoney} barPct={pnlBarPct(feesAmt)} barColor={SIGN_BAR.kpi.loss} valueColor={SIGN_TEXT.kpi.loss} />
+                    <KpiMetricBar label={$_('dashboard.feesAndTaxes')} tooltipHtml={feesTooltipHtml} value={feesStr} numericValue={feesAmt} formatValue={fmtMoney} barPct={pnlBarPct(feesAmt)} barColor={SIGN_BAR.kpi.loss} valueColor={feesAmt === 0 ? SIGN_TEXT.kpi.zero : SIGN_TEXT.kpi.loss} />
                 </div>
                 <p class="text-[10px] text-lf-muted mt-1 italic">{$_('dashboard.cashFlowAdjustedResult')}</p>
             </div>
@@ -398,7 +398,7 @@
                     <TweenedValue value={navHeroAmt} format={(v) => formatCurrencyAmountPlain(v, displayCurrency, {showSign: false})} />
                 </p>
                 {#if totalPnlAmt != null}
-                    <p class="text-xs text-right tabular-nums transition-colors duration-300 {totalPnlAmt >= 0 ? SIGN_TEXT.portfolio.gain : SIGN_TEXT.portfolio.loss}" data-testid="kpi-total-pnl-delta">
+                    <p class="text-xs text-right tabular-nums transition-colors duration-300 {signTone(totalPnlAmt, 'portfolio')}" data-testid="kpi-total-pnl-delta">
                         <TweenedValue value={totalPnlAmt} format={fmtMoney} />
                         {#if absRoiPct != null}
                             <span> (<TweenedValue value={absRoiPct} format={fmtPctSigned} />)</span>
@@ -452,7 +452,7 @@
                         valueTestId="kpi-net-deposited-value"
                         depositPct={depositBarPct}
                         withdrawPct={withdrawBarPct}
-                        valueColor={netDepositedPositive ? SIGN_TEXT.kpi.gain : SIGN_TEXT.kpi.loss}
+                        valueColor={pnlValueColor(netDepositedAmt)}
                     />
                 </div>
                 <p class="text-[10px] text-lf-muted mt-1 italic">{$_('dashboard.periodScopeNote')}</p>

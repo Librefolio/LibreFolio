@@ -295,6 +295,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/api/dashboardReportFixture.test.ts",
             "src/lib/api/openapiDescriptions.test.ts",
             "src/lib/theme/colorAlpha.test.ts",
+            "src/lib/theme/toneClasses.test.ts",
             "src/lib/theme/chartTheme.test.ts",
             "src/lib/theme/chartTheme.timeline.test.ts",
             "src/lib/theme/themeMode.test.ts",

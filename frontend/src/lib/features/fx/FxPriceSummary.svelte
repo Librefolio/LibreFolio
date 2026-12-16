@@ -12,7 +12,7 @@
     import {_ as t} from '$lib/i18n';
     import {formatPrice} from '$lib/utils/core/formatFixed';
     import {formatPercent} from '$lib/utils/core/formatPercent';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {signTone} from '$lib/theme/toneClasses';
 
     interface Props {
         /** Last exchange rate */
@@ -44,7 +44,7 @@
 
         <!-- Right half: the backend's Δ over the range (X-R59) -->
         {#if deltaPercent !== null}
-            <span class="flex items-center gap-0.5 text-xs font-medium {deltaPercent >= 0 ? SIGN_TEXT.market.gain : SIGN_TEXT.market.loss}" data-testid="fx-price-summary-range-delta">
+            <span class="flex items-center gap-0.5 text-xs font-medium {signTone(deltaPercent, 'market')}" data-testid="fx-price-summary-range-delta">
                 {#if deltaPercent >= 0}<TrendingUp size={12} />{:else}<TrendingDown size={12} />{/if}
                 {formatPercent(deltaPercent)}
             </span>

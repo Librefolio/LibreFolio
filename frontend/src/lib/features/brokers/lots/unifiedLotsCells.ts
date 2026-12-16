@@ -12,7 +12,7 @@ import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercen
 import {translateOr} from '$lib/utils/core/translateOr';
 import {floatDecimalText} from '$lib/utils/core/formatFixed';
 import {formatCompactCurrencyAmountHtml, type CurrencyAmountFormatOptions} from '$lib/utils/currency/currencyFormat';
-import {SIGN_TEXT} from '$lib/theme/toneClasses';
+import {signTone} from '$lib/theme/toneClasses';
 import type {RewardEntry} from './rewardLotGroups';
 import type {DisplayRow, LotSummarySchema} from './unifiedLotsRows';
 import {resolveQbqScale, scaleUnitPrice} from './lotWacPriceChartHelpers';
@@ -209,7 +209,7 @@ export function createLotCells(context: LotCellsContext) {
 
     function signedAmountCell(value: number | null): HtmlCell | string {
         if (value == null) return '—';
-        const classes = value > 0 ? SIGN_TEXT.portfolio.gain : value < 0 ? SIGN_TEXT.portfolio.loss : SIGN_TEXT.portfolio.zero;
+        const classes = signTone(value, 'portfolio');
         return {
             type: 'html',
             html: `<span class="font-medium tabular-nums ${classes}">${compactAmountHtml(value, {showSign: value !== 0})}</span>`,
@@ -218,7 +218,7 @@ export function createLotCells(context: LotCellsContext) {
 
     function signedPercentCell(value: number | null): HtmlCell | string {
         if (value == null) return '—';
-        const classes = value > 0 ? SIGN_TEXT.portfolio.gain : value < 0 ? SIGN_TEXT.portfolio.loss : SIGN_TEXT.portfolio.zero;
+        const classes = signTone(value, 'portfolio');
         return {
             type: 'html',
             html: `<span class="font-medium tabular-nums ${classes}">${escapeHtml(formatPercent(value))}</span>`,

@@ -133,7 +133,7 @@ export function categoryLabel(t: Translate, category: string): string {
 
 /** Backend sends fixed English description strings for "other effect" rows
  *  (never localized) — translate the known ones instead of leaking raw English
- *  into other languages. Same mapping as OtherPeriodEffectsTable.svelte. */
+ *  into other languages. Shared with OtherPeriodEffectsTable.svelte. */
 export function otherEffectDescriptionLabel(t: Translate, description: string, code: string | null): string {
     // The exchange result on foreign cash is told by its code, never by its text (F-AI b).
     if (code === 'fx_on_cash') return translateOr(t, 'dashboard.fxOnCash', description);
