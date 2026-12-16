@@ -18,7 +18,8 @@ Do not duplicate a child's investigation or edit the same files concurrently.
 
 ## Non-negotiable boundaries
 
-1. Read `.github/copilot-instructions.md` before coordinating any work.
+1. Read the project instructions before coordinating any work: `CLAUDE.md` (Copilot: its twin
+   `.github/copilot-instructions.md`).
 2. **Local Git belongs to the coordinator; the remote push belongs to the developer.**
    See «Git authority» below. Never run `git push`, in any form, and never change
    remotes or remote branches.
@@ -39,8 +40,8 @@ remota, quella spetta al dev quando vuole dopo i suoi confronti, il coordinatore
 questo potere per dare i file nei momenti giusti ai worker minimizzando i conflitti e
 permettendogli di lavorare al massimo».
 
-This is the global rule of `.github/copilot-instructions.md` («Git: local yes, remote
-only the developer») applied to coordination. Children still never mutate history.
+This is the global rule of `CLAUDE.md` («Git: local yes, remote only the developer»)
+applied to coordination. Children still never mutate history.
 
 The journal is a separate local repository, `../LibreFolio_developer_journal/librefolio/`, this app's folder of the journal repository (see «Developer Journal & Plan
 Methodology» in `CLAUDE.md`). You commit it too, on `main`, by explicit path, when you verify a delivery: a
@@ -57,28 +58,19 @@ delivery's snapshot covers its plan file there as well as the files in its workt
 right moment, through baseline updates and merges, so that conflicts stay small and
 workers are never blocked.
 
-**Guardrails:**
-
-- **Never push.** The developer pushes when they want, after their own review.
-- **Never destroy work you do not own.** No `reset --hard`, `checkout -- <path>`,
-  `restore`, `clean -fd` or `stash drop` on changes you did not create. A dirty
-  worktree is a child's open work: freeze the child first.
-- **Never rewrite history that already exists on `origin`.** No amend or rebase of
-  pushed commits.
-- **Force-update or delete a branch only if all of its commits are already in the
-  target or preserved elsewhere.**
-- **Before every history operation**, record HEAD and `git status --porcelain`.
-  **After it**, verify HEAD, parents and cleanliness, and report the resulting SHAs in
-  the next handoff.
-- **On a checkout shared with other sessions** (another coordinator working in place,
-  the developer's IDE), stage explicit paths only. Never sweep `git add -A`.
-- **Commit messages** follow Conventional Commits (skill `caveman-commit`).
+**Guardrails:** the list in `CLAUDE.md` («Git», «Guardrails, always») applies to you in full: never push, never
+destroy work you do not own (a dirty worktree is a child's open work: freeze the child first), never rewrite pushed
+history, record HEAD and status before and after every history operation, explicit paths only. Commit messages:
+`.github/git-commit-instructions.md`.
 
 ## Start of a coordination round
 
 Before creating children:
 
-1. Read the current master plan and the source backlog entries.
+1. Read the current master plan and the source backlog entries. Design topics go through a designer session (skill
+   `theme-designer`); mechanical tasks start at once. **A designer's READY that the developer approved is the go for
+   its lanes** (developer decision, 16/12/2026): start them without asking him again, and cite the READY (designer,
+   date, plan path, lot) in each brief.
 2. Run `wiki-search` for each domain with project history.
 3. Verify the target checkout:
    - current branch;
@@ -105,9 +97,9 @@ git worktree list
 lsof -nP -iTCP:<port> -sTCP:LISTEN
 ```
 
-The coordinator also has an explicit lane. Current Release 2 convention reserves
-`6150` + `/tmp/librefolio-r2-main`; children start at `6151+`. The coordinator runs
-only target/integration gates in its own lane, never a child's suite.
+The coordinator also has an explicit lane (port and data dir), recorded in the lane table of the active phase;
+children use the ports after it. The coordinator runs only target/integration gates in its own lane, never a
+child's suite.
 
 For Release 2, use the explicit current target branch (normally `dev_release2`);
 do not silently branch from the repository default.
@@ -120,7 +112,8 @@ Every nested session display name starts with a stable code of one or two capita
 letters followed by ` - `, for example `F - Asset data`, `G - BRIM extraction` or
 `DV - Chart colours`. Before choosing the code, check that it is free everywhere:
 
-- the sessions of every coordinator, active or archived (`list_sessions_and_chats`);
+- the sessions of every coordinator, active or archived (`mcp__ccd_session_mgmt__list_sessions`; Copilot:
+  `list_sessions_and_chats`);
 - the section headings of `Release_2/Phase_1.1-1.2/BACKLOG_POST_1.2.md`;
 - the ID prefixes already used in the backlog and the journal
   (`grep -rE '\b<CODE>-?[0-9]' ../LibreFolio_developer_journal/librefolio`);
@@ -129,19 +122,16 @@ letters followed by ` - `, for example `F - Asset data`, `G - BRIM extraction` o
 
 If one letter is taken, use two (developer decision, 15/10/2026). Record the code in
 the lane table, use it as the prefix of the workstream's IDs (`DV-1`, `DV-2`…) and
-keep it for the workstream's full lifetime. Why: in Release 2 the colour workstream
-`T` collided with the backlog section «T · Matematica finanziaria» and its IDs had to
-be renamed to `TC-x`; a later chart workstream found `V` already taken by «V · E2E
-qualità dati».
+keep it for the workstream's full lifetime (Release 2: `T` and `V` collided with backlog sections).
 
 Recommended session configuration:
 
-- `workspace_type: worktree`;
-- `base_branch`: the exact approved target/dependency branch;
-- `coordinate_with_creator: true`;
-- `notify_on_idle: always` while active;
-- `kickoff.mode: plan`;
-- `kickoff.agent: coordinated-workstream`.
+- Claude Code (`mcp__ccd_session__start_session`): `use_worktree: true`; `source_branch`: the exact approved
+  target/dependency branch (then check HEAD, below); `permission_mode: plan`; `wake_when_done: true`; the `prompt`
+  opens with «Act as agent `coordinated-workstream` (`.github/agents/coordinated-workstream.agent.md`)», since the tool has
+  no agent parameter;
+- Copilot Desktop: `workspace_type: worktree`, `base_branch`, `coordinate_with_creator: true`,
+  `notify_on_idle: always`, `kickoff.mode: plan`, `kickoff.agent: coordinated-workstream`.
 
 The kickoff prompt must be standalone and include:
 
@@ -184,8 +174,8 @@ After creation, read the child's actual HEAD. If it differs from the kickoff bas
 SHA, stop and reconcile before analysis. The child must perform the same comparison and
 report a mismatch instead of continuing.
 
-New worktrees are created from `origin/<target>`, not from the local target. When the
-local target is ahead because the developer has not pushed yet (14/10/2026: all three
+New worktrees are created from `origin/<target>`, not from the local target, even with
+`source_branch` set (30/10 and 16/11/2026). When the local target is ahead because the developer has not pushed yet (14/10/2026: all three
 children started 3 commits behind), bring each child to the baseline right after
 creation. Run `git -C <child> merge --ff-only <baseline-sha>` on its clean worktree,
 verify HEAD, then tell the child to proceed.
@@ -207,56 +197,34 @@ Require:
 9. Proposed journal plan location.
 
 Review the analysis with the developer before authorizing implementation. First
-implementation approval is developer-only:
+implementation approval is the developer's:
 
 - the coordinator may reject or request plan changes freely;
-- the coordinator may approve the pending plan only after explicit developer sign-off;
-- do not select `autopilot` or `autopilot_fleet` for first implementation approval;
-- relay the developer's authorization verbatim to the child.
+- the coordinator may approve the pending plan only after explicit developer sign-off, or when the lot comes from a
+  designer's READY the developer approved (developer decision, 16/12/2026: that approval is the go for its lanes);
+- never start a child with `permission_mode` `auto` or `bypassPermissions` for its first implementation (Copilot:
+  `autopilot`, `autopilot_fleet`);
+- relay to the child the developer's words verbatim, or the READY you apply (designer, date, plan path, lot).
 
 ## Resource and runtime policy
 
-Each worktree command uses its assigned lane:
+Lane rules (the command preamble, one invocation at a time, no `--force`, no installs, `npm ci` only on a confirmed
+missing dependency and with your approval): agent `coordinated-workstream`, «Runtime lane», their one home. You
+enforce them in every brief and grant. Shared Python-environment changes are developer-performed while every lane is
+frozen.
 
-```bash
-PIPENV_CUSTOM_VENV_NAME=LibreFolio-SAUMUTtc \
-  pipenv run python dev.py test \
-  --test-port <PORT> \
-  --data-dir <DATA_DIR> \
-  <CATEGORY> <ACTION>
-```
+### One machine, many sessions: the heavy lock and the load
 
-Rules:
-
-- `PIPENV_CUSTOM_VENV_NAME=LibreFolio-SAUMUTtc` reuses the locked environment.
-- Plain `pipenv run` may create an empty worktree-specific environment.
-- Do not point `PIPENV_PIPFILE` at another checkout.
-- One test invocation at a time inside a lane.
-- Different lanes may run concurrently.
-- The runner owns its backend; an occupied lane fails closed.
-- Never use server `--force` to displace an unknown listener.
-- `test db populate --force --clean` is allowed only inside the child's assigned
-  absolute test data directory when the plan explicitly needs a fresh DB.
-- Stop review servers at handoff and prove the port is free.
-- Run `npm ci` only after a confirmed missing-dependency failure and only from the
-  existing lock. Never run update or audit-fix as a workaround.
-- Coordinated children never run `./dev.py install`, `pipenv install/sync/update`,
-  `npm install/update`, or `npm audit fix`. Shared Python-environment changes are
-  developer-performed while every lane is frozen.
-
-### One machine, many sessions: heavy slots and load
-
-Release 2 runs two coordinators and up to twenty children on one laptop. Lanes keep the
-data apart, not the CPU. On 16/10 the 1-minute load passed 140, and an `all-backend` run
-at load 78 failed five green tests with 30 s `ReadTimeout`s that passed alone.
+Several coordinators and many children share one 15 GB laptop. Lanes keep the data apart, not the CPU or the RAM
+(16/10/2026: load 140, five green tests failed with `ReadTimeout` at load 78 and passed alone).
 
 - **Heavy runs go through one lock.** A heavy run is `all-backend`, a whole category, any E2E block, `front check`,
   Vitest wider than a few files, the gallery. Every heavy run goes through `~/.cache/librefolio-test-tmp/heavy.sh
   <cmd>` (the flock `/tmp/librefolio-heavy.lock`, its own systemd scope with `MemoryMax`, `choom`), never a bare
   `flock`: the machine has 15 GB and the app dies on an OOM. Vitest `--maxWorkers=4`, E2E and gallery `--workers 3`
   at most. When another coordinator shares the machine, agree how its trains and yours alternate on the lock.
-- **Full suites are yours, and rare** (developer decision, 11/11/2026). Children run only the suites of the files
-  they touched. You run `all-backend` / `all-frontend` on the merged result once enough changes have piled up across
+- **Full suites are yours, and rare** (developer decision, 11/11/2026). Children deliver light checkpoints
+  (`coordinated-workstream`, «Your checkpoint is light»). You run `all-backend` / `all-frontend` on the merged result once enough changes have piled up across
   several subsystems since the previous full run: not at every merge. A red found after a merge is fixed then; a
   change that is broad by nature (a column type on every model, a move across the whole backend) earns a full run of
   its own side before its merge. Docs builds do not take the heavy lock.
@@ -278,8 +246,22 @@ at load 78 failed five green tests with 30 s `ReadTimeout`s that passed alone.
     waited behind them). The lane rule is in `coordinated-workstream` («Your checkpoint is light»): single files
     outside the lock, the lock only for one server-backed red-then-green, a spec being debugged, mockup photos, or a
     run you named. When the queue holds lane runs outside those reasons, tell the lanes to stop them.
-  - **The train runs on its own integration branch** (`claude/r15-trainN`, its own worktree, port and data dir), cut
-    from the integration branch and merged into it only when green.
+  - **The train runs on its own integration branch** (`claude/r<release>-trainN`, e.g. `claude/r15-train3`; its own
+    worktree, port and data dir), cut from the integration branch and merged into it only when green.
+  - **What a lot adds to the train** (from the reds of 17/11–25/11/2026, when these were per-lane merge checks):
+
+    | The lot touches… | The train also runs… |
+    |---|---|
+    | `backend/app/schemas/` | `schemas all` |
+    | `backend/app/schemas/portfolio/` | the dashboard E2E of `front-portfolio` (the captured `dashboard-report.json`) |
+    | a plugin (added or moved) | every plugin gate (`gate-plugin-i18n-ownership`, `gate-plugin-layout`) |
+    | a route's signature | the suites of the tests that call the route body directly (grep them) |
+    | an importer of a helper with a consumer registry | the units of the tests that name the helper (grep them) |
+    | the key set of a public response | the units of the tests that assert the neighbouring keys (grep them) |
+    | a page with gallery shots | `dev.py mkdocs gallery --filter '<its section>'` |
+    | `frontend/e2e/` | `npm run check:e2e` |
+    | anything in the frontend | every `*.gate.test.ts` and `src/lib/utils/privacy` (already in the full Vitest) |
+
   - every train and every release coverage passes `--log-dir <run folder>_testlog` to `dev.py test`: a red of a
     parallel pass shows only «worker N failed» in the run log, and its test and assertion are in
     `backend-parallel__worker<N>.log` there (skill `testing-backend`, «Reading a red of the parallel pass»).
@@ -293,12 +275,10 @@ at load 78 failed five green tests with 30 s `ReadTimeout`s that passed alone.
 - **Is a suite alive?** Read the runner's own log and its port, not `ps` alone: the
   runner, its server and its workers are separate processes, and a stopped run can leave
   a worker behind.
-- **Test temp files live in `~/.cache/librefolio-test-tmp/<lane>`, not `/tmp`** (developer decision, 11/11/2026; a full
-  `all-backend` leaves ~3.8 GB of pytest basetemp and filled the 7.8 GB RAM `/tmp` twice). Children run tests with that
-  `TMPDIR` and delete their subfolder at the end; when space runs short you delete the subfolders no process holds open
-  (`lsof +D`), oldest first. Your own full runs use `~/.cache/librefolio-test-tmp/coordinator`.
-- Scripts, logs and slot helpers live in session folders, not `/tmp`: a reboot wipes
-  `/tmp`. Lane data directories in `/tmp` are fine, because the runner recreates them.
+- **Test temp files, scripts and logs live in `~/.cache/librefolio-test-tmp/<lane>/`, not `/tmp`** (developer
+  decisions, 11/11 and 16/12/2026; the rule for children: `coordinated-workstream`, «The machine is shared»). Yours
+  use `~/.cache/librefolio-test-tmp/coordinator`. When space runs short you delete the subfolders no process holds
+  open (`lsof +D`), oldest first. Lane data directories in `/tmp` are fine, because the runner recreates them.
 
 ### Real data
 
@@ -323,7 +303,10 @@ Assign one owner for each shared surface:
 release there is exactly one migration file for all of its schema changes, named after the release
 (for example `005_release_1_3_0_schema.py`, as `004_release_1_2_0_schema.py` was for 1.2). A worker
 that changes the schema edits that file; it never creates a new revision. The file is a shared
-surface: one writer at a time, assigned by the coordinator. Once the release ships, the file is
+surface. When workstreams in parallel need schema changes, each edits it on its own branch, in its
+own block; the coordinator merges the edits into the one file when the branches meet, resolves them
+additively and re-runs the migration test (developer, 24/10/2026). A second revision is never the way
+out. Once the release ships, the file is
 frozen and the next release opens its own. Why: in 1.3 the parallel workstreams created seven
 revisions (005–011), none released, which then had to be squashed by hand into one, with a manual
 procedure for the few databases already migrated.
@@ -360,8 +343,8 @@ Children never create commits. The coordinator does, and the developer pushes.
 
 ## Baseline update protocol
 
-For unfinished work, update the child baseline; do not merge unfinished child code into
-the target.
+Unfinished work stays on the child's branch: update its baseline. A finished lot enters the next train (above),
+even while the lane goes on.
 
 Pick the moment: update a child when the target holds something it needs, or before
 conflicts grow, never in the middle of a child's step.
@@ -381,60 +364,28 @@ Sequence:
    - coordinator creates the merge commit.
 5. Child continues implementation from the updated baseline.
 
-The direction reverses only when the workstream is complete:
+The two directions:
 
 ```text
-target -> child while developing
-child  -> target after final validation (coordinator merge; developer pushes)
+target -> child                    while developing (baseline update)
+child  -> train -> target          one finished lot at a time, when the train is green (developer pushes)
 ```
 
 ## When `git merge` dies with «stash failed»
 
-On a shared checkout, `git merge` can die before it starts with `fatal: stash failed`.
-Since Git 2.53, a merge that is not a fast-forward first runs `git stash create`. That
-command must take `index.lock`, and an IDE, a file watcher or another Git command on the
-same checkout may be holding it. Nothing has been written yet: there is no `MERGE_HEAD`,
-no conflict and nothing to abort. Background: devWiki
-`problems/git-merge-stash-failed-on-locked-index`.
+On a shared checkout, `git merge` can die before it starts with `fatal: stash failed`: since Git 2.53 a
+non-fast-forward merge first runs `git stash create`, which needs `index.lock`, and an IDE, a watcher or another Git
+command may hold it. Nothing has been written yet.
 
-**The developer may be working in that checkout.** A lock held by their IDE, a refresh
-or a Git command of their own means they are active there: retry within the rules below.
-Ask them only to pause a live holder or to remove a stale lock. When the developer is
-away, as in an overnight train, record what happened in the journal and report it when
-they return.
+1. Classify without writing: no `MERGE_HEAD`, HEAD unchanged, `git status --porcelain` unchanged. If `MERGE_HEAD`
+   exists, it is a real merge stop: follow the conflicted merge path.
+2. Retry the identical command up to 5 times, 3 s apart, checking step 1 before each; read-only Git meanwhile with
+   `GIT_OPTIONAL_LOCKS=0`.
+3. Still blocked: ask the developer to pause the holder (`lsof` on the lock) or, for a stale lock, to remove it. Never
+   delete `index.lock` yourself, never `--force`, `reset` or `stash`.
+4. Afterwards verify parents and tree, and add a `Fuori pista` note in the journal.
 
-How to resolve it:
-
-1. Classify the stop without writing anything. All three must hold:
-   - `git -C <checkout> rev-parse --git-path MERGE_HEAD` points to a file that does not
-     exist;
-   - HEAD is still the SHA recorded before the merge;
-   - `git status --porcelain` shows the same set as before.
-
-   If `MERGE_HEAD` exists, this is a real merge stop: follow the conflicted merge path.
-2. Find who holds the lock:
-   - `lsof -- "$(git -C <checkout> rev-parse --git-path index.lock)"`;
-   - `ps -axo pid,comm | grep -i -E 'git|pycharm|fsnotifier|fsmonitor'`.
-
-   The usual holders are the IDE's VCS refresh, the app's fsmonitor daemon, or a Git
-   command of another agent on the same checkout.
-3. Keep your own commands off the lock. Run read-only Git commands with
-   `GIT_OPTIONAL_LOCKS=0`, so that `git status` does not refresh the index, and never
-   run them while the merge is running.
-4. Retry the identical merge command up to 5 times, 3 s apart. Before each retry, check
-   step 1 again. Stop if `MERGE_HEAD` appears or HEAD moves.
-5. If the merge still does not start:
-   - **the holder is alive**: ask the developer to pause it, for example by closing the
-     IDE project or stopping its VCS refresh, then retry;
-   - **`index.lock` exists but no process holds it**: the lock is stale, left by a Git
-     process that crashed. Only the developer removes it, after confirming that no Git
-     process is running;
-   - **as a last resort**, the developer can run the merge in a clean clone that no IDE
-     or watcher reads.
-6. Never use `--force`, `git reset`, `git stash` or `git stash drop`, and never delete
-   `index.lock` yourself.
-7. After the merge, verify its parents and its tree against the merge simulation, and
-   add a `Fuori pista` note in the journal.
+Details and the incident: devWiki `problems/git-merge-stash-failed-on-locked-index`.
 
 ## Dependent workstreams
 
@@ -452,12 +403,8 @@ delivery.
 
 ## Progress and journal discipline
 
-For every completed plan step, require the child to update its plan immediately:
-
-- mark the step complete with date;
-- add `Note implementazione`;
-- add `Fuori pista` for detours, failed commands, environment issues, or discovered
-  risks.
+Require every child to update its plan after every completed step (`CLAUDE.md`, «Plan Execution — Progress
+Tracking Rule»), with the exact command and evidence.
 
 Coordinator-owned records are updated only by the coordinator. Child plans contain
 implementation truth; the master plan contains cross-workstream state.
@@ -499,8 +446,8 @@ Message a child when:
 Require each handoff to say `FROZEN` when no further edits or commands are allowed.
 
 If a child is blocked in plan mode, do not queue normal messages behind it. Reject or
-request revisions directly when needed. Approve only after explicit developer sign-off,
-using `interactive` continuation for the first implementation authorization.
+request revisions directly when needed. Approve only after explicit developer sign-off or
+an approved designer READY (above).
 
 ## Idle, done, integrated, archived
 

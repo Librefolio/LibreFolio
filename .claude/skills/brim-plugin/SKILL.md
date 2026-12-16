@@ -7,7 +7,7 @@ description: "Use this skill when creating, extending, or reviewing a BRIM broke
 
 > High-level guide to what a **Broker Report Import Manager (BRIM)** plugin must do
 > and the spirit it must follow. For exact, up-to-date technical details, read the
-> developer guide (see [Where to find the technical details](#where-to-find-the-technical-details)).
+> developer guide (see [Where to find the technical details](#-where-to-find-the-technical-details)).
 
 ## 🎯 What a BRIM plugin is
 
@@ -45,7 +45,7 @@ converter.
    investment's gain counts in the P&L, a deposit would be new capital. Describe it `Tax refund`, put it on the
    trade's asset when it refunds a trade's tax, and list the rows in one `info` notice. Only for what is imported
    from now on: never migrate rows already saved. **A fee given back is INTEREST too**, described `Fee refund`
-   (IP-8, 15/12/2026), but only when the file **declares** it a refund (its type, or a description such as «refund»,
+   (15/12/2026), but only when the file **declares** it a refund (its type, or a description such as «refund»,
    «återbetalning»); a fee or a tax of money in without that sign may be a reversal and follows the next rule.
    **A sign the type and the charges do not explain is never turned round** (the developer, 15/12/2026, question 8): a sale
    or a dividend of money out, a buy or a fee of money in, a sale whose loss the fee on the row cannot explain. The row is
@@ -57,12 +57,12 @@ converter.
    unit**, never the total — the engine multiplies it by `quantity`. If the source reports a
    total countervalue, divide by quantity first, and round that quotient with
    `round_computed_value(value, Transaction, "cost_basis_override")` (`backend/app/db/precision.py`):
-   a figure you compute is rounded explicitly, never one you read (C-97, decision D6). Set
+   a figure you compute is rounded explicitly, never one you read. Set
    `cost_basis_currency` alongside it.
    Limits: any value keeps 15 significant digits, with every decimal place within them (no
    decimal-place limit). A plugin never rounds a number it reads: the parse
    (`services/brim/parsing.py`) rounds, for every plugin, what has more than 15 significant digits to the 15th (half to even)
-   and adds one `values_rounded` warning (the developer, 15/12/2026, replaces decision D2). Beyond the digits before the
+   and adds one `values_rounded` warning (the developer, 15/12/2026). Beyond the digits before the
    decimal point the batch still refuses the row at **Save All** with the maximum.
 8. **Fake asset IDs.** Emit high positive placeholder asset IDs — start at
    `FAKE_ASSET_ID_BASE` (`2**31 - 1`, in `backend/app/schemas/brim.py`) and count down, one
@@ -105,7 +105,7 @@ converter.
       that carries `context.report_issue = True`. The wizard then shows the link «open an issue
       on GitHub» under the warning, on every instance, self-hosted or hosted: the users become
       the canaries of a broker whose export changes. Example: Danske Bank's `excluded_status`.
-      **Use the shared helper** `_brim_io.RowSkips` (W-B86): `skips = io.RowSkips(header_row)`,
+      **Use the shared helper** `_brim_io.RowSkips`: `skips = io.RowSkips(header_row)`,
       `skips.unknown(line, row, reason)` for a type or status the plugin does not recognise (or does
       not import yet), `skips.unreadable(line, row, reason)` for a date, amount or required field it
       cannot read (a `csv.DictReader` row works too: `skips.set_headers(reader.fieldnames)` first),
@@ -157,7 +157,7 @@ converter.
       beta means removing `is_beta` in the same change that removes the 🧪 label (a test compares the two). A plugin
       that is not beta yet is listed in `ROW_SKIPS_PENDING` of `test_brim_row_skips.py` only until it adopts
       `RowSkips`.
-11. **Every item is only itself; a charge names its one certain parent** (project 66, release 1.4). Details:
+11. **Every item is only itself; a charge names its one certain parent** (release 1.4). Details:
     developer guide, BRIM Architecture, `parse_contract.md#linked-charges` «Charges and their parent».
     - The trade carries its own amount; each fee or tax is a row of its own. Never emit a total that includes the
       charges as the trade's amount. Split a total only where the file proves it (a commission column, quantity ×
@@ -176,16 +176,19 @@ converter.
     - **The link follows the row**: linking never changes an amount. Change how an amount is read only with a real
       statement in hand.
 
-## ⚙️ Settings (prepared, not used yet)
+## ⚙️ Settings
 
 The plugin settings of the foundation (`services/plugin_settings/`) have a family `brim`, with the same rules as the price
-sources: personal and instance-wide values, and secrets encrypted with the instance key. **No real plugin declares a field
-today** (W-BS): a plugin that does not declare `settings_fields` is untouched. The day one needs a value (a date format, a
-key), declare `settings_fields` on the class, as the asset and FX plugins do (skill `asset-plugin`); the card appears in the
-Plugins tab by itself and a secret never comes back in clear. Read `self.settings.get("key")` and `self.settings.secret("key")`
+sources: personal and instance-wide values, and secrets encrypted with the instance key. The one real field today is
+`date_order` of the generic CSV plugin (how a date such as 03/04/2025 is read); a plugin that does not declare
+`settings_fields` is untouched. The day one needs a value (a date format, a key), declare `settings_fields` on the class
+(`mkdocs_src/docs/developer/backend/brim/architecture/settings.md`); the card appears in the Plugins tab by itself and a
+secret never comes back in clear. Read `self.settings.get("key")` and `self.settings.secret("key")`
 **inside `parse`**, never in `__init__`: the parse runs in a worker process that re-creates the plugin, and the values are
 bound to it just before it parses. **Only the parse delivers settings**: detection, report sets and the gap fix create the plugin
 without values (defaults, no secret), so nothing they use may depend on a setting. Never log a secret nor put one in a notice.
+
+Rules every plugin family shares (folder, imports, registry, labels, settings, financial math, versions): `.claude/rules/backend-plugins.md`.
 
 ## 🛠️ Rough shape of the work
 

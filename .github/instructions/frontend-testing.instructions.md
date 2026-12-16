@@ -8,9 +8,11 @@ applyTo: "frontend/e2e/**,frontend/src/**/*.test.ts"
 
 ```text
 frontend/e2e/
-├── fixtures/               # Shared helpers
-│   ├── auth-helpers.ts     # login(), logout(), setLanguage(), navigateTo()
-│   ├── db-helpers.ts       # resetDatabase(), populateDatabase()
+├── fixtures/               # Shared helpers (the main ones)
+│   ├── playwright.ts       # the barrel: test, expect and the auto fixtures — import from here
+│   ├── auth-helpers.ts     # login(), loginWithForm(), logout(), setLanguage(), navigateTo()
+│   ├── db-cleanup.ts       # snapshotTransactionIds(), deleteTransactionsCreatedSince()
+│   ├── unique.ts           # uniqueSuffix(), uniqueToken()
 │   ├── test-users.ts       # TEST_USER, TEST_ADMIN, TEST_USER_2, ALICE/BOB/CAROL/DAVE/EVE
 │   └── i18n-data.ts        # Expected translation data
 ├── auth.spec.ts
@@ -47,11 +49,15 @@ frontend/e2e/
 
 ```bash
 # By domain
-./dev.py test front-utility all       # auth, settings, files
-./dev.py test front-broker all        # brokers, sharing, multi-user
-./dev.py test front-fx all            # FX tests
-./dev.py test front-asset all         # Asset tests
-./dev.py test front-transaction all   # All transaction tests
+./dev.py test front-utility all         # auth, settings, files, select, image-crop
+./dev.py test front-user all            # multi-user isolation, broker sharing, account deletion
+./dev.py test front-broker all          # broker list, CRUD, detail page
+./dev.py test front-fx all              # unit (Vitest) + E2E fx
+./dev.py test front-asset all           # list, detail, modal, classification
+./dev.py test front-transaction all     # all transaction E2E tests
+./dev.py test front-portfolio all       # dashboard banners, broker icons, asset and FX detail
+./dev.py test front-ai-export all       # AI Export unit + E2E
+./dev.py test front-designer-lab all    # the debug-only colour lab
 
 # Individual transaction spec files
 ./dev.py test front-transaction transactions-modals   # CRUD flow
@@ -59,12 +65,12 @@ frontend/e2e/
 ./dev.py test front-transaction tx-broker-access      # Broker access visibility
 ./dev.py test front-transaction tx-paired-edit        # Paired edit/clone
 ./dev.py test front-transaction tx-tooltips           # Tooltip rendering
-```bash
+
 # All frontend at once
 ./dev.py test all-frontend
 
-# Isolated worktree lane (global options stay before the category)
-./dev.py test --test-port 6152 --data-dir /tmp/librefolio-r2-c front-asset all
+# Isolated worktree lane (global options stay before the category; rules: skill devpy-server)
+./dev.py test --test-port 6152 --data-dir /tmp/librefolio-<lane> front-asset all
 
 # Options: --ui (Playwright UI), --headed (visible browser), --debug (debug mode)
 ./dev.py test front-transaction tx-broker-access --headed
@@ -138,7 +144,7 @@ for the privilege.
 **The infrastructure, already wired:**
 
 - `frontend/vitest.config.ts` — `svelte()` + `svelteTesting()` plugins. The default
-  environment stays `node` so the ~650 existing unit tests do not pay for jsdom.
+  environment stays `node` so the unit tests do not pay for jsdom.
 - `frontend/src/__tests__/component.ts` — the shared harness. Exports `render`,
   `screen`, `fireEvent`, `within`, `waitFor`, `cleanup` and `setupI18n()`; imports
   the jest-dom matchers and stubs `scrollIntoView` (jsdom has no layout engine).
@@ -401,7 +407,7 @@ creating the event it deletes — which is the shape a fix should usually take.
     `E2E_FORCE_PARALLEL` is obsolete — it set `fullyParallel`, which no longer
     needs setting, and Playwright offers no config override for a describe-level
     `mode`. Re-testing an exception is a source edit: comment the declaration
-    out, run the category at four workers, then delete it with the run as
+    out, run the category at `--workers 3`, then delete it with the run as
     evidence or restore it with the reason updated.
 
 !!! danger "Anything that resets shared state must check the worker count"
@@ -412,28 +418,25 @@ creating the event it deletes — which is the shape a fix should usually take.
     reason (`e2e/fixtures/playwright.ts`). Any new cleanup must do the same, or
     be scoped to ids the test itself created.
 
-Measured through the runner at `--workers 4`: `front-transaction` 16,7 min → 5,6
-min, `front-fx` 3,2 → 1,4, `front-asset` → 2,3. Every red exposed along the way
-was a defect in a spec or in the product — none was a genuine write conflict.
+When the default flipped, every red exposed along the way was a defect in a spec
+or in the product — none was a genuine write conflict.
 
 > When a spec fails and the cause is not obvious, use the **`test-triage`** skill.
 > First hypothesis is always *"was it the shape of the response?"*. **`flaky` is
 > not a verdict.**
 
-## How to Add New Transaction Tests
+## How to Add a New Spec
 
-1. **Create** `frontend/e2e/transactions/tx-{concern}.spec.ts`
-2. **Register** in `scripts/test_runner/_frontend_transaction.py`:
-   - Add runner function (`front_tx_{concern}`)
-   - Add to `front_transaction_all()` tests list
-   - Add to `populate_registry()` with `add_test()`
-3. **Run**: `./dev.py test front-transaction tx-{concern}`
+A new spec file gets its `add_test(...)` in its `scripts/test_runner/_frontend_{area}.py`, then
+`./dev.py test check-orphans`; the category's `all` is built from the registry, never edited by hand. The procedure
+has one home: agent `test-author`, «Where a test goes».
 
 ## Playwright Config
 
 - 2 projects: `desktop` (1280×720) + `mobile` (iPhone 14 Pro Max viewport)
 - Both use Chromium (WebKit has stability issues on Linux)
-- Workers: 1 (sequential — shared DB state)
+- Workers: 1 by default; `--workers N` raises it for one run through `E2E_WORKERS`, 3 at most on the shared
+  machine (skill `testing-frontend`, «Shared machine»)
 - Web Server is owned by the test runner and started without `--force` on the lane's
   `TEST_PORT` and `LIBREFOLIO_TEST_DATA_DIR`
 
@@ -444,51 +447,6 @@ An occupied lane fails closed instead of reusing or terminating its listener.
 
 ## Test Runner Architecture (`scripts/test_runner/`)
 
-All tests are orchestrated by a modular Python test runner, invoked via `./dev.py test`.
-
-```text
-scripts/test_runner/
-├── _registry.py              # TEST_REGISTRY — single source of truth for all tests
-├── _cli.py                   # Argument parsing, dispatch, main entry point
-├── _common.py                # Shared: run_command, _run_test_suite, make_category, add_test
-├── _suites.py                # run_all_tests, run_all_backend/frontend_tests
-├── _coverage.py              # Coverage finalization and reporting
-├── _frontend_common.py       # _ensure_frontend_build, _ensure_db_populated, _run_playwright
-├── _frontend_transaction.py  # Transaction E2E runners + registry population
-├── _frontend_broker.py       # Broker E2E runners
-├── _frontend_fx.py           # FX E2E runners
-├── _frontend_asset.py        # Asset E2E runners
-├── _frontend_utility.py      # Auth, settings, files E2E runners
-├── _frontend_user.py         # User-related E2E runners
-├── _frontend_designer_lab.py # Designer Lab unit + E2E runners
-├── _backend_api.py           # Backend API test runners (pytest)
-├── _backend_db.py            # DB populate, create-clean
-└── ...                       # Other backend categories
-```
-
-### How it works
-
-1. Each `_frontend_*.py` / `_backend_*.py` module exports a `populate_registry(registry)` function
-2. `_registry.py` calls all `populate_registry()` functions to build `TEST_REGISTRY`
-3. `_cli.py` generates argparse subcommands from `TEST_REGISTRY` dynamically
-4. `./dev.py test <category> <action>` dispatches to the registered function
-
-### Adding a new frontend test
-
-1. Create `frontend/e2e/transactions/tx-{concern}.spec.ts`
-2. In `scripts/test_runner/_frontend_transaction.py`:
-   - Add runner function: `def front_tx_{concern}(...)`
-   - Add to `front_transaction_all()` tests list
-   - Add to `populate_registry()` with `add_test(cat, "tx-{concern}", ...)`
-3. Run: `./dev.py test front-transaction tx-{concern}`
-
-### Key functions
-
-| Function | Module | Purpose |
-|----------|--------|---------|
-| `_run_playwright(spec_file, ...)` | `_frontend_common.py` | Runs a Playwright spec file |
-| `_ensure_db_populated()` | `_frontend_common.py` | Calls `db populate --force` before tests |
-| `_ensure_test_users()` | `_frontend_common.py` | Creates 8 E2E test users |
-| `_ensure_frontend_build()` | `_frontend_common.py` | Builds frontend if stale |
-| `add_test(cat, action, func, ...)` | `_common.py` | Registers a test in the category dict |
-| `_run_test_suite(tests, ...)` | `_common.py` | Runs a list of tests with summary |
+`./dev.py test` runs a modular runner, `scripts/test_runner/`, described module by module in the developer guide
+(`mkdocs_src/docs/developer/test-walkthrough/runner_architecture/`). Its catalogue is the single source of truth: what
+is not registered does not run, and `./dev.py test check-orphans` lists it.
