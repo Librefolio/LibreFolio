@@ -37,7 +37,7 @@ from backend.app.services.financial_math.splits import is_valid_split_ratio, loa
 from backend.app.services.fx.conversion import unit_rate_steps
 from backend.app.utils.datetime_utils import day_before, latest_range_end
 from backend.app.utils.runtime.cache import get_ttl_cache
-from backend.app.utils.sql_chunks import OR_TERMS_PER_QUERY
+from backend.app.utils.sql_chunks import chunks
 
 logger = structlog.get_logger(__name__)
 
@@ -652,8 +652,8 @@ class PortfolioCalculationEngine:
         columns = [PriceHistory.asset_id, PriceHistory.date, PriceHistory.close, PriceHistory.currency]
         if include_candles:
             columns += [PriceHistory.open, PriceHistory.high, PriceHistory.low]
-        for start in range(0, len(conditions), OR_TERMS_PER_QUERY):
-            stmt = select(*columns).where(or_(*conditions[start : start + OR_TERMS_PER_QUERY])).order_by(PriceHistory.asset_id, PriceHistory.date)
+        for chunk in chunks(conditions):
+            stmt = select(*columns).where(or_(*chunk)).order_by(PriceHistory.asset_id, PriceHistory.date)
             for row in (await self.db.execute(stmt)).all():
                 price_map.setdefault(row.asset_id, []).append((row.date, row.close, row.currency))
                 if include_candles:
