@@ -7,7 +7,9 @@
 import type {CellContent, ColumnDef} from '$lib/components/table/types';
 import {autoCostCellState} from '$lib/features/transactions/bulk/costCellState';
 import {totalFromPerUnit} from '$lib/features/transactions/form/txTradeAmount';
-import {getEventTypeEmoji, getTypeRule} from '$lib/features/transactions/transactionTypeStore';
+import {renderFromToHtml} from '$lib/features/transactions/fromToCellHtml';
+import {transactionTypeCellHtml} from '$lib/features/transactions/transactionTypeCell';
+import {getEventTypeEmoji, getTransactionTypeIconUrl, getTypeRule} from '$lib/features/transactions/transactionTypeStore';
 import {applySign} from '$lib/features/transactions/txPayloadHelpers';
 import {txStoreGet} from '$lib/features/transactions/txStore.svelte';
 import type {createValidateScheduler} from '$lib/features/transactions/useValidateScheduler.svelte';
@@ -52,26 +54,14 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
     // The editor's `$t`, read from the context at each call: the labels follow the language.
     const $t: BulkColumnsContext['t'] = (key, options) => ctx.t(key, options);
 
-    /** Render a Da:/A: dual-line cell for paired rows.
-     *  Uses ch-based min-width so the shorter label (e.g. "A:") is padded
-     *  to match the longer one (e.g. "From:"), keeping content aligned. */
+    /** The Da:/A: cell of a paired row, as the import wizard draws it. */
     function renderDualHtml(fromText: string, toText: string): string {
-        const fromLabel = $t('common.from');
-        const toLabel = $t('common.to');
-        // Pad to the longer label + colon + 1ch spacing
-        const maxCh = Math.max(fromLabel.length, toLabel.length) + 2;
-        const labelCls = `inline-block text-lf-muted font-medium`;
-        const labelStyle = `min-width:${maxCh}ch`;
-        return `<div class="flex flex-col gap-0.5 text-xs leading-tight min-h-[2.5rem] justify-center"><span><span class="${labelCls}" style="${labelStyle}">${fromLabel}:</span> ${fromText}</span><hr class="border-lf-subtle my-0.5"/><span><span class="${labelCls}" style="${labelStyle}">${toLabel}:</span> ${toText}</span></div>`;
+        return renderFromToHtml(fromText, toText, {from: $t('common.from'), to: $t('common.to')});
     }
 
     /** Readonly type badge with icon. */
     function renderTypeHtml(type: string): string {
-        const label = $t(`transactions.types.${type}`) || type;
-        const slug = type.toLowerCase().replace(/_/g, '-');
-        const isPair = getTypeRule(type).requiresPair;
-        const arrow = isPair ? '<span class="shrink-0">↔</span>' : '';
-        return `<span class="inline-flex items-center gap-1.5 text-xs leading-snug" style="white-space:normal"><img src="/icons/transactions/${slug}.png" alt="" style="width:1.75rem;height:1.75rem" class="object-contain shrink-0" data-hide-on-error="display"/>${arrow}<span>${label}</span></span>`;
+        return transactionTypeCellHtml(type, $t, {iconSize: '1.75rem', wrap: true});
     }
 
     /**
@@ -235,8 +225,7 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
                         // 66 C22d: the type the split gives this half (`postSplitType`, the one computation), or the
                         // user's own; its charges chip under it, as on any parent.
                         const targetType = postSplitType(row, ctx.pendingSplits);
-                        const origSlug = origType.toLowerCase().replace(/_/g, '-');
-                        const transition = `<span class="inline-flex items-center gap-1 text-[11px]"><img src="/icons/transactions/${origSlug}.png" alt="" style="width:1.5rem;height:1.5rem" class="object-contain shrink-0" data-hide-on-error="display"/> <span class="text-lf-muted">→</span> ${renderTypeHtml(targetType)}</span>`;
+                        const transition = `<span class="inline-flex items-center gap-1 text-[11px]"><img src="${getTransactionTypeIconUrl(origType)}" alt="" style="width:1.5rem;height:1.5rem" class="object-contain shrink-0" data-hide-on-error="display"/> <span class="text-lf-muted">→</span> ${renderTypeHtml(targetType)}</span>`;
                         return typeCell(transition, row);
                     }
                     return {type: 'html', html: `<span class="text-[11px]">${renderTypeHtml(row.fields.type)} → <span class="text-purple-600 dark:text-purple-400">✂️ ADJUSTMENT</span></span>`};
@@ -301,7 +290,7 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
                 // Reconstruct display sign: form stores abs, column shows actual sign
                 let displayCash = row.fields.cash;
                 if (displayCash && rule.cashSign === 'negative') {
-                    displayCash = {code: displayCash.code, amount: String(-Math.abs(Number(displayCash.amount)))};
+                    displayCash = {code: displayCash.code, amount: applySign(displayCash.amount, 'negative')};
                 }
                 // Paired row → show Da:/A: dual cash lines
                 const pOp = getPartnerOp(row.tempId);

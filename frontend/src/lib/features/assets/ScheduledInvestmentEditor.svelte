@@ -1261,7 +1261,7 @@
                                     />
                                     {#if refusedEventValues[evt.id]}
                                         <p id="schedule-event-value-significant-error-{idx}" class="mt-0.5 text-[10px] text-lf-danger" data-testid="schedule-event-value-significant-error-{idx}">
-                                            {$t('assets.schedule.eventValueSignificantDigits', {values: {max: REAL_SIGNIFICANT_DIGITS}})}
+                                            {$t('transactions.errors.significantDigitsExceeded', {values: {max: REAL_SIGNIFICANT_DIGITS}})}
                                         </p>
                                     {/if}
                                 </td>

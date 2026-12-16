@@ -43,7 +43,7 @@
         handleColumnResize: (sourceIdx: number, columnId: string, width: number) => void;
         handleSelectionChange: (brokerId: number, selectedIds: string[]) => void;
         isSetAnalysed: (set: ReportSetGroup) => boolean;
-        openPreview: (fileId: string, callerZIndex?: number, highlightRows?: number[]) => Promise<void>;
+        openPreview: (fileId: string) => Promise<void>;
         readFileAlone: (fileId: string, code: string) => void;
         readSetAs: (set: ReportSetGroup, code: string | null) => void;
         removeFileFromSet: (fileId: string) => void;
