@@ -9,6 +9,7 @@ import {isFakeAssetId} from '$lib/features/transactions/import/isFakeAssetId';
 import {cashOf} from '$lib/features/transactions/import/cashOf';
 import {renderFromToHtml} from '$lib/features/transactions/fromToCellHtml';
 import ImportPairCashCell from '$lib/features/transactions/import/ImportPairCashCell.svelte';
+import {parsedPairRate} from '$lib/features/transactions/import/pairCellHtml';
 import {transactionTypeCellHtml} from '$lib/features/transactions/transactionTypeCell';
 import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
 import {getTransactionTypeIconUrl, TX_TYPES} from '$lib/features/transactions/transactionTypeStore';
@@ -437,7 +438,10 @@ export function buildReviewColumns(t: Translate, ctx: ReviewColumnsContext): Col
                     const to = partner ? cashOf(partner.tx) : null;
                     if (to) {
                         const linesHtml = renderFromToHtml(formatCompactCurrencyAmountHtml(String(c.amount), c.code, {showSign: true}), formatCompactCurrencyAmountHtml(String(to.amount), to.code, {showSign: true}), {from: t('common.from'), to: t('common.to')});
-                        const props = {linesHtml, from: {code: c.code, amount: Number(c.amount)}, to: {code: to.code, amount: Number(to.amount)}, date: String(mt.tx.date), rates: ctx.fxRates};
+                        // The rate is the parse's (DF-8h-8): the backend computed it for this pair, From the paying leg.
+                        const pairRates = ctx.parseResults.find((r) => r.fileId === mt.sourceFileId)?.response?.pair_rates;
+                        const rate = parsedPairRate(pairRates, (mt.tx as {link_uuid?: string | null}).link_uuid, c.code, to.code);
+                        const props = {linesHtml, from: {code: c.code, amount: String(c.amount)}, to: {code: to.code, amount: String(to.amount)}, rate, date: String(mt.tx.date).slice(0, 10), rates: ctx.fxRates};
                         return {type: 'custom', component: ImportPairCashCell, props};
                     }
                     return {type: 'html', html: formatCompactCurrencyAmountHtml(String(c.amount), c.code, {showSign: true})};

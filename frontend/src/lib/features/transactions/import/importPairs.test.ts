@@ -21,9 +21,9 @@
  * pairCellHtml
  *   renderFromToHtml       the editor's `renderDualHtml`: "<from>:" then the From value, a rule, "<to>:"
  *                          then the To value; both labels `min-width:<longer label + 2>ch`.
- *   renderImpliedRateHtml  a span `import-tx-pair-rate`: base → quote @ rate.toFixed(4), base the From
- *                          currency, rate |to| / |from| as `computeFxConversionInfo`; '' for one
- *                          currency or a zero amount.
+ *   parsedPairRate         the rate the parse computed for a pair (`pair_rates`, DF-8h-8), found by its
+ *                          `link_uuid`: only when its currencies are the cell's From and To, never inverted;
+ *                          null otherwise. The chip is `FxImpliedRateBadge` (H2-4).
  *
  * The rows are plain objects of the `MergedTx` shape, modelled on the English sample's parse (merged
  * indices as the E2E run reads them): three INTEREST (0–2), the conversion without an Order Id
@@ -34,10 +34,10 @@
  */
 import {describe, expect, it} from 'vitest';
 import type {TransactionCreateItem} from '$lib/types';
-import {computeFxConversionInfo} from '$lib/features/fx/fxConversionHelper';
 import type {MergedTx} from './importTypes';
 import {completePairsOnly, freshLinkFor, linkedPairs, pairKey, setPairSelected} from './importPairs';
 import {renderFromToHtml} from '../fromToCellHtml';
+import {parsedPairRate, type ParsedPairRate} from './pairCellHtml';
 
 // ---------------------------------------------------------------------------
 // Rows
@@ -424,5 +424,35 @@ describe('renderFromToHtml', () => {
             expect(label, `the label ${text} is drawn`).toBeDefined();
             expect(label?.getAttribute('style') ?? '', `${text} min-width`).toMatch(new RegExp(`min-width:\\s*${ch}ch`));
         }
+    });
+});
+
+/** The parse's `pair_rates` of the English sample: one entry per conversion, From the paying leg (DF-8h-8). */
+const PAIR_RATES: ParsedPairRate[] = [
+    {link_uuid: 'link-no-order', from_currency: 'USD', to_currency: 'EUR', implied_rate: '0.855392156862745'},
+    {link_uuid: 'link-apple', from_currency: 'EUR', to_currency: 'USD', implied_rate: '1.17021138464735'},
+];
+
+describe('parsedPairRate', () => {
+    it('is the rate the parse computed for the pair, every digit, From the paying leg', () => {
+        expect(parsedPairRate(PAIR_RATES, 'link-no-order', 'USD', 'EUR')).toEqual({impliedRate: '0.855392156862745', base: 'USD', quote: 'EUR'});
+        expect(parsedPairRate(PAIR_RATES, 'link-apple', 'EUR', 'USD')).toEqual({impliedRate: '1.17021138464735', base: 'EUR', quote: 'USD'});
+    });
+
+    it('is null when the cell reads the pair the other way: a rate is never shown inverted', () => {
+        expect(parsedPairRate(PAIR_RATES, 'link-no-order', 'EUR', 'USD')).toBeNull();
+    });
+
+    it.each([
+        ['no link', null],
+        ['an empty link', ''],
+        ['a link the parse has no rate for', 'link-unknown'],
+    ])('is null for %s', (_label, link) => {
+        expect(parsedPairRate(PAIR_RATES, link, 'USD', 'EUR')).toBeNull();
+    });
+
+    it('is null without pair_rates (a parse that failed, an older answer)', () => {
+        expect(parsedPairRate(undefined, 'link-no-order', 'USD', 'EUR')).toBeNull();
+        expect(parsedPairRate([], 'link-no-order', 'USD', 'EUR')).toBeNull();
     });
 });

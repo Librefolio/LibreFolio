@@ -69,6 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Import wizard: the notices and fix-flagged rows of Crédit Agricole files name the security, and they, with the titles, columns and comments of the evidence tables the importers build, are shown in your language; amounts in them are hidden under privacy. A stored notice that lacks a detail shows the importer's own sentence instead of an unfinished template.
 - Import wizard: for Crédit Agricole files imported without the account export, a row and its cash leg are ticked together, and operations on days already imported with the account are listed as already in LibreFolio and not offered again.
 - Import wizard: the review and duplicate tables show quantities and amounts in the compact form (the whole value is copied); the compare window and the gap-fix details show every digit.
+- **Import preview**: the implied rate of a currency conversion has the same tooltip as in the transaction form and the bulk editor: the day's market rate, asked when the tooltip opens, and the spread against it.
 
 #### 🧾 Transactions and linked charges
 
@@ -151,6 +152,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Exchange-rate pair page**: opening another pair shows its own providers, the «All» history and the saved view, and closes the data editor, or the open rates editor of the pair before.
 - Deleting several exchange-rate pairs at once: when one of them failed, the list could drop the wrong pair until the next reload; it now drops exactly the ones that were deleted.
 - The FX conversion tooltip shows «—» instead of a 0 % spread when no market rate is available.
+- **The implied rate of a currency conversion keeps every digit.** In the transaction form and the bulk editor it is computed exactly from the two amounts (a rate of 0.0000412 no longer reads 0.0000), and the import preview shows the rate the import itself computed.
 
 #### 🧮 Lots analysis
 
