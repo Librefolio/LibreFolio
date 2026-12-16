@@ -11,7 +11,11 @@ What is tested (pure: hand-made ``DailyPortfolioState``s, no database, no server
    their own family; the share of a family is its amount's (33.33 + 33.33 reads 66.67, not 66.66); largest first.
 2. ``TestEdges`` — no state, and a day whose slices add up to zero or less: every share None, the amounts stay (MF-C2).
 3. ``TestAmountsByGroup`` — the grouping itself.
-4. ``TestTheContract`` — ``PortfolioSummary.allocation_by_type_family`` exists and defaults to an empty list.
+4. ``TestTheContract`` — ``PortfolioSummary.allocation_by_type_family`` exists and defaults to an empty list;
+   ``PortfolioAllocationResponse.allocation_by_type_family`` exists and defaults to None.
+5. ``TestTheAllocationTab`` — the «Allocazione» tab (``build_allocation_view``) sums the families of its own slices,
+   the filtered base, with the same function (``type_family_items``): shares of the base; None outside the type
+   dimension, empty on an empty type view.
 
 Runs in ``./dev.py test services financial-math`` (the runner collects the whole ``test_financial_math/`` directory).
 """
@@ -22,10 +26,13 @@ from dataclasses import MISSING, fields
 from datetime import date
 from decimal import Decimal
 
+from backend.app.schemas.portfolio.allocation import PortfolioAllocationResponse
 from backend.app.schemas.portfolio.summary import PortfolioSummary
+from backend.app.services.financial_math.portfolio.allocation_view import AllocationDimension, AllocationFilters, build_allocation_view
 from backend.app.services.financial_math.portfolio.derived_views import DerivedViewsBuilder
 from backend.app.services.financial_math.portfolio.models import DailyPortfolioState
 from backend.app.services.financial_math.weights import amounts_by_group
+from backend.test_scripts.test_services.test_financial_math.test_allocation_view import _state
 
 ZERO = Decimal("0")
 DAY = date(2026, 3, 2)
@@ -99,3 +106,41 @@ class TestTheContract:
     def test_the_summary_carries_the_families(self):
         field = PortfolioSummary.model_fields["allocation_by_type_family"]
         assert field.default_factory is list
+
+    def test_the_allocation_tab_carries_the_families(self):
+        assert PortfolioAllocationResponse.model_fields["allocation_by_type_family"].default is None
+
+
+#: The tab's book: an equity ETF (1), a bond ETF (2), a share (3), and 150 of cash
+TAB_TYPES = {1: "ETF_STOCK", 2: "ETF_BOND", 3: "STOCK"}
+
+
+def _tab(dimension: AllocationDimension, filters: AllocationFilters | None = None, *, empty: bool = False):
+    states = [] if empty else [_state({1: "300", 2: "100", 3: "450"}, cash="150")]
+    view = build_allocation_view(states, asset_types=TAB_TYPES, asset_classifications=dict.fromkeys(TAB_TYPES), dimension=dimension, filters=filters)
+    return view.allocation_by_type_family
+
+
+class TestTheAllocationTab:
+    def test_the_families_of_the_whole_base(self):
+        assert _read(_tab(AllocationDimension.TYPE)) == [
+            ("STOCK", Decimal("45.00"), Decimal("450")),
+            ("ETF", Decimal("40.00"), Decimal("400")),
+            ("Liquidity", Decimal("15.00"), Decimal("150")),
+        ]
+
+    def test_the_families_of_a_filtered_base(self):
+        """The bond ETF excluded: the base is 900, the ETF family holds the equity ETF alone."""
+        items = _tab(AllocationDimension.TYPE, AllocationFilters(exclude_asset_ids=frozenset({2})))
+        assert _read(items) == [
+            ("STOCK", Decimal("50.00"), Decimal("450")),
+            ("ETF", Decimal("33.33"), Decimal("300")),
+            ("Liquidity", Decimal("16.67"), Decimal("150")),
+        ]
+
+    def test_no_families_outside_the_type_dimension(self):
+        assert _tab(AllocationDimension.SECTOR) is None
+        assert _tab(AllocationDimension.ASSET) is None
+
+    def test_an_empty_type_view_has_no_family(self):
+        assert _tab(AllocationDimension.TYPE, empty=True) == []
