@@ -69,6 +69,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Assistant d'import : les avis et les lignes à corriger des fichiers Crédit Agricole nomment le titre, et ils s'affichent, avec les titres, colonnes et commentaires des tableaux de preuve que construisent les importateurs, dans votre langue ; les montants qu'ils contiennent sont masqués en mode confidentialité. Un avis enregistré auquel il manque un détail affiche la phrase de l'importateur au lieu d'un modèle inachevé.
 - Assistant d'import : pour les fichiers Crédit Agricole importés sans l'export du compte, une ligne et sa jambe de trésorerie sont cochées ensemble, et les opérations des jours déjà importés avec le compte sont listées comme déjà dans LibreFolio et ne sont plus proposées.
 - Assistant d'import : les tableaux de revue et de doublons affichent quantités et montants sous forme compacte (la valeur entière est copiée) ; la fenêtre de comparaison et les détails de la correction des trous affichent chaque chiffre.
+- Revolut : les cryptomonnaies affichent désormais leur nom à l'étape **Résoudre les actifs** (« BTC (Crypto) »), comme dans Bitvavo et Crypto.com ; un nouvel actif créé depuis l'import reprend ce nom.
 
 #### 🧾 Transactions et frais liés
 

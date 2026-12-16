@@ -69,6 +69,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Asistente de importación: los avisos y las filas por corregir de los archivos de Crédit Agricole nombran el valor, y se muestran, junto con los títulos, columnas y comentarios de las tablas de evidencia que construyen los importadores, en tu idioma; los importes que contienen se ocultan con la privacidad. Un aviso guardado al que le falta un detalle muestra la frase del importador en lugar de una plantilla incompleta.
 - Asistente de importación: para los archivos de Crédit Agricole importados sin la exportación de la cuenta, una fila y su pata de liquidez se marcan juntas, y las operaciones de los días ya importados con la cuenta se listan como ya presentes en LibreFolio y no se vuelven a ofrecer.
 - Asistente de importación: las tablas de revisión y de duplicados muestran cantidades e importes en forma compacta (se copia el valor entero); la ventana de comparación y los detalles de la corrección de huecos muestran cada cifra.
+- Revolut: las criptomonedas muestran ahora su nombre en el paso **Resolver Activos** («BTC (Crypto)»), como en Bitvavo y Crypto.com; un activo nuevo creado desde la importación parte de ese nombre.
 
 #### 🧾 Transacciones y gastos vinculados
 
