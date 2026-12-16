@@ -224,11 +224,16 @@ contradict each other.
 report's share (`native_cash.effective_share()`): an owner's `share_percentage`, the whole broker when none is
 recorded, the whole broker for an editor or a viewer.
 
-- **`portfolio.income_timeline`** (version 3) keeps every income amount with its
+- **`portfolio.income_timeline`** (version 4) keeps every income amount with its
   sign, so an older negative correction lowers the income exactly as it lowers the report's `period_income`.
 - **One income rule.** It reads `financial_math/income.py` (`INCOME_TYPES`, `income_value`): a `REWARD` counts at its
   value on receipt and its row adds `units`, the units received at the same share; `reward_count` sits beside
   `dividend_count` and `interest_count`.
 - **No value, no zero.** A `REWARD` with no value fails the section with `income_value_missing`, never a zero.
+- **The total is native cash's** (DEC-7, version 4). `summary.target_total` is the sum `native_cash.flows` gives, the
+  Dashboard's `period_income` rule, over the same conversions the rows show. An income with no rate stays out of it, its
+  pair in `missing_fx_pairs`, its row listed in its own currency with `conversion_reason`. Example: 10 € and 5 $ with
+  no USD→EUR rate → total 10 €, `missing_fx_pairs` `USD/EUR`, the 5 $ row listed. With nothing converted
+  (`UNAVAILABLE`) there is no total, never a zero.
 - **`broker.cost_efficiency`** (version 2) sums BUY/SELL turnover by
   magnitude, multiplied by that share, which it exposes as `ownership_share_ratio`.
