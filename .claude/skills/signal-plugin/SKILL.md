@@ -42,8 +42,10 @@ results; the frontend renders the declaration without indicator-specific code.
 7. **Version the numbers.** Bump `implementation_version` whenever the values change.
 8. **Common financial math comes from its one home.** Returns, annualization, FX conversion
    and valuation are never re-derived in a plugin: use `backend/app/services/financial_math/`
-   and the map in `.github/instructions/backend.instructions.md`. The indicator's own formula
+   and the map in `.claude/rules/backend.md`. The indicator's own formula
    stays in the plugin.
+
+Rules every plugin family shares (folder, imports, registry, labels, settings, financial math, versions): `.claude/rules/backend-plugins.md`.
 
 ## 🛠️ Rough shape of the work
 

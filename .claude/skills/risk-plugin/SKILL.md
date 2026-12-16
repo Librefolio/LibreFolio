@@ -45,7 +45,9 @@ analytic never opens a session or fetches prices.
 8. **Common financial math comes from its one home.** Series statistics belong to
    `risk/metrics.py`; returns, annualization, FX conversion, average cost and valuation come
    from `backend/app/services/financial_math/` and the map in
-   `.github/instructions/backend.instructions.md`, never from a local copy.
+   `.claude/rules/backend.md`, never from a local copy.
+
+Rules every plugin family shares (folder, imports, registry, labels, settings, financial math, versions): `.claude/rules/backend-plugins.md`.
 
 ## 🛠️ Rough shape of the work
 

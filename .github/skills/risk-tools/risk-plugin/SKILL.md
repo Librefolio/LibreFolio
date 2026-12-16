@@ -47,6 +47,8 @@ analytic never opens a session or fetches prices.
    from `backend/app/services/financial_math/` and the map in
    `.github/instructions/backend.instructions.md`, never from a local copy.
 
+Rules every plugin family shares (folder, imports, registry, labels, settings, financial math, versions): `.github/instructions/backend-plugins.instructions.md`.
+
 ## 🛠️ Rough shape of the work
 
 1. Create the folder `backend/app/services/risk_plugins/<analytic_code>/`: `__init__.py`
