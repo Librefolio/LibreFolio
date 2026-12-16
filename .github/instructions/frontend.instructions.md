@@ -280,13 +280,13 @@ and what of ours wins over a guide: skill `modern-web-guidance`.
 | `SyncModalBase`, `PageSyncModal` | a sync dialog: range, progress, results, retry | `ui/modals/` |
 | `ContextMenu` | a row's menu (right click, long press), a blocked item with its reason | `ui/` |
 | `SimpleSelect`, `SearchSelect`, `TreeSelect`, `CheckMenu` | a choice: plain, searchable, hierarchical, several ticks | `ui/select/` |
-| `AssetSelect`, `AssetPickerPanel`, `FxProviderSelect`, `CurrencySearchSelect`, `CountrySearchSelect`, `SectorSearchSelect`, `BrokerSearchSelect`, `UserSearchSelect` | choosing one of the app's own things | `ui/select/` |
+| `AssetPickerPanel`, `FxProviderSelect`, `CurrencySearchSelect`, `CountrySearchSelect`, `SectorSearchSelect`, `BrokerSearchSelect`, `UserSearchSelect` | choosing one of the app's own things; an asset with `AssetPickerPanel` (`mode="single"` for one, `mode="multi"` for several). `AssetSelect` is the older single picker, kept only for its last callers (the import's review step, «Unisci asset»): never for new code | `ui/select/` |
 | `Switch`, `TagInput`, `ExactDecimalInput`, `PasswordInput` | an on/off, a list of tags, an exact decimal, a password | `ui/input/` |
 | `DateRangePicker`, `SingleDatePicker` | a period, a day | `ui/date/` |
 | `CurrencyAmount` | a money amount in a legacy component (privacy, «Privacy masking») | `ui/display/` |
 | `KpiMetricBar` | a labelled bar for one metric | `ui/display/` |
 | `DocsLink` | a link to the user guide | `ui/` |
-| `DataEditor` | an inline grid editor over an `EditBuffer` | `ui/data-editor/` |
+| `DataEditor` | a table editor of dated rows (the price and rate history of an asset or an FX pair): editable cells on `DataTable`, each row's status (original, edited, deleted, appended), CSV import, a new row, the changed rows handed to the caller to save | `ui/data-editor/` |
 | `PriceChartFull`, `LineChart`, `PriceChartCompact` | the detail chart (signals, measure, edit), the core line chart, a card's mini chart | `charts/` |
 
 ## i18n
