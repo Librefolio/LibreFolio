@@ -31,7 +31,7 @@ from backend.app.services.platform.hosting_panel import metrics
 from backend.app.services.platform.hosting_panel.access import PanelCaller, PanelScope, panel_access
 from backend.app.services.platform.instance_backup import apply as restore_apply
 from backend.app.services.platform.instance_key_check import instance_key_state
-from backend.app.utils.datetime_utils import ensure_utc, utcnow
+from backend.app.utils.datetime_utils import utcnow
 
 panel_router = APIRouter()
 
@@ -55,7 +55,7 @@ async def get_panel_status(
     its users take, with the limit (H5-1): two counts, never a name or an address; and where the change of the owner's address
     stands (A5-1b, H5-4): pending its confirmation, blocked, or none; and when the data last changed (CLD-14)."""
     status = await admin_setup_status(session, now=utcnow())
-    expires_at = ensure_utc(status.setup_expires_at) if status.state.value == AdminSetupState.PENDING.value else None
+    expires_at = status.setup_expires_at if status.state.value == AdminSetupState.PENDING.value else None
     usage = await user_usage(session)
     return PanelStatusResponse(
         admin_setup=status.state.value,
