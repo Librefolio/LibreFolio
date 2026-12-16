@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
  * The import preview's cash cell of a converted pair (H2-4): the market rate is asked for only when the rate's tooltip
- * opens, once per pair and day, and the tooltip then says the spread.
+ * opens, once per pair and day, and the tooltip then says the spread. The rate is the one the parse computed for the pair
+ * (`pair_rates`, DF-8h-8), never one divided in the browser.
  *
  * Registered in `scripts/test_runner/_frontend_transaction.py`.
  */
@@ -9,22 +10,24 @@ import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {Component} from 'svelte';
 import {fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import {createFxMarketLookup} from '$lib/features/fx/fxMarketLookup';
-import {computeSpread} from '$lib/features/fx/fxConversionHelper';
-import {formatPercent} from '$lib/utils/core/formatPercent';
 import {buildReviewColumns, type ReviewColumnsContext} from './reviewColumns';
 import type {MergedTx} from './importTypes';
 
 const lookup = vi.hoisted(() => vi.fn());
 vi.mock('$lib/features/fx/fxStoreRegistry', async (importOriginal) => ({...(await importOriginal<object>()), lookupFxRate: lookup}));
 
-function row(index: number, code: string, amount: string): MergedTx {
-    const tx = {type: 'FX_CONVERSION', date: '2026-03-02', cash: {code, amount}};
+function row(index: number, code: string, amount: string, link: string): MergedTx {
+    const tx = {type: 'FX_CONVERSION', date: '2026-03-02', cash: {code, amount}, link_uuid: link};
     return {index, tx, sourceFileId: 'f1', selected: true, todos: [], duplicateStatus: 'unique'} as unknown as MergedTx;
 }
 
+/** The parse's rates of the two pairs (DF-8h-8): 3.49 / 4.08 at 15 significant digits; the second pair has none. */
+const PAIR_RATES = [{link_uuid: 'L1', from_currency: 'USD', to_currency: 'EUR', implied_rate: '0.855392156862745'}];
+
 /** The cash cells of two conversions of the same pair and day, drawn as the review table draws them. */
-function renderPairCells() {
-    const legs = [row(0, 'USD', '-4.08'), row(1, 'EUR', '3.49'), row(2, 'USD', '-8.16'), row(3, 'EUR', '6.98')];
+function renderPairCells(pairRates = PAIR_RATES) {
+    const legs = [row(0, 'USD', '-4.08', 'L1'), row(1, 'EUR', '3.49', 'L1'), row(2, 'USD', '-8.16', 'L2'), row(3, 'EUR', '6.98', 'L2')];
+    const secondRate = [{link_uuid: 'L2', from_currency: 'USD', to_currency: 'EUR', implied_rate: '0.855392156862745'}];
     const ctx = {
         assetResolutions: [],
         beforeHistoryIndices: new Set(),
@@ -34,7 +37,7 @@ function renderPairCells() {
         mergedByIndex: new Map(legs.map((leg) => [leg.index, leg])),
         mergedTransactions: legs,
         pairs: {partnerOf: new Map(), hidden: new Set()},
-        parseResults: [],
+        parseResults: [{fileId: 'f1', response: {pair_rates: [...pairRates, ...secondRate]}}],
         reviewChargeCounts: new Map(),
         reviewChargeParents: new Map(),
         step4HasCharges: false,
@@ -60,7 +63,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
     lookup.mockReset();
-    lookup.mockResolvedValue({date: '2026-03-02', rate: 0.85, backwardFillInfo: null});
+    lookup.mockResolvedValue({date: '2026-03-02', rate: 0.85, inverseRate: 1.17647058823529, backwardFillInfo: null});
 });
 
 describe('the cash cell of a converted pair', () => {
@@ -72,14 +75,30 @@ describe('the cash cell of a converted pair', () => {
         expect(screen.getAllByTestId('import-tx-pair-rate')[0].textContent).toContain('@ ');
     });
 
+    it('draws the rate the parse computed for the pair: compact on screen, whole in data-rate and to copy', () => {
+        renderPairCells();
+
+        const [chip] = screen.getAllByTestId('import-tx-pair-rate');
+        expect(chip.dataset.rate).toBe('0.855392156862745');
+        expect(chip.textContent).toMatch(/@\s*0\.86\b/);
+        expect(chip.querySelector('[data-copy-text]')?.getAttribute('data-copy-text')).toBe('0.855392156862745');
+    });
+
+    it('shows no rate for a pair the parse gave none, or gave with other currencies', () => {
+        renderPairCells([{link_uuid: 'L1', from_currency: 'EUR', to_currency: 'USD', implied_rate: '1.16904'}]);
+
+        expect(screen.getAllByTestId('import-tx-pair-cash')).toHaveLength(2);
+        expect(screen.getAllByTestId('import-tx-pair-rate')).toHaveLength(1);
+    });
+
     it('asks for no rate until a tooltip opens, then once for the pair and day, and shows the spread', async () => {
         renderPairCells();
         const [first, second] = screen.getAllByTestId('import-tx-pair-rate');
         expect(lookup).not.toHaveBeenCalled();
 
         await fireEvent.click(first);
-        const spread = formatPercent(computeSpread(3.49 / 4.08, 0.85)!.percent);
-        await waitFor(() => expect(screen.getByRole('tooltip').textContent).toContain(spread));
+        // 0.855392156862745 against 0.85: +0.005392156862745, +0.63 %
+        await waitFor(() => expect(screen.getByRole('tooltip').textContent).toContain('+0.005392156862745 (+0.63%)'));
         await fireEvent.click(second);
 
         expect(lookup.mock.calls).toEqual([['USD', 'EUR', '2026-03-02']]);
