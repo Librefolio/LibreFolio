@@ -24,6 +24,7 @@ intermittent one it also destroys the state that produced it.
 ~/.cache/librefolio-test-tmp/heavy.sh ./dev.py test --log-dir ~/.cache/librefolio-test-tmp/<lane>/triage <category> all
 ```
 
+Under `heavy.sh`, with the worker caps of skill `testing-frontend`, «Shared machine».
 Previous contents are archived into `00_archive/<YYYYMMDD_HHMM>/` rather than
 overwritten, so two runs can be compared instead of remembered.
 
