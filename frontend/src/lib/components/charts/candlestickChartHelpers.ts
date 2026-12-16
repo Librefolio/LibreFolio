@@ -15,9 +15,10 @@
  */
 
 import type {LineDataPoint} from './LineChart.svelte';
-import {formatFixed, formatPrice} from '$lib/utils/core/formatFixed';
+import {formatPrice} from '$lib/utils/core/formatFixed';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {changePct} from '$lib/utils/core/changePct';
+import {formatAxisNumber} from './valueAxisTicks';
 
 /**
  * Baseline for percentage mode: the first point's open (falling back to its
@@ -109,9 +110,9 @@ export function formatCandlePrice(v: number, isPercentage: boolean): string {
     return formatPrice(v, {minDecimals: 1, floorDecimals: 6});
 }
 
-/** Compact volume label: millions → "…M", thousands → "…K", otherwise integer; in the interface locale. */
+/** A volume in the compact form of the interface language, as the value axes write their figures. */
 export function formatVolume(vol: number): string {
-    return vol >= 1_000_000 ? `${formatFixed(vol / 1_000_000, 2)}M` : vol >= 1_000 ? `${formatFixed(vol / 1_000, 1)}K` : formatFixed(vol, 0);
+    return formatAxisNumber(vol);
 }
 
 /**
