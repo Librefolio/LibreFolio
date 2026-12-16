@@ -643,7 +643,7 @@ def test_asset_risk_return_registers_canonical_capabilities():
     assert AssetRiskReturnAnalytic.min_observations == 20
     # 1.2.0 (k6, 06/10/2026): every point also states its own Sharpe and Sortino, charged at the
     # request's risk-free rate and target. 1.3.0 (F-6 of 1.5): the payload adds `held_cash_weight`.
-    assert AssetRiskReturnAnalytic.algorithm_version == "1.3.0"
+    assert AssetRiskReturnAnalytic.algorithm_version == "1.4.0"  # F-6 of 1.5: 1.3.0 held cash, 1.4.0 the line's slope
     assert AssetRiskReturnAnalytic.catalog_definition().name_i18n_key == "risk.analytics.assetRiskReturn.name"
 
 
@@ -950,7 +950,8 @@ def test_asset_risk_return_rates_move_the_two_ratios_and_nothing_else():
     """Backward compatible by construction: without parameters nothing is charged, and a rate moves no coordinate.
 
     The rates enter the two ratios only. The points stay where they were — weight, volatility,
-    expected return — and so does the portfolio's own pair, which gains no ratio of its own.
+    expected return — and so does the portfolio's own pair, which gains no ratio of its own: only the
+    slope of the line drawn through it (F-6 of 1.5), which starts at the rate.
     """
     context = _ratio_context()
     implicit = AssetRiskReturnAnalytic().compute(AssetRiskReturnParams(), context).output
@@ -958,14 +959,16 @@ def test_asset_risk_return_rates_move_the_two_ratios_and_nothing_else():
     charged = AssetRiskReturnAnalytic().compute(AssetRiskReturnAnalytic.validate_params({"risk_free_annual_rate": 0.03, "target_annual_return": 0.05}), context).output
 
     assert implicit.model_dump() == explicit.model_dump()
-    ratios = {"items": {"__all__": {"sharpe", "sortino"}}}
+    ratios = {"items": {"__all__": {"sharpe", "sortino"}}, "capital_market_line_slope": True}
     assert charged.model_dump(exclude=ratios) == implicit.model_dump(exclude=ratios)
+    # The line starts at the rate: its slope falls by rf / volatility, the portfolio's dot unmoved.
+    assert charged.capital_market_line_slope == pytest.approx(implicit.capital_market_line_slope - 0.03 / implicit.portfolio_volatility, abs=1e-12)
     # ...and the ratios did move, so the equality above is not between two copies.
     mixed = [next(item for item in output.items if item.asset_id == RATIO_MIXED_ID) for output in (implicit, charged)]
     assert mixed[1].sharpe != pytest.approx(mixed[0].sharpe, rel=1e-6)
     assert mixed[1].sortino != pytest.approx(mixed[0].sortino, rel=1e-6)
     # Two fields more on each point, none on the whole.
-    assert set(implicit.model_dump()) == {"kind", "portfolio_volatility", "portfolio_expected_annual_return", "cash_weight", "excluded_weight", "held_cash_weight", "items"}
+    assert set(implicit.model_dump()) == {"kind", "portfolio_volatility", "portfolio_expected_annual_return", "cash_weight", "excluded_weight", "held_cash_weight", "capital_market_line_slope", "items"}
     assert all(set(item) == {"asset_id", "weight", "volatility", "expected_annual_return", "sharpe", "sortino"} for item in implicit.model_dump()["items"])
 
 
