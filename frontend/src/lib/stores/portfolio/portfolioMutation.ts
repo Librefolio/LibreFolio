@@ -20,6 +20,7 @@
  * a broker's page) reload in background (Z-13).
  */
 import {currentPricesChanged, forgetCurrentPrices} from './currentPriceChange';
+import {asRecord} from '$lib/utils/core/guards';
 
 export type PortfolioMutation = {kind: 'mutation'; method: string; path: string} | {kind: 'refresh'} | {kind: 'prices'};
 
@@ -36,10 +37,6 @@ function normalizedPath(url: string): string {
     } catch {
         return url.split('?')[0].replace(/\/+$/, '');
     }
-}
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-    return value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 }
 
 function changedCount(value: unknown): number {
