@@ -448,6 +448,28 @@ draw. Owner: DV.
 - **A colour the user picked stays his** (signals, DV decisions 6 and 7): only the proposed colours change, and a saved
   signal migrates only while it is still on the old default.
 
+## Mockups
+
+A mockup shows the developer what a change will look like, so it is made of what the app is made of, never of HTML
+and colours written from scratch: then what is approved looks like what ships.
+
+- **Start from today's screen** and make the smallest change that does the job, at three widths (phone, tablet,
+  desktop).
+- **Built by a small script from the repository**, so the mockup reads the app's own files instead of copying values:
+  a template plus a `build.py` beside it. The model is the journal's
+  `Release_2/Phase_1.5/04_profileTimeline/mock/tools/build.py`:
+  - **colours:** it inlines `frontend/src/lib/theme/tokens.css` (without its `@theme inline` block), so every colour
+    is a `var(--lf-…)` and both themes work (the `dark` class on `<html>`). Never a hex;
+  - **icons:** it reads the lucide icons of the locked package (`frontend/node_modules/lucide-svelte`) into a sprite;
+  - **charts:** it inlines `frontend/node_modules/echarts/dist/echarts.min.js`, and the chart is built like the real
+    one: everything in scale, the detail through ECharts' zoom, never a point drawn off scale.
+- **The pieces look like ours:** the app's Tailwind classes do not exist in a page on its own, so each component is
+  drawn with a little CSS on the roles, copying the structure and the measures of the real component (its markup,
+  paddings, radius, states), not imitated by eye.
+- **Offline:** no CDN; what the mockup needs is inlined or read from the repository.
+- **A gap is said:** where the mockup cannot reuse a piece, a note beside it says so, so the gap is not mistaken for
+  the design.
+
 ## Asking for a new role
 
 **A new role is the developer's decision**, added by one lane at a time (D-T28: the roles have one owner). Most needs
@@ -552,6 +574,7 @@ colour backlog. When she answers, the answer becomes a row of «Decisions» and,
 - The skill [`theme-roles`](../theme-roles/SKILL.md): migrating a component, the class → role table, the baseline.
 - The skill [`designer-lab-apply`](../designer-lab-apply/SKILL.md): the Designer Lab (debug builds) tunes the roles
   live; an export of it is applied with that skill.
+- The skill `modern-web-guidance`: a browser feature in place of hand-written code, inside our shared component.
 - `.github/instructions/frontend.instructions.md`, «Design System»; the gates `src/themeRoles.gate.test.ts`,
   `src/themeTokens.gate.test.ts`, `src/themeColorMeta.gate.test.ts`, `src/themeComponentTokens.gate.test.ts`,
   `src/themeModeReads.gate.test.ts`.
