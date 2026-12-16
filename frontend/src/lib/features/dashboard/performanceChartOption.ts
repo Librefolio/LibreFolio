@@ -6,7 +6,8 @@
 import type * as echarts from 'echarts';
 import {buildGridColors, buildTooltipTheme} from '$lib/components/charts/echartsTooltipHelpers';
 import {chartNeutrals} from '$lib/theme/chartTheme';
-import {axisRowLabel, axisTickAmount, buildAxisRich} from './performanceChartLabels';
+import {axisRowLabel, buildAxisRich} from './performanceChartLabels';
+import {formatAxisAmount} from '$lib/components/charts/valueAxisTicks';
 import {buildPerformanceSeries, type PerformanceSeriesView} from './performanceChartSeries';
 import {buildPerformanceTooltip, createPerformanceTooltipPosition} from './performanceChartTooltip';
 
@@ -93,7 +94,7 @@ export function buildPerformanceOption(view: PerformanceOptionView): echarts.ECh
             },
             axisLabel: {
                 color: gridColors.textColor,
-                formatter: (value: number) => axisTickAmount(Number(value)),
+                formatter: (value: number) => formatAxisAmount(Number(value)),
                 // D25: the two edges sit on ±axisBound, not on round ticks, and ECharts
                 // labels them with their raw value. The labels go, the bounds stay.
                 showMinLabel: false,

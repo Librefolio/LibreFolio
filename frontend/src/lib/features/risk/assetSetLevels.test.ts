@@ -693,6 +693,24 @@ describe('buildAssetSetChartPoints', () => {
     });
 });
 
+// The Capital Market Line of the reference: from the answer its dot comes from, never from another one's rate.
+describe('the lab’s reference — the line it carries to the chart', () => {
+    const at = (result: RiskAnalyticResult, rate: number): RiskAnalyticResult => ({...result, metadata: {risk_free: {annual_rate: rate, source: 'analytic_param', currency: 'EUR'}}}) as unknown as RiskAnalyticResult;
+    const RISK_RETURN = at(ok('asset_set_risk_return', {kind: 'risk_return_set', items: [{asset_id: BENCHMARK_ID, volatility: 0.142, expected_annual_return: 0.081, capital_market_line_slope: 0.41}]}), 0.02);
+    const COMPARISON = at(comparisonResult([], {capital_market_line_slope: 0.37}), 0.03);
+    const referenceLine = (selection: number[]) => {
+        const rows = buildAssetSetPaidRows(selection, LABELS, RISK_RETURN, null, COMPARISON);
+        return buildAssetSetChartPoints(rows, buildAssetSetBenchmarkPoint(COMPARISON, LABELS)).find((point) => point.role === 'benchmark')?.line;
+    };
+
+    it('a selected reference takes its own item’s slope and the risk/return answer’s rate', () => {
+        expect(referenceLine([BENCHMARK_ID])).toEqual({riskFreeRate: 0.02, slope: 0.41});
+    });
+
+    it('a reference outside the selection takes the comparison’s pair', () => {
+        expect(referenceLine([])).toEqual({riskFreeRate: 0.03, slope: 0.37});
+    });
+});
 describe('buildAssetSetBenchmarkPoint', () => {
     it('places the reference when both of its coordinates arrived', () => {
         const point = buildAssetSetBenchmarkPoint(comparisonResult([comparisonItem(7)]), LABELS);

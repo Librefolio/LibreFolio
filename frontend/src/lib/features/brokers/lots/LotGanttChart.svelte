@@ -37,8 +37,8 @@
         type SegmentDatum,
     } from './lotGanttData';
     import {buildLotTimeAxisPolicy} from './lotChartResolution';
-    import {resolveQbqScale, scaleUnitPrice} from './lotWacPriceChartHelpers';
-    import {buildExplicitEventMarkers, buildInferredEventMarkers} from './lotGanttMarkers';
+    import {scaleUnitPrice} from './lotWacPriceChartHelpers';
+    import {buildExplicitEventMarkers} from './lotGanttMarkers';
     import {computeMarkerOverlayRects, computeOverlayRects, type MarkerOverlayRect, type OverlayRect} from './lotGanttOverlays';
     import {buildEventMarkerSeries, buildLaneHighlightSeries, buildSegmentSeries, type LotGanttRenderView} from './lotGanttSeries';
     import {buildMarkerTooltip, buildSegmentTooltip, markerTooltipBlocks, type LotGanttTooltipView} from './lotGanttTooltips';
@@ -46,6 +46,7 @@
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {chartNeutrals} from '$lib/theme/chartTheme';
     import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
+    import {quoteBaseScale} from '$lib/utils/core/quoteBaseScale';
 
     interface Props {
         lots: ReadonlyArray<LotSummarySchema>;
@@ -281,10 +282,10 @@
             ),
     );
 
-    const eventMarkerData = $derived.by((): EventMarkerDatum[] => (events.length > 0 ? buildExplicitEventMarkers(renderedLanes, events, translate) : buildInferredEventMarkers(renderedLanes, translate)));
+    const eventMarkerData = $derived.by((): EventMarkerDatum[] => buildExplicitEventMarkers(renderedLanes, events, translate));
 
     function tooltipView(): LotGanttTooltipView {
-        const qbqScale = resolveQbqScale(quoteBaseQuantity);
+        const qbqScale = quoteBaseScale(quoteBaseQuantity);
         return {t: translate, currency, scaleUnitPrice: (value) => scaleUnitPrice(value, qbqScale), brokerName, renderedLanes, segmentModelsByLot};
     }
 
@@ -835,7 +836,7 @@
                 </span>
             {/each}
             <span class="inline-flex items-center gap-2 rounded-full border border-dashed border-lf-cat-stock/70 px-2 py-1 text-xs text-lf-cat-stock-on-soft" data-testid="lot-gantt-legend-transit">
-                {$t('brokers.lots.inTransit') || 'In transit'}
+                {$t('brokers.lots.states.IN_TRANSIT') || 'In transit'}
             </span>
         </div>
     {/if}

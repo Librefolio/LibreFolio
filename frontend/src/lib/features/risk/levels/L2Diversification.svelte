@@ -13,7 +13,7 @@
     import CorrelationHeatmap from '../CorrelationHeatmap.svelte';
     import {createMatrixMetadata} from '../matrixMetadata.svelte';
     import {buildLookup, NEAR_IDENTICAL, topPairs} from '../correlationHelpers';
-    import {buildConcentration, buildDivergenceRows, diversificationReading, uncoveredWeight} from './levelHelpers';
+    import {buildConcentration, buildDivergenceRows, uncoveredWeight} from './levelHelpers';
     import {formatPoints, formatShare} from './shareFormat';
     import {POLARITY_TONES} from '$lib/theme/toneClasses';
 
@@ -158,9 +158,9 @@
      */
     let ratioReading = $derived.by(() => {
         if (!concentration) return '';
-        const {reduction, ceiling} = diversificationReading(concentration.diversificationRatio, rows.length);
+        const {volatilityReduction: reduction, diversificationCeiling: ceiling} = concentration;
         const parts = [$t('risk.levels.l2.diversificationRatio.scale')];
-        if (reduction >= 0.005) parts.push($t('risk.levels.l2.diversificationRatio.example', {values: {value: index(concentration.diversificationRatio), percent: formatPercent(reduction, {scale: 100, signed: false, digits: 0})}}));
+        if (reduction !== null && reduction >= 0.005) parts.push($t('risk.levels.l2.diversificationRatio.example', {values: {value: index(concentration.diversificationRatio), percent: formatPercent(reduction, {scale: 100, signed: false, digits: 0})}}));
         if (ceiling !== null) parts.push($t('risk.levels.l2.diversificationRatio.ceiling', {values: {max: index(ceiling), positions: rows.length}}));
         return parts.join(' ');
     });

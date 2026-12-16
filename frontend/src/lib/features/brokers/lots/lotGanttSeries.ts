@@ -36,10 +36,10 @@ export interface LotGanttRenderView {
 
 function buildTransitLabel(segment: SegmentModel, view: LotGanttRenderView): string {
     const {t, brokerName} = view;
-    const translated = t('brokers.lots.inTransit');
+    const translated = t('brokers.lots.states.IN_TRANSIT');
     const from = brokerName(segment.sourceBrokerId);
     const to = brokerName(segment.destinationBrokerId);
-    const prefix = !translated || translated === 'brokers.lots.inTransit' ? 'In transit' : translated;
+    const prefix = !translated || translated === 'brokers.lots.states.IN_TRANSIT' ? 'In transit' : translated;
     return `${prefix} · ${from} → ${to}`;
 }
 

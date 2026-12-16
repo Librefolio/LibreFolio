@@ -18,7 +18,7 @@ import type {RenderedSignal} from '$lib/components/charts/chartSignalContract';
 import type {ViewMode} from './ChartToolbar.svelte';
 import type {EventMarker} from './PriceChartFull.svelte';
 import {truncateName} from '$lib/utils/text';
-import {aggregateLineSeries, bucketEventMarkers, mapDateToBucket, type ChartResolution} from './timeSeriesAggregation';
+import {aggregateLineSeries, bucketEventMarkers, mapDateToBucket, type ChartResolution, countDateBuckets} from './timeSeriesAggregation';
 import {formatPrice} from '$lib/utils/core/formatFixed';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {changePct, rebasePoint} from '$lib/utils/core/changePct';
@@ -104,21 +104,7 @@ export function synthesizeDailyOHLC(points: LineDataPoint[]): LineDataPoint[] {
  * decide when to cascade the chart to a coarser resolution.
  */
 export function countBuckets(points: LineDataPoint[]): {dailyCount: number; weeklyCount: number; monthlyCount: number} {
-    const weeklyBuckets = new Set<string>();
-    const monthlyBuckets = new Set<string>();
-
-    for (const point of points) {
-        const weekly = mapDateToBucket(point.date, 'weekly');
-        const monthly = mapDateToBucket(point.date, 'monthly');
-        weeklyBuckets.add(`${weekly.bucketStart}|${weekly.bucketEnd}`);
-        monthlyBuckets.add(`${monthly.bucketStart}|${monthly.bucketEnd}`);
-    }
-
-    return {
-        dailyCount: points.length,
-        weeklyCount: weeklyBuckets.size,
-        monthlyCount: monthlyBuckets.size,
-    };
+    return countDateBuckets(points.map((point) => point.date));
 }
 
 /**

@@ -2,22 +2,9 @@
  * assetPayload — pure unit tests for the shared save-path builders.
  */
 import {describe, expect, it} from 'vitest';
-import {normalizeQuoteBaseQuantity, normalizeDistribution, buildCreateItem, buildPatchItem, buildProviderAssignItem, savesEnrichers} from './assetPayload';
+import {normalizeDistribution, buildCreateItem, buildPatchItem, buildProviderAssignItem, savesEnrichers} from './assetPayload';
 import type {AssetFormFields, ProviderAssignment} from './assetPayload';
 import type {IdentifierRow} from './assetIdentifiers';
-
-describe('normalizeQuoteBaseQuantity', () => {
-    it('passes a positive quantity through unchanged', () => {
-        expect(normalizeQuoteBaseQuantity(1)).toBe(1);
-        expect(normalizeQuoteBaseQuantity(100)).toBe(100);
-    });
-
-    it('floors a non-positive or falsy quantity to 1', () => {
-        expect(normalizeQuoteBaseQuantity(0)).toBe(1);
-        expect(normalizeQuoteBaseQuantity(-5)).toBe(1);
-        expect(normalizeQuoteBaseQuantity(NaN)).toBe(1);
-    });
-});
 
 describe('normalizeDistribution', () => {
     it('accepts numeric strings and numbers, coercing both to number', () => {

@@ -9,7 +9,7 @@
 import {INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG} from '$lib/components/charts/chartCoreHelpers';
 import {namedPoint} from '$lib/components/charts/echartsAnimationConfig';
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
-import {aggregateLineSeries, mapDateToBucket, type ChartResolution} from '$lib/components/charts/timeSeriesAggregation';
+import {aggregateLineSeries, type ChartResolution, countDateBuckets} from '$lib/components/charts/timeSeriesAggregation';
 import {allocationCoverage, allocationRows, allocationWitnessDays, stepHasShares, type AllocationStep} from './allocationHistorySteps';
 import {rankByAverageWeight} from './allocationRank';
 import {bucketEndDays} from './growthStepInputs';
@@ -179,24 +179,10 @@ export function buildAggregatedDataset(sorted: AllocationHistoryPoint[], dailyDa
 }
 
 export function bucketCountsForRange(dailyDataset: AggregatedAllocationDataset, range: LogicalRange | null): {dailyCount: number; weeklyCount: number; monthlyCount: number} {
-    const visibleRows = range ? dailyDataset.rows.filter((row) => row.date >= range.startDate && row.date <= range.endDate) : dailyDataset.rows;
-
-    const weeklyBuckets = new Set<string>();
-    const monthlyBuckets = new Set<string>();
-
-    for (const row of visibleRows) {
-        const weekly = mapDateToBucket(row.date, 'weekly');
-        weeklyBuckets.add(`${weekly.bucketStart}|${weekly.bucketEnd}`);
-
-        const monthly = mapDateToBucket(row.date, 'monthly');
-        monthlyBuckets.add(`${monthly.bucketStart}|${monthly.bucketEnd}`);
-    }
-
-    return {
-        dailyCount: visibleRows.length,
-        weeklyCount: weeklyBuckets.size,
-        monthlyCount: monthlyBuckets.size,
-    };
+    return countDateBuckets(
+        dailyDataset.rows.map((row) => row.date),
+        range,
+    );
 }
 
 function rowsIntersectingRange(rows: TemporalBucketRow[], range: LogicalRange | null): TemporalBucketRow[] {

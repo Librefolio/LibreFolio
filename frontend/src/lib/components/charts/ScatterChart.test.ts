@@ -148,11 +148,11 @@ const WAIT = {timeout: 2_000};
  * purpose: a click must report the id.
  */
 const POINTS: RiskReturnPoint[] = [
-    {id: 'portfolio', name: 'My portfolio', volatility: 0.15, annualReturn: 0.08, weight: 1, role: 'portfolio'},
+    {id: 'portfolio', name: 'My portfolio', volatility: 0.15, annualReturn: 0.08, weight: 1, role: 'portfolio', line: {riskFreeRate: RISK_FREE, slope: 0.4}},
     {id: 'asset-1', name: 'Asset One', volatility: 0.12, annualReturn: 0.05, weight: 0.25, role: 'asset'},
     {id: 'asset-2', name: 'Asset Two', volatility: 0.3, annualReturn: 0.12, role: 'asset'},
     {id: 'asset-3', name: 'Asset Three', volatility: 0.22, annualReturn: -0.02, role: 'asset'},
-    {id: 'benchmark', name: 'World Index', volatility: 0.18, annualReturn: 0.07, role: 'benchmark'},
+    {id: 'benchmark', name: 'World Index', volatility: 0.18, annualReturn: 0.07, role: 'benchmark', line: {riskFreeRate: RISK_FREE, slope: 0.3}},
     {id: 'asset-9', name: 'Asset Nine', volatility: Number.NaN, annualReturn: 0.1, role: 'asset'},
 ];
 const PLACED = 5;
@@ -160,7 +160,7 @@ const DROPPED = 1;
 
 /** What the builder draws for POINTS with nothing selected: the Dashboard's chart, and the reference every selection is measured against. */
 function unselected() {
-    return buildScatterOption({points: POINTS, riskFreeRate: RISK_FREE, dark: false, labels: LABELS});
+    return buildScatterOption({points: POINTS, dark: false, labels: LABELS});
 }
 
 // =============================================================================
@@ -189,7 +189,7 @@ interface DrawnOption {
 
 /** Mounts the chart over the fixture. Descriptors, not a spread: a spread would read a getter once and hand the component a frozen value. */
 function mount(props: Partial<ComponentProps<typeof ScatterChart>> = {}) {
-    const all = Object.defineProperties({points: POINTS, labels: LABELS, riskFreeRate: RISK_FREE, testId: TEST_ID}, Object.getOwnPropertyDescriptors(props)) as ComponentProps<typeof ScatterChart>;
+    const all = Object.defineProperties({points: POINTS, labels: LABELS, testId: TEST_ID}, Object.getOwnPropertyDescriptors(props)) as ComponentProps<typeof ScatterChart>;
     const utils = render(ScatterChart, all);
     return {...utils, host: screen.getByTestId(TEST_ID)};
 }

@@ -56,6 +56,7 @@
     import {attachOverflowMarqueeToDescendants, scrollOnOverflow} from '$lib/actions/scrollOnOverflow';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
     import {lineDashes, lineOnDay, type PositionLine, type PositionsChartView} from './positionsSeries';
+    import {hideRawEdgeLabels} from '$lib/components/charts/valueAxisTicks';
 
     interface Props {
         lines: ReadonlyArray<PositionLine>;
@@ -330,6 +331,14 @@
         const labelById = new Map(lines.map((line) => [line.id, labelOf(line)]));
         const steps = drawnShape() === 'steps';
 
+        // The reference line must stay on the plot, whatever the lines do.
+        const yBounds = {min: (extent: {min: number}) => Math.min(extent.min, level), max: (extent: {max: number}) => Math.max(extent.max, level)};
+        // Abs: money, masked under privacy, D18 and D25 (`valueAxisTicks`): a bound taken from the data gets a blank
+        // label. %: the base-100 numbers as they are (112), public.
+        const moneyTicks = hideRawEdgeLabels(yBounds, (value) => formatAxisCurrency(value, currency));
+        const percentTick = (value: number) => (view === 'rolling' ? formatPercent(value, {digits: 1, trim: true}) : formatPercent(value, {suffix: '', signed: false, digits: 1, trim: true}));
+        const yTicks = view === 'absolute' ? moneyTicks : {bounds: yBounds, formatter: percentTick};
+
         return {
             ...(skipAnimation ? {animation: false, animationDuration: 0, animationDurationUpdate: 0} : CHART_ANIMATION_CONFIG),
             backgroundColor: 'transparent',
@@ -381,14 +390,11 @@
             yAxis: {
                 type: 'value',
                 scale: true,
-                // The reference line must stay on the plot, whatever the lines do.
-                min: (extent: {min: number}) => Math.min(extent.min, level),
-                max: (extent: {max: number}) => Math.max(extent.max, level),
+                ...yTicks.bounds,
                 axisLabel: {
                     color: neutrals.dashboard.text,
                     fontSize: 12,
-                    // Abs: compact money, masked under privacy. %: the base-100 numbers as they are (112), public.
-                    formatter: (value: number) => (view === 'absolute' ? formatAxisCurrency(value, currency) : view === 'rolling' ? formatPercent(value, {digits: 1, trim: true}) : formatPercent(value, {suffix: '', signed: false, digits: 1, trim: true})),
+                    formatter: yTicks.formatter,
                 },
                 axisLine: {show: false},
                 splitLine: {lineStyle: {color: neutrals.dashboard.gridLine, type: 'dashed'}},
