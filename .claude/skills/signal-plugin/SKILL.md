@@ -71,8 +71,8 @@ This skill is intentionally **high-level and durable**. For the precise, current
   `mkdocs_src/docs/developer/architecture/patterns/signal_plugin_guide/` (`contract.md`: contract, status
   matrix, presentation; `building.md`: AI Export temporal rules, the full "Adding a Plugin" checklist)
 - **Registry Pattern** — `mkdocs_src/docs/developer/architecture/patterns/registry_pattern.md`
-- **Instructions** — `.github/instructions/backend-signals.instructions.md` (backend) and
-  `.github/instructions/frontend-signals.instructions.md` (frontend renderer)
+- **Instructions** — `.claude/rules/backend-signals.md` (backend) and
+  `.claude/rules/frontend-signals.md` (frontend renderer)
 - **Reference code** — `backend/app/services/signals/base.py` and simple plugins such
   as `sma/plugin.py` and `rsi/plugin.py`; the runtime in `services/signals/` (`service.py` is the façade over
   `planning.py`, `execution.py` and `validation.py`).

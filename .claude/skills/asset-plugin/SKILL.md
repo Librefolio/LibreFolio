@@ -103,7 +103,7 @@ worked examples — **always read the developer guide**, which is the source of 
 - **Borsa Italiana Provider** —
   `mkdocs_src/docs/developer/backend/assets/provider_borsa_italiana.md`
   (reference implementer of `provider_params` + `resolve_url` — funds by internal code)
-- **Instructions** — `.github/instructions/backend-providers-asset.instructions.md`
+- **Instructions** — `.claude/rules/backend-providers-asset.md`
   (base class, thread isolation, the 5-cache table, provider inventory)
 - **Reference code** — `backend/app/services/assets/`
   (base class `AssetSourceProvider` in `base.py` + the manager/orchestration), and the providers
