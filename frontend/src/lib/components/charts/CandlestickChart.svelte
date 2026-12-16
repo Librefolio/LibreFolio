@@ -238,7 +238,7 @@
         const heading = chartNeutrals(isDarkProp ?? isDarkTheme(), chartContainer).tooltip.candlestickBox.heading;
         const {span, title, note} = describeTooltipPeriod(date, resolution, $t, bucketInfo);
         const headline = `<div ${span} style="font-size:12px;font-weight:600;margin-bottom:2px;color:${heading}">${title}</div>`;
-        return headline + (note === null ? '' : `<div style="font-size:11px;margin-bottom:3px;opacity:0.8">${note}</div>`);
+        return headline + (note === null ? '' : `<div style="font-size:11px;margin-bottom:3px;opacity:0.8">${escapeHtml(note)}</div>`);
     }
 
     // =========================================================================
