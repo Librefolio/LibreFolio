@@ -47,12 +47,13 @@ Modules:
   observed annualization factor of a return series (with ``DAYS_PER_YEAR``, its validator and
   the conversions between calendar days and observations), the change of a price or rate over the
   fixed periods of the Assets and FX tables, and the gain that recovers a drawdown.
-* ``valuation`` — the value of a holding from its quantity, price and quote base quantity.
-* ``trade_amount`` — a trade's unit price on the quote's axis (the trade marks of ``price_marks``), and amount ↔ unit
-  price on the quote base at a given scale (the transaction form computes its own in the browser since W5-9).
+* ``valuation`` — the value of a holding from its quantity, price and quote base quantity; the price of one unit of a
+  quote on its base (``price_per_unit``, generic on the number type: the planner's too).
+* ``trade_amount`` — a trade's unit price on the quote's axis (the trade marks of ``price_marks``), the quantity an
+  amount buys at a unit price (``quantity_for_amount``), and amount ↔ unit price on the quote base at a given scale (the transaction form computes its own in the browser since W5-9).
 * ``fx_rates`` — the orientation of a stored FX rate: a pair read from source to destination,
   either way; and the unit rates a calculation reads by day, kept as steps and answered on the asked days only
-  (``AskedDayRates``, P3).
+  (``AskedDayRates``, P3); a value under the day's unit rate (``at_unit_rate``).
 * ``fees`` — the broker fee formula, ``fixed + clamp(rate * notional, floor, cap)`` and nothing for a zero
   notional, generic on the number type (``Decimal``, ``Fraction``, the PAC's exact rational).
 * ``interest`` — the time fraction between two dates under a day count convention (ACT/365, ACT/360, ACT/ACT,
@@ -71,12 +72,14 @@ Modules:
 * ``bond_duration`` — a bond's first-order price change for a move of its yield, from its modified duration
   (−D_mod × Δy), which the rates scenario of an asset's «What if…?» reads.
 * ``series_steps`` — series as steps: one point per stretch of days with no change, the value of a day and the steps
-  of a list of changes, for the report, lots and positions series and every backend reader of them.
+  of a list of changes, for the report, lots and positions series and every backend reader of them; the mean over
+  days of a series (``daily_mean``).
 * ``splits`` — the ADJUSTMENT rows linked to a SPLIT asset event, loaded with one query, the ids
   an average-cost replay marks as a rescale, and the rule for a usable split ratio.
-* ``weights`` — a sum of parts that may be unknown (none as soon as one is), the sum of the known ones (a group of
-  holdings as the NAV counts it), a part's share of a total (none on a
-  total at or below zero), the slices of an allocation (none on a sum at or below zero), gross weights, concentration
+* ``weights`` — a sum of parts that may be unknown (none as soon as one is), the sum of the parts there, an absent
+  one counting as zero (a group's realized result, income and fees; a group of holdings as the NAV counts it), a
+  part's share of a total (none on a total at or below zero, generic on the number type), the slices of an allocation
+  (none on a sum at or below zero), gross weights, concentration
   (largest weight, Herfindahl index), and the effective number of positions (10 000 over the index of the weights
   renormalized on their own sum).
 * ``holding_window`` — how long a position has been held at its broker: the oldest lot still

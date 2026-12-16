@@ -9,7 +9,7 @@ from datetime import date
 
 import numpy as np
 
-from backend.app.services.financial_math.returns import positive_annualization_factor, required_recovery_return
+from backend.app.services.financial_math.returns import float_price_return, positive_annualization_factor, required_recovery_return
 from backend.app.services.risk.acquired import best_realization, best_realization_index
 
 ZERO_TOLERANCE = 1e-15
@@ -540,7 +540,7 @@ def underwater_drawdown(values: Sequence[float]) -> list[float]:
     result: list[float] = []
     for value in values:
         peak = max(peak, value)
-        result.append(value / peak - 1.0)
+        result.append(float_price_return(peak, value))
     return result
 
 
@@ -581,7 +581,7 @@ def largest_rally(wealth: Sequence[float]) -> LargestRally:
         if low_index is None or value < values[low_index]:
             low_index = index
             continue
-        gain = value / values[low_index] - 1.0
+        gain = float_price_return(values[low_index], value)
         if gain > best.gain:
             best = LargestRally(gain=gain, trough_index=low_index, peak_index=index)
     return best
@@ -762,7 +762,7 @@ def period_returns_from_cumulative(cumulative_returns: Sequence[float]) -> list[
         return []
     if any(value <= -1.0 for value in cumulative):
         raise ValueError("cumulative returns must be greater than -1")
-    return [(1.0 + current) / (1.0 + previous) - 1.0 for previous, current in zip(cumulative[:-1], cumulative[1:], strict=True)]
+    return [float_price_return(1.0 + previous, 1.0 + current) for previous, current in zip(cumulative[:-1], cumulative[1:], strict=True)]
 
 
 def pearson_correlation(
@@ -964,7 +964,7 @@ def current_buy_and_hold_returns(  # noqa: C901 — sequential validation raises
                 raise ValueError("simple returns must be greater than or equal to -1")
             asset_wealth[asset_id] *= 1.0 + value
         portfolio_wealth = cash_weight + math.fsum(normalized_weights[asset_id] * asset_wealth[asset_id] for asset_id in rows)
-        portfolio_returns.append(portfolio_wealth / previous_portfolio_wealth - 1.0)
+        portfolio_returns.append(float_price_return(previous_portfolio_wealth, portfolio_wealth))
         previous_portfolio_wealth = portfolio_wealth
     return portfolio_returns
 

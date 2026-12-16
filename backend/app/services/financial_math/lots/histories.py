@@ -18,6 +18,7 @@ from backend.app.schemas.common import SafeDecimal, StepSpan
 from backend.app.schemas.portfolio.lots import LotReturnHistoryPoint, LotValueHistoryPoint, MarketPriceHistoryPoint
 from backend.app.services.financial_math.fifo.models import FifoEngineResult, FifoInputTransaction, FifoLot, FragmentInterval, LotClosure, RewardAllocation
 from backend.app.services.financial_math.lots.conversions import ConvertedClosure, FxRateResolver, convert_closure
+from backend.app.services.financial_math.lots.cost_basis import LotCostBasis
 from backend.app.services.financial_math.lots.economic_events import NOTHING_WITHHELD, WithheldEconomics
 from backend.app.services.financial_math.lots.prices import opening_reference_price
 from backend.app.services.financial_math.lots.scope_boundary import BoundaryLeg
@@ -463,10 +464,13 @@ def build_value_history(
     at_cost_until: date_type | None,
     quote_base_quantity: int,
     withheld: WithheldEconomics = NOTHING_WITHHELD,
+    cost_bases: Mapping[int, LotCostBasis] | None = None,
 ) -> list[LotValueHistoryPoint]:
+    """Each lot's value on each day. EX-L1: a lot whose cost is not known keeps its value and has no cost and no P&L."""
     points: list[LotValueHistoryPoint] = []
     for lot_id in selected_ids:
         lot = lots_by_id[lot_id]
+        cost_unknown = (cost_bases or {}).get(lot_id) is LotCostBasis.UNKNOWN
         basis = _lot_value_basis(lot, closures_by_lot.get(lot_id, []), history_dates[-1], fx_resolver)
         if basis is None:
             continue
@@ -498,12 +502,12 @@ def build_value_history(
                     open_value=open_value,
                     proceeds=proceeds,
                     total_value=total_value,
-                    original_cost=basis.original_cost,
-                    pnl=pnl,
+                    original_cost=None if cost_unknown else basis.original_cost,
+                    pnl=None if cost_unknown else pnl,
                     income=income,
                     allocated_fees=allocated_fees,
                     allocated_taxes=allocated_taxes,
-                    net_pnl=pnl - allocated_fees - allocated_taxes if allocated_fees is not None and allocated_taxes is not None else None,
+                    net_pnl=pnl - allocated_fees - allocated_taxes if not cost_unknown and allocated_fees is not None and allocated_taxes is not None else None,
                 )
             )
     return points
@@ -525,10 +529,13 @@ def build_return_history(
     at_cost_until: date_type | None,
     quote_base_quantity: int,
     withheld: WithheldEconomics = NOTHING_WITHHELD,
+    cost_bases: Mapping[int, LotCostBasis] | None = None,
 ) -> list[LotReturnHistoryPoint]:
+    """Each lot's returns on each day. EX-L1: a free reward and a lot whose cost is not known have no return on cost."""
     points: list[LotReturnHistoryPoint] = []
     for lot_id in selected_ids:
         lot = lots_by_id[lot_id]
+        return_on_cost = (cost_bases or {}).get(lot_id, LotCostBasis.KNOWN) is LotCostBasis.KNOWN
         raw_reference_price, raw_reference_currency, reference_date, reference_price_source = opening_reference_price(lot, price_series, quote_base_quantity)
         converted_reference = fx_resolver.convert(raw_reference_price, raw_reference_currency, reference_date)
         basis = _lot_value_basis(lot, closures_by_lot.get(lot_id, []), history_dates[-1], fx_resolver)
@@ -561,7 +568,7 @@ def build_return_history(
             # A short's total value is its P&L: it is read against the notional sold, as the lot summary reads
             # total P&L / opening value, so a short at break-even returns 0, not −100%.
             value_for_return = total_value if lot.direction == "LONG" else basis.original_cost + total_value
-            total_return, net_total_return = _lot_returns(basis.original_cost, value_for_return, income, allocated_fees, allocated_taxes)
+            total_return, net_total_return = _lot_returns(basis.original_cost, value_for_return, income, allocated_fees, allocated_taxes) if return_on_cost else (None, None)
             points.append(
                 LotReturnHistoryPoint(
                     lot_id=lot_id,

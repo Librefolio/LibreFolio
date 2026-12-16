@@ -600,7 +600,8 @@ async def test_adjustment_return_history_keeps_reference_and_zero_cost_guard(ses
     assert result.lots is not None
     assert result.return_history is not None
     lot = result.lots[0]
-    assert lot.original_cost == Decimal("0")
+    # EX-L1 (10c): an adjustment in without a cost basis has a cost nobody knows, never a cost of 0
+    assert (lot.cost_basis, lot.original_cost) == ("UNKNOWN", None)
     assert lot.reference_unit_price == Decimal("80")
     assert lot.reference_price_source == "exact"
     assert lot.relative_return == Decimal("0.25")

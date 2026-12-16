@@ -15,6 +15,7 @@ import {findPointAtOrBefore, parseValueSeriesPoint, pnlWithIncome, type Aggregat
 import type {LotTranslate} from './lotChartShared';
 import type {LotComparisonLabels} from './lotComparisonLabels';
 import type {LotIncomeEvent} from './lotIncomeMarkers';
+import type {LotCostBasisKind} from './unifiedLotsTableHelpers';
 
 export type LotSummarySchema = z.infer<typeof schemas.LotSummarySchema>;
 export type LotValueHistoryPoint = z.infer<typeof schemas.LotValueHistoryPoint>;
@@ -27,6 +28,8 @@ export interface LotModel {
     lotId: number;
     label: string;
     valueSource: LotValueSource | null;
+    /** What the lot's cost is (`LotSummarySchema.cost_basis`): its return and its share of the aggregate follow it. */
+    costBasis: LotCostBasisKind;
 }
 
 export interface LotReturnSeriesPoint {

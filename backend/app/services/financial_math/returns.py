@@ -324,10 +324,12 @@ def base_100_of_return(fraction: Decimal | None) -> Decimal | None:
     return None if fraction is None else 100 * (1 + fraction)
 
 
-def float_price_return(start: Decimal, end: Decimal) -> float:
+def float_price_return(start: Decimal | float, end: Decimal | float) -> float:
     """``price_return`` as a float, for the return series that the risk and signal statistics read.
 
-    A series never carries an unavailable return: a price that is missing or 0 is the caller's error, ValueError.
+    A series never carries an unavailable return: a price that is missing or 0 is the caller's error, ValueError. Two
+    floats give the float ``end / start - 1`` bit for bit (``risk.metrics``: drawdowns, rallies, a replayed wealth); two
+    Decimals the Decimal return, then converted.
     """
     change = price_return(start, end)
     if change is None:

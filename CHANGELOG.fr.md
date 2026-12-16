@@ -75,6 +75,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Assistant d'import : pour les fichiers Crédit Agricole importés sans l'export du compte, une ligne et sa jambe de trésorerie sont cochées ensemble, et les opérations des jours déjà importés avec le compte sont listées comme déjà dans LibreFolio et ne sont plus proposées.
 - Assistant d'import : les tableaux de revue et de doublons affichent quantités et montants sous forme compacte (la valeur entière est copiée) ; la fenêtre de comparaison et les détails de la correction des trous affichent chaque chiffre.
 - **Aperçu de l'import** : le taux implicite d'une conversion de devises a la même infobulle que dans le formulaire de transaction et l'éditeur en masse : le taux de marché du jour, demandé à l'ouverture de l'infobulle, et l'écart par rapport à lui.
+- Revolut : les cryptomonnaies affichent désormais leur nom à l'étape **Résoudre les actifs** (« BTC (Crypto) »), comme dans Bitvavo et Crypto.com ; un nouvel actif créé depuis l'import reprend ce nom.
 
 #### 🧾 Transactions et frais liés
 
@@ -183,6 +184,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Analyse des lots : pour les actifs cotés pour plus d'une unité (comme les obligations cotées pour 100 de nominal), les prix d'achat, de vente et de split dans les infobulles du graphique des prix, le prix d'ouverture dans l'infobulle du graphique de conservation, le prix d'ouverture du tableau des lots et les prix d'ouverture et de clôture du détail du lot se lisent désormais sur la même échelle que le prix de marché. En mode confidentialité, le graphique de conservation montre le prix d'ouverture d'un lot, comme les autres vues des lots ; valeur et coût restent masqués.
 - Lots : un dividende ou un intérêt versé après la vente de toute la position va aux lots détenus le dernier jour, au lieu de rester non affecté avec un avertissement, quand il est versé dans les 90 jours suivant ce jour ; les taxes et frais qui lui appartiennent le suivent.
 - Analyse des lots : les infobulles du graphique du WAC montrent les mêmes quantités et le même coût unitaire que le tableau des lots, aussi après des transferts et des splits entre plusieurs courtiers.
+- Analyse des lots : le rendement des lots sélectionnés est le même dans le tableau et dans le graphique de comparaison ; un airdrop montre son gain en argent, pas en pourcentage, et une sélection le montre à part de son rendement ; un lot au coût inconnu ne montre aucun gain, et dit pourquoi.
 
 #### 📉 Analyse des risques
 

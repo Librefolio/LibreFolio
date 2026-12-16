@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from backend.app.schemas.pac_allocator.issues import IdIssueParam
 from backend.app.schemas.pac_allocator.request import PacPlannerRequest
+from backend.app.services.financial_math.valuation import price_per_unit
 from backend.app.services.pac_allocator.issues import field_path, section_path
 from backend.app.services.pac_allocator.models import ExactHolding
 from backend.app.services.pac_allocator.normalize.base import _RATIO_WIRE_INTEGER_CHARS
@@ -74,7 +75,7 @@ class _HoldingRules(_FxRules):
             if rate is None or rate <= ExactRatio(0):
                 complete = False
                 continue
-            total += quantity * price * rate / basis
+            total += quantity * price_per_unit(price, basis) * rate
         if complete:
             if len(str(abs(total.numerator))) > _RATIO_WIRE_INTEGER_CHARS or len(str(total.denominator)) > _RATIO_WIRE_INTEGER_CHARS:
                 self.issue("allocation.coefficient_envelope_unsupported", section_path("holdings"))

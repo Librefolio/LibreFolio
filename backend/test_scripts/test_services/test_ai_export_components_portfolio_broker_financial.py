@@ -2062,6 +2062,15 @@ class TestUnavailableAmountLotCount:
 
         assert count_unavailable_amount_lots([row]) == 0
 
+    def test_a_lot_whose_cost_is_not_known_counts_once(self):
+        # EX-L1: a lot opened by an acquisition recorded without a cost basis has no cost, unit cost, residual cost,
+        # realized or total P&L; it is counted through the amounts B3b made nullable, not through its total P&L.
+        count_unavailable_amount_lots = _count_unavailable_amount_lots()
+        unknown_cost = dict.fromkeys(("opening_unit_price", "original_cost", "residual_cost_basis", "realized_pnl"))
+        row = _fifo_row("L1", **{**_MARKET_FIGURES, "total_pnl": None, "net_total_pnl": None, "unrealized_pnl": None, **unknown_cost})
+
+        assert count_unavailable_amount_lots([row, _fifo_row("L2", **_MARKET_FIGURES)]) == 1
+
     def test_no_lots_count_zero(self):
         count_unavailable_amount_lots = _count_unavailable_amount_lots()
 

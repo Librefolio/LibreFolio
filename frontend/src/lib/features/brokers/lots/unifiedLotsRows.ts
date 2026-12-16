@@ -6,7 +6,7 @@ import type {z} from 'zod';
 import type {schemas} from '$lib/api';
 import {safeDecimal, safeNumber} from '$lib/types';
 import {rewardEntryRowId, type RewardEntry} from './rewardLotGroups';
-import {filterStates, primaryState, secondaryStates, type LotState, type PrimaryLotState} from './unifiedLotsTableHelpers';
+import {filterStates, parseLotCostBasis, primaryState, secondaryStates, type LotCostBasisKind, type LotState, type PrimaryLotState} from './unifiedLotsTableHelpers';
 
 export type LotSummarySchema = z.infer<typeof schemas.LotSummarySchema>;
 export type LotCustodySummarySchema = z.infer<typeof schemas.LotCustodySummarySchema>;
@@ -42,6 +42,10 @@ export interface DisplayRow {
     netTotalReturn: number | null;
     netMetricsStatus: 'AVAILABLE' | 'UNAVAILABLE';
     relativeReturn: number | null;
+    /** What the lot's cost is (EX-L1); a group row: the backend's, unknown with one such lot, a free reward when all its lots are. */
+    costBasis: LotCostBasisKind;
+    /** A group row: the gain of its free rewards, out of its return (EX-L1, the backend's); null without one. */
+    freeRewardGain?: number | null;
     /** STK-2c: the group row of a broker's reward lots (its own id, the backend's sums), or a lot shown under one. */
     groupHead?: {size: number; firstDate: string; lastDate: string};
     groupChildOf?: string;
@@ -116,6 +120,7 @@ export function buildLotRows(lots: ReadonlyArray<LotSummarySchema>, context: Lot
             netTotalReturn: safeDecimal(lot.net_total_return),
             netMetricsStatus: lot.net_metrics_status === 'UNAVAILABLE' ? 'UNAVAILABLE' : 'AVAILABLE',
             relativeReturn: safeDecimal(lot.relative_return),
+            costBasis: parseLotCostBasis(lot.cost_basis),
         };
         return row;
     });
@@ -125,6 +130,12 @@ export function buildLotRows(lots: ReadonlyArray<LotSummarySchema>, context: Lot
 export function entryRowsOf(row: DisplayRow, entriesByLot: ReadonlyMap<number, readonly RewardEntry[]>): DisplayRow[] {
     if (row.groupHead) return [];
     return (entriesByLot.get(row.lotId) ?? []).map((entry) => ({...row, rowId: rewardEntryRowId(row.lotId, entry.transactionId), lotId: -1, entryCount: undefined, entry}));
+}
+
+/** What a selection of lots' cost is: unknown with one such lot, a free reward when all are, else known (the footer's, D-MF6(b)). */
+export function groupCostBasis(members: readonly DisplayRow[]): LotCostBasisKind {
+    if (members.some((row) => row.costBasis === 'UNKNOWN')) return 'UNKNOWN';
+    return members.length > 0 && members.every((row) => row.costBasis === 'FREE_REWARD') ? 'FREE_REWARD' : 'KNOWN';
 }
 
 /** A group's row: the backend's sums and returns of its lots, what the rows of its lots say about them; no unit price. */
@@ -158,6 +169,8 @@ export function groupHeadRow(groupId: string, members: readonly DisplayRow[], fi
         netTotalReturn: safeDecimal(figures.net_total_return),
         netMetricsStatus: figures.net_metrics_status === 'UNAVAILABLE' ? 'UNAVAILABLE' : 'AVAILABLE',
         relativeReturn: null,
+        costBasis: parseLotCostBasis(figures.cost_basis),
+        freeRewardGain: safeDecimal(figures.free_reward_gain),
         groupHead: {size: members.length, firstDate: figures.first_date, lastDate: figures.last_date},
     };
 }

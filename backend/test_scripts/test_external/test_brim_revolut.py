@@ -73,7 +73,7 @@ from typing import Dict, List, Optional, Sequence, Set, Tuple
 import pytest
 
 from backend.app.db.models import TransactionType
-from backend.app.schemas.brim import BRIMNotice, BRIMParseOutput
+from backend.app.schemas.brim import BRIMExtractedAssetInfo, BRIMNotice, BRIMParseOutput
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
@@ -207,6 +207,12 @@ def _added_indices(out: BRIMParseOutput, sample: str) -> List[int]:
     return found
 
 
+def _with_coin_names(assets: dict[int, BRIMExtractedAssetInfo]) -> dict[int, BRIMExtractedAssetInfo]:
+    """The previous version's coins, each named as ``_brim_io.crypto_asset_id`` names it since 1.5.0; every other field
+    as it was, and a coin that already had a name keeps it."""
+    return {asset_id: info if info.extracted_name is not None else info.model_copy(update={"extracted_name": f"{info.extracted_symbol} (Crypto)"}) for asset_id, info in assets.items()}
+
+
 def _without_the_added_rows(out: BRIMParseOutput, sample: str) -> List[TXCreateItem]:
     """The output of ``sample`` without the rows 1.5.0 adds on purpose: what the snapshot of 1.3.0 is compared with."""
     added = set(_added_indices(out, sample))
@@ -313,15 +319,17 @@ class TestRevolutLinkedCharges:
         assets taken off again, nothing differs (type, date, quantity, cash, broker, description, tags).
 
         1.5.0 (#90): besides the rows the crypto sample gains on purpose (``ADDED_ROWS``, its three «Staking reward» rows
-        as REWARD), each found exactly once and taken out before the comparison; the extracted assets stay the same."""
+        as REWARD), each found exactly once and taken out before the comparison. The extracted assets stay the same but
+        for a coin's name, «<symbol> (Crypto)» as Bitvavo and Crypto.com name it (D0-bis K3-7, IP, 16/12/2026)."""
         previous = load_previous_snapshot(PLUGIN_CODE, sample, BROKER_ID)
         out = _parse(SAMPLE_DIR / sample)
         current = _without_the_added_rows(out, sample)
 
         fills, problems = _asset_fills(previous.transactions, current)
         problems += changes_besides_links(previous.transactions, _without_the_fills(current, fills))
-        if out.extracted_assets != previous.extracted_assets:
-            problems.append(f"extracted assets {out.extracted_assets} → previously {previous.extracted_assets}")
+        expected_assets = _with_coin_names(previous.extracted_assets) if sample == CRYPTO_SAMPLE else previous.extracted_assets
+        if out.extracted_assets != expected_assets:
+            problems.append(f"extracted assets {out.extracted_assets} → expected {expected_assets}")
         assert not problems, f"{sample}: the output changed besides its links (snapshot HEAD {previous.source_head}):\n  " + "\n  ".join(problems)
 
     @pytest.mark.asyncio
@@ -616,6 +624,13 @@ class TestRevolutStakingRows:
         assert _legacy(out) == [], "a staking move is no warning"
         assert _notices(out, LOCAL_TIME_CODE) == [], "a row left out is not listed near midnight"
         assert {info.extracted_symbol for info in out.extracted_assets.values()} == {"BTC"}, "DOT is only staked: no placeholder"
+
+    def test_a_coin_is_named_as_bitvavo_and_cryptocom_name_it(self, tmp_path: Path):
+        """The placeholder of a coin comes from ``_brim_io.crypto_asset_id`` (D0-bis K3-7, IP's answer «a», 16/12/2026):
+        the same name in the asset matching whatever broker it comes from, once per symbol."""
+        out = _parse(_write(tmp_path, CRYPTO_HEADER, [_crypto_row("BTC", "Buy", "0.001", "22 Nov 2026, 10:00:00"), _crypto_row("BTC", "Buy", "0.002", "23 Nov 2026, 10:00:00")]))
+
+        assert [(info.extracted_symbol, info.extracted_isin, info.extracted_name) for info in out.extracted_assets.values()] == [("BTC", None, "BTC (Crypto)")]
 
     def test_a_file_without_staking_moves_has_no_staking_note(self, tmp_path: Path):
         out = _parse(_write(tmp_path, CRYPTO_HEADER, [_crypto_row("BTC", "Buy", "0.001", "22 Nov 2026, 10:00:00")]))

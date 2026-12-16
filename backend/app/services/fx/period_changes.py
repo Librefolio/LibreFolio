@@ -24,6 +24,7 @@ from backend.app.schemas.common import Currency
 from backend.app.schemas.fx import FXPeriodChange, FXPeriodChangesRequest, FXPeriodChangesResult, FXRangeChange
 from backend.app.services.financial_math.returns import fixed_period_changes, fixed_period_dates, range_change
 from backend.app.services.fx.conversion import FX_PAIRS_PER_QUERY, convert_bulk
+from backend.app.utils.sql_chunks import chunks
 
 
 def _stored_pair(base: str, quote: str) -> tuple[str, str]:
@@ -39,11 +40,11 @@ async def _first_rate_days_inside(session: AsyncSession, pairs: set[tuple[str, s
     smallest_rate, first_refused_rate = usable_fx_rate_bounds()
     ordered = sorted(pairs)
     first_days: dict[tuple[str, str], date] = {}
-    for start in range(0, len(ordered), FX_PAIRS_PER_QUERY):
+    for chunk in chunks(ordered, FX_PAIRS_PER_QUERY):
         stmt = (
             select(FxRate.base, FxRate.quote, func.min(FxRate.date))
             .where(
-                or_(*(and_(FxRate.base == base, FxRate.quote == quote) for base, quote in ordered[start : start + FX_PAIRS_PER_QUERY])),
+                or_(*(and_(FxRate.base == base, FxRate.quote == quote) for base, quote in chunk)),
                 FxRate.date > after,
                 FxRate.date <= until,
                 FxRate.rate >= smallest_rate,
