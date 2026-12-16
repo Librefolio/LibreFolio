@@ -59,6 +59,7 @@ from pydantic import ValidationError
 
 from backend.app.schemas.risk.outputs import RiskSimulationOutput
 from backend.app.schemas.risk.scenarios import RiskScenarioDimension
+from backend.app.schemas.risk.series import RiskFreeReference
 from backend.app.schemas.risk.vocabulary import RiskHistoricalReplayExclusionReason as Reason
 from backend.app.schemas.risk.vocabulary import RiskMode, RiskScopeKind, RiskStressMethod
 from backend.app.services.risk import acquired, metrics
@@ -67,6 +68,7 @@ from backend.app.services.risk.metrics import annualized_sharpe
 from backend.app.services.risk.quant import estimation
 from backend.app.services.risk_plugins.asset_risk_return.plugin import AssetRiskReturnAnalytic, AssetRiskReturnParams
 from backend.app.services.risk_plugins.asset_set_comparison.plugin import AssetSetComparisonAnalytic, AssetSetComparisonParams
+from backend.app.services.risk_plugins.asset_set_risk_return.plugin import AssetSetRiskReturnAnalytic, AssetSetRiskReturnParams
 from backend.app.services.risk_plugins.comparison.plugin import ComparisonAnalytic
 from backend.app.services.risk_plugins.risk_contribution.plugin import RiskContributionAnalytic, RiskContributionParams
 from backend.app.services.risk_plugins.simulation import plugin as simulation_plugin
@@ -322,12 +324,34 @@ class TestCapitalMarketLineSlope:
         assert output.capital_market_line_slope != pytest.approx(output.comparison_sharpe, abs=1e-12), "not the Sharpe ratio"
         assert "capital_market_line_slope" in output.model_dump(mode="json")
 
+    @pytest.mark.parametrize("rate", [0.03, None])
+    def test_each_point_of_the_lab_carries_the_slope_of_the_line_through_it(self, rate):
+        """``asset_set_risk_return``: a selected benchmark's dot is one of these items, so each carries its line, charged
+        the rate the result now takes and echoes; without one, 0, the rate the page fell back to."""
+        context = asset_set_context({CHOPPY_ASSET_ID: CHOPPY, STEADY_ASSET_ID: STEADY, REFERENCE_ASSET_ID: REFERENCE}, scope_asset_ids=(CHOPPY_ASSET_ID, STEADY_ASSET_ID, REFERENCE_ASSET_ID))
+        params = AssetSetRiskReturnParams() if rate is None else AssetSetRiskReturnAnalytic.validate_params({"risk_free_annual_rate": rate})
+        result = AssetSetRiskReturnAnalytic().compute(params, context)
+        charged = 0.0 if rate is None else rate
+        assert result.risk_free == RiskFreeReference(annual_rate=charged, source="analytic_param", currency=context.target_currency)
+        assert {item.asset_id for item in result.output.items} == {CHOPPY_ASSET_ID, STEADY_ASSET_ID, REFERENCE_ASSET_ID}
+        for item in result.output.items:
+            assert item.volatility > 0, "precondition: every point has risk"
+            assert item.capital_market_line_slope == (item.expected_annual_return - charged) / item.volatility
+            assert charged + item.capital_market_line_slope * item.volatility == pytest.approx(item.expected_annual_return, abs=1e-15)
+        assert all("capital_market_line_slope" in item for item in result.output.model_dump(mode="json")["items"])
+
+    def test_the_lab_takes_the_rate_alone(self):
+        """One parameter: the target return is not this analytic's (no Sortino here), so it is refused, not ignored."""
+        with pytest.raises(ValidationError):
+            AssetSetRiskReturnAnalytic.validate_params({"risk_free_annual_rate": 0.03, "target_annual_return": 0.05})
+
 
 def test_the_versions_move_with_the_payload():
     """A cached result without the new fields is not served again: results and worker caches key on the version."""
     assert AssetRiskReturnAnalytic.algorithm_version == "1.4.0"
     assert ComparisonAnalytic.algorithm_version == "1.4.0"
     assert AssetSetComparisonAnalytic.algorithm_version == "1.3.0"
+    assert AssetSetRiskReturnAnalytic.algorithm_version == "1.1.0"
     assert simulation_plugin.SimulationAnalytic.algorithm_version == "5.1.0-bootstrap-quantlib-1.43"
     assert StressAnalytic.algorithm_version == "3.1.0"
     assert RiskContributionAnalytic.algorithm_version == "1.5.0"

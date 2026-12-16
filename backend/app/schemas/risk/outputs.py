@@ -1075,6 +1075,10 @@ class RiskAssetSetReturnItem(StrictModel):
     # annualized volatility it makes the slope from a risk-free intercept
     # identically the Sharpe ratio. It is NOT what a holder earned.
     expected_annual_return: FiniteFloat
+    # The slope of the Capital Market Line through this point, from (0, rf) at the rate this result was charged
+    # (metadata.risk_free; 0 when the request names none): (expected_annual_return − rf) / volatility. A selected
+    # benchmark's dot is one of these points. Not a Sharpe ratio; None at a volatility of 0.
+    capital_market_line_slope: Optional[FiniteFloat] = None
 
 
 class RiskAssetSetReturnOutput(StrictModel):
