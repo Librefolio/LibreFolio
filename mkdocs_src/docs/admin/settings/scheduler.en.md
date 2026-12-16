@@ -44,7 +44,7 @@ Keep at least one time and one day, for the history sync and for the profile rea
 
 The row shows the last current price refresh, with a dot for its result.
 
-While a retry is pending, an extra line gives its time: **Failed: next attempt at …** after a refresh that could not finish, otherwise **Paused items retried at …** for the prices deferred because their provider was paused.
+While a retry is pending, an extra line gives its time: **Failed: next attempt at …** after a refresh that could not finish, otherwise **Paused items retried at …** for the prices deferred because their provider was paused. After several refreshes in a row that could not finish, a red line says how many: **3 failed runs in a row**.
 Click the row (or **Details…**): the **Scheduler Execution Log** opens.
 
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
@@ -53,5 +53,5 @@ Click the row (or **Details…**): the **Scheduler Execution Log** opens.
 
 - Each entry is one run: job (the weekly read is **Profile read**), time, duration and how many items succeeded. 🟢 **OK**: all of them, or nothing to do; 🟡 **Partial**: some failed, or were deferred because their provider paused after too many requests; 🔴 **Error**: none succeeded and none was deferred.
 - Click an entry: each asset or FX pair, its provider and the prices changed (**Delta**). Hover an error to read it in full; double-click (long-press on a phone) to copy it.
-- A deferred item shows a pause icon and **Deferred: provider paused**: hover the label to read the provider's message. The entry counts the deferred items with ⏸, next to ✓ and ✗ (for example `3/5 ✓ · 1 ⏸ · 1 ✗`), and **Retry at** in the header gives the time of the retry.
+- A deferred item shows a pause icon and **Deferred: provider paused**: hover the label to read the provider's message. The entry counts the deferred items with ⏸, next to ✓ and ✗ (for example `3/5 ✓ · 1 ⏸ · 1 ✗`), and **Retry at** in the header gives the time of the retry. A deferred item whose provider said how long to wait also gives its own time, **Retry at …**, beside **Deferred**.
 - Filter by job, status or period, from the last hour to the last 30 days. Only the most recent runs are kept.
