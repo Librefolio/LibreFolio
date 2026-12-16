@@ -78,3 +78,33 @@ class TXEventReconciliationItem(StrictModel):
     amount: SafeDecimal = Field(..., description="The transaction's cash delta (positive = received); 0 when it has none")
     currency: Optional[str] = Field(None, description="The currency of ``amount``; None when the transaction has no cash")
     quantity: SafeDecimal = Field(..., description="The transaction's asset delta; 0 when it has none")
+    # PF-E1: what the interface needs to propose the value of the event it offers to create (income / held quantity × quote base)
+    held_quantity: SafeDecimal = Field(..., description="The quantity held at this broker at the START of the transaction's day (PF-D50), 0 when none")
+    quote_base_quantity: int = Field(..., ge=1, description="The asset's quote base (units a quote is for), 1 when the asset has none")
+
+
+# =============================================================================
+# EVENT VALUE BASIS (PF-E1)
+# =============================================================================
+
+
+class TXEventValueBasisRequestItem(StrictModel):
+    """One (broker, asset, day) the transaction form asks the value basis of, before its transaction is saved."""
+
+    broker_id: int = Field(..., gt=0)
+    asset_id: int = Field(..., gt=0)
+    date: date_type
+
+
+class TXEventValueBasisItem(StrictModel):
+    """The two numbers the value proposed for a new dividend or interest event is made of (PF-D49), for one request item.
+
+    The interface divides the income by ``held_quantity`` and multiplies by ``quote_base_quantity`` (the one exception
+    to «the frontend does not calculate»: the field fills at once). A broker the caller cannot see is not answered.
+    """
+
+    broker_id: int
+    asset_id: int
+    date: date_type
+    held_quantity: SafeDecimal = Field(..., description="The quantity held at this broker at the START of the day (PF-D50), 0 when none")
+    quote_base_quantity: int = Field(..., ge=1, description="The asset's quote base (units a quote is for), 1 when the asset has none")

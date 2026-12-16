@@ -652,6 +652,16 @@ def api_event_reconciliation(verbose: bool = False, test_names: list = None) -> 
     return run_command(cmd, "Event reconciliation tests", verbose=verbose)
 
 
+def api_event_value_basis(verbose: bool = False, test_names: list = None) -> bool:
+    """Run POST /transactions/event-value-basis tests (PF-E1)."""
+    print_section("Event Value Basis (PF-E1) API Tests")
+    print_info("Testing POST /transactions/event-value-basis and the held_quantity/quote_base_quantity of the reconciliation rows")
+    print_info("Note: Server will be automatically started and stopped by test")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_event_value_basis_api.py", test_names)
+    return run_command(cmd, "Event value basis tests", verbose=verbose)
+
+
 def api_backup_export_extras(verbose: bool = False, test_names: list = None) -> bool:
     """Run backup export tests for events + fx_rates endpoints."""
     print_section("Backup Export Extras (events + FX) API Tests")
@@ -1661,6 +1671,13 @@ Tests for REST API endpoints (server auto-started):
         api_event_reconciliation,
         name="Event Reconciliation",
         desc="N68: GET /transactions/event-reconciliation lists the caller's unlinked DIVIDEND/INTEREST/ADJUSTMENT on brokers where it is EDITOR+ with same-day candidates (unique/none/several), filters, newest first, read-only; link via commit updates",
+    )
+    add_test(
+        api,
+        "event-value-basis",
+        api_event_value_basis,
+        name="Event Value Basis",
+        desc="PF-E1: POST /transactions/event-value-basis and the reconciliation rows give the quantity held at the broker at the start of the day (PF-D50) and the quote base; only brokers the caller can view",
     )
     add_test(api, "backup-export-extras", api_backup_export_extras, name="Backup Export Extras", desc="Events + FX rates export")
     add_test(api, "uploads-serve-file", api_uploads_serve_file, name="Uploads Serve File", desc="Preview, download, MIME")
