@@ -28,7 +28,6 @@
 import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {get, writable} from 'svelte/store';
 import {fireEvent, render, screen, setupI18n, within} from '$test/component';
-import {get} from 'svelte/store';
 import {formatDay} from '$lib/utils/core/formatAxisDate';
 
 // CurrencySearchSelect (embedded) talks to the currency and FX-route stores, which hit the API — jsdom has no server.
