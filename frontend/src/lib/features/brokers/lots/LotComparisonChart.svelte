@@ -258,38 +258,28 @@
 
     const returnPointsByLotId = $derived.by(() => groupReturnPoints(returnHistory));
 
-    const lotOpeningValueById = $derived.by(() => {
-        const values = new Map<number, number>();
-        for (const lot of visibleLots) {
-            const firstValuePoint = valuePointsByLotId.get(lot.lotId)?.[0];
-            values.set(lot.lotId, firstValuePoint?.originalCost ?? 0);
-        }
-        return values;
-    });
-
     const returnAbsLotsWithData = $derived.by(() => visibleLots.filter((lot) => (valuePointsByLotId.get(lot.lotId)?.length ?? 0) > 0));
 
-    const returnPctLotsWithData = $derived.by(() =>
-        visibleLots.filter((lot) => {
-            const openingValue = lotOpeningValueById.get(lot.lotId) ?? 0;
-            return openingValue > 0 && (returnPointsByLotId.get(lot.lotId)?.some((point) => point.totalReturn != null) ?? false);
-        }),
-    );
+    // A lot's own return is the backend's: none for a free reward, a lot whose cost is not known, or one that cost nothing.
+    const hasReturn = (lotId: number): boolean => returnPointsByLotId.get(lotId)?.some((point) => point.totalReturn != null) ?? false;
+
+    const returnPctLotsWithData = $derived.by(() => visibleLots.filter((lot) => hasReturn(lot.lotId)));
 
     const returnPctUndefinedLots = $derived.by(() =>
         visibleLots.filter((lot) => {
             const hasData = (valuePointsByLotId.get(lot.lotId)?.length ?? 0) > 0 || (returnPointsByLotId.get(lot.lotId)?.length ?? 0) > 0;
-            return hasData && (lotOpeningValueById.get(lot.lotId) ?? 0) <= 0;
+            return hasData && !hasReturn(lot.lotId);
         }),
     );
 
     const activeReturnLotsWithData = $derived.by(() => (returnUnit === 'pct' ? returnPctLotsWithData : returnAbsLotsWithData));
 
     const aggregateReturnPoints = $derived.by((): AggregateReturnPoint[] => {
-        if (returnAbsLotsWithData.length < 1 && returnPctLotsWithData.length < 1) return [];
+        if (returnAbsLotsWithData.length < 1) return [];
+        // The table's rule (selectionReturn): every lot with data, each by what its cost is.
         return aggregateReturnPointsOf(
             returnAbsLotsWithData.map((lot) => lot.lotId),
-            new Set(returnPctLotsWithData.map((lot) => lot.lotId)),
+            new Map(returnAbsLotsWithData.map((lot) => [lot.lotId, lot.costBasis])),
             valuePointsByLotId,
         );
     });
@@ -356,7 +346,6 @@
             valuePointsByLotId,
             valuePointByLotDate,
             returnPointsByLotId,
-            lotOpeningValueById,
             activeReturnLotsWithData,
             returnPctUndefinedLots,
             aggregatedValuePoints,
@@ -615,7 +604,6 @@
         void valuePointsByLotId;
         void aggregatedValuePoints;
         void returnPointsByLotId;
-        void lotOpeningValueById;
         void returnAbsLotsWithData;
         void returnPctLotsWithData;
         void returnPctUndefinedLots;

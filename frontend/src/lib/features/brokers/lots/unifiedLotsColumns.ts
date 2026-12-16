@@ -23,7 +23,7 @@ interface LotColumnsInput {
 
 export function buildLotColumns(input: LotColumnsInput): ColumnDef<DisplayRow>[] {
     const {label} = input;
-    const {directionLabel, groupHeadCell, rewardEntryCell, openingDateCell, statusCell, quantityCell, quantityAlignTexts, quantityValueCell, currencyCell, unitPriceCell, signedAmountCell, signedPercentCell, netAmountCell, netReturnCell, custodyCell, directionCell} = input.cells;
+    const {directionLabel, groupHeadCell, rewardEntryCell, openingDateCell, statusCell, quantityCell, quantityAlignTexts, quantityValueCell, currencyCell, unitPriceCell, signedPercentCell, gainCell, returnCell, netAmountCell, netReturnCell, custodyCell, directionCell} = input.cells;
     return [
         {
             id: 'opening-date',
@@ -39,7 +39,7 @@ export function buildLotColumns(input: LotColumnsInput): ColumnDef<DisplayRow>[]
         {
             id: 'total-pnl',
             header: () => label('brokers.lots.totalPnl', 'Total P&L'),
-            cell: (row) => signedAmountCell(row.totalPnl),
+            cell: (row) => gainCell(row.totalPnl, row.costBasis),
             type: 'number',
             align: 'right',
             width: 170,
@@ -51,7 +51,7 @@ export function buildLotColumns(input: LotColumnsInput): ColumnDef<DisplayRow>[]
         {
             id: 'total-return',
             header: () => label('brokers.lots.totalReturn', 'Total return'),
-            cell: (row) => signedPercentCell(row.totalReturn),
+            cell: (row) => returnCell(row.totalReturn, row.costBasis, row.freeRewardGain),
             type: 'number',
             align: 'right',
             width: 150,

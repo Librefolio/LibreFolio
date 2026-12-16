@@ -16,7 +16,8 @@ import {SIGN_TEXT} from '$lib/theme/toneClasses';
 import type {RewardEntry} from './rewardLotGroups';
 import type {DisplayRow, LotSummarySchema} from './unifiedLotsRows';
 import {resolveQbqScale, scaleUnitPrice} from './lotWacPriceChartHelpers';
-import {formatLotQuantityCellHtml, formatLotQuantityMasked, lotQuantityAlignTexts, lotQuantityHtml, ratioOrNull, sumCompleteOrNull, sumNumeric, weightedAverageCompleteOrNull, type LotState} from './unifiedLotsTableHelpers';
+import {formatLotQuantityCellHtml, formatLotQuantityMasked, lotQuantityAlignTexts, lotQuantityHtml, selectionReturn, sumCompleteOrNull, sumNumeric, weightedAverageCompleteOrNull, type LotCostBasisKind, type LotState} from './unifiedLotsTableHelpers';
+import {groupCostBasis} from './unifiedLotsRows';
 
 interface LotCellsContext {
     /** A translated text, or the fallback when the key is missing. */
@@ -225,6 +226,35 @@ export function createLotCells(context: LotCellsContext) {
         };
     }
 
+    /** «—» with its reason: a free reward has no percentage, a lot whose cost is not known has no gain (EX-L1). */
+    function costBasisDashCell(costBasis: LotCostBasisKind): HtmlCell | null {
+        if (costBasis === 'KNOWN') return null;
+        const text = costBasis === 'FREE_REWARD' ? label('brokers.lots.freeRewardNoReturn', 'Free reward: a gain with no cost has no percentage') : label('brokers.lots.costUnknown', 'Unknown cost: no gain can be computed');
+        return {
+            type: 'html',
+            html: `<span class="tabular-nums text-lf-muted" data-testid="lot-cost-basis-dash" data-cost-basis="${costBasis}">—</span>`,
+            tooltip: {text, position: 'top', maxWidth: '260px'},
+        };
+    }
+
+    /** A gain: «—» with its reason when the lot's cost is not known. */
+    function gainCell(value: number | null, costBasis: LotCostBasisKind): HtmlCell | string {
+        return value == null && costBasis === 'UNKNOWN' ? costBasisDashCell(costBasis)! : signedAmountCell(value);
+    }
+
+    /** A return: «—» with its reason for a free reward or an unknown cost; the free rewards' gain apart, under it. */
+    function returnCell(value: number | null, costBasis: LotCostBasisKind, freeRewardGain: number | null = null): HtmlCell | string {
+        if (value == null) {
+            const dash = costBasisDashCell(costBasis);
+            if (dash) return dash;
+        }
+        const cell = signedPercentCell(value);
+        if (freeRewardGain == null) return cell;
+        const percent = typeof cell === 'string' ? `<span class="tabular-nums text-lf-muted">${escapeHtml(cell)}</span>` : cell.html;
+        const apart = `<span class="text-[11px] tabular-nums text-lf-secondary" data-testid="lot-free-reward-gain">${escapeHtml(label('brokers.lots.freeRewardGain', 'From free rewards'))}: ${compactAmountHtml(freeRewardGain, {showSign: freeRewardGain !== 0})}</span>`;
+        return {type: 'html', html: `<span class="inline-flex flex-col items-end">${percent}${apart}</span>`};
+    }
+
     function netUnavailableCell(): HtmlCell {
         const tip = escapeHtml(label('brokers.lots.netMetricsUnavailable', 'Net metrics unavailable: degraded economic pool'));
         return {
@@ -234,11 +264,11 @@ export function createLotCells(context: LotCellsContext) {
     }
 
     function netAmountCell(row: DisplayRow): HtmlCell | string {
-        return row.netMetricsStatus === 'UNAVAILABLE' ? netUnavailableCell() : signedAmountCell(row.netTotalPnl);
+        return row.netMetricsStatus === 'UNAVAILABLE' ? netUnavailableCell() : gainCell(row.netTotalPnl, row.costBasis);
     }
 
     function netReturnCell(row: DisplayRow): HtmlCell | string {
-        return row.netMetricsStatus === 'UNAVAILABLE' ? netUnavailableCell() : signedPercentCell(row.netTotalReturn);
+        return row.netMetricsStatus === 'UNAVAILABLE' ? netUnavailableCell() : returnCell(row.netTotalReturn, row.costBasis);
     }
 
     function buildCustodyTooltip(row: DisplayRow): string {
@@ -291,20 +321,21 @@ export function createLotCells(context: LotCellsContext) {
     function buildFooterCells(footerRows: DisplayRow[]): Record<string, FooterCellContent> {
         // Amounts that can be unknown total only when every row is known; a partial sum would read as complete.
         const totalPnl = sumCompleteOrNull(footerRows, (row) => row.totalPnl);
-        const openingValueSum = sumCompleteOrNull(footerRows, (row) => row.openingValue);
-        const totalReturn = ratioOrNull(totalPnl, openingValueSum);
         const netTotalPnl = sumCompleteOrNull(footerRows, (row) => row.netTotalPnl);
-        const netTotalReturn = ratioOrNull(netTotalPnl, openingValueSum);
+        // One rule with the comparison chart (selectionReturn, EX-L1): the free rewards' gain apart, «—» with an unknown cost.
+        const gross = selectionReturn(footerRows.map((row) => ({gain: row.totalPnl, cost: row.openingValue, costBasis: row.costBasis})));
+        const net = selectionReturn(footerRows.map((row) => ({gain: row.netTotalPnl, cost: row.openingValue, costBasis: row.costBasis})));
+        const costBasis = groupCostBasis(footerRows);
 
         return {
             'opening-date': label('brokers.lots.footerTotals', label('assets.distribution.total', 'Totals')),
-            'total-pnl': signedAmountCell(totalPnl),
-            'total-return': signedPercentCell(totalReturn),
+            'total-pnl': gainCell(totalPnl, costBasis),
+            'total-return': returnCell(gross.ratio, costBasis, gross.freeRewardGain),
             'asset-income': currencyCell(sumCompleteOrNull(footerRows, (row) => row.assetIncome)),
             'allocated-fees': currencyCell(sumCompleteOrNull(footerRows, (row) => row.allocatedFees)),
             'allocated-taxes': currencyCell(sumCompleteOrNull(footerRows, (row) => row.allocatedTaxes)),
-            'net-total-pnl': signedAmountCell(netTotalPnl),
-            'net-total-return': signedPercentCell(netTotalReturn),
+            'net-total-pnl': gainCell(netTotalPnl, costBasis),
+            'net-total-return': returnCell(net.ratio, costBasis),
             'current-value': currencyCell(sumCompleteOrNull(footerRows, (row) => row.currentValue)),
             'open-quantity': quantityValueCell(sumNumeric(footerRows, (row) => row.quantityOpen)),
             'opening-price': unitPriceCell(
@@ -324,7 +355,28 @@ export function createLotCells(context: LotCellsContext) {
         };
     }
 
-    return {stateLabel, directionLabel, groupHeadCell, rewardEntryCell, openingDateCell, statusCell, quantityCell, quantityAlignTexts, quantityValueCell, currencyCell, unitPriceCell, signedAmountCell, signedPercentCell, netAmountCell, netReturnCell, custodyCell, directionCell, buildFooterCells};
+    return {
+        stateLabel,
+        directionLabel,
+        groupHeadCell,
+        rewardEntryCell,
+        openingDateCell,
+        statusCell,
+        quantityCell,
+        quantityAlignTexts,
+        quantityValueCell,
+        currencyCell,
+        unitPriceCell,
+        signedAmountCell,
+        signedPercentCell,
+        gainCell,
+        returnCell,
+        netAmountCell,
+        netReturnCell,
+        custodyCell,
+        directionCell,
+        buildFooterCells,
+    };
 }
 
 export type LotCells = ReturnType<typeof createLotCells>;

@@ -78,6 +78,8 @@ function buildReturnIndividualTooltipRows(timestampMs: number, excludedLotIds: R
         .map((lot) => {
             if (excludedLotIds.has(lot.lotId)) return null;
             const value = returnValueForLotAt(lot.lotId, timestampMs, view);
+            // A lot whose cost is not known has no gain to draw (EX-L1): its row says why, as in the table.
+            if (value == null && lot.costBasis === 'UNKNOWN') return buildTooltipRow(escapeHtml(lot.label), escapeHtml(modeLabels.costUnknown), themed(LOT_COMPARISON_COLORS.undefinedReturn, isDark));
             if (value == null) return null;
             return buildTooltipRow(escapeHtml(lot.label), escapeHtml(returnDisplayValue(value, view)), lotColor(lot.lotId));
         })
@@ -86,7 +88,8 @@ function buildReturnIndividualTooltipRows(timestampMs: number, excludedLotIds: R
     if (returnUnit === 'pct') {
         for (const lot of returnPctUndefinedLots) {
             if (excludedLotIds.has(lot.lotId)) continue;
-            rows.push(buildTooltipRow(escapeHtml(lot.label), escapeHtml(modeLabels.returnPctUndefined), themed(LOT_COMPARISON_COLORS.undefinedReturn, isDark)));
+            const reason = lot.costBasis === 'FREE_REWARD' ? modeLabels.freeRewardNoReturn : lot.costBasis === 'UNKNOWN' ? modeLabels.costUnknown : modeLabels.returnPctUndefined;
+            rows.push(buildTooltipRow(escapeHtml(lot.label), escapeHtml(reason), themed(LOT_COMPARISON_COLORS.undefinedReturn, isDark)));
         }
     }
 
@@ -101,7 +104,12 @@ function buildAggregateReturnTooltipRows(timestampMs: number, view: LotCompariso
     const rawValue = returnUnit === 'pct' ? (point.totalReturn == null ? null : point.totalReturn * 100) : point.pnlWithIncome;
     if (rawValue == null) return [];
     const value = returnDisplayValue(rawValue, view);
-    return [buildTooltipRow(escapeHtml(modeLabels.aggregateReturn), escapeHtml(value), aggregateReturnColor(isDark))];
+    const rows = [buildTooltipRow(escapeHtml(modeLabels.aggregateReturn), escapeHtml(value), aggregateReturnColor(isDark))];
+    // The free rewards are out of the percentage (EX-L1): their gain, in money, beside it.
+    if (returnUnit === 'pct' && point.freeRewardGain != null) {
+        rows.push(buildTooltipRow(escapeHtml(modeLabels.freeRewardGain), escapeHtml(formatCurrencyAmountPlain(point.freeRewardGain, view.currency, {showSign: true})), aggregateReturnColor(isDark)));
+    }
+    return rows;
 }
 
 export function buildValueTooltip(params: any[], view: LotComparisonView): string {
@@ -159,10 +167,12 @@ export function buildReturnTooltip(params: any[], view: LotComparisonView): stri
             if (exactValuePoint) {
                 rows.push(buildTooltipRow(escapeHtml(modeLabels.residualValue), escapeHtml(formatCurrencyAmountPlain(exactValuePoint.openValue, currency))));
                 rows.push(buildTooltipRow(escapeHtml(modeLabels.saleProceeds), escapeHtml(formatCurrencyAmountPlain(exactValuePoint.proceeds, currency))));
+                const fifoPnl = exactValuePoint.pnl;
+                // A lot whose cost is not known has no P&L (EX-L1): «—», never a 0.
                 rows.push(
                     buildTooltipRow(
                         escapeHtml(modeLabels.fifoPnl),
-                        `<span style="color:${exactValuePoint.pnl >= 0 ? themed(CHART_GAIN_LOSS.portfolio.gain, isDark) : themed(CHART_GAIN_LOSS.portfolio.loss, isDark)}">${escapeHtml(formatCurrencyAmountPlain(exactValuePoint.pnl, currency, {showSign: true}))}</span>`,
+                        fifoPnl == null ? escapeHtml('—') : `<span style="color:${fifoPnl >= 0 ? themed(CHART_GAIN_LOSS.portfolio.gain, isDark) : themed(CHART_GAIN_LOSS.portfolio.loss, isDark)}">${escapeHtml(formatCurrencyAmountPlain(fifoPnl, currency, {showSign: true}))}</span>`,
                     ),
                 );
             }

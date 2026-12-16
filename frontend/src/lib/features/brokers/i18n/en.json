@@ -308,7 +308,10 @@
         "close": "Hide the rewards that entered this lot",
         "units": "+{quantity} units"
       },
-      "returnPctUndefined": "Not definable (opening value ≤ 0)"
+      "returnPctUndefined": "Not definable (opening value ≤ 0)",
+      "freeRewardGain": "From free rewards",
+      "costUnknown": "Unknown cost: no gain can be computed",
+      "freeRewardNoReturn": "Free reward: a gain with no cost has no percentage"
     },
     "createdInSystem": "Created in System",
     "deleteBlockedTitle": "Cannot delete broker",

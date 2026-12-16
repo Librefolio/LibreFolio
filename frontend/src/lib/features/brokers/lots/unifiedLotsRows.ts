@@ -6,7 +6,7 @@ import type {z} from 'zod';
 import type {schemas} from '$lib/api';
 import {safeDecimal, safeNumber} from '$lib/types';
 import {rewardEntryRowId, type RewardEntry} from './rewardLotGroups';
-import {filterStates, primaryState, ratioOrNull, secondaryStates, sumCompleteOrNull, sumNumeric, type LotState, type PrimaryLotState} from './unifiedLotsTableHelpers';
+import {filterStates, parseLotCostBasis, primaryState, secondaryStates, selectionReturn, sumCompleteOrNull, sumNumeric, type LotCostBasisKind, type LotState, type PrimaryLotState} from './unifiedLotsTableHelpers';
 
 export type LotSummarySchema = z.infer<typeof schemas.LotSummarySchema>;
 export type LotCustodySummarySchema = z.infer<typeof schemas.LotCustodySummarySchema>;
@@ -41,6 +41,10 @@ export interface DisplayRow {
     netTotalReturn: number | null;
     netMetricsStatus: 'AVAILABLE' | 'UNAVAILABLE';
     relativeReturn: number | null;
+    /** What the lot's cost is (EX-L1); a group row: unknown with one such lot, a free reward when all its lots are. */
+    costBasis: LotCostBasisKind;
+    /** A group row: the gain of its free rewards, out of its return (EX-L1); null without one. */
+    freeRewardGain?: number | null;
     /** STK-2c: the group row of a broker's reward lots (its own id, its lots' sums), or a lot shown under one. */
     groupHead?: {size: number; firstDate: string; lastDate: string};
     groupChildOf?: string;
@@ -115,6 +119,7 @@ export function buildLotRows(lots: ReadonlyArray<LotSummarySchema>, context: Lot
             netTotalReturn: safeDecimal(lot.net_total_return),
             netMetricsStatus: lot.net_metrics_status === 'UNAVAILABLE' ? 'UNAVAILABLE' : 'AVAILABLE',
             relativeReturn: safeDecimal(lot.relative_return),
+            costBasis: parseLotCostBasis(lot.cost_basis),
         };
         return row;
     });
@@ -126,7 +131,13 @@ export function entryRowsOf(row: DisplayRow, entriesByLot: ReadonlyMap<number, r
     return (entriesByLot.get(row.lotId) ?? []).map((entry) => ({...row, rowId: rewardEntryRowId(row.lotId, entry.transactionId), lotId: -1, entryCount: undefined, entry}));
 }
 
-/** A group's row: its lots' column sums and the return of those sums (D-MF6(b), as the totals row); no unit price. */
+/** What a group of lots' cost is: unknown with one such lot, a free reward when all are, else known. */
+export function groupCostBasis(members: readonly DisplayRow[]): LotCostBasisKind {
+    if (members.some((row) => row.costBasis === 'UNKNOWN')) return 'UNKNOWN';
+    return members.length > 0 && members.every((row) => row.costBasis === 'FREE_REWARD') ? 'FREE_REWARD' : 'KNOWN';
+}
+
+/** A group's row: its lots' column sums and their return by the table's rule (D-MF6(b), as the totals row); no unit price. */
 export function groupHeadRow(groupId: string, members: readonly DisplayRow[]): DisplayRow {
     const first = members[0];
     const states = Array.from(new Set(members.flatMap((row) => row.filterStates)));
@@ -134,6 +145,8 @@ export function groupHeadRow(groupId: string, members: readonly DisplayRow[]): D
     const totalPnl = sumCompleteOrNull(members, (row) => row.totalPnl);
     const openingValue = sumCompleteOrNull(members, (row) => row.openingValue);
     const netTotalPnl = sumCompleteOrNull(members, (row) => row.netTotalPnl);
+    const gross = selectionReturn(members.map((row) => ({gain: row.totalPnl, cost: row.openingValue, costBasis: row.costBasis})));
+    const net = selectionReturn(members.map((row) => ({gain: row.netTotalPnl, cost: row.openingValue, costBasis: row.costBasis})));
     return {
         ...first,
         rowId: groupId,
@@ -152,14 +165,16 @@ export function groupHeadRow(groupId: string, members: readonly DisplayRow[]): D
         currentValue: sumCompleteOrNull(members, (row) => row.currentValue),
         assetIncome: sumCompleteOrNull(members, (row) => row.assetIncome),
         totalPnl,
-        totalReturn: ratioOrNull(totalPnl, openingValue),
+        totalReturn: gross.ratio,
         annualizedReturn: null,
         allocatedFees: sumCompleteOrNull(members, (row) => row.allocatedFees),
         allocatedTaxes: sumCompleteOrNull(members, (row) => row.allocatedTaxes),
         netTotalPnl,
-        netTotalReturn: ratioOrNull(netTotalPnl, openingValue),
+        netTotalReturn: net.ratio,
         netMetricsStatus: members.some((row) => row.netMetricsStatus === 'UNAVAILABLE') ? 'UNAVAILABLE' : 'AVAILABLE',
         relativeReturn: null,
+        costBasis: groupCostBasis(members),
+        freeRewardGain: gross.freeRewardGain,
         groupHead: {size: members.length, firstDate: first.openingDate, lastDate: members[members.length - 1].openingDate},
     };
 }
