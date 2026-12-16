@@ -1,7 +1,7 @@
 {
   "allocation": {
     "tab": "Asignación",
-    "heading": "¿Dónde estoy expuesto, mirando solo una parte?",
+    "heading": "¿Dónde estoy expuesto?",
     "loading": "Cargando la asignación…",
     "failed": "No se pudo cargar la asignación.",
     "empty": "No hay nada en cartera en este periodo.",

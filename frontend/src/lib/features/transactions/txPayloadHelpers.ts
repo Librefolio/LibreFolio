@@ -562,7 +562,7 @@ export function buildBatchPayload(input: {ops: ResolvedOp[]; splits?: {id_a: num
 
 /**
  * Post-process a batch payload for validate: upgrade cost_basis_mode 'auto' → 'auto-detail'
- * so the backend includes qualifying_txs + asset_price in the response.
+ * so the backend includes qualifying_txs in the response.
  * Mutates the payload in-place (safe — the object is local to the validate call).
  * Must NOT be called on commit payloads (commit doesn't need details).
  */

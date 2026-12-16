@@ -32,6 +32,7 @@
   data-testid everywhere.
 -->
 <script lang="ts">
+    import type {WacMissingPair} from '$lib/features/transactions/wac/missingPairDays';
     import {onDestroy, tick, untrack} from 'svelte';
     import {_ as t, locale} from '$lib/i18n';
     import {currentLanguage} from '$lib/stores/app/language';
@@ -991,7 +992,7 @@
                         formWacResult = {
                             wac: (myWr.wac as {code: string; amount: string} | null) ?? null,
                             qualifying_txs: (myWr.wac_qualifying_txs as Array<Record<string, any>>) ?? [],
-                            missing_pairs: (myWr.wac_missing_pairs as string[]) ?? [],
+                            missing_pairs: (myWr.wac_missing_pairs as WacMissingPair[]) ?? [],
                         };
                         // Sync currency hint from backend response (first calc or when null)
                         if (!wacCurrencyHint && formWacResult.wac?.code) {

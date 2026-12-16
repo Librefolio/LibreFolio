@@ -25,6 +25,7 @@ Chaque réponse de LibreFolio porte des en-têtes qui indiquent au navigateur co
 | --- | --- | --- |
 | `X-Content-Type-Options: nosniff` | Non, toujours présent | Le navigateur utilise le type que LibreFolio envoie : un fichier téléversé n'est jamais exécuté comme un script ni affiché comme une page. |
 | `Referrer-Policy: strict-origin-when-cross-origin` | Non, toujours présent | Un autre site apprend au plus l'adresse de LibreFolio (`https://librefolio.example.com`), jamais la page d'où vient une requête. |
+| `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()` | Non, toujours présent | Les pages de LibreFolio ne peuvent pas utiliser la caméra, le microphone, la position, le paiement ni l’USB. Envoyer une photo depuis un téléphone fonctionne toujours, tout comme le plein écran et les boutons de copie. |
 | `Content-Security-Policy` | Non, sur chaque page dans chaque profil, sans interrupteur | [La Content-Security-Policy](csp.md#csp). |
 | `X-Frame-Options` + `frame-ancestors` | `LIBREFOLIO_FRAME_PROTECTION` dans `.env`, désactivé sur une installation personnelle | [Protection des cadres](frame_protection.md#frame-protection). |
 | `Content-Security-Policy-Report-Only` | `LIBREFOLIO_CSP_REPORT_ONLY` dans `.env`, désactivé sur une installation personnelle | [La politique en mode rapport seul](report_only.md#csp-report-only). |

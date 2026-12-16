@@ -29,9 +29,19 @@ lots held at other brokers, or not yet (or no longer) eligible, receive nothing.
 Income keeps its sign: a negative correction of a dividend or interest payment lowers the lot's income, as it
 does on the Dashboard.
 
+**Paid after the position closed.** The right to a dividend belongs to whoever holds the asset at the ex-date, which
+comes before the payment. When no lot is eligible on D-1, a dividend or interest goes to the lots the paying broker
+held at the end of the **last day it held any**, with the same weights, if the payment comes at most 90 days after that
+day. Further back it is more often a data error, such as a wrong asset, than a late payment.
+
+!!! example "A dividend paid after the sale"
+
+    Ex-date 10 March, everything sold on 20 March, 40.00 € paid on 5 April. On 4 April no lot is held. At the end of
+    19 March lot A held 10 units and lot B 30: A receives 10.00 €, B 30.00 €.
+
 !!! info "No lot is eligible"
 
-    If no lot is eligible on D-1 at the paying broker, the income is kept as **asset-level orphan income**: never
+    If no lot is eligible on D-1 at the paying broker, nor on a day in the 90 before the payment, the income is kept as **asset-level orphan income**: never
     dropped, never assigned to the wrong lot.
 
 !!! tip "Conservation rule"

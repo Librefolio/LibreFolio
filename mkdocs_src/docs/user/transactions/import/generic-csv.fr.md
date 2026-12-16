@@ -53,9 +53,10 @@ LibreFolio les reconnaît par leur nom : il n'y a rien à associer à la main.
   validation. Corrigez-les dans le fichier et téléversez-le à nouveau.
 - **L'espace de travail groupé demande un coût sur une ligne `ADJUSTMENT`** : saisissez le coût
   d'**une** unité, et non la valeur totale de la position. Seule une ligne qui ajoute des unités le
-  demande : une ligne qui retire des unités (quantité négative) n'a pas de valeur.
+  demande : une ligne qui retire des unités (quantité négative) n'a pas de valeur. Écrivez-le plutôt dans le fichier avec la
+  [colonne `cost_basis`](#cost-basis) et la question ne se pose pas.
 - **L'espace de travail groupé demande une valeur sur une ligne `REWARD`** : saisissez la valeur d'**une** unité le jour
-  où vous l'avez reçue, et non le total. Le fichier n'a pas de colonne pour cela : chaque récompense la demande.
+  où vous l'avez reçue, et non le total. Écrivez-la dans le fichier avec la colonne `cost_basis` pour éviter la question.
 
 ### 📅 Format de date {: #day-month-order }
 
@@ -97,6 +98,103 @@ type, une seule note récapitule les suivantes.
 
 ---
 
+## 💸 Frais et impôts {: #fees-and-taxes }
+
+Des frais ou un impôt peuvent arriver déjà [liés](../form.md#linked-charges) à leur opération, de deux façons.
+
+### ➕ Dans deux colonnes de plus
+
+Écrivez le coût dans la colonne `fee` ou `tax` de la ligne de l'opération, et gardez `amount` pour l'opération seule.
+
+```csv
+date,type,quantity,amount,currency,asset,fee,tax,description
+2025-01-02,BUY,10,-1000.00,EUR,AAPL,2.00,1.00,Buy with its costs
+2025-03-15,DIVIDEND,,20.00,EUR,AAPL,,5.20,Dividend with its withholding
+```
+
+L'achat reçoit des **Frais** de 2,00 EUR et un **Impôt** de 1,00 EUR, le dividende un **Impôt** de 5,20 EUR, chacun à la date,
+dans la devise et sur l'instrument de la ligne. Un signe moins dans ces deux colonnes ne change rien : ce sont toujours des coûts.
+
+!!! warning "Ne comptez pas un coût deux fois"
+
+    `amount` ne doit pas inclure les frais ni l'impôt. Si votre total les inclut, retirez-les d'abord.
+
+### 🔗 Dans des lignes à part
+
+Pour un coût d'une autre date ou d'une autre devise, écrivez sa propre ligne `fee` ou `tax`. Donnez un nom à l'opération
+dans la colonne `ref`, et écrivez le même nom dans la colonne `parent_ref` du coût.
+
+```csv
+date,type,quantity,amount,currency,asset,ref,parent_ref,description
+2025-01-02,BUY,5,-500.00,USD,MSFT,order-1,,Buy
+2025-01-03,FEE,,-1.50,EUR,,,order-1,Order fee billed the next day
+```
+
+??? info "Un coût qui reste seul"
+
+    Un coût est importé non lié quand son `parent_ref` ne nomme aucune ligne ou en nomme deux, une ligne qui ne peut pas
+    avoir de coûts, ou une ligne d'un autre instrument. L'étape **Analyse** vous avertit avec le numéro de la ligne.
+
+    Elle vous avertit aussi quand une cellule `fee` ou `tax` n'est pas un nombre, et quand une ligne `fee` ou `tax` remplit ces
+    deux colonnes : elles n'y sont pas lues.
+
+---
+
+## 💱 Change de devises {: #currency-exchange }
+
+Un change de devises, ce sont deux lignes de type `FX_CONVERSION` : l'argent qui sort et l'argent qui arrive. Donnez aux
+deux le même texte dans la colonne `link`, celui que vous voulez.
+
+```csv
+date,type,amount,currency,link,description
+2025-01-03,FX_CONVERSION,-1000.00,EUR,fx-1,Euros sold
+2025-01-03,FX_CONVERSION,1090.00,USD,fx-1,Dollars bought
+```
+
+Les deux lignes peuvent être éloignées dans le fichier. Un `link` qui nomme une ligne, ou trois, n'en importe aucune et le dit
+à l'étape **Analyse**, avec les lignes trouvées.
+
+??? info "Des frais sur un change de devises"
+
+    Des frais de change sont une ligne `FEE` à part, importée non liée : un coût ne peut pas appartenir à l'une des deux
+    lignes d'une paire. Un `parent_ref` qui nomme une telle ligne reçoit le même avertissement que tout coût qui reste seul.
+
+---
+
+## 🧩 Autres colonnes {: #more-columns }
+
+Chacune est facultative, et son nom est le seul lu : il n'y a pas de noms alternatifs.
+
+### 🏷️ Tags {: #tags }
+
+Écrivez les tags d'une ligne dans `tags`, séparés par `|` (une virgule marche aussi) : `growth|us`. Ils viennent après les deux que
+LibreFolio ajoute toujours, `import` et `csv`, et les frais ou l'impôt écrits dans les colonnes `fee` et `tax` de la ligne les portent aussi.
+
+### 📈 Base de coût {: #cost-basis }
+
+Pour un `ADJUSTMENT` qui ajoute des unités, ou un `REWARD`, écrivez le coût d'**une** unité dans `cost_basis` : la question de
+l'espace de travail groupé ne se pose pas. Sa devise est `cost_basis_currency`, ou la `currency` de la ligne quand elle est vide.
+Un coût de `0` est un coût : un cadeau reçu à 0.
+
+`cost_basis_mode` est vide ou `manual` pour garder le coût que vous avez écrit. Avec `auto` ou `auto-detail`, LibreFolio calcule
+lui-même le coût à l'enregistrement. Tout autre mot laisse la ligne de côté, tout comme un `cost_basis` qui n'est pas un nombre.
+
+### 🔎 L'actif en trois colonnes {: #asset-columns }
+
+`asset` devine si son texte est un ISIN, un symbole ou un nom. Quand vous le savez, dites-le :
+`asset_isin`, `asset_symbol` et `asset_name` remplissent chaque champ tel quel écrit, de sorte que `VWCE.DE` reste un symbole. Les lignes avec le même
+ISIN, ou à défaut le même symbole, ou à défaut le même nom, forment un seul actif.
+
+!!! example "Un fichier avec les nouvelles colonnes"
+
+    ```csv
+    date,type,quantity,amount,currency,asset_isin,asset_symbol,asset_name,tags,cost_basis,cost_basis_currency
+    2025-01-10,BUY,10,-1500.00,USD,US0378331005,AAPL,Apple Inc.,growth|us,,
+    2025-02-01,ADJUSTMENT,5,,EUR,,VWCE.DE,Vanguard FTSE All-World,gift,40.00,EUR
+    ```
+
+---
+
 ## 🔄 Convertir un rapport personnalisé
 
 Si vos données proviennent d'un autre outil, un court script peut les convertir en Generic CSV. La
@@ -120,19 +218,29 @@ Voici les colonnes que LibreFolio reconnaît dans un fichier Generic CSV. Les no
 | **`currency`** | Facultatif (EUR par défaut) | `valuta`, `ccy`, `curr`, `currency_code`, `divisa`, `währung` | Code de devise ISO 4217. L'EUR ne s'applique que si le fichier n'a pas de colonne de devise : s'il en a une, renseignez-la sur chaque ligne comportant un `amount`, sinon cette ligne est ignorée. |
 | **`asset`** | Obligatoire pour BUY/SELL/DIVIDEND/ADJUSTMENT/REWARD | `symbol`, `ticker`, `isin`, `asset_id`, `instrument`, `strumento`, `security`, `titolo`, `name`, `nome` | Ticker, ISIN, ou un nom cohérent pour les actifs non cotés |
 | **`description`** | Facultatif | `descrizione`, `notes`, `memo`, `note`, `details`, `dettagli`, `comment`, `commento` | Notes en texte libre |
+| **`fee`** | Facultatif | — | Des frais payés pour l'opération de la ligne ([Frais et impôts](#fees-and-taxes)) |
+| **`tax`** | Facultatif | — | Un impôt payé pour l'opération de la ligne |
+| **`ref`** | Facultatif | — | Un nom que vous donnez à une opération |
+| **`parent_ref`** | Facultatif | — | Sur une ligne `fee` ou `tax` : le `ref` de son opération |
+| **`link`** | Sur `FX_CONVERSION` | — | Le même texte sur les deux lignes d'un [change de devises](#currency-exchange) |
+| **`tags`** | Facultatif | — | [Tags](#tags) de la ligne, séparés par `\|` |
+| **`cost_basis`** | Facultatif | — | Le coût d'une unité d'un `ADJUSTMENT` entrant ou d'un `REWARD` ([Base de coût](#cost-basis)) |
+| **`cost_basis_currency`** | Facultatif | — | Sa devise ; la `currency` de la ligne quand elle est vide |
+| **`cost_basis_mode`** | Facultatif | — | `auto`, `auto-detail` ou `manual` |
+| **`asset_isin`**, **`asset_symbol`**, **`asset_name`** | Facultatif | — | Les identifiants de l'actif, [lus tels quels](#asset-columns) |
 
 ### 🏷️ Valeurs valides de `type`
 
-`BUY` · `SELL` · `DIVIDEND` · `INTEREST` · `DEPOSIT` · `WITHDRAWAL` · `FEE` · `TAX` · `ADJUSTMENT` · `REWARD`
+`BUY` · `SELL` · `DIVIDEND` · `INTEREST` · `DEPOSIT` · `WITHDRAWAL` · `FEE` · `TAX` · `ADJUSTMENT` · `REWARD` · `FX_CONVERSION`
 
 Un `REWARD` est une récompense reçue en unités d'un actif (staking, airdrop) : une `quantity` positive, aucun `amount`. Il
 est aussi lu comme `reward`, `rewards`, `staking`, `staking reward`, `airdrop` ou `premio`.
 
-!!! warning "Non pris en charge : TRANSFER, FX_CONVERSION, CASH_TRANSFER"
+!!! warning "Non pris en charge : TRANSFER et CASH_TRANSFER"
 
-    Ces opérations nécessitent deux lignes liées, ce qu'un CSV ne peut pas exprimer : ces lignes sont
-    ignorées avec un avertissement. Saisissez-les à la main depuis la page Transactions, ou utilisez
-    l'importateur propre à votre courtier.
+    Chacune est une paire de lignes entre deux courtiers, et un fichier correspond à un seul courtier : ces lignes sont laissées de côté avec un avertissement.
+    Importez les deux côtés comme des lignes simples, une dans chaque courtier (`ADJUSTMENT`, ou `WITHDRAWAL` et `DEPOSIT`), puis liez-les
+    ensuite avec les suggestions de l'espace de travail groupé.
 
 ---
 

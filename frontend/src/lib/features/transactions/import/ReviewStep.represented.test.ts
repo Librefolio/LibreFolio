@@ -49,10 +49,6 @@ vi.mock('$lib/components/table/ColumnVisibilityToggle.svelte', async () => ({def
 
 import ReviewStep from './ReviewStep.svelte';
 import type {MergedTx} from './importTypes';
-import {withPreFloorDateTodo} from '$lib/features/transactions/preFloorDate';
-
-import ReviewStep from './ReviewStep.svelte';
-import type {MergedTx} from './importTypes';
 
 const NOTE = 'import-wizard-represented-no-account';
 

@@ -4,9 +4,9 @@ The **Import Wizard** (`ImportWizardModal.svelte`) drives the broker import: the
 files, the backend BRIM plugin parses each into draft transactions, and the wizard lets the user review, deduplicate
 and stage them before they land in the `TransactionBulkModal` editor.
 
-The modal owns the whole state machine: the step, the files, the parse results, the resolutions, every handler. Each
-step's markup is a component that reads that state as props, writes back only what it binds, and calls the modal's
-handlers:
+The modal owns the step machine, the merged rows and the hand-over to the editor. The state of each step lives in a
+module beside it ([Where the wizard's state lives](import-wizard/modules.md)). Each step's markup is a component that
+reads that state as props, writes back only what it binds, and calls the modal's handlers:
 
 - `UploadStep`, `SelectFilesStep`, `AnalyzeStep`, `DuplicatesStep`, `ReviewStep`, and the `WizardFooter` (each step's
   Back, Continue and Import buttons);
@@ -95,6 +95,11 @@ Unifying first makes that choice unambiguous and asks it once. Inverting the ord
 
 - 🧭 **[Broker mismatch](import-wizard/broker-mismatch.md)** — the prompt of step `upload` for a file in the wrong
   broker.
+- 🧱 **[Where the wizard's state lives](import-wizard/modules.md)** — the flows, the pure modules and the column
+  factories next to the modal.
+- 🗣️ **[Notices and evidence tables](import-wizard/notices.md)** — how the plugins' notices and tables are worded by code.
+- 📋 **[Rows the review does not offer](import-wizard/review-rows.md)** — before opening, before history, represented
+  without an account export, neutral legs.
 - 🧩 **[Step components](import-wizard/step-components.md)** — `AssetGroupStep`, `FixFlaggedStep`, `ImportAssetPicker`
   and the review's linked charges.
 - 🧺 **[Report sets](import-wizard/report-sets.md)** — several exports of one bank imported as one: the pure modules,

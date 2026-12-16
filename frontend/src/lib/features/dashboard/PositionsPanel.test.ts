@@ -116,7 +116,7 @@ function holding(assetId: number, brokerId: number | null) {
             status: 'no_income',
             value: '0',
             reason: null,
-            provenance: {source: 'transactions', window_start: '2025-09-12', window_end: '2026-09-11', first_pair_transaction_date: null, gross_income_transaction_count: 0, gross_income_per_unit: null, net_zero: false, fx: [], issue_date: null, issue_pair: null},
+            provenance: {source: 'transactions', window_start: '2025-09-12', window_end: '2026-09-11', first_pair_transaction_date: null, gross_income_per_unit: null, fx: [], issue_date: null, issue_pair: null},
         },
     };
 }

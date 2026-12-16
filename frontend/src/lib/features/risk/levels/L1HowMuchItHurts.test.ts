@@ -112,6 +112,23 @@ describe('L1HowMuchItHurts — one shape for every loss card', () => {
         for (const id of ['risk-l1-worst-realization-date', 'risk-l1-period-month', 'risk-l1-period-worst', 'risk-l1-current-since']) expect(value(id)).not.toMatch(/\d{4}-\d{2}-\d{2}/);
     });
 
+    it('names the day a recovered worst fall got back to its peak, and has no such row while it is open (CF-6b)', () => {
+        const summary = RESULTS[3].output as Record<string, unknown>;
+        mount([...RESULTS.slice(0, 3), ok('drawdown_summary', {...summary, maximum_drawdown_recovery_status: 'recovered', maximum_drawdown_recovery_date: '2024-01-19'})]);
+
+        expect(value('risk-l1-recovered-worst')).toBe(formatDay('2024-01-19'));
+        expect(value('risk-l1-recovered-worst')).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    });
+
+    it('has no recovery row for a worst fall still open', () => {
+        const summary = RESULTS[3].output as Record<string, unknown>;
+        mount([...RESULTS.slice(0, 3), ok('drawdown_summary', {...summary, maximum_drawdown_recovery_status: 'open', maximum_drawdown_recovery_date: null})]);
+
+        // Presence first: the worst card is drawn with its period, so the absence below is about the row alone.
+        expect(screen.getByTestId('risk-l1-period-worst')).toBeInTheDocument();
+        expect(screen.queryByTestId('risk-l1-recovered-worst')).toBeNull();
+    });
+
     it('says how long the fall lasted as a number of days', () => {
         mount();
 

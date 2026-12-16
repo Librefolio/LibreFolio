@@ -2,7 +2,8 @@
 
 The **allocation** of asset-linked income (`DIVIDEND` / `INTEREST` / `REWARD`) and asset-linked costs (`FEE` / `TAX`)
 happens **inside the engine** (see [Economic Allocation Stage](../fifo_lot_engine/economic-allocation.md)): income goes
-to the lots held at the paying broker the day before (D-1), and FEE / TAX follow a fixed matching ladder. The service
+to the lots held at the paying broker the day before (D-1) — for a dividend or interest paid after the position
+closed, the lots of the last day held, within 90 days — and FEE / TAX follow a fixed matching ladder. The service
 only **extracts** the per-lot accumulators and audit groups, and withholds what a missing rate leaves unknown, through
 `financial_math/lots/economic_events.py`:
 
@@ -83,7 +84,8 @@ The asymmetry is intended: each net line mirrors its gross counterpart minus cos
 
 ## 🧺 Orphans & conservation
 
-Income or FEE / TAX with no eligible lot (a cost after the position is fully closed) is **not dropped**. It is returned
+Income or FEE / TAX with no eligible lot (a cost after the position is fully closed, a dividend paid more than 90 days
+after the last day held) is **not dropped**. It is returned
 at asset level as `asset_orphan_income` / `asset_orphan_fees` / `asset_orphan_taxes`, with an
 `ASSET_INCOME_NO_ELIGIBLE_LOTS` / `ASSET_COST_NO_ELIGIBLE_LOTS` issue.
 
