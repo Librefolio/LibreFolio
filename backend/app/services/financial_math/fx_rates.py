@@ -191,3 +191,16 @@ class AskedDayRates(Mapping[tuple, Decimal]):
         if self._fixed_destination is None:
             raise ValueError("AskedDayRates.step_series needs a fixed destination: one series a source")
         return {pair[0]: (tuple(steps.days), tuple(steps.values)) for pair, steps in self._steps.items() if steps.days}
+
+
+def at_unit_rate(value: Decimal | None, rate: Decimal | None) -> Decimal | None:
+    """``value × rate``, a value in the target currency under the day's unit rate; None when either is missing.
+
+    The one formula of the engine (MF-A13) for every figure of a day: the four prices of a quote (``observed_prices``),
+    and an amount, a holding's value and its open, high and low (``portfolio/daily_state_valuation``). The rate multiplies the stored figure,
+    never a factor derived from a converted one: a division would differ from the step at the last digit on an inverse
+    pair.
+    """
+    if value is None or rate is None:
+        return None
+    return value * rate

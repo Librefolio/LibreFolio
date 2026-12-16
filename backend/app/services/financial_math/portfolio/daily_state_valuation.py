@@ -15,7 +15,7 @@ from backend.app.services.financial_math.average_cost import (
     CostStep,
 )
 from backend.app.services.financial_math.change_days import change_days, reading_change_days
-from backend.app.services.financial_math.fx_rates import AskedDayRates
+from backend.app.services.financial_math.fx_rates import AskedDayRates, at_unit_rate
 from backend.app.services.financial_math.portfolio.allocation_parts import _classification_change_days
 from backend.app.services.financial_math.portfolio.cash_pools import _cash_transfer_pools, _deposit_pools, _withdrawal_pools
 from backend.app.services.financial_math.portfolio.marks import marked_price
@@ -212,10 +212,7 @@ class DailyStateValuationMixin:
         """Convert amount from from_ccy to target_currency using pre-loaded FX map."""
         if from_ccy == self.target_currency:
             return amount
-        rate = self.fx_rate_map.get((from_ccy, self.target_currency, dt))
-        if rate is None:
-            return None
-        return amount * rate
+        return at_unit_rate(amount, self.fx_rate_map.get((from_ccy, self.target_currency, dt)))
 
     def _convert_movement(self, amount: Decimal, from_ccy: str, dt: date_type) -> Decimal | None:
         """Convert a movement's amount at its own date; a missing rate is recorded with that date."""
@@ -349,7 +346,7 @@ class DailyStateValuationMixin:
             # the observation date) so a carried mark tracks the current FX, not a frozen one.
             rate = self.fx_rate_map.get((native_ccy, self.target_currency, dt))
             return ValuationResult(
-                market_value=holding_value * rate if rate is not None else None,
+                market_value=at_unit_rate(holding_value, rate),
                 source=source,
                 effective_unit_price=native_effective,
                 effective_currency=native_ccy,
@@ -359,9 +356,9 @@ class DailyStateValuationMixin:
                 stale=is_stale,
                 split_adjusted=split_adjusted,
                 missing_fx_pair=f"{native_ccy}/{self.target_currency}" if rate is None else None,
-                market_value_open=holding_open * rate if (rate is not None and holding_open is not None) else None,
-                market_value_high=holding_high * rate if (rate is not None and holding_high is not None) else None,
-                market_value_low=holding_low * rate if (rate is not None and holding_low is not None) else None,
+                market_value_open=at_unit_rate(holding_open, rate),
+                market_value_high=at_unit_rate(holding_high, rate),
+                market_value_low=at_unit_rate(holding_low, rate),
             )
 
         return ValuationResult(
