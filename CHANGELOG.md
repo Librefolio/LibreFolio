@@ -44,12 +44,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ⚙️ Settings, plugins and accounts
 
 - The broker sharing panel shows the email of everyone who has access, with a link to write to them and a button to copy it.
+- Settings: the status of the price refresh job says how many runs in a row have failed, and in the scheduler log each paused item says when it will be retried («Retry at …»).
+- The invitation, password reset and first setup pages say when their link expires.
 
 #### 🐳 Docker, backups and documentation
 
 - A `SECURITY.md` explains how to report a vulnerability; reports are analysed as soon as possible.
 - The guide has a Privacy page: no analytics and no cookies, and the list of what the guide keeps in your browser.
 - For hosting providers: the hosting panel now reports the space kept by backups, the space counted against the storage limit, when data last changed, and whether the owner's recovery link was emailed.
+- Backups: a sealed backup says how many people can open it («Sealed · opens for 2 people»).
 
 ### 🔄 Changed
 
@@ -84,6 +87,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A reward (staking, airdrop) can now have linked taxes and fees, like a dividend: they go where the reward's income goes — the lots held the day before, or the reward's own lot when there are none; with rewards merged into the lots, the lots that took its units.
 
+#### 📊 Dashboard and Allocation
+
+- In the allocation by type, a family's share is now taken on the family's total, so it can differ by 0.01 from the sum of its parts (66.67% instead of 66.66%).
+
 #### 📦 Assets: list, search and editing
 
 - Asset form, provider section: the label now reads «History updated: …», with the date and time the provider was last read.
@@ -96,12 +103,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🧮 Lots analysis
 
 - Lots analysis: the income markers read the same in the price chart and the comparison chart: one colour per type (dividend, interest, reward), the date with its year and the amount with its sign. The custody chart names a lot with its year and calls a short lot «Short», as the other charts do.
+- The lot history window writes its dates like the rest of the app, with the month's short name.
 
 #### 🖥️ Interface and accessibility
 
 - The event box on a chart lists every event of the day, with the amount per N units.
 - Charts and the event picker use the same event emoji as the rest of the app.
 - Dashboard › Positions: pointing at a row of the table, in Portfolio or in Period, with the mouse or the keyboard, now highlights its line in the return chart and its slice in the allocation pie.
+- A change, gain or return of exactly zero is now shown in a neutral colour, neither green nor red, in tables, lists and cards.
+
+#### 📈 Charts
+
+- Chart axes write amounts with their exact digits, in the short form of your language, and the uneven value at the very edge of an axis is no longer labelled. Price and exchange-rate axes, and the volume in the candle tooltip, write thousands and above with all their digits and the short suffix of your language.
 
 #### 🗂️ Files and storage
 
@@ -138,6 +151,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Syncing the missing FX rates from a transaction form now asks for each currency pair once, however the server spells it.
 - New broker: the proposed opening date is your local day, also just after midnight; a broker's page no longer shows the opening date one day early west of Greenwich.
 - Scheduled event picker: a date window across a daylight-saving change no longer loses a day at one end.
+- Bulk editor: a long or very small paid amount keeps all its digits.
 
 #### 🪙 Rewards in kind (staking, airdrops)
 
@@ -146,6 +160,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 📊 Dashboard and Allocation
 
 - The weekend profit-and-loss candles no longer depend on an asset you do not own yet.
+- Dashboard › Your Positions › Map: the value and NAV weight of a broker or an asset type are now the portfolio's own totals — the weight is no longer a sum of rounded percentages, and a position with a negative value is counted.
 
 #### 📦 Assets: list, search and editing
 
@@ -169,6 +184,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Lots: a dividend or interest paid after you sold the whole position goes to the lots you held on the last day, instead of staying unallocated with a warning, when it is paid within 90 days of that day; the taxes and fees that belong to it follow it.
 - Lots analysis: the tooltips of the WAC chart show the same quantities and unit cost as the lots table, also after transfers and splits across several brokers.
 
+#### 📉 Risk Analysis
+
+- Risk and return chart: the dashed line now takes its starting rate and its slope from the same answer as the dot it runs through. With a benchmark you do not hold, it can start at a different rate than before for a moment after you change the risk-free rate.
+
 #### 🤖 AI Export
 
 - AI Export: the share of a total of zero is reported as not available, an aggregate return is left out when a broker is missing, and FX balances are exact.
@@ -181,6 +200,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🗂️ Files and storage
 
 - A price, event or exchange-rate file downloaded just after midnight is no longer named with the previous day's date.
+- The Files page and a broker's imported files: a preview that fails now says so in your language.
 
 #### ⚙️ Settings, plugins and accounts
 
@@ -216,6 +236,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Yield on Cost provenance (portfolio report): `YieldOnCostProvenance.gross_income_transaction_count`, `YieldOnCostProvenance.net_zero` and `YieldOnCostFxProvenance.requested_date` are gone.
 - `POST /api/v1/portfolio/lots/analysis` refuses `CUSTODY_HISTORY`, `PRICE_HISTORY` and `PERFORMANCE_HISTORY` with a 422, and its answer no longer has `custody_history`, `price_history` or `performance_history`. `EVENT_HISTORY` gives every custody row in `lot_events`; `MARKET_PRICE_HISTORY` gives the asset's price line.
 - Assets API: fields no screen reads are gone: `FAEnricherInfo.terms`; in `FAProfileChange`, `previous_user_id` and `user_id`; `FAProfileForgetResult.deleted_count`; in `FAProviderInfo`, `supports_meaningful_volume` and `volume_kind`; `FAProviderRemovalResult.deleted_count`; `FAProviderImpactSplit.event_id`; `FAProviderSearchResponse.total_results` (the SSE `done` event keeps it); in `FAPricePoint`, `original_open`, `original_high` and `original_low`; in `FAAssetMergeResponse`, `source_asset_id` and `target_asset_id`.
+- Admin, settings and system answers no longer carry 27 fields no screen reads: `required` of the owner choice; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` and `foreign_key_violations_after` of a restore check; `confirmed_via` of the admin's restore status (the hosting panel still shows these); `completed_at` and `skipped_at` of onboarding; `updated_by` of the global settings; `last_duration_s`, `last_items_ok`, `last_items_err` and `last_items_deferred` of a scheduler job's state, and `asset_id` of its log items; `available` of `email` in `GET /api/v1/system/instance` (`links` stays); `reason`, `job`, `since` and `last_finished_at` of `GET /api/v1/system/price-refresh` (`state` and `last_refreshed` stay); `csv_delimiter` of a file preview; `language` of the currency list.
 
 ## [1.4.0] - 2026-12-14
 
