@@ -3,6 +3,8 @@
  * request builder reads it without the store's state; the shared value lives in `riskFreeRateStore.svelte.ts`.
  */
 /** The engine's bounds (`gt=-1`, `le=10` as an annual fraction), in percent. */
+import {finiteNumber} from '$lib/utils/core/finiteNumber';
+
 const MIN_EXCLUSIVE_PERCENT = -100;
 const MAX_PERCENT = 1000;
 
@@ -36,7 +38,7 @@ export function annualRiskFreeRate(percent: number): number {
  */
 export function usedRiskFreeRate(result: unknown): number | null {
     const rate = (result as {metadata?: {risk_free?: {annual_rate?: unknown} | null} | null} | null | undefined)?.metadata?.risk_free?.annual_rate;
-    return typeof rate === 'number' && Number.isFinite(rate) ? rate : null;
+    return finiteNumber(rate);
 }
 
 /**

@@ -15,6 +15,7 @@ import {riskOutput, singleValue} from '$lib/features/risk/riskTypes';
 import {formatFixed} from '$lib/utils/core/formatFixed';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {usedRiskFreeRate} from './riskFreeRate';
+import {finiteNumber} from '$lib/utils/core/finiteNumber';
 
 type KpiItem = z.infer<typeof schemas.RiskAssetSetKpiItem>;
 type DrawdownItem = z.infer<typeof schemas.RiskAssetSetDrawdownItem>;
@@ -58,7 +59,7 @@ export type MoveFallFields = Partial<Pick<DrawdownItem, 'largest_rally' | 'large
  */
 export function finiteOrNull(value: number | null | undefined | readonly (number | null)[]): number | null {
     const single = singleValue(value);
-    return typeof single === 'number' && Number.isFinite(single) ? single : null;
+    return finiteNumber(single);
 }
 
 /** A pair of ISO dates from the payload, in order, or null: a lone date would point at a stretch nobody stated. */
