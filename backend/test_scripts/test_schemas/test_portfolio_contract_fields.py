@@ -1,4 +1,5 @@
-"""The portfolio's data quality, summary, report metadata and Yield on Cost provenance on the wire (CF-5a).
+"""The portfolio's data quality, summary, report metadata and Yield on Cost provenance on the wire (CF-5a), and its
+history, position series and lots analysis (CF-5b).
 
 The fields no client reads leave the answers, never the calculation (developer, 15/12/2026): `Field(exclude=True)` keeps
 them on the models, so the engine, the risk and signal warnings and the AI Export read them as before, while the
@@ -14,6 +15,18 @@ from decimal import Decimal
 from backend.app.main import app
 from backend.app.schemas.common import Currency, DateSpan
 from backend.app.schemas.portfolio.data_quality import DataQualityReport, DataQualityStatus, MissingPriceAsset, StalePriceAsset
+from backend.app.schemas.portfolio.history import CostHistorySeries, DepositHistorySeries, IncomeHistorySeries, MwrrLinePoint, PortfolioHistoryPoint
+from backend.app.schemas.portfolio.lots import (
+    EconomicAllocationGroupSchema,
+    EconomicLotAllocationSchema,
+    LotReturnHistoryPoint,
+    LotsAnalysisMetadata,
+    LotsMethodAnalysis,
+    LotSummarySchema,
+    LotValueHistoryPoint,
+    TargetOperationAllocationSchema,
+)
+from backend.app.schemas.portfolio.positions_series import PositionSeries, PositionSeriesPoint, PositionsSeriesResponse
 from backend.app.schemas.portfolio.report import PortfolioReportMetadata
 from backend.app.schemas.portfolio.summary import PortfolioHolding, PortfolioSummary
 from backend.app.schemas.portfolio.yield_on_cost import YieldOnCostFxProvenance, YieldOnCostProvenance
@@ -62,6 +75,40 @@ CF5A_FIELDS_KEPT: dict[type, tuple[str, ...]] = {
     PortfolioHolding: ("allocation_percent", "valuation_effective_currency", "valuation_effective_unit_price", "valuation_reference_currency", "valuation_source", "yield_on_cost"),
     PortfolioSummary: ("period_nav_start", "period_net_flows", "period_other_result", "total_invested", "unrealized_gain_loss", "data_quality"),
     YieldOnCostFxProvenance: ("rate_date", "from_currency", "to_currency"),
+}
+
+
+CF5B_FIELDS_OFF_THE_WIRE: dict[type, tuple[str, ...]] = {
+    PortfolioHistoryPoint: (
+        "book_value",
+        "broker_nav_value",
+        "in_transit_asset_cost_basis",
+        "in_transit_asset_market_value",
+        "in_transit_book_value",
+        "in_transit_market_value",
+        "unrealized_gain_loss",
+    ),
+    MwrrLinePoint: ("annualized",),
+    IncomeHistorySeries: ("missing_fx_pairs",),
+    CostHistorySeries: ("missing_fx_pairs",),
+    DepositHistorySeries: ("missing_fx_pairs",),
+    PositionSeriesPoint: ("base", "cost_basis", "valuation_source"),
+    PositionSeries: ("first_date", "held_at_end", "held_at_start", "last_date"),
+    PositionsSeriesResponse: ("date_from", "date_to", "missing_fx_pairs"),
+    LotValueHistoryPoint: ("net_pnl",),
+    LotReturnHistoryPoint: ("reference_price_source",),
+    LotsMethodAnalysis: ("asset_orphan_fees", "asset_orphan_income", "asset_orphan_taxes", "economic_allocation_groups"),
+    LotsAnalysisMetadata: ("generated_at", "requested_date_from", "requested_date_to", "reward_allocation"),
+}
+
+# Only ever inside `economic_allocation_groups`, which leaves: no route reaches them any more.
+CF5B_UNREACHABLE = (EconomicAllocationGroupSchema, TargetOperationAllocationSchema, EconomicLotAllocationSchema)
+
+# Read by the AI Export from the calculation, or by the pages: published.
+CF5B_FIELDS_KEPT: dict[type, tuple[str, ...]] = {
+    PortfolioHistoryPoint: ("in_transit_cash_value", "nav_value", "market_value", "cash_value"),
+    LotSummarySchema: ("closing_date", "realized_quantity", "reference_unit_price", "reference_price_source"),
+    PositionSeriesPoint: ("quantity", "market_value", "pnl", "pnl_percent"),
 }
 
 
@@ -141,3 +188,37 @@ def test_the_yield_on_cost_provenance_keeps_its_counts_off_the_wire():
     assert "requested_date" not in wire["fx"][0]
     assert (wire["fx"][0]["rate_date"], wire["gross_income_per_unit"]) == ("2026-02-27", {"code": "EUR", "amount": "1.5"})
     assert (provenance.gross_income_transaction_count, provenance.net_zero, provenance.fx[0].requested_date) == (4, False, date(2026, 3, 2))
+
+
+def test_the_history_series_and_lots_contract_publishes_no_field_without_a_reader():
+    """CF-5b: the daily figures no chart draws, the echoes of the request and the lists the issues already say."""
+    document = app.openapi()
+    components = document["components"]["schemas"]
+    reachable = _reachable_schemas(document)
+
+    inventory = [(model, field) for model, fields in CF5B_FIELDS_OFF_THE_WIRE.items() for field in fields]
+    assert len(inventory) == 31
+    for model, field in inventory:
+        assert field in model.model_fields, (model.__name__, field)
+        published = components[model.__name__].get("properties", {}) if model.__name__ in reachable else {}
+        assert field not in published, (model.__name__, field)
+    assert not {model.__name__ for model in CF5B_UNREACHABLE} & reachable
+    for model, fields in CF5B_FIELDS_KEPT.items():
+        assert model.__name__ in reachable, model.__name__
+        assert set(fields) <= set(components[model.__name__]["properties"]), (model.__name__, set(fields) - set(components[model.__name__]["properties"]))
+
+
+def test_a_positions_series_answer_keeps_its_window_on_the_object_only():
+    """The window is required on the object, which the service builds; the answer leaves it out, with the raw pairs."""
+    point = PositionSeriesPoint(date=date(2026, 3, 2), through=date(2026, 3, 2), quantity=Decimal("2"), market_value=Decimal("20"), cost_basis=Decimal("18"), pnl=Decimal("2"), base=Decimal("18"), pnl_percent=Decimal("0.1111"), valuation_source="MARKET_PRICE")
+    window = DateSpan(start=date(2026, 3, 1), end=date(2026, 3, 2))
+    response = PositionsSeriesResponse(currency="EUR", date_from=window.start, date_to=window.end, range=window, missing_fx_pairs=["EUR/USD"])
+
+    wire_point = point.model_dump(mode="json")
+    wire = response.model_dump(mode="json")
+
+    assert not {"base", "cost_basis", "valuation_source"} & set(wire_point), wire_point
+    assert (wire_point["quantity"], wire_point["pnl"]) == ("2", "2")
+    assert not {"date_from", "date_to", "missing_fx_pairs"} & set(wire), wire
+    assert wire["range"] == {"start": "2026-03-01", "end": "2026-03-02"}
+    assert (point.cost_basis, response.date_from, response.missing_fx_pairs) == (Decimal("18"), date(2026, 3, 1), ["EUR/USD"])
