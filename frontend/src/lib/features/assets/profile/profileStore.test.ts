@@ -144,7 +144,7 @@ describe('reading an asset', () => {
 describe('«Dimentica»', () => {
     it('sends the rows with as_of and forgets the asset’s reads on success', async () => {
         queryCall.mockResolvedValue(answer(7));
-        forgetCall.mockResolvedValue({results: [{asset_id: 7, success: true, deleted_count: 2}], success_count: 1, total_deleted: 2, errors: []});
+        forgetCall.mockResolvedValue({results: [{asset_id: 7, success: true}], success_count: 1, total_deleted: 2, errors: []});
         await readAssetProfile(7, RANGE);
 
         const outcome = await forgetProfileRows(7, [11, 12], AS_OF);

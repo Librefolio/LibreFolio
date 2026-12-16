@@ -19,7 +19,7 @@ from backend.app.schemas.transactions.event_suggest import (
     TXEventValueBasisItem,
     TXEventValueBasisRequestItem,
 )
-from backend.app.schemas.transactions.type_metadata import event_compatible, event_compatible_types
+from backend.app.schemas.transactions.type_metadata import event_compatible, event_compatible_types, event_type_codes_for_tx
 from backend.app.services.financial_math.holding_window import quantity_at_start_of, quantity_moves
 from backend.app.services.financial_math.splits import split_linked_ids
 from backend.app.services.financial_math.valuation import normalize_quote_base_quantity
@@ -42,20 +42,11 @@ class TransactionEventSuggestionsMixin:
         For each (asset_id, date, type), return candidate AssetEvent rows
         whose type maps to the tx.type and whose date is the same day.
 
-        Mapping (TransactionType → AssetEventType):
-        - DIVIDEND  → {DIVIDEND}
-        - INTEREST  → {INTEREST}
-        - ADJUSTMENT → {PRICE_ADJUSTMENT, SPLIT}
-        Any other tx.type → skipped_reason="type_not_event_compatible".
+        Mapping (TransactionType → AssetEventType): ``event_type_codes_for_tx``, the event table of
+        ``GET /transactions/types`` read the other way. Any tx.type it does not name → skipped_reason="type_not_event_compatible".
 
         No side effects. The caller is responsible for auth.
         """
-        type_map = {
-            TransactionType.DIVIDEND: {AssetEventType.DIVIDEND},
-            TransactionType.INTEREST: {AssetEventType.INTEREST},
-            TransactionType.ADJUSTMENT: {AssetEventType.PRICE_ADJUSTMENT, AssetEventType.SPLIT},
-        }
-
         results: List[TXEventSuggestResultItem] = []
         for req in requests:
             if not event_compatible(req.type):
@@ -70,7 +61,7 @@ class TransactionEventSuggestionsMixin:
                 )
                 continue
 
-            event_types = type_map.get(req.type, set())
+            event_types = {AssetEventType(code) for code in event_type_codes_for_tx(req.type)}
             stmt = select(AssetEvent).where(AssetEvent.asset_id == req.asset_id).where(AssetEvent.type.in_(event_types)).where(AssetEvent.date == req.date)
             rows = (await self.session.execute(stmt)).scalars().all()
 
@@ -83,11 +74,9 @@ class TransactionEventSuggestionsMixin:
                     value=ev.value,
                     currency=ev.currency,
                     is_auto=ev.provider_assignment_id is not None,
-                    distance_days=abs((ev.date - req.date).days),
                 )
                 for ev in rows
             ]
-            candidates.sort(key=lambda c: c.distance_days)
 
             results.append(
                 TXEventSuggestResultItem(

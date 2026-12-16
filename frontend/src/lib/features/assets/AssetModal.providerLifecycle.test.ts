@@ -518,7 +518,6 @@ function providerCatalog(): ProviderInfo[] {
             description: 'Offline lifecycle fixture, not a real provider.',
             kind: 'online_scraper',
             supports_search: true,
-            supports_meaningful_volume: false,
             accepted_identifier_types: ['TICKER', 'ISIN'],
             icon_url: null,
             provider_help_url: 'https://atlas.provider.invalid/help',
@@ -530,7 +529,6 @@ function providerCatalog(): ProviderInfo[] {
             description: 'Second offline provider with the same optional text parameter.',
             kind: 'online_scraper',
             supports_search: true,
-            supports_meaningful_volume: false,
             accepted_identifier_types: ['TICKER', 'ISIN'],
             icon_url: null,
             provider_help_url: 'https://beacon.provider.invalid/help',
@@ -555,7 +553,6 @@ function scheduledProvider(): ProviderInfo {
         description: 'Offline parametric fixture: the series is generated from the stored schedule.',
         kind: 'parametric_generation',
         supports_search: false,
-        supports_meaningful_volume: false,
         accepted_identifier_types: ['AUTO_GENERATED'],
         icon_url: null,
         provider_help_url: null,
@@ -2317,7 +2314,7 @@ describe('AssetModal: a provider change refused for a split of the plan (X-R49)'
     it('plain road (the dry run reports a blocking split, so no dialog): the refusal is the banner the module wrote, not «duplicate name»', async () => {
         const refusal = splitOfPlanRefusal();
         wordRefusal(refusal);
-        const blocking = impactResult(SCHEDULED_ASSET_ID, {blocking_splits: [{event_id: 31, date: '2026-02-10', transaction_ids: [5], hidden_transactions_count: 1}]});
+        const blocking = impactResult(SCHEDULED_ASSET_ID, {blocking_splits: [{date: '2026-02-10', transaction_ids: [5], hidden_transactions_count: 1}]});
         const view = await saveStraightAndFail(refusal, blocking);
 
         const banner = screen.getByTestId('asset-modal-form-error');
@@ -2416,7 +2413,7 @@ function removalArgs(): unknown[] {
 }
 
 function removalAccepted(): RemovalResponse {
-    return {results: [{asset_id: ATLAS_ASSET_ID, success: true, deleted_count: 1, message: 'Synthetic removal accepted'}], success_count: 1, errors: []};
+    return {results: [{asset_id: ATLAS_ASSET_ID, success: true, message: 'Synthetic removal accepted'}], success_count: 1, errors: []};
 }
 
 /** The removal's split refusal: 409, the same code and params as the assignment's (X-R49), the splits listed. */
@@ -2623,7 +2620,7 @@ describe('AssetModal: removing the provider asks the dry run, then one dialog (X
         wordRefusal(refusal, sentence);
         // The split refusal is announced by the dry run (a blocking split: no dialog); the conflict is not (a loss: the dialog, then the conflict).
         const split = code === 'PROVIDER_WIPE_SPLIT_ADJUSTMENTS_WITHOUT_COST';
-        const dryRun = split ? removalDryRun({blocking_splits: [{event_id: 41, date: '2026-03-02', transaction_ids: [7, 9], hidden_transactions_count: 1}]}) : removalDryRun();
+        const dryRun = split ? removalDryRun({blocking_splits: [{date: '2026-03-02', transaction_ids: [7, 9], hidden_transactions_count: 1}]}) : removalDryRun();
         const view = await saveWithoutProvider((expectedArgs) => planRejection('refused removal', routes.remove, expectedArgs, refusal), dryRun, split ? 'plain' : 'dialog');
 
         const banner = screen.getByTestId('asset-modal-form-error');
@@ -2640,7 +2637,7 @@ describe('AssetModal: removing the provider asks the dry run, then one dialog (X
     it('the module is asked about the very error the removal threw, with the interface translator and its day label', async () => {
         const refusal = splitOnRemovalRefusal();
         wordRefusal(refusal, SPLIT_SENTENCE);
-        const blocking = removalDryRun({blocking_splits: [{event_id: 41, date: '2026-03-02', transaction_ids: [7, 9], hidden_transactions_count: 1}]});
+        const blocking = removalDryRun({blocking_splits: [{date: '2026-03-02', transaction_ids: [7, 9], hidden_transactions_count: 1}]});
         await saveWithoutProvider((expectedArgs) => planRejection('refused removal', routes.remove, expectedArgs, refusal), blocking, 'plain');
 
         expect(mocks.refusals.wipeRefusalMessage, 'asked once, when the removal failed').toHaveBeenCalledTimes(1);
@@ -3014,5 +3011,15 @@ describe('AssetModal: «Ask provider» refused for too many probes (X-R66)', () 
         expect(mocks.toasts.success).not.toHaveBeenCalled();
         expect(mocks.toasts.info).not.toHaveBeenCalled();
         assertTraffic();
+    });
+});
+
+describe('AssetModal — when the saved provider was last read (CF-2)', () => {
+    it('hands the assignment’s last read to the provider section', async () => {
+        const last = '2026-12-14T09:00:00+00:00';
+        const view = await renderEdit(editFixture({provider_last_fetch_at: last}));
+        await setProviderExpanded(true);
+        expect(await screen.findByTestId('provider-last-fetch')).toHaveAttribute('data-value', last);
+        view.unmount();
     });
 });

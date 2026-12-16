@@ -2123,6 +2123,7 @@
                                     livePriceDirection={livePriceMap.get(asset.id)?.direction ?? 'neutral'}
                                     deltaPercent={rangeDeltas.get(asset.id)?.pct ?? null}
                                     deltaAbs={rangeDeltas.get(asset.id)?.abs ?? null}
+                                    deltaSince={rangeDeltas.get(asset.id)?.referenceDate ?? null}
                                     dateStart={urlDateStart}
                                     dateEnd={urlDateEnd}
                                     primaryView={cardPrimaryView(asset.id)}

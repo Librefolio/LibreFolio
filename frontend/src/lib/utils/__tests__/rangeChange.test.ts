@@ -163,7 +163,13 @@ describe('assetRangeDelta — an asset’s range_change, as the page shows it', 
         {case: 'negative exponent forms', raw: assetChange('-4.2e+3', '-1E-3'), delta: {abs: -4200, pct: -0.1}},
         {case: 'values with spaces around them', raw: assetChange(' 10.5 ', ' 0.105 '), delta: {abs: 10.5, pct: 10.5}},
     ])('reads $case', ({raw, delta}) => {
-        expect(assetRangeDelta(raw)).toEqual(delta);
+        expect(assetRangeDelta(raw)).toEqual({...delta, referenceDate: RANGE_START});
+    });
+
+    it('keeps the day the change is measured from, only when the server gives one (CF-2)', () => {
+        expect(assetRangeDelta(assetChange('10.5', '0.105', '2024-06-28')).referenceDate).toBe('2024-06-28');
+        expect(assetRangeDelta(assetChange('10.5', '0.105', null)), 'no day').not.toHaveProperty('referenceDate');
+        expect(assetRangeDelta({change_abs: '10.5', reference_date: 20240628}), 'not a text').not.toHaveProperty('referenceDate');
     });
 
     it('reads a ratio by moving its decimal point, as ratioToPercent does: 0.07 is 7 %, not 7.000000000000001', () => {
@@ -187,15 +193,15 @@ describe('assetRangeDelta — an asset’s range_change, as the page shows it', 
     });
 
     it('reads each field on its own', () => {
-        expect(assetRangeDelta(assetChange('10.5', null)), 'an absolute change without a ratio').toEqual({abs: 10.5, pct: null});
-        expect(assetRangeDelta(assetChange(null, '0.105')), 'a ratio without an absolute change').toEqual({abs: null, pct: 10.5});
+        expect(assetRangeDelta(assetChange('10.5', null)), 'an absolute change without a ratio').toEqual({abs: 10.5, pct: null, referenceDate: RANGE_START});
+        expect(assetRangeDelta(assetChange(null, '0.105')), 'a ratio without an absolute change').toEqual({abs: null, pct: 10.5, referenceDate: RANGE_START});
     });
 
     it('reads a missing field as null', () => {
         expect(assetRangeDelta({}), 'an empty object').toEqual(NONE);
-        expect(assetRangeDelta({reference_date: RANGE_START}), 'a reference day only').toEqual(NONE);
-        expect(assetRangeDelta({reference_date: RANGE_START, change_ratio: '0.105'}), 'no change_abs').toEqual({abs: null, pct: 10.5});
-        expect(assetRangeDelta({reference_date: RANGE_START, change_abs: '10.5'}), 'no change_ratio').toEqual({abs: 10.5, pct: null});
+        expect(assetRangeDelta({reference_date: RANGE_START}), 'a reference day only').toEqual({...NONE, referenceDate: RANGE_START});
+        expect(assetRangeDelta({reference_date: RANGE_START, change_ratio: '0.105'}), 'no change_abs').toEqual({abs: null, pct: 10.5, referenceDate: RANGE_START});
+        expect(assetRangeDelta({reference_date: RANGE_START, change_abs: '10.5'}), 'no change_ratio').toEqual({abs: 10.5, pct: null, referenceDate: RANGE_START});
     });
 
     it.each([
@@ -209,7 +215,7 @@ describe('assetRangeDelta — an asset’s range_change, as the page shows it', 
         {case: '-Infinity', value: '-Infinity'},
         {case: 'a number past the largest float', value: '1e999'},
     ])('reads $case in either field as null, never 0', ({value}) => {
-        expect(assetRangeDelta(assetChange(value, value))).toEqual(NONE);
+        expect(assetRangeDelta(assetChange(value, value))).toEqual({...NONE, referenceDate: RANGE_START});
     });
 
     it.each([
@@ -219,7 +225,7 @@ describe('assetRangeDelta — an asset’s range_change, as the page shows it', 
         {case: 'an object', value: {value: '10.5'}},
         {case: 'an array holding a decimal string', value: ['10.5']},
     ])('reads $case in place of a decimal string as null: only strings are read', ({value}) => {
-        expect(assetRangeDelta(assetChange(value, value))).toEqual(NONE);
+        expect(assetRangeDelta(assetChange(value, value))).toEqual({...NONE, referenceDate: RANGE_START});
     });
 
     it.each([

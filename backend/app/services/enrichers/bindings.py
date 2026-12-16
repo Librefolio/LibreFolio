@@ -128,7 +128,6 @@ def _info(plugin: EnricherPlugin) -> FAEnricherInfo:
         name=plugin.name,
         icon=plugin.icon,
         help_url=plugin.help_url,
-        terms=plugin.terms.value,
         accepted_identifier_types=list(plugin.accepted_identifier_types),
         params_schema=plugin.params_schema,
         supports_search=plugin.supports_search,

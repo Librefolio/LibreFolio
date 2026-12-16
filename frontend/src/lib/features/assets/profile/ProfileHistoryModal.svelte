@@ -75,6 +75,7 @@
     let correcting = $state<ProfileChange | null>(null);
     let rows = $state<ProfileChange[]>([]);
     let total = $state(0);
+    let pageSize = $state(0);
     let page = $state(0);
     /** The `as_of` of the changes read: «Dimentica» sends it back. */
     let asOf = $state('');
@@ -163,6 +164,7 @@
                 }
                 rows = page_?.items ?? [];
                 total = page_?.total ?? 0;
+                pageSize = page_?.page_size ?? 0;
                 asOf = changes.asOf;
                 status = 'ready';
             },
@@ -273,6 +275,7 @@
                     {voices}
                     {total}
                     {page}
+                    {pageSize}
                     {sources}
                     busy={status === 'loading'}
                     storageKey="profileHistoryModal"
