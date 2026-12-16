@@ -465,6 +465,8 @@ Archive only through `archive_session`, and only when:
 2. Every persistent delta is committed and integrated or preserved elsewhere.
 3. No PR, Agent merge, automation, server, or pending handoff remains.
 4. Frozen bundle/manifest evidence matches the target when the source worktree is dirty.
+5. The gallery photos the worktree generated and that passed are copied into the main checkout
+   (gitignored, a merge does not bring them: skill `devpy-mkdocs`, «Keep the main checkout's gallery current»).
 
 Never delete or force-update a child branch while any of its commits is missing from the
 target. After verified integration, the coordinator may delete it locally. Local
