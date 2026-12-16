@@ -12,6 +12,21 @@ from backend.app.services.risk.acquired import average_drawdown
 from backend.app.services.risk.base import RiskExecutionContext, RiskUnavailableError
 from backend.app.services.risk.metrics import HorizonWindow, ReturnShape, largest_rally, wealth_index
 
+# Below this a weight is float noise, not money: the published `cash_weight` and `excluded_weight` come from two separate
+# sums, so with no true cash their difference lands a unit in the last place either side of zero.
+WEIGHT_NOISE = 1e-9
+
+
+def held_cash_weight(context: RiskExecutionContext) -> float:
+    """What the zero-return residual holds besides the holdings left without a series: cash and value in transit.
+
+    ``cash_weight − excluded_weight``, read as 0 below :data:`WEIGHT_NOISE`: float noise, and a negative true cash
+    (weights above 1), where the two are not nested and the residual holds no cash at all. The two published weights
+    stay as they are; only this difference is cleaned.
+    """
+    held = context.cash_weight - context.excluded_weight
+    return held if held >= WEIGHT_NOISE else 0.0
+
 
 def prepared_asset_returns(
     context: RiskExecutionContext,

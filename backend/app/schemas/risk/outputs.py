@@ -133,6 +133,9 @@ class RiskContributionItem(StrictModel):
     marginal_contribution: FiniteFloat = Field(exclude=True)
     component_contribution: FiniteFloat = Field(exclude=True)
     percentage_contribution: Optional[FiniteFloat] = None
+    # How much more of the risk the holding produces than its share of the money: percentage_contribution − weight,
+    # both fractions; None when the contribution is. The L2 bars sort and diverge on it.
+    divergence: Optional[FiniteFloat] = None
 
 
 class RiskContributionOutput(StrictModel):
@@ -143,6 +146,9 @@ class RiskContributionOutput(StrictModel):
     # would. Inside it while true cash is not negative; with negative true cash (weights above 1)
     # the two are not nested, so no rule ties them.
     excluded_weight: FiniteFloat = Field(0, ge=0)
+    # What cash_weight holds besides the excluded holdings, cash and value in transit: cash_weight − excluded_weight,
+    # 0 below 1e-9 (float noise, or a negative true cash). The page names it «cash»; the residual is not all cash.
+    held_cash_weight: FiniteFloat = Field(0, ge=0)
     items: List[RiskContributionItem] = Field(default_factory=list)
     # Concentration, acquired. These two are published together on purpose: the
     # effective count is blind to correlation, so ten equally weighted holdings score
@@ -190,6 +196,8 @@ class RiskReturnOutput(StrictModel):
     cash_weight: FiniteFloat = Field(0, ge=0)
     # Weight of the scope assets left without a series: see RiskContributionOutput.excluded_weight.
     excluded_weight: FiniteFloat = Field(0, ge=0)
+    # Cash and value in transit inside cash_weight: see RiskContributionOutput.held_cash_weight.
+    held_cash_weight: FiniteFloat = Field(0, ge=0)
     items: List[RiskReturnItem] = Field(default_factory=list)
 
 
