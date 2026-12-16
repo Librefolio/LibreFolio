@@ -37,7 +37,10 @@
  * no `vitest -u` shortcut: this test uses no snapshot mechanism at all.
  */
 import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
+import process from 'node:process';
+import {fileURLToPath} from 'node:url';
 
 import {describe, expect, it} from 'vitest';
 
@@ -103,6 +106,16 @@ describe('timeSeriesAggregation golden corpus (pre-refactor capture)', () => {
         expect(goldenDigest(golden.entries), 'fixtures/timeSeriesAggregation.golden.v1.json no longer matches GOLDEN_DIGEST. Either the fixture was regenerated (accept it deliberately, after reading the drift the regenerate script prints) or it was hand-edited (do not).').toBe(GOLDEN_DIGEST);
 
         expect(golden.formatVersion).toBe(GOLDEN_FORMAT_VERSION);
+    });
+
+    // The script is run by hand, with plain `node`, when a behaviour change is accepted: an import `node` cannot
+    // resolve in the module under record breaks it without any test noticing. A dry run writes nothing.
+    it('is what the regenerate script, run with plain node, reports', () => {
+        const script = fileURLToPath(new URL('./fixtures/regenerateTimeSeriesAggregationGolden.ts', import.meta.url));
+
+        const report = execFileSync(process.execPath, [script], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']});
+
+        expect(report).toContain(`Digest: ${GOLDEN_DIGEST}`);
     });
 
     it('covers exactly the declared matrix of functions, cases and resolutions', () => {
