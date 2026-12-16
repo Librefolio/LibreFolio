@@ -162,6 +162,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🤖 AI Export
 
 - AI Export: the share of a total of zero is reported as not available, an aggregate return is left out when a broker is missing, and FX balances are exact.
+- AI Export: a user who owns no broker sees, before the click, which choices need a broker of their own and why; those choices stay in the list, turned off.
 
 #### 📈 Charts
 
