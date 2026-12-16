@@ -14,7 +14,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Sequence
 
-from backend.app.services.financial_math.fifo.eligibility import eligible_income_quantity
+from backend.app.services.financial_math.fifo.eligibility import eligible_income_quantity, income_cutoff
 from backend.app.services.financial_math.fifo.models import (
     AllocationContext,
     AllocationRule,
@@ -105,6 +105,11 @@ class FifoEconomicsMixin:
         it stands for: to the lots held the day before; only when there are none (Q-D: an airdrop, a learning reward),
         to the lot it opens itself (``REWARD_OWN_LOT``), never as orphan income.
 
+        A cash income (DIVIDEND, INTEREST) paid when the broker held no lot the day before goes to the lots it held at
+        the end of the last day it held any, by the same quantity rule, when the payment is at most 90 days after that day
+        (``ASSET_INCOME_LAST_HOLDINGS``, ``eligibility.income_cutoff``): the right to it came at an ex-date before the
+        position closed. Further back it is orphan.
+
         Pool key = (broker, date, economic_type, native_currency, target_currency). Eligibility
         (open LONG quantity on ``date - 1``) is shared across the income types since it is a
         function of holdings, but the two remain distinct audit groups by economic_type. A pool sums the
@@ -120,7 +125,7 @@ class FifoEconomicsMixin:
             broker_id, event_date, economic_type, native_currency, target_currency = key
             pool_events = pools[key]
             # MF-SEC8-2b: an event on date.min has no day before, so no lot was held then: orphan, never an OverflowError.
-            cutoff = day_before(event_date)
+            cutoff, after_close = self._cash_income_cutoff(broker_id, event_date) if economic_type in CASH_INCOME_TYPES else (day_before(event_date), False)
             eligible: list[tuple[int, Decimal]] = []
             for lot_id, lot in self._lots.items():
                 if lot.direction != "LONG" or cutoff is None:
@@ -201,7 +206,7 @@ class FifoEconomicsMixin:
                     date=event_date,
                     native_currency=native_currency,
                     target_currency=target_currency,
-                    rule="ASSET_INCOME_HOLDINGS",
+                    rule="ASSET_INCOME_LAST_HOLDINGS" if after_close else "ASSET_INCOME_HOLDINGS",
                     source_transaction_ids=source_ids,
                     native_pool_total=native_pool,
                     target_pool_total=target_pool,
@@ -435,7 +440,7 @@ class FifoEconomicsMixin:
         income = self._linked_income_parent(event)
         if income is None:
             return None
-        income_operations = self._holding_operations(income.broker_id, day_before(income.date), native, target, fragments_by_lot, "INCOME", operation_transaction_id=income.transaction_id)
+        income_operations = self._holding_operations(income.broker_id, self._cash_income_cutoff(income.broker_id, income.date)[0], native, target, fragments_by_lot, "INCOME", operation_transaction_id=income.transaction_id)
         return (event, "LINKED_INCOME", income_operations, None, income)
 
     def _waiting_parent(self, event: EconomicEvent) -> tuple[date, AllocationRule] | None:
@@ -623,7 +628,8 @@ class FifoEconomicsMixin:
         facts the service read (``event.parent``) of a DIVIDEND/INTEREST — an income of amount 0, which the service's
         income loader leaves out (M2b). The engine's event wins over the facts. Either must be of the charge's broker
         and not after ``replay_until`` (one after the end never reaches here: it waits, ``_waiting_parent``). The
-        charge then goes on the lots open the day before that income, by quantity: the eligibility of the income itself
+        charge then goes on the lots open the day before that income — or, paid after the position closed, on the last
+        day held (``_cash_income_cutoff``) — by quantity: the eligibility of the income itself
         (``_allocate_income_pools``) and of the TAX on it (``SAME_DAY_INCOME``); the amount of the income plays no
         part. Another broker's income, or a parent with no event and no facts, keeps the ladder, never named."""
         if event.parent_transaction_id is None:
@@ -709,18 +715,25 @@ class FifoEconomicsMixin:
         """Whether ``broker_id`` earned income on ``income_day`` (``financial_math.income``: cash, or a REWARD in kind),
         and where a TAX pool taxing it goes (``None``: that income is orphan, and the pool with it).
 
-        - Cash income (an engine event): the lots held the day before, the income's own eligibility (§4.2).
+        - Cash income (an engine event): the lots held the day before, or on the last day held when it is paid after the
+          position closed — the income's own eligibility (§4.2, ``_cash_income_cutoff``).
         - A REWARD the engine replayed, in either view and of known value or not: where its income goes, as a charge
           linked to it (``_rewards_operations``). Read from the replayed rows: in the MERGED view, and with an unknown
           value, a reward has no income event. A day of both keeps the cash rule, the rewards' only with no lot held."""
         rewards = self._rewards_on(broker_id, income_day)
         if any(event.economic_type in CASH_INCOME_TYPES and event.broker_id == broker_id and event.date == income_day for event in self.economic_events):
-            operations = self._holding_operations(broker_id, day_before(income_day), native_pool, target_pool, fragments_by_lot, "INCOME")
+            operations = self._holding_operations(broker_id, self._cash_income_cutoff(broker_id, income_day)[0], native_pool, target_pool, fragments_by_lot, "INCOME")
             if operations is not None or not rewards:
                 return True, operations
         elif not rewards:
             return False, None
         return True, self._rewards_operations(rewards, native_pool, target_pool, fragments_by_lot, groups)
+
+    def _cash_income_cutoff(self, broker_id: int, income_date: date) -> tuple[date | None, bool]:
+        """The day whose holdings earn a cash income of ``broker_id`` paid on ``income_date`` (the day before, or the last
+        day held within 90 days, ``eligibility.income_cutoff``) and whether it is the last day held: one rule for the
+        income, the charges linked to it and a free TAX of its day or the day after."""
+        return income_cutoff(self._intervals, broker_id, income_date)
 
     def _rewards_on(self, broker_id: int, on_date: date) -> list[FifoInputTransaction]:
         return sorted((tx for tx in self._tx_by_id.values() if is_in_kind_income(tx) and tx.broker_id == broker_id and tx.date == on_date), key=lambda tx: tx.id)

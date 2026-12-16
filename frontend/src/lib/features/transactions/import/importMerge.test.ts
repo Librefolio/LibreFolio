@@ -290,6 +290,31 @@ describe('buildMergedTransactions — todos, sparse rows and mapping edges', () 
             {kind: '', reason: ''},
         ]);
     });
+
+    it('carries the reason code of an asset notice, and only when the plugin sent one', () => {
+        const results = [
+            src('f', 1, {
+                transactions: [buy(FAKE)],
+                asset_mappings: [
+                    {
+                        fake_asset_id: FAKE,
+                        notices: [
+                            {kind: 'maturity_suspected', reason: 'frase', reason_code: 'maturity_detected'},
+                            {kind: 'x', reason: 'y'},
+                        ],
+                        selected_asset_id: null,
+                    },
+                ],
+            }),
+        ];
+        const {txArr, assetMap} = buildMergedTransactions(results, [{id: 1}], []);
+        const resolution = assetMap.get(txArr[0].tx.asset_id as number)!;
+        expect(resolution.notices).toEqual([
+            {kind: 'maturity_suspected', reason: 'frase', reason_code: 'maturity_detected'},
+            {kind: 'x', reason: 'y'},
+        ]);
+        expect('reason_code' in resolution.notices[1]).toBe(false);
+    });
 });
 
 describe('U6: buildMergedTransactions — the database verdict, kept apart from duplicateStatus', () => {

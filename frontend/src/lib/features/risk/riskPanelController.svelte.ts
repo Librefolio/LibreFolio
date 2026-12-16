@@ -820,6 +820,8 @@ export function createRiskPanelController(inputs: () => RiskControllerInputs, op
         loadBase,
         loadScenarioCatalog,
         runGuarded,
+        /** CF-6c: one analysis asked outside the on-demand slots (the yearly bars' other benchmarks, each its own request). */
+        runSingle,
         registerLauncher,
         applyBaseSignature,
         discardOnDemand,

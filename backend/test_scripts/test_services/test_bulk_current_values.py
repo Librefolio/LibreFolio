@@ -817,20 +817,20 @@ async def test_c3_a_refused_bulk_read_fails_the_refresh_and_holds_the_history(pr
 
 @pytest.mark.asyncio
 async def test_c3_an_unstorable_bulk_current_value_is_noted_and_not_stored(private_db: AsyncEngine, groups: _Groups, monkeypatch: pytest.MonkeyPatch):
-    """C3-06 — contract 23: the bulk answer is 1E-13 USD: the result carries the X-R51 note, today's price is not stored."""
+    """C3-06 — contract 23: the bulk answer is 1E-101 USD: the result carries the X-R51 note, today's price is not stored."""
     asset_id = await _asset(private_db)
     groups.bc  # noqa: B018
     today = date.today()
 
     async def refused_value(self, items):
-        return {item.key: FACurrentValue(value=Decimal("1E-13"), currency="USD", as_of_date=today) for item in items}
+        return {item.key: FACurrentValue(value=Decimal("1E-101"), currency="USD", as_of_date=today) for item in items}
 
     monkeypatch.setattr(MockProvider, "get_current_values_bulk", refused_value)
 
     results = await _refresh_many(private_db, [asset_id], today - timedelta(days=3), today)
 
     result = results[asset_id]
-    assert unstorable_quote_reason(Decimal("1E-13")) in result.errors
+    assert unstorable_quote_reason(Decimal("1E-101")) in result.errors
     assert today not in await _days(private_db, asset_id)
 
 
@@ -855,7 +855,7 @@ async def test_c3_an_omitted_asset_takes_the_bulk_answer_and_makes_no_call_of_it
 
 @pytest.mark.asyncio
 async def test_c3_the_unstorable_note_outlives_the_read_that_met_it(private_db: AsyncEngine, groups: _Groups, monkeypatch: pytest.MonkeyPatch):
-    """C3-08 — contract 25: a live read meets a quote of 1E-13 (refused for the price columns); a refresh within the
+    """C3-08 — contract 25: a live read meets a quote of 1E-101 (refused for the price columns); a refresh within the
     stamp makes no call and still carries the X-R51 note."""
     print_section("C3-08: the X-R51 note kept with the stamp")
     asset_id = await _asset(private_db)
@@ -866,7 +866,7 @@ async def test_c3_the_unstorable_note_outlives_the_read_that_met_it(private_db: 
     async def refused_value(self, items):
         nonlocal calls
         calls += 1
-        return {item.key: FACurrentValue(value=Decimal("1E-13"), currency="USD", as_of_date=today) for item in items}
+        return {item.key: FACurrentValue(value=Decimal("1E-101"), currency="USD", as_of_date=today) for item in items}
 
     monkeypatch.setattr(MockProvider, "get_current_values_bulk", refused_value)
     await _prices(private_db, [asset_id])
@@ -875,7 +875,7 @@ async def test_c3_the_unstorable_note_outlives_the_read_that_met_it(private_db: 
     results = await _refresh_many(private_db, [asset_id], today - timedelta(days=3), today)
 
     assert calls == 1, "within the stamp: no new call"
-    assert unstorable_quote_reason(Decimal("1E-13")) in results[asset_id].errors
+    assert unstorable_quote_reason(Decimal("1E-101")) in results[asset_id].errors
     print_success("no new call, the X-R51 note still reported")
 
 

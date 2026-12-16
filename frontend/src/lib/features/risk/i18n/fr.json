@@ -128,6 +128,7 @@
           "title": "Combien chacun a-t-il fait mal ?",
           "description": "Pour chaque actif sélectionné, ce qu'il a perdu aux pires moments de la période : la mauvaise journée, le mauvais mois, le repli le plus profond et à quelle distance il se trouve encore de son sommet.",
           "lastedDays": "durée {days} j",
+          "recoveredOn": "récupéré le {day}",
           "columns": {
             "badDay": "Mauvaise journée",
             "badMonth": "Mauvais mois",
@@ -155,6 +156,9 @@
             "sharpe": "Combien de rendement moyen annuel pour chaque unité de volatilité : la rémunération du risque pris, hausses et baisses confondues.",
             "beta": "De combien l'actif a bougé quand la référence bougeait : 1 veut dire autant, 2 deux fois plus, 0 indépendamment d'elle.",
             "correlation": "À quel point l'actif et la référence ont évolué ensemble, de −1 (toujours opposés) à +1 (toujours ensemble).",
+            "activeReturn": "Le rendement composé de l'actif sur la période moins celui de la référence, en points de pourcentage : non annualisé.",
+            "trackingError": "À quel point les rendements de l'actif s'écartent de ceux de la référence, jour après jour : la dispersion de l'écart, annualisée.",
+            "informationRatio": "L'écart moyen avec la référence divisé par sa dispersion, annualisé : la régularité de l'écart. Un tiret quand l'écart n'a jamais varié.",
             "sharpeWithRate": "Combien de rendement moyen annuel au-dessus du taux sans risque pour chaque unité de volatilité : la rémunération du risque pris, hausses et baisses confondues.",
             "sortinoWithRate": "Combien de rendement moyen annuel au-dessus du taux sans risque pour chaque unité de variation sous ce taux : seules les baisses sous le taux comptent, pas les hausses."
           },
@@ -432,6 +436,7 @@
         "when": "Quand",
         "since": "Depuis",
         "duration": "Durée",
+        "recoveredOn": "Récupéré le",
         "daysCount": "{days, plural, one {# jour} other {# jours}}",
         "sameFallToday": "{amount} · la même chute, sur la valeur d'aujourd'hui"
       },
@@ -475,6 +480,10 @@
         "sharpe": "Sharpe",
         "volatility": "Volatilité",
         "beta": "Bêta",
+        "activeReturn": "Écart",
+        "trackingError": "Tracking error",
+        "informationRatio": "Ratio d'information",
+        "activeDocs": "Ce que mesurent l'écart, la tracking error et le ratio d'information",
         "benchmark": "Comparé à",
         "perimeter": {
           "current_composition": "sur la composition actuelle",
@@ -515,6 +524,21 @@
           "notHeld": "Pas dans le portefeuille : l'indice de référence est là pour la comparaison.",
           "expectedReturnShort": "Rend. annuel",
           "namedHelp": "{name}\n{help}"
+        },
+        "active": {
+          "differenceHint": "portefeuille {portfolio}, référence {benchmark} sur la période",
+          "trackingHint": "l'écart annuel avec la référence varie en général d'environ {spread}",
+          "paid": "s'écarter de la référence a été payant",
+          "notPaid": "s'écarter de la référence n'a pas été payant",
+          "caption": "Du {start} au {end}, sur la composition actuelle"
+        },
+        "bars": {
+          "title": "Rendement par année : le portefeuille et les références",
+          "legend": "Séries du graphique",
+          "portfolio": "Portefeuille",
+          "note": "Chaque groupe est une année civile ; une année marquée * n'est pas entière (elle commence plus tard, ou va jusqu'à aujourd'hui). Les barres du portefeuille utilisent la composition actuelle, comme le reste de cette section, et composées elles donnent l'écart ci-dessus. Les références sont les actifs marqués « Référence » ; celle choisie en haut vient en premier.",
+          "partial": "du {start} au {end}",
+          "unavailable": "Non mesurable sur cette période"
         }
       },
       "l4": {

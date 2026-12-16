@@ -451,6 +451,7 @@ class Booking:
                     "cash": str(abs(amount)),
                     "nominale": str(nominal),
                     "delta": str(delta),
+                    "delta_abs": str(abs(delta)),
                     "currency": currency,
                     "nominale_row": identity["row_num"],
                     "compare_nominal": is_buy,
