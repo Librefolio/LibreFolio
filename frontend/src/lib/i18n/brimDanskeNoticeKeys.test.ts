@@ -103,7 +103,7 @@ const WORDINGS: readonly Wording[] = [
     ...['bundled_sell_net', 'bundled_buy_difference', 'bundled_buy_par', 'bundled_coupon'].map((code) => ({
         namespace: 'brimEvidence' as const,
         code,
-        contexts: [{causale: 'PROBE', row: 3, name: 'Probe Bond', isin: 'IT0000000000', cash: '100.00', nominale: '100.00', delta: '-1.50', currency: 'EUR', nominale_row: 7}],
+        contexts: [{causale: 'PROBE', row: 3, name: 'Probe Bond', isin: 'IT0000000000', cash: '100.00', nominale: '100.00', delta: '-1.50', delta_abs: '1.50', currency: 'EUR', nominale_row: 7}],
     })),
     {namespace: 'brimEvidence', code: 'fee_refunds_as_interest', contexts: counted()},
     // Why a Crédit Agricole securities row is standalone (a label in the parse detail, no values).
@@ -181,4 +181,19 @@ describe('importWizard — notices, evidence comments and suggestions of the rep
             });
         });
     }
+});
+
+// IP: a count in a sentence has a singular. The text for one differs from the text for two beyond the number itself (the verb
+// and the noun change), in every language; the digits are blanked before comparing, so no wording is read.
+describe.each([
+    {label: 'reportSet.warning.covers_no_account_rows', namespace: 'reportSet.warning', code: 'covers_no_account_rows', extra: {start: '2026-01-02', end: '2026-01-30'}},
+    {label: 'reportSet.alreadyRepresentedNoAccount', namespace: 'reportSet', code: 'alreadyRepresentedNoAccount', extra: {}},
+])('$label: the singular', ({namespace, code, extra}) => {
+    it.each(LANGUAGES)('%s: the sentence for one differs from the one for two beyond the number', (lang) => {
+        const message = sourceText(lang, namespace, code);
+        expect(message?.trim().length ?? 0).toBeGreaterThan(0);
+        const shown = (count: number) => String(getMessageFormatter(message!, lang).format(brimNoticeValues({count, ...extra}) as Record<string, string | number>)).replace(/\d+/g, '#');
+        expect(shown(1), `${lang}: one`).not.toBe(shown(2));
+        expect(shown(2), `${lang}: two and five read alike`).toBe(shown(5));
+    });
 });

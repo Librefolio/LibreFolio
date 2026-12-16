@@ -10,7 +10,7 @@ Per vedere ciò che ottengono i tuoi utenti (indicatore, vista del server, cooki
 | --- | --- |
 | 🧭 [L'indirizzo del visitatore dietro un proxy](visitor_address.md) | Come l'indirizzo del visitatore arriva a LibreFolio, perché conta e i due modi per fornirlo |
 | 🗺️ [Il percorso, configurazione per configurazione](paths.md) | Quale indirizzo vede LibreFolio nelle quattro configurazioni più comuni, prima e dopo l'impostazione |
-| 🧩 [Il tuo proxy, passo per passo](per_proxy.md) | Cosa scrivere per Nginx, Caddy, Traefik, Tailscale e Fly.io |
+| 🧩 [Il tuo proxy, passo per passo](per_proxy.md) | Cosa scrivere per Nginx, Caddy, Traefik, Tailscale e Fly.io, e come aggiungere [HSTS](per_proxy.md#hsts) |
 | 🕵️ [Quando LibreFolio non si fida del tuo proxy](untrusted_proxy.md) | L'avviso nel log, cosa cambia e come risolverlo |
 | 🐳 [Tailscale Serve e Funnel con Docker](tailscale_docker.md) | Le configurazioni Tailscale che raggiungono il container di LibreFolio tramite Docker |
 

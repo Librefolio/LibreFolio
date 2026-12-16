@@ -67,12 +67,9 @@
             window_start: string;
             window_end: string;
             first_pair_transaction_date?: string | (string | null)[] | null;
-            gross_income_transaction_count?: number;
             gross_income_per_unit?: {code: string; amount: string} | ({code: string; amount: string} | null)[] | null;
-            net_zero?: boolean;
             fx?: Array<{
                 purpose: 'income' | 'wac';
-                requested_date: string;
                 rate_date: string;
                 from_currency: string;
                 to_currency: string;

@@ -1120,7 +1120,10 @@ def test_comparison_compounds_the_benchmark_moves_inside_each_primary_span():
 
 # What k6 adds to the comparison payload (06/10/2026). Every other field is one comparison published before
 # k6, and the date-match pin below holds them to the bit; the three k6 fields have tests of their own.
-K6_COMPARISON_FIELDS = {"comparison_sharpe", "comparison_sortino", "items"}
+# CF-6c (15/12/2026) adds the window of the pairs, both period returns and the calendar years, pinned by
+# `test_comparison_bars_of_each_calendar_year_compound_back_to_the_difference`.
+CF6C_COMPARISON_FIELDS = {"period_start", "period_end", "primary_cumulative_return", "comparison_cumulative_return", "calendar_years"}
+K6_COMPARISON_FIELDS = {"comparison_sharpe", "comparison_sortino", "items"} | CF6C_COMPARISON_FIELDS
 
 
 @pytest.mark.parametrize(
@@ -1258,8 +1261,58 @@ def test_comparison_compounds_both_series_across_a_primary_date_the_benchmark_la
 
 def test_comparison_pairing_by_span_is_a_new_algorithm_version():
     # 1.1.0 paired the two series by span. 1.2.0 (k6, 06/10/2026) adds the benchmark's own Sharpe and
-    # Sortino and, on a portfolio scope, one beta and correlation per holding.
-    assert ComparisonAnalytic.algorithm_version == "1.2.0"
+    # Sortino and, on a portfolio scope, one beta and correlation per holding. 1.3.0 (CF-6c, 15/12/2026)
+    # adds the window of the pairs, both cumulative returns over it and the return of each calendar year.
+    assert ComparisonAnalytic.algorithm_version == "1.3.0"
+
+
+# CF-6c: a window across New Year, the primary and the benchmark on the same dates (invented figures).
+YEARS_BASELINE = date(2025, 11, 28)
+YEARS_DATES = [YEARS_BASELINE + timedelta(days=3 * index) for index in range(1, 31)]  # to 2026-02-26
+YEARS_PRIMARY = [round(0.006 * math.cos(index * 0.8) + 0.001, 10) for index in range(len(YEARS_DATES))]
+YEARS_BENCHMARK = [round(0.005 * math.sin(index * 0.6 + 0.3) + 0.0004, 10) for index in range(len(YEARS_DATES))]
+
+
+def years_context(window_end: date) -> RiskExecutionContext:
+    calendar_days = (YEARS_DATES[-1] - YEARS_BASELINE).days
+    return replace(
+        make_context({1: YEARS_PRIMARY, COMPARISON_BENCHMARK_ID: YEARS_BENCHMARK}, scope_asset_ids=(1,)),
+        requested_range=DateRangeModel(start=YEARS_BASELINE, end=window_end),
+        prepared_series=make_prepared_set({COMPARISON_BENCHMARK_ID: YEARS_BENCHMARK}, valuation_dates=[YEARS_BASELINE, *YEARS_DATES]),
+        primary_baseline_date=YEARS_BASELINE,
+        primary_return_dates=tuple(YEARS_DATES),
+        primary_returns=tuple(YEARS_PRIMARY),
+        calendar_days=calendar_days,
+        annualization_factor=len(YEARS_DATES) * 365 / calendar_days,
+    )
+
+
+def test_comparison_bars_of_each_calendar_year_compound_back_to_the_difference():
+    """CF-6c: the yearly bars and the two period returns are read on the very pairs of the Difference."""
+    output = ComparisonAnalytic().compute(ComparisonParams(comparison_asset_id=COMPARISON_BENCHMARK_ID), years_context(YEARS_DATES[-1])).output
+
+    assert (output.period_start, output.period_end) == (YEARS_BASELINE, YEARS_DATES[-1])
+    assert output.primary_cumulative_return == pytest.approx(math.prod(1 + value for value in YEARS_PRIMARY) - 1, rel=1e-12)
+    assert output.comparison_cumulative_return == pytest.approx(math.prod(1 + value for value in YEARS_BENCHMARK) - 1, rel=1e-12)
+    assert output.primary_cumulative_return - output.comparison_cumulative_return == pytest.approx(output.active_return, rel=1e-12)
+
+    assert [year.year for year in output.calendar_years] == [2025, 2026]
+    # Entered on 28 November, 2025 misses its first eleven months; 2026 stops at the end of February.
+    assert [year.complete for year in output.calendar_years] == [False, False]
+    assert (output.calendar_years[0].start_date, output.calendar_years[-1].end_date) == (YEARS_BASELINE, YEARS_DATES[-1])
+    in_2025 = [index for index, day in enumerate(YEARS_DATES) if day.year == 2025]
+    assert output.calendar_years[0].primary_return == pytest.approx(math.prod(1 + YEARS_PRIMARY[index] for index in in_2025) - 1, rel=1e-12)
+    assert output.calendar_years[0].comparison_return == pytest.approx(math.prod(1 + YEARS_BENCHMARK[index] for index in in_2025) - 1, rel=1e-12)
+    # Compounded, the bars give each side's period return, so their gap is the Difference above.
+    primary_bars = math.prod(1 + year.primary_return for year in output.calendar_years) - 1
+    comparison_bars = math.prod(1 + year.comparison_return for year in output.calendar_years) - 1
+    assert primary_bars - comparison_bars == pytest.approx(output.active_return, rel=1e-12)
+
+
+def test_comparison_year_is_whole_only_when_its_points_reach_both_ends():
+    """CF-6c2: a window that reaches 31 December does not make a year whole whose quotes stop in February."""
+    closed = ComparisonAnalytic().compute(ComparisonParams(comparison_asset_id=COMPARISON_BENCHMARK_ID), years_context(date(2026, 12, 31))).output
+    assert [year.complete for year in closed.calendar_years] == [False, False]  # entered on 28 November; quotes to 26 February
 
 
 # --------------------------------------------------------------------------- #

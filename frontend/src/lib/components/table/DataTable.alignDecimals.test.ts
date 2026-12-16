@@ -54,7 +54,7 @@ function shownQuantities(): string[] {
 }
 
 function draw(quantities: string[], extra: Record<string, unknown> = {}): void {
-    render(DataTable, {props: {data: rowsOf(quantities), columns: [QTY, PLAIN], getRowId: (row: Row) => row.id, defaultPageSize: 10, ...extra}});
+    render(DataTable, {props: {data: rowsOf(quantities), columns: [QTY, PLAIN] as ColumnDef<unknown>[], getRowId: (row: unknown) => (row as Row).id, storageKey: 'test-align-decimals', defaultPageSize: 10, ...extra}});
 }
 
 beforeAll(async () => {
@@ -118,7 +118,7 @@ describe('DataTable — the decimals of a quantity column line up on the visible
             cell: ((row: Row, ctx?: {fractionDigits?: number}) => (row.id === 'r1' && shouldMaskAmount('personal') ? PRIVACY_PLACEHOLDER : qtyCell(row, ctx))) as LooseCell,
             alignDecimals: (row: Row) => (row.id === 'r1' && shouldMaskAmount('personal') ? null : row.qty),
         } as unknown as ColumnDef<Row>;
-        render(DataTable, {props: {data: rowsOf(['12.5', '10']), columns: [MASKED, PLAIN], getRowId: (row: Row) => row.id, defaultPageSize: 10}});
+        render(DataTable, {props: {data: rowsOf(['12.5', '10']), columns: [MASKED, PLAIN] as ColumnDef<unknown>[], getRowId: (row: unknown) => (row as Row).id, storageKey: 'test-align-decimals', defaultPageSize: 10}});
         expect(shownQuantities()).toEqual(['12.5', '10.0']);
         setPrivacyEnabled(true);
         flushSync();

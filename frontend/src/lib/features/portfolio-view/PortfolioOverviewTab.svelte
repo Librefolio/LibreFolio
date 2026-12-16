@@ -1,5 +1,6 @@
 <!--
-  PortfolioOverviewTab — the Overview tab of the portfolio view: KPIs, cash balances, the growth chart and the allocation.
+  PortfolioOverviewTab — the Overview tab of the portfolio view: KPIs, cash balances, the growth chart and the allocation,
+  and at the bottom the bonds' coupon calendar (PF-C6).
 
   Moved whole out of `PortfolioView.svelte` (Y6-7, delivery 2): markup and `data-testid`s are the view's, unchanged.
   It shows what the data controller holds (`snapshot`) and owns no request: the candles are asked through `onRequestPnlCandles`,
@@ -13,6 +14,8 @@
     import AllocationPanel from '$lib/features/dashboard/AllocationPanel.svelte';
     import GrowthChart from '$lib/features/dashboard/GrowthChart.svelte';
     import KpiSection from '$lib/features/dashboard/KpiSection.svelte';
+    import PortfolioCouponsCard from '$lib/features/coupon-calendar/PortfolioCouponsCard.svelte';
+    import {hasCouponCard} from '$lib/features/coupon-calendar/portfolioCoupons';
     import type {PortfolioDataState} from './portfolioData';
 
     interface Props {
@@ -87,4 +90,9 @@
         <!-- Allocation Panel — 2/5 -->
         <AllocationPanel summary={snapshot.summary} loading={summaryLoading} {displayCurrency} {brokerIds} currentLanguage={$currentLanguage} allocationHistory={snapshot.allocationHistory} onAnalyze={onAnalyzeAllocation} />
     </div>
+
+    <!-- The bonds' coupon calendar (PF-C6), at the bottom: only when the report holds a bond in scope (PF-D19). -->
+    {#if hasCouponCard(snapshot.couponCalendar)}
+        <PortfolioCouponsCard calendar={snapshot.couponCalendar} />
+    {/if}
 </div>

@@ -26,8 +26,10 @@
                 <span>{_label === _key ? $t('assets.modal.importNotices.kind.generic') : _label}</span>
             </div>
             <ul class="list-disc list-inside space-y-0.5 text-xs text-lf-warning-on-soft">
-                {#each group.reasons as reason}
-                    <li>{reason}</li>
+                {#each group.reasons as item}
+                    {@const _reasonKey = item.code ? `assets.modal.importNotices.reasons.${item.code}` : null}
+                    {@const _reasonText = _reasonKey ? $t(_reasonKey) : null}
+                    <li>{_reasonKey && _reasonText !== _reasonKey ? _reasonText : item.reason}</li>
                 {/each}
             </ul>
             <p class="text-[11px] text-lf-warning-on-soft">{$t('assets.modal.importNotices.intro')}</p>

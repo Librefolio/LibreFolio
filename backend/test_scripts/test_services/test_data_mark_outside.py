@@ -252,7 +252,7 @@ async def test_p2_a_rate_upsert_moves_the_mark_after_its_last_commit(app_db: mar
 @pytest.mark.parametrize("refused", ["every-item", "date-out-of-range"])
 async def test_p2_a_refused_rate_upsert_does_not_move_the_mark(app_db: marks.Db, refused: str) -> None:
     items, status = {
-        "every-item": ([_rate("USD"), _rate("EUR", rate="1E-20")], 400),
+        "every-item": ([_rate("USD"), _rate("EUR", rate="1E-101")], 400),
         "date-out-of-range": ([_rate("EUR"), _rate("GBP", day=date.today() + timedelta(days=30))], 422),
     }[refused]
     async with marks._stays(app_db):

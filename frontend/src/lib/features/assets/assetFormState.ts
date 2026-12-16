@@ -105,27 +105,36 @@ export function computeProviderDirty(editMode: boolean, hasProvider: boolean, cu
 export interface ImportNotice {
     kind?: string | null;
     reason?: string | null;
+    /** Stable code of the motivation; the UI words it in the user's language, `reason` stays the fallback. */
+    reason_code?: string | null;
 }
 
 /** Advisories grouped by category, ready to render as one banner per `kind`. */
 export interface GroupedNotice {
     kind: string;
-    reasons: string[];
+    reasons: GroupedReason[];
+}
+
+/** One bullet of a banner: the plugin's sentence and, when it sent one, the code the UI translates instead. */
+export interface GroupedReason {
+    reason: string;
+    code: string | null;
 }
 
 /**
  * Group import advisories by category (`kind`, defaulting to `'generic'`),
- * deduping identical reasons within a category and dropping any notice that is
- * null or carries no reason. Insertion order of both categories and reasons is
- * preserved.
+ * deduping within a category (by code when the notice has one, else by sentence)
+ * and dropping any notice that is null or carries no reason. Insertion order of
+ * both categories and reasons is preserved.
  */
 export function groupImportNotices(notices: readonly (ImportNotice | null | undefined)[] | null | undefined): GroupedNotice[] {
-    const groups = new Map<string, string[]>();
+    const groups = new Map<string, GroupedReason[]>();
     for (const n of notices ?? []) {
         if (!n || !n.reason) continue;
         const kind = n.kind || 'generic';
         const bucket = groups.get(kind) ?? [];
-        if (!bucket.includes(n.reason)) bucket.push(n.reason);
+        const code = n.reason_code || null;
+        if (!bucket.some((r) => (code !== null ? r.code === code : r.code === null && r.reason === n.reason))) bucket.push({reason: n.reason, code});
         groups.set(kind, bucket);
     }
     return [...groups.entries()].map(([kind, reasons]) => ({kind, reasons}));

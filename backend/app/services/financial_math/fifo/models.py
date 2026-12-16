@@ -92,6 +92,7 @@ EconomicType = Literal["FEE", "TAX", "DIVIDEND", "INTEREST", "REWARD"]
 AllocationContext = Literal["OPENING", "CLOSURE", "INCOME", "HOLDING"]
 AllocationRule = Literal[
     "ASSET_INCOME_HOLDINGS",
+    "ASSET_INCOME_LAST_HOLDINGS",
     "SAME_DAY_MIXED_TRADES",
     "SAME_DAY_TRADES",
     "SAME_DAY_INCOME",

@@ -427,7 +427,9 @@ describe('AssetTable — the quote base quantity, in the locale and lined up (DF
         // The column is hidden by default: shown through a saved choice, as `a reader with saved column choices` does.
         const stored = new Map<string, string>([[getUserStorageKey('dataTable_df8h-qb_columnVisibilityOverrides'), JSON.stringify({quoteBaseQuantity: true})]]);
         vi.stubGlobal('localStorage', {getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, String(v)), removeItem: (k: string) => void stored.delete(k), clear: () => stored.clear()});
-        onTestFinished(() => vi.unstubAllGlobals());
+        onTestFinished(() => {
+            vi.unstubAllGlobals();
+        });
         render(AssetTable, {
             data: [
                 {...row(91, 0, 'analysis'), quote_base_quantity: 1000},
