@@ -3,6 +3,9 @@
  * latest changes — each with its kind of sentence and who wrote it — and «Dimentica» takes one out of the history after
  * a confirmation, as if it had never been written: «now» goes back to the value before, and the card shows it.
  *
+ * «Correggi» of the «Storia del dato» window (PF-M2) moves the day a value written by hand is true from: the request
+ * carries only what changed, and the profile reads the value from that day.
+ *
  * The asset is the test's own (a unique name), created over the API with two values of the TER written by hand, and
  * deleted by id. Read through test ids, data attributes and the API, never through translated text.
  */
@@ -10,7 +13,7 @@ import {expect, test} from '../fixtures/playwright';
 import {login} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
 import {uniqueToken} from '../fixtures/unique';
-import {todayIso} from '../fixtures/dates';
+import {daysAgoIso, todayIso} from '../fixtures/dates';
 import {API_BASE, goToAssetDetailPage} from './assets-helpers';
 
 type Change = {id: number; key: string; source: string};
@@ -121,6 +124,50 @@ test.describe('«Ultime variazioni» on the Profilo tab (plan 68, E6a)', () => {
             expect(sizes.page, `the page must not scroll sideways: ${JSON.stringify(sizes)}`).toBeLessThanOrEqual(sizes.viewport);
             const box = await panel.boundingBox();
             expect(box && box.x >= 0 && box.x + box.width <= 390, `the panel inside the screen: ${JSON.stringify(box)}`).toBe(true);
+        } finally {
+            await page.request.delete(`${API_BASE}/assets?asset_ids=${assetId}`);
+        }
+    });
+
+    test('«Correggi» of «Storia del dato» moves the day a value written by hand is true from (PF-M2)', async ({page}) => {
+        test.setTimeout(60_000);
+        const name = `E2E profile correct ${uniqueToken(8)}`;
+        const day = daysAgoIso(10);
+        const created = await page.request.post(`${API_BASE}/assets`, {data: [{display_name: name, currency: 'EUR', asset_type: 'ETF', profile: {ter: '0.0022'}}]});
+        expect(created.status(), `POST ${API_BASE}/assets: ${await created.text()}`).toBe(201);
+        const assetId = ((await created.json()) as {results: Array<{asset_id: number}>}).results[0].asset_id;
+        try {
+            const read = await page.request.post(`${API_BASE}/assets/profile/query`, {data: [{asset_id: assetId, date_range: {start: todayIso()}, keys: [], changes: {key: 'ter'}}]});
+            const [row] = ((await read.json()) as {items: Array<{changes: {items: Change[]}}>}).items[0].changes.items;
+
+            await goToAssetDetailPage(page, String(assetId));
+            await page.getByTestId('asset-detail-tab-profile').click();
+            await expect(page.getByTestId('asset-profile-tab')).toHaveAttribute('data-status', 'ready', {timeout: 15_000});
+            await page.getByTestId('profile-key-figure-ter-history').click();
+            const history = page.getByTestId('profile-history');
+            await expect(history).toHaveAttribute('data-status', 'ready', {timeout: 10_000});
+
+            await history.getByTestId(`row-actions-${row.id}`).click();
+            await page.getByTestId(`profile-change-correct-${row.id}`).click();
+            const correct = page.getByTestId('profile-correct');
+            await expect(correct).toHaveAttribute('data-source', 'user');
+            await expect(page.getByTestId('profile-correct-source-note')).toHaveCount(0);
+            const save = page.getByTestId('profile-correct-save');
+            await expect(save, 'nothing changed yet').toBeDisabled();
+            const since = page.getByTestId('profile-correct-since');
+            await since.fill(day);
+            await since.blur();
+            await expect(save).toBeEnabled();
+
+            const [patch] = await Promise.all([page.waitForRequest((request) => request.method() === 'PATCH' && new URL(request.url()).pathname === `${API_BASE}/assets/profile`), save.click()]);
+            expect(patch.postDataJSON()).toEqual([{asset_id: assetId, update_id: row.id, since: day, as_of: expect.any(String)}]);
+            await expect(correct).toHaveCount(0, {timeout: 10_000});
+            await expect(history).toHaveAttribute('data-status', 'ready', {timeout: 10_000});
+            // Written today, true from ten days ago: the table says both
+            await expect(history.locator('[data-testid^="profile-change-written-"]')).toHaveCount(1);
+            const after = await page.request.post(`${API_BASE}/assets/profile/query`, {data: [{asset_id: assetId, date_range: {start: day}, keys: ['ter']}]});
+            const [step] = ((await after.json()) as {items: Array<{voices: Record<string, Array<{date: string; value: string; source: string}>>}>}).items[0].voices.ter;
+            expect([step.date, step.value, step.source]).toEqual([day, '0.0022', 'user']);
         } finally {
             await page.request.delete(`${API_BASE}/assets?asset_ids=${assetId}`);
         }
