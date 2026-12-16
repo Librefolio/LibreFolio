@@ -127,8 +127,6 @@ def _response(domain: str) -> AiExportSnapshotResponse:
                 "snapshot_as_of": END,
                 "exported_period": {"start": START, "end": END},
                 "calculation_range": None,
-                "warmup_policy": "component_owned",
-                "earliest_calculation_date": None,
                 "target_currency": "EUR",
             },
             "dataset_manifest": [
@@ -147,14 +145,6 @@ def _response(domain: str) -> AiExportSnapshotResponse:
                     "payload": {"ok": True},
                 }
             ],
-            "stats": {
-                "dataset_count": 1,
-                "section_count": 1,
-                "serialized_characters": 100,
-                "serialized_bytes": 100,
-                "estimated_tokens": 25,
-                "token_estimation_method": "chars_div_4_v1",
-            },
         }
     )
 
@@ -202,6 +192,12 @@ async def test_catalog_returns_8_datasets_and_13_analyses():
     serialized = json.dumps(payload).lower()
     assert "prompt" not in serialized
     assert "web_research" not in serialized
+    for entry in payload["datasets"]:
+        assert {"period_semantics", "required_component_ids", "optional_component_ids"} <= set(entry), entry["id"]
+        assert "applicability_code" not in entry, entry["id"]
+    for entry in payload["analyses"]:
+        assert {"required_dataset_ids", "optional_dataset_ids"} <= set(entry), entry["id"]
+        assert "applicability_code" not in entry, entry["id"]
 
 
 @pytest.mark.asyncio
@@ -235,7 +231,11 @@ async def test_authenticated_four_domains_return_new_snapshot_contract(domain: s
         )
 
     assert response.status_code == 200
-    validated = AiExportSnapshotResponse.model_validate(response.json())
+    body = response.json()
+    assert body["meta"]["snapshot_as_of"] == END.isoformat()
+    assert "stats" not in body
+    assert {"earliest_calculation_date", "warmup_policy"}.isdisjoint(body["meta"])
+    validated = AiExportSnapshotResponse.model_validate(body)
     assert validated.domain == domain
     assert validated.selection.kind == "dataset"
     service.build_snapshot.assert_awaited_once()
@@ -308,6 +308,10 @@ async def test_typed_problem_mapping(error, status_code: int, code: str):
     problem = _typed_problem(response)
     assert problem.code == code
     assert problem.selection_id == "portfolio.overview_and_history"
+    if isinstance(error, AiExportSelectionNotApplicableError):
+        # The 422 body keeps the code that the catalogue no longer publishes.
+        assert problem.applicability_code == "requires_position"
+        assert problem.reason_code == "no_position"
     if isinstance(error, AiExportSnapshotSourceError) and error.reason_code:
         assert problem.reason_code == error.reason_code
 
@@ -343,3 +347,19 @@ def test_openapi_declares_new_discriminators_and_typed_problem_statuses():
     assert '"AiExportTechnicalSamplingManifest"' in schema_text
     assert '"AiExportEventSelectionManifest"' in schema_text
     assert '"task"' not in json.dumps(request_schema)
+
+    components = schema["components"]["schemas"]
+    dataset_entry = components["AiExportDatasetCatalogEntry"]["properties"]
+    analysis_entry = components["AiExportAnalysisCatalogEntry"]["properties"]
+    meta = components["AiExportSnapshotMeta"]["properties"]
+    snapshot = components["AiExportSnapshotResponse"]["properties"]
+    assert {"period_semantics", "required_component_ids", "optional_component_ids"} <= set(dataset_entry)
+    assert {"required_dataset_ids", "optional_dataset_ids"} <= set(analysis_entry)
+    assert {"exported_period", "snapshot_as_of"} <= set(meta)
+    assert "sections" in snapshot
+    assert "applicability_code" in components["AiExportSelectionNotApplicableProblem"]["properties"]
+    assert "applicability_code" not in dataset_entry
+    assert "applicability_code" not in analysis_entry
+    assert {"earliest_calculation_date", "warmup_policy"}.isdisjoint(meta)
+    assert "stats" not in snapshot
+    assert "AiExportSnapshotStats" not in components

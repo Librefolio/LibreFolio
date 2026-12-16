@@ -43,7 +43,7 @@ function toolSection(selection: AiExportCompatibleSelection, translate: AiExport
 }
 
 describe('the PAC prompt', () => {
-    it('is in the new shape, with the tool block right after Additional LibreFolio Data', () => {
+    it('opens with its task, with the tool block right after Additional LibreFolio Data', () => {
         const ids = render(PAC).sections.map((section) => section.id);
         expect(ids[0]).toBe('task');
         expect(ids.indexOf('librefolio_tool')).toBe(ids.indexOf('additional_librefolio_data') + 1);

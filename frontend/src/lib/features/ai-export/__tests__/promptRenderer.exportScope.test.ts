@@ -1,6 +1,6 @@
 /**
  * «Export Scope» (plan 78, L10): a Portfolio export filtered so that it leaves out a broker the user owns opens every
- * prompt — an analysis, Export Data — with the brokers it covers (since 78 L5a no Portfolio analysis keeps the old shape). The
+ * prompt — an analysis, Export Data — with the brokers it covers. The
  * sentence is fixed and local; the brokers' names, included and left out (D12 (b)), are the user's own text and stay
  * data, serialized safely under it. Without the backend's scope fact the prompt is the one of before L10.
  *
@@ -15,9 +15,9 @@ import {renderAiExportPromptDiagnostics, type AiExportPromptDiagnostics} from '.
 import {AI_EXPORT_EXPORT_SCOPE_INSTRUCTIONS} from '../templates/sharedInstructions';
 import {compatibilityFixture, selectionFixture, snapshotFixture} from './runtimeFixtures';
 
-/** One selection of each prompt shape. */
-const SHAPES: readonly [string, AiExportCompatibleSelection][] = [
-    ['an analysis in the new shape', selectionFixture('analysis', 'portfolio.protection_strategies')],
+/** One selection of each kind of prompt. */
+const PROMPT_KINDS: readonly [string, AiExportCompatibleSelection][] = [
+    ['an analysis', selectionFixture('analysis', 'portfolio.protection_strategies')],
     ['Export Data', selectionFixture('dataset', 'portfolio.overview_and_history')],
 ];
 
@@ -55,7 +55,7 @@ function exportScopeSection(diagnostics: AiExportPromptDiagnostics): string {
 }
 
 describe('AI Export prompt renderer — «Export Scope» (78 L10)', () => {
-    it.each(SHAPES)('without the scope fact, %s renders as before: no block', (_label, selection) => {
+    it.each(PROMPT_KINDS)('without the scope fact, %s renders as before: no block', (_label, selection) => {
         const unfiltered = snapshotFixture(selection);
 
         const diagnostics = render(selection, unfiltered);
@@ -66,7 +66,7 @@ describe('AI Export prompt renderer — «Export Scope» (78 L10)', () => {
         expect(withNullFact.rendered.prompt).toBe(diagnostics.rendered.prompt);
     });
 
-    it.each(SHAPES)('with the scope fact, %s opens with the block, then everything as before', (_label, selection) => {
+    it.each(PROMPT_KINDS)('with the scope fact, %s opens with the block, then everything as before', (_label, selection) => {
         const diagnostics = render(selection, scoped(selection));
         const unfiltered = render(selection, snapshotFixture(selection));
 

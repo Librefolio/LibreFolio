@@ -124,55 +124,9 @@ the internal full-FIFO dataset.
 
 The risk and volatility evidence are described in [Drawdown and Risk Evidence](risk_evidence.md).
 
-Three shared rules shape the tasks (`templates/sharedInstructions.ts`, `templates/responseContracts.ts`):
-
-- **Scenario Thesis.** Forward-looking tasks give every material scenario its horizon, supplied evidence, assumptions,
-  expected mechanism, trade-offs, trigger and invalidation conditions, and missing user decisions, and keep it
-  conditional.
-- **Market drivers.** Market-driver analyses require dated per-Asset research and causal confidence labels, exactly
-  `supported`, `plausible`, `inferred`, `speculative`, or `unexplained`.
-- **Fiscal.** Fiscal analyses separate economic FIFO evidence from jurisdiction-dependent legal tax treatment.
-
-The Scenario Thesis response-contract section is mandatory for PAC Planning, Rebalancing, and both Capital-Loss Offset
-analyses; the other analyses apply the shared rule only when they introduce conditional future paths.
-
-When the receiving AI has no web access, it must state that the research could not be completed and never fabricate
-sources.
-
-### 📅 PAC Planning Contract
-
-PAC Planning uses supplied facts first and asks only for missing user inputs that materially change the scenarios.
-Questions are grouped into capital/cadence, goals/horizon, risk preferences, and operational constraints, with
-indispensable answers separated from optional refinements.
-
-- The prompt may provide conditional scenarios before optional answers exist.
-- It never invents budget, targets, risk tolerance, liquidity needs, exclusions, or operating constraints.
-- Portfolio/Asset Drawdown, trend, momentum, volatility, and events are historical subordinate evidence, not forecasts
-  or standalone purchase signals.
-
-Its timing gate compares immediate and staged deployment:
-
-- Conditional waiting is allowed only when the supplied evidence shows a broad, persistent decline across the
-  Portfolio, never isolated Asset weakness or a single indicator.
-- Waiting must state the evidence, horizon, trigger, and invalidation conditions.
-- The AI asks for the user's timing preference before choosing a concrete path and presents two or three conditional
-  scenarios when feasible.
-
-### 🧾 Capital-Loss Offset Contract
-
-Portfolio and Broker fiscal-lot analyses explore how available or expiring tax losses might offset legally eligible
-gains. Before proposing paths, the prompt asks for:
-
-- country of tax residence or jurisdiction, tax regime, and account/wrapper;
-- official tax-loss inventory, such as the Italian `cassetto fiscale`;
-- original, remaining, used/reserved, and expiring amounts by legal category;
-- origin and expiry dates, offset order, limits, and eligible gain categories;
-- whether balances span Brokers/accounts and can legally be pooled or transferred;
-- expected gains, intended disposals, exposure constraints, liquidity, and costs.
-
-LibreFolio FIFO rows remain economic evidence, not legal tax lots. The response compares no-action, eligible-gain
-realization, staged realization/rebalancing, and loss-harvesting paths only when relevant. Every path stays
-conditional, shows expiry windows and portfolio trade-offs, and never recommends a transaction solely for tax reasons.
+Each analysis also has two templates in the frontend, its task and rules and its usual follow-up questions; where they
+go in the prompt is in [Exact Prompt Order](prompt_order.md#request-analysis). Their wording lives only in
+`templates/sharedInstructions.ts` and `templates/responseContracts.ts`.
 
 ## 🧠 AnalysisSpec
 
