@@ -98,8 +98,8 @@ hover.
 - `showMarkerTooltip()` dispatches `showTip` on the `__event-markers` series, whose `tooltip.show` is `true`.
 - The chart's formatter tells that series from `__segments` by `params.seriesName`, and `activeTooltipSeries` tells
   `reassertActiveTooltip()` which of the two to re-show.
-- A marker inferred from the segments (a response with no `lot_events`) names the segment's broker, or the two ends of
-  a transit (`inferredMarkerEvent()`).
+- The markers come from the response's `lot_events` only (`buildExplicitEventMarkers()`): kind, ratio and quantities
+  are the backend's, and nothing is deduced from the segments.
 
 **Clicks.** As on a bar: a click selects the marker's lot (`toggleLotSelection`), a double-click goes through
 `onRowDoubleClick`.
