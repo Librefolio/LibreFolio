@@ -5,8 +5,12 @@ import {formatCellDate} from '$lib/components/table/dataTableLogic';
 import type {ImportPairs} from '$lib/features/transactions/import/importPairs';
 import type {AssetResolution, MergedTx} from '$lib/features/transactions/import/importTypes';
 import {isFakeAssetId} from '$lib/features/transactions/import/isFakeAssetId';
-import {renderFromToHtml, renderImpliedRateHtml} from '$lib/features/transactions/import/pairCellHtml';
-import {getTransactionTypeIconUrl, getTypeRule, TX_TYPES} from '$lib/features/transactions/transactionTypeStore';
+import {cashOf} from '$lib/features/transactions/import/cashOf';
+import {renderFromToHtml} from '$lib/features/transactions/fromToCellHtml';
+import {renderImpliedRateHtml} from '$lib/features/transactions/import/pairCellHtml';
+import {transactionTypeCellHtml} from '$lib/features/transactions/transactionTypeCell';
+import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
+import {getTransactionTypeIconUrl, TX_TYPES} from '$lib/features/transactions/transactionTypeStore';
 import {getAssetInfo} from '$lib/stores/reference/assetStore';
 import {getBrokerInfo, type BrokerInfo} from '$lib/stores/reference/brokerStore';
 import type {TransactionCreateItem} from '$lib/types';
@@ -235,10 +239,6 @@ export function buildReviewColumns(t: Translate, ctx: ReviewColumnsContext): Col
             })),
             cell: (mt) => {
                 const type = String(mt.tx.type ?? '');
-                const slug = type.toLowerCase().replace(/_/g, '-');
-                const label = t(`transactions.types.${type}`) || type;
-                const isPair = getTypeRule(type).requiresPair;
-                const arrow = isPair ? '<span class="shrink-0 mr-0.5">↔</span>' : '';
                 // 66 TL-18: the Transactions table's language (TxTypeIconCell) — ↳ before a linked charge, «N charges» after its parent.
                 const parentIndex = ctx.reviewChargeParents.get(mt.index);
                 const parent = parentIndex === undefined ? undefined : ctx.mergedByIndex.get(parentIndex);
@@ -249,12 +249,10 @@ export function buildReviewColumns(t: Translate, ctx: ReviewColumnsContext): Col
                         ? `<span class="inline-flex items-center whitespace-nowrap rounded-full bg-lf-neutral px-2 text-[11px] font-medium leading-5 text-lf-secondary" data-testid="import-wizard-charges-badge-${mt.index}" data-charges-count="${count}">${escapeHtml(t('transactions.table.chargesN', {values: {n: count}}) || `${count}`)}</span>`
                         : '';
                 const parentType = parent ? String(parent.tx.type ?? '') : '';
-                const tooltip = parent ? {text: t('transactions.linkTooltip.chargeOf', {values: {type: t(`transactions.types.${parentType}`) || parentType, date: parent.tx.date ? formatCellDate(parent.tx.date) : ''}}), position: 'top' as const} : undefined;
+                const tooltip = parent ? {text: t('transactions.linkTooltip.chargeOf', {values: {type: transactionTypeName(t, parentType), date: parent.tx.date ? formatCellDate(parent.tx.date) : ''}}), position: 'top' as const} : undefined;
                 return {
                     type: 'html',
-                    html: `<span class="inline-flex items-center gap-1.5 text-xs leading-snug">${chargeArrow}\
-<img src="/icons/transactions/${slug}.png" alt="" style="width:1.5rem;height:1.5rem" class="object-contain shrink-0" data-hide-on-error="display"/>\
-${arrow}<span>${label}</span>${badge}</span>`,
+                    html: transactionTypeCellHtml(type, t, {iconSize: '1.5rem', before: chargeArrow, after: badge}),
                     ...(tooltip ? {tooltip} : {}),
                 };
             },
@@ -423,33 +421,18 @@ ${arrow}<span>${label}</span>${badge}</span>`,
             width: 220,
             minWidth: 160,
             align: 'right' as const,
-            currencyOptions: [
-                ...new Set(
-                    ctx.mergedTransactions
-                        .map((mt) => mt.tx.cash)
-                        .filter((c): c is {code: string; amount: string} => !!c && typeof c === 'object' && !Array.isArray(c))
-                        .map((c) => c.code),
-                ),
-            ].sort(),
-            getValue: (mt) => {
-                const cash = mt.tx.cash;
-                return cash && typeof cash === 'object' && !Array.isArray(cash) ? Number((cash as {amount: string}).amount) : 0;
-            },
+            currencyOptions: [...new Set(ctx.mergedTransactions.map((mt) => cashOf(mt.tx)?.code).filter((code): code is string => code !== undefined))].sort(),
+            getValue: (mt) => Number(cashOf(mt.tx)?.amount ?? 0),
             getCurrencyValue: (mt) => {
-                const cash = mt.tx.cash;
-                if (cash && typeof cash === 'object' && !Array.isArray(cash)) {
-                    const c = cash as {code: string; amount: string};
-                    return {code: c.code, amount: Number(c.amount)};
-                }
-                return null;
+                const c = cashOf(mt.tx);
+                return c ? {code: c.code, amount: Number(c.amount)} : null;
             },
             cell: (mt) => {
-                const cash = mt.tx.cash;
-                if (cash && typeof cash === 'object' && !Array.isArray(cash)) {
-                    const c = cash as {code: string; amount: string};
-                    const partnerCash = pairPartner(mt)?.tx.cash;
-                    if (partnerCash && typeof partnerCash === 'object' && !Array.isArray(partnerCash)) {
-                        const to = partnerCash as {code: string; amount: string};
+                const c = cashOf(mt.tx);
+                if (c) {
+                    const partner = pairPartner(mt);
+                    const to = partner ? cashOf(partner.tx) : null;
+                    if (to) {
                         const fromTo = renderFromToHtml(formatCompactCurrencyAmountHtml(String(c.amount), c.code, {showSign: true}), formatCompactCurrencyAmountHtml(String(to.amount), to.code, {showSign: true}), {from: t('common.from'), to: t('common.to')});
                         const rate = renderImpliedRateHtml({code: c.code, amount: Number(c.amount)}, {code: to.code, amount: Number(to.amount)});
                         return {type: 'html', html: `<div class="inline-flex flex-col items-end gap-0.5" data-testid="import-tx-pair-cash">${fromTo}${rate}</div>`};

@@ -22,10 +22,7 @@
       "coupons": "Cedole"
     },
     "rate": "{rate} annuo",
-    "from": "Dal",
-    "to": "Al",
     "columns": {
-      "date": "Data",
       "days": "Giorni",
       "period": "Periodo",
       "per100": "Per 100",
@@ -47,9 +44,6 @@
       "notKnown": "non noto"
     },
     "legend": {
-      "paid": "pagata",
-      "expected": "attesa",
-      "unknown": "da fissare",
       "maturity": "scadenza",
       "period": "il periodo della pagina",
       "click": "clic su una tacca: evidenzia la riga"
@@ -73,8 +67,7 @@
       "columns": {
         "bond": "Obbligazione",
         "nominal": "Nominale tuo",
-        "expected": "Atteso, lordo",
-        "collected": "Incassato"
+        "expected": "Atteso, lordo"
       },
       "net": "netto",
       "state": {
@@ -87,7 +80,6 @@
         "collected": "incassato",
         "expected": "atteso",
         "unknown": "una cedola ancora da fissare",
-        "notRecorded": "non registrata",
         "held": "il tratto in cui è tua",
         "clickMonth": "clic su un mese: evidenzia le sue righe",
         "clickTick": "clic su una tacca: evidenzia la riga"

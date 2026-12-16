@@ -37,7 +37,8 @@ import type {TransactionCreateItem} from '$lib/types';
 import {computeFxConversionInfo} from '$lib/features/fx/fxConversionHelper';
 import type {MergedTx} from './importTypes';
 import {completePairsOnly, freshLinkFor, linkedPairs, pairKey, setPairSelected} from './importPairs';
-import {renderFromToHtml, renderImpliedRateHtml} from './pairCellHtml';
+import {renderFromToHtml} from '../fromToCellHtml';
+import {renderImpliedRateHtml} from './pairCellHtml';
 
 // ---------------------------------------------------------------------------
 // Rows
