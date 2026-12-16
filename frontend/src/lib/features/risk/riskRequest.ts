@@ -11,7 +11,9 @@ export type RiskMode = RiskQueryRequest['mode'];
 
 export type RiskScenarioDimension = z.infer<typeof schemas.RiskScenarioDimension>;
 export type RiskSamplingStrategy = z.infer<typeof schemas.RiskSamplingStrategy>;
-export type RiskScenarioMissingHistoryPolicy = z.infer<typeof schemas.RiskScenarioMissingHistoryPolicy>;
+// The replay's only policy. Its enum left the OpenAPI document with the response fields that carried it (CF-6a):
+// the request still sends it, inside the analytic's free-form parameters.
+export type RiskScenarioMissingHistoryPolicy = 'manual_proxy_or_exclude';
 export type RiskHistoricalReplayProxyAsset = z.infer<typeof schemas.RiskHistoricalReplayProxyAsset>;
 
 export interface HistoricalReplayEditorState {

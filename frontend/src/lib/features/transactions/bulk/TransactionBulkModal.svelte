@@ -24,6 +24,7 @@
   Architecture: Plan C3 — PendingOp refactor (2026-05-11).
 -->
 <script lang="ts">
+    import type {WacMissingPair} from '$lib/features/transactions/wac/missingPairDays';
     import {todayIso} from '$lib/utils/dateOnly';
     import {translateOr} from '$lib/utils/core/translateOr';
     import {onDestroy, tick, untrack} from 'svelte';
@@ -1519,7 +1520,7 @@
                     const cacheEntry: WacResultEntry = {
                         wac: wacVal,
                         qualifying_txs: qualifyingTxs,
-                        missing_pairs: (wr.wac_missing_pairs as string[]) ?? [],
+                        missing_pairs: (wr.wac_missing_pairs as WacMissingPair[]) ?? [],
                     };
                     nextMap.set(tempId, cacheEntry);
                     // Write WAC value + cache into the op's fields for cell display (with equality guard)
