@@ -81,6 +81,22 @@ The asymmetry is intended: each net line mirrors its gross counterpart minus cos
     opening value needs a missing rate, with the status still `"AVAILABLE"`; every missing pair goes to
     `data_quality` (see [FX Conversion](fx-conversion.md)).
 
+### 🫧 Value per unit with all its P&L
+
+`total_unit_value` is the height of the lot's bubble on the price chart: the opening unit price grown by the total
+return, income included. With no income the bubble sits on the current price.
+
+```text
+total_unit_value = opening_unit_price × (1 + total_return)      # = (original_cost + total_pnl) / original_quantity
+```
+
+It is `None` when either part is: a missing rate at the opening date, a cost at or below zero, an unknown income.
+
+!!! example "A lot's bubble"
+
+    10 units bought for 1,000.00, worth 113.00 each, 20.00 of income: `total_pnl` = 130 + 20 = 150.00, `total_return`
+    = 15 %, `total_unit_value` = 100 × 1.15 = 115.00, the price plus 2.00 of income per unit.
+
 ---
 
 ## 🧺 Orphans & conservation
@@ -140,7 +156,7 @@ is degraded (`orphan_unknown`).
 
 - **Lot summary** (`_build_lot_summaries()`): on a lot a degraded pool reaches, that kind's `asset_income`,
   `allocated_fees` or `allocated_taxes` is `None`, and so is every figure that reads it. `total_pnl`, `cash_yield` and
-  `total_return` read the income; `net_total_pnl`, `net_total_return` and `annualized_return` read all three.
+  `total_return` and `total_unit_value` read the income; `net_total_pnl`, `net_total_return` and `annualized_return` read all three.
 - **Value and return histories** (`_economics_on_date()`, `_known_prefix_on_date()`, `_lot_returns()`): each kind is
   `None` from its date on — `income`, `allocated_fees`, `allocated_taxes`, `net_pnl`, `total_return` (income),
   `net_total_return` (any of the three). An earlier date sums only earlier pools, all known.
