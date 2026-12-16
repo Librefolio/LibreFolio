@@ -9,6 +9,8 @@ paths:
 2026-10-11; `.github/copilot-instructions.md`, decision 10). This file holds the rules of the layer. The map of what
 lives where, inside and outside the layer, is in `backend.instructions.md`, section «Financial Math — One Home».
 
+**Frontend or backend — the pole star** (DEC-4 of release 1.5; developer, 16/12/2026). A calculation stays in the frontend only if the user sees it change in real time while typing or choosing: form fields, a selection, column filters, a slider. If it waits for the backend's data anyway, it belongs to the backend. Every frontend exception is declared where it lives, and in the list of rule 6 of the financial-math rule. Example: the Lots table footer sums the rows the user selects or filters, so it stays in the frontend (D-MF6(b) of release 1.3); the reward group row has fixed variants, so it comes from the backend.
+
 ## Modules
 
 | Module | Calculation |
