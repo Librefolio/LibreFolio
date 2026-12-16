@@ -15,7 +15,7 @@ import FxImpliedRateBadge from './FxImpliedRateBadge.svelte';
 const from = {code: 'USD', amount: -4.08};
 const to = {code: 'EUR', amount: 3.49};
 const implied = 3.49 / 4.08;
-const market = {date: '2026-03-02', rate: 0.85, backwardFillInfo: null};
+const market = {date: '2026-03-02', rate: 0.85, inverseRate: null, backwardFillInfo: null};
 const spread = formatPercent(computeSpread(implied, market.rate)!.percent);
 
 const props = {from, to, marketPoint: undefined, variant: 'pair' as const, chipClass: '', testId: 'rate'};
