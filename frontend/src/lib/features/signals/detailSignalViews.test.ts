@@ -6,7 +6,13 @@ import {describe, expect, it, vi} from 'vitest';
 import type {EventMarker} from '$lib/components/charts/PriceChartFull.svelte';
 import {getSignalProblem, type RenderedSignal, type SignalConfig, type SignalInstanceResult} from '$lib/features/signals';
 import type {SignalDataSummary} from '$lib/features/signals/components/ChartSignalsSection.svelte';
-import {assetViewStates, byViewState, comparisonEventMarkers, signalSummaries} from './detailSignalViews';
+import {assetViewStates, byViewState, comparisonEventMarkers, conversionFields, signalSummaries} from './detailSignalViews';
+
+// A flag per code: the real table is loaded from the server, and unloaded it answers the same flag for every currency.
+vi.mock('$lib/stores/reference/currencyStore', async (original) => ({
+    ...(await original<typeof import('$lib/stores/reference/currencyStore')>()),
+    getCurrencyInfo: (code: string) => ({code, flag_emoji: `flag-${code}`}),
+}));
 
 type MarkerSource = Parameters<typeof comparisonEventMarkers>[0];
 type SummarySource = Parameters<typeof signalSummaries>[0];
@@ -60,6 +66,25 @@ describe('assetViewStates', () => {
     });
 });
 
+describe('conversionFields', () => {
+    const converted = {original_value: {code: 'USD', amount: '2'}, fx_info: {fx_rate_date: '2030-01-01', fx_days_back: 3}};
+    const nothing = {currencyFlag: undefined, originalValue: undefined, originalCurrency: undefined, originalCurrencyFlag: undefined, fxRateDate: undefined, fxDaysBack: undefined};
+
+    it('says the flag of the currency shown, what the amount was before and the rate used', () => {
+        expect(conversionFields(converted, 'EUR')).toStrictEqual({currencyFlag: 'flag-EUR', originalValue: 2, originalCurrency: 'USD', originalCurrencyFlag: 'flag-USD', fxRateDate: '2030-01-01', fxDaysBack: 3});
+    });
+
+    it('leaves undefined what the event does not say, and writes no flag without a currency', () => {
+        expect(conversionFields({}, '')).toStrictEqual(nothing);
+        expect(conversionFields({original_value: null, fx_info: null}, undefined)).toStrictEqual(nothing);
+        expect(conversionFields({original_value: {amount: null, code: null}, fx_info: {fx_rate_date: null, fx_days_back: null}}, undefined)).toStrictEqual(nothing);
+    });
+
+    it('keeps an original amount and a rate age of zero', () => {
+        expect(conversionFields({original_value: {code: 'USD', amount: '0'}, fx_info: {fx_days_back: 0}}, 'EUR')).toMatchObject({originalValue: 0, fxDaysBack: 0});
+    });
+});
+
 describe('comparisonEventMarkers', () => {
     const source = (over: Partial<Record<keyof MarkerSource, unknown>> = {}) =>
         ({
@@ -76,7 +101,7 @@ describe('comparisonEventMarkers', () => {
         const assets = [{id: 7, display_name: 'Alpha Bond', quote_base_quantity: 100}];
         const overlaySignals = [line('x', 'Other', '#000000'), line('a', 'Alpha Bond', '#111111'), line('b', 'Alpha Bond', '#222222')];
 
-        expect(comparisonEventMarkers(source({comparisonEvents, assets, overlaySignals}))).toEqual([{date: '2030-01-02', type: 'DIVIDEND', emoji: '<DIVIDEND>', quoteBase: 100, value: 1.5, currency: 'EUR', notes: 'first', assetLabel: 'Alpha Bond', signalColor: '#111111'}]);
+        expect(comparisonEventMarkers(source({comparisonEvents, assets, overlaySignals}))).toEqual([{date: '2030-01-02', type: 'DIVIDEND', emoji: '<DIVIDEND>', quoteBase: 100, value: 1.5, currency: 'EUR', currencyFlag: 'flag-EUR', notes: 'first', assetLabel: 'Alpha Bond', signalColor: '#111111'}]);
     });
 
     it('fills what an event leaves out, and names through the caller an asset the page does not know', () => {
@@ -87,7 +112,7 @@ describe('comparisonEventMarkers', () => {
 
         expect(markers).toEqual([
             {date: '2030-01-03', type: 'OTHER', emoji: '<OTHER>', currency: '', assetLabel: 'fallback 99'},
-            {date: '2030-01-04', type: 'OTHER', emoji: '<OTHER>', currency: 'USD', assetLabel: 'fallback 99'},
+            {date: '2030-01-04', type: 'OTHER', emoji: '<OTHER>', currency: 'USD', currencyFlag: 'flag-USD', assetLabel: 'fallback 99'},
         ]);
         for (const marker of markers) {
             expect(marker.value).toBeUndefined();
@@ -95,6 +120,7 @@ describe('comparisonEventMarkers', () => {
             expect(marker.quoteBase).toBeUndefined();
             expect(marker.signalColor).toBeUndefined();
         }
+        expect(markers[0].currencyFlag, 'no currency, no flag').toBeUndefined();
         expect(assetFallbackLabel).toHaveBeenCalledWith(99);
     });
 
@@ -139,18 +165,12 @@ describe('comparisonEventMarkers', () => {
         ]);
     });
 
-    it('adds no flag, original amount or rate of its own, even when the event carries them', () => {
+    it('carries on each marker what a conversion of its event came from', () => {
         const comparisonEvents = new Map([[7, [{date: '2030-01-02', value: {amount: '1', code: 'EUR'}, original_value: {amount: '2', code: 'USD'}, fx_info: {fx_rate_date: '2030-01-01', fx_days_back: 1}}]]]);
 
         const [marker] = comparisonEventMarkers(source({comparisonEvents}));
 
-        expect(marker.currency).toBe('EUR');
-        expect(marker.currencyFlag).toBeUndefined();
-        expect(marker.originalValue).toBeUndefined();
-        expect(marker.originalCurrency).toBeUndefined();
-        expect(marker.originalCurrencyFlag).toBeUndefined();
-        expect(marker.fxRateDate).toBeUndefined();
-        expect(marker.fxDaysBack).toBeUndefined();
+        expect(marker).toMatchObject({currency: 'EUR', currencyFlag: 'flag-EUR', originalValue: 2, originalCurrency: 'USD', originalCurrencyFlag: 'flag-USD', fxRateDate: '2030-01-01', fxDaysBack: 1});
     });
 
     it('writes no emoji when the page has no table of them', () => {
@@ -162,21 +182,21 @@ describe('comparisonEventMarkers', () => {
         expect(marker.emoji).toBeUndefined();
     });
 
-    it('lets the caller complete or drop each marker, from the event as it came', () => {
+    it('lets the caller drop a marker, judging it with the event as it came', () => {
         const kept = {date: '2030-01-02', type: 'DIVIDEND', value: {amount: '1', code: 'EUR'}, original_value: {amount: '2', code: 'USD'}};
         const dropped = {date: '2030-01-03', type: 'DIVIDEND', value: {amount: '1', code: 'GBP'}};
         const comparisonEvents = new Map([[7, [kept, dropped]]]);
-        const enrich = vi.fn((event: any, marker: EventMarker): EventMarker | null => (event.original_value ? {...marker, originalValue: Number(event.original_value.amount), originalCurrency: event.original_value.code} : null));
+        const keep = vi.fn((event: any, _marker: EventMarker): boolean => Boolean(event.original_value));
 
-        const markers = comparisonEventMarkers(source({comparisonEvents}), enrich);
+        const markers = comparisonEventMarkers(source({comparisonEvents}), keep);
 
         const base = {type: 'DIVIDEND', emoji: '<DIVIDEND>', value: 1, assetLabel: 'fallback 7'};
-        expect(enrich).toHaveBeenCalledTimes(2);
-        expect(enrich.mock.calls[0][0]).toBe(kept);
-        expect(enrich.mock.calls[0][1]).toEqual({...base, date: '2030-01-02', currency: 'EUR'});
-        expect(enrich.mock.calls[1][0]).toBe(dropped);
-        expect(enrich.mock.calls[1][1]).toEqual({...base, date: '2030-01-03', currency: 'GBP'});
-        expect(markers).toEqual([{...base, date: '2030-01-02', currency: 'EUR', originalValue: 2, originalCurrency: 'USD'}]);
+        expect(keep).toHaveBeenCalledTimes(2);
+        expect(keep.mock.calls[0][0]).toBe(kept);
+        expect(keep.mock.calls[0][1]).toMatchObject({...base, date: '2030-01-02', currency: 'EUR'});
+        expect(keep.mock.calls[1][0]).toBe(dropped);
+        expect(keep.mock.calls[1][1]).toMatchObject({...base, date: '2030-01-03', currency: 'GBP'});
+        expect(markers).toEqual([{...base, date: '2030-01-02', currency: 'EUR', currencyFlag: 'flag-EUR', originalValue: 2, originalCurrency: 'USD', originalCurrencyFlag: 'flag-USD'}]);
     });
 
     it('reads nothing else of the page while there is no compared event', () => {
@@ -205,15 +225,15 @@ describe('comparisonEventMarkers', () => {
             return {page, spies};
         }
         const empty = spied(new Map());
-        const enrich = vi.fn((_event: any, marker: EventMarker) => marker);
+        const keep = vi.fn((_event: any, _marker: EventMarker) => true);
 
-        expect(comparisonEventMarkers(empty.page, enrich)).toEqual([]);
+        expect(comparisonEventMarkers(empty.page, keep)).toEqual([]);
         expect(empty.spies.comparisonEvents).toHaveBeenCalled();
         expect(empty.spies.assets).not.toHaveBeenCalled();
         expect(empty.spies.overlaySignals).not.toHaveBeenCalled();
         expect(empty.spies.assetFallbackLabel).not.toHaveBeenCalled();
         expect(empty.spies.eventTypeEmoji).not.toHaveBeenCalled();
-        expect(enrich).not.toHaveBeenCalled();
+        expect(keep).not.toHaveBeenCalled();
 
         // The same spies do see the reads once there is an event, so the silence above means something.
         const marked = spied(new Map([[7, [{date: '2030-01-02'}]]]));

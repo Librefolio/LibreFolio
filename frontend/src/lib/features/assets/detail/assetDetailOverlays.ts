@@ -15,7 +15,7 @@ import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
 import {getFxStore} from '$lib/features/fx/fxStoreRegistry';
 import type {RenderedSignal, SignalConfig, SignalInstanceResult, SignalProblem} from '$lib/features/signals';
 import type {CalendarReturnView} from '$lib/features/signals/calendarReturn';
-import {assetViewStates, byViewState, comparisonEventMarkers, signalSummaries} from '$lib/features/signals/detailSignalViews';
+import {assetViewStates, byViewState, comparisonEventMarkers, conversionFields, signalSummaries} from '$lib/features/signals/detailSignalViews';
 
 /** What the builders read of the page. */
 export interface AssetDetailOverlaysInput {
@@ -127,20 +127,6 @@ export function groupCalendarComparisonStates(input: AssetDetailOverlaysInput) {
     return assetViewStates(input.calendarSnapshotIsCurrent ? input.calendarComparisonViews : new Map<number, CalendarReturnView>());
 }
 
-/** What a stored event says of its currency and, when the server converted it, of where it came from. */
-function conversionFields(ev: any, currency: string | undefined) {
-    const originalValueRaw = ev.original_value?.amount;
-    const originalCurrency = ev.original_value?.code;
-    return {
-        currencyFlag: currency ? getCurrencyInfo(currency).flag_emoji : undefined,
-        originalValue: originalValueRaw != null ? Number(originalValueRaw) : undefined,
-        originalCurrency: originalCurrency ?? undefined,
-        originalCurrencyFlag: originalCurrency ? getCurrencyInfo(originalCurrency).flag_emoji : undefined,
-        fxRateDate: ev.fx_info?.fx_rate_date ?? undefined,
-        fxDaysBack: ev.fx_info?.fx_days_back ?? undefined,
-    };
-}
-
 /** Event markers of the chart: the asset’s own and the compared assets’. */
 export function buildChartEventMarkers(input: AssetDetailOverlaysInput): EventMarker[] {
     const markers: EventMarker[] = [];
@@ -168,12 +154,7 @@ export function buildChartEventMarkers(input: AssetDetailOverlaysInput): EventMa
     }
 
     // Comparison asset events: the same rule, but an event with no currency of its own is kept
-    markers.push(
-        ...comparisonEventMarkers(input, (ev, marker) => {
-            if (wantConversion && marker.currency && marker.currency !== input.displayCurrency && !ev.original_value?.code) return null;
-            return {...marker, ...conversionFields(ev, marker.currency)};
-        }),
-    );
+    markers.push(...comparisonEventMarkers(input, (ev, marker) => !(wantConversion && marker.currency && marker.currency !== input.displayCurrency && !ev.original_value?.code)));
 
     return markers;
 }
