@@ -91,7 +91,7 @@ date;EUR>USD
 - `EUR>USD` significa **1 EUR = X USD**; `EUR<USD` è il contrario, **1 USD = X EUR**.
 - L'intestazione deve indicare le due valute di questa coppia, in qualsiasi ordine.
 - La barra in alto mostra come vengono lette le quotazioni (*Quotazioni interpretate come: 1 EUR = X USD*); ⇄ ne inverte il verso e riscrive l'intestazione.
-- Un file nella direzione opposta alla pagina viene invertito per te: ogni quotazione $r$ diventa $1/r$.
+- Un file nella direzione opposta alla pagina tiene le quotazioni come le scrive: la colonna **Direzione** mostra `USD → EUR` accanto a ciascuna. L'**Anteprima** del grafico le lascia fuori; quando salvi, LibreFolio memorizza ogni quotazione nell'ordine della sua coppia e il grafico la mostra.
 
 ??? example "📋 Esempi — le stesse quotazioni scritte in entrambe le direzioni"
 
@@ -107,7 +107,7 @@ date;EUR>USD
     2024-01-03;0.9106
     ```
 
-    Nella pagina EUR/USD entrambi i file danno le stesse quotazioni: `0.9053` diventa $1/0.9053 \approx 1.1046$.
+    Nella pagina EUR/USD entrambi i file memorizzano le stesse quotazioni: `0.9053` (USD → EUR) viene salvata come $1/0.9053 \approx 1.1046$ (EUR → USD).
 
 ### ⚠️ Errori comuni
 

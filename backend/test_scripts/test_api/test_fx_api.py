@@ -1431,6 +1431,8 @@ async def test_convert_rate_is_the_stored_rates_unit_step_not_a_division_of_the_
     13 / 0.0123, ``rate`` 1 / 0.0123 = 81.30081300813008130081300813 — the division of the amounts gives …815.
     A direct conversion (LSL→SZL) answers the stored 0.0123.
     Red before MF-A13: ``rate`` is …815.
+    Since DF-8h-7 the answer's ``rate`` is cut at 15 significant digits, half-even, as every computed value (DF-8):
+    81.3008130081301, which …813 and …815 both round to, so the wire no longer tells the two apart at their 28th digit.
     """
     print_section("MF-A13: conversion rate is the unit step")
 
@@ -1450,9 +1452,48 @@ async def test_convert_rate_is_the_stored_rates_unit_step_not_a_division_of_the_
         inverse_rate, inverse_amount = await rate_of("SZL", "LSL", "13")
         direct_rate, _direct_amount = await rate_of("LSL", "SZL", "13")
 
-        assert inverse_rate == Decimal(1) / Decimal("0.0123"), f"{inverse_rate}: one over the stored rate, not {inverse_amount / 13}"
+        assert inverse_rate == Decimal("81.3008130081301"), f"{inverse_rate}: one over the stored rate at 15 digits, not {inverse_amount / 13}"
         assert direct_rate == Decimal("0.0123"), direct_rate
         print_success("✓ rate = the unit step on a direct and an inverse pair")
+
+
+@pytest.mark.asyncio
+async def test_convert_result_carries_the_inverse_rate_both_ways(test_server):
+    """DF-8h-7: every conversion result carries ``inverse_rate``, one over ``rate`` at 15 significant digits, computed by the
+    backend so the frontend never divides; null for the identity. Asked the other way, ``rate`` and ``inverse_rate`` swap.
+
+    One manual rate of GNF→KMF, 0.9 (a pair no other test writes): GNF→KMF answers rate 0.9, inverse 1.11111111111111;
+    KMF→GNF answers rate 1.11111111111111 (one over the stored rate, at 15 significant digits half-even as every computed
+    value, DF-8: the same figure as the inverse the other way, so a reader caching either answer holds one value) and
+    inverse 0.9. KMF→KMF has neither.
+    Red before DF-8h-7: the result has no ``inverse_rate``, and KMF→GNF answers ``rate`` at 28 digits.
+    """
+    print_section("DF-8h-7: convert carries inverse_rate")
+
+    async with httpx.AsyncClient() as client:
+        await create_user_and_login(client)
+        day = date(1991, 3, 4)
+        upserted = await client.post(f"{API_BASE}/fx/currencies/rate", json=[FXUpsertItem(**{"date": day}, base="GNF", quote="KMF", rate=Decimal("0.9"), source="MANUAL").model_dump(mode="json")], timeout=TIMEOUT)
+        assert upserted.status_code == 200, upserted.text
+
+        async def result_of(code: str, to: str) -> dict:
+            body = [{"from_amount": {"code": code, "amount": "1"}, "to": to, "date_range": {"start": day.isoformat(), "end": day.isoformat()}}]
+            response = await client.post(f"{API_BASE}/fx/currencies/convert", json=body, timeout=TIMEOUT)
+            assert response.status_code == 200, response.text
+            return response.json()["results"][0]
+
+        direct = await result_of("GNF", "KMF")
+        assert Decimal(str(direct["rate"])) == Decimal("0.9"), direct
+        assert Decimal(str(direct["inverse_rate"])) == Decimal("1.11111111111111"), direct
+
+        opposite = await result_of("KMF", "GNF")
+        assert Decimal(str(opposite["inverse_rate"])) == Decimal("0.9"), opposite
+        assert Decimal(str(opposite["rate"])) == Decimal("1.11111111111111"), opposite
+        assert opposite["rate"] == direct["inverse_rate"], "the two answers disagree on KMF→GNF"
+
+        identity = await result_of("KMF", "KMF")
+        assert identity.get("inverse_rate") is None, identity
+        print_success("✓ inverse_rate on both directions, null for the identity")
 
 
 @pytest.mark.asyncio

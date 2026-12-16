@@ -1,5 +1,11 @@
-import {describe, it, expect} from 'vitest';
-import {getEventTypeOptions, EVENT_TYPES_ALL, EVENT_TYPES_TX_COMPATIBLE, EVENT_TYPES_FOR_ADJUSTMENT, eventTypesForTx, defaultEventTypeForTx} from './eventTypes';
+import {beforeAll, describe, it, expect, vi} from 'vitest';
+import {SERVER_TYPES_ANSWER} from '$test/serverEventTypes';
+
+const mocks = vi.hoisted(() => ({typesCall: vi.fn()}));
+vi.mock('$lib/api', () => ({zodiosApi: {get_transaction_types_api_v1_transactions_types_get: mocks.typesCall}}));
+
+import {ensureTypesLoaded} from '$lib/features/transactions/transactionTypeStore';
+import {getEventTypeOptions, EVENT_TYPES_ALL, eventTypesForTx, defaultEventTypeForTx} from './eventTypes';
 
 /**
  * `getEventTypeEmoji` reads a module cache that is empty in a unit run, so it
@@ -18,10 +24,10 @@ describe('getEventTypeOptions', () => {
         }
     });
 
-    it('honours an explicit filter (TX-compatible subset)', () => {
+    it('honours an explicit filter', () => {
         const t = (key: string) => key;
-        const opts = getEventTypeOptions(t, EVENT_TYPES_TX_COMPATIBLE);
-        expect(opts.map((o) => o.value)).toEqual([...EVENT_TYPES_TX_COMPATIBLE]);
+        const opts = getEventTypeOptions(t, ['DIVIDEND', 'INTEREST']);
+        expect(opts.map((o) => o.value)).toEqual(['DIVIDEND', 'INTEREST']);
     });
 
     it('uses the i18n label and tooltip when translation returns a non-empty string', () => {
@@ -47,44 +53,47 @@ describe('getEventTypeOptions', () => {
 });
 
 /**
- * W-B87 — an ADJUSTMENT row is linked to a SPLIT (or a PRICE_ADJUSTMENT), the other types keep the three
- * TX-compatible events. The two helpers decide which events the mini modal offers and which one it starts on.
+ * Which event types a transaction type can link is the server's table (`EventTypeMetadata.compatible_tx_types`, from
+ * `GET /transactions/types`), read the other way: no copy of it lives here. Before the table is loaded nothing is offered.
  */
-describe('EVENT_TYPES_FOR_ADJUSTMENT', () => {
-    it('is SPLIT then PRICE_ADJUSTMENT, the two types the backend takes for an ADJUSTMENT', () => {
-        expect([...EVENT_TYPES_FOR_ADJUSTMENT]).toEqual(['SPLIT', 'PRICE_ADJUSTMENT']);
+describe('the event types a transaction type can link', () => {
+    it('offers nothing, and starts on a dividend, before the table is loaded', () => {
+        expect([...eventTypesForTx('ADJUSTMENT')]).toEqual([]);
+        expect(defaultEventTypeForTx('ADJUSTMENT')).toBe('DIVIDEND');
     });
 
-    it('guard: the TX-compatible list is unchanged', () => {
-        expect([...EVENT_TYPES_TX_COMPATIBLE]).toEqual(['DIVIDEND', 'INTEREST', 'PRICE_ADJUSTMENT']);
-    });
-});
+    describe('with the server table loaded', () => {
+        beforeAll(async () => {
+            mocks.typesCall.mockResolvedValue(structuredClone(SERVER_TYPES_ANSWER));
+            await ensureTypesLoaded();
+        });
 
-describe('eventTypesForTx', () => {
-    it('gives an ADJUSTMENT the SPLIT and PRICE_ADJUSTMENT events', () => {
-        expect([...eventTypesForTx('ADJUSTMENT')]).toEqual([...EVENT_TYPES_FOR_ADJUSTMENT]);
-    });
+        it.each([
+            ['DIVIDEND', ['DIVIDEND']],
+            ['INTEREST', ['INTEREST', 'MATURITY_SETTLEMENT']],
+            ['ADJUSTMENT', ['SPLIT', 'PRICE_ADJUSTMENT']],
+        ])('%s offers %j, in the server order', (txType, expected) => {
+            expect([...eventTypesForTx(txType)]).toEqual(expected);
+        });
 
-    it.each(['DIVIDEND', 'INTEREST', 'BUY', 'SELL', 'DEPOSIT', 'TRANSFER', ''])('gives %j the unchanged TX-compatible events', (txType) => {
-        expect([...eventTypesForTx(txType)]).toEqual([...EVENT_TYPES_TX_COMPATIBLE]);
-    });
-});
+        it.each(['BUY', 'SELL', 'DEPOSIT', 'TRANSFER', ''])('%j offers no event', (txType) => {
+            expect([...eventTypesForTx(txType)]).toEqual([]);
+        });
 
-describe('defaultEventTypeForTx', () => {
-    it.each([
-        ['ADJUSTMENT', 'SPLIT'],
-        ['INTEREST', 'INTEREST'],
-        ['DIVIDEND', 'DIVIDEND'],
-        ['BUY', 'DIVIDEND'],
-        ['TRANSFER', 'DIVIDEND'],
-        ['', 'DIVIDEND'],
-    ])('%j starts on %s', (txType, expected) => {
-        expect(defaultEventTypeForTx(txType)).toBe(expected);
-    });
+        it.each([
+            ['ADJUSTMENT', 'SPLIT'],
+            ['INTEREST', 'INTEREST'],
+            ['DIVIDEND', 'DIVIDEND'],
+            ['BUY', 'DIVIDEND'],
+            ['', 'DIVIDEND'],
+        ])('%j starts on %s', (txType, expected) => {
+            expect(defaultEventTypeForTx(txType)).toBe(expected);
+        });
 
-    it('the default is always one of the types on offer for that row', () => {
-        for (const txType of ['ADJUSTMENT', 'INTEREST', 'DIVIDEND']) {
-            expect(eventTypesForTx(txType)).toContain(defaultEventTypeForTx(txType));
-        }
+        it('the default is always one of the types on offer for that row', () => {
+            for (const txType of ['ADJUSTMENT', 'INTEREST', 'DIVIDEND']) {
+                expect(eventTypesForTx(txType)).toContain(defaultEventTypeForTx(txType));
+            }
+        });
     });
 });

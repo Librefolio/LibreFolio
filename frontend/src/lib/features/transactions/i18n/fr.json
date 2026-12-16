@@ -176,7 +176,8 @@
           "chargePicked": "Un frais est une ligne de l'éditeur liée à l'instant : d'ici, on peut seulement délier."
         }
       },
-      "newPair": "(nouvelle paire)"
+      "newPair": "(nouvelle paire)",
+      "eventCreateValueHelp": "La valeur d'un événement est par unité, sur l'axe du prix. Issue d'un encaissement, elle est proposée comme l'encaissement ÷ la quantité détenue en début de journée × la base de cotation (les unités auxquelles se rapporte une cotation). Exemple : 12,50 encaissés sur 2 000 de nominal coté pour 100 → 12,50 ÷ 2 000 × 100 = 0,625. Vérifiez-la et corrigez-la si la quantité a changé entre-temps."
     },
     "bulk": {
       "resetRow": "Réinitialiser la ligne",

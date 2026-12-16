@@ -174,7 +174,12 @@ export function collectDirectories(sections: readonly JsonRecord[], target: unkn
             ),
         );
         if (sortedAssets.some((asset) => Number(asset.quoteBaseQuantity) > 1)) {
-            blocks.push('PRICE NORMALIZATION', 'Market quotes may be published per N units. Position unit prices are normalized to one unit.');
+            // EX-B2 (DEC-3): a position's unit_price is the price as quoted, like the price history; before it, the
+            // value per one unit (0.987 for a bond quoted 98.70 per 100).
+            blocks.push(
+                'PRICE NORMALIZATION',
+                'Market quotes may be published per N units (quote_base_quantity). unit_price in the positions is the price as quoted, per quote_base_quantity units, as in the price history: a bond quoted 98.70 per 100 of nominal has unit_price 98.70. Quantities, wac_per_unit and amounts are per one unit: when quote_base_quantity is not 1, unit_price and wac_per_unit are on different bases, so read a gain from the amounts given, never from the two prices.',
+            );
         }
     }
     if (sortedBrokers.length) {

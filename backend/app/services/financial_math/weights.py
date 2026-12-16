@@ -33,6 +33,18 @@ def sum_or_none(values: Iterable[Decimal | None]) -> Decimal | None:
     return total
 
 
+def sum_absent_as_zero(values: Iterable[Decimal | None]) -> Decimal | None:
+    """Σ of the values, a None counting as zero; None only when every value is None (or there is none).
+
+    The sum of the parts a row leaves None when it has none of them — realized result, income, fees — where «absent»
+    means zero, never «unknown»: a group over its brokers says None only when no broker has any, as each row says it.
+    A part missing because it is not known (a price, a rate) takes ``sum_or_none`` instead: there a partial sum would
+    read as the total.
+    """
+    present = [value for value in values if value is not None]
+    return sum(present, _ZERO) if present else None
+
+
 def share_of(part: Decimal, total: Decimal) -> Decimal | None:
     """``part / total``, unrounded; None when the total is zero or negative."""
     if total <= 0:

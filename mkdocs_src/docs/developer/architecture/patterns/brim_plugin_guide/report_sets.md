@@ -77,6 +77,7 @@ truth points.
 | Rule M | `RoleMerge`, `coverage`, `by_day`, `same_rows`, `contained_rows` | several files of one role, day by day (below) |
 | Pairing | `assign`, `best_assignment`, `pair_by_key`, `assignments` | one to one, never a guess |
 | Timeline | `Segment`, `build_timeline`, `zone` | segments, checkpoint on the eve, windows; used by Danske |
+| Combined table | `LF_COLUMNS`, `lf_cells`, `SourcedRow`, `CombinedTableBuilder`, `paired_ids`, `outcome_counts`, `empty_member_notices`, `overlap_mismatch_notices` | the mechanical half every set writes the same way: the `lf_*` cells, a row's `lf_source` from its class's `ROLE`, the lines sorted by key, the summary's counts, two notices of the set's shape. How a bank finds its truth points stays in the plugin |
 
 **Rule M: `RoleMerge(files, day_of, owner=…, contradiction=…)`.** Two policies, both defaulting to Danske's:
 

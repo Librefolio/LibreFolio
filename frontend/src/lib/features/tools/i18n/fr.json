@@ -107,7 +107,9 @@
         "ingressTimeout": "Délai maximal d'entrée de la demande",
         "responseReserve": "Réserve de temps pour la réponse",
         "requestTimeout": "Délai maximal de la demande côté serveur",
-        "clientTimeout": "Délai maximal du client des outils"
+        "clientTimeout": "Délai maximal du client des outils",
+        "engineTimeout": "Durée maximale du moteur",
+        "memoryLimit": "Mémoire maximale par tâche"
       },
       "reason": {
         "import_failed": "Échec de l'import du plugin",
@@ -120,6 +122,12 @@
         "invalid_schema": "Le schéma ne peut pas être publié",
         "invalid_operation_policy": "Politique d'opération invalide",
         "invalid_settings": "Déclaration des paramètres invalide"
+      },
+      "operations": {
+        "title": "Opérations ({count})",
+        "deterministic": "Déterministe",
+        "yes": "Oui",
+        "no": "Non"
       }
     },
     "version": "Version",

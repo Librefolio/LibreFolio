@@ -250,19 +250,42 @@ Release 2 runs two coordinators and up to twenty children on one laptop. Lanes k
 data apart, not the CPU. On 16/10 the 1-minute load passed 140, and an `all-backend` run
 at load 78 failed five green tests with 30 s `ReadTimeout`s that passed alone.
 
-- **Heavy runs go through slots.** A heavy run is `all-backend`, a whole category, any
-  E2E block, the gallery. Each coordinator owns a fixed number of slots, agreed between
-  coordinators (1.3: two for the release, one for colour). A child runs heavy work only
-  inside a slot you granted, with a cut-off time, and tells you when the slot is free.
+- **Heavy runs go through one lock.** A heavy run is `all-backend`, a whole category, any E2E block, `front check`,
+  Vitest wider than a few files, the gallery. Every heavy run goes through `~/.cache/librefolio-test-tmp/heavy.sh
+  <cmd>` (the flock `/tmp/librefolio-heavy.lock`, its own systemd scope with `MemoryMax`, `choom`), never a bare
+  `flock`: the machine has 15 GB and the app dies on an OOM. Vitest `--maxWorkers=4`, E2E and gallery `--workers 3`
+  at most. When another coordinator shares the machine, agree how its trains and yours alternate on the lock.
 - **Full suites are yours, and rare** (developer decision, 11/11/2026). Children run only the suites of the files
   they touched. You run `all-backend` / `all-frontend` on the merged result once enough changes have piled up across
   several subsystems since the previous full run: not at every merge. A red found after a merge is fixed then; a
   change that is broad by nature (a column type on every model, a move across the whole backend) earns a full run of
   its own side before its merge. Docs builds do not take the heavy lock.
-- **Light checks wait for the load.** `front check`, single unit files, Vitest of a few
-  files, ruff/black/Prettier, docs builds: only while the 1-minute load
-  (`cut -d' ' -f1 /proc/loadavg`) is below 50, so that they never starve a running slot.
-- **A slot idle for more than 30 minutes goes to the other coordinator** for that time.
+- **One macro test per train, not one heavy run per lot** (developer decision, 02/12/2026). With one heavy lock and
+  six to eight lanes, each lot's own heavy verification waited hours in the queue while its code was already done.
+  So the train *is* the test:
+  - children deliver «CHECKPOINT READY (light)»: red-then-green proof and light checks only, with the E2E and gallery
+    sections to run written in the note;
+  - while the lock is busy you commit and merge everything ready into the next train; when the lock frees, one run
+    covers it all: API client in sync (`api sync` without diff), `i18n check`, `mkdocs build` and `check-links` (checks,
+    not translations), `front check` and `check:e2e`, the button and colour ratchets, full Vitest (`--maxWorkers=4`),
+    the backend suites the lots touch (all of them when many), the E2E named in the notes, the gallery of the pages
+    touched;
+  - reds go to the lane that owns the files, with the log lines; their fixes ride the next train. A lot that blocks the
+    train is taken out, and the rest goes in;
+  - a child still takes the lock only for the exceptions of `coordinated-workstream` («Your checkpoint is light»).
+  - **Lane briefs never ask for per-lot heavy checks** (16/12/2026: briefs that asked for the gate sweep and `front
+    check` per lot, plus lanes running API and E2E suites to be safe, put twelve runs in the heavy queue and the train
+    waited behind them). The lane rule is in `coordinated-workstream` («Your checkpoint is light»): single files
+    outside the lock, the lock only for one server-backed red-then-green, a spec being debugged, mockup photos, or a
+    run you named. When the queue holds lane runs outside those reasons, tell the lanes to stop them.
+  - **The train runs on its own integration branch** (`claude/r15-trainN`, its own worktree, port and data dir), cut
+    from the integration branch and merged into it only when green.
+  - every train and every release coverage passes `--log-dir <run folder>_testlog` to `dev.py test`: a red of a
+    parallel pass shows only «worker N failed» in the run log, and its test and assertion are in
+    `backend-parallel__worker<N>.log` there (skill `testing-backend`, «Reading a red of the parallel pass»).
+- **Light checks wait for the load.** Single unit files, Vitest of a few files (`--maxWorkers=1`),
+  ruff/black/Prettier: only while the 1-minute load (`cut -d' ' -f1 /proc/loadavg`) is below 50, so that they never
+  starve a running train. Docs builds go through `~/.cache/librefolio-test-tmp/docs.sh` (their own lock).
 - **Machine-wide pauses** (a gallery block, a release image build) stop every lane;
   announce start and end to the children.
 - **A timeout under load is not yet a verdict.** Use `test-triage`; re-run alone at

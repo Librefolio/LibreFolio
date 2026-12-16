@@ -200,6 +200,9 @@
     // them there.
     const restoredFilters = readAssetListFilters($page.url.searchParams);
     let searchText = $state(restoredFilters.search);
+    /** What is typed in the search box. The address takes it at once, so an asset opened right after typing finds it on
+     * the way back; the list filters on `searchText`, after a pause in typing. */
+    let searchDraft = $state(restoredFilters.search);
     let filterTypes = $state<Set<string>>(new Set(restoredFilters.types));
     let filterCurrencies = $state<Set<string>>(new Set(restoredFilters.currencies));
     // Tri-state active filter: two independent toggles for Active / Inactive.
@@ -214,7 +217,7 @@
 
     /** Writes the filters into the address bar, without a new history entry and without a navigation. */
     function writeFiltersInAddress(): void {
-        const filters = {search: searchText, types: [...filterTypes], currencies: [...filterCurrencies], showActive: filterShowActive, showInactive: filterShowInactive};
+        const filters = {search: searchDraft, types: [...filterTypes], currencies: [...filterCurrencies], showActive: filterShowActive, showInactive: filterShowInactive};
         const url = withAssetListFilters(window.location.href, filters);
         if (url.href !== window.location.href) history.replaceState(history.state, '', url);
     }
@@ -610,6 +613,7 @@
     // Debounced search
     function handleSearchInput(e: Event) {
         const val = (e.target as HTMLInputElement).value;
+        searchDraft = val;
         clearTimeout(searchTimer);
         searchTimer = setTimeout(() => {
             searchText = val;
@@ -1561,7 +1565,9 @@
     let settingsSignalSources = $derived(signalSourcesFor(settingsTargetId ? Number(settingsTargetId) : null, true));
 
     function clearFilters() {
+        clearTimeout(searchTimer);
         searchText = '';
+        searchDraft = '';
         filterTypes = new Set();
         filterCurrencies = new Set();
     }
@@ -1701,7 +1707,7 @@
                                 oninput={handleSearchInput}
                                 placeholder={$t('assets.searchPlaceholder')}
                                 type="text"
-                                value={searchText}
+                                value={searchDraft}
                             />
                         </div>
 
@@ -2088,6 +2094,7 @@
                                     livePriceDirection={livePriceMap.get(asset.id)?.direction ?? 'neutral'}
                                     deltaPercent={rangeDeltas.get(asset.id)?.pct ?? null}
                                     deltaAbs={rangeDeltas.get(asset.id)?.abs ?? null}
+                                    deltaSince={rangeDeltas.get(asset.id)?.referenceDate ?? null}
                                     dateStart={urlDateStart}
                                     dateEnd={urlDateEnd}
                                     primaryView={cardPrimaryView(asset.id)}

@@ -25,6 +25,8 @@ type ViewMode = 'absolute' | 'percentage';
 export interface FxRatePoint {
     date: string;
     rate: number | null;
+    /** The pair read the other way, the backend's `inverse_rate` (DF-8h-7): never divided here. */
+    inverseRate: number | null;
     backwardFillInfo?: {actualRateDate?: string; daysBack?: number} | null;
 }
 
@@ -42,8 +44,11 @@ export interface ComparisonTarget {
 
 /** Where a chart's local signals get the series they read. */
 export interface SignalDataSources {
-    /** A pair's rates, straight: the signal's own `_inverted` turns them. Null or empty: the pair is not drawn. */
-    fxPairData: (pairSlug: string) => LineDataPoint[] | null;
+    /**
+     * A pair's rates in the direction the signal shows (its own `_inverted`): straight, or the backend's inverse read
+     * the other way (DF-8h-7, `fxPointToLineDataPoint(point, inverted)`), never divided. Null or empty: not drawn.
+     */
+    fxPairData: (pairSlug: string, inverted: boolean) => LineDataPoint[] | null;
     /** A comparison's target. Null: this chart cannot draw it. */
     comparisonTarget: (assetId: number) => ComparisonTarget | null;
     /** The asset the chart draws: a comparison with it is never drawn. */
@@ -53,9 +58,12 @@ export interface SignalDataSources {
 /** No series to read: FX pair and comparison signals are not drawn, the others are. */
 export const NO_SIGNAL_SOURCES: SignalDataSources = {fxPairData: () => null, comparisonTarget: () => null};
 
-/** An FX store point as a chart point: the rate the way the chart shows the pair, a gap without one, its staleness. */
+/**
+ * An FX store point as a chart point: the rate the way the chart shows the pair — its `rate`, or the backend's
+ * `inverseRate` read the other way (DF-8h-7) —, a gap without one, its staleness.
+ */
 export function fxPointToLineDataPoint(point: FxRatePoint, inverted: boolean): LineDataPoint {
-    const rate = displayFxRate(point.rate, inverted);
+    const rate = displayFxRate(point, inverted);
     return {
         date: point.date,
         value: rate ?? 0,
@@ -81,7 +89,8 @@ export function renderLocalSignal(config: SignalConfig, baseData: LineDataPoint[
     if (config.signalType === 'fx-pair') {
         const pairSlug = String(config.params.pairSlug || '');
         if (!pairSlug) return [];
-        const data = sources.fxPairData(pairSlug);
+        // The pair in the direction the signal shows: its source reads it, the signal draws it as given (DF-8h-7)
+        const data = sources.fxPairData(pairSlug, Boolean(config.params._inverted));
         if (!data?.length) return [];
         instance.params._resolvedData = data;
     }

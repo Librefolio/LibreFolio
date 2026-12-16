@@ -121,7 +121,7 @@
     let lastRate = $derived.by(() => {
         if (data.length === 0) return null;
         const last = data[data.length - 1];
-        return displayFxRate(last.rate, inverted);
+        return displayFxRate(last, inverted);
     });
 
     /** The backend's Δ over the range, the way the card shows the pair (X-R59). */

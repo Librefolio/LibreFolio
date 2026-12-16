@@ -26,8 +26,7 @@ ZERO = Decimal("0")
 
 CUSTODY_COLUMNS = ("Kauppapäivä", "Arvopäivä", "Sijoituskohde", "Määrä", "Kurssi", "Palkkio<br/>sis. Alv", "Summa", "H", "Tila", "Toimeksiantotyyppi")
 CASH_COLUMNS = ("Pvm", "Saaja/Maksaja", "Määrä", "Saldo", "Tila", "Tarkastus")
-LF_COLUMNS = ("lf_row_kind", "lf_zone", "lf_reason", "lf_checkpoint", "lf_source", "lf_match_key", "lf_value", "lf_currency", "lf_proof")
-COMBINED_HEADERS = [*LF_COLUMNS, *(f"custody:{column}" for column in CUSTODY_COLUMNS), *(f"cash:{column}" for column in CASH_COLUMNS)]
+COMBINED_HEADERS = [*core.LF_COLUMNS, *(f"custody:{column}" for column in CUSTODY_COLUMNS), *(f"cash:{column}" for column in CASH_COLUMNS)]
 _COMBINED_MARKERS = ("lf_row_kind", "lf_source", "custody:Toimeksiantotyyppi", "cash:Saaja/Maksaja")
 
 # Normalised header -> column name in the combined file. The account column is read for

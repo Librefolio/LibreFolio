@@ -175,8 +175,8 @@ Each pool emits:
 3. their `lot_allocations`, one per lot.
 
 Each level carries `source_transaction_ids`, `rule`, `weight`, and both `native_*` and `target_*` amounts. The service
-maps them to `economic_allocation_groups` in the response. The frontend does not draw this provenance; it shows the net
-breakdown only.
+maps them to `economic_allocation_groups`, kept on the model and left out of the answer: the frontend does not draw this
+provenance, it shows the net breakdown only.
 
 ---
 

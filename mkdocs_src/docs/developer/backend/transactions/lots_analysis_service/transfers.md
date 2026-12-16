@@ -57,11 +57,11 @@ named. The lot views show such a row as a transfer (see
 
 ### 📈 Performance and yield on cost
 
-- **Performance.** `build_performance_history()` moves a read leg's market value across the scope — money in for a leg
-  that arrives, out for one that leaves — through `PerformanceSourceContext.boundary_legs`. It counts it exactly as a
-  transfer whose two legs the re-run over the accessible brokers holds; the two paths give the same series.
-- The re-run reads the edge of the accessible brokers in turn, for a partner at a broker the user cannot see. On a day
-  valued at cost a leg moves the cost of its units instead (see [Estimated-at-Cost Fallback](estimated-at-cost.md)).
+- **Performance.** `build_performance_history()`, which no analysis calls (see
+  [Performance history](histories.md#performance-history)), moves a read leg's market value across the scope — money
+  in for a leg that arrives, out for one that leaves — through `PerformanceSourceContext.boundary_legs`. It counts it
+  exactly as a transfer whose two legs a replay over more brokers holds. On a day valued at cost a leg moves the cost
+  of its units instead (see [Estimated-at-Cost Fallback](estimated-at-cost.md)).
 - **Yield on cost.** `financial_math/yield_on_cost.py` reads the arrivals alone (`read_arrivals_at_scope_boundary()`):
   an arrival whose partner is at a broker the user cannot see becomes an `ADJUSTMENT` in, and its partner leaves the
   replay, where it would join a broker with no history and fail. A departure keeps its partner, because the yield on cost counts units in transit for the broker they left.
@@ -88,8 +88,6 @@ do the same:
 - The lot carries the `IN_TRANSIT` state, the Gantt draws the transit to the end, and the timeline has the
   `TRANSFER_DEPART` row and no `TRANSFER_ARRIVE` (`_build_transfer_rows()` writes no arrival for a fragment still in
   transit).
-- The `PERFORMANCE_HISTORY` re-run over the accessible brokers does the same. Its performance counts the transit value
-  only when both brokers are in the requested scope (`_fragment_in_scope`), as the Dashboard's combined view.
 - A partner outside the scope is read at the scope's edge instead, whatever its date.
 
 ---

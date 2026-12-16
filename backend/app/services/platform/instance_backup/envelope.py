@@ -36,6 +36,8 @@ from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
+from backend.app.utils.runtime.durable_files import fsync_dir
+
 MAGIC = b"LFBK"
 FORMAT_VERSION = 1
 KDF_SCRYPT = 1
@@ -303,23 +305,9 @@ class _NewFile:
                     raise FileExistsError(errno.EEXIST, "The file already exists", str(self.path))
                 os.replace(self.part, self.path)
                 published = True
-                _sync_folder(self.path.parent)
+                fsync_dir(self.path.parent)
         finally:
             if not published:
                 if not self._handle.closed:
                     self._handle.close()
                 self.part.unlink(missing_ok=True)
-
-
-def _sync_folder(folder: Path) -> None:
-    """Flush a folder's entries to disk; a platform that cannot open a folder skips it."""
-    try:
-        fd = os.open(folder, os.O_RDONLY)
-    except OSError:
-        return
-    try:
-        os.fsync(fd)
-    except OSError:
-        pass
-    finally:
-        os.close(fd)

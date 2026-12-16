@@ -27,7 +27,7 @@ function catalogWithRegions(regions: Region[]): BackendSignalCatalogDefinition {
         icon: 'chart-spline',
         params_schema: {type: 'object', properties: {}},
         default_params: {},
-        input_requirements: {price_fields: ['close'], data_policy: 'strict_contiguous', minimum_coverage: 1},
+        input_requirements: {price_fields: ['close']},
         output_specs: [
             {
                 key: 'output',

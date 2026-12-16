@@ -100,6 +100,7 @@ from backend.app.services.platform.instance_backup.paths import (
 from backend.app.services.platform.instance_backup.staging import read_report, remove_stage
 from backend.app.services.platform.readiness import alembic_head_revision
 from backend.app.services.platform.storage_limit import problem_at_confirmation
+from backend.app.utils.runtime.durable_files import fsync_dir, write_private_atomic
 
 logger = get_logger(__name__)
 
@@ -114,7 +115,6 @@ WaitReason = Literal["backup_running", "other_data_directory", "server_running",
 #: The phases of a restore not finished yet: its copy is kept, and no other restore can be confirmed.
 ACTIVE: frozenset[str] = frozenset({"pending", "applying", "applied", "rolling_back"})
 
-_PARTIAL_SUFFIX = ".part"
 _PROCESS_LOCKS: dict[str, threading.Lock] = {}
 _PROCESS_LOCKS_GUARD = threading.Lock()
 #: The descriptors this process holds its shared serving lock on, by data directory: kept open until it exits.
@@ -439,17 +439,7 @@ def _write_state(data_dir: Path, state: RestoreState) -> None:
     folder = restore_dir(data_dir)
     if not is_plain_dir(folder):
         raise BackupPathError(folder)
-    target = restore_state_path(data_dir)
-    partial = target.with_name(target.name + _PARTIAL_SUFFIX)
-    fd = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as handle:
-        os.fchmod(handle.fileno(), 0o600)
-        handle.write(state.model_dump_json(indent=2))
-        handle.write("\n")
-        handle.flush()
-        os.fsync(handle.fileno())
-    os.replace(partial, target)
-    _fsync_dir(folder)
+    write_private_atomic(restore_state_path(data_dir), state.model_dump_json(indent=2) + "\n")
 
 
 def _record(data_dir: Path, state: RestoreState) -> RestoreState:
@@ -459,16 +449,6 @@ def _record(data_dir: Path, state: RestoreState) -> RestoreState:
     except (OSError, BackupPathError) as exc:
         logger.error("The state of the restore could not be written", status=state.status, error=str(exc))
     return state
-
-
-def _fsync_dir(folder: Path) -> None:
-    """Make the renames inside ``folder`` durable; nothing where the file system cannot."""
-    with contextlib.suppress(OSError):
-        fd = os.open(folder, os.O_RDONLY)
-        try:
-            os.fsync(fd)
-        finally:
-            os.close(fd)
 
 
 def _remove_path(path: Path) -> None:
@@ -571,7 +551,7 @@ def recover_unreadable_restore(data_dir: Path | None = None, *, now: datetime | 
                     set_aside.append(name)
                 _move(previous / name, live)
                 moved_back.append(name)
-            _fsync_dir(data_dir)
+            fsync_dir(data_dir)
         except (OSError, BackupPathError) as exc:
             logger.critical("The data of before could not be put back: the data directory may be half restored", error=str(exc), moved_back=moved_back)
             data_mark.mark_changed(data_dir)  # folders may have moved
@@ -581,7 +561,7 @@ def recover_unreadable_restore(data_dir: Path | None = None, *, now: datetime | 
                 previous.rmdir()
         kept = f"{restore_state_path(data_dir).name}.unreadable-{now.astimezone(UTC):%Y%m%dT%H%M%SZ}"
         os.rename(restore_state_path(data_dir), restore_state_path(data_dir).with_name(kept))
-        _fsync_dir(restore_dir(data_dir))
+        fsync_dir(restore_dir(data_dir))
     if moved_back or set_aside:
         data_mark.mark_changed(data_dir)
     logger.warning("An unreadable restore was recovered: the data of before is back", reason=problem.reason, moved_back=moved_back, set_aside=set_aside)
@@ -893,7 +873,7 @@ def cancel_restore(*, data_dir: Path | None = None, drop_copy: bool = False) -> 
         if state is None or state.status != "pending":
             raise RestoreNotPendingError("No restore waits for the next start")
         restore_state_path(data_dir).unlink()
-        _fsync_dir(restore_dir(data_dir))
+        fsync_dir(restore_dir(data_dir))
         drop_ticket(data_dir=data_dir)
         copy_dropped = drop_copy
         if drop_copy:
@@ -1109,7 +1089,7 @@ def _move_into_place(data_dir: Path, copy: Path, swap: list[SwapEntry]) -> None:
                 with contextlib.suppress(OSError):
                     os.chmod(live, mode)
     for folder in (data_dir, previous, copy):
-        _fsync_dir(folder)
+        fsync_dir(folder)
 
 
 def _undo(data_dir: Path, state: RestoreState, reason: RollbackReason, now: datetime) -> RestoreState:
@@ -1128,7 +1108,7 @@ def _undo(data_dir: Path, state: RestoreState, reason: RollbackReason, now: date
                     _move(previous / entry.name, live)
             elif entry.staged and not os.path.lexists(copy / entry.name) and os.path.lexists(live):
                 _set_aside(live, failed / entry.name, data_dir)
-        _fsync_dir(data_dir)
+        fsync_dir(data_dir)
     except (OSError, BackupPathError) as exc:
         logger.critical("The data directory is half restored: the restore could not be undone, and LibreFolio does not start on it", reason=reason, error=str(exc))
         data_mark.mark_changed(data_dir)  # folders may have moved

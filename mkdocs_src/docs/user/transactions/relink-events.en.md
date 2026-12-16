@@ -61,7 +61,7 @@ open.
 ## 📅 The event must be on the same day
 
 A candidate is proposed only if it is **on the same day** as the transaction, for the same asset, and of the matching
-type: a dividend with a dividend, an interest payment with an interest event, an adjustment with a price adjustment or
+type: a dividend with a dividend, an interest payment with an interest or a maturity settlement, an adjustment with a price adjustment or
 a split.
 
 !!! example "A dividend credited two days later"

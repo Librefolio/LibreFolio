@@ -1785,6 +1785,7 @@
     onBrokerCreated={handleBrokerCreated}
     onAssetCreated={handleAssetCreated}
     {draft}
+    {getBulkContext}
     onEventCreated={(eventId) => (draft = {...draft, asset_event_id: eventId})}
     bind:showFxSyncModal
     {fxSyncDateStart}

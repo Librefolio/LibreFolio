@@ -27,7 +27,7 @@ from backend.app.db.session import get_session_generator
 from backend.app.logging_config import get_logger
 from backend.app.schemas.common import DateRangeModel
 from backend.app.schemas.transactions.batch import TXBatchResponse, TXMixedBatch, TXPromoteBatchItem, TXSplitBatchItem
-from backend.app.schemas.transactions.event_suggest import TXEventReconciliationItem
+from backend.app.schemas.transactions.event_suggest import TXEventReconciliationItem, TXEventValueBasisItem, TXEventValueBasisRequestItem
 from backend.app.schemas.transactions.promotion import TXPromoteSuggestInput, TXPromoteSuggestResponse
 from backend.app.schemas.transactions.transactions import TXCreateItem, TXQueryParams, TXReadItem, TXUpdateItem
 from backend.app.schemas.transactions.type_metadata import EVENT_TYPE_METADATA, TX_TYPE_METADATA, TXTypesResponse
@@ -266,6 +266,25 @@ async def event_reconciliation(
     """
     service = TransactionService(session)
     return await service.event_reconciliation(current_user.id, broker_id=broker_id, asset_id=asset_id)
+
+
+@tx_router.post("/event-value-basis", response_model=List[TXEventValueBasisItem])
+async def event_value_basis(
+    requests: List[TXEventValueBasisRequestItem],
+    session: AsyncSession = Depends(get_session_generator),
+    current_user: User = Depends(get_current_user),
+) -> List[TXEventValueBasisItem]:
+    """
+    The two numbers the value proposed for a new dividend or interest event is made of (PF-D49), for each (broker, asset, day)
+    asked: `held_quantity`, the quantity held at that broker at the START of the day (PF-D50: bought that day is not held yet,
+    sold that day still is), and `quote_base_quantity`, the units a quote of the asset is for (1 when it has none).
+
+    For the transaction form, before its transaction is saved: it divides the income by the quantity and multiplies by the base
+    (the event's value is per unit on the price axis). Only brokers the caller can at least VIEW are answered; a request on
+    another broker is left out. Nothing is written.
+    """
+    service = TransactionService(session)
+    return await service.event_value_basis(current_user.id, requests)
 
 
 # =============================================================================
