@@ -2865,7 +2865,8 @@ async def test_the_output_states_the_history_it_could_draw_from_and_whether_a_pe
 
 def test_simulation_steps_are_a_new_algorithm_version():
     # 4.0.0: steps at the observed frequency. 5.0.0 (RN-16): its own history and paths that fit, declared.
-    assert SimulationAnalytic.algorithm_version == "5.0.0-bootstrap-quantlib-1.43"
+    # F-6 of 1.5: 5.1.0, the payload adds the drift uncertainty applied to the terminal median.
+    assert SimulationAnalytic.algorithm_version == "5.1.0-bootstrap-quantlib-1.43"
 
 
 @pytest.mark.asyncio
@@ -2998,7 +2999,8 @@ async def test_the_simulation_publishes_the_history_it_was_estimated_on(engine_r
     output = (await SimulationAnalytic().execute(bootstrap_params(30), context)).output
 
     dates = context.prepared_series.joint_return_dates
-    assert SimulationAnalytic.algorithm_version.startswith("5.0.0")
+    # RN-16 brought 5.0.0; F-6 of 1.5 bumped it to 5.1.0 (the drift uncertainty applied), the window unchanged.
+    assert SimulationAnalytic.algorithm_version.startswith("5.1.0")
     assert (output.estimation_start, output.estimation_end) == (dates[0], dates[-1])
     assert output.estimation_observations == len(SIMULATION_DRIVER)
     assert output.history_truncated is False
