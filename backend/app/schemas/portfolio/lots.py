@@ -40,15 +40,12 @@ class LotAnalysisType(StrEnum):
 
     LOT_SUMMARY = "LOT_SUMMARY"
     GANTT_TOPOLOGY = "GANTT_TOPOLOGY"
-    CUSTODY_HISTORY = "CUSTODY_HISTORY"
     EVENT_HISTORY = "EVENT_HISTORY"
     VALUE_HISTORY = "VALUE_HISTORY"
     RETURN_HISTORY = "RETURN_HISTORY"
-    PRICE_HISTORY = "PRICE_HISTORY"
     MARKET_PRICE_HISTORY = "MARKET_PRICE_HISTORY"
     BROKER_WAC_HISTORY = "BROKER_WAC_HISTORY"
     CUMULATIVE_WAC_HISTORY = "CUMULATIVE_WAC_HISTORY"
-    PERFORMANCE_HISTORY = "PERFORMANCE_HISTORY"
     INCOME_EVENTS = "INCOME_EVENTS"
 
 
@@ -185,8 +182,8 @@ class LotTimelineEventKind(StrEnum):
 class LotTimelineEventSchema(StrictModel):
     """Flat lot timeline row.
 
-    Shared by both custody_history and lot_events. Flat list + lot_id keeps response
-    shape consistent with existing point-based history DTOs and simplifies multi-select UI.
+    The rows of lot_events. Flat list + lot_id keeps response shape consistent with the point-based history DTOs and
+    simplifies multi-select UI.
     """
 
     lot_id: int
@@ -256,22 +253,8 @@ class LotReturnHistoryPoint(StepSpan):
     net_total_return: Optional[SafeDecimal] = Field(None, description="(total_value + income - allocated_fees - allocated_taxes)/original_cost - 1, when original_cost != 0.")
 
 
-class LotPriceHistoryPoint(StepSpan):
-    """Per-lot market price point."""
-
-    lot_id: int
-    market_price: SafeDecimal
-    currency: str = Field(..., description="Currency of market_price, normally equal to response target_currency.")
-    estimated: bool = Field(default=False, description="True when market_price is estimated from the last-known trade (no real market quote on/before this date), False for an actual price-history quote.")
-
-    @field_validator("currency")
-    @classmethod
-    def validate_currency(cls, v: str) -> str:
-        return Currency.validate_code(v)
-
-
 class MarketPriceHistoryPoint(StepSpan):
-    """The asset's market price on one day, whatever lots are open (Y-30): a LotPriceHistoryPoint without lot_id."""
+    """The asset's market price on one day, whatever lots are open (Y-30)."""
 
     market_price: SafeDecimal
     currency: str = Field(..., description="Currency of market_price: the response target_currency.")
@@ -301,13 +284,6 @@ class CumulativeWACHistoryPoint(StepSpan):
     wac: SafeDecimal
     pool_qty: SafeDecimal
     change_ratio: Optional[SafeDecimal] = Field(None, description="wac as a return from the first point of the response with a non-zero wac and pool_qty (end / start - 1, unrounded): the line's percentage view. None where wac or pool_qty is 0 or without such a point.")
-
-
-class PerformanceHistoryPoint(StepSpan):
-    """Asset-level ROI/TWRR time-series point (whole asset in filtered broker scope, independent of selected_lot_ids)."""
-
-    roi: Optional[SafeDecimal] = Field(None, description="Simple ROI at this date, None if not computable (e.g. no cash flow yet).")
-    twrr: Optional[SafeDecimal] = Field(None, description="Cumulative TWRR at this date, None if not computable.")
 
 
 class LotIncomeEventKind(StrEnum):
@@ -449,15 +425,9 @@ class LotsMethodAnalysis(StrictModel):
     data_quality: Optional[DataQualityReport] = None
     lots: Optional[List[LotSummarySchema]] = Field(None, description="LOT_SUMMARY payload.")
     gantt_segments: Optional[List[GanttSegmentSchema]] = Field(None, description="GANTT_TOPOLOGY payload.")
-    custody_history: Optional[List[LotTimelineEventSchema]] = Field(None, description="CUSTODY_HISTORY payload.")
     lot_events: Optional[List[LotTimelineEventSchema]] = Field(None, description="EVENT_HISTORY payload.")
     value_history: Optional[List[LotValueHistoryPoint]] = Field(None, description="Flat per-lot VALUE_HISTORY points.")
     return_history: Optional[List[LotReturnHistoryPoint]] = Field(None, description="Flat per-lot RETURN_HISTORY points.")
-    price_history: Optional[List[LotPriceHistoryPoint]] = Field(None, description="Flat per-lot PRICE_HISTORY points.")
-    performance_history: Optional[List[PerformanceHistoryPoint]] = Field(
-        None,
-        description="PERFORMANCE_HISTORY payload — asset-wide ROI/TWRR, ignores selected_lot_ids.",
-    )
     income_events: Optional[List[LotIncomeEventSchema]] = Field(
         None,
         description="INCOME_EVENTS payload — asset-linked DIVIDEND/INTEREST allocated to LONG lots, for chart markers.",
