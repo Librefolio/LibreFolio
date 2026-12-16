@@ -77,23 +77,16 @@ function unavailableCalendarResult(reasonCode: string, missingPriceFields: strin
         status: 'unavailable',
         series: [],
         availability: {
-            domain_compatible: true,
-            can_compute: false,
             missing_price_fields: missingPriceFields,
             input_coverage: {
                 requested_points: 4,
                 available_points: 0,
-                contiguous_points: 0,
-                observed_points: 0,
-                backfilled_points: 0,
                 missing_points: 4,
                 max_consecutive_missing_points: 4,
-                internal_gap_count: 0,
                 coverage_ratio: 0,
                 field_coverage: {close: 0},
             },
             required_points: 7,
-            warmup_complete: false,
             reason_code: reasonCode,
         },
     });
