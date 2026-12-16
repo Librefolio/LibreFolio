@@ -494,6 +494,7 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                         bucket_id: bucketId,
                         shock: bucketShocks[bucketId],
                         contribution_return: bucketId === appliedBucketId ? shock : 0,
+                        weight: bucketId === appliedBucketId ? 1 : 0,
                     })),
                 },
             };

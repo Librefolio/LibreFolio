@@ -833,6 +833,7 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                                         {asset_id: 1, reason: 'starts_after_window_start', weight: 0.6},
                                         {asset_id: 2, reason: 'no_prices_in_window', weight: 0.35},
                                     ],
+                                    excluded_weight_total: 0.95,
                                     suggested_range: {start: lateListing, end: askedRange.end},
                                     suggested_range_recovers: [1],
                                 },
@@ -1002,6 +1003,7 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                         bucket_id: bucketId,
                         shock: bucketShocks[bucketId],
                         contribution_return: bucketId === appliedBucketId ? shock : 0,
+                        weight: bucketId === appliedBucketId ? 1 : 0,
                     })),
                 },
             };
