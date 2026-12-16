@@ -1,7 +1,7 @@
 <!--
   The cash cell of a converted pair in the import preview: the From and To amounts, and the implied rate (H2-4). The
   rate is the one the parse computed for the pair (`pair_rates`, DF-8h-8), compact as a table number; none when the
-  parse gave none. The market rate is asked for when the rate's tooltip opens.
+  parse gave none; computed from the amounts once the user changed one. The market rate is asked for when the rate's tooltip opens.
 -->
 <script lang="ts">
     import FxImpliedRateBadge from '$lib/features/fx/FxImpliedRateBadge.svelte';
@@ -15,8 +15,9 @@
         linesHtml: string;
         from: {code: string; amount: string};
         to: {code: string; amount: string};
-        /** The rate the parse computed for the pair (`parsedPairRate`); null when it gave none. */
-        rate: FxConversionInfo | null;
+        /** The rate the parse computed for the pair (`parsedPairRate`); null when it gave none; undefined when a leg's
+         *  amount changed after the parse: the chip then computes the rate from the amounts, exact. */
+        rate: FxConversionInfo | null | undefined;
         date: string;
         rates: FxMarketLookup;
     }

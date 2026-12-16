@@ -152,7 +152,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Pagina della coppia di cambio**: aprire un'altra coppia mostra i suoi provider, lo storico «Tutto» e la vista salvata, e chiude l'editor dei dati, o l'editor dei tassi aperto della coppia precedente.
 - Eliminazione di più coppie di cambio insieme: quando una falliva, l'elenco poteva togliere la coppia sbagliata fino al ricaricamento successivo; ora toglie esattamente quelle eliminate.
 - Il tooltip della conversione FX mostra «—» invece di uno spread dello 0 % quando non c'è un tasso di mercato disponibile.
-- **Il tasso implicito di un cambio di valuta conserva tutte le cifre.** Nel modulo della transazione e nell'editor bulk è calcolato in modo esatto dai due importi (un tasso di 0.0000412 non si legge più 0.0000), e l'anteprima dell'importazione mostra il tasso calcolato dall'importazione stessa.
+- **Il tasso implicito di un cambio di valuta conserva tutte le cifre.** Nel modulo della transazione e nell'editor bulk è calcolato in modo esatto dai due importi (un tasso di 0.0000412 non si legge più 0.0000), e l'anteprima dell'importazione mostra il tasso calcolato dall'importazione stessa, o quello dei nuovi importi quando ne modifichi uno.
 
 #### 🧮 Analisi dei lotti
 

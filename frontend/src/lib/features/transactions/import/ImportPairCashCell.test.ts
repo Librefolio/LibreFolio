@@ -2,7 +2,9 @@
 /**
  * The import preview's cash cell of a converted pair (H2-4): the market rate is asked for only when the rate's tooltip
  * opens, once per pair and day, and the tooltip then says the spread. The rate is the one the parse computed for the pair
- * (`pair_rates`, DF-8h-8), never one divided in the browser.
+ * (`pair_rates`, DF-8h-8), never one divided in the browser, while the two legs keep the amounts the parse read. Once the
+ * user changed one (a leg split into a trade and its charges in «Fix flagged rows»), the rate follows the amounts in the
+ * table, computed exactly as the transaction form does (coordinator's decision, 16/12).
  *
  * Registered in `scripts/test_runner/_frontend_transaction.py`.
  */
@@ -18,15 +20,19 @@ vi.mock('$lib/features/fx/fxStoreRegistry', async (importOriginal) => ({...(awai
 
 function row(index: number, code: string, amount: string, link: string): MergedTx {
     const tx = {type: 'FX_CONVERSION', date: '2026-03-02', cash: {code, amount}, link_uuid: link};
-    return {index, tx, sourceFileId: 'f1', selected: true, todos: [], duplicateStatus: 'unique'} as unknown as MergedTx;
+    return {index, tx, sourceFileId: 'f1', sourceIndex: index, selected: true, todos: [], duplicateStatus: 'unique'} as unknown as MergedTx;
 }
 
 /** The parse's rates of the two pairs (DF-8h-8): 3.49 / 4.08 at 15 significant digits; the second pair has none. */
 const PAIR_RATES = [{link_uuid: 'L1', from_currency: 'USD', to_currency: 'EUR', implied_rate: '0.855392156862745'}];
 
-/** The cash cells of two conversions of the same pair and day, drawn as the review table draws them. */
-function renderPairCells(pairRates = PAIR_RATES) {
-    const legs = [row(0, 'USD', '-4.08', 'L1'), row(1, 'EUR', '3.49', 'L1'), row(2, 'USD', '-8.16', 'L2'), row(3, 'EUR', '6.98', 'L2')];
+/**
+ * The cash cells of two conversions of the same pair and day, drawn as the review table draws them. `edited` replaces a
+ * leg's amount in the table after the parse, which keeps the amount it read.
+ */
+function renderPairCells(pairRates = PAIR_RATES, edited: Record<number, string> = {}) {
+    const parsed = [row(0, 'USD', '-4.08', 'L1'), row(1, 'EUR', '3.49', 'L1'), row(2, 'USD', '-8.16', 'L2'), row(3, 'EUR', '6.98', 'L2')];
+    const legs = parsed.map((leg) => (leg.index in edited ? row(leg.index, (leg.tx.cash as {code: string}).code, edited[leg.index], String(leg.tx.link_uuid)) : leg));
     const secondRate = [{link_uuid: 'L2', from_currency: 'USD', to_currency: 'EUR', implied_rate: '0.855392156862745'}];
     const ctx = {
         assetResolutions: [],
@@ -37,7 +43,7 @@ function renderPairCells(pairRates = PAIR_RATES) {
         mergedByIndex: new Map(legs.map((leg) => [leg.index, leg])),
         mergedTransactions: legs,
         pairs: {partnerOf: new Map(), hidden: new Set()},
-        parseResults: [{fileId: 'f1', response: {pair_rates: [...pairRates, ...secondRate]}}],
+        parseResults: [{fileId: 'f1', response: {transactions: parsed.map((leg) => leg.tx), pair_rates: [...pairRates, ...secondRate]}}],
         reviewChargeCounts: new Map(),
         reviewChargeParents: new Map(),
         step4HasCharges: false,
@@ -82,6 +88,21 @@ describe('the cash cell of a converted pair', () => {
         expect(chip.dataset.rate).toBe('0.855392156862745');
         expect(chip.textContent).toMatch(/@\s*0\.86\b/);
         expect(chip.querySelector('[data-copy-text]')?.getAttribute('data-copy-text')).toBe('0.855392156862745');
+    });
+
+    it('a leg whose amount changed after the parse: the rate follows the amounts in the table, exact', () => {
+        // The USD leg split into a trade of 4.00 and a fee of 0.08: 3.49 / 4.00, not the parse's 3.49 / 4.08.
+        renderPairCells(PAIR_RATES, {0: '-4.00'});
+
+        const [chip] = screen.getAllByTestId('import-tx-pair-rate');
+        expect(chip.dataset.rate).toBe('0.8725');
+        expect(chip.textContent).toMatch(/@\s*0\.87\b/);
+    });
+
+    it("a sign changed by a retype keeps the parse's rate: the rate reads the two amounts without their sign", () => {
+        renderPairCells(PAIR_RATES, {0: '4.08'});
+
+        expect(screen.getAllByTestId('import-tx-pair-rate')[0].dataset.rate).toBe('0.855392156862745');
     });
 
     it('shows no rate for a pair the parse gave none, or gave with other currencies', () => {
