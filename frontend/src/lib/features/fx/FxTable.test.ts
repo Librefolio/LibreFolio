@@ -54,19 +54,23 @@ import {clearCardInversions, setCardInverted} from '$lib/features/fx/fxCardInver
 import type {RangeDelta} from '$lib/utils/rangeChange';
 import FxTable, {type FxRow} from './FxTable.svelte';
 
-/** A row of the pair `base`-`quote`, stored at `rate` on the last day of the range, with its Δs over the range or none. */
-function pair(base: string, quote: string, rate: number, rangeDeltas: {direct: RangeDelta; inverse: RangeDelta} | null = null): FxRow {
-    return {slug: `${base}-${quote}`, base, quote, data: [{date: '2026-10-16', rate, backwardFillInfo: null}], manualOnly: false, providers: [], rangeDeltas};
+/**
+ * A row of the pair `base`-`quote`, stored at `rate` on the last day of the range, with its Δs over the range or none.
+ * `inverseRate` is the backend's `inverse_rate` (one over `rate` at 15 significant digits), which a row shown inverted
+ * reads (DF-8h-7): the fixture writes it, the table never divides.
+ */
+function pair(base: string, quote: string, rate: number, inverseRate: number, rangeDeltas: {direct: RangeDelta; inverse: RangeDelta} | null = null): FxRow {
+    return {slug: `${base}-${quote}`, base, quote, data: [{date: '2026-10-16', rate, inverseRate, backwardFillInfo: null}], manualOnly: false, providers: [], rangeDeltas};
 }
 
 /** IDR→USD as stored: 0.0000604 → 0.0000625 over the range, a rise of 0.0000021; USD→IDR, inverted: 16556 → 16000, a fall of 556. */
-const IDR_USD = pair('IDR', 'USD', 0.0000625, {direct: {abs: 0.0000021, pct: 3.48}, inverse: {abs: -556, pct: -3.36}});
+const IDR_USD = pair('IDR', 'USD', 0.0000625, 16000, {direct: {abs: 0.0000021, pct: 3.48}, inverse: {abs: -556, pct: -3.36}});
 /** LBP→USD as stored, with no Δ. */
-const LBP_USD = pair('LBP', 'USD', 0.0000112);
+const LBP_USD = pair('LBP', 'USD', 0.0000112, 89285.7142857143);
 /** USD→VND as stored: 23095 → 24272, a rise of 1177; VND→USD, inverted: 0.0000433 → 0.0000412, a fall of 0.0000021. */
-const USD_VND = pair('USD', 'VND', 24272, {direct: {abs: 1177, pct: 5.1}, inverse: {abs: -0.0000021, pct: -4.85}});
+const USD_VND = pair('USD', 'VND', 24272, 0.0000411997363216875, {direct: {abs: 1177, pct: 5.1}, inverse: {abs: -0.0000021, pct: -4.85}});
 /** EUR→USD as stored, flat over the range. */
-const EUR_USD = pair('EUR', 'USD', 1.0823, {direct: {abs: 0, pct: 0}, inverse: {abs: 0, pct: 0}});
+const EUR_USD = pair('EUR', 'USD', 1.0823, 0.923958237087684, {direct: {abs: 0, pct: 0}, inverse: {abs: 0, pct: 0}});
 
 /** Mount the table on `rows` and wait for each of them; answer the mount. */
 async function mountTable(rows: FxRow[]): Promise<HTMLElement> {

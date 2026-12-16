@@ -233,11 +233,11 @@ const CHART: LineDataPoint[] = [
 
 /** EUR-GBP as the FX store holds it, straight: a day before the chart, a backward-filled rate, and a point with no rate on 03-05. */
 const EUR_GBP_STORE: readonly FxRatePoint[] = [
-    {date: '2026-02-27', rate: 0.4, backwardFillInfo: null},
-    {date: '2026-03-02', rate: 0.5, backwardFillInfo: null},
-    {date: '2026-03-03', rate: 0.8, backwardFillInfo: {actualRateDate: '2026-03-02', daysBack: 1}},
-    {date: '2026-03-04', rate: 0.625, backwardFillInfo: null},
-    {date: '2026-03-05', rate: null, backwardFillInfo: null},
+    {date: '2026-02-27', rate: 0.4, inverseRate: 2.5, backwardFillInfo: null},
+    {date: '2026-03-02', rate: 0.5, inverseRate: 2, backwardFillInfo: null},
+    {date: '2026-03-03', rate: 0.8, inverseRate: 1.25, backwardFillInfo: {actualRateDate: '2026-03-02', daysBack: 1}},
+    {date: '2026-03-04', rate: 0.625, inverseRate: 1.6, backwardFillInfo: null},
+    {date: '2026-03-05', rate: null, inverseRate: null, backwardFillInfo: null},
 ];
 /** The days of the chart the pair draws on: the store has a usable rate for them, and none on 03-05. */
 const FX_DAYS = ['2026-03-02', '2026-03-03', '2026-03-04'];
@@ -323,14 +323,15 @@ function frozen<T>(value: T): T {
 }
 
 /**
- * What the FX detail page drew for the pair: each store rate shown as `displayFxRate(rate, false)`, on the days of the
- * chart that have one, then turned by the signal's own `_inverted`. Built from the store points alone, not from the module.
+ * What the FX detail page drew for the pair: each store point read in the direction the signal's own `_inverted` asks,
+ * `displayFxRate(point, inverted)` (its rate, or the backend's inverse: DF-8h-7), on the days of the chart that have one.
+ * Built from the store points alone, not from the module.
  */
 function fxPageValues(inverted: boolean): number[] {
-    const rates = new Map(EUR_GBP_STORE.map((point) => [point.date, displayFxRate(point.rate, false)]));
+    const rates = new Map(EUR_GBP_STORE.map((point) => [point.date, displayFxRate(point, inverted)]));
     return CHART.flatMap(({date}) => {
         const rate = rates.get(date);
-        return rate ? [round(inverted ? 1 / rate : rate)] : [];
+        return rate ? [round(rate)] : [];
     });
 }
 
@@ -341,14 +342,14 @@ function fxPageValues(inverted: boolean): number[] {
 describe('detailPageSignalSources.fxPairData: the store’s points of a pair, straight, as chart points (Y-42)', () => {
     it('converts each store point as the chart shows a pair straight: the rate, a gap where no rate is usable, the days a backward-filled rate is stale', () => {
         const points: FxRatePoint[] = [
-            {date: '2026-03-02', rate: 0.5, backwardFillInfo: null},
-            {date: '2026-03-03', rate: 0.8, backwardFillInfo: {actualRateDate: '2026-02-27', daysBack: 3}},
-            {date: '2026-03-04', rate: null, backwardFillInfo: null},
-            {date: '2026-03-05', rate: 0},
+            {date: '2026-03-02', rate: 0.5, inverseRate: 2, backwardFillInfo: null},
+            {date: '2026-03-03', rate: 0.8, inverseRate: 1.25, backwardFillInfo: {actualRateDate: '2026-02-27', daysBack: 3}},
+            {date: '2026-03-04', rate: null, inverseRate: null, backwardFillInfo: null},
+            {date: '2026-03-05', rate: 0, inverseRate: 0},
         ];
         const sources = detailPageSignalSources(pageInput([], {fxPairPoints: () => points}));
 
-        const data = sources.fxPairData('EUR-GBP');
+        const data = sources.fxPairData('EUR-GBP', false);
 
         expect(data, 'not the straight rates, in the module’s own point shape').toEqual([
             {date: '2026-03-02', value: 0.5, missing: false, staleDays: 0},
@@ -359,16 +360,17 @@ describe('detailPageSignalSources.fxPairData: the store’s points of a pair, st
         expect(data, 'not fxPointToLineDataPoint(point, false) of each point').toEqual(points.map((point) => fxPointToLineDataPoint(point, false)));
     });
 
-    it('hands the rates over straight, whatever the pair is shown as: turning them is the signal’s own _inverted, nowhere else', () => {
+    it('hands the pair in the direction asked: its rates straight, the backend’s inverses the other way — nothing divided (DF-8h-7)', () => {
         const sources = detailPageSignalSources(pageInput([fxPairConfig({_inverted: true})]));
 
-        expect(sources.fxPairData('EUR-GBP')?.map((point) => round(point.value))).toEqual(EUR_GBP_STORE.map((point) => round(point.rate ?? 0)));
+        expect(sources.fxPairData('EUR-GBP', false)?.map((point) => round(point.value))).toEqual(EUR_GBP_STORE.map((point) => round(point.rate ?? 0)));
+        expect(sources.fxPairData('EUR-GBP', true)?.map((point) => round(point.value))).toEqual(EUR_GBP_STORE.map((point) => round(point.inverseRate ?? 0)));
     });
 
     it('gives an empty array, not null, for a pair the store holds no points of', () => {
         const sources = detailPageSignalSources(pageInput([]));
 
-        expect(sources.fxPairData('USD-JPY')).toEqual([]);
+        expect(sources.fxPairData('USD-JPY', false)).toEqual([]);
     });
 
     it('asks the store only when asked, and only for the slug asked', () => {
@@ -377,10 +379,10 @@ describe('detailPageSignalSources.fxPairData: the store’s points of a pair, st
         const sources = detailPageSignalSources(pageInput([fxPairConfig(), loadedComparison()], {fxPairPoints}));
         expect(fxPairPoints, 'building the sources already reads the store').not.toHaveBeenCalled();
 
-        expect(sources.fxPairData('EUR-GBP')).toHaveLength(EUR_GBP_STORE.length);
+        expect(sources.fxPairData('EUR-GBP', false)).toHaveLength(EUR_GBP_STORE.length);
         expect(fxPairPoints.mock.calls.map(([pairSlug]) => pairSlug)).toEqual(['EUR-GBP']);
 
-        expect(sources.fxPairData('USD-JPY')).toEqual([]);
+        expect(sources.fxPairData('USD-JPY', false)).toEqual([]);
         expect(fxPairPoints.mock.calls.map(([pairSlug]) => pairSlug)).toEqual(['EUR-GBP', 'USD-JPY']);
     });
 });
@@ -488,7 +490,7 @@ describe('detailPageSignalSources: pure — it reads the configs, the assets and
 
         const sources = detailPageSignalSources({configs, assets, fxPairPoints: () => points, selfAssetId: OWN_ID});
         expect(() => {
-            sources.fxPairData('EUR-GBP');
+            sources.fxPairData('EUR-GBP', false);
             sources.comparisonTarget(PEER_ID);
             sources.comparisonTarget(OWN_ID);
             sources.comparisonTarget(999);
