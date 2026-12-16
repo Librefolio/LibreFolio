@@ -70,6 +70,9 @@ const MARKET_ANALYSIS_FOLLOW_UPS =
 const BROKER_REVIEW_FOLLOW_UPS =
     'Usual follow-ups for this analysis: the detail of one holding; the costs of the period item by item; how this broker compares with the rest of the portfolio; the realized result of the period, holding by holding; what the idle cash could do; the market state of the holdings one by one.';
 
+const POSITION_REVIEW_FOLLOW_UPS =
+    "Usual follow-ups for this analysis: the lots one by one, in the order a sale would take them; the tax side of a sale under the user's regime; the position broker by broker; the holding's market state in detail (with the market data LibreFolio can add); what the holding's profile adds or overlaps with the rest of the portfolio; the income received, item by item.";
+
 const facts = section('Key Facts', 'Cite only the supplied facts your conclusions rely on, briefly, with their units, currencies, signs, dates, periods, scope, coverage, and data-quality limits where they matter. Do not restate or summarize the rest of the Snapshot Data.');
 const evidence = section('Evidence and Interpretation', 'Connect conclusions to supplied evidence. Separate observation, calculation, interpretation, assumption, and uncertainty; never invent missing evidence.');
 const limits = section('Assumptions, Limits, and Questions', 'List material data gaps, assumptions, unresolved user inputs, and interpretation limits. Ask only questions that could change the result.');
@@ -103,20 +106,7 @@ export const AI_EXPORT_RESPONSE_CONTRACTS: Readonly<Record<AiExportAnalysisId, A
     'broker.review': followUps('broker.review', BROKER_REVIEW_FOLLOW_UPS),
     'broker.performance_market_drivers': followUps('broker.performance_market_drivers', PERFORMANCE_MARKET_DRIVER_FOLLOW_UPS),
     'broker.fiscal_lots': followUps('broker.fiscal_lots', FISCAL_LOTS_FOLLOW_UPS),
-    'asset.position_review': contract('asset.position_review', [
-        facts,
-        section(
-            'Cost, Value, and P&L',
-            'Keep quantity, broker distribution, valuation source, current value, cost basis, realized and unrealized P&L, income, combined period fees/taxes, cumulative lot-allocated fees and taxes, and performance distinct.',
-            'Respect supplied zero semantics. Do not interpret excluded Broker-level unallocated costs as zero or as allocated to this Asset.',
-        ),
-        section('Economic Lots and Legal Boundary', 'Use supplied lots only as economic FIFO evidence. Distinguish lot-allocated costs from Broker-level unallocated costs. Do not infer jurisdiction-specific legal tax treatment or a definitive taxable result.'),
-        section('Portfolio Role and Concentration', 'Use the supplied portfolio-role weight basis and broker scope; do not recompute another denominator or infer missing look-through exposure.'),
-        section('Focused Market Context', 'Use supplied trend, momentum, volatility, drawdown, limited history, and recent events without reconstructing a complete Asset Market Analysis.'),
-        drawdownContext,
-        section('Conditional Position Considerations', 'If alternatives are compared, apply the shared Scenario Thesis rule and keep goals, horizon, liquidity, risk tolerance, tax treatment, and execution constraints explicit.'),
-        limits,
-    ]),
+    'asset.position_review': followUps('asset.position_review', POSITION_REVIEW_FOLLOW_UPS),
     'asset.market_analysis': followUps('asset.market_analysis', MARKET_ANALYSIS_FOLLOW_UPS),
     'fx.pair_analysis': followUps('fx.pair_analysis', FX_PAIR_ANALYSIS_FOLLOW_UPS),
     'fx.exposure_impact': followUps('fx.exposure_impact', FX_EXPOSURE_IMPACT_FOLLOW_UPS),
