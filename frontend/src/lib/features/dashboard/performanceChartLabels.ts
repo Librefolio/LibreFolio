@@ -3,9 +3,9 @@
  * bars and of a signed amount, and the rich-text label of an axis row. Pure: the translator, the currency and the container
  * a colour is read in (`scope`) come in as arguments; `PerformanceChart.svelte` keeps the state.
  */
+import {currencyParts} from '$lib/utils/currency/currencyFormat';
 import {CHART_GAIN_LOSS, chartNeutrals, PERFORMANCE_COLORS} from '$lib/theme/chartTheme';
 import {themed} from '$lib/theme/themePair';
-import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {maskable, maskFormattedNumber} from '$lib/utils/privacy/maskable';
 import {truncateName} from '$lib/utils/text';
@@ -31,8 +31,7 @@ export function escapeRichText(value: string): string {
 const LEADING_SIGN = /^[\p{Cf}+\-\u2212]*/u;
 
 export function shortMoney(amount: number, currency: string, showSign = true): string {
-    const info = getCurrencyInfo(currency);
-    const symbol = info.symbol && info.symbol !== currency ? info.symbol : '';
+    const {symbol} = currencyParts(currency);
     const abs = Math.abs(amount);
     // D23: the sign comes from the same call as the digits, so it is the one the browser
     // locale writes (U+2212 in Swedish). `exceptZero` gives no sign to an amount that rounds
