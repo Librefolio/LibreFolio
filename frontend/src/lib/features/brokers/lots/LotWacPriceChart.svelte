@@ -19,6 +19,7 @@
     import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import {safeDecimal} from '$lib/types';
     import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
+    import {attachIncomeMarkers} from './lotIncomeMarkers';
     import {formatAxisNumber as sharedFormatAxisNumber, normalizeZero, resolveBrokerName} from './lotChartShared';
     import {computeLineBucketCounts as computeLineBucketCountsShared, computeVisibleLogicalRange, marketPriceLine, orderDateBounds, padDateBoundsForBubbles, readZoomPercent, resolveQbqScale, scaleUnitPrice as scaleUnitPriceShared, sortDates} from './lotWacPriceChartHelpers';
     import {uiLocale} from '$lib/stores/app/uiLocale';
@@ -34,7 +35,7 @@
     import type {BrokerWACHistoryPoint, CumulativeWACHistoryPoint, DisplayMode, EventMarkerDatum, LotSummarySchema, LotTimelineEventSchema, MarketPriceHistoryPoint, MarketPriceLookupPoint, ValueKey} from './lotWacChartData';
     import {buildLotWacLabels} from './lotWacLabels';
     import {buildLotBubblePoints, buildLotBubbleSeries, buildLotBubbleTooltip, buildRenderableLotBubbles, type LotBubbleView} from './lotWacBubbles';
-    import {attachIncomeMarkers, buildLotWacSeries, collectLegendNames, computeLotWacYBounds, type LotWacSeriesView} from './lotWacSeries';
+    import {buildIncomeMarkerSeries, buildLotWacSeries, collectLegendNames, computeLotWacYBounds, type LotWacSeriesView} from './lotWacSeries';
     import {buildAxisTooltip, buildIncomeEventTooltip, buildMarkerTooltip, type LotWacTooltipView} from './lotWacTooltips';
     import type {LotIncomeEvent} from './lotIncomeMarkers';
 
@@ -216,7 +217,7 @@
         return scaleUnitPriceShared(value, qbqScale);
     }
 
-    const brokerName = (brokerId: number | null): string => resolveBrokerName(brokerId, brokers, {unknown: (id) => `Broker ${id}`});
+    const brokerName = (brokerId: number | null): string => resolveBrokerName(brokerId, brokers);
 
     function syncTheme() {
         isDark = isDarkTheme();
@@ -404,7 +405,7 @@
         const theme = buildTooltipTheme(isDark);
         const gridColors = buildGridColors(isDark);
         const view = seriesView();
-        const series = attachIncomeMarkers(buildLotWacSeries(view), view);
+        const series = attachIncomeMarkers(buildLotWacSeries(view), buildIncomeMarkerSeries(view));
         const rawXBounds = getXAxisBounds();
         const xAxisBounds = padXBoundsForBubbles(rawXBounds);
         // Build the axis policy from the *raw* bounds, so the horizontal bubble padding can't nudge an

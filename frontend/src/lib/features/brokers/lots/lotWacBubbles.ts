@@ -22,7 +22,8 @@ import {lotDisplayState, lotStateColor, lotStateSymbol, type LotDisplayState} fr
 import type {DisplayMode, LotSummarySchema, MarketPriceLookupPoint} from './lotWacChartData';
 import {lotBubbleRadius, lotBubbleSignColor, resolveMarketPriceAtOrBefore} from './lotWacPriceChartHelpers';
 import type {LotWacLabels} from './lotWacLabels';
-import {formatLotDate, formatPercent} from './lotWacTooltips';
+import {formatPercent} from '$lib/utils/core/formatPercent';
+import {formatLotDate} from './lotWacTooltips';
 
 export interface LotBubblePoint {
     lotId: number;
