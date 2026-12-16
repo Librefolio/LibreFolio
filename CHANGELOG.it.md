@@ -152,6 +152,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Pagina della coppia di cambio**: aprire un'altra coppia mostra i suoi provider, lo storico «Tutto» e la vista salvata, e chiude l'editor dei dati, o l'editor dei tassi aperto della coppia precedente.
 - Eliminazione di più coppie di cambio insieme: quando una falliva, l'elenco poteva togliere la coppia sbagliata fino al ricaricamento successivo; ora toglie esattamente quelle eliminate.
 - Il tooltip della conversione FX mostra «—» invece di uno spread dello 0 % quando non c'è un tasso di mercato disponibile.
+- Pagina della coppia di valute: se apri una coppia appena aggiunta prima che arrivino i tassi, ora i confronti compaiono alla fine della prima sincronizzazione, senza «Ricarica».
 
 #### 🧮 Analisi dei lotti
 

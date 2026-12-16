@@ -118,6 +118,8 @@
     let signalDefinitionsReady = false;
     let initialSignalDefinitions: Promise<void> | null = null;
     let completionWhileInitializing = false;
+    /** The first load has read the asset list: a comparison asked from now on knows its asset. */
+    let assetListReady = false;
     let completionSubscriptionKey = '';
     let unsubscribeCreationCompletion = () => {};
 
@@ -517,6 +519,12 @@
             }
             rangeDeltaRefresh++;
             await loadChartData(signals, true);
+            // With no rate when the pair opened, nothing was compared with it: what the first load does after the chart follows
+            // here. Before the asset list is in, the first load still has these steps ahead of it, and takes them itself
+            if (!assetListReady || !pageMounted || !isClientSessionCurrent(sessionGeneration) || data.canonicalSlug !== slug) return;
+            await maybeLoadComparison(signals, true);
+            await loadSignalFxPairs();
+            await rollingReturn.loadCalendarReturn();
         });
     }
 
@@ -543,6 +551,7 @@
             initialLoadVersion = chartLoad.version;
             await Promise.all([ensureCurrenciesLoaded(get(currentLanguage)), initialChartLoad, loadProviders(), loadAssetList()]);
             if (!current()) return;
+            assetListReady = true;
             flagVersion++;
             await maybeLoadComparison();
             await loadSignalFxPairs();

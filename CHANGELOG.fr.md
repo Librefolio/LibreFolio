@@ -152,6 +152,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Page de la paire de change** : ouvrir une autre paire affiche ses propres fournisseurs, l'historique « Tout » et la vue enregistrée, et ferme l'éditeur de données, ou l'éditeur de taux ouvert de la paire précédente.
 - Suppression de plusieurs paires de change à la fois : quand l'une échouait, la liste pouvait retirer la mauvaise paire jusqu'au rechargement suivant ; elle retire maintenant exactement celles qui ont été supprimées.
 - L'infobulle de la conversion FX affiche « — » au lieu d'un écart de 0 % quand aucun taux de marché n'est disponible.
+- Page d'une paire de devises : si vous ouvrez une paire tout juste ajoutée avant l'arrivée de ses taux, les comparaisons apparaissent désormais à la fin de la première synchronisation, sans « Recharger ».
 
 #### 🧮 Analyse des lots
 
