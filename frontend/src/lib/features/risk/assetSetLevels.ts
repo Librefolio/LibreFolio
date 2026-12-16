@@ -23,10 +23,12 @@
  * nullable, never the other way round.
  */
 import {schemas} from '$lib/api';
+import type {CapitalMarketLine} from '$lib/components/charts/scatterChartHelpers';
 import type {DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBanner.svelte';
 import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
 import {riskMetadata, riskOutput, singleValue} from '$lib/features/risk/riskTypes';
 import {utcMs} from '$lib/utils/dateOnly';
+import {publishedLine} from '$lib/features/risk/riskFreeRate';
 import {datePeriod, finiteOrNull as num, readMoveFigures, type MoveColumn, type MoveFigures} from '$lib/features/risk/moveFigures';
 
 /**
@@ -107,6 +109,8 @@ export interface AssetSetPaidRow {
      * comparison's items.
      */
     isReference: boolean;
+    /** The line through this asset's dot, from the risk/return answer. It is drawn only when the asset is the benchmark. */
+    line?: CapitalMarketLine;
     /**
      * The table opens with this row and tints it like the benchmark's dot (the developer's
      * review, 06/10/2026: «anche nel lab il benchmark diventa una riga in cima»). Only the
@@ -129,6 +133,8 @@ export interface AssetSetBenchmarkPoint {
     /** Its own Sharpe and Sortino, charged the same rate and target as the assets' (`null` when not measurable). */
     sharpe: number | null;
     sortino: number | null;
+    /** The line through this dot, from the comparison. */
+    line?: CapitalMarketLine;
 }
 
 /**
@@ -264,6 +270,7 @@ export function buildAssetSetPaidRows(assetIds: readonly number[], names: Readon
         const point = points.get(assetId);
         const stats = kpis.get(assetId);
         const against = versus.get(assetId);
+        const line = publishedLine(point?.capital_market_line_slope, riskReturn);
         return {
             assetId,
             name: label(assetId, names),
@@ -280,6 +287,7 @@ export function buildAssetSetPaidRows(assetIds: readonly number[], names: Readon
             trackingError: num(against?.tracking_error),
             informationRatio: num(against?.information_ratio),
             isReference: assetId === referenceId,
+            ...(line ? {line} : {}),
         };
     });
 }
@@ -294,11 +302,11 @@ export function buildAssetSetPaidRows(assetIds: readonly number[], names: Readon
  * it on by mistake. The only line the lab draws runs through the benchmark, when one
  * is placed (`capitalMarketLineAnchor`; the developer's review, 06/10/2026).
  */
-export function buildAssetSetScatterPoints(rowsIn: readonly AssetSetPaidRow[]): {id: string; name: string; volatility: number; annualReturn: number; role: 'asset'}[] {
-    const points: {id: string; name: string; volatility: number; annualReturn: number; role: 'asset'}[] = [];
+export function buildAssetSetScatterPoints(rowsIn: readonly AssetSetPaidRow[]): (Omit<AssetSetChartPoint, 'role'> & {role: 'asset'})[] {
+    const points: (Omit<AssetSetChartPoint, 'role'> & {role: 'asset'})[] = [];
     for (const row of rowsIn) {
         if (row.volatility === null || row.expectedReturn === null) continue;
-        points.push({id: `asset-${row.assetId}`, name: row.name, volatility: row.volatility, annualReturn: row.expectedReturn, role: 'asset'});
+        points.push({id: `asset-${row.assetId}`, name: row.name, volatility: row.volatility, annualReturn: row.expectedReturn, role: 'asset', ...(row.line ? {line: row.line} : {})});
     }
     return points;
 }
@@ -326,7 +334,8 @@ export function buildAssetSetBenchmarkPoint(comparison: RiskAnalyticResult | nul
     // chart — which is how it once shipped.
     const assetId = output.comparison_asset_id;
     const name = names.get(assetId) ?? resolveName?.(assetId) ?? label(assetId, names);
-    return {assetId, name, volatility, expectedReturn, sharpe: num(output.comparison_sharpe), sortino: num(output.comparison_sortino)};
+    const line = publishedLine(output.capital_market_line_slope, comparison);
+    return {assetId, name, volatility, expectedReturn, sharpe: num(output.comparison_sharpe), sortino: num(output.comparison_sortino), ...(line ? {line} : {})};
 }
 
 /**
@@ -378,6 +387,8 @@ export interface AssetSetChartPoint {
     volatility: number;
     annualReturn: number;
     role: 'asset' | 'benchmark';
+    /** The line through this dot, when its answer publishes one. */
+    line?: CapitalMarketLine;
 }
 
 /**
@@ -399,7 +410,7 @@ export interface AssetSetChartPoint {
 export function buildAssetSetChartPoints(rows: readonly AssetSetPaidRow[], benchmark: AssetSetBenchmarkPoint | null): AssetSetChartPoint[] {
     const points: AssetSetChartPoint[] = buildAssetSetScatterPoints(rows).map((point) => (benchmark !== null && point.id === `asset-${benchmark.assetId}` ? {...point, role: 'benchmark'} : point));
     if (benchmark !== null && !points.some((point) => point.role === 'benchmark')) {
-        points.push({id: 'benchmark', name: benchmark.name, volatility: benchmark.volatility, annualReturn: benchmark.expectedReturn, role: 'benchmark'});
+        points.push({id: 'benchmark', name: benchmark.name, volatility: benchmark.volatility, annualReturn: benchmark.expectedReturn, role: 'benchmark', ...(benchmark.line ? {line: benchmark.line} : {})});
     }
     return points;
 }

@@ -58,7 +58,7 @@ vuelve a **Recompensas aparte** cuando abres otro activo o cambias los brókers.
 - **Doble clic para saltar**: de un marcador del gráfico a los lotes de esa transacción, de una barra de la línea
   temporal a su fila de la tabla, y viceversa.
 - **Importes completos del bróker**: en un bróker que compartes, aquí no se aplica tu parte, a diferencia de las tarjetas
-  KPI y Posiciones.
+  KPI y la vista Cartera.
 
 🔗 **Teoría**: [Motor FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/index.md) ·
 [Análisis de Lotes FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md) ·

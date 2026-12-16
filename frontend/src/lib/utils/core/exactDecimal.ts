@@ -68,6 +68,15 @@ export function compareDecimal(left: string, right: string): -1 | 0 | 1 | null {
     return x === y ? 0 : x < y ? -1 : 1;
 }
 
+/** `left − right`, exact, in wire form; `null` when either is not a plain decimal. */
+export function subtractDecimal(left: string, right: string): string | null {
+    const a = parse(left);
+    const b = parse(right);
+    if (!a || !b) return null;
+    const [x, y, scale] = align(a, b);
+    return render({coefficient: x - y, scale});
+}
+
 export function decimalSign(text: string): -1 | 0 | 1 | null {
     const parsed = parse(text);
     if (!parsed) return null;

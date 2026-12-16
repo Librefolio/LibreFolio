@@ -158,7 +158,7 @@ nunca revela el orden de magnitud. Afecta a:
 - **[Posiciones](../dashboard/positions/index.md)** y
   **[Análisis de lotes FIFO](../dashboard/positions/lots.md)** — todos los importes excepto los
   precios por unidad, en las tablas, el modal de Detalle del lote y los gráficos, y las cantidades que posees
-  (la columna **Cantidad** de Posiciones, las cantidades de los lotes). Un lote parcialmente cerrado muestra su parte abierta, por
+  (la columna **Cantidad** de Cartera, las cantidades de los lotes). Un lote parcialmente cerrado muestra su parte abierta, por
   ejemplo `••• (60%)`.
 - **Transacciones** — el importe en efectivo de cada transacción.
 - **[Asignador PAC](../tools/pac-allocator/result.md)** — todos los importes y

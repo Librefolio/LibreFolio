@@ -752,7 +752,8 @@ describe('buildBaseAnalytics', () => {
         const DRAWDOWN = ['base-historical-asset_set_drawdown', 'asset_set_drawdown', {}];
         /** RN-19: the KPI the «How did each one move?» table reads, on L1°'s calendar — its own instance, as the two VaRs are. */
         const MOVE_KPI = ['base-historical-asset_set_kpi-move', 'asset_set_kpi', {risk_free_annual_rate: 0.02, target_annual_return: 0.02}];
-        const RISK_RETURN = ['base-historical-asset_set_risk_return', 'asset_set_risk_return', {}];
+        // F-6: the risk/return takes the rate for its line, and the rate alone — a target is refused there (422).
+        const RISK_RETURN = ['base-historical-asset_set_risk_return', 'asset_set_risk_return', {risk_free_annual_rate: 0.02}];
         const COMPARISON = ['base-historical-asset_set_comparison', 'asset_set_comparison', {comparison_asset_id: BENCHMARK, risk_free_annual_rate: 0.02, target_annual_return: 0.02}];
 
         /**
@@ -764,7 +765,7 @@ describe('buildBaseAnalytics', () => {
             ['base-historical-asset_set_var', 'asset_set_var', {confidence_level: 0.95, horizon_days: 1}],
             ['base-historical-asset_set_var-monthly', 'asset_set_var', {confidence_level: 0.95, horizon_days: 30}],
             ['base-historical-asset_set_drawdown', 'asset_set_drawdown', {}],
-            ['base-historical-asset_set_risk_return', 'asset_set_risk_return', {}],
+            ['base-historical-asset_set_risk_return', 'asset_set_risk_return', {risk_free_annual_rate: 0.02}],
             ['base-historical-asset_set_comparison', 'asset_set_comparison', {comparison_asset_id: 47, risk_free_annual_rate: 0.02, target_annual_return: 0.02}],
         ];
 

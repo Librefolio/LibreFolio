@@ -326,6 +326,67 @@ describe('ExposureTreemap — type and broker tiles show their holding group’s
     });
 });
 
+describe('ExposureTreemap — a group tile’s value and NAV weight are its holding group’s (F-5)', () => {
+    const EM_DASH = '\u2014';
+    const BROKER_ID = 31;
+    const holding = (assetId: number, assetType: string, value: string, weight: string) => ({
+        asset_id: assetId,
+        asset_name: `Weight Probe ${assetId}`,
+        asset_type: assetType,
+        broker_id: BROKER_ID,
+        broker_name: 'Weight Probe Broker',
+        current_value: value,
+        nav_weight_percent: weight,
+        gain_loss: null,
+        gain_loss_percent: null,
+    });
+    const HOLDINGS = [holding(1, 'STOCK', '1000', '33.33'), holding(2, 'STOCK', '1000', '33.33'), holding(3, 'BOND', '1000', '33.33')];
+    const group = (assetType: string | null, value: string, weight: string | null) => ({broker_id: BROKER_ID, asset_type: assetType, current_value: {code: 'EUR', amount: value}, nav_weight_percent: weight, gain_loss: null, gain_loss_percent: null});
+
+    /** The values of the rows before the divider, in order: the header's rows end with «Value» and «NAV weight». */
+    function headValues(formatter: Formatter, tile: TreeNode): string[] {
+        const rows = [...(parse(formatter({name: tile.name, data: tile})).firstElementChild?.children ?? [])];
+        const divider = rows.findIndex((row) => row.tagName === 'HR');
+        return rows.slice(0, divider).flatMap((row) => (row.querySelector('b') ? [(row.querySelector('b')!.textContent ?? '').trim()] : []));
+    }
+
+    async function draw(holdingGroups: ReturnType<typeof group>[]) {
+        render(ExposureTreemap, {props: {holdings: HOLDINGS, holdingGroups, displayCurrency: 'EUR'}});
+        await waitFor(() => expect(lastDraw()).not.toBeNull(), {timeout: 5_000});
+        const {formatter, tree} = lastDraw()!;
+        const broker = tree[0];
+        const typeOf = (assetId: number) => broker.children!.find((node) => node.children?.some((asset) => asset._meta?.assetId === assetId))!;
+        return {formatter, broker, stocks: typeOf(1), bonds: typeOf(3)};
+    }
+
+    const money = (amount: number) => formatCurrencyAmountPlain(amount, 'EUR');
+    const weight = (percent: number) => formatPercent(percent, {digits: 1, signed: false});
+
+    it('writes the figures of the group, which no sum of the tiles gives', async () => {
+        const {formatter, broker, stocks} = await draw([group(null, '2999.5', '99.95'), group('STOCK', '1999.5', '66.65'), group('BOND', '1000', '33.33')]);
+
+        expect(headValues(formatter, broker).slice(-2), 'broker tile').toEqual([money(2999.5), weight(99.95)]);
+        expect(headValues(formatter, stocks).slice(-2), 'stock tile').toEqual([money(1999.5), weight(66.65)]);
+    });
+
+    it('says «—» for the value of a group not sent, and gives no weight: never a sum', async () => {
+        const {formatter, broker, stocks, bonds} = await draw([group('BOND', '1000', '33.33')]);
+
+        // Barrier: the bond tile of the same draw writes its group's figures
+        expect(headValues(formatter, bonds).slice(-2)).toEqual([money(1000), weight(33.33)]);
+        for (const tile of [broker, stocks]) {
+            expect(headValues(formatter, tile).at(-1), `${tile._meta?.level} tile`).toBe(EM_DASH);
+            expect(headValues(formatter, tile)).not.toContain(money(2000));
+        }
+    });
+
+    it('gives no weight row for a group the backend sent without one', async () => {
+        const {formatter, stocks} = await draw([group('STOCK', '2000', null)]);
+
+        expect(headValues(formatter, stocks).at(-1)).toBe(money(2000));
+    });
+});
+
 describe('ExposureTreemap — «Globale» (project 74): no broker level', () => {
     it('the tree starts at the asset types, and a type tile carries the group of every broker', async () => {
         const holdings = [

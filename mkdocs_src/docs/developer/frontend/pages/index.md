@@ -154,11 +154,12 @@ The labs: [Designer Lab](../designer-lab/index.md), [Buttons](../components/core
       time the Period view is shown; a cached copy shows at once and is refreshed when stale; a
       failed request is asked again at most three times, 2, 4 and 8 s later
       ([Lazy sections after a failure](../state/domain-state/lazy-retry.md#lazy-report-retry))
-    - `ExposureTreemap`'s type and broker tooltips take their G/L and G/L % from `summary.holding_groups`, passed by
-      `PositionsPanel` as `holdingGroups` (only holdings with a known value and G/L count): the group of the same
-      `(broker_id, asset_type)`, `asset_type` null for the whole broker
-    - a group not sent, or sent without `gain_loss`, reads **Unrealized P&L** `—`; tile areas and NAV weights still
-      add up the holdings' own `current_value` and `nav_weight_percent`
+    - `ExposureTreemap`'s type and broker tooltips take their value, NAV weight, G/L and G/L % from
+      `summary.holding_groups`, passed by `PositionsPanel` as `holdingGroups`: the group of the same
+      `(broker_id, asset_type)`, `asset_type` null for the whole broker (G/L counts only holdings with a known value
+      and G/L)
+    - a group not sent reads **Value** `—` and **Unrealized P&L** `—`, and has no NAV weight row; the tiles' areas are
+      ECharts' sum of their leaves
     - `PerformanceChart` computes no return: it shows the backend's fractions of `|start_value|`, rounded to 4
       decimals and ×100 for display only. `period_pnl_percent` sits beside `period_pnl` (the bar label and the
       tooltip's **Period P&L** row); `period_unrealized_delta_percent`, `period_realized_gain_loss_percent`,

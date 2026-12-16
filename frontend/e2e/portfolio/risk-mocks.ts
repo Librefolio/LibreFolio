@@ -317,6 +317,8 @@ function metadata(request: RiskRequest, analytic: RiskAnalyticRequest) {
         scope_reference: request.scope.kind === 'portfolio' ? (brokerIds ? `portfolio:${brokerIds.join(',')}` : 'portfolio:all') : request.scope.kind,
         ...(brokerIds ? {broker_ids: brokerIds} : {}),
         ...(request.scope.kind === 'portfolio' ? {composition_as_of: request.date_range.end ?? request.date_range.start} : {}),
+        // The rate a request states, echoed as the engine echoes it: the line of the risk/return chart starts there.
+        ...(typeof analytic.parameters?.risk_free_annual_rate === 'number' ? {risk_free: {annual_rate: analytic.parameters.risk_free_annual_rate, source: 'analytic_param', currency: request.target_currency}} : {}),
         method: analytic.analytic_code,
         params: analytic.parameters ?? {},
         mode: request.mode,
@@ -355,26 +357,27 @@ function matrixAssetIds(request: RiskRequest): number[] {
 }
 
 /**
- * The `excluded_weight` of the two current-composition outputs, only when a test
- * asked for one (`excludedWeight`).
+ * How the stub's 0.05 residual splits, on both current-composition outputs, so the two cannot disagree.
  *
- * Spread into each output: with the option absent it is an empty object, so no key
- * is added — not even a 0 — and the payload every other test reads is unchanged
- * down to the byte. One helper for both branches, so they cannot disagree.
+ * `held_cash_weight` is what the backend publishes as `cash_weight − excluded_weight`, so it follows the share a test
+ * asked for. `excluded_weight` itself is added only then (`excludedWeight`): with the option absent the key is not
+ * there, not even as a 0, and the generated schema's default is what fills it in the app.
  */
-function excludedWeightField(options: RiskMockOptions): {excluded_weight?: number} {
-    return options.excludedWeight === undefined ? {} : {excluded_weight: options.excludedWeight};
+function residualFields(options: RiskMockOptions): {excluded_weight?: number; held_cash_weight: number} {
+    if (options.excludedWeight === undefined) return {held_cash_weight: 0.05};
+    return {excluded_weight: options.excludedWeight, held_cash_weight: 0.05 - options.excludedWeight};
 }
 
 /**
  * The concentration pair of the `risk_contribution` output, only when a test asked for
- * it (`concentration`). Spread like `excludedWeightField`: with the option absent no
+ * it (`concentration`). Spread like `residualFields`: with the option absent no
  * key is added, so the payload every other test reads is unchanged.
  */
-function concentrationFields(options: RiskMockOptions): {effective_number_of_assets?: number; diversification_ratio?: number} {
+function concentrationFields(options: RiskMockOptions): {effective_number_of_assets?: number; diversification_ratio?: number; volatility_reduction?: number; diversification_ceiling?: number} {
     // 1.87, what the backend gives these two items since RN-15: the weights 0.6 and 0.35 re-taken over their own sum,
     // cash out — 1 / (0.632² + 0.368²). It can no longer exceed the two positions, as the old 2.07 did.
-    return options.concentration ? {effective_number_of_assets: 1.87, diversification_ratio: 1.15} : {};
+    // The backend's reading of 1.15 on two positions: 1 − 1/1.15, and √2.
+    return options.concentration ? {effective_number_of_assets: 1.87, diversification_ratio: 1.15, volatility_reduction: 0.1304, diversification_ceiling: 1.4142} : {};
 }
 
 /** One `comparison` item as Risk's k6 sends it: a holding's beta and correlation, each optional, as the contract declares them. */
@@ -394,7 +397,7 @@ const STUB_HOLDING_RELATIVES: readonly StubComparisonItem[] = [{asset_id: 1, bet
 
 /**
  * The `items` of the `comparison` output, only when a test asked for them (`holdingRelatives`). Spread like
- * `excludedWeightField`: with the option absent no key is added. The benchmark is never one of its own
+ * `residualFields`: with the option absent no key is added. The benchmark is never one of its own
  * items, so a held one is left off whatever the list holds.
  */
 function holdingRelativesField(comparisonAssetId: number, options: RiskMockOptions): {items?: StubComparisonItem[]} {
@@ -510,11 +513,11 @@ export function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, o
                     kind: 'contribution',
                     portfolio_volatility: 0.13,
                     cash_weight: 0.05,
-                    ...excludedWeightField(options),
+                    ...residualFields(options),
                     ...concentrationFields(options),
                     items: [
-                        {asset_id: 1, weight: 0.6, percentage_contribution: 0.65},
-                        {asset_id: 2, weight: 0.35, percentage_contribution: 0.35},
+                        {asset_id: 1, weight: 0.6, percentage_contribution: 0.65, divergence: 0.05},
+                        {asset_id: 2, weight: 0.35, percentage_contribution: 0.35, divergence: 0},
                     ],
                 },
             };
@@ -529,8 +532,10 @@ export function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, o
                         kind: 'risk_return',
                         portfolio_volatility: 0.139,
                         portfolio_expected_annual_return: 0.128,
+                        capital_market_line_slope: 0.92,
                         cash_weight: 0,
-                        items: [{asset_id: request.scope.asset_id, weight: 1, volatility: 0.139, expected_annual_return: 0.128}],
+                        held_cash_weight: 0,
+                        items: [{asset_id: request.scope.asset_id, weight: 1, volatility: 0.139, expected_annual_return: 0.128, capital_market_line_slope: 0.92}],
                     },
                 };
             }
@@ -570,7 +575,7 @@ export function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, o
             // `context.cash_weight`, so a fixture where they disagreed would model
             // a payload the backend cannot emit — and would teach L2 and L3 to
             // report two different portfolios under one date. The same holds for
-            // `context.excluded_weight`, which is why `excludedWeightField` feeds
+            // `context.excluded_weight`, which is why `residualFields` feeds
             // both branches.
             //
             // The *volatility* of the whole is another matter and is intentionally
@@ -588,11 +593,12 @@ export function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, o
                     kind: 'risk_return',
                     portfolio_volatility: 0.118,
                     portfolio_expected_annual_return: 0.071,
+                    capital_market_line_slope: 0.6,
                     cash_weight: 0.05,
-                    ...excludedWeightField(options),
+                    ...residualFields(options),
                     items: [
-                        {asset_id: 1, weight: 0.6, volatility: 0.152, expected_annual_return: 0.094},
-                        {asset_id: 2, weight: 0.35, volatility: 0.087, expected_annual_return: 0.041},
+                        {asset_id: 1, weight: 0.6, volatility: 0.152, expected_annual_return: 0.094, capital_market_line_slope: 0.62},
+                        {asset_id: 2, weight: 0.35, volatility: 0.087, expected_annual_return: 0.041, capital_market_line_slope: 0.47},
                     ],
                 },
             };
@@ -786,6 +792,7 @@ export function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, o
                                         {asset_id: 1, reason: 'starts_after_window_start', weight: 0.6},
                                         {asset_id: 2, reason: 'no_prices_in_window', weight: 0.35},
                                     ],
+                                    excluded_weight_total: 0.95,
                                     suggested_range: {start: lateListing, end: askedRange.end},
                                     suggested_range_recovers: [1],
                                 },
@@ -955,6 +962,7 @@ export function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, o
                         bucket_id: bucketId,
                         shock: bucketShocks[bucketId],
                         contribution_return: bucketId === appliedBucketId ? shock : 0,
+                        weight: bucketId === appliedBucketId ? 1 : 0,
                     })),
                 },
             };

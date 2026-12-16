@@ -7,7 +7,7 @@ panel's zoom.
 Each component keeps its state, its ECharts instances and its axis; data, series and tooltips sit in modules beside it
 (`lotWac*.ts`, `lotGantt*.ts`, `lotComparison*.ts`). What the three do the same way (the line shape the user chose, the time axis' plan) is in
 `lotChartResolution.ts`, and the debounce after a zoom is `components/charts/resolutionSyncTimer.ts`; a price per unit is written on the asset's quote scale
-through `resolveQbqScale` and `scaleUnitPrice` (`lotWacPriceChartHelpers.ts`).
+through `quoteBaseScale` (`lib/utils/core/quoteBaseScale.ts`) and `scaleUnitPrice` (`lotWacPriceChartHelpers.ts`).
 The income markers (the «|» on the day a distribution was paid, its tooltip and its event type) are in `lotIncomeMarkers.ts`:
 the WAC chart and the comparison chart read alike (one colour per type, the growth chart's `INCOME_EVENT_COLORS`; the date with its year;
 the amount with its sign) and each decides only where its markers sit. A lot's name, «Lot 15/03/24» or «Short 15/03/24», is one
@@ -98,8 +98,8 @@ hover.
 - `showMarkerTooltip()` dispatches `showTip` on the `__event-markers` series, whose `tooltip.show` is `true`.
 - The chart's formatter tells that series from `__segments` by `params.seriesName`, and `activeTooltipSeries` tells
   `reassertActiveTooltip()` which of the two to re-show.
-- A marker inferred from the segments (a response with no `lot_events`) names the segment's broker, or the two ends of
-  a transit (`inferredMarkerEvent()`).
+- The markers come from the response's `lot_events` only (`buildExplicitEventMarkers()`): kind, ratio and quantities
+  are the backend's, and nothing is deduced from the segments.
 
 **Clicks.** As on a bar: a click selects the marker's lot (`toggleLotSelection`), a double-click goes through
 `onRowDoubleClick`.

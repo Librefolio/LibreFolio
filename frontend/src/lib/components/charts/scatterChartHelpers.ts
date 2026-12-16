@@ -38,6 +38,16 @@ import {chartNeutrals, RISK_RETURN_COLORS} from '$lib/theme/chartTheme';
 /** What a point stands for. Drives symbol and colour, never position. */
 export type RiskReturnRole = 'portfolio' | 'benchmark' | 'asset';
 
+/**
+ * The Capital Market Line through one dot, as the answer that placed the dot states it: the rate it was charged and the
+ * slope it published. Read, never worked out here (`financial_math` on the backend).
+ */
+export interface CapitalMarketLine {
+    /** Where the line crosses the return axis, as a fraction. */
+    riskFreeRate: number;
+    slope: number;
+}
+
 export interface RiskReturnPoint {
     /** Stable identity, for tooltips and for the caller's own lookups. */
     id: string;
@@ -54,6 +64,8 @@ export interface RiskReturnPoint {
      */
     weight?: number;
     role: RiskReturnRole;
+    /** The line through this dot, when its answer publishes one: only such a dot can anchor it. */
+    line?: CapitalMarketLine;
     /**
      * One more line for the tooltip, already translated by the caller — what the
      * dot weighs, or that it is the benchmark. Absent → the tooltip says only the
@@ -64,13 +76,6 @@ export interface RiskReturnPoint {
 
 export interface ScatterOptionInput {
     points: readonly RiskReturnPoint[];
-    /**
-     * Intercept of the Capital Market Line, as a fraction. The line is drawn
-     * from `(0, riskFreeRate)` through the benchmark, or through the portfolio
-     * when there is no benchmark (`capitalMarketLineAnchor`), so "above the line"
-     * reads as "better paid for the risk taken" than the dot it runs through.
-     */
-    riskFreeRate?: number;
     /** `isDarkTheme()`, resolved by the caller. */
     dark?: boolean;
     /** Axis titles and the CML name. Supplied already translated. */
@@ -149,7 +154,8 @@ export function symbolSizeForWeight(weight: number | undefined): number {
  * here, so a dot above the line is better paid for its risk than the market
  * (developer's review of 05/10/2026). The reader's own portfolio is the fallback,
  * when no benchmark is placed; the line through it says "better paid than my
- * portfolio as a whole" instead.
+ * portfolio as a whole" instead. "Better paid" than the dot it runs through is what
+ * "above the line" then reads as.
  *
  * The benchmark anchors it on any plot, a set of assets included (developer's review
  * of 06/10/2026, on Asset Global's lab: «non compare la retta tra 0 e benchmark»):
@@ -157,31 +163,35 @@ export function symbolSizeForWeight(weight: number | undefined): number {
  * a set of assets has no whole to run a line through — so the lab draws a line only
  * when a benchmark is placed.
  *
- * Only a strictly positive volatility can anchor it: at zero the slope is undefined,
- * and inventing a vertical line there would assert something the data does not say.
+ * Only a dot that carries a line can anchor it (`RiskReturnPoint.line`). At zero
+ * volatility the backend publishes no slope, and inventing a vertical line there would
+ * assert something the data does not say.
  */
 export function capitalMarketLineAnchor(points: readonly RiskReturnPoint[]): 'benchmark' | 'portfolio' | null {
-    const placeable = points.filter(isPlaceable);
-    if (placeable.some((point) => point.role === 'benchmark' && point.volatility > 0)) return 'benchmark';
-    const portfolio = placeable.find((point) => point.role === 'portfolio');
-    return portfolio && portfolio.volatility > 0 ? 'portfolio' : null;
+    const anchors = points.filter(canAnchor);
+    if (anchors.some((point) => point.role === 'benchmark')) return 'benchmark';
+    return anchors.some((point) => point.role === 'portfolio') ? 'portfolio' : null;
+}
+
+function canAnchor(point: RiskReturnPoint): point is RiskReturnPoint & {line: CapitalMarketLine} {
+    return isPlaceable(point) && point.volatility > 0 && point.line !== undefined;
 }
 
 /**
  * The two endpoints of the Capital Market Line, or `null` when it cannot be drawn.
  *
- * It runs through the dot `capitalMarketLineAnchor` picks, and is extended to the
- * widest volatility on the plot so it spans the chart rather than stopping there.
+ * It is the line of the dot `capitalMarketLineAnchor` picks — that dot's rate and slope, from the
+ * same answer — and is extended to the widest volatility on the plot so it spans the chart rather
+ * than stopping there.
  */
-export function capitalMarketLine(points: readonly RiskReturnPoint[], riskFreeRate: number): [[number, number], [number, number]] | null {
+export function capitalMarketLine(points: readonly RiskReturnPoint[]): [[number, number], [number, number]] | null {
     const placeable = points.filter(isPlaceable);
     const role = capitalMarketLineAnchor(placeable);
-    const anchor = role === null ? undefined : placeable.find((point) => point.role === role && point.volatility > 0);
+    const anchor = placeable.filter(canAnchor).find((point) => point.role === role);
     if (!anchor) return null;
 
-    const slope = (anchor.annualReturn - riskFreeRate) / anchor.volatility;
-    const maxVolatility = Math.max(...placeable.map((point) => point.volatility));
-    const end = maxVolatility > anchor.volatility ? maxVolatility : anchor.volatility;
+    const {riskFreeRate, slope} = anchor.line;
+    const end = Math.max(anchor.volatility, ...placeable.map((point) => point.volatility));
 
     return [
         [0, riskFreeRate],
@@ -220,7 +230,7 @@ export interface ScatterOptionResult {
 }
 
 export function buildScatterOption(input: ScatterOptionInput): ScatterOptionResult {
-    const {points, riskFreeRate = 0, dark = false, labels, selectedId = null} = input;
+    const {points, dark = false, labels, selectedId = null} = input;
 
     const placeable = points.filter(isPlaceable);
     const droppedCount = points.length - placeable.length;
@@ -254,7 +264,7 @@ export function buildScatterOption(input: ScatterOptionInput): ScatterOptionResu
     const axisColor = riskReturn.axis;
     const textColor = riskReturn.axisText;
 
-    const line = capitalMarketLine(placeable, riskFreeRate);
+    const line = capitalMarketLine(placeable);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const series: Record<string, any>[] = [];

@@ -7,7 +7,7 @@ import {CHART_GAIN_LOSS, chartNeutrals, PERFORMANCE_COLORS} from '$lib/theme/cha
 import {themed} from '$lib/theme/themePair';
 import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
 import {uiLocale} from '$lib/stores/app/uiLocale';
-import {maskable, maskFormattedNumber} from '$lib/utils/privacy/maskable';
+import {maskable} from '$lib/utils/privacy/maskable';
 import {truncateName} from '$lib/utils/text';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {translateOr, type Translate} from '$lib/utils/core/translateOr';
@@ -47,27 +47,19 @@ export function shortMoney(amount: number, currency: string, showSign = true): s
     return symbol ? `${sign}${symbol}${maskable(compact)}` : `${sign}${maskable(compact)} ${currency}`;
 }
 
-export function axisTickAmount(amount: number): string {
-    // D18: exact digits, so two ticks never share a label (`1.5K`, `12.5K`) and a whole
-    // amount has none (`2K`). D23: the signed amount goes in, so the minus is the locale's;
-    // a negative zero prints `0`. D8: the sign stays outside the mask, the compact suffix
-    // inside it, zero included (D12).
-    return maskFormattedNumber(new Intl.NumberFormat(uiLocale(), {notation: 'compact', maximumSignificantDigits: 15}).format(amount === 0 ? 0 : amount));
+function formatSignedPercent(fraction: number): string {
+    return formatPercent(fraction, {scale: 100, digits: 1});
 }
 
-function formatSignedPercent(value: number): string {
-    return formatPercent(value, {digits: 1});
-}
-
-/** A return beside an amount, from the backend's fraction (P4): ×100 for display only; null shows none. */
+/** A return beside an amount, from the backend's fraction (P4), written as a percentage; null shows none. */
 export function returnSuffix(fraction: number | null): string {
     if (fraction == null || !Number.isFinite(fraction)) return '';
-    return ` <span style="font-size:10px;opacity:0.75">(${escapeHtml(formatSignedPercent(fraction * 100))})</span>`;
+    return ` <span style="font-size:10px;opacity:0.75">(${escapeHtml(formatSignedPercent(fraction))})</span>`;
 }
 
 export function returnPlainSuffix(fraction: number | null): string {
     if (fraction == null || !Number.isFinite(fraction)) return '';
-    return ` (${formatSignedPercent(fraction * 100)})`;
+    return ` (${formatSignedPercent(fraction)})`;
 }
 
 function estimatedCanvasTextWidth(text: string, fontSize: number): number {
@@ -133,7 +125,7 @@ export function categoryLabel(t: Translate, category: string): string {
 
 /** Backend sends fixed English description strings for "other effect" rows
  *  (never localized) — translate the known ones instead of leaking raw English
- *  into other languages. Same mapping as OtherPeriodEffectsTable.svelte. */
+ *  into other languages. Shared with OtherPeriodEffectsTable.svelte. */
 export function otherEffectDescriptionLabel(t: Translate, description: string, code: string | null): string {
     // The exchange result on foreign cash is told by its code, never by its text (F-AI b).
     if (code === 'fx_on_cash') return translateOr(t, 'dashboard.fxOnCash', description);

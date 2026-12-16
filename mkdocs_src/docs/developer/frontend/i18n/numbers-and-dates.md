@@ -123,7 +123,8 @@ The helpers built on the formatters take a `locale` parameter that defaults to `
 
 | Domain | Folder | Helpers |
 |---|---|---|
-| Lots | `lib/features/brokers/lots/` | `formatLotQuantity`, `formatLotQuantityMasked`, `formatLotQuantityCell`, `formatQuantity` (Gantt), `formatAxisPercent`, `formatAxisCurrency`, `formatAxisAmount`, `formatAxisNumber` |
+| Lots | `lib/features/brokers/lots/` | `formatLotQuantity`, `formatLotQuantityMasked`, `formatLotQuantityCell`, `formatQuantity` (Gantt), `formatAxisPercent`, `formatAxisCurrency` |
+| Value axes of the charts | `lib/components/charts/valueAxisTicks.ts` | `formatAxisNumber` (a public figure), `formatPriceAxisTick` (a price or a rate), `formatAxisAmount` (an amount, masked) |
 | Risk | `lib/features/risk/` | `formatCurrencyAmount`, `dayFormatter` |
 | PAC planner | `lib/features/tools/pac-allocator/planner/format.ts` | `formatPlannerDate`, `formatPlannerTimestamp`, `formatCopyStamp` |
 | File sizes | `lib/utils/files/upload.ts` | `formatBytes` |

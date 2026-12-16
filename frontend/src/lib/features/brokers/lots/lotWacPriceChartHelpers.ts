@@ -16,9 +16,10 @@
  * @module brokers/lots/lotWacPriceChartHelpers
  */
 
+import type {ZoomPercent} from '$lib/components/charts/chartCoreHelpers';
 import {isoToUtcMs, utcMsToIso} from '$lib/utils/dateOnly';
 import {safeDecimal} from '$lib/types';
-import {mapDateToBucket} from '$lib/components/charts/timeSeriesAggregation';
+import {countDateBuckets} from '$lib/components/charts/timeSeriesAggregation';
 import {themed} from '$lib/theme/themePair';
 import {CHART_GAIN_LOSS, LOT_WAC_COLORS} from '$lib/theme/chartTheme';
 import type {ScopeBoundary} from './lotChartShared';
@@ -38,12 +39,6 @@ export interface DateBounds {
     max: string;
 }
 
-/** A dataZoom window expressed as start/end percentages of the axis. */
-export interface ZoomPercent {
-    start: number;
-    end: number;
-}
-
 // ---------------------------------------------------------------------------
 // Dates
 // ---------------------------------------------------------------------------
@@ -56,15 +51,6 @@ export function sortDates(a: string, b: string): number {
 // ---------------------------------------------------------------------------
 // Price / series arithmetic
 // ---------------------------------------------------------------------------
-
-/**
- * The positive scale factor a bond's `quote_base_quantity` implies (1 for
- * stocks, e.g. 100 for a bond priced per 100 nominal). A non-positive or
- * missing input degrades to 1 so the caller can always multiply safely.
- */
-export function resolveQbqScale(quoteBaseQuantity: number | null | undefined): number {
-    return quoteBaseQuantity != null && quoteBaseQuantity > 0 ? quoteBaseQuantity : 1;
-}
 
 /**
  * Rescale a per-single-unit price (WAC / opening_unit_price = cost ÷ raw
@@ -135,20 +121,6 @@ export function orderDateBounds(min: string | null | undefined, max: string | nu
 }
 
 /**
- * Read a raw dataZoom `{start, end}` (whatever ECharts stored) into a clean
- * percentage window: a non-number start defaults to 0, a non-number end to 100,
- * and both are clamped into `[0, 100]`.
- */
-export function readZoomPercent(zoom: {start?: unknown; end?: unknown} | null | undefined): ZoomPercent {
-    const start = typeof zoom?.start === 'number' ? zoom.start : 0;
-    const end = typeof zoom?.end === 'number' ? zoom.end : 100;
-    return {
-        start: Math.min(100, Math.max(0, start)),
-        end: Math.min(100, Math.max(0, end)),
-    };
-}
-
-/**
  * Project a zoom percentage window onto an axis logical range to get the range
  * actually visible. A degenerate axis (unparseable or non-increasing bounds)
  * returns the axis range unchanged; otherwise start/end are ordered and mapped
@@ -175,18 +147,7 @@ export function computeVisibleLogicalRange(axisRange: LogicalRange, zoom: ZoomPe
  * are the number of distinct bucket ends. Drives the resolution cascade.
  */
 export function computeLineBucketCounts(dates: ReadonlyArray<string>, range: LogicalRange): {dailyCount: number; weeklyCount: number; monthlyCount: number} {
-    let dailyCount = 0;
-    const weekly = new Set<string>();
-    const monthly = new Set<string>();
-
-    for (const date of dates) {
-        if (date < range.startDate || date > range.endDate) continue;
-        dailyCount += 1;
-        weekly.add(mapDateToBucket(date, 'weekly').bucketEnd);
-        monthly.add(mapDateToBucket(date, 'monthly').bucketEnd);
-    }
-
-    return {dailyCount, weeklyCount: weekly.size, monthlyCount: monthly.size};
+    return countDateBuckets(dates, range);
 }
 
 // ---------------------------------------------------------------------------

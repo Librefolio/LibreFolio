@@ -156,7 +156,7 @@ function incomeMarkerYValue(event: LotIncomeEvent, priceLookupPoints: MarketPric
 /** Income markers as short vertical "|" glyphs (rect 2×16px) sitting at the price line on the
  * distribution date. Only meaningful on the price axis, so
  * rendered in ABS mode; returns undefined otherwise or when there are no income events. */
-function buildIncomeMarkerSeries(view: LotWacSeriesView): echarts.SeriesOption | undefined {
+export function buildIncomeMarkerSeries(view: LotWacSeriesView): echarts.SeriesOption | undefined {
     const {displayMode, labels, isDark, incomeMarkerEvents, priceLookupPoints, openingUnitPriceByLot, incomeTooltip} = view;
     if (displayMode !== 'absolute' || incomeMarkerEvents.length === 0) return undefined;
     const data: IncomeMarkerDatum[] = [];
@@ -170,12 +170,6 @@ function buildIncomeMarkerSeries(view: LotWacSeriesView): echarts.SeriesOption |
 
 /** Append the income "|" markers so vertical distribution glyphs appear on the income dates
  * (plan v3 §11). No-op when there are no income events / not in ABS mode. */
-export function attachIncomeMarkers(series: echarts.SeriesOption[], view: LotWacSeriesView): echarts.SeriesOption[] {
-    const markerSeries = buildIncomeMarkerSeries(view);
-    if (!markerSeries) return series;
-    return [...series, markerSeries];
-}
-
 export function buildLotWacSeries(view: LotWacSeriesView): echarts.SeriesOption[] {
     const {displayMode, data: groupedChartData, labels, isDark, neutrals, brokers, resolution: currentResolution, markerTooltip} = view;
     const valueKey: ValueKey = displayMode === 'absolute' ? 'absolute' : 'percent';
