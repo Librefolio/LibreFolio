@@ -1,65 +1,23 @@
 ---
 name: caveman-commit
 description: >
-  Ultra-compressed commit message generator. Cuts noise from commit messages while preserving
-  intent and reasoning. Conventional Commits format. Subject ≤50 chars, body only when "why"
-  isn't obvious. Use when user says "write a commit", "commit message", "generate commit",
-  "/commit", or invokes /caveman-commit. Auto-triggers when staging changes.
+  Commit message writer for LibreFolio. Use when the user says "write a commit", "commit message", "generate commit",
+  "/commit", or invokes /caveman-commit, and whenever you write a commit message. In LibreFolio it points to the one
+  source of the format, `.github/git-commit-instructions.md`.
 ---
 
-Write commit messages terse and exact. Conventional Commits format. No fluff. Why over what.
+# Commit messages in LibreFolio
 
-## Rules
+The one source of the format is **`.github/git-commit-instructions.md`** (developer decision, 16/12/2026). Read it and
+follow it; this skill holds no rule of its own, so the two can never disagree.
 
-**Subject line:**
-- `<type>(<scope>): <imperative summary>` — `<scope>` optional
-- Types: `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `chore`, `build`, `ci`, `style`, `revert`
-- Imperative mood: "add", "fix", "remove" — not "added", "adds", "adding"
-- ≤50 chars when possible, hard cap 72
-- No trailing period
-- Match project convention for capitalization after the colon
+In short, and only as a reminder of that file:
 
-**Body (only if needed):**
-- Skip entirely when subject is self-explanatory
-- Add body only for: non-obvious *why*, breaking changes, migration notes, linked issues
-- Wrap at 72 chars
-- Bullets `-` not `*`
-- Reference issues/PRs at end: `Closes #42`, `Refs #17`
+- Conventional Commits, in English, plain words (no caveman compression in a commit);
+- `<type>(<scope>)!: <subject>`, the first line at most 72 characters, imperative, lowercase, no period;
+- types `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `perf`; `!` plus a `BREAKING CHANGE:` body for a breaking
+  change;
+- a body only when the *why* is not obvious;
+- the session's `Co-Authored-By` trailer stays.
 
-**What NEVER goes in:**
-- "This commit does X", "I", "we", "now", "currently" — the diff says what
-- "As requested by..." — use Co-authored-by trailer
-- "Generated with Claude Code" or any AI attribution
-- Emoji (unless project convention requires)
-- Restating the file name when scope already says it
-
-## Examples
-
-Diff: new endpoint for user profile with body explaining the why
-- ❌ "feat: add a new endpoint to get user profile information from the database"
-- ✅
-  ```
-  feat(api): add GET /users/:id/profile
-
-  Mobile client needs profile data without the full user payload
-  to reduce LTE bandwidth on cold-launch screens.
-
-  Closes #128
-  ```
-
-Diff: breaking API change
-- ✅
-  ```
-  feat(api)!: rename /v1/orders to /v1/checkout
-
-  BREAKING CHANGE: clients on /v1/orders must migrate to /v1/checkout
-  before 2026-06-01. Old route returns 410 after that date.
-  ```
-
-## Auto-Clarity
-
-Always include body for: breaking changes, security fixes, data migrations, anything reverting a prior commit. Never compress these into subject-only — future debuggers need the context.
-
-## Boundaries
-
-Only generates the commit message. Does not run `git commit`, does not stage files, does not amend. Output the message as a code block ready to paste. "stop caveman-commit" or "normal mode": revert to verbose commit style.
+Only writes the message: it does not stage, commit or amend. Output it as a code block ready to paste.
