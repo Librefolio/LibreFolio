@@ -663,15 +663,6 @@ def _sum_complete_amounts(values: Sequence[Currency | None], currency_code: str 
     return None if total is None else Currency(code=cast(str, currency_code), amount=total)
 
 
-def _sum_known_amounts(values: Sequence[Currency | None], currency_code: str | None) -> Currency | None:
-    """The sum of the known parts, or `None` when none is known."""
-
-    available = [value for value in values if value is not None]
-    if not available:
-        return None
-    return Currency(code=cast(str, currency_code), amount=sum((value.amount for value in available), Decimal("0")))
-
-
 def summarize_fifo_asset_rows(rows: Sequence[FifoLotRow]) -> FifoAssetSummaryRow:
     """Aggregate one Asset's public lot rows without re-deriving lot economics.
 
@@ -696,12 +687,16 @@ def summarize_fifo_asset_rows(rows: Sequence[FifoLotRow]) -> FifoAssetSummaryRow
     def _sum_complete(field_name: str) -> Currency | None:
         return _sum_complete_amounts([getattr(row, field_name) for row in rows], currency_code)
 
+    def _sum_valued(amounts: Sequence[Currency | None]) -> Currency | None:
+        # Over the valued open lots, every part known (their coverage is stated apart): None when no lot is valued
+        return _sum_complete_amounts(amounts, currency_code) if amounts else None
+
     def _sum_optional(field_name: str, selected_rows: Sequence[FifoLotRow] = rows) -> Currency | None:
-        return _sum_known_amounts([getattr(row, field_name) for row in selected_rows], currency_code)
+        return _sum_valued([getattr(row, field_name) for row in selected_rows])
 
     unrealized_amounts = [row.unrealized_pnl for row in valued_open_rows if row.unrealized_pnl is not None]
-    potential_gain = _sum_known_amounts([Currency(code=amount.code, amount=max(amount.amount, Decimal("0"))) for amount in unrealized_amounts], currency_code)
-    potential_loss = _sum_known_amounts([Currency(code=amount.code, amount=max(-amount.amount, Decimal("0"))) for amount in unrealized_amounts], currency_code)
+    potential_gain = _sum_valued([Currency(code=amount.code, amount=max(amount.amount, Decimal("0"))) for amount in unrealized_amounts])
+    potential_loss = _sum_valued([Currency(code=amount.code, amount=max(-amount.amount, Decimal("0"))) for amount in unrealized_amounts])
     net_statuses = {row.net_metrics_status for row in rows}
     net_metrics_status = next(iter(net_statuses)) if len(net_statuses) == 1 else "PARTIAL"
     broker_ids = {

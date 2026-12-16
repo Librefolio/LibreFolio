@@ -39,10 +39,13 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
+from typing import Any
 
+from backend.app.db.models import TransactionType
 from backend.app.schemas.assets.scheduled_investment import DayCountConvention
 from backend.app.services.financial_math.holding_window import QuantityMove, quantity_at_start_of
 from backend.app.services.financial_math.interest import COUPONS_PER_YEAR, act_act_icma_fraction, anchored_coupon_date, calculate_day_count_fraction
+from backend.app.services.financial_math.native_cash import cash_movement_from_transaction
 from backend.app.services.platform.data_quality_thresholds import QUANTITY_DUST_THRESHOLD
 
 #: An income counts for a payment from this many days before it …
@@ -172,6 +175,8 @@ _DAY_COUNTS = {
 #: On one day: the coupon, then the loyalty bonus, then the redemption.
 _KIND_ORDER = {PaymentKind.COUPON: 0, PaymentKind.LOYALTY_BONUS: 1, PaymentKind.REDEMPTION: 2}
 _HUNDRED = Decimal(100)
+_ZERO = Decimal(0)
+_ONE = Decimal(1)
 
 
 def coupon_calendar(rule: CouponRule, *, today: date, reference: date | None = None, known_since: date | None = None) -> CouponCalendar | CalendarUnavailable:
@@ -308,6 +313,19 @@ def income_per_100_by_day(calendar: CouponCalendar) -> dict[date, Decimal | None
             continue
         totals[day] = None if occurrence.amount_per_100 is None else totals.get(day, Decimal(0)) + occurrence.amount_per_100
     return totals
+
+
+def linked_taxes(transactions: Iterable[Any], shares: Mapping[int, Decimal]) -> dict[int, Decimal]:
+    """The taxes linked to each income (project 66), by the income's id, at their broker's share, as a positive amount
+    to subtract from it: a coupon's net is its gross less this. A TAX linked to nothing is no income's tax."""
+    taxes: dict[int, Decimal] = {}
+    for tx in transactions:
+        if tx.type != TransactionType.TAX or tx.parent_transaction_id is None:
+            continue
+        movement = cash_movement_from_transaction(tx, share=shares.get(tx.broker_id, _ONE))
+        if movement is not None:
+            taxes[tx.parent_transaction_id] = taxes.get(tx.parent_transaction_id, _ZERO) - movement.native
+    return taxes
 
 
 def holder_amount(amount_per_100: Decimal, nominal: Decimal) -> Decimal:
