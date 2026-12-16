@@ -20,14 +20,13 @@
     import {_ as t} from '$lib/i18n';
     import {get} from 'svelte/store';
     import {axiosInstance, zodiosApi} from '$lib/api';
-    import {ChartLine, IdCard, Pencil, RefreshCw, Ruler, Settings, Shield} from 'lucide-svelte';
+    import {ChartLine, IdCard, Pencil, RefreshCw, Shield} from 'lucide-svelte';
     import {Button, CloseButton} from '$lib/components/ui/button';
     import AssetDataEditorSection from '$lib/features/assets/AssetDataEditorSection.svelte';
     import {ensureTypesLoaded, getEventTypeEmoji, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
-    import PriceChartFull from '$lib/components/charts/PriceChartFull.svelte';
+    import DetailChartSection, {type DetailRollingReturn} from '$lib/features/detail-chart/DetailChartSection.svelte';
     import type {EventMarker} from '$lib/components/charts/PriceChartFull.svelte';
-    import ChartAestheticsSection from '$lib/components/charts/ChartAestheticsSection.svelte';
     import ChartSignalsSection from '$lib/features/signals/components/ChartSignalsSection.svelte';
     import type {SignalDataSummary} from '$lib/features/signals/components/ChartSignalsSection.svelte';
     import MeasurePanel from '$lib/features/signals/components/MeasurePanel.svelte';
@@ -35,8 +34,7 @@
     import AssetPriceSummary from '$lib/features/assets/AssetPriceSummary.svelte';
     import {fetchSeriesRangeDelta, summaryRangeDelta} from '$lib/features/assets/detail/assetDetailRangeChange';
     import type {RangeDelta} from '$lib/utils/rangeChange';
-    import AssetChartModeToggle, {type AssetChartPrimaryMode} from '$lib/features/assets/detail/AssetChartModeToggle.svelte';
-    import AssetCalendarWindowControls from '$lib/features/assets/detail/AssetCalendarWindowControls.svelte';
+    import type {AssetChartPrimaryMode} from '$lib/features/assets/detail/AssetChartModeToggle.svelte';
     import AssetDetailSignalsPanel from '$lib/features/assets/detail/AssetDetailSignalsPanel.svelte';
     import AssetDetailMeasuresSection from '$lib/features/assets/detail/AssetDetailMeasuresSection.svelte';
     import AssetDetailHeader from '$lib/features/assets/detail/AssetDetailHeader.svelte';
@@ -293,12 +291,6 @@
     let showCalendarMeasures = $state(false);
     let showSignals = $state(false);
     let showDataEditor = $state(false);
-    // The editor toggle is the guide's anchor of its step: a `Button` takes no action, so its element is bound and
-    // registered here (the target is the button itself, with its test id).
-    let editDataButton = $state<HTMLElement | undefined>(undefined);
-    $effect(() => {
-        if (editDataButton) return guideAnchors.register('asset.detail.editor', editDataButton);
-    });
 
     // Filter bar layout is now owned by PageToolbar (shared with dashboard/broker-detail/assets
     // list) — layoutMode is bound out (see bind:layoutMode below) for the one usage elsewhere on
@@ -531,7 +523,6 @@
         return calendarReturnView.state;
     });
     let activeChartData = $derived(primaryMode === 'price' ? lineData : calendarChartData);
-    let calendarPointContext = $derived(primaryMode === 'calendar-return' ? calendarReturnView.contextByDate : undefined);
     let chartSeriesState = $derived.by(() => {
         if (primaryMode === 'calendar-return') return calendarChartState;
         if (loading) return 'loading';
@@ -540,6 +531,43 @@
 
     let calendarPrimaryProblemMessage = $derived(calendarReturnView.problem ? formatSignalProblem(calendarReturnView.problem, problemTranslator($t), (field) => $t(`signals.dataFields.${field}`)) : null);
     let calendarPrimaryProblemSeverity = $derived(calendarReturnView.problem ? getSignalProblemSeverity(calendarReturnView.problem) : null);
+
+    /** The rolling return as the chart card reads it, over the page's own state. */
+    const rollingReturnCard: DetailRollingReturn = {
+        get primaryMode() {
+            return primaryMode;
+        },
+        get returnView() {
+            return calendarReturnView;
+        },
+        get windowSelection() {
+            return calendarWindowSelection;
+        },
+        get chartState() {
+            return calendarChartState;
+        },
+        get customAmount() {
+            return calendarCustomAmount;
+        },
+        set customAmount(value) {
+            calendarCustomAmount = value;
+        },
+        get customUnit() {
+            return calendarCustomUnit;
+        },
+        set customUnit(value) {
+            calendarCustomUnit = value;
+        },
+        get customEditing() {
+            return calendarCustomEditing;
+        },
+        set customEditing(value) {
+            calendarCustomEditing = value;
+        },
+        setPrimaryMode,
+        setCalendarPreset,
+        setCalendarCustom,
+    };
 
     function setPrimaryMode(mode: AssetChartPrimaryMode) {
         if (mode === primaryMode) return;
@@ -878,6 +906,89 @@
         })),
     ]);
 
+    /** The chart card's `data-*` attributes, what the pages' E2E read off it. */
+    let chartDataAttributes = $derived.by(() => {
+        const inReturnView = primaryMode === 'calendar-return';
+        const custom = inReturnView && calendarWindowSelection.kind === 'custom' ? calendarWindowSelection : null;
+        return {
+            'data-window-days': inReturnView ? calendarWindowDays : undefined,
+            'data-window-kind': inReturnView ? calendarWindowSelection.kind : undefined,
+            'data-window-amount': custom?.customAmount,
+            'data-window-unit': custom?.customUnit,
+            'data-calendar-range-days': calendarRangeDays,
+            'data-calendar-comparison-ready': inReturnView ? calendarComparisonState.ready.join(',') : undefined,
+            'data-calendar-comparison-partial': inReturnView ? calendarComparisonState.partial.join(',') : undefined,
+            'data-calendar-comparison-unavailable': inReturnView ? calendarComparisonState.unavailable.join(',') : undefined,
+            'data-calendar-comparison-error': inReturnView ? calendarComparisonState.error.join(',') : undefined,
+            'data-calendar-pair-comparison-ready': inReturnView ? calendarPairComparisonState.ready.join(',') : undefined,
+            'data-calendar-pair-comparison-partial': inReturnView ? calendarPairComparisonState.partial.join(',') : undefined,
+            'data-calendar-pair-comparison-unavailable': inReturnView ? calendarPairComparisonState.unavailable.join(',') : undefined,
+            'data-calendar-pair-comparison-error': inReturnView ? calendarPairComparisonState.error.join(',') : undefined,
+            'data-calendar-primary-problem-code': inReturnView ? (calendarReturnView.problem?.code ?? undefined) : undefined,
+            'data-calendar-primary-problem-status': inReturnView ? (calendarReturnView.problem?.status ?? undefined) : undefined,
+            'data-series-state': chartSeriesState,
+        };
+    });
+    /** Whether the prices are shown converted out of the asset's own currency. */
+    let showsConverted = $derived(primaryMode === 'price' && displayCurrency !== assetInfo?.currency);
+    /**
+     * What only this page gives the chart: the data, the asset's identity and currencies, the measure and editor hooks.
+     * Getters, not a `$derived` object: each prop of the chart depends on its own state only, as when it was written out.
+     */
+    const assetChartProps = {
+        get data() {
+            return activeChartData;
+        },
+        get currency() {
+            return primaryMode === 'price' ? displayCurrency : '';
+        },
+        get mainSeriesLabel() {
+            return primaryMode === 'price' ? (assetInfo?.display_name ?? '') : $t('signals.riskRollingReturn.name');
+        },
+        get mainIconUrl() {
+            return assetInfo?.icon_url;
+        },
+        get mainAssetType() {
+            return assetInfo?.asset_type;
+        },
+        get measureMode() {
+            return primaryMode === 'price' ? measureMode : calendarMeasureMode;
+        },
+        onMeasureClick: handleMeasureClick,
+        onMeasureHover: (date: string, value: number) => activeMeasurePanel()?.updatePendingEnd(date, value),
+        get externalChartType() {
+            return primaryMode === 'price' ? chartType : ('line' as const);
+        },
+        onChartTypeChange: (type: ChartType) => {
+            chartType = type;
+        },
+        onViewModeChange: (mode: ViewMode) => {
+            viewMode = mode;
+            persistPrimaryView();
+        },
+        get disableCandlestick() {
+            return primaryMode === 'calendar-return';
+        },
+        get displayCurrency() {
+            return showsConverted ? displayCurrency : undefined;
+        },
+        get displayCurrencyFlag() {
+            return showsConverted ? getCurrencyInfo(displayCurrency).flag_emoji : undefined;
+        },
+        get mainCurrency() {
+            return primaryMode === 'price' ? (assetInfo?.currency ?? undefined) : undefined;
+        },
+        get mainCurrencyFlag() {
+            return primaryMode === 'price' && assetInfo?.currency ? getCurrencyInfo(assetInfo.currency).flag_emoji : undefined;
+        },
+        onDblClick: (date: string) => {
+            if (primaryMode === 'price' && showDataEditor && assetDataEditorRef) assetDataEditorRef.scrollToDate(date, 'prices');
+        },
+        onEventDblClick: (date: string) => {
+            if (primaryMode === 'price' && showDataEditor && assetDataEditorRef) assetDataEditorRef.scrollToDate(date, 'events');
+        },
+    };
+
     // Signal label info for MeasurePanel and PriceChartFull tooltip
     let mainSignalInfo: SignalLabelInfo = $derived({
         label: assetInfo?.display_name ?? '',
@@ -1052,6 +1163,15 @@
         // Load comparison asset data after initial data is ready
         await maybeLoadComparison();
         await loadSignalFxPairs();
+    }
+
+    /** Open the data editor with the other panels closed, remembering which were open. */
+    function openDataEditor() {
+        savedPanelStates = {aesthetics: showAesthetics, measures: showMeasures, signals: showSignals};
+        showAesthetics = false;
+        showMeasures = false;
+        showSignals = false;
+        showDataEditor = true;
     }
 
     /** Leave the data editor without saving: its preview goes, the panels it folded come back. */
@@ -1958,6 +2078,17 @@
         else showCalendarMeasures = open;
     }
 
+    /** The ruler: leave the measure mode of the chart's mode, or open its panel and start measuring. */
+    async function toggleActiveMeasure() {
+        if (activeMeasureMode()) {
+            activeMeasurePanel()?.stopMeasureMode();
+        } else {
+            setActiveMeasuresOpen(true);
+            await tick();
+            activeMeasurePanel()?.startMeasureMode();
+        }
+    }
+
     function handleAestheticsChange(values: {colorByBaseline: boolean; areaFill: boolean; gridLines: boolean; staleGradient: boolean; yAxisMode: 'auto' | 'include0' | 'custom'; yAxisMin: number | undefined; yAxisMax: number | undefined}) {
         setPairSettings(`asset-${data.assetId}`, {
             ...settings,
@@ -2314,247 +2445,72 @@
         <!-- ======================================================================= -->
         <!-- Chart with left toolbar -->
         <!-- ======================================================================= -->
-        <div
-            class="bg-lf-card rounded-xl shadow-sm shadow-lf-shadow-card border border-lf-subtle p-4"
-            data-testid="asset-detail-chart"
-            data-view-mode={viewMode}
-            data-primary-mode={primaryMode}
-            data-window-days={primaryMode === 'calendar-return' ? calendarWindowDays : undefined}
-            data-window-kind={primaryMode === 'calendar-return' ? calendarWindowSelection.kind : undefined}
-            data-window-amount={primaryMode === 'calendar-return' && calendarWindowSelection.kind === 'custom' ? calendarWindowSelection.customAmount : undefined}
-            data-window-unit={primaryMode === 'calendar-return' && calendarWindowSelection.kind === 'custom' ? calendarWindowSelection.customUnit : undefined}
-            data-calendar-range-days={calendarRangeDays}
-            data-calendar-comparison-ready={primaryMode === 'calendar-return' ? calendarComparisonState.ready.join(',') : undefined}
-            data-calendar-comparison-partial={primaryMode === 'calendar-return' ? calendarComparisonState.partial.join(',') : undefined}
-            data-calendar-comparison-unavailable={primaryMode === 'calendar-return' ? calendarComparisonState.unavailable.join(',') : undefined}
-            data-calendar-comparison-error={primaryMode === 'calendar-return' ? calendarComparisonState.error.join(',') : undefined}
-            data-calendar-pair-comparison-ready={primaryMode === 'calendar-return' ? calendarPairComparisonState.ready.join(',') : undefined}
-            data-calendar-pair-comparison-partial={primaryMode === 'calendar-return' ? calendarPairComparisonState.partial.join(',') : undefined}
-            data-calendar-pair-comparison-unavailable={primaryMode === 'calendar-return' ? calendarPairComparisonState.unavailable.join(',') : undefined}
-            data-calendar-pair-comparison-error={primaryMode === 'calendar-return' ? calendarPairComparisonState.error.join(',') : undefined}
-            data-calendar-primary-problem-code={primaryMode === 'calendar-return' ? (calendarReturnView.problem?.code ?? undefined) : undefined}
-            data-calendar-primary-problem-status={primaryMode === 'calendar-return' ? (calendarReturnView.problem?.status ?? undefined) : undefined}
-            data-series-state={chartSeriesState}
-            use:guideAnchor={'asset.detail.chart'}
+        <DetailChartSection
+            idPrefix="asset"
+            dataAttributes={chartDataAttributes}
+            guideAnchorId="asset.detail.chart"
+            editorAnchorId="asset.detail.editor"
+            rollingReturn={rollingReturnCard}
+            {settings}
+            {viewMode}
+            {loading}
+            loadingLabel={$t('assetDetail.loadingPrices')}
+            hasPrices={lineData.length > 0}
+            {showAesthetics}
+            {showDataEditor}
+            editLabel={showDataEditor ? $t('common.closeEditor') : $t('assetDetail.editData')}
+            editTestId="asset-detail-editdata-btn"
+            measureActive={activeMeasureMode()}
+            measureInReturnView
+            {aestheticsAxisRows}
+            disabledFields={disabledAesthetics}
+            primaryAxisScale={activePrimaryAxisScale}
+            priceOverlaySignals={allOverlaySignals}
+            {calendarOverlaySignals}
+            priceEventMarkers={chartEventMarkers}
+            {overlaySignalInfoMap}
+            {calendarOverlaySignalInfoMap}
+            chartProps={assetChartProps}
+            toggleWhenEmpty
+            ontogglemeasure={toggleActiveMeasure}
+            ontoggleeditor={() => (showDataEditor ? closeDataEditor() : openDataEditor())}
+            ontoggleaesthetics={() => (showAesthetics = !showAesthetics)}
+            oncloseaesthetics={() => (showAesthetics = false)}
+            onlineshapechange={handleLineShapeChange}
+            onaestheticschange={handleAestheticsChange}
+            onaxischange={handleAxisScaleChange}
         >
-            {#if primaryMode === 'price' && loading && lineData.length === 0}
-                <div class="h-96 flex items-center justify-center">
-                    <div class="text-center">
-                        <RefreshCw size={24} class="animate-spin text-lf-link mx-auto mb-2" />
-                        <p class="text-sm text-lf-muted">{$t('assetDetail.loadingPrices')}</p>
+            {#snippet emptyState()}
+                {#if isManualOnly}
+                    <p class="text-lf-muted mb-3">{$t('assetDetail.noDataManual')}</p>
+                    <div class="flex items-center gap-2 justify-center">
+                        <Button label={$t('fxDetail.insertManually')} icon={Pencil} variant="primary" onclick={openDataEditor} />
+                        <Button label={$t('common.edit')} disabled={!assetInfo} onclick={() => openAssetEdit()} />
                     </div>
-                </div>
-            {:else if (primaryMode === 'price' && lineData.length > 0) || primaryMode === 'calendar-return'}
-                <div class="mb-3 flex flex-wrap items-center justify-between gap-2" data-testid="asset-chart-primary-controls">
-                    <AssetChartModeToggle {primaryMode} onselect={setPrimaryMode} />
-                    {#if primaryMode === 'calendar-return'}
-                        <AssetCalendarWindowControls selection={calendarWindowSelection} bind:customAmount={calendarCustomAmount} bind:customUnit={calendarCustomUnit} bind:customEditing={calendarCustomEditing} onpreset={setCalendarPreset} oncustom={setCalendarCustom} />
-                    {/if}
-                </div>
-
-                <!-- Aesthetics panel (ABOVE chart, shown only when gear is active) -->
-                {#if showAesthetics}
-                    <div data-testid="asset-detail-aesthetics-panel" class="mb-3 pb-3 border-b border-lf-subtle relative">
-                        <div class="absolute top-0 right-0">
-                            <CloseButton size="sm" onclick={() => (showAesthetics = false)} />
-                        </div>
-                        <ChartAestheticsSection
-                            colorByBaseline={settings.colorByBaseline}
-                            areaFill={settings.areaFill}
-                            gridLines={settings.gridLines}
-                            staleGradient={settings.staleGradient}
-                            lineShape={resolveLineShape(settings)}
-                            lineShapeFollowsGlobal={!settings.lineShape && lineShapeFollowsGlobal()}
-                            onlineshapechange={handleLineShapeChange}
-                            axisRows={aestheticsAxisRows}
-                            onchange={handleAestheticsChange}
-                            onaxischange={handleAxisScaleChange}
-                            disabledFields={disabledAesthetics}
-                        />
-                    </div>
-                {/if}
-
-                {#if primaryMode === 'calendar-return' && calendarChartState === 'loading'}
-                    <div class="h-96 flex items-center justify-center" data-testid="asset-calendar-return-loading">
-                        <RefreshCw size={24} class="animate-spin text-lf-link" />
-                    </div>
-                {:else if primaryMode === 'calendar-return' && calendarChartState === 'unavailable'}
-                    <div class="h-96 flex items-center justify-center text-sm text-lf-muted" data-testid="asset-calendar-return-unavailable">
-                        <span data-testid="asset-calendar-primary-problem" data-problem-code={calendarReturnView.problem?.code} data-problem-status={calendarReturnView.problem?.status}>
-                            {calendarPrimaryProblemMessage ?? $t('chartSettings.signalProblems.unavailable')}
-                        </span>
-                    </div>
-                {:else if primaryMode === 'calendar-return' && calendarChartState === 'error'}
-                    <div class="h-96 flex items-center justify-center text-sm text-lf-danger" data-testid="asset-calendar-return-error">
-                        <span data-testid="asset-calendar-primary-problem" data-problem-code={calendarReturnView.problem?.code} data-problem-status={calendarReturnView.problem?.status}>
-                            {calendarPrimaryProblemMessage ?? $t('chartSettings.signalResultsUnavailable')}
-                        </span>
-                    </div>
+                {:else if isParametric}
+                    <p class="text-lf-muted mb-3">{$t('assetDetail.noDataScheduled')}</p>
+                    <Button label={$t('common.edit')} variant="primary" disabled={!assetInfo} onclick={() => openAssetEdit()} />
                 {:else}
-                    <div class="relative">
-                        <!-- Right toolbar -->
-                        <div class="absolute top-0 right-0 z-20 flex items-center gap-1.5">
-                            <Button
-                                label={activeMeasureMode() ? $t('common.exitMeasure') : $t('common.addMeasure')}
-                                icon={Ruler}
-                                display="icon"
-                                size="sm"
-                                pressed={activeMeasureMode()}
-                                onclick={async () => {
-                                    if (activeMeasureMode()) {
-                                        activeMeasurePanel()?.stopMeasureMode();
-                                    } else {
-                                        setActiveMeasuresOpen(true);
-                                        await tick();
-                                        activeMeasurePanel()?.startMeasureMode();
-                                    }
-                                }}
-                                data-testid="asset-detail-measure-btn"
-                            />
-                            {#if primaryMode === 'price'}
-                                <!-- colour: closest role, to review: the edit toggle's active amber is a mode accent, not a warning; the warning tone keeps the hue (as the editor panel it opens) -->
-                                <Button
-                                    label={showDataEditor ? $t('common.closeEditor') : $t('assetDetail.editData')}
-                                    icon={Pencil}
-                                    display="icon"
-                                    size="sm"
-                                    pressed={showDataEditor}
-                                    tone="warning"
-                                    bind:element={editDataButton}
-                                    onclick={() => {
-                                        if (showDataEditor) {
-                                            closeDataEditor();
-                                        } else {
-                                            savedPanelStates = {aesthetics: showAesthetics, measures: showMeasures, signals: showSignals};
-                                            showAesthetics = false;
-                                            showMeasures = false;
-                                            showSignals = false;
-                                            showDataEditor = true;
-                                        }
-                                    }}
-                                    data-testid="asset-detail-editdata-btn"
-                                />
-                            {/if}
-                            <!-- colour: closest role, to review: the aesthetics toggle's active emerald is a mode accent, not a success; the success tone keeps the hue (alternative: bg-lf-selected text-lf-link) -->
-                            <!-- A toggle that also discloses its panel: `aria-expanded` passed through (no ▾ beside an icon), as on the FX page. -->
-                            <Button label={$t('common.aesthetics')} icon={Settings} display="icon" size="sm" pressed={showAesthetics} tone="success" aria-expanded={showAesthetics} onclick={() => (showAesthetics = !showAesthetics)} data-testid="asset-detail-aesthetics-toggle" />
-                        </div>
-
-                        <PriceChartFull
-                            data={activeChartData}
-                            currency={primaryMode === 'price' ? displayCurrency : ''}
-                            mainSeriesLabel={primaryMode === 'price' ? (assetInfo?.display_name ?? '') : $t('signals.riskRollingReturn.name')}
-                            chartHeight="400px"
-                            overlaySignals={primaryMode === 'price' ? allOverlaySignals : calendarOverlaySignals}
-                            eventMarkers={primaryMode === 'price' ? chartEventMarkers : []}
-                            overlaySignalInfoMap={primaryMode === 'price' ? overlaySignalInfoMap : calendarOverlaySignalInfoMap}
-                            mainIconUrl={assetInfo?.icon_url}
-                            mainAssetType={assetInfo?.asset_type}
-                            colorByBaseline={settings.colorByBaseline}
-                            areaFill={settings.areaFill}
-                            showGridLines={settings.gridLines}
-                            showGradient={settings.staleGradient}
-                            lineShape={resolveLineShape(settings)}
-                            yAxisMode={activePrimaryAxisScale.mode}
-                            yAxisMin={activePrimaryAxisScale.min}
-                            yAxisMax={activePrimaryAxisScale.max}
-                            secondaryAxisScales={settings.axisScales.secondary}
-                            measureMode={primaryMode === 'price' ? measureMode : calendarMeasureMode}
-                            onMeasureClick={handleMeasureClick}
-                            onMeasureHover={(date, value) => activeMeasurePanel()?.updatePendingEnd(date, value)}
-                            hideToolbar={true}
-                            externalChartType={primaryMode === 'price' ? chartType : 'line'}
-                            onChartTypeChange={(t) => {
-                                chartType = t;
-                            }}
-                            externalViewMode={primaryMode === 'price' ? viewMode : 'absolute'}
-                            onViewModeChange={(mode) => {
-                                viewMode = mode;
-                                persistPrimaryView();
-                            }}
-                            editMode={primaryMode === 'price' && showDataEditor}
-                            disableCandlestick={primaryMode === 'calendar-return'}
-                            valueUnit={primaryMode === 'calendar-return' ? 'percentage' : 'price'}
-                            hideViewModeToggle={primaryMode === 'calendar-return'}
-                            showMainDelta={primaryMode === 'price'}
-                            mainPointContext={calendarPointContext}
-                            staleLabel={(days) => $t('chart.tooltip.stale', {values: {days}})}
-                            fxStaleLabel={$t('chart.tooltip.fxStale')}
-                            displayCurrency={primaryMode === 'price' && displayCurrency !== assetInfo?.currency ? displayCurrency : undefined}
-                            displayCurrencyFlag={primaryMode === 'price' && displayCurrency !== assetInfo?.currency ? getCurrencyInfo(displayCurrency).flag_emoji : undefined}
-                            mainCurrency={primaryMode === 'price' ? (assetInfo?.currency ?? undefined) : undefined}
-                            mainCurrencyFlag={primaryMode === 'price' && assetInfo?.currency ? getCurrencyInfo(assetInfo.currency).flag_emoji : undefined}
-                            onDblClick={(date) => {
-                                if (primaryMode === 'price' && showDataEditor && assetDataEditorRef) {
-                                    assetDataEditorRef.scrollToDate(date, 'prices');
-                                }
-                            }}
-                            onEventDblClick={(date) => {
-                                if (primaryMode === 'price' && showDataEditor && assetDataEditorRef) {
-                                    assetDataEditorRef.scrollToDate(date, 'events');
-                                }
-                            }}
-                        />
+                    <p class="text-lf-muted mb-3">{$t('assetDetail.noData')}</p>
+                    <div class="flex items-center gap-2 justify-center">
+                        <Button label={$t('assetDetail.syncPrices')} variant="primary" onclick={handleSync} />
+                        <!-- I-bis #6 — Add manually: open data editor pre-filtered on Prices tab -->
+                        <Button label={$t('assetDetail.addPricesManually')} icon={Pencil} data-testid="asset-detail-add-prices-manually" onclick={openDataEditor} />
                     </div>
-                    {#if primaryMode === 'calendar-return' && calendarReturnView.problem}
-                        <p class="mt-2 text-center text-xs {calendarPrimaryProblemSeverity === 'error' ? 'text-lf-danger' : 'text-lf-warning'}" data-testid="asset-calendar-primary-problem" data-problem-code={calendarReturnView.problem.code} data-problem-status={calendarReturnView.problem.status}>
-                            {calendarPrimaryProblemMessage}
-                        </p>
-                    {:else if primaryMode === 'calendar-return' && calendarReturnView.state === 'partial'}
-                        <p class="mt-2 text-center text-xs text-lf-warning" data-testid="asset-calendar-return-partial">
-                            {$t('chartSettings.signalProblems.partialResult')}
-                        </p>
-                    {/if}
                 {/if}
-            {:else}
-                <div class="mb-3 flex flex-wrap items-center justify-between gap-2" data-testid="asset-chart-primary-controls">
-                    <AssetChartModeToggle {primaryMode} onselect={setPrimaryMode} />
-                </div>
-                <div class="h-96 flex items-center justify-center">
-                    <div class="text-center">
-                        {#if isManualOnly}
-                            <p class="text-lf-muted mb-3">{$t('assetDetail.noDataManual')}</p>
-                            <div class="flex items-center gap-2 justify-center">
-                                <Button
-                                    label={$t('fxDetail.insertManually')}
-                                    icon={Pencil}
-                                    variant="primary"
-                                    onclick={() => {
-                                        savedPanelStates = {aesthetics: showAesthetics, measures: showMeasures, signals: showSignals};
-                                        showAesthetics = false;
-                                        showMeasures = false;
-                                        showSignals = false;
-                                        showDataEditor = true;
-                                    }}
-                                />
-                                <Button label={$t('common.edit')} disabled={!assetInfo} onclick={() => openAssetEdit()} />
-                            </div>
-                        {:else if isParametric}
-                            <p class="text-lf-muted mb-3">{$t('assetDetail.noDataScheduled')}</p>
-                            <Button label={$t('common.edit')} variant="primary" disabled={!assetInfo} onclick={() => openAssetEdit()} />
-                        {:else}
-                            <p class="text-lf-muted mb-3">{$t('assetDetail.noData')}</p>
-                            <div class="flex items-center gap-2 justify-center">
-                                <Button label={$t('assetDetail.syncPrices')} variant="primary" onclick={handleSync} />
-                                <!-- I-bis #6 — Add manually: open data editor pre-filtered on Prices tab -->
-                                <Button
-                                    label={$t('assetDetail.addPricesManually')}
-                                    icon={Pencil}
-                                    data-testid="asset-detail-add-prices-manually"
-                                    onclick={() => {
-                                        savedPanelStates = {aesthetics: showAesthetics, measures: showMeasures, signals: showSignals};
-                                        showAesthetics = false;
-                                        showMeasures = false;
-                                        showSignals = false;
-                                        showDataEditor = true;
-                                    }}
-                                />
-                            </div>
-                        {/if}
-                    </div>
-                </div>
-            {/if}
-        </div>
+            {/snippet}
+            {#snippet belowChart()}
+                {#if primaryMode === 'calendar-return' && calendarReturnView.problem}
+                    <p class="mt-2 text-center text-xs {calendarPrimaryProblemSeverity === 'error' ? 'text-lf-danger' : 'text-lf-warning'}" data-testid="asset-calendar-primary-problem" data-problem-code={calendarReturnView.problem.code} data-problem-status={calendarReturnView.problem.status}>
+                        {calendarPrimaryProblemMessage}
+                    </p>
+                {:else if primaryMode === 'calendar-return' && calendarReturnView.state === 'partial'}
+                    <p class="mt-2 text-center text-xs text-lf-warning" data-testid="asset-calendar-return-partial">
+                        {$t('chartSettings.signalProblems.partialResult')}
+                    </p>
+                {/if}
+            {/snippet}
+        </DetailChartSection>
 
         <!-- ======================================================================= -->
         <!-- Data Editor Placeholder -->
