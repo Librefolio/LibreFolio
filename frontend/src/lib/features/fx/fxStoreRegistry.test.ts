@@ -1599,7 +1599,7 @@ describe('fxStoreRegistry after a price catch-up (Z-14)', () => {
     /** A range of `slug` loaded the way a page leaves it: a point for every day, the range marked fetched. */
     function loaded(slug: string, rate = 1.1): void {
         const store = getFxStore(slug);
-        store.merge(DAYS.map((date) => ({date, rate, backwardFillInfo: null})));
+        store.merge(DAYS.map((date) => ({date, rate, inverseRate: null, backwardFillInfo: null})));
         store.markFetched(START, END);
     }
 

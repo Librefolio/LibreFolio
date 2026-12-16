@@ -172,7 +172,8 @@
                 // Each rate as its row writes it, the pair shown or the file's, as decimal text: the server stores the pair
                 // alphabetically and inverts the rate itself, on decimals (DF-8, DF-8h-7), row by row.
                 // X-R46: the server may leave single rates out (`rejected`); only the answered ones are saved
-                const response = await zodiosApi.upsert_rates_endpoint_api_v1_fx_currencies_rate_post(rateItems);
+                // Each item rebuilt for the endpoint's input, whose rate is a number or a decimal text.
+                const response = await zodiosApi.upsert_rates_endpoint_api_v1_fx_currencies_rate_post(rateItems.map(({base, quote, date, rate}) => ({base, quote, date, rate})));
                 upsertedCount = response.results.length;
                 refused = (response.rejected ?? []).map(({date, reason}) => ({date: String(date), reason}));
             }
