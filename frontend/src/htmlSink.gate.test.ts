@@ -69,6 +69,8 @@ const REVIEWED_SINKS: readonly ReviewedSink[] = [
     {file: 'src/lib/features/transactions/wac/WacPreviewSection.svelte', expr: 'formatPairSlugHtml(…)', why: CURRENCY_HTML},
     {file: 'src/lib/features/transactions/wac/WacPreviewSection.svelte', expr: 'formatCurrencyPairHtml(…)', why: CURRENCY_HTML},
     {file: 'src/lib/features/fx/FxImpliedRateBadge.svelte', expr: 'formatCurrencyPairHtml(…)', why: CURRENCY_HTML},
+    // DF-8h-8: the import's rate drawn compact, as a table number.
+    {file: 'src/lib/features/fx/FxImpliedRateBadge.svelte', expr: 'formatCompactNumberHtml(…)', why: 'Formats a decimal text: its digits only, built by the formatter (quantityHtml.ts), no text from a user, a file or a provider.'},
     {file: 'src/lib/components/ui/feedback/DataQualityBanner.svelte', expr: 'formatPairSlugHtml(…)', why: CURRENCY_HTML},
     // The pair chips moved out of DataQualityBanner with the banner's actions (project 69, L4): the same formatter, the same review.
     {file: 'src/lib/components/ui/feedback/DataQualityIssueActions.svelte', expr: 'formatPairSlugHtml(…)', why: CURRENCY_HTML},
