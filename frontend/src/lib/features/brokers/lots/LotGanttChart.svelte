@@ -835,7 +835,7 @@
                 </span>
             {/each}
             <span class="inline-flex items-center gap-2 rounded-full border border-dashed border-lf-cat-stock/70 px-2 py-1 text-xs text-lf-cat-stock-on-soft" data-testid="lot-gantt-legend-transit">
-                {$t('brokers.lots.inTransit') || 'In transit'}
+                {$t('brokers.lots.states.IN_TRANSIT') || 'In transit'}
             </span>
         </div>
     {/if}

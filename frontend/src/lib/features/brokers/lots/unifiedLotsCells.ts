@@ -245,7 +245,7 @@ export function createLotCells(context: LotCellsContext) {
         if (row.custodySlices.length === 0) return '';
         const lines = row.custodySlices.map((slice) => {
             const brokerId = safeNumber(slice.broker_id);
-            const name = slice.custody_type === 'IN_TRANSIT' && brokerId == null ? label('brokers.lots.inTransit', 'In transit') : getBrokerName(brokerId);
+            const name = slice.custody_type === 'IN_TRANSIT' && brokerId == null ? label('brokers.lots.states.IN_TRANSIT', 'In transit') : getBrokerName(brokerId);
             return `<div class="flex items-center justify-between gap-3"><span>${escapeHtml(name)}</span><span class="font-medium tabular-nums">${escapeHtml(formatLotQuantityMasked(safeDecimal(slice.quantity), 'detail'))}</span></div>`;
         });
         return `<div class="space-y-1"><div class="font-semibold">${escapeHtml(label('brokers.lots.custody', 'Custody'))}</div>${lines.join('')}</div>`;
@@ -277,7 +277,7 @@ export function createLotCells(context: LotCellsContext) {
             };
         }
 
-        const distributedLabel = brokerIds.length > 1 ? label('brokers.lots.brokersCount', '{count} brokers').replace('{count}', String(brokerIds.length)) : label('brokers.lots.inTransit', 'In transit');
+        const distributedLabel = brokerIds.length > 1 ? label('brokers.lots.brokersCount', '{count} brokers').replace('{count}', String(brokerIds.length)) : label('brokers.lots.states.IN_TRANSIT', 'In transit');
         /* colour: closest role, to review: the transit badge, sky blue as in the status badge, on the info tint */
         const transitBadge = hasInTransit ? `<span class="rounded-full border border-lf-info-line bg-lf-info-soft px-1.5 py-0.5 text-[11px] font-semibold text-lf-info-on-soft">${escapeHtml(label('brokers.lots.inTransitShort', 'Transit'))}</span>` : '';
         return {

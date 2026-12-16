@@ -23,6 +23,7 @@
     import {formatLotQuantity, lotQuantityText} from './unifiedLotsTableHelpers';
     import {resolveQbqScale, scaleUnitPrice} from './lotWacPriceChartHelpers';
     import {uiLocale} from '$lib/stores/app/uiLocale';
+    import {formatAxisDate} from '$lib/utils/core/formatAxisDate';
 
     type LotSummarySchema = z.infer<typeof schemas.LotSummarySchema>;
     type LotTimelineEventSchema = z.infer<typeof schemas.LotTimelineEventSchema>;
@@ -62,7 +63,7 @@
     const getBroker = (brokerId: number | (number | null)[] | null | undefined): BrokerLike | null => sharedGetBroker(brokerId, brokers);
 
     function getBrokerName(brokerId: number | (number | null)[] | null | undefined): string {
-        return resolveBrokerName(unwrapScalar<number | null>(brokerId) ?? null, brokers, {missing: $_('brokers.lots.inTransit')});
+        return resolveBrokerName(unwrapScalar<number | null>(brokerId) ?? null, brokers, {missing: $_('brokers.lots.states.IN_TRANSIT')});
     }
 
     /** Local name for this chart's numeric unwrap. Delegates to the shared
@@ -70,13 +71,6 @@
      *  copies went through `safeString`, which answers `null` for a value that
      *  is already a number. */
     const parseNumber = (value: unknown): number | null => safeDecimal(value);
-
-    function formatDate(value: string, kind: 'long' | 'short' = 'long'): string {
-        const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-        const date = match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : new Date(value);
-        if (Number.isNaN(date.getTime())) return value;
-        return date.toLocaleDateString(uiLocale(), kind === 'short' ? {day: '2-digit', month: '2-digit'} : {year: 'numeric', month: 'long', day: 'numeric'});
-    }
 
     /** The decimal text of a value of the lot: a backend string as it is, a number through `floatDecimalText` (DF-8h). */
     function decimalText(value: unknown): string | null {
@@ -180,11 +174,11 @@
     function eventDescription(event: LotTimelineEventSchema): string {
         if (event.kind === 'TRANSFER_DEPART') {
             const fromName = getBrokerName(event.source_broker_id ?? event.broker_id);
-            return `${fromName} → ${$_('brokers.lots.inTransit')}`;
+            return `${fromName} → ${$_('brokers.lots.states.IN_TRANSIT')}`;
         }
         if (event.kind === 'TRANSFER_ARRIVE') {
             const toName = getBrokerName(event.destination_broker_id ?? event.broker_id);
-            return `${$_('brokers.lots.inTransit')} → ${toName}`;
+            return `${$_('brokers.lots.states.IN_TRANSIT')} → ${toName}`;
         }
         if (event.kind === 'SPLIT') {
             const ratio = unwrapScalar<string | null>(event.ratio) ?? null;
@@ -226,13 +220,13 @@
         if (event.kind === 'TRANSFER_DEPART') {
             return [
                 {label: $_('brokers.lots.modal.historyDetail.sourceBroker'), value: getBrokerName(event.source_broker_id ?? event.broker_id)},
-                {label: $_('brokers.lots.modal.historyDetail.destinationBroker'), value: $_('brokers.lots.inTransit')},
+                {label: $_('brokers.lots.modal.historyDetail.destinationBroker'), value: $_('brokers.lots.states.IN_TRANSIT')},
             ];
         }
 
         if (event.kind === 'TRANSFER_ARRIVE') {
             return [
-                {label: $_('brokers.lots.modal.historyDetail.sourceBroker'), value: $_('brokers.lots.inTransit')},
+                {label: $_('brokers.lots.modal.historyDetail.sourceBroker'), value: $_('brokers.lots.states.IN_TRANSIT')},
                 {label: $_('brokers.lots.modal.historyDetail.destinationBroker'), value: getBrokerName(event.destination_broker_id ?? event.broker_id)},
             ];
         }
@@ -305,7 +299,7 @@
             <AssetIcon iconUrl={assetInfo?.icon_url ?? null} assetType={assetInfo?.asset_type ?? null} altText={assetName} size="md" />
             <div class="min-w-0 flex-1">
                 <h2 class="truncate text-lg font-semibold text-lf-primary" data-testid="lot-custody-modal-title">
-                    {$_('brokers.lots.modal.title', {values: {asset: assetName, date: formatDate(lot.opening_date)}})}
+                    {$_('brokers.lots.modal.title', {values: {asset: assetName, date: formatAxisDate(uiLocale(), lot.opening_date, true)}})}
                 </h2>
                 <p class="mt-0.5 text-sm text-lf-muted" data-testid="lot-custody-modal-lot-id">
                     #{lot.lot_id}
@@ -467,7 +461,7 @@
                                             <div class="inline-flex items-center gap-2 text-sm font-medium text-lf-secondary">
                                                 <ArrowRightLeft size={16} class="text-lf-info" />
                                                 <!-- colour: closest role, to review: in-transit blue icon on info; same blue as the transfer marker -->
-                                                <span>{$_('brokers.lots.inTransit')}</span>
+                                                <span>{$_('brokers.lots.states.IN_TRANSIT')}</span>
                                             </div>
                                         {/if}
                                     </div>
@@ -490,7 +484,7 @@
                                         <div class="inline-flex items-center gap-2 text-sm font-medium text-lf-secondary">
                                             <ArrowRightLeft size={16} class="text-lf-info" />
                                             <!-- colour: closest role, to review: in-transit blue icon on info; same blue as the transfer marker -->
-                                            <span>{$_('brokers.lots.inTransit')}</span>
+                                            <span>{$_('brokers.lots.states.IN_TRANSIT')}</span>
                                         </div>
                                     {/if}
                                 </div>
@@ -528,7 +522,7 @@
                                 data-testid={`lot-custody-modal-history-row-${index}`}
                             >
                                 <div class="flex w-14 shrink-0 items-center pt-0.5 text-xs font-semibold tabular-nums text-lf-muted">
-                                    {formatDate(event.date, 'short')}
+                                    {formatAxisDate(uiLocale(), event.date)}
                                 </div>
 
                                 <div class="flex min-w-0 flex-1 items-start gap-3">
