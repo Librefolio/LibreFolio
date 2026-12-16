@@ -184,11 +184,13 @@ class BrokerBreakdown(StrictModel):
 
 
 class HoldingGroupGainLoss(StrictModel):
-    """Unrealized gain or loss of a group of holdings: one broker's, or one asset type's at one broker; with group_by=asset,
-    one asset type's over every broker (broker_id None)."""
+    """Value, NAV weight and unrealized gain or loss of a group of holdings: one broker's, or one asset type's at one
+    broker; with group_by=asset, one asset type's over every broker (broker_id None)."""
 
     broker_id: Optional[int] = Field(None, description="The broker of the group; None for an asset type over every broker (group_by=asset)")
     asset_type: Optional[str] = Field(None, description="Asset type of the group, as the holdings report it; None for the broker's whole group")
+    current_value: Optional[Currency] = Field(None, description="Sum of current_value over the group's holdings with a known value, as the NAV counts them; None when none has one")
+    nav_weight_percent: Optional[SafeDecimal] = Field(None, description="current_value / NAV × 100, rounded to 0.01, as a holding's nav_weight_percent; None without a value or on a NAV at or below zero")
     gain_loss: Optional[Currency] = Field(None, description="Sum of gain_loss over the group's holdings whose current_value and gain_loss are both known; None when none is")
     gain_loss_percent: Optional[SafeDecimal] = Field(
         None,
@@ -272,6 +274,10 @@ class PortfolioSummary(StrictModel):
     )
     simple_roi_percent: SafeDecimal
     allocation_by_type: List[AllocationItem] = Field(default_factory=list)
+    allocation_by_type_family: List[AllocationItem] = Field(
+        default_factory=list,
+        description="The type slices summed by family (ETF_STOCK → ETF, CROWDFUND_REAL_ESTATE → CROWDFUND; a type with no subtype, Liquidity and Unknown are their own), largest first: the allocation pie's inner ring. value is the share of the family's amount, as in allocation_by_type; no emoji.",
+    )
     allocation_by_sector: List[AllocationItem] = Field(default_factory=list)
     allocation_by_geography: List[AllocationItem] = Field(default_factory=list)
     allocation_by_asset: List[AssetAllocationItem] = Field(default_factory=list, description="Held market value by asset (id = asset id), plus the Liquidity slice")

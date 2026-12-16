@@ -58,10 +58,11 @@ backend/app/services/financial_math/
 │                            clipped (points_between), the steps of a list of change rows
 │                            (steps_from_rows, Decimals compared with their exponent)
 ├── yield_on_cost.py         Yield on Cost of holdings, replayed from the transaction ledger
-├── weights.py               a sum of parts that may be unknown (none if one is), a share of a total
-│                            (none on a total ≤ 0), allocation slices (none on a sum ≤ 0), gross
-│                            weights, concentration (largest weight, HHI), N_eff, the largest
-│                            deviation from targets
+├── weights.py               a sum of parts that may be unknown (none if one is), the sum of the known
+│                            ones (sum_of_known: a group of holdings as the NAV counts it), a share of a total
+│                            (none on a total ≤ 0), allocation slices (none on a sum ≤ 0) and their
+│                            sums by group (amounts_by_group), gross weights, concentration (largest
+│                            weight, HHI), N_eff, the largest deviation from targets
 ├── splits.py                stock splits in the ledger: the ADJUSTMENT rows linked to a SPLIT asset
 │                            event (one query), the ids an average-cost replay rescales, the usable-ratio
 │                            rule, the incoming adjustments without a cost that a SPLIT retype must not
@@ -96,7 +97,8 @@ backend/app/services/financial_math/
 │   │                        (AssetClassification), the share of a day's value each voice gets
 │   ├── cash_pools.py        the pools a deposit, withdrawal or cash transfer draws on
 │   ├── derived_views.py     DerivedViewsBuilder (history, P&L, allocation…, the flows of the period's
-│   │                        simple ROI: build_roi_cash_flows), cost positions
+│   │                        simple ROI: build_roi_cash_flows), cost positions; the type slices summed
+│   │                        by family, the inner ring of both allocation pies (type_family_items)
 │   ├── data_quality.py      FX pair slug, configured pair sets, build_data_quality_report()
 │   ├── period.py            a period's boundary states, its P&L, the identity that closes it and its
 │   │                        residual (the AI Export reconciliation); the day's P&L change; the period's
@@ -133,11 +135,13 @@ backend/app/services/financial_math/
     │                        lot_change_days, through the top-level with_next_days), a lazy calendar
     │                        (DayRange) and the series as steps (history_steps)
     ├── summary.py           a lot's figures: the cost of its open quantity, value and P&L by direction,
-    │                        the lot summary
+    │                        the lot summary, its value per unit with all its P&L (the bubble's height)
     ├── scope_boundary.py    transfer legs whose partner sits outside the scope, read at its edge: in at
     │                        their cost, out at market
     ├── ownership.py         the replay at the owner's share of each broker: each piece at the share of
     │                        the broker that holds it, as the positions
+    ├── reward_groups.py     a broker's REWARD lots as one row of the Lots table, in each variant of its
+    │                        «Open | Closed» toggle: their column sums and the returns of the sums
     └── average_cost_lines.py  per-broker and cumulative WAC history points
 ```
 

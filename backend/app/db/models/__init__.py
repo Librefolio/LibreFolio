@@ -13,6 +13,8 @@ All models use SQLModel (SQLAlchemy 2.x) with the following conventions:
   otherwise map the field to its own UTCDateTime, which stores the offset
 - Daily-point policy: one record per day for prices and FX rates
 - Foreign keys enforced with PRAGMA foreign_keys=ON
+- A model declares what the migrations create (type, ON DELETE, CHECK, server default): they create every real install,
+  and test_models_match_migrations.py fails on any drift between create_all and upgrade head
 - Currency fields validated against ISO 4217 via Currency.validate_code()
 
 The models live in one module per domain (lane K8 of 1.5 split the former ``db/models.py``): ``enums``,

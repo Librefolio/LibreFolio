@@ -56,7 +56,7 @@ from backend.app.services.email.delivery import EmailError, EmailRateLimitedErro
 from backend.app.services.email.flows import INSTANCE_FALLBACK, account_language, link_ttl, require_email
 from backend.app.services.email.links import email_instance_config, email_link, links_state, require_links
 from backend.app.services.email.messages import build_email_change_request_confirmation, build_email_change_requested
-from backend.app.utils.datetime_utils import ensure_utc, utcnow
+from backend.app.utils.datetime_utils import utcnow
 from backend.app.utils.runtime.rate_window import SlidingWindowLimiter
 
 logger = structlog.get_logger(__name__)
@@ -153,7 +153,7 @@ async def pending(session: AsyncSession, user_id: int, *, now: Optional[datetime
     links = await _live_links(session, user_id, now or utcnow())
     if not links:
         return None
-    return PendingEmailChange(email=links[0].email or "", expires_at=ensure_utc(links[0].expires_at))
+    return PendingEmailChange(email=links[0].email or "", expires_at=links[0].expires_at)
 
 
 async def pending_ids(session: AsyncSession, *, now: Optional[datetime] = None) -> set[int]:
@@ -172,7 +172,7 @@ async def link_flow(session: AsyncSession, token: str) -> LinkFlow:
 async def _emails_in_last_hour(session: AsyncSession, user_id: int, moment: datetime) -> list[datetime]:
     """When the account's Profile links that went by email in the last hour were issued: rows that still carry an address."""
     statement = select(AccountToken.created_at).where(*_own_links(user_id), AccountToken.email.is_not(None), AccountToken.created_at > moment - timedelta(hours=1))  # type: ignore[union-attr]
-    return [ensure_utc(value) for value in (await session.execute(statement)).scalars().all()]
+    return list((await session.execute(statement)).scalars().all())
 
 
 def _account_wait(created: list[datetime], moment: datetime, *, resend: bool) -> Optional[float]:
@@ -256,7 +256,7 @@ async def request_change(session: AsyncSession, user: User, new_address: str, *,
         await session.rollback()
         raise EmailRateLimitedError(RESEND_MIN_INTERVAL.total_seconds())
     # Read before the commit: what the answer needs, whatever the session does with its rows after it.
-    token_id, expires_at = issued.record.id, ensure_utc(issued.record.expires_at)
+    token_id, expires_at = issued.record.id, issued.record.expires_at
     await session.commit()
     try:
         await _send_confirmation(session, user_id, new_address, issued, moment)
@@ -305,7 +305,7 @@ async def resend(session: AsyncSession, user: User, *, now: Optional[datetime] =
     if len(created) > CONFIRMATIONS_PER_HOUR or sum(value > moment - RESEND_MIN_INTERVAL for value in created) > 1:
         await session.rollback()
         raise EmailRateLimitedError(RESEND_MIN_INTERVAL.total_seconds())
-    token_id, expires_at = issued.record.id, ensure_utc(issued.record.expires_at)
+    token_id, expires_at = issued.record.id, issued.record.expires_at
     await session.commit()
     try:
         await _send_confirmation(session, user_id, address, issued, moment)

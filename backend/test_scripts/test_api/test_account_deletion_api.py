@@ -1432,8 +1432,7 @@ class TestTechnicalFailure:
 
         Red today: the handler's except reads ``current_user.id`` to log, after the rollback expired it; that lazy load
         cannot run outside SQLAlchemy's greenlet, so MissingGreenlet escapes instead of the 500 and the event is never
-        logged. create_all's schema is enough here: nothing is deleted on this path, so the ON DELETE CASCADE it lacks is
-        never needed.
+        logged. create_all's schema is enough here: it is the migrations' (``db models-match-migrations``).
         """
         print_section("ACCDEL-008: a technical failure part-way answers 500, logs it and deletes nothing")
         engine = private_instance.engine
