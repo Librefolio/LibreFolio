@@ -131,13 +131,13 @@ describe('toStepSeries', () => {
 
 describe('toLineSeries', () => {
     const line: LinePoint[] = [
-        {date: '2026-01-01', annualized: null, cumulative: null},
-        {date: '2026-01-02', annualized: '0.120000', cumulative: '0.000310'},
-        {date: '2026-03-31', annualized: '0.118400', cumulative: '0.030000'},
+        {date: '2026-01-01', cumulative: null},
+        {date: '2026-01-02', cumulative: '0.120000'},
+        {date: '2026-03-31', cumulative: '0.118400'},
     ];
 
     it('gives the points as they arrive, with an unknown rate as null', () => {
-        expect(toLineSeries(line, (point) => (point.annualized === null ? null : Number(point.annualized)))).toEqual([
+        expect(toLineSeries(line, (point) => (point.cumulative === null ? null : Number(point.cumulative)))).toEqual([
             ['2026-01-01', null],
             ['2026-01-02', 0.12],
             ['2026-03-31', 0.1184],
@@ -151,9 +151,9 @@ describe('toLineSeries', () => {
 
 describe('nearestPoint', () => {
     const line: LinePoint[] = [
-        {date: '2026-01-01', annualized: '0.1', cumulative: '0'},
-        {date: '2026-01-11', annualized: '0.2', cumulative: '0'},
-        {date: '2026-01-31', annualized: '0.3', cumulative: '0'},
+        {date: '2026-01-01', cumulative: '0'},
+        {date: '2026-01-11', cumulative: '0'},
+        {date: '2026-01-31', cumulative: '0'},
     ];
 
     it('gives the true point nearest to the day, with its own date', () => {
