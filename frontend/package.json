@@ -83,7 +83,7 @@
     "cheetah-grid": "^1.16.6",
     "cropperjs": "^2.1.0",
     "dompurify": "^3.5.0",
-    "echarts": "^6.0.0",
+    "echarts": "^6.1.0",
     "graphology": "^0.26.0",
     "graphology-types": "^0.24.8",
     "katex": "^0.18.2",

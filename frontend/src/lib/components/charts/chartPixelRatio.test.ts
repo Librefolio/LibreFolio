@@ -341,6 +341,7 @@ const queryAt = (ratio: number, listeners: number): string => `resolution ${rati
 // =============================================================================
 
 interface LayerView {
+    zlevel: number;
     dpr: unknown;
     ctx?: {dpr?: unknown} | null;
     dom: HTMLCanvasElement;
@@ -356,9 +357,12 @@ interface PainterView {
 
 const painterOf = (zr: unknown): PainterView => (zr as {painter: PainterView}).painter;
 
+/** The zlevel of every layer of `painter`, read from the layer: what `getLayers()` is keyed by is zrender's own business. */
+const zlevelsOf = (painter: PainterView): string[] => Object.values(painter.getLayers()).map((layer) => String(layer.zlevel));
+
 /** Every layer of `painter`, by zlevel: `zlevel → dpr/ctx.dpr, backing store @ CSS size`. */
 function layersAt(painter: PainterView): string[] {
-    return Object.entries(painter.getLayers()).map(([zlevel, layer]) => `${zlevel} → ${String(layer.dpr)}/${String(layer.ctx?.dpr)}, ${layer.dom.width}×${layer.dom.height} @ ${layer.dom.style.width}×${layer.dom.style.height}`);
+    return Object.values(painter.getLayers()).map((layer) => `${String(layer.zlevel)} → ${String(layer.dpr)}/${String(layer.ctx?.dpr)}, ${layer.dom.width}×${layer.dom.height} @ ${layer.dom.style.width}×${layer.dom.style.height}`);
 }
 
 const layerAt = (zlevel: string, ratio: number): string => `${zlevel} → ${ratio}/${ratio}, ${WIDTH * ratio}×${HEIGHT * ratio} @ ${WIDTH}px×${HEIGHT}px`;
@@ -653,7 +657,7 @@ describe('setChartPixelRatio on the real zrender 6 canvas painter — relies on 
             'painter.dpr': typeof painter.dpr,
             'painter.getLayers()': typeof painter.getLayers,
             'painter.refresh()': typeof painter.refresh,
-            'its layers, the hover one among them': Object.keys(painter.getLayers()).includes(HOVER_ZLEVEL) && layers.length >= 2,
+            'its layers, the hover one among them': zlevelsOf(painter).includes(HOVER_ZLEVEL) && layers.length >= 2,
             'layer.dpr': types((layer) => layer.dpr),
             'layer.ctx': types((layer) => layer.ctx),
             'layer.ctx.dpr': types((layer) => layer.ctx?.dpr),
@@ -673,13 +677,13 @@ describe('setChartPixelRatio on the real zrender 6 canvas painter — relies on 
 
     it('a Rect and a Text on the main layer, a Rect on the hover layer — from 1 to 2: true; every layer at 2 (painter, layer, context), its backing store doubled, its CSS size kept; repainted at scale 2, the text included', () => {
         const {chart, painter} = zrenderScene(1);
-        const zlevels = Object.keys(painter.getLayers());
+        const zlevels = zlevelsOf(painter);
         const canvases = Object.values(painter.getLayers()).map((layer) => layer.dom);
         const unmarked = canvases.map(() => 0);
         expect(layersAt(painter), 'precondition: every layer at 1').toEqual(zlevels.map((zlevel) => layerAt(zlevel, 1)));
         expect(drewAtScale(canvases, unmarked, 2), 'control: nothing was drawn at scale 2 before').toEqual(canvases.map(() => false));
         const marks = marksOf(canvases);
-        const main = painter.getLayers()['0'].dom;
+        const main = canvases[zlevels.indexOf('0')];
 
         expect(pixelRatio.setChartPixelRatio(chart, 2)).toBe(true);
 
@@ -696,7 +700,7 @@ describe('setChartPixelRatio on the real zrender 6 canvas painter — relies on 
 
     it('at the density it already has: false, and nothing painted again; back to 1: true, every layer at 1 and painted at scale 1', () => {
         const {chart, painter} = zrenderScene(1);
-        const zlevels = Object.keys(painter.getLayers());
+        const zlevels = zlevelsOf(painter);
         const canvases = Object.values(painter.getLayers()).map((layer) => layer.dom);
         expect(pixelRatio.setChartPixelRatio(chart, 2)).toBe(true);
         const settled = marksOf(canvases);
