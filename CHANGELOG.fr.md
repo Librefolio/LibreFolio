@@ -44,12 +44,15 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### ⚙️ Paramètres, plugins et comptes
 
 - Le panneau de partage du courtier affiche l'e-mail de chaque personne qui y a accès, avec un lien pour lui écrire et un bouton pour la copier.
+- Paramètres : l'état de la tâche des prix indique combien d'exécutions d'affilée ont échoué, et dans le journal du planificateur chaque élément en pause indique quand il sera réessayé («Nouvel essai à …»).
+- Les pages d'invitation, de réinitialisation du mot de passe et de première configuration indiquent quand leur lien expire.
 
 #### 🐳 Docker, sauvegardes et documentation
 
 - Un fichier `SECURITY.md` explique comment signaler une vulnérabilité ; les signalements sont analysés dès que possible.
 - Le guide a une page Confidentialité : ni statistiques d'usage ni cookies, et la liste de ce que le guide conserve dans votre navigateur.
 - Pour les hébergeurs : le panneau d'hébergement indique désormais l'espace occupé par les sauvegardes, l'espace compté dans la limite de stockage, la date du dernier changement des données et si le lien de récupération du propriétaire a été envoyé par e-mail.
+- Sauvegardes : une sauvegarde scellée indique combien de personnes peuvent l'ouvrir («Scellée · ouvrable par 2 personnes»).
 
 ### 🔄 Modifié
 
@@ -84,6 +87,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Une récompense (staking, airdrop) peut désormais avoir des taxes et des frais liés, comme un dividende : ils suivent le revenu de la récompense — les lots détenus la veille, ou le lot propre de la récompense s'il n'y en a pas ; avec les récompenses fusionnées dans les lots, les lots qui en ont reçu les unités.
 
+#### 📊 Tableau de bord et Allocation
+
+- Dans la répartition par type, la part d'une famille porte sur le total de la famille et peut donc différer de 0,01 de la somme de ses éléments (66,67 % au lieu de 66,66 %).
+
 #### 📦 Actifs : liste, recherche et modification
 
 - Formulaire de l'actif, section du fournisseur : le libellé indique désormais « Historique mis à jour : … », avec la date et l'heure de la dernière lecture du fournisseur.
@@ -96,12 +103,18 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 🧮 Analyse des lots
 
 - Analyse des lots : les marqueurs de revenus se lisent de la même façon dans le graphique des prix et dans celui de comparaison : une couleur par type (dividende, intérêt, récompense), la date avec son année et le montant avec son signe. Le graphique de conservation nomme un lot avec son année et appelle « Short » un lot à découvert, comme les autres graphiques.
+- La fenêtre de l'historique d'un lot écrit ses dates comme le reste de l'application, avec le nom court du mois.
 
 #### 🖥️ Interface et accessibilité
 
 - L'encadré des événements sur un graphique liste tous les événements du jour, avec le montant pour N unités.
 - Les graphiques et le sélecteur d'événements utilisent les mêmes emojis d'événements que le reste de l'application.
 - Tableau de bord › Positions : pointer une ligne du tableau, dans Portefeuille ou dans Période, à la souris ou au clavier, met en évidence sa courbe dans le graphique des rendements et sa part dans le camembert de l'allocation.
+- Une variation, un gain ou un rendement exactement nul s'affiche désormais dans une couleur neutre, ni verte ni rouge, dans les tableaux, les listes et les cartes.
+
+#### 📈 Graphiques
+
+- Les axes des graphiques écrivent les montants avec leurs chiffres exacts, sous la forme courte de votre langue, et la valeur irrégulière au bord d'un axe n'a plus d'étiquette. Les axes des prix et des taux de change, et le volume dans l'infobulle des bougies, écrivent les milliers et au-delà avec tous leurs chiffres et le suffixe court de votre langue.
 
 #### 🗂️ Fichiers et stockage
 
@@ -138,6 +151,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - La synchronisation des taux de change manquants depuis un formulaire de transaction demande désormais chaque paire de devises une seule fois, quelle que soit la façon dont le serveur l'écrit.
 - Nouveau courtier : la date d'ouverture proposée est votre jour local, même juste après minuit ; la page d'un courtier n'affiche plus la date d'ouverture un jour trop tôt à l'ouest de Greenwich.
 - Sélecteur d'événements programmés : une fenêtre de dates à cheval sur un changement d'heure ne perd plus un jour à une extrémité.
+- Éditeur Bulk : un montant payé long ou très petit garde tous ses chiffres.
 
 #### 🪙 Récompenses en nature (staking, airdrops)
 
@@ -146,6 +160,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 📊 Tableau de bord et Allocation
 
 - Les bougies de profits et pertes du week-end ne dépendent plus d'un actif que vous ne possédez pas encore.
+- Tableau de bord › Vos positions › Carte : la valeur et le poids dans la VNI d'un courtier ou d'un type d'actif sont désormais les totaux du portefeuille — le poids n'est plus une somme de pourcentages arrondis, et une position de valeur négative est comptée.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -169,6 +184,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Lots : un dividende ou un intérêt versé après la vente de toute la position va aux lots détenus le dernier jour, au lieu de rester non affecté avec un avertissement, quand il est versé dans les 90 jours suivant ce jour ; les taxes et frais qui lui appartiennent le suivent.
 - Analyse des lots : les infobulles du graphique du WAC montrent les mêmes quantités et le même coût unitaire que le tableau des lots, aussi après des transferts et des splits entre plusieurs courtiers.
 
+#### 📉 Analyse des risques
+
+- Graphique risque/rendement : la ligne en pointillés prend désormais son taux de départ et sa pente dans la même réponse que le point par lequel elle passe. Avec un indice de référence que vous ne détenez pas, elle peut partir d'un taux différent d'avant pendant un instant après un changement du taux sans risque.
+
 #### 🤖 Export IA
 
 - Export IA : la part d'un total nul est indiquée comme non disponible, un rendement agrégé est omis s'il manque un courtier, et les soldes en devises sont exacts.
@@ -181,6 +200,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 🗂️ Fichiers et stockage
 
 - Un fichier de prix, d'événements ou de taux de change téléchargé juste après minuit n'est plus nommé avec la date de la veille.
+- Page Fichiers et fichiers importés d'un courtier : un aperçu qui échoue le dit désormais dans votre langue.
 
 #### ⚙️ Paramètres, plugins et comptes
 
@@ -216,6 +236,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Provenance du Yield on Cost (rapport du portefeuille) : `YieldOnCostProvenance.gross_income_transaction_count`, `YieldOnCostProvenance.net_zero` et `YieldOnCostFxProvenance.requested_date` disparaissent.
 - `POST /api/v1/portfolio/lots/analysis` refuse `CUSTODY_HISTORY`, `PRICE_HISTORY` et `PERFORMANCE_HISTORY` avec un 422, et sa réponse n'a plus `custody_history`, `price_history` ni `performance_history`. `EVENT_HISTORY` donne chaque ligne de garde dans `lot_events` ; `MARKET_PRICE_HISTORY` donne la courbe de prix de l'actif.
 - API des actifs : les champs qu'aucun écran ne lit ont disparu : `FAEnricherInfo.terms` ; dans `FAProfileChange`, `previous_user_id` et `user_id` ; `FAProfileForgetResult.deleted_count` ; dans `FAProviderInfo`, `supports_meaningful_volume` et `volume_kind` ; `FAProviderRemovalResult.deleted_count` ; `FAProviderImpactSplit.event_id` ; `FAProviderSearchResponse.total_results` (l'événement SSE `done` le garde) ; dans `FAPricePoint`, `original_open`, `original_high` et `original_low` ; dans `FAAssetMergeResponse`, `source_asset_id` et `target_asset_id`.
+- Les réponses d'administration, de paramètres et du système ne portent plus 27 champs qu'aucun écran ne lit : `required` du choix du propriétaire ; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` et `foreign_key_violations_after` du contrôle d'une restauration ; `confirmed_via` de l'état de la restauration de l'admin (le panneau d'hébergement les affiche encore) ; `completed_at` et `skipped_at` de l'onboarding ; `updated_by` des paramètres globaux ; `last_duration_s`, `last_items_ok`, `last_items_err` et `last_items_deferred` de l'état d'une tâche du planificateur, et `asset_id` des éléments de son journal ; `available` de `email` dans `GET /api/v1/system/instance` (`links` reste) ; `reason`, `job`, `since` et `last_finished_at` de `GET /api/v1/system/price-refresh` (`state` et `last_refreshed` restent) ; `csv_delimiter` de l'aperçu d'un fichier ; `language` de la liste des devises.
 
 ## [1.4.0] - 2026-12-14
 
