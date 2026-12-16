@@ -14,8 +14,8 @@
     import {sameIdSet} from './unifiedLotsTableHelpers';
     import {isUnknownOrNonZero, resolveBrokerName} from './lotChartShared';
     import {compareRowsByColumn} from '$lib/components/table/dataTableLogic';
-    import {arrangeRows, groupRewardLots, groupSelection, lotRowsOf, lotsAfterTableSelection, rewardEntriesByLot, tableRowIdsFor, withRewardEntries, type RewardEventRow} from './rewardLotGroups';
-    import {buildLotRows, entryRowsOf, groupHeadRow, IN_TRANSIT_FILTER_VALUE, STATUS_FILTER_VALUES, topLevelRows, type DisplayRow, type LotSummarySchema} from './unifiedLotsRows';
+    import {arrangeRows, groupSelection, lotRowsOf, lotsAfterTableSelection, rewardEntriesByLot, rewardGroupId, rewardGroupRows, tableRowIdsFor, withRewardEntries, type RewardEventRow} from './rewardLotGroups';
+    import {buildLotRows, entryRowsOf, groupHeadRow, IN_TRANSIT_FILTER_VALUE, STATUS_FILTER_VALUES, topLevelRows, type DisplayRow, type LotSummarySchema, type RewardLotGroupSchema} from './unifiedLotsRows';
     import {createLotCells} from './unifiedLotsCells';
     import {buildLotColumns} from './unifiedLotsColumns';
 
@@ -36,9 +36,11 @@
         matchingMethod?: string;
         /** The lots' events: the rewards that entered a lot (`REWARD_MERGE`, the «Rewards in lots» view) are listed under it (86, D-22). */
         lotEvents?: ReadonlyArray<RewardEventRow>;
+        /** The reward lots groups of the «Open | Closed» choice on screen (`reward_lot_groups`): their lots and sums. */
+        rewardLotGroups?: ReadonlyArray<RewardLotGroupSchema>;
     }
 
-    let {lots = [], currency, quoteBaseQuantity = 1, brokers = [], selectedLotIds = undefined, onSelectionChange, onCustodyCellClick, onViewGanttLot, onGotoOpeningTransaction, onRowDoubleClick, matchingMethod = 'FIFO', lotEvents = []}: Props = $props();
+    let {lots = [], currency, quoteBaseQuantity = 1, brokers = [], selectedLotIds = undefined, onSelectionChange, onCustodyCellClick, onViewGanttLot, onGotoOpeningTransaction, onRowDoubleClick, matchingMethod = 'FIFO', lotEvents = [], rewardLotGroups = []}: Props = $props();
 
     let tableRef: DataTable<DisplayRow> | undefined = $state(undefined);
     let internalSelectedLotIds = $state<number[]>(untrack(() => selectedLotIds ?? []));
@@ -89,7 +91,7 @@
 
     // STK-2c: the reward lots of one broker as one row, open or closed (rewardLotGroups.ts). Without groups the table
     // is exactly what it was: the rows as given, sorted by the table itself.
-    let rewardGroups = $derived(groupRewardLots(rows, (row) => row.lot.opening_kind === 'REWARD'));
+    let rewardGroups = $derived(rewardGroupRows(rows, rewardLotGroups));
     let expandedGroups = $state<Set<string>>(new Set());
     let expandedEntries = $state<Set<string>>(new Set());
 
@@ -109,7 +111,13 @@
         expandedGroups = next;
     }
 
-    let groupHeads = $derived([...rewardGroups.entries()].map(([groupId, members]) => groupHeadRow(groupId, members)));
+    let groupHeads = $derived(
+        rewardLotGroups.flatMap((figures) => {
+            const groupId = rewardGroupId(figures.opening_broker_id);
+            const members = rewardGroups.get(groupId);
+            return members ? [groupHeadRow(groupId, members, figures)] : [];
+        }),
+    );
     let childRows = $derived(new Map([...rewardGroups.entries()].map(([groupId, members]) => [groupId, members.map((row) => ({...row, groupChildOf: groupId}))])));
     let sortComparator = $derived.by<((a: DisplayRow, b: DisplayRow) => number) | undefined>(() => {
         const state = sortState;

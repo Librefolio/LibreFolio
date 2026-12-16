@@ -418,6 +418,17 @@ test.describe('Broker Detail Page', () => {
                     if (typeof node === 'object' && node !== null) for (const child of Object.values(node)) visit(child);
                 };
                 visit(answer);
+                // The groups are the backend's (`reward_lot_groups`): sent here for the lots made reward lots above, one per
+                // broker with two at least. Their figures are not what this test reads.
+                type Lot = {lot_id: number; opening_broker_id: number; opening_date: string};
+                for (const block of Object.values((answer as {methods: Record<string, {lots?: Lot[]; reward_lot_groups?: unknown[]}>}).methods)) {
+                    const lots = [...(block.lots ?? [])].sort((a, b) => a.opening_date.localeCompare(b.opening_date) || a.lot_id - b.lot_id);
+                    block.reward_lot_groups = [...new Set(lots.map((lot) => lot.opening_broker_id))].flatMap((brokerId) => {
+                        const members = lots.filter((lot) => lot.opening_broker_id === brokerId);
+                        if (members.length < 2) return [];
+                        return [{opening_broker_id: brokerId, visibility: 'ALL', lot_ids: members.map((lot) => lot.lot_id), first_date: members[0].opening_date, last_date: members[members.length - 1].opening_date, original_quantity: '3', open_quantity: '3'}];
+                    });
+                }
                 await route.fulfill({response, json: answer});
             });
             await goToBrokerWithHoldings(page);

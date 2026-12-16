@@ -8,7 +8,7 @@
  */
 import {describe, it, expect} from 'vitest';
 import * as helpers from './lotsAnalysisHelpers';
-import {asArray, asObject, lotIsOpenish, filterVisibleLots, collectInvolvedLotIds, type LotOpenish, type InvolvedEventRow} from './lotsAnalysisHelpers';
+import {asArray, asObject, lotIsOpenish, filterVisibleLots, lotVisibility, collectInvolvedLotIds, type LotOpenish, type InvolvedEventRow} from './lotsAnalysisHelpers';
 
 describe('asArray', () => {
     it('returns [] for null / undefined (falsy → first guard)', () => {
@@ -98,6 +98,17 @@ describe('filterVisibleLots', () => {
 
     it('shows only closed lots when only the closed bucket is on (|| right-false / right-true)', () => {
         expect(filterVisibleLots(lots, {open: false, closed: true})).toEqual([closedLot]);
+    });
+});
+
+describe('lotVisibility', () => {
+    it.each([
+        [true, true, 'ALL'],
+        [false, false, 'ALL'],
+        [true, false, 'OPEN'],
+        [false, true, 'CLOSED'],
+    ])('open %s, closed %s: %s', (open, closed, visibility) => {
+        expect(lotVisibility({open, closed})).toBe(visibility);
     });
 });
 
