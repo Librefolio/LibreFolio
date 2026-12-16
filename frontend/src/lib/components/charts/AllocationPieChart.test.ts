@@ -1561,3 +1561,21 @@ describe('AllocationPieChart — two presses on a slice', () => {
         expect(onSliceDoubleClick.mock.calls).toEqual([[{name: 'BOND', id: null}]]);
     });
 });
+
+describe('AllocationPieChart — the element says which slice stands out', () => {
+    it('`data-pointed` names the pointed slice while it is lit, and goes with it', async () => {
+        const live = await mountLivePie({
+            data: [
+                {name: 'Technology', value: 60, amount: 600},
+                {name: 'Energy', value: 40, amount: 400},
+            ] as InteractiveSlice[],
+            mode: 'sector',
+        });
+        const lit = () => document.querySelector('[data-pointed]')?.getAttribute('data-pointed') ?? null;
+        expect(lit()).toBeNull();
+        await live.set('pointed', {name: 'Energy'});
+        expect(lit()).toBe('Energy');
+        await live.set('pointed', {name: 'No such slice'});
+        expect(lit()).toBeNull();
+    });
+});

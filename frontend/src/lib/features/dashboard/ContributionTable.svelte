@@ -20,6 +20,7 @@
     import {getAssetInfo} from '$lib/stores/reference/assetStore';
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import {makePositionKey} from '$lib/features/dashboard/positionKey';
+    import {watchPointedRow, type PointedPosition} from './rowPointing';
     import BrokerBadgeStack from '$lib/components/ui/display/BrokerBadgeStack.svelte';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
@@ -77,6 +78,8 @@
         selectedKeys?: string[];
         /** A user change of the selection: the selected rows in the table's current row order, `[]` when none is left. */
         onSelectionChange?: (rows: SelectedPosition[]) => void;
+        /** The row the user points at, with the mouse or with the keyboard's focus; `null` when on none. The charts below light up its position. */
+        onPoint?: (row: PointedPosition | null) => void;
     }
 
     /** One selected row, as `onSelectionChange` reports it (the same shape as the Portfolio table's). */
@@ -86,7 +89,7 @@
         brokerId: number | null;
     }
 
-    let {positions = [], holdings = [], displayCurrency = 'EUR', brokers = [], onAnalyze, analyzedAssetId = null, selectable = false, selectedKeys = undefined, onSelectionChange}: Props = $props();
+    let {positions = [], holdings = [], displayCurrency = 'EUR', brokers = [], onAnalyze, analyzedAssetId = null, selectable = false, selectedKeys = undefined, onSelectionChange, onPoint}: Props = $props();
 
     let tableRef: DataTable<DisplayRow> | undefined = $state(undefined);
     let tableWrapperEl: HTMLDivElement | undefined = $state(undefined);
@@ -232,6 +235,16 @@
     function getRowClass(row: DisplayRow): string {
         return `${row.isFullySold ? 'italic' : ''} ${row.assetId === analyzedAssetId ? 'row-analyzed' : ''}`.trim();
     }
+
+    // Pointing: the charts below follow the row under the mouse or under the keyboard's focus (`rowPointing.ts`).
+    onMount(() => {
+        if (!tableWrapperEl) return;
+        const positionOf = (rowId: string) => {
+            const row = displayRows.find((candidate) => candidate.key === rowId);
+            return row ? {key: positionKeyOf(row), assetId: row.assetId, assetName: row.assetName} : null;
+        };
+        return watchPointedRow(tableWrapperEl, positionOf, (position) => onPoint?.(position));
+    });
 
     // Row selection (FB-12): the table's row ids are `pos-<broker>-<asset>`, the chart's keys `makePositionKey(asset, broker)`.
     // `appliedKeys` is what the table holds; `syncingSelection` mutes the callback while the parent's keys are pushed in.

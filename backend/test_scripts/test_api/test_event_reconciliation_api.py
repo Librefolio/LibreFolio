@@ -49,7 +49,7 @@ API_BASE = f"http://localhost:{settings.TEST_PORT}/api/v1"
 TIMEOUT = 30
 ENDPOINT = f"{API_BASE}/transactions/event-reconciliation"
 WIDE_RANGE = {"start": "2000-01-01", "end": (date.today() + timedelta(days=365)).isoformat()}
-ITEM_KEYS = ["amount", "asset_id", "broker_id", "candidates", "currency", "date", "quantity", "status", "transaction_id", "type"]
+ITEM_KEYS = ["amount", "asset_id", "broker_id", "candidates", "currency", "date", "held_quantity", "quantity", "quote_base_quantity", "status", "transaction_id", "type"]
 CANDIDATE_KEYS = ["asset_id", "currency", "date", "distance_days", "id", "is_auto", "type", "value"]
 
 

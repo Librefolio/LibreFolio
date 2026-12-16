@@ -63,8 +63,10 @@ lives where, inside and outside the layer, is in `backend.instructions.md`, sect
    summed on the preview's total, TL-4 of project 67; and the FX_CONVERSION pair's tooltip, `fx/fxConversionHelper.ts`,
    the implied rate from the two amounts typed and its spread from the market rate on the page, «—» without one, DEC-4
    of release 1.5; and the split of an imported row into a trade and its charges, `import/splitRowCharges.ts`, beside
-   `txTradeAmount.ts`; and the reward lots group of the Lots table, `groupHeadRow` of `lots/unifiedLotsRows.ts`,
-   column sums of the backend's lots, D-MF6(b)) are the only exceptions, and each must be
+   `txTradeAmount.ts`; and the value proposed for «Create event» from a dividend or an interest, `events/eventValue.ts`,
+   the income ÷ the quantity held at the start of the day × the quote base, both sent by the backend, developer decision
+   of 15/12/2026, PF-E1, so the field fills as the window opens; and the reward lots group of the Lots table,
+   `groupHeadRow` of `lots/unifiedLotsRows.ts`, column sums of the backend's lots, D-MF6(b)) are the only exceptions, and each must be
    declared where it lives. The line, in one sentence (DEC-4 of release 1.5): a calculation stays in the frontend only
    if the user sees it change in real time as they type or choose; if it waits for the backend's data anyway, it
    belongs to the backend.

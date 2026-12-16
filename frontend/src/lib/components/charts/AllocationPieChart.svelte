@@ -259,6 +259,9 @@
             chartInstance.dispatchAction({type: 'showTip', ...arc});
         }
         shownPoint = arc;
+        // A canvas has nothing to read: the element says which slice stands out.
+        if (arc && wanted) chartContainer?.setAttribute('data-pointed', String(wanted.id ?? wanted.name));
+        else chartContainer?.removeAttribute('data-pointed');
     }
 
     /** The entry an arc stands for. */

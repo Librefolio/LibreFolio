@@ -102,6 +102,7 @@ list of declared files: adding an exception means extending that list on purpose
 | The Rebalancer's table «Maximum acceptable cost» | `frontend/src/lib/features/tools/pac-allocator/planner/acceptableCost.ts` | `2·λ·d²/F` per fidelity level, and the «Custom» `λ` from the euros the user types |
 | The summary row of the Targets step | `frontend/src/lib/features/tools/pac-allocator/planner/limitSums.ts` | the minimums typed together and the maximums typed together |
 | The info tooltip of an FX_CONVERSION pair | `frontend/src/lib/features/fx/fxConversionHelper.ts` | the implied rate, the amount received ÷ the amount given, and its spread from the market rate already on the page; «—» without a usable market rate |
+| The value proposed for «Create event» from a dividend or an interest | `frontend/src/lib/features/transactions/events/eventValue.ts` | the income ÷ the quantity held at the start of the day × the quote base (PF-D49), both numbers sent by the backend (`POST /transactions/event-value-basis`, PF-D50), exact on the decimal text, six decimals; developer decision of 15/12/2026, so the field fills as the window opens |
 | The split of an imported row into a trade and its charges | `frontend/src/lib/features/transactions/import/splitRowCharges.ts` | the trade leg, the row's amount less the charges the user types, so the legs add back up to the row |
 | The reward lots group of the Lots table | `frontend/src/lib/features/brokers/lots/unifiedLotsRows.ts` (`groupHeadRow`) | the group row's column sums of the backend's lots, D-MF6(b) as the totals row |
 
