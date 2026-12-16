@@ -300,6 +300,20 @@
         "rowRead": "leído",
         "doneRead": "{read, plural, one {Perfil de # activo leído} other {Perfiles de # activos leídos}}",
         "partialRead": "{read, plural, one {Perfil de # activo leído} other {Perfiles de # activos leídos}}; {sources, plural, =0 {todas las fuentes han respondido} one {# fuente no ha respondido} other {# fuentes no han respondido}}{failed, plural, =0 {} one {, # activo no leído} other {, # activos no leídos}}."
+      },
+      "timeline": {
+        "title": "Versiones en el tiempo",
+        "count": "{count, plural, one {# versión} other {# versiones}}",
+        "older": "Versión anterior",
+        "newer": "Versión siguiente",
+        "who": "Escrito por"
+      },
+      "coupons": {
+        "title": "Cupones",
+        "missing": "El calendario no se puede calcular: falta {voices}.",
+        "amountsMissing": "Los importes por 100 no se conocen: falta {voices}.",
+        "referenceNote": "El periodo termina el {date}: «próximo» y los días se cuentan desde ahí, como si fuera hoy. Un cupón ya pagado sigue «pagado».",
+        "loadFailed": "No se ha podido leer el calendario de cupones."
       }
     }
   }

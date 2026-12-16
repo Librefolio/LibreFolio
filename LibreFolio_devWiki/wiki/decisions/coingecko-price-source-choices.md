@@ -88,6 +88,6 @@ coin can be priced in euros directly without CoinGecko.
 | Currencies | `backend/app/services/coingecko/currencies.py` |
 | Shared group | `backend/app/services/plugin_settings/groups/coingecko.py` |
 | Enricher of the same account | `backend/app/services/enricher_providers/coingecko/plugin.py` |
-| `COINGECKO_ID` input type | `backend/app/db/models.py` |
+| `COINGECKO_ID` input type | `backend/app/db/models/` |
 | Tests | `backend/test_scripts/test_services/test_coingecko_prices.py`, `backend/test_scripts/test_services/test_coingecko_provider.py`, `backend/test_scripts/test_services/test_coingecko_search.py` |
 | Developer page | `mkdocs_src/docs/developer/backend/assets/provider_coingecko.md` |

@@ -7,7 +7,7 @@ Form and input components for broker creation and editing.
 ## 📝 BrokerForm {: #brokerform }
 
 The create/edit form for a broker (`BrokerForm.svelte`), used inside
-[BrokerModal](modals.md#brokermodal). It dispatches `submit` with the trimmed values, and `cancel`;
+[BrokerModal](modals.md#brokermodal). It calls `onsubmit` with the trimmed values, and `oncancel`;
 the modal makes the API calls.
 
 <div class="screenshot-container" style="max-width: 500px; margin: 1rem auto;">

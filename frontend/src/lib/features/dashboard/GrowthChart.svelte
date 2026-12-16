@@ -25,24 +25,24 @@
     import {attachDaySnap} from '$lib/components/charts/dayPointerSnap';
     import {attachChartReady} from '$lib/utils/chartReady';
     import {getUserStorage, setUserStorage} from '$lib/utils/storage';
-    import {maskFormattedNumber, shouldMaskAmount} from '$lib/utils/privacy/maskable';
+    import {shouldMaskAmount} from '$lib/utils/privacy/maskable';
     import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import {scrollOnOverflow} from '$lib/actions/scrollOnOverflow';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
     import {CHART_ANIMATION_CONFIG, CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
     import {_} from '$lib/i18n';
     import {axisLabelMeasure, buildResponsiveXAxisPolicy, timeAxisGridRight} from '$lib/components/charts/responsiveXAxis';
+    import {createResolutionSyncTimer} from '$lib/components/charts/resolutionSyncTimer';
     import {clampGrowthLogicalRange, type GrowthLogicalRange} from './growthChartRange';
-    import {incomeAxisMin} from './growthIncomeAxis';
     import {planLadderAxis, ladderAxisOption, type LadderAxisPlan} from './growthLadderAxis';
-    import {countSpannedPeriods} from './growthLadderBuckets';
     import {bucketEndDays, buildAggregationInputs, rungWitnessDays, type StepSources} from './growthStepInputs';
     import {todayIso} from '$lib/utils/dateOnly';
+    import {ratioToPercent} from '$lib/utils/rangeChange';
     import {coveredRange, dayOfAxisValue, nearestPoint} from '$lib/utils/stepSeries';
     import ResolutionBadge from '$lib/components/charts/ResolutionBadge.svelte';
     import {effectiveLineShape, type LineShape} from '$lib/components/charts/lineShape';
     import {getGlobalLineShape} from '$lib/stores/chartSettingsStore.svelte';
-    import {cascadeResolution, chooseInitialResolution, computeDensity, type ChartGrammar} from '$lib/components/charts/timeSeriesAggregation';
+    import {cascadeResolution, chooseInitialResolution, type ChartGrammar} from '$lib/components/charts/timeSeriesAggregation';
     import type {ChartResolution} from '$lib/components/charts/timeSeriesAggregation';
     import type {
         PortfolioHistoryPoint,
@@ -55,17 +55,18 @@
         PortfolioRange,
         PortfolioMwrrLinePoint,
     } from '$lib/stores/portfolio/portfolioStore.svelte';
-    import {buildTooltipTheme, tooltipPositionSide, setupTooltipAutoHide, scheduleFirstRenderStabilityFix} from '$lib/components/charts/echartsTooltipHelpers';
+    import {setupTooltipAutoHide, scheduleFirstRenderStabilityFix} from '$lib/components/charts/echartsTooltipHelpers';
     import {INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG} from '$lib/components/charts/chartCoreHelpers';
-    import {attachDataZoomTouchPan, type DataZoomTouchPanHandle} from '$lib/components/charts/echartsDataZoomTouchPan';
+    import {attachDataZoomTouchPan} from '$lib/components/charts/echartsDataZoomTouchPan';
     import {ChartLine, ChartCandlestick, Coins} from 'lucide-svelte';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {uiLocale} from '$lib/stores/app/uiLocale';
-    import {chartNeutrals} from '$lib/theme/chartTheme';
     import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
     import {buildLadderData, buildResolutionData, buildZoomWindow, cascadeIndicesAt, countBuckets, ladderIndicesAt, type AggregatedResolutionData, type AggregationInputs, type CandleWidth} from './growthChartData';
-    import {buildGrowthFullSeries, buildGrowthUpdateSeries, INCOME_BAR_SHARE, PNL_REFERENCE_SERIES_NAME, type GrowthMode, type GrowthSeriesContext, type GrowthSeriesData, type PnlSubmode} from './growthChartSeries';
-    import {buildGrowthTooltip, type GrowthTooltipView} from './growthChartTooltip';
+    import {buildGrowthFullSeries, buildGrowthUpdateSeries, type GrowthMode, type GrowthSeriesContext, type GrowthSeriesData, type PnlSubmode} from './growthChartSeries';
+    import {buildGrowthFullOption} from './growthChartOption';
+    import {CANDLE_WIDTH_UNIT, offeredCandleWidths, reconcileCandleWidth} from './growthCandleLadder';
+    import type {GrowthTooltipView} from './growthChartTooltip';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import {Button, ButtonGroup} from '$lib/components/ui/button';
 
@@ -178,40 +179,6 @@
     // "window" alone, to keep it distinct from the candle-WIDTH ladder (DBT-7), which
     // is a different control answering a different question.
     /**
-     * Candle-width ladder — which calendar period one OHLC body, or one group of Income bars,
-     * covers.
-     *
-     * This is NOT a time window: the x axis always shows the whole available history and
-     * only the number of bodies changes. It was previously implemented as a visible-range
-     * selector and renamed `zoom*` to match, which made the wrong reading look like
-     * established vocabulary; the developer's original wording was "non rappresentano il
-     * tempo da mostrare, ma la larghezza in giorni, che una candela copre".
-     *
-     * Each rung is a calendar period (developer's decision of 06/10/2026, replacing D16-ii's
-     * plain day counts): `1W` runs Monday to Sunday, `1M` from the 1st, `3M`, `6M` and `1Y` are
-     * quarters, halves and years, and `3D` and `2W` are fixed blocks whose edges never move.
-     * The periods are `growthLadderBuckets`'s.
-     */
-    const CANDLE_WIDTH_ORDER: CandleWidth[] = ['1D', '3D', '1W', '2W', '1M', '3M', '6M', '1Y'];
-    /**
-     * Rung captions are localized: the unit letter is NOT part of the key.
-     *
-     * `1W` is English shorthand — French writes `1S` (semaine), and the project already
-     * ships those letters in `datePicker.granularity.*Short`, used by the date picker's
-     * own custom-duration editor. Reusing them keeps one vocabulary for "a week" across
-     * the app instead of two that agree only in English.
-     */
-    const CANDLE_WIDTH_UNIT: Record<CandleWidth, 'days' | 'weeks' | 'months' | 'years'> = {
-        '1D': 'days',
-        '3D': 'days',
-        '1W': 'weeks',
-        '2W': 'weeks',
-        '1M': 'months',
-        '3M': 'months',
-        '6M': 'months',
-        '1Y': 'years',
-    };
-    /**
      * Unit letter for a rung, resolved through four LITERAL translation calls.
      *
      * A key assembled from a template literal works at runtime and is invisible to the
@@ -230,42 +197,6 @@
         return $_('datePicker.granularity.yearsShort');
     }
     const candleWidthLabel = (w: CandleWidth) => `${w.slice(0, -1)}${candleWidthUnit(w)}`;
-    /** Income bars start one rung up: a single day of personal cash flow is almost always empty. */
-    const INCOME_MIN_WIDTH: CandleWidth = '1W';
-    /**
-     * The rung Income opens on, on every entry into it (developer, 05/10/2026: «facciamo che
-     * il bucket di default è 1M»): a month of personal cash flow reads, a week is mostly
-     * empty. When the geometry cannot draw it, Income opens on the offered rung nearest to
-     * it. Candles keep their own opening, the finest rung they can draw.
-     */
-    const INCOME_OPENING_WIDTH: CandleWidth = '1M';
-    /**
-     * Narrowest candle body the ladder will still OFFER.
-     *
-     * Deliberately NOT `CANDLE_MIN_SLOT_PX`, and the difference is the point. That
-     * constant governs *silent* aggregation: there a body too thin to read is a
-     * deception, because the chart changed the bucket without saying so, so it is set
-     * generously at 8px. Here the user picks the width on a labelled control and can see
-     * the result — a dense chart is then a legitimate choice, not a lie, and the rule
-     * only has to stop offering what cannot be drawn at all.
-     *
-     * Calibrated on the developer's expectation that 1D still be available at a 6-month
-     * range: 180 days across a ~527px plot is 2.93px per body, so the threshold has to
-     * sit below that. 2.5 keeps 1D up to ~210 days and leaves room for narrower plots.
-     */
-    const LADDER_MIN_BODY_PX = 2.5;
-    /**
-     * Narrowest Income bar the ladder will still offer — a bucket of 20.6 px with the Income gaps
-     * (`INCOME_BAR_SHARE`, declared with the series in `growthChartSeries.ts`).
-     *
-     * Set by the developer's target of 06/10/2026: at nine months on a desktop, 2W is the
-     * finest width («a 9 mesi, 2S mi paiono strette ma sono più accettabili»). Measured plots:
-     * 484, 573 and 734 px at 1280, 1440 and 1728 px windows, 279 px on a 390 px phone; at nine
-     * months 1W makes 40 buckets there (12–18 px each), 2W 21 (23–35 px).
-     */
-    const INCOME_MIN_BAR_PX = 4.5;
-    /** Below three bodies a "chart" is a couple of rectangles — except at 1D, which is exempt. */
-    const LADDER_MIN_BODIES = 3;
     let candleWidth: CandleWidth = $state('1W');
     /** True until the ladder has picked its own opening rung; see reconcileCandleWidth(). */
     let candleWidthPending = $state(true);
@@ -307,6 +238,8 @@
     let responsiveXAxisCompact = false;
     /** The grid's right edge on screen: the time-axis inset that keeps the last label whole (plan 52), or the '4%' base. */
     let appliedGridRight: number | string = '4%';
+    /** The wait after a zoom or a resize: the resolution is looked at again once the gesture has settled. */
+    const resolutionSyncTimer = createResolutionSyncTimer(syncResolutionToViewport);
     const resizeWatcher = createResizeWatcher(() => {
         chartInstance?.resize();
         if (chartContainer) containerWidthPx = chartContainer.clientWidth;
@@ -342,13 +275,12 @@
                 syncPlotGeometry();
             }
         }
-        scheduleResolutionSync();
+        resolutionSyncTimer.schedule();
     });
     let darkModeObserver: MutationObserver | null = null;
     let visibleStartDate: string | null = null;
     let visibleEndDate: string | null = null;
     let resolutionResetPending = true;
-    let resolutionDebounceTimer: ReturnType<typeof setTimeout> | null = null;
     let dataZoomCleanup: (() => void) | null = null;
     /** True only for very first full render after `echarts.init()`. Later rebuilds
      *  must not force extra resizes because that can interrupt a visible mobile tooltip. */
@@ -364,48 +296,8 @@
     /** True while a P&L submode that is driven by the ladder is on screen. */
     const ladderActive = $derived.by(() => viewMode === 'pnl' && (pnlSubmode === 'candles' || pnlSubmode === 'income'));
 
-    /**
-     * Which rungs the current geometry can actually draw.
-     *
-     * Two rules, deliberately asymmetric:
-     *   (1) DENSITY  — a candle body must be at least LADDER_MIN_BODY_PX wide; in Income,
-     *                  each of the bucket's three bars must be at least INCOME_MIN_BAR_PX
-     *                  wide. Applies to every rung, 1D included, and 1D is the first to
-     *                  fall because it is the densest.
-     *   (2) SCARCITY — a rung needs at least LADDER_MIN_BODIES bodies to be a chart rather
-     *                  than a couple of rectangles. 1D is EXEMPT: "deve sempre essere
-     *                  possibile, anche se ci fosse solo 1 punto".
-     *
-     * The density half reuses `computeDensity` from the shared module — the same
-     * bucket/px arithmetic the line charts have always used. What changed is not the
-     * calculation but what is done with its result: it used to silently pick a
-     * resolution while the label kept saying something else, and now it decides which
-     * labels exist at all. A control that aggregates behind its own caption is a control
-     * that lies; one that removes the option it cannot honour does not.
-     */
-    const availableCandleWidths = $derived.by(() => {
-        const dayCount = dates.length;
-        const covered = coveredDays;
-        const plotPx = plotWidthPxMeasured;
-        const income = ladderActive && pnlSubmode === 'income';
-        const floor = income ? CANDLE_WIDTH_ORDER.indexOf(INCOME_MIN_WIDTH) : 0;
-        if (dayCount === 0 || !covered || plotPx <= 0) return CANDLE_WIDTH_ORDER.slice(floor);
-
-        const offered = CANDLE_WIDTH_ORDER.slice(floor).filter((width) => {
-            // The buckets the ladder will actually draw: calendar periods, so the offer and the
-            // drawing count the same thing.
-            const bodies = countSpannedPeriods(covered.start, covered.end, width);
-            const density = computeDensity(bodies, plotPx);
-            if (!(density > 0)) return false;
-            const slotPx = 1 / density;
-            const drawable = income ? slotPx * INCOME_BAR_SHARE >= INCOME_MIN_BAR_PX : slotPx >= LADDER_MIN_BODY_PX;
-            if (!drawable) return false;
-            return width === '1D' || bodies >= LADDER_MIN_BODIES;
-        });
-
-        // The list may never be empty: the floor rung stays offered even when nothing fits.
-        return offered.length > 0 ? offered : [CANDLE_WIDTH_ORDER[floor]];
-    });
+    /** Which rungs the current geometry can draw: `offeredCandleWidths` holds the rules. */
+    const availableCandleWidths = $derived.by(() => offeredCandleWidths({dayCount: dates.length, covered: coveredDays, plotPx: plotWidthPxMeasured, income: ladderActive && pnlSubmode === 'income'}));
 
     const resolutionCache = new Map<ChartResolution, {inputs: AggregationInputs; data: AggregatedResolutionData}>();
     /**
@@ -750,6 +642,14 @@
         chartInstance.setOption({xAxis: ladderAxisOption(plan)});
     }
 
+    /** Keep the selection honest when the geometry moves (the rules are `reconcileCandleWidth`'s). */
+    function reconcileWidth() {
+        const next = reconcileCandleWidth({candleWidth, candleWidthPending, incomeOpeningPending, incomeView: isIncomeView(), offered: availableCandleWidths});
+        candleWidth = next.candleWidth;
+        candleWidthPending = next.candleWidthPending;
+        incomeOpeningPending = next.incomeOpeningPending;
+    }
+
     /**
      * Pick a candle width. This does NOT move the visible range: the window stays on the
      * same days and only the number of bodies changes, which is the entire point of the
@@ -760,50 +660,6 @@
         candleWidth = width;
         candleWidthPending = false;
         renderChart();
-    }
-
-    /**
-     * Keep the selection honest when the geometry moves.
-     *
-     * On narrowing the chart, the current rung can stop being drawable. The developer's
-     * rule is to climb — and with eight rungs the climb is ONE step, not a jump to the
-     * first valid rung: the smallest move that restores a drawable chart is also the one
-     * that preserves most of what the user asked for.
-     */
-    function reconcileCandleWidth() {
-        const offered = availableCandleWidths;
-        if (offered.length === 0) return;
-
-        // Income opens on its own rung on every entry (INCOME_OPENING_WIDTH), or on the
-        // offered rung nearest to it. The width is then shared with Candles, as before.
-        if (incomeOpeningPending && isIncomeView()) {
-            candleWidth = nearestOfferedWidth(offered, INCOME_OPENING_WIDTH);
-            incomeOpeningPending = false;
-            candleWidthPending = false;
-            return;
-        }
-
-        // Opening pick: the LOWEST drawable rung — the finest detail the geometry can
-        // honour. Same convention the line charts already use for their initial
-        // resolution, so the two controls do not teach the user two different habits.
-        if (candleWidthPending) {
-            candleWidth = offered[0];
-            candleWidthPending = false;
-            return;
-        }
-
-        if (offered.includes(candleWidth)) return;
-        const current = CANDLE_WIDTH_ORDER.indexOf(candleWidth);
-        const next = CANDLE_WIDTH_ORDER.find((w, i) => i > current && offered.includes(w));
-        candleWidth = next ?? offered[offered.length - 1];
-    }
-
-    /** The offered rung nearest to `target`: `target` itself when offered. The offer is contiguous, so this is a clamp. */
-    function nearestOfferedWidth(offered: readonly CandleWidth[], target: CandleWidth): CandleWidth {
-        if (offered.includes(target)) return target;
-        const at = CANDLE_WIDTH_ORDER.indexOf(target);
-        const distance = (width: CandleWidth) => Math.abs(CANDLE_WIDTH_ORDER.indexOf(width) - at);
-        return offered.reduce((best, width) => (distance(width) < distance(best) ? width : best));
     }
 
     /** The view on screen, read now: what the series are built for. */
@@ -839,8 +695,8 @@
             pctRows: pctSeries.map((series) => ({key: series.key, name: series.name, colorKey: series.colorKey})),
             mwrrAt: (day: string) => {
                 const point = nearestPoint(mwrrLine, day);
-                const value = point?.cumulative != null ? Number(point.cumulative) * 100 : null;
-                return point && value !== null && Number.isFinite(value) ? {date: point.date, value} : null;
+                const value = ratioToPercent(point?.cumulative);
+                return point && value !== null ? {date: point.date, value} : null;
             },
         };
     }
@@ -984,14 +840,6 @@
         if (Number.isFinite(rect.y)) plotTopPx = Math.round(rect.y);
     }
 
-    function scheduleResolutionSync() {
-        if (resolutionDebounceTimer) clearTimeout(resolutionDebounceTimer);
-        resolutionDebounceTimer = setTimeout(() => {
-            resolutionDebounceTimer = null;
-            syncResolutionToViewport();
-        }, 200);
-    }
-
     // =========================================================================
     // Lifecycle
     // =========================================================================
@@ -1004,7 +852,7 @@
         const chartColours = onChartColorsChange(() => renderChart(true));
 
         return () => {
-            if (resolutionDebounceTimer) clearTimeout(resolutionDebounceTimer);
+            resolutionSyncTimer.cancel();
             dataZoomCleanup?.();
             tooltipCleanup?.();
             darkModeObserver?.disconnect();
@@ -1136,7 +984,7 @@
             dataZoomTouchPanHandle = attachDataZoomTouchPan(chartInstance, chartContainer);
             dataZoomCleanup?.();
             const zoomInstance = chartInstance;
-            const onDataZoom = () => scheduleResolutionSync();
+            const onDataZoom = () => resolutionSyncTimer.schedule();
             zoomInstance.on('dataZoom', onDataZoom);
             // The day the pointer is on, exact because the time axis sets `snap: false`; the tooltip of a step line reads it.
             const onAxisPointer = (event: unknown) => {
@@ -1172,7 +1020,7 @@
         // of BEFORE it is asked to produce buckets. The window is then placed on the
         // buckets of whichever grid is drawn, so a rung change, a privacy toggle or a new
         // locale keeps what the user was looking at.
-        if (ladderActive) reconcileCandleWidth();
+        if (ladderActive) reconcileWidth();
         const activeData = getActiveAggregation();
         const zoomWindow = buildZoomWindow(activeData, logicalRange.startDate, logicalRange.endDate);
         activeChartData = activeData;
@@ -1200,17 +1048,6 @@
 
     function applyFullOption(isDark: boolean, series: echarts.SeriesOption[], zoomWindow: {start: number; end: number}) {
         if (!chartInstance) return;
-        const neutrals = chartNeutrals(isDark, chartContainer);
-        const {bg: tooltipBg, border: tooltipBorder, textColor, mutedColor} = buildTooltipTheme(isDark, chartContainer);
-        const gridColor = neutrals.dashboard.gridLine;
-        /**
-         * Bucket separators need their own colour. `gridColor` is tuned for horizontal
-         * value lines, which run the full width and read even when very faint; a vertical
-         * separator is a short stroke competing with the bars beside it, so at the same
-         * tint it disappeared — in dark mode entirely (#1e293b is barely off the slate-800
-         * background it is drawn on).
-         */
-        const bucketLineColor = neutrals.growth.bucketSeparator;
         // The ladder (Candles and Income) draws on a category axis: one slot per bucket,
         // so every bar and body gets the same width from the first render, whatever the
         // zoom. Its labels and separators come from the ladder plan, not from the shared
@@ -1244,142 +1081,19 @@
         const ladderPlan = ladderActive && activeChartData?.ladder ? planLadderFor(activeChartData, zoomWindow) : null;
         lastLadderPlanKey = ladderPlan?.key ?? null;
         const ladderAxis = ladderPlan ? ladderAxisOption(ladderPlan) : null;
-
-        // Income draws bars, which stand on zero; every other view draws a line or candles.
-        const incomeBars = viewMode === 'pnl' && pnlSubmode === 'income';
-
-        const formatTick =
-            viewMode === 'pct'
-                ? (v: number) => formatPercent(v, {digits: 1, signed: false})
-                : (v: number) => {
-                      // D18: the scaled value prints exactly, so two ticks never share a label
-                      // (`5.5k`, `1.25M`) and a whole one has no decimals (`2k`, `1M`). D23: the
-                      // digits and the minus come from the locale; a negative zero prints `0`.
-                      // D8: the sign stays outside the mask, the k/M suffix inside it: `•••k`
-                      // would still disclose the order of magnitude.
-                      const abs = Math.abs(v);
-                      const [scale, suffix]: [number, string] = abs >= 1_000_000 ? [1_000_000, 'M'] : abs >= 1_000 ? [1_000, 'k'] : [1, ''];
-                      const scaled = v === 0 ? 0 : v / scale;
-                      return maskFormattedNumber(`${scaled.toLocaleString(uiLocale(), {maximumSignificantDigits: 15})}${suffix}`);
-                  };
-        // Tick 0 is the computed lower edge, which D25 hides with `showMinLabel: false`. But
-        // `containLabel` still measures the hidden label, and D18 prints that raw edge in full
-        // (`55,588k`), so the plot moved right by the width of a label nobody sees (developer
-        // review, 05/10/2026: a left gap in Abs and P&L). Blank text measures nothing. Income
-        // keeps its zero label: its axis starts at 0, which bars need to stand on.
-        const yAxisFormatter = (v: number, index?: number) => (!incomeBars && index === 0 ? '' : formatTick(v));
-
-        const option: echarts.EChartsOption = {
-            ...CHART_ANIMATION_CONFIG,
-            backgroundColor: 'transparent',
-            // `top` reserves a band for the floating overlay controls (submode toggle
-            // left, window selector right) so they never sit on top of the plot or its
-            // y-axis labels — the developer's review found the toggle drawn over the
-            // axis "600" label. Reserving in the grid rather than nudging the overlay
-            // keeps the plot honest at small heights: the chart shrinks by exactly the
-            // band it gives away, instead of silently drawing content underneath a
-            // control. Only P&L mode shows those overlays, so only it pays the cost.
-            // `left: '3%'` is the OUTER inset: with `containLabel: true` ECharts draws the
-            // y tick labels inside it, so the plot edge moves with the widest label (another
-            // currency, a larger portfolio). The floating overlays never assume that edge;
-            // they read it back after layout (syncPlotGeometry → plotLeftPx). A px constant
-            // here, shared with the overlays, left an empty gutter before the labels.
-            // `top` stays 10px in every mode: the toggle is an OVERLAY and must float on
-            // the plot, not push it down (developer review — reserving a band shortened
-            // the chart, which was never what was asked for).
-            grid: {left: '3%', right: gridRight, bottom: '30px', top: '10px', containLabel: true},
-            tooltip: {
-                trigger: 'axis',
-                // Bugfix: `appendToBody` moves the tooltip DOM to `document.body`, which
-                // requires ECharts/zrender to convert our chart-local position into
-                // document-absolute coordinates (accounting for scroll) — the exact same
-                // class of bug already fixed once in PriceChartFull.svelte (see commit
-                // fcdd89e8: "Fix mobile tooltip scroll offset ... instead of
-                // cursor-relative positioning that shifted with vertical scroll") by
-                // dropping `appendToBody` entirely. Without it, the tooltip stays nested
-                // inside this chart's own container (forced to `position:relative`),
-                // scrolling as ONE unit with the rest of the page — no coordinate
-                // conversion needed at all, so it can't drift out of sync with scroll.
-                // Not needed for clipping either: this card has no `overflow-hidden`
-                // ancestor.
-                confine: true,
-                position: tooltipPositionSide,
-                // `snap: false`: the pointer's own day, which the tooltip of a step line reads (`pointedDay`).
-                axisPointer: {type: 'line', snap: false, lineStyle: {color: neutrals.axisPointer.line}},
-                backgroundColor: tooltipBg,
-                borderColor: tooltipBorder,
-                borderWidth: 1,
-                textStyle: {color: neutrals.tooltip.box.text, fontSize: 12},
-                formatter: (params: any) => buildGrowthTooltip(params, {...tooltipView(), isDark, theme: {bg: tooltipBg, border: tooltipBorder, textColor, mutedColor}}),
-            },
-            legend: {
-                type: 'scroll',
-                bottom: 0,
-                left: 'center',
-                textStyle: {color: textColor, fontSize: 14},
-                itemWidth: 14,
-                itemHeight: 8,
-                // Without an explicit `data`, ECharts derives the legend from EVERY
-                // series name — which leaked the internal PNL_REFERENCE_SERIES_NAME
-                // decoration into the UI. Derived from the real series here rather
-                // than hand-listed, so a future series is included automatically and
-                // only genuine non-data decorations need to opt out.
-                // Duplicates are collapsed on purpose: the P&L Line submode's
-                // positive/negative halves deliberately share `pnlLabels.total`, so
-                // they must show as ONE "Total P&L" entry that toggles both halves.
-                data: [...new Set(series.map((s) => s.name).filter((n): n is string => typeof n === 'string' && n !== PNL_REFERENCE_SERIES_NAME))],
-            },
-            dataZoom: [{type: 'inside', ...INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG, start: zoomWindow.start, end: zoomWindow.end}],
-            xAxis: ladderAxis
-                ? {
-                      type: 'category',
-                      data: activeChartData?.dates ?? dates,
-                      boundaryGap: true,
-                      // `rotate` comes from the plan, always: 0, or 45 when one label does not fit. So do `width`
-                      // and `lineHeight`, the box of a rotated label (undefined here: this render replaces the axis).
-                      axisLabel: {color: textColor, fontSize: 14, ...ladderAxis.axisLabel, width: ladderAxis.axisLabel.width ?? undefined, lineHeight: ladderAxis.axisLabel.lineHeight ?? undefined},
-                      axisLine: {lineStyle: {color: gridColor}},
-                      // Bucket separators. With boundaryGap they fall BETWEEN categories,
-                      // on the bucket boundaries, which is what makes a wide body read as
-                      // one bucket. Which boundaries carry one is the plan's decision, not
-                      // ECharts' `'auto'`, which follows the label interval and dropped
-                      // separators wherever a label was skipped. Declared once, here: a
-                      // later `splitLine` key in the same literal would silently win.
-                      splitLine: {show: true, lineStyle: {color: bucketLineColor, type: 'dashed'}, interval: ladderAxis.splitLine.interval},
-                  }
-                : {
-                      type: 'time',
-                      axisPointer: {snap: false},
-                      ...(xAxisPolicy?.compact ? {splitNumber: xAxisPolicy.splitNumber} : {}),
-                      axisLabel: {
-                          color: textColor,
-                          fontSize: 14,
-                          rotate: 0,
-                          formatter: xAxisPolicy?.formatter,
-                          ...(xAxisPolicy?.axisLabel ?? {}),
-                      },
-                      axisLine: {lineStyle: {color: gridColor}},
-                      splitLine: {show: false},
-                  },
-            yAxis: {
-                type: 'value',
-                // Lines and candles: a min function so the y-axis auto-scales rather than
-                // forcing 0, which gives detail visibility when portfolio values are large.
-                // ECharts labels that edge with its raw value, not a round tick, so the label
-                // is hidden and the edge stays where it is (D25). Income is an axis that includes
-                // 0, like any bar chart, and its lower edge is just below the largest cost, at a
-                // round number (`incomeAxisMin`, G4): ECharts' own edge was a whole tick under it.
-                // Its `showMinLabel` stays PRESENT as `undefined`: the full rebuild merges `yAxis`
-                // into the previous option (CHART_FULL_UPDATE_OPTS replaces only `series` and
-                // `xAxis`), so an omitted key would keep the line's hidden label; `min` is
-                // replaced by its own callback, which the line gets back when it returns.
-                min: incomeBars ? (value: {min: number; max: number}) => incomeAxisMin(value.min, value.max) : (value: {min: number; max: number}) => Math.floor(value.min - (value.max - value.min) * 0.08),
-                axisLabel: {color: textColor, fontSize: 14, formatter: yAxisFormatter, showMinLabel: incomeBars ? undefined : false},
-                axisLine: {show: false},
-                splitLine: {lineStyle: {color: gridColor, type: 'dashed'}},
-            },
+        const option = buildGrowthFullOption({
+            isDark,
+            scope: chartContainer,
+            viewMode,
+            pnlSubmode,
+            dates: activeChartData?.dates ?? dates,
             series,
-        };
+            zoomWindow,
+            xAxisPolicy,
+            gridRight,
+            ladderAxis,
+            tooltip: tooltipView,
+        });
 
         chartInstance.setOption(option, CHART_FULL_UPDATE_OPTS);
         // The grid is laid out by setOption, so the plot rectangle only becomes readable
@@ -1430,8 +1144,8 @@
 
         <!-- Abs / % / P&L segmented toggle -->
         <ButtonGroup label={$_('chart.viewGroup')} class="ml-auto">
-            <Button label={$_('dashboard.abs')} size="sm" compact pressed={viewMode === 'eur'} onclick={() => selectMode('eur')} data-testid="growth-toggle-eur" />
-            <Button label={$_('dashboard.pct')} size="sm" compact pressed={viewMode === 'pct'} reason={hasPctData ? undefined : $_('common.noData')} reasonCode="no-pct-data" onclick={() => hasPctData && selectMode('pct')} data-testid="growth-toggle-pct" />
+            <Button label={$_('chart.viewAbsoluteShort')} size="sm" compact pressed={viewMode === 'eur'} onclick={() => selectMode('eur')} data-testid="growth-toggle-eur" />
+            <Button label={$_('chart.viewPercentageShort')} size="sm" compact pressed={viewMode === 'pct'} reason={hasPctData ? undefined : $_('common.noData')} reasonCode="no-pct-data" onclick={() => hasPctData && selectMode('pct')} data-testid="growth-toggle-pct" />
             <Button label={$_('dashboard.pnl')} size="sm" compact pressed={viewMode === 'pnl'} onclick={() => selectMode('pnl')} data-testid="growth-toggle-pnl" />
         </ButtonGroup>
         <DocsLink path="user/dashboard/charts/growth/" label={$_('dashboard.docsHelp.growth')} icon="book" size={16} testId="growth-chart-docs" />
@@ -1455,9 +1169,9 @@
                      width would make every E2E selector viewport-dependent. -->
                 <div class="rounded-lg shadow-sm opacity-75 hover:opacity-100 transition-opacity">
                     <ButtonGroup label={$_('chart.typeGroup')}>
-                        <Button label={$_('dashboard.pnlSubmodeLine')} icon={ChartLine} display={ladderTight ? 'icon' : 'auto'} hideWord={controlsCompact} size="sm" compact pressed={pnlSubmode === 'line'} onclick={() => selectSubmode('line')} data-testid="growth-pnl-submode-line" />
+                        <Button label={$_('chart.typeLineShort')} icon={ChartLine} display={ladderTight ? 'icon' : 'auto'} hideWord={controlsCompact} size="sm" compact pressed={pnlSubmode === 'line'} onclick={() => selectSubmode('line')} data-testid="growth-pnl-submode-line" />
                         <Button
-                            label={$_('dashboard.pnlSubmodeCandles')}
+                            label={$_('chart.typeCandlestickShort')}
                             icon={ChartCandlestick}
                             display={ladderTight ? 'icon' : 'auto'}
                             hideWord={controlsCompact}

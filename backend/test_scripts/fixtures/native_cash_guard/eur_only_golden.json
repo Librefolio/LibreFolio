@@ -365,7 +365,7 @@
           },
           "broker_nav_value": "13962.51481426625315208254833",
           "by_asset": {
-            "EQ": "1254.3210000000",
+            "EQ": "1254.321000000000",
             "IDX": "930.4078142662531520825483320",
             "MAN": "250.2500000"
           },
@@ -380,7 +380,7 @@
             "ETF": "930.4078142662531520825483320",
             "HOLD": "250.2500000",
             "Liquidity": "11527.536000000",
-            "STOCK": "1254.3210000000"
+            "STOCK": "1254.321000000000"
           },
           "cash_from_contributed_capital": "11527.536000000",
           "cash_from_generated_returns": "0E-9",
@@ -416,7 +416,7 @@
           },
           "unrealized_by_currency": {
             "EUR": {
-              "asset": "19.7610000000",
+              "asset": "19.761000000000",
               "fx": "0",
               "unsplit": "0"
             },
@@ -457,7 +457,7 @@
           },
           "broker_nav_value": "13959.30331432243901734521454",
           "by_asset": {
-            "EQ": "1254.3210000000",
+            "EQ": "1254.321000000000",
             "IDX": "927.1963143224390173452145406",
             "MAN": "250.2500000"
           },
@@ -472,7 +472,7 @@
             "ETF": "927.1963143224390173452145406",
             "HOLD": "250.2500000",
             "Liquidity": "11527.536000000",
-            "STOCK": "1254.3210000000"
+            "STOCK": "1254.321000000000"
           },
           "cash_from_contributed_capital": "11527.536000000",
           "cash_from_generated_returns": "0E-9",
@@ -508,7 +508,7 @@
           },
           "unrealized_by_currency": {
             "EUR": {
-              "asset": "19.7610000000",
+              "asset": "19.761000000000",
               "fx": "0",
               "unsplit": "0"
             },
@@ -549,7 +549,7 @@
           },
           "broker_nav_value": "13968.14331432243901734521454",
           "by_asset": {
-            "EQ": "1254.3210000000",
+            "EQ": "1254.321000000000",
             "IDX": "927.1963143224390173452145406",
             "MAN": "250.2500000"
           },
@@ -564,7 +564,7 @@
             "ETF": "927.1963143224390173452145406",
             "HOLD": "250.2500000",
             "Liquidity": "11536.376000000",
-            "STOCK": "1254.3210000000"
+            "STOCK": "1254.321000000000"
           },
           "cash_from_contributed_capital": "11526.786000000",
           "cash_from_generated_returns": "9.590000000",
@@ -600,7 +600,7 @@
           },
           "unrealized_by_currency": {
             "EUR": {
-              "asset": "19.7610000000",
+              "asset": "19.761000000000",
               "fx": "0",
               "unsplit": "0"
             },
@@ -641,7 +641,7 @@
           },
           "broker_nav_value": "13968.14331432243901734521454",
           "by_asset": {
-            "EQ": "1254.3210000000",
+            "EQ": "1254.321000000000",
             "IDX": "927.1963143224390173452145406",
             "MAN": "250.2500000"
           },
@@ -656,7 +656,7 @@
             "ETF": "927.1963143224390173452145406",
             "HOLD": "250.2500000",
             "Liquidity": "11536.376000000",
-            "STOCK": "1254.3210000000"
+            "STOCK": "1254.321000000000"
           },
           "cash_from_contributed_capital": "11526.786000000",
           "cash_from_generated_returns": "9.590000000",
@@ -692,7 +692,7 @@
           },
           "unrealized_by_currency": {
             "EUR": {
-              "asset": "19.7610000000",
+              "asset": "19.761000000000",
               "fx": "0",
               "unsplit": "0"
             },
@@ -1988,8 +1988,8 @@
               "broker_id": "B",
               "capital_contribution": "1660.40000000",
               "in_transit_contribution": "0",
-              "nav_contribution": "1331.82000000",
-              "pnl_contribution": "-328.58000000"
+              "nav_contribution": "1331.820000000000",
+              "pnl_contribution": "-328.580000000000"
             },
             "C": {
               "broker_id": "C",
@@ -2001,7 +2001,7 @@
           },
           "broker_nav_value": "13458.95417721739889184590550",
           "by_asset": {
-            "EQ": "655.35000000",
+            "EQ": "655.350000000000",
             "IDX": "996.1781772173988918459055016",
             "MAN": "250.2500000"
           },
@@ -2016,7 +2016,7 @@
             "ETF": "996.1781772173988918459055016",
             "HOLD": "250.2500000",
             "Liquidity": "11557.176000000",
-            "STOCK": "655.35000000"
+            "STOCK": "655.350000000000"
           },
           "cash_from_contributed_capital": "11557.176000000",
           "cash_from_generated_returns": "0E-9",
@@ -2054,7 +2054,7 @@
           },
           "unrealized_by_currency": {
             "EUR": {
-              "asset": "161.52600000",
+              "asset": "161.526000000000",
               "fx": "0",
               "unsplit": "0"
             },
@@ -2082,8 +2082,8 @@
               "broker_id": "B",
               "capital_contribution": "1660.40000000",
               "in_transit_contribution": "0",
-              "nav_contribution": "1331.82000000",
-              "pnl_contribution": "-328.58000000"
+              "nav_contribution": "1331.820000000000",
+              "pnl_contribution": "-328.580000000000"
             },
             "C": {
               "broker_id": "C",
@@ -2095,7 +2095,7 @@
           },
           "broker_nav_value": "13458.95417721739889184590550",
           "by_asset": {
-            "EQ": "655.35000000",
+            "EQ": "655.350000000000",
             "IDX": "996.1781772173988918459055016",
             "MAN": "250.2500000"
           },
@@ -2110,7 +2110,7 @@
             "ETF": "996.1781772173988918459055016",
             "HOLD": "250.2500000",
             "Liquidity": "11557.176000000",
-            "STOCK": "655.35000000"
+            "STOCK": "655.350000000000"
           },
           "cash_from_contributed_capital": "11557.176000000",
           "cash_from_generated_returns": "0E-9",
@@ -2148,7 +2148,7 @@
           },
           "unrealized_by_currency": {
             "EUR": {
-              "asset": "161.52600000",
+              "asset": "161.526000000000",
               "fx": "0",
               "unsplit": "0"
             },
@@ -2176,8 +2176,8 @@
               "broker_id": "B",
               "capital_contribution": "1660.40000000",
               "in_transit_contribution": "0",
-              "nav_contribution": "1331.82000000",
-              "pnl_contribution": "-328.58000000"
+              "nav_contribution": "1331.820000000000",
+              "pnl_contribution": "-328.580000000000"
             },
             "C": {
               "broker_id": "C",
@@ -2189,7 +2189,7 @@
           },
           "broker_nav_value": "13454.09582633863965267727930",
           "by_asset": {
-            "EQ": "655.35000000",
+            "EQ": "655.350000000000",
             "IDX": "991.3198263386396526772793053",
             "MAN": "250.2500000"
           },
@@ -2204,7 +2204,7 @@
             "ETF": "991.3198263386396526772793053",
             "HOLD": "250.2500000",
             "Liquidity": "11557.176000000",
-            "STOCK": "655.35000000"
+            "STOCK": "655.350000000000"
           },
           "cash_from_contributed_capital": "11557.176000000",
           "cash_from_generated_returns": "0E-9",
@@ -2242,7 +2242,7 @@
           },
           "unrealized_by_currency": {
             "EUR": {
-              "asset": "161.52600000",
+              "asset": "161.526000000000",
               "fx": "0",
               "unsplit": "0"
             },
@@ -2270,8 +2270,8 @@
               "broker_id": "B",
               "capital_contribution": "1660.40000000",
               "in_transit_contribution": "0",
-              "nav_contribution": "1331.82000000",
-              "pnl_contribution": "-328.58000000"
+              "nav_contribution": "1331.820000000000",
+              "pnl_contribution": "-328.580000000000"
             },
             "C": {
               "broker_id": "C",
@@ -2283,7 +2283,7 @@
           },
           "broker_nav_value": "13454.09582633863965267727930",
           "by_asset": {
-            "EQ": "655.35000000",
+            "EQ": "655.350000000000",
             "IDX": "991.3198263386396526772793053",
             "MAN": "250.2500000"
           },
@@ -2298,7 +2298,7 @@
             "ETF": "991.3198263386396526772793053",
             "HOLD": "250.2500000",
             "Liquidity": "11557.176000000",
-            "STOCK": "655.35000000"
+            "STOCK": "655.350000000000"
           },
           "cash_from_contributed_capital": "11557.176000000",
           "cash_from_generated_returns": "0E-9",
@@ -2336,7 +2336,7 @@
           },
           "unrealized_by_currency": {
             "EUR": {
-              "asset": "161.52600000",
+              "asset": "161.526000000000",
               "fx": "0",
               "unsplit": "0"
             },
@@ -2364,8 +2364,8 @@
               "broker_id": "B",
               "capital_contribution": "1660.40000000",
               "in_transit_contribution": "0",
-              "nav_contribution": "1331.82000000",
-              "pnl_contribution": "-328.58000000"
+              "nav_contribution": "1331.820000000000",
+              "pnl_contribution": "-328.580000000000"
             },
             "C": {
               "broker_id": "C",
@@ -2377,7 +2377,7 @@
           },
           "broker_nav_value": "13454.09582633863965267727930",
           "by_asset": {
-            "EQ": "655.35000000",
+            "EQ": "655.350000000000",
             "IDX": "991.3198263386396526772793053",
             "MAN": "250.2500000"
           },
@@ -2392,7 +2392,7 @@
             "ETF": "991.3198263386396526772793053",
             "HOLD": "250.2500000",
             "Liquidity": "11557.176000000",
-            "STOCK": "655.35000000"
+            "STOCK": "655.350000000000"
           },
           "cash_from_contributed_capital": "11557.176000000",
           "cash_from_generated_returns": "0E-9",
@@ -2430,7 +2430,7 @@
           },
           "unrealized_by_currency": {
             "EUR": {
-              "asset": "161.52600000",
+              "asset": "161.526000000000",
               "fx": "0",
               "unsplit": "0"
             },
@@ -2458,8 +2458,8 @@
               "broker_id": "B",
               "capital_contribution": "1660.40000000",
               "in_transit_contribution": "0",
-              "nav_contribution": "1331.82000000",
-              "pnl_contribution": "-328.58000000"
+              "nav_contribution": "1331.820000000000",
+              "pnl_contribution": "-328.580000000000"
             },
             "C": {
               "broker_id": "C",
@@ -2471,7 +2471,7 @@
           },
           "broker_nav_value": "13454.09582633863965267727930",
           "by_asset": {
-            "EQ": "655.35000000",
+            "EQ": "655.350000000000",
             "IDX": "991.3198263386396526772793053",
             "MAN": "250.2500000"
           },
@@ -2486,7 +2486,7 @@
             "ETF": "991.3198263386396526772793053",
             "HOLD": "250.2500000",
             "Liquidity": "11557.176000000",
-            "STOCK": "655.35000000"
+            "STOCK": "655.350000000000"
           },
           "cash_from_contributed_capital": "11557.176000000",
           "cash_from_generated_returns": "0E-9",
@@ -2524,7 +2524,7 @@
           },
           "unrealized_by_currency": {
             "EUR": {
-              "asset": "161.52600000",
+              "asset": "161.526000000000",
               "fx": "0",
               "unsplit": "0"
             },
@@ -2591,15 +2591,15 @@
           "cost_basis": "493.82400000",
           "cost_complete": true,
           "date": "2091-01-25",
-          "market_value": "524.28000000",
+          "market_value": "524.280000000000",
           "missing_fx_pair": null,
           "quantity": "4.000000",
-          "unrealized_pnl": "30.45600000",
+          "unrealized_pnl": "30.456000000000",
           "valuation_effective_currency": "EUR",
-          "valuation_effective_unit_price": "131.07",
+          "valuation_effective_unit_price": "131.070000",
           "valuation_reference_currency": "EUR",
           "valuation_reference_date": "2091-01-20",
-          "valuation_reference_unit_price": "131.07",
+          "valuation_reference_unit_price": "131.070000",
           "valuation_source": "MARKET_PRICE",
           "valuation_split_adjusted": false,
           "valuation_stale": false,
@@ -2619,10 +2619,10 @@
           "quantity": "100.000000",
           "unrealized_pnl": "3.6658263386396526772793053",
           "valuation_effective_currency": "IDR",
-          "valuation_effective_unit_price": "171250.5",
+          "valuation_effective_unit_price": "171250.500000",
           "valuation_reference_currency": "IDR",
           "valuation_reference_date": "2091-01-20",
-          "valuation_reference_unit_price": "171250.5",
+          "valuation_reference_unit_price": "171250.500000",
           "valuation_source": "MARKET_PRICE",
           "valuation_split_adjusted": false,
           "valuation_stale": false,
@@ -2660,15 +2660,15 @@
           "cost_basis": "0",
           "cost_complete": false,
           "date": "2091-01-25",
-          "market_value": "131.07000000",
+          "market_value": "131.070000000000",
           "missing_fx_pair": null,
           "quantity": "1.000000",
           "unrealized_pnl": null,
           "valuation_effective_currency": "EUR",
-          "valuation_effective_unit_price": "131.07",
+          "valuation_effective_unit_price": "131.070000",
           "valuation_reference_currency": "EUR",
           "valuation_reference_date": "2091-01-20",
-          "valuation_reference_unit_price": "131.07",
+          "valuation_reference_unit_price": "131.070000",
           "valuation_source": "MARKET_PRICE",
           "valuation_split_adjusted": false,
           "valuation_stale": false,
@@ -2839,7 +2839,7 @@
             "date": "2091-01-20",
             "through": "2091-01-25",
             "total_pnl": {
-              "amount": "-328.58000000",
+              "amount": "-328.580000000000",
               "code": "EUR"
             }
           }
@@ -2937,6 +2937,10 @@
           "code": "EUR"
         },
         "open_cost_basis": null,
+        "pnl_from_start": {
+          "amount": "0E-8",
+          "code": "EUR"
+        },
         "roi": "0.000000",
         "through": "2091-01-01",
         "total_pnl": {
@@ -2944,6 +2948,7 @@
           "code": "EUR"
         },
         "twrr": "0",
+        "twrr_base100": "100",
         "unrealized_gain_loss": null
       },
       {
@@ -2993,6 +2998,10 @@
           "amount": "2472.464000000",
           "code": "EUR"
         },
+        "pnl_from_start": {
+          "amount": "0E-11",
+          "code": "EUR"
+        },
         "roi": "0.000000",
         "through": "2091-01-02",
         "total_pnl": {
@@ -3000,6 +3009,7 @@
           "code": "EUR"
         },
         "twrr": "0.000000",
+        "twrr_base100": "100.000000",
         "unrealized_gain_loss": null
       },
       {
@@ -3049,6 +3059,10 @@
           "amount": "2472.464000000",
           "code": "EUR"
         },
+        "pnl_from_start": {
+          "amount": "-37.48518573374684791745167",
+          "code": "EUR"
+        },
         "roi": "-0.002678",
         "through": "2091-01-03",
         "total_pnl": {
@@ -3056,6 +3070,7 @@
           "code": "EUR"
         },
         "twrr": "-0.002678",
+        "twrr_base100": "99.732200",
         "unrealized_gain_loss": {
           "amount": "-37.48518573374684791745167",
           "code": "EUR"
@@ -3108,6 +3123,10 @@
           "amount": "2472.464000000",
           "code": "EUR"
         },
+        "pnl_from_start": {
+          "amount": "-40.69668567756098265478546",
+          "code": "EUR"
+        },
         "roi": "-0.002907",
         "through": "2091-01-04",
         "total_pnl": {
@@ -3115,6 +3134,7 @@
           "code": "EUR"
         },
         "twrr": "-0.002907",
+        "twrr_base100": "99.709300",
         "unrealized_gain_loss": {
           "amount": "-40.69668567756098265478546",
           "code": "EUR"
@@ -3167,6 +3187,10 @@
           "amount": "2472.464000000",
           "code": "EUR"
         },
+        "pnl_from_start": {
+          "amount": "-31.85668567756098265478546",
+          "code": "EUR"
+        },
         "roi": "-0.002275",
         "through": "2091-01-06",
         "total_pnl": {
@@ -3174,6 +3198,7 @@
           "code": "EUR"
         },
         "twrr": "-0.002275",
+        "twrr_base100": "99.772500",
         "unrealized_gain_loss": {
           "amount": "-40.69668567756098265478546",
           "code": "EUR"
@@ -3226,6 +3251,10 @@
           "amount": "1978.640000000",
           "code": "EUR"
         },
+        "pnl_from_start": {
+          "amount": "15.82231432243901734521454",
+          "code": "EUR"
+        },
         "roi": "0.001130",
         "through": "2091-01-08",
         "total_pnl": {
@@ -3233,6 +3262,7 @@
           "code": "EUR"
         },
         "twrr": "0.001130",
+        "twrr_base100": "100.113000",
         "unrealized_gain_loss": {
           "amount": "-19.99368567756098265478546",
           "code": "EUR"
@@ -3285,6 +3315,10 @@
           "amount": "1978.640000000",
           "code": "EUR"
         },
+        "pnl_from_start": {
+          "amount": "15.82231432243901734521454",
+          "code": "EUR"
+        },
         "roi": "0.001155",
         "through": "2091-01-09",
         "total_pnl": {
@@ -3292,6 +3326,7 @@
           "code": "EUR"
         },
         "twrr": "0.001130",
+        "twrr_base100": "100.113000",
         "unrealized_gain_loss": {
           "amount": "-19.99368567756098265478546",
           "code": "EUR"
@@ -3353,6 +3388,10 @@
           "amount": "1978.640000000",
           "code": "EUR"
         },
+        "pnl_from_start": {
+          "amount": "15.82231432243901734521454",
+          "code": "EUR"
+        },
         "roi": "0.001155",
         "through": "2091-01-11",
         "total_pnl": {
@@ -3360,6 +3399,7 @@
           "code": "EUR"
         },
         "twrr": "0.001130",
+        "twrr_base100": "100.113000",
         "unrealized_gain_loss": {
           "amount": "-19.99368567756098265478546",
           "code": "EUR"
@@ -3412,6 +3452,10 @@
           "amount": "1978.640000000",
           "code": "EUR"
         },
+        "pnl_from_start": {
+          "amount": "-184.17768567756098265478546",
+          "code": "EUR"
+        },
         "roi": "-0.013444",
         "through": "2091-01-12",
         "total_pnl": {
@@ -3419,6 +3463,7 @@
           "code": "EUR"
         },
         "twrr": "-0.013468",
+        "twrr_base100": "98.653200",
         "unrealized_gain_loss": {
           "amount": "-19.99368567756098265478546",
           "code": "EUR"
@@ -3477,6 +3522,10 @@
           "amount": "1731.728000000",
           "code": "EUR"
         },
+        "pnl_from_start": {
+          "amount": "-184.17768567756098265478546",
+          "code": "EUR"
+        },
         "roi": "-0.013444",
         "through": "2091-01-15",
         "total_pnl": {
@@ -3484,6 +3533,7 @@
           "code": "EUR"
         },
         "twrr": "-0.013468",
+        "twrr_base100": "98.653200",
         "unrealized_gain_loss": {
           "amount": "226.91831432243901734521454",
           "code": "EUR"
@@ -3536,6 +3586,10 @@
           "amount": "1731.728000000",
           "code": "EUR"
         },
+        "pnl_from_start": {
+          "amount": "-314.37768567756098265478546",
+          "code": "EUR"
+        },
         "roi": "-0.022947",
         "through": "2091-01-17",
         "total_pnl": {
@@ -3543,6 +3597,7 @@
           "code": "EUR"
         },
         "twrr": "-0.022971",
+        "twrr_base100": "97.702900",
         "unrealized_gain_loss": {
           "amount": "96.71831432243901734521454",
           "code": "EUR"
@@ -3595,6 +3650,10 @@
           "amount": "1731.728000000",
           "code": "EUR"
         },
+        "pnl_from_start": {
+          "amount": "-307.93236132803978883992845",
+          "code": "EUR"
+        },
         "roi": "-0.022477",
         "through": "2091-01-19",
         "total_pnl": {
@@ -3602,6 +3661,7 @@
           "code": "EUR"
         },
         "twrr": "-0.022501",
+        "twrr_base100": "97.749900",
         "unrealized_gain_loss": {
           "amount": "103.16363867196021116007155",
           "code": "EUR"
@@ -3654,6 +3714,10 @@
           "amount": "1731.728000000",
           "code": "EUR"
         },
+        "pnl_from_start": {
+          "amount": "-241.04582278260110815409450",
+          "code": "EUR"
+        },
         "roi": "-0.017595",
         "through": "2091-01-21",
         "total_pnl": {
@@ -3661,6 +3725,7 @@
           "code": "EUR"
         },
         "twrr": "-0.017619",
+        "twrr_base100": "98.238100",
         "unrealized_gain_loss": {
           "amount": "170.05017721739889184590550",
           "code": "EUR"
@@ -3713,6 +3778,10 @@
           "amount": "1731.728000000",
           "code": "EUR"
         },
+        "pnl_from_start": {
+          "amount": "-245.90417366136034732272070",
+          "code": "EUR"
+        },
         "roi": "-0.017949",
         "through": "2091-01-25",
         "total_pnl": {
@@ -3720,6 +3789,7 @@
           "code": "EUR"
         },
         "twrr": "-0.017973",
+        "twrr_base100": "98.202700",
         "unrealized_gain_loss": {
           "amount": "165.19182633863965267727930",
           "code": "EUR"
@@ -4021,18 +4091,18 @@
           "broker_name": "A",
           "closed_by": null,
           "closed_to_broker_id": null,
-          "end_value": "524.28000000",
+          "end_value": "524.280000000000",
           "is_fully_sold": false,
           "oldest_open_lot_date": "2091-01-02",
           "period_fees_taxes": "2.50000000",
           "period_fees_taxes_percent": null,
           "period_income": "11.34000000",
           "period_income_percent": null,
-          "period_pnl": "79.76000000",
+          "period_pnl": "79.760000000000",
           "period_pnl_percent": null,
           "period_realized_gain_loss": "26.97600000",
           "period_realized_gain_loss_percent": null,
-          "period_unrealized_delta": "43.94400000",
+          "period_unrealized_delta": "43.944000000000",
           "period_unrealized_delta_percent": null,
           "start_value": "0"
         },
@@ -4105,7 +4175,7 @@
           "broker_name": "B",
           "closed_by": null,
           "closed_to_broker_id": null,
-          "end_value": "131.07000000",
+          "end_value": "131.070000000000",
           "is_fully_sold": false,
           "oldest_open_lot_date": "2091-01-16",
           "period_fees_taxes": null,
@@ -4211,7 +4281,7 @@
                 "value": "82.56"
               },
               {
-                "amount": "1254.3210000000",
+                "amount": "1254.321000000000",
                 "emoji": null,
                 "id": "EQ",
                 "name": "EQ",
@@ -4245,7 +4315,7 @@
                 "value": "82.58"
               },
               {
-                "amount": "1254.3210000000",
+                "amount": "1254.321000000000",
                 "emoji": null,
                 "id": "EQ",
                 "name": "EQ",
@@ -4279,7 +4349,7 @@
                 "value": "82.59"
               },
               {
-                "amount": "1254.3210000000",
+                "amount": "1254.321000000000",
                 "emoji": null,
                 "id": "EQ",
                 "name": "EQ",
@@ -4524,7 +4594,7 @@
                 "value": "7.40"
               },
               {
-                "amount": "655.35000000",
+                "amount": "655.350000000000",
                 "emoji": null,
                 "id": "EQ",
                 "name": "EQ",
@@ -4558,7 +4628,7 @@
                 "value": "7.37"
               },
               {
-                "amount": "655.35000000",
+                "amount": "655.350000000000",
                 "emoji": null,
                 "id": "EQ",
                 "name": "EQ",
@@ -5013,7 +5083,7 @@
                 "value": "82.56"
               },
               {
-                "amount": "1254.3210000000",
+                "amount": "1254.321000000000",
                 "emoji": null,
                 "id": null,
                 "name": "STOCK",
@@ -5047,7 +5117,7 @@
                 "value": "82.58"
               },
               {
-                "amount": "1254.3210000000",
+                "amount": "1254.321000000000",
                 "emoji": null,
                 "id": null,
                 "name": "STOCK",
@@ -5081,7 +5151,7 @@
                 "value": "82.59"
               },
               {
-                "amount": "1254.3210000000",
+                "amount": "1254.321000000000",
                 "emoji": null,
                 "id": null,
                 "name": "STOCK",
@@ -5326,7 +5396,7 @@
                 "value": "7.40"
               },
               {
-                "amount": "655.35000000",
+                "amount": "655.350000000000",
                 "emoji": null,
                 "id": null,
                 "name": "STOCK",
@@ -5360,7 +5430,7 @@
                 "value": "7.37"
               },
               {
-                "amount": "655.35000000",
+                "amount": "655.350000000000",
                 "emoji": null,
                 "id": null,
                 "name": "STOCK",
@@ -5506,7 +5576,7 @@
               "date": "2091-01-20",
               "through": "2091-01-25",
               "total_pnl": {
-                "amount": "-328.58000000",
+                "amount": "-328.580000000000",
                 "code": "EUR"
               }
             }
@@ -5547,6 +5617,7 @@
           }
         ]
       },
+      "coupon_calendar": null,
       "data_quality": {
         "carried_forward_fx_pairs": [],
         "carried_forward_fx_points": 0,
@@ -5665,6 +5736,10 @@
             "code": "EUR"
           },
           "open_cost_basis": null,
+          "pnl_from_start": {
+            "amount": "0E-8",
+            "code": "EUR"
+          },
           "roi": "0.000000",
           "through": "2091-01-01",
           "total_pnl": {
@@ -5672,6 +5747,7 @@
             "code": "EUR"
           },
           "twrr": "0",
+          "twrr_base100": "100",
           "unrealized_gain_loss": null
         },
         {
@@ -5721,6 +5797,10 @@
             "amount": "2472.464000000",
             "code": "EUR"
           },
+          "pnl_from_start": {
+            "amount": "0E-11",
+            "code": "EUR"
+          },
           "roi": "0.000000",
           "through": "2091-01-02",
           "total_pnl": {
@@ -5728,6 +5808,7 @@
             "code": "EUR"
           },
           "twrr": "0.000000",
+          "twrr_base100": "100.000000",
           "unrealized_gain_loss": null
         },
         {
@@ -5777,6 +5858,10 @@
             "amount": "2472.464000000",
             "code": "EUR"
           },
+          "pnl_from_start": {
+            "amount": "-37.48518573374684791745167",
+            "code": "EUR"
+          },
           "roi": "-0.002678",
           "through": "2091-01-03",
           "total_pnl": {
@@ -5784,6 +5869,7 @@
             "code": "EUR"
           },
           "twrr": "-0.002678",
+          "twrr_base100": "99.732200",
           "unrealized_gain_loss": {
             "amount": "-37.48518573374684791745167",
             "code": "EUR"
@@ -5836,6 +5922,10 @@
             "amount": "2472.464000000",
             "code": "EUR"
           },
+          "pnl_from_start": {
+            "amount": "-40.69668567756098265478546",
+            "code": "EUR"
+          },
           "roi": "-0.002907",
           "through": "2091-01-04",
           "total_pnl": {
@@ -5843,6 +5933,7 @@
             "code": "EUR"
           },
           "twrr": "-0.002907",
+          "twrr_base100": "99.709300",
           "unrealized_gain_loss": {
             "amount": "-40.69668567756098265478546",
             "code": "EUR"
@@ -5895,6 +5986,10 @@
             "amount": "2472.464000000",
             "code": "EUR"
           },
+          "pnl_from_start": {
+            "amount": "-31.85668567756098265478546",
+            "code": "EUR"
+          },
           "roi": "-0.002275",
           "through": "2091-01-06",
           "total_pnl": {
@@ -5902,6 +5997,7 @@
             "code": "EUR"
           },
           "twrr": "-0.002275",
+          "twrr_base100": "99.772500",
           "unrealized_gain_loss": {
             "amount": "-40.69668567756098265478546",
             "code": "EUR"
@@ -5954,6 +6050,10 @@
             "amount": "1978.640000000",
             "code": "EUR"
           },
+          "pnl_from_start": {
+            "amount": "15.82231432243901734521454",
+            "code": "EUR"
+          },
           "roi": "0.001130",
           "through": "2091-01-08",
           "total_pnl": {
@@ -5961,6 +6061,7 @@
             "code": "EUR"
           },
           "twrr": "0.001130",
+          "twrr_base100": "100.113000",
           "unrealized_gain_loss": {
             "amount": "-19.99368567756098265478546",
             "code": "EUR"
@@ -6013,6 +6114,10 @@
             "amount": "1978.640000000",
             "code": "EUR"
           },
+          "pnl_from_start": {
+            "amount": "15.82231432243901734521454",
+            "code": "EUR"
+          },
           "roi": "0.001155",
           "through": "2091-01-09",
           "total_pnl": {
@@ -6020,6 +6125,7 @@
             "code": "EUR"
           },
           "twrr": "0.001130",
+          "twrr_base100": "100.113000",
           "unrealized_gain_loss": {
             "amount": "-19.99368567756098265478546",
             "code": "EUR"
@@ -6081,6 +6187,10 @@
             "amount": "1978.640000000",
             "code": "EUR"
           },
+          "pnl_from_start": {
+            "amount": "15.82231432243901734521454",
+            "code": "EUR"
+          },
           "roi": "0.001155",
           "through": "2091-01-11",
           "total_pnl": {
@@ -6088,6 +6198,7 @@
             "code": "EUR"
           },
           "twrr": "0.001130",
+          "twrr_base100": "100.113000",
           "unrealized_gain_loss": {
             "amount": "-19.99368567756098265478546",
             "code": "EUR"
@@ -6140,6 +6251,10 @@
             "amount": "1978.640000000",
             "code": "EUR"
           },
+          "pnl_from_start": {
+            "amount": "-184.17768567756098265478546",
+            "code": "EUR"
+          },
           "roi": "-0.013444",
           "through": "2091-01-12",
           "total_pnl": {
@@ -6147,6 +6262,7 @@
             "code": "EUR"
           },
           "twrr": "-0.013468",
+          "twrr_base100": "98.653200",
           "unrealized_gain_loss": {
             "amount": "-19.99368567756098265478546",
             "code": "EUR"
@@ -6205,6 +6321,10 @@
             "amount": "1731.728000000",
             "code": "EUR"
           },
+          "pnl_from_start": {
+            "amount": "-184.17768567756098265478546",
+            "code": "EUR"
+          },
           "roi": "-0.013444",
           "through": "2091-01-15",
           "total_pnl": {
@@ -6212,6 +6332,7 @@
             "code": "EUR"
           },
           "twrr": "-0.013468",
+          "twrr_base100": "98.653200",
           "unrealized_gain_loss": {
             "amount": "226.91831432243901734521454",
             "code": "EUR"
@@ -6264,6 +6385,10 @@
             "amount": "1731.728000000",
             "code": "EUR"
           },
+          "pnl_from_start": {
+            "amount": "-314.37768567756098265478546",
+            "code": "EUR"
+          },
           "roi": "-0.022947",
           "through": "2091-01-17",
           "total_pnl": {
@@ -6271,6 +6396,7 @@
             "code": "EUR"
           },
           "twrr": "-0.022971",
+          "twrr_base100": "97.702900",
           "unrealized_gain_loss": {
             "amount": "96.71831432243901734521454",
             "code": "EUR"
@@ -6323,6 +6449,10 @@
             "amount": "1731.728000000",
             "code": "EUR"
           },
+          "pnl_from_start": {
+            "amount": "-307.93236132803978883992845",
+            "code": "EUR"
+          },
           "roi": "-0.022477",
           "through": "2091-01-19",
           "total_pnl": {
@@ -6330,6 +6460,7 @@
             "code": "EUR"
           },
           "twrr": "-0.022501",
+          "twrr_base100": "97.749900",
           "unrealized_gain_loss": {
             "amount": "103.16363867196021116007155",
             "code": "EUR"
@@ -6382,6 +6513,10 @@
             "amount": "1731.728000000",
             "code": "EUR"
           },
+          "pnl_from_start": {
+            "amount": "-241.04582278260110815409450",
+            "code": "EUR"
+          },
           "roi": "-0.017595",
           "through": "2091-01-21",
           "total_pnl": {
@@ -6389,6 +6524,7 @@
             "code": "EUR"
           },
           "twrr": "-0.017619",
+          "twrr_base100": "98.238100",
           "unrealized_gain_loss": {
             "amount": "170.05017721739889184590550",
             "code": "EUR"
@@ -6441,6 +6577,10 @@
             "amount": "1731.728000000",
             "code": "EUR"
           },
+          "pnl_from_start": {
+            "amount": "-245.90417366136034732272070",
+            "code": "EUR"
+          },
           "roi": "-0.017949",
           "through": "2091-01-25",
           "total_pnl": {
@@ -6448,6 +6588,7 @@
             "code": "EUR"
           },
           "twrr": "-0.017973",
+          "twrr_base100": "98.202700",
           "unrealized_gain_loss": {
             "amount": "165.19182633863965267727930",
             "code": "EUR"
@@ -6887,18 +7028,18 @@
             "broker_name": "A",
             "closed_by": null,
             "closed_to_broker_id": null,
-            "end_value": "524.28000000",
+            "end_value": "524.280000000000",
             "is_fully_sold": false,
             "oldest_open_lot_date": "2091-01-02",
             "period_fees_taxes": "2.50000000",
             "period_fees_taxes_percent": null,
             "period_income": "11.34000000",
             "period_income_percent": null,
-            "period_pnl": "79.76000000",
+            "period_pnl": "79.760000000000",
             "period_pnl_percent": null,
             "period_realized_gain_loss": "26.97600000",
             "period_realized_gain_loss_percent": null,
-            "period_unrealized_delta": "43.94400000",
+            "period_unrealized_delta": "43.944000000000",
             "period_unrealized_delta_percent": null,
             "start_value": "0"
           },
@@ -6971,7 +7112,7 @@
             "broker_name": "B",
             "closed_by": null,
             "closed_to_broker_id": null,
-            "end_value": "131.07000000",
+            "end_value": "131.070000000000",
             "is_fully_sold": false,
             "oldest_open_lot_date": "2091-01-16",
             "period_fees_taxes": null,
@@ -7027,7 +7168,7 @@
             "value": "7.37"
           },
           {
-            "amount": "655.35000000",
+            "amount": "655.350000000000",
             "asset_type": "STOCK",
             "emoji": null,
             "icon_url": null,
@@ -7086,7 +7227,7 @@
             "value": "7.37"
           },
           {
-            "amount": "655.35000000",
+            "amount": "655.350000000000",
             "emoji": null,
             "id": null,
             "name": "STOCK",
@@ -7146,12 +7287,12 @@
               "code": "EUR"
             },
             "gain_loss": {
-              "amount": "-328.58000000",
+              "amount": "-328.580000000000",
               "code": "EUR"
             },
             "gain_loss_percent": "-0.1978920741989881956155143339",
             "net_worth": {
-              "amount": "1331.82000000",
+              "amount": "1331.820000000000",
               "code": "EUR"
             }
           },
@@ -7273,7 +7414,7 @@
             "asset_type": "STOCK",
             "broker_id": "A",
             "gain_loss": {
-              "amount": "30.45600000",
+              "amount": "30.456000000000",
               "code": "EUR"
             },
             "gain_loss_percent": "0.06167379471228615863141524106"
@@ -7316,10 +7457,11 @@
               "A"
             ],
             "broker_name": "A",
-            "current_price": "131.07",
-            "current_value": "524.28000000",
-            "gain_loss": "30.45600000",
-            "gain_loss_change_1d": "0E-8",
+            "cost_basis": "493.82400000",
+            "current_price": "131.070000",
+            "current_value": "524.280000000000",
+            "gain_loss": "30.456000000000",
+            "gain_loss_change_1d": "0E-12",
             "gain_loss_change_1d_percent": "0.00",
             "gain_loss_percent": "0.06167379471228615863141524106",
             "missing_fx_pair": null,
@@ -7328,10 +7470,10 @@
             "price_change_1d": "0.0000",
             "quantity": "4.000000",
             "valuation_effective_currency": "EUR",
-            "valuation_effective_unit_price": "131.07",
+            "valuation_effective_unit_price": "131.070000",
             "valuation_reference_currency": "EUR",
             "valuation_reference_date": "2091-01-20",
-            "valuation_reference_unit_price": "131.07",
+            "valuation_reference_unit_price": "131.070000",
             "valuation_source": "MARKET_PRICE",
             "valuation_split_adjusted": false,
             "wac_per_unit": "123.456",
@@ -7368,6 +7510,7 @@
               "A"
             ],
             "broker_name": "A",
+            "cost_basis": "987.654000000",
             "current_price": "9.913198263386396526772793053",
             "current_value": "991.3198263386396526772793053",
             "gain_loss": "3.6658263386396526772793053",
@@ -7380,10 +7523,10 @@
             "price_change_1d": "0.0000",
             "quantity": "100.000000",
             "valuation_effective_currency": "IDR",
-            "valuation_effective_unit_price": "171250.5",
+            "valuation_effective_unit_price": "171250.500000",
             "valuation_reference_currency": "IDR",
             "valuation_reference_date": "2091-01-20",
-            "valuation_reference_unit_price": "171250.5",
+            "valuation_reference_unit_price": "171250.500000",
             "valuation_source": "MARKET_PRICE",
             "valuation_split_adjusted": false,
             "wac_per_unit": "9.87654",
@@ -7417,6 +7560,7 @@
               "B"
             ],
             "broker_name": "B",
+            "cost_basis": "250.2500000",
             "current_price": "100.1",
             "current_value": "250.2500000",
             "gain_loss": "0E-7",
@@ -7466,10 +7610,11 @@
               "B"
             ],
             "broker_name": "B",
-            "current_price": "131.07",
-            "current_value": "131.07000000",
+            "cost_basis": null,
+            "current_price": "131.070000",
+            "current_value": "131.070000000000",
             "gain_loss": null,
-            "gain_loss_change_1d": "0E-8",
+            "gain_loss_change_1d": "0E-12",
             "gain_loss_change_1d_percent": "0.00",
             "gain_loss_percent": null,
             "missing_fx_pair": null,
@@ -7478,10 +7623,10 @@
             "price_change_1d": "0.0000",
             "quantity": "1.000000",
             "valuation_effective_currency": "EUR",
-            "valuation_effective_unit_price": "131.07",
+            "valuation_effective_unit_price": "131.070000",
             "valuation_reference_currency": "EUR",
             "valuation_reference_date": "2091-01-20",
-            "valuation_reference_unit_price": "131.07",
+            "valuation_reference_unit_price": "131.070000",
             "valuation_source": "MARKET_PRICE",
             "valuation_split_adjusted": false,
             "wac_per_unit": null,
@@ -7588,7 +7733,7 @@
             "asset_currency": "EUR",
             "kind": "asset",
             "period_delta": {
-              "amount": "161.52600000",
+              "amount": "161.526000000000",
               "code": "EUR"
             }
           },
@@ -7673,7 +7818,7 @@
           "value": "7.37"
         },
         {
-          "amount": "655.35000000",
+          "amount": "655.350000000000",
           "asset_type": "STOCK",
           "emoji": null,
           "icon_url": null,
@@ -7732,7 +7877,7 @@
           "value": "7.37"
         },
         {
-          "amount": "655.35000000",
+          "amount": "655.350000000000",
           "emoji": null,
           "id": null,
           "name": "STOCK",
@@ -7792,12 +7937,12 @@
             "code": "EUR"
           },
           "gain_loss": {
-            "amount": "-328.58000000",
+            "amount": "-328.580000000000",
             "code": "EUR"
           },
           "gain_loss_percent": "-0.1978920741989881956155143339",
           "net_worth": {
-            "amount": "1331.82000000",
+            "amount": "1331.820000000000",
             "code": "EUR"
           }
         },
@@ -7919,7 +8064,7 @@
           "asset_type": "STOCK",
           "broker_id": "A",
           "gain_loss": {
-            "amount": "30.45600000",
+            "amount": "30.456000000000",
             "code": "EUR"
           },
           "gain_loss_percent": "0.06167379471228615863141524106"
@@ -7962,10 +8107,11 @@
             "A"
           ],
           "broker_name": "A",
-          "current_price": "131.07",
-          "current_value": "524.28000000",
-          "gain_loss": "30.45600000",
-          "gain_loss_change_1d": "0E-8",
+          "cost_basis": "493.82400000",
+          "current_price": "131.070000",
+          "current_value": "524.280000000000",
+          "gain_loss": "30.456000000000",
+          "gain_loss_change_1d": "0E-12",
           "gain_loss_change_1d_percent": "0.00",
           "gain_loss_percent": "0.06167379471228615863141524106",
           "missing_fx_pair": null,
@@ -7974,10 +8120,10 @@
           "price_change_1d": "0.0000",
           "quantity": "4.000000",
           "valuation_effective_currency": "EUR",
-          "valuation_effective_unit_price": "131.07",
+          "valuation_effective_unit_price": "131.070000",
           "valuation_reference_currency": "EUR",
           "valuation_reference_date": "2091-01-20",
-          "valuation_reference_unit_price": "131.07",
+          "valuation_reference_unit_price": "131.070000",
           "valuation_source": "MARKET_PRICE",
           "valuation_split_adjusted": false,
           "wac_per_unit": "123.456",
@@ -8014,6 +8160,7 @@
             "A"
           ],
           "broker_name": "A",
+          "cost_basis": "987.654000000",
           "current_price": "9.913198263386396526772793053",
           "current_value": "991.3198263386396526772793053",
           "gain_loss": "3.6658263386396526772793053",
@@ -8026,10 +8173,10 @@
           "price_change_1d": "0.0000",
           "quantity": "100.000000",
           "valuation_effective_currency": "IDR",
-          "valuation_effective_unit_price": "171250.5",
+          "valuation_effective_unit_price": "171250.500000",
           "valuation_reference_currency": "IDR",
           "valuation_reference_date": "2091-01-20",
-          "valuation_reference_unit_price": "171250.5",
+          "valuation_reference_unit_price": "171250.500000",
           "valuation_source": "MARKET_PRICE",
           "valuation_split_adjusted": false,
           "wac_per_unit": "9.87654",
@@ -8063,6 +8210,7 @@
             "B"
           ],
           "broker_name": "B",
+          "cost_basis": "250.2500000",
           "current_price": "100.1",
           "current_value": "250.2500000",
           "gain_loss": "0E-7",
@@ -8112,10 +8260,11 @@
             "B"
           ],
           "broker_name": "B",
-          "current_price": "131.07",
-          "current_value": "131.07000000",
+          "cost_basis": null,
+          "current_price": "131.070000",
+          "current_value": "131.070000000000",
           "gain_loss": null,
-          "gain_loss_change_1d": "0E-8",
+          "gain_loss_change_1d": "0E-12",
           "gain_loss_change_1d_percent": "0.00",
           "gain_loss_percent": null,
           "missing_fx_pair": null,
@@ -8124,10 +8273,10 @@
           "price_change_1d": "0.0000",
           "quantity": "1.000000",
           "valuation_effective_currency": "EUR",
-          "valuation_effective_unit_price": "131.07",
+          "valuation_effective_unit_price": "131.070000",
           "valuation_reference_currency": "EUR",
           "valuation_reference_date": "2091-01-20",
-          "valuation_reference_unit_price": "131.07",
+          "valuation_reference_unit_price": "131.070000",
           "valuation_source": "MARKET_PRICE",
           "valuation_split_adjusted": false,
           "wac_per_unit": null,
@@ -8234,7 +8383,7 @@
           "asset_currency": "EUR",
           "kind": "asset",
           "period_delta": {
-            "amount": "161.52600000",
+            "amount": "161.526000000000",
             "code": "EUR"
           }
         },
@@ -9194,10 +9343,10 @@
           "quantity": "100.000000",
           "unrealized_pnl": "-60.4576856775609826547854594",
           "valuation_effective_currency": "IDR",
-          "valuation_effective_unit_price": "160500",
+          "valuation_effective_unit_price": "160500.000000",
           "valuation_reference_currency": "IDR",
           "valuation_reference_date": "2091-01-03",
-          "valuation_reference_unit_price": "160500",
+          "valuation_reference_unit_price": "160500.000000",
           "valuation_source": "MARKET_PRICE",
           "valuation_split_adjusted": false,
           "valuation_stale": true,
@@ -9265,10 +9414,10 @@
           "quantity": "100.000000",
           "unrealized_pnl": "-60.4576856775609826547854594",
           "valuation_effective_currency": "IDR",
-          "valuation_effective_unit_price": "160500",
+          "valuation_effective_unit_price": "160500.000000",
           "valuation_reference_currency": "IDR",
           "valuation_reference_date": "2091-01-03",
-          "valuation_reference_unit_price": "160500",
+          "valuation_reference_unit_price": "160500.000000",
           "valuation_source": "MARKET_PRICE",
           "valuation_split_adjusted": false,
           "valuation_stale": false,
@@ -9438,6 +9587,10 @@
           "amount": "1978.640000000",
           "code": "EUR"
         },
+        "pnl_from_start": {
+          "amount": "0E-23",
+          "code": "EUR"
+        },
         "roi": "0.000000",
         "through": "2091-01-08",
         "total_pnl": {
@@ -9445,6 +9598,7 @@
           "code": "EUR"
         },
         "twrr": "0",
+        "twrr_base100": "100",
         "unrealized_gain_loss": {
           "amount": "-19.99368567756098265478546",
           "code": "EUR"
@@ -9497,6 +9651,10 @@
           "amount": "1978.640000000",
           "code": "EUR"
         },
+        "pnl_from_start": {
+          "amount": "0E-23",
+          "code": "EUR"
+        },
         "roi": "0.000000",
         "through": "2091-01-09",
         "total_pnl": {
@@ -9504,6 +9662,7 @@
           "code": "EUR"
         },
         "twrr": "0.000000",
+        "twrr_base100": "100.000000",
         "unrealized_gain_loss": {
           "amount": "-19.99368567756098265478546",
           "code": "EUR"
@@ -9565,6 +9724,10 @@
           "amount": "1978.640000000",
           "code": "EUR"
         },
+        "pnl_from_start": {
+          "amount": "0E-23",
+          "code": "EUR"
+        },
         "roi": "0.000000",
         "through": "2091-01-11",
         "total_pnl": {
@@ -9572,6 +9735,7 @@
           "code": "EUR"
         },
         "twrr": "0.000000",
+        "twrr_base100": "100.000000",
         "unrealized_gain_loss": {
           "amount": "-19.99368567756098265478546",
           "code": "EUR"
@@ -9624,6 +9788,10 @@
           "amount": "1978.640000000",
           "code": "EUR"
         },
+        "pnl_from_start": {
+          "amount": "-200.00000000000000000000000",
+          "code": "EUR"
+        },
         "roi": "-0.014582",
         "through": "2091-01-12",
         "total_pnl": {
@@ -9631,6 +9799,7 @@
           "code": "EUR"
         },
         "twrr": "-0.014582",
+        "twrr_base100": "98.541800",
         "unrealized_gain_loss": {
           "amount": "-19.99368567756098265478546",
           "code": "EUR"
@@ -9689,6 +9858,10 @@
           "amount": "1731.728000000",
           "code": "EUR"
         },
+        "pnl_from_start": {
+          "amount": "-200.00000000000000000000000",
+          "code": "EUR"
+        },
         "roi": "-0.014582",
         "through": "2091-01-14",
         "total_pnl": {
@@ -9696,6 +9869,7 @@
           "code": "EUR"
         },
         "twrr": "-0.014582",
+        "twrr_base100": "98.541800",
         "unrealized_gain_loss": {
           "amount": "226.91831432243901734521454",
           "code": "EUR"
@@ -10309,6 +10483,7 @@
         "missing_fx_pairs": [],
         "points": []
       },
+      "coupon_calendar": null,
       "data_quality": {
         "carried_forward_fx_pairs": [],
         "carried_forward_fx_points": 0,
@@ -10434,6 +10609,10 @@
             "amount": "1978.640000000",
             "code": "EUR"
           },
+          "pnl_from_start": {
+            "amount": "0E-23",
+            "code": "EUR"
+          },
           "roi": "0.000000",
           "through": "2091-01-08",
           "total_pnl": {
@@ -10441,6 +10620,7 @@
             "code": "EUR"
           },
           "twrr": "0",
+          "twrr_base100": "100",
           "unrealized_gain_loss": {
             "amount": "-19.99368567756098265478546",
             "code": "EUR"
@@ -10493,6 +10673,10 @@
             "amount": "1978.640000000",
             "code": "EUR"
           },
+          "pnl_from_start": {
+            "amount": "0E-23",
+            "code": "EUR"
+          },
           "roi": "0.000000",
           "through": "2091-01-09",
           "total_pnl": {
@@ -10500,6 +10684,7 @@
             "code": "EUR"
           },
           "twrr": "0.000000",
+          "twrr_base100": "100.000000",
           "unrealized_gain_loss": {
             "amount": "-19.99368567756098265478546",
             "code": "EUR"
@@ -10561,6 +10746,10 @@
             "amount": "1978.640000000",
             "code": "EUR"
           },
+          "pnl_from_start": {
+            "amount": "0E-23",
+            "code": "EUR"
+          },
           "roi": "0.000000",
           "through": "2091-01-11",
           "total_pnl": {
@@ -10568,6 +10757,7 @@
             "code": "EUR"
           },
           "twrr": "0.000000",
+          "twrr_base100": "100.000000",
           "unrealized_gain_loss": {
             "amount": "-19.99368567756098265478546",
             "code": "EUR"
@@ -10620,6 +10810,10 @@
             "amount": "1978.640000000",
             "code": "EUR"
           },
+          "pnl_from_start": {
+            "amount": "-200.00000000000000000000000",
+            "code": "EUR"
+          },
           "roi": "-0.014582",
           "through": "2091-01-12",
           "total_pnl": {
@@ -10627,6 +10821,7 @@
             "code": "EUR"
           },
           "twrr": "-0.014582",
+          "twrr_base100": "98.541800",
           "unrealized_gain_loss": {
             "amount": "-19.99368567756098265478546",
             "code": "EUR"
@@ -10685,6 +10880,10 @@
             "amount": "1731.728000000",
             "code": "EUR"
           },
+          "pnl_from_start": {
+            "amount": "-200.00000000000000000000000",
+            "code": "EUR"
+          },
           "roi": "-0.014582",
           "through": "2091-01-14",
           "total_pnl": {
@@ -10692,6 +10891,7 @@
             "code": "EUR"
           },
           "twrr": "-0.014582",
+          "twrr_base100": "98.541800",
           "unrealized_gain_loss": {
             "amount": "226.91831432243901734521454",
             "code": "EUR"
@@ -11232,6 +11432,7 @@
               "A"
             ],
             "broker_name": "A",
+            "cost_basis": "493.82400000",
             "current_price": "130.20",
             "current_value": "520.80000000",
             "gain_loss": "26.97600000",
@@ -11284,6 +11485,7 @@
               "A"
             ],
             "broker_name": "A",
+            "cost_basis": "987.654000000",
             "current_price": "9.271963143224390173452145406",
             "current_value": "927.1963143224390173452145406",
             "gain_loss": "-60.4576856775609826547854594",
@@ -11296,10 +11498,10 @@
             "price_change_1d": "0.0000",
             "quantity": "100.000000",
             "valuation_effective_currency": "IDR",
-            "valuation_effective_unit_price": "160500",
+            "valuation_effective_unit_price": "160500.000000",
             "valuation_reference_currency": "IDR",
             "valuation_reference_date": "2091-01-03",
-            "valuation_reference_unit_price": "160500",
+            "valuation_reference_unit_price": "160500.000000",
             "valuation_source": "MARKET_PRICE",
             "valuation_split_adjusted": false,
             "wac_per_unit": "9.87654",
@@ -11333,6 +11535,7 @@
               "B"
             ],
             "broker_name": "B",
+            "cost_basis": "250.2500000",
             "current_price": "100.1",
             "current_value": "250.2500000",
             "gain_loss": "0E-7",
@@ -11829,6 +12032,7 @@
             "A"
           ],
           "broker_name": "A",
+          "cost_basis": "493.82400000",
           "current_price": "130.20",
           "current_value": "520.80000000",
           "gain_loss": "26.97600000",
@@ -11881,6 +12085,7 @@
             "A"
           ],
           "broker_name": "A",
+          "cost_basis": "987.654000000",
           "current_price": "9.271963143224390173452145406",
           "current_value": "927.1963143224390173452145406",
           "gain_loss": "-60.4576856775609826547854594",
@@ -11893,10 +12098,10 @@
           "price_change_1d": "0.0000",
           "quantity": "100.000000",
           "valuation_effective_currency": "IDR",
-          "valuation_effective_unit_price": "160500",
+          "valuation_effective_unit_price": "160500.000000",
           "valuation_reference_currency": "IDR",
           "valuation_reference_date": "2091-01-03",
-          "valuation_reference_unit_price": "160500",
+          "valuation_reference_unit_price": "160500.000000",
           "valuation_source": "MARKET_PRICE",
           "valuation_split_adjusted": false,
           "wac_per_unit": "9.87654",
@@ -11930,6 +12135,7 @@
             "B"
           ],
           "broker_name": "B",
+          "cost_basis": "250.2500000",
           "current_price": "100.1",
           "current_value": "250.2500000",
           "gain_loss": "0E-7",

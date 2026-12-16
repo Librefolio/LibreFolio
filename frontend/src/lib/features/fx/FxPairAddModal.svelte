@@ -37,6 +37,7 @@
     import {refreshFxProviderReadiness} from '$lib/stores/currencyGraphStore';
     import {getRegisteredPairs} from '$lib/features/fx/fxStoreRegistry';
     import {ensureFxRoutesLoaded, fetchFxRoutes, getConfiguredPairSlugs, fxRoutesVersion} from '$lib/stores/reference/fxRoutesStore';
+    import {fxRoutesOfPair} from '$lib/features/fx/fxRoutes';
     import {currentLanguage} from '$lib/stores/app/language';
     import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
 
@@ -134,7 +135,7 @@
             // The baseline of an edit is the server's own answer, never the session's.
             const response = await fetchFxRoutes({fresh: true});
             const items = response?.items ?? [];
-            const pairRoutes = items.filter((i) => ((i.base === editBase && i.quote === editQuote) || (i.base === editQuote && i.quote === editBase)) && !(!i.is_chain && i.chain_steps[0]?.provider === 'MANUAL')).sort((a, b) => a.priority - b.priority);
+            const pairRoutes = fxRoutesOfPair(items, editBase, editQuote);
             if (pairRoutes.length > 0) {
                 selectedRoutes = pairRoutes.map((r) => r.chain_steps ?? []);
             } else if (editRoutes.length > 0) {

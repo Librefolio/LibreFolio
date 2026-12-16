@@ -4275,3 +4275,6 @@ The lint left 6 cited paths that exist only in a built or running checkout (`fro
 `backend/data/prod/`, the generated client and `openapi.json`, the vendored `mermaid.min.js`). The check now asks
 `git check-ignore` about the paths it could not find in the repository and leaves the ignored ones out of the count,
 listing them on a line of their own; journal paths are not asked. Result in a clean worktree: 0 missing, 6 ignored.
+
+## [2026-12-15] update | Crédit Agricole securities-only cash-neutral model valid again for days with no account export
+Plugin 2.2.0 (lane K3) imports securities rows on days no account file covers with a neutral leg and the tag `no_account_cover`; the decision page `credit-agricole-securities-only-cash-neutral-brim` is partially superseded (the 28/10 note holds for the days an account file covers). Graph not rebuilt in this lane.

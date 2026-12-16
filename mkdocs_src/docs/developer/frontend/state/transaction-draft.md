@@ -8,9 +8,9 @@ How the frontend stages transactions before committing them in bulk to the datab
 
 The bulk workspace is an in-memory sandbox where the user adds, edits, clones, splits, promotes and deletes
 transactions. Nothing is saved at once: each change is a staged operation in `TransactionBulkModal.svelte`, which owns
-the staging state, the validation and the commit. It renders its banners and toolbar through `TxBulkBanners` and
-`TxBulkToolbar` (`frontend/src/lib/features/transactions/bulk/`), which read that state as props, write back only what
-they bind, and call the modal's handlers.
+the staging state, the validation and the commit. It renders its banners, toolbar and confirmation dialogs through
+`TxBulkBanners`, `TxBulkToolbar` and `BulkConfirmDialogs` (`frontend/src/lib/features/transactions/bulk/`), which read
+that state as props, write back only what they bind, and call the modal's handlers.
 
 ```mermaid
 ---

@@ -32,6 +32,7 @@
  * Pure, no runes, and `resolvePrimary` stays upstream in the hierarchy it consumes:
  * nothing here imports the generated client.
  */
+import {sumOf} from '$lib/utils/core/sumOf';
 import type {AllocationHierarchyResult} from './allocationHierarchy';
 
 export type AllocationRingRole = 'base' | 'member' | 'filler';
@@ -98,7 +99,7 @@ export function buildAllocationRings<T>(hierarchy: readonly AllocationHierarchyR
         // Depth 0 is always the family's own colour, whichever member holds it.
         const baseColor = members[0].color;
         const weights = members.map((member) => weightOf(member.item));
-        const total = weights.reduce((sum, weight) => sum + weight, 0);
+        const total = sumOf(weights, (weight) => weight);
         const split = members.some((member) => !sameKey(member.key, primary));
         const items = members.map((member) => member.item);
 
@@ -182,7 +183,7 @@ export function buildAllocationRingData<T>(layout: AllocationRingsLayout<T>, opt
             groupSize: arc.memberCount,
             ringRole: arc.role,
             color: arc.color,
-            amount: arc.items.reduce((sum, item) => sum + amountOf(item), 0),
+            amount: sumOf(arc.items, amountOf),
             filler: arc.role === 'filler',
         };
     };

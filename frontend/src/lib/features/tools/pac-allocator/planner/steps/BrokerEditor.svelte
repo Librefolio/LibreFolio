@@ -29,6 +29,7 @@
     import PlannerDialog from '../shared/PlannerDialog.svelte';
     import ProfileSaveConfirm from '../shared/ProfileSaveConfirm.svelte';
     import {getPlannerProfile, testId} from '../profile';
+    import {isCurrencyCode} from '$lib/utils/currency/currencyCode';
 
     /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
     const profile = getPlannerProfile();
@@ -63,7 +64,7 @@
     // The missing block goes first, in view with its starting values; like any edit here, it reaches the
     // draft only on «Apply». A currency the Broker already has adds nothing.
     const addedKey = untrack(() => {
-        if (!working || !/^[A-Z]{3}$/.test(addCurrency) || working.modes.some((mode) => mode.currency === addCurrency)) return null;
+        if (!working || !isCurrencyCode(addCurrency) || working.modes.some((mode) => mode.currency === addCurrency)) return null;
         const mode = defaultMode(draft.nextId('mode'), addCurrency);
         working.modes = [mode, ...working.modes];
         return mode.key;

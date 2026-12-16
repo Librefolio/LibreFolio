@@ -102,6 +102,6 @@ workstream J lot CP-6 (2026-10-16).*
 | FX conversion API | `backend/app/api/v1/fx/currencies.py` |
 | ROI utilities (TWRR/MWRR) | `backend/app/services/financial_math/returns.py` |
 | PAC allocator engine | `backend/app/services/pac_allocator/planner.py` |
-| DB models (Transaction, FxRate, FxConversionRoute) | `backend/app/db/models.py` |
+| DB models (Transaction, FxRate, FxConversionRoute) | `backend/app/db/models/` |
 | Currency graph store (frontend) | `frontend/src/lib/stores/currencyGraphStore.ts` |
 | FIFO decision | `LibreFolio_devWiki/wiki/decisions/fifo-runtime-decision.md` |

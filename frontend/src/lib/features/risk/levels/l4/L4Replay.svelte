@@ -11,7 +11,7 @@
     import {buildHistoricalReplayParameters} from '$lib/features/risk/riskRequest';
     import type {RiskPanelController} from '$lib/features/risk/riskPanelController.svelte';
 
-    import {amountOnValue, formatCurrencyAmount} from '../../riskAnalysisHelpers';
+    import {amountOnValue, compactCurrencyAmountCopy, formatCompactCurrencyAmount, formatCurrencyAmount} from '../../riskAnalysisHelpers';
     import AssetChip from '../../AssetChip.svelte';
     import {assetStoreVersion, getAssetInfo} from '$lib/stores/reference/assetStore';
     import {warningSentence} from '../warningSentence';
@@ -96,6 +96,8 @@
     let options = $derived(replayOptions(controller.scenarioCatalog, $currentLanguage));
     /** The crisis menu, «No preset» first: choosing it drops the crisis and keeps the dates (D376). */
     let presetOptions = $derived([{value: '', label: $t('risk.levels.l4.replayPresetNone')}, ...options.map((option) => ({value: option.value, label: option.label}))]);
+    /** The chosen crisis's description (CF-6b), or empty for «No preset» or a crisis the catalogue leaves unexplained. */
+    let chosenDescription = $derived(options.find((option) => option.value === presetId)?.description ?? '');
     let result = $derived(controller.replayResult);
     let output = $derived(riskOutput(result, schemas.RiskStressOutput));
     let scopeKind = $derived(singleValue(riskMetadata(result)?.scope) ?? '');
@@ -227,7 +229,12 @@
     }
 
     function rowAmount(row: TornadoRow): string {
-        return !showMoney || row.amount === null ? '' : formatCurrencyAmount(String(row.amount), currency);
+        // DF-8h-5: a table, compact; the whole value goes to the copy (`rowAmountCopy`).
+        return !showMoney || row.amount === null ? '' : formatCompactCurrencyAmount(String(row.amount), currency);
+    }
+
+    function rowAmountCopy(row: TornadoRow): string | null {
+        return !showMoney || row.amount === null ? null : compactCurrencyAmountCopy(String(row.amount), currency);
     }
 </script>
 
@@ -247,6 +254,10 @@
             <DateRangePicker {start} {end} excludePresets={['MAX']} showCustomWindow={false} compact fieldsClass={CONTROL_HEIGHT} onchange={changePeriod} />
         </div>
     </div>
+    {#if chosenDescription}
+        <!-- CF-6b: what the chosen crisis is about, in the reader's language; nothing for «No preset». -->
+        <p class="text-xs text-lf-muted" data-testid="risk-replay-preset-description">{chosenDescription}</p>
+    {/if}
     <div class="flex justify-end">
         <Button label={$t('risk.actions.runReplay')} icon={Play} variant="primary" compact busy={controller.replayLoading} onclick={run} data-testid="risk-replay-run" />
     </div>
@@ -291,7 +302,7 @@
             </p>
         {/if}
         {#if !oneAsset}
-            <TornadoChart {rows} label={rowLabel} amount={rowAmount} testId="risk-replay-tornado" />
+            <TornadoChart {rows} label={rowLabel} amount={rowAmount} amountCopy={rowAmountCopy} testId="risk-replay-tornado" />
         {/if}
     {:else if nothingLeft}
         <div class="space-y-2 rounded-lg bg-lf-warning-soft p-3 text-xs text-lf-warning-on-soft" data-testid="risk-replay-nothing">

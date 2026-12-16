@@ -11,4 +11,5 @@ Exporta tu historial de transacciones en formato **CSV** desde Saxo e impórtalo
 ## 📝 Notas
 
 - Escrito a partir de los archivos de ejemplo — puede que algunos casos límite aún no estén cubiertos.
+- Una operación con el precio en una moneda distinta de la del instrumento se deja fuera, con un aviso: la moneda nunca se adivina.
 - ¿Has encontrado un problema o quieres documentar los pasos de exportación? [Abre un informe](../../../community/contribute.md) — ¡las contribuciones son bienvenidas!

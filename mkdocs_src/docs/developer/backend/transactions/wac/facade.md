@@ -36,7 +36,7 @@ async def compute_wac_iterative(
 9. Otherwise it returns the WAC and one `WACQualifyingTX` per step, and caches the result.
 
 The WAC is `unit_cost_report` in the target currency, rounded with `round_computed_value()` to what
-`Transaction.cost_basis_override` keeps. The preview is frozen into a manual cost and the Auto cost is written on the
+`Transaction.cost_basis_override` keeps: half-even at the 15th significant digit. The preview is frozen into a manual cost and the Auto cost is written on the
 row, so a periodic quotient must fit the column. The average itself stays exact in `average_cost`.
 
 ---
@@ -77,7 +77,8 @@ days back), `original_unit_cost`, `original_currency` and `fx_rate_used`.
 
 The committed WAC series is read through `POST /portfolio/lots/analysis`, by asking for two components:
 
-- `BROKER_WAC_HISTORY`: one `BrokerWACHistoryPoint` per step and broker, with `wac` and `pool_qty`;
+- `BROKER_WAC_HISTORY`: one `BrokerWACHistoryPoint` per step and broker, with `wac`, `pool_qty` and `change_ratio`
+  (the line's percentage view, see [WAC Lines](../lots_analysis_service/histories.md#wac-lines));
 - `CUMULATIVE_WAC_HISTORY`: one `CumulativeWACHistoryPoint` per step across the requested brokers.
 
 See [Lots Analysis Service](../lots_analysis_service/index.md). There is no stand-alone WAC route.

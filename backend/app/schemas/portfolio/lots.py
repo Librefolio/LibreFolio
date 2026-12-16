@@ -213,6 +213,16 @@ class LotTimelineEventSchema(StrictModel):
         None,
         description="For a row of a TRANSFER leg whose partner sits at a broker outside the scope, read as an adjustment: IN when its units came into the scope, OUT when they left it. A label only, the economics follow kind; the partner broker is never named. None on every other row.",
     )
+    lot_quantity_before: Optional[SafeDecimal] = Field(
+        None,
+        description="The lot's open units before this row's transaction (every piece of the lot, in transit included), as the replay applied it: its day's phases, not the order of the list. None on the row that opens the lot. Every row of one transaction and lot carries the state of the whole transaction; a TRANSFER leaves it unchanged.",
+    )
+    lot_quantity_after: Optional[SafeDecimal] = Field(None, description="The lot's open units after this row's transaction: 0 once it is closed.")
+    lot_unit_cost_before: Optional[SafeDecimal] = Field(
+        None,
+        description="The cost of one unit of the lot's open units before this row's transaction (their cost ÷ lot_quantity_before), per single unit, in target_currency at the rate of the lot's opening date, like the lot summary's opening_unit_price. None on the opening row, with no units, or when that rate is missing.",
+    )
+    lot_unit_cost_after: Optional[SafeDecimal] = Field(None, description="The same unit cost after this row's transaction: None once the lot is closed or when the rate is missing.")
 
 
 class LotValueHistoryPoint(StepSpan):
@@ -264,6 +274,7 @@ class MarketPriceHistoryPoint(StepSpan):
     market_price: SafeDecimal
     currency: str = Field(..., description="Currency of market_price: the response target_currency.")
     estimated: bool = Field(default=False, description="True when market_price is estimated from the last-known trade (no real market quote on/before this date), False for an actual price-history quote, exact or carried forward.")
+    change_ratio: Optional[SafeDecimal] = Field(None, description="market_price as a return from the first non-zero market_price of the response (end / start - 1, unrounded): the line's percentage view. None without such a price.")
 
     @field_validator("currency")
     @classmethod
@@ -277,6 +288,9 @@ class BrokerWACHistoryPoint(StepSpan):
     broker_id: int
     wac: SafeDecimal
     pool_qty: SafeDecimal
+    change_ratio: Optional[SafeDecimal] = Field(
+        None, description="wac as a return from this broker's first point of the response with a non-zero wac and pool_qty (end / start - 1, unrounded): the line's percentage view. None where wac or pool_qty is 0 (an empty pool has no average cost) or without such a point."
+    )
 
 
 class CumulativeWACHistoryPoint(StepSpan):
@@ -284,6 +298,7 @@ class CumulativeWACHistoryPoint(StepSpan):
 
     wac: SafeDecimal
     pool_qty: SafeDecimal
+    change_ratio: Optional[SafeDecimal] = Field(None, description="wac as a return from the first point of the response with a non-zero wac and pool_qty (end / start - 1, unrounded): the line's percentage view. None where wac or pool_qty is 0 or without such a point.")
 
 
 class PerformanceHistoryPoint(StepSpan):
@@ -326,6 +341,7 @@ AllocationContextLiteral = Literal["OPENING", "CLOSURE", "INCOME", "HOLDING"]
 
 AllocationRuleLiteral = Literal[
     "ASSET_INCOME_HOLDINGS",
+    "ASSET_INCOME_LAST_HOLDINGS",
     "SAME_DAY_MIXED_TRADES",
     "SAME_DAY_TRADES",
     "SAME_DAY_INCOME",

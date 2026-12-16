@@ -1,0 +1,320 @@
+// @vitest-environment jsdom
+/**
+ * CouponCalendar — the component of the coupon calendar (plan PF, PF-C4): the summary, the lanes chart and the table of the
+ * payment days, with the one selection both read (study §11.3).
+ *
+ * Pinned:
+ * - a click on a table row chooses it: the root and the chart say so (`data-selected`); the second click chooses nothing;
+ * - the table opens on the page of the «next» row, and a tick chosen on the chart takes it to the page of that row;
+ * - Enter on a focused row chooses it (PF-D24: what the mouse does, the keyboard does);
+ * - what a row says comes from the route: days, state, parts and the «next» pill, as data attributes;
+ * - a zero coupon has no rows: it says so and keeps the maturity on the chart.
+ *
+ * How it is tested: the real component, real table, real chart; only `echarts` is replaced by a recorder (as
+ * `TimelineLanesChart.test.ts` does), and a click on a tick is delivered the way ECharts does. Pixels and translated text are
+ * not asserted.
+ */
+import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+
+type Listener = (params: unknown) => void;
+
+interface FakeChart {
+    setOptionCalls: {option: Record<string, unknown>; opts: unknown}[];
+    listeners: Map<string, Listener[]>;
+    zrListeners: Map<string, Listener[]>;
+}
+
+const {charts, echartsModule} = vi.hoisted(() => {
+    const charts: FakeChart[] = [];
+
+    function createFakeChart(dom: HTMLElement) {
+        let disposed = false;
+        let merged: Record<string, unknown> = {};
+        const chart = {
+            setOptionCalls: [] as FakeChart['setOptionCalls'],
+            listeners: new Map<string, Listener[]>(),
+            zrListeners: new Map<string, Listener[]>(),
+            setOption(option: Record<string, unknown>, opts?: unknown) {
+                chart.setOptionCalls.push({option, opts});
+                merged = {...merged, ...option};
+            },
+            getOption: () => merged,
+            on(event: string, queryOrListener: unknown, listener?: unknown) {
+                const handler = typeof queryOrListener === 'function' ? queryOrListener : listener;
+                if (typeof handler !== 'function') throw new Error(`on('${event}') was called without a handler`);
+                chart.listeners.set(event, [...(chart.listeners.get(event) ?? []), handler as Listener]);
+                return chart;
+            },
+            off(event: string, listener?: Listener) {
+                chart.listeners.set(event, listener ? (chart.listeners.get(event) ?? []).filter((entry) => entry !== listener) : []);
+                return chart;
+            },
+            dispatchAction: () => {},
+            getZr: () => ({
+                on(event: string, handler: Listener) {
+                    chart.zrListeners.set(event, [...(chart.zrListeners.get(event) ?? []), handler]);
+                },
+                off(event: string, handler?: Listener) {
+                    chart.zrListeners.set(event, handler ? (chart.zrListeners.get(event) ?? []).filter((entry) => entry !== handler) : []);
+                },
+            }),
+            resize: () => {},
+            getDom: () => dom,
+            getWidth: () => 900,
+            getHeight: () => 200,
+            isDisposed: () => disposed,
+            dispose: () => {
+                disposed = true;
+                chart.listeners.clear();
+                chart.zrListeners.clear();
+            },
+        };
+        charts.push(chart);
+        return chart;
+    }
+
+    return {charts, echartsModule: {init: (dom: HTMLElement) => createFakeChart(dom), graphic: {clipRectByRect: (rect: unknown) => rect}}};
+});
+
+vi.mock('echarts', () => echartsModule);
+
+import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {setRoleReader} from '$lib/theme/roleColors';
+import type {CouponCalendarData, CouponOccurrence} from './couponCalendarApi';
+import {couponRowId} from './couponCalendar';
+import CouponCalendar from './CouponCalendar.svelte';
+
+const WAIT = {timeout: 2_000};
+const ASSET = 7;
+const TODAY = '2026-12-15';
+const id = (payDate: string) => couponRowId(ASSET, payDate);
+
+function occ(payDate: string, extra: Partial<CouponOccurrence> = {}): CouponOccurrence {
+    return {pay_date: payDate, certainty: 'certain', kind: 'coupon', is_past: false, days_from_reference: 0, amount_per_100: '0.3300', annual_rate: '0.04', ...extra} as CouponOccurrence;
+}
+
+/**
+ * Fourteen monthly coupons of invented dates, the 28th of each: the first eleven are paid, so «next» (2026-12-28) is the
+ * twelfth row, on the second page of ten. The last one is the maturity, with a loyalty bonus and the redemption.
+ */
+function monthly(): CouponCalendarData {
+    const pays: string[] = [];
+    for (let month = 1; month <= 12; month++) pays.push(`2026-${String(month).padStart(2, '0')}-28`);
+    pays.push('2027-01-28', '2027-02-28');
+    const dayNumber = (day: string) => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${TODAY}T00:00:00Z`)) / 86_400_000);
+    const occurrences: CouponOccurrence[] = pays.map((payDate, index) => {
+        const start = index === 0 ? '2026-01-01' : `${pays[index - 1]}`;
+        return occ(payDate, {period_start: start, period_end: payDate, is_past: payDate < TODAY, days_from_reference: dayNumber(payDate)});
+    });
+    const last = pays[pays.length - 1];
+    occurrences.push(occ(last, {kind: 'loyalty_bonus', amount_per_100: '1.0000', annual_rate: null, days_from_reference: dayNumber(last)}));
+    occurrences.push(occ(last, {kind: 'redemption', amount_per_100: '100.0000', annual_rate: null, days_from_reference: dayNumber(last)}));
+    return {
+        occurrences,
+        next_payment: '2026-12-28',
+        remaining: 3,
+        past_known: true,
+        amounts_missing: [],
+        rule: {maturity_date: last, coupon_frequency: 'monthly', coupon_type: 'fixed', interest_start_date: '2026-01-01', day_count: null},
+    } as CouponCalendarData;
+}
+
+function zeroCoupon(): CouponCalendarData {
+    return {
+        occurrences: [occ('2027-02-28', {kind: 'redemption', amount_per_100: '100.0000', annual_rate: null, days_from_reference: 75})],
+        next_payment: '2027-02-28',
+        remaining: 1,
+        past_known: false,
+        amounts_missing: [],
+        rule: {maturity_date: '2027-02-28', coupon_frequency: null, coupon_type: 'zero_coupon', interest_start_date: null, day_count: null},
+    } as CouponCalendarData;
+}
+
+function mount(calendar: CouponCalendarData = monthly(), view = {from: null as string | null, to: TODAY}) {
+    return render(CouponCalendar, {assetId: ASSET, calendar, view, today: TODAY});
+}
+
+const root = () => screen.getByTestId('coupon-calendar');
+const chartRoot = () => screen.getByTestId('coupon-calendar-chart');
+const rowEl = (rowId: string) => document.querySelector(`[data-testid="coupon-calendar-table"] tbody tr[data-row-id="${rowId}"]`) as HTMLElement | null;
+const pageIds = () => Array.from(document.querySelectorAll('[data-testid="coupon-calendar-table"] tbody tr[data-row-id]')).map((tr) => tr.getAttribute('data-row-id'));
+
+async function firstDraw(): Promise<FakeChart> {
+    await waitFor(() => expect(charts[0]?.setOptionCalls.length ?? 0, 'the coupon chart never called setOption').toBeGreaterThan(0), WAIT);
+    return charts[0];
+}
+
+/** A click on a tick, as ECharts delivers it. */
+function clickTick(chart: FakeChart, rowId: string | null): void {
+    for (const listener of [...(chart.listeners.get('click') ?? [])]) listener({componentType: 'series', seriesId: 'ticks', data: {tick: {id: rowId}}});
+}
+
+beforeAll(async () => {
+    await setupI18n();
+});
+
+beforeEach(() => {
+    charts.length = 0;
+    setRoleReader(null);
+    Element.prototype.scrollIntoView = vi.fn() as unknown as Element['scrollIntoView'];
+});
+
+afterEach(() => {
+    cleanup();
+    setRoleReader(null);
+});
+
+describe('CouponCalendar — one selection', () => {
+    it('starts with nothing chosen, on the root and on the chart', async () => {
+        mount();
+        await firstDraw();
+        expect(root()).toHaveAttribute('data-selected', '');
+        expect(chartRoot()).toHaveAttribute('data-selected', '');
+    });
+
+    it('a click on a row chooses it: the root and the chart say so', async () => {
+        mount();
+        await firstDraw();
+        const target = id('2026-12-28');
+        await waitFor(() => expect(rowEl(target)).not.toBeNull(), WAIT);
+
+        await fireEvent.click(rowEl(target)!);
+
+        await waitFor(() => expect(root()).toHaveAttribute('data-selected', target), WAIT);
+        expect(chartRoot()).toHaveAttribute('data-selected', target);
+        expect(rowEl(target)).toHaveAttribute('data-selected', 'true');
+    });
+
+    it('a second click on the same row chooses nothing', async () => {
+        mount();
+        await firstDraw();
+        const target = id('2026-12-28');
+        await waitFor(() => expect(rowEl(target)).not.toBeNull(), WAIT);
+
+        await fireEvent.click(rowEl(target)!);
+        await waitFor(() => expect(root()).toHaveAttribute('data-selected', target), WAIT);
+        await fireEvent.click(rowEl(target)!);
+
+        await waitFor(() => expect(root()).toHaveAttribute('data-selected', ''), WAIT);
+        expect(chartRoot()).toHaveAttribute('data-selected', '');
+    });
+
+    it('a click on another row moves the choice to it', async () => {
+        mount();
+        await firstDraw();
+        const next = id('2026-12-28');
+        const other = id('2027-01-28');
+        await waitFor(() => expect(rowEl(other)).not.toBeNull(), WAIT);
+
+        await fireEvent.click(rowEl(next)!);
+        await fireEvent.click(rowEl(other)!);
+
+        await waitFor(() => expect(root()).toHaveAttribute('data-selected', other), WAIT);
+        expect(chartRoot()).toHaveAttribute('data-selected', other);
+    });
+
+    it('Enter on a focused row chooses it (PF-D24)', async () => {
+        mount();
+        await firstDraw();
+        const target = id('2026-12-28');
+        await waitFor(() => expect(rowEl(target)).not.toBeNull(), WAIT);
+        const entry = rowEl(target)!;
+
+        expect(entry.tabIndex, 'a row is reached with Tab').toBeGreaterThanOrEqual(0);
+        entry.focus();
+        await fireEvent.keyDown(entry, {key: 'Enter'});
+
+        await waitFor(() => expect(root()).toHaveAttribute('data-selected', target), WAIT);
+        expect(chartRoot()).toHaveAttribute('data-selected', target);
+    });
+});
+
+describe('CouponCalendar — the table’s page', () => {
+    it('opens on the page of the «next» row, not on the first', async () => {
+        mount();
+        await waitFor(() => expect(pageIds()).toContain(id('2026-12-28')), WAIT);
+        expect(pageIds()).not.toContain(id('2026-01-28'));
+    });
+
+    it('a tick chosen on the chart on another page takes the table to that page', async () => {
+        mount();
+        const chart = await firstDraw();
+        await waitFor(() => expect(pageIds()).toContain(id('2026-12-28')), WAIT);
+        const far = id('2026-01-28');
+        expect(pageIds(), 'the first coupon is on the first page, the table opened on the second').not.toContain(far);
+
+        clickTick(chart, far);
+
+        await waitFor(() => expect(pageIds()).toContain(far), WAIT);
+        expect(root()).toHaveAttribute('data-selected', far);
+        expect(chartRoot()).toHaveAttribute('data-selected', far);
+        expect(rowEl(far)).toHaveAttribute('data-selected', 'true');
+    });
+
+    it('the second click on the chosen tick chooses nothing', async () => {
+        mount();
+        const chart = await firstDraw();
+        const target = id('2026-12-28');
+
+        clickTick(chart, target);
+        await waitFor(() => expect(root()).toHaveAttribute('data-selected', target), WAIT);
+        clickTick(chart, target);
+
+        await waitFor(() => expect(root()).toHaveAttribute('data-selected', ''), WAIT);
+    });
+});
+
+describe('CouponCalendar — what the rows say, from the route', () => {
+    it('summarises the next coupon: its day and the days from «a»', async () => {
+        mount();
+        await waitFor(() => expect(screen.getByTestId('coupon-calendar-next')).toHaveAttribute('data-day', '2026-12-28'), WAIT);
+        expect(screen.getByTestId('coupon-calendar-next-days')).toHaveAttribute('data-days', '13');
+    });
+
+    it('a row carries its days (negative once paid), its state and its parts', async () => {
+        mount();
+        const paid = id('2026-11-28');
+        const next = id('2026-12-28');
+        const maturity = id('2027-02-28');
+        await waitFor(() => expect(rowEl(maturity)).not.toBeNull(), WAIT);
+
+        expect(screen.getByTestId(`coupon-calendar-days-${paid}`)).toHaveAttribute('data-days', '-17');
+        expect(screen.getByTestId(`coupon-calendar-state-${paid}`)).toHaveAttribute('data-state', 'paid');
+        expect(screen.getByTestId(`coupon-calendar-days-${next}`)).toHaveAttribute('data-days', '13');
+        expect(screen.getByTestId(`coupon-calendar-state-${next}`)).toHaveAttribute('data-state', 'expected');
+        expect(screen.getByTestId(`coupon-calendar-per100-${next}`)).toHaveAttribute('data-parts', 'coupon');
+        expect(screen.getByTestId(`coupon-calendar-per100-${maturity}`)).toHaveAttribute('data-parts', 'coupon,loyalty_bonus');
+        expect(screen.getByTestId(`coupon-calendar-per100-${maturity}`)).toHaveAttribute('data-known', 'true');
+    });
+
+    it('a floating coupon after «next» has only its date: state dateOnly, amount not known', async () => {
+        const floating = monthly();
+        const toBeFixed = id('2027-01-28');
+        floating.occurrences = floating.occurrences.map((entry) => (entry.pay_date === '2027-01-28' ? {...entry, certainty: 'date_only', amount_per_100: null, annual_rate: null} : entry)) as CouponOccurrence[];
+        mount(floating);
+        await waitFor(() => expect(rowEl(toBeFixed)).not.toBeNull(), WAIT);
+
+        expect(screen.getByTestId(`coupon-calendar-state-${toBeFixed}`)).toHaveAttribute('data-state', 'dateOnly');
+        expect(screen.getByTestId(`coupon-calendar-per100-${toBeFixed}`)).toHaveAttribute('data-known', 'false');
+    });
+
+    it('draws the «next» pill on one row only: the next', async () => {
+        mount();
+        await waitFor(() => expect(screen.getByTestId(`coupon-calendar-next-pill-${id('2026-12-28')}`)).toBeInTheDocument(), WAIT);
+        expect(document.querySelectorAll('[data-testid^="coupon-calendar-next-pill-"]')).toHaveLength(1);
+    });
+});
+
+describe('CouponCalendar — a zero coupon', () => {
+    it('says it pays no coupon and lists no row', async () => {
+        mount(zeroCoupon());
+        await waitFor(() => expect(screen.getByTestId('coupon-calendar-zero')).toBeInTheDocument(), WAIT);
+        expect(pageIds()).toEqual([]);
+    });
+
+    it('keeps the maturity on the chart: the chart is still drawn', async () => {
+        mount(zeroCoupon());
+        await firstDraw();
+        expect(chartRoot()).toBeInTheDocument();
+    });
+});

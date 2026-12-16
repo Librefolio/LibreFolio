@@ -73,6 +73,7 @@ The lots analysis passes its `date_to` as `replay_until`: a transfer whose arriv
 - the `closures`;
 - the `issues`;
 - `reward_allocation` (the view used) and `reward_merges` (one `RewardMerge` per lot a `REWARD` joined in `MERGED`);
+- `lot_state_changes`: each lot's units and cost before and after each event that touched it;
 - the derived `analysis_status`: `COMPLETE`, `DEGRADED` or `FAILED`.
 
 Every field is in [Core Data Structures](data-structures.md#fifoengineresult).

@@ -222,7 +222,11 @@ cost-efficiency evidence.
 
 Conversely, `asset.performance` renders the zero realized P&L,
 income, and fees/taxes that the Portfolio Engine omits from contribution rows
-explicitly as recorded zero (`zero_semantics`).
+explicitly as recorded zero (`zero_semantics`). Its aggregate
+`total_period_pnl_percent` is the same ratio on the start value as the other
+period returns (4 decimals), and `null` while `coverage.is_complete` is false: the
+totals then cover only the valued brokers, and a percentage of a part would read
+as the asset's.
 
 FX snapshots may succeed with partial source history. The response keeps the
 requested period and separately reports the available period, calendar-day

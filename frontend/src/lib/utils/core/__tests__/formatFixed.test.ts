@@ -74,6 +74,7 @@ import {waitLocale} from 'svelte-i18n';
 import {currentLanguage} from '$lib/stores/app/language';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {formatDecimalForDisplay} from '../formatDecimal';
+import {NO_DECIMAL_CAP} from '../parseDecimalInput';
 import * as formatFixedModule from '../formatFixed';
 import {formatFixed} from '../formatFixed';
 
@@ -598,5 +599,110 @@ describe('formatPrice — a price written with the digits it needs, in the inter
         expect(uiLocale(), 'control: an English UI on the en-US browser is written en-US').toBe('en-US');
 
         expect({grouped: price(65000.123), tiny: price(0.0000034573)}).toEqual({grouped: '65,000.12', tiny: '0.000003457'});
+    });
+});
+
+/**
+ * DF-8e2 (the developer's decision, 15/12/2026): a detail shows every digit of the stored decimal string, and a stored
+ * value keeps up to 15 significant digits with any number of decimal places — so `maxFrac: NO_DECIMAL_CAP` may meet a
+ * value with more than 100 fraction digits, the most `Intl.NumberFormat` accepts. Red today: Intl throws a RangeError
+ * (`minimumFractionDigits value is out of range.`) for 114 fraction digits. The contract pinned here is only that it
+ * does not throw and writes a decimal; how the digits past Intl's limit are written is the cure's choice.
+ */
+describe('formatExactDecimal — no decimal cap past Intl’s 100 fraction digits (DF-8e2)', () => {
+    /** 15 significant digits after 99 zeros: 114 fraction digits. */
+    const TINY = `0.${'0'.repeat(99)}123456789012345`;
+
+    // DF-8e2: the detail shows the full value (the developer, 15/12/2026)
+    it('a value with 114 fraction digits does not throw and reads 0.… (en-US)', () => {
+        expect(TINY.split('.')[1].length, 'control: the value has 114 fraction digits').toBe(114);
+        expect(formatDecimalForDisplay(TINY, {maxFrac: NO_DECIMAL_CAP}), 'control: the plain digits keep all 114 decimals').toBe(TINY);
+
+        let shown: string | undefined;
+        expect(() => {
+            shown = formatFixedModule.formatExactDecimal(TINY, {maxFrac: NO_DECIMAL_CAP, locale: 'en-US'});
+        }).not.toThrow();
+        expect(shown?.startsWith('0.'), `starts with 0.: ${shown}`).toBe(true);
+    });
+});
+
+/**
+ * DF-8h-0: `floatDecimalText`, moved here from `features/brokers/lots/lotChartShared.ts` (K7a, 21ff49120) as the one
+ * shared helper. A double (`safeDecimal`, a sum made in the frontend, a chart's quantity) becomes the plain decimal text
+ * the decimal helpers of this module read: no exponent, none of the noise past the 15th significant digit.
+ */
+describe('floatDecimalText — a double as the decimal text it stands for (DF-8h-0)', () => {
+    const floatDecimalText = (value: number): string | null => (formatFixedModule as unknown as {floatDecimalText: (v: number) => string | null}).floatDecimalText(value);
+
+    it('writes a double as the plain decimal it stands for, never an exponent', () => {
+        expect(floatDecimalText(0.5)).toBe('0.5');
+        expect(floatDecimalText(1e-7)).toBe('0.0000001');
+        expect(floatDecimalText(-0.000001234)).toBe('-0.000001234');
+        expect(floatDecimalText(12345.678)).toBe('12345.678');
+    });
+
+    it('drops the noise of the double past its 15th significant digit', () => {
+        expect(floatDecimalText(0.1 + 0.2)).toBe('0.3');
+        expect(floatDecimalText(0.987 * 100)).toBe('98.7');
+        expect(floatDecimalText(0.29 * 100)).toBe('29');
+    });
+
+    it('reads zero, and negative zero, as 0', () => {
+        expect(floatDecimalText(0)).toBe('0');
+        expect(floatDecimalText(-0)).toBe('0');
+    });
+
+    it('has no text for a value that is not finite', () => {
+        expect([Number.NaN, Infinity, -Infinity].map(floatDecimalText)).toEqual([null, null, null]);
+    });
+});
+
+/**
+ * DF-8h-4b (the developer's decision, 15/12/2026): on the visible page of a table, the numbers of a column whose integer
+ * part is not 0 line up — each shows as many decimals as the longest of them in its compact form, 2 at most; a number
+ * below 1 keeps its own compact form (its leading zeros and 2 digits) and does not count. For the columns that drop to 0
+ * decimals: quantities, and the large amounts of an asset's profile.
+ *
+ *     alignedFractionDigits(texts)        → the column's decimals: 0, 1 or 2
+ *     alignedMinFraction(text, digits)    → the decimals one cell pads to: `digits` when its compact form is ≥ 1, else 0
+ */
+describe('alignedFractionDigits / alignedMinFraction — the decimals of a column on its page (DF-8h-4b)', () => {
+    const mod = formatFixedModule as unknown as {
+        alignedFractionDigits: (texts: ReadonlyArray<string | null | undefined>) => number;
+        alignedMinFraction: (text: string, digits: number) => number;
+    };
+    const shownColumn = (texts: string[]): string[] => {
+        const digits = mod.alignedFractionDigits(texts);
+        return texts.map((text) => formatFixedModule.formatCompactDecimal(text, {minFraction: mod.alignedMinFraction(text, digits), locale: 'it-IT'}));
+    };
+
+    it('the four examples of the decision', () => {
+        expect(shownColumn(['10', '25', '7'])).toEqual(['10', '25', '7']);
+        expect(shownColumn(['12.5', '10'])).toEqual(['12,5', '10,0']);
+        expect(shownColumn(['3.14159', '10'])).toEqual(['3,14', '10,00']);
+        expect(shownColumn(['12.5', '10', '0.00012'])).toEqual(['12,5', '10,0', '0,00012']);
+    });
+
+    it('counts the compact form, rounded half-up: 9.999 reads 10 and adds no decimal', () => {
+        expect(mod.alignedFractionDigits(['9.999', '3'])).toBe(0);
+        expect(mod.alignedFractionDigits(['9.994', '3'])).toBe(2);
+    });
+
+    it('a number below 1 neither counts nor pads, even when its compact form reaches 1', () => {
+        expect(mod.alignedFractionDigits(['0.5', '0', '0.00012'])).toBe(0);
+        expect(mod.alignedMinFraction('0.5', 2)).toBe(0);
+        expect(mod.alignedMinFraction('0', 2)).toBe(0);
+        expect(mod.alignedFractionDigits(['0.999', '3'])).toBe(0);
+        expect(mod.alignedMinFraction('0.999', 2), '0.999 reads 1: it lines up with the others').toBe(2);
+    });
+
+    it('reads the magnitude of a negative number', () => {
+        expect(mod.alignedFractionDigits(['-12.5', '3'])).toBe(1);
+        expect(mod.alignedMinFraction('-3', 1)).toBe(1);
+    });
+
+    it('an empty column, or one of missing or unreadable values, has no decimals to line up', () => {
+        expect(mod.alignedFractionDigits([])).toBe(0);
+        expect(mod.alignedFractionDigits([null, undefined, '', 'abc'])).toBe(0);
     });
 });

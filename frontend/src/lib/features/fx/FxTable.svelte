@@ -20,9 +20,10 @@
     import {displayFxRate, type FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
     import type {RangeDelta} from '$lib/utils/rangeChange';
     import {fxProvidersVersion} from '$lib/stores/currencyGraphStore';
-    import {formatPrice} from '$lib/utils/core/formatFixed';
+    import {floatDecimalText} from '$lib/utils/core/formatFixed';
+    import {formatCompactNumberHtml} from '$lib/utils/core/quantityHtml';
     import {formatPercent} from '$lib/utils/core/formatPercent';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {marketDeltaClass} from '$lib/theme/toneClasses';
 
     // =========================================================================
     // Types
@@ -121,19 +122,19 @@
         return isCardInverted(row.slug) ? deltas.inverse : deltas.direct;
     }
 
-    function formatDelta(val: number | null, suffix: string = ''): string {
-        if (val === null) return '—';
-        return `${formatPrice(val, {minDecimals: 4, signed: true})}${suffix}`;
+    /** DF-8h-3: a table's number, compact (2 decimals, or 2 significant digits under 1), its whole value to copy. */
+    function compactNumberHtml(value: number, showSign = false): string {
+        const text = floatDecimalText(value);
+        return text === null ? '—' : formatCompactNumberHtml(text, {showSign});
+    }
+
+    function formatDelta(val: number | null): string {
+        return val === null ? '—' : compactNumberHtml(val, true);
     }
 
     function formatDeltaPct(val: number | null): string {
         if (val === null) return '—';
         return formatPercent(val);
-    }
-
-    function deltaColorClass(val: number | null): string {
-        if (val === null) return SIGN_TEXT.market.none;
-        return val >= 0 ? SIGN_TEXT.market.gain : SIGN_TEXT.market.loss;
     }
 
     // Provider chain rendering — constants & helpers from $lib/utils/fxSync
@@ -194,7 +195,7 @@
                 header: $t('fx.rate'),
                 cell: (row) => {
                     const r = getRate(row);
-                    return r !== null ? {type: 'html', html: `<span class="font-mono font-bold">${formatPrice(r, {minDecimals: 4})}</span>`} : {type: 'html', html: `<span data-fx-rate-state="missing" class="text-lf-muted">${$t('fx.rateNotAvailable')}</span>`};
+                    return r !== null ? {type: 'html', html: `<span class="font-mono font-bold">${compactNumberHtml(r)}</span>`} : {type: 'html', html: `<span data-fx-rate-state="missing" class="text-lf-muted">${$t('fx.rateNotAvailable')}</span>`};
                 },
                 type: 'number',
                 getValue: (row) => getRate(row),
@@ -206,7 +207,7 @@
                 header: () => `Δ ${deltaPeriodLabel('1D', $t)}`,
                 cell: (row) => {
                     const val = row.deltas?.['1D'] ?? null;
-                    return {type: 'html', html: `<span class="font-mono ${deltaColorClass(val)}">${formatDeltaPct(val)}</span>`};
+                    return {type: 'html', html: `<span class="font-mono ${marketDeltaClass(val)}">${formatDeltaPct(val)}</span>`};
                 },
                 type: 'number',
                 getValue: (row) => row.deltas?.['1D'] ?? null,
@@ -218,7 +219,7 @@
                 header: 'Δ Abs',
                 cell: (row) => {
                     const d = getDelta(row);
-                    return {type: 'html', html: `<span class="font-mono ${deltaColorClass(d.abs)}">${formatDelta(d.abs)}</span>`};
+                    return {type: 'html', html: `<span class="font-mono ${marketDeltaClass(d.abs)}">${formatDelta(d.abs)}</span>`};
                 },
                 type: 'number',
                 getValue: (row) => getDelta(row).abs,
@@ -230,7 +231,7 @@
                 header: 'Δ %',
                 cell: (row) => {
                     const d = getDelta(row);
-                    return {type: 'html', html: `<span class="font-mono ${deltaColorClass(d.pct)}">${formatDeltaPct(d.pct)}</span>`};
+                    return {type: 'html', html: `<span class="font-mono ${marketDeltaClass(d.pct)}">${formatDeltaPct(d.pct)}</span>`};
                 },
                 type: 'number',
                 getValue: (row) => getDelta(row).pct,
@@ -243,7 +244,7 @@
                 header: () => `Δ ${deltaPeriodLabel(p.key, $t)}`,
                 cell: (row: FxRow) => {
                     const val = row.deltas?.[p.key] ?? null;
-                    return {type: 'html' as const, html: `<span class="font-mono ${deltaColorClass(val)}">${formatDeltaPct(val)}</span>`};
+                    return {type: 'html' as const, html: `<span class="font-mono ${marketDeltaClass(val)}">${formatDeltaPct(val)}</span>`};
                 },
                 type: 'number' as const,
                 getValue: (row: FxRow) => row.deltas?.[p.key] ?? null,

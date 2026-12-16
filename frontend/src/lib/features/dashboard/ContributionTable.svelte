@@ -8,11 +8,13 @@
   - Table stays period-based only (no holdings snapshot semantics mixed in).
 -->
 <script lang="ts">
+    import {sameIdSet} from '$lib/features/brokers/lots/unifiedLotsTableHelpers';
     import {onMount, untrack} from 'svelte';
     import {assetRowActions} from './assetActions';
     import {_} from '$lib/i18n';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import TweenedCell from '$lib/components/table/TweenedCell.svelte';
+    import {tweenedAmountCell} from '$lib/components/table/tweenedCells';
     import type {ColumnDef} from '$lib/components/table/types';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
     import {getAssetInfo} from '$lib/stores/reference/assetStore';
@@ -198,12 +200,13 @@
         if (value == null) return '—';
         const classes = value > 0 ? SIGN_TEXT.portfolio.gain : value < 0 ? SIGN_TEXT.portfolio.loss : SIGN_TEXT.portfolio.zero;
         const showSign = value !== 0;
-        return figureCell(value, (shown) => formatCurrencyAmountPlain(shown, displayCurrency, {showSign}), classes);
+        // DF-8h-5: compact frames, the currency apart, the whole value to copy.
+        return tweenedAmountCell(value, displayCurrency, {showSign}, `font-medium ${classes}`);
     }
 
     function amountCell(value: number | null) {
         if (value == null) return '—';
-        return figureCell(value, (shown) => formatCurrencyAmountPlain(shown, displayCurrency), 'text-lf-secondary');
+        return tweenedAmountCell(value, displayCurrency, {}, 'font-medium text-lf-secondary');
     }
 
     function percentChangeCell(value: number | null) {
@@ -238,10 +241,6 @@
     const seedRowIds: string[] = untrack(() => displayRows.filter((row) => (selectedKeys ?? []).includes(positionKeyOf(row))).map((row) => row.key));
     let appliedKeys: string[] = untrack(() => displayRows.filter((row) => seedRowIds.includes(row.key)).map(positionKeyOf));
 
-    function sameKeySet(a: string[], b: string[]): boolean {
-        return a.length === b.length && a.every((key) => b.includes(key));
-    }
-
     function handleTableSelectionChange(selectedIds: string[]): void {
         const selected = new Set(selectedIds);
         const rowById = new Map(displayRows.map((row) => [row.key, row]));
@@ -256,7 +255,7 @@
         if (!tableRef || selectedKeys === undefined) return;
         const wanted = displayRows.filter((row) => selectedKeys.includes(positionKeyOf(row)));
         const validKeys = wanted.map(positionKeyOf);
-        if (sameKeySet(validKeys, appliedKeys)) return;
+        if (sameIdSet(validKeys, appliedKeys)) return;
         syncingSelection = true;
         try {
             tableRef.clearSelection();

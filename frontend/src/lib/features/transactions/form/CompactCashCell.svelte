@@ -14,9 +14,8 @@
 
   `maxSignificantDigits` (B-48): an amount past it marks the field `aria-invalid`, with a danger border; the form says why.
 
-  `maxFractionDigits` (FB-16): the most decimals the number may have. Past it the field is `aria-invalid` and the text is kept as
-  written, never cut at the blur: the form reads a unit price of 12 decimals, and a 13th digit must be seen and refused, not
-  dropped. Without it the display keeps the default of `formatDecimalForDisplay` (8 decimals), as before.
+  The amount is shown whole, every decimal place it has, at the load and at the blur (DF-8, 15/12/2026): a value keeps every
+  decimal place within its 15 significant digits, and a display cut at 8 decimals sent the cut value back at the blur.
 
   A blur emits only a value that differs, by exact value or by currency, from the one received (B-47): an amount read back
   padded (`0.010000`) and shown as `0.01` is not a change, and the row stays as it was.
@@ -29,7 +28,7 @@
     import type {SignRule} from '$lib/features/transactions/transactionTypeStore';
     import CurrencySearchSelect from '$lib/components/ui/select/CurrencySearchSelect.svelte';
     import {formatDecimalForDisplay} from '$lib/utils/core/formatDecimal';
-    import {decimalArrowStep, decimalDigitCounts, exceedsSignificantDigits, filterDecimalInput, normalizeDecimalInput} from '$lib/utils/core/parseDecimalInput';
+    import {NO_DECIMAL_CAP, decimalArrowStep, exceedsSignificantDigits, filterDecimalInput, normalizeDecimalInput} from '$lib/utils/core/parseDecimalInput';
     import {exactDecimalEqual} from '$lib/features/transactions/txPayloadHelpers';
     import {computeSignHint} from '$lib/features/transactions/form/signHintColor';
 
@@ -64,14 +63,12 @@
         testid?: string;
         /** At most this many significant digits in the amount (B-48): past it the field is invalid. No cap when unset. */
         maxSignificantDigits?: number;
-        /** At most this many decimals (FB-16): past it the field is invalid and the text is shown whole. No cap when unset. */
-        maxFractionDigits?: number;
     }
 
-    let {value, onChange, signHint = 'free', amountPlaceholder = '0.00', defaultCode = '', originalCurrency, disabled = false, amountDisabled = false, currencyDisabled = false, allowedCurrencies, testid = 'compact-cash', maxSignificantDigits, maxFractionDigits}: Props = $props();
+    let {value, onChange, signHint = 'free', amountPlaceholder = '0.00', defaultCode = '', originalCurrency, disabled = false, amountDisabled = false, currencyDisabled = false, allowedCurrencies, testid = 'compact-cash', maxSignificantDigits}: Props = $props();
 
-    /** What the display keeps of the decimals: a cell with a decimal cap shows the number whole (a text past the cap is refused, never cut). */
-    let displayOptions = $derived(maxFractionDigits !== undefined ? {maxFrac: 60} : {});
+    /** The display keeps every decimal place (DF-8): never a cut, so a blur never sends back less than it received. */
+    const displayOptions = {maxFrac: NO_DECIMAL_CAP};
 
     // Local edit buffers so an empty `amount` doesn't immediately collapse the cell to `null`
     // while the user is mid-typing. We commit `null` only when both fields are empty AND blur fires.
@@ -90,10 +87,7 @@
     // is ours — keep the user's raw text (separator, trailing zeros) intact.
     $effect(() => {
         const incomingAmountRaw = value?.amount ?? '';
-        const incomingAmount = formatDecimalForDisplay(
-            incomingAmountRaw,
-            untrack(() => displayOptions),
-        );
+        const incomingAmount = formatDecimalForDisplay(incomingAmountRaw, displayOptions);
         const incomingCode = value?.code ?? defaultCode;
         // untrack local state reads to avoid re-running on every keystroke
         const local = untrack(() => amountStr);
@@ -156,12 +150,7 @@
     // Colors reflect the VALUE AFTER AUTO-FLIP conformance to the backend rule.
     let signOk = $state(false);
     let signBad = $state(false);
-    let fractionInvalid = $derived.by(() => {
-        if (maxFractionDigits === undefined) return false;
-        const counts = decimalDigitCounts(normalizeDecimalInput(amountStr));
-        return counts !== null && counts.fractionDigits > maxFractionDigits;
-    });
-    let digitsInvalid = $derived((maxSignificantDigits !== undefined && exceedsSignificantDigits(amountStr, maxSignificantDigits)) || fractionInvalid);
+    let digitsInvalid = $derived(maxSignificantDigits !== undefined && exceedsSignificantDigits(amountStr, maxSignificantDigits));
     $effect(() => {
         const {ok, bad} = computeSignHint(parseFloat(normalizeDecimalInput(amountStr)), signHint);
         signOk = ok;

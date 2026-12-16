@@ -86,7 +86,7 @@
       "lastPrice": "Ultimo Prezzo",
       "quoteBaseQuantity": "Unità/prezzo",
       "txCount": "Mov.",
-      "txCountTooltip": "Transazioni che usano questo asset. Verde: in broker di cui sei owner. Blu: solo in broker di altri utenti. Grigio: nessuna — asset salvato ma mai usato.",
+      "txCountTooltip": "Transazioni su questo asset nei broker che puoi vedere. Verde: lo detieni ora. Blu: lo detengono ora solo altri utenti. Grigio: nessuno lo detiene ora.",
       "risk": {
         "maxDrawdown": "Max drawdown",
         "volatility": "Volatilità",
@@ -113,7 +113,6 @@
       "confirmTitle": "Sincronizzare {name}?",
       "confirmMessage": "{stored, plural, one {# prezzo salvato} other {# prezzi salvati}} in questo intervallo {stored, plural, one {sarà sostituito} other {saranno sostituiti}} con i valori del provider.",
       "confirmManual": "Di questi, {manual, plural, one {# è stato inserito a mano e sarà sostituito} other {# sono stati inseriti a mano e saranno sostituiti}} comunque.",
-      "confirmAction": "Sincronizza",
       "overwriteManual": "{manual, plural, one {# è stato inserito a mano} other {# sono stati inseriti a mano}}.",
       "failedReason": "Sincronizzazione non riuscita: {error}",
       "fxFailed": "Sincronizzazione FX non riuscita: {error}"
@@ -212,6 +211,9 @@
         "kind": {
           "maturity_suspected": "Possibile titolo scaduto o rimborsato",
           "generic": "Avviso di import"
+        },
+        "reasons": {
+          "maturity_detected": "Rilevata almeno una transazione di scadenza o rimborso nel file (ad esempio «TITOLI SCADUTI» o «FONDI: RIMBORSO»)."
         }
       },
       "providerIncomplete": "Hai cambiato il provider ma non hai inserito l'identifier. Compila l'identifier (o spunta \"Nessun provider\") prima di salvare.",
@@ -238,7 +240,6 @@
       "providerImpact": {
         "pricesPart": "{n, plural, one {# punto prezzo} other {# punti prezzo}}",
         "eventsPart": "{n, plural, one {# evento generato dal provider} other {# eventi generati dal provider}}",
-        "unlinkedSentence": "{n, plural, one {# transazione perde il collegamento a un evento cancellato} other {# transazioni perdono il collegamento a un evento cancellato}} (le transazioni restano).",
         "regenerateTitle": "Rigenerare i prezzi?",
         "regenerateMessage": "La modifica di questi parametri cancella {what}. {unlinked} Il provider ricostruirà lo storico con i nuovi parametri. Gli eventi manuali restano. L'operazione non è reversibile. Continuare?",
         "regenerateConfirm": "Rigenera",
@@ -329,7 +330,8 @@
       "late": "Mora",
       "graceSummary": "(+{days} g di tolleranza → ∞)",
       "gracePeriodTitle": "Interesse di mora — Periodo di tolleranza",
-      "graceTotalDays": "Giorni totali:"
+      "graceTotalDays": "Giorni totali:",
+      "eventValueSignificantDigits": "Al massimo {max} cifre significative"
     },
     "probe": {
       "history": "Storico",
@@ -577,7 +579,7 @@
       "generic": "Non è stato salvato nulla: {message}",
       "inUse": "Non è stato salvato nulla: l'evento {type} del {date} è collegato a {n, plural, one {# transazione} other {# transazioni}} e non si può cancellare. Togli prima il collegamento dalle transazioni{more, plural, =0 {} one { (e un altro evento)} other { (e altri # eventi)}}.",
       "notDeletable": "Non è stato salvato nulla: uno degli eventi da cancellare non esiste più o non si può cancellare da qui. Ricarica i dati e riprova.",
-      "tooManyDigits": "Non è stato salvato nulla: il valore dell'evento {type} del {date}{more, plural, =0 {} one { (e # altro)} other { (e altri #)}} ha troppe cifre. Il valore di un evento ha al massimo {max} decimali, {significant} cifre significative e {integer} cifre prima della virgola.",
+      "tooManyDigits": "Non è stato salvato nulla: il valore dell'evento {type} del {date}{more, plural, =0 {} one { (e # altro)} other { (e altri #)}} ha troppe cifre. Il valore di un evento ha al massimo {significant} cifre significative e {integer} cifre prima della virgola.",
       "invalidSplitRatio": "Non è stato salvato nulla: l'evento {type} del {date}{more, plural, =0 {} one { (e # altro)} other { (e altri #)}} ha un rapporto di {ratio}. Il rapporto di un frazionamento deve essere un numero maggiore di 0: 2 per un frazionamento 2 a 1, 0,5 per un raggruppamento 1 a 2.",
       "splitAdjustmentsWithoutCost": "Non è stato salvato nulla: l'evento {type} del {date} ha {n, plural, one {# rettifica collegata} other {# rettifiche collegate}} senza costo d'acquisto{hidden, plural, =0 {} one { (# in un broker che non puoi vedere)} other { (# in broker che non puoi vedere)}}. Senza lo split quelle unità conterebbero come comprate a un prezzo sconosciuto: dai prima un costo d'acquisto alle rettifiche, poi cambia il tipo dell'evento."
     }

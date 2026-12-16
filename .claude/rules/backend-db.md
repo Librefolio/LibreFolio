@@ -8,7 +8,7 @@ paths:
 
 ## ORM: SQLModel (SQLAlchemy 2.x async)
 
-All models are in `backend/app/db/models.py`. Session management in `session.py`.
+All models are in the package `backend/app/db/models/`, one module per domain (`enums`, `users`, `settings`, `brokers`, `assets`, `transactions`, `market_data`, `listeners`); import every name from the package. A new model goes in the module of its domain and in the package's `__init__.py`. Session management in `session.py`.
 
 ### Models
 
@@ -63,12 +63,15 @@ zero silently** — hence the dedicated coverage test.
 - **Decimal columns** (C-97): amounts and event values `RealDecimal(18, 6)` (W-B60); quantities `RealDecimal(22, 10)`;
   prices and the per-unit cost basis `RealDecimal(24, 12)` (`db/real_decimal.py`: the SQLite REAL read back as
   the decimal written, at most 15 significant digits; reading never raises — a stored ±inf reads `None` — and a
-  value a double cannot hold is refused on write); the volume `RealDecimal(24, 0)` and FX rates `RealDecimal(24, 10)` (W-B63). A value typed or read from a
-  file over its column's limit is refused, never rounded (`db/precision.decimal_limit_issue`: decimal places,
-  15 significant digits, and the digits before the decimal point, `max_integer_digits` — 15 for a quantity and a
-  transaction amount, decision N63, otherwise precision − scale); a value LibreFolio
-  or a plugin computes is rounded explicitly (`db/precision.round_computed_value`); provider prices are truncated
-  (`truncate_priceHistory`), and one no column can keep is skipped (`storable_value`, `storable_price`, W-B58).
+  value a double cannot hold is refused on write); the volume `RealDecimal(24, 0)` and FX rates `RealDecimal(24, 10)` (W-B63).
+  The scale in the DDL limits nothing: every value keeps every decimal place within 15 significant digits
+  (developer decision, 15/12/2026), down to `1E-100`. A value typed or read from a file over its column's limit is
+  refused, never rounded (`db/precision.decimal_limit_issue`: 15 significant digits, and the digits before the
+  decimal point, `max_integer_digits` — 15 for a quantity and a transaction amount, decision N63, otherwise
+  precision − scale); a value LibreFolio or a plugin computes is rounded half-even at its 15th significant digit
+  (`db/precision.round_computed_value`); provider prices, event values and FX rates are truncated at the 15th
+  significant digit (`truncate_priceHistory`, `truncate_fx_rate`), and one no column can keep is skipped
+  (`storable_value`, `storable_price`, `storable_fx_rate`, W-B58).
   Never sum these columns in SQL: `SUM` adds the stored doubles — sum in Python with
   `financial_math` (`position_quantities`, `native_balances`)
 - **Timestamps**: UTC via `utcnow()` helper, stored without an offset; every `datetime` field declares

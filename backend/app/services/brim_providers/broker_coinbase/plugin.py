@@ -14,9 +14,12 @@ This plugin parses CSV exports from Coinbase (crypto exchange).
 - Buy → BUY
 - Sell → SELL
 - Staking Income / Rewards Income / Learning Reward → REWARD (income in kind, at the Subtotal's value)
-- Convert → BUY (of target asset)
 
-**Skipped rows:** Send and Receive (internal crypto transfers) are skipped, not imported (``SKIP_TYPES``).
+**Skipped rows:** Send and Receive (internal crypto transfers) are skipped, not imported (``SKIP_TYPES``). Convert (one
+coin swapped for another, no cash) is not imported either: it is reported as a row not recognized.
+
+**Fees:** a ``FEE`` row linked to its buy or sell. The total includes it, so the trade's cash is the total without
+the fee.
 
 **Columns:**
 - Timestamp: ISO datetime with UTC
@@ -25,17 +28,15 @@ This plugin parses CSV exports from Coinbase (crypto exchange).
 - Quantity Transacted: Amount
 - Price Currency: Currency code
 - Subtotal: value of the row before fees (a reward's value on receipt)
-- Total (inclusive of fees and/or spread): Net amount
+- Total (inclusive of fees and/or spread): What moved, fees included
 - Fees and/or Spread: Transaction fees
 """
 
 from __future__ import annotations
 
 import csv
-import re
 from datetime import date as date_type
-from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -47,7 +48,8 @@ from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
-from backend.app.services.brim_providers._brim_io import reward_unit_value, reward_value_todo
+from backend.app.services.brim_providers import _brim_io as io
+from backend.app.services.brim_providers._brim_io import cash_without_charge, reward_unit_value, reward_value_todo
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -73,7 +75,6 @@ TYPE_MAPPINGS: Dict[str, TransactionType] = {
     "staking income": TransactionType.REWARD,
     "rewards income": TransactionType.REWARD,
     "learning reward": TransactionType.REWARD,
-    "convert": TransactionType.BUY,  # Treat as buy of target
 }
 
 # Types to skip
@@ -85,40 +86,12 @@ SKIP_TYPES = [
 
 def _parse_coinbase_datetime(value: str) -> Optional[date_type]:
     """Parse Coinbase datetime format (YYYY-MM-DD HH:MM:SS UTC)."""
-    value = value.strip().replace(" UTC", "")
-    if not value:
-        return None
-
-    formats = [
-        "%Y-%m-%d %H:%M:%S",
-        "%Y-%m-%d",
-    ]
-
-    for fmt in formats:
-        try:
-            return datetime.strptime(value, fmt).date()
-        except ValueError:
-            continue
-
-    return None
+    return io.read_date(value.strip().replace(" UTC", ""), ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"))
 
 
 def _parse_coinbase_amount(value: str) -> Optional[Decimal]:
     """Parse Coinbase amount (may have € symbol)."""
-    value = value.strip()
-    if not value:
-        return None
-
-    # Remove currency symbols
-    value = re.sub(r"[€$£]", "", value).strip()
-
-    # Handle comma as thousands separator
-    value = value.replace(",", "")
-
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="groups", drop="€$£")
 
 
 # =============================================================================
@@ -152,39 +125,31 @@ class CoinbaseBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
+        # 1.3.0 — a row with an amount, a fee or a reward value and no currency is left out with a notice, never read in a guessed currency. The rows it leaves out are reported with the shared notices (``RowSkips``).
+        #         A Convert row (one coin swapped for another, no cash) is left out too, no longer imported as a buy that takes cash.
+        #         The fee of a staking or rewards row is linked to its REWARD, as to a trade (IP-7a).
         # 1.1.0 — staking, rewards and learning income are REWARD rows at the Subtotal's value (project 79, STK-4a).
-        return "1.1.0"
+        # 1.2.0 — a trade's cash is the total without its fee, and the fee is linked to the trade.
+        return "1.3.0"
 
     @property
     def icon_url(self) -> str:
         return "https://www.coinbase.com/favicon.ico"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Coinbase format by checking for distinctive headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-
-        try:
-            content = self._read_file_head(file_path, num_lines=3)
-            first_line = content.split("\n")[0].lower() if content else ""
-
-            # Coinbase specific columns
-            required = [
-                "timestamp",
-                "transaction type",
-                "asset",
-                "quantity transacted",
-                "price currency",
-            ]
-            return all(col in first_line for col in required)
-
-        except Exception:
-            return False
+        return io.first_line_has(file_path, ("timestamp", "transaction type", "asset", "quantity transacted", "price currency"))
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row loop: validation guards and per-type field mapping, no nested logic
         """Parse Coinbase CSV export file."""
         transactions: List[TXCreateItem] = []
         warnings: List[str] = []
+        skips = io.RowSkips()
         validation_issues: List[BRIMValidationIssue] = []
         field_todos: List[BRIMFieldTodo] = []
         extracted_assets: Dict[int, Dict[str, Optional[str]]] = {}
@@ -196,6 +161,7 @@ class CoinbaseBrokerProvider(BRIMProvider):
         try:
             with self._open_text(file_path) as f:
                 reader = csv.DictReader(f, delimiter=detected_delim)
+                skips.set_headers(reader.fieldnames)
                 row_num = 1
 
                 for row in reader:
@@ -209,6 +175,11 @@ class CoinbaseBrokerProvider(BRIMProvider):
                     if any(skip in tx_type_raw for skip in SKIP_TYPES):
                         continue
 
+                    # A swap of one coin for another moves no cash: left out, before its coin becomes an extracted asset.
+                    if "convert" in tx_type_raw:
+                        skips.unknown(row_num, row, "convert between assets not imported")
+                        continue
+
                     # Map transaction type
                     tx_type = None
                     for pattern, mapped_type in TYPE_MAPPINGS.items():
@@ -217,13 +188,13 @@ class CoinbaseBrokerProvider(BRIMProvider):
                             break
 
                     if tx_type is None:
-                        warnings.append(f"Row {row_num}: unknown type '{tx_type_raw}', skipping")
+                        skips.unknown(row_num, row, f"unknown type: '{tx_type_raw}'")
                         continue
 
                     # Parse date
                     tx_date = _parse_coinbase_datetime(row.get(COL_TIMESTAMP, ""))
                     if not tx_date:
-                        warnings.append(f"Row {row_num}: invalid date, skipping")
+                        skips.unreadable(row_num, row, "invalid date")
                         continue
 
                     # Get asset
@@ -248,12 +219,21 @@ class CoinbaseBrokerProvider(BRIMProvider):
 
                     # Parse amount
                     amount = _parse_coinbase_amount(row.get(COL_TOTAL, ""))
-                    currency = row.get(COL_CURRENCY, "EUR").strip().upper() or "EUR"
+                    currency = row.get(COL_CURRENCY, "").strip().upper()
 
                     # Parse quantity
                     quantity = _parse_coinbase_amount(row.get(COL_QUANTITY, ""))
                     if quantity is None:
                         quantity = Decimal("0")
+
+                    # A money figure without its currency is never guessed: the row is left out. A reward's Total is no figure (it moves
+                    # no cash); its Subtotal, a fee and a cash amount are.
+                    if not currency:
+                        fee_figure = _parse_coinbase_amount(row.get(COL_FEES, ""))
+                        reward_figure = tx_type == TransactionType.REWARD and reward_unit_value(_parse_coinbase_amount(row.get(COL_SUBTOTAL, "")), quantity) is not None
+                        if (tx_type != TransactionType.REWARD and amount) or (fee_figure and fee_figure > 0) or reward_figure:
+                            skips.unreadable(row_num, row, "missing currency")
+                            continue
 
                     # Adjust signs per project rules
                     if tx_type == TransactionType.SELL and quantity > 0:
@@ -263,25 +243,18 @@ class CoinbaseBrokerProvider(BRIMProvider):
 
                     # A reward in kind (REWARD): units with no cash, its value on receipt per unit from the Subtotal (decision
                     # S4-Q1), in the Price Currency. An empty Subtotal leaves the row to the user, with a blocking todo.
-                    desc_extra = ""
                     reward_value = None
                     if tx_type == TransactionType.REWARD:
                         unit_value = reward_unit_value(_parse_coinbase_amount(row.get(COL_SUBTOTAL, "")), quantity)
                         reward_value = Currency(code=currency, amount=unit_value) if unit_value is not None else None
                         amount = None  # a REWARD moves no cash
 
-                    # INTEREST/DIVIDEND are pure cash — no quantity.
-                    orig_quantity = quantity
-                    if tx_type in (TransactionType.INTEREST, TransactionType.DIVIDEND):
-                        if quantity != Decimal("0"):
-                            warnings.append(f"Row {row_num}: {tx_type_raw} had quantity={quantity} {asset} — recorded as cash-only INTEREST (token qty discarded, cash preserved)")
-                        quantity = Decimal("0")
+                    # The total includes the fee, which has its own row below.
+                    fees = _parse_coinbase_amount(row.get(COL_FEES, ""))
+                    if fees and fees > 0 and amount:
+                        amount = cash_without_charge(amount, fees) or amount
 
-                    if tx_type in (TransactionType.INTEREST, TransactionType.DIVIDEND) and orig_quantity and orig_quantity != Decimal("0"):
-                        desc_extra = f" (Original quantity: {orig_quantity} {asset})"
-
-                    desc_str = f"{tx_type_raw}: {asset}" if asset else tx_type_raw
-                    tx_desc = f"{desc_str}{desc_extra}"
+                    tx_desc = f"{tx_type_raw}: {asset}" if asset else tx_type_raw
 
                     # Create transaction
                     created = self._create_transaction(
@@ -303,9 +276,9 @@ class CoinbaseBrokerProvider(BRIMProvider):
                         field_todos.append(reward_value_todo(len(transactions) - 1, row_num, asset))
 
                     # Handle fees as separate transaction
-                    fees = _parse_coinbase_amount(row.get(COL_FEES, ""))
                     if fees and fees > 0:
-                        self._create_transaction(
+                        self._create_charge_of(
+                            created,
                             row_num=row_num,
                             transactions=transactions,
                             validation_issues=validation_issues,
@@ -326,7 +299,7 @@ class CoinbaseBrokerProvider(BRIMProvider):
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         # Convert raw dict to BRIMExtractedAssetInfo
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
@@ -347,7 +320,7 @@ class CoinbaseBrokerProvider(BRIMProvider):
 
         return BRIMParseOutput(
             transactions=transactions,
-            warnings=warnings,
+            warnings=[*warnings, *skips.notices()],
             validation_issues=validation_issues,
             extracted_assets=extracted_assets_typed,
             field_todos=field_todos,

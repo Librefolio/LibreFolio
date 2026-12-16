@@ -516,12 +516,11 @@ class AssetPerformancePayload(AssetComponentModel):
     `start_value`, `end_value` AND `period_pnl` together, so the aggregate
     percent's numerator (`total_period_pnl`) and denominator
     (`total_start_value`) subsets always match exactly by construction (see
-    `coverage`). `total_period_pnl_percent = total_period_pnl /
-    abs(total_start_value)`, computed only when `total_start_value` is not
-    `None` and not `0` - the same ratio the engine already applies
-    per-broker, applied once more at the asset-aggregate level, which the
-    engine itself does not expose. When no broker row is fully valued,
-    totals (and the percent) are `None` rather than a misleading `0`.
+    `coverage`). `total_period_pnl_percent` is the house ratio on the start
+    value (`contributions.period_return_on_start`, 4 decimals), and `None`
+    while `coverage.is_complete` is false: a percentage of a part would read as
+    the asset's. When no broker row is fully valued, totals (and the percent)
+    are `None` rather than a misleading `0`.
     """
 
     asset_id: int

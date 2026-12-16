@@ -184,7 +184,7 @@ describe('ScheduledInvestmentEditor — the rate round trip', () => {
         await fireEvent.click(screen.getByTestId('schedule-add-period'));
         const schedule = lastSchedule(onchange);
         expect(schedule[0].annual_rate).toBe('0.0325');
-        expect(schedule[1].annual_rate).toBe('0.0450');
+        expect(schedule[1].annual_rate).toBe('0.045');
     });
 
     it('keeps four decimals, so a basis point survives the round trip', async () => {
@@ -208,9 +208,9 @@ describe('ScheduledInvestmentEditor — adding periods', () => {
         expect(schedule).toHaveLength(3);
         // The first two are untouched — appending must not rewrite history.
         expect(schedule[0]).toMatchObject({start_date: '2024-01-01', end_date: '2024-06-30', annual_rate: '0.0325'});
-        expect(schedule[1]).toMatchObject({start_date: '2024-07-01', end_date: '2024-12-31', annual_rate: '0.0450'});
+        expect(schedule[1]).toMatchObject({start_date: '2024-07-01', end_date: '2024-12-31', annual_rate: '0.045'});
         // The new one continues the previous terms rather than resetting them.
-        expect(schedule[2].annual_rate).toBe('0.0450');
+        expect(schedule[2].annual_rate).toBe('0.045');
         expect(schedule[2].maturation_frequency).toBe('QUARTERLY');
         expect(schedule[2].generate_interest).toBe(false);
         expect(schedule[2].end_date > schedule[2].start_date).toBe(true);
@@ -225,7 +225,7 @@ describe('ScheduledInvestmentEditor — adding periods', () => {
 
         const schedule = lastSchedule(onchange);
         expect(schedule).toHaveLength(1);
-        expect(schedule[0].annual_rate).toBe('0.0500');
+        expect(schedule[0].annual_rate).toBe('0.05');
         expect(schedule[0].maturation_frequency).toBe('MONTHLY');
         expect(schedule[0].generate_interest).toBe(false);
         // The empty state gives way to the table.
@@ -257,8 +257,8 @@ describe('ScheduledInvestmentEditor — splitting and merging', () => {
         expect(schedule[0].start_date).toBe('2024-01-01');
         expect(schedule[1].end_date).toBe('2024-12-31');
         // Both halves keep the original terms.
-        expect(schedule[0].annual_rate).toBe('0.0500');
-        expect(schedule[1].annual_rate).toBe('0.0500');
+        expect(schedule[0].annual_rate).toBe('0.05');
+        expect(schedule[1].annual_rate).toBe('0.05');
         await waitFor(() => expect(tableRows()).toHaveLength(2));
     });
 
@@ -408,8 +408,8 @@ describe('ScheduledInvestmentEditor — deleting periods', () => {
         // The neighbours share out the gap; the ends of the schedule cannot move.
         expect(schedule[0].start_date).toBe('2024-01-01');
         expect(schedule[1].end_date).toBe('2024-12-31');
-        expect(schedule[0].annual_rate).toBe('0.0100');
-        expect(schedule[1].annual_rate).toBe('0.0300');
+        expect(schedule[0].annual_rate).toBe('0.01');
+        expect(schedule[1].annual_rate).toBe('0.03');
     });
 
     it('deletes every selected period in one go', async () => {
@@ -450,7 +450,7 @@ describe('ScheduledInvestmentEditor — late interest', () => {
         await fireEvent.click(screen.getByTestId('schedule-late-toggle'));
 
         expect(lastPayload(onchange)?.late_interest).toEqual({
-            annual_rate: '0.1200',
+            annual_rate: '0.12',
             grace_period_days: 0,
             interest_type: 'COMPOUND',
             maturation_frequency: 'MONTHLY',
@@ -479,7 +479,7 @@ describe('ScheduledInvestmentEditor — late interest', () => {
 
         await fireEvent.click(screen.getByTestId('schedule-add-period'));
         expect(lastPayload(onchange)?.late_interest).toEqual({
-            annual_rate: '0.0800',
+            annual_rate: '0.08',
             grace_period_days: 15,
             interest_type: 'SIMPLE',
             maturation_frequency: 'DAILY',
@@ -511,9 +511,9 @@ describe('ScheduledInvestmentEditor — asset events', () => {
         const {onchange} = mount(value);
 
         expect(screen.getAllByTestId('schedule-event-row')).toHaveLength(2);
-        expect(screen.getByTestId('schedule-event-value-0')).toHaveValue(81.25);
+        expect(screen.getByTestId('schedule-event-value-0')).toHaveValue('81.25'); // DF-8h-6b: an exact decimal text field
         expect(screen.getByTestId('schedule-event-notes-0')).toHaveValue('Q1 coupon');
-        expect(screen.getByTestId('schedule-event-value-1')).toHaveValue(5000);
+        expect(screen.getByTestId('schedule-event-value-1')).toHaveValue('5000');
 
         await fireEvent.click(screen.getByTestId('schedule-add-period'));
         const events = lastPayload(onchange)?.asset_events;
@@ -803,7 +803,7 @@ describe('ScheduledInvestmentEditor — bulk deleting periods (gap reflow)', () 
         expect(schedule).toHaveLength(2);
         // The freed range folds forward: the new first period still opens the schedule.
         expect(schedule[0].start_date).toBe('2024-01-01');
-        expect(schedule[0].annual_rate).toBe('0.0200');
+        expect(schedule[0].annual_rate).toBe('0.02');
         expect(schedule[1].end_date).toBe('2024-12-31');
     });
 
@@ -820,7 +820,7 @@ describe('ScheduledInvestmentEditor — bulk deleting periods (gap reflow)', () 
         // The freed range folds backward: the new last period still closes the schedule.
         expect(schedule[0].start_date).toBe('2024-01-01');
         expect(schedule[1].end_date).toBe('2024-12-31');
-        expect(schedule[1].annual_rate).toBe('0.0200');
+        expect(schedule[1].annual_rate).toBe('0.02');
     });
 
     it('asks where to place the seam when a middle block is deleted, then reflows the gap', async () => {
@@ -838,9 +838,9 @@ describe('ScheduledInvestmentEditor — bulk deleting periods (gap reflow)', () 
         expect(schedule).toHaveLength(2);
         // The neighbours split the gap; the outer edges of the schedule cannot move.
         expect(schedule[0].start_date).toBe('2024-01-01');
-        expect(schedule[0].annual_rate).toBe('0.0100');
+        expect(schedule[0].annual_rate).toBe('0.01');
         expect(schedule[1].end_date).toBe('2024-12-31');
-        expect(schedule[1].annual_rate).toBe('0.0300');
+        expect(schedule[1].annual_rate).toBe('0.03');
     });
 
     it('leaves the schedule untouched when the middle-delete dialog is cancelled', async () => {

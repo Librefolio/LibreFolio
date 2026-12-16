@@ -55,6 +55,7 @@ from pydantic import ConfigDict, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings
 
 from backend.app.utils.runtime.version import get_git_version
+from backend.app.utils.switch import switch_on
 
 # =============================================================================
 # Constants (not configurable via .env — change here if needed)
@@ -131,11 +132,11 @@ def _reset_engine_singletons():
 
 
 def is_test_mode() -> bool:
+    """``LIBREFOLIO_TEST_MODE`` is on (``switch_on``: ``1``, ``true``, ``on``, ``yes``).
+
+    Reads the variable at each call, to support dynamic switching.
     """
-    Check if test mode is enabled.
-    Checks env var directly to support dynamic switching.
-    """
-    return os.environ.get("LIBREFOLIO_TEST_MODE", "").lower() in ("1", "true", "yes")
+    return switch_on(os.environ.get("LIBREFOLIO_TEST_MODE"))
 
 
 # =============================================================================

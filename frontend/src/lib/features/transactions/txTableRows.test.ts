@@ -91,6 +91,44 @@ function pageIds(pages: DisplayRow[][]): number[][] {
 }
 
 // ---------------------------------------------------------------------------
+// 0. Characterization of the display rows, as they were moved out of `TransactionsTable.svelte`
+// ---------------------------------------------------------------------------
+
+describe('buildDisplayRows (characterization)', () => {
+    const leg = (id: number, partnerId: number, amount: string) => tx(id, 'FX_CONVERSION', {related_transaction_id: partnerId, cash: {code: 'EUR', amount}});
+    const receiver = leg(12, 11, '109.00');
+    const giver = leg(11, 12, '-100.00');
+    const lone = tx(1, 'DEPOSIT', {cash: {code: 'EUR', amount: '5.00'}});
+
+    const shape = (rows: DisplayRow[]) => rows.map((d) => [d.tx.id, d.isGhost, d.isReceiver, d.pairAnchorId]);
+    const build = (mainRows: TXReadItem[], partnerRows: TXReadItem[], grouped: boolean) => txRows.buildDisplayRows(mainRows, txRows.partnerLookupOf(mainRows, partnerRows), grouped);
+
+    it('grouped: the giver above its receiver, whichever comes first in the list', () => {
+        expect(shape(build([receiver, lone, giver], [], true))).toEqual([
+            [11, false, false, 11],
+            [12, false, true, 11],
+            [1, false, false, null],
+        ]);
+    });
+
+    it('grouped: a partner outside the list is shown as a ghost', () => {
+        expect(shape(build([receiver], [giver], true))).toEqual([
+            [11, true, false, 11],
+            [12, false, true, 11],
+        ]);
+    });
+
+    it('flat: the pair stays adjacent, each anchored on its partner; no ghost is made up', () => {
+        expect(shape(build([receiver, lone, giver], [], false))).toEqual([
+            [11, false, false, 12],
+            [12, false, true, 11],
+            [1, false, false, null],
+        ]);
+        expect(shape(build([receiver], [giver], false))).toEqual([[12, false, true, 11]]);
+    });
+});
+
+// ---------------------------------------------------------------------------
 // 1. Characterization of paginateRows (green before F5)
 // ---------------------------------------------------------------------------
 

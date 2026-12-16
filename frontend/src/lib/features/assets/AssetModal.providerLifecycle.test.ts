@@ -1859,6 +1859,8 @@ describe('AssetModal search selection asks each identifier question once (R18)',
         });
         const metadata = await selectProviderIsin({identifier_isin: PROVIDER_ISIN, display_name: PROVIDER_TITLE});
         expect(screen.getByTestId('reuse-existing-title')).toBeVisible();
+        // The prompt names the asset it offers to reuse.
+        expect(screen.getByTestId('reuse-existing-message')).toHaveTextContent(SELECTION_NAME);
         if (withChooser) expectIsinChooser(REPORT_ISIN, PROVIDER_ISIN);
         else expect(screen.queryByTestId('asset-modal-identifier-primary')).toBeNull();
 
@@ -2048,7 +2050,7 @@ function scheduledParams(amount: string): Record<string, unknown> {
         initial_value: {code: 'EUR', amount},
         interest_type: 'SIMPLE',
         day_count: 'ACT/365',
-        schedule: [{start_date: '2025-01-01', end_date: '2025-12-31', annual_rate: '0.0500', maturation_frequency: 'MONTHLY', generate_interest: false}],
+        schedule: [{start_date: '2025-01-01', end_date: '2025-12-31', annual_rate: '0.05', maturation_frequency: 'MONTHLY', generate_interest: false}],
         late_interest: null,
         asset_events: [],
     };

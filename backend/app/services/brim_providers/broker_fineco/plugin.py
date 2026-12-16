@@ -80,8 +80,7 @@ from __future__ import annotations
 
 import csv
 from datetime import date as date_type
-from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -149,13 +148,7 @@ INCOMPLETE_COLUMN = "Campo vuoto"
 
 def _parse_fineco_date(value: str) -> Optional[date_type]:
     """Parse Fineco date format (DD/MM/YYYY)."""
-    value = value.strip()
-    if not value:
-        return None
-    try:
-        return datetime.strptime(value, DATE_FORMAT).date()
-    except ValueError:
-        return None
+    return io.read_date(value.strip(), (DATE_FORMAT,))
 
 
 def _parse_fineco_number(value: str) -> Optional[Decimal]:
@@ -164,18 +157,7 @@ def _parse_fineco_number(value: str) -> Optional[Decimal]:
     Tolerates both dot-decimal (e.g. ``105.71``) and Italian comma-decimal /
     thousands-separator formats (e.g. ``1.990,00``).
     """
-    value = value.strip()
-    if not value:
-        return None
-
-    # Italian format: comma is the decimal separator, dot is the thousands sep.
-    if "," in value:
-        value = value.replace(".", "").replace(",", ".")
-
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="decimal")
 
 
 # =============================================================================
@@ -222,7 +204,8 @@ class FinecoBrokerProvider(BRIMProvider):
         # 1.4.0 — a trade's Controvalore already holds its commission, so the BUY/SELL are net of it (W-B92).
         # 1.5.0 — the rows it cannot read or recognise are listed in the two shared notices, with the link to open an issue (W-B86).
         # 1.6.0 — the commission of a row is linked to the operation of that row (project 66, P2a).
-        return "1.6.0"
+        # 1.6.1 — «no valid transactions» carries a code (``io.coded``), its text unchanged.
+        return "1.6.1"
 
     @property
     def detection_priority(self) -> int:
@@ -467,7 +450,7 @@ class FinecoBrokerProvider(BRIMProvider):
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
         if not transactions and not not_settled:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
             fake_id: BRIMExtractedAssetInfo(

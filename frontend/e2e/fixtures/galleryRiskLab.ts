@@ -530,7 +530,6 @@ function withStalePrice(item: RiskItem, asset: {id: number; name: string}, perio
                 code: 'data_quality_degraded',
                 message: 'Risk result uses incomplete or carried-forward source data.',
                 details: {status: 'carried_forward', cause: 'stale_prices', asset_ids: [asset.id]},
-                degrades_result: true,
                 message_i18n_key: 'risk.warnings.data_quality_stale_prices',
                 message_params: {days: 7, names: asset.name, count: 1},
             },
@@ -661,7 +660,7 @@ function replayProblem(response: APIResponse, item: RiskItem | undefined, assetI
     if (!isRecord(output) || output.kind !== 'stress' || !Array.isArray(output.impacts)) return 'the replay answer carries no impacts';
     if (!output.impacts.some((impact) => isRecord(impact) && impact.asset_id === assetId)) return `asset ${assetId} has no row in the real replay`;
     const audit = isRecord(item.metadata) ? item.metadata.historical_replay_audit : null;
-    if (!isRecord(audit) || audit.excluded_count !== 0) return 'the real replay carries no audit, or already left an asset out';
+    if (!isRecord(audit) || !Array.isArray(audit.excluded_assets) || audit.excluded_assets.length !== 0) return 'the real replay carries no audit, or already left an asset out';
     if (shiftDay(window.start, LATE_LISTING_DAYS + 1) >= window.end) return `the replay window ${window.start}…${window.end} is too short to place a late listing in`;
     return null;
 }
@@ -703,7 +702,6 @@ export async function injectReplayLeftOut(page: Page, asset: {id: number; name: 
                 excluded_assets: [...(Array.isArray(metadata.excluded_assets) ? metadata.excluded_assets : []), {asset_id: asset.id, reason: 'historical_replay_starts_after_window_start'}],
                 historical_replay_audit: {
                     ...(metadata.historical_replay_audit as Json),
-                    excluded_count: 1,
                     excluded_assets: [{asset_id: asset.id, reason: 'starts_after_window_start', weight: null, treatment: 'omitted_from_replay'}],
                     excluded_weight_total: 0,
                     suggested_range: suggested,
@@ -716,7 +714,6 @@ export async function injectReplayLeftOut(page: Page, asset: {id: number; name: 
                     code: 'historical_replay_assets_excluded',
                     message: 'Historical replay excluded assets that start quoting after the replay window begins.',
                     details: {asset_ids: [asset.id], treatment: 'omitted_from_replay', reason: 'starts_after_window_start'},
-                    degrades_result: true,
                     message_i18n_key: 'risk.warnings.historical_replay_excluded_starts_late',
                     message_params: {treatment: 'omitted_from_replay', names: asset.name, count: 1},
                 },

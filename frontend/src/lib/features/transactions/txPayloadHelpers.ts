@@ -163,7 +163,7 @@ export function buildSignedCash(cash: CashValue | null | undefined, rule: string
  *  `0.00000001`, `-0.020000` → `0.02`). Anything else comes back as given: a magnitude, a zero, a text that is no plain
  *  decimal, and every value of any other rule, whose sign is information (an ADJUSTMENT's or a TRANSFER leg's quantity,
  *  under `nonzero`). The inverse of `applySign` on the `negative` rule, and idempotent: the Form pushes signed values, and an
- *  untouched «Apply» lands where the row started (`fieldsFromTx`, `applyFormPayload` in `TransactionBulkModal`). */
+ *  untouched «Apply» lands where the row started (`fieldsFromTx`, `applyFormPayload` in `bulk/bulkRowModel.ts`). */
 export function magnitudeForRule(value: string, rule: string): string {
     if (rule !== 'negative' || exactDecimalSign(value) !== -1) return value;
     return formatDecimalForDisplay(applySign(value, 'positive'), {maxFrac: value.length});
@@ -562,7 +562,7 @@ export function buildBatchPayload(input: {ops: ResolvedOp[]; splits?: {id_a: num
 
 /**
  * Post-process a batch payload for validate: upgrade cost_basis_mode 'auto' → 'auto-detail'
- * so the backend includes qualifying_txs + asset_price in the response.
+ * so the backend includes qualifying_txs in the response.
  * Mutates the payload in-place (safe — the object is local to the validate call).
  * Must NOT be called on commit payloads (commit doesn't need details).
  */

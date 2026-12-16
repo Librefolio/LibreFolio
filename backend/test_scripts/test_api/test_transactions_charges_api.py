@@ -329,7 +329,7 @@ async def test_parent_of_another_user_is_not_found_and_nothing_is_written(test_s
 
 @pytest.mark.asyncio
 async def test_types_expose_charge_role(test_server):
-    """GET /transactions/types: FEE/TAX are "charge", the six parent types "parent", every other type null."""
+    """GET /transactions/types: FEE/TAX are "charge", the seven parent types "parent" (REWARD since IP-7a), every other type null."""
     print_section("charges: charge_role in the type metadata")
     async with httpx.AsyncClient() as client:
         await _login_new_user(client)
@@ -337,7 +337,7 @@ async def test_types_expose_charge_role(test_server):
         assert resp.status_code == 200, resp.text
         roles = {t["code"]: t["charge_role"] for t in resp.json()["transaction_types"]}
         charges = {"FEE", "TAX"}
-        parents = {"BUY", "SELL", "DIVIDEND", "INTEREST", "DEPOSIT", "WITHDRAWAL"}
+        parents = {"BUY", "SELL", "DIVIDEND", "INTEREST", "DEPOSIT", "WITHDRAWAL", "REWARD"}
         assert charges | parents <= set(roles)
         for code in charges:
             assert roles[code] == "charge", code

@@ -29,6 +29,7 @@
     import PlannerBrokerIcon from '../shared/PlannerBrokerIcon.svelte';
     import BrokerEditor from './BrokerEditor.svelte';
     import {getPlannerProfile, testId} from '../profile';
+    import {isCurrencyCode} from '$lib/utils/currency/currencyCode';
 
     /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
     const profile = getPlannerProfile();
@@ -56,7 +57,7 @@
     /** The price currency a route needs an order mode in, when the Broker has none in it; '' otherwise. */
     function missingCurrency(asset: DraftAsset | undefined, mode: DraftMode | null): string {
         const currency = asset?.price?.currency ?? '';
-        return !mode && /^[A-Z]{3}$/.test(currency) ? currency : '';
+        return !mode && isCurrencyCode(currency) ? currency : '';
     }
 
     function unitStep(mode: DraftMode | null): string {

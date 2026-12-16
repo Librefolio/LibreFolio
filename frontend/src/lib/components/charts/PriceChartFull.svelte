@@ -8,13 +8,11 @@
   Uses Svelte 5 runes.
 -->
 <script lang="ts">
-    import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {onMount, tick} from 'svelte';
     import * as echarts from 'echarts';
     import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
     import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
     import {attachChartReady} from '$lib/utils/chartReady';
-    import {dayOfAxisValue} from '$lib/utils/stepSeries';
     import {_ as t} from '$lib/i18n';
     import type {ChartType, ViewMode} from './ChartToolbar.svelte';
     import ChartToolbar from './ChartToolbar.svelte';
@@ -26,42 +24,34 @@
     import type {RenderedSignal} from '$lib/components/charts/chartSignalContract';
     import {buildMainSeries, COLORS, noteArrowMarkers, updateArrowRotations} from './lineChartHelpers';
     import {assignOverlaySignalAxes, buildPriceYAxis, buildSecondaryYAxes, buildOverlaySignalSeries, buildDataZoom, computeRightMargin, getChartColors} from './chartCoreHelpers';
-    import {buildFittedTooltipRow, fitTooltipToWidth, scheduleFirstRenderStabilityFix, tooltipPositionSide} from './echartsTooltipHelpers';
+    import {scheduleFirstRenderStabilityFix, tooltipPositionSide} from './echartsTooltipHelpers';
     import {attachDataZoomTouchPan, type DataZoomTouchPanHandle} from './echartsDataZoomTouchPan';
-    import {signalLabelToHtml, type SignalLabelInfo} from '$lib/components/charts/signalLabel';
-    import {truncateName} from '$lib/utils/text';
+    import type {SignalLabelInfo} from '$lib/components/charts/signalLabel';
     import {clearTimer} from '$lib/utils/core/clearTimer';
     import type {AxisScaleSettings} from '$lib/stores/chartSettingsStore.svelte';
     import {ChartLine, ChartCandlestick} from 'lucide-svelte';
     import {aggregateLineSeries, aggregateOHLCV, cascadeResolution, chooseInitialResolution, downsampleRenderedSignal, type ChartResolution} from './timeSeriesAggregation';
     import {buildResponsiveXAxisPolicy, categoryAxisLabelPatch, visiblePointCountFromZoom} from './responsiveXAxis';
+    import {respaceCategoryLabels} from './zoomedAxisLabels';
+    import {buildAxisTooltip, buildEventMarkerTooltip, type PriceAxisTooltipView} from './priceChartTooltip';
     import {
-        buildDeltaHtml,
         buildEventScatterGroups,
-        buildStaleTooltipHtml,
         type StaleLabel,
-        bucketSpanUpTo,
         computeGhostSeries,
         computeZoomWindow,
         extendToOverlayDays,
         countBuckets,
-        formatMonthLabel,
-        formatTruncatedGhostLabel,
         getBucketInfo,
         getVisibleDailyPoints,
         resolveActivePointIndex,
         resolveZoomBounds,
-        splitGhostLabel,
         synthesizeDailyOHLC,
         toAbsoluteValue,
         toDisplaySeries,
-        type BucketInfo,
         type LogicalVisibleRange,
     } from './priceChartHelpers';
     import {type CalendarReturnPointContext} from '$lib/components/charts/chartSignalContract';
-    import {formatFixed, formatPrice} from '$lib/utils/core/formatFixed';
     import {uiLocale} from '$lib/stores/app/uiLocale';
-    import {formatDay, formatDayWithWeekday} from '$lib/utils/core/formatAxisDate';
     import {chartNeutrals} from '$lib/theme/chartTheme';
     import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
     import {applyLineShape, type LineShape} from '$lib/components/charts/lineShape';
@@ -77,6 +67,10 @@
         value?: number;
         currency?: string;
         notes?: string;
+        /** The type's emoji, from the backend's type table (the charts never import a feature: the page writes it). */
+        emoji?: string;
+        /** How many units the event's amount is quoted for (the asset's `quote_base_quantity`); unknown → the tooltip omits «per N units». */
+        quoteBase?: number;
         assetLabel?: string; // only for comparison events
         signalColor?: string; // color of the overlay signal for comparison events
         // E.8 — FX conversion metadata (mirror of price conversion).
@@ -377,23 +371,9 @@
         }
     }
 
-    /** The tooltip header, tagged with the ISO days it stands for (`data-tooltip-from` / `data-tooltip-to`, read by the specs: the text is translated). */
-    function buildTooltipHeader(date: string, currentResolution: ChartResolution, bucketInfo?: BucketInfo): string {
-        const asDay = (value: string): string => (/^\d+$/.test(value) ? dayOfAxisValue(Number(value)) : value.slice(0, 10));
-        if (currentResolution === 'daily') {
-            const day = asDay(date);
-            return `<strong data-tooltip-from="${day}" data-tooltip-to="${day}">${formatDayWithWeekday(date)}</strong>`;
-        }
-
-        // The point stands for its bucket up to its own day, the last one with data: the period still running ends there.
-        const info = bucketSpanUpTo(date, bucketInfo ?? {bucketStart: date, bucketEnd: date});
-        const span = `data-tooltip-from="${info.bucketStart}" data-tooltip-to="${info.bucketEnd}"`;
-
-        if (currentResolution === 'weekly') {
-            return `<strong ${span}>${$t('chart.tooltip.weekRange', {values: {start: formatDay(info.bucketStart), end: formatDay(info.bucketEnd)}})}</strong>`;
-        }
-
-        return `<strong ${span}>${$t('chart.tooltip.monthLabel', {values: {month: formatMonthLabel(info.bucketEnd)}})}</strong><br/><span style="font-size:11px;opacity:0.8">${$t('chart.tooltip.valueAt', {values: {date: formatDay(info.bucketEnd)}})}</span>`;
+    /** The translator the tooltips read at each hover: the store's value at that moment, as the inline `$t` calls did. */
+    function translateTooltip(key: string, options?: {values?: Record<string, string | number>}): string {
+        return $t(key, options);
     }
 
     function getResolvedSeries(currentResolution: ChartResolution): ResolvedDataCacheEntry {
@@ -486,15 +466,7 @@
     /** Re-space the category labels on the zoomed window: the step is computed on all the points otherwise (47-1). */
     function applyZoomedAxisLabels() {
         if (!chartInstance || !chartContainer || lastRenderedDates.length === 0) return;
-        const policy = buildResponsiveXAxisPolicy({
-            width: chartContainer.clientWidth,
-            values: lastRenderedDates,
-            locale: uiLocale(),
-            axisType: 'category',
-            visibleCount: visibleCategoryCount(),
-        });
-        responsiveXAxisCompact = policy.compact;
-        chartInstance.setOption({xAxis: {axisLabel: categoryAxisLabelPatch(policy)}}, {lazyUpdate: true});
+        responsiveXAxisCompact = respaceCategoryLabels(chartInstance, {width: chartContainer.clientWidth, dates: lastRenderedDates, visibleCount: visibleCategoryCount()});
     }
 
     // =========================================================================
@@ -854,36 +826,6 @@
             });
         }
 
-        const formatEventEntry = (marker: EventMarker, eventColor: string, includeDate: boolean): string => {
-            const dot = `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${eventColor};margin-right:4px;"></span>`;
-            let html = includeDate ? `<span style="font-size:11px;opacity:0.8">${formatDay(marker.date)}</span><br/>${dot}${escapeHtml(marker.type)}` : `${dot}${escapeHtml(marker.type)}`;
-
-            if (marker.value !== undefined) {
-                const isConverted = marker.originalValue !== undefined && marker.originalCurrency !== undefined;
-                const currBadge = marker.currency ? ` <span style="font-size:10px;opacity:0.7">(${escapeHtml(marker.currencyFlag ?? '')} ${escapeHtml(marker.currency)})${isConverted ? ' 💱' : ''}</span>` : '';
-                html += `<br/>💰 ${formatPrice(marker.value, {minDecimals: 4})}${currBadge}`;
-                if (isConverted) {
-                    const origBadge = ` <span style="font-size:10px;opacity:0.7">(${escapeHtml(marker.originalCurrencyFlag ?? '')} ${escapeHtml(marker.originalCurrency ?? '')})</span>`;
-                    html += `<br/><span style="font-size:10px;opacity:0.7">${$t('chart.tooltip.originalValue', {values: {value: formatPrice(marker.originalValue!, {minDecimals: 4})}})}${origBadge}</span>`;
-                    if (marker.fxRateDate) {
-                        const backfillHint = marker.fxDaysBack && marker.fxDaysBack > 0 ? ` ${$t('chart.tooltip.fxDaysBack', {values: {days: formatFixed(marker.fxDaysBack, 0)}})}` : '';
-                        html += `<br/><span style="font-size:10px;opacity:0.6">${$t('chart.tooltip.fxRateDate', {values: {date: formatDay(marker.fxRateDate)}})}${backfillHint}</span>`;
-                    }
-                }
-            }
-
-            if (marker.notes) {
-                html += `<br/>📝 ${escapeHtml(marker.notes)}`;
-            }
-
-            if (marker.assetLabel) {
-                const sigDot = marker.signalColor ? `<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${marker.signalColor};margin-right:3px;"></span>` : '';
-                html += `<br/>🔗 ${sigDot}${escapeHtml(truncateName(marker.assetLabel))}`;
-            }
-
-            return html;
-        };
-
         if (eventMarkers && eventMarkers.length > 0) {
             const dateIndexMap = new Map(dates.map((date, index) => [date, index]));
             const overlayDataByLabel = new Map<string, Map<string, number>>();
@@ -901,6 +843,8 @@
                 baseColor,
             });
 
+            // The line the markers sit on, named under the events: the main line with its unit, as the axis tooltip names it.
+            const markerLine = {name: mainSeriesName, currency: hasOriginalValues ? displayCurrencyProp : mainCurrencyProp, currencyFlag: hasOriginalValues ? displayCurrencyFlag : mainCurrencyFlagProp, isPercentage};
             for (const group of scatterGroups) {
                 const {label: seriesLabel, color: eventColor, eventType, points} = group;
                 series.push({
@@ -919,30 +863,7 @@
                     },
                     tooltip: {
                         trigger: 'item' as const,
-                        formatter: (params: any) => {
-                            const marker = params.data?.marker as EventMarker | undefined;
-                            const bucketMarkers = (params.data?.markers as EventMarker[] | undefined) ?? (marker ? [marker] : []);
-                            if (bucketMarkers.length === 0) return '';
-
-                            const bucketDate = params.data?.value?.[0] ?? bucketMarkers[bucketMarkers.length - 1]?.date;
-                            const bucketInfo = params.data?.bucketInfo as BucketInfo | undefined;
-                            let html = buildTooltipHeader(bucketDate, activeResolution, bucketInfo);
-
-                            if (params.data?.bucketValue !== undefined) {
-                                html += `<br/>💰 ${formatPrice(Number(params.data.bucketValue), {minDecimals: 4})}`;
-                            }
-
-                            if (activeResolution === 'daily' && marker) {
-                                html += `<br/>${formatEventEntry(marker, eventColor, false)}`;
-                                return html;
-                            }
-
-                            html += `<br/><span style="font-size:11px;opacity:0.8">${$t('chart.tooltip.eventsInPeriod')}</span>`;
-                            for (const bucketMarker of bucketMarkers) {
-                                html += `<br/>${formatEventEntry(bucketMarker, eventColor, true)}`;
-                            }
-                            return html;
-                        },
+                        formatter: (params: any) => buildEventMarkerTooltip(params, {activeResolution, line: markerLine, t: translateTooltip}),
                         backgroundColor: neutrals.tooltip.box.background,
                         borderColor: neutrals.tooltip.box.border,
                         textStyle: {color: neutrals.tooltip.box.text, fontSize: 12},
@@ -960,6 +881,34 @@
             if (point.staleDays && point.staleDays > 0) staleLookup.set(point.date, point.staleDays);
             if (point.fxStaleDays && point.fxStaleDays > 0) fxStaleLookup.set(point.date, point.fxStaleDays);
         }
+        const axisTooltipView: PriceAxisTooltipView = {
+            activeResolution,
+            bucketInfoByDate,
+            resolvedOverlaySignals,
+            resolvedLineData,
+            hasOriginalValues,
+            ghostLabel,
+            displayCurrencyProp,
+            displayCurrencyFlag,
+            mainCurrencyProp,
+            mainCurrencyFlagProp,
+            mainSeriesName,
+            mainIconUrl,
+            mainAssetType,
+            overlaySignalInfoMap,
+            mainPointContext,
+            overlayPointMeta,
+            isPercentage,
+            showMainDelta,
+            staleLookup,
+            fxStaleLookup,
+            staleLabel,
+            fxStaleLabel,
+            tooltipColors: {aside: neutrals.tooltip.aside, staleWarning: neutrals.tooltip.staleWarning},
+            t: translateTooltip,
+            // The width at the hover, not at the draw: the chart may have been resized in between.
+            chartWidth: () => chartInstance?.getWidth() ?? 0,
+        };
         const zoomWindow = computeZoomWindow(resolvedLineData, activeResolution, logicalRange);
         const xAxisPolicy = buildResponsiveXAxisPolicy({
             width: rect.width,
@@ -997,134 +946,7 @@
                 textStyle: {color: neutrals.tooltip.box.text, fontSize: 12},
                 confine: true,
                 position: tooltipPositionSide,
-                formatter: (params: any) => {
-                    const items = Array.isArray(params) ? params : [params];
-                    if (!items.length) return '';
-                    const date = String(items[0].axisValue || items[0].name || '');
-                    let html = buildTooltipHeader(date, activeResolution, bucketInfoByDate.get(date));
-                    const bandHelperNames = new Set<string>();
-                    for (const sig of resolvedOverlaySignals) {
-                        if ((sig.seriesType ?? 'line') === 'band') {
-                            bandHelperNames.add(`${sig.label} Lower`);
-                            bandHelperNames.add(`${sig.label} Band`);
-                        }
-                    }
-                    const signalAxisMap = new Map<string, number>();
-                    const signalAxisLabelMap = new Map<number, string>();
-                    for (const sig of resolvedOverlaySignals) {
-                        const axisIndex = sig.yAxisIndex ?? 0;
-                        signalAxisMap.set(sig.label, axisIndex);
-                        if (axisIndex > 0 && !signalAxisLabelMap.has(axisIndex)) {
-                            signalAxisLabelMap.set(axisIndex, sig.axisLabel ?? `AXIS ${axisIndex}`);
-                        }
-                    }
-                    const shownNames = new Set<string>();
-                    const firstValue = resolvedLineData.find((point) => !point.missing)?.value ?? null;
-                    const conversionActive = hasOriginalValues && displayCurrencyProp && displayCurrencyFlag;
-                    for (const p of items) {
-                        if (p.seriesName === 'Pending' || p.seriesName === '__baseline__' || p.seriesName === '__overview__' || p.seriesType === 'scatter' || String(p.seriesName).startsWith('Events: ')) continue;
-                        if (bandHelperNames.has(p.seriesName)) continue;
-                        const rawVal = p.value;
-                        const value = typeof rawVal === 'object' && rawVal?.value !== undefined ? rawVal.value : rawVal;
-                        if (value === null || value === undefined) continue;
-                        if (shownNames.has(p.seriesName)) continue;
-                        shownNames.add(p.seriesName);
-                        const suffix = isPercentage ? '%' : '';
-                        const isGhost = hasOriginalValues && p.seriesName === ghostLabel;
-                        const axisIdx = isGhost ? 0 : (signalAxisMap.get(p.seriesName) ?? 0);
-                        const valueSuffix = axisIdx === 0 ? suffix : '';
-                        const axisLabel = signalAxisLabelMap.get(axisIdx);
-                        const axisNoteHtml = axisLabel ? ` <span style="font-size:10px;color:${neutrals.tooltip.aside}">[${escapeHtml(axisLabel)}]</span>` : '';
-
-                        // Use signalLabelToHtml for proper icon rendering. The label (crown, icon, name)
-                        // gives way on a narrow chart, ending in an ellipsis; the currency travels with
-                        // the value and both stay whole (buildFittedTooltipRow). `&nbsp;`, not a space:
-                        // the value part starts its own flex item, where a leading space collapses.
-                        let labelHtml: string;
-                        let currencyHtml = '';
-                        let isGhostRow = false;
-                        if (isGhost) {
-                            // Ghost label: "💱 Name (flag CUR)" — the name may shrink, the currency stays.
-                            const ghostDot = `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${p.color};margin-right:4px;"></span>`;
-                            const ghostParts = splitGhostLabel(formatTruncatedGhostLabel(ghostLabel));
-                            labelHtml = `${ghostDot}<span title="${escapeHtml(ghostLabel)}">${escapeHtml(ghostParts.name)}</span>`;
-                            if (ghostParts.currency) currencyHtml = `&nbsp;${escapeHtml(ghostParts.currency)}`;
-                            isGhostRow = true;
-                        } else {
-                            const sigInfo = overlaySignalInfoMap?.get(p.seriesName);
-                            if (sigInfo) {
-                                // Append (flag currency) to overlay signal labels. A ghost signal carries
-                                // its currency in its label: split it off, so it stays whole too.
-                                let overlayLabel = truncateName(sigInfo.label);
-                                if (sigInfo.isGhost) {
-                                    const ghostParts = splitGhostLabel(formatTruncatedGhostLabel(sigInfo.label));
-                                    overlayLabel = ghostParts.name;
-                                    if (ghostParts.currency) currencyHtml = `&nbsp;${escapeHtml(ghostParts.currency)}`;
-                                } else if (sigInfo.currency) {
-                                    currencyHtml = `&nbsp;<span style="font-size:10px;opacity:0.7">(${escapeHtml(sigInfo.currencyFlag || '')} ${escapeHtml(sigInfo.currency)})</span>`;
-                                }
-                                labelHtml = signalLabelToHtml({...sigInfo, label: overlayLabel}, undefined, {inline: true});
-                                if (sigInfo.isGhost) isGhostRow = true;
-                            } else if (p.seriesName === mainSeriesName) {
-                                // Main signal: 💱(flag currency) when conversion active, (flag currency) when not
-                                let mainLabel: string;
-                                if (conversionActive) {
-                                    mainLabel = mainSeriesName;
-                                    currencyHtml = `&nbsp;<span style="font-size:10px">(${escapeHtml(displayCurrencyFlag ?? '')} ${escapeHtml(displayCurrencyProp ?? '')}) 💱</span>`;
-                                } else if (mainCurrencyProp) {
-                                    mainLabel = mainSeriesName;
-                                    currencyHtml = `&nbsp;<span style="font-size:10px">(${escapeHtml(mainCurrencyFlagProp || '')} ${escapeHtml(mainCurrencyProp)})</span>`;
-                                } else {
-                                    mainLabel = mainSeriesName;
-                                }
-                                labelHtml = signalLabelToHtml(
-                                    {
-                                        label: truncateName(mainLabel),
-                                        iconUrl: mainIconUrl,
-                                        assetType: mainAssetType,
-                                        isCrown: true,
-                                    },
-                                    undefined,
-                                    {inline: true},
-                                );
-                            } else {
-                                const colorDot = `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${p.color};margin-right:4px;"></span>`;
-                                labelHtml = `${colorDot}${escapeHtml(truncateName(String(p.seriesName ?? '')))}`;
-                            }
-                        }
-                        let rowHtml = buildFittedTooltipRow(labelHtml, `${currencyHtml}: ${formatPrice(Number(value), {minDecimals: 4})}${valueSuffix}${axisNoteHtml}`);
-                        if (p.seriesName === mainSeriesName) {
-                            const context = mainPointContext?.get(date);
-                            if (context) {
-                                const referenceObservation = context.referencePriceDate && context.referencePriceDate !== context.referenceTargetDate ? ` · ${$t('chart.tooltip.valueAt', {values: {date: formatDay(context.referencePriceDate)}})}` : '';
-                                rowHtml += `<br/><span style="font-size:10px;color:${neutrals.tooltip.aside}">↩ ${formatDay(context.referenceTargetDate)}${referenceObservation}</span>`;
-                                if (context.currentPriceDate !== date) {
-                                    rowHtml += `<br/><span style="font-size:10px;color:${neutrals.tooltip.aside}">📅 ${$t('chart.tooltip.valueAt', {values: {date: formatDay(context.currentPriceDate)}})}</span>`;
-                                }
-                                if (context.currentFxDate || context.referenceFxDate) {
-                                    rowHtml += `<br/><span style="font-size:10px;color:${neutrals.tooltip.aside}">💱 ${context.currentFxDate ? formatDay(context.currentFxDate) : '—'} / ${context.referenceFxDate ? formatDay(context.referenceFxDate) : '—'}</span>`;
-                                }
-                            }
-                        }
-                        const representativePoint = overlayPointMeta.get(`${p.seriesName}|${date}`);
-                        if (representativePoint?.representativeDate && representativePoint.representativeDate !== date) {
-                            rowHtml += ` <span style="font-size:10px;color:${neutrals.tooltip.aside}">(${$t('chart.tooltip.valueAt', {values: {date: formatDay(representativePoint.representativeDate)}})})</span>`;
-                        }
-                        if (isGhostRow) {
-                            rowHtml = `<span style="opacity:0.7">${rowHtml}</span>`;
-                        }
-                        html += `<br/>${rowHtml}`;
-                        // Show delta from first visible point for the main axis (yAxisIndex 0)
-                        if (showMainDelta && axisIdx === 0 && firstValue !== null && !isGhost) {
-                            html += buildDeltaHtml(Number(value), firstValue, isPercentage);
-                        }
-                    }
-                    html += buildStaleTooltipHtml(staleLookup.get(date), fxStaleLookup.get(date), neutrals.tooltip.staleWarning, staleLabel, fxStaleLabel);
-                    // No wider than the chart, minus ECharts' padding and tooltipPositionSide's 8 px
-                    // margins: on a phone a long name otherwise pushed the value off-screen.
-                    const chartWidth = chartInstance?.getWidth() ?? 0;
-                    return chartWidth > 0 ? fitTooltipToWidth(html, chartWidth - 32) : html;
-                },
+                formatter: (params: any) => buildAxisTooltip(params, axisTooltipView),
             },
             series: applyLineShape(series, lineShape ?? getGlobalLineShape()),
         };

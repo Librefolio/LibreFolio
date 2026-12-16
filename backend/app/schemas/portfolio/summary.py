@@ -52,6 +52,10 @@ class PortfolioHolding(StrictModel):
     broker_ids: List[int] = Field(default_factory=list, description="The brokers the row stands for: [broker_id] for a position, every broker holding the asset for a row summed over them (group_by=asset)")
     quantity: SafeDecimal
     wac_per_unit: Optional[SafeDecimal] = Field(None, description="None if FX rate missing")
+    cost_basis: Optional[SafeDecimal] = Field(
+        None,
+        description="Purchase cost of the open quantity in report currency, as the portfolio engine books it (gain_loss = current_value - cost_basis); for an asset summed over several brokers (group_by=asset) the sum of theirs. None when the cost is incomplete (a missing FX rate, a lot without a cost)",
+    )
     current_price: Optional[SafeDecimal] = Field(None, description="Effective current-unit price converted to report currency. None if FX rate missing")
     current_value: Optional[SafeDecimal] = Field(None, description="Snapshot position value at report end date")
     valuation_source: Optional[Literal["MARKET_PRICE", "LAST_TRADE_PRICE", "ESTIMATED_AT_COST", "MISSING"]] = Field(
@@ -60,17 +64,18 @@ class PortfolioHolding(StrictModel):
     )
     valuation_effective_unit_price: Optional[SafeDecimal] = Field(None, description="Native-currency unit price actually used for current_value")
     valuation_effective_currency: Optional[str] = Field(None, description="Native currency of valuation_effective_unit_price")
-    valuation_reference_date: Optional[date_type] = Field(None, description="Original date of the selected market or transaction reference")
-    valuation_reference_unit_price: Optional[SafeDecimal] = Field(None, description="Original source unit price before split adjustment or target-currency conversion")
+    # CF-5a: the fields marked `exclude=True` stay on the model for the backend and the AI Export; no client reads them, so the answers leave them out.
+    valuation_reference_date: Optional[date_type] = Field(None, description="Original date of the selected market or transaction reference", exclude=True)
+    valuation_reference_unit_price: Optional[SafeDecimal] = Field(None, description="Original source unit price before split adjustment or target-currency conversion", exclude=True)
     valuation_reference_currency: Optional[str] = Field(None, description="Native currency of valuation_reference_unit_price")
-    valuation_split_adjusted: bool = Field(False, description="Whether intervening split events restated the transaction reference for current units")
-    missing_fx_pair: Optional[str] = Field(None, description="Required source/target FX pair when valuation conversion is unavailable")
+    valuation_split_adjusted: bool = Field(False, description="Whether intervening split events restated the transaction reference for current units", exclude=True)
+    missing_fx_pair: Optional[str] = Field(None, description="Required source/target FX pair when valuation conversion is unavailable", exclude=True)
     gain_loss: Optional[SafeDecimal] = Field(None, description="Unrealized P&L at report end date: current_value - cost_basis")
     gain_loss_percent: Optional[SafeDecimal] = None
     annualized_return: Optional[SafeDecimal] = Field(
         None, description="Net annualized return (CAGR) of the still-open position over first-transaction -> report-end window: (1 + (unrealized + income - fees)/cost_basis)^(365/days)-1. Value-at-cost when market price missing (income-only). Fraction. None if <30 days / no cost basis."
     )
-    price_change_1d: Optional[SafeDecimal] = Field(None, description="Percentage price change vs previous day relative to report end date")
+    price_change_1d: Optional[SafeDecimal] = Field(None, description="Percentage price change vs previous day relative to report end date", exclude=True)
     gain_loss_change_1d: Optional[SafeDecimal] = Field(None, description="Change in unrealized P&L vs previous day using current quantity and base-currency prices")
     gain_loss_change_1d_percent: Optional[SafeDecimal] = Field(None, description="Daily unrealized P&L change as percentage of the previous day's absolute position market value; None if prior value is ~0")
     allocation_percent: Optional[SafeDecimal] = Field(None, description="Weight vs total market value of the holdings (excludes cash), rounded to 0.01; None when the holding has no value or that total is zero or negative")
@@ -218,11 +223,12 @@ class PortfolioSummary(StrictModel):
     cash_total: Currency
     cash_balances: List[Currency] = Field(default_factory=list)
     market_value: Optional[Currency] = Field(None, description="Total mark-to-market value of held assets")
-    broker_nav_value: Optional[Currency] = Field(None, description="market_value + cash_value (before in-transit)")
-    in_transit_market_value: Optional[Currency] = Field(None, description="Market value of assets/cash in transit")
+    # CF-5a: the fields marked `exclude=True` stay on the model for the backend and the AI Export; no client reads them, so the answers leave them out.
+    broker_nav_value: Optional[Currency] = Field(None, description="market_value + cash_value (before in-transit)", exclude=True)
+    in_transit_market_value: Optional[Currency] = Field(None, description="Market value of assets/cash in transit", exclude=True)
     open_cost_basis: Optional[Currency] = Field(None, description="WAC × quantity for all held assets")
-    in_transit_book_value: Optional[Currency] = Field(None, description="Cost basis of assets/cash in transit")
-    book_value: Optional[Currency] = Field(None, description="open_cost_basis + cash + in_transit_book_value")
+    in_transit_book_value: Optional[Currency] = Field(None, description="Cost basis of assets/cash in transit", exclude=True)
+    book_value: Optional[Currency] = Field(None, description="open_cost_basis + cash + in_transit_book_value", exclude=True)
     unrealized_gain_loss: Optional[Currency] = Field(None, description="nav_value - book_value")
     total_deposited: Optional[Currency] = Field(None, description="Sum of all DEPOSIT amounts (positive) in target currency")
     total_withdrawn: Optional[Currency] = Field(None, description="Sum of all WITHDRAWAL amounts (positive) in target currency")
@@ -232,8 +238,8 @@ class PortfolioSummary(StrictModel):
     period_book_value_start: Optional[Currency] = Field(None, description="Book value at start of selected period")
     period_net_flows: Optional[Currency] = Field(None, description="Sum of external cash flows in selected period")
     period_pnl: Optional[Currency] = Field(None, description="Period P&L = nav_end - nav_start - net_flows")
-    period_unrealized_gain_loss_start: Optional[Currency] = Field(None, description="Unrealized G/L at start of period: market value − open cost basis of the positions held then, securities in transit left out (not NAV − book value)")
-    period_unrealized_gain_loss_end: Optional[Currency] = Field(None, description="Unrealized G/L at end of period (snapshot): market value − open cost basis of the positions held then, securities in transit left out")
+    period_unrealized_gain_loss_start: Optional[Currency] = Field(None, description="Unrealized G/L at start of period: market value − open cost basis of the positions held then, securities in transit left out (not NAV − book value)", exclude=True)
+    period_unrealized_gain_loss_end: Optional[Currency] = Field(None, description="Unrealized G/L at end of period (snapshot): market value − open cost basis of the positions held then, securities in transit left out", exclude=True)
     period_unrealized_gain_loss_delta: Optional[Currency] = Field(None, description="Change in unrealized G/L over the period: end − start of market value − open cost basis")
     period_unrealized_breakdown: List[UnrealizedBreakdownRow] = Field(
         default_factory=list,
@@ -251,7 +257,7 @@ class PortfolioSummary(StrictModel):
     twrr_percent: Optional[SafeDecimal] = Field(None, description="Time-Weighted Return (None if not calculable)")
     mwrr_annualized_percent: Optional[SafeDecimal] = Field(None, description="Annualized MWRR / XIRR (None if not converged)")
     mwrr_cumulative_percent: Optional[SafeDecimal] = Field(None, description="Cumulative MWRR for the period: (1+r_ann)^(days/365)-1")
-    mwrr_period_days: Optional[int] = Field(None, description="Number of days in the MWRR calculation period")
+    mwrr_period_days: Optional[int] = Field(None, description="Number of days in the MWRR calculation period", exclude=True)
     timing_effect_percent: Optional[SafeDecimal] = Field(
         None,
         description="mwrr_cumulative_percent − twrr_percent, a fraction: what the timing of deposits and withdrawals added to the period's return; None when either is missing",
@@ -276,10 +282,12 @@ class PortfolioSummary(StrictModel):
     )
     by_broker: Optional[List[BrokerBreakdown]] = Field(None, description="Only populated when include_breakdown=True")
     missing_fx_pairs: List[WACMissingPairInfo] = Field(
+        exclude=True,
         default_factory=list,
         description="FX pairs with missing rates (aggregated by range for compact payload)",
     )
     missing_price_assets: List[MissingPriceAsset] = Field(
+        exclude=True,
         default_factory=list,
         description="Assets excluded from NAV because no PriceHistory was available",
     )

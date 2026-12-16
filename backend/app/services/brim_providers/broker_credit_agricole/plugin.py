@@ -12,7 +12,8 @@ The two exports show the same facts twice: a coupon, a purchase, a redemption, a
 version 1.5.0 did) each is counted twice. From **2.0.0** the plugin imports the set: the files are uploaded together, the set pairs
 the rows (same kind of fact, same amount to the cent, same *value date*), and what is imported is one transaction per fact, with
 the cash the account states. Nothing is guessed: rows that cannot be paired with certainty are left out and said so. A file read
-alone is no longer imported: it raises ``BRIMSetRequiredError`` naming the other export.
+alone is no longer imported: it raises ``BRIMSetRequiredError`` (a securities export is a complete set of one file; the account
+export alone is not: the securities are required, the account is optional).
 
 The pieces:
 
@@ -43,6 +44,7 @@ from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.brim_providers.broker_credit_agricole import _report_set
+from backend.app.services.brim_providers.broker_credit_agricole._booking import NO_ACCOUNT_TAG
 from backend.app.services.brim_providers.broker_credit_agricole._combined import COMBINED_MARKERS, CombinedParser, TableBuilder, read_combined
 from backend.app.services.brim_providers.broker_credit_agricole._rows import ROLE_ACCOUNT, ROLE_SECURITIES, detect_role
 from backend.app.services.platform.provider_registry import register_provider
@@ -76,8 +78,9 @@ class CreditAgricoleBrokerProvider(BRIMProvider):
     def description(self) -> str:
         return (
             "Import from Crédit Agricole exports (CSV or XLSX), uploaded together as one set: the 'Lista Movimenti Deposito Titoli' securities movements "
-            "and the 'Lista Movimenti Conto' account movements. Each coupon, purchase, redemption and maturity is imported once, with the cash the "
-            "account states; the opening balance of the Excel export starts the cash, and a stretch with no account export becomes a proposed cash correction."
+            "and, optionally, the 'Lista Movimenti Conto' account movements. Each coupon, purchase, redemption and maturity is imported once, with the cash the "
+            "account states; the opening balance of the Excel export starts the cash, and a stretch with no account export becomes a proposed cash correction. "
+            "Without the account export the securities are imported alone, with neutral cash."
         )
 
     @property
@@ -101,7 +104,11 @@ class CreditAgricoleBrokerProvider(BRIMProvider):
         # 2.0.0 — a report-set plugin: the securities and the account exports are imported together, each fact once, with the cash
         #         of the account; a file read alone raises BRIMSetRequiredError (up to 1.5.0 each was imported on its own).
         # 2.1.0 — a coupon's withholding, its detach fee and the capital gain of a sale are linked to their one parent (project 66, P2b).
-        return "2.1.0"
+        # 2.2.0 — the securities rows before the account export are imported with their own cash and a neutral leg (point B), the account
+        #         export is optional, the opening balance of a CSV that starts early is computed, and a later import reads the rows it
+        #         already holds (`no_account_cover`). The history before the first account export now comes: delete the broker's rows and
+        #         import again to get it.
+        return "2.2.0"
 
     @property
     def test_file_pattern(self) -> Optional[str]:
@@ -112,6 +119,9 @@ class CreditAgricoleBrokerProvider(BRIMProvider):
         return [
             {ROLE_SECURITIES: ["credit_agricole-securities.csv"], ROLE_ACCOUNT: ["credit_agricole-account.xlsx"]},
             {ROLE_SECURITIES: ["credit_agricole-gap-securities.xlsx"], ROLE_ACCOUNT: ["credit_agricole-gap-account-1.xlsx", "credit_agricole-gap-account-2.xlsx"]},
+            {ROLE_SECURITIES: ["credit_agricole-history-securities.xlsx"], ROLE_ACCOUNT: ["credit_agricole-history-account.xlsx"]},
+            {ROLE_SECURITIES: ["credit_agricole-early-securities.xlsx"], ROLE_ACCOUNT: ["credit_agricole-early-account-1.csv", "credit_agricole-early-account-2.xlsx"]},
+            {ROLE_SECURITIES: ["credit_agricole-history-securities.xlsx"]},
         ]
 
     # ----------------------------------------------------------------- report set contract
@@ -128,12 +138,13 @@ class CreditAgricoleBrokerProvider(BRIMProvider):
             ),
             BRIMReportRole(
                 code=ROLE_ACCOUNT,
-                required=True,
+                required=False,
                 multiple=True,
                 extensions=[".csv", ".xlsx"],
                 description="Account movements (Lista Movimenti Conto): every cash movement; the Excel export also states the opening and closing balance",
                 max_history="P2Y",
                 must_cover=ROLE_SECURITIES,
+                may_start_late=True,
             ),
         ]
 
@@ -141,6 +152,10 @@ class CreditAgricoleBrokerProvider(BRIMProvider):
     def pre_checkpoint_policy(self) -> str:
         # The rows before the opening balance are positions (transfers from another dossier), not cash to summarise.
         return "import"
+
+    @property
+    def no_account_tag(self) -> str:
+        return NO_ACCOUNT_TAG
 
     def can_parse(self, file_path: Path) -> bool:
         """A member of the set (so that reading it alone says which export is missing) or a combined file."""
@@ -167,8 +182,8 @@ class CreditAgricoleBrokerProvider(BRIMProvider):
         role = detect_role(file_path)
         if role is not None:
             raise BRIMSetRequiredError(
-                "This Crédit Agricole export is one file of a report set: upload the securities movements and the account movements together, and import the set",
-                missing_roles=[item.code for item in self.report_roles if item.code != role],
+                "This Crédit Agricole export is one file of a report set: import it as a set (the securities movements alone are enough; the account movements add the cash)",
+                missing_roles=[item.code for item in self.report_roles if item.required and item.code != role],
             )
         if not _is_combined(file_path):
             raise BRIMParseError("Not a Crédit Agricole combined file", details={"code": "credit_agricole_not_combined_file"})

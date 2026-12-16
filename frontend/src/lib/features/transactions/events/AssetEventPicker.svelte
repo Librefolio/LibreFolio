@@ -17,8 +17,11 @@
     import {Plus} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {formatExactDecimal, formatFixed} from '$lib/utils/core/formatFixed';
+    import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
+    import {addDays} from '$lib/utils/dateOnly';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {registerPortfolioMutationListener} from '$lib/stores/portfolio/portfolioMutation';
+    import {ensureTypesLoaded, getEventTypeEmoji, typesVersion} from '$lib/features/transactions/transactionTypeStore';
 
     interface Props {
         assetId: number;
@@ -83,17 +86,22 @@
 
     /* colour: closest role, to review: event-type tiles on state tints (dividend warning, interest info, maturity success,
        price adjustment neutral); they are kinds, not states. SPLIT stays purple (categorical). */
-    const typeConfig: Record<string, {icon: string; bg: string}> = {
-        DIVIDEND: {icon: '💰', bg: 'bg-lf-warning-soft'},
-        INTEREST: {icon: '🏦', bg: 'bg-lf-info-soft'},
-        SPLIT: {icon: '✂️', bg: 'bg-purple-50 dark:bg-purple-900/20'},
-        PRICE_ADJUSTMENT: {icon: '📊', bg: 'bg-lf-neutral'},
-        MATURITY_SETTLEMENT: {icon: '📅', bg: 'bg-lf-success-soft'},
+    const typeBackground: Record<string, string> = {
+        DIVIDEND: 'bg-lf-warning-soft',
+        INTEREST: 'bg-lf-info-soft',
+        SPLIT: 'bg-purple-50 dark:bg-purple-900/20',
+        PRICE_ADJUSTMENT: 'bg-lf-neutral',
+        MATURITY_SETTLEMENT: 'bg-lf-success-soft',
     };
 
+    /** The tile of an event type: the backend's emoji (through the transaction type store, K7a L11) on its tint. */
     function getTypeConfig(type: string) {
-        return typeConfig[type] ?? {icon: '📋', bg: 'bg-lf-neutral'};
+        void $typesVersion;
+        return {icon: getEventTypeEmoji(type), bg: typeBackground[type] ?? 'bg-lf-neutral'};
     }
+
+    // The picker may open before the types are fetched: ask for them; the tile re-reads when they arrive.
+    void ensureTypesLoaded().catch(() => undefined);
 
     function typeLabel(type: string): string {
         const key = `assets.events.types.${type}`;
@@ -107,13 +115,9 @@
 
     let fetchTimer: ReturnType<typeof setTimeout> | null = null;
 
+    /** The calendar days ± `days` around `date`: shifted in UTC, so a daylight-saving change never moves an end by a day. */
     function computeDateRange(date: string, days: number): {start: string; end: string} {
-        const d = new Date(date);
-        const start = new Date(d);
-        start.setDate(start.getDate() - days);
-        const end = new Date(d);
-        end.setDate(end.getDate() + days);
-        return {start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10)};
+        return {start: addDays(date, -days), end: addDays(date, days)};
     }
 
     async function fetchEvents(aid: number, date: string, days: number) {
@@ -462,7 +466,7 @@
                         {@const ev = item.event}
                         {@const cfg = getTypeConfig(ev.type)}
                         {@const delta = computeDelta(ev.amount, ev.code)}
-                        {@const fmtAmt = ev.amount && ev.amount !== '0' ? formatExactDecimal(ev.amount) : null}
+                        {@const fmtAmt = ev.amount && ev.amount !== '0' ? formatExactDecimal(ev.amount, {maxFrac: NO_DECIMAL_CAP}) : null}
                         {@const isSelected = value === ev.id}
                         <button type="button" class="w-full px-3 py-2 text-left hover:bg-lf-hover transition-colors {isSelected ? 'bg-lf-selected' : highlightedIndex === idx ? 'bg-lf-hover' : ''}" onclick={() => selectItem(item)} role="option" aria-selected={isSelected}>
                             <div class="flex items-center gap-2 min-w-0">

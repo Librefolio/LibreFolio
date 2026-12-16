@@ -80,7 +80,7 @@ of `PreferencesTab` (`{id: 'onboarding', icon: Compass, labelKey: 'onboarding.se
 The section reads `onboarding.progress?.flows`, the per-user progress that the app bootstrap loads from
 `GET /api/v1/settings/onboarding`. There is one `OnboardingProgressItem` for each of the **16** flows of
 `ONBOARDING_FLOW_VERSIONS` (`backend/app/services/accounts/onboarding_service.py`; enum `OnboardingFlow` in
-`backend/app/db/models.py`).
+`backend/app/db/models/users.py`).
 
 The section sorts them into collapsible groups; *Setup* and *Core tour* start open:
 

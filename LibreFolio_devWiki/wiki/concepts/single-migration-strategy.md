@@ -55,6 +55,6 @@ During LibreFolio's development phase, **all database schema changes are made di
 | Single migration file (historical) | `backend/alembic/versions/001_initial.py` |
 | Current rule (incremental migrations) | `.github/instructions/backend-db.instructions.md` |
 | Post-migration fixes | `backend/app/db/post_migration/__init__.py` |
-| DB models | `backend/app/db/models.py` |
+| DB models | `backend/app/db/models/` |
 | CLI db commands | `dev.py` |
 | mkdocs | `mkdocs_src/docs/developer/architecture/patterns/alembic.md` |

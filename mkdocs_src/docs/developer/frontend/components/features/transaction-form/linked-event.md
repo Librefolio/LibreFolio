@@ -15,14 +15,17 @@ The amount is handled as a decimal string, never a float:
 
 - The suggestion (the form's cash) is prefilled whole: `0.2345` stays `0.2345`.
 - Blur pads it to two decimals at least and keeps the typed ones; the event is sent with that string.
-- An event value keeps 6 decimals (trailing zeros not counted, as the backend counts them). Past them the field is
-  `aria-invalid`, `event-create-amount-digits-error` (`data-max="6"`, `common.decimalPlacesExceeded`) shows under it,
-  and the submit button (`event-create-submit`) is disabled.
+- An event value keeps every decimal place within 15 significant digits, and 12 digits before the decimal point
+  (`EVENT_VALUE_INTEGER_DIGITS`), counted as the backend counts them. Past either limit
+  `event-create-amount-digits-error` shows under the field, and the submit button (`event-create-submit`) is disabled.
+- That message is `transactions.errors.integerDigitsExceeded` (`data-max="12"`) or
+  `transactions.errors.significantDigitsExceeded` (`data-max="15"`). The value stays as typed: never rounded, never cut.
 
 !!! example "A dividend of 0.2345 per share"
 
     The form's cash is *0.2345*: the mini modal suggests *0.2345*. Typing *0.5* and leaving the field gives *0.50*;
-    typing *0.1234567* marks the field and disables the submit.
+    typing *0.1234567* keeps all seven decimals. Typing *1.2345678901234567* (17 significant digits) shows the message
+    and disables the submit.
 
 ## 🔁 The event already exists
 
@@ -38,9 +41,8 @@ Any other refusal shows as one sentence in the modal's error banner (`eventSaveE
 `lib/features/transactions/events/eventSaveError.ts`).
 
 A 400 `EVENT_TOO_MANY_DIGITS` has its own sentence, `events.saveError.tooManyDigits`. It names the first event at fault
-(date and type) and how many more there are. It also gives the three maxima of its `params`: decimal places,
-significant digits and digits before the decimal point (`max_decimal_places`, `max_significant_digits`,
-`max_integer_digits`).
+(date and type) and how many more there are. It also gives the two maxima of its `params`: significant digits and
+digits before the decimal point (`max_significant_digits`, `max_integer_digits`).
 
 ## 🔄 After an event changes
 

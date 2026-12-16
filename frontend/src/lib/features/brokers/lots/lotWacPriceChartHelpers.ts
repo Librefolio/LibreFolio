@@ -1,30 +1,22 @@
 /**
  * Pure helpers extracted from LotWacPriceChart.svelte.
  *
- * LotWacPriceChart is a ~2000-line ECharts component, but a large, dense core of
- * it is plain arithmetic and event bookkeeping that never touches a canvas:
- * rescaling per-unit prices, normalising a series into a percentage baseline,
- * translating an axis range and a zoom window into a visible logical range,
- * padding axis bounds so bubbles do not spill past the plot, sizing a bubble
- * from a value, and — the densest part — replaying the lot timeline to work out
- * each event's before/after quantity and unit price and matching transfer
- * departures to arrivals.
+ * LotWacPriceChart is an ECharts component, but a dense core of it never touches a canvas: rescaling per-unit prices,
+ * translating an axis range and a zoom window into a visible logical range, padding axis bounds so bubbles do not spill past
+ * the plot, sizing a bubble from a value, reading the market price line and matching transfer departures to arrivals.
  *
- * That is exactly the code where an off-by-one, a bad clamp, a missing null
- * guard or a wrong branch hides, and none of it can be reached in jsdom (ECharts
- * draws to a canvas that does not exist there). So it lives here and is unit
- * tested in a plain node environment. The component keeps the ECharts wiring,
- * the tooltip HTML (translated, therefore not asserted) and the reactive glue.
+ * That is exactly the code where an off-by-one, a bad clamp, a missing null guard or a wrong branch hides, and none of it can be
+ * reached in jsdom (ECharts draws to a canvas that does not exist there). So it lives here and is unit tested in a plain node
+ * environment. The component keeps the ECharts wiring, the tooltip HTML (translated, therefore not asserted) and the reactive glue.
  *
- * @financial-math-exception The WAC chart's percentage view (D-MF6(b)): `toPercentSeries` rebases the value
- * series the backend sends on its first known non-zero value, a display scale the user toggles on the chart.
- * Every value it rebases is the backend's; a BUY's opening value is read as the backend sends it
- * (`eventOpeningValue`, V11), never recomputed as quantity × price.
+ * It works out no financial figure (K7a L8, DEC-8.1): the percentage view of a line is the backend's `change_ratio` and the
+ * state of a lot around an event is the event row's own `lot_quantity_*` / `lot_unit_cost_*`; a BUY's opening value is read as
+ * the backend sends it (`eventOpeningValue`, V11), never recomputed as quantity × price.
  *
  * @module brokers/lots/lotWacPriceChartHelpers
  */
 
-import {utcMs} from '$lib/utils/dateOnly';
+import {isoToUtcMs, utcMsToIso} from '$lib/utils/dateOnly';
 import {safeDecimal} from '$lib/types';
 import {mapDateToBucket} from '$lib/components/charts/timeSeriesAggregation';
 import {themed} from '$lib/theme/themePair';
@@ -33,13 +25,6 @@ import type {ScopeBoundary} from './lotChartShared';
 
 /** The seven presentation-level lot chronology event kinds. */
 export type LotEventKind = 'BUY' | 'REWARD' | 'REWARD_MERGE' | 'SELL' | 'ADJUSTMENT_IN' | 'ADJUSTMENT_OUT' | 'SPLIT' | 'TRANSFER_DEPART' | 'TRANSFER_ARRIVE';
-
-/** A per-broker series point in both representations. */
-export interface ValuePoint {
-    date: string;
-    absolute: number | null;
-    percent: number | null;
-}
 
 /** A resolved logical date span the chart is currently showing. */
 export interface LogicalRange {
@@ -59,12 +44,6 @@ export interface ZoomPercent {
     end: number;
 }
 
-/** The running quantity + unit price of a lot as the timeline is replayed. */
-export interface LotEventState {
-    quantity: number | null;
-    unitPrice: number | null;
-}
-
 // ---------------------------------------------------------------------------
 // Dates
 // ---------------------------------------------------------------------------
@@ -72,26 +51,6 @@ export interface LotEventState {
 /** Lexicographic compare of two `YYYY-MM-DD` strings (which sorts chronologically). */
 export function sortDates(a: string, b: string): number {
     return a.localeCompare(b);
-}
-
-/**
- * `YYYY-MM-DD` → the UTC-midnight epoch millisecond of that calendar day. Any
- * component that is not a finite number yields `NaN`, which callers test for
- * before using the result (a malformed date must not silently become epoch 0).
- */
-export function isoDateToUtcMs(date: string): number {
-    const [year, month, day] = date.split('-').map(Number);
-    if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return Number.NaN;
-    return utcMs(year, month - 1, day);
-}
-
-/** UTC-midnight epoch millisecond → `YYYY-MM-DD`, the inverse of {@link isoDateToUtcMs}. */
-export function utcMsToIsoDate(ms: number): string {
-    const date = new Date(ms);
-    const year = String(date.getUTCFullYear()).padStart(4, '0');
-    const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-    const day = String(date.getUTCDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -138,33 +97,13 @@ export function eventOpeningValue(event: {opening_value?: unknown}): number | nu
     return safeDecimal(event.opening_value);
 }
 
-/**
- * Attach a percentage representation to a value series, rebased on the first
- * non-null, non-zero value (the baseline). Points before a baseline exists, or
- * with a null value, get a `null` percent; the absolute value is preserved as
- * given. With no usable baseline every percent is `null`.
- */
-export function toPercentSeries(points: ReadonlyArray<{date: string; value: number | null}>): ValuePoint[] {
-    let baseline: number | null = null;
-    for (const point of points) {
-        if (point.value != null && point.value !== 0) {
-            baseline = point.value;
-            break;
-        }
-    }
-
-    return points.map((point) => ({
-        date: point.date,
-        absolute: point.value,
-        percent: point.value != null && baseline != null ? ((point.value - baseline) / baseline) * 100 : null,
-    }));
-}
-
 /** One day of the market price line: the backend's price (null when it cannot be read) and whether it is estimated. */
 export interface MarketPriceLinePoint {
     date: string;
     value: number | null;
     estimated: boolean;
+    /** The backend's `change_ratio` of the day (a fraction as text): the percentage view of the line. Null when it has none. */
+    changeRatio: string | null;
 }
 
 /**
@@ -172,11 +111,11 @@ export interface MarketPriceLinePoint {
  * date, in date order. The backend sends one point a day; a repeated date keeps its first point. A price that
  * cannot be read keeps its date with a `null` value, a gap of the line.
  */
-export function marketPriceLine(points: ReadonlyArray<{date: string; market_price?: unknown; estimated?: boolean | null}>): MarketPriceLinePoint[] {
+export function marketPriceLine(points: ReadonlyArray<{date: string; market_price?: unknown; estimated?: boolean | null; change_ratio?: unknown}>): MarketPriceLinePoint[] {
     const byDate = new Map<string, MarketPriceLinePoint>();
     for (const point of points) {
         if (byDate.has(point.date)) continue;
-        byDate.set(point.date, {date: point.date, value: safeDecimal(point.market_price), estimated: point.estimated === true});
+        byDate.set(point.date, {date: point.date, value: safeDecimal(point.market_price), estimated: point.estimated === true, changeRatio: typeof point.change_ratio === 'string' ? point.change_ratio : null});
     }
     return Array.from(byDate.values()).sort((left, right) => sortDates(left.date, right.date));
 }
@@ -216,8 +155,8 @@ export function readZoomPercent(zoom: {start?: unknown; end?: unknown} | null | 
  * linearly across the UTC span.
  */
 export function computeVisibleLogicalRange(axisRange: LogicalRange, zoom: ZoomPercent): LogicalRange {
-    const minMs = isoDateToUtcMs(axisRange.startDate);
-    const maxMs = isoDateToUtcMs(axisRange.endDate);
+    const minMs = isoToUtcMs(axisRange.startDate);
+    const maxMs = isoToUtcMs(axisRange.endDate);
     if (!Number.isFinite(minMs) || !Number.isFinite(maxMs) || maxMs <= minMs) return axisRange;
 
     const startPercent = Math.min(zoom.start, zoom.end);
@@ -225,8 +164,8 @@ export function computeVisibleLogicalRange(axisRange: LogicalRange, zoom: ZoomPe
     const spanMs = maxMs - minMs;
 
     return {
-        startDate: utcMsToIsoDate(minMs + spanMs * (startPercent / 100)),
-        endDate: utcMsToIsoDate(minMs + spanMs * (endPercent / 100)),
+        startDate: utcMsToIso(minMs + spanMs * (startPercent / 100)),
+        endDate: utcMsToIso(minMs + spanMs * (endPercent / 100)),
     };
 }
 
@@ -373,16 +312,6 @@ export interface TransferMatchFields {
     destination_broker_id?: number | (number | null)[] | null;
 }
 
-/** The numeric-ish fields the state reducer parses off an event. */
-export interface LotEventInput {
-    kind: LotEventKind;
-    quantity?: unknown;
-    unit_price?: unknown;
-    open_unit_price?: unknown;
-    close_unit_price?: unknown;
-    ratio?: unknown;
-}
-
 /** A stable de-duplication key for a timeline event. */
 export function eventKey(event: LotEventIdentity): string {
     return `${event.lot_id}:${event.date}:${event.kind}:${event.transaction_id}:${event.related_transaction_id ?? ''}:${event.fragment_id ?? ''}`;
@@ -400,21 +329,6 @@ export function eventCategory(kind: LotEventKind, scopeBoundary?: ScopeBoundary 
     if (kind === 'ADJUSTMENT_IN' || kind === 'ADJUSTMENT_OUT') return 'adjustment';
     if (kind === 'SPLIT') return 'split';
     return null;
-}
-
-/**
- * The intra-day ordering rank of an event kind, so that on a single date a
- * departure is replayed before an arrival before a split before an opening,
- * and closures last. Ties beyond this are broken by transaction id.
- */
-export function eventTimelineOrder(kind: LotEventKind): number {
-    if (kind === 'TRANSFER_DEPART') return 0;
-    if (kind === 'TRANSFER_ARRIVE') return 1;
-    if (kind === 'SPLIT') return 2;
-    // A reward merged into the lots (STK-3) comes first among the day's movements, on the lots held the day before
-    if (kind === 'REWARD_MERGE') return 2.5;
-    if (kind === 'BUY' || kind === 'REWARD' || kind === 'ADJUSTMENT_IN') return 3;
-    return 4;
 }
 
 /**
@@ -462,9 +376,9 @@ export function valueOnDrawnLine(points: ReadonlyArray<{date: string; value: num
     const before = drawn[after - 1];
     const next = drawn[after];
     if (next.date === date) return next.value;
-    const start = isoDateToUtcMs(before.date);
-    const end = isoDateToUtcMs(next.date);
-    const at = isoDateToUtcMs(date);
+    const start = isoToUtcMs(before.date);
+    const end = isoToUtcMs(next.date);
+    const at = isoToUtcMs(date);
     if (!Number.isFinite(start) || !Number.isFinite(end) || !Number.isFinite(at) || end === start) return next.value;
     return before.value + ((next.value - before.value) * (at - start)) / (end - start);
 }
@@ -511,78 +425,4 @@ export function findTransferArriveEvent<T extends TransferMatchFields>(departEve
 
     candidates.sort((left, right) => sortDates(left.date, right.date) || left.transaction_id - right.transaction_id);
     return candidates[0] ?? null;
-}
-
-/** A defensive copy of a lot's running state (missing state reads as all-null). */
-export function cloneLotEventState(state: LotEventState | undefined): LotEventState {
-    return {quantity: state?.quantity ?? null, unitPrice: state?.unitPrice ?? null};
-}
-
-/**
- * Replay one timeline event onto a lot's running `{quantity, unitPrice}` and
- * return the state after it. Each kind moves the pair differently:
- *
- * - **BUY** adds the (absolute) quantity onto the base (a null base counts as 0)
- *   and adopts the event's unit price when it has one.
- * - **ADJUSTMENT_IN** adds quantity and, when both prices and a positive base
- *   exist, blends the unit price by quantity-weighted average; otherwise it
- *   adopts the event price if present.
- * - **SELL / ADJUSTMENT_OUT** subtracts the (absolute) quantity, floored at 0,
- *   and leaves the unit price untouched.
- * - **SPLIT** multiplies quantity and divides unit price by the ratio, deriving
- *   a missing base quantity from `quantity / ratio` when it can.
- * - **TRANSFER_DEPART / TRANSFER_ARRIVE** carry the state across, seeding it from
- *   the event only when the running state is still null.
- *
- * A `null` quantity (or ratio, where it matters) leaves that dimension as it was.
- */
-export function applyLotEvent(before: LotEventState, event: LotEventInput): LotEventState {
-    const beforeQuantity = before.quantity;
-    const beforeUnitPrice = before.unitPrice;
-    const quantity = safeDecimal(event.quantity);
-    const unitPrice = safeDecimal(event.unit_price ?? event.open_unit_price ?? event.close_unit_price);
-    const ratio = safeDecimal(event.ratio);
-    let afterQuantity = beforeQuantity;
-    let afterUnitPrice = beforeUnitPrice;
-
-    if (event.kind === 'BUY' || event.kind === 'REWARD') {
-        const openedQuantity = quantity == null ? null : Math.abs(quantity);
-        const baseQuantity = beforeQuantity ?? 0;
-        afterQuantity = openedQuantity == null ? beforeQuantity : baseQuantity + openedQuantity;
-        afterUnitPrice = unitPrice ?? beforeUnitPrice;
-    } else if (event.kind === 'ADJUSTMENT_IN') {
-        const addedQuantity = quantity == null ? null : Math.abs(quantity);
-        const baseQuantity = beforeQuantity ?? 0;
-        if (addedQuantity != null) {
-            afterQuantity = baseQuantity + addedQuantity;
-            if (unitPrice != null && beforeUnitPrice != null && baseQuantity > 0) {
-                afterUnitPrice = (beforeUnitPrice * baseQuantity + unitPrice * addedQuantity) / afterQuantity;
-            } else {
-                afterUnitPrice = unitPrice ?? beforeUnitPrice;
-            }
-        }
-    } else if (event.kind === 'SELL' || event.kind === 'ADJUSTMENT_OUT') {
-        const closedQuantity = quantity == null ? null : Math.abs(quantity);
-        afterQuantity = beforeQuantity != null && closedQuantity != null ? Math.max(0, beforeQuantity - closedQuantity) : beforeQuantity;
-        afterUnitPrice = beforeUnitPrice;
-    } else if (event.kind === 'SPLIT') {
-        const fallbackAfterQuantity = quantity == null ? null : Math.abs(quantity);
-        const fallbackBeforeQuantity = ratio != null && ratio !== 0 && fallbackAfterQuantity != null ? fallbackAfterQuantity / ratio : null;
-        const splitBeforeQuantity = beforeQuantity ?? fallbackBeforeQuantity;
-        afterQuantity = splitBeforeQuantity != null && ratio != null ? splitBeforeQuantity * ratio : beforeQuantity;
-        afterUnitPrice = beforeUnitPrice != null && ratio != null && ratio !== 0 ? beforeUnitPrice / ratio : beforeUnitPrice;
-    } else if (event.kind === 'REWARD_MERGE') {
-        // A reward merged into the lot (STK-3): its units at no cost — the quantity grows by the row's, the cost stays
-        const addedQuantity = quantity == null ? null : Math.abs(quantity);
-        afterQuantity = beforeQuantity != null && addedQuantity != null ? beforeQuantity + addedQuantity : beforeQuantity;
-        afterUnitPrice = beforeUnitPrice != null && ratio != null && ratio !== 0 ? beforeUnitPrice / ratio : beforeUnitPrice;
-    } else if (event.kind === 'TRANSFER_DEPART' || event.kind === 'TRANSFER_ARRIVE') {
-        afterQuantity = beforeQuantity ?? (quantity == null ? null : Math.abs(quantity));
-        afterUnitPrice = beforeUnitPrice ?? unitPrice;
-    }
-    // NOTE: the implicit `else` of the chain above is intentionally uncovered — `LotEventKind` is a
-    // closed union and every value is handled, so no input can reach the fall-through. It
-    // exists only as a defensive no-op should a new kind ever be added upstream without a branch.
-
-    return {quantity: afterQuantity, unitPrice: afterUnitPrice};
 }

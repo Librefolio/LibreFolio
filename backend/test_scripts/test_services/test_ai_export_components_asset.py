@@ -727,8 +727,8 @@ class TestPerformance:
         assert envelope.payload["total_end_value"] == "1700"
         assert envelope.payload["total_period_pnl"] == "200"
         assert envelope.payload["zero_semantics"].startswith("The Portfolio Engine omits zero-valued")
-        # Same ratio formula the engine already uses per-broker (period_pnl / |start_value|), applied once at the aggregate level.
-        assert Decimal(envelope.payload["total_period_pnl_percent"]) == Decimal("200") / Decimal("1500")
+        # The house ratio on the start value (contributions.period_return_on_start: 4 decimals), at the aggregate level.
+        assert Decimal(envelope.payload["total_period_pnl_percent"]) == Decimal("0.1333")
         assert envelope.payload["coverage"] == {"total_broker_count": 2, "valued_broker_count": 2, "omitted": [], "is_complete": True}
 
     @pytest.mark.asyncio
@@ -759,7 +759,7 @@ class TestPerformance:
 
 class TestPerformanceCoverage:
     @pytest.mark.asyncio
-    async def test_missing_start_value_does_not_inflate_aggregate_percent(self, monkeypatch):
+    async def test_an_incomplete_coverage_gives_no_aggregate_percent(self, monkeypatch):
         scope = _scope(period_start=date(2026, 2, 1), period_end=date(2026, 2, 28))
         # Broker 1 has a period P&L but no start_value (e.g. a mid-period opening whose
         # opening valuation could not be reconstructed) - it must not silently contribute
@@ -777,15 +777,29 @@ class TestPerformanceCoverage:
         envelope = await context.resolve("asset.performance", required=True)
 
         assert len(envelope.payload["brokers"]) == 2  # both broker rows retained
-        # Aggregate reflects broker 2 only - broker 1's 300 P&L never distorts the ratio.
+        # The totals are the complete brokers' (the coverage says which); a percentage of a part would read as the asset's.
         assert envelope.payload["total_start_value"] == "1000"
         assert envelope.payload["total_period_pnl"] == "100"
-        assert Decimal(envelope.payload["total_period_pnl_percent"]) == Decimal("100") / Decimal("1000")
+        assert envelope.payload["total_period_pnl_percent"] is None
         coverage = envelope.payload["coverage"]
         assert coverage["total_broker_count"] == 2
         assert coverage["valued_broker_count"] == 1
         assert coverage["is_complete"] is False
         assert coverage["omitted"] == [{"broker_id": 1, "missing_fields": ["start_value"]}]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("positions", [(), ({"start_value": 0, "end_value": 100, "period_pnl": 100},)], ids=["no broker row", "start value zero"])
+    async def test_a_complete_coverage_without_a_start_value_gives_no_percent(self, monkeypatch, positions):
+        scope = _scope()
+        contributions = PositionsContribution(positions=[_contribution(1, **fields) for fields in positions])
+        _patch_metadata(monkeypatch, _metadata())
+        _patch_report(monkeypatch, _report(scope, holdings=[_holding(1)], contribution=contributions))
+        context = _make_context(scope, _make_async_session())
+
+        envelope = await context.resolve("asset.performance", required=True)
+
+        assert envelope.payload["coverage"]["is_complete"] is True
+        assert envelope.payload["total_period_pnl_percent"] is None
 
     @pytest.mark.asyncio
     async def test_no_fully_valued_rows_totals_and_percent_are_none(self, monkeypatch):

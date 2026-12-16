@@ -24,7 +24,7 @@ vi.hoisted(() => {
 
 import {waitLocale} from 'svelte-i18n';
 import {currentLanguage} from '$lib/stores/app/language';
-import {addOrNull, clamp, formatAxisNumber, isUnknownOrNonZero, normalizeZero, resolveBrokerName} from './lotChartShared';
+import {addOrNull, clamp, formatAxisNumber, formatLotNameDate, isUnknownOrNonZero, lotNameLabel, normalizeZero, resolveBrokerName, type LotTranslate} from './lotChartShared';
 
 describe('normalizeZero', () => {
     it('collapses negative zero to a plain zero', () => {
@@ -224,5 +224,43 @@ describe('addOrNull', () => {
     it('does not let a known zero stand in for the unknown side', () => {
         expect(addOrNull(0, null)).toBeNull();
         expect(addOrNull(null, 0)).toBeNull();
+    });
+});
+
+// The name a lot carries in the comparison chart (with a year) and in the Gantt (without). en-US is pinned above, so
+// the day reads month first.
+describe('formatLotNameDate', () => {
+    it('writes day, month and the two-digit year', () => {
+        expect(formatLotNameDate('2024-03-15')).toBe('03/15/24');
+    });
+
+    it('does not move a bare day across the date line', () => {
+        expect(formatLotNameDate('2024-01-01')).toBe('01/01/24');
+    });
+
+    it('returns a value that is not a day as it came', () => {
+        expect(formatLotNameDate('not-a-day')).toBe('not-a-day');
+    });
+});
+
+describe('lotNameLabel', () => {
+    const asked: Array<{key: string; date: string | number | undefined}> = [];
+    const translate: LotTranslate = (key, options) => {
+        asked.push({key, date: options?.values?.date});
+        return key === 'brokers.lots.lotLabel' ? `L:${options?.values?.date}` : key === 'brokers.lots.shortLotLabel' ? `S:${options?.values?.date}` : key;
+    };
+
+    it('asks the lot key with the date and its year for a long lot', () => {
+        expect(lotNameLabel('2024-03-15', 'LONG', translate)).toBe('L:03/15/24');
+    });
+
+    it('asks the short key for a short lot', () => {
+        expect(lotNameLabel('2024-03-15', 'SHORT', translate)).toBe('S:03/15/24');
+    });
+
+    it('falls back to the English word when the key has no message, or an empty one', () => {
+        expect(lotNameLabel('2024-03-15', 'LONG', (key) => key)).toBe('Lot 03/15/24');
+        expect(lotNameLabel('2024-03-15', 'SHORT', (key) => key)).toBe('Short 03/15/24');
+        expect(lotNameLabel('2024-03-15', 'LONG', () => '')).toBe('Lot 03/15/24');
     });
 });

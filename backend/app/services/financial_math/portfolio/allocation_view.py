@@ -49,7 +49,7 @@ from decimal import Decimal
 from enum import StrEnum
 
 from backend.app.services.assets.type_rules import asset_type_content
-from backend.app.services.financial_math.portfolio.daily_state import GEOGRAPHY_VOICE, SECTOR_VOICE, AssetClassification, allocation_voice_parts
+from backend.app.services.financial_math.portfolio.allocation_parts import GEOGRAPHY_VOICE, SECTOR_VOICE, AssetClassification, allocation_voice_parts
 from backend.app.services.financial_math.portfolio.derived_views import DerivedViewsBuilder, percent_cents
 from backend.app.services.financial_math.portfolio.models import DailyPortfolioState
 from backend.app.services.financial_math.weights import percent_of, slice_percents

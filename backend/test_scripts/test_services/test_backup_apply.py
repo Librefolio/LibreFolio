@@ -508,7 +508,7 @@ def lexists(path: Path) -> bool:
 def tree(path: Path) -> dict[str, tuple] | None:
     """What a folder holds, every path below it with its mode, a file with its size and SHA-256; ``None`` where nothing
     stands. The folder's own mode is not part of it: ``cases.mode`` reads that."""
-    return cases.fingerprint(path) if lexists(path) else None
+    return cases.fingerprint(path, mark_files=True) if lexists(path) else None
 
 
 def outside(fingerprint: dict[str, tuple]) -> dict[str, tuple]:
@@ -518,7 +518,7 @@ def outside(fingerprint: dict[str, tuple]) -> dict[str, tuple]:
 
 def restore_items(root: Path) -> dict[str, tuple]:
     """Everything below ``.restore``, as ``fingerprint`` sees a folder (``{}`` when it is not a plain folder)."""
-    return cases.fingerprint(restore_dir(root)) if paths.is_plain_dir(restore_dir(root)) else {}
+    return cases.fingerprint(restore_dir(root), mark_files=True) if paths.is_plain_dir(restore_dir(root)) else {}
 
 
 def restore_items_but_the_state(root: Path) -> dict[str, tuple]:
@@ -1127,7 +1127,7 @@ def test_a_restore_that_cannot_be_trusted_is_not_read_applied_or_committed(tmp_p
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
     untrust(instance, elsewhere)
-    data, items, pointed, kind = cases.fingerprint(instance.root), restore_items(instance.root), cases.fingerprint(elsewhere), restore_kind(instance.root)
+    data, items, pointed, kind = cases.fingerprint(instance.root), restore_items(instance.root), cases.fingerprint(elsewhere, mark_files=True), restore_kind(instance.root)
     with moving(apply) as mover, logs() as events:
         returned, raised = answer_of(lambda: apply.read_restore(instance.root))
         protected = apply.protected_stage(instance.root)
@@ -1139,7 +1139,7 @@ def test_a_restore_that_cannot_be_trusted_is_not_read_applied_or_committed(tmp_p
         assert protected == b33_name(apply, "EVERY_STAGE"), f"{untrust.__name__}: a state that cannot be read protects every stage (B-33 §2), not {protected!r}"
     assert stepped == (None, None), f"the startup steps read nothing to trust: {stepped}"
     assert mover.calls == 0, f"nothing moved: {mover.moved}"
-    assert (cases.fingerprint(instance.root), restore_items(instance.root), cases.fingerprint(elsewhere), restore_kind(instance.root)) == (data, items, pointed, kind), "nothing written or removed, here or where a link points; .restore left as it stands"
+    assert (cases.fingerprint(instance.root), restore_items(instance.root), cases.fingerprint(elsewhere, mark_files=True), restore_kind(instance.root)) == (data, items, pointed, kind), "nothing written or removed, here or where a link points; .restore left as it stands"
     if error_logged:
         assert an_error(events), f"an error logged: {levels(events)}"
     print_success(f"{untrust.__name__}: None, nothing touched")
@@ -1308,11 +1308,11 @@ def test_a_copy_that_cannot_be_restored_is_refused_as_missing_and_nothing_is_wri
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
     unusable(instance, elsewhere)
-    items, pointed = restore_items(instance.root), cases.fingerprint(elsewhere)
+    items, pointed = restore_items(instance.root), cases.fingerprint(elsewhere, mark_files=True)
     with pytest.raises(apply.RestoreStateError) as raised:
         confirm(apply, instance)
     assert (type(raised.value).__name__, raised.value.code) == ("RestoreStageMissingError", "restore_stage_not_found"), f"{unusable.__name__}: {type(raised.value).__name__}: {raised.value}"
-    assert (restore_items(instance.root), cases.fingerprint(elsewhere)) == (items, pointed), f"{unusable.__name__}: nothing written, not even the lock, nor anything where a link points"
+    assert (restore_items(instance.root), cases.fingerprint(elsewhere, mark_files=True)) == (items, pointed), f"{unusable.__name__}: nothing written, not even the lock, nor anything where a link points"
     print_success(f"{unusable.__name__}: restore_stage_not_found")
 
 
@@ -1439,11 +1439,11 @@ def test_confirm_refuses_a_restore_folder_that_is_not_a_plain_folder_and_writes_
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
     make(instance, elsewhere)
-    pointed, kind = cases.fingerprint(elsewhere), restore_kind(instance.root)
+    pointed, kind = cases.fingerprint(elsewhere, mark_files=True), restore_kind(instance.root)
     with pytest.raises(BackupPathError) as raised:
         confirm(apply, instance)
     assert raised.value.path == restore_dir(instance.root), f"the error names .restore: {raised.value.path}"
-    assert cases.fingerprint(elsewhere) == pointed, f"nothing written through the link: {cases.changed(pointed, cases.fingerprint(elsewhere))}"
+    assert cases.fingerprint(elsewhere, mark_files=True) == pointed, f"nothing written through the link: {cases.changed(pointed, cases.fingerprint(elsewhere, mark_files=True))}"
     assert restore_kind(instance.root) == kind, f".restore left as it stands, a {kind}"
     print_success(f"{make.__name__}: BackupPathError")
 
@@ -2618,12 +2618,12 @@ def test_a_restore_confirmed_for_another_data_directory_waits_and_moves_nothing(
     confirmed = confirm(apply, instance)
     elsewhere = tmp_path / "mounted-elsewhere"
     instance.root.rename(elsewhere)
-    before = cases.fingerprint(elsewhere)
+    before = cases.fingerprint(elsewhere, mark_files=True)
     with moving(apply) as mover, logs() as events:
         state = apply.apply_pending_restore(elsewhere, boot=never_ran(apply), now=instance.applied_at)
     assert (state.status, state.waiting, state.data_dir) == ("pending", "other_data_directory", confirmed.data_dir), f"{state.status}, {state.waiting}, {state.data_dir}"
     assert apply.read_restore(elsewhere) == state, "the waiting is written"
-    assert (mover.calls, cases.fingerprint(elsewhere)) == (0, before), "nothing moved"
+    assert (mover.calls, cases.fingerprint(elsewhere, mark_files=True)) == (0, before), "nothing moved"
     assert a_warning(events), f"a warning logged: {levels(events)}"
     elsewhere.rename(instance.root)
     state = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.committed_at)
@@ -2664,12 +2664,12 @@ def test_a_copy_gone_unusable_since_the_confirmation_rolls_the_restore_back_befo
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
     unusable(instance, elsewhere)
-    pointed = cases.fingerprint(elsewhere)
+    pointed = cases.fingerprint(elsewhere, mark_files=True)
     with moving(apply) as mover:
         state = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
     assert (state.status, state.reason, state.finished_at) == ("rolled_back", "stage_missing", instance.applied_at), f"{unusable.__name__}: {state.status}, {state.reason}"
     assert mover.calls == 0 and cases.changed(instance.before, cases.fingerprint(instance.root)) == [], f"{unusable.__name__}: nothing moved"
-    assert cases.fingerprint(elsewhere) == pointed, f"{unusable.__name__}: nothing moved or written where a link points"
+    assert cases.fingerprint(elsewhere, mark_files=True) == pointed, f"{unusable.__name__}: nothing moved or written where a link points"
     print_success(f"{unusable.__name__}: stage_missing")
 
 
@@ -2696,11 +2696,11 @@ def test_a_live_folder_that_is_not_a_plain_folder_fails_the_restore_before_anyth
     shutil.rmtree(instance.root / "custom-uploads")
     make(instance.root / "custom-uploads", elsewhere)
     confirm(apply, instance)
-    data, pointed = cases.fingerprint(instance.root), cases.fingerprint(elsewhere)
+    data, pointed = cases.fingerprint(instance.root), cases.fingerprint(elsewhere, mark_files=True)
     with moving(apply) as mover:
         state = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
     assert (state.status, state.reason) == ("rolled_back", "swap_failed"), f"{make.__name__}: {state.status}, {state.reason}"
-    assert (mover.calls, cases.fingerprint(instance.root), cases.fingerprint(elsewhere)) == (0, data, pointed), f"{make.__name__}: nothing moved, nothing followed"
+    assert (mover.calls, cases.fingerprint(instance.root), cases.fingerprint(elsewhere, mark_files=True)) == (0, data, pointed), f"{make.__name__}: nothing moved, nothing followed"
     assert not lexists(elsewhere / "nowhere"), "a dangling link is not made to point to a new folder"
     print_success(f"{make.__name__}: swap_failed, nothing moved")
 
@@ -4303,13 +4303,13 @@ def test_on_a_blocked_instance_a_restore_confirmed_for_another_data_directory_sa
     elsewhere = tmp_path / "mounted-elsewhere"
     instance.root.rename(elsewhere)
     monkeypatch.setenv(BLOCKED_VARIABLE, "true")
-    data, kept = cases.fingerprint(elsewhere), restore_items_but_the_state(elsewhere)
+    data, kept = cases.fingerprint(elsewhere, mark_files=True), restore_items_but_the_state(elsewhere)
     with moving(apply) as mover, logs() as events:
         state = apply.apply_pending_restore(elsewhere, boot=never_ran(apply), now=instance.applied_at)
     assert (state.status, state.waiting, state.data_dir) == ("pending", "other_data_directory", confirmed.data_dir), f"another data directory, blocked: other_data_directory comes first: {state.status}, {state.waiting}"
     assert apply.read_restore(elsewhere) == state, "the reason is recorded in the state file"
     assert mover.calls == 0, f"nothing moved: {mover.moved}"
-    assert (cases.changed(data, cases.fingerprint(elsewhere)), cases.changed(kept, restore_items_but_the_state(elsewhere))) == ([], []), "nothing written or removed but the state"
+    assert (cases.changed(data, cases.fingerprint(elsewhere, mark_files=True)), cases.changed(kept, restore_items_but_the_state(elsewhere))) == ([], []), "nothing written or removed but the state"
     assert a_warning(events) and said(events, INSTANCE_BLOCKED_WAITS) == [], f"the warning of another data directory, not the block's: {logged(events)}"
     print_success("blocked, another data directory: other_data_directory")
 

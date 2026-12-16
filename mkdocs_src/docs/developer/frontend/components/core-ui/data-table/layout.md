@@ -65,7 +65,7 @@ also guards the header row's stickiness inside a scroll area it bounds to the he
 A data column's header cell ends in a resize handle: `span.resize-handle` in `DataTableColumnHeader.svelte`, the cell's
 last 6 px, with `cursor: col-resize`, transparent until the cell is hovered. It is there when `enableColumnResize` is on
 and the column is not `resizable: false`; the selection and actions columns have none. The drag runs in
-`DataTable.svelte`.
+`columnResize.svelte.ts`.
 
 ```mermaid
 flowchart LR

@@ -22,6 +22,7 @@
     import SearchSelect from '$lib/components/ui/select/SearchSelect.svelte';
     import AssetPickerPanel from '$lib/components/ui/select/AssetPickerPanel.svelte';
     import {assetStoreVersion, ensureAssetsLoaded, getAssetInfo} from '$lib/stores/reference/assetStore';
+    import {ensureTypesLoaded, getEventTypeEmoji, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import type {PickerAsset, PickerVerdict} from '$lib/components/ui/select/assetPicker';
     import SignalStyleEditor from './SignalStyleEditor.svelte';
     import SignalParamControl from './SignalParamControl.svelte';
@@ -29,6 +30,7 @@
     import SignalTreeSelect, {type SignalTreeGroup} from './SignalTreeSelect.svelte';
     import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
     import {createSignalConfig, getRegisteredSignalTypes, getSignalProblemSeverity, type SignalConfig, type SignalDefinition, type SignalIndicatorGroup, type SignalInputField, type SignalParamDescriptor, type SignalProblem, type SignalProblemSeverity, type SignalStyle} from '$lib/features/signals';
+    import {problemTranslator} from '$lib/features/signals/pageSignalHelpers';
     import {clearComparisonAssetRuntimeParams} from '$lib/features/signals/loadComparisonData';
     import {fxIssueSentence, isFxIssue} from '$lib/features/signals/fxIssue';
     import {humanizeKey} from '$lib/utils/text';
@@ -197,7 +199,7 @@
     }
 
     function translateProblem(key: string, values?: Record<string, string | number>): string {
-        return values ? $t(key, {values}) : $t(key);
+        return problemTranslator($t)(key, values);
     }
 
     interface SignalIssue {
@@ -451,6 +453,7 @@
     // The panel groups the comparison assets by who holds them now, which only the asset store knows; a detail page does not load it itself.
     onMount(() => {
         void ensureAssetsLoaded().catch(() => undefined);
+        void ensureTypesLoaded().catch(() => undefined);
     });
 
     /** The comparison assets as the shared asset panel describes them (Y5-F4). */
@@ -473,13 +476,11 @@
         return verdicts;
     }
 
-    const EVENT_EMOJI: Record<string, string> = {
-        DIVIDEND: '💰',
-        INTEREST: '💎',
-        PRICE_ADJUSTMENT: '🔧',
-        MATURITY_SETTLEMENT: '📅',
-        SPLIT: '✂️',
-    };
+    /** The emoji of an event type is the backend's, through the transaction type store (K7a L11): no table of the section's own. */
+    function eventEmoji(type: string): string {
+        void $typesVersion;
+        return getEventTypeEmoji(type);
+    }
 
     /** Map event type → i18n badge key suffix */
     const EVENT_BADGE_KEY: Record<string, string> = {
@@ -617,7 +618,7 @@
                                     {#each Object.entries(summary.eventCounts) as [evType, count]}
                                         <Tooltip text={$t(`chartSettings.${EVENT_BADGE_KEY[evType] ?? 'badgePoints'}`, {values: {n: count}})} position="top">
                                             <span class="text-[10px] text-lf-muted px-1 py-0.5 bg-lf-panel rounded cursor-help">
-                                                {EVENT_EMOJI[evType] ?? '📊'}{count}
+                                                {eventEmoji(evType)}{count}
                                             </span>
                                         </Tooltip>
                                     {/each}

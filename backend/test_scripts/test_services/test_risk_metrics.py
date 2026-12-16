@@ -17,6 +17,7 @@ from backend.app.services.risk.metrics import (
     annualized_sortino,
     annualized_volatility,
     best_horizon_window,
+    calendar_year_returns,
     comparison_summary,
     compounded_return,
     correlation_matrix,
@@ -743,3 +744,103 @@ def test_a_window_without_a_gain_pins_the_green_tail_at_zero_with_no_bar_in_it()
     green_bars = [count for lower, count in zip(histogram.edges, histogram.counts, strict=False) if lower >= 0.0]
     assert sum(green_bars) == 0
     assert sum(histogram.counts) == len(falling)
+
+
+# ---------------------------------------------------------------------------
+# CF-6c: the return of each calendar year, for the yearly bars of the risk level 3.
+# Invented figures only.
+# ---------------------------------------------------------------------------
+
+
+def test_calendar_year_returns_compound_each_year_of_every_series():
+    dates = [date(2023, 6, 30), date(2023, 12, 29), date(2024, 6, 28), date(2024, 12, 31)]
+    portfolio = [0.10, -0.05, 0.02, 0.03]
+    benchmark = [0.04, 0.01, -0.02, 0.05]
+
+    years = calendar_year_returns(date(2022, 12, 30), dates, [portfolio, benchmark], window_end=date(2024, 12, 31))
+
+    assert [year.year for year in years] == [2023, 2024]
+    assert years[0].returns == pytest.approx((1.10 * 0.95 - 1, 1.04 * 1.01 - 1))
+    assert years[1].returns == pytest.approx((1.02 * 1.03 - 1, 0.98 * 1.05 - 1))
+    assert (years[0].start, years[0].end) == (date(2022, 12, 30), date(2023, 12, 29))
+    assert (years[1].start, years[1].end) == (date(2023, 12, 29), date(2024, 12, 31))
+    assert all(year.complete for year in years)
+
+
+def test_calendar_year_returns_compounded_bars_give_the_whole_period():
+    """Compounded, one series' bars are its return over the whole window: nothing is lost or counted twice."""
+    dates = [date(2023, 3, 31), date(2023, 12, 29), date(2024, 4, 30), date(2024, 12, 31), date(2025, 2, 28)]
+    portfolio = [0.03, 0.04, -0.06, 0.08, 0.01]
+
+    years = calendar_year_returns(date(2022, 12, 30), dates, [portfolio], window_end=date(2025, 2, 28))
+
+    assert compounded_return([year.returns[0] for year in years]) == pytest.approx(compounded_return(portfolio))
+
+
+def test_calendar_year_returns_a_year_entered_in_its_first_week_is_whole():
+    """CF-6c2: a window from 2 January starts on the first trading day after New Year, so the year is whole."""
+    years = calendar_year_returns(date(2023, 1, 2), [date(2023, 6, 30), date(2023, 12, 29)], [[0.01, 0.02]], window_end=date(2023, 12, 31))
+
+    assert len(years) == 1
+    assert years[0].start == date(2023, 1, 2)
+    assert years[0].complete
+    # The last day of the first week is still the start of the year.
+    assert calendar_year_returns(date(2023, 1, 7), [date(2023, 6, 30), date(2023, 12, 29)], [[0.01, 0.02]], window_end=date(2023, 12, 31))[0].complete
+
+
+def test_calendar_year_returns_a_year_entered_after_its_first_week_is_not_whole():
+    """A baseline from the 8th of January on (a late start, a benchmark quoted from mid-January) misses part of the year."""
+    years = calendar_year_returns(date(2023, 1, 15), [date(2023, 6, 30), date(2023, 12, 29)], [[0.01, 0.02]], window_end=date(2023, 12, 31))
+    assert not years[0].complete
+    assert not calendar_year_returns(date(2023, 1, 8), [date(2023, 6, 30), date(2023, 12, 29)], [[0.01, 0.02]], window_end=date(2023, 12, 31))[0].complete
+
+
+def test_calendar_year_returns_a_year_whose_last_point_is_in_its_last_week_is_whole():
+    """The last quote on 27 December (the market closed after it) ends the year; one on the 24th does not."""
+    whole = calendar_year_returns(date(2022, 12, 30), [date(2023, 6, 30), date(2023, 12, 27)], [[0.01, 0.02]], window_end=date(2024, 3, 31))
+    assert whole[0].complete
+    followed = calendar_year_returns(date(2022, 12, 30), [date(2023, 6, 30), date(2023, 12, 27), date(2024, 1, 3)], [[0.01, 0.02, 0.01]], window_end=date(2024, 1, 3))
+    assert followed[0].complete
+
+    early = calendar_year_returns(date(2022, 12, 30), [date(2023, 6, 30), date(2023, 12, 24), date(2024, 1, 3)], [[0.01, 0.02, 0.01]], window_end=date(2024, 1, 3))
+    assert not early[0].complete
+
+
+def test_calendar_year_returns_the_year_in_course_stays_partial_until_its_end():
+    """On 27 December the year is not over: its last point is in the last week, but the window stops before 31/12."""
+    in_course = calendar_year_returns(date(2025, 12, 31), [date(2026, 6, 30), date(2026, 12, 27)], [[0.01, 0.02]], window_end=date(2026, 12, 27))
+    assert not in_course[0].complete
+
+
+def test_calendar_year_returns_the_year_the_window_stops_in_is_complete_only_at_its_end():
+    dates = [date(2025, 12, 30), date(2026, 3, 31), date(2026, 6, 30)]
+    returns = [0.01, 0.02, -0.01]
+
+    mid_year = calendar_year_returns(date(2024, 12, 31), dates, [returns], window_end=date(2026, 6, 30))
+    assert [(year.year, year.complete) for year in mid_year] == [(2025, True), (2026, False)]
+    assert mid_year[1].end == date(2026, 6, 30)
+
+    # A window that reaches 31 December closes the year even when its last quote is the 30th.
+    closed = calendar_year_returns(date(2024, 12, 31), [date(2025, 6, 30), date(2025, 12, 30)], [[0.01, 0.02]], window_end=date(2025, 12, 31))
+    assert closed[0].complete
+
+
+def test_calendar_year_returns_a_span_across_new_year_belongs_to_the_year_it_ends_in():
+    """The return dated 3 January spans the last days of December too: it is counted where it is dated."""
+    dates = [date(2023, 12, 27), date(2024, 1, 3), date(2024, 1, 10)]
+    returns = [0.01, 0.05, 0.02]
+
+    years = calendar_year_returns(date(2023, 12, 20), dates, [returns], window_end=date(2024, 1, 10))
+
+    assert years[0].returns[0] == pytest.approx(0.01)
+    assert years[1].returns[0] == pytest.approx(1.05 * 1.02 - 1)
+    assert years[0].end == date(2023, 12, 27) and years[0].complete is False
+    assert years[1].start == date(2023, 12, 27)
+
+
+def test_calendar_year_returns_refuses_misaligned_input():
+    assert calendar_year_returns(date(2023, 1, 1), [], [[]], window_end=date(2023, 12, 31)) == []
+    with pytest.raises(ValueError):
+        calendar_year_returns(date(2023, 1, 1), [date(2023, 2, 1)], [[0.01, 0.02]], window_end=date(2023, 12, 31))
+    with pytest.raises(ValueError):
+        calendar_year_returns(date(2023, 1, 1), [date(2023, 3, 1), date(2023, 2, 1)], [[0.01, 0.02]], window_end=date(2023, 12, 31))

@@ -20,7 +20,7 @@ Les codes entre parenthèses sont ceux qu'attend un [import CSV](data-editor.md#
 
 ## 📈 Les événements sur le graphique
 
-En mode **Prix**, les événements apparaissent sous forme de marqueurs sur le [graphique des prix](chart.md), chaque type ayant sa propre forme : un triangle pour un dividende, un losange pour les intérêts, un carré pour un ajustement de prix, un carré arrondi pour l'échéance, une flèche pour une division. Survolez un marqueur pour voir sa date, son type, son montant et ses notes.
+En mode **Prix**, les événements apparaissent sous forme de marqueurs sur le [graphique des prix](chart.md), chaque type ayant sa propre forme : un triangle pour un dividende, un losange pour les intérêts, un carré pour un ajustement de prix, un carré arrondi pour l'échéance, une flèche pour une division. Survolez un marqueur pour voir sa date, son type, son montant et ses notes. Le montant indique pour combien d'unités le prix est coté, et quand plusieurs événements tombent le même jour, une seule infobulle les liste tous.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="assets" data-name="detail-events" alt="Graphique d'actif avec un marqueur d'événement survolé">

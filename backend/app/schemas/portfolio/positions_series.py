@@ -38,6 +38,7 @@ class PositionSeriesPoint(StepSpan):
     )
     base: Optional[SafeDecimal] = Field(None, description="The capital the percent is on: |value at the window's start| + the cost of what is bought after it + what an internal transfer brings in, at its value on arrival. A sale never lowers it. None when the start value is unknown.")
     pnl_percent: Optional[SafeDecimal] = Field(None, description="pnl / base, a fraction (0.12 = 12 %), unrounded; None when the base is 0 or unknown. «Base 100» is 1 + pnl_percent.")
+    base100: Optional[SafeDecimal] = Field(None, description="The percent as an index of 100: 100 × (1 + pnl_percent), unrounded; None where pnl_percent is None. What the chart's percentage view draws")
     valuation_source: Optional[Literal["MARKET_PRICE", "LAST_TRADE_PRICE", "ESTIMATED_AT_COST", "MISSING"]] = Field(None, description="How the value was found, as the holdings report it; None when the position is not held that day")
     complete: bool = Field(True, description="False when a boundary value of the unrealized result is unknown that day, so `pnl` leaves that part out")
 

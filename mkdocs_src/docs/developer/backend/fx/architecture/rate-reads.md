@@ -12,7 +12,7 @@ answers one unit's rate as steps instead of one item per day.
 - it loads the rows from the **backward-fill anchor**, the last rate on or before `min_date` (a `MAX(date)` scalar
   subquery), up to `max_date`. The anchor keeps the unlimited backward fill exact: the earliest item still finds its
   rate, however old;
-- it reads only the usable rates: `rate >= 1E-10 AND rate < 1E+14`, the bounds of `usable_fx_rate_bounds()`
+- it reads only the usable rates: `rate >= 1E-100 AND rate < 1E+14`, the bounds of `usable_fx_rate_bounds()`
   (`backend/app/db/precision.py`), in the anchor subquery as in the window. An unusable row neither anchors the window
   nor is loaded;
 - it selects plain columns (`base`, `quote`, `date`, `rate`), not ORM objects;

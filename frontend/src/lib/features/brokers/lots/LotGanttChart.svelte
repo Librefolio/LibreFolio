@@ -4,68 +4,48 @@
     import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
     import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
     import {attachChartReady} from '$lib/utils/chartReady';
-    import {z} from 'zod';
-    import {schemas} from '$lib/api';
     import {_ as t} from '$lib/i18n';
     import {CHART_ANIMATION_CONFIG, CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
     import {buildDataZoom} from '$lib/components/charts/chartCoreHelpers';
     import {attachDataZoomSync, type DataZoomSyncHandle} from '$lib/components/charts/echartsDataZoomSync';
     import {attachDataZoomTouchPan, type DataZoomTouchPanHandle} from '$lib/components/charts/echartsDataZoomTouchPan';
-    import {buildGridColors, buildTooltipDivider, buildTooltipHeader, buildTooltipRow, buildTooltipTheme, setupTooltipAutoHide, tooltipPositionAboveFinger} from '$lib/components/charts/echartsTooltipHelpers';
+    import {buildGridColors, buildTooltipTheme, setupTooltipAutoHide, tooltipPositionAboveFinger} from '$lib/components/charts/echartsTooltipHelpers';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
-    import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {type BrokerLike} from '$lib/utils/broker/brokerColors';
     import {lotStateColor} from './lotStateVisual';
     import Button from '$lib/components/ui/button/Button.svelte';
     import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
-    import {escapeHtml} from '$lib/utils/core/escapeHtml';
-    import {translateOr} from '$lib/utils/core/translateOr';
-    import {formatAxisDate, parseDisplayDate} from '$lib/utils/core/formatAxisDate';
-    import {buildResponsiveXAxisPolicy} from '$lib/components/charts/responsiveXAxis';
+    import {formatAxisDate} from '$lib/utils/core/formatAxisDate';
     import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
-    import {safeDecimal, safeNumber, safeString} from '$lib/types';
-    import {isUnknownOrNonZero, resolveBrokerName} from './lotChartShared';
-    import {withAlpha} from '$lib/theme/colorAlpha';
+    import {lotNameLabel, resolveBrokerName, type LotTranslate} from './lotChartShared';
+    import {applySharedZoomWindow as sharedApplyZoomWindow} from './lotGanttChartHelpers';
     import {
-        applySharedZoomWindow as sharedApplyZoomWindow,
-        branchDepthForLaneKey,
-        estimateTextWidthPx,
-        eventMarkerLabelKey,
-        eventMarkerSymbol,
-        firstPresentUnknown,
-        formatQuantity,
-        ganttMarkerEvent,
-        ganttMarkerTooltipBlocks,
-        groupMarkerEvents,
-        inferredTransitionKind,
-        isTransferFragment,
-        laneKeyForFragmentId,
-        laneKeyForSegment,
-        laneSortKey,
-        lotQuantityLine,
-        markerTooltipHtml,
-        parseDateToUtcMs,
-        parseUnknownNumber,
-        safeUnknownString,
-        segmentBaseColor as sharedSegmentBaseColor,
-        segmentIntersectsRange,
-        segmentOpacity,
-        signedColorField,
-        thicknessForQuantity,
-        type EventMarkerKind,
-        type GanttMarkerEvent,
-    } from './lotGanttChartHelpers';
-    import {maskableQuantity, shouldMaskAmount} from '$lib/utils/privacy/maskable';
+        buildGanttLotModels,
+        buildRenderedLanes,
+        buildSegmentModels,
+        computeAxisRange,
+        DAY_MS,
+        LANE_ROW_HEIGHT,
+        type EventMarkerDatum,
+        type GanttSegmentSchema,
+        type LaneHighlightDatum,
+        type LotModel,
+        type LotSummarySchema,
+        type LotTimelineEventSchema,
+        type RenderedLane,
+        type RenderedSegment,
+        type SegmentDatum,
+    } from './lotGanttData';
+    import {buildLotTimeAxisPolicy} from './lotChartResolution';
+    import {resolveQbqScale, scaleUnitPrice} from './lotWacPriceChartHelpers';
+    import {buildExplicitEventMarkers, buildInferredEventMarkers} from './lotGanttMarkers';
+    import {computeMarkerOverlayRects, computeOverlayRects, type MarkerOverlayRect, type OverlayRect} from './lotGanttOverlays';
+    import {buildEventMarkerSeries, buildLaneHighlightSeries, buildSegmentSeries, type LotGanttRenderView} from './lotGanttSeries';
+    import {buildMarkerTooltip, buildSegmentTooltip, markerTooltipBlocks, type LotGanttTooltipView} from './lotGanttTooltips';
     import {isPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
-    import {formatPercent} from '$lib/utils/core/formatPercent';
     import {uiLocale} from '$lib/stores/app/uiLocale';
-    import {themed} from '$lib/theme/themePair';
-    import {chartNeutrals, LOT_GANTT_COLORS} from '$lib/theme/chartTheme';
+    import {chartNeutrals} from '$lib/theme/chartTheme';
     import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
-
-    type LotSummarySchema = z.infer<typeof schemas.LotSummarySchema>;
-    type GanttSegmentSchema = z.infer<typeof schemas.GanttSegmentSchema>;
-    type LotTimelineEventSchema = z.infer<typeof schemas.LotTimelineEventSchema>;
 
     interface Props {
         lots: ReadonlyArray<LotSummarySchema>;
@@ -73,6 +53,9 @@
         events?: ReadonlyArray<LotTimelineEventSchema>;
         brokers: ReadonlyArray<BrokerLike>;
         currency: string;
+        /** Asset quote_base_quantity (e.g. 100 for bonds priced per 100 nominal): unit prices arrive per single
+         * unit and are written per this many, as the price chart's axis reads them. */
+        quoteBaseQuantity?: number;
         selectedLotIds?: number[];
         onSelectionChange?: (lotIds: number[]) => void;
         xAxisRange?: {min: string; max: string} | null;
@@ -89,130 +72,10 @@
         onToggleClosed?: () => void;
     }
 
-    interface LotModel {
-        lotId: number;
-        assetId: number;
-        direction: 'LONG' | 'SHORT';
-        openingBrokerId: number;
-        openingDate: string;
-        openingMs: number;
-        originalQuantity: number;
-        openQuantity: number;
-        states: string[];
-        lot: LotSummarySchema;
-    }
-
-    interface SegmentModel {
-        key: string;
-        lotId: number;
-        fragmentId: string;
-        direction: 'LONG' | 'SHORT';
-        custodyType: 'BROKER' | 'IN_TRANSIT';
-        brokerId: number | null;
-        sourceBrokerId: number | null;
-        destinationBrokerId: number | null;
-        quantity: number;
-        /** `null` when the price has no rate to the target currency (shown as «—»). */
-        unitPrice: number | null;
-        startDate: string;
-        endDate: string | null;
-        startMs: number;
-        endMs: number;
-        sortEndMs: number;
-        segment: GanttSegmentSchema;
-    }
-
-    interface RenderedSegment extends SegmentModel {
-        laneKey: string;
-        laneIndex: number;
-        parentLaneIndex: number | null;
-        branchDepth: number;
-        thickness: number;
-        isOpen: boolean;
-        isFirstInLane: boolean;
-    }
-
-    interface RenderedLane {
-        laneKey: string;
-        laneIndex: number;
-        parentLaneIndex: number | null;
-        branchDepth: number;
-        lotId: number;
-        lot: LotModel;
-        segments: RenderedSegment[];
-        isOpen: boolean;
-    }
-
-    interface SegmentDatum {
-        name: string;
-        value: [number, number, number, number];
-        meta: RenderedSegment;
-    }
-
-    interface LaneHighlightDatum {
-        name: string;
-        value: [number, number, number, number];
-        meta: {segment: RenderedSegment; lotId: number; pulse: boolean; selected: boolean};
-    }
-
-    interface EventMarkerDatum {
-        name: string;
-        value: [number, number];
-        /** `events`: every event of the marker's point (same lane, same day), which its tooltip lists (Q-G29-1). */
-        meta: {kind: EventMarkerKind; lotId: number; laneIndex: number; dateMs: number; date: string; quantity: number | null; label: string; events: GanttMarkerEvent[]};
-    }
-
-    /** One marker entry before the points are grouped: the glyph's kind and place, and the event behind it. */
-    interface EventMarkerEntry {
-        kind: EventMarkerKind;
-        laneIndex: number;
-        dateMs: number;
-        event: GanttMarkerEvent;
-        segment: RenderedSegment;
-        date: string;
-        quantity: number | null;
-        labelKind: string | null;
-    }
-
-    /** The invisible hit target over one marker point (Q-G29-1), like `OverlayRect` over a segment: the segment's own
-     * target covers the markers on its edges, so the canvas never sees their hover. `dataIndex` is the point's first
-     * datum in `eventMarkerData`; its tooltip lists every event of the point. */
-    interface MarkerOverlayRect {
-        key: string;
-        lotId: number;
-        dataIndex: number;
-        date: string;
-        kinds: string;
-        label: string;
-        left: number;
-        top: number;
-        size: number;
-    }
-
-    /** Invisible, focusable per-segment hit target absolutely positioned over the ECharts custom
-     * series (recomputed on every 'rendered' event, so it stays in sync with pan/zoom/resize).
-     * Gives keyboard/assistive-tech users and Playwright a real DOM element to interact with,
-     * since canvas-rendered custom series have no native accessibility hooks. Sized per rendered
-     * SEGMENT (not per lane) so hover can drive the native ECharts tooltip via dispatchAction
-     * with a precise dataIndex — see showSegmentTooltip/hideSegmentTooltip. */
-    interface OverlayRect {
-        lotId: number;
-        dataIndex: number;
-        left: number;
-        top: number;
-        width: number;
-        height: number;
-    }
-
-    const DAY_MS = 24 * 60 * 60 * 1000;
-    const LANE_ROW_HEIGHT = 30;
-    /** Side of a marker's hit target (px): the glyph is 15–18 px. */
-    const MARKER_HIT_SIZE = 18;
     const STICKY_AXIS_HEIGHT = 52;
     const CHART_MIN_WIDTH = 720;
     const PULSE_DURATION_MS = 1800;
     const TOGGLE_DEBOUNCE_MS = 260;
-    const LANE_GAP_PX = 4;
     const LANE_CHART_MIN_HEIGHT = 160;
     const GRID_LEFT_PX = 56;
     const GRID_RIGHT_PX = 18;
@@ -225,6 +88,7 @@
         events = [],
         brokers = [],
         currency,
+        quoteBaseQuantity = 1,
         selectedLotIds = [],
         onSelectionChange,
         xAxisRange = null,
@@ -299,96 +163,16 @@
         isDark = isDarkTheme();
     }
 
-    /** Local name for this chart's numeric unwrap, which treats "missing" as
-     *  zero — a chart axis has no room for "unknown". The parsing itself is the
-     *  shared `safeDecimal`; only the fallback is this file's own choice. */
-    const parseNumber = (value: unknown): number => safeDecimal(value) ?? 0;
+    /** The translator of the moment, for the modules: ECharts calls some of them outside any Svelte effect. */
+    const translate: LotTranslate = (key, options) => $t(key, options);
 
-    // `parseDisplayDate` rather than `new Date`: these are bare `YYYY-MM-DD`
-    // days, and the plain constructor reads them as midnight UTC — a whole day
-    // early for anyone west of Greenwich.
-    function formatDate(value: string, opts: Intl.DateTimeFormatOptions): string {
-        const date = parseDisplayDate(value);
-        if (!date) return value;
-        return date.toLocaleDateString(uiLocale(), opts);
-    }
-
-    function formatDateShort(value: string): string {
-        return formatDate(value, {day: '2-digit', month: '2-digit'});
-    }
-
-    function formatDateLong(value: string): string {
-        return formatDate(value, {year: 'numeric', month: 'short', day: 'numeric'});
-    }
-
-    function formatMoneyField(value: unknown): string {
-        const parsed = parseUnknownNumber(value);
-        return parsed == null ? '—' : formatCurrencyAmountPlain(parsed, currency);
-    }
-
-    function formatSignedMoneyField(value: unknown): string {
-        const parsed = parseUnknownNumber(value);
-        return parsed == null ? '—' : formatCurrencyAmountPlain(parsed, currency, {showSign: parsed !== 0});
-    }
-
-    function formatSignedPercentField(value: unknown): string {
-        const parsed = parseUnknownNumber(value);
-        if (parsed == null) return '—';
-        return formatPercent(parsed, {scale: 100});
-    }
-
-    function lotLabel(openingDate: string): string {
-        const translated = $t('brokers.lots.lotLabel', {values: {date: formatDateShort(openingDate)}});
-        return !translated || translated === 'brokers.lots.lotLabel' ? `Lot ${formatDateShort(openingDate)}` : translated;
-    }
+    const lotLabel = (lot: {opening_date: string; direction: 'LONG' | 'SHORT'} | undefined): string => (lot ? lotNameLabel(lot.opening_date, lot.direction, translate) : '');
 
     const brokerName = (brokerId: number | null): string => resolveBrokerName(brokerId, brokers);
 
     function brokerLike(brokerId: number | null): BrokerLike | null {
         if (brokerId == null) return null;
         return brokers.find((broker) => broker.id === brokerId) ?? {id: brokerId, name: brokerName(brokerId)};
-    }
-
-    /** Wrapper: passes the reactive `brokers` list to the shared segment colour. */
-    const segmentBaseColor = (segment: SegmentModel, themeDark: boolean): string => sharedSegmentBaseColor(segment, themeDark, brokers);
-
-    function buildTransitLabel(segment: SegmentModel): string {
-        const translated = $t('brokers.lots.inTransit');
-        const from = brokerName(segment.sourceBrokerId);
-        const to = brokerName(segment.destinationBrokerId);
-        const prefix = !translated || translated === 'brokers.lots.inTransit' ? 'In transit' : translated;
-        return `${prefix} · ${from} → ${to}`;
-    }
-
-    function lotWordText(): string {
-        const translated = $t('brokers.lots.lotWord');
-        return !translated || translated === 'brokers.lots.lotWord' ? 'Lot' : translated;
-    }
-
-    /** Rough Latin-glyph width estimate (no canvas measureText available inside renderItem) —
-     * good enough to pick which label variant fits before ECharts' own char-level `overflow:
-     * 'truncate'` kicks in as a final safety net. */
-    /** Segment label with graceful degradation. Priority (kept longest first, per plan §3.4):
-     * 1) date, 2) broker, 3) quantity, 4) the word "Lot" — so variants are built by dropping
-     * from the END of that list first. */
-    function buildSegmentLabel(meta: RenderedSegment, availableWidthPx: number): string {
-        const dateText = formatDateLong(meta.startDate);
-
-        if (meta.custodyType === 'IN_TRANSIT') {
-            const transit = buildTransitLabel(meta);
-            const withDate = `${dateText} · ${transit}`;
-            if (estimateTextWidthPx(withDate) <= availableWidthPx) return withDate;
-            if (estimateTextWidthPx(transit) <= availableWidthPx) return transit;
-            return dateText;
-        }
-
-        const brokerText = brokerName(meta.brokerId);
-        const qtyText = maskableQuantity(formatQuantity(meta.quantity));
-        const variants = [`${lotWordText()} ${dateText} · ${brokerText} · ${qtyText}`, `${dateText} · ${brokerText} · ${qtyText}`, `${dateText} · ${brokerText}`, dateText];
-        for (const variant of variants) {
-            if (estimateTextWidthPx(variant) <= availableWidthPx) return variant;
-        }
-        return variants.at(-1) ?? dateText;
     }
 
     function triggerPulse(lotId: number) {
@@ -439,150 +223,17 @@
 
     const selectedLotIdSet = $derived.by(() => new Set(selectedLotIds));
 
-    const lotModels = $derived.by((): LotModel[] =>
-        lots
-            .map((lot) => {
-                const openingDate = safeString(lot.opening_date) ?? '';
-                return {
-                    lotId: lot.lot_id,
-                    assetId: lot.asset_id,
-                    direction: lot.direction,
-                    openingBrokerId: lot.opening_broker_id,
-                    openingDate,
-                    openingMs: parseDateToUtcMs(openingDate) ?? 0,
-                    originalQuantity: Math.max(0, parseNumber(lot.original_quantity)),
-                    openQuantity: Math.max(0, parseNumber(lot.open_quantity)),
-                    states: lot.states ?? [],
-                    lot,
-                };
-            })
-            .sort((a, b) => a.openingMs - b.openingMs || a.lotId - b.lotId),
-    );
+    const lotModels = $derived.by((): LotModel[] => buildGanttLotModels(lots));
 
     const openLotIdSet = $derived.by(() => new Set(lotModels.filter((lot) => lot.openQuantity > 0 || lot.states.includes('OPEN')).map((lot) => lot.lotId)));
 
-    const segmentModelsByLot = $derived.by(() => {
-        const todayMs = Date.now();
-        const grouped = new Map<number, SegmentModel[]>();
+    const segmentModelsByLot = $derived.by(() => buildSegmentModels(segments));
 
-        for (const segment of segments) {
-            const startDate = safeString(segment.start_date) ?? '';
-            const endDate = safeString(segment.end_date);
-            const startMs = parseDateToUtcMs(startDate);
-            const endMs = endDate != null ? parseDateToUtcMs(endDate) : todayMs;
-            if (startMs == null || endMs == null) continue;
+    const axisRangeMs = $derived.by(() => computeAxisRange(segmentModelsByLot, xAxisRange));
 
-            const lotSegments = grouped.get(segment.lot_id) ?? [];
-            lotSegments.push({
-                key: `${segment.fragment_id}:${startDate}:${endDate ?? 'open'}`,
-                lotId: segment.lot_id,
-                fragmentId: segment.fragment_id,
-                direction: segment.direction,
-                custodyType: segment.custody_type,
-                brokerId: safeNumber(segment.broker_id),
-                sourceBrokerId: safeNumber(segment.source_broker_id),
-                destinationBrokerId: safeNumber(segment.destination_broker_id),
-                quantity: Math.max(0, parseNumber(segment.quantity)),
-                unitPrice: parseUnknownNumber(segment.unit_price),
-                startDate,
-                endDate,
-                startMs,
-                endMs,
-                sortEndMs: endDate != null ? endMs : Number.MAX_SAFE_INTEGER,
-                segment,
-            });
-            grouped.set(segment.lot_id, lotSegments);
-        }
-
-        for (const lotSegments of grouped.values()) {
-            lotSegments.sort((a, b) => a.startMs - b.startMs || a.sortEndMs - b.sortEndMs || a.fragmentId.localeCompare(b.fragmentId));
-        }
-
-        return grouped;
-    });
-
-    const axisRangeMs = $derived.by(() => {
-        const fallbackMin =
-            segmentModelsByLot.size > 0
-                ? Math.min(
-                      ...Array.from(segmentModelsByLot.values())
-                          .flat()
-                          .map((segment) => segment.startMs),
-                  )
-                : null;
-        const fallbackMax =
-            segmentModelsByLot.size > 0
-                ? Math.max(
-                      ...Array.from(segmentModelsByLot.values())
-                          .flat()
-                          .map((segment) => segment.endMs),
-                  )
-                : null;
-        const minMs = xAxisRange?.min ? parseDateToUtcMs(xAxisRange.min) : fallbackMin;
-        const maxMs = xAxisRange?.max ? parseDateToUtcMs(xAxisRange.max) : fallbackMax;
-
-        if (minMs == null || maxMs == null) return null;
-        if (maxMs > minMs) return {minMs, maxMs};
-        return {minMs, maxMs: minMs + DAY_MS};
-    });
-
-    const renderedLanes = $derived.by((): RenderedLane[] => {
-        // The incoming `lots` are already filtered by the shared Aperti|Chiusi toggle (LotsAnalysisPanel),
-        // so render every lot model as-is; only range-intersection filtering happens below.
-        const sourceLots = lotModels;
-        const minMs = axisRangeMs?.minMs ?? null;
-        const maxMs = axisRangeMs?.maxMs ?? null;
-        const candidateLots = sourceLots.filter((lot) => (segmentModelsByLot.get(lot.lotId) ?? []).some((segment) => segmentIntersectsRange(segment, minMs, maxMs)));
-        const qMax = Math.max(1, ...candidateLots.map((lot) => lot.originalQuantity), ...candidateLots.flatMap((lot) => (segmentModelsByLot.get(lot.lotId) ?? []).map((segment) => segment.quantity)));
-
-        const lanes: RenderedLane[] = [];
-        for (const lot of candidateLots) {
-            const lotSegments = (segmentModelsByLot.get(lot.lotId) ?? []).filter((segment) => segmentIntersectsRange(segment, minMs, maxMs));
-            const grouped = new Map<string, SegmentModel[]>();
-            for (const segment of lotSegments) {
-                const laneKey = laneKeyForSegment(segment);
-                const laneSegments = grouped.get(laneKey) ?? [];
-                laneSegments.push(segment);
-                grouped.set(laneKey, laneSegments);
-            }
-
-            const sortedGroups = [...grouped.entries()]
-                .map(([laneKey, laneSegments]) => [laneKey, laneSegments.sort((a, b) => a.startMs - b.startMs || a.sortEndMs - b.sortEndMs || a.fragmentId.localeCompare(b.fragmentId))] as const)
-                .sort((a, b) => {
-                    const left = laneSortKey(a[1], a[0]);
-                    const right = laneSortKey(b[1], b[0]);
-                    return left[0] - right[0] || left[1] - right[1] || left[2].localeCompare(right[2]);
-                });
-
-            const originLaneIndex = sortedGroups.some(([laneKey]) => branchDepthForLaneKey(laneKey) === 0) ? lanes.length : null;
-            for (const [laneKey, laneSegments] of sortedGroups) {
-                const branchDepth = branchDepthForLaneKey(laneKey);
-                const laneIndex = lanes.length;
-                const segmentParentLaneIndex = branchDepth > 0 ? originLaneIndex : null;
-                lanes.push({
-                    laneKey,
-                    laneIndex,
-                    parentLaneIndex: segmentParentLaneIndex,
-                    branchDepth,
-                    lotId: lot.lotId,
-                    lot,
-                    isOpen: openLotIdSet.has(lot.lotId),
-                    segments: laneSegments.map((segment, segmentIndex) => ({
-                        ...segment,
-                        laneKey,
-                        laneIndex,
-                        parentLaneIndex: segmentParentLaneIndex,
-                        branchDepth,
-                        thickness: thicknessForQuantity(segment.quantity, qMax, branchDepth > 0),
-                        isOpen: segment.endDate == null,
-                        isFirstInLane: segmentIndex === 0,
-                    })),
-                });
-            }
-        }
-
-        return lanes;
-    });
+    // The incoming `lots` are already filtered by the shared Aperti|Chiusi toggle (LotsAnalysisPanel),
+    // so every lot model is drawn as is; only range-intersection filtering happens in the builder.
+    const renderedLanes = $derived.by((): RenderedLane[] => buildRenderedLanes(lotModels, segmentModelsByLot, axisRangeMs, openLotIdSet));
 
     const chartHasData = $derived(renderedLanes.length > 0);
     const chartHeightPx = $derived(Math.max(LANE_CHART_MIN_HEIGHT, renderedLanes.length * LANE_ROW_HEIGHT + 16));
@@ -630,236 +281,35 @@
             ),
     );
 
-    function eventMarkerLabel(kind: EventMarkerKind, labelKind: string | null = null): string {
-        const fallback =
-            labelKind === 'TRANSFER_IN'
-                ? 'Transfer In'
-                : labelKind === 'TRANSFER_OUT'
-                  ? 'Transfer Out'
-                  : kind === 'REWARD'
-                    ? 'Reward'
-                    : kind === 'ADJUSTMENT_IN'
-                      ? 'Adjustment In'
-                      : kind === 'ADJUSTMENT_OUT'
-                        ? 'Adjustment Out'
-                        : kind === 'TRANSFER'
-                          ? 'Transfer'
-                          : kind === 'SELL'
-                            ? 'Sale'
-                            : kind === 'SPLIT'
-                              ? 'Split'
-                              : 'Buy';
-        return translateOr($t, eventMarkerLabelKey(kind, labelKind), fallback);
+    const eventMarkerData = $derived.by((): EventMarkerDatum[] => (events.length > 0 ? buildExplicitEventMarkers(renderedLanes, events, translate) : buildInferredEventMarkers(renderedLanes, translate)));
+
+    function tooltipView(): LotGanttTooltipView {
+        const qbqScale = resolveQbqScale(quoteBaseQuantity);
+        return {t: translate, currency, scaleUnitPrice: (value) => scaleUnitPrice(value, qbqScale), brokerName, renderedLanes, segmentModelsByLot};
     }
 
-    function pushEventMarker(target: EventMarkerEntry[], kind: EventMarkerKind, segment: RenderedSegment, dateMs: number, date: string, quantity: number | null, event: GanttMarkerEvent) {
-        target.push({kind, laneIndex: segment.laneIndex, dateMs, event, segment, date, quantity, labelKind: event.labelKind});
-    }
-
-    /** An event the response does not tie to a broker reads the broker its segment sits at. */
-    function withSegmentBroker(event: GanttMarkerEvent, segment: RenderedSegment): GanttMarkerEvent {
-        if (event.brokerId != null || event.sourceBrokerId != null || event.destinationBrokerId != null) return event;
-        return {...event, brokerId: segment.brokerId};
-    }
-
-    /** The event behind a marker inferred from the segments (no lot events in the response): the segment's broker, or its
-     * two ends while in transit. */
-    function inferredMarkerEvent(kind: EventMarkerKind, segment: RenderedSegment, date: string, quantity: number | null, labelKind: string | null = null): GanttMarkerEvent {
-        return {kind, labelKind, date, quantity, brokerId: segment.brokerId, sourceBrokerId: segment.sourceBrokerId, destinationBrokerId: segment.destinationBrokerId};
-    }
-
-    /** The markers to draw (one per kind, lane and day, the glyphs as before), each with every event of its point. */
-    function toMarkerData(entries: EventMarkerEntry[]): EventMarkerDatum[] {
-        return groupMarkerEvents(entries)
-            .map(({first, events}) => {
-                const key = `${first.kind}:${first.segment.lotId}:${first.laneIndex}:${first.dateMs}`;
-                return {
-                    name: key,
-                    value: [first.dateMs, first.laneIndex] as [number, number],
-                    meta: {
-                        kind: first.kind,
-                        lotId: first.segment.lotId,
-                        laneIndex: first.laneIndex,
-                        dateMs: first.dateMs,
-                        date: first.date,
-                        quantity: first.quantity,
-                        label: eventMarkerLabel(first.kind, first.labelKind),
-                        events,
-                    },
-                };
-            })
-            .sort((a, b) => a.value[0] - b.value[0] || a.value[1] - b.value[1] || a.name.localeCompare(b.name));
-    }
-
-    function buildExplicitEventMarkers(): EventMarkerDatum[] {
-        const byLaneKey = new Map(renderedLanes.map((lane) => [lane.laneKey, lane]));
-        const firstByLot = new Map<number, RenderedLane>();
-        for (const lane of renderedLanes) {
-            if (!firstByLot.has(lane.lotId)) firstByLot.set(lane.lotId, lane);
-        }
-
-        const out: EventMarkerEntry[] = [];
-        for (const event of events) {
-            const date = safeString(event.date) ?? '';
-            const dateMs = date ? parseDateToUtcMs(date) : null;
-            if (dateMs == null) continue;
-            const fragmentId = safeString(event.fragment_id);
-            const lane = (fragmentId != null ? byLaneKey.get(laneKeyForFragmentId(event.lot_id, fragmentId)) : null) ?? firstByLot.get(event.lot_id);
-            const segment = lane?.segments.find((entry) => entry.startMs <= dateMs && entry.endMs >= dateMs) ?? lane?.segments[0];
-            if (!segment) continue;
-            // A transfer leg read at the scope's edge is a transfer marker, labelled by its direction (J-48); an internal
-            // leg by its own side, the arrival included (Q-G29-1).
-            const markerEvent = withSegmentBroker(ganttMarkerEvent(event), segment);
-            pushEventMarker(out, markerEvent.kind, segment, dateMs, date, markerEvent.quantity, markerEvent);
-        }
-        return toMarkerData(out);
-    }
-
-    function buildInferredEventMarkers(): EventMarkerDatum[] {
-        const out: EventMarkerEntry[] = [];
-        const transferStartsByLot = new Map<number, Set<number>>();
-        for (const lane of renderedLanes) {
-            if (lane.branchDepth === 0) continue;
-            const first = lane.segments[0];
-            if (!first) continue;
-            const starts = transferStartsByLot.get(lane.lotId) ?? new Set<number>();
-            starts.add(first.startMs);
-            transferStartsByLot.set(lane.lotId, starts);
-        }
-
-        for (const lane of renderedLanes) {
-            const transferStarts = transferStartsByLot.get(lane.lotId);
-            const sorted = [...lane.segments].sort((a, b) => a.startMs - b.startMs || a.sortEndMs - b.sortEndMs);
-            const first = sorted[0];
-            if (!first) continue;
-            const firstKind: EventMarkerKind = lane.branchDepth > 0 || isTransferFragment(first) ? 'TRANSFER' : 'BUY';
-            pushEventMarker(out, firstKind, first, first.startMs, first.startDate, first.quantity, inferredMarkerEvent(firstKind, first, first.startDate, first.quantity));
-
-            for (let index = 1; index < sorted.length; index += 1) {
-                const prev = sorted[index - 1];
-                const next = sorted[index];
-                if (prev.endMs !== next.startMs) continue;
-                const kind = inferredTransitionKind(prev, next, transferStarts);
-                const quantity = Math.abs(prev.quantity - next.quantity) || next.quantity;
-                pushEventMarker(out, kind, next, next.startMs, next.startDate, quantity, inferredMarkerEvent(kind, next, next.startDate, quantity));
-            }
-
-            for (const segment of sorted) {
-                if (segment.custodyType === 'IN_TRANSIT' && segment.endDate != null) {
-                    pushEventMarker(out, 'TRANSFER', segment, segment.endMs, segment.endDate, segment.quantity, inferredMarkerEvent('TRANSFER', segment, segment.endDate, segment.quantity, 'TRANSFER_ARRIVE'));
-                }
-            }
-
-            const last = sorted.at(-1);
-            if (last?.endDate != null && !transferStarts?.has(last.endMs)) {
-                pushEventMarker(out, 'SELL', last, last.endMs, last.endDate, last.quantity, inferredMarkerEvent('SELL', last, last.endDate, last.quantity));
-            }
-        }
-        return toMarkerData(out);
-    }
-
-    const eventMarkerData = $derived.by((): EventMarkerDatum[] => (events.length > 0 ? buildExplicitEventMarkers() : buildInferredEventMarkers()));
-
-    function compactStateLabel(lot: LotModel | undefined, openQuantity: number, originalQuantity: number): string {
-        if (openQuantity <= 0) return translateOr($t, 'brokers.lots.modal.state.closed', 'Closed');
-        if (lot?.states.includes('PARTIALLY_CLOSED') || openQuantity < originalQuantity) return translateOr($t, 'brokers.lots.modal.state.partially_closed', 'Partially closed');
-        return translateOr($t, 'brokers.lots.modal.state.open', 'Open');
-    }
-
-    function latestLotEndDate(lotId: number): string | null {
-        const latest = (segmentModelsByLot.get(lotId) ?? []).filter((segment) => segment.endDate != null).sort((a, b) => b.endMs - a.endMs)[0];
-        return latest?.endDate ?? null;
-    }
-
-    function segmentBrokerLabel(meta: RenderedSegment, lot: LotModel | undefined): string {
-        if (meta.custodyType === 'IN_TRANSIT') return `${brokerName(meta.sourceBrokerId)} → ${brokerName(meta.destinationBrokerId)}`;
-        return brokerName(meta.brokerId ?? lot?.openingBrokerId ?? null);
-    }
-
-    function buildTooltip(meta: RenderedSegment, themeDark: boolean): string {
-        const theme = buildTooltipTheme(themeDark);
-        const lot = renderedLanes.find((lane) => lane.lotId === meta.lotId)?.lot;
-        const lotDto = lot?.lot;
-        const openingDate = lot?.openingDate || meta.startDate;
-        const openQuantity = lot?.openQuantity ?? Math.max(0, meta.isOpen ? meta.quantity : 0);
-        const originalQuantity = lot?.originalQuantity ?? Math.max(openQuantity, meta.quantity);
-        const isClosedLot = openQuantity <= 0;
-        const stateLabel = compactStateLabel(lot, openQuantity, originalQuantity);
-        const brokerLabel = segmentBrokerLabel(meta, lot);
-        const valueSource = safeUnknownString(lotDto?.value_source);
-        const isEstimatedAtCost = valueSource === 'ESTIMATED_AT_COST';
-        const currentValue = firstPresentUnknown(lotDto?.open_value, lotDto?.total_value);
-        const valueField = isClosedLot ? lotDto?.original_cost : currentValue;
-        const valueLabel = isClosedLot ? translateOr($t, 'brokers.lots.tooltip.initialValue', 'Initial value') : translateOr($t, 'brokers.lots.currentValue', 'Current value');
-        const assetIncome = parseUnknownNumber(lotDto?.asset_income);
-        const quantityLine = lotQuantityLine($t, {
-            closed: isClosedLot,
-            open: openQuantity,
-            openText: maskableQuantity(formatQuantity(openQuantity)),
-            originalText: maskableQuantity(formatQuantity(originalQuantity)),
-            masked: shouldMaskAmount(),
-        });
-        const closeDate = isClosedLot ? (latestLotEndDate(meta.lotId) ?? meta.endDate) : null;
-        const footer = isClosedLot ? `${formatDateLong(openingDate)} → ${closeDate ? formatDateLong(closeDate) : '…'}` : `${translateOr($t, 'brokers.lots.tooltip.since', 'Since')} ${formatDateLong(openingDate)}`;
-        let html = buildTooltipHeader(escapeHtml(lotLabel(openingDate)), theme.textColor);
-        html += `<div style="margin-top:6px;font-weight:700;color:${theme.textColor}">${escapeHtml(brokerLabel)} · ${escapeHtml(meta.direction)} · ${escapeHtml(stateLabel)}</div>`;
-        html += `<div style="margin-top:2px;color:${theme.mutedColor}">${escapeHtml(quantityLine)}</div>`;
-        html += buildTooltipDivider(theme.border);
-        html += buildTooltipRow(escapeHtml(translateOr($t, 'brokers.lots.openingPriceReference', 'Opening price')), escapeHtml(formatMoneyField(firstPresentUnknown(lotDto?.opening_unit_price, meta.unitPrice))));
-        if (isEstimatedAtCost && !isClosedLot) {
-            const estimatedColor = themed(LOT_GANTT_COLORS.estimatedValue, themeDark);
-            const estLabel = `<span style="color:${estimatedColor};font-weight:600">⚠ ${escapeHtml(translateOr($t, 'brokers.lots.estimatedCurrentValue', 'Estimated current value'))}</span>`;
-            const estValue = `<span style="color:${estimatedColor}">${escapeHtml(formatMoneyField(valueField))}</span>`;
-            html += buildTooltipRow(estLabel, estValue);
-        } else {
-            html += buildTooltipRow(escapeHtml(valueLabel), escapeHtml(formatMoneyField(valueField)));
-        }
-        // An amount the API could not value (null) is shown as «—», never hidden as if it were zero.
-        if (lotDto != null && isUnknownOrNonZero(assetIncome)) {
-            html += buildTooltipRow(escapeHtml(translateOr($t, 'brokers.lots.assetIncome', 'Income')), signedColorField(assetIncome, formatSignedMoneyField, themeDark));
-        }
-        html += buildTooltipRow(escapeHtml(translateOr($t, 'brokers.lots.totalPnl', 'Total P&L')), signedColorField(lotDto?.total_pnl, formatSignedMoneyField, themeDark));
-        html += buildTooltipRow(escapeHtml(translateOr($t, 'brokers.lots.totalReturn', 'Total return')), signedColorField(lotDto?.total_return, formatSignedPercentField, themeDark));
-        const allocatedFees = parseUnknownNumber(lotDto?.allocated_fees);
-        const allocatedTaxes = parseUnknownNumber(lotDto?.allocated_taxes);
-        const showFees = lotDto != null && isUnknownOrNonZero(allocatedFees);
-        const showTaxes = lotDto != null && isUnknownOrNonZero(allocatedTaxes);
-        if (showFees || showTaxes) {
-            const costColor = themed(LOT_GANTT_COLORS.cost, themeDark);
-            const costField = (amount: number | null): string => (amount == null ? escapeHtml('\u2014') : `<span style="color:${costColor}">\u2212${escapeHtml(formatMoneyField(amount))}</span>`);
-            if (showFees) {
-                html += buildTooltipRow(escapeHtml(translateOr($t, 'brokers.lots.allocatedFees', 'Fees')), costField(allocatedFees));
-            }
-            if (showTaxes) {
-                html += buildTooltipRow(escapeHtml(translateOr($t, 'brokers.lots.allocatedTaxes', 'Taxes')), costField(allocatedTaxes));
-            }
-            const netUnavailable = safeUnknownString(lotDto?.net_metrics_status) === 'UNAVAILABLE';
-            const netValue = netUnavailable ? escapeHtml('\u2014') : signedColorField(lotDto?.net_total_pnl, formatSignedMoneyField, themeDark);
-            html += buildTooltipRow(escapeHtml(translateOr($t, 'brokers.lots.netTotalPnl', 'Net P&L')), netValue);
-        }
-        html += buildTooltipDivider(theme.border);
-        html += `<div style="margin-top:4px;color:${theme.mutedColor}">${escapeHtml(footer)}</div>`;
-
-        return `<div style="min-width:250px;font-size:11px;color:${theme.textColor}">${html}</div>`;
-    }
-
-    /** The English words of a marker tooltip, when a catalogue misses one. */
-    const MARKER_TEXT_FALLBACKS: Record<string, string> = {'common.date': 'Date', 'common.quantity': 'Quantity', 'common.broker': 'Broker', 'common.from': 'From', 'common.to': 'To'};
-
-    /** The blocks of a marker point's tooltip (Q-G29-1): one per event, its quantity masked in privacy mode. */
-    function markerTooltipBlocks(meta: EventMarkerDatum['meta']) {
-        return ganttMarkerTooltipBlocks(meta.events, {
-            t: (key) => translateOr($t, key, MARKER_TEXT_FALLBACKS[key] ?? key.split('.').at(-1) ?? key),
-            brokerName,
-            formatDate: formatDateLong,
-            formatQuantity: (value) => formatQuantity(value),
-            maskQuantity: maskableQuantity,
-        });
-    }
-
-    function buildMarkerTooltip(meta: EventMarkerDatum['meta'], themeDark: boolean): string {
-        return markerTooltipHtml(markerTooltipBlocks(meta), buildTooltipTheme(themeDark));
-    }
+    /** What the series' `renderItem` reads: getters, so a redraw after a selection or a zoom sees what is on screen. */
+    const renderView: LotGanttRenderView = {
+        t: translate,
+        brokerName,
+        get brokers() {
+            return brokers;
+        },
+        get highlights() {
+            return laneHighlightData;
+        },
+        get segments() {
+            return segmentSeriesData;
+        },
+        get markers() {
+            return eventMarkerData;
+        },
+        isSelected: (lotId) => selectedLotIdSet.has(lotId),
+        isPulsing: (lotId) => pulseState?.lotId === lotId,
+        get neutrals() {
+            return neutrals;
+        },
+    };
 
     function buildOption(themeDark: boolean): echarts.EChartsOption {
         const theme = buildTooltipTheme(themeDark);
@@ -867,250 +317,6 @@
         const laneCount = Math.max(renderedLanes.length, 1);
         const minMs = axisRangeMs?.minMs ?? Date.now() - DAY_MS;
         const maxMs = axisRangeMs?.maxMs ?? Date.now();
-
-        const laneHighlightSeries: any = {
-            name: '__lane-highlight',
-            type: 'custom',
-            silent: true,
-            clip: false,
-            tooltip: {show: false},
-            z: 1,
-            data: laneHighlightData,
-            encode: {y: 0},
-            renderItem: (params: any, api: any) => {
-                const meta = laneHighlightData[params.dataIndex]?.meta as LaneHighlightDatum['meta'] | undefined;
-                if (!meta) return null;
-                const segment = meta.segment;
-                const startCoord = api.coord([segment.startMs, segment.laneIndex]);
-                const endCoord = api.coord([segment.endMs, segment.laneIndex]);
-                const bandSize = (api.size?.([0, 1]) as number[] | undefined)?.[1] ?? LANE_ROW_HEIGHT;
-                const barHeight = Math.min(segment.thickness + 6, Math.max(8, bandSize - 2));
-                const coordSys = params.coordSys as {x: number; y: number; width: number; height: number};
-                const rectShape = echarts.graphic.clipRectByRect(
-                    {
-                        x: Math.min(startCoord[0], endCoord[0]) - 2,
-                        y: startCoord[1] - barHeight / 2,
-                        width: Math.max(5, Math.abs(endCoord[0] - startCoord[0]) + 4),
-                        height: barHeight,
-                    },
-                    {
-                        x: coordSys.x,
-                        y: coordSys.y,
-                        width: coordSys.width,
-                        height: coordSys.height,
-                    },
-                );
-                if (!rectShape) return null;
-                return {
-                    type: 'rect',
-                    silent: true,
-                    shape: {...rectShape, r: 8},
-                    style: {
-                        fill: meta.pulse ? themed(LOT_GANTT_COLORS.pulseBand.fill, themeDark) : themed(LOT_GANTT_COLORS.highlightBand.fill, themeDark),
-                        stroke: meta.pulse ? themed(LOT_GANTT_COLORS.pulseBand.stroke, themeDark) : themed(LOT_GANTT_COLORS.highlightBand.stroke, themeDark),
-                        lineWidth: meta.pulse ? 2 : 1,
-                        shadowBlur: meta.pulse ? 18 : 0,
-                        shadowColor: meta.pulse ? LOT_GANTT_COLORS.pulseBand.glow : 'transparent',
-                    },
-                };
-            },
-        };
-
-        const segmentSeries: any = {
-            name: '__segments',
-            type: 'custom',
-            clip: false,
-            z: 3,
-            data: segmentSeriesData,
-            renderItem: (params: any, api: any) => {
-                const meta = segmentSeriesData[params.dataIndex]?.meta as RenderedSegment | undefined;
-                if (!meta) return null;
-
-                const startCoord = api.coord([meta.startMs, meta.laneIndex]);
-                const endCoord = api.coord([meta.endMs, meta.laneIndex]);
-                const coordSys = params.coordSys as {x: number; y: number; width: number; height: number};
-                const laneBand = (api.size?.([0, 1]) as number[] | undefined)?.[1] ?? LANE_ROW_HEIGHT;
-                const barHeight = Math.min(meta.thickness, Math.max(8, laneBand - LANE_GAP_PX));
-                const rawX = Math.min(startCoord[0], endCoord[0]);
-                const rawWidth = Math.max(3, Math.abs(endCoord[0] - startCoord[0]));
-
-                // Keep partially out-of-range lots visible: ECharts still computes off-screen
-                // coords (startCoord/endCoord are never clamped), then this clip trims the bar
-                // to the plot rect instead of dropping it. Comparing the *unclamped* coords
-                // against coordSys below is what lets us tell a truly clipped edge apart from
-                // one that merely coincides with the plot boundary.
-                const rectShape = echarts.graphic.clipRectByRect(
-                    {
-                        x: rawX,
-                        y: startCoord[1] - barHeight / 2,
-                        width: rawWidth,
-                        height: barHeight,
-                    },
-                    {
-                        x: coordSys.x,
-                        y: coordSys.y,
-                        width: coordSys.width,
-                        height: coordSys.height,
-                    },
-                );
-                if (!rectShape) return null;
-
-                const isClippedLeft = rawX < coordSys.x - 0.5;
-                const isClippedRight = rawX + rawWidth > coordSys.x + coordSys.width + 0.5;
-
-                const baseColor = segmentBaseColor(meta, themeDark);
-                const selected = selectedLotIdSet.has(meta.lotId);
-                const pulsing = pulseState?.lotId === meta.lotId;
-                const borderColor = pulsing ? themed(LOT_GANTT_COLORS.pulseBand.stroke, themeDark) : selected ? neutrals.lots.gantt.selectedSegmentBorder : withAlpha(baseColor, themeDark ? 0.92 : 0.85);
-                const label = buildSegmentLabel(meta, Math.max(0, rectShape.width - 24));
-                const labelFits = rectShape.width >= 28;
-                const edgeMarkerX = Math.max(coordSys.x + 4, Math.min(rectShape.x + 8, coordSys.x + coordSys.width - 6));
-                const children: any[] = [
-                    {
-                        type: 'rect',
-                        shape: rectShape,
-                        silent: false,
-                        // ECharts custom-series limitation (confirmed against echarts 6 source,
-                        // node_modules/echarts/lib/chart/custom/CustomSeries.js
-                        // CustomSeriesModel.prototype.getDataParams): a renderItem group's CHILD
-                        // shapes don't reliably resolve `params.dataIndex` for chart.on('click'),
-                        // but ECharts explicitly reads `info` off the exact clicked element via
-                        // customInnerStore(el).info and exposes it as `params.info` — this is the
-                        // documented mechanism for per-child event metadata.
-                        info: {lotId: meta.lotId},
-                        cursor: 'pointer',
-                        style: {
-                            fill: meta.custodyType === 'IN_TRANSIT' ? withAlpha(baseColor, 0.35) : withAlpha(baseColor, segmentOpacity(meta)),
-                            stroke: borderColor,
-                            lineWidth: pulsing ? 3 : selected ? 2 : 1,
-                            lineDash: meta.custodyType === 'IN_TRANSIT' ? [7, 4] : undefined,
-                            shadowBlur: pulsing ? 22 : selected ? 10 : 0,
-                            shadowColor: pulsing ? withAlpha(borderColor, 0.45) : withAlpha(baseColor, 0.18),
-                        },
-                    },
-                ];
-
-                if (meta.isFirstInLane && meta.parentLaneIndex != null && !isClippedLeft) {
-                    const parentCoord = api.coord([meta.startMs, meta.parentLaneIndex]);
-                    const elbowX = Math.max(coordSys.x + 4, startCoord[0] - 12 - meta.branchDepth * 8);
-                    children.unshift({
-                        type: 'polyline',
-                        silent: true,
-                        shape: {
-                            points: [
-                                [elbowX, parentCoord[1]],
-                                [elbowX, startCoord[1]],
-                                [Math.max(coordSys.x + 4, startCoord[0] - 2), startCoord[1]],
-                            ],
-                        },
-                        style: {
-                            stroke: neutrals.lots.gantt.lineageConnector,
-                            lineWidth: 1.5,
-                            fill: 'none',
-                        },
-                    });
-                }
-
-                if (isClippedLeft) {
-                    // Segment starts before the visible range — a left-pointing chevron ("‹" arrow,
-                    // stroked not filled) replaces the usual opening dot to signal "this lot's story
-                    // continues off-screen" without reading as a heavy black triangle when selected.
-                    children.push({
-                        type: 'polyline',
-                        silent: true,
-                        shape: {
-                            points: [
-                                [edgeMarkerX + 6, startCoord[1] - Math.min(7, barHeight / 2)],
-                                [edgeMarkerX - 4, startCoord[1]],
-                                [edgeMarkerX + 6, startCoord[1] + Math.min(7, barHeight / 2)],
-                            ],
-                        },
-                        style: {stroke: borderColor, lineWidth: 2, fill: 'none', opacity: 0.9},
-                    });
-                }
-
-                if ((meta.isOpen || isClippedRight) && rectShape.width >= 24) {
-                    children.push({
-                        type: 'polyline',
-                        silent: true,
-                        shape: {
-                            points: [
-                                [rectShape.x + rectShape.width - 10, startCoord[1] - Math.min(7, barHeight / 2)],
-                                [rectShape.x + rectShape.width, startCoord[1]],
-                                [rectShape.x + rectShape.width - 10, startCoord[1] + Math.min(7, barHeight / 2)],
-                            ],
-                        },
-                        style: {stroke: borderColor, lineWidth: 2, fill: 'none', opacity: 0.9},
-                    });
-                }
-
-                if (labelFits) {
-                    children.push({
-                        type: 'text',
-                        silent: true,
-                        x: rectShape.x + 14,
-                        y: startCoord[1],
-                        style: {
-                            text: label,
-                            fill: neutrals.lots.gantt.segmentLabel,
-                            fontSize: 11,
-                            fontWeight: pulsing ? 700 : 600,
-                            textAlign: 'left',
-                            textVerticalAlign: 'middle',
-                            overflow: 'truncate',
-                            width: Math.max(0, rectShape.width - 24),
-                        },
-                    });
-                }
-
-                return {type: 'group', children};
-            },
-        };
-
-        const eventMarkerSeries: any = {
-            name: '__event-markers',
-            type: 'custom',
-            clip: false,
-            z: 6,
-            // Q-G29-1: every marker has a tooltip; the chart's formatter tells the two series apart.
-            tooltip: {show: true},
-            data: eventMarkerData,
-            renderItem: (params: any, api: any) => {
-                const meta = eventMarkerData[params.dataIndex]?.meta as EventMarkerDatum['meta'] | undefined;
-                if (!meta) return null;
-                const coord = api.coord([meta.dateMs, meta.laneIndex]);
-                const coordSys = params.coordSys as {x: number; width: number};
-                if (coord[0] < coordSys.x - 10 || coord[0] > coordSys.x + coordSys.width + 10) return null;
-                const color =
-                    meta.kind === 'SELL' || meta.kind === 'ADJUSTMENT_OUT'
-                        ? themed(LOT_GANTT_COLORS.events.sell, themeDark)
-                        : meta.kind === 'TRANSFER'
-                          ? themed(LOT_GANTT_COLORS.events.transfer, themeDark)
-                          : meta.kind === 'SPLIT'
-                            ? themed(LOT_GANTT_COLORS.events.split, themeDark)
-                            : meta.kind === 'REWARD'
-                              ? themed(LOT_GANTT_COLORS.events.reward, themeDark)
-                              : themed(LOT_GANTT_COLORS.events.buy, themeDark);
-                return {
-                    type: 'text',
-                    info: {lotId: meta.lotId},
-                    cursor: 'pointer',
-                    x: coord[0],
-                    y: coord[1],
-                    silent: false,
-                    style: {
-                        text: eventMarkerSymbol(meta.kind),
-                        fill: color,
-                        stroke: neutrals.lots.markerRing,
-                        lineWidth: 3,
-                        fontSize: meta.kind === 'SPLIT' ? 18 : 15,
-                        fontWeight: 800,
-                        textAlign: 'center',
-                        textVerticalAlign: 'middle',
-                    },
-                };
-            },
-        };
 
         return {
             ...CHART_ANIMATION_CONFIG,
@@ -1132,10 +338,10 @@
                 formatter: (params: any) => {
                     if (params.seriesName === '__event-markers') {
                         const marker = eventMarkerData[params.dataIndex]?.meta as EventMarkerDatum['meta'] | undefined;
-                        return marker ? buildMarkerTooltip(marker, themeDark) : '';
+                        return marker ? buildMarkerTooltip(marker, themeDark, tooltipView()) : '';
                     }
                     const meta = segmentSeriesData[params.dataIndex]?.meta as RenderedSegment | undefined;
-                    return meta ? buildTooltip(meta, themeDark) : '';
+                    return meta ? buildSegmentTooltip(meta, themeDark, tooltipView()) : '';
                 },
             },
             xAxis: {
@@ -1173,7 +379,7 @@
                     },
                 },
             },
-            series: [laneHighlightSeries, segmentSeries, eventMarkerSeries],
+            series: [buildLaneHighlightSeries(themeDark, renderView), buildSegmentSeries(themeDark, renderView), buildEventMarkerSeries(themeDark, renderView)],
             dataZoom: ganttDataZoom(),
         };
     }
@@ -1237,14 +443,8 @@
         };
     }
 
-    function buildLotXAxisPolicy(range: {min: number | string; max: number | string} | null = xAxisRange): ReturnType<typeof buildResponsiveXAxisPolicy> {
-        return buildResponsiveXAxisPolicy({
-            width: axisContainer?.clientWidth ?? chartContainer?.clientWidth ?? 0,
-            values: range ? [range.min, range.max] : [],
-            locale: uiLocale(),
-            axisType: 'time',
-            horizontalPadding: GRID_LEFT_PX + GRID_RIGHT_PX,
-        });
+    function buildLotXAxisPolicy(range: {min: number | string; max: number | string} | null = xAxisRange): ReturnType<typeof buildLotTimeAxisPolicy> {
+        return buildLotTimeAxisPolicy({width: axisContainer?.clientWidth ?? chartContainer?.clientWidth ?? 0, range, horizontalPadding: GRID_LEFT_PX + GRID_RIGHT_PX});
     }
 
     function setupResizeObserver() {
@@ -1252,91 +452,9 @@
         axisResizeWatcher.observe(axisContainer);
     }
 
-    /** Recomputes the invisible per-segment hit targets (see OverlayRect) from the chart's
-     * current pixel mapping. `convertToPixel` coordinates are already relative to the chart DOM
-     * node's own top-left, which is exactly the coordinate space our absolutely-positioned
-     * overlay `<button>`s need — no extra offset math against ancestor elements required. */
-    function computeOverlayRects(): OverlayRect[] {
-        const chart = chartInstance;
-        if (!chart) return [];
-        const minMs = axisRangeMs?.minMs ?? null;
-        const maxMs = axisRangeMs?.maxMs ?? null;
-        if (minMs == null || maxMs == null) return [];
-
-        const rects: OverlayRect[] = [];
-        segmentSeriesData.forEach((datum, dataIndex) => {
-            const meta = datum.meta;
-            const clippedStartMs = Math.max(meta.startMs, minMs);
-            const clippedEndMs = Math.min(meta.endMs, maxMs);
-            if (clippedEndMs <= clippedStartMs) return; // outside visible range (defensive — should already be filtered)
-
-            try {
-                const left = chart.convertToPixel({xAxisIndex: 0, yAxisIndex: 0}, [clippedStartMs, meta.laneIndex]);
-                const right = chart.convertToPixel({xAxisIndex: 0, yAxisIndex: 0}, [clippedEndMs, meta.laneIndex]);
-                if (!left || !right) return;
-                rects.push({
-                    lotId: meta.lotId,
-                    dataIndex,
-                    left: Math.min(left[0], right[0]),
-                    top: left[1] - Math.min(LANE_ROW_HEIGHT, Math.max(24, meta.thickness + 8)) / 2,
-                    width: Math.max(4, Math.abs(right[0] - left[0])),
-                    height: Math.min(LANE_ROW_HEIGHT, Math.max(24, meta.thickness + 8)),
-                });
-            } catch {
-                // Chart not fully laid out yet (e.g. mid-resize) — skip this segment for this
-                // pass, the next 'rendered'/resize event will recompute it.
-            }
-        });
-        return rects;
-    }
-
-    /** The hit targets over the marker points (see MarkerOverlayRect): one per lane and day, after the segments' in
-     * the DOM so they sit above them. */
-    function computeMarkerOverlayRects(): MarkerOverlayRect[] {
-        const chart = chartInstance;
-        if (!chart) return [];
-        const minMs = axisRangeMs?.minMs ?? null;
-        const maxMs = axisRangeMs?.maxMs ?? null;
-        if (minMs == null || maxMs == null) return [];
-
-        const rects: MarkerOverlayRect[] = [];
-        const points = new Map<string, MarkerOverlayRect>();
-        eventMarkerData.forEach((datum, dataIndex) => {
-            const meta = datum.meta;
-            if (meta.dateMs < minMs || meta.dateMs > maxMs) return;
-            const key = `${meta.laneIndex}:${meta.dateMs}`;
-            const known = points.get(key);
-            if (known) {
-                known.kinds = `${known.kinds},${meta.kind}`;
-                return;
-            }
-            try {
-                const center = chart.convertToPixel({xAxisIndex: 0, yAxisIndex: 0}, [meta.dateMs, meta.laneIndex]);
-                if (!center) return;
-                const titles = markerTooltipBlocks(meta).map((block) => block.title);
-                const rect: MarkerOverlayRect = {
-                    key,
-                    lotId: meta.lotId,
-                    dataIndex,
-                    date: meta.date,
-                    kinds: meta.kind,
-                    label: `${titles.join(', ')} — ${formatDateLong(meta.date)}`,
-                    left: center[0] - MARKER_HIT_SIZE / 2,
-                    top: center[1] - MARKER_HIT_SIZE / 2,
-                    size: MARKER_HIT_SIZE,
-                };
-                points.set(key, rect);
-                rects.push(rect);
-            } catch {
-                // Chart not laid out yet: the next 'rendered' event recomputes it.
-            }
-        });
-        return rects;
-    }
-
     function refreshOverlayRects() {
-        overlayRects = computeOverlayRects();
-        markerOverlayRects = computeMarkerOverlayRects();
+        overlayRects = computeOverlayRects(chartInstance, axisRangeMs, segmentSeriesData);
+        markerOverlayRects = computeMarkerOverlayRects(chartInstance, axisRangeMs, eventMarkerData, (meta) => markerTooltipBlocks(meta, tooltipView()).map((block) => block.title));
     }
 
     function syncAxisViewport() {
@@ -1658,7 +776,7 @@
                             class="absolute cursor-pointer bg-transparent opacity-0"
                             style={`left:${rect.left}px; top:${rect.top}px; width:${rect.width}px; height:${rect.height}px;`}
                             data-testid={`lot-gantt-segment-${rect.lotId}`}
-                            aria-label={lotLabel(lots.find((lot) => lot.lot_id === rect.lotId)?.opening_date ?? '')}
+                            aria-label={lotLabel(lots.find((lot) => lot.lot_id === rect.lotId))}
                             onclick={(event) => {
                                 if (event.detail !== 1) return;
                                 toggleLotSelection(rect.lotId);
@@ -1716,7 +834,7 @@
                     <BrokerBadge {broker} {brokers} size={14} showName={true} nameClass="text-xs" />
                 </span>
             {/each}
-            <span class="inline-flex items-center gap-2 rounded-full border border-dashed border-violet-400/70 px-2 py-1 text-xs text-violet-700 dark:border-violet-300/60 dark:text-violet-200" data-testid="lot-gantt-legend-transit">
+            <span class="inline-flex items-center gap-2 rounded-full border border-dashed border-lf-cat-stock/70 px-2 py-1 text-xs text-lf-cat-stock-on-soft" data-testid="lot-gantt-legend-transit">
                 {$t('brokers.lots.inTransit') || 'In transit'}
             </span>
         </div>

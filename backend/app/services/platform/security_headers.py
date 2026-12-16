@@ -8,7 +8,10 @@ outside GZip, and adds to every HTTP response:
   ``register_served_types()`` gives the app the right type for every file it serves, so nothing the web app or the
   documentation loads goes out as ``application/octet-stream``;
 - ``Referrer-Policy: strict-origin-when-cross-origin``: another site learns at most the origin, never a page's path
-  or query.
+  or query;
+- ``Permissions-Policy``: the pages, and the frames in them, cannot use camera, microphone, location, payment or USB,
+  which neither the web app nor the documentation uses (PRV-4). Fullscreen (the PDF viewer) and the clipboard (the
+  copy buttons) are left alone.
 
 The Content-Security-Policy is enforced in every profile, directive by directive, without a switch (decision of the
 developer, 19/10: on by default, a mesh widened only where it is truly needed). One ``Content-Security-Policy`` field per
@@ -78,6 +81,7 @@ logger = get_logger(__name__)
 ALWAYS_HEADERS: tuple[tuple[bytes, bytes], ...] = (
     (b"x-content-type-options", b"nosniff"),
     (b"referrer-policy", b"strict-origin-when-cross-origin"),
+    (b"permissions-policy", b"camera=(), microphone=(), geolocation=(), payment=(), usb=()"),
 )
 
 _CSP_FIELD = b"content-security-policy"

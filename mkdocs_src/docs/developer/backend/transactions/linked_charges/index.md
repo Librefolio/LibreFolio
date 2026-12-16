@@ -49,6 +49,7 @@ The mechanics live on other pages, and these link to them instead of repeating t
 | `frontend/src/lib/features/transactions/form/TransactionFormModal.svelte` | The windows that ask before a link breaks (`changeContext`, `setType`) and what they draw (`buildRoleBreakView`, `buildSavedLinksView`, `roleBreakParentGroup`) |
 | `frontend/src/lib/features/transactions/bulk/bulkCharges.ts` | The workspace's model: `unlinkCharge`, `newGroupOf`, `syncNewGroup`, `planBulkDelete`, `bulkLinkSelection`, `wireClonedRows`, `chargeDraftsFor`, `savedGroupInBulk` |
 | `frontend/src/lib/features/transactions/bulk/TransactionBulkModal.svelte` | What the workspace hands the form about a group: `bulkRowRef`, `newParentOf`, `namedDrafts`, `formSavedGroup` |
+| `frontend/src/lib/features/transactions/bulk/bulkImportRows.ts` | The import's rows as the workspace takes them: `txCreateItemToPendingOp`, `linkPairedImportOps`, `linkImportedCharges` (the names `ref`, `parent_ref` become links) |
 | `frontend/src/lib/features/transactions/import/importChargeNames.ts` | The import's names (`ref`, `parent_ref`) renewed at each hand-over |
 | `frontend/src/lib/features/portfolio-view/transactionsWriter.svelte.ts` | The selection bar shared by the broker's Transactions tab and the Dashboard |
 

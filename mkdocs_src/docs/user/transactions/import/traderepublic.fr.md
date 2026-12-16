@@ -46,6 +46,7 @@ Chaque ligne du fichier indique son **montant**, ses **frais** et son **impôt**
 | Un dividende ou une distribution | **Dividende** (brut), plus un **Impôt** au titre de la retenue à la source |
 | Droit de timbre (*TAX_OPTIMIZATION*) | **Impôt** |
 | Un impôt restitué (un impôt positif) | **Intérêt** nommé « Tax refund » : cela fait partie du rendement de votre investissement |
+| Des cryptomonnaies reçues gratuitement (une récompense de staking) | **Récompense** : les cryptomonnaies que vous avez reçues, sans liquidités, valorisées au prix écrit dans le fichier. Son impôt (la ligne *Staking Reward for*) y est [lié](../form.md#linked-charges), quand c'est la seule récompense de ce jour |
 | Un virement entrant, un virement sortant, un paiement par carte | **Dépôt**, **Retrait** |
 
 - **Les frais et l'impôt d'une ligne** sont [liés](../form.md#linked-charges) à la transaction de cette ligne : un achat, une vente, un intérêt, un dividende, un dépôt ou un retrait. Une ligne qui ne contient que des frais ou un impôt, tout comme le droit de timbre (*TAX_OPTIMIZATION*), reste une transaction de **Frais** ou d'**Impôt** à part. Les frais déjà enregistrés sans lien : [Frais issus d'un import](../linked-charges/index.md#import).

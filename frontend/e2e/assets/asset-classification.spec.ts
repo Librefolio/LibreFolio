@@ -20,6 +20,7 @@ import {TEST_USER} from '../fixtures/test-users';
 import {waitForSettled} from '../fixtures/app-events';
 import {uniqueSuffix} from '../fixtures/unique';
 import {API_BASE, goToAssetsPage, openCreateAssetModal, openProfilePanels} from './assets-helpers';
+import {serveProfileVersions, versionDays} from '../fixtures/profileVersions';
 
 /**
  * Every asset a test saved, by the unique name it gave it: its id once the create response has
@@ -374,5 +375,61 @@ test.describe('Distribution editor in the UI language', () => {
         } finally {
             await releaseLocalisedEdit(page, assetName);
         }
+    });
+});
+
+// =============================================================================
+// PF-T2 — «Versioni nel tempo»: the timeline of the classification's versions
+// =============================================================================
+
+test.describe('Classification timeline (PF-T2)', () => {
+    test.beforeEach(async ({page}) => {
+        await login(page, TEST_USER);
+        // Three versions of the countries and two of the sectors, served over the tab's own read (profileVersions.ts)
+        await serveProfileVersions(page);
+        await goToAssetsPage(page);
+        const card = page.locator('[data-testid^="asset-card-"]').filter({hasText: /Apple/i}).first();
+        await expect(card, 'the seeded Apple asset must be on the list').toBeVisible({timeout: 30_000});
+        await card.click();
+        await expect(page.getByTestId('asset-detail-page')).toBeVisible({timeout: 30_000});
+        await page.getByTestId('asset-detail-tab-profile').click();
+        await expect(page.getByTestId('asset-profile-tab')).toHaveAttribute('data-status', 'ready', {timeout: 15_000});
+    });
+
+    test('the panel is closed at opening, and the stepper walks the versions from the keyboard', async ({page}) => {
+        const [newest, middle, oldest] = versionDays();
+        const card = page.getByTestId('profile-classification');
+        const panel = page.getByTestId('profile-classification-timeline');
+        // Closed at opening, with the number of versions beside its title and no chart mounted (PF-D20)
+        await expect(panel).toHaveAttribute('data-open', 'false');
+        await expect(page.getByTestId('profile-classification-timeline-count')).toBeVisible();
+        await expect(page.getByTestId('profile-classification-timeline-chart')).toHaveCount(0);
+        await expect(card).toHaveAttribute('data-chosen-day', newest);
+
+        await page.getByTestId('profile-classification-timeline-toggle').click();
+        const chart = page.getByTestId('profile-classification-timeline-chart');
+        await expect(chart).toBeVisible({timeout: 10_000});
+        await expect(chart, 'the cursor stands on the newest version').toHaveAttribute('data-cursor', newest);
+
+        // The stepper (the canvas is never clicked): older, older, then it stops; newer once
+        const older = page.getByTestId('profile-classification-prev');
+        const newer = page.getByTestId('profile-classification-next');
+        await expect(newer).toBeDisabled();
+        await older.click();
+        await expect(chart).toHaveAttribute('data-cursor', middle);
+        await expect(card).toHaveAttribute('data-chosen-day', middle);
+        await older.click();
+        await expect(chart).toHaveAttribute('data-cursor', oldest);
+        await expect(older).toBeDisabled();
+        await newer.click();
+        await expect(chart).toHaveAttribute('data-cursor', middle);
+    });
+
+    test('the stepper works with the panel closed too', async ({page}) => {
+        const [newest, middle] = versionDays();
+        await expect(page.getByTestId('profile-classification')).toHaveAttribute('data-chosen-day', newest);
+        await page.getByTestId('profile-classification-prev').click();
+        await expect(page.getByTestId('profile-classification')).toHaveAttribute('data-chosen-day', middle);
+        await expect(page.getByTestId('profile-classification-timeline')).toHaveAttribute('data-open', 'false');
     });
 });

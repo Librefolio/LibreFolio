@@ -5,6 +5,8 @@ Every share LibreFolio shows — a holding's weight on the net worth or on the i
 weights the risk analytics and the AI Export read — is a part divided by its total, and only these functions divide.
 A share needs a positive total: on a total at or below zero (a net worth wiped out or negative) there is no
 meaningful share, so the answer is None — never a percentage of an arbitrary divisor.
+
+The total itself, when a part may be unknown, is :func:`sum_or_none`: a sum with an unknown part is unknown.
 """
 
 from __future__ import annotations
@@ -15,6 +17,20 @@ from decimal import Decimal
 _ZERO = Decimal("0")
 _HUNDRED = Decimal("100")
 _ONE_POSITION_POINTS = Decimal("10000")
+
+
+def sum_or_none(values: Iterable[Decimal | None]) -> Decimal | None:
+    """Σ of the values; None as soon as one is None, since a partial sum would read as the total. Zero for no values.
+
+    The one sum of parts that may be unknown: a group of holdings summed over its brokers, a lot's realized gain summed
+    over its closures (a missing FX rate or price leaves a part None).
+    """
+    total = _ZERO
+    for value in values:
+        if value is None:
+            return None
+        total += value
+    return total
 
 
 def share_of(part: Decimal, total: Decimal) -> Decimal | None:

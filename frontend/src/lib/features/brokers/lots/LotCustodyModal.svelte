@@ -7,8 +7,9 @@
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
-    import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
-    import {formatExactDecimal, priceFractionDigits} from '$lib/utils/core/formatFixed';
+    import {formatExactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+    import {floatDecimalText, formatExactDecimal} from '$lib/utils/core/formatFixed';
+    import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
     import {maskableQuantity} from '$lib/utils/privacy/maskable';
     import {SIGN_TEXT} from '$lib/theme/toneClasses';
     import {safeDecimal} from '$lib/types';
@@ -18,8 +19,9 @@
     import type {z} from 'zod';
     import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
     import {closureValueLabelKey, compareHistoryEvents, eventMarkerKind, getBroker as sharedGetBroker, groupCustodySlices, historyKey, unwrapScalar, type EventMarkerKind} from './lotCustodyModalHelpers';
-    import {eventLabelKind, isUnknownOrNonZero} from './lotChartShared';
-    import {formatLotQuantity} from './unifiedLotsTableHelpers';
+    import {eventLabelKind, isUnknownOrNonZero, resolveBrokerName} from './lotChartShared';
+    import {formatLotQuantity, lotQuantityText} from './unifiedLotsTableHelpers';
+    import {resolveQbqScale, scaleUnitPrice} from './lotWacPriceChartHelpers';
     import {uiLocale} from '$lib/stores/app/uiLocale';
 
     type LotSummarySchema = z.infer<typeof schemas.LotSummarySchema>;
@@ -43,22 +45,23 @@
         history: ReadonlyArray<LotTimelineEventSchema>;
         brokers: ReadonlyArray<BrokerLike>;
         currency: string;
+        /** Asset quote_base_quantity (e.g. 100 for bonds priced per 100 nominal): unit prices arrive per single
+         * unit and are written per this many, as the price chart's axis reads them. */
+        quoteBaseQuantity?: number;
         onClose: () => void;
         onGotoTransaction?: (transactionId: number) => void;
         /** The matching method on screen (project 69): it names the realized P&L. */
         matchingMethod?: string;
     }
 
-    let {open, lot, history = [], brokers = [], currency, onClose, onGotoTransaction, matchingMethod = 'FIFO'}: Props = $props();
+    let {open, lot, history = [], brokers = [], currency, quoteBaseQuantity = 1, onClose, onGotoTransaction, matchingMethod = 'FIFO'}: Props = $props();
 
     let selectedHistoryKey = $state<string | null>(null);
 
     const getBroker = (brokerId: number | (number | null)[] | null | undefined): BrokerLike | null => sharedGetBroker(brokerId, brokers);
 
     function getBrokerName(brokerId: number | (number | null)[] | null | undefined): string {
-        const scalarBrokerId = unwrapScalar<number | null>(brokerId) ?? null;
-        if (scalarBrokerId == null) return $_('brokers.lots.inTransit');
-        return getBroker(scalarBrokerId)?.name ?? `#${scalarBrokerId}`;
+        return resolveBrokerName(unwrapScalar<number | null>(brokerId) ?? null, brokers, {missing: $_('brokers.lots.inTransit')});
     }
 
     /** Local name for this chart's numeric unwrap. Delegates to the shared
@@ -74,37 +77,49 @@
         return date.toLocaleDateString(uiLocale(), kind === 'short' ? {day: '2-digit', month: '2-digit'} : {year: 'numeric', month: 'long', day: 'numeric'});
     }
 
-    /** A lot quantity; masked under privacy (D5′), with the sign and the unit left outside. */
-    function formatQuantity(value: string | number | null | undefined, opts: {signed?: boolean} = {}): string {
-        const parsed = parseNumber(value);
-        if (parsed == null) return '—';
-        const abs = Math.abs(parsed);
-        const sign = opts.signed ? (parsed > 0 ? '+' : parsed < 0 ? '-' : '') : '';
-        // C-97c: the lots' shared formatter, up to 10 decimals and never `1e-7` (formatExactDecimal wrote a number through String())
-        return `${sign}${maskableQuantity(formatLotQuantity(abs))}${assetUnitLabel ? ` ${assetUnitLabel}` : ''}`;
+    /** The decimal text of a value of the lot: a backend string as it is, a number through `floatDecimalText` (DF-8h). */
+    function decimalText(value: unknown): string | null {
+        const scalar = Array.isArray(value) ? (value[0] ?? null) : value;
+        return typeof scalar === 'string' || typeof scalar === 'number' ? lotQuantityText(scalar) : null;
     }
 
+    /** A lot quantity; masked under privacy (D5′), with the sign and the unit left outside. A modal is a detail: every
+     *  digit (DF-8h-4), never `1e-7`. */
+    function formatQuantity(value: string | number | null | undefined, opts: {signed?: boolean} = {}): string {
+        const text = decimalText(value);
+        if (text == null) return '—';
+        const negative = text.startsWith('-');
+        const magnitude = negative ? text.slice(1) : text;
+        const sign = opts.signed ? (negative ? '-' : /[1-9]/.test(magnitude) ? '+' : '') : '';
+        return `${sign}${maskableQuantity(formatLotQuantity(magnitude, 'detail'))}${assetUnitLabel ? ` ${assetUnitLabel}` : ''}`;
+    }
+
+    /** An amount of the lot, every digit (DF-8h-5: a modal is a detail); masked under privacy. */
     function formatPrice(value: string | number | null | undefined): string {
-        const parsed = parseNumber(value);
-        return parsed == null ? '—' : formatCurrencyAmountPlain(parsed, currency);
+        const text = decimalText(value);
+        return text == null ? '—' : formatExactCurrencyAmountPlain(text, currency);
     }
 
     /**
      * A price per unit — opening, closing. Public: a price is not patrimony and a purchase
      * price is admissible (product owner, 2026-09-22), and with the quantity masked (D5′)
-     * price × quantity rebuilds nothing. Totals keep `formatPrice`, which masks.
+     * price × quantity rebuilds nothing. Totals keep `formatPrice`, which masks. Every digit (DF-8h-3).
      */
     function formatUnitPrice(value: unknown): string {
-        const parsed = parseNumber(value);
-        if (parsed == null) return '—';
-        // C-97c: a price under a cent keeps 4 significant digits instead of reading 0.00.
-        const {min, max} = priceFractionDigits(parsed);
-        return formatCurrencyAmountPlain(parsed, currency, {minFraction: min, maxFraction: max, sensitivity: 'public'});
+        // Per single unit as the API sends it, written on the asset's quote scale (a bond quoted per 100: 98.70, not 0.987).
+        const scaled = scaleUnitPrice(parseNumber(value), resolveQbqScale(quoteBaseQuantity));
+        const text = scaled == null ? null : floatDecimalText(scaled);
+        return text == null ? '—' : formatExactCurrencyAmountPlain(text, currency, {sensitivity: 'public'});
     }
 
     function formatSignedCurrency(value: string | number | null | undefined): string {
-        const parsed = parseNumber(value);
-        return parsed == null ? '—' : formatCurrencyAmountPlain(parsed, currency, {showSign: parsed !== 0});
+        const text = decimalText(value);
+        return text == null ? '—' : formatExactCurrencyAmountPlain(text, currency, {showSign: true});
+    }
+
+    /** A split's ratio, every digit (DF-8h-4: no cut at the eighth decimal). */
+    function ratioText(ratio: string): string {
+        return formatExactDecimal(ratio, {minFrac: 0, maxFrac: NO_DECIMAL_CAP});
     }
 
     /** These come from the API as fractions, hence scale 100. */
@@ -154,13 +169,13 @@
     function eventQuantityText(event: LotTimelineEventSchema): string {
         if (event.kind === 'BUY' || event.kind === 'ADJUSTMENT_IN') return formatQuantity(event.quantity, {signed: true});
         if (event.kind === 'SELL' || event.kind === 'ADJUSTMENT_OUT') {
-            const parsed = parseNumber(event.quantity);
-            return formatQuantity(parsed == null ? null : -Math.abs(parsed), {signed: true});
+            const text = decimalText(event.quantity);
+            return formatQuantity(text == null ? null : `-${text.replace(/^-/, '')}`, {signed: true});
         }
         if (event.kind === 'SPLIT') {
             const ratio = unwrapScalar<string | null>(event.ratio) ?? null;
             if (ratio == null) return '×';
-            return `×${formatExactDecimal(ratio, {minFrac: 0, maxFrac: 8})}`;
+            return `×${ratioText(ratio)}`;
         }
         return formatQuantity(event.quantity);
     }
@@ -176,7 +191,7 @@
         }
         if (event.kind === 'SPLIT') {
             const ratio = unwrapScalar<string | null>(event.ratio) ?? null;
-            return ratio != null ? `${eventKindLabel(event.kind)} ×${formatExactDecimal(ratio, {minFrac: 0, maxFrac: 8})}` : eventKindLabel(event.kind);
+            return ratio != null ? `${eventKindLabel(event.kind)} ×${ratioText(ratio)}` : eventKindLabel(event.kind);
         }
         const brokerName = getBrokerName(event.broker_id ?? lot?.opening_broker_id);
         const label = eventKindLabel(eventLabelKind(event));
@@ -208,7 +223,7 @@
 
         if (event.kind === 'SPLIT') {
             const ratio = unwrapScalar<string | null>(event.ratio) ?? null;
-            return ratio == null ? [] : [{label: $_('brokers.lots.modal.historyDetail.splitRatio'), value: `×${formatExactDecimal(ratio, {minFrac: 0, maxFrac: 8})}`}];
+            return ratio == null ? [] : [{label: $_('brokers.lots.modal.historyDetail.splitRatio'), value: `×${ratioText(ratio)}`}];
         }
 
         if (event.kind === 'TRANSFER_DEPART') {
@@ -322,7 +337,7 @@
                     </div>
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
                         <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.modal.openingPrice')}</dt>
-                        <dd class="mt-1 text-sm font-medium text-lf-primary">{formatUnitPrice(lot.opening_unit_price)}</dd>
+                        <dd class="mt-1 text-sm font-medium text-lf-primary" data-testid="lot-custody-modal-opening-price">{formatUnitPrice(lot.opening_unit_price)}</dd>
                     </div>
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
                         <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.openingValue')}</dt>

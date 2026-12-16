@@ -6,8 +6,9 @@ Parses Investimental CSV order-update logs on a best-effort basis.
 This is an ORDER-UPDATE log, not a clean execution ledger.  The parser groups
 rows by ``Order ID`` and emits at most one transaction per order.  It drops the
 deleted/rejected requests, requires an execution marker (``Update Type`` = ``Fil``
-or a non-zero ``Last Trade ID``), and skips orders whose final state is
-cancelled/rejected/expired or never executed.
+or a non-zero ``Last Trade ID``), and leaves out, in silence with a log line, the
+orders whose final state is cancelled/rejected/expired or that were never executed.
+An order or a row it cannot read is listed in the shared notices (``RowSkips``).
 
 Each row says how much of the order is still OPEN, not how much was executed.
 Since 1.2.0 (project 66, INV-1) the transaction is the sum of the fills: for
@@ -47,7 +48,7 @@ import csv
 from dataclasses import dataclass
 from datetime import date as date_type
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -57,8 +58,11 @@ from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMEvidence, BRIMExtractedAssetInfo, BRIMNotice, BRIMParseOutput, BRIMValidationIssue
 from backend.app.schemas.common import Currency, iso_currency_code
 from backend.app.schemas.transactions.transactions import TXCreateItem
+from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers import _brim_io as io
+from backend.app.services.financial_math.valuation import compute_holding_value
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -100,36 +104,16 @@ REQUIRED_COLUMNS = [
 
 def _parse_investimental_date(value: str) -> Optional[date_type]:
     """Parse Investimental update date/time."""
-    value = value.strip()
-    if not value:
-        return None
-    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
-        try:
-            return datetime.strptime(value, fmt).date()
-        except ValueError:
-            continue
-    return None
+    return io.read_date(value.strip(), ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"))
 
 
 def _parse_investimental_datetime(value: str) -> Optional[datetime]:
-    value = value.strip()
-    if not value:
-        return None
-    try:
-        return datetime.strptime(value, "%Y-%m-%d %H:%M:%S")
-    except ValueError:
-        return None
+    return io.read_datetime(value.strip(), ("%Y-%m-%d %H:%M:%S",))
 
 
 def _parse_investimental_number(value: str) -> Optional[Decimal]:
     """Parse Investimental decimal numbers."""
-    value = value.strip()
-    if not value:
-        return None
-    try:
-        return Decimal(value.replace(",", ""))
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="groups")
 
 
 def _extract_currency_from_account(value: str) -> Optional[str]:
@@ -193,11 +177,11 @@ def _fill_of(before: Optional[Dict[str, str]], row: Dict[str, str]) -> _Fill:
             return _Fill(row=row, quantity=Decimal("0"), amount=Decimal("0"))
         if value == 0:
             price = _number_or_zero(row, COL_PRICE)
-            return _Fill(row=row, quantity=volume, amount=price * volume, estimated=price > 0)
+            return _Fill(row=row, quantity=volume, amount=compute_holding_value(volume, price, None), estimated=price > 0)
         return _Fill(row=row, quantity=volume, amount=value)
     quantity = volume if closing else _number_or_zero(before, COL_VOLUME) - volume
     amount = _number_or_zero(before, COL_VALUE) - value
-    mismatched = abs(quantity * _number_or_zero(before, COL_PRICE) - amount) > _FILL_TOLERANCE
+    mismatched = abs(compute_holding_value(quantity, _number_or_zero(before, COL_PRICE), None) - amount) > _FILL_TOLERANCE
     fee = _number_or_zero(before, COL_FEE) - _number_or_zero(row, COL_FEE)
     return _Fill(row=row, quantity=quantity, amount=amount, mismatched=mismatched, fee=fee)
 
@@ -236,11 +220,6 @@ def _fee_notice(entries: List[tuple[List[str], int]]) -> BRIMNotice:
 _EVIDENCE_COLUMNS = [COL_UPDATE_TIME, COL_SIDE, COL_PRICE, COL_VOLUME, COL_VALUE, COL_FEE, COL_STATUS, COL_UPDATE_TYPE, COL_LAST_TRADE_ID]
 
 
-def _plain(number: Decimal) -> str:
-    """A decimal as people write it: no trailing zeros, no exponent (``15114.050000`` → ``15114.05``, ``200`` → ``200``)."""
-    return format(number.normalize(), "f")
-
-
 def _start_missing_notice(order_id: str, lines: List[tuple[int, Dict[str, str]]], last_fill: Dict[str, str], visible: tuple[Decimal, Decimal], currency: str) -> BRIMNotice:
     """The order is executed but the file starts after its ``New`` row: its whole quantity cannot be read, so it is
     skipped (INV-1, FEE consultant 24/11, choice a) and the notice gives what the file shows, for entering it by hand.
@@ -256,17 +235,19 @@ def _start_missing_notice(order_id: str, lines: List[tuple[int, Dict[str, str]]]
         severity="warning",
         code="investimental_order_start_missing",
         message=(
-            f"Order {order_id} ({side} {symbol}, last fill on {day.isoformat() if day else '?'} at {_plain(price)}): the file starts with this order "
-            f"already under way, so its whole quantity cannot be read from the file " + (f"(the file shows {_plain(quantity)} for {_plain(amount)} {currency}). " if shown else "(none of the fills it shows can be counted). ") + "The order was not imported: enter it by hand from your statement."
+            f"Order {order_id} ({side} {symbol}, last fill on {day.isoformat() if day else '?'} at {core.plain(price)}): the file starts with this order "
+            f"already under way, so its whole quantity cannot be read from the file "
+            + (f"(the file shows {core.plain(quantity)} for {core.plain(amount)} {currency}). " if shown else "(none of the fills it shows can be counted). ")
+            + "The order was not imported: enter it by hand from your statement."
         ),
         context={
             "order": order_id,
             "date": day.isoformat() if day else "",
             "side": side,
             "symbol": symbol,
-            "price": _plain(price),
-            "quantity": _plain(quantity),
-            "amount": _plain(amount),
+            "price": core.plain(price),
+            "quantity": core.plain(quantity),
+            "amount": core.plain(amount),
             "currency": currency,
             "visible": "yes" if shown else "no",
         },
@@ -333,37 +314,37 @@ class InvestimentalBrokerProvider(BRIMProvider):
         # 1.1.0 — project 66, P4: a fee or a tax is linked to the booking of its own row.
         # 1.2.0 — project 66, INV-1: an order filled in several parts is the sum of its fills, not its last part.
         # 1.3.0 — project 66, INV-2: the commission of the fills, one FEE per order linked to its trade.
-        return "1.3.0"
+        # 1.3.1 — an unreadable order or row is in the shared notices (``RowSkips``), with the invitation to open an issue (beta);
+        #   cancelled, rejected, expired and never executed orders are left out in silence; the notes on imported orders are
+        #   coded; the «Summary» lines are gone.
+        return "1.3.1"
 
     @property
     def test_file_pattern(self) -> Optional[str]:
         return "investimental"
 
     @staticmethod
-    def _fill_warnings(order_id: str, fills: List[_Fill]) -> List[str]:
+    def _fill_warnings(order_id: str, fills: List[_Fill]) -> List[BRIMNotice]:
         """What the user should check on an order's fills: an estimated amount, a fill whose numbers disagree, fills
-        on several days (one transaction, on the last fill's date)."""
-        notes: List[str] = []
+        on several days (one transaction, on the last fill's date). The order is imported: coded notes, no link."""
+        notes: List[BRIMNotice] = []
         if any(fill.estimated for fill in fills):
-            notes.append(f"Order {order_id}: zero Value on final fill; estimated cash as Price * Volume")
+            notes.append(io.coded("investimental_cash_estimated", f"Order {order_id}: zero Value on final fill; estimated cash as Price * Volume", order=order_id))
         if any(fill.mismatched for fill in fills):
-            notes.append(f"Order {order_id}: executed quantity times price does not give the executed amount; check this trade against your statement")
+            notes.append(io.coded("investimental_fill_mismatch", f"Order {order_id}: executed quantity times price does not give the executed amount; check this trade against your statement", order=order_id))
         days = sorted({day.isoformat() for day in (_parse_investimental_date(fill.row.get(COL_UPDATE_TIME, "")) for fill in fills) if day})
         if len(days) > 1:
-            notes.append(f"Order {order_id}: filled on several days ({', '.join(days)}); imported as one trade on {days[-1]}")
+            notes.append(io.coded("investimental_several_days", f"Order {order_id}: filled on several days ({', '.join(days)}); imported as one trade on {days[-1]}", order=order_id, days=", ".join(days), date=days[-1]))
         return notes
+
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
 
     def can_parse(self, file_path: Path) -> bool:
         """Detect Investimental format by distinctive order-log headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-        try:
-            content = self._read_file_head(file_path, num_lines=2)
-            first_line = content.splitlines()[0] if content else ""
-            header = next(csv.reader([first_line]))
-            return all(col in header for col in REQUIRED_COLUMNS)
-        except Exception:
-            return False
+        return io.header_has(file_path, REQUIRED_COLUMNS)
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat order-state filter chain and field mapping, no nested decisions
         """Parse Investimental CSV export file."""
@@ -375,10 +356,8 @@ class InvestimentalBrokerProvider(BRIMProvider):
         next_fake_id = FAKE_ASSET_ID_BASE
         orders: Dict[str, List[Dict[str, str]]] = {}
         row_numbers: Dict[str, List[int]] = {}
-        skipped_cancelled = 0
-        skipped_unexecuted = 0
-        skipped_invalid = 0
-        skipped_start = 0
+        skips = io.RowSkips()
+        left_out: Dict[str, int] = {}  # orders left out in silence, by reason (rule 10: a cancelled order is safe to drop)
         fee_entries: List[tuple[List[str], int]] = []
 
         def get_asset_id(symbol: str) -> int:
@@ -403,14 +382,14 @@ class InvestimentalBrokerProvider(BRIMProvider):
                 reader = csv.DictReader(f, delimiter=detected_delim)
                 if not reader.fieldnames or not all(col in reader.fieldnames for col in REQUIRED_COLUMNS):
                     raise BRIMParseError("Unexpected Investimental header", details={"code": "header_mismatch"})
+                skips.set_headers(reader.fieldnames)
 
                 row_num = 1
                 for row in reader:
                     row_num += 1
                     order_id = (row.get(COL_ORDER_ID) or "").strip()
                     if not order_id:
-                        skipped_invalid += 1
-                        warnings.append(f"Row {row_num}: missing Order ID, skipping")
+                        skips.unreadable(row_num, row, "missing Order ID")
                         continue
                     orders.setdefault(order_id, []).append(row)
                     row_numbers.setdefault(order_id, []).append(row_num)
@@ -418,34 +397,34 @@ class InvestimentalBrokerProvider(BRIMProvider):
             for order_id, rows in orders.items():
                 sorted_rows = sorted(rows, key=lambda r: _parse_investimental_datetime(r.get(COL_UPDATE_TIME, "")) or datetime.min)
                 final_row = sorted_rows[-1]
+                final_row_num = row_numbers[order_id][rows.index(final_row)]
                 candidate_rows = [row for row in sorted_rows if not _row_is_deleted_or_rejected(row)]
 
+                has_execution = any(_row_has_execution_marker(row) for row in sorted_rows)
                 if not candidate_rows:
-                    skipped_cancelled += 1
-                    warnings.append(f"Order {order_id}: final state deleted/rejected, skipping")
+                    if has_execution:
+                        # Every row deleted or rejected, yet one shows an execution: something may have traded, never silent
+                        skips.unreadable(final_row_num, final_row, "execution marker on a deleted/rejected order")
+                    else:
+                        left_out["deleted_or_rejected"] = left_out.get("deleted_or_rejected", 0) + 1
                     continue
 
-                has_execution = any(_row_has_execution_marker(row) for row in sorted_rows)
                 final_request_status = (final_row.get(COL_REQUEST_STATUS) or "").strip().lower()
                 final_update_type = (final_row.get(COL_UPDATE_TYPE) or "").strip().lower()
                 if final_request_status in {"deleted", "rejected"} and not has_execution:
-                    skipped_cancelled += 1
-                    warnings.append(f"Order {order_id}: final state {final_request_status}, skipping")
+                    left_out["deleted_or_rejected"] = left_out.get("deleted_or_rejected", 0) + 1
                     continue
                 if final_update_type in {"oot", "exp", "can"} and not has_execution:
-                    skipped_cancelled += 1
-                    warnings.append(f"Order {order_id}: final state {final_update_type}, skipping")
+                    left_out["expired_or_cancelled"] = left_out.get("expired_or_cancelled", 0) + 1
                     continue
                 if not has_execution:
-                    skipped_unexecuted += 1
-                    warnings.append(f"Order {order_id}: no executed fill marker, skipping")
+                    left_out["never_executed"] = left_out.get("never_executed", 0) + 1
                     continue
 
                 fills = _executed_fills(candidate_rows)
                 if not _order_start_shown(candidate_rows):
                     # Executed, but the file starts after the order's New row: its whole quantity cannot be read, even when
                     # none of the fills it shows can be counted (INV-1, choice a).
-                    skipped_start += 1
                     executed = [row for row in candidate_rows if _row_has_execution_marker(row)]
                     last_executed = fills[-1].row if fills else (executed or candidate_rows)[-1]
                     shown_part = (sum((fill.quantity for fill in fills), Decimal("0")), sum((fill.amount for fill in fills), Decimal("0")))
@@ -454,8 +433,9 @@ class InvestimentalBrokerProvider(BRIMProvider):
                     warnings.append(_start_missing_notice(order_id, lines, last_executed, shown_part, currency_shown))
                     continue
                 if not fills:
-                    skipped_unexecuted += 1
-                    warnings.append(f"Order {order_id}: no executed fill, skipping")
+                    # The evidence is the last row that claims an execution: the one that could not be read as a fill
+                    marked = [row for row in candidate_rows if _row_has_execution_marker(row)][-1]
+                    skips.unreadable(row_numbers[order_id][rows.index(marked)], marked, "execution marker but no fill")
                     continue
 
                 selected = candidate_rows[-1]
@@ -469,12 +449,12 @@ class InvestimentalBrokerProvider(BRIMProvider):
                 value = sum((fill.amount for fill in fills), Decimal("0"))
 
                 if not tx_date or side not in {"buy", "sell"} or not symbol or not currency:
-                    skipped_invalid += 1
-                    warnings.append(f"Order {order_id}: missing date/side/symbol/currency, skipping")
+                    # The evidence is the row the side, symbol and currency were read from
+                    skips.unreadable(row_numbers[order_id][rows.index(selected)], selected, "missing date/side/symbol/currency")
                     continue
                 if value <= 0:
-                    skipped_invalid += 1
-                    warnings.append(f"Order {order_id}: zero Value and no valid price, skipping")
+                    # The evidence is the last fill, whose amounts were summed
+                    skips.unreadable(selected_row_num, last_fill, "zero Value and no valid price")
                     continue
                 warnings.extend(self._fill_warnings(order_id, fills))
 
@@ -505,7 +485,7 @@ class InvestimentalBrokerProvider(BRIMProvider):
                 # INV-2: the commission of the counted fills. A rise of Fee on a fill breaks the rule: no FEE for the order.
                 fee = sum((fill.fee for fill in fills), Decimal("0"))
                 if any(fill.fee < 0 for fill in fills):
-                    warnings.append(f"Order {order_id}: the fee cannot be read from the order log (it rises on a fill); no fee imported, check it against your statement")
+                    warnings.append(io.coded("investimental_fee_unreadable", f"Order {order_id}: the fee cannot be read from the order log (it rises on a fill); no fee imported, check it against your statement", order=order_id))
                 elif fee > 0:
                     charge = self._create_charge_of(
                         booking,  # project 66 P4: linked to the booking of its own row; free when that booking was refused
@@ -523,7 +503,7 @@ class InvestimentalBrokerProvider(BRIMProvider):
                         tags=["import", "investimental", "fee"],
                     )
                     if charge is not None:
-                        fee_entries.append(([order_id, symbol, tx_date.isoformat(), _plain(fee), currency], selected_row_num))
+                        fee_entries.append(([order_id, symbol, tx_date.isoformat(), core.plain(fee), currency], selected_row_num))
 
         except FileNotFoundError:
             raise BRIMParseError(f"File not found: {file_path}", details={"code": "file_not_found", "context": {"file": file_path.name}}) from None
@@ -534,16 +514,10 @@ class InvestimentalBrokerProvider(BRIMProvider):
 
         if fee_entries:
             warnings.append(_fee_notice(fee_entries))
-        if skipped_cancelled:
-            warnings.append(f"Summary: skipped {skipped_cancelled} cancelled/rejected/expired orders")
-        if skipped_unexecuted:
-            warnings.append(f"Summary: skipped {skipped_unexecuted} orders without executed fills")
-        if skipped_start:
-            warnings.append(f"Summary: skipped {skipped_start} orders without their start (the file begins with them under way)")
-        if skipped_invalid:
-            warnings.append(f"Summary: skipped {skipped_invalid} invalid rows/orders")
+        for reason, count in left_out.items():
+            logger.info("Investimental orders left out", reason=reason, count=count)
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         extracted_assets_typed: Dict[int, BRIMExtractedAssetInfo] = {
             fake_id: BRIMExtractedAssetInfo(
@@ -561,4 +535,4 @@ class InvestimentalBrokerProvider(BRIMProvider):
             asset_count=len(extracted_assets_typed),
         )
 
-        return BRIMParseOutput(transactions=transactions, warnings=warnings, validation_issues=validation_issues, extracted_assets=extracted_assets_typed)
+        return BRIMParseOutput(transactions=transactions, warnings=[*warnings, *skips.notices()], validation_issues=validation_issues, extracted_assets=extracted_assets_typed)

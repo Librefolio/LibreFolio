@@ -42,7 +42,9 @@ The fastest way to import data from an unsupported source is to **paste this ent
 - **Flexible Number Parsing**: Handles both US (`1,234.56`) and European (`1.234,56`) formats.
 - **Transaction Type Mapping**: Maps keywords (`buy`, `acquisto`, `compra`, …) to the `TransactionType` enum.
 - **Low Priority**: `detection_priority = 0`, so specific high-confidence plugins are always tried first.
-- **Version**: `plugin_version` `1.1.0`.
+- **Linked charges**: the `fee` / `tax` columns, or rows of their own tied by `ref` / `parent_ref` ([Fees and taxes](#fees-and-taxes)).
+- **Currency exchange, tags, cost basis, asset columns**: `link`, `tags`, `cost_basis*` and `asset_isin` / `asset_symbol` / `asset_name` ([More columns](#more-columns)).
+- **Version**: `plugin_version` `1.2.0`.
 
 ---
 
@@ -57,13 +59,19 @@ The fastest way to import data from an unsupported source is to **paste this ent
 | **`currency`** | Optional | ISO 4217 code (`EUR`, `USD`). Defaults to `EUR`. |
 | **`asset`** | Depends on type | Asset identifier. See [Asset Identifier](#asset-identifier). |
 | **`description`** | Optional | Free text. Stored as the transaction description and as the row context; it is never used to resolve the asset (an empty `asset` cell gets the `UNKNOWN_ROW_<n>` placeholder). |
+| **`fee`**, **`tax`** | Optional | A cost of the row's operation. See [Fees and taxes](#fees-and-taxes). |
+| **`ref`**, **`parent_ref`** | Optional | A name for an operation, and the name a `FEE` or `TAX` row points to. |
+| **`link`** | On `FX_CONVERSION` | The same text on the two rows of a currency exchange. See [More columns](#more-columns). |
+| **`tags`** | Optional | Tags separated by `\|` (or a comma), added to `import` and `csv`. |
+| **`cost_basis`**, **`cost_basis_currency`**, **`cost_basis_mode`** | Optional | The per-unit cost of an incoming `ADJUSTMENT` or a `REWARD`, its currency (the row's when empty), `auto`, `auto-detail` or `manual`. |
+| **`asset_isin`**, **`asset_symbol`**, **`asset_name`** | Optional | The asset's identifiers as written, no guessing. |
 
-!!! warning "TRANSFER, FX_CONVERSION and CASH_TRANSFER are rejected"
+!!! warning "TRANSFER and CASH_TRANSFER are rejected"
 
-    Paired-leg types (`TRANSFER`, `FX_CONVERSION`, `CASH_TRANSFER`) require two
-    transactions linked by `link_uuid`, which a flat CSV cannot express. The
-    parser raises `Unknown transaction type` (or an explicit pairing error) for
-    them. Use manual entry or a broker-specific plugin for paired movements.
+    A `TRANSFER` or a `CASH_TRANSFER` is a pair **between two brokers**, and a file is one broker. Each such row is left
+    out with the coded notice `generic_pair_between_brokers`: import the two sides as single rows in their own broker
+    (`ADJUSTMENT`, or `WITHDRAWAL` and `DEPOSIT`) and link them afterwards with the bulk workspace suggestions.
+    `FX_CONVERSION` is read: see [More columns](#more-columns).
 
 ---
 
@@ -97,7 +105,7 @@ The fastest way to import data from an unsupported source is to **paste this ent
 
     An `ADJUSTMENT` row that seeds an **inherited or transferred** position
     (you owned it before, with a known purchase cost) carries a *frozen cost basis*. The
-    generic CSV has no `cost_basis` column, so the import wizard **prompts you to fill it**
+    generic CSV reads it from the `cost_basis` column; without one, the import wizard **prompts you to fill it**
     ("Missing inherited per-unit cost basis (WAC)", `needs_cost_basis_todo`).
 
     - Only a row with a positive quantity is flagged: an `ADJUSTMENT` taking units out has no value, so it takes no
@@ -189,15 +197,55 @@ Record the reversal as the **opposite transaction** of the original:
 
     `ADJUSTMENT` must have an **empty amount** — it is strictly for quantity-only corrections (stock splits, share gifts). Using ADJUSTMENT for a cash reversal will leave the cash balance wrong.
 
-### 💸 Fees and taxes
+### 💸 Fees and taxes {: #fees-and-taxes }
 
-`FEE` and `TAX` are cash-only transactions (no quantity, no asset required):
+`FEE` and `TAX` are cash-only transactions (no quantity, no asset required). Each is a row of its own, and can be
+[linked](architecture/parse_contract.md#linked-charges) to the operation it was paid for. Never put a fee inside
+the operation's `amount`.
+
+**Columns on the operation's row.** A non-zero `fee` or `tax` cell gives one `FEE` or `TAX`, linked to the row:
+same date, currency, asset and description, with the cell's absolute value as money paid.
 
 ```csv
-date,type,amount,currency,description
-2024-06-01,TAX,-26.00,EUR,Withholding tax on interest
-2024-06-01,FEE,-1.50,EUR,Order fee
+date,type,quantity,amount,currency,asset,fee,tax,description
+2025-01-02,BUY,10,-1000.00,EUR,AAPL,2.00,1.00,Buy with its costs
+2025-03-15,DIVIDEND,,20.00,EUR,AAPL,,5.20,Dividend with its withholding
 ```
+
+**Rows of their own**, for a cost with another date or currency. `ref` names the operation; `parent_ref` on the
+`FEE` or `TAX` row repeats the name. The order of the rows does not matter.
+
+```csv
+date,type,quantity,amount,currency,asset,ref,parent_ref,description
+2025-01-02,BUY,5,-500.00,USD,MSFT,order-1,,Buy
+2025-01-03,FEE,,-1.50,EUR,,,order-1,Order fee billed the next day
+```
+
+- A cost with no `asset` takes the operation's.
+- It stays unlinked when its `parent_ref` names no row or several, a row refused or of a type that cannot have
+  charges, or a row of another asset (notice `cost_ref_unlinked`).
+- On a `FEE` or `TAX` row the `fee` and `tax` columns are not read (`cost_column_not_read`). A cell that is not a
+  number gives no charge (`cost_unreadable`).
+
+### 🧩 More columns {: #more-columns }
+
+Each has one name, no synonym: `isin`, `symbol`, `ticker` and `name` stay aliases of `asset`, guessed by
+`_classify_asset_identifier`, so a file written before is read as it was.
+
+- **`link`** on an `FX_CONVERSION` row: both rows of a conversion carry the same text; `link_uuid` is
+  `uuid5(_LINK_NAMESPACE, text)`. After the last row the legs are counted by link: a link whose created rows are not
+  exactly two loses them all (`generic_fx_link_not_a_pair`, which also covers a pair whose other leg failed
+  validation), and the todos and the `ref` names that pointed past them move up. A row with no `link` is left out
+  (`generic_fx_link_missing`). On any other type `link` is ignored (`generic_link_ignored`). A `FEE` that points with
+  `parent_ref` at a leg stays free (`cost_ref_unlinked`): rule 8 of `charges.py`.
+- **`tags`**: split on `|` and on commas, appended to `import` and `csv` without repeats, and carried by the `fee` /
+  `tax` charges of the row.
+- **`cost_basis`**: per unit, read with `parse_decimal`; `0` is a cost. A mode other than `auto`, `auto-detail` or
+  `manual` leaves the row out (`generic_cost_basis_mode_unknown`), as does a cell that is not a number
+  (`generic_cost_basis_unreadable`). A row with a cost raises no todo.
+- **`asset_isin`, `asset_symbol`, `asset_name`**: fill the three fields directly (ISIN and symbol in capitals). The
+  asset is the same by ISIN, else symbol, else name; a later row only fills what was empty. The `asset` cell, when
+  present, fills what these leave.
 
 ---
 
@@ -217,7 +265,8 @@ HEADER_MAPPINGS = {
 ```
 
 Each header is trimmed and lower-cased before the lookup (`csv_col.lower().strip()`). Headers that
-match no synonym are ignored, and when two headers map to the same field the leftmost wins.
+match no synonym are ignored, and when two headers map to the same field the leftmost wins. `fee`, `tax`,
+`ref` and `parent_ref` have no synonym: a column of an existing file is not read by chance.
 
 The same map drives detection: `can_parse` — through `cannot_parse_reason` — accepts a `.csv`
 only when both `date` and `type` are mapped, so the wizard offers the plugin only for such files.
@@ -236,12 +285,18 @@ only when both `date` and `type` are mapped, so the wizard offers the plugin onl
 3. **Parse Type** — looks up lowercase string in `TYPE_MAPPINGS`
 4. **Parse Numbers** — handles US and European decimal formats
 5. **Handle Assets** — classifies identifier as ticker/ISIN/name; assigns consistent fake asset IDs for batch mapping in BRIM review
+6. **Charges** — the `fee` / `tax` cells become linked rows at once; `parent_ref` rows are linked after the last row
+   (`_link_existing_charge`). The user's `ref` is only a matching key, never the row's `ref` in the output
 
 **Errors.**
 
-- An exception raised for a row — an empty date, an unknown type, a `TRANSFER` (refused: it needs a `link_uuid`
-  pair), a currency code that fails the ISO 4217 check — becomes the warning `Row N: <message>` (the header is
-  row 1) and the row is skipped.
+- A row the plugin refuses becomes a coded notice, worded by the wizard as `importWizard.brimNotice.<code>`, and the
+  row is skipped (the header is row 1). A `CodedRowRefusal` names its own reason: an empty date (`generic_date_empty`),
+  an empty type (`generic_type_empty`), an unknown type (`generic_type_unknown`), a pair between two brokers, an
+  `FX_CONVERSION` with no `link`, an unreadable `cost_basis`, an unknown mode. Any other exception raised for a row,
+  such as a currency code that fails the ISO 4217 check, is `generic_row_refused`, with the reason as its `value` (a
+  schema error gives its own sentences). No notice is plain text, and none is a `RowSkips` notice: the user writes
+  this file, so there is no broker format to report.
 - A non-empty date that no format of the chosen `date_order` reads raises `UnreadableDateError` and becomes a
   structured `BRIMNotice` with code `date_unreadable` (the row is skipped too). Only the first 20 such rows
   (`MAX_UNREADABLE_DATE_NOTICES`) get their own notice; one `date_unreadable_more` notice then counts the rest.
@@ -251,7 +306,7 @@ only when both `date` and `type` are mapped, so the wizard offers the plugin onl
   the review.
 - The `EUR` default applies only when no `currency` column is mapped: with the column present, an empty cell on a
   row with an `amount` fails the ISO 4217 check, so that row is skipped.
-- A file that yields no transaction adds the warning `No valid transactions found in file`.
+- A file that yields no transaction adds the shared notice `no_valid_transactions` («No valid transactions found in file»).
 
 ### 📐 3. The "Gold Standard" Example
 

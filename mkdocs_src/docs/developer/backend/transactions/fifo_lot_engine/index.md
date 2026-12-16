@@ -24,6 +24,8 @@ name from the module that defines it:
 | `models.py` | The data types: input transactions, events, lots, fragments, closures, economic allocations, `FifoEngineResult` |
 | `eligibility.py` | `eligible_income_quantity()` |
 | `engine.py` | `FifoLotEngine`, `run_fifo_lot_engine()` |
+| `events.py` | `FifoEventsMixin` (`classify_events()`, the order of a day's events, `_EVENT_PHASES`), a base of `FifoLotEngine` |
+| `economics.py` | `FifoEconomicsMixin` (`_allocate_economics()` and the income and cost pools), a base of `FifoLotEngine` |
 
 ---
 

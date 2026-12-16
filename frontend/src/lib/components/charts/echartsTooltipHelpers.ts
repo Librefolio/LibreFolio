@@ -2,6 +2,7 @@ import type {ECharts} from 'echarts';
 import {chartFontLoaded, chartFontReady} from './chartFont';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatPercent} from '$lib/utils/core/formatPercent';
+import {sumOf} from '$lib/utils/core/sumOf';
 import {chartNeutrals} from '$lib/theme/chartTheme';
 import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
 
@@ -117,6 +118,15 @@ export function buildTooltipDivider(borderColor: string): string {
 }
 
 /**
+ * The row that groups what a tooltip does not list: «Remaining (3)» and the sum of the three. Empty when nothing is grouped.
+ * The label is the muted colour's, as the grouped row of every allocation tooltip.
+ */
+export function buildRemainderRow(label: string, grouped: readonly {value: number}[], formatValue: (value: number) => string, theme: TooltipTheme): string {
+    if (grouped.length === 0) return '';
+    return buildTooltipRow(escapeHtml(`${label} (${grouped.length})`), formatValue(sumOf(grouped, (item) => item.value)), theme.mutedColor);
+}
+
+/**
  * Build a top-N + "Other" grouping from items.
  *
  * @param items - Sorted descending by value.
@@ -137,11 +147,7 @@ export function buildTooltipTopN(items: {name: string; value: number; color: str
         html += buildTooltipRow(escapeHtml(item.name), formatValue(item.value), item.color);
     }
 
-    if (rest.length > 0) {
-        const sumValue = rest.reduce((s, r) => s + r.value, 0);
-        const label = `${otherLabel} (${rest.length})`;
-        html += buildTooltipRow(escapeHtml(label), formatValue(sumValue), theme.mutedColor);
-    }
+    html += buildRemainderRow(otherLabel, rest, formatValue, theme);
 
     return html;
 }
@@ -170,11 +176,7 @@ export function buildTooltipByThreshold(items: {name: string; value: number; col
     }
 
     // Grouped small items — always at the very bottom
-    if (grouped.length > 0) {
-        const sumValue = grouped.reduce((s, r) => s + r.value, 0);
-        const label = `${remainingLabel} (${grouped.length})`;
-        html += buildTooltipRow(escapeHtml(label), formatValue(sumValue), theme.mutedColor);
-    }
+    html += buildRemainderRow(remainingLabel, grouped, formatValue, theme);
 
     return html;
 }

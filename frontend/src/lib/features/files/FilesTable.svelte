@@ -22,9 +22,8 @@
     import {Download, Eye, File as FileIcon, FileArchive, FileAudio, FileCode, FileJson, FileSpreadsheet, FileText, FileType, FileVideo, Image as ImageIcon, Link, Lock, Trash2, UserRound, Users} from 'lucide-svelte';
     import type {BrimFile, BrokerInfo, FileData, UploadedFile, UploadScope} from '$lib/types';
     import {safeNumber, safeString} from '$lib/types';
-    // Generate a consistent color based on broker id for visual distinction
-    // Uses shared golden-ratio color utility
-    import {getIndexColor} from '$lib/utils/colors';
+    import {brokerStoreVersion, getAccessibleBrokers} from '$lib/stores/reference/brokerStore';
+    import {getBrokerColor} from '$lib/utils/broker/brokerColors';
     import {getBrokerIconCandidates} from '$lib/utils/broker/brokerHelpers';
     import {canPreviewFileData} from '$lib/utils/files/filePreview';
     import {getCachedPreview} from '$lib/stores/files/imagePreviewCache';
@@ -381,18 +380,12 @@
         return broker?.name || `#${brokerId} (${$t('uploads.otherUser') || 'other user'})`;
     }
 
-    function getBrokerColor(brokerId: number): {bg: string; text: string; darkBg: string; darkText: string} {
-        return getIndexColor(brokerId, 120);
-    }
-
-    function getBrokerBadgeStyle(file: FileData): string | undefined {
-        if (type !== 'brim') return undefined;
-        const brimFile = file as BrimFile;
-        const brokerId = safeNumber(brimFile.target_broker_id);
-        if (!brokerId) return undefined;
-        const colors = getBrokerColor(brokerId);
-        return `--broker-bg: ${colors.bg}; --broker-text: ${colors.text}; --broker-dark-bg: ${colors.darkBg}; --broker-dark-text: ${colors.darkText};`;
-    }
+    // One broker, one colour in the whole app: its position among the brokers the user can read, as the Transactions
+    // table takes it. Not the `brokers` prop, which the Files page fills with the editable ones only.
+    const colorBrokers = $derived.by(() => {
+        void $brokerStoreVersion;
+        return getAccessibleBrokers();
+    });
 
     // Column definitions
     function getColumns(): ColumnDef<FileData>[] {
@@ -494,7 +487,7 @@
                     },
                     type: 'enum',
                     enumOptions: Array.from(brokers.values()).map((b) => {
-                        const dotColor = getBrokerColor(b.id).bg;
+                        const dotColor = getBrokerColor(b.id, colorBrokers).bg;
                         return {value: String(b.id), label: b.name, iconCandidates: getBrokerIconCandidates(b), dotColor};
                     }),
                     width: 160,

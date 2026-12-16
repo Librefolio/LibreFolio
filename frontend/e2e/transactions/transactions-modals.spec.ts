@@ -1035,11 +1035,11 @@ test.describe('Transactions', () => {
             await expect(derived).toHaveAttribute('data-mode', 'unit_price', {timeout: 3_000});
             await expect(derived).toHaveAttribute('data-value', '6.95');
 
-            // Edit the total: 1000.9 / 12 is 83.408333333333 (12 decimals).
+            // Edit the total: 1000.9 / 12 is 83.4083333333333 (15 significant digits, half-even: DF-8).
             await fillCashAmount(page, '1000.9');
             await expect(totalButton).toHaveAttribute('aria-checked', 'true');
             await expect(derived).toHaveAttribute('data-mode', 'unit_price');
-            await expect(derived).toHaveAttribute('data-value', '83.408333333333', {timeout: 3_000});
+            await expect(derived).toHaveAttribute('data-value', '83.4083333333333', {timeout: 3_000});
 
             expect(commits, 'typing prices and amounts never commits anything').toEqual([]);
         });

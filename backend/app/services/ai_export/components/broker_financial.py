@@ -74,7 +74,7 @@ from backend.app.services.ai_export.components.payloads.portfolio_broker import 
 from backend.app.services.ai_export.components.resources import BROKER_LOTS_RESULTS_RESOURCE, BROKER_REPORT_RESOURCE
 from backend.app.services.ai_export.components.spec import ComponentSpec
 from backend.app.services.ai_export.components.types import BuildScope, Domain, PeriodBehavior, ResourceKey
-from backend.app.services.ai_export.dependencies import BuildContext
+from backend.app.services.ai_export.dependencies import BuildContext, BuildContextScopeError, require_scope
 from backend.app.services.financial_math.native_cash import effective_share
 from backend.app.services.financial_math.portfolio.period import is_reconciled, period_identity_residual
 from backend.app.services.financial_math.weights import concentration
@@ -82,18 +82,10 @@ from backend.app.services.financial_math.weights import concentration
 _BROKER_FIFO_ASSET_METADATA_RESOURCE: ResourceKey[Mapping[int, Asset]] = ResourceKey("broker.fifo_asset_metadata", Mapping)
 
 
-class BrokerComponentScopeError(RuntimeError):
-    """Raised when a Broker financial component builder is invoked without a matching `BuildScope`."""
-
-
 def _require_broker_scope(context: BuildContext) -> BuildScope:
-    scope = context.scope
-    if scope is None:
-        raise BrokerComponentScopeError("broker financial components require BuildContext.scope")
-    if scope.domain is not Domain.BROKER:
-        raise BrokerComponentScopeError(f"expected Domain.BROKER scope, got {scope.domain!r}")
+    scope = require_scope(context, Domain.BROKER, owner="broker financial components")
     if scope.broker_id is None:
-        raise BrokerComponentScopeError("broker financial components require BuildScope.broker_id")
+        raise BuildContextScopeError("broker financial components require BuildScope.broker_id")
     return scope
 
 
@@ -717,7 +709,6 @@ __all__ = [
     "BROKER_RECONCILIATION_COMPONENT",
     "BROKER_SUMMARY_COMPONENT",
     "BrokerAllocationConcentrationPayload",
-    "BrokerComponentScopeError",
     "BrokerFifoLotsPayload",
     "BrokerFifoSummaryPayload",
     "BrokerFlowsIncomeCostsPayload",

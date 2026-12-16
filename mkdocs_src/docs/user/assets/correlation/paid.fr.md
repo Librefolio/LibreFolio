@@ -14,6 +14,7 @@ Cette section met le risque face à la récompense — l'ampleur des variations 
 - **Sharpe** — le rendement obtenu par unité de volatilité → [Ratio de Sharpe](../../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)
 - **Bêta** — avec un indice de référence : l'ampleur du mouvement de l'actif lorsque l'indice bougeait → [Bêta et rendement actif](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
 - **Corrélation** — avec un indice de référence : à quel point les deux ont évolué ensemble → [Choix de l'indice de référence](../../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#interpretation)
+- **Écart**, **Tracking error** et **Ratio d'information** — avec un indice de référence : de combien chaque actif a fini au-dessus ou en dessous sur la période, en points de pourcentage ; à quel point les deux se sont éloignés, sur un an ; et à quel point cet écart a été régulier → [Bêta et rendement actif](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
 - **Droite risque/rendement** — avec un indice de référence : la ligne pointillée tracée à travers lui sur le graphique → [La droite risque/rendement](../../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
 
 **Comment le lire**

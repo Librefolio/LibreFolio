@@ -4,7 +4,7 @@ Frontend paths are relative to `frontend/src/`.
 
 ## 🆕 A new guide {: #new-guide }
 
-1. **Backend registry** — add the flow to `OnboardingFlow` (`backend/app/db/models.py`) and to
+1. **Backend registry** — add the flow to `OnboardingFlow` (`backend/app/db/models/enums.py`) and to
    `ONBOARDING_FLOW_VERSIONS` at version 1; a step-managed flow also lists its steps in `ONBOARDING_FLOW_STEPS`.
    Update the registry test.
 2. **Frontend flow lists** — `ONBOARDING_FLOWS` (`lib/types/onboarding.ts`) and the `flow` enum in `onboardingApi.ts`.

@@ -13,7 +13,7 @@
     stays natively disabled; the confirm is `busy` while it uploads
 -->
 <script lang="ts">
-    import {createEventDispatcher} from 'svelte';
+    import {untrack} from 'svelte';
     import {_} from '$lib/i18n';
     import {Eye, EyeOff, Loader2, Lock, Minus, Plus, RefreshCw, Upload} from 'lucide-svelte';
     import {uploadFile} from '$lib/utils/files/upload';
@@ -28,23 +28,23 @@
     import type {UploadScope} from '$lib/types';
 
     import {numericArrows} from '$lib/actions/numericArrows';
-    // Props
-    export let open: boolean = false;
-    export let zIndex: number = 50;
-    export let file: File | null = null;
-    export let preset: PresetName = 'custom';
-    export let customConfig: Partial<{aspectRatio: number; outputWidth: number | null; outputHeight: number | null; outputQuality: number}> | null = null;
-    export let allowPresetChange: boolean = true;
-    export let uploadOnComplete: boolean = true;
-    /** Who sees the uploaded image: common for the image pickers (icons, logos, photos, avatars); the Files page passes personal */
-    export let scope: UploadScope = 'common';
+    interface Props {
+        open?: boolean;
+        zIndex?: number;
+        file?: File | null;
+        preset?: PresetName;
+        customConfig?: Partial<{aspectRatio: number; outputWidth: number | null; outputHeight: number | null; outputQuality: number}> | null;
+        allowPresetChange?: boolean;
+        uploadOnComplete?: boolean;
+        /** Who sees the uploaded image: common for the image pickers (icons, logos, photos, avatars); the Files page passes personal */
+        scope?: UploadScope;
+        /** The cropped image is ready; `url` is null when it was not uploaded here. */
+        oncomplete?: (detail: {url: string | null; file: File}) => void;
+        oncancel?: () => void;
+        onerror?: (detail: {message: string}) => void;
+    }
 
-    type _DispatchEvents = {
-        complete: {url: string | null; file: File};
-        cancel: void;
-        error: {message: string};
-    };
-    const dispatch = createEventDispatcher();
+    let {open = false, zIndex = 50, file = null, preset = 'custom', customConfig = null, allowPresetChange = true, uploadOnComplete = true, scope = 'common', oncomplete, oncancel, onerror}: Props = $props();
 
     const presetOptions: Array<{value: PresetName; labelKey: string}> = [
         {value: 'avatar', labelKey: 'common.avatar'},
@@ -62,41 +62,42 @@
     ];
 
     // Internal state
-    let imageSrc: string | null = null;
-    let cropper: ImageCropper;
-    let isUploading = false;
-    let error: string | null = null;
+    let imageSrc = $state<string | null>(null);
+    // The instance, as `bind:this` gives it: raw, never proxied
+    let cropper = $state.raw<ReturnType<typeof ImageCropper>>();
+    let isUploading = $state(false);
+    let error = $state<string | null>(null);
     /** C9-1: the space limit refused the upload: said here, in the dialog, with what to do. */
-    let refusal: StorageLimitNumbers | null = null;
-    let currentPreset: PresetName = preset;
-    let hasChanges = false;
-    let showCloseConfirm = false;
+    let refusal = $state.raw<StorageLimitNumbers | null>(null);
+    let currentPreset = $state<PresetName>(untrack(() => preset));
+    let hasChanges = $state(false);
+    let showCloseConfirm = $state(false);
 
     // File name editing
-    let editedFileName: string = '';
-    let outputFormat: 'png' | 'jpeg' | 'webp' = 'png';
-    let outputQuality: number = 90;
+    let editedFileName = $state('');
+    let outputFormat = $state<'png' | 'jpeg' | 'webp'>('png');
+    let outputQuality = $state(90);
 
     // Output size (editable)
-    let outputWidth: number | null = null;
-    let outputHeight: number | null = null;
+    let outputWidth = $state<number | null>(null);
+    let outputHeight = $state<number | null>(null);
 
     // Selection dimensions (from cropper)
-    let selectionWidth: number = 0;
-    let selectionHeight: number = 0;
+    let selectionWidth = $state(0);
+    let selectionHeight = $state(0);
 
     // Image original dimensions (from cropper)
-    let imageWidth: number = 0;
-    let imageHeight: number = 0;
+    let imageWidth = $state(0);
+    let imageHeight = $state(0);
 
     // Preview ellipse
-    let showEllipsePreview: boolean = false;
+    let showEllipsePreview = $state(false);
 
     // Current aspect ratio for aspect buttons
-    let currentAspect: number = 1;
+    let currentAspect = $state(1);
 
     // Track first initialization to auto-resetAll
-    let needsInit: boolean = true;
+    let needsInit = true;
 
     /**
      * The cropper reports `data-cropper-ready` as soon as it can paint, but this modal keeps
@@ -105,63 +106,67 @@
      * has to be observable: `aria-busy` for assistive tech, `data-edit-ready` for anything
      * that needs to know when an edit will actually be recorded.
      */
-    let editReady: boolean = false;
+    let editReady = $state(false);
 
     // Initialize when file changes
-    $: if (file && open) {
+    $effect.pre(() => {
+        if (!file || !open) return;
         const nameParts = file.name.split('.');
         if (nameParts.length > 1) nameParts.pop();
         editedFileName = nameParts.join('.');
         if (file.type === 'image/jpeg') outputFormat = 'jpeg';
         else if (file.type === 'image/webp') outputFormat = 'webp';
         else outputFormat = 'png';
-    }
+    });
 
     // Reset state when modal opens
-    $: if (open) {
+    $effect.pre(() => {
+        if (!open) return;
         currentPreset = preset;
         hasChanges = false;
         showCloseConfirm = false;
         showEllipsePreview = preset === 'avatar' || preset === 'broker-icon';
         needsInit = true;
         editReady = false;
-    }
+    });
 
     // Computed config from preset
-    $: config = customConfig ? {...IMAGE_PRESETS[currentPreset], ...customConfig} : IMAGE_PRESETS[currentPreset];
+    const config = $derived(customConfig ? {...IMAGE_PRESETS[currentPreset], ...customConfig} : IMAGE_PRESETS[currentPreset]);
 
-    // Update output size when preset changes
-    $: {
-        if (config.outputWidth && config.outputHeight) {
-            outputWidth = config.outputWidth;
-            outputHeight = config.outputHeight;
+    // Update output size when preset changes (the fields stay editable)
+    $effect.pre(() => {
+        const next = config;
+        if (next.outputWidth && next.outputHeight) {
+            outputWidth = next.outputWidth;
+            outputHeight = next.outputHeight;
         } else {
             outputWidth = null;
             outputHeight = null;
         }
-        outputQuality = Math.round(config.outputQuality * 100);
-        currentAspect = config.aspectRatio;
-    }
+        outputQuality = Math.round(next.outputQuality * 100);
+        currentAspect = next.aspectRatio;
+    });
 
     // Computed scale factor — always show when output differs from selection
-    $: scaleFactor = (() => {
+    const scaleFactor = $derived.by(() => {
         const ow = outputWidth || selectionWidth;
         const sw = selectionWidth;
         if (!sw || sw === 0) return 1;
         return ow / sw;
-    })();
+    });
 
     // Effective output (what will actually be produced)
-    $: effectiveOutputWidth = outputWidth || selectionWidth;
-    $: effectiveOutputHeight = outputHeight || selectionHeight;
+    const effectiveOutputWidth = $derived(outputWidth || selectionWidth);
+    const effectiveOutputHeight = $derived(outputHeight || selectionHeight);
 
     // Load image
-    $: if (file && open) {
-        loadImage(file);
-    }
-    $: if (!open && imageSrc) {
-        cleanup();
-    }
+    $effect.pre(() => {
+        const next = file;
+        if (next && open) untrack(() => loadImage(next));
+    });
+    $effect.pre(() => {
+        if (!open && imageSrc) untrack(cleanup);
+    });
 
     function loadImage(f: File) {
         if (imageSrc) URL.revokeObjectURL(imageSrc);
@@ -182,7 +187,7 @@
 
     function handleCancel() {
         cleanup();
-        dispatch('cancel');
+        oncancel?.();
     }
 
     function requestClose() {
@@ -204,10 +209,10 @@
 
     let suppressChanges = false;
 
-    function handleCropperChange(e: CustomEvent<{selection: {width: number; height: number}}>) {
-        if (e.detail?.selection) {
-            selectionWidth = Math.round(e.detail.selection.width);
-            selectionHeight = Math.round(e.detail.selection.height);
+    function handleCropperChange(detail: {selection: {width: number; height: number}}) {
+        if (detail?.selection) {
+            selectionWidth = Math.round(detail.selection.width);
+            selectionHeight = Math.round(detail.selection.height);
         }
         // Sync image dimensions from cropper
         const dims = cropper?.getImageDimensions?.();
@@ -319,26 +324,26 @@
 
             if (!uploadOnComplete) {
                 cleanup();
-                dispatch('complete', {url: null, file: croppedFile});
+                oncomplete?.({url: null, file: croppedFile});
                 return;
             }
 
             const uploadedUrl = await uploadFile(croppedFile, `Cropped image (${currentPreset})`, scope);
             cleanup();
-            dispatch('complete', {url: uploadedUrl, file: croppedFile});
+            oncomplete?.({url: uploadedUrl, file: croppedFile});
         } catch (err) {
             console.error('Upload failed:', err);
             error = err instanceof Error ? err.message : $_('uploads.uploadFailed');
             refusal = storageLimitNumbersOfError(err);
-            dispatch('error', {message: error});
+            onerror?.({message: error});
         } finally {
             isUploading = false;
         }
     }
 
-    $: modalTitle = $_(config.titleKey);
+    const modalTitle = $derived($_(config.titleKey));
     /** Why the controls are off while the editor gets ready (D5): said at the first tap, click or keyboard focus. */
-    $: notReadyReason = editReady ? undefined : $_('uploads.editorNotReady');
+    const notReadyReason = $derived(editReady ? undefined : $_('uploads.editorNotReady'));
 </script>
 
 <ModalBase maxWidth="800px" noTransition={false} onRequestClose={requestClose} open={open && !!imageSrc} {zIndex}>
@@ -359,8 +364,8 @@
             <!-- Row 1: File name + quality (if JPEG/WebP) -->
             <div class="filename-row">
                 <div class="filename-editor">
-                    <input bind:value={editedFileName} class="filename-input" data-testid="image-edit-filename" disabled={!editReady} on:input={() => (hasChanges = true)} placeholder="image" type="text" />
-                    <select bind:value={outputFormat} class="format-select" data-testid="image-edit-format" disabled={!editReady} on:change={() => (hasChanges = true)}>
+                    <input bind:value={editedFileName} class="filename-input" data-testid="image-edit-filename" disabled={!editReady} oninput={() => (hasChanges = true)} placeholder="image" type="text" />
+                    <select bind:value={outputFormat} class="format-select" data-testid="image-edit-format" disabled={!editReady} onchange={() => (hasChanges = true)}>
                         <option value="png">.png</option>
                         <option value="jpeg">.jpg</option>
                         <option value="webp">.webp</option>
@@ -393,7 +398,7 @@
                     />
                 </div>
 
-                <ImageCropper aspectRatio={config.aspectRatio} bind:this={cropper} imageSrc={imageSrc || ''} on:change={handleCropperChange} showPreviewEllipse={showEllipsePreview} showRotateControls={true} showZoomSlider={true} />
+                <ImageCropper aspectRatio={config.aspectRatio} bind:this={cropper} imageSrc={imageSrc || ''} onchange={handleCropperChange} showPreviewEllipse={showEllipsePreview} showRotateControls={true} showZoomSlider={true} />
 
                 <!--
                     Init guard. handleCropperChange() calls resetAll() ~200 ms after the
@@ -425,9 +430,9 @@
                     <div class="panel-row">
                         <span class="panel-label">{$_('uploads.outputSize')}:</span>
                         <div class="dimensions-group">
-                            <input class="dim-input" disabled={!editReady} max={selectionWidth || 9999} min="1" on:input={handleOutputWidthInput} type="number" use:numericArrows value={effectiveOutputWidth} />
+                            <input class="dim-input" disabled={!editReady} max={selectionWidth || 9999} min="1" oninput={handleOutputWidthInput} type="number" use:numericArrows value={effectiveOutputWidth} />
                             <span class="dim-sep">×</span>
-                            <input class="dim-input" disabled={!editReady} max={selectionHeight || 9999} min="1" on:input={handleOutputHeightInput} type="number" use:numericArrows value={effectiveOutputHeight} />
+                            <input class="dim-input" disabled={!editReady} max={selectionHeight || 9999} min="1" oninput={handleOutputHeightInput} type="number" use:numericArrows value={effectiveOutputHeight} />
                             <span class="dim-unit">px</span>
                             <Lock class="lock-icon" size={12} />
                         </div>
@@ -439,7 +444,7 @@
                             <!-- Spacer to align with the Y (second) dim-input -->
                             <span class="scale-spacer"></span>
                             <span class="scale-x">×</span>
-                            <input class="scale-input" disabled={!editReady} max="1" min="0.01" on:input={handleScaleInput} step="0.01" type="number" use:numericArrows={{step: 0.01}} value={scaleFactor.toFixed(2)} />
+                            <input class="scale-input" disabled={!editReady} max="1" min="0.01" oninput={handleScaleInput} step="0.01" type="number" use:numericArrows={{step: 0.01}} value={scaleFactor.toFixed(2)} />
                         </div>
                     </div>
                 </div>

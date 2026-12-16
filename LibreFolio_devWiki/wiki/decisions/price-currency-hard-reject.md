@@ -107,7 +107,7 @@ This is an intentional asymmetry with `price_history.currency`.
 |------|------|
 | Asset source (upsert_prices_bulk) | `backend/app/services/assets/price_store.py` |
 | Asset API (currency change 409) | `backend/app/api/v1/assets/crud.py` |
-| DB model (price_history.currency) | `backend/app/db/models.py` |
+| DB model (price_history.currency) | `backend/app/db/models/` |
 | Asset detail page (requiredFxPairs) | `frontend/src/routes/(app)/assets/[id]/+page.svelte` |
 | Asset currency change modal | `frontend/src/lib/features/assets/AssetCurrencyChangeModal.svelte` |
 | Test (mismatch hard 400) | `backend/test_scripts/test_api/test_prices_currency_coherence.py` |

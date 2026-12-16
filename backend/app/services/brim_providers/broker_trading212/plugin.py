@@ -34,10 +34,9 @@ This plugin parses CSV exports from Trading212 (UK/EU broker).
 from __future__ import annotations
 
 import csv
-import re
 from datetime import date as date_type
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -108,13 +107,7 @@ SPLIT_PAIR_SECONDS = 2.0
 
 def _parse_trading212_timestamp(value: str) -> Optional[datetime]:
     """The ``Time`` of a row to the microsecond, ``None`` when it cannot be read."""
-    value = value.strip()
-    for fmt in ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S"):
-        try:
-            return datetime.strptime(value[:26], fmt)
-        except ValueError:
-            continue
-    return None
+    return io.read_datetime(value.strip()[:26], ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S"))
 
 
 def _split_shares(row: Dict[str, str]) -> Optional[Decimal]:
@@ -128,42 +121,13 @@ def _split_shares(row: Dict[str, str]) -> Optional[Decimal]:
 
 def _parse_trading212_datetime(value: str) -> Optional[date_type]:
     """Parse Trading212 datetime format."""
-    value = value.strip()
-    if not value:
-        return None
-
-    # Try multiple formats
-    formats = [
-        "%Y-%m-%d %H:%M:%S.%f",
-        "%Y-%m-%d %H:%M:%S",
-        "%Y-%m-%d",
-    ]
-
-    for fmt in formats:
-        try:
-            return datetime.strptime(value[:26], fmt).date()  # Limit to 26 chars for microseconds
-        except ValueError:
-            continue
-
-    return None
+    # 26 characters keep the microseconds and drop what follows.
+    return io.read_date(value.strip()[:26], ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"))
 
 
 def _parse_trading212_number(value: str) -> Optional[Decimal]:
     """Parse Trading212 number."""
-    value = value.strip()
-    if not value:
-        return None
-
-    # Remove currency symbols and quotes
-    value = re.sub(r'[€$£""]', "", value).strip()
-
-    # Handle comma as thousands separator
-    value = value.replace(",", "")
-
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="groups", drop='€$£"')
 
 
 # =============================================================================
@@ -202,21 +166,14 @@ class Trading212BrokerProvider(BRIMProvider):
         """Trading212 logo (the bare favicon.ico is behind Cloudflare and 403s for non-browsers)."""
         return "https://www.trading212.com/favicon-32x32.png"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Trading212 format by checking for distinctive headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-
-        try:
-            content = self._read_file_head(file_path, num_lines=3)
-            first_line = content.split("\n")[0].lower() if content else ""
-
-            # Trading212 specific columns
-            required = ["action", "time", "isin", "ticker", "no. of shares"]
-            return all(col in first_line for col in required)
-
-        except Exception:
-            return False
+        return io.first_line_has(file_path, ("action", "time", "isin", "ticker", "no. of shares"))
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row loop: validation guards and per-type field mapping, no nested logic
         """Parse Trading212 CSV export file."""
@@ -267,13 +224,13 @@ class Trading212BrokerProvider(BRIMProvider):
                             break
 
                     if tx_type is None:
-                        warnings.append(f"Row {row_num}: unknown action '{action}', skipping")
+                        skips.unknown(row_num, row, f"unknown action: '{action}'")
                         continue
 
                     # Parse date
                     tx_date = _parse_trading212_datetime(row.get(COL_TIME, ""))
                     if not tx_date:
-                        warnings.append(f"Row {row_num}: invalid date, skipping")
+                        skips.unreadable(row_num, row, "invalid date")
                         continue
 
                     # Get asset info
@@ -291,7 +248,7 @@ class Trading212BrokerProvider(BRIMProvider):
 
                     if asset_required:
                         if not isin and not ticker:
-                            warnings.append(f"Row {row_num}: {tx_type.value} requires asset, skipping")
+                            skips.unreadable(row_num, row, f"{tx_type.value} requires asset")
                             continue
 
                         asset_key = isin if isin else ticker
@@ -520,7 +477,8 @@ class Trading212BrokerProvider(BRIMProvider):
         # 1.2.0 — a multiplicative stock split (``Stock split close`` + ``open``) becomes an incoming ADJUSTMENT at no cost, flagged ``possible_split`` (W-B87).
         # 1.1.0 — a split, a share distribution or a currency conversion is listed in a notice with the link to open an issue (W-B87).
         # 1.3.0 — project 66, P4: a fee or a tax is linked to the booking of its own row.
-        return "1.3.0"
+        # 1.3.1 — every row it leaves out (unknown action, unreadable date, missing asset) is in the shared notices (``RowSkips``), with the invitation to open an issue (beta).
+        return "1.3.1"
 
     @property
     def docs_url(self) -> Optional[str]:

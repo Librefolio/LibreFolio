@@ -32,6 +32,7 @@ backend/data/
 │   ├── 🔐 secrets/                   # Created when LibreFolio first needs the key
 │   │   └── 🔑 instance.key           # The instance key: back it up, never change it
 │   ├── 📋 scheduler_state.json       # Scheduled syncs: last run, pending retry
+│   ├── 🕒 data_changed.json          # When your data last changed, not part of any backup
 │   └── 🎫 panel_tickets.sqlite3      # Only with a hosting panel: tickets already used
 │
 └── 🧪 test/                          # Test data (completely isolated)
@@ -53,6 +54,7 @@ backend/data/
 | 🔐 `secrets/` | `instance.key`, la chiave dell'istanza | LibreFolio, la prima volta che ha bisogno della chiave |
 | ♻️ `.restore/` | Gli archivi caricati per un ripristino e le loro copie aperte, il ripristino in attesa del prossimo avvio | Il ripristino |
 | 📋 `scheduler_state.json` | Ultima esecuzione e nuovo tentativo in sospeso delle sincronizzazioni pianificate | Le sincronizzazioni pianificate |
+| 🕒 `data_changed.json` | Quando i tuoi dati sono cambiati l'ultima volta, così che un servizio di hosting sappia se copiarli di nuovo (con il suo file di lock vuoto `.data_changed.lock`) | Il server e la riga di comando |
 | 🎫 `panel_tickets.sqlite3` | Il registro dei ticket già accettati da un pannello di hosting (piccolo file SQLite, `0600`) | Il server, al primo uso di un ticket del pannello |
 
 ---

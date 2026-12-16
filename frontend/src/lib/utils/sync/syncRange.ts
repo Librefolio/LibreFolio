@@ -60,7 +60,7 @@ export interface MissingFxRatesIssueLike {
 }
 
 /** `EUR/usd`, `usd-EUR` → `EUR-USD`; null when it does not name two different currencies. */
-function pairSlug(pair: unknown): string | null {
+export function pairSlug(pair: unknown): string | null {
     if (typeof pair !== 'string') return null;
     const codes = pair
         .split(/[-/]/)

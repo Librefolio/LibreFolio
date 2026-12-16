@@ -335,9 +335,9 @@ describe('MeasurePanel — summary table (expanded card)', () => {
         await waitFor(() => expect(container.querySelector('[data-row-id="main"]')).not.toBeNull());
         const main = container.querySelector('[data-row-id="main"]')!;
         const text = main.textContent ?? '';
-        expect(text).toContain('100.0000'); // valueStart (fmtValue)
-        expect(text).toContain('121.0000'); // valueEnd
-        expect(text).toContain('+21.0000'); // deltaAbs (fmtDelta)
+        expect(text).toContain('100.00'); // valueStart (fmtValue)
+        expect(text).toContain('121.00'); // valueEnd
+        expect(text).toContain('+21.00'); // deltaAbs (fmtDelta)
         expect(text).toContain('+21.00%'); // deltaPct (fmtPct)
     });
 
@@ -358,7 +358,7 @@ describe('MeasurePanel — summary table (expanded card)', () => {
         const original = container.querySelector('[data-row-id="main-original"]');
         expect(original).not.toBeNull();
         // 100 * 10, grouped the way the UI locale writes it (M-18): en-US here, jsdom's browser under the English UI.
-        expect(original!.textContent ?? '').toContain('1,000.0000');
+        expect(original!.textContent ?? '').toContain('1,000.00');
     });
 
     it('adds one row per primary-axis overlay signal (ghost and currency variants)', async () => {
@@ -397,12 +397,12 @@ describe('MeasurePanel — summary table (expanded card)', () => {
             expect(rowsById(container, 'sig-Peer-A')).toHaveLength(1);
             expect(rowsById(container, 'sig-Peer-B')).toHaveLength(1);
         });
-        expect(rowById(container, 'main')).toHaveTextContent('100.0000');
-        expect(rowById(container, 'main')).toHaveTextContent('121.0000');
-        expect(rowById(container, 'sig-Peer-A')).toHaveTextContent('200.0000');
-        expect(rowById(container, 'sig-Peer-A')).toHaveTextContent('260.0000');
-        expect(rowById(container, 'sig-Peer-B')).toHaveTextContent('80.0000');
-        expect(rowById(container, 'sig-Peer-B')).toHaveTextContent('104.0000');
+        expect(rowById(container, 'main')).toHaveTextContent('100.00');
+        expect(rowById(container, 'main')).toHaveTextContent('121.00');
+        expect(rowById(container, 'sig-Peer-A')).toHaveTextContent('200.00');
+        expect(rowById(container, 'sig-Peer-A')).toHaveTextContent('260.00');
+        expect(rowById(container, 'sig-Peer-B')).toHaveTextContent('80.00');
+        expect(rowById(container, 'sig-Peer-B')).toHaveTextContent('104.00');
         expect(within(container).getByTestId('date-range-input-start')).toHaveValue('2024-01-01');
         expect(within(container).getByTestId('date-range-input-end')).toHaveValue('2024-01-31');
         expect(lastEmit(onmeasureschange)?.map((signal) => signal.id)).toEqual(['measure-0']);
@@ -418,8 +418,8 @@ describe('MeasurePanel — summary table (expanded card)', () => {
             expect(rowsById(container, 'sig-Peer-B')).toHaveLength(0);
         });
         expect(rowsById(container, 'main')).toHaveLength(1);
-        expect(rowById(container, 'main')).toHaveTextContent('100.0000');
-        expect(rowById(container, 'main')).toHaveTextContent('121.0000');
+        expect(rowById(container, 'main')).toHaveTextContent('100.00');
+        expect(rowById(container, 'main')).toHaveTextContent('121.00');
         expect(within(container).getByTestId('date-range-input-start')).toHaveValue('2024-01-01');
         expect(within(container).getByTestId('date-range-input-end')).toHaveValue('2024-01-31');
         expect(lastEmit(onmeasureschange)?.map((signal) => signal.id)).toEqual(['measure-0']);
@@ -435,16 +435,16 @@ describe('MeasurePanel — summary table (expanded card)', () => {
             expect(rowsById(container, 'sig-Peer-B')).toHaveLength(1);
         });
         expect(rowsById(container, 'main')).toHaveLength(1);
-        expect(rowById(container, 'main')).toHaveTextContent('100.0000');
-        expect(rowById(container, 'main')).toHaveTextContent('121.0000');
-        expect(rowById(container, 'sig-Peer-A')).toHaveTextContent('300.0000');
-        expect(rowById(container, 'sig-Peer-A')).toHaveTextContent('390.0000');
-        expect(rowById(container, 'sig-Peer-A')).toHaveTextContent('+90.0000');
-        expect(rowById(container, 'sig-Peer-A')).not.toHaveTextContent('200.0000');
-        expect(rowById(container, 'sig-Peer-B')).toHaveTextContent('40.0000');
-        expect(rowById(container, 'sig-Peer-B')).toHaveTextContent('70.0000');
-        expect(rowById(container, 'sig-Peer-B')).toHaveTextContent('+30.0000');
-        expect(rowById(container, 'sig-Peer-B')).not.toHaveTextContent('80.0000');
+        expect(rowById(container, 'main')).toHaveTextContent('100.00');
+        expect(rowById(container, 'main')).toHaveTextContent('121.00');
+        expect(rowById(container, 'sig-Peer-A')).toHaveTextContent('300.00');
+        expect(rowById(container, 'sig-Peer-A')).toHaveTextContent('390.00');
+        expect(rowById(container, 'sig-Peer-A')).toHaveTextContent('+90.00');
+        expect(rowById(container, 'sig-Peer-A')).not.toHaveTextContent('200.00');
+        expect(rowById(container, 'sig-Peer-B')).toHaveTextContent('40.00');
+        expect(rowById(container, 'sig-Peer-B')).toHaveTextContent('70.00');
+        expect(rowById(container, 'sig-Peer-B')).toHaveTextContent('+30.00');
+        expect(rowById(container, 'sig-Peer-B')).not.toHaveTextContent('80.00');
         expect(within(container).getByTestId('date-range-input-start')).toHaveValue('2024-01-01');
         expect(within(container).getByTestId('date-range-input-end')).toHaveValue('2024-01-31');
         expect(lastEmit(onmeasureschange)?.map((signal) => signal.id)).toEqual(['measure-0']);
@@ -486,9 +486,11 @@ describe('MeasurePanel — summary table (expanded card)', () => {
 });
 
 /**
- * C-97c-3 (decision D-C97c-1 of the coordinator, 17/10): a price on screen keeps its significant digits.
+ * C-97c-3 (decision D-C97c-1 of the coordinator, 17/10): a price on screen keeps its significant digits. DF-8h-3
+ * (15/12/2026) re-pins the summary table: compact, 2 decimals or the first 2 significant digits of a value under 1, never
+ * 0; the pending banner, which is no table, keeps C-97c-3's form. The history below is C-97c-3's.
  *
- * Today the summary table writes a value under 1 with up to six decimals, trimmed (`formatFixed(v, 6, {trim: true})`),
+ * Then the summary table writes a value under 1 with up to six decimals, trimmed (`formatFixed(v, 6, {trim: true})`),
  * and the absolute Δ with four fixed ones (`formatFixed(v, 4, {signed: true})`); the pending banner writes the start
  * value with four (`formatFixed(v, 4)`). On an asset priced in millionths the start 0.0000034573 reads `0.000003`, the
  * end 0.0000035773 `0.000004`, their Δ of 1.2e-7 `+0.0000`, a start of 1.2e-7 `0`, and a pending start `0.0000`. The
@@ -549,19 +551,19 @@ describe('MeasurePanel — a price keeps its significant digits (C-97c-3, D-C97c
         expect(uiLocale(), 'control: an English UI on jsdom’s en-US browser is written en-US').toBe('en-US');
     });
 
-    it('a measure on a price in millionths: start 0.000003457, end 0.000003577, Δ +0.00000012', async () => {
+    it('DF-8h-3: a measure on a price in millionths is compact — start 0.0000035, end 0.0000036, Δ +0.00000012 — never 0', async () => {
         const {start, end, delta} = await mainRowOf(MILLIONTHS);
 
-        expect.soft(start, 'the start value (today 0.000003: cut at the sixth decimal)').toBe('0.000003457');
-        expect.soft(end, 'the end value (today 0.000004)').toBe('0.000003577');
-        expect.soft(delta, 'the absolute Δ (today +0.0000)').toBe('+0.00000012');
+        expect.soft(start).toBe('0.0000035');
+        expect.soft(end).toBe('0.0000036');
+        expect.soft(delta).toBe('+0.00000012');
     });
 
-    it('a start of 1.2e-7 reads 0.00000012, not 0, and its Δ to 0.0000034573 +0.000003337, not +0.0000', async () => {
+    it('DF-8h-3: a start of 1.2e-7 reads 0.00000012, not 0, and its Δ to 0.0000034573 +0.0000033', async () => {
         const {start, delta} = await mainRowOf(FROM_TENTH_OF_MILLIONTH);
 
-        expect.soft(start, 'the start value (today 0: no digit within six decimals)').toBe('0.00000012');
-        expect.soft(delta, 'the absolute Δ (today +0.0000)').toBe('+0.000003337');
+        expect.soft(start).toBe('0.00000012');
+        expect.soft(delta).toBe('+0.0000033');
     });
 
     it('a pending start of 0.0000034573 reads 0.000003457 in the banner, not 0.0000', () => {
@@ -570,8 +572,8 @@ describe('MeasurePanel — a price keeps its significant digits (C-97c-3, D-C97c
         expect(panel, 'the pending banner’s start value (today 0.0000)').toContain(banner);
     });
 
-    it('guard: a measure under 1 from 0.001 up reads as today — start 0.5, end 0.123457, Δ -0.3765', async () => {
-        expect(await mainRowOf(SUB_UNIT)).toEqual({start: '0.5', end: '0.123457', delta: '-0.3765'});
+    it('DF-8h-3: a measure under 1 from 0.001 up is compact — start 0.50, end 0.12, Δ -0.38', async () => {
+        expect(await mainRowOf(SUB_UNIT)).toEqual({start: '0.50', end: '0.12', delta: '-0.38'});
     });
 
     it('guard: a pending start of 100 reads 100.0000 in the banner', () => {
@@ -891,7 +893,7 @@ describe('MeasurePanel — no measure of a single day (Y-N65)', () => {
             afterClicks: MEASURE_DATES,
             afterLeaving: MEASURE_DATES,
             measure: [{id: 'measure-0', dates: baseData.map((point) => point.date)}],
-            row: {start: '100.0000', end: '121.0000'},
+            row: {start: '100.00', end: '121.00'},
         });
     });
 });

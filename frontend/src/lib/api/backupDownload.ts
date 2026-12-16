@@ -27,6 +27,7 @@
  */
 
 import {axiosInstance} from '$lib/api';
+import {todayIso} from '$lib/utils/dateOnly';
 
 export type BackupKind = 'prices' | 'events';
 export type BackupFormat = 'csv' | 'json';
@@ -82,8 +83,8 @@ async function downloadBackup(url: string, format: BackupFormat, fallbackStem: s
         params: {format},
         responseType: 'blob',
     });
-    const today = new Date().toISOString().slice(0, 10);
-    const fallback = `${fallbackStem}_${today}.${format}`;
+    // The user's calendar day, not the UTC one (FE-B1).
+    const fallback = `${fallbackStem}_${todayIso()}.${format}`;
     const filename = extractFilename(response.headers?.['content-disposition'] as string | undefined, fallback);
     triggerBrowserDownload(response.data, filename);
 }

@@ -8,7 +8,7 @@ their own.
 
 ## 🏷️ An Asset's Mark on a Day {: #asset-marks }
 
-`marked_price()` (`portfolio/daily_state.py`) is the one rule of «an asset's mark on a day» as the portfolio values it:
+`marked_price()` (`portfolio/marks.py`) is the one rule of «an asset's mark on a day» as the portfolio values it:
 the mark of the asset's `AssetPriceSeries`, a trade mark restated to current units through the splits since it was
 observed, in its own currency (`MarkedPrice`). `DailyStateBuilder._market_value_for()` values every holding with it.
 

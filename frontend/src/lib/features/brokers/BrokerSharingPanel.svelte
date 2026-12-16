@@ -35,6 +35,7 @@
     import {ConfirmModal} from '$lib/components/table';
     import {getRoleIcon as _getRoleIcon, getRoleIconColor as _getRoleIconColor, getRoleShortLabel as _getRoleShortLabel} from '$lib/utils/broker/brokerRoleHelpers';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
+    import EmailContact from '$lib/components/ui/display/EmailContact.svelte';
     import LazyImage from '$lib/components/ui/media/LazyImage.svelte';
     import {UserSearchSelect} from '$lib/components/ui/select';
     import SemiDonutChart from '$lib/components/charts/SemiDonutChart.svelte';
@@ -62,6 +63,7 @@
     interface AccessEntry {
         user_id: number;
         username: string;
+        email: string | null; // shown as a contact row; never part of the saved body
         avatar_url: string | null;
         role: 'OWNER' | 'EDITOR' | 'VIEWER';
         share_percentage: number; // 0-1 fraction (display as %)
@@ -256,6 +258,7 @@
             accesses = items.map((item: any) => ({
                 user_id: item.user_id,
                 username: item.username,
+                email: typeof item.email === 'string' && item.email !== '' ? item.email : null,
                 avatar_url: typeof item.avatar_url === 'string' ? item.avatar_url : null,
                 role: item.role as 'OWNER' | 'EDITOR' | 'VIEWER',
                 share_percentage: parseFloat(String(item.share_percentage)) || 0,
@@ -306,6 +309,7 @@
             {
                 user_id: selectedUser.id,
                 username: selectedUser.username,
+                email: null, // the user search gives no address: the row appears once the list is loaded again
                 avatar_url: selectedUser.avatar_url,
                 role: newRole,
                 share_percentage: shareVal,
@@ -538,6 +542,15 @@
             </div>
         </div>
 
+        <!-- Contact row under a chip: outside the chip's Button (a link inside a button is invalid), in every mode, read-only too -->
+        {#snippet contactRow(entry: AccessEntry)}
+            {#if entry.email}
+                <div class="min-w-0 max-w-full pl-1" data-testid="access-contact-{entry.user_id}">
+                    <EmailContact email={entry.email} testIdPrefix="access-contact-{entry.user_id}" />
+                </div>
+            {/if}
+        {/snippet}
+
         <!-- 3-Column Grid: Owners | Editors | Viewers -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <!-- Owners Column -->
@@ -549,26 +562,29 @@
                 <p class="text-[10px] text-lf-muted mb-2">{$_('brokers.sharing.ownerDesc')}</p>
                 <div class="flex flex-col gap-2">
                     {#each owners as entry (entry.user_id)}
-                        <!-- 85 BTN-7: the owner's pill is a `chip` in the warning tone (amber = owner): a card with the state's edge, the soft fill on hover -->
-                        <Button label={`${$_('common.edit')}: ${entry.username}`} variant="chip" tone="warning" compact class="w-fit" disabled={!canEditAccess} onclick={() => startEdit(entry)} data-testid="access-entry-{entry.user_id}">
-                            <span class="flex items-center gap-2 text-left">
-                                <span class="w-6 h-6 rounded-full overflow-hidden shrink-0 inline-block">
-                                    {#if entry.avatar_url}
-                                        <LazyImage src="{entry.avatar_url}?img_preview=48x48" alt={entry.username} circle placeholder="avatar" />
-                                    {:else}
-                                        <span class="w-full h-full bg-lf-card flex items-center justify-center rounded-full">
-                                            <span class="text-[10px] font-semibold text-lf-warning-on-soft">{getAvatarInitial(entry.username)}</span>
-                                        </span>
-                                    {/if}
-                                </span>
-                                <div class="min-w-0">
-                                    <div class="text-lf-warning-on-soft font-medium truncate">{entry.username}</div>
-                                    <div class="text-[10px] text-lf-warning-on-soft">
-                                        {getRoleShortLabel(entry.role)} · {formatPercent(Math.round(entry.share_percentage * 10000) / 100, {signed: false, digits: 1})}
+                        <div class="flex min-w-0 flex-col items-start gap-1">
+                            <!-- 85 BTN-7: the owner's pill is a `chip` in the warning tone (amber = owner): a card with the state's edge, the soft fill on hover -->
+                            <Button label={`${$_('common.edit')}: ${entry.username}`} variant="chip" tone="warning" compact class="w-fit" disabled={!canEditAccess} onclick={() => startEdit(entry)} data-testid="access-entry-{entry.user_id}">
+                                <span class="flex items-center gap-2 text-left">
+                                    <span class="w-6 h-6 rounded-full overflow-hidden shrink-0 inline-block">
+                                        {#if entry.avatar_url}
+                                            <LazyImage src="{entry.avatar_url}?img_preview=48x48" alt={entry.username} circle placeholder="avatar" />
+                                        {:else}
+                                            <span class="w-full h-full bg-lf-card flex items-center justify-center rounded-full">
+                                                <span class="text-[10px] font-semibold text-lf-warning-on-soft">{getAvatarInitial(entry.username)}</span>
+                                            </span>
+                                        {/if}
+                                    </span>
+                                    <div class="min-w-0">
+                                        <div class="text-lf-warning-on-soft font-medium truncate">{entry.username}</div>
+                                        <div class="text-[10px] text-lf-warning-on-soft">
+                                            {getRoleShortLabel(entry.role)} · {formatPercent(Math.round(entry.share_percentage * 10000) / 100, {signed: false, digits: 1})}
+                                        </div>
                                     </div>
-                                </div>
-                            </span>
-                        </Button>
+                                </span>
+                            </Button>
+                            {@render contactRow(entry)}
+                        </div>
                     {/each}
                 </div>
             </div>
@@ -582,26 +598,29 @@
                 <p class="text-[10px] text-lf-muted mb-2">{$_('brokers.sharing.editorDesc')}</p>
                 <div class="flex flex-col gap-2">
                     {#each editors as entry (entry.user_id)}
-                        <!-- 85 BTN-7: the editor's pill is a `chip` in the info tone (blue = editor) -->
-                        <Button label={`${$_('common.edit')}: ${entry.username}`} variant="chip" tone="info" compact class="w-fit" disabled={!canEditAccess} onclick={() => startEdit(entry)} data-testid="access-entry-{entry.user_id}">
-                            <span class="flex items-center gap-2 text-left">
-                                <span class="w-6 h-6 rounded-full overflow-hidden shrink-0 inline-block">
-                                    {#if entry.avatar_url}
-                                        <LazyImage src="{entry.avatar_url}?img_preview=48x48" alt={entry.username} circle placeholder="avatar" />
-                                    {:else}
-                                        <span class="w-full h-full bg-lf-card flex items-center justify-center rounded-full">
-                                            <span class="text-[10px] font-semibold text-lf-info-on-soft">{getAvatarInitial(entry.username)}</span>
-                                        </span>
-                                    {/if}
-                                </span>
-                                <div class="min-w-0">
-                                    <div class="text-lf-info-on-soft font-medium truncate">{entry.username}</div>
-                                    <div class="text-[10px] text-lf-info-on-soft">
-                                        {getRoleShortLabel(entry.role)} · {formatPercent(Math.round(entry.share_percentage * 10000) / 100, {signed: false, digits: 1})}
+                        <div class="flex min-w-0 flex-col items-start gap-1">
+                            <!-- 85 BTN-7: the editor's pill is a `chip` in the info tone (blue = editor) -->
+                            <Button label={`${$_('common.edit')}: ${entry.username}`} variant="chip" tone="info" compact class="w-fit" disabled={!canEditAccess} onclick={() => startEdit(entry)} data-testid="access-entry-{entry.user_id}">
+                                <span class="flex items-center gap-2 text-left">
+                                    <span class="w-6 h-6 rounded-full overflow-hidden shrink-0 inline-block">
+                                        {#if entry.avatar_url}
+                                            <LazyImage src="{entry.avatar_url}?img_preview=48x48" alt={entry.username} circle placeholder="avatar" />
+                                        {:else}
+                                            <span class="w-full h-full bg-lf-card flex items-center justify-center rounded-full">
+                                                <span class="text-[10px] font-semibold text-lf-info-on-soft">{getAvatarInitial(entry.username)}</span>
+                                            </span>
+                                        {/if}
+                                    </span>
+                                    <div class="min-w-0">
+                                        <div class="text-lf-info-on-soft font-medium truncate">{entry.username}</div>
+                                        <div class="text-[10px] text-lf-info-on-soft">
+                                            {getRoleShortLabel(entry.role)} · {formatPercent(Math.round(entry.share_percentage * 10000) / 100, {signed: false, digits: 1})}
+                                        </div>
                                     </div>
-                                </div>
-                            </span>
-                        </Button>
+                                </span>
+                            </Button>
+                            {@render contactRow(entry)}
+                        </div>
                     {/each}
                 </div>
             </div>
@@ -615,26 +634,29 @@
                 <p class="text-[10px] text-lf-muted mb-2">{$_('brokers.sharing.viewerDesc')}</p>
                 <div class="flex flex-col gap-2">
                     {#each viewers as entry (entry.user_id)}
-                        <!-- 85 BTN-7: the viewer's pill is a `secondary` Button; avatar bg-lf-neutral -->
-                        <Button label={`${$_('common.edit')}: ${entry.username}`} variant="secondary" compact class="w-fit" disabled={!canEditAccess} onclick={() => startEdit(entry)} data-testid="access-entry-{entry.user_id}">
-                            <span class="flex items-center gap-2 text-left">
-                                <span class="w-6 h-6 rounded-full overflow-hidden shrink-0 inline-block">
-                                    {#if entry.avatar_url}
-                                        <LazyImage src="{entry.avatar_url}?img_preview=48x48" alt={entry.username} circle placeholder="avatar" />
-                                    {:else}
-                                        <span class="w-full h-full bg-lf-neutral flex items-center justify-center rounded-full">
-                                            <span class="text-[10px] font-semibold text-lf-secondary">{getAvatarInitial(entry.username)}</span>
-                                        </span>
-                                    {/if}
-                                </span>
-                                <div class="min-w-0">
-                                    <div class="text-lf-secondary font-medium truncate">{entry.username}</div>
-                                    <div class="text-[10px] text-lf-muted">
-                                        {getRoleShortLabel(entry.role)} · {formatPercent(Math.round(entry.share_percentage * 10000) / 100, {signed: false, digits: 1})}
+                        <div class="flex min-w-0 flex-col items-start gap-1">
+                            <!-- 85 BTN-7: the viewer's pill is a `secondary` Button; avatar bg-lf-neutral -->
+                            <Button label={`${$_('common.edit')}: ${entry.username}`} variant="secondary" compact class="w-fit" disabled={!canEditAccess} onclick={() => startEdit(entry)} data-testid="access-entry-{entry.user_id}">
+                                <span class="flex items-center gap-2 text-left">
+                                    <span class="w-6 h-6 rounded-full overflow-hidden shrink-0 inline-block">
+                                        {#if entry.avatar_url}
+                                            <LazyImage src="{entry.avatar_url}?img_preview=48x48" alt={entry.username} circle placeholder="avatar" />
+                                        {:else}
+                                            <span class="w-full h-full bg-lf-neutral flex items-center justify-center rounded-full">
+                                                <span class="text-[10px] font-semibold text-lf-secondary">{getAvatarInitial(entry.username)}</span>
+                                            </span>
+                                        {/if}
+                                    </span>
+                                    <div class="min-w-0">
+                                        <div class="text-lf-secondary font-medium truncate">{entry.username}</div>
+                                        <div class="text-[10px] text-lf-muted">
+                                            {getRoleShortLabel(entry.role)} · {formatPercent(Math.round(entry.share_percentage * 10000) / 100, {signed: false, digits: 1})}
+                                        </div>
                                     </div>
-                                </div>
-                            </span>
-                        </Button>
+                                </span>
+                            </Button>
+                            {@render contactRow(entry)}
+                        </div>
                     {/each}
                 </div>
             </div>

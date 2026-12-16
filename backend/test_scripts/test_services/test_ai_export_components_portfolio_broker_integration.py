@@ -721,11 +721,12 @@ def _setup_broker_scenario(monkeypatch: pytest.MonkeyPatch, scope: BuildScope, b
 
 class TestPortfolioBrokerFragmentSanity:
     def test_exact_component_counts(self):
-        assert len(PORTFOLIO_BROKER_COMPONENTS) == 45
-        assert PORTFOLIO_REAL_COMPONENT_COUNT == 25
-        assert BROKER_REAL_COMPONENT_COUNT == 20
-        assert len(PORTFOLIO_REAL_COMPONENT_IDS) == 25
-        assert len(BROKER_REAL_COMPONENT_IDS) == 20
+        # EX-P1: the event digest and the two context-event components are gone (45 → 42).
+        assert len(PORTFOLIO_BROKER_COMPONENTS) == 42
+        assert PORTFOLIO_REAL_COMPONENT_COUNT == 23
+        assert BROKER_REAL_COMPONENT_COUNT == 19
+        assert len(PORTFOLIO_REAL_COMPONENT_IDS) == 23
+        assert len(BROKER_REAL_COMPONENT_IDS) == 19
 
     def test_no_duplicate_component_ids(self):
         ids = [spec.component_id for spec in PORTFOLIO_BROKER_COMPONENTS]
@@ -751,8 +752,6 @@ class TestPortfolioBrokerFragmentSanity:
             "portfolio.technical_coverage",
             "portfolio.asset_market_context",
             "portfolio.asset_drawdown_snapshot",
-            "portfolio.context_events",
-            "portfolio.event_digest",
             # V1 drawdown context component
             "portfolio.drawdown_summary",
             # AI adequacy remediation: income timeline evidence
@@ -784,7 +783,6 @@ class TestPortfolioBrokerFragmentSanity:
             # V2 context components
             "broker.technical_coverage",
             "broker.asset_market_context",
-            "broker.context_events",
             # V1 drawdown context component
             "broker.drawdown_summary",
             # AI adequacy remediation: concentration + cost efficiency evidence
@@ -833,10 +831,10 @@ class TestPortfolioBrokerFragmentSanity:
 
 
 class TestComponentRegistryConstruction:
-    def test_merged_registry_has_68_components(self):
+    def test_merged_registry_has_69_components(self):
         registry = build_portfolio_broker_component_registry()
-        # D5 (plan 68): asset.profile is the 68th component (before D5: 67)
-        assert len(registry) == 72
+        # D5 (plan 68): asset.profile is the 68th component (before D5: 67); EX-P1 removed three (72 → 69)
+        assert len(registry) == 69
 
     def test_pb_component_ids_resolve_to_real_specs(self):
         registry = build_portfolio_broker_component_registry()
@@ -894,9 +892,9 @@ def registry_placeholder(component_id: str):
 
 
 class TestDatasetAndAnalysisRegistryConstruction:
-    def test_dataset_registry_has_40_datasets(self):
+    def test_dataset_registry_has_12_datasets(self):
         registry = build_portfolio_broker_dataset_registry()
-        assert len(registry) == EXPECTED_DATASET_COUNT == 42
+        assert len(registry) == EXPECTED_DATASET_COUNT == 12
 
     def test_analysis_registry_has_11_analyses(self):
         dataset_registry = build_portfolio_broker_dataset_registry()
@@ -908,38 +906,22 @@ class TestDatasetAndAnalysisRegistryConstruction:
         portfolio_ids = {spec.dataset_id for spec in registry.for_domain(Domain.PORTFOLIO)}
         broker_ids = {spec.dataset_id for spec in registry.for_domain(Domain.BROKER)}
         assert portfolio_ids == {
-            "portfolio.overview",
-            "portfolio.performance_flows",
-            "portfolio.technical",
-            "portfolio.fifo",
-            "portfolio.all_data",
-            # V2 derived public datasets
-            "portfolio.technical_summary",
-            "portfolio.asset_snapshot",
-            "portfolio.asset_comparison",
-            "portfolio.drawdown_context",
-            "portfolio.income_evidence",
+            # the public datasets
             "portfolio.overview_and_history",
             "portfolio.asset_history",
+            # internal, required by portfolio.fiscal_lots
+            "portfolio.fifo",
             # 78 L8a: internal, required by portfolio.protection_strategies
             "portfolio.risk_evidence",
             # 78 R4: internal, for «Market regime» (R2)
             "portfolio.volatility_evidence",
         }
         assert broker_ids == {
-            "broker.overview",
-            "broker.performance_flows",
-            "broker.technical",
-            "broker.fifo",
-            "broker.all_data",
-            # V2 derived public datasets
-            "broker.technical_summary",
-            "broker.asset_comparison",
-            "broker.drawdown_context",
-            "broker.concentration_evidence",
-            "broker.cost_efficiency_evidence",
+            # the public datasets
             "broker.overview_and_history",
             "broker.asset_history",
+            # internal, required by broker.fiscal_lots
+            "broker.fifo",
         }
 
     def test_portfolio_and_broker_analyses_present(self):
@@ -1047,6 +1029,13 @@ class TestResourceSharingAcrossFinancialAndTechnical:
             await context.db_resource(conflicting_key, lambda s: {})  # noqa: ARG005
 
 
+# The datasets a composition test walks: the domain's two public datasets and its internal FIFO one (fifo_lots is in no
+# public dataset). Together they carry every component of the internal overview, performance, technical and all-data
+# datasets these tests composed before those were removed.
+_PORTFOLIO_COMPOSED_DATASET_IDS = ("portfolio.overview_and_history", "portfolio.asset_history", "portfolio.fifo")
+_BROKER_COMPOSED_DATASET_IDS = ("broker.overview_and_history", "broker.asset_history", "broker.fifo")
+
+
 # =============================================================================
 # 5. Concurrency: composing multiple datasets concurrently cannot deadlock
 # =============================================================================
@@ -1061,13 +1050,13 @@ class TestConcurrentCompositionNoDeadlock:
         context = _full_context(scope, _make_async_session())
         composer = Composer()
 
-        datasets = [dataset_registry.get(dataset_id) for dataset_id in ("portfolio.overview", "portfolio.performance_flows", "portfolio.technical", "portfolio.fifo", "portfolio.all_data")]
+        datasets = [dataset_registry.get(dataset_id) for dataset_id in _PORTFOLIO_COMPOSED_DATASET_IDS]
 
         async def _compose_all():
             return await asyncio.gather(*(composer.compose_dataset(dataset, context, detail_level=DetailLevel.STANDARD) for dataset in datasets))
 
         results = await asyncio.wait_for(_compose_all(), timeout=15)
-        assert len(results) == 5
+        assert len(results) == len(_PORTFOLIO_COMPOSED_DATASET_IDS)
         assert all(result.sections for result in results)
 
     @pytest.mark.asyncio
@@ -1082,20 +1071,20 @@ class TestConcurrentCompositionNoDeadlock:
 
 
 # =============================================================================
-# 6. End-to-end dataset composition: real payloads, section order, all_data
+# 6. End-to-end dataset composition: real payloads, section order
 # =============================================================================
 
 
 class TestPortfolioDatasetComposition:
     @pytest.mark.asyncio
-    async def test_all_five_portfolio_datasets_compose_with_real_payloads(self, monkeypatch):
+    async def test_portfolio_datasets_compose_with_real_payloads(self, monkeypatch):
         scope = _portfolio_scope()
         _setup_portfolio_scenario(monkeypatch, scope)
         dataset_registry = build_portfolio_broker_dataset_registry()
         context = _full_context(scope, _make_async_session())
         composer = Composer()
 
-        for dataset_id in ("portfolio.overview", "portfolio.performance_flows", "portfolio.technical", "portfolio.fifo", "portfolio.all_data"):
+        for dataset_id in _PORTFOLIO_COMPOSED_DATASET_IDS:
             dataset = dataset_registry.get(dataset_id)
             composition = await composer.compose_dataset(dataset, context, detail_level=DetailLevel.STANDARD)
             assert composition.dataset_id == dataset_id
@@ -1103,74 +1092,25 @@ class TestPortfolioDatasetComposition:
             assert built_ids == tuple(cid for cid in dataset.section_order if cid in built_ids)  # section_order preserved
             assert set(dataset.required_component_ids).issubset(built_ids)  # every required component actually resolved (no ComponentNotImplementedError)
 
-    @pytest.mark.asyncio
-    async def test_all_data_is_dedup_union_of_the_other_four_datasets(self, monkeypatch):
-        scope = _portfolio_scope()
-        _setup_portfolio_scenario(monkeypatch, scope)
-        dataset_registry = build_portfolio_broker_dataset_registry()
-        context = _full_context(scope, _make_async_session())
-        composer = Composer()
-
-        source_ids = ("portfolio.overview", "portfolio.performance_flows", "portfolio.technical", "portfolio.fifo")
-        union_component_ids: set[str] = set()
-        for dataset_id in source_ids:
-            union_component_ids.update(dataset_registry.get(dataset_id).section_order)
-
-        all_data = dataset_registry.get("portfolio.all_data")
-        assert set(all_data.section_order) == union_component_ids
-
-        composition = await composer.compose_dataset(all_data, context, detail_level=DetailLevel.STANDARD)
-        composed_ids = [section.component_id for section in composition.sections]
-        assert len(composed_ids) == len(set(composed_ids))  # deduplicated
-        assert set(composed_ids) == union_component_ids
-
 
 class TestBrokerDatasetComposition:
     @pytest.mark.asyncio
-    async def test_all_five_broker_datasets_compose_with_real_payloads(self, monkeypatch):
+    async def test_broker_datasets_compose_with_real_payloads(self, monkeypatch):
         scope = _broker_scope()
         _setup_broker_scenario(monkeypatch, scope)
         dataset_registry = build_portfolio_broker_dataset_registry()
         context = _full_context(scope, _make_async_session())
         composer = Composer()
 
-        for dataset_id in ("broker.overview", "broker.performance_flows", "broker.technical", "broker.fifo", "broker.all_data"):
+        for dataset_id in _BROKER_COMPOSED_DATASET_IDS:
             dataset = dataset_registry.get(dataset_id)
             composition = await composer.compose_dataset(dataset, context, detail_level=DetailLevel.STANDARD)
             built_ids = tuple(section.component_id for section in composition.sections)
             assert set(dataset.required_component_ids).issubset(built_ids)
 
-    @pytest.mark.asyncio
-    async def test_broker_all_data_dedup_union(self, monkeypatch):
-        scope = _broker_scope()
-        _setup_broker_scenario(monkeypatch, scope)
-        dataset_registry = build_portfolio_broker_dataset_registry()
-        context = _full_context(scope, _make_async_session())
-        composer = Composer()
-
-        source_ids = ("broker.overview", "broker.performance_flows", "broker.technical", "broker.fifo")
-        union_component_ids: set[str] = set()
-        for dataset_id in source_ids:
-            union_component_ids.update(dataset_registry.get(dataset_id).section_order)
-        all_data = dataset_registry.get("broker.all_data")
-        assert set(all_data.section_order) == union_component_ids
-
-        composition = await composer.compose_dataset(all_data, context, detail_level=DetailLevel.STANDARD)
-        composed_ids = [section.component_id for section in composition.sections]
-        assert len(composed_ids) == len(set(composed_ids))
-
 
 _BROKER_DATASET_IDS = (
-    "broker.overview",
-    "broker.performance_flows",
-    "broker.technical",
     "broker.fifo",
-    "broker.all_data",
-    "broker.technical_summary",
-    "broker.asset_comparison",
-    "broker.drawdown_context",
-    "broker.concentration_evidence",
-    "broker.cost_efficiency_evidence",
     "broker.overview_and_history",
     "broker.asset_history",
 )
@@ -1347,11 +1287,13 @@ class TestEmptyPortfolioAndBroker:
         _patch_lots(monkeypatch, {}, asset_ids=set())
         _patch_metadata(monkeypatch)
         _patch_get_prices_bulk(monkeypatch)
+        _patch_drawdown(monkeypatch)  # drawdown_summary and income_timeline are optional in portfolio.overview_and_history
+        _patch_income_timeline(monkeypatch)
         dataset_registry = build_portfolio_broker_dataset_registry()
         context = _full_context(scope, _make_async_session())
         composer = Composer()
 
-        for dataset_id in ("portfolio.overview", "portfolio.performance_flows", "portfolio.technical", "portfolio.fifo", "portfolio.all_data"):
+        for dataset_id in _PORTFOLIO_COMPOSED_DATASET_IDS:
             composition = await composer.compose_dataset(dataset_registry.get(dataset_id), context, detail_level=DetailLevel.STANDARD)
             assert composition.sections  # every required component still built (successfully, with empty data)
 
@@ -1366,11 +1308,13 @@ class TestEmptyPortfolioAndBroker:
         _patch_metadata(monkeypatch)
         _patch_get_prices_bulk(monkeypatch)
         _patch_broker_access(monkeypatch)
+        _patch_broker_period_activity(monkeypatch)  # broker.cost_efficiency is required in broker.overview_and_history
+        _patch_drawdown(monkeypatch)
         dataset_registry = build_portfolio_broker_dataset_registry()
         context = _full_context(scope, _make_async_session())
         composer = Composer()
 
-        for dataset_id in ("broker.overview", "broker.performance_flows", "broker.technical", "broker.fifo", "broker.all_data"):
+        for dataset_id in _BROKER_COMPOSED_DATASET_IDS:
             composition = await composer.compose_dataset(dataset_registry.get(dataset_id), context, detail_level=DetailLevel.STANDARD)
             assert composition.sections
 
@@ -1397,7 +1341,7 @@ class TestRequiredSourceFailurePropagation:
         composer = Composer()
 
         with pytest.raises(RequiredComponentBuildError) as exc_info:
-            await composer.compose_dataset(dataset_registry.get("portfolio.overview"), context, detail_level=DetailLevel.STANDARD)
+            await composer.compose_dataset(dataset_registry.get("portfolio.overview_and_history"), context, detail_level=DetailLevel.STANDARD)
         assert isinstance(exc_info.value.cause, RuntimeError)
 
     @pytest.mark.asyncio
@@ -1485,25 +1429,27 @@ class TestSectionPayloadJsonSafety:
         context = _full_context(scope, _make_async_session())
         composer = Composer()
 
-        composition = await composer.compose_dataset(dataset_registry.get("portfolio.all_data"), context, detail_level=DetailLevel.STANDARD)
-        assert composition.sections
-        for section in composition.sections:
-            serialized = json.dumps(section.payload)
-            assert json.loads(serialized) == section.payload
+        for dataset_id in _PORTFOLIO_COMPOSED_DATASET_IDS:
+            composition = await composer.compose_dataset(dataset_registry.get(dataset_id), context, detail_level=DetailLevel.STANDARD)
+            assert composition.sections
+            for section in composition.sections:
+                serialized = json.dumps(section.payload)
+                assert json.loads(serialized) == section.payload
 
     @pytest.mark.asyncio
-    async def test_broker_all_data_sections_are_json_serializable(self, monkeypatch):
+    async def test_broker_composed_sections_are_json_serializable(self, monkeypatch):
         scope = _broker_scope()
         _setup_broker_scenario(monkeypatch, scope)
         dataset_registry = build_portfolio_broker_dataset_registry()
         context = _full_context(scope, _make_async_session())
         composer = Composer()
 
-        composition = await composer.compose_dataset(dataset_registry.get("broker.all_data"), context, detail_level=DetailLevel.STANDARD)
-        assert composition.sections
-        for section in composition.sections:
-            serialized = json.dumps(section.payload)
-            assert json.loads(serialized) == section.payload
+        for dataset_id in _BROKER_COMPOSED_DATASET_IDS:
+            composition = await composer.compose_dataset(dataset_registry.get(dataset_id), context, detail_level=DetailLevel.STANDARD)
+            assert composition.sections
+            for section in composition.sections:
+                serialized = json.dumps(section.payload)
+                assert json.loads(serialized) == section.payload
 
 
 # =============================================================================
@@ -1626,7 +1572,7 @@ class TestImportCycleSafety:
         # D5 (plan 68): asset.profile is the 68th component (before D5: "67 40 11"); 78 L3: the 12th analysis; 78 L8a: two
         # risk evidence components and the internal portfolio.risk_evidence dataset; 78 R4: the recent volatility and its dataset;
         # 78 R2: the 13th analysis, portfolio.market_regime
-        assert result.stdout.strip() == "72 42 13"
+        assert result.stdout.strip() == "69 12 13"
 
 
 # =============================================================================

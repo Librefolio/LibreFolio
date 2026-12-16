@@ -65,7 +65,23 @@ import {isPrivacyEnabled, setPrivacyEnabled} from '$lib/stores/app/privacyStore.
 import * as currencyStore from '$lib/stores/reference/currencyStore';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 
-import {formatCurrencyAmountHtml, formatCurrencyAmountNumber, formatCurrencyAmountPlain, formatCurrencyCodeHtml, formatCurrencyPairHtml, formatCurrencyPairPlain, formatPairSlugHtml, formatPairSlugPlain, type CurrencyAmountFormatOptions} from './currencyFormat';
+import {
+    compactAmountText,
+    formatCompactCurrencyAmountHtml,
+    formatCompactCurrencyAmountPlain,
+    formatExactCurrencyAmountHtml,
+    formatExactCurrencyAmountPlain,
+    formatCurrencyAmountHtml,
+    formatCurrencyAmountNumber,
+    formatCurrencyAmountPlain,
+    formatCurrencyCodeHtml,
+    formatCurrencyPairHtml,
+    formatCurrencyPairPlain,
+    formatPairSlugHtml,
+    formatPairSlugPlain,
+    type CurrencyAmountFormatOptions,
+} from './currencyFormat';
+import * as currencyModule from './currencyFormat';
 
 const AMOUNT = 1234.5;
 
@@ -529,5 +545,135 @@ describe('formatCurrencyPair*: a pair in the direction of the conversion (CP-11b
         expect(formatPairSlugHtml('USD/EUR')).toBe(formatCurrencyPairHtml('USD', 'EUR'));
         expect(formatPairSlugPlain('nonsense')).toBe('nonsense');
         expect(formatPairSlugHtml('<b>')).toBe('&lt;b&gt;');
+    });
+});
+
+/**
+ * DF-8, Q2 (the developer's decision of 15/12/2026): an amount of the transactions' tables shows max(2, as many decimals as
+ * its first 2 significant digits need), rounded half-up on its text (as Intl rounds every other amount shown: the
+ * coordinator's decision, 15/12), then trailing zeros dropped down to 2. Display only:
+ * «Copy cell» and «Copy row» copy the whole value (`data-copy-text`), never while privacy masks the amount. The form and a
+ * chooser show every digit (`formatExact…`).
+ */
+describe('compact amounts (DF-8, Q2)', () => {
+    it.each([
+        ['12.345', '12.35'],
+        ['12.344', '12.34'],
+        ['0.0995', '0.10'],
+        ['-12.345', '-12.35'],
+        ['12.355', '12.36'],
+        ['0.015', '0.015'],
+        ['0.0099', '0.0099'],
+        ['0.02600996', '0.026'],
+        ['0.00000000354', '0.0000000035'],
+        ['0.0996', '0.10'],
+        ['0.995', '1.00'],
+        ['0.020000', '0.02'],
+        ['-0.0996', '-0.10'],
+        ['-1234.5', '-1234.50'],
+        ['0', '0.00'],
+        ['0.000000', '0.00'],
+    ])('compactAmountText(%s) → %s', (text, expected) => {
+        expect(compactAmountText(text)).toBe(expected);
+    });
+
+    it('compactAmountText: null for a text that is no decimal', () => {
+        expect(compactAmountText('abc')).toBeNull();
+        expect(compactAmountText('1e-7')).toBeNull();
+    });
+
+    it('Html: the compact number, the whole value in data-copy-text when digits are dropped', () => {
+        const html = formatCompactCurrencyAmountHtml('-0.02600996', 'USD', {showSign: true});
+        expect(html).toContain(`<span class="currency-amount" data-copy-text="-${localAmount(0.02600996, 8)}">-${localAmount(0.026, 3)}</span>`);
+        expect(html).toContain('USD');
+    });
+
+    it('Html: no data-copy-text when the compact number is the whole value', () => {
+        expect(formatCompactCurrencyAmountHtml('1234.50', 'USD', {showSign: true})).toContain(`<span class="currency-amount">+${localAmount(1234.5)}</span>`);
+        expect(formatCompactCurrencyAmountHtml('0.020000', 'USD')).toContain(`<span class="currency-amount">${localAmount(0.02)}</span>`);
+    });
+
+    it('privacy on: the number is masked and the whole value is never written in the HTML', () => {
+        setPrivacyEnabled(true);
+        const html = formatCompactCurrencyAmountHtml('-0.02600996', 'USD', {showSign: true});
+        expect(html).toContain(`<span class="currency-amount">-${PRIVACY_PLACEHOLDER}</span>`);
+        expect(html).not.toContain('data-copy-text');
+        expect(html).not.toContain('026');
+        expect(formatCompactCurrencyAmountPlain('0.02600996', 'USD')).toBe(`${PRIVACY_PLACEHOLDER} $ 🇺🇸 USD`);
+    });
+
+    it('Plain: the compact number and its currency', () => {
+        expect(formatCompactCurrencyAmountPlain('0.00000000354', 'USD', {showSign: true})).toBe(`+${localAmount(0.0000000035, 10)} $ 🇺🇸 USD`);
+    });
+
+    it('a text that is no decimal falls back to the number formatter', () => {
+        expect(formatCompactCurrencyAmountHtml('1e-7', 'USD')).toBe(formatCurrencyAmountHtml(1e-7, 'USD'));
+    });
+
+    it('exact: every digit, at least 2 decimals, masked under privacy', () => {
+        expect(formatExactCurrencyAmountPlain('100.0000001', 'USD')).toBe(`${localAmount(100.0000001, 7)} $ 🇺🇸 USD`);
+        expect(formatExactCurrencyAmountPlain('1.5', 'USD')).toBe(`${localAmount(1.5)} $ 🇺🇸 USD`);
+        expect(formatExactCurrencyAmountHtml('0.1234567', 'USD', {sensitivity: 'public'})).toContain(`<span class="currency-amount">${localAmount(0.1234567, 7)}</span>`);
+        setPrivacyEnabled(true);
+        expect(formatExactCurrencyAmountPlain('100.0000001', 'USD')).toBe(`${PRIVACY_PLACEHOLDER} $ 🇺🇸 USD`);
+        expect(formatExactCurrencyAmountHtml('-100.0000001', 'USD')).toContain(`<span class="currency-amount">-${PRIVACY_PLACEHOLDER}</span>`);
+    });
+});
+
+/**
+ * DF-8h-0 / DF-8h-4b: a compact amount takes its minimum decimals from `minFraction` (2 when absent, as before), so a
+ * large amount of a profile can drop to the decimals of its column; and `exactAmountCopyText` gives the whole value an
+ * animated cell (`TweenedCell`) puts in `data-copy-text` — null while privacy masks it.
+ */
+describe('compact amounts — minFraction, and the whole value to copy (DF-8h-0)', () => {
+    const copyText = (text: string, opts?: CurrencyAmountFormatOptions): string | null => (currencyModule as unknown as {exactAmountCopyText: (t: string, o?: CurrencyAmountFormatOptions) => string | null}).exactAmountCopyText(text, opts);
+
+    it('a compact amount pads to minFraction, 2 when absent', () => {
+        expect(formatCompactCurrencyAmountHtml('1234567890', 'USD')).toContain(`<span class="currency-amount">1,234,567,890.00</span>`);
+        expect(formatCompactCurrencyAmountHtml('1234567890', 'USD', {minFraction: 0})).toContain(`<span class="currency-amount">1,234,567,890</span>`);
+        expect(formatCompactCurrencyAmountHtml('1234567890', 'USD', {minFraction: 1})).toContain(`<span class="currency-amount">1,234,567,890.0</span>`);
+        expect(formatCompactCurrencyAmountPlain('12.5', 'USD', {minFraction: 0})).toBe(`12.5 $ 🇺🇸 USD`);
+    });
+
+    it('the whole value to copy: every digit, signed, in the interface locale', () => {
+        expect(copyText('-0.02600996')).toBe('-0.02600996');
+        expect(copyText('1234.5', {showSign: true})).toBe('+1,234.50');
+    });
+
+    it('no copy text while privacy masks the amount; a public one keeps it', () => {
+        setPrivacyEnabled(true);
+        expect(copyText('1234.5')).toBeNull();
+        expect(copyText('1234.5', {sensitivity: 'public'})).toBe('1,234.50');
+    });
+});
+
+describe('the currency after a number: one space between its parts, none doubled (DF-8h-5)', () => {
+    it('a code with no flag nor symbol of its own: no leading space, no doubled one', () => {
+        const code = formatCurrencyCodeHtml('XYZ');
+        expect(code.startsWith(' ')).toBe(false);
+        expect(code).not.toContain('  ');
+        const amount = formatCompactCurrencyAmountHtml('12.5', 'XYZ');
+        expect(amount.replace(/<[^>]+>/g, '')).toBe('12.50 XYZ');
+    });
+});
+
+describe('formatExactCurrencyAmountPlainOf — a double written with every digit it holds (DF-8h-5)', () => {
+    const of = (currencyModule as unknown as {formatExactCurrencyAmountPlainOf: (v: number, c: string, o?: Record<string, unknown>) => string}).formatExactCurrencyAmountPlainOf;
+
+    it('the double’s shortest decimal text, at least 2 decimals, never an exponent nor a float’s noise', () => {
+        expect(of(0.0034567, 'XYZ')).toBe('0.0034567 XYZ');
+        expect(of(0.1 + 0.2, 'XYZ')).toBe('0.30 XYZ');
+        expect(of(1e-7, 'XYZ')).toBe('0.0000001 XYZ');
+        expect(of(1234.5, 'XYZ', {showSign: true})).toBe('+1,234.50 XYZ');
+    });
+
+    it('masked under privacy when personal', () => {
+        setPrivacyEnabled(true);
+        try {
+            expect(of(0.0034567, 'XYZ')).not.toMatch(/\d/);
+            expect(of(0.0034567, 'XYZ', {sensitivity: 'public'})).toBe('0.0034567 XYZ');
+        } finally {
+            setPrivacyEnabled(false);
+        }
     });
 });

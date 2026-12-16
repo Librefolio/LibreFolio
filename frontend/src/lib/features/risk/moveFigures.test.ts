@@ -36,7 +36,7 @@ function kpi(fields: Payload = SHAPE, warnings: Payload[] = []): RiskAnalyticRes
 }
 
 function monthlyVar(best: Payload | null): RiskAnalyticResult {
-    return ok('historical_var', {kind: 'var_cvar', confidence_level: 0.95, horizon_days: 30, horizon_observations: 21, observations: 231, value_at_risk: 0.12, conditional_value_at_risk: 0.146, best_horizon: best});
+    return ok('historical_var', {kind: 'var_cvar', confidence_level: 0.95, horizon_observations: 21, observations: 231, value_at_risk: 0.12, conditional_value_at_risk: 0.146, best_horizon: best});
 }
 
 function drawdown(fields: Payload): RiskAnalyticResult {

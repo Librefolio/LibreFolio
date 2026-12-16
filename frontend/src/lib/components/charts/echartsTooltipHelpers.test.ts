@@ -32,6 +32,7 @@ import {
     buildFittedTooltipRow,
     buildGridColors,
     buildMarqueeTooltipBlockRow,
+    buildRemainderRow,
     buildTooltipByThreshold,
     buildTooltipDivider,
     buildTooltipHeader,
@@ -112,6 +113,25 @@ describe('HTML fragment builders', () => {
 
     it('carries the border colour into a divider', () => {
         expect(buildTooltipDivider('#00ff00')).toContain('#00ff00');
+    });
+});
+
+describe('buildRemainderRow', () => {
+    const id = (v: number) => String(v);
+
+    it('is empty when nothing is grouped', () => {
+        expect(buildRemainderRow('Remaining', [], id, THEME)).toBe('');
+    });
+
+    it('writes the label with the count, the sum, and the muted colour', () => {
+        const html = buildRemainderRow('Remaining', [{value: 2}, {value: 3}], id, THEME);
+        expect(html).toContain('Remaining (2)');
+        expect(html).toContain('<b>5</b>');
+        expect(html).toContain('#999');
+    });
+
+    it('escapes the label', () => {
+        expect(buildRemainderRow('<i>', [{value: 1}], id, THEME)).toContain('&lt;i&gt; (1)');
     });
 });
 
