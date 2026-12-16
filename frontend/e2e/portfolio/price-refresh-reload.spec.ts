@@ -58,7 +58,7 @@
  * that backend (its startup, say) says can reach a case. One route on `**​/api/v1/**`, installed after the sign-in and
  * before the page under test loads:
  *   - the status route is answered in the browser with what the case scripts — `starting`, `running` with a job,
- *     `idle` with `last_finished_at` and `last_refreshed` — and each answer is counted;
+ *     `idle` with `last_refreshed` — and each answer is counted;
  *   - every other API request goes to the real backend (`route.fetch()`) and comes back with its real body and the
  *     header the case has set, or with none: a real header is removed as well. The headers that described the body in
  *     transit (compression, length, chunking) are dropped, as fixtures/instance-config.ts explains.
@@ -188,26 +188,22 @@ type PriceRefreshState = 'idle' | 'starting' | 'running';
 /** `GET /api/v1/system/price-refresh` (backend/app/schemas/sleep_wake.py, PriceRefreshResponse). */
 interface StatusBody {
     state: PriceRefreshState;
-    reason: 'startup' | 'return' | 'wake' | null;
-    job: string | null;
-    since: string | null;
-    last_finished_at: string | null;
     last_refreshed: boolean;
 }
 
 /** A catch-up announced, no job running yet. */
 function starting(): StatusBody {
-    return {state: 'starting', reason: 'return', job: null, since: new Date().toISOString(), last_finished_at: null, last_refreshed: false};
+    return {state: 'starting', last_refreshed: false};
 }
 
 /** A catch-up running its live-price job. */
 function running(): StatusBody {
-    return {state: 'running', reason: 'return', job: 'current_price', since: new Date().toISOString(), last_finished_at: null, last_refreshed: false};
+    return {state: 'running', last_refreshed: false};
 }
 
 /** The catch-up is over, having updated something or not. */
 function idle(lastRefreshed: boolean): StatusBody {
-    return {state: 'idle', reason: null, job: null, since: null, last_finished_at: new Date().toISOString(), last_refreshed: lastRefreshed};
+    return {state: 'idle', last_refreshed: lastRefreshed};
 }
 
 /** What the stub says, changed by the case as it goes, and what it has served. */

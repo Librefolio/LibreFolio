@@ -66,7 +66,6 @@ const TERMINAL_ONBOARDING_PROGRESS = {
         update_available: false,
         created_at: TERMINAL_ONBOARDING_AT,
         updated_at: TERMINAL_ONBOARDING_AT,
-        completed_at: TERMINAL_ONBOARDING_AT,
         ...(steps.length > 0
             ? {
                   steps: steps.map((stepId) => ({
@@ -77,7 +76,6 @@ const TERMINAL_ONBOARDING_PROGRESS = {
                       update_available: false,
                       created_at: TERMINAL_ONBOARDING_AT,
                       updated_at: TERMINAL_ONBOARDING_AT,
-                      completed_at: TERMINAL_ONBOARDING_AT,
                   })),
               }
             : {}),
