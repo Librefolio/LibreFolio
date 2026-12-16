@@ -73,6 +73,32 @@ Failed tests:
    ./dev.py mkdocs gallery --no-populate -f "static resources grid view"
 ```
 
+### Keep the main checkout's gallery current (developer decision, 16/12/2026)
+
+The gallery's PNG and WebP files are gitignored (`/mkdocs_src/docs/gallery/**/*.png|webp`): a merge never brings
+them, and deleting a worktree loses them. So the good photos are copied by hand into the main checkout, and the local
+gallery stays current without regenerating it from scratch.
+
+- **After a gallery run in a worktree** (a lane, a train, a merge check), copy into the main checkout's
+  `mkdocs_src/docs/gallery/` the PNG and WebP files of the shots that **passed**: never a red shot's file, never the
+  whole folder blindly. Copy them once the code they show is in the main checkout's branch (after the merge, not
+  before), and before the worktree is archived or deleted. Same relative paths; `rsync -a --include` of the passed
+  sections, or `cp` file by file.
+- **After a CI run** (`release.yml`: nightly on `dev`, manual or release), download the artifact and refresh the local
+  copy, file by file:
+    1. A CI photo is superseded **only by a newer photo on the machine**: a local file of the same path taken after
+       the run (compare the file's time with the run's end). Commits to the frontend after the run do **not**
+       supersede it: an older photo is better than none (developer decision, 16/12/2026). So: a CI photo replaces the local one when the local one is
+       missing or older than the run; a newer local photo stays.
+    2. `gh run download <run_id> -n playwright-screenshots -D <scratch dir>` (PNGs only), then copy over
+       `mkdocs_src/docs/gallery/`, same relative paths, only the PNGs that rule 1 lets in (e.g. `rsync -a --update`
+       after setting the downloaded files' time to the run's end).
+    3. Write the WebP copies: `pipenv run python -c "from pathlib import Path; from scripts.gallery_webp import
+       convert_gallery_webp as c; print(c(Path('mkdocs_src/docs/gallery')))"`. It converts only the PNGs whose WebP
+       is missing or older.
+    4. A failed CI gallery still uploads its PNGs: copy only the shots that passed (the run's log lists the failures).
+- Note in the recap or the lane's note which run or worktree the local gallery came from.
+
 ## Translation Pipeline
 
 ```bash
