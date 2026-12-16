@@ -59,7 +59,7 @@ function serverCandidate(id: number, over: Record<string, unknown> = {}) {
 
 /** One item as the server lists it. */
 function serverItem(transactionId: number, status: 'unique' | 'none' | 'several', candidates: ReturnType<typeof serverCandidate>[], over: Record<string, unknown> = {}) {
-    return {transaction_id: transactionId, broker_id: 3, asset_id: 7, date: '2025-03-04', type: 'DIVIDEND', status, candidates, amount: '5.00', currency: 'USD', quantity: '0', ...over};
+    return {transaction_id: transactionId, broker_id: 3, asset_id: 7, date: '2025-03-04', type: 'DIVIDEND', status, candidates, amount: '5.00', currency: 'USD', quantity: '0', held_quantity: '20', quote_base_quantity: 1, ...over};
 }
 
 /** A row as the module hands it on (camelCase), for the pure functions' cases. */
@@ -75,6 +75,8 @@ function row(transactionId: number, status: ReconciliationRow['status'], candida
         amount: '5.00',
         currency: 'USD',
         quantity: '0',
+        heldQuantity: '20',
+        quoteBaseQuantity: 1,
     };
 }
 
@@ -143,8 +145,21 @@ describe('loadEventReconciliation', () => {
         const rows = await loadEventReconciliation();
 
         expect(rows).toEqual([
-            {transactionId: 11, brokerId: 3, assetId: 7, date: '2025-03-04', type: 'DIVIDEND', status: 'unique', candidates: [{id: 501, date: '2025-03-04', type: 'DIVIDEND', value: '1.25', currency: 'USD', isAuto: true}], amount: '5.00', currency: 'USD', quantity: '0'},
-            {transactionId: 12, brokerId: 4, assetId: 8, date: '2025-04-05', type: 'INTEREST', status: 'none', candidates: [], amount: '5.00', currency: 'USD', quantity: '0'},
+            {
+                transactionId: 11,
+                brokerId: 3,
+                assetId: 7,
+                date: '2025-03-04',
+                type: 'DIVIDEND',
+                status: 'unique',
+                candidates: [{id: 501, date: '2025-03-04', type: 'DIVIDEND', value: '1.25', currency: 'USD', isAuto: true}],
+                amount: '5.00',
+                currency: 'USD',
+                quantity: '0',
+                heldQuantity: '20',
+                quoteBaseQuantity: 1,
+            },
+            {transactionId: 12, brokerId: 4, assetId: 8, date: '2025-04-05', type: 'INTEREST', status: 'none', candidates: [], amount: '5.00', currency: 'USD', quantity: '0', heldQuantity: '20', quoteBaseQuantity: 1},
         ]);
     });
 
@@ -420,14 +435,17 @@ describe('the event a row misses (FB-19)', () => {
         expect(eventTypeToShow(own('ADJUSTMENT'))).toBeNull();
     });
 
-    it('suggestedEventAmount: the cash, unsigned, when it is in the asset’s currency; nothing otherwise', () => {
-        expect(suggestedEventAmount(own('DIVIDEND', {amount: '5.00', currency: 'USD'}), 'USD')).toBe('5.00');
-        expect(suggestedEventAmount(own('INTEREST', {amount: '-2.5', currency: 'USD'}), 'USD')).toBe('2.5');
-        expect(suggestedEventAmount(own('DIVIDEND', {amount: '5', currency: 'EUR'}), 'USD'), 'another currency').toBe('');
-        expect(suggestedEventAmount(own('DIVIDEND', {amount: '0', currency: 'USD'}), 'USD'), 'no cash').toBe('');
-        expect(suggestedEventAmount(own('DIVIDEND', {amount: '5', currency: null}), 'USD')).toBe('');
-        expect(suggestedEventAmount(own('ADJUSTMENT', {amount: '5', currency: 'USD', quantity: '5'}), 'USD'), 'an adjustment: the user types the ratio').toBe('');
-        expect(suggestedEventAmount(own('DIVIDEND', {amount: '5', currency: 'USD'}), undefined), 'the asset’s currency is unknown').toBe('');
+    it('suggestedEventAmount: the income per unit on the price axis (income ÷ held quantity × quote base, PF-E1) in the asset’s currency; nothing otherwise', () => {
+        const held = (quantity: string, base: number) => ({heldQuantity: quantity, quoteBaseQuantity: base});
+        expect(suggestedEventAmount(own('DIVIDEND', {amount: '5.00', currency: 'USD', ...held('20', 1)}), 'USD'), 'a share: 5 on 20').toBe('0.25');
+        expect(suggestedEventAmount(own('INTEREST', {amount: '12.50', currency: 'EUR', ...held('2000', 100)}), 'EUR'), 'a bond: 12.50 on 2 000, quote for 100').toBe('0.625');
+        expect(suggestedEventAmount(own('INTEREST', {amount: '-2.5', currency: 'USD', ...held('5', 1)}), 'USD'), 'the sign is not read').toBe('0.5');
+        expect(suggestedEventAmount(own('DIVIDEND', {amount: '5', currency: 'EUR', ...held('20', 1)}), 'USD'), 'another currency').toBe('');
+        expect(suggestedEventAmount(own('DIVIDEND', {amount: '0', currency: 'USD', ...held('20', 1)}), 'USD'), 'no cash').toBe('');
+        expect(suggestedEventAmount(own('DIVIDEND', {amount: '5', currency: null, ...held('20', 1)}), 'USD')).toBe('');
+        expect(suggestedEventAmount(own('DIVIDEND', {amount: '5', currency: 'USD', ...held('0', 1)}), 'USD'), 'nothing held at the start of the day').toBe('');
+        expect(suggestedEventAmount(own('ADJUSTMENT', {amount: '5', currency: 'USD', quantity: '5', ...held('20', 1)}), 'USD'), 'an adjustment: the user types the ratio').toBe('');
+        expect(suggestedEventAmount(own('DIVIDEND', {amount: '5', currency: 'USD', ...held('20', 1)}), undefined), 'the asset’s currency is unknown').toBe('');
     });
 
     it('plainEventAmount: a positive plain decimal of at most 15 significant digits and 12 before the point (DF-8), the locale’s comma read', () => {

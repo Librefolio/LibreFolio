@@ -176,7 +176,8 @@
           "chargePicked": "A charge is an editor row linked just now: from here you can only unlink."
         }
       },
-      "newPair": "(new pair)"
+      "newPair": "(new pair)",
+      "eventCreateValueHelp": "The value of an event is per unit, on the price axis. Made from an income, it is proposed as the income ÷ the quantity held at the start of the day × the quote base (the units a quote is for). Example: 12.50 collected on 2,000 of nominal quoted per 100 → 12.50 ÷ 2,000 × 100 = 0.625. Check it and correct it if the quantity changed meanwhile."
     },
     "bulk": {
       "resetRow": "Reset row",
