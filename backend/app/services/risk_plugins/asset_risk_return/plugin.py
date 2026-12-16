@@ -11,6 +11,7 @@ from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskMode, RiskOut
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS
 from backend.app.services.platform.provider_registry import register_plugin
 from backend.app.services.risk.analytic_helpers import (
+    held_cash_weight,
     prepared_asset_returns,
     require_annualization_factor,
     require_primary_returns,
@@ -88,7 +89,8 @@ class AssetRiskReturnAnalytic(RiskAnalytic):
     # that predates the field.
     # 1.2.0 — every point also carries its Sharpe and Sortino, charged the rate and the target
     # the request gives (both 0 by default); the other numbers are unchanged.
-    algorithm_version = "1.2.0"
+    # 1.3.0 (F-6 of release 1.5) — the numbers are unchanged; the payload adds `held_cash_weight`, which the page derived.
+    algorithm_version = "1.3.0"
     name_i18n_key = "risk.analytics.assetRiskReturn.name"
     description_i18n_key = "risk.analytics.assetRiskReturn.description"
     output_kind = RiskOutputKind.RISK_RETURN
@@ -172,6 +174,7 @@ class AssetRiskReturnAnalytic(RiskAnalytic):
                 portfolio_expected_annual_return=annualized_expected_return(primary_returns, annualization),
                 cash_weight=context.cash_weight,
                 excluded_weight=context.excluded_weight,
+                held_cash_weight=held_cash_weight(context),
                 items=items,
             ),
             method="asset_risk_return_current_composition",
