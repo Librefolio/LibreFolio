@@ -45,19 +45,19 @@ class User(SQLModel, table=True):
     username: str = Field(unique=True, nullable=False, min_length=3, max_length=50)
     email: str = Field(unique=True, nullable=False)
     hashed_password: str = Field(nullable=False)
-    is_active: bool = Field(default=True)
-    is_superuser: bool = Field(default=False)
+    is_active: bool = Field(default=True, sa_column_kwargs={"server_default": text("1")})
+    is_superuser: bool = Field(default=False, sa_column_kwargs={"server_default": text("0")})
 
     # Lifetime login counter — incremented on every successful login, unconditionally.
     # Kept independent from the donation-popup logic below for future/generic use.
-    login_count: int = Field(default=0, nullable=False)
+    login_count: int = Field(default=0, nullable=False, sa_column_kwargs={"server_default": text("0")})
     # Donation-popup trigger bookkeeping (see services/accounts/donation_popup_service.py).
     donation_popup_last_shown_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=UtcDateTime)
-    donation_popup_logins_since_shown: int = Field(default=0, nullable=False)
+    donation_popup_logins_since_shown: int = Field(default=0, nullable=False, sa_column_kwargs={"server_default": text("0")})
 
     # Session version of the account, carried by the session JWT as `sv`: raising it (user_service.end_sessions)
     # ends every session issued before.
-    session_version: int = Field(default=0, nullable=False)
+    session_version: int = Field(default=0, nullable=False, sa_column_kwargs={"server_default": text("0")})
     # When the email address was verified; NULL for the accounts that existed before migration 005.
     email_verified_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=UtcDateTime)
     # The release whose changelog this user last saw.
@@ -90,10 +90,10 @@ class UserSettings(SQLModel, table=True):
     __table_args__ = (UniqueConstraint("user_id", name="uq_user_settings_user_id"),)
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="users.id", nullable=False, unique=True)
+    user_id: int = Field(foreign_key="users.id", ondelete="CASCADE", nullable=False, unique=True)
 
-    base_currency: str = Field(default="EUR", max_length=3)  # ISO 4217
-    language: str = Field(default="en", max_length=5)  # e.g., "en", "it", "fr", "es"
+    base_currency: str = Field(default="EUR", max_length=3, sa_column_kwargs={"server_default": text("'EUR'")})  # ISO 4217
+    language: str = Field(default="en", max_length=5, sa_column_kwargs={"server_default": text("'en'")})  # e.g., "en", "it", "fr", "es"
     avatar_url: Optional[str] = Field(default=None, max_length=500)  # URL to user avatar image
 
     created_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
@@ -217,7 +217,7 @@ class AccountToken(SQLModel, table=True):
         sa_column=Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True),
     )
     email: Optional[str] = Field(default=None, nullable=True)
-    grants_admin: bool = Field(default=False, nullable=False)
+    grants_admin: bool = Field(default=False, nullable=False, sa_column_kwargs={"server_default": text("0")})
     created_by_user_id: Optional[int] = Field(
         default=None,
         sa_column=Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
