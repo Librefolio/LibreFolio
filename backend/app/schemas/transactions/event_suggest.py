@@ -42,11 +42,10 @@ class TXEventSuggestCandidate(StrictModel):
     value: SafeDecimal
     currency: str
     is_auto: bool
-    distance_days: int = Field(..., ge=0, description="abs(event.date - request.date)")
 
 
 class TXEventSuggestResultItem(StrictModel):
-    """Result for one request — candidates sorted by ascending distance."""
+    """Result for one request — the events of the same day."""
 
     asset_id: int
     date: date_type
