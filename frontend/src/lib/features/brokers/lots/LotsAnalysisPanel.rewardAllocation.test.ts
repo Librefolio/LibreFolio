@@ -78,7 +78,7 @@ function answerFor(body: Body) {
         asset_id: body.asset_id,
         target_currency: 'EUR',
         quote_base_quantity: 1,
-        calculation_metadata: {computed_date_from: '2024-01-10', computed_date_to: '2024-03-20', reward_allocation: body.reward_allocation ?? 'OWN_LOT'},
+        calculation_metadata: {computed_date_from: '2024-01-10', computed_date_to: '2024-03-20'},
         range: null,
         market_price_history: [],
         broker_wac_history: [],

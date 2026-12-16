@@ -99,6 +99,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 🗂️ File e spazio di archiviazione
 
 - Il filtro Broker della pagina File mostra ogni broker con lo stesso colore del resto dell'app.
+- La tabella dei prezzi perde la colonna del prezzo di chiusura rettificato: nessuna fonte la riempiva e nessuno la leggeva. Il database si aggiorna da solo al primo avvio.
 
 #### 🐳 Docker, backup e documentazione
 
@@ -204,6 +205,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - `PortfolioHolding` (report del portafoglio): `valuation_reference_date`, `valuation_reference_unit_price`, `valuation_split_adjusted`, `missing_fx_pair` e `price_change_1d` non ci sono più.
 - `PortfolioReportMetadata` (report del portafoglio): `requested_date_from`, `requested_date_to`, `allocation_dimensions`, `group_by` e `included_features` non ci sono più.
 - Provenienza del Yield on Cost (report del portafoglio): `YieldOnCostProvenance.gross_income_transaction_count`, `YieldOnCostProvenance.net_zero` e `YieldOnCostFxProvenance.requested_date` non ci sono più.
+- `POST /api/v1/portfolio/lots/analysis` rifiuta `CUSTODY_HISTORY`, `PRICE_HISTORY` e `PERFORMANCE_HISTORY` con un 422, e la risposta non ha più `custody_history`, `price_history` né `performance_history`. `EVENT_HISTORY` dà ogni riga di custodia in `lot_events`; `MARKET_PRICE_HISTORY` dà la linea del prezzo dell'asset.
 
 ## [1.4.0] - 2026-12-14
 

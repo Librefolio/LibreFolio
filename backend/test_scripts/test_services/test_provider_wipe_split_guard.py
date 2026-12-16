@@ -417,7 +417,7 @@ async def _barrier_change(item: FAProviderAssignmentItem, *, same: bool, story: 
 # Reading back: raw SQL, every column
 # --------------------------------------------------------------------------- #
 
-_RAW_PRICES = text("SELECT id, asset_id, date, open, high, low, close, volume, adjusted_close, currency, source_plugin_key, fetched_at FROM price_history WHERE asset_id IN :asset_ids ORDER BY id").bindparams(bindparam("asset_ids", expanding=True))
+_RAW_PRICES = text("SELECT id, asset_id, date, open, high, low, close, volume, currency, source_plugin_key, fetched_at FROM price_history WHERE asset_id IN :asset_ids ORDER BY id").bindparams(bindparam("asset_ids", expanding=True))
 _RAW_EVENTS = text("SELECT id, asset_id, date, type, value, currency, provider_assignment_id, notes, created_at, updated_at FROM asset_events WHERE asset_id IN :asset_ids ORDER BY id").bindparams(bindparam("asset_ids", expanding=True))
 _RAW_TRANSACTIONS = text("SELECT id, broker_id, asset_id, type, date, quantity, amount, currency, related_transaction_id, tags, description, cost_basis_override, cost_basis_currency, asset_event_id, created_at, updated_at FROM transactions WHERE broker_id IN :broker_ids ORDER BY id").bindparams(
     bindparam("broker_ids", expanding=True)

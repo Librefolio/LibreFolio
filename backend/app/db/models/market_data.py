@@ -14,11 +14,14 @@ from pydantic import field_validator
 from sqlalchemy import (
     CheckConstraint,
     Column,
+    Enum,
     ForeignKey,
     Index,
     Integer,
+    String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlmodel import Field, SQLModel
 
@@ -49,7 +52,7 @@ class PriceHistory(SQLModel, table=True):
 
     id: Optional[int] = Field(default=None, primary_key=True)
 
-    asset_id: int = Field(foreign_key="assets.id", nullable=False)
+    asset_id: int = Field(foreign_key="assets.id", ondelete="CASCADE", nullable=False)
     date: date_type = Field(nullable=False)
 
     open: Optional[Decimal] = Field(default=None, sa_column=Column(RealDecimal(24, 12)))
@@ -57,7 +60,6 @@ class PriceHistory(SQLModel, table=True):
     low: Optional[Decimal] = Field(default=None, sa_column=Column(RealDecimal(24, 12)))
     close: Optional[Decimal] = Field(default=None, sa_column=Column(RealDecimal(24, 12)))
     volume: Optional[Decimal] = Field(default=None, sa_column=Column(RealDecimal(24, 0)))
-    adjusted_close: Optional[Decimal] = Field(default=None, sa_column=Column(RealDecimal(24, 12)))
 
     currency: str = Field(nullable=False)  # ISO 4217
     source_plugin_key: str = Field(nullable=False)
@@ -97,9 +99,9 @@ class AssetEvent(SQLModel, table=True):
     )
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    asset_id: int = Field(foreign_key="assets.id", nullable=False)
+    asset_id: int = Field(foreign_key="assets.id", ondelete="CASCADE", nullable=False)
     date: date_type = Field(nullable=False)
-    type: AssetEventType = Field(nullable=False)
+    type: AssetEventType = Field(sa_type=Enum(AssetEventType, length=None), nullable=False)  # VARCHAR, as 001 declares it
     # W-B60: read back as the decimal written, as Transaction.amount. Same DDL, NUMERIC(18, 6).
     value: Decimal = Field(sa_column=Column(RealDecimal(18, 6), nullable=False))
     currency: str = Field(nullable=False)
@@ -198,10 +200,10 @@ class FxConversionRoute(SQLModel, table=True):
 
     id: Optional[int] = Field(default=None, primary_key=True)
 
-    base: str = Field(nullable=False, min_length=3, max_length=3)
-    quote: str = Field(nullable=False, min_length=3, max_length=3)
+    base: str = Field(nullable=False, min_length=3, max_length=3, sa_type=String)  # VARCHAR, as 001 declares it
+    quote: str = Field(nullable=False, min_length=3, max_length=3, sa_type=String)
 
-    priority: int = Field(default=1, ge=1, description="Priority level (1=primary, 2=fallback, etc.)")
+    priority: int = Field(default=1, ge=1, sa_column_kwargs={"server_default": text("1")}, description="Priority level (1=primary, 2=fallback, etc.)")
 
     chain_steps: str = Field(
         sa_column=Column(Text, nullable=False),

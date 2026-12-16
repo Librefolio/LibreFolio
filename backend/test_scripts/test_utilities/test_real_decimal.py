@@ -22,7 +22,7 @@ The contract (developer's decisions of 16/10):
   to the column scale when it has more decimals, padded to 6 decimals when it has fewer (today's form:
   10 reads back 10.000000).
 * ``Transaction.quantity`` is ``RealDecimal(22, 10)``; ``Transaction.cost_basis_override`` (a PER-UNIT price,
-  decision D5) and ``PriceHistory`` open, high, low, close and adjusted_close are ``RealDecimal(24, 12)``.
+  decision D5) and ``PriceHistory`` open, high, low and close are ``RealDecimal(24, 12)``.
   Unchanged by C-97a: ``amount``, ``AssetEvent.value`` (``Numeric(18, 6)``, until W-B60 below), ``volume``
   (``Numeric(24, 0)``), ``FxRate.rate`` (``Numeric(24, 10)``; both until W-B63 below).
 * ``db/precision.py``: ``get_model_column_precision`` reads a ``RealDecimal`` column;
@@ -138,7 +138,6 @@ _REAL_DECIMAL_COLUMNS = [
     pytest.param(PriceHistory, "high", (24, 12), id="PriceHistory.high"),
     pytest.param(PriceHistory, "low", (24, 12), id="PriceHistory.low"),
     pytest.param(PriceHistory, "close", (24, 12), id="PriceHistory.close"),
-    pytest.param(PriceHistory, "adjusted_close", (24, 12), id="PriceHistory.adjusted_close"),
 ]
 
 # The columns W-B63 moves to RealDecimal, with the declaration they keep: a volume (whole units), an exchange rate.
@@ -356,7 +355,7 @@ def test_get_model_column_precision_reads_the_new_declaration(model, column, dec
 # --------------------------------------------------------------------------- #
 
 
-@pytest.mark.parametrize("column", ["open", "high", "low", "close", "adjusted_close"])
+@pytest.mark.parametrize("column", ["open", "high", "low", "close"])
 def test_truncate_price_history_keeps_every_decimal_within_15_significant_digits(column):
     """DF-8. Before: 12 decimals, ROUND_DOWN: 0.000003457312. Contract: 15 significant digits, ROUND_DOWN, every decimal
     place within them: 0.0000034573123456789123 (17 significant digits) keeps 0.00000345731234567891."""
@@ -793,7 +792,6 @@ def _max_integer_digits():
         pytest.param(PriceHistory, "high", 12, id="PriceHistory.high-12"),
         pytest.param(PriceHistory, "low", 12, id="PriceHistory.low-12"),
         pytest.param(PriceHistory, "close", 12, id="PriceHistory.close-12"),
-        pytest.param(PriceHistory, "adjusted_close", 12, id="PriceHistory.adjusted_close-12"),
         pytest.param(PriceHistory, "volume", 24, id="PriceHistory.volume-24"),
         pytest.param(AssetEvent, "value", 12, id="AssetEvent.value-12"),
         pytest.param(FxRate, "rate", 14, id="derived-FxRate.rate-14"),
@@ -1119,12 +1117,14 @@ def test_an_amount_and_an_event_value_are_real_decimals(model, column):
 @pytest.mark.parametrize(("model", "column"), _AMOUNT_COLUMNS)
 def test_guard_an_amount_and_an_event_value_keep_their_declaration_and_ddl(model, column):
     """GUARD (green before and after): W-B60 changes how the value is read, not the column — still (18, 6), and the same
-    DDL, ``NUMERIC(18, 6) NOT NULL``, so no migration and every file already written stays readable."""
+    DDL as ``001_initial``, ``NUMERIC(18, 6) NOT NULL`` (``amount`` with its ``DEFAULT 0``), so no migration and every
+    file already written stays readable."""
     table_column = model.__table__.c[column]
 
     assert precision.get_model_column_precision(model, column) == (18, 6), f"{model.__name__}.{column} is declared {precision.get_model_column_precision(model, column)}: W-B60 keeps (18, 6)"
     ddl = str(CreateColumn(table_column).compile(dialect=_SQLITE))
-    assert ddl == f"{column} NUMERIC(18, 6) NOT NULL", f"{model.__name__}.{column} is created as {ddl!r}: W-B60 keeps {column} NUMERIC(18, 6) NOT NULL, without a migration"
+    expected = f"{column} NUMERIC(18, 6) DEFAULT 0 NOT NULL" if column == "amount" else f"{column} NUMERIC(18, 6) NOT NULL"
+    assert ddl == expected, f"{model.__name__}.{column} is created as {ddl!r}: W-B60 keeps {expected!r}, as 001_initial, without a migration"
 
 
 @pytest.mark.parametrize(("model", "column"), _AMOUNT_COLUMNS)
