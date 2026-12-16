@@ -186,7 +186,10 @@
           "file": "{count, plural, one {# del archivo} other {# del archivo}}",
           "emptied": "{count, plural, one {# dejada vacía} other {# dejadas vacías}}"
         },
-        "panelEntries": "{count, plural, =0 {ninguna entrada} one {# entrada} other {# entradas}}"
+        "panelEntries": "{count, plural, =0 {ninguna entrada} one {# entrada} other {# entradas}}",
+        "columnSince": "Cierto desde",
+        "sinceHint": "«Cierto desde» vacío significa hoy. Un valor tomado de una fuente no tiene la casilla: vale desde el día de la lectura.",
+        "issueFuture": "El día no puede ser posterior a hoy"
       },
       "tab": {
         "notAvailable": "no disponible",
@@ -214,7 +217,7 @@
       "changes": {
         "title": "Últimos cambios",
         "columns": {
-          "when": "Cuándo",
+          "when": "Cierto desde",
           "voice": "Dato",
           "what": "Qué cambió",
           "who": "Quién",
@@ -244,9 +247,12 @@
           "byHand": "Corregido a mano",
           "backFromHand": "Vuelto al valor de {source}: el {date} {name} lo había corregido a mano",
           "newSourceDate": "Datos del {date} (antes, del {previousDate})",
-          "refilled": "Valor presente de nuevo"
+          "refilled": "Valor presente de nuevo",
+          "confirmed": "Confirmado por {source}"
         },
-        "moreEntries": "{count, plural, one {y # más} other {y # más}}"
+        "moreEntries": "{count, plural, one {y # más} other {y # más}}",
+        "correct": "Corregir",
+        "writtenOn": "Escrito a mano el {date}"
       },
       "history": {
         "byHand": "escrito a mano",
@@ -307,6 +313,16 @@
         "older": "Versión anterior",
         "newer": "Versión siguiente",
         "who": "Escrito por"
+      },
+      "correct": {
+        "value": "Valor",
+        "sinceHint": "El día desde el que el valor es cierto. No posterior a hoy.",
+        "sourceRowNote": "La fila de {source} queda como está: la corrección es una fila nueva escrita a mano, que ese día prevalece.",
+        "scheduleReadOnly": "Aquí solo cambia el día. Para escribir otro calendario, usa «{action}».",
+        "saved": "Fila corregida",
+        "failed": "La corrección no se ha guardado",
+        "sinceInvalid": "Ese día no se puede usar: es posterior a hoy",
+        "valueInvalid": "Este valor no se puede guardar"
       }
     }
   }
