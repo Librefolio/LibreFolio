@@ -19,7 +19,7 @@ description: "Use this skill when the user needs to start/stop the development s
 ./dev.py server --host 0.0.0.0        # Override host
 ./dev.py server --port 9000           # Override port
 ./dev.py server --data-dir <dir>      # Override this server's data root
-./dev.py server --test --port <port> --data-dir ~/.cache/librefolio-test-tmp/<lane>/data
+./dev.py server --test --port <port> --data-dir /tmp/librefolio-<lane>
 ```
 
 ### Independent worktree runtimes
@@ -28,8 +28,8 @@ This is the one home of the lane rules for ports, data dirs and the virtualenv; 
 Use a unique **pair** for every concurrent worktree (the coordinator assigns it in a coordinated lane):
 
 ```bash
-./dev.py server --test --port <port> --data-dir ~/.cache/librefolio-test-tmp/<lane>/data
-./dev.py test --test-port <port> --data-dir ~/.cache/librefolio-test-tmp/<lane>/data api <action>
+./dev.py server --test --port <port> --data-dir /tmp/librefolio-<lane>
+./dev.py test --test-port <port> --data-dir /tmp/librefolio-<lane> api <action>
 ```
 
 The second command propagates the lane to pytest, the shared backend,
@@ -38,7 +38,9 @@ Playwright and setup children. Defaults remain `6041` +
 the test runner fails closed on an occupied port. Use `server --force` only as
 an explicit manual cleanup of a port you own.
 Test data is kept in `LIBREFOLIO_TEST_DATA_DIR`, never
-`LIBREFOLIO_DATA_DIR`, and production paths are rejected. Global `test` options precede the category.
+`LIBREFOLIO_DATA_DIR`, and production paths are rejected. Global `test` options precede the category. The lane's
+small data directory stays in `/tmp` (the runner recreates it); its test temp files, scripts and logs go to
+`~/.cache/librefolio-test-tmp/<lane>/` (`CLAUDE.md`, «Terminal Command Rules»).
 
 App-managed worktrees reuse the main locked virtualenv:
 
