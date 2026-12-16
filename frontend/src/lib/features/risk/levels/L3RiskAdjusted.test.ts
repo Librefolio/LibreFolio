@@ -105,6 +105,7 @@ const RISK_RETURN = result(
         portfolio_expected_annual_return: 0.071,
         cash_weight: 0.05,
         excluded_weight: 0.004,
+        held_cash_weight: 0.046,
         items: [
             {asset_id: 3, weight: 0.02, volatility: null, expected_annual_return: null},
             {asset_id: 2, weight: 0.35, volatility: 0.087, expected_annual_return: 0.041},
