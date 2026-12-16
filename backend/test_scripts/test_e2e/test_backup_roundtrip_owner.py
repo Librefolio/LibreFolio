@@ -556,7 +556,7 @@ def test_the_check_offers_the_owner_s_choice_and_a_confirmation_without_one_is_r
     a confirmation that names no account is 409 ``owner_choice_required`` and confirms nothing; with the account, 202."""
     print_section("B5-1f 1a The owner's choice")
     choice = flow.check["report"]["owner_choice"]
-    assert choice is not None and choice["required"] is True, f"the check asks the owner's choice: {choice}"
+    assert choice is not None and "required" not in choice, f"the check asks the owner's choice (required off the answer since CF-7b): {choice}"
     assert choice["owner_email"].lower() == OWNER_EMAIL, "the choice shows the owner's address"
     assert choice["forced_user_id"] is None, f"nobody holds the owner's address: nothing is forced: {choice['forced_user_id']}"
     candidates = {candidate["user_id"]: candidate for candidate in choice["candidates"]}
@@ -565,7 +565,8 @@ def test_the_check_offers_the_owner_s_choice_and_a_confirmation_without_one_is_r
     assert not [candidate for candidate in choice["candidates"] if candidate["owner_email"]], "no candidate holds the owner's address"
     assert (flow.refused.status_code, code_of(flow.refused)) == (409, "owner_choice_required"), f"no account named: {shown(flow.refused)}"
     assert (flow.confirmed.status_code, flow.confirmed.json()["state"]) == (202, "pending"), f"the account named: {shown(flow.confirmed)}"
-    assert flow.confirmed.json()["confirmed_via"] == "admin", f"confirmed from the app: {flow.confirmed.json()}"
+    # CF-7b: the administrator's answer no longer carries confirmed_via; the state file records "admin" (checked below).
+    assert "confirmed_via" not in flow.confirmed.json(), f"off the administrator's wire: {flow.confirmed.json()}"
     print_success("owner_choice offered, 409 owner_choice_required without an account, 202 with the administrator's")
 
 

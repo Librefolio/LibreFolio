@@ -5,8 +5,9 @@ Tests GET /settings/scheduler/state and GET /settings/scheduler/log.
 Verifies admin-only access, response structure, and ?since= filter.
 
 Lot Z7c-2 (SAPI-009..SAPI-014): what lot Z7b added to the scheduler reaches the admin panel through these two
-endpoints. The state answers, for each job, ``last_items_deferred`` (0), ``retry_at`` (None), ``consecutive_failures``
-(0) and ``next_attempt_at`` (None) as ``scheduler_state.json`` holds them; the log passes through each item's
+endpoints. The state answers, for each job, ``retry_at`` (None), ``consecutive_failures`` (0) and ``next_attempt_at``
+(None) as ``scheduler_state.json`` holds them (CF-7b: ``last_duration_s``, ``last_items_ok``, ``last_items_err`` and
+``last_items_deferred`` stay in the process, off the answer, as each log item's ``asset_id``); the log passes through each item's
 ``deferred`` (False) and ``retry_after`` (None), the summaries' ``deferred`` or ``assets_deferred`` / ``fx_deferred``
 (0) and each entry's ``retry_at`` (None) instead of dropping them. A file or an entry written before Z7b, without these
 keys, stays valid and comes back with the defaults.
@@ -338,13 +339,15 @@ class TestSchedulerStateStructure:
 
         # current_price fields
         cp = data["current_price"]
-        for field in ("last_run_at", "last_duration_s", "last_status", "last_items_ok", "last_items_err"):
+        for field in _STATE_FIELDS_BEFORE_Z7B:
             assert field in cp, f"current_price missing field: {field}"
+        assert not _STATE_OFF_THE_WIRE & set(cp), f"current_price must not answer {sorted(_STATE_OFF_THE_WIRE & set(cp))} (CF-7b)"
 
         # history_sync fields
         hs = data["history_sync"]
-        for field in ("last_run_at", "last_duration_s", "last_status", "last_items_ok", "last_items_err"):
+        for field in _STATE_FIELDS_BEFORE_Z7B:
             assert field in hs, f"history_sync missing field: {field}"
+        assert not _STATE_OFF_THE_WIRE & set(hs), f"history_sync must not answer {sorted(_STATE_OFF_THE_WIRE & set(hs))} (CF-7b)"
 
         # server_tz is a non-empty string
         assert isinstance(data["server_tz"], str), "server_tz must be string"
@@ -359,15 +362,18 @@ class TestSchedulerStateStructure:
 # Lot Z7c-2 — the fields and keys lot Z7b added to the scheduler
 # ============================================================================
 
-#: The five fields the state route answered before lot Z7b, per job.
-_STATE_FIELDS_BEFORE_Z7B = ("last_run_at", "last_duration_s", "last_status", "last_items_ok", "last_items_err")
+#: The fields of each job's state kept in the process and off the answer since CF-7b: no screen reads them.
+_STATE_OFF_THE_WIRE = frozenset({"last_duration_s", "last_items_ok", "last_items_err", "last_items_deferred"})
 
-#: The four fields lot Z7b added to each job's state, with their defaults.
-_Z7B_STATE_DEFAULTS = {"last_items_deferred": 0, "retry_at": None, "consecutive_failures": 0, "next_attempt_at": None}
+#: The fields of before lot Z7b the state route still answers, per job.
+_STATE_FIELDS_BEFORE_Z7B = ("last_run_at", "last_status")
+
+#: The fields lot Z7b added to each job's state that the route answers, with their defaults.
+_Z7B_STATE_DEFAULTS = {"retry_at": None, "consecutive_failures": 0, "next_attempt_at": None}
 
 
 # ============================================================================
-# SAPI-009: the lane's state carries the four fields of lot Z7b, in both jobs
+# SAPI-009: the lane's state carries the published fields of lot Z7b, in both jobs
 # ============================================================================
 
 
@@ -378,7 +384,7 @@ class TestSchedulerStateZ7bFieldsOnTheLane:
         yield
 
     async def test_scheduler_state_carries_the_z7b_fields(self):
-        """SAPI-009: Admin → GET /settings/scheduler/state on the lane's backend → both jobs carry ``last_items_deferred`` and ``consecutive_failures`` (non-negative ints), ``retry_at`` and ``next_attempt_at`` (an ISO-8601 string or null).
+        """SAPI-009: Admin → GET /settings/scheduler/state on the lane's backend → both jobs carry ``consecutive_failures`` (a non-negative int), ``retry_at`` and ``next_attempt_at`` (an ISO-8601 string or null).
 
         Read only, like SAPI-008: the values are whatever the lane's file holds, so only their presence and types are asserted.
         """
@@ -393,13 +399,13 @@ class TestSchedulerStateZ7bFieldsOnTheLane:
         for job in ("current_price", "history_sync"):
             missing = [field for field in _Z7B_STATE_DEFAULTS if field not in data[job]]
             assert not missing, f"{job} does not carry {missing}: {data[job]}"
-            for field in ("last_items_deferred", "consecutive_failures"):
+            for field in ("consecutive_failures",):
                 value = data[job][field]
                 assert isinstance(value, int) and not isinstance(value, bool) and value >= 0, f"{job}.{field} must be a non-negative int, got {value!r}"
             for field in ("retry_at", "next_attempt_at"):
                 value = data[job][field]
                 assert value is None or (isinstance(value, str) and datetime.fromisoformat(value)), f"{job}.{field} must be an ISO-8601 string or null, got {value!r}"
-        print_success("both jobs carry the four fields of lot Z7b ✓")
+        print_success("both jobs carry the published fields of lot Z7b ✓")
 
 
 # ============================================================================
@@ -549,8 +555,14 @@ _LOG_ACROSS_Z7B = [_HISTORY_ENTRY_BEFORE_Z7B, _PRICE_ENTRY_BEFORE_Z7B, _HISTORY_
 _ITEM_DEFAULTS = {"deferred": False, "retry_after": None}
 
 
+def _on_the_wire(written: dict[str, Any]) -> dict[str, Any]:
+    """``written`` as the log route answers it: each item without ``asset_id``, kept in the process since CF-7b."""
+    return {key: [{k: v for k, v in item.items() if k != "asset_id"} for item in value] if key in ("items", "assets") else value for key, value in written.items()}
+
+
 def _answered(written: dict[str, Any]) -> dict[str, Any]:
-    """What the log route must answer for ``written``: the entry intact, and every key of lot Z7b it lacks at its default."""
+    """What the log route must answer for ``written``: the entry intact but for ``asset_id``, and every key of lot Z7b it lacks at its default."""
+    written = _on_the_wire(written)
     if written["job"] == "current_price":
         return {"retry_at": None, **written, "summary": {"deferred": 0, **written["summary"]}, "items": [{**_ITEM_DEFAULTS, **item} for item in written["items"]]}
     return {
@@ -580,7 +592,7 @@ def _entry(body: dict[str, Any], written: dict[str, Any]) -> dict[str, Any]:
 @pytest.mark.asyncio
 class TestSchedulerStateZ7bFields:
     async def test_scheduler_state_answers_the_z7b_fields_it_holds(self, scheduler_data_dir: Path):
-        """SAPI-010: ``scheduler_state.json`` holding the four fields of lot Z7b, set → GET /settings/scheduler/state answers them for each job, beside the five fields of before, unchanged."""
+        """SAPI-010: ``scheduler_state.json`` holding the fields of lot Z7b, set → GET /settings/scheduler/state answers the three it publishes for each job, beside the fields of before it publishes, unchanged."""
         print_section("SAPI-010: GET /settings/scheduler/state — the fields of lot Z7b, set")
         _write_state(scheduler_data_dir, _STATE_Z7B)
 
@@ -590,16 +602,16 @@ class TestSchedulerStateZ7bFields:
             expected = {field: _STATE_Z7B[job][field] for field in (*_STATE_FIELDS_BEFORE_Z7B, *_Z7B_STATE_DEFAULTS)}
             answered = {field: data[job].get(field, "<missing>") for field in expected}
             assert answered == expected, f"{job}: the state route must answer what scheduler_state.json holds"
-            print_info(f"{job}: deferred={answered['last_items_deferred']} retry_at={answered['retry_at']} failures={answered['consecutive_failures']} next_attempt_at={answered['next_attempt_at']}")
-        print_success("each job's four fields answered as the file holds them ✓")
+            print_info(f"{job}: retry_at={answered['retry_at']} failures={answered['consecutive_failures']} next_attempt_at={answered['next_attempt_at']}")
+        print_success("each job's published fields of lot Z7b answered as the file holds them ✓")
 
     @pytest.mark.parametrize("state_file", ["written before Z7b", "absent"])
     async def test_scheduler_state_without_the_z7b_fields_answers_their_defaults(self, scheduler_data_dir: Path, state_file: str):
-        """SAPI-011: ``scheduler_state.json`` written before lot Z7b (the six fields of before only), or no file at all → each job's four new fields are answered at their defaults: 0, null, 0, null; the fields of before keep their values."""
+        """SAPI-011: ``scheduler_state.json`` written before lot Z7b (the six fields of before only), or no file at all → each job's published fields of lot Z7b are answered at their defaults: null, 0, null; the fields of before keep their values."""
         print_section(f"SAPI-011: GET /settings/scheduler/state — a state file {state_file}")
         if state_file == "absent":
             assert not (scheduler_data_dir / "scheduler_state.json").exists(), "premise: the test's data directory holds no state file"
-            before = {job: {"last_run_at": None, "last_duration_s": None, "last_status": None, "last_items_ok": 0, "last_items_err": 0} for job in ("current_price", "history_sync")}
+            before = {job: {"last_run_at": None, "last_status": None} for job in ("current_price", "history_sync")}
         else:
             _write_state(scheduler_data_dir, _STATE_BEFORE_Z7B)
             before = {job: {field: _STATE_BEFORE_Z7B[job][field] for field in _STATE_FIELDS_BEFORE_Z7B} for job in ("current_price", "history_sync")}
@@ -607,9 +619,9 @@ class TestSchedulerStateZ7bFields:
         data = await _get_in_process("/scheduler/state")
 
         for job in ("current_price", "history_sync"):
-            assert {field: data[job].get(field, "<missing>") for field in _Z7B_STATE_DEFAULTS} == _Z7B_STATE_DEFAULTS, f"{job}: the four fields of lot Z7b must come back at their defaults"
+            assert {field: data[job].get(field, "<missing>") for field in _Z7B_STATE_DEFAULTS} == _Z7B_STATE_DEFAULTS, f"{job}: the published fields of lot Z7b must come back at their defaults"
             assert {field: data[job].get(field, "<missing>") for field in _STATE_FIELDS_BEFORE_Z7B} == before[job], f"{job}: the fields of before must keep their values"
-        print_success("the four fields at their defaults, the others as they were ✓")
+        print_success("the published fields at their defaults, the others as they were ✓")
 
 
 @pytest.mark.asyncio
@@ -620,8 +632,10 @@ class TestSchedulerLogZ7bKeys:
 
         body = await _read_log_across_z7b(scheduler_data_dir)
 
-        gaps = _not_carried(_answered(_PRICE_ENTRY_Z7B), _entry(body, _PRICE_ENTRY_Z7B), "current_price entry")
+        answered = _entry(body, _PRICE_ENTRY_Z7B)
+        gaps = _not_carried(_answered(_PRICE_ENTRY_Z7B), answered, "current_price entry")
         assert not gaps, "the log route must pass the keys of lot Z7b through:\n" + "\n".join(gaps)
+        assert all("asset_id" not in item for item in answered["items"]), f"no item answers asset_id (CF-7b): {answered['items']}"
         print_success("deferred item, retry_after, summary.deferred and retry_at intact ✓")
 
     async def test_scheduler_log_passes_deferred_history_items_through(self, scheduler_data_dir: Path):
@@ -715,7 +729,7 @@ class TestSchedulerProfileRead:
 
         data = await _get_in_process("/scheduler/state")
 
-        defaults = {"last_run_at": None, "last_duration_s": None, "last_status": None, "last_items_ok": 0, "last_items_err": 0, **_Z7B_STATE_DEFAULTS}
+        defaults = {"last_run_at": None, "last_status": None, **_Z7B_STATE_DEFAULTS}
         assert {field: data.get("profile_read", {}).get(field, "<missing>") for field in defaults} == defaults, f"profile_read at its defaults: {data.get('profile_read')}"
         print_success("profile_read at its defaults")
 
@@ -729,7 +743,7 @@ class TestSchedulerProfileRead:
         body = await _get_in_process("/scheduler/log")
 
         assert sorted((entry.get("ts"), entry.get("job")) for entry in body["entries"]) == sorted((entry["ts"], entry["job"]) for entry in written), f"the three entries of the test's log: {body['entries']}"
-        gaps = _not_carried(_PROFILE_READ_ENTRY, _entry(body, _PROFILE_READ_ENTRY), "profile_read entry")
+        gaps = _not_carried(_on_the_wire(_PROFILE_READ_ENTRY), _entry(body, _PROFILE_READ_ENTRY), "profile_read entry")
         assert not gaps, "the log route must pass a profile_read entry through intact:\n" + "\n".join(gaps)
         print_success("profile_read entry intact")
 
