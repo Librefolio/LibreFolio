@@ -394,7 +394,7 @@
                   memberLabel: (item) => item.name,
                   // $t, not the tr alias: the i18n audit only sees $t( and t( call sites.
                   genericCaption: (family) => $t('dashboard.allocationGeneric', {values: {type: family}}),
-                  amountOf: (item) => item.amount ?? 0,
+                  amountOf: (item) => item.amount,
                   round: roundedPercent,
               })
             : null;
