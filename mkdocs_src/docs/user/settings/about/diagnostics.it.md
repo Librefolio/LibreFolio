@@ -29,7 +29,7 @@ Apri **Diagnostica strumenti** per caricare un'istantanea del processo server ch
 - l'**Ambito dell'istantanea** e l'**identificatore del processo API**;
 - l'**Istantanea del pool di esecuzione**: se il pool è disponibile, i job attivi, in coda, in attesa,
   completati e falliti, e le corsie degradate;
-- gli **Strumenti caricati in questo processo API**, ciascuno con nome, codice e versione del contratto, e
+- gli **Strumenti caricati in questo processo API**, ciascuno con nome, codice e versione del contratto e, in un riquadro richiudibile **Operazioni**, ogni operazione: se è deterministica, il tempo massimo del motore e la memoria massima, nelle unità dei limiti della piattaforma; e
   gli eventuali **Errori di rilevamento**;
 - i **Limiti effettivi della piattaforma**, in un pannello comprimibile a parte.
 

@@ -19180,7 +19180,7 @@
     }
   },
   "user/settings/about/diagnostics.en.md": {
-    "md5": "3fbbef1c4a8e0721c4488b5004e26002",
+    "md5": "f36b8375f34f9564f00801f8b8f78b5a",
     "langs_done": [
       "es",
       "fr",
@@ -19189,15 +19189,15 @@
     "last_translated": "2026-12-11T12:04:15.340462+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T20:02:53.411992+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T20:02:53.411992+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T20:02:53.411992+00:00",
         "stamped_by": "translate-stamp"
       }
     }
