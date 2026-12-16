@@ -6,6 +6,7 @@ import json
 from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import FrozenInstanceError, replace
+from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast, get_args
@@ -2068,6 +2069,40 @@ def test_cross_rate_just_beyond_the_spread_is_one_typed_invalid_issue() -> None:
     assert _issue_dumps(result) == [CHF_USD_INCONSISTENT_ISSUE]
 
 
+def test_the_coherence_check_takes_the_spread_rate_from_the_planners_home(monkeypatch: pytest.MonkeyPatch) -> None:
+    """D0-bis M2-3: the rate after the spread is ``numeric.calculate_effective_fx_rate``, the planner's one formula; the
+    check never multiplies by ``1 - spread`` itself. The spy calls through: the verdict is the same."""
+    real = normalize_fx.calculate_effective_fx_rate
+    asked: list[tuple[ExactRatio, ExactRatio]] = []
+
+    def spy(*, approved_rate: ExactRatio, spread: ExactRatio) -> ExactRatio:
+        asked.append((approved_rate, spread))
+        return real(approved_rate=approved_rate, spread=spread)
+
+    monkeypatch.setattr(normalize_fx, "calculate_effective_fx_rate", spy)
+    payload = fx_conversion_request(
+        "spread-from-home",
+        funding_currency="CHF",
+        assets=[("USD", "10.00")],
+        fx_rates={**FX_TRIANGLE, "CHF/USD": "1.437626"},
+        fx_spread_rate="0.2",
+    )
+
+    result = _normalize_payload("pac", payload)
+
+    assert _issue_dumps(result) == [CHF_USD_INCONSISTENT_ISSUE]
+    assert asked == [(ExactRatio.from_decimal(Decimal("1.437626")), ExactRatio.from_decimal(Decimal("0.2")))], f"one call, CHF→USD at its spread: {asked}"
+
+
+def test_the_fx_pair_key_has_one_implementation() -> None:
+    """D0-bis H2-15: the key of an FX pair is ``evaluation.keys.fx_pair_key``; the normalizer and the constraint facts keep
+    no copy of it."""
+    from backend.app.services.pac_allocator.constraints import facts  # noqa: PLC0415 — beside its only use
+
+    assert not hasattr(facts, "_fx_pair_key"), "constraints.facts: call evaluation.keys.fx_pair_key"
+    assert not hasattr(normalize_fx._FxRules, "_fx_pair_key"), "normalize.fx: call evaluation.keys.fx_pair_key"
+
+
 # The coherence band. A stored rate carries ten decimals, so a cross rate cannot
 # always hit the triangle exactly: a cross just above it, within half a unit of
 # the tenth decimal on each of the three stored rates, is coherent, and the
@@ -2200,7 +2235,7 @@ def test_normalizer_fx_rate_is_the_oriented_rate(monkeypatch, source, destinatio
 
     monkeypatch.setattr(normalize_fx, "oriented_rate", recorder)
     normalizer_class = normalize._PlannerV2Normalizer
-    stub = SimpleNamespace(request=SimpleNamespace(fx_rates={"EUR/USD": "1.25"}), _fx_pair_key=normalizer_class._fx_pair_key)
+    stub = SimpleNamespace(request=SimpleNamespace(fx_rates={"EUR/USD": "1.25"}))
     stored = ExactRatio(5, 4)
 
     read = normalizer_class.fx_rate(stub, source, destination)

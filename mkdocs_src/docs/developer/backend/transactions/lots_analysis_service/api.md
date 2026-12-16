@@ -42,7 +42,7 @@ async def get_lots_analysis(body: LotsAnalysisQuery, ...):
 | `date_range` | `OpenDateRangeModel \| None` | No | Limits the emitted histories and visible intervals, not the engine's starting state |
 | `target_currency` | `str \| None` | No | Defaults to the global base currency |
 | `selected_lot_ids` | `list[int] \| None` | No | A subset of lots for the lot-scoped analyses (see [Selection Model](#selection-model)) |
-| `requested_analyses` | `list[LotAnalysisType]` | Yes | Non-empty, no duplicates |
+| `requested_analyses` | `list[LotAnalysisType]` | Yes | Non-empty, no duplicates; a value outside the table below is a 422 |
 | `matching_methods` | `list[LotMatchingMethod]` | No | `FIFO`, `LIFO`; default `["FIFO"]`. An unknown, repeated or empty list is a 422. One block per method in `methods`, in the order asked |
 | `reward_allocation` | `RewardAllocation` | No | `OWN_LOT` (default) or `MERGED` (see [Rewards in the Lots Analysis](economics.md#reward-allocation)) |
 
@@ -54,15 +54,12 @@ async def get_lots_analysis(body: LotsAnalysisQuery, ...):
 |-------------|----------------|---------|
 | `LOT_SUMMARY` | `lots` | One row per lot: scalar metrics, states, custody, current valuation |
 | `GANTT_TOPOLOGY` | `gantt_segments` | Custody fragments for the Gantt lanes |
-| `CUSTODY_HISTORY` | `custody_history` | The custody events only |
 | `EVENT_HISTORY` | `lot_events` | The full lot chronology: openings, splits, transfers, closures; each row with the lot's units and unit cost before and after it (`lot_quantity_before` … `lot_unit_cost_after`, see [FX Conversion](fx-conversion.md#what-the-service-converts)) |
 | `VALUE_HISTORY` | `value_history` | Per lot: `open_value`, `proceeds`, `total_value`, `pnl`, `income` |
 | `RETURN_HISTORY` | `return_history` | Per lot: `total_return`, `relative_return`, `income` |
-| `PRICE_HISTORY` | `price_history` | Per lot, the market price over the lot's life; the app does not request it |
-| `MARKET_PRICE_HISTORY` | `market_price_history` | The asset's market price, one point a day whatever lots are open (`MarketPriceHistoryPoint`: a `LotPriceHistoryPoint` without `lot_id`); ignores the selection |
+| `MARKET_PRICE_HISTORY` | `market_price_history` | The asset's market price, one point a day whatever lots are open (`MarketPriceHistoryPoint`: `date`, `market_price`, `currency`, `estimated`); ignores the selection |
 | `BROKER_WAC_HISTORY` | `broker_wac_history` | Average cost per broker |
 | `CUMULATIVE_WAC_HISTORY` | `cumulative_wac_history` | Average cost of the scope's brokers pooled |
-| `PERFORMANCE_HISTORY` | `performance_history` | Asset-wide ROI / TWRR; ignores the selection |
 | `INCOME_EVENTS` | `income_events` | Dividend and interest markers allocated to open LONG lots |
 
 ---
@@ -79,7 +76,7 @@ in `methods[<method>]`, one block per method asked.
 | `asset_id` | The requested asset |
 | `target_currency` | The response currency |
 | `quote_base_quantity` | The asset's quote base quantity, for the frontend's price and WAC axis |
-| `calculation_metadata` | Broker scope, selection (one for every method: the lots are the same), requested and computed date bounds, `matching_methods`, `reward_allocation`, generation date |
+| `calculation_metadata` | Broker scope, selection (one for every method: the lots are the same), computed date bounds, `matching_methods` |
 | `range` | The days the histories cover |
 | `market_price_history`, `broker_wac_history`, `cumulative_wac_history` | The three replay-free analyses (`_REPLAY_FREE_ANALYSES`), kept with `FAILED` |
 
@@ -89,9 +86,13 @@ in `methods[<method>]`, one block per method asked.
 |-------|---------|
 | `calculation_status` | `COMPLETE`, `DEGRADED` or `FAILED` for that method's replay; an empty but valid analysis is `COMPLETE` (see below) |
 | `data_quality` | The method's **complete** report: its replay's issues, its conversion gaps, and those of the common parts (price assumed at cost, the WAC lines' gaps, the market price's gaps). `stale_fx_pairs` covers every currency either method asked |
-| `lots`, `gantt_segments`, `custody_history`, `lot_events`, `value_history`, `return_history`, `price_history`, `performance_history`, `income_events` | The lot sections, as requested |
-| `economic_allocation_groups` | The three-level economic audit mapped from the engine; `None` unless `LOT_SUMMARY` is requested |
-| `asset_orphan_income` / `asset_orphan_fees` / `asset_orphan_taxes` | Amounts that belong to no eligible lot, kept at asset level |
+| `lots`, `gantt_segments`, `lot_events`, `value_history`, `return_history`, `income_events` | The lot sections, as requested |
+
+No client reads some fields, so the models keep them for the backend and mark them `exclude=True`: the answer leaves
+them out. In `calculation_metadata`, the requested date bounds, `reward_allocation` and the generation date. In a
+method's block, `economic_allocation_groups` (the three-level economic audit, with `LOT_SUMMARY`) and the orphan totals
+`asset_orphan_income` / `asset_orphan_fees` / `asset_orphan_taxes`. In the histories, the value history's `net_pnl` and
+the return history's `reference_price_source`.
 
 - A `COMPLETE` run becomes `DEGRADED` when a conversion is missing — in a WAC line or in any other figure of the
   method — or a WAC line misses a cost basis (see [FX Conversion](fx-conversion.md) and
@@ -126,7 +127,7 @@ At the API level:
 - an explicit non-empty list → exactly those lots, duplicates dropped;
 - an unknown id → `ValueError`.
 
-`PERFORMANCE_HISTORY` and `MARKET_PRICE_HISTORY` ignore the selection.
+`MARKET_PRICE_HISTORY` and the two WAC lines ignore the selection.
 
 !!! note "The frontend's empty selection means all visible lots"
 

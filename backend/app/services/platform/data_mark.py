@@ -35,6 +35,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.config import get_data_dir
 from backend.app.logging_config import get_logger
+from backend.app.utils.datetime_utils import parse_utc_instant
 
 try:
     import fcntl
@@ -78,12 +79,12 @@ IGNORED_COLUMNS: dict[str, frozenset[str]] = {
 
 
 def read_mark(data_dir: Path | None = None) -> datetime | None:
-    """The instant of the mark, aware and in UTC; ``None`` when there is none to read. Never raises."""
+    """The instant of the mark, aware and in UTC (one without a zone read as UTC, ``parse_utc_instant``); ``None`` when
+    there is none to read. Never raises."""
     try:
         text = ((data_dir or get_data_dir()) / MARK_FILE).read_text(encoding="utf-8")
-        moment = datetime.fromisoformat(json.loads(text)[_KEY])
-        return moment.astimezone(UTC) if moment.tzinfo is not None else None
-    except (OSError, ValueError, TypeError, KeyError, OverflowError):  # OverflowError: an instant that leaves the calendar in UTC
+        return parse_utc_instant(json.loads(text)[_KEY])
+    except (OSError, ValueError, TypeError, KeyError):
         return None
 
 

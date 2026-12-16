@@ -114,6 +114,7 @@ from backend.app.services.financial_math.returns import (
 )
 from backend.app.services.financial_math.series_steps import points_between
 from backend.app.services.portfolio.portfolio_service import PortfolioService
+from backend.test_scripts.fixtures.risk.held import held
 from backend.test_scripts.test_services._engine_average_costs import engine_average_costs
 from backend.test_scripts.test_services._engine_native_cash import engine_native_cash
 
@@ -560,10 +561,11 @@ def _assert_pnl_since_the_window_start(points: list[dict]) -> None:
 
 
 def _dump(output: Any) -> Any:
-    """A service output as the API serializes it (JSON mode: every amount as its exact text)."""
+    """A service output as JSON (every amount as its exact text), with every field the model holds: those off the wire
+    (`exclude=True`) are part of the parity too."""
     if isinstance(output, list):
-        return [item.model_dump(mode="json") for item in output]
-    return output.model_dump(mode="json")
+        return [held(item) for item in output]
+    return held(output)
 
 
 # =============================================================================

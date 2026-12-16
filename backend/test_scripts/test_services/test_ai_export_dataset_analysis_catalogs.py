@@ -221,7 +221,7 @@ class TestIntegratedComponentCatalog:
             assert real.builder is not placeholder.builder
 
     @pytest.mark.parametrize("component_id", ["portfolio.provenance", "broker.provenance"])
-    def test_provenance_components_are_version_4_on_both_sides_of_the_catalog(
+    def test_provenance_components_are_version_5_on_both_sides_of_the_catalog(
         self,
         component_registry: ComponentRegistry,
         component_id: str,
@@ -229,11 +229,12 @@ class TestIntegratedComponentCatalog:
         """D12(a), issue #32: the provenance semantics moved to the single average cost (version 2);
         J-17: the valuation hierarchy names ESTIMATED_AT_COST and an ADJUSTMENT is never a price
         (version 3); 79 STK-5: a REWARD is an acquisition at its value on receipt, also income, moving no
-        cash (version 4) — on the real spec AND on its frozen placeholder, which the replacement validation
-        requires to be equal. The payload shape does not change: schema_version stays 1. Pins the
-        numbers, so a bump on one side only cannot stay green.
+        cash (version 4); EX-B1: the lot methodology gives FIFO and LIFO side by side (version 5) — on the
+        real spec AND on its frozen placeholder, which the replacement validation requires to be equal. The
+        payload shape does not change: schema_version stays 1. Pins the numbers, so a bump on one side only
+        cannot stay green.
 
-        Before J-17: version 2 on the three sides; before 79 STK-5: version 3."""
+        Before J-17: version 2 on the three sides; before 79 STK-5: version 3; before EX-B1: version 4."""
         placeholder = next(spec for spec in ALL_FOUNDATION_COMPONENTS if spec.component_id == component_id)
         real = next(spec for spec in ALL_REAL_COMPONENTS if spec.component_id == component_id)
         registered = component_registry.get(component_id)
@@ -247,14 +248,14 @@ class TestIntegratedComponentCatalog:
             "registered version": registered.version,
             "schema_version": real.schema_version,
         } == {
-            "placeholder version": 4,
-            "real version": 4,
-            "registered version": 4,
+            "placeholder version": 5,
+            "real version": 5,
+            "registered version": 5,
             "schema_version": 1,
         }
 
     @pytest.mark.parametrize("component_id", ["portfolio.positions", "broker.positions"])
-    def test_positions_components_are_version_2_on_both_sides_of_the_catalog(
+    def test_positions_components_are_version_3_on_both_sides_of_the_catalog(
         self,
         component_registry: ComponentRegistry,
         component_id: str,
@@ -263,6 +264,8 @@ class TestIntegratedComponentCatalog:
         positions components move to version 2 — on the real spec AND on its frozen placeholder, which the
         replacement validation requires to be equal. The payload shape does not change: schema_version
         stays 1. Pins the numbers, so a bump on one side only cannot stay green.
+
+        EX-B2 moves them to version 3: unit_price is the price as quoted, per quote_base_quantity units.
 
         Before J-17: version 1 on the three sides."""
         placeholder = next(spec for spec in ALL_FOUNDATION_COMPONENTS if spec.component_id == component_id)
@@ -278,13 +281,13 @@ class TestIntegratedComponentCatalog:
             "registered version": registered.version,
             "schema_version": real.schema_version,
         } == {
-            "placeholder version": 2,
-            "real version": 2,
-            "registered version": 2,
+            "placeholder version": 3,
+            "real version": 3,
+            "registered version": 3,
             "schema_version": 1,
         }
 
-    @pytest.mark.parametrize(("component_id", "version"), [("portfolio.fifo_summary", 4), ("broker.fifo_summary", 3)])
+    @pytest.mark.parametrize(("component_id", "version"), [("portfolio.fifo_summary", 5), ("broker.fifo_summary", 4)])
     def test_fifo_summary_components_are_versioned_on_both_sides_of_the_catalog(
         self,
         component_registry: ComponentRegistry,
@@ -297,7 +300,8 @@ class TestIntegratedComponentCatalog:
         change: schema_version stays 1. Pins the numbers, so a bump on one side only cannot stay green.
 
         Before MF-E1: version 2 on the three sides. 78 Q: the portfolio's counts the user's share of each broker
-        in its lots, version 4; the broker's keeps the whole broker, version 3."""
+        in its lots, version 4; the broker's keeps the whole broker, version 3. EX-B1: every lot summary gives
+        FIFO and LIFO side by side, version 5 for the portfolio's and 4 for the broker's."""
         placeholder = next(spec for spec in ALL_FOUNDATION_COMPONENTS if spec.component_id == component_id)
         real = next(spec for spec in ALL_REAL_COMPONENTS if spec.component_id == component_id)
         registered = component_registry.get(component_id)
@@ -369,8 +373,9 @@ class TestIntegratedComponentCatalog:
         schema_version stays 1. `broker.allocation_concentration` carries no slice and stays at version 1. 78 L10b: the
         comparison's portfolio side becomes the owned brokers, whole, and a broker not owned is unavailable: a builder
         change, so `broker.concentration_comparison` is at version 3, the one bump of release 1.4 (1.3.0 shipped 2). 78 L6 S7:
-        `portfolio.allocations_cash` adds the cash per broker, version 3 likewise."""
-        expected_version = 3 if component_id in {"broker.concentration_comparison", "portfolio.allocations_cash"} else 2
+        `portfolio.allocations_cash` adds the cash per broker, version 3 likewise. R7 (EX-B3, release 1.5): one Liquidity
+        sentence moves `portfolio.allocations_cash` to 4 and `broker.concentration_context` to 3."""
+        expected_version = {"portfolio.allocations_cash": 4, "broker.concentration_comparison": 3, "broker.concentration_context": 3}.get(component_id, 2)
         placeholder = next(spec for spec in ALL_FOUNDATION_COMPONENTS if spec.component_id == component_id)
         real = next(spec for spec in ALL_REAL_COMPONENTS if spec.component_id == component_id)
         registered = component_registry.get(component_id)

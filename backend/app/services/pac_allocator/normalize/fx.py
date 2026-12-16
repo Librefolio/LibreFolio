@@ -7,9 +7,10 @@ from decimal import Decimal
 
 from backend.app.schemas.pac_allocator.issues import CurrencyIssueParam, IdIssueParam
 from backend.app.services.financial_math.fx_rates import oriented_rate
+from backend.app.services.pac_allocator.evaluation.keys import fx_pair_key
 from backend.app.services.pac_allocator.issues import field_path
 from backend.app.services.pac_allocator.normalize.base import _NormalizerBase
-from backend.app.services.pac_allocator.numeric import ExactRatio
+from backend.app.services.pac_allocator.numeric import ExactRatio, calculate_effective_fx_rate
 
 # Half a unit of the tenth decimal: the rounding error of an FX rate stored before DF-8, cut to 10 decimal places
 # (``FxRate.rate``); such rows stay in the database.
@@ -39,10 +40,6 @@ class _FxRules(_NormalizerBase):
             self.issue("allocation.fx_spread_rate_out_of_range", spread_path)
 
     @staticmethod
-    def _fx_pair_key(first: str, second: str) -> str:
-        return "/".join(sorted((first, second)))
-
-    @staticmethod
     def _stored_fx_rate(rate: ExactRatio, source: str, destination: str) -> ExactRatio:
         """Return the stored value behind ``rate`` (source → destination): the key "A/B" with A < B stores B per A."""
         return oriented_rate(rate, source, destination)
@@ -50,7 +47,7 @@ class _FxRules(_NormalizerBase):
     def fx_rate(self, source: str, destination: str) -> ExactRatio | None:
         if source == destination:
             return ExactRatio(1)
-        raw = self.request.fx_rates.get(self._fx_pair_key(source, destination))
+        raw = self.request.fx_rates.get(fx_pair_key(source, destination))
         if raw is None:
             return None
         rate = ExactRatio.from_decimal(Decimal(raw))
@@ -64,7 +61,7 @@ class _FxRules(_NormalizerBase):
     def require_fx_pair(self, first: str, second: str) -> None:
         if first == second:
             return
-        pair = self._fx_pair_key(first, second)
+        pair = fx_pair_key(first, second)
         if pair in self.request.fx_rates or pair in self.reported_fx_rate_missing:
             return
         self.reported_fx_rate_missing.add(pair)
@@ -118,7 +115,6 @@ class _FxRules(_NormalizerBase):
         spread = ExactRatio.from_decimal(Decimal(self.request.fx_spread_rate))
         if not self._rate_in_half_open_unit_interval(spread):
             return
-        kept = ExactRatio(1) - spread
         pool_currencies_by_broker = self._cash_pool_currencies_by_broker()
         for route in self.request.order_routes:
             if route.side != "buy":
@@ -128,7 +124,7 @@ class _FxRules(_NormalizerBase):
                 continue
             quote_currency = asset.quote.currency
             for pool_currency in sorted(pool_currencies_by_broker.get(route.broker_id, set())):
-                pair = self._fx_pair_key(pool_currency, quote_currency)
+                pair = fx_pair_key(pool_currency, quote_currency)
                 if pool_currency in (quote_currency, valuation) or pair in self.reported_fx_rate_inconsistent:
                     continue
                 cross = self.fx_rate(pool_currency, quote_currency)
@@ -147,7 +143,7 @@ class _FxRules(_NormalizerBase):
                     ),
                     ExactRatio(0),
                 ) + _FX_STORED_RATE_SIGNIFICANT_UNIT * ExactRatio(3)
-                if cross * kept * to_valuation > direct * (ExactRatio(1) + band):
+                if calculate_effective_fx_rate(approved_rate=cross, spread=spread) * to_valuation > direct * (ExactRatio(1) + band):
                     self.reported_fx_rate_inconsistent.add(pair)
                     self.issue(
                         "allocation.fx_rate_inconsistent",

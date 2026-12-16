@@ -27,7 +27,7 @@ exactly. **Table names are plural** — a lookup for `asset` or `transaction` fi
 | `BrokerUserAccess` | `broker_user_access` | broker_id, user_id, role, share_percentage |
 | `Asset` | `assets` | display_name, currency, asset_type, **is_benchmark**, quote_base_quantity, active, user_url, identifier_* (one column per `IdentifierType`) |
 | `Transaction` | `transactions` | broker_id, asset_id, type, date, quantity, **amount**, currency, related_transaction_id (pairs), parent_transaction_id (a FEE or TAX to its parent, one-way), tags, cost_basis_override, cost_basis_currency, asset_event_id |
-| `PriceHistory` | `price_history` | asset_id, date, open, high, low, close, volume, adjusted_close, currency, source_plugin_key, fetched_at |
+| `PriceHistory` | `price_history` | asset_id, date, open, high, low, close, volume, currency, source_plugin_key, fetched_at |
 | `AssetEvent` | `asset_events` | asset_id, date, type, value, currency, provider_assignment_id, notes |
 | `FxRate` | `fx_rates` | base, quote, date, rate, **source** |
 | `FxConversionRoute` | `fx_conversion_routes` | base, quote, priority, chain_steps |

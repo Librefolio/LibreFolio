@@ -126,8 +126,8 @@ the summary and in the return history, whose point then has no `relative_return`
 The analysis puts both on one axis in two places:
 
 - **Valuation.** `lot_summary_figures()` (`financial_math/lots/summary.py`) and the functions
-  `build_value_history()`, `build_return_history()` and `build_performance_history()`
-  (`financial_math/lots/histories.py`) call `compute_holding_value(..., quote_base_quantity)`, so
+  `build_value_history()` and `build_return_history()`
+  (`financial_math/lots/histories.py`, as `build_performance_history()`) call `compute_holding_value(..., quote_base_quantity)`, so
   `open_value = (qty / qbq) * price`.
 - **Reference-price fallback.** `opening_reference_price()` (`financial_math/lots/prices.py`) multiplies
   `lot.opening_unit_price * quote_base_quantity` when the lot has no market reference: opened by a `BUY` or a

@@ -17,7 +17,7 @@ Number and account identifiers (the dossier, the supporting account) are never c
 
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -62,8 +62,7 @@ from backend.app.services.brim_providers.broker_credit_agricole._rows import (
 
 logger = structlog.get_logger(__name__)
 
-LF_COLUMNS = ("lf_row_kind", "lf_zone", "lf_reason", "lf_checkpoint", "lf_source", "lf_match_key", "lf_value", "lf_currency", "lf_proof")
-COMBINED_HEADERS = [*LF_COLUMNS, *(f"securities:{column}" for column in SECURITIES_COLUMNS), *(f"account:{column}" for column in ACCOUNT_COLUMNS)]
+COMBINED_HEADERS = [*core.LF_COLUMNS, *(f"securities:{column}" for column in SECURITIES_COLUMNS), *(f"account:{column}" for column in ACCOUNT_COLUMNS)]
 #: What tells a combined file of this plugin from an export: its own columns.
 COMBINED_MARKERS = ("lf_row_kind", "lf_source", "securities:Causale", "account:Descrizione")
 TRUTH_KINDS = ("truth_cash", "truth_position", "verification")
@@ -116,17 +115,7 @@ def _line(
     securities: Optional[SecuritiesRow] = None,
     account: Optional[AccountRow] = None,
 ) -> List[str]:
-    values = {
-        "lf_row_kind": kind,
-        "lf_zone": zone,
-        "lf_reason": reason,
-        "lf_checkpoint": checkpoint.isoformat() if checkpoint else "",
-        "lf_source": source,
-        "lf_match_key": match_key,
-        "lf_value": value,
-        "lf_currency": currency,
-        "lf_proof": proof,
-    }
+    values = core.lf_cells(kind, zone=zone, reason=reason, checkpoint=checkpoint, source=source, match_key=match_key, value=value, currency=currency, proof=proof)
     for column in SECURITIES_COLUMNS:
         values[f"securities:{column}"] = securities.cells.get(column, "") if securities else ""
     for column in ACCOUNT_COLUMNS:
@@ -139,21 +128,17 @@ def _line(
 # =============================================================================
 
 
-class TableBuilder:
+class TableBuilder(core.CombinedTableBuilder):
     """Writes the analysis as the combined table: one line per source row (a pair is one line), plus the truth lines."""
 
     def __init__(self, analysis: Analysis):
+        super().__init__()
         self.analysis = analysis
-        self.lines: List[Tuple[Tuple[Any, ...], List[str]]] = []
 
     def build(self) -> BRIMCombinedTable:
         self._data_lines()
         self._truth_lines()
-        rows = [line for _, line in sorted(self.lines, key=lambda item: item[0])]
-        return BRIMCombinedTable(headers=list(COMBINED_HEADERS), rows=rows, summary=self._summary())
-
-    def _add(self, key: Tuple[Any, ...], line: List[str]) -> None:
-        self.lines.append((key, line))
+        return BRIMCombinedTable(headers=list(COMBINED_HEADERS), rows=self._sorted_rows(), summary=self._summary())
 
     # ----------------------------------------------------------------- the rows
 
@@ -163,7 +148,7 @@ class TableBuilder:
             # A pair is dated with the securities operation date, like the transaction it becomes.
             match = core.match_key_text(account.value, account.amount, account.currency)
             self._add(core.data_key(securities.op, 0, securities.file_index, securities.row), _line("pair", zone=account.outcome.zone, source=f"{securities.source} + {account.source}", match_key=match, securities=securities, account=account))
-        paired = {id(row) for pair in analysis.pairs for row in pair}
+        paired = core.paired_ids(analysis.pairs)
         for row in [*analysis.securities, *(item for item in analysis.superseded if isinstance(item, SecuritiesRow))]:
             if id(row) not in paired:
                 self._add(core.data_key(row.op, 0, row.file_index, row.row), self._securities_line(row))
@@ -203,26 +188,13 @@ class TableBuilder:
 
     def _summary(self) -> Dict[str, Any]:
         analysis = self.analysis
-        kinds: Counter = Counter()
-        zones: Counter = Counter()
-        reasons: Counter = Counter()
-        for _, line in self.lines:
-            kind = line[0]
-            if kind in TRUTH_KINDS:
-                continue
-            kinds[kind] += 1
-            zones[line[1] or "none"] += 1
-            if line[2]:
-                reasons[line[2]] += 1
         if analysis.broken or analysis.conflicting_days:
             chain = "broken"
         else:
             chain = "ok" if analysis.statements else "none"
         return {
             "rows": {"securities": sum(len(file.rows) for file in analysis.securities_files), "account": sum(len(file.rows) for file in analysis.account_files)},
-            "outcomes": dict(sorted(kinds.items())),
-            "zones": dict(sorted(zones.items())),
-            "reasons": dict(sorted(reasons.items())),
+            **core.outcome_counts(self.lines, TRUTH_KINDS),
             "segments": [{"start": segment.start.isoformat(), "end": segment.end.isoformat()} for segment in analysis.segments()],
             "gaps": [{"start": gap.start.isoformat(), "end": gap.end.isoformat()} for gap in analysis.gaps()],
             "checkpoints": [{"as_of": item.cash.as_of.isoformat(), "kind": item.kind, "cash": core.money(item.cash.amount), "positions": len(item.positions)} for item in analysis.checkpoints],

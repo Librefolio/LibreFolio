@@ -20008,7 +20008,7 @@
     }
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/portfolio-aggregation.en.md": {
-    "md5": "d0980dd36b2c953189c05f1bf1d6336c",
+    "md5": "a6368cdcfeea0f819d2cd8e9574df9da",
     "langs_done": [
       "es",
       "fr",
@@ -20017,15 +20017,15 @@
     "last_translated": "2026-12-11T12:06:22.912646+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-15T19:28:00.283846+00:00",
+        "stamped_at": "2026-12-15T19:49:36.842424+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-15T19:28:00.283846+00:00",
+        "stamped_at": "2026-12-15T19:49:36.842424+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-15T19:28:00.283846+00:00",
+        "stamped_at": "2026-12-15T19:49:36.842424+00:00",
         "stamped_by": "translate-stamp"
       }
     }

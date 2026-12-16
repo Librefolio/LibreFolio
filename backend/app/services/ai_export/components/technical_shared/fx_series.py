@@ -24,6 +24,7 @@ from backend.app.services.ai_export.dependencies import (
 from backend.app.services.fx.conversion import convert_bulk
 from backend.app.services.signals.planning import SignalExecutionPlan
 from backend.app.services.signals.service import SignalService
+from backend.app.utils.datetime_utils import days_through
 
 # =============================================================================
 # FX daily rate series (existing FX service, requirement 6)
@@ -83,7 +84,7 @@ async def load_fx_rate_series(context: BuildContext) -> FxRateSeriesResource:
     async def _loader(session: AsyncSession) -> FxRateSeriesResource:
         warmup_days = _fx_warmup_days(scope)
         load_start = scope.period_start - timedelta(days=warmup_days)
-        dates = tuple(load_start + timedelta(days=offset) for offset in range((scope.period_end - load_start).days + 1))
+        dates = tuple(days_through(load_start, scope.period_end))
         conversions = [(Currency(code=scope.base_currency, amount=Decimal(1)), scope.quote_currency, day) for day in dates]
         results, _errors = await convert_bulk(session, conversions, raise_on_error=False)
 
