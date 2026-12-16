@@ -465,8 +465,8 @@ class FAAssetMergeResponse(StrictModel):
     """Outcome of an asset merge."""
 
     success: bool = Field(..., description="Whether the merge completed")
-    source_asset_id: int = Field(..., description="Asset folded in (deleted unless dry_run)")
-    target_asset_id: int = Field(..., description="Surviving asset")
+    source_asset_id: int = Field(..., exclude=True, description="Asset folded in (deleted unless dry_run)")
+    target_asset_id: int = Field(..., exclude=True, description="Surviving asset")
     dry_run: bool = Field(False, description="True when nothing was written")
     preview: FAAssetMergePreview = Field(..., description="What was moved (or would be moved)")
     message: str = Field("", description="Human-readable outcome")
