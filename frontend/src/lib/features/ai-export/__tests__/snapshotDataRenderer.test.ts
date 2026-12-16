@@ -830,6 +830,17 @@ describe('AI Export compact Snapshot Data renderer', () => {
             expect(weights).toContain('40%');
         });
 
+        it('prints no values table for an asset with weights only, no description (68 A4b)', () => {
+            const section = profileV1();
+            const payload = {...section.payload, percentages: [], values: []};
+            const rendered = renderSnapshotDataText([{...section, payload}], target).content;
+
+            expect(rendered).not.toContain('PAYLOAD YAML FALLBACK');
+            expect(rendered).not.toContain('TABLE values');
+            expect(rendered).not.toContain('TABLE percentages');
+            expect(tableBlock(rendered, 'weights')).toContain('60%');
+        });
+
         it('renders the freshness of asset.profile v1 (D1d) as its own table, compactly', () => {
             const section = profileV1();
             const payload = {...section.payload, freshness: [{voice: 'yield_gross', confirmed_on: '2026-09-18', stale: true}]};
@@ -3962,6 +3973,18 @@ describe('78 L7: a Compact history declares the Signal instances it does not lis
         expect(lines[status + 1]).toMatch(DECLARATION);
         expect(lines[status + 1]).toContain('kama_20, sma_50');
         expect(lines.filter((line) => DECLARATION.test(line))).toHaveLength(1);
+    });
+
+    // EX-S1, follow-up of S3: the coverage of a portfolio or a broker gives one row per asset, no longer each instance's
+    // status. EX asked this one sentence pinned: it must not send the reader to a table that is gone.
+    it.each(['portfolio.technical_indicators', 'broker.technical_indicators'])("%s sends the reader to each asset's coverage, not instance by instance", (componentId) => {
+        const section = {...indicatorsV2(['kama_20']), component_id: componentId, schema_id: componentId};
+        const line = renderSnapshotDataText([section], {kind: 'portfolio'})
+            .content.split('\n')
+            .find((candidate) => DECLARATION.test(candidate));
+        expect(line).toBeDefined();
+        expect(line).toContain("technical_coverage gives each asset's coverage over all the requested instances, not instance by instance");
+        expect(line).not.toContain('read the status in technical_coverage');
     });
 
     it('prints the events line right after the SUMMARY table, before BUCKETS', () => {

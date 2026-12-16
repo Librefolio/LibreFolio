@@ -2,9 +2,11 @@ import {serializeYaml} from '../serialization';
 import {renderBreadth} from './snapshot/breadth';
 import {isCompactVersion} from './snapshot/componentVersions';
 import {renderContinuousSeries} from './snapshot/continuousSeries';
+import {isUniverseCoverage, universeCoverageForPrompt} from './snapshot/coverage';
 import {type EntityDirectory, collectDirectories} from './snapshot/entityDirectory';
 import {renderEvents} from './snapshot/events';
 import {renderGenericPayload} from './snapshot/genericPayload';
+import {isMarketContext, marketContextForPrompt} from './snapshot/marketContext';
 import {METHOD_PAIRS_FORMAT_LINE, declaresMatchingMethods} from './snapshot/methodPairs';
 import {type IndicatorSampling, indicatorHistoryLimit, isIndicatorHistoryDetail, renderIndicators} from './snapshot/indicators';
 import {OMITTED_NULL_COLUMNS_KEY, scalar} from './snapshot/tables';
@@ -62,7 +64,9 @@ function technicalPayload(
 ): {readonly format: string; readonly content: string} | undefined {
     if (componentId.includes('technical_coverage')) {
         const publicPayload = Object.fromEntries(Object.entries(payload).filter(([, value]) => value !== null));
-        return {format: 'technical_coverage_tables_v1', content: renderGenericPayload(publicPayload, directory, diagnostics, componentId)};
+        // EX-S1 S3: a portfolio or broker coverage, one row per asset.
+        const printed = isUniverseCoverage(componentId) ? universeCoverageForPrompt(publicPayload) : publicPayload;
+        return {format: 'technical_coverage_tables_v1', content: renderGenericPayload(printed, directory, diagnostics, componentId)};
     }
     if (componentId.endsWith('.indicators') || componentId.includes('technical_indicators')) {
         const content = renderIndicators(componentId, payload, target, directory, samplingByInstance, historyLimit, signalMetrics, diagnostics);
@@ -89,7 +93,8 @@ function renderComponent(section: JsonRecord, target: unknown, directory: Entity
     const compactVersion = isCompactVersion(componentId, section);
     const technical = compactVersion && payload ? technicalPayload(componentId, payload, target, directory, samplingByInstance, historyLimit, signalMetrics, diagnostics) : undefined;
     if (technical) return `${componentHeader(section)}\n${technical.content}`;
-    if (compactVersion && payload) return `${componentHeader(section)}\n${renderGenericPayload(payload, directory, diagnostics, componentId)}`;
+    // EX-S1 S4: the overview's event descriptions once, in a legend.
+    if (compactVersion && payload) return `${componentHeader(section)}\n${renderGenericPayload(isMarketContext(componentId) ? marketContextForPrompt(payload) : payload, directory, diagnostics, componentId)}`;
     return `${componentHeader(section)}\nPAYLOAD YAML FALLBACK\n${serializeYaml({payload: section.payload})}`;
 }
 
