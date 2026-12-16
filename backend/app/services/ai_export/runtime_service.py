@@ -52,7 +52,6 @@ from backend.app.schemas.ai_export_runtime import (
     AiExportSnapshotMeta,
     AiExportSnapshotRequest,
     AiExportSnapshotResponse,
-    AiExportSnapshotStats,
     AiExportTargetReference,
     AiExportTechnicalSamplingManifest,
     AiExportToolSuggestion,
@@ -88,10 +87,6 @@ from backend.app.services.ai_export.dependencies import (
     RequiredComponentBuildError,
     ResourceLoadError,
     build_bucket_plan_for_scope,
-)
-from backend.app.services.ai_export.telemetry import (
-    canonical_json,
-    estimate_tokens_chars_div_4,
 )
 from backend.app.services.ai_export.temporal.policy import (
     BucketDetailLevel,
@@ -290,38 +285,6 @@ def _api_section_envelope(
     )
 
 
-def _stable_snapshot_stats(
-    *,
-    base_characters: int,
-    base_bytes: int,
-    dataset_count: int,
-    section_count: int,
-) -> AiExportSnapshotStats:
-    """Solve self-referential size fields using integer digit lengths only."""
-
-    values = (0, 0, 0)
-    for _attempt in range(16):
-        digit_delta = sum(len(str(value)) - 1 for value in values)
-        serialized_characters = base_characters + digit_delta
-        serialized_bytes = base_bytes + digit_delta
-        estimated_tokens = estimate_tokens_chars_div_4(serialized_characters)
-        updated = (
-            serialized_characters,
-            serialized_bytes,
-            estimated_tokens,
-        )
-        if updated == values:
-            return AiExportSnapshotStats(
-                dataset_count=dataset_count,
-                section_count=section_count,
-                serialized_characters=serialized_characters,
-                serialized_bytes=serialized_bytes,
-                estimated_tokens=estimated_tokens,
-            )
-        values = updated
-    raise RuntimeError("AI Export snapshot stats did not converge")
-
-
 async def _fx_history_coverage(context: BuildContext) -> AiExportHistoryCoverage:
     scope = context.scope
     if scope is None or scope.domain is not Domain.FX:
@@ -396,7 +359,6 @@ class AiExportSnapshotService:
                 display_i18n_key=dataset.display_i18n_key,
                 description_i18n_key=dataset.description_i18n_key,
                 icon=dataset.icon,
-                applicability_code=dataset.applicability_code,
                 applicable_pages=dataset.applicable_pages,
                 supported_detail_levels=tuple(
                     _api_detail(level)
@@ -426,7 +388,6 @@ class AiExportSnapshotService:
                     display_i18n_key=analysis.display_i18n_key,
                     description_i18n_key=analysis.description_i18n_key,
                     icon=analysis.icon,
-                    applicability_code=analysis.applicability_code,
                     applicable_pages=analysis.applicable_pages,
                     supported_detail_levels=tuple(_api_detail(level) for level in sorted(supported, key=_DETAIL_ORDER.__getitem__)),
                     required_dataset_ids=analysis.required_dataset_ids,
@@ -731,7 +692,7 @@ class AiExportSnapshotService:
         )
 
     @staticmethod
-    def _response_with_stable_stats(
+    def _snapshot_response(
         *,
         domain: AiExportDomain,
         selection,
@@ -747,14 +708,7 @@ class AiExportSnapshotService:
         event_selection: AiExportEventSelectionManifest | None,
         sections: tuple[AiExportSectionEnvelope, ...],
     ) -> AiExportSnapshotResponse:
-        stats = AiExportSnapshotStats(
-            dataset_count=len(dataset_manifest),
-            section_count=len(sections),
-            serialized_characters=0,
-            serialized_bytes=0,
-            estimated_tokens=0,
-        )
-        response = AiExportSnapshotResponse(
+        return AiExportSnapshotResponse(
             domain=domain,
             selection=selection,
             detail_level=detail_level,
@@ -768,16 +722,7 @@ class AiExportSnapshotService:
             technical_sampling=technical_sampling,
             event_selection=event_selection,
             sections=sections,
-            stats=stats,
         )
-        serialized = canonical_json(response.model_dump(mode="json"))
-        stable_stats = _stable_snapshot_stats(
-            base_characters=len(serialized),
-            base_bytes=len(serialized.encode("utf-8")),
-            dataset_count=len(dataset_manifest),
-            section_count=len(sections),
-        )
-        return response.model_copy(update={"stats": stable_stats})
 
     @staticmethod
     def _technical_sampling_manifest(
@@ -929,11 +874,10 @@ class AiExportSnapshotService:
             snapshot_as_of=request.period.end,
             exported_period=request.period,
             calculation_range=None,
-            earliest_calculation_date=None,
             target_currency=request.target_currency,
             history_coverage=history_coverage,
         )
-        return self._response_with_stable_stats(
+        return self._snapshot_response(
             domain=AiExportDomain(request.domain),
             selection=request.selection,
             detail_level=request.detail_level,

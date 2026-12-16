@@ -2,7 +2,7 @@ import {describe, expect, it} from 'vitest';
 
 import {handleProbeMessage, probeTranslation} from '../../../../../scripts/ai-export-render-prompt-probe';
 import {AI_EXPORT_ANALYSIS_IDS, AI_EXPORT_DATASET_IDS, type AiExportCompatibleSelection} from '../catalog/shared';
-import {AiExportPromptRenderError, renderAiExportPrompt, renderAiExportPromptDiagnostics, type AiExportPromptDiagnostics, type AiExportResponseLanguageDisplayName} from '../templates/promptRenderer';
+import {AiExportPromptRenderError, calculateAiExportPromptStats, renderAiExportPrompt, renderAiExportPromptDiagnostics, type AiExportPromptDiagnostics, type AiExportResponseLanguageDisplayName} from '../templates/promptRenderer';
 import * as sharedInstructions from '../templates/sharedInstructions';
 import {AI_EXPORT_DOMAIN_NOTES, AI_EXPORT_LEGAL_NOTICE, AI_EXPORT_LEGAL_NOTICE_TITLE} from '../templates/sharedInstructions';
 import appCatalogue from '../../../i18n/app/en.json';
@@ -625,5 +625,15 @@ describe('AI Export prompt renderer — Export Data closes on a trusted instruct
             }),
         );
         expect(analyses, `no analysis prompt carries ${NO_INVENTED_SOURCES_EXPORT}: its Ground Rules already forbid invented sources`).toEqual(analyses.map(([label]) => [label, 0]));
+    });
+});
+
+describe('AI Export prompt renderer — the prompt statistics hold the final prompt only (CF-8)', () => {
+    it('measures the text that is copied and passes no backend statistics through', () => {
+        const stats = calculateAiExportPromptStats('1234€');
+
+        expect(stats.finalPrompt).toEqual({characterCountUtf16CodeUnits: 5, byteCountUtf8: 7, estimatedTokens: 2, estimationMethod: 'ceil_utf16_code_units_div_4_v1'});
+        // the keys, not toEqual on the object: toEqual ignores a key whose value is undefined
+        expect(Object.keys(stats)).toEqual(['finalPrompt']);
     });
 });

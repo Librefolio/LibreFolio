@@ -974,8 +974,6 @@ async def _run_probe(
             "utf8_bytes": len(canonical.encode("utf-8")),
             "estimated_tokens": estimate_tokens_chars_div_4(total_chars),
             "token_estimation_method": "chars_div_4_v1",
-            "runtime_reported_chars": response.get("stats", {}).get("serialized_characters"),
-            "runtime_reported_tokens": response.get("stats", {}).get("estimated_tokens"),
         },
         "technical_sampling": technical_sampling,
         "public_technical_sampling": public_technical_sampling,
@@ -984,8 +982,6 @@ async def _run_probe(
         "indicators": indicators,
         "events": events,
         "validation": {
-            "runtime_chars_match_canonical": response.get("stats", {}).get("serialized_characters") == total_chars,
-            "runtime_tokens_match_canonical": response.get("stats", {}).get("estimated_tokens") == estimate_tokens_chars_div_4(total_chars),
             "event_capture_complete": events["validation"]["capture_complete"],
             "event_summaries_reconcile": events["validation"]["selection_summaries_reconcile"],
             "manifest_present": public_technical_sampling is not None and response.get("event_selection") is not None,

@@ -57,7 +57,6 @@ export interface AiExportFinalPromptStats {
 
 export interface AiExportPromptStats {
     readonly finalPrompt: AiExportFinalPromptStats;
-    readonly snapshotBackendStats: AiExportSnapshotResponse['stats'];
 }
 
 export interface RenderedAiExportPrompt {
@@ -582,7 +581,7 @@ function buildAiExportPrompt(input: RenderAiExportPromptInput, diagnostics: bool
     const rendered: RenderedAiExportPrompt = {
         prompt,
         mode: input.selection.kind === 'dataset' ? 'data_only' : 'full_prompt',
-        stats: calculateAiExportPromptStats(prompt, input.snapshot.stats),
+        stats: calculateAiExportPromptStats(prompt),
     };
     return {
         rendered,
@@ -606,7 +605,7 @@ export function renderAiExportPromptDiagnostics(input: RenderAiExportPromptInput
     return buildAiExportPrompt(input, true);
 }
 
-export function calculateAiExportPromptStats(prompt: string, snapshotBackendStats: AiExportSnapshotResponse['stats']): AiExportPromptStats {
+export function calculateAiExportPromptStats(prompt: string): AiExportPromptStats {
     return {
         finalPrompt: {
             characterCountUtf16CodeUnits: prompt.length,
@@ -614,6 +613,5 @@ export function calculateAiExportPromptStats(prompt: string, snapshotBackendStat
             estimatedTokens: Math.ceil(prompt.length / 4),
             estimationMethod: 'ceil_utf16_code_units_div_4_v1',
         },
-        snapshotBackendStats,
     };
 }

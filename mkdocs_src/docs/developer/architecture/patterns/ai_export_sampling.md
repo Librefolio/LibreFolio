@@ -283,8 +283,8 @@ days, whichever is larger.
     days asks for more than 400 days. The load window is 200 × 2 = 400 calendar days
     before the requested start.
 
-The component response declares `warmup_policy: component_owned`; the aggregate
-`calculation_range` and `earliest_calculation_date` metadata fields are not populated.
+Each component loads its own warm-up, so the snapshot reports no single window for
+all of them: the `calculation_range` metadata field is not populated.
 
 FX source history may begin after the requested start. Dates before the first
 stored rate are omitted from the warm-up input rather than failing the entire

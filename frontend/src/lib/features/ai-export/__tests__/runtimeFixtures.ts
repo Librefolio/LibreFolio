@@ -84,7 +84,6 @@ export function backendCatalogFixture(): AiExportBackendCatalogResponse {
                 display_i18n_key: config.displayI18nKey,
                 description_i18n_key: config.descriptionI18nKey,
                 icon: config.icon,
-                applicability_code: 'always_applicable',
                 applicable_pages: [pageOf(config.domain)],
                 supported_detail_levels: ['compact', 'standard', 'full'],
                 period_semantics: 'aggregated',
@@ -105,7 +104,6 @@ export function backendCatalogFixture(): AiExportBackendCatalogResponse {
                 display_i18n_key: config.displayI18nKey,
                 description_i18n_key: config.descriptionI18nKey,
                 icon: config.icon,
-                applicability_code: 'always_applicable',
                 applicable_pages: [pageOf(config.domain)],
                 supported_detail_levels: ['compact', 'standard', 'full'],
                 required_dataset_ids: analysisDatasetIds(id).required,
@@ -199,8 +197,6 @@ export function snapshotFixture(selection: AiExportCompatibleSelection, detailLe
                 snapshot_as_of: '2026-03-31',
                 exported_period: exportedPeriod,
                 calculation_range: null,
-                warmup_policy: 'component_owned',
-                earliest_calculation_date: null,
                 target_currency: 'EUR',
             },
             dataset_manifest: [
@@ -238,14 +234,6 @@ export function snapshotFixture(selection: AiExportCompatibleSelection, detailLe
                     },
                 },
             ],
-            stats: {
-                dataset_count: 1,
-                section_count: 1,
-                serialized_characters: 500,
-                serialized_bytes: 500,
-                estimated_tokens: 125,
-                token_estimation_method: 'chars_div_4_v1',
-            },
         }),
     );
 }
