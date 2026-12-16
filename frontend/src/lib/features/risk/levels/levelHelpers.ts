@@ -6,6 +6,7 @@
  * asserted without mounting anything, and it keeps each level component down to
  * markup plus a handful of `$derived` reads.
  */
+import {isTranslated} from '$lib/utils/core/translateOr';
 import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
 import {singleValue} from '$lib/features/risk/riskTypes';
 
@@ -241,7 +242,7 @@ export function translateErrorCode(code: string | null | undefined, translate: (
     if (!code) return translate(fallbackKey);
     const key = `risk.errors.${code}`;
     const translated = translate(key);
-    return translated === key ? translate(fallbackKey) : translated;
+    return isTranslated(translated, key) ? translated : translate(fallbackKey);
 }
 
 /**

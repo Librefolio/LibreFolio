@@ -9,6 +9,7 @@
   Svelte 5 Runes, dark mode, data-testid.
 -->
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {onMount, tick} from 'svelte';
     import * as echarts from 'echarts';
@@ -100,8 +101,7 @@
      *  enum and must go through i18n (`assets.types.X`, plural namespace). */
     function translateAssetType(rawType: string): string {
         const key = `assets.types.${rawType.toUpperCase()}`;
-        const translated = $_(key);
-        return translated !== key ? translated : rawType;
+        return translateOr($_, key, rawType);
     }
 
     onMount(() => {
