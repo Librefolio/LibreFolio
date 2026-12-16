@@ -314,6 +314,16 @@ def db_migration_007_adjusted_close(verbose: bool = False, test_names: list = No
     return run_command(cmd, "Migration 007 adjusted close tests", verbose=verbose)
 
 
+def db_models_match_migrations(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that create_all builds every table as alembic upgrade head does, on temporary databases only."""
+    print_section("DB Test: Models = migrations, every table")
+    print_info("This test works on temporary databases only: the test database is not touched")
+    print_info("Testing: every table built by create_all and by upgrade head alike: columns, types, foreign keys with ON DELETE, indexes, unique column sets, CHECKs, server defaults")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_db/test_models_match_migrations.py", test_names)
+    return run_command(cmd, "Models match migrations tests", verbose=verbose)
+
+
 def db_session_pragmas(verbose: bool = False, test_names: list = None) -> bool:
     """Test the pragmas every SQLAlchemy engine's connection gets (set_sqlite_pragma, H-51): trusted_schema off first, the schema reset last."""
     print_section("DB Test: Session Pragmas (trusted_schema off)")
@@ -382,6 +392,7 @@ def db_all(verbose: bool = False) -> bool:
         "migration-006-charge-links",
         "migration-006-broker-profile",
         "migration-007-adjusted-close",
+        "models-match-migrations",
         "referential-integrity",
         "fx-rates",
         "brim",
@@ -533,6 +544,16 @@ Note: No backend server required. Tests operate directly on test DB.
         db_migration_007_adjusted_close,
         name="Migration 007 Drop Adjusted Close",
         desc="007_release_1_5_0_schema, step drop_adjusted_close: a 1.4 database loses price_history.adjusted_close with every price row kept; idempotent; downgrade adds it back empty and last; models = migration",
+        prereq="None (temporary databases)",
+        isolation="pure",
+    )
+    # PURE: two private files under tmp_path, one by Alembic in-process on it alone, one by create_all.
+    add_test(
+        cat,
+        "models-match-migrations",
+        db_models_match_migrations,
+        name="Models Match Migrations",
+        desc="Every table built by create_all as by alembic upgrade head: columns and nullability, declared types, foreign keys with ON DELETE, indexes, unique column sets, CHECK texts, server defaults; the migrations are the truth",
         prereq="None (temporary databases)",
         isolation="pure",
     )
