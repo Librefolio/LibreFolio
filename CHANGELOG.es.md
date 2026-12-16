@@ -107,6 +107,11 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Análisis de lotes: los marcadores de ingresos se leen igual en el gráfico de precios y en el de comparación: un color por tipo (dividendo, interés, recompensa), la fecha con su año y el importe con su signo. El gráfico de custodia nombra un lote con su año y llama «Short» a un lote corto, como los demás gráficos.
 - La ventana del historial de un lote escribe sus fechas como el resto de la aplicación, con el nombre corto del mes.
 
+#### 🤖 Exportación IA
+
+- Exportación IA: los análisis de bróker, activo y divisas responden primero y proponen preguntas para continuar, como los de cartera.
+- Exportación IA: las tablas de lotes muestran FIFO y LIFO en paralelo; la IA pregunta cuál usan tus normas fiscales.
+
 #### 🖥️ Interfaz y accesibilidad
 
 - El recuadro de eventos en un gráfico lista todos los eventos del día, con el importe por N unidades.
@@ -239,6 +244,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - `PortfolioHolding` (informe de la cartera): `valuation_reference_date`, `valuation_reference_unit_price`, `valuation_split_adjusted`, `missing_fx_pair` y `price_change_1d` ya no existen.
 - `PortfolioReportMetadata` (informe de la cartera): `requested_date_from`, `requested_date_to`, `allocation_dimensions`, `group_by` e `included_features` ya no existen.
 - Procedencia del Yield on Cost (informe de la cartera): `YieldOnCostProvenance.gross_income_transaction_count`, `YieldOnCostProvenance.net_zero` y `YieldOnCostFxProvenance.requested_date` ya no existen.
+- `GET /api/v1/ai-export/catalog` ya no devuelve `applicability_code` en las entradas de los conjuntos de datos y de los análisis.
+- `POST /api/v1/ai-export/snapshot` ya no devuelve `stats` (`dataset_count`, `section_count`, `serialized_characters`, `serialized_bytes`, `estimated_tokens`, `token_estimation_method`), ni `meta.warmup_policy` y `meta.earliest_calculation_date`.
 - `POST /api/v1/portfolio/lots/analysis` rechaza `CUSTODY_HISTORY`, `PRICE_HISTORY` y `PERFORMANCE_HISTORY` con un 422, y su respuesta ya no tiene `custody_history`, `price_history` ni `performance_history`. `EVENT_HISTORY` da cada fila de custodia en `lot_events`; `MARKET_PRICE_HISTORY` da la línea de precio del activo.
 - API de activos: los campos que ninguna pantalla lee ya no están: `FAEnricherInfo.terms`; en `FAProfileChange`, `previous_user_id` y `user_id`; `FAProfileForgetResult.deleted_count`; en `FAProviderInfo`, `supports_meaningful_volume` y `volume_kind`; `FAProviderRemovalResult.deleted_count`; `FAProviderImpactSplit.event_id`; `FAProviderSearchResponse.total_results` (el evento SSE `done` lo conserva); en `FAPricePoint`, `original_open`, `original_high` y `original_low`; en `FAAssetMergeResponse`, `source_asset_id` y `target_asset_id`.
 - Las respuestas de administración, ajustes y sistema ya no llevan 27 campos que ninguna pantalla lee: `required` de la elección del titular; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` y `foreign_key_violations_after` de la comprobación de una restauración; `confirmed_via` del estado de la restauración del administrador (el panel de hosting todavía los muestra); `completed_at` y `skipped_at` del onboarding; `updated_by` de los ajustes globales; `last_duration_s`, `last_items_ok`, `last_items_err` y `last_items_deferred` del estado de una tarea del planificador, y `asset_id` de los elementos de su registro; `available` de `email` en `GET /api/v1/system/instance` (`links` se queda); `reason`, `job`, `since` y `last_finished_at` de `GET /api/v1/system/price-refresh` (`state` y `last_refreshed` se quedan); `csv_delimiter` de la vista previa de un archivo; `language` de la lista de divisas.
